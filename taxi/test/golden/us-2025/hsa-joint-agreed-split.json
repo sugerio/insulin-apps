@@ -43,11 +43,13 @@
 "hsaFamilyShare":"6000",
 "hsaDistributed":"no",
 "hsaOtherCases":"no",
+"hsaArcherMsa":"no",
 "partnerNotMarried":false,
 "digitalAssets":false,
 "died":"no",
 "hasMarketplace":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -83,8 +85,10 @@
 "hsaFamilyShare":"2550",
 "hsaDistributed":"no",
 "hsaOtherCases":"no",
+"hsaArcherMsa":"no",
 "digitalAssets":false,
-"died":"no"
+"died":"no",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

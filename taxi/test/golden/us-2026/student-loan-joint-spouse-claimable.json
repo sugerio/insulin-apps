@@ -40,7 +40,8 @@
 "partnerNotMarried":false,
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
-"studentLoanInterest":"0"
+"studentLoanInterest":"0",
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":true,
@@ -69,7 +70,8 @@
 "digitalAssets":false,
 "hasValidSSN":true,
 "died":"no",
-"claimedAsDependent":false
+"claimedAsDependent":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

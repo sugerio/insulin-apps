@@ -69,7 +69,9 @@
 "householdEmployer":false,
 "priorYearCare":false,
 "careSpouseEarned":"20000",
-"careBenefitsForfeited":"0"
+"careBenefitsForfeited":"0",
+"legalSeparationApart":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

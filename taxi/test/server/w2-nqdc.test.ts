@@ -158,7 +158,8 @@ describe("a W-2's box NQ, the part of box 1 that is a pension from a nonqualifie
     const prompt = promptFor(contexts[0]!);
     expect(prompt).toContain("11 (Nonqualified plans)");
     expect(prompt).not.toContain("NQ");
-    expect(prompt).not.toContain("nonqualified deferred compensation");
+    // W-2 code Z names a nonqualified deferred compensation plan of its own (SUG-9845): box NQ's words aren't there.
+    expect(prompt).not.toContain(NQ_LABEL);
 
     const year = await json<TaxYear>(server.call("GET", `/api/years/${key}`));
     const refused = await json<Refusal>(server.call("POST", `/api/years/${key}/slips/confirm`, { body: { revision: year.revision, personId: ray.id } }), 400);

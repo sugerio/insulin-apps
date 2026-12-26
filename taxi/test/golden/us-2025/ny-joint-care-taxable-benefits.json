@@ -111,7 +111,8 @@
 "digitalAssets":false,
 "died":"no",
 "hasMarketplace":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":true,
@@ -150,7 +151,8 @@
 "nyGovernmentPension":"0",
 "nyRealPropertyCredit":false,
 "digitalAssets":false,
-"died":"no"
+"died":"no",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

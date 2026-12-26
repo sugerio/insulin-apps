@@ -1,5 +1,5 @@
 {
-"about":"New York City, 21, single and claimed by a parent, $20,000 of wages, a child of 2 who can't care for themselves with $3,000 of care: a qualifying person (Qualifying Person 3c) under 4, federal credit 428 (the tax), New York State credit 1,056, New York City credit 792",
+"about":"New York City, 21, single and claimed by a parent, $20,000 of wages, a child of 2 who can't care for themselves with $3,000 of care: a qualifying person (Qualifying Person 3c) under 4, federal credit 428 (the tax), New York State credit 1,056, New York City credit 792. The filer is their parent's qualifying child (a full-time student), and the parent files for more than getting tax back: no earned income credit (line 27c checked)",
 "input":{
 "country":"us",
 "year":2025,
@@ -70,7 +70,9 @@
 "registeredPartnerInCommunityState":false,
 "digitalAssets":false,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"qualifyingChildOfOther":"taxpayer",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

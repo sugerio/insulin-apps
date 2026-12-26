@@ -40,7 +40,9 @@
 "hsaCoverage":"self",
 "hsaAllYear":"yes",
 "hsaDistributed":"no",
-"hsaOtherCases":"no"
+"hsaOtherCases":"no",
+"hsaArcherMsa":"no",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

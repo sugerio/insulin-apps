@@ -31,7 +31,8 @@ function priceText(price: engine.Rational | null): string | null {
 /**
  * exercise-option (the API contract; the product rules): records a holder-reported exercise as the exercise and one
  * share issuance per ISO or NSO portion. The exercise date is the later of the signed notice and full payment; ISO
- * lots go first, and ISO shares exercised after the ISO deadline are recorded as NSO with that reason.
+ * lots go first, and ISO shares exercised after the ISO deadline are recorded as NSO with that reason. An exercise dated
+ * after the option's contractual deadline is a late exercise: only an app admin records it, with the reason.
  */
 export async function planExercise(ctx: CommandContext, body: ExerciseFields): Promise<{ plan: CommandPlan; documents: CommandDocuments }> {
   const state = currentState(ctx);
@@ -58,6 +59,26 @@ export async function planExercise(ctx: CommandContext, body: ExerciseFields): P
   const atDate = date < ctx.today ? currentState(ctx, date) : state;
   const optionAtDate = atDate.securities.get(option.identity.id) ?? option;
   const position = engine.positionAt(atDate, optionAtDate, date);
+  // A late exercise: after the deadline in force on the exercise date (an extension recorded since is later than it).
+  // Only an app admin records one, with the reason; the engine then takes the deadline, and a grant the holder signed
+  // after the exercise date, as warnings to acknowledge.
+  const deadline = engine.contractualDeadline(optionAtDate);
+  const late = deadline !== null && date > deadline.date;
+  const lateExercise = late && ctx.actor.appAdmin ? body.lateExercise : undefined;
+  if (late && lateExercise === undefined) {
+    plan.violations.push(violation(
+      "LATE_EXERCISE_REASON_REQUIRED",
+      `The exercise date is after ${option.identity.displayId}'s exercise deadline (${deadline.date}): only an app admin can record it, as a late exercise with the reason (which also accepts a grant the holder signed after the exercise date)`,
+      { securityId: option.identity.id, override: { role: "app_admin", requires: ["lateExercise"] } },
+    ));
+  }
+  if (!late && body.lateExercise !== undefined) {
+    plan.violations.push(violation(
+      "LATE_EXERCISE_NOT_NEEDED",
+      `The exercise date isn't after ${option.identity.displayId}'s exercise deadline: leave out the late-exercise reason`,
+      { securityId: option.identity.id },
+    ));
+  }
   if (quantity.gt(position.vestedOutstanding)) {
     plan.violations.push(
       optionAtDate.earlyExercisable
@@ -218,6 +239,7 @@ export async function planExercise(ctx: CommandContext, body: ExerciseFields): P
       })),
       x_lots_consumed: { iso: lotsIso.toString(), nso: lotsNso.toString() },
       ...(body.lotReason !== undefined ? { x_lot_reason: body.lotReason } : {}),
+      ...(lateExercise !== undefined ? { x_late_exercise: { reason: lateExercise.reason } } : {}),
       x_notice: { document_id: body.notice.documentId, received_on: body.notice.receivedOn },
       x_payment: {
         amount: money(body.payment.amount, currency),
@@ -282,10 +304,18 @@ export async function planExercise(ctx: CommandContext, body: ExerciseFields): P
     });
   }
   plan.audit = {
-    summary: `${option.identity.displayId} exercise recorded`,
+    summary: lateExercise !== undefined
+      ? `${option.identity.displayId} late exercise recorded (after the ${deadline!.date} deadline)`
+      : `${option.identity.displayId} exercise recorded`,
     targetType: "security",
     targetId: option.identity.id,
-    details: { securityId: option.identity.id, resultingSecurityIds: resulting.map((lot) => lot.id), portions: resulting.map((lot) => lot.portion) },
+    details: {
+      securityId: option.identity.id,
+      resultingSecurityIds: resulting.map((lot) => lot.id),
+      portions: resulting.map((lot) => lot.portion),
+      ...(lateExercise !== undefined ? { lateExercise: { reason: lateExercise.reason, contractualDeadline: deadline!.date } } : {}),
+    },
+    ...(lateExercise !== undefined ? { reason: lateExercise.reason } : {}),
   };
   return { plan, documents };
 }

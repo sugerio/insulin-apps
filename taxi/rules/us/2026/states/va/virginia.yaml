@@ -1,0 +1,1006 @@
+# Virginia's resident return for 2026 (Form 760, Schedule ADJ and Virginia Schedule A), beside the federal one. The
+# figures and golden cases are Figures: Virginia 2026 resident return (SUG-7126, revision 2); the federal lines it reads
+# are the 2026 federal return's (SUG-4230, SUG-4237). It is the first state of the "from federal AGI, graduated rates"
+# pattern.
+#
+# Virginia starts from federal adjusted gross income (Form 1040 line 11a, rounded to the dollar, line 1), adds the
+# tax-exempt interest of other states' bonds and subtracts U.S. Treasury interest (Schedule ADJ), the taxable social
+# security benefits (line 5) and the age deduction (line 4). From that VAGI (line 9) come its standard or itemized
+# deductions, exemptions and two Schedule ADJ deductions; the tax on the rate schedule; the spouse tax adjustment on a
+# joint return; and the credit for low-income individuals or the refundable Virginia earned income credit (20% of
+# Form 1040 line 27a), whichever is larger. It reads these federal lines: line 11a (AGI), line 6b (taxable social
+# security), line 27a (the earned income credit) and line 32b (Schedule 3-A), Form 2441 line 6 (care expenses),
+# Schedule A's lines (Virginia Schedule A starts from them), and the person's own wages, interest, dividends,
+# retirement and business income (the spouse tax adjustment's separate VAGI).
+#
+# The return refuses what every state return refuses (ST.scope, rules/us/2026/state-returns.yaml) and four Virginia
+# situations of its own (VA.scope: Figures §8, R1 to R4). Every amount on the return is a whole dollar, 50 cents up.
+#
+# The short names in a source are these documents (Virginia Tax, read 2026-12-20 by Taxi Tax Analyst):
+#   Instructions: the 2026 Form 760 Resident Individual Income Tax Instructions, Rev. 12/26.
+#     https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-760-instructions.pdf
+#   Form 760: the 2026 Form 760, Rev. 06/26. https://www.tax.virginia.gov/sites/default/files/taxforms/individual-income-tax/2026/760-2026.pdf
+#   Schedule ADJ: the 2026 Schedule ADJ (Form 760-ADJ), Rev. 11/26.
+#     https://www.tax.virginia.gov/sites/default/files/taxforms/individual-income-tax/2026/schedule-adj-2026.pdf
+#   Schedule A: the 2026 Virginia Schedule A, Rev. 10/26, with its instructions, Rev. 11/26.
+#     https://www.tax.virginia.gov/sites/default/files/taxforms/individual-income-tax/2026/schedule-2026.pdf and
+#     https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-sch-a-instructions.pdf
+#   Va. Code: the Code of Virginia, title 58.1, chapter 3, as amended through the 2026 sessions (law.lis.virginia.gov).
+
+states:
+  VA:
+    name: Virginia
+    files: VA.files
+    form: Form 760
+    partYearForm: Form 760PY
+    credit: Schedule OSC
+    agency: Virginia Department of Taxation
+    site: tax.virginia.gov
+    joint: VA.joint
+    required: VA.required
+    # VAGI, taxable income, the tax after the spouse tax adjustment, the credits, payments and the balance, on the
+    # return of a Virginia resident (the person preparing's on a joint return).
+    result: [F760.9, F760.15, F760.18, F760.23, F760.26, F760.36, F760.35]
+    resultWhen:
+      F760.9: &virginiaReturn 'line.VA.files == 1 and (person.role == "self" or line.VA.joint == 0)'
+      F760.15: *virginiaReturn
+      F760.18: *virginiaReturn
+      F760.23: *virginiaReturn
+      F760.26: *virginiaReturn
+      F760.36: *virginiaReturn
+      F760.35: *virginiaReturn
+    balance: { refund: F760.36, owing: F760.35 }
+    outcome: VA.net
+    worksheet: [F760.9, F760.15, F760.18, F760.23, F760.26]
+    # Finish says the three notes in short (Figures §8, decided by Taxi Lead on 2026-12-20); the worksheet says each in
+    # full (notes, below), as a state's folder declares no notes of the year's own.
+    finish: >-
+      After them comes Virginia's Form 760 with Schedule ADJ and Virginia Schedule A when you have them: sign it and
+      mail it to the Virginia Department of Taxation apart from the federal return (the worksheet gives the address).
+      Taxi doesn't claim some of Virginia's deductions (such as foster care, long-term health care premiums, ABLEnow
+      contributions or the $500 eligible educator deduction), or subtract income from U.S. obligations other than the
+      interest in box 3 of your Forms 1099-INT, so your Virginia tax may be lower; and a couple filing a joint federal
+      return may file separate Virginia returns, which can cost less, though Taxi prepares a joint one. The worksheet
+      says more.
+    toDo:
+      alone: >-
+        Virginia: Form 760 and its schedules come after the federal forms, filled in the same way. Still to do by hand:
+        your Social Security number, your address, your locality code (the city or county you lived in on January 1 of
+        {nextYear}), your date of birth, your driver's license details if you want to give them, each dependant's
+        details, and the health coverage question; then sign Form 760. Attach Copy 2 of each W-2 and 1099 that shows
+        Virginia tax withheld.
+      joint: >-
+        Virginia: Form 760 and its schedules come after the federal forms, filled in the same way. Still to do by hand:
+        your Social Security numbers, your address, your locality code (the city or county you lived in on January 1 of
+        {nextYear}), your dates of birth, your driver's license details if you want to give them, each dependant's
+        details, and the health coverage question; then sign Form 760 (both of you). Attach Copy 2 of each W-2 and 1099
+        that shows Virginia tax withheld.
+    # What Taxi doesn't claim (Figures §8, the three notes, decided by Taxi Lead on 2026-12-20), and the ITIN note (§2).
+    notes:
+      - line: VA.return
+        text: >-
+          Taxi doesn't claim these Virginia deductions on Schedule ADJ: foster care ($1,000 a child), the bone marrow
+          screening fee, continuing teacher education, long-term health care premiums, gifts to the Virginia Public
+          School Construction Grants Program, the sales tax on energy-efficient equipment, organ and tissue donor
+          expenses, charitable mileage, prepaid funeral, medical or dental insurance premiums at 66 or older, ABLEnow
+          contributions, the eligible educator deduction (up to $500) and utility interconnection expenses. If one
+          applies to you, your Virginia tax may be lower, and Taxi can't add it to this return.
+      - line: VA.return
+        text: >-
+          Virginia subtracts income from many U.S. obligations, such as a fund's dividends from Treasury securities.
+          Taxi subtracts only the interest in box 3 of your Forms 1099-INT. If you have other such income, your Virginia
+          tax may be lower, and Taxi can't add it to this return.
+      - line: VA.jointReturn
+        text: >-
+          A couple who file a joint federal return may file separate Virginia returns, which can lower their Virginia
+          tax. Taxi prepares a joint Virginia return only.
+      - line: VA.itin
+        text: >-
+          If you have an ITIN instead of a Social Security Number, write it where Form 760, Schedule ADJ and Schedule A
+          ask for your Social Security Number.
+    mail: >-
+      Mail Form 760 to the Virginia Department of Taxation, separately from the federal return: with a payment (a check
+      payable to the Department of Taxation, with your Social Security Number and "{year} Virginia income tax" on it),
+      to PO Box 760, Richmond VA 23218-0760; otherwise, with a refund or with nothing to pay, to PO Box 1498, Richmond
+      VA 23218-1498. Virginia's return is due May 1, {nextYear}, or the next business day when that is a weekend or a
+      holiday. Virginia requires paying electronically (tax.virginia.gov/payments) when a payment is over $1,500, and
+      if you owe more than $1,000 it may add an addition to tax for underpaid estimated tax (Form 760C), which Taxi
+      doesn't work out.
+
+params:
+  vaStandardSingle:
+    label: Virginia standard deduction, Filing Status 1 or 3
+    value: 8750
+    source: "Instructions, p.12, line 11: $8,750 for Filing Status 1 (head of household too) or 3; Va. Code 58.1-322.03(1)(b)(v) (2025 and 2026)"
+  vaStandardJoint:
+    label: Virginia standard deduction, Filing Status 2
+    value: 17500
+    source: "Instructions, p.12, line 11: $17,500 for Filing Status 2; Va. Code 58.1-322.03(1)(b)(v)"
+  vaExemption:
+    label: Virginia personal and dependent exemption
+    value: 930
+    source: "Instructions, p.10, Exemptions, Section A: $930 each, no phase-out; Va. Code 58.1-322.03(2)(a)"
+  vaExemptionAgeBlind:
+    label: Virginia exemption for age 65 or older, or blind
+    value: 800
+    source: "Instructions, p.10, Exemptions, Section B: $800 each; Va. Code 58.1-322.03(2)(b)"
+  vaAgeDeduction:
+    label: Virginia age deduction
+    value: 12000
+    source: "Instructions, pp.10-12, line 4, and the Age Deduction Worksheet (p.11): up to $12,000 each; Va. Code 58.1-322.03(5)"
+  vaAgeLimitSingle:
+    label: Adjusted federal AGI the age deduction is reduced over, single
+    value: 50000
+    source: "Instructions, p.11, Age Deduction Worksheet, line 9: $50,000 single; Va. Code 58.1-322.03(5)(b)"
+  vaAgeLimitMarried:
+    label: Adjusted federal AGI the age deduction is reduced over, married (joint or separate)
+    value: 75000
+    source: "Instructions, p.11, Age Deduction Worksheet, line 9: $75,000 married, filing jointly or separately, on the couple's combined income; Va. Code 58.1-322.03(5)(b)"
+  vaThresholdSingle:
+    label: Virginia filing threshold, Filing Status 1 or 3 (VAGI)
+    value: 11950
+    source: "Instructions, p.4, Do You Need to File, and p.12, line 9: $11,950; under it the tax is $0; Va. Code 58.1-321(A)"
+  vaThresholdJoint:
+    label: Virginia filing threshold, Filing Status 2 (combined VAGI)
+    value: 23900
+    source: "Instructions, p.4, Do You Need to File, and p.12, line 9: $23,900 combined; Va. Code 58.1-321(A)"
+  vaRates:
+    label: Virginia tax rate schedule
+    source: "Instructions, p.36, Tax Rate Schedule (the schedule, not the tax table: Taxi Lead, 2026-12-20; Instructions, p.14, line 16, allow either); Va. Code 58.1-320"
+    value:
+      - { upTo: 3000, rate: 2%, base: 0 }
+      - { upTo: 5000, rate: 3%, base: 60 }
+      - { upTo: 17000, rate: 5%, base: 120 }
+      - { rate: 5.75%, base: 720 }
+  vaStaMax:
+    label: Spouse tax adjustment, at most
+    value: 259
+    source: "Instructions, pp.13-14, Spouse Tax Adjustment Worksheet, line 12: at most $259"
+  vaStaShortcutIncome:
+    label: Spouse tax adjustment, each spouse's taxable income over which it is the most
+    value: 17000
+    source: "Instructions, p.13, Spouse Tax Adjustment Worksheet, line 5: if line 5 is over $17,000 and line 4 over $34,000, the adjustment is $259"
+  vaStaShortcutTaxable:
+    label: Spouse tax adjustment, combined taxable income over which it is the most
+    value: 34000
+    source: "Instructions, p.13, Spouse Tax Adjustment Worksheet, line 4: if line 5 is over $17,000 and line 4 over $34,000, the adjustment is $259"
+  vaStaMinTaxable:
+    label: Spouse tax adjustment, combined taxable income it needs
+    value: 3000
+    source: "Instructions, p.14, line 17: a joint return with combined taxable income over $3,000 and both spouses with income"
+  vaLowIncomeCredit:
+    label: Credit for low-income individuals, per exemption
+    value: 300
+    source: "Schedule ADJ, line 13: $300 for each personal and dependent exemption; Va. Code 58.1-339.8(B)(1)"
+  vaEicRate:
+    label: Virginia earned income credit, share of the federal one
+    value: 20%
+    source: "Schedule ADJ, line 16b: 20% of the federal earned income credit claimed on the federal return (2025 through 2029); Va. Code 58.1-339.8(B)(3)(b)"
+  vaPovertyFirst:
+    label: 2026 poverty guideline for a family of one
+    value: 15960
+    source: "Instructions, p.26, Poverty Guidelines table (the 2026 HHS guideline): $15,960 for one; Va. Code 58.1-339.8(A)"
+  vaPovertyEach:
+    label: 2026 poverty guideline, for each other person in the family
+    value: 5680
+    source: "Instructions, p.26, Poverty Guidelines table: $5,680 for each additional person (2: $21,640; 8: $55,720)"
+  vaMedicalFloor:
+    label: Virginia Schedule A, medical expenses over this share of federal AGI
+    value: 10%
+    source: "Schedule A instructions, line 3: 10% of federal AGI, not 7.5% (Va. Code 58.1-301(B)(6))"
+  vaLimitJoint:
+    label: Virginia's limit on itemized deductions, from federal AGI over, married filing jointly or qualifying surviving spouse
+    value: 408900
+    source: "Schedule A, line 17, and its limited itemized deduction worksheet, line 6: $408,900 (Va. Code 58.1-301(B)(5): the IRC 68 limit before P.L. 119-21)"
+  vaLimitHead:
+    label: Virginia's limit on itemized deductions, from federal AGI over, head of household
+    value: 374800
+    source: "Schedule A, line 17, and its limited itemized deduction worksheet, line 6: $374,800"
+  vaLimitSingle:
+    label: Virginia's limit on itemized deductions, from federal AGI over, single
+    value: 340750
+    source: "Schedule A, line 17, and its limited itemized deduction worksheet, line 6: $340,750"
+  vaLimitSeparate:
+    label: Virginia's limit on itemized deductions, from federal AGI over, married filing separately
+    value: 204450
+    source: "Schedule A, line 17, and its limited itemized deduction worksheet, line 6: $204,450"
+  vaLimitRate:
+    label: Virginia's limit on itemized deductions, share of federal AGI over the threshold
+    value: 3%
+    source: "Schedule A, limited itemized deduction worksheet, line 8: 3% of line 7"
+  vaLimitMost:
+    label: Virginia's limit on itemized deductions, at most this share of the deductions it applies to
+    value: 80%
+    source: "Schedule A, limited itemized deduction worksheet, line 4: 80% of line 3"
+
+questions:
+  vaOtherStateInterest:
+    type: money
+    module: income
+    ask: Tax-exempt interest from bonds of states other than Virginia
+    help: >-
+      Of your tax-exempt interest and exempt-interest dividends (box 8 of your 1099-INT and box 12 of your 1099-DIV),
+      the part from bonds of states other than Virginia and their cities and counties, including that share of a fund's
+      exempt-interest dividends (the fund's year-end statement says how much). Virginia adds it back (Schedule ADJ,
+      line 1). Interest from Virginia's own bonds isn't added. Enter 0 if none.
+    default: 0
+  vaSubtractions:
+    type: boolean
+    module: income
+    ask: You have income Virginia subtracts on Schedule ADJ
+    help: >-
+      Such as military retirement or Survivor Benefit Plan benefits, military basic pay, Virginia National Guard pay,
+      combat zone pay, a federal or Virginia state salary when all your salaries total $15,000 or less, disability
+      income reported as wages, Tier 2 railroad retirement, retirement income whose contributions another state taxed,
+      Medal of Honor military retirement, or a death benefit from an annuity. Taxi doesn't work these out yet. U.S.
+      Treasury interest (box 3 of your 1099-INT) isn't one: Taxi subtracts it.
+    default: false
+  va529:
+    type: money
+    module: deductions
+    ask: Commonwealth Savers (Virginia529) contributions you deduct for {year}
+    help: >-
+      Only as the account owner of record: up to $4,000 for each account a year, plus any amount carried forward from
+      earlier years; all of it if you were 70 or older on December 31, {year} (Schedule ADJ, deduction code 104). Enter
+      0 if none.
+    default: 0
+  vaEstimatedPayments:
+    type: money
+    module: credits
+    ask: Virginia estimated tax payments for {year} (Form 760ES)
+    help: Payments made for {year} with Form 760ES, including any made in January {nextYear} (Form 760, line 20). Enter 0 if none.
+    default: 0
+  vaOverpaymentApplied:
+    type: money
+    module: credits
+    ask: Your {lastYear} Virginia overpayment applied to {year}
+    help: The part of your {lastYear} Virginia refund you asked to credit to {year}'s estimated tax (Form 760, line 21). Enter 0 if none.
+    default: 0
+  vaExtensionPayment:
+    type: money
+    module: credits
+    ask: Virginia extension payments (Form 760IP)
+    help: What you paid with Form 760IP to extend the time to file (Form 760, line 22). Enter 0 if none.
+    default: 0
+  vaUseTax:
+    type: money
+    module: credits
+    ask: Virginia consumer's use tax
+    help: >-
+      The sales tax due on things you bought in {year} from sellers who didn't charge Virginia sales tax, such as online
+      or out of state: 5.3% of the price; 6% in Northern Virginia, Hampton Roads and Central Virginia; 7% in the Historic
+      Triangle (James City County, Williamsburg and York County); 6.3% in the City of Danville and the counties of
+      Charlotte, Gloucester, Halifax, Henry, Northampton, Patrick and Pittsylvania; 1% on food and personal hygiene
+      products (Form 760, line 33). Enter 0 if none.
+    default: 0
+  vaDependantIncome:
+    type: money
+    module: credits
+    ask: The Virginia adjusted gross income of your dependants who had income
+    help: >-
+      Virginia's credit for low-income individuals counts the income of the whole family, your dependants' too (Schedule
+      ADJ, line 10). Enter 0 if your dependants had no income. Taxi counts a dependant's income, not a loss.
+    default: 0
+  vaCredits:
+    type: boolean
+    module: credits
+    ask: You claim a Virginia tax credit on Schedule CR
+    help: >-
+      Such as the firearm safety device, Livable Home, Neighborhood Assistance, Land Preservation, Historic
+      Rehabilitation, Education Improvement Scholarships or foreign source retirement income credit. Taxi doesn't
+      prepare Schedule CR.
+    default: false
+
+lines:
+  # Who files, and which return a line is on: a joint return is the person preparing's (VA.return), as resultWhen says.
+  VA.files:
+    label: A Virginia return is filed with this one (1 for yes)
+    formula: 'if(person.province == "VA" or (line.US.joint == 1 and spouse.person.province == "VA"), 1, 0)'
+    source: "Instructions, pp.6-7, Residency Status: Form 760 is for a full-year resident (ST.scope refuses the rest)"
+  VA.joint:
+    label: Virginia's return is a joint one, Filing Status 2 (1 for yes)
+    formula: "line.US.joint"
+    source: >-
+      Instructions, p.10, Filing Status: spouses filing a joint federal return may file jointly (2) or separately (3);
+      Taxi files 2 (Figures §2: the spouse tax adjustment removes the joint return's penalty). A separate federal return
+      is Filing Status 3 (Va. Code 58.1-324(A)), and single, head of household and qualifying surviving spouse are 1
+  VA.return:
+    label: This person's Virginia return, theirs alone or the joint one (1 for yes)
+    formula: 'if(line.VA.files == 1 and (person.role == "self" or line.VA.joint == 0), 1, 0)'
+  VA.jointReturn:
+    label: This person's Virginia return is a joint one (1 for yes)
+    formula: "if(line.VA.return == 1, line.VA.joint, 0)"
+  VA.required:
+    label: Virginia requires this return (1 for yes)
+    formula: "if(line.VA.return == 0, 0, if(line.F760.9 >= line.VA.threshold, 1, 0))"
+    source: >-
+      Instructions, p.4, Do You Need to File: VAGI (line 9) at or over $11,950 ($23,900 combined filing jointly); under
+      it, a return is filed only for a refund of the tax withheld or paid
+  VA.threshold:
+    label: Virginia's filing threshold for this return
+    formula: "if(line.VA.return == 0, 0, if(line.VA.joint == 1, param.vaThresholdJoint, param.vaThresholdSingle))"
+  VA.itin:
+    label: You (or your spouse, filing jointly) have an ITIN instead of a Social Security Number (1 for yes)
+    formula: >-
+      if(line.VA.return == 0, 0, if(line.VA.ownItin == 1, 1, if(line.VA.joint == 1, spouse.line.VA.ownItin, 0)))
+    source: "Figures §2, Filers with an ITIN (Taxi Lead, 2026-12-20): Form 760 asks only for a Social Security Number; the person writes the ITIN there"
+  VA.ownItin:
+    label: This person has an ITIN instead of a Social Security Number (1 for yes)
+    formula: 'if(line.VA.files == 0, 0, if(answer.hasValidSSN, 0, if(answer.tin == "itin" or answer.tin == "renewing" or answer.tin == "applying", 1, 0)))'
+
+  # Virginia's situations Taxi doesn't prepare (Figures §8, R1 to R4), with those of every state's return (ST.scope).
+  VA.scope:
+    label: What Virginia's return doesn't handle
+    formula: "if(line.VA.return == 0, 0, line.ST.scope + line.VA.scopeCredits + line.VA.scopeSubtractions + line.VA.scopeChoice + line.VA.scopePublicBenefit)"
+  VA.scopeCredits:
+    label: A Virginia credit on Schedule CR (R1)
+    formula: >-
+      if(line.VA.return == 0, 0, if(answer.vaCredits, unsupported("You claim a Virginia tax credit on Schedule CR (such as the firearm safety device, Livable Home, Neighborhood Assistance, Land Preservation or foreign source retirement income credit): Taxi doesn't prepare Schedule CR"), 0))
+    source: "Schedule CR instructions (2026); Form 760, line 25"
+  VA.scopeSubtractions:
+    label: Income Virginia subtracts that Taxi doesn't work out (R2)
+    formula: >-
+      if(line.VA.return == 0, 0, if(answer.vaSubtractions or (line.VA.joint == 1 and spouse.answer.vaSubtractions),
+      unsupported("Virginia subtracts some of your income on Schedule ADJ (military pay or retirement, National Guard pay, disability income, a small federal or state salary and the like), which Taxi doesn't work out yet"), 0))
+    source: >-
+      Instructions, pp.20-23, Schedule ADJ subtractions (codes 22, 28, 30, 31, 38, 39, 44, 49 and 60) and line 5, the
+      disability income subtraction. Refused for now (Taxi Lead, 2026-12-20); military retirement (code 60) is a
+      follow-up build
+  VA.scopeChoice:
+    label: A choice between Virginia's age benefits and its low-income credits Taxi doesn't make yet (R3)
+    formula: >-
+      if(line.VA.return == 0, 0, if(line.VA.familyAgeOrBlind > 0 and (line.F1040.27a > 0
+      or (line.VA.familyVagi + line.F760.4 + if(line.VA.separateCouple == 1, spouse.line.F760.4, 0) <= line.VA.guideline and line.VA.tax - line.F760.17 > 0)),
+      unsupported("You (or your spouse) are 65 or older or blind and could instead claim Virginia's credit for low-income individuals or its earned income credit; Virginia lets you take whichever is better, and Taxi doesn't compare the two yet"), 0)
+      + if(line.VA.separateCouple == 1 and line.VA.familyAgeOrBlind == 0 and line.US.claimable == 0 and line.VA.familyVagi <= line.VA.guideline,
+      unsupported("Filing separately, only one of you may claim Virginia's credit for low-income individuals, and Taxi doesn't choose which yet"), 0)
+      + if(line.US.separate == 1 and family.partnerInYear == false, if(line.VA.ownAgeIncome == 1 or line.F760.9 <= line.VA.guideline,
+      unsupported("Filing separately, Virginia's age deduction and its credit for low-income individuals count your spouse's income too, and your spouse isn't in this year in Taxi"), 0), 0)
+      + if(line.VA.separateCouple == 1 and spouse.line.VA.files == 0 and line.US.claimable == 0
+      and ((line.VA.familyAgeOrBlind == 0 and line.VA.familyVagi > line.VA.guideline)
+      or (line.VA.familyAgeOrBlind > 0 and line.F1040.27a == 0 and line.VA.familyVagi + line.F760.4 > line.VA.guideline and line.VA.tax - line.F760.17 > 0))
+      and spouse.answer.vaSubtractions,
+      unsupported("Filing separately, Virginia's credit for low-income individuals counts your spouse's income as Virginia would tax it, after the income Virginia subtracts (military pay or retirement, disability income and the like), which Taxi doesn't work out yet for a spouse who doesn't file a Virginia return"), 0))
+    source: >-
+      Instructions, p.10 (who can't claim the age deduction) and pp.25-26 (who can't claim the credits, and line 10's
+      family VAGI): someone who claims the age deduction or the 65 or blind exemptions can't claim the credit for
+      low-income individuals or the Virginia earned income credit, so a family that could has to choose; filing
+      separately, the family's VAGI counts the spouse's, and only one spouse may claim the credit (Va. Code
+      58.1-339.8(B)(1), (D)); the age deduction counts both spouses' income (Va. Code 58.1-322.03(5)(b)). With the
+      spouse not in this year, the filer's VAGI is compared with the guideline for the family with the spouse in it
+      (line 11; SUG-7126's figures, revision 3). Refused for now (Taxi Lead, 2026-12-20, R3). Filing separately, the VAGI
+      of a spouse with no Virginia return takes off only their taxable social security benefits and Treasury interest
+      (VA.spouseVagi): with other income Virginia would subtract (their answer to vaSubtractions), a family over the
+      guideline is refused where that income could bring it under: R3(b)'s, with no one 65 or older or blind, and
+      R3(a)'s, with no federal earned income credit and tax for the credit to take, on line 10 plus the age deduction
+      (SUG-10103; Taxi Lead, SUG-10039)
+  VA.separateCouple:
+    label: Filing separately, with the spouse's return in this year too (1 for yes)
+    formula: "if(line.VA.return == 1 and line.US.separate == 1 and family.partnerInYear, 1, 0)"
+  VA.familyAgeOrBlind:
+    label: The family's Section B exemptions, the spouse's too filing separately
+    formula: >-
+      line.VA.ageOrBlind + if(line.VA.separateCouple == 1, if(spouse.person.ageDayBefore >= 65, 1, 0) + if(spouse.answer.isBlind, 1, 0), 0)
+  VA.ownFamilyVagi:
+    label: This return's VAGI and its dependants'
+    formula: >-
+      if(line.VA.return == 0, 0, line.F760.9 + if(line.VA.ownDependants > 0 and line.F760.9 + line.F760.4
+      + if(line.VA.separateCouple == 1, line.VA.spouseVagi + if(spouse.line.VA.files == 1, spouse.line.F760.4, 0), 0) <= line.VA.guideline,
+      round(max(0, answer.vaDependantIncome), 0), 0))
+    source: >-
+      Instructions, p.26, line 10: the VAGI of the filer, and of each dependant claimed. Asked only when the family's
+      VAGI before the age deduction, without the dependants' income, is at or under the guideline (filing separately,
+      with the spouse's, which can be a loss): over it, the dependants' income can't change the credits or the choice
+      between them (VA.scopeChoice). A dependant's loss isn't counted, so line 10 is at least the family's VAGI: Taxi
+      can miss a credit then, never claim one the family can't
+  VA.spouseVagi:
+    label: Filing separately, the spouse's VAGI, without their dependants' income
+    formula: >-
+      if(line.VA.separateCouple == 0, 0, if(spouse.line.VA.files == 1, spouse.line.F760.9,
+      round(spouse.line.F1040.11a, 0) - round(spouse.line.F1040.6b, 0) - spouse.line.VA.ownTreasury))
+    source: >-
+      Instructions, p.26, line 10: filing separately, the spouse's VAGI from their Form 760, or worked out as if they
+      filed one: here, for a spouse who isn't a Virginia resident, federal AGI less the taxable social security benefits
+      and the U.S. Treasury interest of their Forms 1099-INT (box 3). Their additions and dependants' income aren't
+      counted, which can only make the family look poorer, and R3(b), or R3(a) for a family 65 or older or blind,
+      refuses then. Their other subtractions are refused (VA.scopeChoice, on their answer to vaSubtractions) where they
+      could bring the family under the guideline: R3(b)'s test, or, with someone 65 or older or blind, R3(a)'s, on
+      line 10 plus the age deduction (Taxi Lead, SUG-10039)
+  VA.familyVagi:
+    label: The family's VAGI for Virginia's low-income credits, the spouse's too filing separately
+    formula: >-
+      line.VA.ownFamilyVagi + if(line.VA.separateCouple == 1, if(spouse.line.VA.files == 1, spouse.line.VA.ownFamilyVagi,
+      line.VA.spouseVagi), 0)
+    source: >-
+      Instructions, p.26, line 10: filing separately, the spouse's VAGI with their dependants' income from their Form
+      760, or worked out as if they filed one (VA.spouseVagi)
+  VA.scopePublicBenefit:
+    label: A federal earned income credit with Schedule 3-A's public benefit taken back (R4)
+    formula: >-
+      if(line.VA.return == 0, 0, if(line.F1040.27a > 0 and line.F1040.32b > 0,
+      unsupported("Your federal return gives back refundable credits on Schedule 3-A (Form 1040 line 32b), and Virginia hasn't said which earned income credit its 20% credit starts from in that case: Taxi doesn't prepare this Virginia return yet"), 0))
+    source: >-
+      Schedule ADJ, line 14 ("the amount of Earned Income Credit claimed on your federal return"); Instructions, p.26;
+      Va. Code 58.1-339.8(B)(3)(b): none says which federal figure when Schedule 3-A takes part of it back (Taxi Lead,
+      2026-12-20, R4). With line 27a at 0, the Virginia credit is 0 and nothing is refused
+
+  # Each person's own amounts, which a joint return adds up.
+  VA.ownAddition:
+    label: This person's tax-exempt interest from other states' bonds (Schedule ADJ, line 1)
+    formula: "if(line.VA.files == 0, 0, if(line.US.ownExemptInterest > 0, round(min(answer.vaOtherStateInterest, line.US.ownExemptInterest), 0), 0))"
+    source: "Instructions, p.19, Schedule ADJ line 1: interest on obligations of other states and their political subdivisions, exempt federally"
+  VA.ownTreasury:
+    label: This person's U.S. Treasury interest (Form 1099-INT, box 3)
+    formula: "round(sum(INT.box3), 0)"
+    source: "Instructions, p.20, Schedule ADJ line 4: interest on U.S. Treasury bills, notes, bonds and savings bonds, which Virginia doesn't tax"
+  VA.ownAgeOrBlind:
+    label: This person's Section B exemptions, 65 or older on January 1 of next year and blind
+    formula: "if(line.VA.files == 0, 0, if(person.ageDayBefore >= 65, 1, 0) + if(answer.isBlind, 1, 0))"
+    source: >-
+      Instructions, p.10, Exemptions, Section B: 65 or older on or before January 1, {nextYear} (born on or before
+      January 1, {year} less 64), and blind as defined federally
+  VA.ownAgeFull:
+    label: This person's age deduction isn't income based, born on or before January 1, 1939 (1 for yes)
+    formula: "if(line.VA.files == 0, 0, if(person.ageDayBefore >= 88, 1, 0))"
+    source: "Instructions, p.10, line 4: born on or before January 1, 1939, the full $12,000 whatever the income"
+  VA.ownAgeIncome:
+    label: This person's age deduction is income based, born January 2, 1939 to January 1, 1962 (1 for yes)
+    formula: "if(line.VA.files == 0, 0, if(person.ageDayBefore >= 65 and person.ageDayBefore < 88, 1, 0))"
+    source: "Instructions, p.10, line 4, and the Age Deduction Worksheet (p.11)"
+  VA.ownDependants:
+    label: Dependants this person's federal return claims
+    formula: "if(line.US.claimsDependants == 1, sum(dependants.DEP.dependent), 0)"
+  VA.ownWithheld:
+    label: Virginia income tax withheld on this person's forms
+    formula: "if(line.VA.files == 0, 0, round(line.ST.ownWithheld, 0))"
+    source: "Form 760, line 19: W-2 box 17 and the 1099s' state tax withheld, where their state is VA"
+  # The spouse tax adjustment's separate VAGI (Instructions, p.13): each spouse's own income items (VASTA.1you).
+  VA.ownItems:
+    label: This person's own wages, interest, dividends, capital gains, retirement and business income in federal AGI, less their own adjustments
+    formula: >-
+      if(line.VA.files == 0, 0, line.US.ownWages + line.US.ownTaxableInterest + line.US.ownOrdinaryDividends
+      + line.US.ownShortProceeds - line.US.ownShortCost - line.US.ownCarryoverShort + line.US.ownLongProceeds - line.US.ownLongCost
+      - line.US.ownCarryoverLong + line.US.ownCapitalGainDistributions + line.US.ownIraTaxable + line.US.ownPensionTaxable
+      + line.US.ownNqdcPension + line.SC.31 - line.SE.13 - line.US.ownIraDeduction - line.F8889.13)
+    source: >-
+      Instructions, p.13, Worksheet for Determining Separate Virginia Adjusted Gross Income, lines 1 to 11: each
+      spouse's wages, interest and dividends, business income, capital gains and losses, pensions and IRA
+      distributions (line 6, a W-2 pension from a nonqualified plan on Schedule 1 line 8t too), less their adjustments
+      (half the self-employment tax, the IRA and HSA deductions)
+
+  # Form 760, page 1: the starting point and its adjustments.
+  F760.1:
+    label: Federal adjusted gross income
+    formula: "if(line.VA.return == 0, 0, round(line.F1040.11a, 0))"
+    source: "Instructions, p.12, line 1: Form 1040 line 11a; every amount rounded to the dollar, 50 cents up (p.10, Dollar Amounts)"
+  VAADJ.1:
+    label: Interest on obligations of other states, exempt from federal tax
+    formula: "if(line.VA.return == 0, 0, line.VA.ownAddition + if(line.VA.joint == 1, spouse.line.VA.ownAddition, 0))"
+    source: "Schedule ADJ, line 1"
+  VAADJ.3:
+    label: Total additions
+    formula: "line.VAADJ.1"
+    source: "Schedule ADJ, line 3: lines 1 and 2 (no line 2 addition in Taxi's scope)"
+  F760.2:
+    label: Additions from Schedule ADJ
+    formula: "line.VAADJ.3"
+    source: "Form 760, line 2: Schedule ADJ, line 3"
+  F760.3:
+    label: Federal AGI plus the additions
+    formula: "line.F760.1 + line.F760.2"
+  VA.married:
+    label: Married filing jointly or separately (Filing Status 2 or 3), the age deduction on both spouses' income (1 for yes)
+    formula: "if(line.US.joint == 1 or line.US.separate == 1, 1, 0)"
+    source: >-
+      Instructions, p.11, Age Deduction Worksheet, lines 2 and 9 ("A. Filing Status 1, Single": your FAGI, $50,000;
+      "B. All Married Taxpayers": both spouses', $75,000), and p.12 ("For Filing Status 1, single taxpayers ... For all
+      married taxpayers, whether filing jointly or separately"). A married person who files federal head of household
+      files Filing Status 1, Single (Instructions, p.10; Form 760, "Federal head of household? Filing Status 1 only"), so
+      takes the single limit on their own income (SUG-10103, F1)
+  VAAGE.1:
+    label: Age Deduction Worksheet, filers whose age deduction is income based
+    formula: >-
+      if(line.VA.return == 0, 0, line.VA.ownAgeIncome + if(line.VA.joint == 1 or (line.US.separate == 1 and family.partnerInYear and spouse.line.VA.files == 1),
+      if(spouse.person.ageDayBefore >= 65 and spouse.person.ageDayBefore < 88, 1, 0), 0))
+    source: >-
+      Instructions, p.11, Age Deduction Worksheet, line 1: the filers who claim it, so filing separately the spouse only
+      when they file a Virginia return too (SUG-7126's figures, revision 3); line 2's income is still both spouses'
+  VAAGE.2:
+    label: Age Deduction Worksheet, federal AGI (both spouses' when married)
+    formula: >-
+      if(line.VAAGE.1 == 0, 0, line.F760.1 + if(line.US.separate == 1 and family.partnerInYear, round(spouse.line.F1040.11a, 0), 0))
+    source: "Instructions, p.11, Age Deduction Worksheet, line 2: married, filing jointly or separately, both spouses' federal AGI"
+  VAAGE.6:
+    label: Age Deduction Worksheet, adjusted federal AGI before social security
+    formula: "line.VAAGE.2"
+    source: "Instructions, p.11, Age Deduction Worksheet, lines 3 to 6: no conformity adjustment in Taxi's scope"
+  VAAGE.7:
+    label: Age Deduction Worksheet, taxable social security and Tier 1 railroad retirement benefits
+    formula: >-
+      if(line.VAAGE.1 == 0, 0, line.F760.5 + if(line.US.separate == 1 and family.partnerInYear, round(spouse.line.F1040.6b, 0), 0))
+    source: "Instructions, p.11, Age Deduction Worksheet, line 7"
+  VAAGE.8:
+    label: Age Deduction Worksheet, adjusted federal AGI
+    formula: "line.VAAGE.6 - line.VAAGE.7"
+    source: "Instructions, p.11, Age Deduction Worksheet, line 8"
+  VAAGE.9:
+    label: Age Deduction Worksheet, the income the deduction is reduced over
+    formula: "if(line.VAAGE.1 == 0, 0, if(line.VA.married == 1, param.vaAgeLimitMarried, param.vaAgeLimitSingle))"
+    source: "Instructions, p.11, Age Deduction Worksheet, line 9"
+  VAAGE.11:
+    label: Age Deduction Worksheet, adjusted federal AGI over it
+    formula: "max(0, line.VAAGE.8 - line.VAAGE.9)"
+    source: "Instructions, p.11, Age Deduction Worksheet, lines 10 and 11"
+  VAAGE.12:
+    label: Age Deduction Worksheet, $12,000 for each filer whose deduction is income based
+    formula: "line.VAAGE.1 * param.vaAgeDeduction"
+    source: "Instructions, p.11, Age Deduction Worksheet, line 12"
+  VAAGE.14:
+    label: Age Deduction Worksheet, the income-based age deduction
+    formula: "max(0, line.VAAGE.12 - line.VAAGE.11)"
+    source: "Instructions, p.11, Age Deduction Worksheet, lines 13 and 14: when both spouses claim it, half to each"
+  F760.4you:
+    label: Age deduction, you
+    formula: >-
+      if(line.VA.return == 0, 0, if(line.VA.ownAgeFull == 1, param.vaAgeDeduction,
+      if(line.VA.ownAgeIncome == 1, if(line.VAAGE.1 == 2, round(line.VAAGE.14 / 2, 0), line.VAAGE.14), 0)))
+    source: "Instructions, p.10, line 4, and the Age Deduction Worksheet (p.11)"
+  F760.4spouse:
+    label: Age deduction, your spouse
+    formula: >-
+      if(line.VA.jointReturn == 0, 0, if(spouse.line.VA.ownAgeFull == 1, param.vaAgeDeduction,
+      if(spouse.line.VA.ownAgeIncome == 1, if(line.VAAGE.1 == 2, round(line.VAAGE.14 / 2, 0), line.VAAGE.14), 0)))
+    source: "Instructions, p.10, line 4: on a joint return, the spouse's column"
+  F760.4:
+    label: Age deduction
+    formula: "line.F760.4you + line.F760.4spouse"
+    source: "Form 760, line 4"
+  F760.5:
+    label: Social security and Tier 1 railroad retirement benefits in federal AGI
+    formula: "if(line.VA.return == 0, 0, round(line.F1040.6b, 0))"
+    source: "Instructions, p.12, line 5: the taxable benefits, Form 1040 line 6b"
+  VAADJ.4:
+    label: Income from obligations of the United States
+    formula: "if(line.VA.return == 0, 0, line.VA.ownTreasury + if(line.VA.joint == 1, spouse.line.VA.ownTreasury, 0))"
+    source: "Schedule ADJ, line 4: only Form 1099-INT box 3 in Taxi's scope (Figures §8, note 2)"
+  VAADJ.7:
+    label: Total subtractions
+    formula: "line.VAADJ.4"
+    source: "Schedule ADJ, line 7: lines 4 to 6 (the others are refused, VA.scopeSubtractions)"
+  F760.7:
+    label: Subtractions from Schedule ADJ
+    formula: "line.VAADJ.7"
+    source: "Form 760, line 7: Schedule ADJ, line 7"
+  F760.8:
+    label: Total of the age deduction, social security and the subtractions
+    formula: "line.F760.4 + line.F760.5 + line.F760.7"
+    source: "Form 760, line 8: lines 4 to 7 (line 6, a state income tax refund, is 0: the federal return refuses it)"
+  F760.9:
+    label: Virginia adjusted gross income (VAGI)
+    formula: "line.F760.3 - line.F760.8"
+    source: "Form 760, line 9"
+
+  # Exemptions (page 1, Sections A and B).
+  VA.exemptionCount:
+    label: Section A exemptions (you, your spouse filing jointly, and your dependants)
+    formula: "if(line.VA.return == 0, 0, 1 + line.VA.joint + line.VA.ownDependants)"
+    source: >-
+      Instructions, p.10, Exemptions, Section A: each filer (one even if someone can claim you as a dependant), the
+      spouse on a joint return, and each dependant claimed on the federal return; Va. Code 58.1-322.03(2)(a)
+  VA.ageOrBlind:
+    label: Section B exemptions (65 or older, blind)
+    formula: "if(line.VA.return == 0, 0, line.VA.ownAgeOrBlind + if(line.VA.joint == 1, spouse.line.VA.ownAgeOrBlind, 0))"
+    source: "Instructions, p.10, Exemptions, Section B"
+  VA.exemptionsA:
+    label: Section A exemptions, $930 each
+    formula: "line.VA.exemptionCount * param.vaExemption"
+  VA.exemptionsB:
+    label: Section B exemptions, $800 each
+    formula: "line.VA.ageOrBlind * param.vaExemptionAgeBlind"
+  F760.12:
+    label: Exemptions
+    formula: "line.VA.exemptionsA + line.VA.exemptionsB"
+    source: "Form 760, line 12: Sections A and B"
+
+  # Deductions.
+  F760.10:
+    label: Itemized deductions (Virginia Schedule A)
+    formula: "line.VASA.19"
+    source: "Instructions, p.12, line 10: only when itemized on the federal return, and then required"
+  F760.11:
+    label: Standard deduction
+    formula: >-
+      if(line.VA.return == 0, 0, if(line.US.itemizes == 1, 0,
+      if(line.US.claimable == 1, min(line.VA.standard, max(0, round(line.US.dependentEarned, 0))), line.VA.standard)))
+    source: >-
+      Instructions, p.12, line 11; Dependent on Another's Return: the smaller of the earned income and the standard
+      deduction (Va. Code 58.1-322.03(1)(b)). Earned income is "wages, salaries or professional fees, and other amounts
+      received as compensation for professional services actually rendered" (23VAC10-110-143(C)): the federal Standard
+      Deduction Worksheet for Dependents' earned income (US.dependentEarned), whose line 1z holds the wages, taxable
+      dependent care benefits (line 1e) too, with a W-2 pension from a nonqualified plan (Schedule 1 line 8t) and net
+      earnings from self-employment (SUG-10103)
+  VA.standard:
+    label: Virginia standard deduction for the filing status
+    formula: "if(line.VA.return == 0, 0, if(line.VA.joint == 1, param.vaStandardJoint, param.vaStandardSingle))"
+  VAADJ.101:
+    label: Child and dependent care expenses (deduction code 101)
+    formula: "if(line.VA.return == 0 or line.F2441.6 == 0, 0, if(line.US.careUnmarried == 0, 0, round(line.F2441.6, 0)))"
+    source: >-
+      Instructions, p.23, code 101: the expenses the federal credit is based on (Form 2441, line 6); Va. Code
+      58.1-322.03(3). Only for someone the federal credit is allowed to (P.D. 18-43): not on a separate return of spouses
+      who live together (IRC 21(e)(2) and (4), US.careUnmarried), while a credit limited by the tax keeps its expenses
+  VAADJ.104:
+    label: Commonwealth Savers contributions (deduction code 104)
+    formula: "if(line.VA.return == 0, 0, round(answer.va529, 0) + if(line.VA.joint == 1, round(spouse.answer.va529, 0), 0))"
+    source: "Instructions, pp.23-24, code 104: up to $4,000 per account a year, the rest carried forward; all of it at 70 or older"
+  VAADJ.9:
+    label: Total deductions on Schedule ADJ
+    formula: "line.VAADJ.101 + line.VAADJ.104"
+    source: "Schedule ADJ, lines 8 and 9"
+  F760.13:
+    label: Deductions from Schedule ADJ
+    formula: "line.VAADJ.9"
+    source: "Form 760, line 13: Schedule ADJ, line 9"
+  F760.14:
+    label: Total of the deductions and exemptions
+    formula: "line.F760.10 + line.F760.11 + line.F760.12 + line.F760.13"
+    source: "Form 760, line 14: lines 10 to 13"
+  F760.15:
+    label: Virginia taxable income (a loss when under 0)
+    formula: "line.F760.9 - line.F760.14"
+    source: "Form 760, line 15, and its loss oval"
+  VA.tax:
+    label: Virginia tax, before what the return doesn't handle
+    formula: "if(line.VA.return == 0, 0, if(line.F760.9 < line.VA.threshold, 0, round(bracket(param.vaRates, max(0, line.F760.15)), 0)))"
+    source: >-
+      Instructions, p.14, line 16, and p.36, Tax Rate Schedule, rounded to the dollar (p.36: $4,917.50 is $4,918); $0
+      when VAGI is under the filing threshold (p.4)
+  F760.16:
+    label: Virginia tax
+    formula: "line.VA.tax + line.VA.scope"
+    source: "Form 760, line 16; a return with a situation Taxi doesn't handle (VA.scope) isn't worked out"
+
+  # Spouse tax adjustment (Filing Status 2): Instructions, pp.13-14, the Spouse Tax Adjustment Worksheet.
+  VASTA.1you:
+    label: Spouse tax adjustment, your VAGI
+    formula: >-
+      if(line.VA.jointReturn == 0, 0, round(line.VA.ownItems - if(line.S1.21 == 0, 0,
+      if(line.US.ownStudentLoan + spouse.line.US.ownStudentLoan == 0, 0, line.S1.21 * line.US.ownStudentLoan / (line.US.ownStudentLoan + spouse.line.US.ownStudentLoan))), 0)
+      + round((line.F760.1 - line.F760.5 - round(line.VA.ownItems + spouse.line.VA.ownItems - line.S1.21, 0)) / 2, 0)
+      + line.VA.ownAddition - line.F760.4you - line.VA.ownTreasury)
+    source: >-
+      Instructions, p.13, Spouse Tax Adjustment Worksheet, line 1: each spouse's income items, less each one's age
+      deduction, social security and subtractions, plus additions, from the Worksheet for Determining Separate Virginia
+      Adjusted Gross Income (each spouse's wages, interest and dividends, business income, pensions and IRA
+      distributions, less their adjustments; the student loan interest deduction by who paid the interest). What of
+      federal AGI, less the taxable benefits, neither spouse's own items account for (the part of a capital loss over the
+      joint Schedule D's limit, another joint amount) is shared equally: the instructions don't say how to divide it
+  VASTA.1spouse:
+    label: Spouse tax adjustment, your spouse's VAGI
+    formula: "if(line.VA.jointReturn == 0, 0, line.F760.9 - line.VASTA.1you)"
+    source: "Instructions, p.13, Spouse Tax Adjustment Worksheet, line 1: the two add up to line 9"
+  VASTA.2you:
+    label: Spouse tax adjustment, your exemptions
+    formula: "if(line.VA.jointReturn == 0, 0, param.vaExemption + param.vaExemptionAgeBlind * line.VA.ownAgeOrBlind)"
+    source: "Instructions, p.13, Spouse Tax Adjustment Worksheet, line 2: $930, plus $800 for each of your 65 or older and blind boxes"
+  VASTA.2spouse:
+    label: Spouse tax adjustment, your spouse's exemptions
+    formula: "if(line.VA.jointReturn == 0, 0, param.vaExemption + param.vaExemptionAgeBlind * spouse.line.VA.ownAgeOrBlind)"
+  VASTA.3you:
+    label: Spouse tax adjustment, your VAGI less your exemptions
+    formula: "line.VASTA.1you - line.VASTA.2you"
+  VASTA.3spouse:
+    label: Spouse tax adjustment, your spouse's VAGI less their exemptions
+    formula: "line.VASTA.1spouse - line.VASTA.2spouse"
+  VA.staApplies:
+    label: The spouse tax adjustment applies (1 for yes)
+    formula: >-
+      if(line.VA.jointReturn == 1 and line.VASTA.3you > 0 and line.VASTA.3spouse > 0 and line.F760.15 > param.vaStaMinTaxable and line.VA.tax > 0, 1, 0)
+    source: "Instructions, p.14, line 17, and p.13, the worksheet, line 3: both spouses with income left after their exemptions, combined taxable income over $3,000"
+  VA.staMost:
+    label: The spouse tax adjustment is the most, $259 (1 for yes)
+    formula: "if(line.VA.staApplies == 1 and line.VASTA.5 > param.vaStaShortcutIncome and line.VASTA.4 > param.vaStaShortcutTaxable, 1, 0)"
+    source: "Instructions, p.13, Spouse Tax Adjustment Worksheet, after line 5"
+  VASTA.4:
+    label: Spouse tax adjustment, taxable income
+    formula: "if(line.VA.staApplies == 1, line.F760.15, 0)"
+    source: "Instructions, p.13, Spouse Tax Adjustment Worksheet, line 4: Form 760, line 15"
+  VASTA.5:
+    label: Spouse tax adjustment, the smaller of the two spouses' line 3
+    formula: "if(line.VA.staApplies == 1, min(line.VASTA.3you, line.VASTA.3spouse), 0)"
+    source: "Instructions, p.13, Spouse Tax Adjustment Worksheet, line 5"
+  VASTA.6:
+    label: Spouse tax adjustment, line 4 less line 5
+    formula: "if(line.VA.staApplies == 1 and line.VA.staMost == 0, max(0, line.VASTA.4 - line.VASTA.5), 0)"
+    source: "Instructions, p.13, Spouse Tax Adjustment Worksheet, line 6"
+  VASTA.7:
+    label: Spouse tax adjustment, half of line 4
+    formula: "if(line.VA.staApplies == 1 and line.VA.staMost == 0, round(line.VASTA.4 / 2, 0), 0)"
+    source: "Instructions, p.13, Spouse Tax Adjustment Worksheet, line 7, rounded to the dollar, 50 cents up (p.10, Dollar Amounts)"
+  VASTA.8:
+    label: Spouse tax adjustment, tax on the smaller of lines 5 and 7
+    formula: "if(line.VA.staApplies == 1 and line.VA.staMost == 0, round(bracket(param.vaRates, min(line.VASTA.5, line.VASTA.7)), 0), 0)"
+    source: "Instructions, p.13, Spouse Tax Adjustment Worksheet, line 8, on the rate schedule (Taxi Lead, 2026-12-20)"
+  VASTA.9:
+    label: Spouse tax adjustment, tax on the larger of lines 6 and 7
+    formula: "if(line.VA.staApplies == 1 and line.VA.staMost == 0, round(bracket(param.vaRates, max(line.VASTA.6, line.VASTA.7)), 0), 0)"
+    source: "Instructions, p.13, Spouse Tax Adjustment Worksheet, line 9"
+  VASTA.10:
+    label: Spouse tax adjustment, lines 8 and 9
+    formula: "line.VASTA.8 + line.VASTA.9"
+  VASTA.11:
+    label: Spouse tax adjustment, the tax on Form 760, line 16
+    formula: "if(line.VA.staApplies == 1 and line.VA.staMost == 0, line.VA.tax, 0)"
+  VASTA.12:
+    label: Spouse tax adjustment
+    formula: >-
+      if(line.VA.staMost == 1, param.vaStaMax, if(line.VA.staApplies == 1, min(param.vaStaMax, max(0, line.VASTA.11 - line.VASTA.10)), 0))
+    source: "Instructions, p.13, Spouse Tax Adjustment Worksheet, line 12: line 11 less line 10, at most $259"
+  F760.17:
+    label: Spouse tax adjustment
+    formula: "line.VASTA.12"
+    source: "Form 760, line 17 (Filing Status 2 only)"
+  F760.17spouseVagi:
+    label: Your spouse's VAGI, beside line 17
+    formula: "if(line.VA.jointReturn == 0, 0, line.VASTA.1spouse)"
+    source: "Form 760, line 17: the spouse's VAGI from the worksheet"
+  F760.18:
+    label: Net amount of tax
+    formula: "line.F760.16 - line.F760.17"
+    source: "Form 760, line 18"
+
+  # Payments and credits.
+  F760.19a:
+    label: Virginia income tax withheld, you
+    formula: "if(line.VA.return == 0, 0, line.VA.ownWithheld)"
+    source: "Form 760, line 19a"
+  F760.19b:
+    label: Virginia income tax withheld, your spouse
+    formula: "if(line.VA.jointReturn == 0, 0, spouse.line.VA.ownWithheld)"
+    source: "Form 760, line 19b: the spouse's, on a joint return"
+  F760.20:
+    label: Estimated tax payments for this year
+    formula: "if(line.VA.return == 0, 0, round(answer.vaEstimatedPayments, 0))"
+    source: "Form 760, line 20 (Form 760ES)"
+  F760.21:
+    label: Last year's overpayment applied to this year
+    formula: "if(line.VA.return == 0, 0, round(answer.vaOverpaymentApplied, 0))"
+    source: "Form 760, line 21"
+  F760.22:
+    label: Extension payments
+    formula: "if(line.VA.return == 0, 0, round(answer.vaExtensionPayment, 0))"
+    source: "Form 760, line 22 (Form 760IP)"
+  # The credit for low-income individuals or the Virginia earned income credit (Schedule ADJ, lines 10 to 17).
+  VA.barred:
+    label: The family can't claim the credit for low-income individuals or the Virginia earned income credit (1 for yes)
+    formula: >-
+      if(line.US.claimable == 1, 1, if(line.VA.familyAgeOrBlind > 0, 1, if(line.F760.4 > 0, 1, 0)))
+    source: >-
+      Instructions, p.26, Eligibility Requirements: not someone claimed as a dependant, nor anyone in a family that
+      claims the age deduction or the 65 or blind exemptions, on this return or the spouse's (Va. Code 58.1-339.8(D)).
+      A spouse 65 or older or blind claims that exemption, and an age deduction is only theirs
+  VAADJ.10:
+    label: Family Virginia adjusted gross income
+    formula: "if(line.VA.return == 0, 0, line.VA.familyVagi)"
+    source: >-
+      Schedule ADJ, line 10, and Instructions, p.26: the VAGI of the filers and of each dependant claimed; filing
+      separately, the same family total on each spouse's return, both spouses' and every dependant's of either (Va. Code
+      58.1-339.8(A); SUG-7126's figures, revision 3). With the spouse not in this year, the filer's and their dependants'
+  VAADJ.11:
+    label: People in the family
+    formula: >-
+      line.VA.exemptionCount + if(line.VA.return == 1 and line.US.separate == 1,
+      1 + if(line.VA.separateCouple == 1, spouse.line.VA.ownDependants, 0), 0)
+    source: >-
+      Schedule ADJ, line 11: "the number of family members listed in Line 10", the filers and the dependants claimed;
+      filing separately, the spouse on every return, and the dependants the spouse claims when their return is in this
+      year (SUG-7126's figures, revision 3)
+  VA.guideline:
+    label: 2026 poverty guideline for the family
+    formula: "if(line.VA.return == 0, 0, param.vaPovertyFirst + param.vaPovertyEach * (line.VAADJ.11 - 1))"
+    source: "Instructions, p.26, line 11 and the Poverty Guidelines table: the family members listed on line 10"
+  VAADJ.12:
+    label: Exemptions for the credit for low-income individuals
+    formula: "if(line.VA.return == 0, 0, if(line.VA.barred == 0 and line.VAADJ.10 <= line.VA.guideline, line.VA.exemptionCount, 0))"
+    source: "Schedule ADJ, line 12: the personal and dependent exemptions (Section A), when family VAGI is at or under the guideline"
+  VAADJ.13:
+    label: Credit for low-income individuals
+    formula: "line.VAADJ.12 * param.vaLowIncomeCredit"
+    source: "Schedule ADJ, line 13: $300 for each exemption on line 12, nonrefundable"
+  VAADJ.14:
+    label: Federal earned income credit
+    formula: "if(line.VA.return == 0, 0, if(line.VA.barred == 1, 0, round(line.F1040.27a, 0)))"
+    source: "Schedule ADJ, line 14: the earned income credit claimed on the federal return (Form 1040, line 27a)"
+  VAADJ.16b:
+    label: Virginia earned income credit, refundable
+    formula: "round(line.VAADJ.14 * param.vaEicRate, 0)"
+    source: "Schedule ADJ, line 16b: 20% of line 14"
+  VAADJ.17:
+    label: Credit for low-income individuals or Virginia earned income credit
+    formula: "max(line.VAADJ.16b, min(line.VAADJ.13, line.F760.18))"
+    source: "Schedule ADJ, line 17: the larger of line 16b and the smaller of line 13 and Form 760, line 18"
+  F760.23:
+    label: Credit for low-income individuals or Virginia earned income credit
+    formula: "line.VAADJ.17"
+    source: "Form 760, line 23: Schedule ADJ, line 17"
+  F760.26:
+    label: Total payments and credits
+    formula: "line.F760.19a + line.F760.19b + line.F760.20 + line.F760.21 + line.F760.22 + line.F760.23"
+    source: "Form 760, line 26: lines 19a to 25 (lines 24 and 25 are refused: ST.scope and VA.scopeCredits)"
+  F760.27:
+    label: Tax you owe
+    formula: "max(0, line.F760.18 - line.F760.26)"
+    source: "Form 760, line 27"
+  F760.28:
+    label: Overpayment
+    formula: "max(0, line.F760.26 - line.F760.18)"
+    source: "Form 760, line 28"
+  F760.33:
+    label: Consumer's use tax
+    formula: "if(line.VA.return == 0, 0, round(answer.vaUseTax, 0))"
+    source: "Form 760, line 33, and Instructions, pp.15-16"
+  F760.34:
+    label: Total adjustments
+    formula: "line.F760.33"
+    source: "Form 760, line 34: lines 29 to 33 (lines 29 to 32 aren't asked)"
+  F760.35:
+    label: Amount you owe
+    formula: "if(line.F760.27 > 0, line.F760.27 + line.F760.34, max(0, line.F760.34 - line.F760.28))"
+    source: "Form 760, line 35"
+  F760.36:
+    label: Your refund
+    formula: "if(line.F760.28 > line.F760.34, line.F760.28 - line.F760.34, 0)"
+    source: "Form 760, line 36"
+  VA.net:
+    label: Virginia refund less the amount owed
+    formula: "line.F760.36 - line.F760.35"
+
+  # Virginia Schedule A: federal Schedule A with Virginia's changes (Schedule A instructions, Virginia Exceptions to
+  # Federal Schedule A), when the federal return itemizes.
+  VA.itemizes:
+    label: The Virginia return itemizes, as the federal one does (1 for yes)
+    formula: "if(line.VA.return == 0, 0, line.US.itemizes)"
+    source: "Instructions, p.12, line 10: itemize on the Virginia return only when itemizing on the federal one"
+  VA.limitThreshold:
+    label: Virginia's limit on itemized deductions, from federal AGI over
+    formula: >-
+      if(line.VA.return == 0, 0, if(line.US.jointRates == 1, param.vaLimitJoint, if(line.US.hoh == 1, param.vaLimitHead,
+      if(line.US.separate == 1, param.vaLimitSeparate, param.vaLimitSingle))))
+    source: "Schedule A, line 17: by the federal filing status"
+  VA.limited:
+    label: Virginia's limit on itemized deductions applies (1 for yes)
+    formula: "if(line.VA.itemizes == 1 and line.F760.1 > line.VA.limitThreshold, 1, 0)"
+    source: "Schedule A, line 17: federal AGI over the threshold"
+  VASA.1:
+    label: Medical and dental expenses
+    formula: "if(line.VA.itemizes == 0, 0, round(line.SA.1, 0))"
+    source: "Schedule A, line 1: as on federal Schedule A"
+  VASA.2:
+    label: Federal adjusted gross income
+    formula: "if(line.VA.itemizes == 0, 0, line.F760.1)"
+    source: "Schedule A, line 2"
+  VASA.3:
+    label: 10% of federal AGI
+    formula: "round(max(0, line.VASA.2) * param.vaMedicalFloor, 0)"
+    source: "Schedule A, line 3"
+  VASA.4:
+    label: Medical and dental expenses over 10% of federal AGI
+    formula: "max(0, line.VASA.1 - line.VASA.3)"
+    source: "Schedule A, line 4"
+  VASA.5a:
+    label: State and local income taxes
+    formula: >-
+      if(line.VA.itemizes == 0, 0, if(line.VA.limited == 1, min(round(line.SA.5a, 0), round(line.SA.saltLimit, 0)), round(line.SA.5a, 0)))
+    source: >-
+      Schedule A instructions, line 5a: as on the federal return, and capped at the year's federal limit (Schedule A
+      line 5e's) only when the limited itemized deduction worksheet applies; taken back out on line 18
+  VASA.5b:
+    label: State and local real estate taxes
+    formula: "if(line.VA.itemizes == 0, 0, round(line.SA.5b, 0))"
+    source: "Schedule A instructions, line 5b: without the federal limit on state and local taxes"
+  VASA.5c:
+    label: State and local personal property taxes
+    formula: "if(line.VA.itemizes == 0, 0, round(line.SA.5c, 0))"
+    source: "Schedule A instructions, line 5c: without the federal limit on state and local taxes"
+  VASA.7:
+    label: Taxes you paid
+    formula: "line.VASA.5a + line.VASA.5b + line.VASA.5c"
+    source: "Schedule A, lines 5d and 7 (no line 6 tax in Taxi's scope)"
+  VASA.8a:
+    label: Home mortgage interest and points on Form 1098
+    formula: "if(line.VA.itemizes == 0, 0, round(line.SA.8a, 0))"
+    source: "Schedule A, line 8a: as on federal Schedule A"
+  VASA.8e:
+    label: Home mortgage interest and mortgage insurance premiums
+    formula: "if(line.VA.itemizes == 0, 0, line.VASA.8a + round(line.SA.8d, 0))"
+    source: >-
+      Schedule A, lines 8d and 8e: line 8a, and the mortgage insurance premiums of line 8d as on federal Schedule A
+      (conformed: Tax Bulletin 26-1); lines 8b and 8c aren't in Taxi's scope
+  VASA.10:
+    label: Interest you paid
+    formula: "line.VASA.8e"
+    source: "Schedule A, line 10 (no investment interest, line 9)"
+  VASA.14:
+    label: Gifts to charity
+    formula: "if(line.VA.itemizes == 0, 0, round(line.SA.15, 0))"
+    source: >-
+      Schedule A, line 14, and its caution: "Report the limited amount as defined under federal law", the gifts after
+      2026's floor of 0.5% of AGI (federal Schedule A, line 15; IRC 170(b)(1)(I))
+  VASA.12:
+    label: Gifts other than by cash or check
+    formula: "if(line.VA.itemizes == 0, 0, round(max(0, line.SA.12 - line.SA.giftFloor), 0))"
+    source: >-
+      Schedule A, line 12: the floor comes off gifts other than cash first (IRC 170(b)(1)(I) orders it: (D), (C), (B),
+      (E), (A), then (G), cash to public charities), so line 12 is what is left of them (Taxi Lead, 2026-12-20)
+  VASA.11:
+    label: Gifts by cash or check
+    formula: "line.VASA.14 - line.VASA.12"
+    source: "Schedule A, line 11: the rest of line 14 (line 13, a carryover, is 0)"
+  VASAW.1:
+    label: Limited itemized deduction worksheet, the deductions the limit applies to
+    formula: "if(line.VA.limited == 0, 0, line.VASA.4 + line.VASA.5a + line.VASA.5b + line.VASA.5c + line.VASA.10 + line.VASA.14)"
+    source: "Schedule A, limited itemized deduction worksheet, line 1: lines 4, 5a (capped), 5b, 5c, 10 and 14"
+  VASAW.3:
+    label: Limited itemized deduction worksheet, less medical expenses
+    formula: "if(line.VA.limited == 0, 0, line.VASAW.1 - line.VASA.4)"
+    source: "Schedule A, limited itemized deduction worksheet, lines 2 and 3: line 2 is line 4 (no investment interest, casualty or gambling losses in Taxi's scope)"
+  VASAW.4:
+    label: Limited itemized deduction worksheet, 80% of line 3
+    formula: "round(line.VASAW.3 * param.vaLimitMost, 0)"
+    source: "Schedule A, limited itemized deduction worksheet, line 4"
+  VASAW.5:
+    label: Limited itemized deduction worksheet, federal AGI
+    formula: "if(line.VA.limited == 0, 0, line.F760.1)"
+    source: "Schedule A, limited itemized deduction worksheet, line 5"
+  VASAW.6:
+    label: Limited itemized deduction worksheet, the threshold
+    formula: "if(line.VA.limited == 0, 0, line.VA.limitThreshold)"
+    source: "Schedule A, limited itemized deduction worksheet, line 6"
+  VASAW.7:
+    label: Limited itemized deduction worksheet, federal AGI over the threshold
+    formula: "line.VASAW.5 - line.VASAW.6"
+    source: "Schedule A, limited itemized deduction worksheet, line 7"
+  VASAW.8:
+    label: Limited itemized deduction worksheet, 3% of line 7
+    formula: "round(line.VASAW.7 * param.vaLimitRate, 0)"
+    source: "Schedule A, limited itemized deduction worksheet, line 8"
+  VASAW.9:
+    label: Limited itemized deduction worksheet, the smaller of lines 4 and 8
+    formula: "min(line.VASAW.4, line.VASAW.8)"
+    source: "Schedule A, limited itemized deduction worksheet, line 9"
+  VASAW.10:
+    label: Limited itemized deduction worksheet, line 3
+    formula: "line.VASAW.3"
+    source: "Schedule A, limited itemized deduction worksheet, line 10"
+  VASAW.11:
+    label: Limited itemized deduction worksheet, line 9 divided by line 10
+    formula: "if(line.VASAW.10 == 0, 0, round(line.VASAW.9 / line.VASAW.10, 3))"
+    source: "Schedule A, limited itemized deduction worksheet, line 11: to three decimal places"
+  VASAW.12a:
+    label: Limited itemized deduction worksheet, line 1 less line 9
+    formula: "line.VASAW.1 - line.VASAW.9"
+    source: "Schedule A, limited itemized deduction worksheet, line 12a: to Schedule A, line 17"
+  VASAW.13:
+    label: Limited itemized deduction worksheet, state and local income taxes
+    formula: "if(line.VA.limited == 0, 0, line.VASA.5a)"
+    source: "Schedule A, limited itemized deduction worksheet, line 13: line 5a, capped"
+  VASAW.14:
+    label: Limited itemized deduction worksheet, line 13 times line 11
+    formula: "round(line.VASAW.13 * line.VASAW.11, 0)"
+    source: "Schedule A, limited itemized deduction worksheet, line 14"
+  VASAW.15:
+    label: Limited itemized deduction worksheet, the income taxes to take back out
+    formula: "line.VASAW.13 - line.VASAW.14"
+    source: "Schedule A, limited itemized deduction worksheet, line 15: to Schedule A, line 18"
+  VASA.17:
+    label: Itemized deductions
+    formula: "if(line.VA.limited == 1, line.VASAW.12a, line.VASA.4 + line.VASA.7 + line.VASA.10 + line.VASA.14)"
+    source: "Schedule A, line 17: lines 4, 7, 10 and 14, or the limited worksheet's line 12a"
+  VASA.18:
+    label: State and local income taxes taken back out
+    formula: "if(line.VA.limited == 1, line.VASAW.15, line.VASA.5a)"
+    source: "Schedule A, line 18: line 5a, or the limited worksheet's line 15 (no foreign income tax on line 6 in Taxi's scope)"
+  VASA.19:
+    label: Virginia itemized deductions
+    formula: "max(0, line.VASA.17 - line.VASA.18)"
+    source: "Schedule A, line 19: to Form 760, line 10"

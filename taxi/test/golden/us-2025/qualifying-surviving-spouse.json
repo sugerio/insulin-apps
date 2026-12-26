@@ -57,7 +57,8 @@
 "digitalAssets":false,
 "died":"no",
 "hasMarketplace":false,
-"couldFileJointlyYearOfDeath":true
+"couldFileJointlyYearOfDeath":true,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

@@ -20,7 +20,8 @@
 "paidOwnSupport":false,
 "filedJointReturn":false,
 "citizenOrResident":true,
-"releasedToOther":false
+"releasedToOther":false,
+"placedInYear":"no"
 }
 }
 ]
@@ -57,7 +58,8 @@
 "hasWages":true,
 "canBeClaimed":true,
 "claimedAsDependent":true,
-"paidHalfOfHome":true
+"paidHalfOfHome":true,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

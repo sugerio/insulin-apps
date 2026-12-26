@@ -60,7 +60,8 @@
 "spouseDiedIn2025":false,
 "spouseDiedIn2023Or2024":false,
 "couldFileJointlyYearOfDeath":true,
-"paidHalfOfHome":true
+"paidHalfOfHome":true,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

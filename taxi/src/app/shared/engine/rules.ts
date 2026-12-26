@@ -36,6 +36,10 @@ import { parseFormula, references, type Formula } from "./formula.ts";
 //                                 (a list: sum, count, max, min)
 // A line with `each: dependant` is worked out once for each dependant in the year and reads:
 //   dependant.age                 the dependant's age on December 31
+//   dependant.birthMonth          the month the dependant was born, 1 to 12
+//   dependant.youngerThanYou      1 when the dependant was born on a later date than the person whose return claims them
+//                                 (the person preparing's when no one is named), or, when the year's filing status is
+//                                 joint, than either spouse; 0 otherwise, the same birth date included
 //   dependant.answer.<question>   an answer about the dependant (a question with `dependant: true`)
 //   line.<form>.<line>            another line worked out for the same dependant
 //   param.<name>, family.<fact>   as above
@@ -1939,14 +1943,14 @@ function refType(ruleSet: RuleSet, path: string[], fail: (message: string) => ne
     }
     case "dependant": {
       if (scope !== "dependant") return fail(`${name}: only a line with each: dependant reads dependant.<…>; a return reads dependants.<line>`);
-      if (rest.length === 1 && (rest[0] === "age" || rest[0] === "birthMonth")) return "number";
+      if (rest.length === 1 && (rest[0] === "age" || rest[0] === "birthMonth" || rest[0] === "youngerThanYou")) return "number";
       if (rest.length === 2 && rest[0] === "answer") {
         const question = ruleSet.questions.get(rest[1]!);
         if (!question) return fail(`No question ${rest[1]}`);
         if (!question.dependant) return fail(`${name}: ${question.id} is asked about an adult (add dependant: true to ask it about each dependant)`);
         return isNumberQuestion(question.type) ? "number" : question.type === "boolean" ? "boolean" : "string";
       }
-      return fail(`${name}: a dependant has age, birthMonth and answer.<question>`);
+      return fail(`${name}: a dependant has age, birthMonth, youngerThanYou and answer.<question>`);
     }
     case "dependants": {
       // One value per dependant claimed on this return: a list, like a slip box.

@@ -39,7 +39,8 @@
 "earlierMarriageInCommunityState":true,
 "digitalAssets":false,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":true,
@@ -68,7 +69,8 @@
 "paidForCare":false,
 "hasValidSSN":true,
 "digitalAssets":false,
-"died":"no"
+"died":"no",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

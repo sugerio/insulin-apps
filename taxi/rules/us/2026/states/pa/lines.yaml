@@ -1,0 +1,422 @@
+# Pennsylvania's 2026 PA-40 and its schedules (SUG-7127 §3 to §7 and Appendix A), on the 2025 forms' line numbers.
+#
+# Who holds which line: a person's own PA Schedules A, B, C and D (PAA, PAB, PAC, PAD) are on their own record, as each
+# spouse files their own when either has adjustments, and spouses' amounts never offset each other. The PA-40 and
+# Schedules O, SP and DC are on the return's filer: the person preparing on a joint PA-40, each spouse on separate ones.
+# Schedule O's columns are `c` (this person) and `d` (the spouse, on a joint return: their own `c`).
+#
+# Whole dollars on the PA-40 and every schedule (Instructions (2025), p. 4, Rounding Numbers): each line that totals
+# slips or answers is rounded, half a dollar up and a loss on its size, and the rounded lines are added.
+lines:
+  # The hooks the shared machinery reads (states.PA, state.yaml).
+  PA.files:
+    label: A Pennsylvania return is filed with this one (1 for yes)
+    formula: 'if(person.province == "PA" or (line.US.joint == 1 and spouse.person.province == "PA"), 1, 0)'
+  PA.joint:
+    label: The PA-40 is a joint one (1 for yes)
+    formula: "line.US.joint"
+    source: "Instructions (2025), pp. 6 and 7: a joint PA-40 for a married couple filing jointly; Taxi files it as the federal return is filed"
+  PA.required:
+    label: Pennsylvania requires this PA-40 (1 for yes)
+    formula: >-
+      if(line.PA40.9 > param.paFilingThreshold or line.PA40.4 < 0 or line.PA40.5 < 0 or line.PAC.5 > param.paFilingThreshold
+      or (line.PA.joint == 1 and spouse.line.PAC.5 > param.paFilingThreshold), 1, 0)
+    source: "Instructions (2025), p. 4, Who Must File a PA Tax Return?: more than $33 of PA gross taxable income, or a loss from any transaction"
+
+  # PA Schedule A, Interest Income (this person's own): Pennsylvania taxes other states' bond interest (box 8) and not
+  # U.S. or Pennsylvania obligations (box 3, and the Pennsylvania part of box 8). Lines 3, 5, 8 and 11 to 15 stay 0 here:
+  # the federal return refuses what would fill them.
+  PAA.1:
+    label: "PA Schedule A, line 1: taxable interest (federal Form 1040, line 2b, this person's)"
+    formula: "round(line.US.ownTaxableInterest, 0)"
+  PAA.2:
+    label: "PA Schedule A, line 2: tax-exempt interest (Form 1099-INT, box 8)"
+    formula: "round(sum(INT.box8), 0)"
+    source: "Schedule A (2025), line 2; Instructions (2025), p. 14, line 2: obligations of other states are taxable"
+  PAA.4:
+    label: "PA Schedule A, line 4: total interest"
+    formula: "line.PAA.1 + line.PAA.2"
+  PAA.6:
+    label: "PA Schedule A, line 6: interest on obligations of Pennsylvania and its political subdivisions"
+    # Asked only on a Pennsylvania return: a couple's tax forgiveness on separate returns reads the other spouse's
+    # eligibility income, which counts this interest either way (PA.spExempt adds it back), so a spouse who isn't a
+    # Pennsylvania resident isn't asked.
+    formula: "if(line.PA.files == 1 and sum(INT.box8) > 0, round(min(answer.paExemptInterestPa, sum(INT.box8)), 0), 0)"
+    source: "Schedule A (2025), line 6; Instructions (2025), p. 14, line 2"
+  PAA.7:
+    label: "PA Schedule A, line 7: interest on U.S. obligations (Form 1099-INT, box 3)"
+    formula: "round(sum(INT.box3), 0)"
+    source: "Schedule A (2025), line 7"
+  PAA.9:
+    label: "PA Schedule A, line 9: interest Pennsylvania doesn't tax"
+    formula: "line.PAA.6 + line.PAA.7"
+  PAA.10:
+    label: "PA Schedule A, line 10: line 4 less line 9"
+    formula: "line.PAA.4 - line.PAA.9"
+  PAA.16:
+    label: "PA Schedule A, line 16: PA-taxable interest"
+    formula: "line.PAA.10"
+
+  # PA Schedule B, Dividend and Capital Gains Distributions Income (this person's own): capital gain distributions are
+  # dividends here, and exempt-interest dividends are taxed but for their U.S. and Pennsylvania part.
+  PAB.1:
+    label: "PA Schedule B, line 1: dividends (federal Form 1040, line 3b, this person's)"
+    formula: "round(line.US.ownOrdinaryDividends, 0)"
+  PAB.3:
+    label: "PA Schedule B, line 3: dividends from U.S. government and Pennsylvania obligations"
+    # Asked only on a Pennsylvania return, as PAA.6.
+    formula: "if(line.PA.files == 1 and sum(DIV.box1A) + sum(DIV.box12) > 0, round(min(answer.paExemptDividends, sum(DIV.box1A) + sum(DIV.box12)), 0), 0)"
+    source: "Schedule B (2025), line 3"
+  PAB.5:
+    label: "PA Schedule B, line 5: dividends Pennsylvania doesn't tax"
+    formula: "line.PAB.3"
+  PAB.6:
+    label: "PA Schedule B, line 6: line 1 less line 5"
+    formula: "line.PAB.1 - line.PAB.5"
+  PAB.7:
+    label: "PA Schedule B, line 7: exempt-interest dividends (Form 1099-DIV, box 12)"
+    formula: "round(sum(DIV.box12), 0)"
+    source: "Schedule B (2025), line 7"
+  PAB.10:
+    label: "PA Schedule B, line 10: capital gain distributions (Form 1099-DIV, box 2a)"
+    formula: "round(sum(DIV.box2A), 0)"
+    source: "Schedule B (2025), line 10; Instructions (2025), p. 15, line 3: \"Report capital gains distributions ... as PA-taxable dividend income\""
+  PAB.12:
+    label: "PA Schedule B, line 12: PA-taxable dividends"
+    formula: "line.PAB.6 + line.PAB.7 + line.PAB.10"
+
+  # PA Schedule C, Profit or Loss from Business or Profession (this person's own), from the federal Schedule C's answers:
+  # business meals count in full (federal line 24b takes half), and half the self-employment tax and the QBI deduction
+  # aren't expenses (PIT Guide, Net Income (Loss) from the Operation of a Business). The federal return refuses the rest.
+  PAC.1a:
+    label: "PA Schedule C, line 1a: gross receipts"
+    formula: "if(answer.hasSelfEmployment, round(line.SC.1, 0), 0)"
+    source: "Schedule C (03-26), line 1a; federal Schedule C, line 1"
+  PAC.1c:
+    label: "PA Schedule C, line 1c: line 1a less returns and allowances"
+    formula: "line.PAC.1a"
+  PAC.3:
+    label: "PA Schedule C, line 3: gross profit (no cost of goods sold)"
+    formula: "line.PAC.1c"
+  PAC.5:
+    label: "PA Schedule C, line 5: gross income"
+    formula: "line.PAC.3"
+  PAC.6:
+    label: "PA Schedule C, line 6: advertising"
+    formula: "round(line.SC.8, 0)"
+  PAC.10:
+    label: "PA Schedule C, line 10: car and truck expenses"
+    formula: "round(line.SC.9, 0)"
+  PAC.17:
+    label: "PA Schedule C, line 17: insurance"
+    formula: "round(line.SC.15, 0)"
+  PAC.20:
+    label: "PA Schedule C, line 20: legal and professional services"
+    formula: "round(line.SC.17, 0)"
+  PAC.22:
+    label: "PA Schedule C, line 22: office supplies"
+    formula: "round(line.SC.18, 0)"
+  PAC.25:
+    label: "PA Schedule C, line 25: rent on business property"
+    formula: "round(line.SC.20b, 0)"
+  PAC.27:
+    label: "PA Schedule C, line 27: subcontractor fees (contract labor)"
+    formula: "round(line.SC.11, 0)"
+  PAC.28:
+    label: "PA Schedule C, line 28: supplies"
+    formula: "round(line.SC.22, 0)"
+  PAC.31:
+    label: "PA Schedule C, line 31: travel and entertainment, with all of the business meals"
+    formula: "round(line.SC.24a + if(answer.hasSelfEmployment, answer.businessMeals, 0), 0)"
+    source: "PIT Guide, Net Income (Loss) from the Operation of a Business: \"Pennsylvania allows 100 percent of customary and reasonable amounts expensed on business meals\""
+  PAC.32:
+    label: "PA Schedule C, line 32: utilities"
+    formula: "round(line.SC.25, 0)"
+  PAC.37:
+    label: "PA Schedule C, line 37: other expenses"
+    formula: "round(line.SC.27b, 0)"
+  PAC.38:
+    label: "PA Schedule C, line 38: total expenses"
+    formula: >-
+      line.PAC.6 + line.PAC.10 + line.PAC.17 + line.PAC.20 + line.PAC.22 + line.PAC.25 + line.PAC.27 + line.PAC.28
+      + line.PAC.31 + line.PAC.32 + line.PAC.37
+  PAC.39:
+    label: "PA Schedule C, line 39: net profit (loss)"
+    formula: "line.PAC.5 - line.PAC.38"
+    source: "Schedule C (03-26), line 39: to PA-40, line 4; a loss reduces only this person's other business income"
+
+  # PA Schedule D, Sale, Exchange, or Disposition of Property (this person's own): every 1099-B summary's gain or loss,
+  # with no split between short and long term, no $3,000 limit and no carryover.
+  PAD.3:
+    label: "PA Schedule D, line 3: net gain (loss) on the sales (Forms 1099-B, proceeds less cost)"
+    formula: "if(answer.hasBrokerSales, round(sum(B.box1D) - sum(B.box1E), 0), 0)"
+    source: "Schedule D (2025), lines 1 and 3; Instructions (2025), p. 17, line 5: \"PA law does not distinguish between long-term and short term gains\""
+  PAD.12:
+    label: "PA Schedule D, line 12: net gain (loss)"
+    formula: "line.PAD.3"
+
+  # PA Schedule O, Other Deductions: this person's column (`c`), and on a joint return the spouse's own (`d`), each no
+  # more than that person's own part of line 9 (Instructions (2025), p. 21).
+  PAO.2c:
+    label: "PA Schedule O, line 2: 529 qualified tuition program contributions"
+    formula: "round(answer.pa529, 0)"
+    source: "Schedule O (2025), Section I: \"Limit $19,000 per beneficiary, per taxpayer-spouse\" (the federal gift tax exclusion for {year})"
+  PAO.4c:
+    label: "PA Schedule O, line 4: PA ABLE account contributions"
+    formula: "round(min(answer.paAble, param.paAbleLimit), 0)"
+  PAO.6c:
+    label: "PA Schedule O, line 6: health savings account contributions allowed federally"
+    formula: "round(line.F8889.13, 0)"
+    source: "Schedule O (2025), line 6: \"Health Savings Account contributions allowed for federal purposes\" (this person's Form 8889, line 13)"
+  PA.studentLoanShare:
+    label: This person's share of the federal student loan interest deduction, by the interest each spouse paid
+    formula: >-
+      if(line.S1.21 == 0, 0, if(line.US.joint == 0, round(line.S1.21, 0),
+      round(line.S1.21 * line.US.ownStudentLoan / (line.US.ownStudentLoan + spouse.line.US.ownStudentLoan), 0)))
+  PAO.7c:
+    label: "PA Schedule O, line 7: student loan interest"
+    # Taxi Lead's answer Q1 on SUG-7166, provisional until the 2026 Schedule O: the deduction allowed federally, split
+    # between spouses by the interest each paid, the spouse's the rest, so the two add up to it.
+    formula: >-
+      min(param.paStudentLoanLimit, if(line.US.joint == 1 and person.role == "spouse",
+      round(line.S1.21, 0) - spouse.line.PA.studentLoanShare, line.PA.studentLoanShare))
+    source: >-
+      Schedule O (2025), line 7: "the amount of Student Loan Interest Deduction for the taxpayer and/or spouse allowed
+      for federal income tax purposes", not more than $2,500 a taxable year
+  PAO.8c:
+    label: "PA Schedule O, line 8: total deductions"
+    formula: "line.PAO.2c + line.PAO.4c + line.PAO.6c + line.PAO.7c"
+  PAO.9c:
+    label: "PA Schedule O, line 9: this person's own part of PA-40 line 9"
+    formula: "round(line.ST.ownWages, 0) + line.PAA.16 + line.PAB.12 + max(0, line.PAC.39) + max(0, line.PAD.12)"
+    source: "Instructions (2025), p. 21: the total PA taxable income for the taxpayer or spouse had they filed separately"
+  PAO.10c:
+    label: "PA Schedule O, line 10: the smaller of lines 8 and 9"
+    formula: "min(line.PAO.8c, line.PAO.9c)"
+  PAO.2d:
+    label: "PA Schedule O, line 2, the spouse's column: 529 contributions"
+    formula: "if(line.PA.joint == 1, spouse.line.PAO.2c, 0)"
+  PAO.8d:
+    label: "PA Schedule O, line 8, the spouse's column: total deductions"
+    formula: "if(line.PA.joint == 1, spouse.line.PAO.8c, 0)"
+  PAO.9d:
+    label: "PA Schedule O, line 9, the spouse's column: their own part of PA-40 line 9"
+    formula: "if(line.PA.joint == 1, spouse.line.PAO.9c, 0)"
+  PAO.10d:
+    label: "PA Schedule O, line 10, the spouse's column: the smaller of lines 8 and 9"
+    formula: "min(line.PAO.8d, line.PAO.9d)"
+  PAO.11:
+    label: "PA Schedule O, line 11: total other deductions"
+    formula: "line.PAO.10c + line.PAO.10d"
+
+  # The PA-40 (2025's lines). A class's loss (lines 4 and 5) is reported only when no one on the return has income in
+  # it, and never reduces line 9; lines 6 to 8 are outside Taxi's federal scope.
+  PA40.1a:
+    label: "Gross compensation (Forms W-2, box 16, where box 15 is PA)"
+    formula: "round(line.ST.ownWages + if(line.PA.joint == 1, spouse.line.ST.ownWages, 0), 0)"
+    source: "Instructions (2025), p. 10, line 1a: box 16 \"usually shows your PA-taxable compensation\""
+  PA40.1c:
+    label: "Net compensation"
+    formula: "line.PA40.1a"
+  PA40.2:
+    label: "Interest income"
+    formula: "line.PAA.16 + if(line.PA.joint == 1, spouse.line.PAA.16, 0)"
+  PA40.3:
+    label: "Dividend and capital gains distributions income"
+    formula: "line.PAB.12 + if(line.PA.joint == 1, spouse.line.PAB.12, 0)"
+  PA40.4:
+    label: "Net income (loss) from a business"
+    formula: >-
+      if(line.PA.joint == 0, line.PAC.39, if(max(0, line.PAC.39) + max(0, spouse.line.PAC.39) > 0,
+      max(0, line.PAC.39) + max(0, spouse.line.PAC.39), line.PAC.39 + spouse.line.PAC.39))
+    source: "Instructions (2025), p. 15, Reporting Net Income, Gains, and Losses on Lines 4, 5, and 6: one spouse's loss doesn't reduce the other's income"
+  PA40.5:
+    label: "Net gain (loss) from the sale of property"
+    formula: >-
+      if(line.PA.joint == 0, line.PAD.12, if(max(0, line.PAD.12) + max(0, spouse.line.PAD.12) > 0,
+      max(0, line.PAD.12) + max(0, spouse.line.PAD.12), line.PAD.12 + spouse.line.PAD.12))
+    source: "Instructions (2025), p. 15, Reporting Net Income, Gains, and Losses on Lines 4, 5, and 6"
+  PA40.9:
+    label: "Total PA taxable income"
+    formula: "max(0, line.PA40.1c) + max(0, line.PA40.2) + max(0, line.PA40.3) + max(0, line.PA40.4) + max(0, line.PA40.5)"
+    source: "PA-40 (2025), line 9: \"Add only the positive income amounts ... DO NOT ADD any losses\""
+  PA40.10:
+    label: "Other deductions (PA Schedule O)"
+    formula: "line.PAO.11"
+  PA40.11:
+    label: "Adjusted PA taxable income"
+    formula: "line.PA40.9 - line.PA40.10"
+  PA40.12:
+    label: "PA tax liability"
+    formula: "if(line.PA.files == 1, round(line.PA40.11 * param.paRate, 0) + line.PASCOPE.return, 0)"
+  PA40.13:
+    label: "Pennsylvania income tax withheld"
+    formula: "if(line.PA.files == 1, round(line.ST.ownWithheld + if(line.PA.joint == 1, spouse.line.ST.ownWithheld, 0), 0), 0)"
+    source: "Instructions (2025), p. 21, line 13: the PA tax on Forms W-2 (box 17) and 1099; not local tax (W-2 box 19)"
+  PA40.14:
+    label: "Credit from your {lastYear} PA-40"
+    formula: "round(answer.paPriorYearCredit, 0)"
+  PA40.15:
+    label: "{year} estimated installments"
+    formula: "round(answer.paEstimatedPayments, 0)"
+  PA40.16:
+    label: "{year} extension payment"
+    formula: "round(answer.paExtensionPayment, 0)"
+  PA40.18:
+    label: "Total estimated payments and credits"
+    formula: "line.PA40.14 + line.PA40.15 + line.PA40.16"
+  PA40.19b:
+    label: "Dependent children (PA Schedule SP)"
+    formula: "if(line.PASP.16 > 0, line.PA.spChildren, 0)"
+  PA40.20:
+    label: "Total eligibility income (PA Schedule SP)"
+    formula: "if(line.PASP.16 > 0, line.PASP.11, 0)"
+  PA40.21:
+    label: "Tax forgiveness credit (PA Schedule SP)"
+    formula: "line.PASP.16 + line.PASCOPE.forgiveness"
+  PA40.23:
+    label: "Other credits (PA Schedule DC)"
+    formula: "line.PADC.2"
+  PA40.24:
+    label: "Total payments and credits"
+    formula: "line.PA40.13 + line.PA40.18 + line.PA40.21 + line.PA40.23"
+  PA40.25:
+    label: "Use tax"
+    formula: "round(answer.paUseTax, 0)"
+    source: "Instructions (2025), pp. 22 and 23, line 25: \"If you do not have a use tax liability ..., you must enter zero\""
+  PA40.26:
+    label: "Tax due"
+    formula: "max(0, line.PA40.12 + line.PA40.25 - line.PA40.24)"
+  PA40.28:
+    label: Total payment due
+    formula: "line.PA40.26"
+    source: "PA-40 (2025), line 28: line 26 and line 27 (penalties and interest, which Taxi doesn't work out)"
+  PA40.29:
+    label: "Overpayment"
+    formula: "max(0, line.PA40.24 - line.PA40.12 - line.PA40.25)"
+  PA40.30:
+    label: Refund
+    formula: "line.PA40.29"
+  PA.net:
+    label: Pennsylvania refund less the amount owed
+    formula: "line.PA40.30 - line.PA40.28"
+
+  # PA Schedule SP, Special Tax Forgiveness (SUG-7127 §6.1): the claimant's status and dependent children set the table,
+  # and eligibility income (taxable income and what Pennsylvania doesn't tax) the share forgiven. Its own questions are
+  # asked only when the slips alone leave some forgiveness possible, with a tax to forgive.
+  PA.spChild:
+    each: dependant
+    label: A dependent child for tax forgiveness (1 for yes)
+    formula: >-
+      if(line.DEP.dependent == 1, if(dependant.answer.relationship == "child" or dependant.answer.relationship == "foster", 1,
+      if(dependant.answer.relationship == "descendant", if(dependant.answer.paGrandchild, 1, 0), 0)), 0)
+    source: "Schedule SP (2025), Section II: a son, daughter, stepchild, adopted child, grandchild or foster child claimed as a dependent on the federal return"
+  PA.spChildren:
+    label: Dependent children for tax forgiveness (PA Schedule SP, Section II)
+    formula: "if(line.US.claimsDependants == 1, sum(dependants.PA.spChild), 0)"
+  PA.spBase:
+    label: Eligibility income forgiven in full (PA Schedule SP, Table 1 or 2)
+    formula: "if(line.PA.joint == 1, param.paSpBaseMarried, param.paSpBaseUnmarried) + param.paSpPerChild * line.PA.spChildren"
+    source: "Schedule SP (2025), Section I and Eligibility Income Tables: Table 2 for a married claimant, Table 1 otherwise"
+  PA.spSlips:
+    label: Eligibility income from the slips alone (PA Schedule SP, lines 1, 2 and the 1099-Rs of line 4)
+    # Rounded as line 4 is, so that the slips alone never leave out a return whose schedule's rounded lines qualify.
+    formula: "line.PA40.9 + line.PA.spExempt + round(line.PA.spDeathDistributions, 0)"
+  PA.spExempt:
+    label: Interest and dividends Pennsylvania doesn't tax, for tax forgiveness
+    formula: "line.PAA.6 + line.PAA.7 + line.PAB.3 + if(line.PA.joint == 1, spouse.line.PAA.6 + spouse.line.PAA.7 + spouse.line.PAB.3, 0)"
+    source: "Schedule SP (2025), line 2: PA Schedule A lines 6 and 7, and the U.S. and Pennsylvania part of dividends"
+  PA.spDeathDistributions:
+    label: Death distributions on Forms 1099-R (code 4), for tax forgiveness
+    formula: >-
+      sumWhere(RIRA.box1, RIRA.box7A, "4") + sumWhere(R.box1, R.box7A, "4")
+      + if(line.PA.joint == 1, sumWhere(spouse.RIRA.box1, spouse.RIRA.box7A, "4") + sumWhere(spouse.R.box1, spouse.R.box7A, "4"), 0)
+    source: "Schedule SP (2025), line 4; Instructions (2025), p. 13, 1099-R Filing Tips 8: code 4's box 1 is eligibility income"
+  PA.spDecimalOf:
+    label: The share forgiven for the eligibility income from the slips alone, on the claimant's own table
+    formula: "step(param.paSpShares, line.PA.spSlips - line.PA.spBase)"
+  # Married filing separately, a couple who weren't separated claim it together, on Table 2 with both spouses' income and
+  # children (Schedule SP (2025), Section I, lines 3b to 3d), which Taxi refuses (PASCOPE.forgiveness); separated, each
+  # claims it alone on Table 1 (line 2). A married head of household is the same unless head of household by living apart
+  # the last six months (US.livingApart), which is Schedule SP's separated: by a nonresident alien spouse, they may have
+  # lived together.
+  PA.spCoupleSlips:
+    label: Eligibility income from the slips alone, both spouses' (PA Schedule SP, Columns B and C)
+    formula: "line.PA.spSlips + if(family.partnerInYear, spouse.line.PA.spSlips, 0)"
+  PA.spCoupleShare:
+    label: The share forgiven for both spouses' eligibility income from the slips alone, on Table 2
+    formula: >-
+      step(param.paSpShares, line.PA.spCoupleSlips - param.paSpBaseMarried
+      - param.paSpPerChild * (line.PA.spChildren + if(family.partnerInYear, spouse.line.PA.spChildren, 0)))
+  PA.spGate:
+    label: Tax forgiveness could apply on the slips alone (1 for yes)
+    formula: >-
+      if(line.PA40.12 > 0, if(line.PA.spDecimalOf > 0 or ((line.US.separate == 1 or (line.US.marriedHoh == 1 and line.US.livingApart == 0))
+      and line.PA.spCoupleShare > 0), 1, 0), 0)
+  PA.spCould:
+    label: This return claims tax forgiveness on PA Schedule SP (1 for yes)
+    # On a joint PA-40 a claimable spouse is refused (PASCOPE.forgiveness), as are spouses filing separately who weren't
+    # separated; a dependent claims it only when the person who claims them is their parent, grandparent or foster parent
+    # and qualifies (Schedule SP (2025), line 1b and Section II: not an aunt, uncle or unrelated person).
+    formula: >-
+      if(line.PA.spGate == 0, 0, if(line.PA.joint == 1, 1,
+      if((line.US.separate == 1 or (line.US.marriedHoh == 1 and line.US.livingApart == 0)) and not answer.paSeparated, 0, if(line.PA.spDecimalOf == 0, 0,
+      if(answer.canBeClaimed, if(answer.paClaimerQualifies, 1, 0), 1)))))
+  PASP.1:
+    label: "PA Schedule SP, line 1: PA taxable income (PA-40, line 9)"
+    formula: "if(line.PA.spCould == 1, line.PA40.9, 0)"
+  PASP.2:
+    label: "PA Schedule SP, line 2: nontaxable interest and dividends"
+    formula: "if(line.PA.spCould == 1, line.PA.spExempt, 0)"
+  PASP.3:
+    label: "PA Schedule SP, line 3: alimony received"
+    formula: "if(line.PA.spCould == 1, round(answer.paSpAlimony, 0), 0)"
+  PASP.4:
+    label: "PA Schedule SP, line 4: insurance proceeds, inheritances and death distributions"
+    formula: "if(line.PA.spCould == 1, round(line.PA.spDeathDistributions + answer.paSpInsurance, 0), 0)"
+  PASP.5:
+    label: "PA Schedule SP, line 5: nontaxable gifts, awards and prizes"
+    formula: "if(line.PA.spCould == 1, round(answer.paSpGifts, 0), 0)"
+  PASP.9:
+    label: "PA Schedule SP, line 9: nontaxable scholarships, grants and tuition reductions"
+    formula: "if(line.PA.spCould == 1, round(answer.paSpEducation, 0), 0)"
+  PASP.10:
+    label: "PA Schedule SP, line 10: other nontaxable income"
+    formula: "if(line.PA.spCould == 1, round(answer.paSpOther, 0), 0)"
+  PASP.11:
+    label: "PA Schedule SP, line 11: total eligibility income"
+    formula: "line.PASP.1 + line.PASP.2 + line.PASP.3 + line.PASP.4 + line.PASP.5 + line.PASP.9 + line.PASP.10"
+  PASP.12:
+    label: "PA Schedule SP, line 12: PA tax liability (PA-40, line 12)"
+    formula: "if(line.PA.spCould == 1, line.PA40.12, 0)"
+  PASP.14:
+    label: "PA Schedule SP, line 14: tax liability less the resident credit (none here)"
+    formula: "line.PASP.12"
+  PASP.15:
+    label: "PA Schedule SP, line 15: the share forgiven (eligibility income table)"
+    formula: "if(line.PA.spCould == 0, 0, step(param.paSpShares, line.PASP.11 - line.PA.spBase))"
+  PASP.16:
+    label: "PA Schedule SP, line 16: tax forgiveness"
+    formula: "round(line.PASP.14 * line.PASP.15, 0)"
+
+  # PA Schedule DC, Child and Dependent Care Enhancement Tax Credit (SUG-7127 §6.2; Taxi Lead's answer Q2 on SUG-7166):
+  # refundable, for a filer who receives the federal credit (Form 2441, line 11), on the expenses claimed for it (line
+  # 6) at the federal percentage as in effect for 2022.
+  PA.careRate:
+    label: The federal care credit's percentage for 2022 on this return's AGI
+    formula: "step(param.paCareRates2022, line.F1040.11a)"
+    source: "Fiscal Code 1603-W(c) and 1605-W (Act 34 of 2023): IRC 21(a)(2) as in effect for the taxable year 2022"
+  PADC.1:
+    label: "PA Schedule DC, line 1: qualifying persons"
+    formula: "if(line.F2441.11 > 0, line.F2441.2, 0)"
+  PADC.2:
+    label: "PA Schedule DC, line 2: child and dependent care enhancement credit"
+    formula: "if(line.F2441.11 > 0, round(line.F2441.6 * line.PA.careRate, 0), 0)"
+    source: "Fiscal Code 1603-W(a) and (c): \"a taxpayer who receives a credit under section 21\"; Schedule DC (2025), Purpose of Schedule"
+
+  # The Working Pennsylvanians Tax Credit (SUG-7127 §6.3; Taxi Lead's answer Q3): shown, not on the PA-40, as the
+  # Department works it out; none when the federal public benefit isn't received (Form 1040, line 32b).
+  PA.wptc:
+    label: Working Pennsylvanians Tax Credit, estimated (the Department of Revenue works it out; not on the PA-40)
+    formula: "if(line.PA.files == 1 and line.F1040.32b == 0, round(line.F1040.27a * param.paWptcRate, 0), 0)"
+    source: "Fiscal Code 1603-W.2(c) (Act 45 of 2025); DFO-02: \"The Department of Revenue will automatically calculate your WPTC\""

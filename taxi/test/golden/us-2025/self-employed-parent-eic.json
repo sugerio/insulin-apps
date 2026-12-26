@@ -68,7 +68,10 @@
 "registeredPartnerInCommunityState":false,
 "digitalAssets":false,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"qualifyingChildOfOther":"no",
+"notaryFees":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[{"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Rideshare Co","boxes":{"1":"20000"}}]

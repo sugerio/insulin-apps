@@ -87,8 +87,8 @@ anyone else:
 - reversing a transaction, undoing a merge, and merging stakeholders;
 - extending an exercise deadline, and setting a plan's terms;
 - reversing a scheduled termination;
-- pricing a grant on counsel's memo when no 409A valuation covers its date, and recording a repurchase after its
-  deadline;
+- pricing a grant on counsel's memo when no 409A valuation covers its date, recording a repurchase after its deadline,
+  and recording an exercise after the option's exercise deadline (a late exercise);
 - linking an admin's address to a stakeholder, and removing that link;
 - adding a company signatory, and changing one (its e-mail decides who receives the company's signing link);
 - waiving a recovery address's 24-hour wait, and setting the company's e-mail domains;

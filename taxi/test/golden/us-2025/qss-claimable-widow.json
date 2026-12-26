@@ -60,7 +60,9 @@
 "spouseDiedIn2023Or2024":true,
 "couldFileJointlyYearOfDeath":true,
 "paidHalfOfHome":true,
-"claimedAsDependent":true
+"claimedAsDependent":true,
+"qualifyingChildOfOther":"taxpayer",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

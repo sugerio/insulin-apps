@@ -7,6 +7,11 @@ import { isOpen, openForTests } from "../../src/app/shared/rules/index.ts";
 import type { TestServer } from "../support/server.ts";
 import { renderApp } from "./support.tsx";
 
+// Every compiled year is open since the United States' 2026 opened (rules/open.ts), so the switch has no year of its
+// own to open: these tests close the United States' 2026 again, as it was before, to stand for a compiled year that
+// production keeps closed. Everything else here is the app's own: the switch, OPEN's use and the routes.
+vi.mock("../../src/app/shared/rules/open.ts", () => ({ OPEN: { ca: [2025, 2026], us: [2025] } }));
+
 // The switch that opens a compiled year production keeps closed (server/lib/test-years.ts), in the browser: on a local
 // stack the United States' 2026 is offered on Returns and its return opens, as /e2e-test drives it; in production
 // neither. The browser learns the years a test stack opened from /api/me, so its own checks of a year's key agree.

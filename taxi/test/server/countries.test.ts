@@ -153,25 +153,34 @@ describe("both countries' returns for one year", () => {
   });
 });
 
-describe("a year open for one country only", () => {
-  it("offers and starts Canada's 2026, and refuses the United States' 2026, which is compiled but isn't open", async () => {
-    // The United States' 2026 rules are compiled (rules/us/2026/, its figures) and its golden cases run, but its law's
-    // changes and its states come first: it isn't offered or started.
+describe("2026, open for both countries", () => {
+  it("offers and starts Canada's 2026 and the United States' 2026, each a year of its own beside 2025", async () => {
+    // The United States' 2026 is open with its federal rules and California's and New York's (rules/us/2026/), as
+    // Canada's is with its own (rules/ca/2026/). A year open for one country only is test/server/later-year.test.ts's.
     expect(rulesFor("us", 2026)?.year).toBe(2026);
     expect((await json<YearList>(server.call("GET", "/api/years"))).supported).toEqual([
       { country: "ca", years: [2025, 2026] },
-      { country: "us", years: [2025] },
+      { country: "us", years: [2025, 2026] },
     ]);
     const jordan = await addPerson("Jordan Lee", "self");
+    const us = await json<TaxYear>(server.call("POST", "/api/years", { body: { year: 2026, country: "us", people: [jordan.id] } }), 201);
+    expect([us.key, us.country, us.otherKey]).toEqual(["2026-us", "us", null]);
+    // A bare 2026 names the profile's only 2026.
+    expect((await json<TaxYear>(server.call("GET", "/api/years/2026"))).key).toBe("2026-us");
     const ca = await json<TaxYear>(server.call("POST", "/api/years", { body: { year: 2026, country: "ca", people: [jordan.id] } }), 201);
-    expect(ca.key).toBe("2026-ca");
-    // No other country's 2026 to name.
-    expect(ca.otherKey).toBeNull();
-    const refused = await json<{ error: { issues: { path: string; message: string }[] } }>(
-      server.call("POST", "/api/years", { body: { year: 2026, country: "us", people: [jordan.id] } }),
+    expect([ca.key, ca.otherKey]).toEqual(["2026-ca", "2026-us"]);
+    expect((await json<TaxYear>(server.call("GET", "/api/years/2026-us"))).otherKey).toBe("2026-ca");
+    // With both, a bare 2026 is refused, as a bare 2025 is.
+    const refused = await json<{ error: { message: string } }>(server.call("GET", "/api/years/2026/estimate"), 409);
+    expect(refused.error.message).toBe("Your profile has 2026 returns for Canada and the United States: name one, as 2026-ca or 2026-us.");
+    await start("us", [jordan.id]);
+    const list = await json<YearList>(server.call("GET", "/api/years"));
+    expect(list.years.map((year) => year.key)).toEqual(["2026-ca", "2026-us", "2025-us"]);
+    // A year open for neither country, as before.
+    const never = await json<{ error: { issues: { path: string; message: string }[] } }>(
+      server.call("POST", "/api/years", { body: { year: 2027, country: "us", people: [jordan.id] } }),
       400,
     );
-    expect(refused.error.issues).toEqual([{ path: "year", message: "Taxi doesn't prepare 2026 US returns yet" }]);
-    expect((await json<{ error: { message: string } }>(server.call("GET", "/api/years/2026-us"), 404)).error.message).toBe("Taxi doesn't prepare 2026 US returns yet");
+    expect(never.error.issues).toEqual([{ path: "year", message: "Only 2025 and 2026 are supported" }]);
   });
 });

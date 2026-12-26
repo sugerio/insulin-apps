@@ -49,7 +49,7 @@
 "hasOtherIncome":false,
 "paidForCare":false,
 "hasValidSSN":true,
-"livedInCaliforniaAllYear":true,
+"livedInStateAllYear":true,
 "caFullYearCoverage":true,
 "caUseTax":"0",
 "caPaidRent":false,

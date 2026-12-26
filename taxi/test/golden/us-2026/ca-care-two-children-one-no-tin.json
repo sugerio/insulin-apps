@@ -1,5 +1,5 @@
 {
-"about":"California, care-two-children-one-no-tin's facts: FTB 3506 is a percentage of the federal credit as figured for federal purposes (R&TC 17052.6(a)), which counts only the child with a number, so line 3 is $3,000, line 7 the federal 2026 decimal .37 and line 9 .50 (Form 540 line 40 isn't pinned: its tax is SUG-4238's and SUG-9142's)",
+"about":"California, care-two-children-one-no-tin's facts: FTB 3506 is a percentage of the federal credit as figured for federal purposes (R&TC 17052.6(a)), which counts only the child with a number, so line 3 is $3,000, line 7 the federal 2026 decimal .37 and line 9 .50 (Form 540 line 40 isn't pinned: the case pins form FTB 3506's lines, not California's other amounts)",
 "input":{
 "country":"us",
 "year":2026,
@@ -75,7 +75,7 @@
 "died":"no",
 "hasMarketplace":false,
 "careBenefitsCarriedOver":"0",
-"livedInCaliforniaAllYear":true,
+"livedInStateAllYear":true,
 "caFullYearCoverage":true,
 "caUseTax":"0",
 "caPaidRent":false,

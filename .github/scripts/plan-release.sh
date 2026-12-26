@@ -5,7 +5,8 @@
 #
 # A push is green when every workflow run it started on main completed and passed
 # (skipped jobs, or a wholly skipped run, are fine): CI, the workflow of each app it
-# touched and Gateway when it touched the gateway. Pushes are
+# touched and Gateway when it touched the gateway or what its docs build reads (the
+# docs pages, and each app's package.json and src/api.ts). Pushes are
 # numbered oldest first: a green one gets the next version, one with a failed or
 # cancelled run gets none, and one with a run still going stops the plan, so a later
 # run numbers it and what follows. So each green push is numbered once and in order,

@@ -75,7 +75,6 @@ const ALWAYS_ZERO: Record<string, string> = {
   "CALSCOPE.coverage": "the health coverage penalty (FTB 3853): zero, or says so",
   "CALSCOPE.youngChild": "the Young Child Tax Credit with no earned income: zero, or says so",
   "CALSCOPE.hsa": "medical expenses paid from an HSA by a California itemizer (Schedule CA, Part II, line 4): zero, or says so",
-  "CALSCOPE.mortgageInsurance": "2026 mortgage insurance premiums on an itemized California return: zero, or says so (test/engine/us-2026-states.test.ts)",
   // New York: each NYSCOPE line is zero, or says what the New York return doesn't handle (test/engine/new-york.test.ts).
   "NYSCOPE.return": "situations the New York return doesn't handle yet: zero, or says so",
   "NYSCOPE.careIndividuals": "someone New York's 2026 care credit may count differently from Form 2441: zero, or says so (ny-care-*-refused.json)",

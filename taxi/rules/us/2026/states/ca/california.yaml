@@ -7,10 +7,11 @@
 # so it follows none of P.L. 119-21 but the care credit's federal rate (FTB 3506, line 7, takes federal Form 2441, line
 # 8): it keeps the $5,000 dependent care exclusion (Schedule CA adds back what the federal $7,500 excluded over it) and
 # ignores the federal 0.5% floor on gifts and the new limit on itemized deductions (Schedule CA starts from federal
-# Schedule A before them). FTB's 2026 Form 540 Booklet, Schedule CA instructions and FTB 3506 instructions aren't out
-# yet: a source that names them reads them as 2025's, and is checked again on the 2026 document. Schedule P's 2026 AMT
-# amounts are the 2026 Schedule P instructions' (SUG-9483 §3). The AGI limitation thresholds aren't published yet: they
-# are 2025's until they are (each source says so), and the golden cases leave out every line they could change.
+# Schedule A before them); and it allows no deduction for the mortgage insurance premiums of federal Schedule A, line
+# 8d (Summary, sec. 70108). FTB's 2026 Form 540 Booklet and Schedule CA instructions aren't out yet: a source that names
+# them reads them as 2025's, and is checked again on the 2026 document. Schedule P's 2026 AMT amounts are the 2026
+# Schedule P instructions' (SUG-9483 §3). The AGI limitation thresholds aren't published yet: they are 2025's until they
+# are (each source says so), and a return they could change is refused (CALSCOPE.agiLimitation).
 #
 # The short names in a source are these documents:
 #   Tax News: FTB, Tax News, October 2026, "2026 Indexing" (updated 10/13/2026).
@@ -387,22 +388,23 @@ lines:
     label: State and local taxes over the federal limit, added
     formula: "round(line.SA.5d - line.SA.5e, 0)"
     source: "Schedule CA instructions, line 5e: California doesn't conform to the federal limit on state and local taxes ($40,400 for 2026); the amount over it goes in column C"
-  # Federal Schedule A takes mortgage insurance premiums again from 2026 (line 8d, in line 10). California conforms to
-  # the IRC as of January 1, 2025, and SUG-4232's figures don't settle its 2026 treatment, so a California return with
-  # them is refused until they do.
-  CALSCOPE.mortgageInsurance:
-    label: Mortgage insurance premiums, itemizing in California
-    formula: >-
-      if(line.SA.8d > 0, if(line.CAL.itemizes == 1,
-      unsupported("Itemizing in California, the mortgage insurance premiums on your Forms 1098 (box 5, federal Schedule A, line 8d) aren't worked out on your California return yet"), 0), 0)
+  # Federal Schedule A takes mortgage insurance premiums again from 2026 (line 8d, in line 10, and so in column A).
+  # California doesn't allow them: Schedule CA subtracts them in column B, with the state and local income tax.
+  SCA.17B:
+    label: State and local income tax and mortgage insurance premiums, subtracted
+    formula: "round(line.SA.5a, 0) + round(line.SA.8d, 0)"
     source: >-
-      Federal Schedule A (2026), line 8d (rules/us/2026/itemized.yaml); R&TC 17024.5: California conforms to the IRC as
-      of January 1, 2025 (SB 711), when IRC 163(h)(3)(E) didn't apply after 2021
+      Schedule CA (540), Part II, column B: line 5a, "California does not allow a deduction for state and local income
+      tax" (Schedule CA instructions, line 5a); and line 8d, the mortgage insurance premiums of federal Schedule A, line
+      8d: "California specifically does not conform to the federal deduction for ... mortgage insurance premiums"
+      (Summary, sec. 70108: Does California Conform? No; R&TC 17201 and 17225), as the 2021 Schedule CA instructions,
+      line 8d, said: "California does not allow a deduction for mortgage insurance premiums. Enter the amount from column
+      A, line 8d on column B, line 8d". The 2026 instructions, which will number the line, aren't out yet
   # The AGI limitation amounts of 2026 (caLimit*) aren't published yet (FTB's 2026 Form 540 Booklet), so a return they
   # could change is refused until they are (Chengjun Yuan's decision of 2026-12-26 to apply the January 15 rule now;
-  # SUG-9483 §7). CAL.limit is read only against federal AGI (F540.13: SCA.limitation, the exemption credits'
-  # reduction, SP.18), and 2026's amounts are indexed up from 2025's, which caLimit* still hold: a return at or under
-  # 2025's amount for its filing status is worked out the same with either.
+  # SUG-9483, the cut-off list). CAL.limit is compared only with federal AGI (F540.13), in SCA.limitation and the
+  # exemption credits' reduction (SP.18 takes the first back), and 2026's amounts are indexed up from 2025's, which
+  # caLimit* still hold: a return at or under 2025's amount for its filing status is worked out the same with either.
   CALSCOPE.agiLimitation:
     label: A federal AGI over {lastYear}'s AGI limitation amount, while {year}'s isn't published
     formula: >-
@@ -549,8 +551,7 @@ lines:
   CALSCOPE.return:
     label: California situations this app doesn't handle yet
     formula: >-
-      line.ST.scope + line.CALSCOPE.coverage + line.CALSCOPE.youngChild + line.CALSCOPE.hsa + line.CALSCOPE.mortgageInsurance
-      + line.CALSCOPE.agiLimitation
+      line.ST.scope + line.CALSCOPE.coverage + line.CALSCOPE.youngChild + line.CALSCOPE.hsa + line.CALSCOPE.agiLimitation
   CALSCOPE.residency: null
   CALSCOPE.withholding: null
   CAL.ownOtherStateTax: null

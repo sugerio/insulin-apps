@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { printBlockers } from "../../src/app/shared/print.ts";
+import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 
 // California's and New York's 2026 rules (rules/us/2026/states/ca/ and states/ny/) against the figures of SUG-4232
@@ -13,6 +15,24 @@ const rules2025 = rulesFor("us", 2025)!;
 const value = (id: string) => rules.params.get(id)!.value.toString();
 const golden = (name: string) =>
   JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026", `${name}.json`), "utf8")) as { input: EngineInput };
+
+/** What stands between the person's return and its printing (Finish's "Before you file"), every slip confirmed. */
+const blockersOf = (input: EngineInput, personId = "p1"): string[] => {
+  const result = new Evaluation(rules, input).result();
+  const person = result.people.find((each) => each.personId === personId)!;
+  const other = result.people.find((each) => each.personId !== personId);
+  const slips = input.slips.map((slip) => ({ id: slip.id, personId: slip.person, type: slip.type, issuer: slip.issuer, boxes: slip.boxes, status: "confirmed", source: "manual", documentId: null, unsure: [], confirmedAt: 1, updatedAt: 1 }) as Slip);
+  const spouse = other ? { name: "Spouse", result: other, joint: input.family.filingStatus === "joint" } : undefined;
+  return printBlockers({ rules, issues: [], answers: input.answers as Record<string, Record<string, string | boolean>>, slips }, person, spouse).map((each) => each.text);
+};
+
+/** A return of another state as a California resident's for the whole year, its W-2 wages California's. */
+const inCalifornia = (input: EngineInput): EngineInput => ({
+  ...input,
+  people: input.people.map((person) => ({ ...person, province: "CA" })),
+  answers: Object.fromEntries(Object.entries(input.answers).map(([id, answers]) => [id, { ...answers, livedInStateAllYear: true, caFullYearCoverage: true, caUseTax: "0", caPaidRent: false, caEstimatedPayments: "0" }])),
+  slips: input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, 15: "CA", 16: slip.boxes["1"]!, 17: "2000" } } : slip)),
+});
 
 describe("California's 2026 rules", () => {
   it("carry each 2026 figure of SUG-4232, §1", () => {
@@ -57,6 +77,7 @@ describe("California's 2026 rules", () => {
     /** The case with its one W-2's wages, the whole of its federal AGI, at `wages`. */
     const earning = (name: string, wages: number) => {
       const { input } = structuredClone(golden(name));
+      if (name === "qualifying-surviving-spouse") Object.assign(input, inCalifornia(input));
       const w2 = input.slips.find((slip) => slip.type === "W2")!;
       w2.boxes = { ...w2.boxes, 1: String(wages), 16: String(wages) };
       return input;
@@ -64,16 +85,23 @@ describe("California's 2026 rules", () => {
     const cases = [
       ["ca-eitc-last-row", 252203, "over $252,203 filing single or separately"],
       ["ca-joint-young-children", 504411, "over $504,411 filing jointly or as a qualifying surviving spouse"],
+      ["qualifying-surviving-spouse", 504411, "over $504,411 filing jointly or as a qualifying surviving spouse"],
       ["ca-hoh-care", 378310, "over $378,310 as head of household"],
     ] as const;
     for (const [name, limit, words] of cases) {
       const at = new Evaluation(rules, earning(name, limit));
       expect(at.line("p1", "F540.13").value?.toString(), name).toBe(String(limit));
       expect(at.result().people[0]!.unhandled.join(" "), name).not.toMatch(REFUSED);
+      expect(at.line("p1", "F540.64").status, name).toBe("complete");
+      expect(blockersOf(earning(name, limit)).filter((text) => REFUSED.test(text)), name).toEqual([]);
       const over = new Evaluation(rules, earning(name, limit + 1));
       expect(over.line("p1", "F540.13").value?.toString(), name).toBe(String(limit + 1));
       expect(over.result().people[0]!.unhandled.join(" "), name).toMatch(REFUSED);
       expect(over.result().people[0]!.unhandled.join(" "), name).toContain(words);
+      expect(over.result().people[0]!.unhandled.filter((text) => REFUSED.test(text)), name).toHaveLength(1);
+      expect(over.line("p1", "F540.64").value, name).toBeNull();
+      // Refused, so the year doesn't print (Finish's "Before you file"; any reason blocks the PDF).
+      expect(blockersOf(earning(name, limit + 1)).filter((text) => REFUSED.test(text)), name).toHaveLength(1);
     }
   });
 
@@ -94,22 +122,16 @@ describe("California's 2026 rules", () => {
     expect(rules2025.questions.has("livedInCaliforniaAllYear")).toBe(true);
   });
 
-  it("refuses mortgage insurance premiums on an itemized California return, which SUG-4232's figures don't settle", () => {
-    const { input } = golden("ca-itemized-gifts-no-floor");
-    const premiums: EngineInput = {
-      ...input,
-      answers: { ...input.answers, p1: { ...input.answers.p1, mortgageQualifies: "yes", mortgageInsurancePrepaid: "no" } },
-      // $90,000 of wages, under the $100,000 where the premiums start to phase out (SA.8d).
-      slips: input.slips.map((slip) =>
-        slip.type === "F1098" ? { ...slip, boxes: { ...slip.boxes, 5: "900" } } : { ...slip, boxes: { ...slip.boxes, 1: "90000", 2: "9000", 4: "5580", 5: "90000", 6: "1305", 16: "90000", 17: "3500" } },
-      ),
-    };
-    const evaluation = new Evaluation(rules, premiums);
-    expect(evaluation.line("p1", "SA.8d").value?.toString()).toBe("900");
-    expect(evaluation.line("p1", "CAL.itemizes").value?.toString()).toBe("1");
-    expect(evaluation.result().people[0]!.unhandled.join("\n")).toContain("the mortgage insurance premiums on your Forms 1098 (box 5, federal Schedule A, line 8d) aren't worked out on your California return yet");
-    // Without them, the case is worked out (test/golden/us-2026/ca-itemized-gifts-no-floor.json).
-    expect(new Evaluation(rules, input).result().people[0]!.unhandled).toEqual([]);
+  it("subtracts mortgage insurance premiums in Schedule CA's column B, as California doesn't allow them (FTB's Summary, sec. 70108)", () => {
+    const { input } = golden("ca-mortgage-insurance-column-b");
+    const without: EngineInput = { ...input, slips: input.slips.map((slip) => (slip.type === "F1098" ? { ...slip, boxes: { ...slip.boxes, 5: "0" } } : slip)) };
+    const premiums = new Evaluation(rules, input);
+    const none = new Evaluation(rules, without);
+    expect([premiums.line("p1", "SA.8d").value?.toString(), none.line("p1", "SA.8d").value?.toString()]).toEqual(["900", "0"]);
+    // Federal itemized deductions $900 more, California's the same: the premiums are in column A and column B.
+    expect(Number(premiums.line("p1", "SA.17").value!.toString()) - Number(none.line("p1", "SA.17").value!.toString())).toBe(900);
+    for (const id of ["SCA.29", "F540.19", "F540.35", "F540.64", "F540.115"]) expect(premiums.line("p1", id).value?.toString(), id).toBe(none.line("p1", id).value?.toString());
+    expect(blockersOf(input)).toEqual([]);
   });
 });
 

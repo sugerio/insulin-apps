@@ -589,8 +589,8 @@ in each zone. The Empire State child credit is $500 for each child of 4 to 16 in
 
 In Taxi, a 2026 California or New York return asks once, on Personal info, whether you lived all of 2026 in the state
 you lived in on December 31, and a W-2 with wages or tax for another state stops it, as for any state's return. Taxi
-gives the 2026 Empire State child credit, $500 for a child of 4 to 16. A California return
-that itemizes with mortgage insurance premiums (box 5 of a Form 1098) isn't worked out yet. California's 2026 AGI
+gives the 2026 Empire State child credit, $500 for a child of 4 to 16. California doesn't allow
+the mortgage insurance premiums of a Form 1098's box 5: a California return that itemizes takes them out on Schedule CA. California's 2026 AGI
 limitation amounts aren't published yet, so Taxi doesn't prepare a California return with a federal AGI over 2025's
 amounts ($252,203, or $504,411 filing jointly and $378,310 as head of household) until they are. A New York return with
 care expenses isn't worked out where its care credit may differ from what Taxi can work out: for a married head of

@@ -229,8 +229,12 @@ describe("the year in the US rule texts", () => {
         ...["SCA.10C", "F3506.3"],
         // CA-4, the EITC Table's $1; CA-5, Schedule CA from Schedule A before the floor and the new limit
         ...["CAL.eitcTableEarned", "CAL.eitcTableAGI", "SCA.17A"],
-        // the shared machinery's refusals in place of California's own, and mortgage insurance refused
+        // the shared machinery's refusals in place of California's own, and the AGI limitation over 2025's amounts refused
+        // (SUG-9483, the cut-off list)
         "CALSCOPE.return",
+        // mortgage insurance premiums, which California doesn't allow, subtracted in Schedule CA's column B (FTB's Summary,
+        // sec. 70108; SUG-9483, the cut-off list)
+        "SCA.17B",
         // NY-4, tips (line 31 in line 32); NY-5, New York's own care credit, and the city's share of it (the 2026 IT-216's
         // line 18 divides by all the expenses, SUG-9483 §4.1); NY-6, gifts after the 0.5% floor
         ...["IT201.32", "IT216.14", "NYS.nycCareShare", "IT216.24", "IT196.19"],

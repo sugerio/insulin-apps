@@ -169,7 +169,7 @@ describe("the in-app Docs", () => {
     expect(text).toMatch(/Its child and dependent care credit is its own from 2026, refundable: 55% of the care/);
     expect(text).toMatch(/Taxi gives the 2026 Empire State child credit, \$500 for a child of 4 to 16/);
     expect(text).not.toMatch(/until it has the 2026 amount/);
-    expect(text).toMatch(/A California return that itemizes with mortgage insurance premiums \(box 5 of a Form 1098\) isn't worked out yet/);
+    expect(text).toMatch(/California doesn't allow the mortgage insurance premiums of a Form 1098's box 5: a California return that itemizes takes them out on Schedule CA/);
     // The state returns of 2026 are California's and New York's own, no longer 2025's rules.
     const states = (screen.getByRole("heading", { level: 2, name: "State returns" })).closest("section")!.textContent ?? "";
     expect(states).toMatch(/From 2026, a state's return \(California's and New York's included, each with its own 2026 rules\) also stops at a W-2/);

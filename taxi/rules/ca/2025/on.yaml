@@ -293,7 +293,7 @@ lines:
     formula: >-
       if(person.age >= 65, max(0, round(param.onAgeAmountMax * line.RES.factor, 2)
       - round(max(0, line.T1.23600 - round(param.onAgeAmountThreshold * line.RES.factor, 2)) * param.onAgeAmountRate, 2)), 0)
-    source: "Worksheet ON428, line 58080: for people born in 1960 or earlier, $6,223 less 15% of net income over $46,330 (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
+    source: "Worksheet ON428, line 58080: for people born in {year-65} or earlier, ${param.onAgeAmountMax} less {param.onAgeAmountRate%} of net income over ${param.onAgeAmountThreshold} (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
   # For a part-year resident, the base and the maximum are prorated, and then the net income is subtracted, not
   # prorated (canada.ca, completing a return for newcomers, Example 3 for line 30300).
   ON428.13:
@@ -312,7 +312,7 @@ lines:
       if(answer.hasInfirmDependant, if(answer.infirmDependants > 1, unsupported("The Ontario caregiver amount for more than one adult dependant isn't handled by this app yet"),
       if(answer.infirmDependants == 0, 0, min(round(param.onCaregiverMax * line.RES.factor, 2), max(0, round(param.onCaregiverBase * line.RES.factor, 2) - answer.infirmDependantIncome)))), 0)
     source: >-
-      Worksheet ON428, line 58185: $26,562 less the dependant's net income, up to $6,008 (both prorated for a part-year
+      Worksheet ON428, line 58185: ${param.onCaregiverBase} less the dependant's net income, up to ${param.onCaregiverMax} (both prorated for a part-year
       resident before the income comes off). Only for a dependant 18 or older with an impairment, not a spouse or a
       child under 18; line 4 (an eligible dependant amount for the same person) is zero, as the app's eligible
       dependant is a child under 18
@@ -324,9 +324,9 @@ lines:
     label: Ontario adoption expenses
     formula: >-
       if(answer.hasAdoption, if(answer.adoptedChildren > 1 and answer.adoptionExpenses > param.onAdoptionMax,
-      unsupported("Ontario adoption expenses over $15,551 for more than one child are claimed child by child, which this app doesn't handle yet"),
+      unsupported("Ontario adoption expenses over ${param.onAdoptionMax} for more than one child are claimed child by child, which this app doesn't handle yet"),
       min(answer.adoptionExpenses, param.onAdoptionMax)), 0)
-    source: "ON428 line 23 (58330): the expenses of line 31300, up to $15,551 for each child"
+    source: "ON428 line 23 (58330): the expenses of line 31300, up to ${param.onAdoptionMax} for each child"
   ON428.24:
     label: CPP, EI and adoption amounts
     formula: "line.T1.30800 + line.T1.31000 + line.T1.31200 + line.ON428.23"
@@ -334,7 +334,7 @@ lines:
   ON428.27:
     label: Ontario pension income amount
     formula: "min(param.onPensionAmountMax, line.PEN.creditBase)"
-    source: "ON428 line 27 (58360): eligible pension income, up to $1,762"
+    source: "ON428 line 27 (58360): eligible pension income, up to ${param.onPensionAmountMax}"
   ON428.28:
     label: Ontario amounts before disability amounts
     formula: "line.ON428.18 + line.ON428.24 + line.ON428.27"
@@ -343,13 +343,13 @@ lines:
     label: Ontario disability amount for self
     formula: >-
       round((if(answer.hasDisability, param.onDisabilityAmount, 0)) * line.RES.factor, 2)
-    source: "ON428 line 29 (58440): $10,298 at 18 or older, with an approved Form T2201"
+    source: "ON428 line 29 (58440): ${param.onDisabilityAmount} at 18 or older, with an approved Form T2201"
   ON428.30:
     label: Ontario disability amount transferred from a dependant
     formula: >-
       round((if(answer.hasDisabledDependant, if(answer.disabledChildren > 1 and answer.disabledChildCare > 0, unsupported("Child care for more than one child with a disability is worked out child by child, which this app doesn't handle yet"), answer.disabledChildren * (param.onDisabilityAmount + param.onDisabilitySupplementMax) - min(answer.disabledChildren * param.onDisabilitySupplementMax, max(0, answer.disabledChildCare - param.onDisabilityCareThreshold)) + answer.disabledAdults * param.onDisabilityAmount), 0)) * line.RES.factor, 2)
     source: >-
-      Worksheet ON428, line 58480: $10,298, plus up to $6,007 for a child under 18, less care over $3,518. The app
+      Worksheet ON428, line 58480: ${param.onDisabilityAmount}, plus up to ${param.onDisabilitySupplementMax} for a child under 18, less care over ${param.onDisabilityCareThreshold}. The app
       assumes the dependant had no income, so lines 8 to 11 never limit it
   ON428.31:
     label: Ontario amounts with disability amounts
@@ -382,13 +382,13 @@ lines:
   ON428.41:
     label: Allowable medical expenses
     formula: "max(0, line.ON428.36 - min(param.onMedicalThresholdMax, round(line.T1.23600 * param.medicalThresholdRate, 2)))"
-    source: "ON428 lines 36 to 41: expenses over whichever is less, $2,885 or 3% of net income"
+    source: "ON428 lines 36 to 41: expenses over whichever is less, ${param.onMedicalThresholdMax} or {param.medicalThresholdRate%} of net income"
   ON428.42:
     label: Allowable medical expenses for other dependants
     formula: >-
       if(answer.hasOtherDependantMedical, min(param.onOtherDependantMedicalMax, max(0, answer.otherDependantMedical
       - min(param.onMedicalThresholdMax, round(answer.otherDependantIncome * param.medicalThresholdRate, 2)))), 0)
-    source: "Worksheet ON428, line 58729: their expenses over line 40 of their ON428 (whichever is less, $2,885 or 3% of their net income), up to $15,551"
+    source: "Worksheet ON428, line 58729: their expenses over line 40 of their ON428 (whichever is less, ${param.onMedicalThresholdMax} or {param.medicalThresholdRate%} of their net income), up to ${param.onOtherDependantMedicalMax}"
   ON428.43:
     label: Ontario medical expense amounts
     formula: "line.ON428.41 + line.ON428.42"
@@ -432,7 +432,7 @@ lines:
   ON428.75:
     label: Ontario tax reduction for dependent children
     formula: "if(line.ON.reductionClaimant == 1, param.onTaxReductionChild * family.childrenUnder19, 0)"
-    source: "ON428 line 75: $544 per child born in 2007 or later, claimed by the spouse with the higher net income"
+    source: "ON428 line 75: ${param.onTaxReductionChild} per child born in {year-18} or later, claimed by the spouse with the higher net income"
   # Line 76 counts each dependant with an impairment that either spouse claims on line 58160, 58185 or 58480, each
   # dependent child with an impairment counted on line 75, and a spouse whose disability amount moves on ON(S2). One
   # child or adult is often both infirm and approved for the disability tax credit: the app counts the larger of the
@@ -456,7 +456,7 @@ lines:
   ON428.76:
     label: Ontario tax reduction for dependants with an impairment
     formula: "if(line.ON.reductionClaimant == 1, param.onTaxReductionImpairment * line.ON.impairedDependants, 0)"
-    source: "ON428 line 76: $544 for each dependant with an impairment, claimed by the spouse with the higher net income"
+    source: "ON428 line 76: ${param.onTaxReductionImpairment} for each dependant with an impairment, claimed by the spouse with the higher net income"
   ON428.77:
     label: Ontario tax reductions
     formula: "param.onTaxReductionBasic + line.ON428.75 + line.ON428.76"
@@ -610,7 +610,7 @@ lines:
       if(line.ON479.15 <= param.onPoliticalTier1, round(line.ON479.15 * param.onPoliticalRate1, 2),
       if(line.ON479.15 <= param.onPoliticalTier2, round((line.ON479.15 - param.onPoliticalTier1) * param.onPoliticalRate2, 2) + param.onPoliticalBase2,
       round((line.ON479.15 - param.onPoliticalTier2) * param.onPoliticalRate3, 2) + param.onPoliticalBase3))))
-    source: "Worksheet ON479, line 16: the column of the contributions, with its printed base; $1,666.82 at $3,793 or more"
+    source: "Worksheet ON479, line 16: the column of the contributions, with its printed base; ${param.onPoliticalCreditMax} at ${param.onPoliticalMaxContributions} or more"
   ON479.18:
     label: Ontario credits before the co-operative education credit
     formula: "line.ON479.1 + line.ON479A.8 + line.ON479.13 + line.ON479.14 + line.ON479.16"

@@ -130,8 +130,8 @@ export const taxBasics: DocTopic = {
           <InApp>
             <b>Returns</b> offers 2026 for Canada: the T1 with every province's and territory's forms, and the TP-1 for a Quebec resident. A 2026
             return is worked out with the 2026 rules, but its forms aren't out yet: <b>Finish</b> says it isn't ready to file and names each form that
-            isn't out by agency (the CRA, Revenu Québec), and the download is the worksheet alone until they are. Taxi adds each form once it is out;
-            don't file before. Taxi counts every RL-24 you add for childcare, so leave out the RL-24 of a child who was 14 or older all of 2026 (Taxi
+            isn't out by agency (the CRA, Revenu Québec), and the download is the worksheet alone until they are. Taxi adds each of the CRA's forms
+            once it is out, and for Revenu Québec's, which it doesn't fill in, the list of what to copy onto them by hand; don't file before. Taxi counts every RL-24 you add for childcare, so leave out the RL-24 of a child who was 14 or older all of 2026 (Taxi
             doesn't handle the childcare of an older child with an infirmity, which still counts). What a 2025 return can't do, a 2026 one can't
             either (a return for someone who has died, crypto-assets sold, traded, spent or given away), and someone without a SIN is told what to
             send the same way. Two measures Quebec announced for 2026 aren't worked out yet, so the TP-1 says so and can't be finished: net income

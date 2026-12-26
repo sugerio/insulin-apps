@@ -26,8 +26,10 @@ export const gettingStarted: DocTopic = {
           </p>
           <p>
             The app doesn't file anything with the CRA, Revenu Québec, the IRS or a state. When a Canadian return is done, you get the CRA's own
-            forms, filled in, to sign and mail (and Revenu Québec's for a TP-1). You can also copy the numbers into certified tax software. A US
-            return downloads on the IRS's own forms, to sign and mail to the IRS, and a state's return on that state's (below).
+            forms, filled in, to sign and mail. You can also copy the numbers into certified tax software. Taxi doesn't fill in Revenu Québec's
+            forms: for a TP-1 you get a list of what to write on each line of Revenu Québec's own TP-1 and schedules, to copy onto them by hand,
+            or you file with software Revenu Québec has authorized. A US return downloads on the IRS's own forms, to sign and mail to the IRS,
+            and a state's return on that state's (below).
           </p>
           <p>
             <b>United States:</b> when you start a year, choose Canada or the United States, or start it for both (a U.S. citizen living in
@@ -60,9 +62,10 @@ export const gettingStarted: DocTopic = {
             outside the province or territory where you lived at the end of the year, or outside Canada, whose income may have to be allocated on
             Form T2203 in place of Form 428 (and, for Quebec's tax, on form TP-22-V or TP-25-V): Income asks it of every return with
             self-employment, and a yes isn't handled. For
-            a Quebec resident it also prepares the Quebec return (TP-1) from the RL slips, and prints it on Revenu Québec's forms, in English or
-            French, after the federal ones: the two returns are mailed apart, the federal one to the CRA and the TP-1 to Revenu Québec, each
-            signed. It doesn't yet prepare a Quebec return for the year of a move to or from Canada, with a T-slip that comes without its RL slip
+            a Quebec resident it also prepares the Quebec return (TP-1) from the RL slips. Taxi doesn't fill in Revenu Québec's forms: after the
+            federal forms, the download lists what to write on each line and box of the TP-1 and its schedules, in English or French, for you to
+            copy by hand onto Revenu Québec's own forms (printed from revenuquebec.ca), or you file the TP-1 with software Revenu Québec has
+            authorized. The two returns are mailed apart, the federal one to the CRA and the TP-1 to Revenu Québec, each signed. It doesn't yet prepare a Quebec return for the year of a move to or from Canada, with a T-slip that comes without its RL slip
             (such as a T4 for work outside Quebec, or a T2202 from a school outside Quebec), or with a few kinds of income the Quebec return
             treats on lines of its own (such as scholarships, RDSP income, taxable FHSA withdrawals or workers' compensation), or with Quebec's
             measures for forest producers (income averaging for forest producers, form TP-726.30-V, and the property tax refund for forest
@@ -77,7 +80,8 @@ export const gettingStarted: DocTopic = {
             IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the CRA, Revenu Québec, or a state's own
             agency, for a state whose rules come before its forms), and the download holds the forms that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms) aren't
             out yet: a 2026 return is worked out like a 2025 one, but Finish names its forms as not out yet, and the download is the worksheet
-            alone until they are. Don't file until every form is out. See <DocLink to="tax-basics" section="canadian-2026">2026 Canadian returns</DocLink>.
+            alone until they are. Once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by hand, as for 2025: Taxi
+            doesn't fill them in. Don't file until every form is out. See <DocLink to="tax-basics" section="canadian-2026">2026 Canadian returns</DocLink>.
           </p>
         </>
       ),
@@ -201,7 +205,7 @@ export const gettingStarted: DocTopic = {
           </p>
           <p>
             Select a line to see why it is what it is: its formula, the values that went into it, and each number's source, down to the box of
-            each slip. A number marked <b>est.</b> uses a usual answer for a question you haven't answered yet, such as no RRSP deduction; the
+            each slip. A source that quotes an amount or a birth year gives the return's own year's: a 2026 return's, 2026's. A number marked <b>est.</b> uses a usual answer for a question you haven't answered yet, such as no RRSP deduction; the
             estimate lists what it assumed.
           </p>
         </>

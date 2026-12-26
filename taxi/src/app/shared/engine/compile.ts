@@ -2,7 +2,8 @@ import { z } from "zod";
 import { Dec } from "./decimal.ts";
 import { RuleError } from "./errors.ts";
 import { percentToDecimal } from "./formula.ts";
-import { DEPENDANT_FACTS, HINT_KINDS, MODULES, PERSONAL_FACTS, loadRuleSet, type CompiledRules } from "./rules.ts";
+import { byHandKey } from "./by-hand.ts";
+import { DEPENDANT_FACTS, HINT_KINDS, MODULES, PERSONAL_FACTS, isRevenuQuebec, loadRuleSet, type CompiledRules } from "./rules.ts";
 import { assembleRules, formNotOut, type StatePart } from "./stored.ts";
 
 // Compiles a year's rule files into the JSON the app imports. A year is a folder of YAML files: `year.yaml` names the
@@ -186,6 +187,17 @@ const sourceForm = z.strictObject({
   layout: z.string().min(1).optional(),
   /** A form in whole dollars, its cents printed on it (California's): a whole amount is written without cents. */
   wholeDollars: z.literal(true).optional(),
+  /**
+   * Revenu Québec's forms, which Taxi lists for the person to copy by hand and never draws on (by-hand.ts): what each box
+   * named in words asks for (`boxes`, by the field's name) and each column's heading (`columns`, by the n of
+   * `<row>@<n>`), as the form words them, in English and in French. A Revenu Québec form needs it, and a label for each.
+   */
+  byHand: z
+    .strictObject({
+      boxes: z.record(z.string(), z.strictObject({ en: z.string().min(1), fr: z.string().min(1) })).optional(),
+      columns: z.record(z.string(), z.strictObject({ en: z.string().min(1), fr: z.string().min(1) })).optional(),
+    })
+    .optional(),
   fields: z.record(z.string(), sourceField),
   /**
    * The form's table of dependants: who is in it, in what order (`youngest` first, or, when they don't all fit, the
@@ -598,6 +610,7 @@ function compileYear(chain: SourceYear[], hash: (text: string) => string): { bas
       const earlier = earlierUrls.get(url);
       if (earlier !== undefined) fail(`${url} is the ${earlier} form's address: a year prints only on its own year's PDF`);
     }
+    checkByHand(form, fail);
     const placed = placeForm(form, layouts[form.layout ?? id], fail);
     if (!form.french) return placed;
     // The French version has the same fields, in the same order, each at its place on that version's PDF.
@@ -696,6 +709,39 @@ function compileYear(chain: SourceYear[], hash: (text: string) => string): { bas
   return { base, parts, where };
 }
 
+/**
+ * Revenu Québec's forms are never drawn on, in any year (Chengjun Yuan's decision of 2026-12-22 on SUG-4203): Taxi lists
+ * what goes on them, for the person to copy by hand onto Revenu Québec's own form. So a form on revenuquebec.ca is
+ * refused without `byHand`, which only Revenu Québec's forms have, and `byHand` names every box its list can't name
+ * by a line number, and every column's heading; a bracket table, which no Revenu Québec form has, isn't listed.
+ */
+function checkByHand(form: z.infer<typeof sourceForm>, fail: (message: string) => never): void {
+  const revenuQuebec = isRevenuQuebec(form);
+  if (!form.byHand) {
+    if (revenuQuebec) fail("Revenu Québec's forms are never drawn on: Taxi lists what goes on them, to copy by hand. Give the form byHand, with its boxes' and columns' words");
+    return;
+  }
+  if (!revenuQuebec) fail("Only Revenu Québec's forms are copied by hand (byHand): Taxi draws on the others");
+  if ((form.tables ?? []).length > 0) fail("A form copied by hand has no bracket table: its list can't say which column each amount goes in");
+  const columnsOf = (count: number) => Array.from({ length: count }, (_, index) => String(index + 1));
+  const keys = [
+    ...Object.keys(form.fields),
+    ...(form.dependants ? [...columnsOf(form.dependants.columns).flatMap((column) => Object.keys(form.dependants!.fields).map((key) => `${key}@${column}`)), ...(form.dependants.more ? ["more"] : [])] : []),
+    ...(form.slips ? columnsOf(form.slips.columns).flatMap((column) => Object.keys(form.slips!.fields).map((key) => `${key}@${column}`)) : []),
+  ];
+  const boxes = new Set<string>();
+  const columns = new Set<string>();
+  for (const key of keys) {
+    const parts = byHandKey(key) ?? fail(`Field ${key}: a form copied by hand names a box by its line (199, 377.1, p3:199, 64#2, 1@2) or in words (lastName)`);
+    if (parts.box !== undefined) boxes.add(parts.box);
+    if (parts.column !== undefined) columns.add(parts.column);
+  }
+  for (const [kind, used, labels] of [["boxes", boxes, form.byHand.boxes ?? {}], ["columns", columns, form.byHand.columns ?? {}]] as const) {
+    for (const key of used) if (!(key in labels)) fail(`byHand.${kind} has no words for ${key}, which its list names`);
+    for (const key of Object.keys(labels)) if (!used.has(key)) fail(`byHand.${kind}.${key} is in no field of the form`);
+  }
+}
+
 /** A form's fields placed where form-layout.yaml measured them; each kind of field goes in its kind of place. */
 function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sourceLayout> | undefined, fail: (message: string) => never): CompiledRules["forms"][string] {
   if (!layout) fail("form-layout.yaml has no layout for this form: run npm run form-layout on its PDF");
@@ -716,6 +762,7 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
     applies: form.applies,
     ...(form.side === undefined ? {} : { side: form.side }),
     ...(form.wholeDollars ? { wholeDollars: true as const } : {}),
+    ...(form.byHand === undefined ? {} : { byHand: { boxes: form.byHand.boxes ?? {}, columns: form.byHand.columns ?? {} } }),
     fields: Object.entries(form.fields).map(([key, field]): CompiledRules["forms"][string]["fields"][number] => {
       const spec = typeof field === "string" ? { value: field } : field;
       if ("text" in spec) {

@@ -5,7 +5,8 @@ prepare them together. For Canada, that is the T1 with every province's and terr
 for a Quebec resident; for the United States, the federal return (Form 1040), with California's Form 540 for a
 California resident and New York's Form IT-201 for a New York resident. It never files with the CRA, Revenu Québec, the
 IRS or a state. When a return is done, you get each agency's own forms, filled in, to sign and mail, or, for a Canadian
-return, numbers to copy into certified software. A year is started for a country, and a profile can hold the same year
+return, numbers to copy into certified software; Revenu Québec's forms it never fills in, but lists what to copy onto
+them by hand. A year is started for a country, and a profile can hold the same year
 for both: a U.S. citizen living in Canada files both returns, and each can be filled from the other.
 
 It is an Insulin app, and a personal one: everyone signed in to Insulin Apps uses it for themselves, with or without an
@@ -64,7 +65,10 @@ uploaded slips read by AI (or typed in), income, deductions, credits, the result
   answers, the applied hints and how each line was worked out. The CRA's print PDFs come from canada.ca on first use
   and are kept in the database; they are never in the repository. Where each amount goes is measured from the PDFs by
   `npm run form-layout` (`rules/ca/2025/form-layout.yaml`); what goes there is in `rules/ca/2025/forms.yaml`. Revenu
-  Québec's forms also print in French, on their French versions, each measured on its own. A form the return needs that
+  Québec's forms are never drawn on, in any year (`src/app/shared/engine/by-hand.ts`): for a resident of Quebec the PDF
+  lists, after the CRA's forms, each entry of the TP-1 and its schedules with its page, line and column and what to
+  write, in English or French, to copy by hand onto Revenu Québec's own forms; the compiler refuses a Revenu Québec form
+  without the words its list needs (`byHand` in `forms.yaml`). A form the return needs that
   isn't printed (such as Revenu Québec's Schedule D) is named on Finish and the worksheet (`formsToAdd` in
   `forms.yaml`).
 - **The IRS's forms.** A finished US return prints the same way on the IRS's Form 1040 and the schedules and forms it

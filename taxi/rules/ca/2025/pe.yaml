@@ -128,11 +128,11 @@ params:
     value: 350
   peTaxReductionAge:
     label: Prince Edward Island low-income tax reduction for age, for you and for your spouse
-    source: "PE428 lines 76 and 78: claim $250 each, for people born in 1960 or earlier"
+    source: "PE428 lines 76 and 78: claim $250 each, for people born in {year-65} or earlier"
     value: 250
   peTaxReductionChild:
     label: Prince Edward Island low-income tax reduction per dependent child
-    source: "PE428 line 80: $300 for each dependent child born in 2007 or later"
+    source: "PE428 line 80: $300 for each dependent child born in {year-18} or later"
     value: 300
   peTaxReductionBase:
     label: Adjusted family income where the Prince Edward Island low-income tax reduction starts to go down
@@ -160,7 +160,7 @@ lines:
     formula: >-
       if(person.age >= 65, max(0, round(param.peAgeAmountMax * line.RES.factor, 2)
       - round(max(0, line.T1.23600 - round(param.peAgeAmountThreshold * line.RES.factor, 2)) * param.peAgeAmountRate, 2)), 0)
-    source: "Worksheet PE428, line 58080: for people born in 1960 or earlier, $6,510 less 15% of net income over $36,600 (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
+    source: "Worksheet PE428, line 58080: for people born in {year-65} or earlier, ${param.peAgeAmountMax} less {param.peAgeAmountRate%} of net income over ${param.peAgeAmountThreshold} (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
   # For a part-year resident, the base and the maximum are prorated, and then the net income is subtracted, not
   # prorated (canada.ca, completing a return for newcomers, Example 3 for line 30300).
   PE428.13:
@@ -267,7 +267,7 @@ lines:
   PE428.53:
     label: Prince Edward Island donations credit
     formula: "round(line.S9.13 * param.peDonationLowRate, 2) + round(line.S9.14 * param.peDonationHighRate, 2)"
-    source: "PE428 lines 51 to 53: Schedule 9 lines 13 and 14 at 9.5% and 19%"
+    source: "PE428 lines 51 to 53: Schedule 9 lines 13 and 14 at {param.peDonationLowRate%} and {param.peDonationHighRate%}"
   PE428.54:
     label: Prince Edward Island non-refundable tax credits
     formula: "line.PE428.50 + line.PE428.53"
@@ -309,7 +309,7 @@ lines:
   PE428.78:
     label: Age reduction for your spouse or common-law partner
     formula: "if(line.HH.partner == 1 and family.partnerInYear, if(spouse.person.age >= 65, param.peTaxReductionAge, 0), 0)"
-    source: "PE428 line 78: $250 if they were born in 1960 or earlier. Their age is known only when their return is prepared here"
+    source: "PE428 line 78: ${param.peTaxReductionAge} if they were born in {year-65} or earlier. Their age is known only when their return is prepared here"
   PE428.81:
     label: Prince Edward Island tax reductions
     formula: >-
@@ -321,7 +321,7 @@ lines:
   PE428.86:
     label: Prince Edward Island tax reduction clawback
     formula: "round(max(0, line.PE428.73 - param.peTaxReductionBase) * param.peTaxReductionRate, 2)"
-    source: "PE428 lines 82 to 86: 5% of adjusted family income over $22,650"
+    source: "PE428 lines 82 to 86: {param.peTaxReductionRate%} of adjusted family income over ${param.peTaxReductionBase}"
   PE428.87:
     label: Prince Edward Island low-income tax reduction
     formula: "if(line.PE.claimsReduction == 1, max(0, line.PE428.81 - line.PE428.86), 0)"
@@ -377,7 +377,7 @@ lines:
     formula: >-
       max(0, if(line.T1.26000 <= param.peFirstBracketTop, line.T1.26000, round(line.PE428.8 / param.peCreditRate, 2))
       - line.PE428.34)
-    source: "PE(S11) lines 7 to 9: taxable income, or above $33,328 Prince Edward Island tax on it ÷ 9.5%, less PE428 line 34"
+    source: "PE(S11) lines 7 to 9: taxable income, or above ${param.peFirstBracketTop} Prince Edward Island tax on it ÷ {param.peCreditRate%}, less PE428 line 34"
   PES11.10:
     label: Unused amounts claimed for {year}
     formula: "min(line.PES11.1, line.PES11.9)"

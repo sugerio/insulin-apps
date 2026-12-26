@@ -460,18 +460,6 @@ params:
     label: Multigenerational home renovation tax credit rate
     source: "2026: The MHRTC uses the appropriate percentage. G25 line 45355 gives a \"maximum credit of $7,250\", which is 14.5% × $50,000, so the 2025 rate followed the lowest rate and the 2026 rate is 14% (maximum credit $7,000). The 2026 Schedule 12 is not published"
     value: 14%
-  # Form T778's child care limits keep 2025's amounts ($8,000 and $5,000), but their labels name the birth years, which
-  # move every year: a child under 7 at the end of 2026 is born in 2020 or later, one of 7 to 16 from 2010 to 2019. The
-  # 2025 entries with only those years changed; lines T778.1 and T778.3 count the children by age.
-  childCareUnder7:
-    label: Child care limit for a child born in 2020 or later
-    source: "Form T778, Part B, line 1: $8,000"
-    value: 8000
-  childCare7to16:
-    label: Child care limit for a child born in 2010 to 2019
-    source: "Form T778, Part B, line 3: $5,000"
-    value: 5000
-
 lines:
   # Schedule 6 – Canada workers benefit, for residents of Quebec, Alberta and Nunavut, whose 2026 schedules (5005-S6,
   # 5009-S6, 5014-S6) aren't published: refused wherever a benefit could be payable, 0 otherwise. Elsewhere, the federal
@@ -611,36 +599,9 @@ lines:
       + if(person.province == "QC", line.T1.44000 + line.T1.45100, line.T1.44800 + line.T1.45000 + line.T1.47900)
     source: "T1 line 48200 (row 166), with the personal support workers tax credit (line 46910) from 2026. In Quebec, 5005-R row 171: lines 155 (43850, which is line 43700: the tax transfer on line 43800 isn't handled), 156 (44000) and 159 to 170, with no line 44800 or 47900"
 
-  # An unsupported() reason is a text, which can't quote a param: the 2025 lines below quote 2025's limit. For 2026, the
-  # same lines, their formulas unchanged, with 2026's limit in the reason.
-  # Line 25000 with 2026's OAS recovery threshold, $95,323 (oasRecoveryThreshold: IDX; OAS, income year 2026).
-  T1.25000:
-    label: Other payments deduction
-    formula: >-
-      if(line.T1.14600 > 0 and max(0, line.T1.23400) - line.T1.12500 > param.oasRecoveryThreshold,
-      unsupported("Net federal supplements with net income over $95,323 (line 25000) aren't handled by this app yet"), line.T1.14700)
-    source: "Federal Worksheet, line 25000: the amount on line 14700"
-  # Line 31300 with 2026's most adoption expenses for each child, $19,972 (adoptionMax: IDX; B26).
-  T1.31300:
-    label: Adoption expenses
-    formula: >-
-      if(answer.hasAdoption, if(answer.adoptedChildren > 1 and answer.adoptionExpenses > param.adoptionMax,
-      unsupported("Adoption expenses over $19,972 for more than one child are claimed child by child, which this app doesn't handle yet"),
-      min(answer.adoptionExpenses, param.adoptionMax)), 0)
-    source: "canada.ca/line-31300: up to $19,972 for each child for 2026 (adoptionMax: IDX; B26, \"up to $19,972 in eligible adoption expenses in 2026\")"
-  # Form T778's birth years move every year: for 2026, a child under 7 at the end of the year is born in 2020 or later,
-  # one of 7 to 16 from 2010 to 2019, an older one in 2009 or earlier. The 2025 lines with only those years changed; their
-  # formulas count the dependants by age (family.childrenUnder7, family.childrenUnder17).
-  T778.1:
-    label: Basic limit for children born in 2020 or later
-    formula: >-
-      param.childCareUnder7 * (family.childrenUnder7 - if(answer.hasChildCare, answer.childCareDisabledUnder7,
-      if(line.SPOUSES.together == 1, if(spouse.answer.hasChildCare, spouse.answer.childCareDisabledUnder7, 0), 0)))
-    source: "Form T778, Part B, line 1: $8,000 for each child born in 2020 or later the disability amount can't be claimed for. The counts come from the return that entered child care"
-  T778.3:
-    label: Basic limit for children born from 2010 to 2019, and older infirm children
-    formula: >-
-      param.childCare7to16 * (family.childrenUnder17 - family.childrenUnder7 + if(answer.hasChildCare,
-      answer.childCareInfirmOlder - answer.childCareDisabled7to16, if(line.SPOUSES.together == 1, if(spouse.answer.hasChildCare,
-      spouse.answer.childCareInfirmOlder - spouse.answer.childCareDisabled7to16, 0), 0)))
-    source: "Form T778, Part B, line 3: $5,000 for each child born from 2010 to 2019, and born in 2009 or earlier with an infirmity, the disability amount can't be claimed for"
+  # Line 22300's note gave 2025's most PPIP premium deduction, $376.32: the self-employed premium's maximum times the
+  # deducted share (5005-S10, Part A), a figure no param holds. For 2026, the same line without that maximum.
+  T1.22300:
+    label: Deduction for PPIP premiums on self-employment income
+    formula: "round(line.PPIP.sePremium * param.ppipSelfEmployedDeductionShare, 2)"
+    source: "5005-S10, Part A, line 9: line 7 × {param.ppipSelfEmployedDeductionShare%}"

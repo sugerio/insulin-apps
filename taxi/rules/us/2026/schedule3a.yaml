@@ -145,3 +145,14 @@ lines:
     label: Total payments
     formula: "line.F1040.25d + line.F1040.26 + line.F1040.32c"
     source: "Form 1040 (2026), line 33: lines 25d, 26 and 32c"
+
+# Schedule 3-A is new for 2026, so 2025 has no form of it to name as not out: it is named here, with its title on the
+# draft (Draft Schedule 3-A: "SCHEDULE 3-A (Form 1040) 2026, Federal Public Benefit"), on every return whose line 6 is
+# more than 0, as Form 1040 (2026) asks it attached then, a No on line 7 included. Finish and the worksheet name it among
+# the IRS's forms not out yet until this year prints it (SUG-8864): once its forms list it, with its layout, it is named
+# no more.
+formsNotOut:
+  S3A:
+    title: Schedule 3-A (Form 1040), Federal Public Benefit
+    site: www.irs.gov
+    applies: "line.S3A.6 > 0"

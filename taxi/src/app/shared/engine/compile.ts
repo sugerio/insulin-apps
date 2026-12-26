@@ -15,8 +15,11 @@ import { assembleRules, formNotOut, type StatePart } from "./stored.ts";
 // prints only the forms it lists itself, each placed by a layout of its own year, measured on that year's PDF (never an
 // earlier year's address or SHA-256). The forms of the year it extends that it doesn't list are `formsNotOut`: this
 // year's version isn't out, or isn't measured yet, and a return they apply to names them; `null` drops one its
-// publisher no longer has. The compiler checks everything the engine relies on, so a broken rule file fails the build
-// instead of a return.
+// publisher no longer has. A form new in a year, which no earlier year lists, is named there too, after them: the
+// year's own `formsNotOut` entries give its title, its publisher's site and the returns it applies to, with no layout,
+// and print nothing. Such an entry extends like any other, and stops being named once a year lists its form in `forms`,
+// which names it as its own from then on: a form is never named twice. The compiler checks everything the engine
+// relies on, so a broken rule file fails the build instead of a return.
 //
 // `states` are the state returns a US year prepares (sourceState). A state's rules can have a folder of their own in a
 // year, `states/<code>/`, holding its entry under `states` and its other entries and layouts; a file there may declare
@@ -41,7 +44,7 @@ export interface SourceYear {
 }
 
 const MANIFEST = "year.yaml";
-const SECTIONS = ["params", "lines", "questions", "slips", "hints", "states", "forms", "formLayout", "formsToAdd", "notes", "otherStates"] as const;
+const SECTIONS = ["params", "lines", "questions", "slips", "hints", "states", "forms", "formLayout", "formsToAdd", "notes", "formsNotOut", "otherStates"] as const;
 type Section = (typeof SECTIONS)[number];
 
 const sourceNumber = z.union([z.number(), z.string()]);
@@ -277,6 +280,20 @@ const sourceFormToAdd = z.strictObject({
   more: z.array(z.strictObject({ when: z.string().min(1), text: z.string().min(1) })).min(1).optional(),
 });
 /**
+ * A form new in its year that Taxi doesn't print yet (`formsNotOut.<id>`, by the id it will have in `forms`): its title,
+ * the host name of the site its publisher puts its forms on (www.irs.gov, www.tax.ny.gov), by which Finish and the
+ * worksheet name its agency as for a form of the year before (print.ts agencyOf), and the returns it applies to. It has
+ * no layout and prints nothing: it is named among the forms not out yet until a year lists it in `forms`.
+ */
+const sourceFormNotOut = z.strictObject({
+  title: z.string().min(1),
+  site: z.string().regex(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/, "A form's site is its publisher's host name, such as www.irs.gov"),
+  applies: z.string().min(1),
+});
+type SourceFormNotOut = z.infer<typeof sourceFormNotOut>;
+/** A form new in its year as the compiled rules name it, with the fields of one of the year before (stored.ts formNotOut). */
+const newFormNotOut = (id: string, form: SourceFormNotOut) => ({ id, title: form.title, site: form.site, applies: form.applies });
+/**
  * Something to know about filing that names no form to add: on Finish, and on the worksheet unless `worksheet` is false.
  * `each: dependant` and `when` as for a form to add; `mail: true` is where to mail the return instead of the usual address.
  * `more` are sentences added to `text` when their `when`, from the return's side, is yes, as for a form to add. In its
@@ -389,11 +406,12 @@ const entriesSchema = z.strictObject({
   formLayout: z.record(z.string(), sourceLayout.nullable()).optional(),
   formsToAdd: z.record(z.string(), sourceFormToAdd.nullable()).optional(),
   notes: z.record(z.string(), sourceNote.nullable()).optional(),
+  formsNotOut: z.record(z.string(), sourceFormNotOut.nullable()).optional(),
   otherStates: z.record(z.string().regex(/^[A-Z]{2}$/, "A state is named by its two-letter code, in capitals"), sourceOtherState.nullable()).optional(),
 });
 
 type Merged = Record<Section, Record<string, unknown>>;
-const noEntries = (): Merged => ({ params: {}, lines: {}, questions: {}, slips: {}, hints: {}, states: {}, forms: {}, formLayout: {}, formsToAdd: {}, notes: {}, otherStates: {} });
+const noEntries = (): Merged => ({ params: {}, lines: {}, questions: {}, slips: {}, hints: {}, states: {}, forms: {}, formLayout: {}, formsToAdd: {}, notes: {}, formsNotOut: {}, otherStates: {} });
 
 /** Compiles a chain of years, oldest first; the last is the year compiled. `hash` makes the version from the content. */
 export function compileRules(chain: SourceYear[], hash: (text: string) => string): CompiledRules {
@@ -469,6 +487,9 @@ function compileYear(chain: SourceYear[], hash: (text: string) => string): { bas
     const seen = new Map<string, string>();
     const stateFolders = new Set<string>();
     const declared = new Set<string>();
+    // The forms the years before this one list, but those a year dropped (null): a form new in this year (formsNotOut)
+    // is none of them, so it is never named twice.
+    const earlierForms = new Set(Object.keys(merged.forms));
     for (const file of year.files) {
       if (file === manifestFile) continue;
       const entries = parse(entriesSchema, file);
@@ -503,6 +524,9 @@ function compileYear(chain: SourceYear[], hash: (text: string) => string): { bas
               origin.delete(key);
             } else target[section][id] = null;
           } else {
+            if (section === "formsNotOut" && earlierForms.has(id)) {
+              throw new RuleError({ file: file.path, entry: key }, `forms.${id} is a form of an earlier year, named as not out until this year lists it: formsNotOut names a form new in this year`);
+            }
             target[section][id] = entry;
             origin.set(key, file.path);
             if (section === "forms" && target === merged) own.add(id);
@@ -512,6 +536,14 @@ function compileYear(chain: SourceYear[], hash: (text: string) => string): { bas
     }
     for (const state of stateFolders) {
       if (!declared.has(state)) throw new RuleError({ file: `${year.dir}/states/${state.toLowerCase()}` }, `A state's folder declares its state: states.${state}, with its name, result and balance`);
+    }
+    // A form new in a year is named no more once a year lists it in forms: from then on it is that year's form, named
+    // as not out as one (or dropped with null) by the years after it. The last year's state folders do the same in their
+    // parts, below.
+    for (const id of Object.keys(merged.formsNotOut)) {
+      if (!(id in merged.forms)) continue;
+      delete merged.formsNotOut[id];
+      origin.delete(`formsNotOut.${id}`);
     }
 
     // The state returns as this year has them: no result line is two states', and no two states have one name.
@@ -651,6 +683,9 @@ function compileYear(chain: SourceYear[], hash: (text: string) => string): { bas
   const printed = allForms.filter(([id]) => own.has(id));
   const notOut = allForms.filter(([id]) => !own.has(id));
   for (const [id] of notOut) origin.set(`formsNotOut.${id}`, origin.get(`forms.${id}`)!);
+  // After them, the forms new in a year that no year lists yet.
+  const newForms = Object.entries(merged.formsNotOut as Record<string, SourceFormNotOut>);
+  const namedNotOut = [...notOut.map(([id, form]) => formNotOut(id, form)), ...newForms.map(([id, form]) => newFormNotOut(id, form))];
   const states = merged.states as Record<string, SourceState>;
 
   const content: Omit<CompiledRules, "version"> = {
@@ -667,7 +702,7 @@ function compileYear(chain: SourceYear[], hash: (text: string) => string): { bas
     forms: mapValues(Object.fromEntries(printed), (form, id) => compileForm(form, id, layouts)),
     formsToAdd: Object.entries(merged.formsToAdd as Record<string, z.infer<typeof sourceFormToAdd>>).map(([id, each]) => ({ id, ...each })),
     ...(Object.keys(merged.notes).length === 0 ? {} : { notes: Object.entries(merged.notes as Record<string, z.infer<typeof sourceNote>>).map(([id, each]) => ({ id, ...each })) }),
-    ...(notOut.length === 0 ? {} : { formsNotOut: notOut.map(([id, form]) => formNotOut(id, form)) }),
+    ...(namedNotOut.length === 0 ? {} : { formsNotOut: namedNotOut }),
     ...(outcome === undefined ? {} : { outcome }),
     balances: balances ?? [],
     ...(residency === undefined ? {} : { residency }),
@@ -678,12 +713,16 @@ function compileYear(chain: SourceYear[], hash: (text: string) => string): { bas
   const base: CompiledRules = { ...content, version: hash(JSON.stringify(content)) };
 
   // Each state folder of the year: its entries, compiled; the forms it prints, placed by the year's layouts and its
-  // own (a state's folder measures its own forms only); and the year's forms not out that it prints or removes.
-  const notOutIds = new Set(notOut.map(([id]) => id));
+  // own (a state's folder measures its own forms only); the year's forms not out that it prints, names again or
+  // removes; and the forms new in the year it names, but those the year prints, there or in the folder.
+  const notOutIds = new Set(namedNotOut.map((form) => form.id));
   const parts = [...folders]
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([code, folder]): StatePart => {
       const forms = Object.entries(folder.forms as Record<string, z.infer<typeof sourceForm> | null>);
+      const named = Object.entries(folder.formsNotOut as Record<string, SourceFormNotOut | null>);
+      const listed = new Set([...Object.keys(merged.forms), ...forms.flatMap(([id, form]) => (form === null ? [] : [id]))]);
+      const newForms = named.flatMap(([id, form]) => (form === null || listed.has(id) ? [] : [newFormNotOut(id, form)]));
       const mine = new Set(forms.flatMap(([id, form]) => (form === null ? [] : [id, `${id}-fr`, ...(form.layout ? [form.layout] : [])])));
       for (const id of Object.keys(folder.formLayout)) {
         if (!mine.has(id)) throw new RuleError({ file: where(`formLayout.${id}`), entry: `formLayout.${id}` }, `A state's folder measures its own forms only: no form of states.${code} is ${id}`);
@@ -702,7 +741,8 @@ function compileYear(chain: SourceYear[], hash: (text: string) => string): { bas
         states: folder.states,
         formsToAdd: folder.formsToAdd,
         forms: Object.fromEntries(forms.flatMap(([id, form]) => (form === null ? [] : [[id, compileForm(form, id, placedBy)]]))),
-        notOut: forms.map(([id]) => id).filter((id) => notOutIds.has(id)),
+        notOut: [...new Set([...forms, ...named].map(([id]) => id))].filter((id) => notOutIds.has(id)),
+        ...(newForms.length === 0 ? {} : { formsNotOut: newForms }),
       };
       return { ...part, version: hash(JSON.stringify(part)) } as StatePart;
     });

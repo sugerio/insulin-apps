@@ -15,7 +15,10 @@ kept in git: `npm run dev`, `typecheck`, `test` and `build` run `npm run rules` 
   measured from the form's PDF by `npm run form-layout`; `form-layout.yaml`), `formsToAdd` (with a line's amount,
   `{line.<id>}`, written in), `notes` (what Finish and the worksheet say about filing that names no form, with
   sentences that apply only sometimes, `more`, and a line's amount, `{line.<id>}`, or the due date, `{due}`, written
-  in), `otherStates` (how each US state treats the wages a resident of
+  in), `formsNotOut` (a form new in the year that Taxi doesn't print yet, by the id it will have in `forms`: its
+  `title`, its publisher's `site`, such as `www.irs.gov`, and when it `applies`; Finish and the worksheet name it among
+  the forms not out yet, by agency, after the year before's forms the year doesn't list, until a year lists it in
+  `forms`), `otherStates` (how each US state treats the wages a resident of
   another earns there: `other-states.yaml`), and `states` (below). A year defines each entry once, wherever it is.
 - `states/<code>/`: a US state's own folder (below). Nothing else may be a folder.
 

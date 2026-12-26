@@ -697,3 +697,15 @@ lines:
     label: Refund
     formula: "line.IT201.77"
     source: "Instructions, line 78: line 77 less the amount applied to {nextYear} estimated tax (line 79, none)"
+
+# Form IT-225, New York State Modifications, carries line 31's tips subtraction (code S-145) from 2026, and 2025 prints
+# no form of it: it is named here, with its title on the form (IT-225 (2026), https://www.tax.ny.gov/pdf/2026/inc/
+# it225_2026_fill_in.pdf: "New York State Modifications"), on a New York return whose line 31 isn't 0 (IT-225-I (2026),
+# code S-145, https://www.tax.ny.gov/forms/current-forms/it/it225i.htm). Finish and the worksheet name it among the
+# Department's forms not out yet until this folder prints it (SUG-9200): once its forms list it, with its layout, it is
+# named no more.
+formsNotOut:
+  IT225:
+    title: Form IT-225, New York State Modifications
+    site: www.tax.ny.gov
+    applies: "line.NYS.files == 1 and line.IT201.31 != 0"

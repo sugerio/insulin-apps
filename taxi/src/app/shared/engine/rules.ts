@@ -521,13 +521,14 @@ export interface OtherState {
 }
 
 /**
- * A form of the year this one extends that this year doesn't print yet (compile.ts `formsNotOut`): this year's version
- * isn't out, or isn't measured yet. A return it applies to names it, by the agency that publishes it (`site`).
+ * A form this year doesn't print yet (compile.ts `formsNotOut`): a form of the year it extends whose version for this
+ * year isn't out, or isn't measured yet; or a form new in a year, which no year lists yet. A return it applies to names
+ * it, by the agency that publishes it (`site`).
  */
 export interface FormNotOut {
   id: string;
   title: string;
-  /** The publisher's site, as the year before's form gave it: www.irs.gov, www.canada.ca, www.revenuquebec.ca… */
+  /** The publisher's site, as the year before's form gave it or a form new in its year names it: www.irs.gov, www.canada.ca… */
   site: string;
   applies: Formula;
   appliesText: string;
@@ -589,7 +590,7 @@ export interface RuleSet {
   formsToAdd: FormToAdd[];
   /** What Finish and the worksheet say about filing that names no form to add, in order. */
   notes: Note[];
-  /** The forms of the year this one extends that it doesn't print yet, in their order. */
+  /** The forms of the year this one extends that it doesn't print yet, in their order, then the forms new in a year that no year prints yet. */
   formsNotOut: FormNotOut[];
   /** The line a hint's what-if compares, added up over the year's returns: the refund less the balance owing. */
   outcome?: string;
@@ -1877,8 +1878,13 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
       }
     }
   }
+  // A form is named once: as not out, or printed.
+  const namedNotOut = new Set<string>();
   for (const each of ruleSet.formsNotOut) {
     const at = (message: string, column?: number) => fail(`formsNotOut.${each.id}`, message, column);
+    if (namedNotOut.has(each.id)) at("Named as not out twice");
+    namedNotOut.add(each.id);
+    if (ruleSet.forms.has(each.id)) at(`The year prints this form (forms.${each.id}): it is out`);
     if (formulaType(ruleSet, each.applies, at, new Set()) !== "boolean") at("applies must be a yes/no value");
   }
 

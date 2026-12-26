@@ -314,7 +314,8 @@ export function agencyOf(site: string, rules?: Pick<RuleSet, "states">): string 
 
 /**
  * The forms a person's return needs that aren't out yet for its year (`formsNotOut`: a later year prints only its own
- * forms, never the year before's), by the agency that publishes them, in the rules' order, each title once. A state's
+ * forms, never the year before's, and names a form new in it till it prints it, such as 2026's Schedule 3-A), by the
+ * agency that publishes them, in the rules' order, each title once. A state's
  * return the return has whose form (`form`, Form IL-1040) the year neither prints nor names (a state new in its year)
  * names it by the state's `agency`: a state's rules can come before its forms do.
  */

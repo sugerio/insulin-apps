@@ -1446,7 +1446,9 @@ export const usTaxBasics: DocTopic = {
             states' 2026 forms are out yet,
             and Taxi prints on none of them yet: <b>Finish</b> says the return isn't ready to file and names each form that isn't out by agency
             (the IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the Virginia and Ohio Departments of
-            Taxation, the Pennsylvania Department of Revenue), and the download is the worksheet alone
+            Taxation, the Pennsylvania Department of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it has a
+            federal public benefit (line 6 over 0), and New York's Form IT-225 when it subtracts qualified tips (Form IT-201, line 31). The
+            download is the worksheet alone
             until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published
             yet: a California return they could change isn't worked out until they are, and their source, shown in why a line is what it is
             and on the worksheet, says so. Taxi asks

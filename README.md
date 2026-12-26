@@ -81,12 +81,13 @@ tests, migration check and Cloudflare build, while repository-wide CI runs the p
 ## Releases
 
 Every green merge to `main` is a release, and only releases are deployed. A merge is green when every workflow it
-started passed: CI, the workflow of each app it touched, and Gateway when it touched the gateway. Those workflows only
-check it. [`release.yml`](.github/workflows/release.yml) then tags the merge's commit with the next version, `v0.1.1`,
-then `v0.1.2` and so on, one version for the whole repository, publishes a GitHub Release that lists the workflows that
+started passed: CI, the workflow of each app it touched, and Gateway when it touched the gateway or what its docs build
+reads (the docs pages, and each app's `package.json` and `src/api.ts`). Those workflows only check it.
+[`release.yml`](.github/workflows/release.yml) then tags the merge's commit with the next version, `v0.1.1`, then
+`v0.1.2` and so on, one version for the whole repository, publishes a GitHub Release that lists the workflows that
 passed and the pull requests merged since the previous version, and deploys that release with
-[`deploy-release.yml`](.github/workflows/deploy-release.yml): every app whose latest check passed, built from the
-tag, then the gateway. Each Worker version carries the release as its tag, so Cloudflare shows which release runs.
+[`deploy-release.yml`](.github/workflows/deploy-release.yml): every app whose latest check passed, built from the tag,
+then the gateway. Each Worker version carries the release as its tag, so Cloudflare shows which release runs.
 
 - Merges are numbered in the order they reached `main`, each once. One whose workflows are still running holds back
   those after it until it finishes.

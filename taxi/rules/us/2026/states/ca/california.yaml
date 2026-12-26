@@ -442,16 +442,19 @@ lines:
 
   # Form FTB 3506. Line 7 takes the federal decimal, so 2026's federal rate (California follows IRC 21 for the year:
   # Summary, sec. 70405, "Yes, with modifications"). With dependent care benefits, Part III works with California's
-  # $5,000 exclusion.
+  # $5,000 exclusion. Without them, line 3 is {lastYear}'s: the care of the qualifying persons FTB 3506 counts (F3506.2,
+  # rules/us/2025/california.yaml: federal line 2's, less a dependent whose ITIN is applied for; Chengjun Yuan's answer
+  # on SUG-9142, incident SUG-8918's Fix B), at most $3,000 or $6,000 by their count. With Part III, a dependent applying
+  # for an ITIN on federal line 2 is refused (F3506.12), so federal line 27's count is FTB 3506's.
   F3506.3:
     label: Qualified expenses
     formula: >-
       if(line.US.carePartIII == 1, round(min(max(0, line.F2441.27 - line.CAL.careExcluded), max(0, line.US.careExpenses - line.CAL.careExcluded)), 0),
-      round(line.F2441.3, 0))
+      if(line.F3506.2 == 0, 0, round(min(sum(dependants.DEP.caCareCounted), if(line.F3506.2 >= 2, param.careLimitTwo, param.careLimitOne)), 0)))
     source: >-
-      FTB 3506, line 3: as federal Form 2441, line 3, for care in California; with dependent care benefits, FTB 3506
-      Part III with California's exclusion (Summary, sec. 70404): the smaller of $3,000 or $6,000 less the benefits
-      California excludes, and the expenses less those benefits
+      FTB 3506, line 3: the care of the persons on line 2, at most $3,000 for one qualifying person or $6,000 for two or
+      more; with dependent care benefits, FTB 3506 Part III with California's exclusion (Summary, sec. 70404): the
+      smaller of $3,000 or $6,000 less the benefits California excludes, and the expenses less those benefits
   F3506.7:
     label: Decimal amount for federal AGI
     formula: "line.F2441.8"
@@ -462,12 +465,23 @@ lines:
       as it refuses registered domestic partners in California (community-property.yaml). Row by row it is the same as
       FTB's 2026 charts up to $100,000, but those are read on Form 540 line 13 in whole dollars, so at a row's edge the
       decimal can differ by .01 (SUG-9175 §4) until FTB 3506 line 7 has charts of its own (SUG-9229)
+  # {lastYear}'s, with Fix B's refusals (rules/us/2025/california.yaml): Part IV with a dependent applying for an ITIN
+  # on federal line 2, and a spouse's student months partly only at a night school.
   F3506.12:
     label: Child and dependent care expenses credit
     formula: >-
       if(line.US.careExpenses == 0, 0, if(line.F2441.2 == 0, 0, if(line.US.careUnmarried == 0, 0, if(line.F540.13 > param.caCareAgiLimit, 0,
-      if(answer.caCareInCalifornia, line.F3506.10, unsupported("Care given outside California doesn't count for the California credit, and this app can't split it: form FTB 3506, line 2"))))))
-    source: "FTB 3506, line 12: line 10 (no {lastYear} expenses, line 11); federal AGI of $100,000 or less and care in California (3506 instructions, C and line 9)"
+      if(line.US.carePartIII == 1 and line.F3506.2 < line.F2441.2,
+      unsupported("A qualifying person for the care credit has an ITIN applied for with this return, and you have dependent care benefits: California's form FTB 3506 can't count that person until the ITIN is issued, but its Part IV excludes the benefits paid for everyone's care, and its instructions don't say how they then come off the care it counts: this app doesn't prepare the California credit then"),
+      if(line.F3506.2 == 0, 0,
+      if(answer.caCareInCalifornia,
+      if(line.CAL.careNightSchool > 0,
+      unsupported("Your spouse's months as a full-time student count for the California credit only at a school that isn't a night school (instructions for form FTB 3506, line 5), and this app can't tell those months apart: it doesn't prepare the California credit then"),
+      line.F3506.10),
+      unsupported("Care given outside California doesn't count for the California credit, and this app can't split it: form FTB 3506, line 2"))))))))
+    source: >-
+      FTB 3506, line 12: line 10 (no {lastYear} expenses, line 11); federal AGI of $100,000 or less and care in California (3506
+      instructions, C and line 9); none without a qualifying person whose number is on the return (F3506.2)
 
   # Form FTB 3514, with the 2026 EITC Table.
   CAL.eitcAge:

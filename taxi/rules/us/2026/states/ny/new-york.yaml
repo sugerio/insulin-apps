@@ -501,18 +501,62 @@ lines:
       over, not below 4% (45% at $55,000, 35% at $95,000, 4% from $219,000). IT-216 (2026), lines 7 to 10: line 8 (New
       York AGI less $15,000) times 0.0000025, "round the result to the fourth decimal place", taken from 0.55, at least
       0.04
+  # The numbers New York's credit needs (incident SUG-8918's Fix B, rules/us/2025/new-york.yaml), on {year}'s words: Tax
+  # Law 606(c-2)(4) allows no credit without the qualifying individual's identifying information, and IT-216-I (2026),
+  # Definitions, takes a qualifying individual who "is a citizen or national of the United States or has an individual
+  # taxpayer identification number issued by the Internal Revenue Service" (IT-216 (2026), line 1, column E: SSN or
+  # ITIN). Each qualifying individual on line 1 counts, care paid or not (IT-216-I (2026), Line 1). An SSN, an ITIN and
+  # one renewed with the return count; one applied for with Form W-7 isn't issued yet, so the credit is 0 and IT-216
+  # isn't filed, with the note to amend or extend (NYCAREPENDING, rules/us/2026/new-york.yaml), as Chengjun Yuan
+  # answered for 2025 and 2026 (SUG-9064). The ATIN isn't named, so it is refused, as for 2025 (Taxi Lead's decision on
+  # SUG-8922). One with no number at all is already off line 1, as off federal line 2 (care.yaml's DEP.careQualifies).
+  # The filer's and joint spouse's own numbers are asked as for 2025 (NYS.ownCareNumber) until Chengjun Yuan answers
+  # SUG-10487.
+  NYS.ownCareNumber:
+    label: Has the social security number or ITIN New York's care credit needs (1 for yes)
+    formula: 'if(answer.hasValidSSN, 1, if(answer.tin == "ssn" or answer.tin == "itin" or answer.tin == "renewing", 1, 0))'
+    source: >-
+      A valid SSN, or an ITIN the IRS has issued, for you and your spouse on a joint return, as for {lastYear} (Chengjun
+      Yuan's answer on SUG-9064; SUG-10487 asks whether {year} keeps it)
+  DEP.nyCareNumber:
+    each: dependant
+    label: A qualifying individual on Form IT-216, line 1, with a number New York takes (1 for yes)
+    formula: >-
+      if(line.DEP.nyCareQualifies == 0, 0, if(dependant.answer.hasSSN, 1, if(dependant.answer.dependantTin == "ssn"
+      or dependant.answer.dependantTin == "itin" or dependant.answer.dependantTin == "renewing" or dependant.answer.dependantTin == "atin", 1, 0)))
+    source: >-
+      Tax Law 606(c-2)(4); IT-216-I (2026), Definitions, and IT-216 (2026), line 1, column E: an SSN, or an ITIN the IRS
+      has issued. An ATIN counts here, and is refused on its own (DEP.nyCareAtin)
+  DEP.nyCareAtin:
+    each: dependant
+    label: A qualifying individual on Form IT-216, line 1, with an adoption taxpayer identification number (1 for yes)
+    formula: 'if(line.DEP.nyCareQualifies == 0, 0, if(dependant.answer.hasSSN, 0, if(dependant.answer.dependantTin == "atin", 1, 0)))'
+  NYS.careNumbers:
+    label: Everyone Form IT-216 needs a number for has one New York takes (1 for yes)
+    formula: >-
+      if(line.NYS.ownCareNumber == 0, 0, if(line.US.joint == 1 and spouse.line.NYS.ownCareNumber == 0, 0,
+      if(sum(dependants.DEP.nyCareNumber) < sum(dependants.DEP.nyCareQualifies), 0, 1)))
+    source: >-
+      Tax Law 606(c-2)(4) and IT-216-I (2026), Definitions: each qualifying individual on line 1 with an SSN or an ITIN
+      the IRS has issued; you and your spouse on a joint return as for {lastYear} (NYS.ownCareNumber). With one applied
+      for, the credit waits for the number: an amended return, or an extension with Form IT-370 (SUG-9064)
   IT216.14:
     label: New York State child and dependent care credit
     formula: >-
       if(line.US.careExpenses == 0, 0, if(line.IT216.1 == 0, 0, if(line.US.careUnmarried == 0, 0, if(line.US.claimable == 1, 0,
+      if(sum(dependants.DEP.nyCareAtin) > 0,
+      unsupported("A qualifying person for the care credit has an adoption taxpayer identification number (ATIN). New York's Form IT-216 takes a social security number or an ITIN for each qualifying person and doesn't name the ATIN: this app doesn't prepare New York's credit then"),
+      if(line.NYS.careNumbers == 0, 0,
       max(0, round(min(line.NYS.careExpensesPaid, line.NYS.careLimit, line.NYS.careEarned) * line.NYS.careRate
       - if(line.IT201.33 > param.nysCareReductionStart,
-      floor(line.IT201.33 - param.nysCareReductionStart, 1000) / 1000 * param.nysCareReduction, 0), 0))))))
+      floor(line.IT201.33 - param.nysCareReductionStart, 1000) / 1000 * param.nysCareReduction, 0), 0))))))))
     source: >-
       Tax Law 606(c-2)(1) to (3): the expenses, up to the limit and the earned income, times the rate, less $20 for each
       whole $1,000 of New York AGI over $750,000 (as IT-213 counts its reduction's thousands), in whole dollars; none for
       someone another can claim as a dependent, or filing separately unless living apart. Refundable (line 64). IT-216
-      (2026), lines 6 to 16: line 11 in whole dollars, line 13 rounded down to the thousand, line 16 the credit
+      (2026), lines 6 to 16: line 11 in whole dollars, line 13 rounded down to the thousand, line 16 the credit. And
+      (4): the numbers of NYS.careNumbers; an ATIN isn't named by Form IT-216, so it is refused (Taxi Lead's decision on
+      SUG-8922)
   IT216.3a: null
   IT216.3b: null
   IT216.5: null

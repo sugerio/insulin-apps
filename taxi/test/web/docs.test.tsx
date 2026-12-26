@@ -167,9 +167,11 @@ describe("the in-app Docs", () => {
     expect(text).toMatch(/California and New York in 2026\. California indexes its amounts by 3\.4%/);
     expect(text).toMatch(/It keeps the \$5,000 limit on tax-free dependent care benefits/);
     expect(text).toMatch(/Its child and dependent care credit is its own from 2026, refundable: 55% of the care/);
+    // Fix B's numbers, carried into California's and New York's 2026 rules (states/ca/, states/ny/).
+    expect(text.replace(/\s+/g, " ")).toMatch(/each one it counts needs a social security number or an ITIN the IRS has issued/);
+    expect(text.replace(/\s+/g, " ")).toMatch(/As for 2025, New York's 2026 care credit is 0, and Form IT-216 isn't filed, while an ITIN is applied for with Form W-7 for someone it counts, for you or for your spouse filing jointly/);
+    expect(text.replace(/\s+/g, " ")).toMatch(/California's FTB 3506 leaves out a dependent whose ITIN is applied for/);
     expect(text).toMatch(/Taxi gives the 2026 Empire State child credit, \$500 for a child of 4 to 16/);
-    // Fix B's three care-credit cases, refused for 2026 until #140 merges (rules/us/2026/care.yaml, SCOPE.careFixB).
-    expect(text).toMatch(/Taxi doesn't work out a 2026 care credit that counts a qualifying person with no social security number, ITIN or ATIN on the return/);
     expect(text).not.toMatch(/until it has the 2026 amount/);
     expect(text).toMatch(/California doesn't allow the mortgage insurance premiums of a Form 1098's box 5: a California return that itemizes takes them out on Schedule CA/);
     // The state returns of 2026 are California's and New York's own, no longer 2025's rules.

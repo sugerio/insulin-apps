@@ -1,5 +1,5 @@
 {
-"about":"Married filing jointly, a spouse who was a full-time student for 9 months with no wages, a child of 2 and $4,000 of care: $250 a month as the spouse's earned income. Refused for 2026 until Fix B (#140, SUG-8922) merges: 2026 has one answer for months as a student or not able to care for oneself, which Fix B splits (SUG-8920 item 9)",
+"about":"Married filing jointly, a spouse who was a full-time student for 9 months with no wages, a child of 2 and $4,000 of care: $250 a month as the spouse's earned income",
 "input":{
 "country":"us",
 "year":2026,
@@ -134,12 +134,12 @@
 "F1040.16":"1983",
 "F8959.7":"0",
 "F8960.17":"0",
-"F1040.24":null,
+"F1040.24":"0",
 "F1040.25c":"0",
 "S3.11":"0",
-"F1040.33":null,
-"F1040.34":null,
-"F1040.37":null,
+"F1040.33":"5597.5",
+"F1040.34":"5597.5",
+"F1040.37":"0",
 "F6251.4":"52000",
 "F6251.6":"0",
 "F6251.11":"0",
@@ -156,14 +156,9 @@
 "F2441.16":"4000",
 "F2441.25":"0",
 "F2441.26":"0",
-"S3A.6":null,
-"S3A.8":null,
-"F1040.32b":null
+"S3A.6":"2097.5",
+"S3A.8":"0",
+"F1040.32b":"0"
 }
-},
-"refused":{
-"p1":[
-"You or your spouse were a full-time student or not able to care for yourselves in 2026: Form 2441 treats a spouse who was a full-time student as earning $250 or $500 a month only if they were one in 5 or more months, and counts a spouse who couldn't care for themselves as a qualifying person, which this app doesn't work out for 2026 yet"
-]
 }
 }

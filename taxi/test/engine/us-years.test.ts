@@ -216,8 +216,6 @@ describe("the year in the US rule texts", () => {
         "F8960.9b",
         // the 2026 W-2's railroad retirement in box 14a and its code TA (SUG-8970 §1.1 and §2)
         "SCOPE.w2Form",
-        // Fix B's three care-credit cases refused until #140 merges (SCOPE.careFixB; SUG-8920 items 6, 9 and 10a)
-        "SCOPE.care",
       ].sort(),
     );
     const relabelled = written.filter((id) => compiled2026.lines[id]!.label !== compiled2025.lines[id]!.label);
@@ -246,6 +244,9 @@ describe("the year in the US rule texts", () => {
         "NYSCOPE.care",
         // New York's own qualifying individuals, under 13 at the close of the year (SUG-9483 §4.1 item 5)
         ...["NYS.careLimit", "DEP.nyCareExpenses"],
+        // Fix B's numbers for New York's care credit on line 1's qualifying individuals, not federal line 2's (incident
+        // SUG-8918; Tax Law 606(c-2)(4))
+        ...["DEP.nyCareNumber", "DEP.nyCareAtin", "NYS.careNumbers"],
       ].sort(),
     );
   });

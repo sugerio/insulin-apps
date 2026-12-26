@@ -40,13 +40,6 @@ params:
     label: Most dependent care benefits that can be excluded, married filing separately
     source: "IRC 129(a)(2)(A) as amended by P.L. 119-21 sec. 70404: $3,750 if married filing separately; Form 2441 (2026), line 21"
     value: 3750
-  # Fix B's C4 (SCOPE.careFixB below): the same param, and the same value, as #140 adds to rules/us/2025/care.yaml.
-  careStudentMonthsMin:
-    label: Months as a full-time student for a spouse's deemed earned income
-    source: >-
-      2441 instructions, If You or Your Spouse Was a Student or Disabled: a full-time student "for some part of each of 5
-      calendar months" (Treas. Reg. 1.21-2(b)(4)(ii); SUG-8920 item 9)
-    value: 5
 
 lines:
   # The first reduction is 2025's formula, from 50% down to 35% (careRateStart, careRateStep); then the second.
@@ -97,53 +90,11 @@ lines:
       if(answer.householdEmployer, unsupported("Household employment taxes for a household employee (Schedule H) aren't worked out by this app"), 0)
       + if(answer.priorYearCare, unsupported("Care given in {lastYear} and paid for in {year} adds to the credit on Form 2441 line 9b (Worksheet A), which this app doesn't work out yet"), 0)
       + if(sum(dependants.DEP.careAccountOver) > 0,
-      unsupported("The care a dependent care account paid for someone can't be more than their care: check it on their card on Personal info"), 0)
-      + line.SCOPE.careFixB)
+      unsupported("The care a dependent care account paid for someone can't be more than their care: check it on their card on Personal info"), 0))
     source: >-
       Instructions for Schedule H: cash wages to one employee at or over the year's threshold, or $1,000 in a calendar
       quarter; 2441 instructions, line 9b and Worksheet A. And care a dependent care account paid for someone, more than
       their care (DEP.careAccountOver), which reads the answer for each qualifying person when Part III applies
-
-  # Fix B of incident SUG-8918 (C1, C4 and C6), which #140 (SUG-8922) builds in the shared care rules: until it merges,
-  # 2026 refuses the three cases it changes, each named, as Chengjun Yuan decided for opening 2026 without it (SUG-10443).
-  # The conditions are SUG-8920's (items 6, 9 and 10a), with care counted (US.careExpenses): without it the count of
-  # qualifying persons and the deemed income change nothing. 2026 still has 2025's one answer for a spouse's months as a
-  # student or not able to care for themselves (studentOrDisabledMonths), which can't tell the two apart, so any of them
-  # is refused: Fix B counts a student's months only from 5 and refuses a disabled month. When #140 merges, these three
-  # lines, careStudentMonthsMin and SCOPE.careFixB's term in SCOPE.care go (test/engine/us-2026-care-interim.test.ts).
-  DEP.careFixBNumber:
-    each: dependant
-    label: A qualifying person on Form 2441 with no number the credit counts (1 for yes)
-    formula: >-
-      if(line.DEP.careQualifies == 0, 0, if(dependant.answer.hasSSN, 0,
-      if(dependant.answer.dependantTin == "ssn" or dependant.answer.dependantTin == "itin" or dependant.answer.dependantTin == "atin", 0,
-      if(dependant.answer.dependantTin == "applying" or dependant.answer.dependantTin == "renewing",
-      if(line.DEP.dependent == 1 and return.line.US.claimsDependants == 1, 0, 1), 1))))
-    source: >-
-      IRC 21(e)(10): no credit for a qualifying individual unless their TIN is on the return; an ITIN applied for or
-      renewed with Form W-7 counts only for a dependent the return lists (Instructions for Form W-7, Child and dependent
-      care credit); SUG-8920 items 6 and 7
-  DEP.careFixBJanuary1:
-    each: dependant
-    label: A qualifying child for the care credit who turned 13 on January 1 (1 for yes)
-    formula: "if(dependant.age == 13 and dependant.bornJanuary1 == 1 and line.DEP.careDisabled == 0, line.DEP.careQualifies, 0)"
-    source: >-
-      Rev. Rul. 2003-72: a child attains an age on the anniversary of the date they were born, for IRC 21 among others;
-      Treas. Reg. 1.21-1(b)(3): a qualifying individual's status is determined day by day. Born on January 1, {year-13},
-      a child is 13 on every day of {year} (SUG-8920 item 10a)
-  SCOPE.careFixB:
-    label: Fix B's care-credit cases, until it merges
-    formula: >-
-      if(line.US.careExpenses == 0, 0,
-      if(sum(dependants.DEP.careFixBNumber) > 0,
-      unsupported("Someone counted for the credit for child and dependent care expenses has no social security number, ITIN or ATIN on this return (an ITIN applied for or renewed with Form W-7 sent with this return counts only for a dependent the return lists): Form 2441 counts a qualifying person only with their number on it, which this app doesn't work out for {year} yet"), 0)
-      + if(line.US.joint == 1 and (answer.studentOrDisabledMonths > 0 or spouse.answer.studentOrDisabledMonths > 0),
-      unsupported("You or your spouse were a full-time student or not able to care for yourselves in {year}: Form 2441 treats a spouse who was a full-time student as earning ${param.careDeemedOne} or ${param.careDeemedTwo} a month only if they were one in {param.careStudentMonthsMin} or more months, and counts a spouse who couldn't care for themselves as a qualifying person, which this app doesn't work out for {year} yet"), 0)
-      + if(sum(dependants.DEP.careFixBJanuary1) > 0,
-      unsupported("A child counted for the credit for child and dependent care expenses was born on January 1, {year-13}: they turned 13 on January 1, {year}, so Form 2441 doesn't count them as a qualifying child under 13 on any day of {year} (Rev. Rul. 2003-72), which this app doesn't work out for {year} yet"), 0))
-    source: >-
-      Form 2441 (2026), line 2 and lines 4 and 5, and the 2441 instructions, Qualifying Person(s) and If You or Your
-      Spouse Was a Student or Disabled; SUG-8920 items 6, 9 and 10a (incident SUG-8918's C1, C4 and C6)
 
 questions:
   # 2025's, without 2025's Schedule H threshold ($2,800), which the figures for 2026 don't give.

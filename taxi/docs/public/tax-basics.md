@@ -522,11 +522,7 @@ changes:
   part of it) over, down to 35%. Over $75,000 ($150,000 filing jointly) it goes down one more point for each $2,000
   ($4,000 jointly), to 20%. Up to $7,500 of dependent care benefits is tax free: $3,750 married and filing separately, or
   married as head of household, unless you lived apart from your spouse all of the last 6 months of the year and paid
-  over half the cost of keeping up your home, where the person in care lived more than half the year. For now, Taxi
-  doesn't work out a 2026 care credit that counts a qualifying person with no social security number, ITIN or ATIN on
-  the return (an ITIN applied for with Form W-7 counts only for a dependent the return lists), a spouse filing jointly
-  who was a full-time student or not able to care for themselves in some months of 2026, or a child born on January 1,
-  2013, who is 13 all of 2026: the return says so.
+  over half the cost of keeping up your home, where the person in care lived more than half the year.
 - **Gifts to charity without itemizing.** Cash gifts to most charities, up to $1,000 ($2,000 filing jointly), are
   deducted on Form 1040 line 12f with the standard deduction. Gifts that set up or add to a donor-advised fund, and gifts
   to a supporting organization, a private foundation that isn't an operating foundation (unless it is a 50% limit
@@ -586,7 +582,8 @@ tips, up to $25,000. Its child and dependent care credit is its own from 2026, r
 AGI of $15,000 or less, falling with income to 4% from $219,000, on care not paid by a dependent care account, up to
 $3,000 for one person ($6,000, $7,500, $8,500 or $9,000 for two to five or more) and up to the earned income (filing
 jointly, the lower of the two). It counts a child under 13 at the end of the year, so not one who turned 13 during it,
-whom the federal credit counts until the birthday. The New York City credit is a share of it for the children under 4.
+whom the federal credit counts until the birthday, and each one it counts needs a social security number or an ITIN the
+IRS has issued. The New York City credit is a share of it for the children under 4.
 Gifts to charity on
 Form IT-196 are those Schedule A allows, after the 0.5% floor. The MCTMT starts at $150,000 of self-employment earnings
 in each zone. The Empire State child credit is $500 for each child of 4 to 16 in 2026 and 2027, up from $330.
@@ -599,7 +596,10 @@ limitation amounts aren't published yet, so Taxi doesn't prepare a California re
 amounts ($252,203, or $504,411 filing jointly and $378,310 as head of household) until they are. A New York return with
 care expenses isn't worked out where its care credit may differ from what Taxi can work out: for a married head of
 household who didn't live apart from their spouse for the last 6 months of the year, for a child under 13 who is your
-dependent as a qualifying relative, or for someone who can't care for themselves and isn't your dependent.
+dependent as a qualifying relative, or for someone who can't care for themselves and isn't your dependent. As for 2025,
+New York's 2026 care credit is 0, and Form IT-216 isn't filed, while an ITIN is applied for with Form W-7 for someone it
+counts, for you or for your spouse filing jointly (Finish says how to claim it once the number comes), and isn't worked
+out for someone with an ATIN; California's FTB 3506 leaves out a dependent whose ITIN is applied for.
 
 In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's
 Form IT-201, Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's PA-40 for their residents, worked out with the

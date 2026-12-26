@@ -60,7 +60,8 @@
 "hasRothContribution":false,
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
-"usGovernmentPay":false
+"usGovernmentPay":false,
+"otherSchedule2Tax":false
 },
 "p2":{
 "hasWages":false,
@@ -107,7 +108,8 @@
 "hasRothContribution":false,
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
-"usGovernmentPay":false
+"usGovernmentPay":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[{"id":"p1-int-0","person":"p1","type":"INT","issuer":"Example Savings Bank","boxes":{"1":"250000"}}]

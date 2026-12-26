@@ -49,7 +49,9 @@
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
 "cashGiftsNot12f":"no",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasWages":false,
@@ -78,7 +80,8 @@
 "paidForCare":false,
 "digitalAssets":false,
 "hasValidSSN":true,
-"died":"no"
+"died":"no",
+"otherSchedule2Tax":false
 }
 },
 "slips":[

@@ -105,7 +105,9 @@
 "died":"no",
 "hasMarketplace":false,
 "wantsPublicBenefit":"yes",
-"publicBenefitEligible":"yes"
+"publicBenefitEligible":"yes",
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

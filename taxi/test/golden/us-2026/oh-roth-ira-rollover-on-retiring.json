@@ -54,7 +54,9 @@
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
 "medicaidWaiverPayments":false,
-"registeredPartnerInCommunityState":false
+"registeredPartnerInCommunityState":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

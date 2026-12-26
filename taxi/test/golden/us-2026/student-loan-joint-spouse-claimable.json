@@ -41,7 +41,9 @@
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
 "studentLoanInterest":"0",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasWages":true,
@@ -71,7 +73,9 @@
 "hasValidSSN":true,
 "died":"no",
 "claimedAsDependent":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

@@ -55,7 +55,8 @@
 "notaryFees":false,
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[

@@ -52,7 +52,8 @@
 "digitalAssets":false,
 "died":"no",
 "hasMarketplace":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"otherSchedule2Tax":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -90,7 +91,8 @@
 "nyGovernmentPension":"0",
 "nyRealPropertyCredit":false,
 "digitalAssets":false,
-"died":"no"
+"died":"no",
+"otherSchedule2Tax":false
 }
 },
 "slips":[

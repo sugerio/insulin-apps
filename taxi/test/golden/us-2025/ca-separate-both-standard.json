@@ -51,7 +51,8 @@
 "caItemizeTogether":"standard",
 "digitalAssets":false,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"otherSchedule2Tax":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -94,7 +95,8 @@
 "caItemizeTogether":"standard",
 "digitalAssets":false,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[

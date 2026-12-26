@@ -1965,7 +1965,8 @@ lines:
 
 notes:
   # New York's care credit lost for a number (IT-216-I, Line 3 column E; NYS.careNumbers): said where the credit would
-  # otherwise be worked out. On Finish only, like the notes on numbers (forms.yaml, TINSSN).
+  # otherwise be worked out, from the person preparing's side of a joint return (forms.yaml's care notes say why). On
+  # Finish only, like the notes on numbers (forms.yaml, TINSSN).
   NYCAREPENDING:
     text: >-
       New York's credit for child and dependent care needs the social security number or ITIN of you, your spouse on a
@@ -1974,8 +1975,9 @@ notes:
       on an amended return once the number comes, or extend the New York return with Form IT-370 and, once it comes,
       answer that you have it and print the return again (IT-216-I, line 3 column E)
     applies: >-
-      line.NYS.files == 1 and line.US.careExpenses > 0 and line.F2441.2 > 0 and line.US.careUnmarried == 1
-      and line.NYS.careNumbers == 0 and (if(answer.hasValidSSN, false, answer.tin == "applying")
+      (person.role == "self" or line.US.joint == 0) and line.NYS.files == 1 and line.US.careExpenses > 0
+      and line.F2441.2 > 0 and line.US.careUnmarried == 1 and line.NYS.careNumbers == 0
+      and (if(answer.hasValidSSN, false, answer.tin == "applying")
       or (line.US.joint == 1 and if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "applying"))
       or sum(dependants.DEP.nyCareNumber) < sum(dependants.DEP.careQualifies))
     worksheet: false
@@ -1985,7 +1987,8 @@ notes:
       joint return (IT-216-I, line 3 column E): without one, Taxi leaves the credit out of your New York return. Once you
       have it, you can claim the credit on an amended New York return
     applies: >-
-      line.NYS.files == 1 and line.US.careExpenses > 0 and line.F2441.2 > 0 and line.US.careUnmarried == 1
-      and line.NYS.careNumbers == 0 and (if(answer.hasValidSSN, false, answer.tin == "none")
+      (person.role == "self" or line.US.joint == 0) and line.NYS.files == 1 and line.US.careExpenses > 0
+      and line.F2441.2 > 0 and line.US.careUnmarried == 1 and line.NYS.careNumbers == 0
+      and (if(answer.hasValidSSN, false, answer.tin == "none")
       or (line.US.joint == 1 and if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "none")))
     worksheet: false

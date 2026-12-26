@@ -1283,7 +1283,9 @@ notes:
   # The same dependant on federal Form 2441, line 2, on a return where FTB 3506 gives a credit at all: care paid, all of
   # it in California, federal AGI of $100,000 or less, and not filing separately unless treated as unmarried (F3506.12;
   # figures, SUG-9806 §2). Said after CADEPAPPLYING, whose amending or waiting it shares; it promises no more credit than
-  # counting them would give.
+  # counting them would give. From the person preparing's side of a joint return, as forms.yaml's care notes say, and only
+  # with a dependant applying on federal line 2 (F3506.2 below F2441.2): where the care was given is asked for nothing else
+  # when FTB 3506 counts no one (F3506.12).
   CACAREAPPLYING:
     text: >-
       Form FTB 3506 leaves {name} out of the California child and dependent care credit too, though your federal Form
@@ -1295,8 +1297,9 @@ notes:
     worksheet: false
     each: dependant
     when: >-
-      line.CAL.files == 1 and line.US.claimsDependants == 1 and line.US.paidForCare == 1 and line.US.careUnmarried == 1
-      and line.F540.13 <= param.caCareAgiLimit and answer.caCareInCalifornia
+      (person.role == "self" or line.US.joint == 0) and line.CAL.files == 1 and line.US.claimsDependants == 1
+      and line.US.paidForCare == 1 and line.US.careUnmarried == 1 and line.F540.13 <= param.caCareAgiLimit
+      and line.F3506.2 < line.F2441.2 and answer.caCareInCalifornia
   # A dependant in the United States can get an ITIN whatever their immigration status, so form FTB 3568 (no
   # identifying number) isn't for them (FTB 3568 instructions, A; Instructions for Form W-7: an ITIN for a dependant
   # claimed for a tax benefit). One living in Canada or Mexico gets an ITIN only for some of those benefits, never the

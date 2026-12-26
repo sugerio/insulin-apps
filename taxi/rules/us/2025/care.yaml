@@ -228,14 +228,14 @@ lines:
   # for or renewed with Form W-7 counts only for a dependent the return lists, as the IRS issues one for this credit only
   # to them and enters it on the return; anyone else gets theirs through a return of their own (TINNONECARE says so).
   # DEP.hasTin names the answers that count; none doesn't. Asked after the tests above, of every qualifying person,
-  # dependent or not.
+  # dependent or not; whether they are a dependent only on a return that claims dependants, as a claimable filer's can't.
   DEP.careTin:
     each: dependant
     label: Has a number Form 2441 takes for a qualifying person (1 for yes)
     formula: >-
       if(line.DEP.hasTin == 0, 0, if(dependant.answer.hasSSN, 1,
       if(dependant.answer.dependantTin == "applying" or dependant.answer.dependantTin == "renewing",
-      if(line.DEP.dependent == 1 and return.line.US.claimsDependants == 1, 1, 0), 1)))
+      if(return.line.US.claimsDependants == 1 and line.DEP.dependent == 1, 1, 0), 1)))
     source: >-
       IRC 21(e)(10): no credit for a qualifying individual unless their TIN is on the return; 2441 instructions, line 2,
       column (b), and Pub. 503, Taxpayer identification number: an SSN, an ITIN or an ATIN; Instructions for Form W-7
@@ -251,12 +251,14 @@ lines:
       Form 2441, line 2: each qualifying person, with their social security number (or ITIN or ATIN) in column (b); a
       qualifying child under 13 needs you to be able to claim dependants, and someone who can't care for themselves
       counts even when you could be claimed yourself (2441 instructions, Qualifying Person(s), 3c)
-  # A qualifying person left off line 2 for want of a number, care paid for them or not: Part III's refusal reads it
-  # (F2441.16).
+  # A qualifying person left off line 2 for want of a number, with care paid for them: Part III's refusal reads it
+  # (F2441.16). Their care is asked only then, as the credit can't count it.
   DEP.careNoTin:
     each: dependant
-    label: A qualifying person with no number Form 2441 takes (1 for yes)
-    formula: "if(return.line.US.paidForCare == 0, 0, if(line.DEP.careEligible == 0, 0, if(line.DEP.careTin == 1, 0, 1)))"
+    label: A qualifying person with no number Form 2441 takes, with care paid for them (1 for yes)
+    formula: >-
+      if(return.line.US.paidForCare == 0, 0, if(line.DEP.careEligible == 0, 0, if(line.DEP.careTin == 1, 0,
+      if(dependant.answer.careExpenses > 0, 1, 0))))
   # A child born in {year} with no number and care paid for them: born and died in the year, they count with "Died" in
   # column (b), which Taxi doesn't know (figures, SUG-8920 item 8). F2441.2 refuses it.
   DEP.careNewbornNoTin:
@@ -446,12 +448,16 @@ lines:
     formula: "max(0, line.F2441.12 + line.F2441.13 - line.F2441.14)"
     source: "Form 2441, line 15: lines 12 and 13, less line 14"
   # Part III takes the care of every qualifying person (IRC 129 refers to IRC 21(b), which has no number in it), while
-  # line 2 counts only those with a number: with one left off, the two counts would differ, which Taxi doesn't work out
-  # (figures, SUG-8920 item 6b; SUG-9030 §4b).
+  # line 2 counts only those with a number. The two counts differ, which Taxi doesn't work out, when one left off has
+  # care paid for them, or when they would make two qualifying persons while a spouse is treated as earning income: $500 a
+  # month for Part III (lines 18 and 19), $250 for the credit. Otherwise one count gives both (figures, SUG-8920 item 6b;
+  # SUG-9030 §4b).
   F2441.16:
     label: Qualified expenses incurred in {year}
     formula: >-
-      if(line.US.carePartIII == 1 and sum(dependants.DEP.careNoTin) > 0,
+      if(line.US.carePartIII == 1 and (sum(dependants.DEP.careNoTin) > 0
+      or (line.US.joint == 1 and line.US.careExpenses > 0 and line.F2441.2 < 2 and sum(dependants.DEP.careEligible) >= 2
+      and line.US.careDeemedMonths + spouse.line.US.careDeemedMonths > 0)),
       unsupported("A qualifying person for the care credit has no social security number, ITIN or ATIN: dependent care benefits for their care can still be excluded on Form 2441, Part III, but the credit can't count them, which this app doesn't work out apart"),
       line.US.careExpenses)
     source: "Form 2441, line 16: qualified expenses incurred in {year} for the care of your qualifying person(s) (2441 instructions, line 16)"

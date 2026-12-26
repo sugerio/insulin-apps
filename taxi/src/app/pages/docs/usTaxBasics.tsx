@@ -673,9 +673,12 @@ export const usTaxBasics: DocTopic = {
             Each qualifying person needs a social security number, an ITIN or an ATIN written on Form 2441, whenever it was issued. An ITIN applied
             for or renewed with Form W-7 sent with the return counts only for a dependent the return lists: the IRS issues one for this credit only
             to them. Taxi asks each qualifying person's number, dependent or not, and leaves off line 2 anyone without one: they don't count for the
-            $6,000 limit or the $500 a month either, and Finish says how to claim the credit once they have one (an amended return, Form 1040-X).
-            With dependent care benefits and such a person, or with a child born in the year who has no number and care paid for them (a child born
-            and died in the year counts, with "Died" written for the number), Taxi doesn't work the credit out, and says so.
+            $6,000 limit or the $500 a month either. Finish says how they can count: a dependent through an ITIN applied for with Form W-7 sent with
+            the return, and anyone on an amended return (Form 1040-X) once they have a number; for a dependent born in the year, it adds that one born
+            and died in the year counts, with "Died" written for the number, which Taxi doesn't prepare. With dependent care benefits and care paid for
+            such a person, or, with care paid for the others, such a person who would make two qualifying persons while a spouse counts as earning
+            income as a student (Part III of Form 2441 counts them, the credit doesn't), or with a child born in the year who has no number and care
+            paid for them, Taxi doesn't work the credit out, and says so.
           </p>
           <p>
             Filing jointly, a spouse with no wages who was a full-time student for some part of each of 5 or more months of the year counts as earning
@@ -712,8 +715,9 @@ export const usTaxBasics: DocTopic = {
           </p>
           <p>
             New York's credit needs a social security number or an ITIN for you, your spouse on a joint return and each person on IT-216's line 3.
-            With an ITIN applied for with Form W-7, or no number for you or your spouse, the credit is 0 and Form IT-216 isn't filed: Finish gives the
-            instructions' two choices, to claim it on an amended return once the number comes or to extend the return with Form IT-370. Taxi doesn't
+            With an ITIN applied for with Form W-7, or no number for you or your spouse, the credit is 0 and Form IT-216 isn't filed. For an ITIN
+            applied for, Finish gives the instructions' two choices, to claim it on an amended return once the number comes or to extend the return
+            with Form IT-370; with no number, it says to claim it on an amended return once you have one. Taxi doesn't
             work New York's credit out for a qualifying person with an ATIN, which Form IT-216 doesn't name. California's FTB 3506 counts the
             qualifying persons Form 2441 counts but a dependent whose ITIN is applied for with Form W-7, as California counts an ITIN only once it is
             issued; an ATIN, or an ITIN renewed with the return, counts. Finish says to leave them off FTB 3506's line 2 and how to claim the credit

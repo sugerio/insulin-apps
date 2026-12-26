@@ -28,8 +28,23 @@ const care = (notes: string[]) => notes.filter((note) => /dependent care|IT-216|
 describe("the care credit's numbers, months and ages (incident SUG-8918)", () => {
   it("say on Finish, never on the worksheet, why a qualifying person is left out or depends on an ITIN to come", () => {
     expect(care(finish(golden("care-child-no-tin")))).toEqual([
-      "Ivo Quill needs a social security number, an ITIN or an ATIN written on Form 2441, whenever it was issued, to count for the credit for child and dependent care expenses: until Ivo Quill has one, Taxi leaves them off Form 2441 and out of that credit, which can then be claimed on an amended return (Form 1040-X)",
+      "Ivo Quill has no social security number, ITIN or ATIN, so Form 2441 can't list them, and Taxi leaves them out of the credit for child and dependent care expenses: their care doesn't count, and they don't count toward the limit of $6,000 for two or more qualifying persons. If Ivo Quill can get a social security number, apply for one; once it comes, the credit can count them on an amended return (Form 1040-X). If they aren't eligible for one, you can apply for an ITIN for them with Form W-7 sent with this return: answer that you're applying, and the credit counts them once the IRS issues it. A child placed with you for adoption can get an ATIN instead (Form W-7A)",
     ]);
+    // With a student spouse's months, nor toward the $500 a month.
+    expect(care(finish(golden("care-student-spouse-child-no-tin")))[0]).toMatch(/Form W-7A\)\. Nor do they count toward the \$500 a month a student or disabled spouse is treated as earning$/);
+    // With no one on line 2, lines 4 and 5 aren't worked out: the note doesn't ask the student months for its sentence.
+    const alone = golden("care-student-spouse-child-no-tin");
+    alone.family.dependants = alone.family.dependants.filter((dependant) => dependant.answers?.dependantTin === "none");
+    for (const id of ["p1", "p2"]) delete alone.answers[id]!.careStudentMonths;
+    expect(new Evaluation(rules, alone).result().people.flatMap((person) => person.missing.map((item) => item.question))).not.toContain("careStudentMonths");
+    // A child born in the year with no number and no care: one born and died in it counts with "Died", which Taxi doesn't
+    // prepare, so Finish names it.
+    const newborn = golden("care-newborn-no-tin");
+    newborn.family.dependants[1]!.answers = { ...newborn.family.dependants[1]!.answers, careExpenses: "0" };
+    expect(finish(newborn)).toContain(
+      "If Bo Mercer was born and died in 2026, Form 2441 counts them with \"Died\" for the number and a copy of the birth certificate, death certificate or hospital records attached, which this app doesn't prepare",
+    );
+    expect(finish(golden("care-child-no-tin")).some((note) => note.includes("Died"))).toBe(false);
     expect(care(finish(golden("care-child-itin-applying")))).toEqual([
       "The credit for child and dependent care expenses on this return counts Ivo Quill once the IRS issues the ITIN and enters it on the return",
     ]);
@@ -38,7 +53,7 @@ describe("the care credit's numbers, months and ages (incident SUG-8918)", () =>
     ]);
     // A parent who isn't a dependent: a Form W-7 for the care credit must be for a dependent the return lists.
     expect(care(finish(golden("care-parent-not-dependent-itin-applying")))).toEqual([
-      "Ama Okafor needs a social security number, an ITIN or an ATIN written on Form 2441 for the credit for child and dependent care expenses to count them. A Form W-7 sent with your return for this credit must be for a dependent the return lists (Instructions for Form W-7, Child and dependent care credit), and Ama Okafor isn't one: Ama Okafor can apply as the W-7 instructions allow, for example with their own return if they file one. Until Ama Okafor has a number, Taxi leaves them out of the credit; once they have it, the credit can be claimed on an amended return (Form 1040-X)",
+      "Ama Okafor needs a social security number, an ITIN or an ATIN on Form 2441 for the credit for child and dependent care expenses to count them. They aren't a dependent on this return, so a Form W-7 for this credit can't be sent with it (Instructions for Form W-7, Child and dependent care credit): they can apply as those instructions allow, for example with their own return if they file one. Until then Taxi leaves them out of the credit: their care doesn't count, and they don't count toward the limit of $6,000 for two or more qualifying persons. Once they have a number, or their ITIN is renewed, the credit can count them on an amended return (Form 1040-X)",
     ]);
     // Her ITIN issued: no note, and the credit counts her.
     expect(care(finish(golden("care-parent-not-dependent-itin")))).toEqual([]);
@@ -133,6 +148,56 @@ describe("the care credit's numbers, months and ages (incident SUG-8918)", () =>
     expect(["F2441.2", "F3506.2"].map((id) => evaluation.line("p1", id).value?.toString())).toEqual(["1", "0"]);
     expect(evaluation.line("p1", "F3506.12").value).toBeNull();
     expect(unhandled(input).join(" ")).toMatch(/its Part IV excludes the benefits paid for everyone's care/);
+  });
+
+  it("ask a spouse filing jointly nothing for the care notes, with dependent care benefits on a W-2", () => {
+    // Box 10 counts on both sides of a joint return (F2441.12), so the spouse's side may have care: the notes are said from
+    // the person preparing's, and don't ask the spouse whether they paid for care, which would hold the print.
+    const spouseAsked = (input: EngineInput, ruleSet = rules) => {
+      delete input.answers.p2!.paidForCare;
+      return new Evaluation(ruleSet, input).result().people.find((person) => person.personId === "p2")!.questions;
+    };
+    expect(spouseAsked(golden("care-benefits-and-credit"))).not.toContain("paidForCare");
+    const newYork = structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2025/ny-joint-care-taxable-benefits.json"), "utf8")) as { input: EngineInput }).input);
+    expect(spouseAsked(newYork, rules2025)).not.toContain("paidForCare");
+  });
+
+  it("work Part III with a qualifying person who has no number and no care, but not with a student spouse's months", () => {
+    // care-benefits-child-no-tin with no care for Ned, who has no number: line 16 is Ivy's care, as both counts agree.
+    const input = golden("care-benefits-child-no-tin");
+    input.family.dependants[1]!.answers = { ...input.family.dependants[1]!.answers, careExpenses: "0", careAccountPaid: "0" };
+    expect([line(input, "F2441.2"), line(input, "F2441.16")]).toEqual(["1", "5000"]);
+    expect(unhandled(input)).toEqual([]);
+    // Ida a full-time student all year, with no wages: Part III's deemed income would count both children, the credit's one.
+    const student = structuredClone(input);
+    student.answers.p2 = { ...student.answers.p2, hasWages: false, careStudentMonths: "12" };
+    student.slips = student.slips.filter((slip) => slip.person !== "p2");
+    expect(line(student, "F2441.16")).toBeNull();
+    expect(unhandled(student).join(" ")).toMatch(/can still be excluded on Form 2441, Part III/);
+    // With no care on line 16 either, lines 18 and 19 change nothing: worked.
+    const noCare = structuredClone(student);
+    noCare.family.dependants[0]!.answers = { ...noCare.family.dependants[0]!.answers, careExpenses: "0", careAccountPaid: "0" };
+    expect(line(noCare, "F2441.16")).toBe("0");
+    expect(unhandled(noCare)).toEqual([]);
+  });
+
+  it("ask nothing for the numbers' notes and tests that no figure on the return needs", () => {
+    // California with no one form FTB 3506 counts and no dependant applying for an ITIN: where the care was given changes
+    // nothing, and the note on an applying dependant doesn't apply.
+    const california = golden("ca-care-child-no-tin");
+    delete california.answers.p1!.caCareInCalifornia;
+    const filer = new Evaluation(rules, california).result().people.find((person) => person.personId === "p1")!;
+    expect(filer.missing.map((item) => item.question)).not.toContain("caCareInCalifornia");
+    expect(line(california, "F3506.12")).toBe("0");
+    // A filer who can be claimed claims no dependants: whether their child was released to the other parent isn't asked,
+    // and an ITIN applied for doesn't wait on it.
+    const claimable = golden("care-claimable-disabled-child-no-tin");
+    delete claimable.family.dependants[0]!.answers!.releasedToOther;
+    const asked = (input: EngineInput) => new Evaluation(rules, input).result().dependants.flatMap((dependant) => dependant.missing.map((item) => item.question));
+    expect(asked(claimable)).not.toContain("releasedToOther");
+    const applying = withTin(structuredClone(claimable), "applying");
+    expect(asked(applying)).not.toContain("releasedToOther");
+    expect(line(applying, "F2441.2")).toBe("0");
   });
 
   it("count a child born on January 1 thirteen years before as 13 all year, in 2025 and 2026 alike", () => {

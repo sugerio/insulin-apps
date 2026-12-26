@@ -233,9 +233,13 @@ The US return covers:
   isn't a qualifying person as a child under 13 (one who can't care for themselves still is, at any age). Each qualifying person needs a social security number, an ITIN or an ATIN written on Form
   2441, whenever it was issued; an ITIN applied for or renewed with Form W-7 sent with the return counts only for a
   dependent the return lists. Taxi asks each qualifying person's number, dependent or not, and leaves off line 2 anyone
-  without one: they count for neither the $6,000 limit nor the $500 a month, and Finish says how to claim the credit
-  once they have one (Form 1040-X). With dependent care benefits and such a person, or a child born in the year with no
-  number and care paid for them, Taxi doesn't work the credit out, and says so.
+  without one: they count for neither the $6,000 limit nor the $500 a month. Finish says how they can count: a
+  dependent through an ITIN applied for with Form W-7 sent with the return, and anyone on an amended return (Form
+  1040-X) once they have a number; for a dependent born in the year, it adds that one born and died in the year counts,
+  with "Died" written for the number, which Taxi doesn't prepare. With dependent care benefits and care paid for such
+  a person, or, with care paid for the others, such a person who would make two qualifying persons while a spouse counts
+  as earning income as a student (Part III of Form 2441 counts them, the credit doesn't), or a child born in the year
+  with no number and care paid for them, Taxi doesn't work the credit out, and says so.
   Filing jointly, a spouse with no wages who was a full-time student for some part of each of 5 or more months of the
   year counts as earning $250 ($500 with two or more qualifying persons on line 2) for each of those months, and with
   fewer than 5 months, none. Each spouse is asked the months as a full-time student and the months unable to care for
@@ -769,8 +773,9 @@ where in New York you lived.
 - Credits: the household credits; the Empire State child credit ($1,000 for each child under 4, $330 for each child of 4
   to 16, Form IT-213); the earned income credits (30% of the federal credit for New York State, 10% to 30% for New York
   City, Form IT-215); the child and dependent care credits (Form IT-216: none, and no IT-216, while an ITIN for you, your
-  spouse or a person on its line 3 is applied for, or with no number for you or your spouse, as its instructions say,
-  and Finish gives their two choices; not worked out for a qualifying person with an ATIN); the college tuition credit (Form IT-272, on
+  spouse or a person on its line 3 is applied for, when Finish gives its instructions' two choices, or with no number
+  for you or your spouse, when it says to claim the credit on an amended return once you have one; not worked out for a
+  qualifying person with an ATIN); the college tuition credit (Form IT-272, on
   undergraduate tuition at an approved college, university or occupational school, less financial aid, an employer's
   reimbursement and refunds); the
   New York City school tax credits; and the New York City income tax elimination credit (Form IT-270).

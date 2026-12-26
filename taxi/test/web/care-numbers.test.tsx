@@ -81,7 +81,7 @@ describe("the care credit's questions (incident SUG-8918)", () => {
       // Fewer than 5 months: no deemed income, so no credit, and nothing refused (C4).
       const ari = estimate.result.people.find((person) => person.personId === couple.ari.id)!;
       expect(ari.unhandled).toEqual([]);
-      expect(ari.lines.find((line) => line.id === "S3.2")?.value ?? "0").toMatch(/^0(\.00)?$/);
+      expect(ari.lines.find((line) => line.id === "S3.2")?.value).toMatch(/^0(\.00)?$/);
     });
   });
 
@@ -116,7 +116,7 @@ describe("the care credit's questions (incident SUG-8918)", () => {
       expect(estimate.input.family.dependants[0]!.answers).toMatchObject({ hasSSN: false, dependantTin: "applying" });
       // Not a dependent: a Form W-7 sent with this return doesn't count her, so no credit.
       const lines = estimate.result.people[0]!.lines;
-      expect(lines.find((line) => line.id === "S3.2")?.value ?? "0").toMatch(/^0(\.00)?$/);
+      expect(lines.find((line) => line.id === "S3.2")?.value).toMatch(/^0(\.00)?$/);
     });
   });
 

@@ -79,6 +79,7 @@
 "medicaidWaiverPayments":false,
 "legalSeparationApart":false,
 "vaDependantIncome":"0",
+"vaSpouseFamily":false,
 "hasForeignAccounts":false,
 "foreignTrust":false,
 "hasOtherInterest":false

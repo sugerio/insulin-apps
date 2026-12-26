@@ -917,6 +917,25 @@ export const usTaxBasics: DocTopic = {
             (line 5). You write your SSN or ITIN at the top and theirs on line 3, and attach it right after Form 540.
           </InApp>
           <p>
+            Form 540 is mailed to the FTB in its own envelope, with Copy 2 of each Form W-2 and W-2G, and of each Form 1099 that shows California
+            tax withheld, on its front. When your federal return has forms or schedules other than Schedules A and B, a copy of it goes behind
+            Form 540 and its California forms; FTB 3514 asks for it too with business income, with Schedules C and SE. Some lines ask for an
+            attachment of their own: form FTB 3805P for the 2½% tax on an early distribution on line 63, with "FTB 3805P" written to the left of
+            the amount; on a joint return where each of you made California estimated tax payments separately, under your own number, a
+            statement on the front of Form 540 that the payments were made under both your numbers (line 72); and, the first year you claim the
+            blind exemption credit (line 8), a doctor's statement on its back that you are visually impaired.
+          </p>
+          <InApp>
+            On a 2026 California return, Finish and the worksheet name form FTB 3805P, the copy of the federal return, the statement of your
+            estimated payments and the doctor's statement under Forms to fill in yourself, each only when it applies; the W-2s and 1099s to
+            attach are among the worksheet's steps for filing, once FTB's forms are out. The worksheet's notes on the California return say what
+            is left to write by hand on California's forms: the year your spouse died on line 5, if you are a qualifying surviving spouse; a
+            dependent's relationship on line 10, when they aren't your child or foster child; on FTB 3506, line 2's five columns for each
+            qualifying person (their name, number, date of birth, your custody and the care's cost) and the money in Part I Taxi doesn't ask about,
+            such as child support; on FTB 3514, lines 1a and 1b, and lines 18a to 18e with business income; and, when your HSA earned something,
+            that a gain or loss from selling investments inside it goes on Schedule D (540) and Schedule CA's line 7a rather than line 2b.
+          </InApp>
+          <p>
             Someone from 18 to 25 who was in California foster care at 13 or older, for a return that gets the California earned income tax
             credit, can also get the Foster Youth Tax Credit: $1,189 each, less $21.71 for every $100 of California earned income over $27,425.
             When both spouses claim it, form FTB 3514 works the reduction out once for the couple: line 37 times $43.42, cut (not rounded) to
@@ -1370,9 +1389,12 @@ export const usTaxBasics: DocTopic = {
             to 5.75%. A couple filing jointly gets a spouse tax adjustment of up to $259. A family at or under the poverty guideline can get a
             credit of $300 for each exemption, up to its tax, and a family with a federal earned income credit the refundable Virginia earned
             income credit, 20% of the federal one, whatever its income: it takes whichever is larger. Neither goes to a family that claims the
-            age deduction or the 65 or older or blind exemptions, or to someone another taxpayer can claim. A married person's income-based
-            age deduction counts both spouses' income, and their family has the spouse in it, whatever their filing status. Virginia's return
-            is due May 1.
+            age deduction, the 65 or older or blind exemptions or the subtractions for Virginia National Guard pay, military basic pay or the
+            salary of a federal or state employee whose total salary from all employment is $15,000 or less, a spouse's separate return
+            included, or to someone another taxpayer can claim, and a married couple gets the Virginia earned income credit or the low-income
+            credit, not one of each. A married person's income-based age deduction counts both spouses' income, and their family has the
+            spouse in it, whatever their filing status: the spouse's VAGI, which can be a loss, and the dependants the spouse claims.
+            Virginia's return is due May 1.
           </p>
           <InApp>
             For 2026, Taxi prepares Form 760 with Schedule
@@ -1385,8 +1407,19 @@ export const usTaxBasics: DocTopic = {
             credit instead, of a couple filing separately at a low income or whose spouse has income Virginia subtracts, of someone filing
             separately whose spouse isn't in Taxi when Virginia's age deduction or its low-income credit needs the spouse's income, of a
             married person filing federal head of household when the age deduction or the low-income credit needs the spouse's income,
-            which Taxi doesn't add to a head of household return yet, or of someone whose federal return gives back refundable credits on
-            Schedule 3-A while claiming the earned income credit: the return says so, and isn't printed. It doesn't claim some of Virginia's deductions (such as foster care, long-term health care premiums,
+            which Taxi doesn't add to a head of household return yet, of someone whose federal return gives back refundable credits on
+            Schedule 3-A while claiming the earned income credit, of a married person whose spouse's Virginia return Taxi doesn't work out
+            with theirs (a head of household, or filing separately without the spouse in Taxi) when the spouse had a loss or claims dependants
+            on their own return, and the low-income credit could then be larger than the Virginia earned income credit, or than what the
+            married person's own age deduction or 65 or older or blind exemption saves, or of such a person, or of someone filing separately
+            whose spouse in Taxi isn't a Virginia resident, who claims the age deduction or the 65 or older or blind exemption, when it
+            changes their tax, while the spouse claims the low-income credit or the Virginia earned income credit: the return says so, and
+            isn't printed. Where Taxi doesn't read the
+            spouse's Virginia return (those two, and a spouse filing separately in Taxi who isn't a Virginia resident, or whose subtractions
+            it doesn't work out), it asks whether the spouse claims, on their own return, the age deduction, an exemption for 65 or older or
+            blind, the subtraction for Virginia National Guard pay, military basic pay or a federal or state employee's salary, or the
+            low-income credit, when your return would get the Virginia earned income credit: a yes means no Virginia
+            earned income credit. It doesn't claim some of Virginia's deductions (such as foster care, long-term health care premiums,
             ABLEnow contributions or the $500 eligible educator deduction) or subtract a fund's dividends from Treasury securities, and it
             prepares a joint Virginia return for a joint federal one, though separate Virginia returns can cost less: <b>Finish</b> and the
             worksheet say so, before Virginia's 2026 forms are out too. With an ITIN instead of a Social Security Number, write it where the
@@ -1525,7 +1558,10 @@ export const usTaxBasics: DocTopic = {
             states' 2026 forms are out yet,
             and Taxi prints on none of them yet: <b>Finish</b> says the return isn't ready to file and names each form that isn't out by agency
             (the IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the Virginia and Ohio Departments of
-            Taxation, the Pennsylvania Department of Revenue), and the download is the worksheet alone
+            Taxation, the Pennsylvania Department of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the
+            earned income credit, the additional child tax credit or the refundable American opportunity credit (Form 1040, line 27a, 28 or
+            29), and New York's Form IT-225 when it subtracts qualified tips (Form IT-201, line 31). The
+            download is the worksheet alone
             until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published
             yet: a California return they could change isn't worked out until they are, and their source, shown in why a line is what it is
             and on the worksheet, says so. Taxi asks

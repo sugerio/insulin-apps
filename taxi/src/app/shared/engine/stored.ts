@@ -8,7 +8,8 @@ import type { CompiledRules } from "./rules.ts";
 // - A year that extends another (`extends`) keeps only what differs from that year's compiled rules, read first: the
 //   entries it replaces or adds, `null` for each it removes, and its manifest's fields and forms to add where they
 //   differ. Its forms are its own, as forms don't extend; its forms not out are their ids, each a form of the year it
-//   extends, printed there or not out there either.
+//   extends, printed there or not out there either, but for a form new in it (compile.ts formsNotOut), which the year
+//   before doesn't name: that one is written whole.
 // - Objects that have the same keys as another (the fields of a form, the lines, the params) are each written as an
 //   array, `[n, ...values]`, their keys once, in `keys[n]`; every other array is written `[-1, ...items]`.
 // - A year's state folders (rules/us/2026/states/il/) are each stored in a file of their own beside the year's,
@@ -77,7 +78,7 @@ export function storeRules(compiled: CompiledRules, base?: CompiledRules): Store
       const changed = changedEntries((value ?? {}) as Entries, (was ?? {}) as Entries);
       if (Object.keys(changed).length > 0) stored[field] = changed;
     }    else if (how === "notOut") {
-      if (value !== undefined) stored[field] = (value as FormNotOut[]).map((form) => form.id);
+      if (value !== undefined) stored[field] = (value as FormNotOut[]).map((form) => (JSON.stringify(namedIn(base, form.id)) === JSON.stringify(form) ? form.id : form));
     } else if (JSON.stringify(value) !== JSON.stringify(was)) stored[field] = value ?? null;
   }
   return pack(stored);
@@ -109,7 +110,7 @@ export function readStoredRules(stored: unknown, base: (year: number) => Compile
     if (how === "own") value = content[field];
     else if (how === "entries") value = withEntries(before[field] as Entries, content[field] as Entries);
     else if (how === "someEntries") value = someEntries(withEntries((before[field] ?? {}) as Entries, (content[field] ?? {}) as Entries));
-    else if (how === "notOut") value = (content[field] as string[] | undefined)?.map((id) => notOutIn(before as unknown as CompiledRules, id));
+    else if (how === "notOut") value = (content[field] as (string | FormNotOut)[] | undefined)?.map((each) => (typeof each === "string" ? notOutIn(before as unknown as CompiledRules, each) : each));
     else value = field in content ? (content[field] ?? undefined) : before[field];
     if (value !== undefined) compiled[field] = value;
   }
@@ -118,8 +119,9 @@ export function readStoredRules(stored: unknown, base: (year: number) => Compile
 
 /**
  * What a state's folder adds to its year (us-2026-il.json): its entries, compiled (`null` removes one the year inherits),
- * the forms it prints, and the forms not out of the year without it that it prints again or removes (`notOut`, by id).
- * `version` is its content's hash.
+ * the forms it prints, the forms not out of the year without it that it prints again, names again or removes (`notOut`,
+ * by id), and the forms new in the year that it names as not out (`formsNotOut`, after the year's; none when it names
+ * none). `version` is its content's hash.
  */
 export interface StatePart {
   state: string;
@@ -133,6 +135,7 @@ export interface StatePart {
   formsToAdd: Entries;
   forms: CompiledRules["forms"];
   notOut: string[];
+  formsNotOut?: FormNotOut[];
 }
 
 /** The kinds of entries a state's folder can add, replace or remove, as its file holds them. */
@@ -144,8 +147,9 @@ export const readStatePart = (stored: unknown): StatePart => storedContent(store
 
 /**
  * A year with its states' parts, in the order of their codes: each part's entries over the year's (new ones last), its
- * forms after the year's, and the forms it prints again or removes no longer not out. Its version names the year's
- * and each part's: `<year's>+il.<part's>`. Without parts, the year as it is.
+ * forms after the year's, the forms it prints again, names again or removes no longer the year's not out, and the forms
+ * new in the year it names after the year's. Its version names the year's and each part's: `<year's>+il.<part's>`.
+ * Without parts, the year as it is.
  */
 export function assembleRules(base: CompiledRules, parts: StatePart[]): CompiledRules {
   if (parts.length === 0) return base;
@@ -166,7 +170,7 @@ export function assembleRules(base: CompiledRules, parts: StatePart[]): Compiled
     forms = { ...forms, ...part.forms };
     for (const id of part.notOut) dropped.add(id);
   }
-  const notOut = (base.formsNotOut ?? []).filter((form) => !dropped.has(form.id));
+  const notOut = [...(base.formsNotOut ?? []).filter((form) => !dropped.has(form.id)), ...sorted.flatMap((part) => part.formsNotOut ?? [])];
   const assembled: Record<string, unknown> = {
     ...base,
     ...entries,
@@ -205,11 +209,15 @@ function withEntries(was: Entries, changes: Entries): Entries {
 
 /** A form not out, as the year before printed it or named it not out. */
 function notOutIn(before: CompiledRules, id: string): FormNotOut {
-  const form = before.forms[id];
-  if (form) return formNotOut(id, form);
-  const named = before.formsNotOut?.find((each) => each.id === id);
+  const named = namedIn(before, id);
   if (!named) throw new Error(`${before.country}-${before.year} has no form ${id} for the year after it to name as not out`);
   return named;
+}
+
+/** A form as the year before printed it or named it not out, or undefined when it has no form of that id. */
+function namedIn(before: CompiledRules, id: string): FormNotOut | undefined {
+  const form = before.forms[id];
+  return form ? formNotOut(id, form) : before.formsNotOut?.find((each) => each.id === id);
 }
 
 /**

@@ -2,7 +2,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { APPS, NAVIGATE, SECRET_KEY, startGateway, uniqueEmail } from './helpers/harness.mjs'
+import { APPS, NAVIGATE, SECRET_KEY, assertLimitersWorked, freshLimitWindow, startGateway, uniqueEmail } from './helpers/harness.mjs'
 import { appToken } from '../../../scripts/deploy-apps.mjs'
 
 const PUBLIC_APPS = APPS.map((app) => (app.name === 'captable' ? { ...app, publicPaths: ['/sign', '/api/public/', '/assets/'] } : app))
@@ -81,9 +81,11 @@ test('public paths are rate-limited per IP address', async () => {
   const limited = await startGateway({ apps: PUBLIC_APPS, appLimit: 2 })
   try {
     const client = limited.client()
+    await freshLimitWindow()
     assert.equal((await client.get(limited.url('captable', '/api/public/echo'))).status, 200)
     assert.equal((await client.get(limited.url('captable', '/api/public/echo'))).status, 200)
     const third = await client.get(limited.url('captable', '/api/public/echo'))
+    assertLimitersWorked(limited)
     assert.equal(third.status, 429)
     assert.equal(third.headers.get('retry-after'), '60')
     assert.equal((await limited.client().get(limited.url('captable', '/api/public/echo'))).status, 200, 'another address has its own allowance')

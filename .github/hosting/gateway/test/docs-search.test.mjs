@@ -7,7 +7,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { loadDocs } from '../scripts/build-docs.mjs'
 import { decodeEntities } from '../scripts/docs/markdown.mjs'
-import { startGateway } from './helpers/harness.mjs'
+import { assertLimitersWorked, freshLimitWindow, startGateway } from './helpers/harness.mjs'
 import { json } from './helpers/oauth.mjs'
 
 let h
@@ -264,13 +264,11 @@ test('the docs\' MCP server needs no sign-in: initialize, the three read-only to
 test('search, its JSON and the MCP server are limited per IP, and every tool call in a batch counts', async () => {
   const limited = await startGateway({ appLimit: 3 })
   try {
-    // Miniflare's limiter counts in windows aligned to the wall clock (a new one each minute): start early in one, so
-    // the few seconds this test takes don't straddle a reset.
-    const into = Date.now() % 60_000
-    if (into > 45_000) await new Promise((resolve) => setTimeout(resolve, 60_000 - into + 100))
     const client = limited.client()
+    await freshLimitWindow()
     for (let i = 0; i < 3; i++) assert.equal((await client.get(limited.url('apex', '/docs/search.json?q=roles'))).status, 200, `request ${i + 1}`)
     const json429 = await client.get(limited.url('apex', '/docs/search.json?q=roles'))
+    assertLimitersWorked(limited)
     assert.equal(json429.status, 429)
     assert.equal(json429.headers.get('retry-after'), '60')
     assert.equal((await client.get(limited.url('apex', '/docs/search?q=roles'))).status, 429, 'the page too')
@@ -281,6 +279,7 @@ test('search, its JSON and the MCP server are limited per IP, and every tool cal
     const batcher = limited.client()
     const calls = Array.from({ length: 4 }, (_, index) => ({ jsonrpc: '2.0', id: index, method: 'tools/call', params: { name: 'list_docs', arguments: {} } }))
     const answers = (await json(batcher, limited.url('apex', '/docs/mcp'), calls)).json
+    assertLimitersWorked(limited)
     assert.equal(answers.filter((answer) => answer.error?.code === -32000).length, 2, 'the request and two calls fit in 3; two calls more are refused')
   } finally {
     await limited.close()

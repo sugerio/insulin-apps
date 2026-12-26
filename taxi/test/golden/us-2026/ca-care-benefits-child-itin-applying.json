@@ -94,6 +94,9 @@
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
 "medicaidWaiverPayments":false,
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 },
@@ -133,6 +136,9 @@
 "paidForCare":false,
 "careBenefitsCarriedOver":"0",
 "careBenefitsForfeited":"0",
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

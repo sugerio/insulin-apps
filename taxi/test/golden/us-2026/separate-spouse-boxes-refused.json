@@ -45,6 +45,9 @@
 "registeredPartnerInCommunityState":false,
 "medicaidWaiverPayments":false,
 "separateSpouseBoxes":true,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

@@ -77,6 +77,8 @@
 "heldCommunityProperty":false,
 "registeredPartnerInCommunityState":false,
 "qualifyingChildOfOther":"no",
+"hasOtherInterest":false,
+"foreignTrust":false,
 "otherSchedule2Tax":false
 }
 },

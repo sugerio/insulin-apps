@@ -39,6 +39,9 @@
 "shortLossCarryover":"4000",
 "longLossCarryover":"0",
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

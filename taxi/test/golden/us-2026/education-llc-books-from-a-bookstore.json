@@ -41,6 +41,9 @@
 "educationExpenses":"9000",
 "educationCredit":"llc",
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

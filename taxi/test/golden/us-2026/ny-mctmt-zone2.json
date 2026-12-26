@@ -64,6 +64,9 @@
 "medicaidWaiverPayments":false,
 "qbiLossCarryforward":false,
 "notaryFees":false,
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false,
 "otherSchedule2Tax":false
 }
 },

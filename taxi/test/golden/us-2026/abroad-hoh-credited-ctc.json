@@ -73,6 +73,9 @@
 "claimForeignExclusion":false,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false,
 "otherSchedule2Tax":false
 }
 },

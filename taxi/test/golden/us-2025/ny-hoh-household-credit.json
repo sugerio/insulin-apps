@@ -81,6 +81,9 @@
 "hasMarketplace":false,
 "qualifyingChildOfOther":"no",
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

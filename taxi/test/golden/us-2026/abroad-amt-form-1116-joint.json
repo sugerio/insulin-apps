@@ -59,6 +59,8 @@
 "canadianQualifiedDividends":"0",
 "canadianInvestmentTax":"0",
 "claimForeignExclusion":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
 "otherSchedule2Tax":false
 },
 "p2":{
@@ -105,6 +107,8 @@
 "canadianQualifiedDividends":"0",
 "canadianInvestmentTax":"0",
 "claimForeignExclusion":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
 "otherSchedule2Tax":false
 }
 },

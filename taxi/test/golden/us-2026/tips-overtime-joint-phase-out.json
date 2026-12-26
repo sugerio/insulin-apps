@@ -44,6 +44,9 @@
 "earlierMarriageInCommunityState":false,
 "unreportedTips":"no",
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 },
@@ -80,6 +83,9 @@
 "died":"no",
 "unreportedTips":"no",
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

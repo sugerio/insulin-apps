@@ -42,7 +42,10 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "otherSchedule2Tax":false,
-"inmateWages":false
+"inmateWages":false,
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false
 },
 "p2":{
 "hasWages":true,
@@ -75,7 +78,10 @@
 "hasMarketplace":false,
 "medicaidWaiverPayments":false,
 "otherSchedule2Tax":true,
-"inmateWages":false
+"inmateWages":false,
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false
 }
 },
 "slips":[

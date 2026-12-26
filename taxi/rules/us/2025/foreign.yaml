@@ -94,13 +94,35 @@ questions:
     module: income
     ask: Payments from a Canadian pension, RRSP, RRIF, CPP or OAS
     default: false
+  # Asked of each adult, wherever they live (SUG-8913 schd-G13): Schedule B's line 7a asks it of everyone, "even if you
+  # aren't required to file FinCEN Form 114" (Instructions for Schedule B, Part III).
   hasForeignAccounts:
     type: boolean
     module: income
-    ask: Bank or investment accounts outside the United States
+    ask: Bank, investment or other financial accounts outside the United States, yours or ones you could sign for
     help: >-
-      Accounts in Canada, an RRSP or TFSA included. Schedule B, Part III, asks about them, and when their total was over
-      $10,000 at any time in {year} you also file FinCEN Form 114 (the FBAR) online, apart from your return.
+      Any time in {year}: a bank, brokerage, savings or other financial account at a financial institution in another
+      country, such as Canada (an RRSP or TFSA included), that you had a financial interest in or could sign for (move its
+      money by instructing the institution, alone or with someone else). Schedule B, Part III, asks about them, and when
+      their total was over $10,000 at any time in {year} you also file FinCEN Form 114 (the FBAR) online, apart from your
+      return.
+    default: false
+  # A foreign trust (schd-G13; Instructions for Schedule B, line 8; a trust is a United States person only when it meets
+  # the court and control tests of IRC 7701(a)(30)(E), and foreign otherwise, 7701(a)(31)(B)): asked of each adult. A Yes is refused
+  # (SCOPE.foreign): a distribution can be income, and Form 3520 goes to the IRS apart from the return. A Canadian RRSP, RRIF
+  # or other Canadian retirement plan needs no Form 3520 (Instructions for Form 3520, Exceptions To Filing; Rev. Proc.
+  # 2014-55, 5.01), so the help leaves it out: it is an account abroad (hasForeignAccounts), and Schedule B is named for it
+  # (tax check SUG-10610 F1).
+  foreignTrust:
+    type: boolean
+    module: income
+    ask: In {year} you received a distribution from a foreign trust, or were the grantor of or a transferor to one
+    help: >-
+      A trust is foreign unless a court in the United States can exercise primary supervision over its administration
+      and U.S. persons control all of its substantial decisions. A loan of cash or marketable securities from one
+      generally counts as a distribution. Don't count a Canadian RRSP, RRIF or other Canadian retirement plan here: it
+      needs no Form 3520 (Rev. Proc. 2014-55), though Schedule B, line 8, still asks about it. Otherwise Schedule B,
+      line 8, asks about the trust, and Form 3520 reports it.
     default: false
   hasForeignAssets8938:
     type: boolean
@@ -164,23 +186,34 @@ lines:
       + if(answer.hasSelfEmployment, unsupported("Self-employment while living outside the United States: under the US–Canada social security agreement its social security tax may be Canada's (a certificate of coverage), which this app doesn't work out"), 0)
       + if(line.US.ownCanadianQualified > line.US.ownCanadianDividends, unsupported("The qualified dividends from Canada can't be more than the dividends: check them on Income"), 0))
   # The foreign accounts and assets change no amount, only the forms filed with the return (formsToAdd): they are read
-  # here, as 0, so that someone living abroad is asked them.
+  # here, as 0, so that each adult is asked about accounts, and someone living abroad about assets. A foreign trust is
+  # refused, each adult's (SUG-8913 schd-G13): on a joint return, the spouse's read from this side.
   SCOPE.foreign:
-    label: Living outside the United States, what this app doesn't work out
+    label: Living outside the United States, or a foreign trust, what this app doesn't work out
     formula: >-
       line.US.ownForeignScope + if(line.US.joint == 1, spouse.line.US.ownForeignScope, 0)
       + if(line.US.foreignAccounts + line.US.foreignAssets8938 >= 0, 0, 0)
+      + if(answer.foreignTrust,
+      unsupported("A distribution from a foreign trust, or being its grantor or a transferor to it, is reported on Schedule B, line 8, and Form 3520, and a distribution can be income, which this app doesn't work out yet"), 0)
+      + if(line.US.joint == 1, if(spouse.answer.foreignTrust,
+      unsupported("Your spouse received a distribution from, or was a grantor of or a transferor to, a foreign trust: it is reported on Schedule B, line 8, and Form 3520, and a distribution can be income, which this app doesn't work out yet"), 0), 0)
+    source: >-
+      Instructions for Schedule B, line 8: a distribution from a foreign trust (a loan of cash or marketable securities
+      generally is one) needs additional information, and a grantor of or transferor to a foreign trust may have to file
+      Form 3520 (the Instructions for Form 3520)
   US.ownStateWithheldAbroad:
     label: State income tax withheld on this person's forms while they lived outside the United States
     formula: "if(line.US.abroad == 1, sum(W2.box17) + sum(INT.box17) + sum(DIV.box16) + sum(NEC.box5) + sum(RIRA.box14) + sum(R.box14), 0)"
   US.stateWithheldAbroad:
     label: State income tax withheld while living outside the United States
     formula: "line.US.ownStateWithheldAbroad + if(line.US.joint == 1, spouse.line.US.ownStateWithheldAbroad, 0)"
+  # Each adult's, wherever they live (schd-G13).
   US.foreignAccounts:
     label: Accounts outside the United States (1 for yes)
     formula: >-
-      if(line.US.abroad == 1, if(answer.hasForeignAccounts, 1, 0), 0)
-      + if(line.US.joint == 1, if(spouse.line.US.abroad == 1, if(spouse.answer.hasForeignAccounts, 1, 0), 0), 0)
+      if(answer.hasForeignAccounts, 1, 0)
+      + if(line.US.joint == 1, if(spouse.answer.hasForeignAccounts, 1, 0), 0)
+    source: "Instructions for Schedule B, Part III, line 7a: check Yes for a financial account in a foreign country at any time in the year, even if you aren't required to file FinCEN Form 114"
   US.foreignAssets8938:
     label: Foreign assets over Form 8938's threshold (1 for yes)
     formula: >-

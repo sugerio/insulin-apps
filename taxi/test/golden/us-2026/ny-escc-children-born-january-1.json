@@ -106,6 +106,9 @@
 "hasMarketplace":false,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

@@ -42,6 +42,9 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 },
@@ -75,6 +78,9 @@
 "died":"no",
 "educationExpenses":"3000",
 "educationCredit":"llc",
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false
 }
 },

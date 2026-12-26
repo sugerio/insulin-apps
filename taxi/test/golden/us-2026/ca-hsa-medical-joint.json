@@ -60,6 +60,9 @@
 "earlierMarriageInCommunityState":false,
 "caPaidRent":false,
 "caHsaMedicalCounts":true,
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 },
@@ -102,6 +105,9 @@
 "hsaEarnings":"0",
 "caPaidRent":false,
 "caHsaMedicalCounts":true,
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

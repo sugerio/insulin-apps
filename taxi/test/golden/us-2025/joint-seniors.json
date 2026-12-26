@@ -41,6 +41,9 @@
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 },
@@ -71,6 +74,10 @@
 "hasOtherSales":false,
 "digitalAssets":false,
 "died":"no",
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false
 }
 },

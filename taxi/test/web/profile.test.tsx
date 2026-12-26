@@ -108,7 +108,7 @@ describe("the way back from the Profile", () => {
 describe("starting a year", () => {
   it("sends you to the Profile when you haven't added yourself", async () => {
     await renderApp("/returns");
-    // Each year to start has its way there, and back to it: Canada's 2026, and 2025.
+    // Each year to start has its way there, and back to it (Canada, chosen to begin with): 2026, and 2025.
     const links = await screen.findAllByRole("link", { name: "Go to Profile" });
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       `/profile?back=${encodeURIComponent("/returns?start=2026&country=ca")}`,
@@ -193,7 +193,7 @@ describe("starting a year", () => {
 
   it("doesn't offer a viewer to start a year", async () => {
     await renderApp("/returns", { as: VIEWER, seed: async (s) => void (await seedPeople(s)) });
-    // Neither year to start (Canada's 2026, and 2025) offers it.
+    // Neither year to start (2026, and 2025) offers it.
     expect(await screen.findAllByText(/Someone who prepares returns starts the year/)).toHaveLength(2);
     expect(screen.queryByRole("button", { name: /^Start/ })).toBeNull();
   });

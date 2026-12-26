@@ -37,6 +37,9 @@ import { parseFormula, references, type Formula } from "./formula.ts";
 // A line with `each: dependant` is worked out once for each dependant in the year and reads:
 //   dependant.age                 the dependant's age on December 31
 //   dependant.birthMonth          the month the dependant was born, 1 to 12
+//   dependant.bornJanuary1        1 when the dependant was born on January 1, 0 otherwise: with dependant.age, an age
+//                                 reached on the birthday was already reached on January 1 (the US care credit's
+//                                 "under 13", Rev. Rul. 2003-72)
 //   dependant.youngerThanYou      1 when the dependant was born on a later date than the person whose return claims them
 //                                 (the person preparing's when no one is named), or, when the year's filing status is
 //                                 joint, than either spouse; 0 otherwise, the same birth date included
@@ -1453,19 +1456,20 @@ function checkBrackets(rows: BracketRow[], fail: (message: string) => never) {
     const previous = rows[index - 1]?.upTo ?? null;
     if (row.upTo && previous && !row.upTo.gt(previous)) fail("Brackets must go up");
     if (row.rate.isNegative()) fail("A rate can't be negative");
-    // A printed base is the exact tax below the bracket, rounded to the cent or (as New York's schedules print it) to
-    // the dollar, or (as California's print it) the printed base below it plus that bracket's tax, rounded to the cent:
-    // anything else is a typo.
+    // A printed base is the exact tax below the bracket, rounded to the cent or (as New York's 2025 schedules print it)
+    // to the dollar, or the printed base below it plus that bracket's tax, rounded to the cent (as California's print
+    // it) or to the dollar (as New York's 2026 schedules do, Tax Law 601 as amended by Ch. 59 of 2025): anything else
+    // is a typo.
     const below = rows[index - 1];
     const chained =
       below?.base !== undefined && below.upTo !== null
-        ? below.base.add(below.upTo.sub(rows[index - 2]?.upTo ?? Dec.ZERO).mul(below.rate)).roundTo(2, "HALF_UP")
+        ? below.base.add(below.upTo.sub(rows[index - 2]?.upTo ?? Dec.ZERO).mul(below.rate))
         : null;
     if (
       row.base !== undefined &&
       !row.base.eq(exact.roundTo(2, "HALF_UP")) &&
       !row.base.eq(exact.roundTo(0, "HALF_UP")) &&
-      !(chained !== null && row.base.eq(chained))
+      !(chained !== null && (row.base.eq(chained.roundTo(2, "HALF_UP")) || row.base.eq(chained.roundTo(0, "HALF_UP"))))
     ) {
       fail(`The base of bracket ${index + 1} is ${row.base.toString()}; the brackets below it give ${exact.roundTo(2, "HALF_UP").toString()}`);
     }
@@ -1997,14 +2001,14 @@ function refType(ruleSet: RuleSet, path: string[], fail: (message: string) => ne
     }
     case "dependant": {
       if (scope !== "dependant") return fail(`${name}: only a line with each: dependant reads dependant.<…>; a return reads dependants.<line>`);
-      if (rest.length === 1 && (rest[0] === "age" || rest[0] === "birthMonth" || rest[0] === "youngerThanYou")) return "number";
+      if (rest.length === 1 && (rest[0] === "age" || rest[0] === "birthMonth" || rest[0] === "bornJanuary1" || rest[0] === "youngerThanYou")) return "number";
       if (rest.length === 2 && rest[0] === "answer") {
         const question = ruleSet.questions.get(rest[1]!);
         if (!question) return fail(`No question ${rest[1]}`);
         if (!question.dependant) return fail(`${name}: ${question.id} is asked about an adult (add dependant: true to ask it about each dependant)`);
         return isNumberQuestion(question.type) ? "number" : question.type === "boolean" ? "boolean" : "string";
       }
-      return fail(`${name}: a dependant has age, birthMonth, youngerThanYou and answer.<question>`);
+      return fail(`${name}: a dependant has age, birthMonth, bornJanuary1, youngerThanYou and answer.<question>`);
     }
     case "dependants": {
       // One value per dependant claimed on this return: a list, like a slip box.

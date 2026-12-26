@@ -5,20 +5,17 @@ import type { Person, SlipList, TaxYear } from "#shared";
 import type { TestServer } from "../support/server.ts";
 import { renderApp } from "./support.tsx";
 
-// The shared state machinery of 2026 in the browser (SUG-7132), with the United States' 2026 opened for this test only
-// (it isn't open: rules/index.ts), and the test state of test/fixtures/state-machinery/ in its rules by Vermont's code,
-// so Personal info's picker has a state of the year's own beside California and New York.
+// The shared state machinery of 2026 in the browser (SUG-7132), the United States' 2026 being open (rules/index.ts),
+// with the test state of test/fixtures/state-machinery/ in its rules by Vermont's code, so Personal info's picker has a
+// state of the year's own beside California and New York.
 
 vi.mock("../../src/app/shared/rules/index.ts", async (importActual) => {
   const actual = await importActual<typeof import("../../src/app/shared/rules/index.ts")>();
   const { zephyrRules } = await import("../support/state-machinery.ts");
   const withState = zephyrRules("VT");
-  const openYears = (country: "ca" | "us") => [...actual.openYears(country), ...(country === "us" ? [2026] : [])];
   return {
     ...actual,
     rulesFor: (country: "ca" | "us", year: number) => (country === "us" && year === 2026 ? withState : actual.rulesFor(country, year)),
-    openYears,
-    isOpen: (country: "ca" | "us", year: number) => openYears(country).includes(year),
   };
 });
 

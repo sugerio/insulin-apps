@@ -42,7 +42,7 @@ export function refusal(body:{error?:unknown;message?:unknown;reason?:unknown;pa
     :body.reason==='field_off_page'&&placed.length===1?`${fieldName(placed[0]!)} doesn't fit on page ${placed[0]!.page}: move it onto the page and save again.`
     :body.reason==='signature_too_short'&&placed.length===1?`${fieldName(placed[0]!)} on page ${placed[0]!.page} is too short for a signature: make it at least 30 points high and save again.`
     :body.reason==='field_too_small'&&placed.length===1?`${fieldName(placed[0]!)} on page ${placed[0]!.page} is too small for what is drawn in it: make it larger and save again.`:null;
-  const text=pdf?pdf:placement?placement:body.error==='invalid_signing_fields'&&typeof body.message==='string'?`${body.message.replace(/^Role (\S+): missing Signature field$/,'Role $1: add a Signature field').replace(/^Role (\S+): no required Signature field$/,'Role $1: make at least one Signature field required')}.`
+  const text=pdf?pdf:placement?placement:body.error==='invalid_signing_fields'&&typeof body.message==='string'?`${body.message.replace(/^Role (\S+): no fields$/,'Role $1: add a field').replace(/^Role (\S+): no required field$/,'Role $1: make at least one field required')}.`
     :body.error==='invalid_pdf_or_fields'?'Some fields overlap, or one doesn\'t fit on its page: move them apart and save again.'
     :body.error==='invalid_roles'?'The roles changed since the editor opened: close it and open it again.'
     :body.error==='source_changed'?'The document was replaced since the editor opened: open the editor again to place the fields on it.'

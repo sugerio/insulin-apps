@@ -1,5 +1,6 @@
 import { api, engine } from "#shared";
 import { ApiError, notFound } from "../http.ts";
+import { effectiveStatus, lotCertificates } from "../certificates/certificates.ts";
 import { dec, email, exactDecimal, maskEmail, replayed, userActorLabel, type ReadContext, type Viewer } from "./context.ts";
 
 /**
@@ -240,18 +241,22 @@ export async function certificates(ctx: ReadContext): Promise<api.Certificate[]>
     cancelled_date: string | null; cancel_reason: string | null; document_id: string | null; signatories: string; legends: string;
     rendering_note: string | null; pulley_id: string | null;
   }>();
+  const state = replayed(ctx, { asOf: ctx.today, asKnownAt: null });
+  const lots = await lotCertificates(ctx.db, ctx.org.id, state);
   return results.map((row) => {
     const signatories = json(row.signatories);
     const legends = json(row.legends);
+    const lot = lots.get(row.security_id);
+    const documentId = row.document_id ?? (lot?.id === row.id ? lot.documentId : null);
     return {
       id: row.id,
       securityId: row.security_id,
       certificateNumber: row.certificate_number,
-      status: row.status,
+      status: effectiveStatus(row.status, state.securities.get(row.security_id)),
       issuedDate: row.issued_date,
       cancelledDate: row.cancelled_date,
       cancelReason: row.cancel_reason,
-      documentId: row.document_id,
+      documentId,
       signatories: Array.isArray(signatories)
         ? signatories.map((s: { name?: unknown; title?: unknown; signedAt?: unknown }) => ({
           name: String(s.name ?? ""),
@@ -262,6 +267,7 @@ export async function certificates(ctx: ReadContext): Promise<api.Certificate[]>
       legends: Array.isArray(legends) ? legends.map((l: { name?: unknown; text?: unknown }) => ({ name: String(l.name ?? ""), text: String(l.text ?? "") })) : [],
       renderingNote: row.rendering_note,
       importedFromPulley: row.pulley_id !== null,
+      generated: documentId !== null && lot?.id === row.id && lot.generated,
     };
   });
 }

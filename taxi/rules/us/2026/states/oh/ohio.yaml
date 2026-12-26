@@ -1,0 +1,838 @@
+# Ohio's full-year resident return for 2026: Form IT 1040, with its Schedules of Adjustments, Business Income, Credits,
+# Dependents and Ohio Withholding. The figures are Figures: Ohio 2026 resident return (SUG-9735, revision 2), from the
+# Ohio Department of Taxation's draft 2026 instructions and the Revised Code as H.B. 96 (136th General Assembly) amended
+# it. The 2026 forms aren't out yet (January 2027): Finish names Form IT 1040 by the department until a layout build
+# measures them, and the line numbers the draft doesn't print are those of the 2025 forms.
+#
+# The tax starts from federal AGI (Form 1040 line 11a): the Schedule of Adjustments adds and deducts, the personal and
+# dependent exemptions (by modified AGI) come off, and the nonbusiness income left is taxed at 2.75% over a zero band
+# ($332.00 plus 2.75% of the amount over $26,050, R.C. 5747.02(A)(3)(c)); Schedule C profit over the business income
+# deduction is taxed at 3%. The return reads these federal lines: F1040.11a (AGI), F1040.6b (taxable social security),
+# S1.3 and SC.31 (Schedule C profit), F1040.27a (the earned income credit), F2441.9a and F2441.11 (the care credit
+# before and after its tax limit, with the federal eligibility tests US.careExpenses, F2441.2 and US.careUnmarried),
+# the dependents the federal return claims (US.claimsDependants, DEP.dependent), and the forms' boxes: 1099-INT boxes 3
+# and 8 and 1099-DIV box 12 (US.ownExemptInterest), W-2 box 1 and its pension from a nonqualified plan (US.ownNqdcPension),
+# the 1099-R's boxes 2a and 7a (by code), and each form's Ohio withholding. From 2026 the return refuses
+# what every state return refuses (ST.scope, rules/us/2026/state-returns.yaml), and Ohio's own cases (OH.scope).
+#
+# Ohio's municipal income taxes (to the city or village, or the agency that collects for it, such as RITA or CCA) and
+# its school district income tax (Form SD 100, a separate return to the department) are named, not prepared: Finish and
+# the worksheet list them under the forms to fill in yourself (formsToAdd below), which they show while a form isn't out.
+#
+# The short names in a source are these documents:
+#   IT 1040 Instructions (2026 draft): "Tax Year 2026 Instructions for Filing Original and Amended: IT 1040, SD 100",
+#     the Ohio Department of Taxation, draft, subject to change until January 2027, accurate as of November 10, 2026.
+#     https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf
+#   2025 IT 1040: the 2025 Ohio IT 1040 bundle (IT 1040 and its schedules), for the lines the draft doesn't print.
+#     https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/ohio_individual/individual/2025/1040-bundle.pdf
+#   R.C.: the Ohio Revised Code, https://codes.ohio.gov/ohio-revised-code (chapter 5747 as amended by H.B. 96, effective
+#     September 30, 2025; R.C. 5701.11 as amended by S.B. 9, effective March 5, 2026).
+#   Business income FAQ: "Income - Business Income and the Business Income Deduction", tax.ohio.gov help center.
+#   Retirement income FAQ: "Income - Retirement Income", tax.ohio.gov help center.
+
+states:
+  OH:
+    name: Ohio
+    files: OH.files
+    form: Form IT 1040
+    partYearForm: Form IT 1040 as a part-year resident or nonresident, with the nonresident credit (Form IT NRC)
+    credit: the Ohio resident credit (Schedule of Credits line 38, Form IT RC)
+    agency: Ohio Department of Taxation
+    site: tax.ohio.gov
+    joint: OH.joint
+    required: OH.required
+    # Ohio AGI, the exemptions, the income tax base, the tax, the credits, the tax left, payments and the balance, on the
+    # return of an Ohio resident (the person preparing's on a joint return).
+    result: [IT1040.1, IT1040.3, IT1040.4, IT1040.5, IT1040.8c, IT1040.9, IT1040.10, IT1040.17, IT1040.22, IT1040.26]
+    resultWhen:
+      IT1040.1: &ohioReturn 'line.OH.files == 1 and (person.role == "self" or line.OH.joint == 0)'
+      IT1040.3: *ohioReturn
+      IT1040.4: *ohioReturn
+      IT1040.5: *ohioReturn
+      IT1040.8c: *ohioReturn
+      IT1040.9: *ohioReturn
+      IT1040.10: *ohioReturn
+      IT1040.17: *ohioReturn
+      IT1040.22: *ohioReturn
+      IT1040.26: *ohioReturn
+    balance: { refund: IT1040.26, owing: IT1040.22 }
+    outcome: OH.net
+    worksheet: [IT1040.3, IT1040.4, IT1040.5, IT1040.8c, IT1040.9, IT1040.13, IT1040.17]
+    finish: >-
+      After them comes Ohio's Form IT 1040 with its schedules: sign it and mail it to the Ohio Department of Taxation
+      apart from the federal return (the worksheet gives the address). Taxi doesn't prepare Ohio's school district income
+      tax return (Form SD 100) or a city's or village's income tax return: they are under Forms to fill in yourself.
+    toDo:
+      alone: >-
+        Ohio: Form IT 1040 and its schedules come after the federal forms, in the order IT 1040, Adjustments, Business
+        Income, Credits, Dependents and Ohio Withholding. Still to do by hand, in black ink and capitals: your Social
+        Security number (or ITIN), your address, the first four letters of your Ohio county and your school district
+        number (from The Finder, tax.ohio.gov/finder) on page 1, each dependent's Social Security number on the Schedule
+        of Dependents, each employer's or payer's EIN and Ohio ID number on the Schedule of Ohio Withholding, and each
+        business's name, its FEIN or your SSN, and your share (100%) on the Schedule of Business Income; then sign it,
+        and put a copy of each W-2 and 1099 with Ohio tax withheld after the last page, without staples (and, filing by
+        the extended date, a copy of your federal extension or its acknowledgment). Don't change a printed amount by
+        hand: the department's system doesn't read handwritten changes, so change your answers in Taxi and print again.
+      joint: >-
+        Ohio: Form IT 1040 and its schedules come after the federal forms, in the order IT 1040, Adjustments, Business
+        Income, Credits, Dependents and Ohio Withholding. Still to do by hand, in black ink and capitals: your Social
+        Security numbers (or ITINs), your address, the first four letters of your Ohio county and your school district
+        number (from The Finder, tax.ohio.gov/finder) on page 1, each dependent's Social Security number on the Schedule
+        of Dependents, each employer's or payer's EIN and Ohio ID number on the Schedule of Ohio Withholding, and each
+        business's name, its FEIN or the owner's SSN, and their share (100%) on the Schedule of Business Income; then sign
+        it (both of you), and put a copy of each W-2 and 1099 with Ohio tax withheld after the last page, without staples
+        (and, filing by the extended date, a copy of your federal extension or its acknowledgment). Don't change a
+        printed amount by hand: the department's system doesn't read handwritten changes, so change your answers in Taxi
+        and print again.
+    # What only some returns have left (the worksheet says each after toDo where its line is 1): every Ohio return gets
+    # the penalty's, as Taxi doesn't know the payments due (Figures §12). The school district and city returns are forms
+    # to add (formsToAdd below).
+    notes:
+      - line: OH.files
+        text: >-
+          Ohio's interest penalty: if your IT 1040 shows more than $500 of tax due (line 20), you may owe an interest
+          penalty for underpaid estimated tax (Form IT/SD 2210), which Taxi doesn't work out. Ohio's lump sum retirement
+          and lump sum distribution credits (Schedule of Credits lines 3 and 5) are elections Taxi doesn't make, and
+          Taxi doesn't fill in the donations (lines 25a to 25g): your return is right without them.
+      - line: OH.notRequired
+        text: >-
+          You may not have to file an Ohio return: your Ohio adjusted gross income, exemptions or credits leave no Ohio
+          tax. You still must file one if you owe school district income tax (Form SD 100), and only a return gets your
+          Ohio withholding back. The Ohio Department of Taxation recommends filing when your federal adjusted gross income
+          is over $28,450, to avoid a delinquency notice.
+      - line: OH.medicalWorksheet
+        text: >-
+          Ohio's medical deduction (Schedule of Adjustments line 47): include a copy of the Unreimbursed Medical and
+          Health Care Expense Worksheet with your IT 1040. Taxi doesn't print it: its lines are on this worksheet (the
+          Ohio medical worksheet's lines 1 to 8).
+      - line: OH.jointStatement
+        text: >-
+          Ohio's joint filing credit (Schedule of Credits line 11): include a separate statement listing the qualifying
+          income of each of you. The amounts are on this worksheet (Qualifying income for the joint filing credit, yours
+          and your spouse's).
+      - line: OH.attachFederal
+        text: >-
+          Your federal adjusted gross income is zero or less: include page 1 of your federal Form 1040 with your IT 1040.
+    mail: >-
+      Mail Form IT 1040 to the Ohio Department of Taxation, separately from the federal return: with a payment, to PO Box
+      2057, Columbus OH 43270-2057, with the Ohio Universal Payment Coupon (Individual Income Tax) and a check or money
+      order to "Ohio Treasurer of State", with "{year} IT 1040" and the last four digits of your Social Security number
+      on it; otherwise to PO Box 2679, Columbus OH 43270-2679. Or pay online at tax.ohio.gov/pay. A refund of $1.00 or
+      less isn't issued, and an amount owed of $1.00 or less needn't be paid.
+
+# What an Ohio resident's return can need that Taxi doesn't prepare, on Finish and the worksheet, on the return of the
+# person preparing (a joint IT 1040 is theirs), as the state's to-do and notes aren't shown while a form isn't out
+# (forms.ts worksheetOf). Every Ohio return names both, as Taxi doesn't know the school district or the city (Figures §7).
+formsToAdd:
+  # The school district income tax, a separate return to the department (Figures §7).
+  OHSD100:
+    form: Ohio's school district income tax return for {year} (Form SD 100), if your school district taxes income
+    why: >-
+      because many Ohio school districts tax the income of the people who live in them. If you lived in one during
+      {year} and owe its tax, you also file Form SD 100, School District Income Tax Return, with the Ohio Department of
+      Taxation by April 15, {nextYear}, in its own envelope, and then you must file Form IT 1040 too. Look up your
+      district by address with The Finder at tax.ohio.gov/finder, and write its four-digit number at the top of your IT
+      1040. School district tax your employer withheld (W-2 box 19, with "SD" in box 20) goes on the SD 100, not on the
+      IT 1040. Taxi doesn't prepare the SD 100
+    applies: 'line.OH.files == 1 and (person.role == "self" or line.OH.joint == 0)'
+  # A city's or village's income tax, filed with it or with the agency that collects it (Figures §7).
+  OHMUNICIPAL:
+    form: A municipal income tax return for {year}, with your Ohio city or village, if it taxes income
+    why: >-
+      because many Ohio cities and villages tax the wages and business profits of the people who live there. If yours
+      does, you may also need to file a municipal income tax return for {year}, by April 15, {nextYear}, with your city or
+      village, or with the agency that collects its tax, such as the Regional Income Tax Agency (RITA) or the Central
+      Collection Agency (CCA), even if your employer withheld city tax. Find your city's tax office on the Ohio
+      Department of Taxation's Municipal Sites page (tax.ohio.gov, Forms). City tax withheld (W-2 box 19, with the city in
+      box 20) goes on the city's return, not on the IT 1040. Taxi doesn't prepare it
+    applies: 'line.OH.files == 1 and (person.role == "self" or line.OH.joint == 0)'
+
+params:
+  ohZeroBand:
+    label: Ohio's zero band, the nonbusiness income taxed at 0
+    value: 26050
+    source: "R.C. 5747.02(A)(3) (H.B. 96): no tax on a balance of $26,050 or less; IT 1040 Instructions (2026 draft), p. 22, the 2026 tax table"
+  ohBaseTax:
+    label: Ohio's tax on nonbusiness income over the zero band, before the rate
+    value: 332
+    source: "R.C. 5747.02(A)(3)(c): \"$332.00 plus 2.75% of the amount in excess of $26,050\"; IT 1040 Instructions (2026 draft), p. 22"
+  ohRate:
+    label: Ohio's rate on nonbusiness income over the zero band
+    value: 2.75%
+    source: "R.C. 5747.02(A)(3)(c); IT 1040 Instructions (2026 draft), pp. 5 and 22"
+  ohBusinessRate:
+    label: Ohio's rate on taxable business income
+    value: 3%
+    source: "R.C. 5747.02(A)(4)(a); 2025 IT 1040, Schedule of Business Income line 16; IT 1040 Instructions (2026 draft), p. 33"
+  ohBusinessDeduction:
+    label: Ohio's business income deduction, at most
+    value: 250000
+    source: "R.C. 5747.01(A)(28); 2025 IT 1040, Schedule of Business Income line 12; IT 1040 Instructions (2026 draft), p. 13"
+  ohBusinessDeductionSeparate:
+    label: Ohio's business income deduction, at most, married filing separately
+    value: 125000
+    source: "R.C. 5747.01(A)(28): $125,000 for each spouse filing separately; 2025 IT 1040, Schedule of Business Income line 12"
+  ohExemptions:
+    label: Ohio's personal and dependent exemption, by modified AGI
+    source: >-
+      IT 1040 Instructions (2026 draft), p. 20, line 4: $2,400 with MAGI of $40,000 or less, $2,150 from $40,001 to
+      $80,000, $1,900 over $80,000; R.C. 5747.025(A) and (C), the 2024 amounts, kept for 2026 by H.B. 96 sec. 757.120(A)
+    value:
+      - { upTo: 40000, rate: 2400 }
+      - { upTo: 80000, rate: 2150 }
+      - { rate: 1900 }
+  ohExemptionMagiLimit:
+    label: Modified AGI from which Ohio allows no exemption
+    value: 500000
+    source: "R.C. 5747.025(A): exemptions only with modified AGI less than $500,000 for taxable years beginning in 2026; IT 1040 Instructions (2026 draft), p. 20"
+  ohCreditIncomeLimit:
+    label: Modified AGI less exemptions under which Ohio's retirement income and senior citizen credits are allowed
+    value: 100000
+    source: "R.C. 5747.055(B) and (F); IT 1040 Instructions (2026 draft), p. 34, Schedule of Credits lines 2 and 4"
+  ohRetirementCredit:
+    label: Ohio's retirement income credit, by the return's retirement income
+    source: "R.C. 5747.055(B); IT 1040 Instructions (2026 draft), p. 34, line 2, and p. 53, Table 2: one credit a return"
+    value:
+      - { upTo: 500, rate: 0 }
+      - { upTo: 1500, rate: 25 }
+      - { upTo: 3000, rate: 50 }
+      - { upTo: 5000, rate: 80 }
+      - { upTo: 8000, rate: 130 }
+      - { rate: 200 }
+  ohSeniorCredit:
+    label: Ohio's senior citizen credit, a return
+    value: 50
+    source: "R.C. 5747.055(F); IT 1040 Instructions (2026 draft), p. 34, Schedule of Credits line 4"
+  ohCareHigh:
+    label: Modified AGI from which Ohio allows no child and dependent care credit
+    value: 40000
+    source: "R.C. 5747.054; IT 1040 Instructions (2026 draft), p. 34, line 6, and the Child and Dependent Care Credit Worksheet, p. 54"
+  ohCareLow:
+    label: Modified AGI under which Ohio's care credit is the whole federal credit before its tax limit
+    value: 20000
+    source: "R.C. 5747.054; IT 1040 Instructions (2026 draft), p. 54, the worksheet's line 4"
+  ohCareRate:
+    label: Ohio's care credit, as a share of the federal credit after its tax limit (Form 2441 line 11)
+    value: 25%
+    source: >-
+      R.C. 5747.054; IT 1040 Instructions (2026 draft), p. 54, the Child and Dependent Care Credit Worksheet, line 3
+      ("25% of the amount on your federal form 2441, line 11"), as the department computes it (Taxi Lead's decision on
+      SUG-9735, 2026-12-25)
+  ohExemptionCredit:
+    label: Ohio's exemption credit, for each exemption
+    value: 20
+    source: "R.C. 5747.022; IT 1040 Instructions (2026 draft), p. 35, Schedule of Credits line 8"
+  ohExemptionCreditLimit:
+    label: Modified AGI less exemptions under which Ohio allows the exemption credit
+    value: 30000
+    source: "R.C. 5747.022; IT 1040 Instructions (2026 draft), p. 35, line 8"
+  ohJointRates:
+    label: Ohio's joint filing credit, as a share of the tax, by modified AGI less exemptions
+    source: "R.C. 5747.05(E)(1); IT 1040 Instructions (2026 draft), p. 35, Schedule of Credits line 11"
+    value:
+      - { upTo: 25000, rate: 20% }
+      - { upTo: 50000, rate: 15% }
+      - { upTo: 75000, rate: 10% }
+      - { rate: 5% }
+  ohJointMax:
+    label: Ohio's joint filing credit, at most
+    value: 650
+    source: "R.C. 5747.05(E); IT 1040 Instructions (2026 draft), p. 35, line 11"
+  ohJointMinIncome:
+    label: Qualifying income each spouse needs for Ohio's joint filing credit
+    value: 500
+    source: "R.C. 5747.05(E); IT 1040 Instructions (2026 draft), p. 35, line 11: each spouse has at least $500 of qualifying income"
+  ohJointMagiLimit:
+    label: Modified AGI from which Ohio allows no joint filing credit
+    value: 500000
+    source: "R.C. 5747.05(E) (H.B. 96); IT 1040 Instructions (2026 draft), p. 35, line 11: modified AGI less than $500,000"
+  ohEicRate:
+    label: Ohio's earned income credit, as a share of the federal one
+    value: 30%
+    source: "R.C. 5747.71; IT 1040 Instructions (2026 draft), p. 35, Schedule of Credits line 12: nonrefundable"
+  ohMedicalFloor:
+    label: Share of federal AGI over which Ohio deducts medical care
+    value: 7.5%
+    source: "R.C. 5747.01(A)(10); IT 1040 Instructions (2026 draft), p. 50, the Unreimbursed Medical and Health Care Expense Worksheet, line 7"
+
+questions:
+  ohExemptInterestOhio:
+    type: money
+    module: income
+    ask: Tax-exempt interest from Ohio bonds
+    help: >-
+      Of your tax-exempt interest and exempt-interest dividends (1099-INT box 8, 1099-DIV box 12), the part from Ohio, an
+      Ohio city, county or school district, or a U.S. territory such as Puerto Rico. Ohio adds the rest (Schedule of
+      Adjustments line 1). Enter 0 if none of it is.
+    default: 0
+  ohMilitaryPay:
+    type: money
+    module: income
+    ask: Military pay you earned while stationed outside Ohio
+    help: >-
+      Active-duty pay and allowances in your W-2 wages, received while you were stationed outside Ohio; not pay while
+      stationed in Ohio. Ohio deducts it (Schedule of Adjustments line 35). Enter 0 if you have none.
+    default: 0
+  ohMilitaryRetirement:
+    type: money
+    module: income
+    ask: Military retirement pay in your pensions
+    help: >-
+      Retired pay for service in the uniformed services, the reserves or the National Guard, a survivor benefit plan's,
+      or the military part of a federal civil service pension. Ohio deducts it (Schedule of Adjustments line 37). Enter 0
+      if you have none.
+    default: 0
+  ohRetirementIncome:
+    type: money
+    module: income
+    ask: Of your taxable pension, annuity and IRA income, the part you received because you retired
+    help: >-
+      Ohio's retirement income credit counts only retirement income "received on account of retirement": a pension after
+      retiring, say, not a withdrawal for another reason before you retired. A rollover or conversion to a Roth IRA or a
+      Roth account in the plan counts only if you received it because you retired (a plan that paid out when you retired,
+      rolled into a Roth IRA); employer contributions you chose to make Roth never count. Include military retirement:
+      Taxi takes out what you deduct on line 37 (Schedule of Credits line 2).
+    default: 0
+  ohOtherBusinessIncome:
+    type: boolean
+    module: income
+    ask: You have pay from a business you own 20% or more of, or other business income than a Schedule C business's
+    help: >-
+      Ohio counts as business income the wages or guaranteed payments from a partnership, S corporation or other
+      pass-through business you own 20% or more of, directly or indirectly, and interest, dividends or gains that belong
+      to a business. Taxi works out only a Schedule C business's income on the Ohio Schedule of Business Income.
+    default: false
+  ohOtherAdditions:
+    type: boolean
+    module: income
+    ask: You have another Ohio addition
+    help: >-
+      Such as 529 plan money you deducted before and didn't use for education, an Ohio Homebuyer Plus withdrawal not used
+      for a home, a medical savings account withdrawal, or federal interest Ohio taxes (Schedule of Adjustments lines 2 to
+      12). Taxi doesn't work them out.
+    default: false
+  oh529:
+    type: money
+    module: deductions
+    ask: 529 plan contributions you deduct for {year}
+    help: >-
+      Your contributions to any 529 college savings plan, this year's and earlier years' excess carried forward, at most
+      $4,000 a year for each beneficiary, shared with your spouse; not money another person put in (Schedule of
+      Adjustments line 40). Enter 0 if you have none.
+    default: 0
+  ohHealthPremiums:
+    type: money
+    module: deductions
+    ask: Health, dental and vision premiums you paid while not eligible for an employer plan or Medicare, and long-term care premiums
+    help: >-
+      Not paid with pre-tax money, not reimbursed, and less any self-employed health insurance deduction; marketplace
+      premiums count even with a subsidy (Ohio's medical worksheet, lines 1 and 2). Enter 0 if you have none.
+    default: 0
+  ohMedicalCare:
+    type: money
+    module: deductions
+    ask: Other medical expenses you paid
+    help: >-
+      Other premiums (Medicare's, an employer plan's) and medical care such as prescriptions, copays and glasses, not
+      paid with pre-tax money (taken from your pay before tax, or from a health savings or flexible spending account),
+      not reimbursed and not paid by insurance or someone else. Ohio deducts what is over 7.5% of your federal adjusted
+      gross income (Ohio's medical worksheet, lines 3 and 4). Enter 0 if you have none.
+    default: 0
+  ohOtherDeductions:
+    type: boolean
+    module: deductions
+    ask: You have another Ohio deduction
+    help: >-
+      Such as disability or survivor benefits, railroad retirement benefits, interest on Ohio public obligations included
+      in your federal income, mutual fund dividends from U.S. government obligations, STABLE account or Ohio Homebuyer
+      Plus contributions, 529 plan earnings in your federal income, Ohio's educator expenses, a qualifying capital gain
+      from selling an Ohio business, or a medical savings account (Schedule of Adjustments). Taxi doesn't work them out.
+    default: false
+  ohLumpSumBefore:
+    type: boolean
+    module: credits
+    ask: You took Ohio's lump sum retirement credit or lump sum distribution credit on an earlier return
+    help: >-
+      Taking either rules out Ohio's retirement income credit or senior citizen credit afterwards, and may carry a credit
+      forward (Schedule of Credits lines 2 to 5), which Taxi doesn't work out. Answer No if you never took either.
+    default: false
+  ohOtherCredits:
+    type: boolean
+    module: credits
+    ask: You have another Ohio credit
+    help: >-
+      Such as the scholarship donation, nonchartered nonpublic school tuition, home school expenses or displaced worker
+      training credits, a credit claimed with a certificate, or the pass-through entity credit on an Ohio IT K-1
+      (Schedule of Credits). Taxi doesn't work them out.
+    default: false
+  ohEstimatedPayments:
+    type: money
+    module: credits
+    ask: Ohio estimated and extension payments for {year}
+    help: >-
+      Including a {lastYear} Ohio overpayment credited to {year} (IT 1040 line 15). Filing jointly, Taxi adds the two of
+      yours: enter joint payments under one of you only. Enter 0 if you made none.
+    default: 0
+  ohUseTax:
+    type: money
+    module: credits
+    ask: Ohio use tax you owe
+    help: >-
+      Taxable purchases on which no Ohio sales tax was collected (online or out of state, say), times your county's rate,
+      as the instructions' Use Tax Worksheet works it out; not exempt purchases, nor qualifying purchases during Ohio's
+      sales tax holiday (IT 1040 line 12). Asked once a return. Enter 0 if you owe none.
+    default: 0
+
+lines:
+  # Whether this return has an Ohio return: the person is a resident on December 31, or, filing jointly, either spouse is
+  # (both must be: ST.scopeSpouse says so otherwise). A joint federal return is a joint Ohio one (IT 1040 Instructions
+  # (2026 draft), p. 19).
+  OH.files:
+    label: An Ohio return is filed with this one (1 for yes)
+    formula: 'if(person.province == "OH" or (line.US.joint == 1 and spouse.person.province == "OH"), 1, 0)'
+  OH.joint:
+    label: Ohio's return is a joint one (1 for yes)
+    formula: "line.US.joint"
+    source: "IT 1040 Instructions (2026 draft), p. 19: the filing status is the federal one; a joint federal return is a joint IT 1040"
+
+  # IT 1040 lines 1 to 3, in whole dollars ("Round all figures to the nearest dollar", IT 1040 Instructions (2026
+  # draft), pp. 6 and 8).
+  IT1040.1:
+    label: Federal adjusted gross income
+    formula: "round(line.F1040.11a, 0)"
+    source: "IT 1040 Instructions (2026 draft), p. 20, line 1: federal Form 1040, line 11a"
+
+  # Schedule of Adjustments, additions: line 1 only (the others are refused, OH.scope).
+  OH.ownOtherStateInterest:
+    label: This person's tax-exempt interest not from Ohio bonds
+    formula: "if(line.US.ownExemptInterest == 0, 0, max(0, line.US.ownExemptInterest - answer.ohExemptInterestOhio))"
+    source: >-
+      IT 1040 Instructions (2026 draft), p. 23, Schedule of Adjustments line 1: interest and dividends on obligations of
+      another state or its local governments, not already in federal AGI; not Ohio's own, its local governments', a U.S.
+      territory's or the federal government's (R.C. 5747.01(A)(1))
+  OHADJ.1:
+    label: Non-Ohio state or local government interest and dividends
+    formula: "round(line.OH.ownOtherStateInterest + if(line.OH.joint == 1, spouse.line.OH.ownOtherStateInterest, 0), 0)"
+  OHADJ.13:
+    label: Total additions
+    formula: "line.OHADJ.1"
+    source: "IT 1040 Instructions (2026 draft), p. 20, line 2a: lines 1 to 12 (lines 2 to 12 aren't worked out: OH.scope)"
+  IT1040.2a:
+    label: Additions to federal adjusted gross income
+    formula: "line.OHADJ.13"
+
+  # Schedule of Business Income (2025 IT 1040's lines): Schedule C profit is business income; the business income
+  # deduction is the smaller of it and federal AGI, at most $250,000 ($125,000 married filing separately). The deductible
+  # half of self-employment tax doesn't reduce it (Business income FAQ, #10). Not completed without business income.
+  OHBUS.2:
+    label: Schedule C net profit or loss
+    formula: "round(line.S1.3, 0)"
+    source: "IT 1040 Instructions (2026 draft), p. 32, line 2: federal Schedule C, every business of the return netted"
+  OHBUS.10:
+    label: Total business income
+    formula: "line.OHBUS.2"
+    source: "2025 IT 1040, Schedule of Business Income line 10: lines 1 to 9 (Taxi's business income is Schedule C's)"
+  OHBUS.11:
+    label: Business income up to federal adjusted gross income
+    formula: "max(0, min(line.OHBUS.10, line.IT1040.1))"
+    source: >-
+      2025 IT 1040, Schedule of Business Income line 11: the lesser of line 10 and IT 1040 line 1, 0 if negative; R.C.
+      5747.01(A)(28): deduct from the portion of federal AGI that is business income
+  OHBUS.12:
+    label: Business income deduction limit
+    formula: "if(line.OHBUS.10 == 0, 0, if(line.US.separate == 1, param.ohBusinessDeductionSeparate, param.ohBusinessDeduction))"
+    source: "2025 IT 1040, Schedule of Business Income line 12: $250,000, or $125,000 married filing separately"
+  OHBUS.13:
+    label: Business income deduction
+    formula: "min(line.OHBUS.11, line.OHBUS.12)"
+    source: "2025 IT 1040, Schedule of Business Income line 13: to Schedule of Adjustments line 16"
+  OHBUS.14:
+    label: Business income left after the deduction
+    formula: "line.OHBUS.11 - line.OHBUS.13"
+    source: "2025 IT 1040, Schedule of Business Income line 14"
+
+  # Schedule of Adjustments, deductions (lines 14 to 50): lines 16, 19, 29, 35, 37, 40 and 47; the others are refused
+  # (OH.scope).
+  OHADJ.16:
+    label: Business income deduction
+    formula: "line.OHBUS.13"
+    source: "IT 1040 Instructions (2026 draft), p. 25, line 16: Schedule of Business Income line 13"
+  OHADJ.19:
+    label: Taxable social security benefits
+    formula: "round(line.F1040.6b, 0)"
+    source: "IT 1040 Instructions (2026 draft), p. 25, line 19: federal Form 1040, line 6b (R.C. 5747.01(A)(5))"
+  OH.ownBondInterest:
+    label: This person's interest on U.S. savings bonds and Treasury obligations (1099-INT box 3)
+    formula: "sum(INT.box3)"
+  OHADJ.29:
+    label: Federal interest and dividends exempt from state taxation
+    formula: "round(line.OH.ownBondInterest + if(line.OH.joint == 1, spouse.line.OH.ownBondInterest, 0), 0)"
+    source: >-
+      IT 1040 Instructions (2026 draft), p. 27, line 29: interest on U.S. savings bonds, Treasury bills, notes and bonds,
+      to the extent in federal AGI (R.C. 5747.01(A)(3)); a fund's dividends from U.S. obligations aren't worked out
+      (OH.scope)
+  OH.ownMilitaryPay:
+    label: This person's military pay earned while stationed outside Ohio
+    formula: "if(sum(W2.box1) == 0, 0, min(answer.ohMilitaryPay, sum(W2.box1)))"
+    source: "IT 1040 Instructions (2026 draft), p. 28, line 35: at most the person's wages (W-2 box 1)"
+  OHADJ.35:
+    label: Military pay for Ohio residents received while stationed outside Ohio
+    formula: "round(line.OH.ownMilitaryPay + if(line.OH.joint == 1, spouse.line.OH.ownMilitaryPay, 0), 0)"
+    source: "IT 1040 Instructions (2026 draft), p. 28, line 35; R.C. 5747.01(A)(21)"
+  OH.ownMilitaryRetirement:
+    label: This person's military retirement pay in their pensions
+    formula: >-
+      if(sumWhere(R.box2A, R.box7A, "1", "2", "3", "4", "7") == 0, 0,
+      min(answer.ohMilitaryRetirement, sumWhere(R.box2A, R.box7A, "1", "2", "3", "4", "7")))
+    source: >-
+      IT 1040 Instructions (2026 draft), pp. 28-29, line 37: at most the person's taxable pensions (Form 1099-R, box 2a),
+      not code G's, which is only a rollover, an in-plan Roth rollover or employer contributions made Roth (Instructions
+      for Forms 1099-R and 5498 (2026), box 7a codes), never retired pay (R.C. 5747.01(A)(23))
+  OHADJ.37:
+    label: Uniformed services retirement income
+    formula: "round(line.OH.ownMilitaryRetirement + if(line.OH.joint == 1, spouse.line.OH.ownMilitaryRetirement, 0), 0)"
+    source: "IT 1040 Instructions (2026 draft), pp. 28-29, line 37; R.C. 5747.01(A)(23)"
+  OHADJ.40:
+    label: 529 plan contributions
+    formula: "round(answer.oh529 + if(line.OH.joint == 1, spouse.answer.oh529, 0), 0)"
+    source: >-
+      IT 1040 Instructions (2026 draft), p. 29, line 40: contributions to any 529 plan, up to $4,000 a year for each
+      beneficiary, spouses together, with the excess carried forward (R.C. 5747.70(A)): the amount the person deducts
+  # The Unreimbursed Medical and Health Care Expense Worksheet (IT 1040 Instructions (2026 draft), p. 50), in whole dollars.
+  OHMED.12:
+    label: Premiums paid while not eligible for an employer plan or Medicare, and long-term care premiums (worksheet lines 1 and 2)
+    formula: "round(answer.ohHealthPremiums + if(line.OH.joint == 1, spouse.answer.ohHealthPremiums, 0), 0)"
+  OHMED.5:
+    label: Other premiums and medical care (worksheet lines 3 and 4)
+    formula: "round(answer.ohMedicalCare + if(line.OH.joint == 1, spouse.answer.ohMedicalCare, 0), 0)"
+  OHMED.7:
+    label: 7.5% of federal adjusted gross income (worksheet line 7)
+    formula: "if(line.OHMED.12 + line.OHMED.5 == 0, 0, round(max(0, line.IT1040.1) * param.ohMedicalFloor, 0))"
+    source: "The worksheet's line 6 is federal AGI (IT 1040 line 1), 0 if less; line 7 is line 6 times 7.5% (empty when the worksheet has no expenses)"
+  OHMED.8:
+    label: Medical care over 7.5% of federal adjusted gross income (worksheet line 8)
+    formula: "max(0, line.OHMED.5 - line.OHMED.7)"
+  OHADJ.47:
+    label: Unreimbursed medical and health care expenses
+    formula: "line.OHMED.12 + line.OHMED.8"
+    source: "IT 1040 Instructions (2026 draft), p. 30, line 47, and p. 50: the worksheet's lines 1, 2 and 8 (R.C. 5747.01(A)(10))"
+  OHADJ.50:
+    label: Total deductions
+    formula: "line.OHADJ.16 + line.OHADJ.19 + line.OHADJ.29 + line.OHADJ.35 + line.OHADJ.37 + line.OHADJ.40 + line.OHADJ.47"
+    source: "IT 1040 Instructions (2026 draft), p. 20, line 2b: lines 14 to 49"
+  IT1040.2b:
+    label: Deductions from federal adjusted gross income
+    formula: "line.OHADJ.50"
+  IT1040.3:
+    label: Ohio adjusted gross income
+    formula: "line.IT1040.1 + line.IT1040.2a - line.IT1040.2b"
+    source: "2025 IT 1040, line 3: line 1 plus line 2a less line 2b (it may be less than zero)"
+
+  # Line 4, the exemptions: by modified AGI (MAGI), Ohio AGI plus the business income deduction (R.C. 5747.01(II); line
+  # 14's capital gains deduction is refused).
+  OH.magi:
+    label: Ohio modified adjusted gross income
+    formula: "line.IT1040.3 + line.OHADJ.16"
+    source: "IT 1040 Instructions (2026 draft), p. 9, the MAGI worksheet; R.C. 5747.01(II): Ohio AGI plus the amounts deducted under divisions (A)(28) and (34)"
+  OH.exemptions:
+    label: Personal and dependent exemptions
+    formula: >-
+      if(answer.canBeClaimed, 0, 1) + if(line.OH.joint == 1, if(spouse.answer.canBeClaimed, 0, 1), 0)
+      + if(line.US.claimsDependants == 1, sum(dependants.DEP.dependent), 0)
+    source: >-
+      IT 1040 Instructions (2026 draft), p. 20, line 4; R.C. 5747.025(B): you, unless someone can claim you as a
+      dependent; your spouse on a joint return, the same way; and each dependent claimed on the federal return
+  OH.exemptionAmount:
+    label: Each exemption, by modified adjusted gross income
+    formula: "if(line.OH.magi >= param.ohExemptionMagiLimit, 0, step(param.ohExemptions, line.OH.magi))"
+  IT1040.4:
+    label: Personal and dependent exemptions
+    formula: "line.OH.exemptions * line.OH.exemptionAmount"
+  OH.magiLessExemptions:
+    label: Ohio modified adjusted gross income less exemptions
+    formula: "line.OH.magi - line.IT1040.4"
+    source: "IT 1040 Instructions (2026 draft), pp. 34-35: the credits' income test, MAGI less line 4"
+
+  # Lines 5 to 8c: the tax.
+  IT1040.5:
+    label: Ohio income tax base
+    formula: "max(0, line.IT1040.3 - line.IT1040.4)"
+    source: "2025 IT 1040, line 5: line 3 less line 4, at least 0"
+  OHBUS.15:
+    label: Taxable business income
+    formula: "min(line.OHBUS.14, line.IT1040.5)"
+    source: >-
+      2025 IT 1040, Schedule of Business Income line 15: the lesser of line 14 and IT 1040 line 5 (exemptions over
+      nonbusiness income reduce business income, R.C. 5747.02(A)(4)(b))
+  OHBUS.16:
+    label: Business income tax
+    formula: "round(line.OHBUS.15 * param.ohBusinessRate, 0)"
+    source: "2025 IT 1040, Schedule of Business Income line 16: 3% of line 15 (R.C. 5747.02(A)(4)(a))"
+  IT1040.6:
+    label: Taxable business income
+    formula: "line.OHBUS.15"
+  IT1040.7:
+    label: Taxable nonbusiness income
+    formula: "max(0, line.IT1040.5 - line.IT1040.6)"
+    source: "2025 IT 1040, lines 7 and 7a: line 5 less line 6"
+  IT1040.8a:
+    label: Nonbusiness income tax liability
+    formula: "if(line.IT1040.7 <= param.ohZeroBand, 0, round(param.ohBaseTax + (line.IT1040.7 - param.ohZeroBand) * param.ohRate, 0))"
+    source: >-
+      R.C. 5747.02(A)(3): none on $26,050 or less, otherwise $332.00 plus 2.75% of the amount over $26,050, rounded to
+      the dollar; IT 1040 Instructions (2026 draft), p. 22, the 2026 table and its example
+  IT1040.8b:
+    label: Business income tax liability
+    formula: "line.OHBUS.16"
+  IT1040.8c:
+    label: Income tax liability before credits
+    formula: "line.IT1040.8a + line.IT1040.8b"
+
+  # Schedule of Credits (lines numbered as the 2026 draft prints them): the credits are printed as worked out, and the
+  # form's own arithmetic keeps line 10 and IT 1040 line 10 from going below 0 (Figures §6).
+  OHCR.1:
+    label: Tax before credits
+    formula: "line.IT1040.8c"
+  # Line 2: retirement income "received on account of retirement" in Ohio AGI: the person's answer, at most their
+  # taxable 1099-R amounts with codes 1, 2, 7 and G, less the military retirement they deduct (line 37). A taxable code G
+  # amount (a rollover to a Roth IRA or an in-plan Roth rollover) counts when it was received because the person retired
+  # (the worksheet for line 3 leaves out only rollovers not in federal AGI, p. 52); employer contributions made Roth never
+  # do (Notice 2024-2, Q&A L-2 and L-9: contributions, reported as if an in-plan Roth rollover), as the help says.
+  OH.ownRetirementTaxable:
+    label: This person's taxable Forms 1099-R with codes 1, 2, 7 and G (box 2a)
+    formula: 'sumWhere(RIRA.box2A, RIRA.box7A, "1", "2", "7", "G") + sumWhere(R.box2A, R.box7A, "1", "2", "7", "G")'
+  OH.ownRetirementIncome:
+    label: This person's retirement income for Ohio's credit
+    formula: >-
+      if(line.OH.ownRetirementTaxable == 0, 0,
+      max(0, min(answer.ohRetirementIncome, line.OH.ownRetirementTaxable) - line.OH.ownMilitaryRetirement))
+    source: >-
+      R.C. 5747.055(A); IT 1040 Instructions (2026 draft), p. 34, line 2; Retirement income FAQ, #2 and #7: pension,
+      profit-sharing and retirement plan income, IRAs and 401(k)s included, received on account of retirement and in
+      Ohio AGI; not social security or military retirement deducted
+  OH.retirementIncome:
+    label: Retirement income for Ohio's retirement income credit
+    formula: "round(line.OH.ownRetirementIncome + if(line.OH.joint == 1, spouse.line.OH.ownRetirementIncome, 0), 0)"
+    source: "IT 1040 Instructions (2026 draft), p. 53, Table 2, whose rows are whole dollars (\"Round all figures to the nearest dollar\", pp. 6 and 8)"
+  OHCR.2:
+    label: Retirement income credit
+    formula: "if(line.OH.magiLessExemptions >= param.ohCreditIncomeLimit, 0, step(param.ohRetirementCredit, line.OH.retirementIncome))"
+    source: "R.C. 5747.055(B); IT 1040 Instructions (2026 draft), p. 34, line 2, and p. 53, Table 2: one a return"
+  # A pension or annuity from a nonqualified deferred compensation plan or a nongovernmental 457 plan on a W-2 (Schedule
+  # 1 line 8t): whether it is retirement income for line 2 the sources leave open (the tax check of PR #132, SUG-10276).
+  # It is refused (OH.ownScope, OH.scope) only when it could change line 2: both spouses' pensions added, uncapped, as
+  # ohRetirementIncome never asks about them.
+  OH.nqdcPension:
+    label: Pensions from a nonqualified plan on the return's Forms W-2 (Schedule 1 line 8t)
+    formula: "line.US.ownNqdcPension + if(line.OH.joint == 1, spouse.line.US.ownNqdcPension, 0)"
+  OH.nqdcCouldCount:
+    label: A pension from a nonqualified plan could change the retirement income credit (1 for yes)
+    formula: >-
+      if(line.OH.nqdcPension > 0 and line.OH.magiLessExemptions < param.ohCreditIncomeLimit
+      and step(param.ohRetirementCredit, round(line.OH.ownRetirementIncome + if(line.OH.joint == 1, spouse.line.OH.ownRetirementIncome, 0)
+      + line.OH.nqdcPension, 0)) > line.OHCR.2, 1, 0)
+    source: "R.C. 5747.055(A): \"retirement benefits, annuities, or distributions that are made from or pursuant to a pension, retirement, or profit-sharing plan\"; Retirement income FAQ, #2 and #5"
+  OHCR.4:
+    label: Senior citizen credit
+    formula: >-
+      if(line.OH.magiLessExemptions >= param.ohCreditIncomeLimit, 0,
+      if(person.ageDayBefore >= 65 or (line.OH.joint == 1 and spouse.person.ageDayBefore >= 65), param.ohSeniorCredit, 0))
+    source: >-
+      R.C. 5747.055(F); IT 1040 Instructions (2026 draft), p. 34, line 4: $50 a return when you (or your joint spouse)
+      were 65 or older at the end of the year; 65 counts from the day before the 65th birthday, the federal convention
+      (R.C. 5747.01: an undefined term has its federal meaning)
+  # Line 6: under $20,000 of MAGI, the federal credit before its tax limit (Form 2441 line 9c, which is 9a: line 9b,
+  # earlier years' care, is refused federally); from $20,000, 25% of the credit after it (line 11), as the department's
+  # worksheet computes it. The federal credit's own tests (care expenses, a qualifying person, married filing separately
+  # only when treated as unmarried) apply to both.
+  OH.federalCareBeforeLimit:
+    label: The federal care credit before its tax limit (Form 2441 line 9c)
+    formula: "if(line.US.careExpenses == 0 or line.F2441.2 == 0 or line.US.careUnmarried == 0, 0, line.F2441.9a)"
+    source: "Form 2441, lines 9a to 9c, with the tests line 11 applies (the 2441 instructions, line A)"
+  OHCR.6:
+    label: Child and dependent care credit
+    formula: >-
+      if(line.OH.magi >= param.ohCareHigh, 0,
+      if(line.OH.magi < param.ohCareLow, round(line.OH.federalCareBeforeLimit, 0), round(line.F2441.11 * param.ohCareRate, 0)))
+    source: >-
+      R.C. 5747.054; IT 1040 Instructions (2026 draft), p. 34, line 6, and p. 54, the Child and Dependent Care Credit
+      Worksheet: Form 2441 line 9c under $20,000 of MAGI, 25% of line 11 from $20,000 to $39,999
+  OHCR.8:
+    label: Exemption credit
+    formula: "if(line.OH.magiLessExemptions < param.ohExemptionCreditLimit, line.OH.exemptions * param.ohExemptionCredit, 0)"
+    source: "R.C. 5747.022; IT 1040 Instructions (2026 draft), p. 35, line 8: $20 for each exemption on line 4"
+  OHCR.9:
+    label: Total of the credits on lines 2 to 8
+    formula: "line.OHCR.2 + line.OHCR.4 + line.OHCR.6 + line.OHCR.8"
+    source: "Schedule of Credits line 9 (2025 IT 1040's line 10): lines 3, 5 and 7 aren't worked out (OH.scope)"
+  OHCR.10:
+    label: Tax less the credits on lines 2 to 8
+    formula: "max(0, line.OHCR.1 - line.OHCR.9)"
+    source: "Schedule of Credits line 10 (2025 IT 1040's line 11): line 1 less line 9, at least 0"
+  # Line 11, the joint filing credit: qualifying income is what Ohio AGI holds other than interest, dividends, capital
+  # gains, rents and royalties, and other than what the Schedule of Adjustments deducts, business income the business
+  # income deduction removes among it (IT 1040 Instructions (2026 draft), p. 35; Retirement income FAQ, #6).
+  OH.qualifyingSelf:
+    label: Qualifying income for the joint filing credit, this person's
+    formula: >-
+      round(max(0, sum(W2.box1) + sumWhere(RIRA.box2A, RIRA.box7A, "1", "2", "3", "4", "7", "G")
+      + sumWhere(R.box2A, R.box7A, "1", "2", "3", "4", "7", "G") - line.OH.ownMilitaryPay - line.OH.ownMilitaryRetirement
+      + if(line.OHBUS.14 > 0, line.SC.31 * line.OHBUS.14 / line.OHBUS.10, 0)), 0)
+    source: >-
+      IT 1040 Instructions (2026 draft), p. 35, line 11 and its example: wages, and taxable pensions and IRA
+      distributions (box 2a with code G included, a rollover to a Roth account or employer contributions made Roth, as
+      federal AGI holds it: US.ownPensionTaxable, US.ownIraTaxable), less the military pay and retirement deducted, and
+      the person's share of the business income left after the business income deduction (Schedule of Business Income
+      line 14); not reduced by adjustments to income
+  OH.qualifyingSpouse:
+    label: Qualifying income for the joint filing credit, the spouse's
+    formula: "if(line.OH.joint == 1, spouse.line.OH.qualifyingSelf, 0)"
+  OHCR.11:
+    label: Joint filing credit
+    formula: >-
+      if(line.OH.joint == 1 and line.OH.magi < param.ohJointMagiLimit and line.OH.qualifyingSelf >= param.ohJointMinIncome
+      and line.OH.qualifyingSpouse >= param.ohJointMinIncome,
+      min(param.ohJointMax, round(line.OHCR.10 * step(param.ohJointRates, line.OH.magiLessExemptions), 0)), 0)
+    source: >-
+      R.C. 5747.05(E)(1): a share of the tax due after the credits before it (line 10), by MAGI less exemptions, at most
+      $650, on a joint return where each spouse has at least $500 of qualifying income, with MAGI under $500,000; IT
+      1040 Instructions (2026 draft), p. 35, line 11 (its table's "line 11" is 2025's line, the tax less credits)
+  OHCR.12:
+    label: Earned income credit
+    formula: "min(round(line.F1040.27a * param.ohEicRate, 0), max(0, line.OHCR.10 - line.OHCR.11))"
+    source: "R.C. 5747.71; IT 1040 Instructions (2026 draft), p. 35, line 12: 30% of the federal earned income credit (Form 1040 line 27a), at most the tax left"
+  OHCR.35:
+    label: Total of the credits on lines 11 to 34
+    formula: "line.OHCR.11 + line.OHCR.12"
+    source: "Schedule of Credits line 35 (2025 IT 1040's line 36): lines 13 to 34 aren't worked out (OH.scope)"
+  OHCR.36:
+    label: Tax less the credits on lines 11 to 34
+    formula: "max(0, line.OHCR.10 - line.OHCR.35)"
+    source: "Schedule of Credits line 36 (2025 IT 1040's line 37)"
+  OHCR.39:
+    label: Total nonrefundable credits
+    formula: "line.OHCR.9 + line.OHCR.35"
+    source: >-
+      Schedule of Credits line 39 (2025 IT 1040's line 40): lines 9, 35, 37 and 38; the nonresident credit (line 37) is
+      a part-year resident's, and the resident credit (line 38) is refused (ST.scope)
+  IT1040.9:
+    label: Ohio nonrefundable credits
+    formula: "line.OHCR.39"
+  IT1040.10:
+    label: Tax liability after nonrefundable credits
+    formula: "max(0, line.IT1040.8c - line.IT1040.9)"
+    source: "2025 IT 1040, line 10: line 8c less line 9, at least 0"
+  IT1040.12:
+    label: Unpaid use tax
+    # Asked once a return: on a joint return, the person preparing's answer.
+    formula: "round(if(line.OH.joint == 1 and person.role == \"spouse\", spouse.answer.ohUseTax, answer.ohUseTax), 0)"
+    source: "IT 1040 Instructions (2026 draft), p. 21, line 12, and p. 55, the Use Tax Worksheet; R.C. 5747.083"
+  IT1040.13:
+    label: Total Ohio tax liability before withholding or estimated payments
+    formula: "line.IT1040.10 + line.IT1040.12 + line.OH.scope"
+    source: >-
+      2025 IT 1040, line 13: lines 10, 11 and 12; line 11, the interest penalty on underpaid estimated tax (Form IT/SD
+      2210), isn't worked out (the worksheet says so)
+
+  # Payments and the balance (lines 14 to 26).
+  OH.ownWithheld:
+    label: Ohio income tax withheld on this person's Forms W-2 and 1099, each in whole dollars
+    formula: >-
+      sumRoundedWhere(W2.box17, W2.box15, "OH") + sumRoundedWhere(RIRA.box14, RIRA.box15, "OH")
+      + sumRoundedWhere(R.box14, R.box15, "OH") + sumRoundedWhere(NEC.box5, NEC.box6, "OH")
+      + sumRoundedWhere(INT.box17, INT.box15, "OH") + sumRoundedWhere(DIV.box16, DIV.box14, "OH")
+    source: >-
+      IT 1040 Instructions (2026 draft), p. 21, line 14, and p. 56: each income statement with Ohio income tax withheld
+      (W-2 box 17, 1099-R box 14, 1099-NEC box 5, 1099-INT box 17, 1099-DIV box 16, where the state is OH), in whole
+      dollars (2025 IT 1040, Schedule of Ohio Withholding: "Use whole dollars only"); not school district or city tax
+  OHWH.1:
+    label: Ohio income tax withheld (Schedule of Ohio Withholding)
+    formula: "line.OH.ownWithheld + if(line.OH.joint == 1, spouse.line.OH.ownWithheld, 0)"
+  IT1040.14:
+    label: Ohio income tax withheld
+    formula: "line.OHWH.1"
+  IT1040.15:
+    label: Estimated and extension payments, and the {lastYear} overpayment credited to {year}
+    formula: "round(answer.ohEstimatedPayments + if(line.OH.joint == 1, spouse.answer.ohEstimatedPayments, 0), 0)"
+    source: "IT 1040 Instructions (2026 draft), p. 21, line 15"
+  IT1040.17:
+    label: Total Ohio tax payments
+    formula: "line.IT1040.14 + line.IT1040.15"
+    source: "2025 IT 1040, line 17: lines 14 to 16 (no refundable credits, line 16: OH.scope)"
+  IT1040.19:
+    label: Total payments
+    formula: "line.IT1040.17"
+    source: "2025 IT 1040, line 19: line 17 less line 18, the overpayment of an earlier return of the year (an amended return's only)"
+  IT1040.20:
+    label: Tax due
+    formula: "max(0, line.IT1040.13 - line.IT1040.19)"
+  IT1040.22:
+    label: Total amount due
+    formula: "line.IT1040.20"
+    source: "2025 IT 1040, line 22: lines 20 and 21 (no interest on a payment made by April 15, {nextYear})"
+  IT1040.23:
+    label: Overpayment
+    formula: "max(0, line.IT1040.19 - line.IT1040.13)"
+  IT1040.26:
+    label: Refund
+    formula: "line.IT1040.23"
+    source: "2025 IT 1040, line 26: line 23 less a credit carried to {nextYear} (line 24) and donations (lines 25a to 25g), which Taxi doesn't fill in"
+  OH.net:
+    label: Ohio refund less the amount owed
+    formula: "line.IT1040.26 - line.IT1040.22"
+
+  # The hooks and what the worksheet says (the entry above).
+  OH.required:
+    label: Ohio requires this return (1 for yes)
+    formula: >-
+      if(line.IT1040.3 <= 0 or line.IT1040.4 >= line.IT1040.3 or line.OHCR.4 + line.OHCR.11 >= line.IT1040.8c, 0, 1)
+    source: >-
+      IT 1040 Instructions (2026 draft), p. 15, Who Must File: no return is required with an Ohio AGI of $0 or less,
+      exemptions of at least the Ohio AGI, or the senior citizen, lump sum distribution and joint filing credits of at
+      least the tax (unless school district tax is owed, which the worksheet says)
+  OH.notRequired:
+    label: Ohio may not require this return (1 for yes)
+    formula: "if(line.OH.required == 0, 1, 0)"
+  OH.medicalWorksheet:
+    label: The medical worksheet goes with the Ohio return (1 for yes)
+    formula: "if(line.OHADJ.47 > 0, 1, 0)"
+    source: "IT 1040 Instructions (2026 draft), pp. 30 and 50: include a copy of the worksheet with the return"
+  OH.jointStatement:
+    label: A statement of each spouse's qualifying income goes with the Ohio return (1 for yes)
+    formula: "if(line.OHCR.11 > 0, 1, 0)"
+    source: "IT 1040 Instructions (2026 draft), p. 35, line 11: a separate statement listing the qualifying income for each spouse"
+  OH.attachFederal:
+    label: Page 1 of the federal return goes with the Ohio return (1 for yes)
+    formula: "if(line.IT1040.1 <= 0, 1, 0)"
+    source: "IT 1040 Instructions (2026 draft), p. 20, line 1: with a federal AGI of zero or less, include page 1 of the federal return"
+
+  # What the Ohio return doesn't handle: it refuses what every state's return refuses (ST.scope), and Ohio's own
+  # cases, each the person's (OH.ownScope) and, on a joint return, the spouse's. Each says what Taxi doesn't work out,
+  # and stops the printing (Figures §8, R-OH1 to R-OH6; a W-2 pension from a nonqualified plan, the tax check SUG-10276).
+  OH.ownScope:
+    label: This person's Ohio situations the return doesn't handle
+    formula: >-
+      if(answer.ohOtherAdditions, unsupported("Other Ohio additions (Schedule of Adjustments lines 2 to 12), such as 529 plan money you deducted before and didn't use for education, an Ohio Homebuyer Plus withdrawal not used for a home, a medical savings account withdrawal, or federal interest Ohio taxes, aren't worked out by Taxi"), 0)
+      + if(answer.ohOtherDeductions, unsupported("Other Ohio deductions (Schedule of Adjustments), such as disability or survivor benefits, railroad retirement benefits, interest on Ohio public obligations included in your federal income, mutual fund dividends from U.S. government obligations, STABLE account or Ohio Homebuyer Plus contributions, 529 plan earnings included in your federal income, Ohio educator expenses, a qualifying capital gain from selling an Ohio business, or a medical savings account, aren't worked out by Taxi"), 0)
+      + if(answer.ohOtherCredits, unsupported("Other Ohio credits (Schedule of Credits), such as the scholarship donation, nonchartered nonpublic school tuition, home school expenses or displaced worker training credits, the lump sum retirement or lump sum distribution credit, credits claimed with a certificate, or the pass-through entity credit on an Ohio IT K-1, aren't worked out by Taxi"), 0)
+      + if(answer.ohLumpSumBefore, unsupported("You took Ohio's lump sum retirement credit or lump sum distribution credit on an earlier return: it rules out this year's retirement income or senior citizen credit, and may carry a credit forward, which Taxi doesn't work out"), 0)
+      + if(sumWhere(RIRA.box2A, RIRA.box7A, "3", "4") + sumWhere(R.box2A, R.box7A, "3", "4") > 0, unsupported("A Form 1099-R for a disability (code 3) or paid after someone's death (code 4): Ohio may let you deduct it as disability or survivor benefits (Schedule of Adjustments lines 45 and 46), which Taxi doesn't work out"), 0)
+      + if(line.US.ownNqdcPension > 0 and line.OH.nqdcCouldCount == 1, unsupported("You received a pension or annuity from a nonqualified deferred compensation plan or a nongovernmental 457 plan on a Form W-2 (Schedule 1, line 8t): whether it counts toward Ohio's retirement income credit (Schedule of Credits line 2) isn't worked out by Taxi"), 0)
+      + if(answer.ohOtherBusinessIncome, unsupported("Pay from a business you own 20% or more of, or interest, dividends or gains that belong to a business, are business income in Ohio, which may be deducted on the Ohio Schedule of Business Income; Taxi only works out a Schedule C business's income"), 0)
+    source: >-
+      IT 1040 Instructions (2026 draft): the Schedule of Adjustments' other lines (pp. 23-31), the Schedule of Credits'
+      other credits (pp. 34-40), the lump sum credits (p. 34; R.C. 5747.055(C), (D), (G)), disability and survivor
+      benefits (p. 30, lines 45 and 46; R.C. 5747.01(A)(4)), a W-2 pension from a nonqualified plan that could change the
+      retirement income credit (p. 34, line 2; R.C. 5747.055(A)), and business income other than Schedule C's (pp. 13-14, 32)
+  OH.scope:
+    label: Situations the Ohio return doesn't handle
+    formula: >-
+      line.ST.scope + line.OH.ownScope + if(line.OH.joint == 1,
+      if(spouse.answer.ohOtherAdditions, unsupported("Your spouse has other Ohio additions (Schedule of Adjustments lines 2 to 12), such as 529 plan money deducted before and not used for education, an Ohio Homebuyer Plus withdrawal not used for a home, a medical savings account withdrawal, or federal interest Ohio taxes, which Taxi doesn't work out"), 0)
+      + if(spouse.answer.ohOtherDeductions, unsupported("Your spouse has other Ohio deductions (Schedule of Adjustments), such as disability or survivor benefits, railroad retirement benefits, interest on Ohio public obligations included in federal income, mutual fund dividends from U.S. government obligations, STABLE account or Ohio Homebuyer Plus contributions, 529 plan earnings included in federal income, Ohio educator expenses, a qualifying capital gain from selling an Ohio business, or a medical savings account, which Taxi doesn't work out"), 0)
+      + if(spouse.answer.ohOtherCredits, unsupported("Your spouse has other Ohio credits (Schedule of Credits), such as the scholarship donation, nonchartered nonpublic school tuition, home school expenses or displaced worker training credits, the lump sum retirement or lump sum distribution credit, credits claimed with a certificate, or the pass-through entity credit on an Ohio IT K-1, which Taxi doesn't work out"), 0)
+      + if(spouse.answer.ohLumpSumBefore, unsupported("Your spouse took Ohio's lump sum retirement credit or lump sum distribution credit on an earlier return: it rules out this year's retirement income or senior citizen credit, and may carry a credit forward, which Taxi doesn't work out"), 0)
+      + if(sumWhere(spouse.RIRA.box2A, spouse.RIRA.box7A, "3", "4") + sumWhere(spouse.R.box2A, spouse.R.box7A, "3", "4") > 0, unsupported("A Form 1099-R of your spouse's for a disability (code 3) or paid after someone's death (code 4): Ohio may let you deduct it as disability or survivor benefits (Schedule of Adjustments lines 45 and 46), which Taxi doesn't work out"), 0)
+      + if(spouse.line.US.ownNqdcPension > 0 and line.OH.nqdcCouldCount == 1, unsupported("Your spouse received a pension or annuity from a nonqualified deferred compensation plan or a nongovernmental 457 plan on a Form W-2 (Schedule 1, line 8t): whether it counts toward Ohio's retirement income credit (Schedule of Credits line 2) isn't worked out by Taxi"), 0)
+      + if(spouse.answer.ohOtherBusinessIncome, unsupported("Your spouse has pay from a business they own 20% or more of, or interest, dividends or gains that belong to a business: these are business income in Ohio, which may be deducted on the Ohio Schedule of Business Income; Taxi only works out a Schedule C business's income"), 0), 0)
+    source: "Each state return's refusals (rules/us/2026/state-returns.yaml), and Ohio's own (OH.ownScope)"

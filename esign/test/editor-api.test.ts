@@ -44,7 +44,7 @@ test('editor sessions enforce scope and persist immutable template versions with
   const invalidForm=(items:unknown[])=>{const f=new FormData();f.set('file',new File([bytes],'test.pdf'));f.set('roles',JSON.stringify(['Partner','Seller','Legal']));f.set('fields',JSON.stringify(items));return f;};
   for(const invalid of [[],[field], [{...field,type:'Text box'},...fields.slice(1)]])assert.equal((await req('/api/public/editor/save',{method:'POST',headers:editorHeaders,body:invalidForm(invalid)})).status,422);
   const missing=await req('/api/public/editor/save',{method:'POST',headers:editorHeaders,body:invalidForm(fields.filter(f=>f.role!=='Partner'))});
-  assert.equal(missing.status,422);assert.deepEqual(await missing.json(),{error:'invalid_signing_fields',message:'Role Partner: missing Signature field'});
+  assert.equal(missing.status,422);assert.deepEqual(await missing.json(),{error:'invalid_signing_fields',message:'Role Partner: no fields'});
   // More than can be signed: 21 fields.
   const many=Array.from({length:21},(_,i)=>({...field,id:`many-${i}`,role:['Partner','Seller','Legal'][i%3],rect:{x:(i%7)*.14,y:i*.045,width:.13,height:.04}}));// 77 points wide: a Signature box is at least 72
   const tooMany=await req('/api/public/editor/save',{method:'POST',headers:editorHeaders,body:invalidForm(many)});

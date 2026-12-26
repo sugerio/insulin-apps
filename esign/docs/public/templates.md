@@ -73,11 +73,11 @@ The editor shows the PDF's pages on the left and the tools on the right.
    selecting it, types into each Text field, and can't finish until every required one is done.
    A Text field can have a **Label** under **Selected field**, such as "Printed name": what the signer is asked to type,
    shown on the signing page beside its box.
-6. Repeat for every role. Each role needs at least one required **Signature** field. Place more where the same signer signs
-   again (on several pages, say): the name they type goes in each one they sign.
+6. Repeat for every role. Each role needs at least one required field, of any type. Place as many **Signature** fields as
+   the signer signs (on several pages, say): the name they type goes in each one they sign.
 7. Choose **Save**. The page says "Saved: the template is ready to use." and the template has **Use** in the list.
 
-Not finished? Choose **Save draft** instead: the template is saved as it is, even without a Signature field for every
+Not finished? Choose **Save draft** instead: the template is saved as it is, even without a field for every
 role, and the editor stays open. A draft shows **Draft** in the list and can't be used to send envelopes: its **Edit
 fields** opens its fields again, where **Save draft** saves it again and **Save** makes it ready, once every rule below holds.
 Until then it changes in place; once ready, editing its fields makes a new version, as for any template in use (only
@@ -96,7 +96,8 @@ Choose **Close the editor** to leave without saving.
 
 Rules the editor and the server check:
 
-- every role has at least one required Signature field, and only these four field types are used;
+- every role has at least one required field, of any of these four types, and only these are used (a role with no
+  Signature is asked too: it fills in its fields and agrees, and no signature is drawn);
 - at most 20 fields per template can be signed, and fields don't overlap: fields that overlap are outlined in red as you
   place them;
 - each field is at least 20 by 10 points, holds what is drawn in it (any date, one letter of a title or text, a

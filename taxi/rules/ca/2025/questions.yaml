@@ -184,14 +184,14 @@ questions:
     parent: hasSelfEmployment
     askedWhen: { question: businessCcaClass, options: [class1, class8, class10, class10_1, class50] }
     ask: Personal use of the property
-    help: For a car you also drive for yourself, the share of the kilometres that were personal. That part of the allowance isn't deducted. Leave it empty for none.
+    help: For a car you also drive for yourself, the share of the kilometres that were personal. That part of the allowance isn't deducted. Enter 0 for none.
   businessCcaLimit:
     type: money
     module: income
     parent: hasSelfEmployment
     askedWhen: { question: businessCcaClass, options: [class1, class8, class10, class10_1, class50] }
     ask: Most capital cost allowance to claim, if less than the maximum
-    help: Leave it empty to claim the most allowed. What you don't claim stays in the class for later years.
+    help: Enter 0 to claim the most allowed. What you don't claim stays in the class for later years.
   # A business with a permanent establishment outside the province or territory of residence on December 31 (or on
   # leaving Canada), or outside Canada (Taxi Tax Analyst's figures for SUG-8384, sections 3 and 3e; Income Tax
   # Regulations 2600 to 2606; Form T2203; forms TP-22-V and TP-25-V): its income may have to be allocated on Form T2203,
@@ -285,7 +285,7 @@ questions:
     parent: hasRentalIncome
     askedWhen: { question: rentalCcaClass, options: [class1, class3, class8] }
     ask: Most capital cost allowance to claim, if less than the maximum
-    help: Leave it empty to claim the most allowed. What you don't claim stays in the class for later years.
+    help: Enter 0 to claim the most allowed. What you don't claim stays in the class for later years.
   hasForeignIncome:
     type: boolean
     module: income

@@ -563,6 +563,10 @@ describe("Income", () => {
     expect(screen.queryByLabelText("Undepreciated capital cost at the start of 2025")).toBeNull();
     fireEvent.change(screen.getByLabelText("Capital cost allowance"), { target: { value: "class8" } });
     fireEvent.change(screen.getByLabelText("Undepreciated capital cost at the start of 2025"), { target: { value: "4,000" } });
+    // Each amount shown is entered: one left empty isn't saved as 0 (SUG-10053).
+    for (const label of ["Property bought and put in use in 2025", "Property of the class sold in 2025", "Personal use of the property", "Most capital cost allowance to claim, if less than the maximum"]) {
+      fireEvent.change(screen.getByLabelText(label), { target: { value: "0" } });
+    }
     const deductions = stepOf(router, "deductions");
     fireEvent.click(screen.getByRole("button", { name: "Save and continue" }));
     await waitFor(() => expect(router.state.location.pathname).toBe(deductions));
@@ -575,6 +579,7 @@ describe("Income", () => {
       businessCcaClass: "class8",
       businessUccStart: "4000",
       businessCcaAdditions: "0",
+      businessCcaLimit: "0",
       hasEmploymentIncome: false,
       hasRentalIncome: false,
       soldProperty: false,

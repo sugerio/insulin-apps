@@ -835,6 +835,45 @@ describe("part 6: investments, retirement income, adjustments, itemized deductio
     expect(notes(withSlips({ ...base, answers: { ...base.answers, p1: { ...base.answers.p1!, earlyException: true } } }, r("R", "1", "1000", "1000")))).toMatch(/Form 5329/);
   });
 
+  it("taxes box 2a of a direct rollover with code G (to a Roth IRA, or in-plan Roth), and refuses one without box 2a (incident SUG-8916 D3)", () => {
+    // The incident's 2025 case: single, born 1985, $70,000 of wages with $7,500 withheld, and a 401(k) rolled directly into
+    // a Roth IRA, box 1 and box 2a $20,000, code G. Taxable income $74,250: the Tax Table's row $74,250-$74,300 gives
+    // $11,255, so $3,755 owed (Taxi gave line 5b 0 and a $645 refund).
+    const base = oneW2({ wages: "70000", birthDate: "1985-08-08", answers: { hasPension: true, indirectRollover: false, iraBasis: false, earlyException: false } });
+    base.slips[0]!.boxes = { ...base.slips[0]!.boxes, 2: "7500" };
+    const roth = withSlips(base, r("R", "G", "20000", "20000"));
+    const ids = ["F1040.5a", "F1040.5b", "F1040.9", "F1040.15", "F1040.16", "S2.8", "US.pensionRollover", "F1040.34", "F1040.37"];
+    expect(ids.map((id) => line(roth, id))).toEqual(["20000", "20000", "90000", "74250", "11255", "0", "1", "0", "3755"]);
+    // A tax-free direct rollover (box 2a 0), from a plan or an IRA, stays off lines 4b and 5b; code H's box 2a is 0 too.
+    const free = withSlips(base, r("R", "G", "20000", "0"), r("RIRA", "G", "5000", "0"), r("R", "H", "3000", "0"));
+    expect(["F1040.4a", "F1040.4b", "F1040.5a", "F1040.5b", "US.iraRollover", "US.pensionRollover"].map((id) => line(free, id))).toEqual(["5000", "0", "23000", "0", "1", "1"]);
+    // Box 2a left blank on a code G slip: refused until it is entered.
+    expect(notes(withSlips(base, r("R", "G", "20000")))).toMatch(/no taxable amount in box 2a: .*for code G in box 7, 0 unless the money went to a Roth IRA/);
+    expect(notes(withSlips(base, r("R", "H", "20000")))).not.toMatch(/no taxable amount in box 2a/);
+    // Filing jointly, the spouse's code G is on the joint line 5b. A taxable IRA code G with nondeductible contributions
+    // needs Form 8606, like any other taxable IRA distribution.
+    const rollover = { hasPension: true, hasIraDistribution: true, indirectRollover: false, iraBasis: false, earlyException: false };
+    const joint = oneW2({ wages: "70000", joint: true, answers: rollover, spouseAnswers: rollover });
+    joint.slips.push({ id: "g", person: "p2", type: "R", issuer: "Plan", boxes: { 1: "20000", "2A": "20000", 7: "G" } });
+    expect(["F1040.5b", "F1040.9", "US.pensionRollover"].map((id) => line(joint, id))).toEqual(["20000", "90000", "1"]);
+    expect(notes(withSlips(oneW2({ wages: "70000", answers: { ...rollover, iraBasis: true } }), r("RIRA", "G", "5000", "5000")))).toMatch(/Form 8606/);
+  });
+
+  it("asks for a Form 1099-R that reports a rollover or Roth employer contributions too, in 2025 and 2026 (tax check SUG-9910, L2)", () => {
+    // Someone whose only Form 1099-R is a direct rollover, an in-plan Roth rollover or employer contributions made Roth
+    // (all code G) answers Yes to the pension question, and the slip says it takes them.
+    const rules2026 = rulesFor("us", 2026)!;
+    for (const year of [rules, rules2026]) {
+      expect(year.questions.get("hasPension")!.help, `${year.year}`).toBe(
+        "A Form 1099-R from each pension, annuity, 401(k), 403(b) or other plan, with the IRA/SEP/SIMPLE box not checked: one that paid you, rolled money over for you (to a Roth IRA or a Roth account in the plan too), or reports employer contributions you chose to make Roth.",
+      );
+    }
+    const about = (box: string) =>
+      `A pension, an annuity, or a distribution from a 401(k), 403(b) or other retirement plan, money the plan rolled over for you (to a Roth IRA or a Roth account in the plan too), or employer contributions you chose to make Roth, with the IRA/SEP/SIMPLE box${box} not checked`;
+    expect(rules.slips.get("R")!.about).toBe(about(""));
+    expect(rules2026.slips.get("R")!.about).toBe(about(" (7b)"));
+  });
+
   it("taxes social security benefits by the worksheet: none under the base amount, up to 85%", () => {
     const benefits = (wages: string, amount: string) =>
       withSlips(oneW2({ wages, answers: { hasSocialSecurity: true } }), { type: "SSA", issuer: "Social Security Administration", boxes: { 5: amount } });

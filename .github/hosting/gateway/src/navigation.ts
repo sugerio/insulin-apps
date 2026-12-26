@@ -1,7 +1,7 @@
 // The two-level navigation of the gateway's signed-in pages (DESIGN.md §3.2), as data: what level 1 and level 2 list
 // for an organization's own pages, the account pages and an app's settings pages, the breadcrumb, and whether each
 // level is collapsed (the `insulin_nav` cookie, set by GET /__insulin/nav). components/shell.tsx draws it.
-import type { HostedApp } from './config.ts'
+import type { HostedApp, NavigationItem } from './config.ts'
 import type { Context } from './context.ts'
 import { apexUrl, appSettingsPath, appUrl, ownOrigin, type AppSettingsTab } from './context.ts'
 import { listUserGrants } from './db/grants.ts'
@@ -288,14 +288,30 @@ const APP_SETTINGS: { tab: AppSettingsTab; label: string; icon: NavIconName }[] 
 ]
 
 /**
+ * The settings pages the gateway serves for an app, in level 2's order: all four for an organization's app. A personal
+ * app (DESIGN.md §2.6) has no People, and none of the other three serves one yet, so it has none; /__insulin/me links
+ * the same pages.
+ */
+export function appSettingsTabs(app: HostedApp): AppSettingsTab[] {
+  return app.personal ? [] : APP_SETTINGS.map((item) => item.tab)
+}
+
+/**
+ * Whether `role` sees a manifest item: between the least and the most role that see it
+ * (a holder's own pages are for viewers only).
+ */
+function seesItem(role: AppRole, item: NavigationItem): boolean {
+  return roleHas(role, item.role) && (role === item.maxRole || !roleHas(role, item.maxRole))
+}
+
+/**
  * The app's level 1 from its manifest, as `role` sees it: links to the app's host, under the manifest's group
- * headings (consecutive items with the same group share one heading).
+ * headings (consecutive items with the same group share one heading). Its own settings items are in level 2 instead.
  */
 export function appPrimary(ctx: Context, app: HostedApp, role: AppRole): NavGroup[] {
   const groups: NavGroup[] = []
   for (const item of app.navigation) {
-    // Between the least and the most role that see it (a holder's own pages are for viewers only).
-    if (!roleHas(role, item.role) || (role !== item.maxRole && roleHas(role, item.maxRole))) continue
+    if (item.section === 'settings' || !seesItem(role, item)) continue
     const link: NavLink = { key: item.key, label: item.label, icon: item.icon, href: appUrl(ctx, app, item.path), current: false }
     const last = groups.at(-1)
     if (last && last.heading === item.group) last.items.push(link)
@@ -306,10 +322,21 @@ export function appPrimary(ctx: Context, app: HostedApp, role: AppRole): NavGrou
 
 /**
  * The shell of an app's settings page: the app's own level 1 (its manifest, filtered by the person's role in it), then
- * Docs (the app's in-app Docs) and Settings, open, whose level 2 is People, Integrations, API access and Connect AI.
+ * Docs (the app's in-app Docs) and Settings, open, whose level 2 is the app's own settings items (`section: "settings"`,
+ * on the app's host), then the settings pages the gateway serves for it (appSettingsTabs): People, Integrations, API
+ * access and Connect AI for an organization's app. A personal app's is the person's alone: `data.org` only fills the
+ * switcher, and may be null. Settings links to level 2's first item.
  */
 export function appShell(ctx: Context, session: Session, data: ShellData, app: HostedApp, role: AppRole, current: AppSettingsTab): ShellModel {
-  const settingsHref = apexUrl(ctx, appSettingsPath(app, 'users'))
+  const own: NavLink[] = app.navigation
+    .filter((item) => item.section === 'settings' && seesItem(role, item))
+    .map((item) => ({ key: item.key, label: item.label, icon: item.icon, href: appUrl(ctx, app, item.path), current: false }))
+  const tabs = appSettingsTabs(app)
+  const pages: NavLink[] = APP_SETTINGS
+    .filter((item) => tabs.includes(item.tab))
+    .map((item) => ({ key: item.tab, label: item.label, icon: item.icon, href: apexUrl(ctx, appSettingsPath(app, item.tab)), current: item.tab === current }))
+  const items = [...own, ...pages]
+  const settingsHref = items[0]?.href ?? apexUrl(ctx, appSettingsPath(app, current))
   const page = APP_SETTINGS.find((item) => item.tab === current)!
   return {
     ...base(ctx, session, data, appSettingsPath(app, current)),
@@ -321,10 +348,7 @@ export function appShell(ctx: Context, session: Session, data: ShellData, app: H
         { key: 'settings', label: 'Settings', icon: 'settings', href: settingsHref, current: true, section: true },
       ],
     },
-    section: {
-      title: 'Settings',
-      groups: [{ heading: null, items: APP_SETTINGS.map((item) => ({ key: item.tab, label: item.label, icon: item.icon, href: apexUrl(ctx, appSettingsPath(app, item.tab)), current: item.tab === current })) }],
-    },
+    section: { title: 'Settings', groups: [{ heading: null, items }] },
     breadcrumb: [{ label: app.title, href: appUrl(ctx, app) }, { label: 'Settings', href: settingsHref }, { label: page.label, href: null }],
   }
 }

@@ -354,9 +354,28 @@ export function siteAppVariable(appName) {
   return `SITE_${serviceBinding(appName)}`
 }
 
-/** The apps' entries as the gateway's variables, one each (siteAppVariable). */
+/** Cloudflare holds a Worker variable to 5 KB; 5,000 bytes is the stricter reading. */
+export const VARIABLE_MAX_BYTES = 5000
+
+/**
+ * The apps' entries as the gateway's variables, one each (siteAppVariable), each measured as Cloudflare stores it (its
+ * JSON, in UTF-8 bytes): one over 5 KB is refused, naming the app, rather than left for Wrangler or Cloudflare to refuse
+ * mid-release.
+ */
 export function siteAppVariables(entries) {
-  return Object.fromEntries(entries.map((entry) => [siteAppVariable(entry.name), entry]))
+  return Object.fromEntries(entries.map((entry) => {
+    const name = siteAppVariable(entry.name)
+    const bytes = Buffer.byteLength(JSON.stringify(entry), 'utf8')
+    if (bytes > VARIABLE_MAX_BYTES) {
+      throw new Error(`App ${JSON.stringify(entry.name)}: its gateway variable ${name} is ${bytes} bytes, over Cloudflare's 5 KB a variable (5,000 bytes); shorten its navigation, permissions or summary`)
+    }
+    return [name, entry]
+  }))
+}
+
+/** Every app's entry for the gateway, as the deploy writes it, with the link to its source. */
+export function siteAppEntries(apps) {
+  return apps.map((app) => siteAppEntry(app, { source: `https://github.com/sugerio/insulin-apps/tree/main/${app.name}` }))
 }
 
 /**
@@ -378,7 +397,7 @@ export function senderAddresses(apps, senderAddress) {
 
 export function buildGatewayConfig({ root, apps, settings, databaseId }) {
   const gatewayDirectory = join(root, '.github', 'hosting', 'gateway')
-  const siteApps = apps.map((app) => siteAppEntry(app, { source: `https://github.com/sugerio/insulin-apps/tree/main/${app.name}` }))
+  const siteApps = siteAppEntries(apps)
 
   return {
     name: GATEWAY_NAME,
@@ -476,6 +495,9 @@ export async function deployApps({
   // The gateway's senders, checked before anything is built, migrated or deployed. A deploy of apps alone has no
   // EMAIL_FROM, so in a release the gateway's own deploy is the one a clash fails.
   if (deployGateway) senderAddresses(apps, settings.senderAddress)
+  // Every app's gateway variable, measured before anything is built, migrated or deployed, in a deploy of apps alone too:
+  // a release puts the apps live before the gateway step writes their variables.
+  siteAppVariables(siteAppEntries(apps))
   const appsToDeploy = deployAppWorkers ? selectedApps : []
   if (engineImage && !(only && appsToDeploy[0]?.engine)) throw new Error('--engine-image needs --only and an app with an engine')
   // The apps whose limit catalogs the gateway step writes: those this deploy put in production. A deploy of the

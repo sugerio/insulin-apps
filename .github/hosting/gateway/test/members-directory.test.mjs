@@ -6,7 +6,7 @@
 // All data is synthetic.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { APPS, SECRET_KEY, startGateway } from './helpers/harness.mjs'
+import { APPS, SECRET_KEY, assertLimitersWorked, freshLimitWindow, startGateway } from './helpers/harness.mjs'
 import { appToken } from '../../../scripts/deploy-apps.mjs'
 
 const CATALOG = [
@@ -137,7 +137,10 @@ test("one organization's lookups never use up another's", async () => {
     await limited.org(quiet.client, 'Quiet Org')
     const [busyHeader, quietHeader] = [await lookupHeader(busy, 'captable', limited), await lookupHeader(quiet, 'captable', limited)]
     const ask = async (header) => (await members('owner', header, { harness: limited })).status
-    assert.deepEqual([await ask(busyHeader), await ask(busyHeader), await ask(busyHeader)], [200, 200, 429], 'limited per person')
+    await freshLimitWindow()
+    const statuses = [await ask(busyHeader), await ask(busyHeader), await ask(busyHeader)]
+    assertLimitersWorked(limited)
+    assert.deepEqual(statuses, [200, 200, 429], 'limited per person')
     assert.equal(await ask(quietHeader), 200, 'another organization still asks')
   } finally { await limited.close() }
 })

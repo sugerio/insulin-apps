@@ -339,16 +339,21 @@ describe("Virginia's 2026 return", () => {
     const input = caseInput("va-married-hoh-age-deduction.json");
     const lines = (each: EngineInput, ids: string[]) => ids.map((id) => new Evaluation(rules, each).line("p1", id).value?.toString());
     const wages = (each: EngineInput, amount: string) => Object.assign(each.slips.find((slip) => slip.person === "p1" && slip.type === "W2")!.boxes, {
-      "1": amount, "2": "0", "4": String(Number(amount) * 0.062), "5": amount, "6": String(Number(amount) * 0.0145), "15": "VA", "16": amount, "17": "100",
+      "1": amount, "2": "0", "4": (Number(amount) * 0.062).toFixed(2), "5": amount, "6": (Number(amount) * 0.0145).toFixed(2), "15": "VA", "16": amount, "17": "100",
     });
     expect(unhandled(input)).toEqual([MARRIED_HOH]);
     expect(lines(input, ["VA.married", "VAAGE.9", "VAADJ.11", "VA.guideline"])).toEqual(["1", "75000", "3", "27320"]);
     // Under 65, VAGI $70,000 is over the guideline for three: nothing needs the spouse's income.
     input.people[0]!.birthDate = "1980-03-03";
     expect(unhandled(input)).toEqual([]);
-    // At $20,000 the credit for low-income individuals could need it.
+    // At $20,000 the credit for low-income individuals could need it, and at the guideline itself, $27,320, too; a dollar
+    // over it, it can't.
     wages(input, "20000");
     expect(unhandled(input)).toEqual([MARRIED_HOH]);
+    wages(input, "27320");
+    expect(unhandled(input)).toEqual([MARRIED_HOH]);
+    wages(input, "27321");
+    expect(unhandled(input)).toEqual([]);
     // With the spouse's return in this year too (care-separate-living-apart in Virginia): the same, and the separate
     // return's refusal, which says the spouse isn't in this year, doesn't apply.
     const couple = movedToVirginia("care-separate-living-apart.json");
@@ -357,6 +362,11 @@ describe("Virginia's 2026 return", () => {
     wages(couple, "20000");
     expect(unhandled(couple)).toEqual([MARRIED_HOH]);
     expect(unhandled(couple)).not.toContain(SPOUSE_AWAY);
+    // 66 with $70,000, VAGI over the guideline: the income-based age deduction alone needs the spouse's income.
+    couple.people.find((person) => person.id === "p1")!.birthDate = "1960-03-03";
+    wages(couple, "70000");
+    expect(lines(couple, ["VA.ownAgeIncome", "F760.9", "VA.guideline"])).toEqual(["1", "58000", "27320"]);
+    expect(unhandled(couple)).toEqual([MARRIED_HOH]);
   });
 
   it("refuses a federal earned income credit with Schedule 3-A's benefit taken back (R4), and nothing when either is 0", () => {

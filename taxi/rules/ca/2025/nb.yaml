@@ -158,7 +158,7 @@ lines:
     formula: >-
       if(person.age >= 65, max(0, round(param.nbAgeAmountMax * line.RES.factor, 2)
       - round(max(0, line.T1.23600 - round(param.nbAgeAmountThreshold * line.RES.factor, 2)) * param.nbAgeAmountRate, 2)), 0)
-    source: "Worksheet NB428, line 58080: for people born in 1960 or earlier, $6,037 less 15% of net income over $44,945 (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
+    source: "Worksheet NB428, line 58080: for people born in {year-65} or earlier, ${param.nbAgeAmountMax} less {param.nbAgeAmountRate%} of net income over ${param.nbAgeAmountThreshold} (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
   # For a part-year resident, the base and the maximum are prorated, and then the net income is subtracted, not
   # prorated (canada.ca, completing a return for newcomers, Example 3 for line 30300).
   NB428.13:
@@ -180,14 +180,14 @@ lines:
       if(answer.hasInfirmDependant, if(answer.infirmDependants > 1,
       unsupported("The New Brunswick amounts for more than one adult dependant aren't handled by this app yet"),
       if(answer.infirmDependants == 1, min(round(param.nbInfirmMax * line.RES.factor, 2), max(0, round(param.nbInfirmBase * line.RES.factor, 2) - answer.infirmDependantIncome)), 0)), 0)
-    source: "Worksheet NB428, line 58200: $14,124 less the dependant's net income, up to $5,839"
+    source: "Worksheet NB428, line 58200: ${param.nbInfirmBase} less the dependant's net income, up to ${param.nbInfirmMax}"
   NB.caregiverAmount:
     label: New Brunswick caregiver amount, before choosing
     formula: >-
       if(answer.hasInfirmDependant, if(answer.infirmDependants == 1, if(person.province == "NB" and answer.infirmDependantHome == "with_you",
       min(round(param.nbCaregiverMax * line.RES.factor, 2), max(0, round(param.nbCaregiverBase * line.RES.factor, 2) - answer.infirmDependantIncome)), 0), 0), 0)
     source: >-
-      Worksheet NB428, line 58400: $25,781 less the dependant's net income, up to $5,839, for a dependant who lived with
+      Worksheet NB428, line 58400: ${param.nbCaregiverBase} less the dependant's net income, up to ${param.nbCaregiverMax}, for a dependant who lived with
       you. A spouse living elsewhere, whose NB428 Schedule NB(S2) reads, isn't asked where the dependant lived: theirs
       is the amount for infirm dependants, which needs no shared home
   NB428.17:
@@ -220,12 +220,12 @@ lines:
     label: New Brunswick disability amount for self
     formula: >-
       round((if(answer.hasDisability, param.nbDisabilityAmount, 0)) * line.RES.factor, 2)
-    source: "NB428 line 58440: $10,010 at 18 or older, when you claim line 31600"
+    source: "NB428 line 58440: ${param.nbDisabilityAmount} at 18 or older, when you claim line 31600"
   NB428.32:
     label: New Brunswick disability amount transferred from a dependant
     formula: >-
       round((if(answer.hasDisabledDependant, if(answer.disabledChildren > 1 and answer.disabledChildCare > 0, unsupported("Child care for more than one child with a disability is worked out child by child, which this app doesn't handle yet"), answer.disabledChildren * (param.nbDisabilityAmount + param.nbDisabilitySupplementMax) - min(answer.disabledChildren * param.nbDisabilitySupplementMax, max(0, answer.disabledChildCare - param.nbDisabilityCareThreshold)) + answer.disabledAdults * param.nbDisabilityAmount), 0)) * line.RES.factor, 2)
-    source: "Worksheet NB428, line 58480: $10,010, plus up to $5,839 for a child under 18, less care over $3,420. The app assumes the dependant had no income"
+    source: "Worksheet NB428, line 58480: ${param.nbDisabilityAmount}, plus up to ${param.nbDisabilitySupplementMax} for a child under 18, less care over ${param.nbDisabilityCareThreshold}. The app assumes the dependant had no income"
   NB428.33:
     label: New Brunswick credit amounts before tuition and transfers
     formula: >-
@@ -255,13 +255,13 @@ lines:
   NB428.44:
     label: Allowable medical expenses for you, your spouse and your children
     formula: "max(0, line.T1.33099 - min(param.nbMedicalThresholdMax, round(line.T1.23600 * param.medicalThresholdRate, 2)))"
-    source: "NB428 lines 39 to 44: expenses over whichever is less, $2,798 or 3% of net income"
+    source: "NB428 lines 39 to 44: expenses over whichever is less, ${param.nbMedicalThresholdMax} or {param.medicalThresholdRate%} of net income"
   NB428.45:
     label: Allowable amount of medical expenses for other dependants
     formula: >-
       if(answer.hasOtherDependantMedical, max(0, answer.otherDependantMedical
       - min(param.nbMedicalThresholdMax, round(answer.otherDependantIncome * param.medicalThresholdRate, 2))), 0)
-    source: "Worksheet NB428, line 58729: their expenses less line 43 of their NB428 (whichever is less, $2,798 or 3% of their net income)"
+    source: "Worksheet NB428, line 58729: their expenses less line 43 of their NB428 (whichever is less, ${param.nbMedicalThresholdMax} or {param.medicalThresholdRate%} of their net income)"
   NB428.46:
     label: Allowable medical expenses
     formula: "line.NB428.44 + line.NB428.45"
@@ -337,7 +337,7 @@ lines:
     formula: >-
       min(param.nbLowIncomeReductionMax, param.nbLowIncomeReduction + if(line.HH.partner == 1, param.nbLowIncomeReduction, 0)
       + if(line.HH.partner == 0 and line.T1.30400 > 0, param.nbLowIncomeReduction, 0))
-    source: "NB428 lines 77 to 80: basic, for a spouse, or for an eligible dependant claimed on line 30400, up to $1,604"
+    source: "NB428 lines 77 to 80: basic, for a spouse, or for an eligible dependant claimed on line 30400, up to ${param.nbLowIncomeReductionMax}"
   NB428.85:
     label: Adjusted family income over the base, at 3%
     formula: "round(max(0, line.NB428.75 - param.nbLowIncomeBase) * param.nbLowIncomeRate, 2)"
@@ -381,7 +381,7 @@ lines:
   NBS11.4:
     label: Income the tuition amount can reduce to zero tax
     formula: "if(line.T1.26000 <= param.nbFirstBracketTop, line.T1.26000, round(line.NB428.8 / param.nbCreditRate, 2))"
-    source: "NB(S11) line 4: taxable income, or above $51,306, NB428 line 8 ÷ 9.4%"
+    source: "NB(S11) line 4: taxable income, or above ${param.nbFirstBracketTop}, NB428 line 8 ÷ {param.nbCreditRate%}"
   NBS11.6:
     label: Room left after other New Brunswick credits
     formula: "max(0, line.NBS11.4 - line.NB428.33)"

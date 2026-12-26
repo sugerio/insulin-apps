@@ -95,8 +95,10 @@ in by hand stay.
 
 All tax knowledge is in rule files, one folder per country and year: the year's numbers (rates, brackets, amounts),
 each return line as a formula, the questions a formula can ask, and the slip types with their boxes. Each number names
-its source. The rules for a new year list only what changed from the year before. The rules are part of the app's code,
-checked when it is built, and every change to them is reviewed.
+its source. The rules for a new year list only what changed from the year before. A note that quotes an amount or a
+birth year names the number it quotes, so the notes a new year keeps give its own: a 2026 return's give 2026's amounts,
+such as the income where the age amount starts to go down, and its birth years (born in 1961 or earlier for the age
+amount). The rules are part of the app's code, checked when it is built, and every change to them is reviewed.
 
 A formula reads like the CRA's worksheet line, for example `min(param.canadaEmploymentAmount, line.T1.10100)`. Formulas
 use a small, fixed set of operations, and the engine reads them itself: a rule file can't run code.
@@ -179,7 +181,8 @@ filled in, and the worksheet, which names the missing forms first; with none out
 until every form is out. None of the 2026 Canadian forms is out yet: a 2026 Canadian return is worked out with the 2026
 rules, every result line explained, and Finish and the worksheet name the forms not out yet by agency (the CRA's T1, its
 schedules and the provincial and territorial forms; Revenu Québec's TP-1 and its schedules). A finished 2026 return
-downloads the worksheet alone, with no form, until they are out. What a 2025 Canadian return can't do it can't do for
+downloads the worksheet alone, with no form, until they are out; once Revenu Québec's 2026 forms are out, it lists what
+to copy onto them by hand, as for 2025 (below), as Taxi fills in none of Revenu Québec's forms. What a 2025 Canadian return can't do it can't do for
 2026 either (a return for someone who has died, a disposition of crypto-assets), in the 2026 return's own words, and a
 person without a SIN gets the same cover letter, proof of identity and pointer to Form T1261. Where a 2026 return needs
 an amount the CRA hasn't published for 2026 yet, such as the Canada workers benefit's for a resident of Quebec, Alberta
@@ -196,13 +199,13 @@ left under Before you file, and the download is refused.
 
 - The forms are the CRA's print versions. The first time anyone prints a return on a form, Taxi downloads it from
   canada.ca and keeps it in its database, one copy for everyone. It checks each file against the one it was measured on, and refuses to fill
-  a form the CRA has changed, rather than write amounts in the wrong places. When canada.ca (or revenuquebec.ca)
-  doesn't send a form within 15 seconds, the print is refused with a message to try again later. Finish says the forms
+  a form the CRA has changed, rather than write amounts in the wrong places. When canada.ca doesn't send a form within
+  15 seconds, the print is refused with a message to try again later. Finish says the forms
   are being prepared while they are, and shows that message if they can't be. The PDF is saved as a file, not opened in
   a new tab: the app can run in a frame inside Insulin Apps, which opens none.
 - Each amount is written in its box, by row number, from the same lines as the estimate, in black ink. A box that is
   zero is left blank. A negative amount is in brackets on the CRA's, the IRS's and California's forms, and has a minus
-  sign on Revenu Québec's and New York's; New York's amounts have no commas either, as its instructions ask. The tax
+  sign on New York's, and in the list for Revenu Québec's; New York's amounts have no commas either, as its instructions ask. The tax
   bracket tables are filled in the column of your bracket. A number of children or months is written as a whole number.
 - A name or employer too long for its box is written smaller, but never below 8 points, the smallest the IRS allows on
   a form. One that still doesn't fit is left blank, and the worksheet lists it under "Still to do by hand", with its
@@ -298,6 +301,31 @@ left under Before you file, and the download is refused.
   its advance payments from an RC210 slip, even with no benefit; Schedule MB428-A for Manitoba's family tax benefit;
   and Schedule ON(S11), BC(S11) or SK(S11) for provincial tuition amounts.
 
+## Revenu Québec's forms: a list to copy by hand
+
+Taxi doesn't fill in Revenu Québec's forms, in any year. Revenu Québec's guide asks a return filled in with software
+and mailed on paper for software Revenu Québec has authorized, a barcode page and an authorization number, and Taxi has
+none of them. So for a resident of Quebec, the download holds, after the CRA's forms and before the worksheet, a list:
+
+- each Revenu Québec form the return needs, in Revenu Québec's order (the TP-1, then Schedules B, C, F, G, J, K, L, P,
+  Q, R, T and U, each only when it applies), with its title and the address of its blank PDF on revenuquebec.ca, to
+  print;
+- under each form, one row per entry Taxi works out for it: the page, the line as the form prints it (such as line
+  199 on page 2, and again on page 3; or line 377.1), the column for a line with several (such as "Your spouse" on
+  Schedule B's work chart), or what a box asks (such as line 12's "Box 1, No"), and what to write there: an amount as
+  Revenu Québec asks for it (a negative one with a minus sign, and the zero lines it asks for, such as line 51), a
+  date as its boxes take it (year, month, day), a number, a name in full, or "Tick the box".
+
+Copy each row onto Revenu Québec's form by hand; a line that isn't in the list stays blank, unless the worksheet asks
+you to fill it in yourself (such as your social insurance number and address). Then sign the TP-1 and mail it with its
+schedules to Revenu Québec, apart from the federal return. Or file the TP-1 with software Revenu Québec has authorized:
+its list for people filing their own return is "Logiciels autorisés pour la production de la déclaration de revenus des
+particuliers – Grand public", on
+[revenuquebec.ca](https://www.revenuquebec.ca/fr/partenaires/produits-autorises/logiciels-autorises/declaration-de-revenus-des-particuliers-grand-public/).
+On Finish, choose English or French for the list, for Revenu Québec's English or French forms; the CRA's forms and the
+worksheet stay in English. Taxi downloads none of Revenu Québec's forms. Its 2026 forms aren't out yet: until they are,
+Finish and the worksheet name them as not out, and the download has no list for them.
+
 ## How saves stay consistent
 
 Each change is written in one step with its history entry: either all of it is saved, or none of it. A year's personal
@@ -325,8 +353,9 @@ document.
   - the T1, or the 5005-R for a resident of Quebec, with Schedules 2, 3, 5, 6, 8, 9, 11 and 12 and Forms T2125, T2042,
     T2121, T776, T777, T778, T1-M, T1032, T2091(IND), T2204, T2209, T2036 and T2222;
   - the Form 428 of each province and territory, with its S2 and S11 schedules and its Form 479 credits;
-  - for a resident of Quebec, Revenu Québec's TP-1 with Schedules B, C, D, F, J, K, P, Q, R, T and U, from the RL
-    slips. You can print Revenu Québec's forms in English or in French. When the T4s show more employment income
+  - for a resident of Quebec, Revenu Québec's TP-1 with Schedules B, C, F, G, J, K, L, P, Q, R, T and U, from the RL
+    slips, and Schedule D (the solidarity tax credit) named to fill in yourself. Taxi doesn't fill in Revenu Québec's
+    forms (see "Revenu Québec's forms: a list to copy by hand", above). When the T4s show more employment income
     (box 14) than the RL-1s (box A, less the health plan benefit in box J), Income asks for the benefits on the T4s
     that Quebec doesn't tax, such as a monthly public transit pass the employer provided for getting to work. Enter
     the whole difference, to the cent, if all of it is such benefits; otherwise the difference is an RL-1 missing, or

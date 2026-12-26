@@ -347,6 +347,25 @@ export interface AmountStyle {
 }
 
 const BRACKETS: AmountStyle = { negative: "brackets", separators: true };
+/** Revenu Québec's: a negative amount with a minus sign. */
+export const REVENU_QUEBEC_STYLE: AmountStyle = { negative: "minus", separators: true };
+
+/**
+ * How an agency asks for amounts, by the host its forms are published on: New York with a minus sign and no commas
+ * (IT-201-I: "place a minus sign immediately to the left of the loss amount. Do not use brackets or parentheses", "Do
+ * not write in dollar signs or commas"), Revenu Québec with a minus sign, and the CRA, the IRS and California in
+ * brackets.
+ */
+export function amountStyleOf(url: string): AmountStyle {
+  switch (new URL(url).hostname) {
+    case "www.tax.ny.gov":
+      return { negative: "minus", separators: false };
+    case "www.revenuquebec.ca":
+      return REVENU_QUEBEC_STYLE;
+    default:
+      return { negative: "brackets", separators: true };
+  }
+}
 
 /** A whole number's digits, with thousands separators when the style has them: a space on a French form. */
 function grouped(digits: string, style: AmountStyle, language: FormLanguage): string {

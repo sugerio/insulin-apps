@@ -50,10 +50,15 @@ states:
       F540.111: *californiaReturn
     balance: { refund: F540.115, owing: F540.111 }
     worksheet: [F540.17, F540.19, F540.31, F540.64, F540.78]
+    # Finish's text (finish) and the worksheet's (mail, said once, joint or not) end with the caution Chengjun Yuan
+    # decided on SUG-4203 (2026-12-22): the FTB approves the substitute forms software vendors print (FTB Publication
+    # 1345 for 2026, section 6.5), and hasn't said whether its own form, filled in by software, needs that approval.
     finish: >-
       After them comes California's Form 540 with its schedules and credit forms: sign it and mail it to the Franchise
       Tax Board apart from the federal return (the worksheet gives the address), or file it with CalFile or e-file
       software.
+      The Franchise Tax Board hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi)
+      needs its approval.
     toDo:
       alone: >-
         California: Form 540 and its schedules come after the federal forms, filled in the same way. Still to do by
@@ -99,6 +104,8 @@ states:
       Mail Form 540 to the Franchise Tax Board, separately from the federal return: with a payment, to PO Box 942867,
       Sacramento CA 94267-0001; otherwise to PO Box 942840, Sacramento CA 94240-0001. Or file it free online with
       CalFile or other e-file software (ftb.ca.gov/file).
+      The Franchise Tax Board hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi)
+      needs its approval.
 
 params:
   # Exemption credits and the standard deduction (2026 indexing).

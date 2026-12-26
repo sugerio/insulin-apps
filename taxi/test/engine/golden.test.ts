@@ -108,6 +108,10 @@ const ALWAYS_ZERO: Record<string, string> = {
   "VA.scopeSubtractions": "income Virginia subtracts that Taxi doesn't work out: zero, or says so",
   "VA.scopeChoice": "a choice between Virginia's age benefits and its low-income credits: zero, or says so",
   "VA.scopePublicBenefit": "a federal earned income credit with Schedule 3-A's public benefit taken back: zero, or says so",
+  // Ohio (2026, rules/us/2026/states/oh/): each OH scope line is zero, or says what Ohio's IT 1040 doesn't handle
+  // (test/engine/ohio.test.ts checks each says so and stops the printing).
+  "OH.scope": "situations Ohio's return doesn't handle (ST.scope, Ohio's refusals and the spouse's): zero, or says so",
+  "OH.ownScope": "the Ohio refusals of the person's own facts: zero, or says so",
 };
 
 /** A pattern that matches exactly these line ids. */

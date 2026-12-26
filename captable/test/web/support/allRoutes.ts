@@ -29,7 +29,7 @@ const request = api.exerciseRequestSchema.parse({
 });
 
 const certificates = [
-  { id: uuid(13, 1), securityId: IDS.cs1, certificateNumber: "CS-1", status: "ISSUED", issuedDate: "2021-02-15", cancelledDate: null, cancelReason: null, documentId: IDS.doc2, signatories: [], legends: [], renderingNote: null, importedFromPulley: true },
+  { id: uuid(13, 1), securityId: IDS.cs1, certificateNumber: "CS-1", status: "ISSUED", issuedDate: "2021-02-15", cancelledDate: null, cancelReason: null, documentId: IDS.doc2, signatories: [], legends: [], renderingNote: null, importedFromPulley: true, generated: false },
 ];
 
 const valuationDetail = api.valuationDetailSchema.parse({

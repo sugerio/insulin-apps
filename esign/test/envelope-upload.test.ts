@@ -81,7 +81,7 @@ test('an uploaded document is placed on and sent: the draft\'s signers and roles
     assert.deepEqual([partial.status, await partial.json()], [200, { id, status: 'draft' }]);
     assert.deepEqual((await h.shown(id)).upload!.fields.map((f) => f.role), ['partner']);
     assert.deepEqual(await (await h.post(`/api/envelopes/${id}`, { recipients: RECIPIENTS })).json(), { error: 'fields_not_ready' }, 'every role signs somewhere');
-    // Ready: every role has a required Signature, with these roles only.
+    // Ready: every role has a required field, with these roles only.
     assert.equal((await session.save!(['partner', 'seller'], [signature('a', 'partner', 0.1)])).status, 422);
     assert.equal((await session.save!(['seller', 'partner'], [signature('a', 'partner', 0.1), signature('b', 'seller', 0.5)])).status, 422, 'its roles, in order');
     const ready = await session.save!(['partner', 'seller'], [signature('a', 'partner', 0.1), signature('b', 'seller', 0.5)]);

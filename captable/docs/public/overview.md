@@ -35,6 +35,8 @@ each holding came about and how it vests, and it lets every holder see their own
 - **Form 3921.** For each ISO exercise, Cap Table prepares the form from the ledger, delivers Copy B to the employee
   (electronically to those who consent, else in a print pack for mailing), and makes the CSV for the IRS's IRIS
   Taxpayer Portal. Tax ids are kept sealed and shown by their last four digits only.
+- **Stock certificates.** Cap Table generates each share lot's stock certificate as a PDF, for admins to download from
+  the share's page and for the holder from their own view; it shows void once the shares are no longer outstanding.
 - **Documents.** Keep agreements, board consents, certificates and valuation reports with the records they belong to,
   and choose which ones a holder can see.
 - **Reports.** Download the cap table, the raw cap table, stakeholders, vesting details, exercise history and the audit

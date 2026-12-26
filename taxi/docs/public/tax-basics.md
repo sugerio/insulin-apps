@@ -297,8 +297,9 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   taxed, with 20% more unless an exception applies, which Taxi doesn't work out yet. Someone who can be claimed as a
   dependent, or who wasn't eligible for an HSA in any month of 2025, can't deduct any. When both
   spouses can contribute and either has family coverage, both count as having family coverage and share one limit of
-  $8,550, half each unless they agree on another split, filing jointly or separately; each keeps their own $1,000 at 55
-  or older and their employer's contributions.
+  $8,550, half each unless they agree on another split, whatever their filing status (head of household while married
+  too); each keeps their own $1,000 at 55 or older and their employer's contributions. Contributions to an Archer MSA,
+  yours, your employer's or, with family coverage, your spouse's, lower the HSA limit (Form 8889, line 4).
 - **IRA contributions and student loan interest.** Contributions to a traditional IRA are deducted on Schedule 1, line
   20, up to $7,000 for 2025 ($8,000 at 50 or older) and never more than your compensation. Roth IRA contributions aren't
   deducted but share the limit, which is reduced for them as the modified AGI rises over $150,000 ($236,000 filing
@@ -431,6 +432,35 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   it says what it doesn't prepare, and doesn't print, for a part-year resident or nonresident, state tax withheld for
   another state, or a couple filing jointly who lived in two states. A state's form can come out after its rules: Finish names
   it as not out yet, by its agency. See [Taxi overview](/docs/taxi/overview#united-states).
+- **Ohio's Form IT 1040.**
+  A full-year resident of Ohio generally files Form IT 1040 with the Ohio Department of Taxation, by the same April 15
+  deadline. It starts from the federal AGI. Ohio adds interest on other states' bonds, and deducts what it doesn't
+  tax, such as social security benefits, interest on U.S. bonds, military pay earned while stationed outside Ohio and
+  military retirement pay, contributions to a 529 college savings plan (up to $4,000 a year for each beneficiary) and
+  medical and health care expenses it allows. Business income, such as a Schedule C profit, is deducted up to $250,000
+  ($125,000 married filing separately), and what is left over the deduction is taxed at 3%. Each filer (unless someone
+  else can claim them as a dependent), a spouse on a joint return and each dependent has an exemption ($2,400, $2,150
+  or $1,900 for 2026, the more the income the less, and none at a modified AGI of $500,000 or more). For 2026 the tax
+  on the rest is $332 plus 2.75% of the amount over $26,050, and none up to $26,050. Ohio's credits include the
+  retirement income, senior citizen, child and dependent care, exemption, joint filing and earned income credits,
+  which lower the tax but aren't paid out beyond it. Many Ohio school districts tax the income of the people who live
+  there, on a separate return (Form SD 100), and many cities and villages tax wages and business profits, on a return
+  filed with the city or village, or with the agency that collects its tax, such as the Regional Income Tax Agency
+  (RITA) or the Central Collection Agency (CCA).
+  In Taxi, Ohio's 2026 return comes when Taxi offers 2026 for the United States: its rules are ready. For a full-year
+  Ohio resident, Taxi then prepares Form IT 1040 with the Schedules of Adjustments, Business Income, Credits,
+  Dependents and Ohio Withholding. It works out the tax from your federal AGI, with Ohio's deductions for social
+  security, U.S. bond interest, military pay and retirement, 529 contributions and medical expenses, and the
+  retirement income, senior citizen, child care, exemption, joint filing and earned income credits. It doesn't prepare
+  a part-year or nonresident return, the resident credit for tax paid to another state (Form IT RC), the business
+  income of a business you own through a partnership or corporation, or credits claimed with a certificate, and it
+  stops if you took a lump sum credit on an earlier return, or if a pension from a nonqualified deferred compensation
+  plan or a nongovernmental 457 plan on a W-2 could change the retirement income credit: the return says so, and isn't
+  printed. Nor does it make this year's lump sum retirement or lump sum distribution election, or work out the interest penalty for underpaid
+  estimated tax (Form IT/SD 2210): the worksheet names both, before Ohio's 2026 forms are out too. Taxi tells you about, but doesn't prepare, the school
+  district income tax return (Form SD 100) and your city's or village's income tax return. Ohio's 2026 forms aren't
+  out yet: Finish names Form IT 1040 as not out yet, by the Ohio Department of Taxation, and the worksheet holds its
+  lines.
 - **Washington's capital gains excise tax.**
   Washington has no income tax on wages and interest, but it taxes long-term capital gains on its own return, the
   capital gains excise tax return. The tax is 7% of a year's taxable Washington capital gains, what is left over a
@@ -587,9 +617,10 @@ earned income credit. Taxi doesn't prepare:
 The return says so, and isn't printed. Taxi doesn't claim some of Virginia's deductions (such as foster care, long-term
 health care premiums, ABLEnow contributions or the $500 eligible educator deduction) or subtract a fund's dividends from
 Treasury securities, and it prepares a joint Virginia return for a joint federal one, though separate Virginia returns
-can cost less: Finish and the worksheet say so once the return's forms print. With an ITIN instead of a Social Security
-Number, write it where the Virginia forms ask for that number. Until Taxi prints Virginia's 2026 forms, Finish names
-Form 760 by the Virginia Department of Taxation, and the worksheet holds every amount.
+can cost less: Finish and the worksheet say so, before Virginia's 2026 forms are out too. With an ITIN instead of a
+Social Security Number, write it where the Virginia forms ask for that number. Until Taxi prints Virginia's 2026 forms,
+Finish names Form 760 by the Virginia Department of Taxation and doesn't yet say how to file it, and the worksheet holds
+every amount and these notes.
 
 ## Living in Canada: both returns
 

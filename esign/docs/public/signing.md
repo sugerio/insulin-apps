@@ -103,7 +103,8 @@ Signing records which version of the disclosure the signer agreed to.
 
 ### Placed fields
 
-When the template has placed fields, the preview shows each of the signer's fields:
+When the template has placed fields, the preview shows each of the signer's fields. A signer with no Signature field
+isn't asked for a name to sign with: they fill in their fields and agree.
 
 - **Signature**: their typed name, drawn in a handwriting style inside the field, on its bottom edge. A name wider than
   the field is drawn smaller to fit it, so it never runs over another field.

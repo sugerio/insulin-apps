@@ -42,6 +42,7 @@
 "heldCommunityProperty":false,
 "registeredPartnerInCommunityState":false,
 "medicaidWaiverPayments":false,
+"separateSpouseBoxes":false,
 "hasOtherInterest":false,
 "foreignTrust":false,
 "hasForeignAccounts":false,

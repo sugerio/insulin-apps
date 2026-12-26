@@ -651,7 +651,7 @@ forms:
     url: https://www.irs.gov/pub/irs-prior/f1040sei--2025.pdf
     # Attached with any qualifying child, with or without a valid SSN: "complete and attach Schedule EIC, even if that
     # child doesn't have a valid SSN" (Instructions, line 27a, Step 3; figures, SUG-8925 §B3.3).
-    applies: "line.F1040.27a > 0 and line.US.eicQualifyingChildren > 0"
+    applies: "line.F1040.27a > 0 and line.US.eicHasQualifyingChild == 1"
     fields:
       names: { text: returnNames }
     # Each qualifying child with a valid SSN, three at most: the credit counts three, and a child without one is never

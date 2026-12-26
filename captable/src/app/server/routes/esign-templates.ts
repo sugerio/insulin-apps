@@ -2,13 +2,15 @@ import { api } from '#shared'
 import { Hono, type Context } from 'hono'
 import { sha256Hex } from '../lib/crypto.ts'
 import { DocumentStore } from '../lib/documents/store.ts'
-import { STAFF_HIDDEN_DOCUMENT_SQL } from '../lib/documents/visibility.ts'
+import { resolvedDocumentHolders, STAFF_HIDDEN_DOCUMENT_SQL } from '../lib/documents/visibility.ts'
 import { bytesToHex } from '../lib/encoding.ts'
-import { assertSignable, BoxesRefused, boxesFromEsign, esignFields, packetBoxes, parseBoxes, type Party } from '../lib/esign/boxes.ts'
+import {
+  assertCounts, assertSignable, BoxesRefused, boxesFromEsign, esignFields, hasSignaturePage, onSignaturePage, packetBoxes, parseBoxes, signaturePageBoxes, signingParties, templateFields, type Party,
+} from '../lib/esign/boxes.ts'
 import { EsignError, type EsignClient } from '../lib/esign/client.ts'
 import { connectionRow, esignAddresses } from '../lib/esign/connection.ts'
 import { openEnvelopeOf, uuidFromSeed } from '../lib/esign/envelopes.ts'
-import { mergePdfs, pdfPageCount, PdfRefused } from '../lib/esign/pdf.ts'
+import { addSignaturePage, mergePdfs, pdfPageCount, PdfRefused } from '../lib/esign/pdf.ts'
 import { packetPrefill, prefillSource, PrefillRefused } from '../lib/esign/prefill.ts'
 import {
   EDITOR_SESSION_TTL_MS, editorSessionRow, PACKET_TTL_MS, packetDocuments, packetJson, packetRow, templateList, templateRow, templatesJson,
@@ -17,7 +19,7 @@ import {
 import { ApiError, notFound, readJson } from '../lib/http.ts'
 import { commitIdempotent, prepareIdempotency } from '../lib/idempotency.ts'
 import type { AppDeps, AppEnv } from '../types.ts'
-import { audit, esignConnectionFor, esignFailure, grantOf, MISSING_PARTIES, refuseSelfDealing, seedOf, violation } from './esign-common.ts'
+import { audit, esignConnectionFor, esignFailure, grantOf, MISSING_PARTIES, refuseOwnDocument, refuseSelfDealing, seedOf, violation } from './esign-common.ts'
 import { viewerOf } from './reads.ts'
 
 // Signing templates (docs/architecture.md, E-signature): someone who records changes places each signer's signature
@@ -27,7 +29,8 @@ import { viewerOf } from './reads.ts'
 // Opening the editor and keeping what it saved stay in a browser (shared/api/browser-only.ts).
 // Sending a grant for signature starts with a packet: the PDFs attached to the grant or its plan, merged in order, each
 // template's boxes moved to its pages, the grant's values for the pre-filled boxes checked, uploaded to Esign as one
-// template. Its boxes may be reviewed in the editor until it is sent, within a day.
+// template. A document may instead carry boxes placed on it for that send alone, which no template keeps. The packet's
+// boxes may be reviewed in the editor until it is sent, within a day.
 
 /** Esign's refusal of a PDF or of boxes, as the person can act on it. */
 function esignRefusal(error: unknown, subject: string): never {
@@ -36,7 +39,7 @@ function esignRefusal(error: unknown, subject: string): never {
       violation('ESIGN_DOCUMENT_NOT_PDF', `Esign can't place boxes on ${subject}: it must be an unencrypted PDF of at most ${api.ESIGN_MAX_PAGES} pages without forms it can't flatten`)
     }
     if (error.code === 'invalid_pdf_or_fields' || error.code === 'invalid_signing_fields' || error.code === 'positioned_fields_not_supported') {
-      violation('ESIGN_BOXES_INVALID', `Esign refused the boxes on ${subject}: boxes may not overlap, run off the page or sit where a signature is drawn; each signer needs a signature box`)
+      violation('ESIGN_BOXES_INVALID', `Esign refused the boxes on ${subject}: boxes may not overlap, run off the page or sit where a signature is drawn; an Esign not yet updated also needs a signature box for each signer`)
     }
     if (error.code === 'invalid_origin') violation('ESIGN_EDITOR_REFUSED', 'Esign won\'t open its editor for this Cap Table\'s address')
   }
@@ -47,16 +50,18 @@ interface DocumentFile { id: string; filename: string; sha256: string; bytes: Ui
 
 /**
  * A PDF of the company, not archived, small enough for Esign, with its bytes. For a packet, only one attached (and not
- * detached) to the grant or to its plan. Never one only app admins open: a template, a packet's review and the signed
- * copies show its pages to all the company's staff. Others don't learn it exists.
+ * detached) to the grant or to its plan, or (`orTemplates`, boxes a person placed on it for this send) one a template in
+ * use was made on, archived or not. Never one only app admins open: a template, a packet's review and the signed copies
+ * show its pages to all the company's staff. Others don't learn it exists.
  */
-async function pdfOf(c: Context<AppEnv>, orgId: string, documentId: string, attachedTo?: { securityId: string; stockPlanId: string | null }): Promise<DocumentFile> {
+async function pdfOf(c: Context<AppEnv>, orgId: string, documentId: string, attachedTo?: { securityId: string; stockPlanId: string | null }, orTemplates = false): Promise<DocumentFile> {
   const db = c.env.DB
   const row = await db.prepare(
-    `SELECT id, filename, content_type, byte_size, sha256, ${STAFF_HIDDEN_DOCUMENT_SQL} AS hidden FROM documents d WHERE org_id = ?1 AND id = ?2 AND archived_at IS NULL
-     AND (?3 IS NULL OR EXISTS (SELECT 1 FROM document_links l WHERE l.org_id = d.org_id AND l.document_id = d.id AND l.revoked_at IS NULL
-       AND (l.security_id = ?3 OR (?4 IS NOT NULL AND l.stock_plan_id = ?4))))`,
-  ).bind(orgId, documentId, attachedTo?.securityId ?? null, attachedTo?.stockPlanId ?? null)
+    `SELECT id, filename, content_type, byte_size, sha256, ${STAFF_HIDDEN_DOCUMENT_SQL} AS hidden FROM documents d WHERE org_id = ?1 AND id = ?2
+     AND (archived_at IS NULL AND (?3 IS NULL OR EXISTS (SELECT 1 FROM document_links l WHERE l.org_id = d.org_id AND l.document_id = d.id AND l.revoked_at IS NULL
+       AND (l.security_id = ?3 OR (?4 IS NOT NULL AND l.stock_plan_id = ?4))))
+       OR (?5 = 1 AND EXISTS (SELECT 1 FROM esign_templates t WHERE t.org_id = d.org_id AND t.source_sha256 = d.sha256 AND t.archived_at IS NULL)))`,
+  ).bind(orgId, documentId, attachedTo?.securityId ?? null, attachedTo?.stockPlanId ?? null, orTemplates ? 1 : 0)
     .first<{ id: string; filename: string; content_type: string; byte_size: number; sha256: string; hidden: number }>()
   if (!row) {
     if (attachedTo) violation('ESIGN_DOCUMENT_NOT_LINKED', 'Choose documents attached to the grant or to its plan')
@@ -88,18 +93,22 @@ function pdfRefusal(error: unknown, filename: string, packet = false): never {
   throw error
 }
 
-/**
- * The editing session the person opened for `purpose` in this company, still to be used, through the connection as it
- * is now; then the template Esign's editor saved in it, and its boxes.
- */
+/** Whether the session is the person's own for `purpose` (on `target`, when given), through the connection as it is now. */
+function ownSession(
+  c: Context<AppEnv>, deps: AppDeps, session: EditorSessionRow | null, purpose: EditorSessionRow['purpose'], version: number, target?: string,
+): session is EditorSessionRow {
+  return session !== null && session.created_by === c.get('auth').user.id && session.purpose === purpose
+    && session.expires_at > deps.now() && session.connection_version === version
+    && (target === undefined || (purpose === 'packet' ? session.packet_id : purpose === 'template' ? session.template_id : session.document_id) === target)
+}
+
+/** That session, then the template Esign's editor saved in it, and its boxes. */
 async function savedBoxes(
   c: Context<AppEnv>, deps: AppDeps, sessionId: string, purpose: EditorSessionRow['purpose'], connection: { client: EsignClient; version: number }, target?: string,
+  closed = 'This editor has closed, or was opened by someone else: open it again',
 ): Promise<{ session: EditorSessionRow; esignTemplateId: string; boxes: api.EsignBox[] }> {
   const session = await editorSessionRow(c.env.DB, c.req.param('orgId')!, sessionId)
-  const owned = session !== null && session.created_by === c.get('auth').user.id && session.purpose === purpose && session.used_at === null
-    && session.expires_at > deps.now() && session.connection_version === connection.version
-    && (target === undefined || (purpose === 'packet' ? session.packet_id : session.template_id) === target)
-  if (!owned) return violation('ESIGN_EDITOR_SESSION_INVALID', 'This editor has closed, or was opened by someone else: open it again')
+  if (!ownSession(c, deps, session, purpose, connection.version, target) || session.used_at !== null) return violation('ESIGN_EDITOR_SESSION_INVALID', closed)
   let esignTemplateId: string | null
   let detail: Awaited<ReturnType<EsignClient['template']>>
   try {
@@ -107,7 +116,7 @@ async function savedBoxes(
     if (esignTemplateId === null) return violation('ESIGN_EDITOR_NOT_SAVED', 'The boxes aren\'t saved yet: choose Save in the editor first')
     detail = await connection.client.template(esignTemplateId)
   } catch (error) {
-    if (error instanceof EsignError && error.status === 404) violation('ESIGN_EDITOR_SESSION_INVALID', 'Esign no longer has this editor: open it again')
+    if (error instanceof EsignError && error.status === 404) violation('ESIGN_EDITOR_SESSION_INVALID', closed)
     throw esignFailure(error)
   }
   try {
@@ -129,6 +138,13 @@ function useSession(c: Context<AppEnv>, session: EditorSessionRow, now: number):
 }
 
 const changedMeanwhile = () => new ApiError('conflict', 'It changed meanwhile; reload and try again', undefined, { reason: 'state_changed' })
+
+/** A document (?2) of the company (?1) that a template's save may archive: uploaded by the person saving it (?3). */
+const ONLY_TEMPLATE_SQL = `d.org_id = ?1 AND d.id = ?2 AND d.uploaded_by = ?3 AND d.archived_at IS NULL
+  AND d.frozen_at IS NULL AND d.holder_published_at IS NULL
+  AND (SELECT COUNT(*) FROM document_links l WHERE l.org_id = d.org_id AND l.document_id = d.id AND l.revoked_at IS NULL) <= 1
+  AND NOT EXISTS (SELECT 1 FROM esign_packet_documents pd JOIN esign_packets p ON p.org_id = pd.org_id AND p.id = pd.packet_id
+    WHERE pd.org_id = d.org_id AND pd.document_id = d.id AND p.esign_envelope_id IS NOT NULL)`
 
 function conflictOn(error: unknown): never {
   if (error instanceof Error && /batch assertion failed|stale version|an editing session is used once|a sent packet is final/i.test(error.message)) throw changedMeanwhile()
@@ -177,9 +193,20 @@ export function esignTemplateRoutes(deps: AppDeps) {
     // The editor offers only the pre-filled values Cap Table fills from the grant when it sends.
     const prefill = api.ESIGN_PREFILLS
     let opened: { sessionId: string; url: string }
+    let source: api.EsignEditorSession['document']
     let target: Pick<EditorSessionRow, 'purpose' | 'document_id' | 'template_id' | 'packet_id' | 'source_sha256' | 'page_count'>
     if (input.documentId !== undefined) {
-      const document = await pdfOf(c, orgId, input.documentId)
+      // For one send: the document is the grant's or its plan's. Both parties can have boxes, whoever the grant still waits
+      // for: Esign keeps a template's roles for good, and these boxes may be saved as one. The packet leaves out the boxes
+      // of whoever it doesn't go to.
+      let attachedTo: { securityId: string; stockPlanId: string | null } | undefined
+      if (input.securityId !== undefined) {
+        const { detail } = await grantOf(c, deps, input.securityId)
+        await refuseSelfDealing(c, deps, detail)
+        if (!MISSING_PARTIES[detail.executionStatus]) violation('NOT_EXECUTION_PENDING', `${detail.displayId} is not waiting for signatures`)
+        attachedTo = { securityId: detail.id, stockPlanId: detail.stockPlanId }
+      }
+      const document = await pdfOf(c, orgId, input.documentId, attachedTo)
       let pageCount: number
       try {
         pageCount = await pdfPageCount(document.bytes)
@@ -187,11 +214,22 @@ export function esignTemplateRoutes(deps: AppDeps) {
         return pdfRefusal(error, document.filename)
       }
       try {
-        opened = await connection.client.openEditor({
-          allowedParentOrigin: connection.appOrigin, roles: api.ESIGN_PARTIES, name: document.filename.slice(0, 200),
-          metadata: { ...metadata, 'captable.document': document.id }, prefill,
-        })
-        await connection.client.stageEditorSource(opened.sessionId, document.bytes)
+        // The boxes placed on it before, to move; a session used or that can't be read any more opens the document
+        // without boxes.
+        const before = input.sessionId === undefined ? null : await editorSessionRow(db, orgId, input.sessionId)
+        const placed = ownSession(c, deps, before, 'new_template', connection.version, document.id) && before.used_at === null
+          ? await connection.client.editorResult(before.id).catch((error: unknown) => {
+            if (error instanceof EsignError && error.status === 404) return null
+            throw error
+          })
+          : null
+        const named = { allowedParentOrigin: connection.appOrigin, name: document.filename.slice(0, 200), metadata: { ...metadata, 'captable.document': document.id }, prefill }
+        if (placed !== null) {
+          opened = await connection.client.openEditor({ ...named, sourceTemplateId: placed })
+        } else {
+          opened = await connection.client.openEditor({ ...named, roles: api.ESIGN_PARTIES })
+          await connection.client.stageEditorSource(opened.sessionId, document.bytes)
+        }
       } catch (error) {
         return esignRefusal(error, document.filename)
       }
@@ -213,6 +251,24 @@ export function esignTemplateRoutes(deps: AppDeps) {
       if (!template) throw notFound('Template not found')
       const notEditable = () => violation('ESIGN_TEMPLATE_NOT_EDITABLE', 'Esign no longer has this template\'s PDF: make a new template from the document')
       if (template.archived_at !== null || template.esign_template_id === null) notEditable()
+      // For one send: its boxes on the document it was made on, which goes to this grant's signers. The template stays.
+      let document: DocumentFile | null = null
+      if (input.securityId !== undefined) {
+        const { detail } = await grantOf(c, deps, input.securityId)
+        await refuseSelfDealing(c, deps, detail)
+        if (!MISSING_PARTIES[detail.executionStatus]) violation('NOT_EXECUTION_PENDING', `${detail.displayId} is not waiting for signatures`)
+        const attachedTo = { securityId: detail.id, stockPlanId: detail.stockPlanId }
+        // The same file may have been uploaded more than once: the grant's own copy first.
+        const made = await db.prepare(
+          `SELECT d.id FROM documents d WHERE d.org_id = ?1 AND d.sha256 = ?2
+           ORDER BY ${STAFF_HIDDEN_DOCUMENT_SQL}, EXISTS (SELECT 1 FROM document_links l WHERE l.org_id = d.org_id AND l.document_id = d.id AND l.revoked_at IS NULL
+             AND (l.security_id = ?3 OR (?4 IS NOT NULL AND l.stock_plan_id = ?4))) DESC, d.archived_at IS NOT NULL, d.created_at DESC, d.id LIMIT 1`,
+        ).bind(orgId, template.source_sha256, attachedTo.securityId, attachedTo.stockPlanId).first<{ id: string }>()
+        if (!made) return violation('ESIGN_TEMPLATE_NOT_EDITABLE', `The document ${template.name} was made on is no longer kept: upload the document to send`)
+        document = await pdfOf(c, orgId, made.id, attachedTo, true)
+        const holders = await resolvedDocumentHolders(db, { org_id: orgId, id: document.id })
+        source = { id: document.id, filename: document.filename, otherHolder: [...holders].some((holder) => holder !== detail.stakeholderId) }
+      }
       try {
         opened = await connection.client.openEditor({
           allowedParentOrigin: connection.appOrigin, sourceTemplateId: template.esign_template_id!, metadata: { ...metadata, 'captable.template': template.id }, prefill,
@@ -221,11 +277,13 @@ export function esignTemplateRoutes(deps: AppDeps) {
         if (error instanceof EsignError && error.status === 404) notEditable()
         return esignRefusal(error, template.name)
       }
-      target = { purpose: 'template', document_id: null, template_id: template.id, packet_id: null, source_sha256: template.source_sha256, page_count: template.page_count }
+      target = document === null
+        ? { purpose: 'template', document_id: null, template_id: template.id, packet_id: null, source_sha256: template.source_sha256, page_count: template.page_count }
+        : { purpose: 'new_template', document_id: document.id, template_id: null, packet_id: null, source_sha256: document.sha256, page_count: template.page_count }
     }
     const now = deps.now()
     const expiresAt = now + EDITOR_SESSION_TTL_MS
-    const body = api.esignEditorSessionSchema.parse({ sessionId: opened.sessionId, url: opened.url, origin: connection.origin, expiresAt })
+    const body = api.esignEditorSessionSchema.parse({ sessionId: opened.sessionId, url: opened.url, origin: connection.origin, expiresAt, ...(source ? { document: source } : {}) })
     const replay = await commitIdempotent(db, mutation, [
       db.prepare(
         `INSERT INTO esign_editor_sessions
@@ -249,14 +307,25 @@ export function esignTemplateRoutes(deps: AppDeps) {
     const now = deps.now()
     const userId = c.get('auth').user.id
     const row: TemplateRow = {
-      id: crypto.randomUUID(), org_id: orgId, name: input.name, fields: JSON.stringify(boxes), page_count: session.page_count,
+      id: crypto.randomUUID(), org_id: orgId, name: input.name, fields: templateFields(boxes), page_count: session.page_count,
       source_sha256: session.source_sha256, esign_template_id: esignTemplateId, created_by: userId, created_at: now,
       updated_by: userId, updated_at: now, archived_at: null, version: 1,
     }
+    // Uploaded only to make this template: it leaves the grant's documents, and the template finds it archived. Only the
+    // person's own upload, on one record at most, and never one relied on, published or sent.
+    const onlyHere = input.onlyTemplate !== true ? null : await db.prepare(`SELECT d.id, d.version FROM documents d WHERE ${ONLY_TEMPLATE_SQL}`)
+      .bind(orgId, session.document_id, userId).first<{ id: string; version: number }>()
+    if (onlyHere) await refuseOwnDocument(c, deps, onlyHere.id)
     const [body] = await templatesJson(db, [row], c.get('org').pii)
     try {
       const replay = await commitIdempotent(db, mutation, [
         ...useSession(c, session, now),
+        ...(onlyHere ? [
+          // Still so: a link or a send since doesn't bump the document's version.
+          db.prepare(`INSERT INTO batch_assertions (ok) SELECT EXISTS (SELECT 1 FROM documents d WHERE ${ONLY_TEMPLATE_SQL})`).bind(orgId, onlyHere.id, userId),
+          db.prepare('UPDATE documents SET archived_at = ?1, updated_at = ?1, version = ?2 + 1 WHERE org_id = ?3 AND id = ?4').bind(now, onlyHere.version, orgId, onlyHere.id),
+          audit(c, now, 'document.update', onlyHere.id, { changedFields: ['archived'], summary: 'Kept only as a signing template' }, 'document'),
+        ] : []),
         db.prepare(
           `INSERT INTO esign_templates
            (id, org_id, name, fields, page_count, source_sha256, esign_template_id, created_by, created_at, updated_by, updated_at, version)
@@ -289,7 +358,7 @@ export function esignTemplateRoutes(deps: AppDeps) {
     if (input.name !== undefined) next.name = input.name
     if (input.sessionId !== undefined) {
       const saved = await savedBoxes(c, deps, input.sessionId, 'template', await esignConnectionFor(c, deps), row.id)
-      next.fields = JSON.stringify(saved.boxes)
+      next.fields = templateFields(saved.boxes)
       next.esign_template_id = saved.esignTemplateId
       statements.push(...useSession(c, saved.session, deps.now()))
     }
@@ -331,14 +400,14 @@ export function esignTemplateRoutes(deps: AppDeps) {
     if (detail.status !== 'OUTSTANDING' || (detail.numbers?.outstanding ?? '0') === '0') violation('SECURITY_NOT_OUTSTANDING', `${detail.displayId} is not outstanding`)
     const missing = MISSING_PARTIES[detail.executionStatus]
     if (!missing) return violation('NOT_EXECUTION_PENDING', `${detail.displayId} is not waiting for signatures`)
-    const parties = api.ESIGN_PARTIES.filter((party) => missing.includes(party))
     if (await openEnvelopeOf(db, orgId, detail.id)) {
       violation('ESIGN_ENVELOPE_OPEN', `${detail.displayId} already has an agreement out for signature: void it first, or wait for it`)
     }
 
-    // The documents: PDFs attached to the grant or to its plan, each with a template of this company or none.
+    // The documents: PDFs attached to the grant or to its plan (or, with boxes placed for this send, one a template was
+    // made on), each with a template of this company or none.
     const chosen: DocumentFile[] = []
-    for (const entry of input.documents) chosen.push(await pdfOf(c, orgId, entry.documentId, { securityId: detail.id, stockPlanId: detail.stockPlanId }))
+    for (const entry of input.documents) chosen.push(await pdfOf(c, orgId, entry.documentId, { securityId: detail.id, stockPlanId: detail.stockPlanId }, entry.sessionId !== undefined))
     const templateIds = input.documents.map((entry) => entry.templateId).filter((id): id is string => id !== null)
     const templates = new Map(templateIds.length === 0 ? [] : (await db.prepare(
       'SELECT * FROM esign_templates WHERE org_id = ? AND archived_at IS NULL AND id IN (SELECT value FROM json_each(?))',
@@ -361,12 +430,31 @@ export function esignTemplateRoutes(deps: AppDeps) {
       }
       return { entry, template, firstPage: merged.firstPages[index]!, pageCount: merged.pageCounts[index]! }
     })
+    // Boxes placed for this send are read from Esign, and their session stays open: changing the documents prepares again.
+    const placed: api.EsignBox[][] = []
+    for (const [index, entry] of input.documents.entries()) {
+      placed.push(entry.sessionId === undefined ? [] : (await savedBoxes(c, deps, entry.sessionId, 'new_template', connection, entry.documentId,
+        `The boxes on ${chosen[index]!.filename} were placed too long ago, or by someone else: place them again`)).boxes)
+    }
+    const boxed = docs.map((doc, index) => ({ boxes: doc.template ? parseBoxes(doc.template.fields) : placed[index]!, firstPage: doc.firstPage }))
+    // A signer without a box isn't asked; with no box for anyone, everyone signs on a page added at the
+    // end, which goes with the last document. The packet answered says which, for the sender to confirm.
+    const { parties, signaturePage } = signingParties(boxed, missing)
     let boxes: api.EsignBox[]
     try {
-      boxes = packetBoxes(docs.map((doc) => ({ boxes: doc.template ? parseBoxes(doc.template.fields) : [], firstPage: doc.firstPage })), parties)
+      boxes = packetBoxes(boxed, parties)
+      if (signaturePage) {
+        boxes.push(...signaturePageBoxes(parties, merged.pageCount + 1))
+        const bytes = await addSignaturePage(merged.bytes, `${detail.displayId}: signed by`, parties.map((party) => (party === 'holder' ? 'Holder' : 'Company signatory')))
+        if (bytes.byteLength > api.ESIGN_MAX_PDF_BYTES) violation('ESIGN_PACKET_TOO_LARGE', 'With the signature page Cap Table adds, the documents are over 5 MB: place the signature boxes on them instead')
+        merged = { ...merged, bytes, pageCount: merged.pageCount + 1 }
+        docs.at(-1)!.pageCount += 1
+      }
+      assertCounts(boxes, 'this packet')
       // Cap Table fills the pre-filled boxes when it sends; one it couldn't fill for this grant refuses the packet now.
       await packetPrefill(boxes, () => prefillSource(ctx, state, detail))
     } catch (error) {
+      if (error instanceof PdfRefused) violation('ESIGN_PACKET_TOO_LARGE', `The documents have no box for a signer, and with the signature page Cap Table adds they'd have more than ${api.ESIGN_MAX_PAGES} pages: place the boxes on them instead`)
       return boxesRefusal(error)
     }
 
@@ -396,11 +484,14 @@ export function esignTemplateRoutes(deps: AppDeps) {
       packet_id: id, position, org_id: orgId, document_id: doc.entry.documentId, template_id: doc.template?.id ?? null,
       first_page: doc.firstPage, page_count: doc.pageCount, signed_document_id: null,
     }))
-    const body = await packetJson(db, packet, rows)
+    const body = await packetJson(db, packet, rows, missing)
     try {
       const replay = await commitIdempotent(db, mutation, [
         // The client the template was uploaded with is still the company's.
         db.prepare('INSERT INTO batch_assertions (ok) VALUES ((SELECT config_version FROM esign_connections WHERE org_id = ?) IS ?)').bind(orgId, connection.version),
+        // The ledger is still the one read before Esign's calls: a signature reversed meanwhile would otherwise look known to
+        // whoever prepared it, and its signer be left out without a word. The audit row keeps that head (`newlyAwaited`).
+        db.prepare('INSERT INTO batch_assertions (ok) SELECT (SELECT seq FROM ledger_heads WHERE org_id = ?) IS ?').bind(orgId, ctx.ledger.seq),
         db.prepare(
           `INSERT INTO esign_packets
            (id, org_id, security_id, parties, page_count, byte_size, sha256, fields, esign_template_id, connection_version, created_by, created_at, expires_at, version)
@@ -413,13 +504,14 @@ export function esignTemplateRoutes(deps: AppDeps) {
         ).bind(id, row.position, orgId, row.document_id, row.template_id, row.first_page, row.page_count)),
         audit(c, now, 'esign.packet_prepared', id, {
           securityId: detail.id, documentIds: rows.map((row) => row.document_id), templateIds: rows.map((row) => row.template_id), pages: packet.page_count,
-          boxes: boxes.length, summary: `${detail.displayId} prepared for signature`,
+          ...(input.documents.some((entry) => entry.sessionId !== undefined) ? { boxesPlacedOn: input.documents.filter((entry) => entry.sessionId !== undefined).map((entry) => entry.documentId) } : {}),
+          boxes: boxes.length, ledgerSeq: ctx.ledger.seq, summary: `${detail.displayId} prepared for signature`,
         }, 'esign_packet'),
       ], 201, body, now)
       return replay ?? c.json(body, 201)
     } catch (error) {
       if (error instanceof Error && /batch assertion failed/i.test(error.message)) {
-        throw new ApiError('conflict', 'The company\'s Esign client changed meanwhile; prepare it again', undefined, { reason: 'state_changed' })
+        throw new ApiError('conflict', 'The company\'s records or its Esign client changed meanwhile; prepare it again', undefined, { reason: 'state_changed' })
       }
       throw error
     }
@@ -443,7 +535,8 @@ export function esignTemplateRoutes(deps: AppDeps) {
     await refuseSelfDealing(c, deps, detail)
     const saved = await savedBoxes(c, deps, input.sessionId, 'packet', connection, packet.id)
     const parties = packet.parties.split(',') as Party[]
-    const boxes = saved.boxes.filter((box) => box.party === null || parties.includes(box.party))
+    const kept = saved.boxes.filter((box) => box.party === null || parties.includes(box.party))
+    const boxes = hasSignaturePage(parseBoxes(packet.fields)) ? onSignaturePage(kept, packet.page_count) : kept
     try {
       if (boxes.length !== saved.boxes.length) throw new BoxesRefused('ESIGN_BOXES_INVALID', 'Only the signers of this packet have boxes: remove the others')
       assertSignable(boxes, parties)
@@ -454,7 +547,7 @@ export function esignTemplateRoutes(deps: AppDeps) {
     }
     const now = deps.now()
     const next: PacketRow = { ...packet, fields: JSON.stringify(boxes), esign_template_id: saved.esignTemplateId, version: packet.version + 1 }
-    const body = await packetJson(db, next, await packetDocuments(db, orgId, packet.id))
+    const body = await packetJson(db, next, await packetDocuments(db, orgId, packet.id), MISSING_PARTIES[detail.executionStatus] ?? [])
     try {
       const replay = await commitIdempotent(db, mutation, [
         ...useSession(c, saved.session, now),

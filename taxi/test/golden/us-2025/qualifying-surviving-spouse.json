@@ -43,8 +43,11 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":false,
 "spouseDiedIn2025":false,
 "spouseDiedIn2023Or2024":true,
@@ -53,7 +56,9 @@
 "registeredPartnerInCommunityState":false,
 "digitalAssets":false,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"couldFileJointlyYearOfDeath":true,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

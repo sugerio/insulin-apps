@@ -119,6 +119,31 @@ describe("Canada's 2026 through the API", () => {
     expect(never.error.issues).toEqual([{ path: "year", message: "Only 2025 and 2026 are supported" }]);
   });
 
+  it("prints the notes 2026 keeps from 2025 with 2026's figures and birth years on the worksheet", async () => {
+    // An Ontario employee of 68 with OAS: net income over 2026's OAS recovery threshold, and a federal age amount left. Their
+    // worksheet lines' notes are 2025's texts, written for 2026 (test/engine/inherited-texts.test.ts).
+    server = await startServer({ forms: noForms });
+    const sam = await json<Person>(server.call("POST", "/api/people", { body: { name: "Sam Okafor", relationship: "self", birthDate: "1958-05-10" } }), 201);
+    let year = await json<TaxYear>(server.call("POST", "/api/years", { body: { year: 2026, country: "ca", people: [sam.id] } }), 201);
+    year = await json<TaxYear>(
+      server.call("PUT", "/api/years/2026-ca/personal-info", { body: { revision: year.revision, maritalStatus: "single", adults: [{ personId: sam.id, province: "ON", residentAllYear: true }] } }),
+    );
+    const t4 = { 14: "95000", 16: "4230.45", "16A": "416.00", 18: "1123.07", 22: "21000", 24: "68900", 26: "95000" };
+    year = await json<TaxYear>(server.call("POST", "/api/years/2026-ca/slips", { body: { revision: year.revision, personId: sam.id, type: "T4", issuer: "Lakeshore Tools Ltd.", boxes: t4 } }), 201);
+    year = await json<TaxYear>(server.call("POST", "/api/years/2026-ca/slips", { body: { revision: year.revision, personId: sam.id, type: "T4AOAS", issuer: "Service Canada", boxes: { 18: "8814.00" } } }), 201);
+    year = await finish(sam, year);
+    expect(year.returns[0]!.steps.finish).toBe("done");
+
+    const response = await server.call("GET", `/api/years/2026-ca/returns/${sam.id}/forms`);
+    expect(response.status, await response.clone().text()).toBe(200);
+    // The worksheet lists the lines with an amount, each with its note.
+    const text = await textOf(response);
+    expect(text).toContain("T1.23500 Social benefits repayment");
+    expect(text).toContain("over $95,323, up to the OAS and net federal supplements received");
+    expect(text).toContain("for people born in 1961 or earlier, $9,208 less 15% of net income over $46,432");
+    expect(text).not.toMatch(/\$93,454|born in 1960 or earlier/);
+  });
+
   it("prints a finished 2026 return as the worksheet alone, naming the forms not out yet by agency, and Form T1261 for someone without a SIN", async () => {
     fetched.length = 0;
     server = await startServer({ forms: noForms });
@@ -135,6 +160,10 @@ describe("Canada's 2026 through the API", () => {
     expect(text).toContain("None of this return's forms is out yet, so none comes before this worksheet.");
     expect(text).toContain("CRA: T1 Income Tax and Benefit Return");
     expect(text).toMatch(/Revenu Québec: TP-1/);
+    // No Revenu Québec page and no list until Revenu Québec's 2026 forms are out; nothing promises a TP-1 filled in.
+    expect(text).not.toContain("to fill in by hand Taxi doesn't fill in Revenu Québec's forms");
+    expect(text).toContain("once its agency puts out its 2026 version, Taxi adds each of the CRA's forms, and for each of Revenu Québec's the list of what to copy onto it by hand (Taxi doesn't fill them in)");
+    expect(text).not.toMatch(/Taxi adds each one once its agency|filled in with what Taxi knows: first the federal return/);
     // The letter for someone without a SIN, with Form T1261 named once, in its pointer sentence.
     expect(text).toContain("A cover letter, and a certified copy of a proof of identity because you have no SIN: leave the SIN box blank on your federal return");
     expect(text.match(/T1261/g)).toEqual(["T1261"]);

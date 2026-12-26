@@ -65,11 +65,14 @@ lines:
     source: "Each state's instructions: its resident return is for a full-year resident; a part-year resident or nonresident files another"
   ST.scopeOtherState:
     label: Wages, or state tax withheld, on a form for another state or for no state named
+    # Checked only once the couple lived in one state, as ST.scopeResidency: each spouse's own state is then the return's
+    # (ST.scopeSpouse refuses the rest, whose forms for the return's state would read as another state's).
     formula: >-
+      if(line.US.joint == 1 and spouse.person.province != person.province, 0,
       if(line.ST.ownOtherStateWages + line.ST.ownOtherStateTax > 0,
       unsupported("A form shows wages, or state tax withheld, for a state other than {state}, or doesn't say for which state: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Taxi doesn't work out {stateCredit} on your {state} return{stateAgreements}"), 0)
       + if(line.US.joint == 1, if(spouse.line.ST.ownOtherStateWages + spouse.line.ST.ownOtherStateTax > 0,
-      unsupported("A form of your spouse's shows wages, or state tax withheld, for a state other than {state}, or doesn't say for which state: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Taxi doesn't work out {stateCredit} on your {state} return{stateAgreements}"), 0), 0)
+      unsupported("A form of your spouse's shows wages, or state tax withheld, for a state other than {state}, or doesn't say for which state: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Taxi doesn't work out {stateCredit} on your {state} return{stateAgreements}"), 0), 0))
     source: >-
       Each state's instructions: income another state taxes gives a credit for tax paid to that state on the resident
       return, unless an agreement between the two states (reciprocity) leaves the wages to the state of residence

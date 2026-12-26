@@ -73,7 +73,30 @@ questions:
       part of {year} they were alive counts: enter 12 if your home was theirs all of that time, 7 if it was theirs more
       than half of that time but not all of it, and otherwise the months they lived with you, or 0 for a child born in
       {year}. A qualifying child, and head of household through someone who lived with you, need more than half of that
-      time; a qualifying surviving spouse's child, and someone not related to you, need all of it.
+      time; a qualifying surviving spouse's child, and someone not related to you, need all of it. For a child adopted or
+      placed with you in {year}, count the months since, the month of the adoption or placement included.
+  # The exception to time lived with you for a child adopted or placed in the year (figures, SUG-8925 §B6.2, decision
+  # O9): asked of someone related as a qualifying child can be, who meets the age test's ages (DEP.ageBand), with 6
+  # months or less (DEP.livedHalfYear); and of your child or foster child with 7 to 11 months where all of the year
+  # decides (DEP.withYouAllYear: a qualifying surviving spouse's child).
+  placedInYear:
+    type: choice
+    module: about
+    dependant: true
+    ask: Adopted by you, or placed with you for adoption or as a foster child, during {year}
+    help: >-
+      A child you adopted in {year}, a child lawfully placed with you in {year} for legal adoption by you, or a foster
+      child placed with you in {year} by an authorized placement agency (a state or local government agency, a
+      tax-exempt organization licensed by a state, or an Indian tribal government or an organization it authorizes) or
+      by a court's judgment, decree or order. Measure from the adoption or placement to December 31. Such a child counts
+      as having lived with you more than half of {year} for head of household, the child tax credit and the earned
+      income credit; and, if your home was theirs the entire time since, as having lived with you all of {year}.
+    options: [entireTime, moreThanHalf, halfOrLess, no]
+    optionLabels:
+      entireTime: Yes, and your home was their main home the entire time since
+      moreThanHalf: Yes, and your home was their main home for more than half of the time since, not all of it
+      halfOrLess: Yes, but your home was their main home for half of the time since or less
+      no: "No"
   fullTimeStudent:
     type: boolean
     module: about
@@ -95,20 +118,45 @@ questions:
     module: about
     dependant: true
     ask: Files a joint return for {year}
-    help: Answer no if they file jointly only to get back tax withheld.
+    help: Answer no if they file jointly only to get back tax withheld or estimated tax paid.
     default: false
   citizenOrResident:
     type: boolean
     module: about
     dependant: true
     ask: A U.S. citizen, U.S. national or U.S. resident alien
+    help: >-
+      A child you adopted, or who was placed with you for adoption, and who lived with you all year counts as a U.S.
+      citizen here if you are a U.S. citizen or national.
     default: true
+  # The citizen test of a dependent also passes for a resident of Canada or Mexico (IRC 152(b)(3)(A); figures, SUG-8917
+  # §3.4): asked once citizenOrResident is No. The child tax credit and the credit for other dependents keep the
+  # narrower test (24(c)(2), 24(h)(4)(B)), so they read citizenOrResident.
+  residentCanadaMexico:
+    type: boolean
+    module: about
+    dependant: true
+    ask: A resident of Canada or Mexico
+    help: >-
+      Lives in Canada or Mexico. Such a dependant can still be your dependent and qualify you for head of household, but
+      not for the child tax credit or the credit for other dependents.
+    default: false
+  # Head of household through a qualifying child who isn't your dependent (figures, SUG-8917 §3.4 and §4.3, decision
+  # O5): asked only of a qualifying child who fails the citizen test, or who isn't listed for lack of a number.
+  childMarried:
+    type: boolean
+    module: about
+    dependant: true
+    ask: Married at the end of {year}
+    default: false
   grossIncome:
     type: money
     module: about
     dependant: true
     ask: Their gross income in {year}
-    help: Income that isn't exempt from tax, such as wages and interest; not social security benefits.
+    help: >-
+      Income that isn't exempt from tax, such as wages and interest; not social security benefits, unless part of them
+      is taxable: count that part.
   supportedByYou:
     type: boolean
     module: about
@@ -302,7 +350,10 @@ questions:
     help: >-
       Taxi doesn't ask for the number or keep it: you write it on the return. An ITIN not used on a federal tax return for
       2022, 2023 or 2024 has expired, and so has one issued before 2013 that was never renewed. It is renewed with Form
-      W-7 sent with the return.
+      W-7 sent with the return. An ATIN never counts for California's earned income tax credit or Young Child Tax Credit
+      (FTB 3514). A baby born and died in {year} who never got a number still counts for them (write "Died" on FTB 3514
+      line 7, with the birth certificate, death certificate or hospital records), and for the dependent exemption credit
+      on Form 540 line 10: this app can't count them yet.
     options: [ssn, itin, renewing, applying, atin, none]
     optionLabels:
       ssn: A social security number that isn't valid for employment
@@ -332,7 +383,8 @@ questions:
       isn't a social security number, and a card marked "Not Valid for Employment" doesn't count. The child tax credit
       needs one (filing jointly, one spouse's is enough); the earned income credit needs one for you and, filing
       jointly, for your spouse; the deductions for tips and overtime need one for the person who received them, and the
-      deduction for seniors one for each person 65 or older.
+      deduction for seniors one for each person 65 or older. California's earned income tax credit and its Young Child
+      and Foster Youth Tax Credits take any social security number, or an ITIN that hasn't expired (FTB 3514).
   # Which number the IRS knows the person by when it isn't a social security number valid for employment, never the
   # number (figures, SUG-4226 §1.2): asked once hasValidSSN is No. `ssn` keeps someone whose social security number
   # isn't valid for employment from being told to apply for an ITIN. It decides the credits that need a number
@@ -361,14 +413,26 @@ questions:
     help: >-
       The home you live in. Rent or mortgage interest, property tax, utilities, repairs and food eaten at home. Head of
       household (through someone who lived with you more than half the year, or more than half of the part of it they
-      were alive) and qualifying surviving spouse need it, and so does the credit for child care when filing separately.
+      were alive) and qualifying surviving spouse need it, and so do, filing separately, being considered unmarried and
+      the credit for child care.
   spouseDiedIn2023Or2024:
     type: boolean
     module: about
     ask: Your spouse died in 2023 or 2024
     help: >-
-      With a dependent child who lived with you all year, you may file as a qualifying surviving spouse. A child born or
-      who died in {year} lived with you all year if your home was theirs all of the time they were alive.
+      With a child or stepchild who lived with you all year, you may file as a qualifying surviving spouse, even if the
+      child isn't your dependent because of their income or a joint return, or because someone can claim you. A child
+      born or who died in {year} lived with you all year if your home was theirs all of the time they were alive.
+  # Qualifying surviving spouse, condition 5 (figures, SUG-8917 §1.4): asked once spouseDiedIn2023Or2024 is Yes, of a
+  # widow or widower with a child who could make them one (US.qss).
+  couldFileJointlyYearOfDeath:
+    type: boolean
+    module: about
+    ask: You could have filed a joint return with your spouse for the year they died
+    help: >-
+      Even if you didn't. You couldn't if, for example, you or your spouse was a nonresident alien that year and you
+      didn't choose to be treated as residents.
+    default: true
 
 lines:
   # Who qualifies, for each dependant. Not checked here: the tie-breaker when your qualifying child is someone else's
@@ -386,13 +450,28 @@ lines:
       if(dependant.answer.relationship == "child" or dependant.answer.relationship == "foster"
       or dependant.answer.relationship == "sibling" or dependant.answer.relationship == "descendant", 1, 0)
     source: "Instructions, Qualifying child: your son, daughter, stepchild, foster child, brother, sister, or a descendant of any of them"
-  DEP.ageTest:
+  # The age test's ages, without its younger-than-you part (figures, SUG-8925 §B1.2): who could be someone else's
+  # qualifying child (DEP.othersChildTest), whose age the app doesn't know.
+  DEP.ageBand:
     each: dependant
-    label: Meets the qualifying child's age test (1 for yes)
+    label: Under 19, or under 24 and a full-time student, or permanently and totally disabled (1 for yes)
     formula: >-
       if(dependant.age < 19, 1, if(dependant.age < 24, if(dependant.answer.fullTimeStudent, 1, if(dependant.answer.disabled, 1, 0)),
       if(dependant.answer.disabled, 1, 0)))
     source: "Instructions, Qualifying child: under 19 at the end of {year}, or under 24 and a full-time student, or any age and permanently and totally disabled"
+  # Younger than you, or than either spouse filing jointly, by birth date: the same date isn't younger (figures,
+  # SUG-8925 §B1.1, O4). The disabled branch has no such test. Each question is asked only where it decides.
+  DEP.ageTest:
+    each: dependant
+    label: Meets the qualifying child's age test (1 for yes)
+    formula: >-
+      if(dependant.age < 19, if(dependant.youngerThanYou == 1, 1, if(dependant.answer.disabled, 1, 0)),
+      if(dependant.age < 24, if(dependant.youngerThanYou == 1, if(dependant.answer.fullTimeStudent, 1, if(dependant.answer.disabled, 1, 0)),
+      if(dependant.answer.disabled, 1, 0)), if(dependant.answer.disabled, 1, 0)))
+    source: >-
+      Instructions, Who Qualifies as Your Dependent, Step 1 (p. 17), and line 27a, Step 3 (p. 41): under 19 at the end of
+      {year} and younger than you (or your spouse if filing jointly), or under 24, a full-time student and younger, or
+      any age and permanently and totally disabled; Pub. 501, Child must be younger than you or your spouse
   # A child born in 2025 lived with you all year when your home was theirs for more than half of the time they were
   # alive (the residency test's exception); the months alive count the birth month. Someone who died in 2025 isn't
   # known to the app: the question's help asks for 12 when your home was theirs all of the part of the year they were
@@ -414,30 +493,68 @@ lines:
     each: dependant
     label: Lived with you all year, a child born in {year} every month since their birth (1 for yes)
     formula: >-
-      if(dependant.age == 0, if(dependant.answer.monthsWithYou >= 13 - dependant.birthMonth, 1, 0),
-      if(dependant.answer.monthsWithYou == 12, 1, 0))
+      if(dependant.age == 0 and dependant.answer.monthsWithYou >= 13 - dependant.birthMonth, 1,
+      if(dependant.answer.monthsWithYou == 12, 1, if(dependant.answer.relationship == "child" or dependant.answer.relationship == "foster",
+      if(dependant.answer.placedInYear == "entireTime", 1, 0), 0)))
     source: >-
       Instructions, Exception to time lived with you, and Pub. 501, Qualifying Surviving Spouse and Qualifying Relative
       (member of household): a person born or who died during the year lived with you all year if your home was theirs
-      the entire time they were alive in it
+      the entire time they were alive in it; and someone you adopted, or who was placed with you for adoption or as an
+      eligible foster child, in {year}, if your main home was theirs the entire time since (Instructions, Who Qualifies
+      as Your Dependent, p. 21; Pub. 501, Qualifying Surviving Spouse, Adopted child)
+  # The residency test of a qualifying child (figures, SUG-8925 §B6.2): more than half the year with you, or, for a
+  # child adopted or placed with you in the year, more than half the time since. Not months set to 12: the all-year
+  # tests (DEP.withYouAllYear) have their own exception. The care credit's DEP.livedWithYou, DEP.hohQualifying's
+  # qualifying relative and DEP.apartChild keep reading the months (O12).
+  DEP.livedHalfYear:
+    each: dependant
+    label: Lived with you more than half of {year}, or more than half the time since an adoption or placement in {year} (1 for yes)
+    formula: >-
+      if(line.DEP.monthsWithYou >= 7, 1, if(line.DEP.relatedChild == 0, 0, if(line.DEP.ageBand == 0, 0,
+      if(dependant.answer.placedInYear == "entireTime" or dependant.answer.placedInYear == "moreThanHalf", 1, 0))))
+    source: >-
+      Instructions, Who Qualifies as Your Dependent, Exception to time lived with you (p. 21), and line 27a, Exception to
+      time lived with you (p. 43): someone you adopted in {year}, who was lawfully placed with you for legal adoption by
+      you in {year}, or an eligible foster child placed with you during {year}, is considered to have lived with you for
+      more than half of {year} if your main home was theirs for more than half the time since
+  # The citizen test of a dependent (IRC 152(b)(3); figures, SUG-8917 §3.4): a U.S. citizen, national or resident
+  # alien, or a resident of Canada or Mexico. Dependency, head of household through a dependent, a qualifying surviving
+  # spouse's child and the care credit read it; the child tax credit and the credit for other dependents don't.
+  DEP.citizenTest:
+    each: dependant
+    label: Meets a dependent's citizen or resident test (1 for yes)
+    formula: "if(dependant.answer.citizenOrResident, 1, if(dependant.answer.residentCanadaMexico, 1, 0))"
+    source: >-
+      Instructions, Who Qualifies as Your Dependent, Step 2, question 1 and Step 4, question 2: a U.S. citizen, U.S.
+      resident alien, U.S. national, or a resident of Canada or Mexico; Exception to citizen test (an adopted child);
+      26 USC §152(b)(3)
+  # Step 1's qualifying child without the citizen test: head of household through an unmarried qualifying child reads
+  # it (26 USC §2(b)(1)(A)(i) reads §152(c), which has none), and DEP.qualifyingChild adds the test.
+  DEP.qcTests:
+    each: dependant
+    label: Meets the qualifying child's tests other than the citizen test (1 for yes)
+    formula: >-
+      if(line.DEP.relatedChild == 1 and line.DEP.livedHalfYear == 1 and line.DEP.ageTest == 1
+      and not dependant.answer.paidOwnSupport and not dependant.answer.filedJointReturn, 1, 0)
+    source: "Instructions, Who Qualifies as Your Dependent, Step 1: lived with you more than half of {year} (or of the time since an adoption or placement), younger than you unless disabled, didn't pay over half of their own support, files no joint return"
   DEP.qualifyingChild:
     each: dependant
     label: A qualifying child (1 for yes)
-    formula: >-
-      if(line.DEP.relatedChild == 1 and line.DEP.monthsWithYou >= 7 and line.DEP.ageTest == 1
-      and not dependant.answer.paidOwnSupport and not dependant.answer.filedJointReturn and dependant.answer.citizenOrResident, 1, 0)
-    source: "Instructions, Who Qualifies as Your Dependent: lived with you more than half of {year}, didn't pay over half of their own support, files no joint return"
-  # Who could be someone else's qualifying child (figures, SUG-8915 §A5.1): not yours, meets the age test, didn't pay
-  # over half of their own support, files no joint return, and is related to you as a qualifying child can be (with you
-  # 6 months or less), an other relative (their own parents'), or not related (a parent's living with you). A dependant
-  # who is your parent is left out (the comment above DEP.relatedChild).
+    formula: "if(line.DEP.qcTests == 1, line.DEP.citizenTest, 0)"
+    source: "Instructions, Who Qualifies as Your Dependent: Step 1, and the citizen test of Step 2"
+  # Who could be someone else's qualifying child (figures, SUG-8915 §A5.1): not yours, meets the age test's ages
+  # (DEP.ageBand: the other person's age isn't known), didn't pay over half of their own support, files no joint return,
+  # and is related to you as a qualifying child can be (with you 6 months or less, or older than you whatever the
+  # months: SUG-8925 §B1.2), an other relative (their own parents'), or not related (a parent's living with you). A dependant
+  # who is your parent is left out (the comment above DEP.relatedChild). One who meets Step 1 with you lived with you
+  # more than half the year, so with no one else, whatever their citizenship.
   DEP.othersChildTest:
     each: dependant
     label: Could be someone else's qualifying child (1 for yes)
     formula: >-
-      if(line.DEP.qualifyingChild == 1, 0, if(line.DEP.relatedChild == 1 or dependant.answer.relationship == "relative"
+      if(line.DEP.qcTests == 1, 0, if(line.DEP.relatedChild == 1 or dependant.answer.relationship == "relative"
       or dependant.answer.relationship == "none", if(not dependant.answer.paidOwnSupport and not dependant.answer.filedJointReturn
-      and line.DEP.ageTest == 1, 1, 0), 0))
+      and line.DEP.ageBand == 1, 1, 0), 0))
     source: >-
       Instructions, Who Qualifies as Your Dependent, Step 1 (a qualifying child's relationship, age, support and joint
       return tests) and Step 4: "Who wasn't a qualifying child (see Step 1) of any taxpayer for {year}"
@@ -450,7 +567,7 @@ lines:
     each: dependant
     label: Released to you by their other parent, the custodial parent (1 for yes)
     formula: >-
-      if(dependant.answer.relationship == "child" and line.DEP.othersChildTest == 1 and dependant.answer.citizenOrResident,
+      if(dependant.answer.relationship == "child" and line.DEP.othersChildTest == 1 and line.DEP.citizenTest == 1,
       if(dependant.answer.releasedToYou == "no", 0, if(dependant.answer.parentsApart and dependant.answer.parentsCustody,
       if(dependant.answer.supportedByYou, 1, if(dependant.answer.parentsSupport, 1, 0)), 0)), 0)
     source: >-
@@ -466,7 +583,7 @@ lines:
     label: Released by you to their other parent (1 for yes)
     formula: >-
       if(dependant.answer.relationship == "child", if(line.DEP.qualifyingChild == 1, if(dependant.answer.releasedToOther, 1, 0),
-      if(line.DEP.othersChildTest == 1 and dependant.answer.citizenOrResident, if(dependant.answer.releasedToYou == "no",
+      if(line.DEP.othersChildTest == 1 and line.DEP.citizenTest == 1, if(dependant.answer.releasedToYou == "no",
       if(dependant.answer.releasedToOther, 1, 0), 0), 0)), 0)
     source: >-
       Instructions, Children of divorced or separated parents: "only the noncustodial parent can claim the child for
@@ -479,12 +596,13 @@ lines:
       if(line.DEP.qualifyingChild == 1, 0, if(line.DEP.releasedToYou == 1, 0,
       if(dependant.answer.relationship == "none" and line.DEP.withYouAllYear == 0, 0,
       if(dependant.answer.grossIncome < param.relativeIncomeLimit and dependant.answer.supportedByYou
-      and dependant.answer.citizenOrResident and not dependant.answer.filedJointReturn,
+      and line.DEP.citizenTest == 1 and not dependant.answer.filedJointReturn,
       if(line.DEP.othersChildTest == 1, if(dependant.answer.livedWithOther == "taxpayer", 0, if(line.DEP.releasedAway == 1, 0, 1)), 1), 0))))
     source: >-
       Instructions, Qualifying relative: related to you or lived with you all year, not a qualifying child of any
       taxpayer for {year} (a person isn't a taxpayer if not required to file and filing none, or only for a refund of
-      tax withheld or estimated tax paid), gross income under $5,200, and you paid over half of their support
+      tax withheld or estimated tax paid), gross income under $5,200, and you paid over half of their support; Step 4,
+      question 2: a U.S. citizen, U.S. resident alien, U.S. national, or a resident of Canada or Mexico
   DEP.dependent:
     each: dependant
     label: Your dependent (1 for yes)
@@ -496,12 +614,13 @@ lines:
     each: dependant
     label: A qualifying child for the child tax credit (1 for yes)
     formula: >-
-      if((line.DEP.qualifyingChild == 1 or line.DEP.releasedToYou == 1) and line.DEP.releasedAway == 0 and dependant.age < 17,
-      if(dependant.answer.hasSSN, 1, 0), 0)
+      if((line.DEP.qualifyingChild == 1 or line.DEP.releasedToYou == 1) and line.DEP.releasedAway == 0 and dependant.age < 17
+      and dependant.answer.citizenOrResident, if(dependant.answer.hasSSN, 1, 0), 0)
     source: >-
       8812 instructions: a qualifying child under 17 at the end of {year} with a social security number valid for
       employment; a child released to you counts, one you released doesn't (Instructions, Children of divorced or
-      separated parents)
+      separated parents). A U.S. citizen, U.S. national or U.S. resident alien, not a resident of Canada or Mexico
+      (Instructions, Step 3, question 2; 26 USC §24(c)(2))
   # The credit for other dependents and the education credits need the dependant's SSN, ITIN or ATIN, issued by the due
   # date; an ITIN applied for by then counts once issued, and so, for the credits, does one renewed with the return
   # (SUG-4226 §1.6; SUG-8920 item 2). Each answer that counts is named: `none` doesn't.
@@ -519,7 +638,11 @@ lines:
   DEP.odcDependent:
     each: dependant
     label: A dependent with a number the credit for other dependents takes (1 for yes)
-    formula: "if(line.DEP.dependent == 1, line.DEP.hasTin, 0)"
+    formula: "if(line.DEP.dependent == 1 and dependant.answer.citizenOrResident, line.DEP.hasTin, 0)"
+    source: >-
+      8812 instructions, Credit for Other Dependents (ODC): a dependent with an SSN, ITIN or ATIN who is a U.S. citizen,
+      U.S. national or U.S. resident alien, not a resident of Canada or Mexico (Instructions, Step 5, question 3; 26 USC
+      §24(h)(4)(B))
   # Form W-7 sent with this return, for a dependant counted on it (forms.yaml formsToAdd.W7DEP, notes.W7MAIL).
   DEP.w7:
     each: dependant
@@ -530,43 +653,130 @@ lines:
     source: "Instructions for Form W-7 (Rev. December 2024), How To Apply, p. 5: attach each Form W-7 to the front of the return"
   # Head of household's Test 2: someone who lived with you more than half the year, in the home whose cost you paid over
   # half of (US.hoh reads paidHalfOfHome). A qualifying child counts even when you released them to their other parent
-  # (Test 2, item 4), and one released to you doesn't (item 1a), as DEP.qualifyingChild is about where they lived.
+  # (Test 2, item 4), and one released to you doesn't (item 1a), as DEP.qcTests is about where they lived. An unmarried
+  # qualifying child counts whether or not they are your dependent (item 2: when you can be claimed, when they fail the
+  # citizen test, or with no number to list them by), and a married one when you can list them as your dependent, or
+  # can't only because someone can claim you (item 3). The Code (26 USC §2(b)(1)(A)(i)) names only §152(b)(2) and
+  # (b)(3) for a married child; a married child not listed for lack of a number doesn't count either (decision O5;
+  # rare), so the number is read only when it decides: not for someone who can be claimed (item 3), nor for a child you
+  # released (item 4), neither of whom is listed whatever their number. A qualifying relative must be your dependent with a number (§151(e); decision O4), so someone who can be
+  # claimed has none (§152(b)(1); figures, SUG-8917 §3.2, §3.4 and §4.1).
   DEP.hohQualifying:
     each: dependant
     label: Lets you file as head of household, living with you (1 for yes)
     formula: >-
-      if(line.DEP.qualifyingChild == 1, 1, if(line.DEP.qualifyingRelative == 1, if(dependant.answer.relationship == "none", 0,
-      if(line.DEP.monthsWithYou >= 7, 1, 0)), 0))
+      if(line.DEP.qcTests == 1, if(line.DEP.citizenTest == 0, if(dependant.answer.childMarried, 0, 1),
+      if(return.line.US.claimsDependants == 0, 1, if(line.DEP.releasedAway == 1, 1,
+      if(line.DEP.hasTin == 1, 1, if(dependant.answer.childMarried, 0, 1))))),
+      if(return.line.US.claimsDependants == 0, 0, if(line.DEP.qualifyingRelative == 1, if(dependant.answer.relationship == "none", 0,
+      if(line.DEP.monthsWithYou >= 7, line.DEP.hasTin, 0)), 0)))
     source: >-
-      Instructions, Head of Household, Test 2: a qualifying child, or a related qualifying relative, who lived with you
-      more than half of {year}; not your child claimed because of the rule for Children of divorced or separated
-      parents, but your qualifying child who isn't your dependent because of it
+      Instructions, Head of Household, Test 2: a person you can claim as a dependent, a related qualifying relative,
+      who lived with you more than half of {year}; your unmarried qualifying child who isn't your dependent; your married
+      qualifying child who isn't your dependent only because you can be claimed; your qualifying child who isn't your
+      dependent because of the rule for Children of divorced or separated parents; not your child claimed because of
+      that rule. Pub. 501, Table 4: an unmarried qualifying child whether or not they meet the citizen or resident test.
+      26 USC §2(b)(1)(A), §151(e)
   # Test 1: your father or mother (by birth or adoption; not a grandparent or stepparent, who must live with you), your
   # qualifying relative, who lived with you 6 months or less in a home that was their main home all year, whose cost you
-  # paid over half of (figures, SUG-8915 §A4.3; a home that moved counts as one, over the year).
+  # paid over half of (figures, SUG-8915 §A4.3; a home that moved counts as one, over the year). They must be your
+  # dependent, with a number (decision O4), so not when someone can claim you (figures, SUG-8917 §4.1).
   DEP.hohParent:
     each: dependant
     label: Your father or mother who lets you file as head of household without living with you (1 for yes)
     formula: >-
+      if(return.line.US.claimsDependants == 0, 0,
       if(line.DEP.qualifyingRelative == 1 and dependant.answer.relationship == "parent" and line.DEP.monthsWithYou < 7,
-      if(dependant.answer.fatherOrMother, if(dependant.answer.paidHalfOfParentHome, 1, 0), 0), 0)
+      if(dependant.answer.fatherOrMother, if(dependant.answer.paidHalfOfParentHome, line.DEP.hasTin, 0), 0), 0))
     source: >-
       Instructions, Head of Household, Test 1: you paid over half the cost of keeping up a home that was the main home
       for all of {year} of your parent whom you can claim as a dependent; your parent didn't have to live with you. 26
       USC §2(b)(1)(B): the father or mother of the taxpayer; Reg. §1.2-2(b)(4), (c)(2) and (d); Pub. 501, Table 4
+  # Listed in Form 1040's Dependents: your dependent, on a return that claims dependants, with a number or one applied
+  # for or renewed with Form W-7 (IRC 6109; figures, SUG-8917 §3.2 and §3.3, decision O7). One with no number isn't
+  # listed (forms.yaml F1040 dependants).
+  DEP.listed:
+    each: dependant
+    label: Listed as your dependent on Form 1040 (1 for yes)
+    formula: "if(return.line.US.claimsDependants == 0, 0, if(line.DEP.dependent == 0, 0, line.DEP.hasTin))"
+    source: >-
+      Instructions, Dependents: enter each dependent's social security number, or the ITIN or ATIN of one who doesn't
+      have and can't get one (Pub. 501, Social Security Numbers (SSNs) for Dependents); an ITIN applied for with Form
+      W-7 attached to the return is entered by the IRS (Instructions for Form W-7)
   # The name in Form 1040's entry space "If you checked the HOH or QSS box, enter the child's name if the qualifying
-  # person is a child but not your dependent" (forms.yaml F1040 qualifyingChildName): your qualifying child you released
-  # to their other parent, who still makes you head of household.
+  # person is a child but not your dependent" (forms.yaml F1040 qualifyingChildName): a qualifying child who makes you
+  # head of household but isn't listed as your dependent (Test 2, items 2 to 4: released to their other parent, failing
+  # the citizen test, with no number, or on the return of someone who can be claimed).
   DEP.hohNotDependent:
     each: dependant
-    label: A child who lets you file as head of household but isn't your dependent (1 for yes)
-    formula: "if(line.DEP.hohQualifying == 1 and line.DEP.dependent == 0, 1, 0)"
-    source: "Instructions, Head of Household, Test 2, item 4, and Form 1040, page 1: enter the child's name if the qualifying person is a child but not your dependent"
+    label: A child who lets you file as head of household but isn't listed as your dependent (1 for yes)
+    formula: "if(line.DEP.hohQualifying == 1, if(line.DEP.listed == 1, 0, 1), 0)"
+    source: "Instructions, Head of Household, Test 2, items 2 to 4, and Form 1040, page 1: enter the child's name if the qualifying person is a child but not your dependent"
+  # A qualifying surviving spouse's child (figures, SUG-8917 §1.3; decisions O1 and O7): a child or stepchild (not a
+  # foster child) who lived with you all year, meets the citizen test, and is your qualifying child, or your qualifying
+  # relative but for their gross income (exception a) and their joint return (b, §152(b)(2)); whether someone can claim
+  # you (c, §152(b)(1)) isn't read. A child you released to their other parent doesn't count, nor one with no number
+  # (§2(a)(1)(B)(ii): you must be entitled to a deduction under §151, which §151(e) allows only with their number;
+  # DEP.qssTin). The second branch's "not anyone's qualifying child" can't fail: a child who lived with you all year and
+  # meets the age test is your qualifying child. DEP.qssPossible is all of it but the number, which US.qss reads last, so
+  # the number of a child whom nothing else reads it for (exceptions a and b) is asked only where it decides.
+  DEP.qssPossible:
+    each: dependant
+    label: Could let a widow or widower file as a qualifying surviving spouse, but for their number (1 for yes)
+    formula: >-
+      if(dependant.answer.relationship == "child" and line.DEP.withYouAllYear == 1 and line.DEP.citizenTest == 1,
+      if(line.DEP.qualifyingChild == 1, if(line.DEP.releasedAway == 1, 0, 1),
+      if(dependant.answer.supportedByYou, 1, 0)), 0)
+    source: >-
+      Instructions, Qualifying Surviving Spouse, conditions 2 and 3: a child or stepchild (not a foster child) whom you
+      can claim as a dependent or could claim except for the three exceptions, who lived in your home all of {year}
   DEP.qssChild:
     each: dependant
     label: Lets a widow or widower file as a qualifying surviving spouse (1 for yes)
-    formula: 'if(dependant.answer.relationship == "child" and line.DEP.dependent == 1 and line.DEP.withYouAllYear == 1, 1, 0)'
-    source: "Instructions, Qualifying Surviving Spouse: a child or stepchild (not a foster child) you can claim, who lived in your home all year"
+    formula: "if(line.DEP.qssPossible == 1, line.DEP.qssTin, 0)"
+    source: >-
+      Instructions, Qualifying Surviving Spouse, condition 2: a child or stepchild (not a foster child) whom you can
+      claim as a dependent or could claim except that the child had gross income of $5,200 or more, filed a joint
+      return, or you could be claimed as a dependent on someone else's return; condition 3: lived in your home all of
+      {year}. 26 USC §2(a)(1)(B), §151(e)
+  # The number a qualifying surviving spouse's child needs (decision O7): listed as your dependent, one the credit for
+  # other dependents takes (DEP.hasTin), an ITIN applied for or renewed with Form W-7 included (DEP.w7 names it); not
+  # listed (their income or joint return, or someone can claim you), one already issued, as an ITIN isn't assigned or
+  # renewed for a qualifying surviving spouse's child who isn't claimed as a dependent on the return. Each answer that
+  # counts is named: `renewing`, `applying` and `none` don't.
+  DEP.qssTin:
+    each: dependant
+    label: Has the number a qualifying surviving spouse's child needs (1 for yes)
+    formula: >-
+      if(line.DEP.listed == 1, line.DEP.hasTin, if(dependant.answer.hasSSN, 1, if(dependant.answer.dependantTin == "ssn"
+      or dependant.answer.dependantTin == "itin" or dependant.answer.dependantTin == "atin", 1, 0)))
+    source: >-
+      26 USC §2(a)(1)(B)(ii) and §151(e); Instructions for Form W-7 (Rev. December 2024), Allowable tax benefit: an ITIN
+      will not be assigned or renewed for an HOH or QSS qualifying person who is not also claimed as a dependent on an
+      attached tax return
+  # The entry space for a qualifying surviving spouse: their child who isn't listed as their dependent.
+  DEP.qssNotListed:
+    each: dependant
+    label: A child who lets you file as a qualifying surviving spouse but isn't listed as your dependent (1 for yes)
+    formula: "if(line.DEP.qssChild == 1, if(line.DEP.listed == 1, 0, 1), 0)"
+    source: "Instructions, Qualifying Surviving Spouse, condition 2: if the child isn't claimed as your dependent, enter the child's name in the entry space"
+  # Married persons who live apart (IRC 7703(b), through §2(c); figures, SUG-8917 §2.1 to §2.4 and §2.8): a son,
+  # daughter, stepchild or foster child (§152(f)(1)) whose main home your home was for more than half the year, and whom
+  # you can claim as your dependent, with a number (decision O7), or could but for §152(e): your qualifying child you
+  # released to their other parent (DEP.releasedAway; only a parent by birth or adoption can release). Someone who can
+  # be claimed is entitled to no deduction under §151 (§152(b)(1)), which a release doesn't change.
+  DEP.apartChild:
+    each: dependant
+    label: A child who lets a married person who lived apart be considered unmarried (1 for yes)
+    formula: >-
+      if(dependant.answer.relationship == "child" or dependant.answer.relationship == "foster",
+      if(line.DEP.monthsWithYou >= 7, if(return.line.US.claimsDependants == 0, 0,
+      if(line.DEP.dependent == 1, line.DEP.hasTin, line.DEP.releasedAway)), 0), 0)
+    source: >-
+      Instructions, Married persons who live apart: your home was the main home of your child, stepchild, or foster
+      child for more than half of {year}, and you can claim this child as your dependent or could claim the child except
+      that the child's other parent can claim the child under the rule for Children of divorced or separated parents.
+      26 USC §7703(b)(1)
   # Schedule 8812: the child tax credit, the credit for other dependents, and the additional child tax credit. Someone
   # who can be claimed as a dependent claims no one.
   US.claimsDependants:

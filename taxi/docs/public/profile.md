@@ -71,13 +71,19 @@ In a US year, a married couple chooses how to file:
   spouse must be in the year (add them under **People in the** *year* **US returns** on **Returns**); taking them out of the year makes it
   separate.
 - **Married filing separately:** a return each. Each dependant is claimed on one of the two returns: each dependant's
-  card asks **Claimed on whose return**.
+  card asks **Claimed on whose return**. Filing separately, you are considered unmarried, so head of household with a
+  qualifying person, when your spouse was a nonresident alien for some or all of the year (asked when their return isn't
+  prepared here), or when you lived apart all of the last 6 months of the year, paid over half the cost of your home,
+  and your child, stepchild or foster child lived there more than half the year as your dependent, or would have but for
+  your release to their other parent.
 
 Unmarried, Taxi works out the filing status from your answers: single; head of household, with a qualifying child or
 relative who lived with you more than half the year when you paid over half the cost of keeping up your home, or with
-your father or mother, your dependent, when you paid over half the cost of keeping up their home all year; or qualifying
-surviving spouse, when your spouse
-died in one of the two years before the tax year and a child lived with you all year. If your spouse died in the tax
+your father or mother, your dependent, when you paid over half the cost of keeping up their home all year (someone who
+can be claimed as a dependent is head of household only through their qualifying child); or qualifying surviving spouse,
+when your spouse died in one of the two years before the tax year, you could have filed jointly for that year, and your
+child or stepchild lived with you all year as your dependent, or would have but for their income, their joint return or
+someone being able to claim you. If your spouse died in the tax
 year, you can file jointly for that year:
 Taxi doesn't prepare that return yet, and says so. Finish shows a hint when filing jointly or separately would cost a
 married couple less.
@@ -168,8 +174,10 @@ for your child, whether you released them to their other parent. See "Dependents
 Filing separately, a couple either both itemize deductions or both take the standard deduction. When your spouse's
 return is prepared here too, Taxi works out your two returns both ways and keeps whichever costs the two of you less.
 When it isn't, Personal info asks whether your spouse itemizes. California has the same rule for its own returns,
-apart from the federal choice: a California resident filing separately is asked whether their spouse itemizes on their
-California return.
+apart from the federal choice: when your spouse's California return is prepared here too, Taxi takes whichever deducts
+more for the two of you together (once both returns can be worked out, it works them out both ways and keeps whichever
+costs the two of you less); when your spouse's return isn't prepared here, a California resident filing separately is
+asked whether their spouse itemizes on their California return.
 
 ## Save the step
 

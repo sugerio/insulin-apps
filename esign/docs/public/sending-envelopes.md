@@ -69,7 +69,7 @@ To send a PDF of your own without making a template, choose **New envelope** ›
    a sign-by day are optional. **Next: place fields**.
 2. **Fields.** The field editor opens on the PDF, with a role for each signer ("partner — Pat Partner"). Place each
    signer's fields as on a template (see [Place fields](/docs/esign/templates#place-fields)): at least one required
-   **Signature** each. **Next: review**.
+   field each. **Next: review**.
 3. **Review and send.** Check the document, each signer and how many fields they have, the message and the deadline,
    and choose **Send for signature**.
 

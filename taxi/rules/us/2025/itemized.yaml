@@ -88,10 +88,15 @@ questions:
     module: deductions
     parent: hasItemized
     ask: Medical and dental expenses
+    # Premiums paid before tax, and the long-term care limit: Schedule A instructions, line 1 and "Cafeteria plans"
+    # (sa6251-G6, SUG-8913). The limit is asked of no one: the help says it, and the amount entered is within it.
     help: >-
       What you paid in {year} for medical and dental care, prescriptions and health insurance premiums for you and your
-      family, less what insurance or anyone else paid back and what you paid with money from an HSA. Only the part over
-      7.5% of your AGI counts.
+      family, less what insurance or anyone else paid back and what you paid with money from an HSA. Leave out premiums
+      taken from your pay before tax (through your employer's plan, a cafeteria plan): they aren't in box 1 of your W-2,
+      so they are already left out of your income. Premiums for long-term care insurance count only up to a limit set by
+      the age, at the end of {year}, of the person they cover (Schedule A instructions, line 1). Only the part over 7.5%
+      of your AGI counts.
   itemStateTax:
     type: money
     module: deductions
@@ -100,22 +105,36 @@ questions:
     help: >-
       What the forms you entered don't show: estimated state and local tax payments for {year}, a balance you paid in {year}
       for {lastYear}, and tax withheld on a form you haven't entered: Form 1099-G (box 11), 1099-MISC (box 16), 1099-K (box 8),
-      1099-B (box 16), 1099-OID (box 14) or W-2G (boxes 15 and 17). Also what you had to pay into a state disability or
-      family leave fund, such as California's SDI (often in box 14 of your W-2). The tax withheld on your W-2s (boxes 17
-      and 19), 1099-INT (box 17), 1099-DIV (box 16), 1099-NEC (box 5) and 1099-R (boxes 14 and 17) is counted already:
-      don't add it again. Don't count a refund you expect, or a tax you deducted as a business expense.
+      1099-OID (box 14) or W-2G (boxes 15 and 17), and on a 1099-B (box 16) even if you entered it: Taxi doesn't read that
+      box. Also what you had to pay into a state disability or family leave fund, such as California's SDI (often in box 14
+      of your W-2). The tax withheld on your W-2s (boxes 17 and 19), 1099-INT (box 17), 1099-DIV (box 16), 1099-NEC (box 5)
+      and 1099-R (boxes 14 and 17) is counted already: don't add it again. Don't count a refund you expect, or a tax you
+      deducted as a business expense.
   itemRealEstateTax:
     type: money
     module: deductions
     parent: hasItemized
-    ask: Real estate taxes
-    help: Property tax you paid in {year} on your home or land, yourself or through your lender (box 10 of a Form 1098 often shows it).
+    # Foreign real estate and personal property taxes aren't deductible: Schedule A instructions, "Taxes You Can't Deduct"
+    # and line 5b (sa6251-G5, SUG-8913); a U.S. territory's and the District of Columbia's are a state's (IRC 164(b)(2),
+    # SUG-9732). For everyone: the help says it, and no one is refused for itemizing. California (Schedule CA (540)
+    # instructions, line 6, column C) and New York (IT-196, line 8) may still allow foreign real estate taxes; until their
+    # returns take them (SUG-9138, SUG-9144), the help says so.
+    ask: Real estate taxes paid to a U.S. state, territory or local government
+    help: >-
+      Property tax you paid in {year} on your home or land, yourself or through your lender (box 10 of a Form 1098 often
+      shows it), to a U.S. state, the District of Columbia, a U.S. territory such as Puerto Rico or Guam, or a local
+      government in one of them. Not property tax paid to another country: foreign real estate taxes aren't deductible
+      (Schedule A, line 5b). California and New York may allow them on their own returns, but Taxi doesn't take them
+      there yet, so your state tax may come out too high.
   itemPersonalPropertyTax:
     type: money
     module: deductions
     parent: hasItemized
-    ask: Personal property taxes
-    help: A yearly tax based on the value of a car or boat, for example.
+    ask: Personal property taxes paid to a U.S. state, territory or local government
+    help: >-
+      A yearly tax based on the value of a car or boat, for example, charged by a U.S. state, the District of Columbia, a
+      U.S. territory such as Puerto Rico or Guam, or a local government in one of them. Foreign personal property taxes
+      aren't deductible (Schedule A, line 5c).
   itemMortgageOther:
     type: money
     module: deductions
@@ -165,6 +184,9 @@ lines:
   US.own1099IncomeTax:
     label: State and local income taxes withheld on this person's 1099s
     formula: "sum(INT.box17) + sum(DIV.box16) + sum(NEC.box5) + sum(RIRA.box14) + sum(RIRA.box17) + sum(R.box14) + sum(R.box17)"
+    source: >-
+      Schedule A instructions, line 5a: state and local income taxes withheld in {year}. On the 1099s this app reads: Form
+      1099-INT, box 17; Form 1099-DIV, box 16; Form 1099-NEC, box 5; Form 1099-R, boxes 14 and 17
   US.ownRealEstateTax:
     label: Real estate taxes this person paid
     formula: "if(answer.hasItemized, answer.itemRealEstateTax, 0)"

@@ -99,3 +99,11 @@ params:
     label: Adjusted family income where the New Brunswick low-income tax reduction starts to go down
     source: "Provisional (not published for 2026 yet; confirm on the 2026 NB428, low-income tax reduction): NB ITA s. 49.1(2)(d)(ii) \"$19,177\": the 2022 amount (s. 16.1(1.8)(b) suspends indexing of s. 49.1 for 2022; S.N.B. 2022, c. 24, s. 5). Indexed by s. 16.1(2): 2023 20,385.151, 2024 21,343.253, 2025 21,919.521 (prints 21,920 ✓), 2026 × 1.020 = 22,357.911 → 22,358 (s. 16.1(4))"
     value: 22358
+
+lines:
+  # Line 86's note gave the incomes below which 2025's reduction is more than zero, $48,653 single and $75,387 otherwise:
+  # the base plus line 80's reduction at 3%, figures no param holds. For 2026, the same line without them.
+  NB428.86:
+    label: New Brunswick low-income tax reduction
+    formula: "if(line.NB.claimsReduction == 1, max(0, line.NB428.80 - line.NB428.85), 0)"
+    source: "NB428 line 86: line 80 less line 85, when more than zero"

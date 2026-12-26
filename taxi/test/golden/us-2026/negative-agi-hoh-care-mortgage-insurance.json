@@ -47,8 +47,11 @@
 "hasLossCarryover":true,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":true,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":true,
 "shortLossCarryover":"5000",
 "longLossCarryover":"0",
@@ -71,7 +74,9 @@
 "registeredPartnerInCommunityState":false,
 "digitalAssets":false,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"qualifyingChildOfOther":"no",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

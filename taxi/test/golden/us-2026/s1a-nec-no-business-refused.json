@@ -1,0 +1,59 @@
+{
+"about":"Single, Florida: a Form 1099-NEC with cash tips in box 1b (300, code 102) and no self-employment income answered: the slip has no business to belong to, and the return is refused as before, never guessing one; the message now also names the 1099-NEC incomes that aren't a business's (Form 1099-NEC (Rev. December 2026), Instructions for Recipient: a hobby or sporadic activity, on Schedule 1's other income; an employee, with Form 8919), which this app doesn't take. SUG-9801 (for SUG-9799)",
+"input":{
+"country":"us",
+"year":2026,
+"people":[{"id":"p1","name":"Pia Holm","role":"self","birthDate":"1995-07-04","province":"FL","residentAllYear":true}],
+"family":{"maritalStatus":"single","dependants":[]},
+"answers":{
+"p1":{
+"hasWages":true,
+"hasInterest":false,
+"hasTipsOrOvertime":false,
+"canBeClaimed":false,
+"isBlind":false,
+"estimatedPayments":"0",
+"hasCarLoan":false,
+"hasSelfEmployment":false,
+"hasStudentLoan":false,
+"paidForEducation":false,
+"hasDividends":false,
+"hasBrokerSales":false,
+"hasIraDistribution":false,
+"hasPension":false,
+"hasSocialSecurity":false,
+"hasLossCarryover":false,
+"hasHsa":false,
+"hasIraContribution":false,
+"hasRothContribution":false,
+"hasItemized":false,
+"hasOtherIncome":false,
+"paidForCare":false,
+"registeredPartnerInCommunityState":false,
+"digitalAssets":false,
+"hasValidSSN":true,
+"died":"no",
+"hasMarketplace":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
+"medicaidWaiverPayments":false
+}
+},
+"slips":[
+{
+"id":"p1-w2-0",
+"person":"p1",
+"type":"W2",
+"issuer":"Riverside Diner",
+"boxes":{"1":"25000","2":"1900","3":"25000","4":"1550.00","5":"25000","6":"362.50"}
+},
+{"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Corner Catering Co.","boxes":{"1A":"2000","1B":"300","1C":"102"}}
+]
+},
+"expected":{"p1":{"SC.1":null,"F1040.11a":null}},
+"refused":{
+"p1":[
+"A Form 1099-NEC is added, but no self-employment income: if it is your business's income, say you had self-employment income on Income; if it is from a hobby or a sporadic activity (Schedule 1, other income), or from a payer that should have treated you as an employee (Form 8919), this app doesn't take it yet; otherwise remove the 1099-NEC"
+]
+}
+}

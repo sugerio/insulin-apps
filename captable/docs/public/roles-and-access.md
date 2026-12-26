@@ -87,8 +87,8 @@ anyone else:
 - reversing a transaction, undoing a merge, and merging stakeholders;
 - extending an exercise deadline, and setting a plan's terms;
 - reversing a scheduled termination;
-- pricing a grant on counsel's memo when no 409A valuation covers its date, and recording a repurchase after its
-  deadline;
+- pricing a grant on counsel's memo when no 409A valuation covers its date, recording a repurchase after its deadline,
+  and recording an exercise after the option's exercise deadline (a late exercise);
 - linking an admin's address to a stakeholder, and removing that link;
 - adding a company signatory, and changing one (its e-mail decides who receives the company's signing link);
 - waiving a recovery address's 24-hour wait, and setting the company's e-mail domains;
@@ -141,8 +141,8 @@ With the Viewer role (or a custom role with **See own holdings**), they see:
 - **A grant's page:** granted, vested, unvested, exercised and exercisable now, the exercise price, ISO or NSO, the
   expiration date, the board approval date and acceleration terms, a one-line vesting summary and a vesting timeline,
   the ISO/NSO split, the exercise windows after leaving, the exercise history and the grant's documents.
-- **A share lot's page:** the price paid, the holding start date, how the shares are held (most are book entries),
-  legends, the 83(b) election ("Not recorded" for shares that vest over time without one on record) and any repurchase
+- **A share lot's page:** the price paid, the holding start date, how the shares are held, the stock certificate to
+  download as a PDF (while the shares are theirs; a void one is named but not offered), legends, the 83(b) election ("Not recorded" for shares that vest over time without one on record) and any repurchase
   right, with its deadline.
 - **How to exercise:** the company's instructions, the notice of exercise form, who to send it to, a calculator of the
   exact cost for a number of options (or the most they can exercise), and how to pay once the equity team has confirmed

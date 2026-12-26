@@ -2,7 +2,8 @@ import { z } from "zod";
 import { Dec } from "./decimal.ts";
 import { RuleError } from "./errors.ts";
 import { percentToDecimal } from "./formula.ts";
-import { DEPENDANT_FACTS, HINT_KINDS, MODULES, PERSONAL_FACTS, loadRuleSet, type CompiledRules } from "./rules.ts";
+import { byHandKey } from "./by-hand.ts";
+import { DEPENDANT_FACTS, HINT_KINDS, MODULES, PERSONAL_FACTS, isRevenuQuebec, loadRuleSet, type CompiledRules } from "./rules.ts";
 import { assembleRules, formNotOut, type StatePart } from "./stored.ts";
 
 // Compiles a year's rule files into the JSON the app imports. A year is a folder of YAML files: `year.yaml` names the
@@ -73,6 +74,8 @@ const sourceQuestion = z.strictObject({
   dependant: z.boolean().optional(),
   /** About a number that identifies the person, never the number, or their immigration status: see Question.identifier in rules.ts. */
   identifier: z.boolean().optional(),
+  /** An amount asked as a figure, never left as none by not adding it: see Question.required in rules.ts. */
+  required: z.boolean().optional(),
   parent: z.string().min(1).optional(),
   askedWhen: z
     .union([z.strictObject({ question: z.string().min(1), options: z.array(z.string().min(1)).min(1) }), z.strictObject({ line: z.string().min(1) })])
@@ -90,12 +93,16 @@ const sourceSlip = z.strictObject({
   boxes: z.record(z.string(), z.string()),
   informational: z.array(sourceNumber).optional(),
   counts: z.array(sourceNumber).optional(),
-  /** Boxes that hold a code from the list (a 1099-R's box 7), each read only by sumWhere, sumRoundedWhere and countWhere. */
+  /** Boxes that hold a code from the list (a 1099-R's box 7), each read only by sumWhere, sumRoundedWhere, sumMinWhere and countWhere. */
   codes: z.record(z.string(), z.array(sourceNumber)).optional(),
   /** Code boxes that also hold any other name, as printed (a W-2's box 20, the locality): rules.ts SlipType.otherNames. */
   otherNames: z.array(sourceNumber).optional(),
   /** By box of those, the names a code also goes by, as printed (a W-2's box 20: NEW YORK CITY is NYC): SlipType.aliases. */
   aliases: z.record(z.string(), z.record(z.string(), z.array(z.string().min(1)).min(1))).optional(),
+  /** Boxes the person enters that aren't printed on the slip (a W-2's box NQ): rules.ts SlipType.asked. */
+  asked: z
+    .record(z.string(), z.strictObject({ help: z.string().min(1), neededWith: sourceNumber.optional(), atMost: sourceNumber.optional() }))
+    .optional(),
   receipt: z.boolean().optional(),
   printedYears: z.array(z.number().int()).optional(),
   name: z.string().min(1).optional(),
@@ -180,6 +187,17 @@ const sourceForm = z.strictObject({
   layout: z.string().min(1).optional(),
   /** A form in whole dollars, its cents printed on it (California's): a whole amount is written without cents. */
   wholeDollars: z.literal(true).optional(),
+  /**
+   * Revenu Québec's forms, which Taxi lists for the person to copy by hand and never draws on (by-hand.ts): what each box
+   * named in words asks for (`boxes`, by the field's name) and each column's heading (`columns`, by the n of
+   * `<row>@<n>`), as the form words them, in English and in French. A Revenu Québec form needs it, and a label for each.
+   */
+  byHand: z
+    .strictObject({
+      boxes: z.record(z.string(), z.strictObject({ en: z.string().min(1), fr: z.string().min(1) })).optional(),
+      columns: z.record(z.string(), z.strictObject({ en: z.string().min(1), fr: z.string().min(1) })).optional(),
+    })
+    .optional(),
   fields: z.record(z.string(), sourceField),
   /**
    * The form's table of dependants: who is in it, in what order (`youngest` first, or, when they don't all fit, the
@@ -248,7 +266,7 @@ const sourceLayout = z.strictObject({
  * A form a return needs that isn't printed. With `each: dependant`, one for each dependant the return claims whose
  * `applies` is yes, worked out from the dependant's side, and `{name}` in its words is the dependant's name; its `when`,
  * from the return's side, must be yes first. `more` are sentences added to `why` when their `when`, from the return's
- * side, is yes.
+ * side, is yes. In its words, `{line.<id>}` is the line's amount on the return, as in a note's (print.ts formsToAdd).
  */
 const sourceFormToAdd = z.strictObject({
   form: z.string().min(1),
@@ -281,7 +299,8 @@ const sourceNote = z.strictObject({
  * `resultWhen` and `balances`), by code; the line hints and decisions add for it (`outcome`: its refund less the
  * amount owed, when year.yaml's outcome line doesn't count it already, added on each return that shows its balance, as
  * its refund's `resultWhen` says); and what Finish and the worksheet say of it, with the worksheet's notes for some
- * returns only (`notes`, each on the returns where its line is 1, as `files` says a return has the state).
+ * returns only (`notes`, each on the returns where its line is 1, as `files` says a return has the state). While a
+ * form of its year isn't out, Finish says only its `disclosures` and the worksheet only its notes: not how to file it.
  */
 const sourceState = z.strictObject({
   name: z.string().min(1),
@@ -305,8 +324,13 @@ const sourceState = z.strictObject({
   outcome: z.string().min(1).optional(),
   /** The lines the worksheet sums the state's return up with, after its refund or amount owed. */
   worksheet: z.array(z.string().min(1)),
-  /** What Finish says of the state's forms, printed after the federal ones. */
+  /** What Finish says of filing the state's forms, printed after the federal ones: said only once every form is out. */
   finish: z.string().min(1),
+  /**
+   * What Finish says of what Taxi leaves out of the state's return that can change its amounts (Virginia's deductions it
+   * doesn't claim): after `finish` once every form is out, and alone while one isn't (SUG-10200).
+   */
+  disclosures: z.string().min(1).optional(),
   /** What is left to fill in by hand on the state's forms, filing alone and filing jointly. */
   toDo: z.strictObject({ alone: z.string().min(1), joint: z.string().min(1) }),
   /** What only some returns have left to do, each said after `toDo` on a return where its line is 1. */
@@ -557,13 +581,23 @@ function compileYear(chain: SourceYear[], hash: (text: string) => string): { bas
     if (fallback === undefined) return rest;
     return { ...rest, default: typeof fallback === "boolean" || question.type === "choice" ? fallback : decimal(`questions.${id}`, fallback) };
   };
-  const compileSlip = ({ otherNames, aliases, ...slip }: z.infer<typeof sourceSlip>) => ({
+  const compileSlip = ({ otherNames, aliases, asked, ...slip }: z.infer<typeof sourceSlip>) => ({
     ...slip,
     informational: (slip.informational ?? []).map(String),
     counts: (slip.counts ?? []).map(String),
     codes: Object.fromEntries(Object.entries(slip.codes ?? {}).map(([box, codes]) => [box, codes.map(String)])),
     ...(otherNames === undefined ? {} : { otherNames: otherNames.map(String) }),
     ...(aliases === undefined ? {} : { aliases }),
+    ...(asked === undefined
+      ? {}
+      : {
+          asked: Object.fromEntries(
+            Object.entries(asked).map(([box, { help, neededWith, atMost }]) => [
+              box,
+              { help, ...(neededWith === undefined ? {} : { neededWith: String(neededWith) }), ...(atMost === undefined ? {} : { atMost: String(atMost) }) },
+            ]),
+          ),
+        }),
     receipt: slip.receipt ?? false,
     printedYears: slip.printedYears ?? [0],
   });
@@ -576,6 +610,7 @@ function compileYear(chain: SourceYear[], hash: (text: string) => string): { bas
       const earlier = earlierUrls.get(url);
       if (earlier !== undefined) fail(`${url} is the ${earlier} form's address: a year prints only on its own year's PDF`);
     }
+    checkByHand(form, fail);
     const placed = placeForm(form, layouts[form.layout ?? id], fail);
     if (!form.french) return placed;
     // The French version has the same fields, in the same order, each at its place on that version's PDF.
@@ -674,6 +709,39 @@ function compileYear(chain: SourceYear[], hash: (text: string) => string): { bas
   return { base, parts, where };
 }
 
+/**
+ * Revenu Québec's forms are never drawn on, in any year (Chengjun Yuan's decision of 2026-12-22 on SUG-4203): Taxi lists
+ * what goes on them, for the person to copy by hand onto Revenu Québec's own form. So a form on revenuquebec.ca is
+ * refused without `byHand`, which only Revenu Québec's forms have, and `byHand` names every box its list can't name
+ * by a line number, and every column's heading; a bracket table, which no Revenu Québec form has, isn't listed.
+ */
+function checkByHand(form: z.infer<typeof sourceForm>, fail: (message: string) => never): void {
+  const revenuQuebec = isRevenuQuebec(form);
+  if (!form.byHand) {
+    if (revenuQuebec) fail("Revenu Québec's forms are never drawn on: Taxi lists what goes on them, to copy by hand. Give the form byHand, with its boxes' and columns' words");
+    return;
+  }
+  if (!revenuQuebec) fail("Only Revenu Québec's forms are copied by hand (byHand): Taxi draws on the others");
+  if ((form.tables ?? []).length > 0) fail("A form copied by hand has no bracket table: its list can't say which column each amount goes in");
+  const columnsOf = (count: number) => Array.from({ length: count }, (_, index) => String(index + 1));
+  const keys = [
+    ...Object.keys(form.fields),
+    ...(form.dependants ? [...columnsOf(form.dependants.columns).flatMap((column) => Object.keys(form.dependants!.fields).map((key) => `${key}@${column}`)), ...(form.dependants.more ? ["more"] : [])] : []),
+    ...(form.slips ? columnsOf(form.slips.columns).flatMap((column) => Object.keys(form.slips!.fields).map((key) => `${key}@${column}`)) : []),
+  ];
+  const boxes = new Set<string>();
+  const columns = new Set<string>();
+  for (const key of keys) {
+    const parts = byHandKey(key) ?? fail(`Field ${key}: a form copied by hand names a box by its line (199, 377.1, p3:199, 64#2, 1@2) or in words (lastName)`);
+    if (parts.box !== undefined) boxes.add(parts.box);
+    if (parts.column !== undefined) columns.add(parts.column);
+  }
+  for (const [kind, used, labels] of [["boxes", boxes, form.byHand.boxes ?? {}], ["columns", columns, form.byHand.columns ?? {}]] as const) {
+    for (const key of used) if (!(key in labels)) fail(`byHand.${kind} has no words for ${key}, which its list names`);
+    for (const key of Object.keys(labels)) if (!used.has(key)) fail(`byHand.${kind}.${key} is in no field of the form`);
+  }
+}
+
 /** A form's fields placed where form-layout.yaml measured them; each kind of field goes in its kind of place. */
 function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sourceLayout> | undefined, fail: (message: string) => never): CompiledRules["forms"][string] {
   if (!layout) fail("form-layout.yaml has no layout for this form: run npm run form-layout on its PDF");
@@ -694,6 +762,7 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
     applies: form.applies,
     ...(form.side === undefined ? {} : { side: form.side }),
     ...(form.wholeDollars ? { wholeDollars: true as const } : {}),
+    ...(form.byHand === undefined ? {} : { byHand: { boxes: form.byHand.boxes ?? {}, columns: form.byHand.columns ?? {} } }),
     fields: Object.entries(form.fields).map(([key, field]): CompiledRules["forms"][string]["fields"][number] => {
       const spec = typeof field === "string" ? { value: field } : field;
       if ("text" in spec) {

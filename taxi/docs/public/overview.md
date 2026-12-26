@@ -35,11 +35,17 @@ Each return has seven steps:
 7. **Finish.** The refund or balance owing, what to check before filing, and hints: ways to pay less, such as claiming
    both spouses' donations on one return, each with what it saves. Apply one to change your answers; you can undo it.
    When the return is finished, download its forms: the CRA's T1 and provincial form with your amounts filled in, and
-   a worksheet that shows how each amount was worked out.
+   a worksheet that shows how each amount was worked out. For a resident of Quebec, Taxi doesn't fill in Revenu
+   Québec's forms: the download lists what to write on each line of the TP-1 and its schedules, to copy by hand onto
+   Revenu Québec's own forms, or you file the TP-1 with software Revenu Québec has authorized.
 
 A step that isn't done says at its top what is left. In Income, Deductions and Credits, add what you have; what you
 don't add counts as none. Some items are groups: add self-employment, for example, and its card asks the kind of
-income, what you earned and your expenses.
+income, what you earned and your expenses. An amount left empty in a card you added isn't taken as 0: it stays
+unanswered, so when the return needs it, **Save and continue** saves the rest, stays on the step and goes to it, and
+Finish waits for it (enter 0 if you have none, unless its help says otherwise: for the most capital cost allowance to
+claim, 0 claims the most allowed). An amount the return asks for as a figure is on its step, with nothing to add, until
+you enter it, 0 included.
 
 > [!NOTE]
 > The forms are filled in with what Taxi knows: in Step 1 of the T1 your name, date of birth, marital status and
@@ -56,7 +62,8 @@ own year's forms: while some of them aren't out yet, Finish names them by agency
 that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms)
 aren't out yet, nor are all of the IRS's, California's and New York's 2026 forms, and Taxi prints on none of them
 yet: a 2026 return is worked out, but Finish names its forms as not out yet and the download is the worksheet alone
-until they are. Some of California's 2026 amounts aren't published yet either: the source shown with
+until they are; once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by hand, as for
+2025. Some of California's 2026 amounts aren't published yet either: the source shown with
 each says so, and what Taxi uses until it is. Don't file until every form is out. See
 [2026 Canadian returns](/docs/taxi/tax-basics#2026-canadian-returns) for Quebec's changes for 2026, and
 [2026 US returns](/docs/taxi/tax-basics#2026-us-returns) for the federal ones.
@@ -83,8 +90,12 @@ The returns cover:
 
 Taxi doesn't prepare a return for someone who has died, whether a final return or a return for the year before the
 death, and doesn't work out crypto-assets sold, traded, spent or given away. It doesn't handle a few rare cases either,
-such as property that is treated as sold when you leave Canada, and business and investment tax credits. The app says
-so when a case it doesn't handle applies, and doesn't print that return. For a resident of Quebec who owned, received
+such as property that is treated as sold when you leave Canada, and business and investment tax credits. Nor does it
+handle a business with a permanent establishment (a fixed place of business, such as an office, a shop or a woodlot)
+outside the province or territory where you lived at the end of the year, or outside Canada: its income may have to be
+allocated on Form T2203, which replaces Form 428, and Quebec's tax worked out on form TP-22-V or TP-25-V. Income asks
+every return with self-employment, with no answer assumed, so the return isn't worked out until it is answered; a yes
+is refused, saying so. The app says so when a case it doesn't handle applies, and doesn't print that return. For a resident of Quebec who owned, received
 or used crypto-assets, Finish names Revenu Québec's Cryptoasset Return (form TP-21.4.39-V) to fill in yourself.
 
 Someone without a social insurance number can file too. Personal info asks whether you have a SIN, another number from
@@ -97,9 +108,15 @@ with a paper return: a cover letter and a certified copy of a proof of identity 
 When you start a year, you choose Canada or the United States, and you can start the same year for the other too: a
 U.S. citizen living in Canada files both. A US year prepares the federal Form 1040 of a U.S. citizen or resident alien
 for the whole year, and Personal info asks each person's state on December 31, or Outside the United States. For a California resident, Taxi also prepares the California return (Form 540), and for a New York
-resident the New York return (Form IT-201). For another state, Taxi
-prepares the federal return only, and says to file the state return with other software. A state with no income tax
+resident the New York return (Form IT-201). Virginia's return (Form 760) comes with the 2026 US year, when Returns
+offers it. Ohio's 2026 return (Form IT 1040) comes when Taxi offers 2026 for the United States: its rules are ready.
+For another state, Taxi prepares the federal return only, and says to file the state return with other software. A state with no income tax
 return (such as Texas or Florida) needs none.
+
+Pennsylvania's 2026 return (the PA-40) comes when 2026 US returns open: for a full-year Pennsylvania resident, Taxi will
+then prepare it with the federal return, with tax forgiveness, the care credit and Pennsylvania's deductions, and name
+the local earned income tax return and Philadelphia's taxes, which it doesn't prepare. See
+[Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
 
 **State returns.** A state's return is prepared beside the federal one for a full-year resident of a state whose rules
 Taxi has for the year: its result and refund or amount owed are on the summary and on Finish, and its forms print after
@@ -117,10 +134,12 @@ it doesn't prepare, and doesn't print the return, when:
 From 2026, a state's return (California's and New York's included, each with its own 2026 rules) also stops at a W-2
 with wages for another state, or for no state named, and names any reciprocity agreement between the two states; and
 for a state whose rules in Taxi say when its filing requirement asks for your return, Finish says so when it doesn't:
-you file it only to get back tax withheld. A state's form for the year can come out after its rules: Finish then names it as not out yet,
-by the agency that publishes it, and the download holds the forms that are out and the worksheet. From 2026, box 20
-of a W-2, the locality, is kept as printed for any place (a Pennsylvania municipality or school district, say); Taxi
-works out the tax of New York City and Yonkers only.
+you file it only to get back tax withheld. A state's form for the year can come out after its rules: Finish then names
+it as not out yet, by the agency that publishes it, and the download holds the forms that are out and the worksheet.
+Until every form is out, Finish and the worksheet don't say how to file the state's return or where to mail it. Finish
+still says what Taxi leaves out of the return that can change its amounts, and the worksheet still gives the state's
+notes on your return, with any steps they name. From 2026, box 20 of a W-2, the locality, is kept as printed for any
+place (a Pennsylvania municipality or school district, say); Taxi works out the tax of New York City and Yonkers only.
 
 **Washington.** Washington has no income tax return for wages and interest, but taxes long-term capital gains over a
 yearly deduction on a return of its own, the capital gains excise tax return, which Taxi doesn't prepare. For a
@@ -140,35 +159,56 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   0%, 15% or 20% (the Qualified Dividends and Capital Gain Tax Worksheet). Foreign tax on these forms of $300 or less
   ($600 jointly) is a credit, without Form 1116, when all the income from outside the United States is interest and
   dividends on Forms 1099: someone living in the United States with such tax is asked whether they had any other.
+  Income asks each adult about a qualified opportunity fund, and about sales not on a broker's 1099-B or a loan they
+  made or a stock or bond they owned that became worthless; and someone with a 1099-B about shares from an employer
+  plan or a sale on a 1099-B that needs a correction the 1099-B doesn't make. A 1099-B also takes its Ordinary,
+  Collectibles, QOF and "loss not allowed" checkboxes (boxes 2, 3 and 7) and its futures boxes 8 to 11. Each of these
+  is refused, below.
 - Living in Canada: Canadian wages, interest and dividends in US dollars, and the foreign tax credit for the Canadian
   income tax on Form 1116 (the general and passive categories, the high-tax kickout), or the foreign earned income
-  exclusion on Form 2555 for a qualifying period of the whole tax year, with hints when the other way would cost less this
+  exclusion on Form 2555 for a qualifying period of the whole tax year (with Form 6251 line 7 from its Foreign Earned
+  Income Tax Worksheet), with hints when the other way would cost less this
   year (whoever claims the exclusion is asked whether any of the wages are pay as an employee of the U.S. Government,
   which can't be excluded). The earned income credit needs a main home in the United States; a spouse who wasn't a U.S.
   citizen or resident allows head of household, with the net investment income tax from $125,000 of modified AGI. Accounts and assets abroad add Schedule B, the FBAR and Form 8938 as forms to file, and
   state tax withheld a state's nonresident return.
 - Retirement income: IRA distributions and pensions on Form 1099-R, with the taxable amount in box 2a and the
-  distribution code in box 7 (codes 1, 2, 3, 4 and 7, and direct rollovers G and H). An early distribution (code 1)
-  adds the 10% additional tax. Social security benefits on Form SSA-1099 are taxed by the Social Security Benefits
-  Worksheet: none, up to 50% or up to 85% of them.
+  distribution code in box 7 (7a from 2026: codes 1, 2, 3, 4 and 7, and direct rollovers G and H). A direct rollover
+  with code G is taxed by its box 2a: 0 when it went to another plan or a traditional IRA, the taxable amount when it
+  went to a Roth IRA or a Roth account in the same plan, as for employer contributions you chose to make Roth, which
+  have code G too (a form without box 2a waits until you enter it). Code H, from a Roth account to a Roth IRA, has 0.
+  An early distribution (code 1) adds the 10% additional tax; a rollover doesn't. Social security benefits on Form
+  SSA-1099 are taxed by the Social Security Benefits Worksheet: none, up to 50% or up to 85% of them.
 - Self-employment: one business for each person, as a sole proprietor (Schedule C). Its income is each Form 1099-NEC
   you add plus what you enter, and its expenses are asked line by line, with half of business meals. The app works out
   the self-employment tax (Schedule SE), deducts half of it (Schedule 1), and takes the qualified business income
-  deduction (Form 8995) when taxable income is at or below $197,300 ($394,600 jointly). The profit counts as earned
+  deduction (Form 8995) when taxable income is at or below $197,300 ($394,600 jointly), without the business's tips
+  deducted on Schedule 1-A. The profit counts as earned
   income for the earned income credit, the child tax credit and the care credit. A loss, depreciation, a home office,
   inventory and more than one business come in later versions.
 - Filing status: single, married filing jointly, married filing separately, head of household, or qualifying
   surviving spouse. A married couple chooses on Personal info. Jointly, both spouses are on one return, the person
   preparing's: each enters their own W-2s and answers on it. Separately, each spouse prepared here gets their own
-  return. Head of household and qualifying surviving spouse apply when the dependants and answers say so.
+  return. Head of household and qualifying surviving spouse apply when the dependants and answers say so, head of
+  household also for a married person filing separately who is considered unmarried (a spouse who was a nonresident
+  alien for some or all of the year, wherever you live, or living apart all of the last 6 months of the year with your
+  child). A dependant who lives in Canada or Mexico counts as a dependent, but not for the child tax credit or the credit
+  for other dependents.
 - Dependants: each dependant in the year gets a few questions on Personal info (relationship, months with you, school,
   support, social security number). The app works out who is a qualifying child or qualifying relative, the child tax
   credit ($2,200 for each child under 17 with a social security number), the credit for other dependents ($500), the
   reduction over $200,000 ($400,000 jointly) of modified AGI, and the additional child tax credit, with Part II-B of
   Schedule 8812 for three or more children.
 - The earned income credit, with or without qualifying children, as the IRS's EIC Table gives it: the steps of
-  who can take it (income, investment income, valid SSNs, age without a child, filing separately), and the smaller of
-  the credits on earned income and on AGI when the worksheet asks for both.
+  who can take it, the line 27a instructions' tests (income, investment income, valid SSNs, a spouse who was a
+  nonresident alien, someone else's qualifying child, age and a main home in the United States without a child,
+  someone who can be claimed without a child, and the special rule for separated spouses filing separately or as head of
+  household, a written separation agreement included), and the smaller of the credits on earned income and on AGI when
+  the worksheet asks for both. A qualifying child must be younger than you (or your spouse filing jointly) unless
+  disabled, and have lived with you in the United States for more than half the year, or for more than half the time
+  since an adoption or placement in the year. When none of your qualifying children has a valid SSN, the credit is the
+  one for no qualifying child (the self-only credit), with Schedule EIC listing the first of them as Child 1. Line 27c is checked where the instructions say
+  so, and for a spouse who was a nonresident alien Finish says that the law may allow the credit Taxi doesn't claim.
 - The credit for child and dependent care expenses (Form 2441): care for a child under 13, or for a dependant who
   can't care for themselves, so you could work. The care for each person is asked on their card, and its help says what
   Form 2441's instructions leave out: summer school, tutoring, overnight camp and school from kindergarten up;
@@ -189,6 +229,11 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   and SSN on it. A child who can't care for themselves is a qualifying person at any age, counted once, even when you could be claimed
   as someone else's dependent; a child under 13 who can care for themselves isn't one then. Filing jointly, 2024
   benefits used in the grace period with no box 10 on either W-2 and partly taxed aren't worked out: Taxi says so.
+  Married and filing separately, or married as head of household, without living apart from your spouse all of the last
+  6 months of the year, there is no credit, and the benefits are excluded only up to your spouse's earned income (pay in
+  their U.S. gross income) and $2,500; Taxi then doesn't prepare a New York return with care or benefits for a married
+  head of household, as New York's instructions let a head of household claim its credit and which rule applies isn't
+  settled.
   Filing jointly, a spouse who was a full-time student or couldn't care for themselves, and had no wages, counts as
   earning $250 ($500) a month.
 - The education credits (Form 8863), for you, your spouse filing jointly, or a dependant 14 or older. You enter each
@@ -205,7 +250,11 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   credit is all of the first $2,000 and 25% of the next $2,000 for each student, and 40% of it is refundable. The
   lifetime learning credit is 20% of up to $10,000 for the return. Both are smaller from $80,000 of modified AGI
   ($160,000 jointly), and none is left at $90,000 ($180,000). They come after the care credit and before the child tax
-  credit. Filing separately, or if someone claims you as a dependent on their return, you can't take them. If someone
+  credit. A married person takes them only on a joint return: not filing separately, nor as head of household only
+  because their spouse was a nonresident alien, unless they lived apart from their spouse all of the last 6 months of
+  the year, paid over half the cost of their home and their child, whom they can claim or released to their other
+  parent, lived there more than half the year. If someone
+  claims you as a dependent on their return, you can't take them either. If someone
   can claim you, you claim no one, so your return counts no dependant's courses; your own still count unless someone
   does claim you. For 2025, the American opportunity credit needs a social security number or an ITIN for you (and your
   spouse, filing jointly) and a number for the student (a social security number, an ITIN or, for a dependant, an
@@ -217,49 +266,92 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   deduction of someone who can be claimed as a dependent, or itemized deductions (Schedule A) when they are larger:
   medical expenses over 7.5% of AGI (all of them at an AGI of zero or less), state and local taxes up to the 2025 limit of $40,000 (less at a higher income:
   the income tax withheld on each W-2, 1099-INT, 1099-DIV, 1099-NEC and 1099-R is counted, and you add what you paid and
-  what other forms show), mortgage interest and points on Form 1098, and gifts to charity. Filing separately, you itemize when your spouse
+  what other forms show; only property tax paid to a U.S. state, the District of Columbia, a U.S. territory such as Puerto
+  Rico or Guam, or a local government in one of them, as foreign real estate and personal property taxes aren't
+  deductible), mortgage interest and points on Form 1098, and gifts to charity. Medical expenses
+  leave out premiums taken from pay before tax, and count long-term care premiums only up to the limit for the covered
+  person's age. Filing separately, you itemize when your spouse
   does: with both returns prepared here, Taxi works out your two returns both ways (both of you itemizing, or both
   taking the standard deduction) and keeps whichever costs the two of you less in tax, state returns included; with
-  only yours, Personal info asks whether your spouse itemizes. Also the deductions on Schedule 1-A: for seniors (each 65 or older with their own valid social security number, none when married filing separately), for
-  qualified tips (up to $25,000), for the "half" of time-and-a-half overtime pay (up to $12,500, or $25,000 jointly),
-  and for interest on a loan for a new car assembled in the U.S. (up to $10,000). Each is smaller at a higher income.
-  Filing separately, the tips and overtime deductions can't be taken. The tips amount starts from box 7 of the W-2.
+  only yours, Personal info asks whether your spouse itemizes. Also the deductions on Schedule 1-A: for seniors (each 65 or older with their own valid social security number), for
+  qualified tips (up to $25,000 for the return: an employee's, and those included in your own business's income, up to
+  its net profit less the deductible half of its self-employment tax), for the "half" of time-and-a-half overtime pay
+  (up to $12,500, or $25,000 jointly), and for interest on a loan for a new car assembled in the U.S. (up to $10,000).
+  Each is smaller at a higher income. A married person takes the deductions for seniors, tips and overtime only on a
+  joint return: not filing separately, nor as head of household only because their spouse was a nonresident alien,
+  unless they lived apart from their spouse all of the last 6 months of the year, paid over half the cost of their
+  home and their child, whom they can claim or released to their other parent, lived there more than half the year
+  (they are then considered unmarried for these deductions
+  too). An employee's tips start from box 7 of the W-2: only tips in your income count. A business's tips when the
+  tips deduction is limited (more than $25,000 of tips, or modified AGI of $151,000 or more, $301,000 jointly) aren't
+  worked out: the return says so.
 - Student loan interest: up to $2,500 (Schedule 1, line 21), smaller from $85,000 of modified AGI ($170,000 jointly).
-  It lowers the AGI. Filing separately, or if someone can claim you, you can't deduct it.
-- Adjustments: contributions to a traditional IRA (up to $7,000, $8,000 at 50 or older), smaller in the phase-out
-  when you or your spouse are covered by a retirement plan at work (filing separately while you lived together, it is
-  gone at $10,000 of modified AGI); and contributions to a health savings account made by you, or by someone else for
+  It lowers the AGI. Filing separately, or if someone claims you (or your spouse, filing jointly) as a dependent on
+  their return, you can't deduct it; someone who could claim you but doesn't takes nothing away.
+- Adjustments: contributions to a traditional IRA (up to $7,000, $8,000 at 50 or older, and at most your compensation;
+  filing jointly, the spouse with less compensation has the spousal limit, on both compensations less the other's
+  traditional and Roth IRA contributions), smaller in the phase-out when you or your spouse are covered by a retirement
+  plan at work (filing separately while you lived together, it is gone at $10,000 of modified AGI), with social security
+  benefits counted in that modified AGI as Pub. 590-A, Appendix B, works them out; Deductions also asks about Roth IRA
+  contributions, which share the limit (and, with a Form 1099-R with code G, how much of box 2a went into a Roth IRA
+  when that can change the Roth limit: the Roth phase-out's modified AGI leaves it out, but not an in-plan Roth
+  rollover or employer contributions made Roth), and Finish names Form 8606 for contributions within the limit you can't deduct;
+  and contributions to a health savings account made by you, or by someone else for
   you such as a parent, but not by your employer (Form 8889, line 2), up to the year's limit less what your employer put in (box 12 of the W-2, code W, which alone puts the
   HSA on your return), with money taken out of it for qualified medical expenses on Form 8889, Part II. When both spouses can
   contribute and either has family coverage, they share the family limit, half each unless they agree on another
-  split, filing jointly or separately (with only your return here, Deductions asks about your spouse's). Someone who
-  can be claimed as a dependent, or wasn't eligible for an HSA in any month of 2025, gets no HSA deduction.
+  split, whatever their filing status, a married head of household's included (with only your return here, Deductions
+  asks about your spouse's). Someone who can be claimed as a dependent, or wasn't eligible for an HSA in any month of
+  2025, gets no HSA deduction. Deductions also asks everyone with an HSA about contributions to an Archer MSA (Form
+  8889, line 4), which Taxi doesn't work out.
 - Tax: the IRS Tax Table under $100,000 and the Tax Computation Worksheet from $100,000, the capital gain rates, the
   alternative minimum tax (Form 6251, with private activity bond interest), the Additional Medicare Tax, the net
   investment income tax on interest, dividends and gains (less, if you itemize, the share of your state and local
   income tax that line 8 of Form 8960 is of your AGI, on line 9b), and a credit for excess social security tax withheld
   by two or more employers.
 
-These come in later versions: allocated tips (box 8 of the W-2) and unreported tips (Form 4137), a business loss, a
+These come in later versions: allocated tips (box 8 of the W-2) and unreported tips (Form 4137), the W-2's box 12 codes
+A, B, H, K, M, N, Q, R, T, Z and II, its Statutory employee box (box 13) and railroad retirement (RRTA) in box 14 (14a
+from 2026), employer contributions to Trump accounts over $2,500 a person (code TA, from 2026), elective deferrals over
+a plan's limit and moving expenses that differ from code P (both asked where the W-2 shows them), bond premium on a
+1099-INT (boxes 11 to 13), notary public fees in a business, a loss carried forward to Form 8995 from last year,
+nontaxable Medicaid waiver payments in W-2 wages or a business's income (Schedule 1, line 8s), a business loss, a
 household employee (Schedule H), other income (unemployment,
-rent, alimony and the like: asked on Income), sales that need Form 8949, the 28% and section 1250 rates (the Schedule D
+rent, alimony and the like: asked on Income), sales that need Form 8949 (among them a 1099-B with box 2's Ordinary,
+box 3's Collectibles or QOF, or box 7 checked, and shares from an employer plan or a sale on a 1099-B that needs a
+correction the 1099-B doesn't make), an investment in a qualified opportunity fund (Form 8997, with Form 8949), sales
+and exchanges not on a broker's 1099-B (real estate, a home with a Form 1099-S or a gain you can't exclude in full,
+collectibles and other personal items, business property on Form 4797, installment sales on Form 6252, like-kind
+exchanges on Form 8824, a fund's undistributed gain on Form 2439, a gain on property destroyed, stolen or condemned,
+on Form 4684 for a casualty or theft), a loan you made or a stock or bond you owned that became worthless (Form 8949),
+futures and other section 1256 contracts (Form 6781, a 1099-B's boxes 8 to 11), the 28% and section 1250 rates (the Schedule D
 Tax Worksheet), foreign tax on Forms 1099 over $300 without Canadian tax (Form 1116 is prepared only for Canadian tax),
 Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian mutual funds (Form 8621), self-employment abroad,
 income from a country other than Canada, itemized deductions with Form 1116, a qualifying period of part of the year for
 Form 2555, pay as an employee of the U.S. Government excluded on Form 2555, the exclusion on a return with a qualified
 tips or overtime deduction, foreign tax on Forms 1099 with Canadian income or other income from outside the United
 States (Form 1116), a 1099-R code other than those above or a taxable amount the payer
-didn't figure, nondeductible IRA contributions (Form 8606), an exception to the 10% tax (Form 5329), HSA coverage for
+didn't figure, social security benefits repaid in the year more than those paid (Form SSA-1099, box 4 over box 3),
+qualified dividends more than the ordinary dividends on Forms 1099-DIV (box 1b over box 1a), preparing Form 8606 for
+nondeductible IRA contributions (Finish names it, with the amount) and a traditional IRA distribution in a year with
+them, IRA contributions over the limit, traditional or Roth (an excess contribution, Form 5329: the return says so, with
+the amount), Roth IRA contributions with a modified AGI over the start of the Roth phase-out (a reduced Roth limit,
+Pub. 590-A Worksheet 2-2), the earnings taken out with a contribution (income for the year it was made in,
+and under 59½ on Form 5329 with exception 21), a
+conversion to a Roth IRA (Form 8606, Part II), an exception to the 10% tax (Form 5329), HSA coverage for
 part of the year or coverage that changed between self-only and family, HSA contributions over the limit, by someone
 who wasn't eligible in any month of 2025 or by someone who can be claimed as a dependent (an excess contribution, Form
 5329), HSA money not spent on qualified medical expenses,
 the HSA cases Deductions asks about together (box 12, code W, with another year's contributions, money moved from an
-IRA, excess contributions from earlier years, a failed testing period), medical expenses paid from an HSA by a
+IRA, excess contributions from earlier years, a failed testing period), contributions to an Archer MSA with an HSA (Form
+8889, line 4, and Form 8853), medical expenses paid from an HSA by a
 California itemizer, mortgage interest on more than $750,000 of debt, noncash gifts over $500 (Form 8283), gifts
 to charity over 60% of AGI in cash or 20% otherwise, which may be limited and carried over (a 2025 return with an AGI
 below zero stops there even with no gifts, as each limit is then below zero), and the
 alternative minimum tax of someone married filing separately whose alternative minimum taxable income is over $900,350
-(Form 6251 then adds part of the exemption back on line 4). The app says so when one of them applies, instead of giving
+(Form 6251 then adds part of the exemption back on line 4), the alternative minimum tax foreign tax credit with Form 1116
+when Form 6251 line 7 is more than line 10 (a Form 1116 for the AMT), and the alternative minimum tax with the exclusion
+on Form 2555. The app says so when one of them applies, instead of giving
 a wrong amount. A finished US return downloads as one PDF: the
 IRS's Form 1040 and the schedules and forms it uses (Schedules 1, 1-A, 2, 3, A, C, D, SE, 8812 and EIC, and Forms 1116,
 2441, 6251, 2555, 8863, 8889, 8995, 8959 and 8960), filled in, then a worksheet. Schedule B (more than $1,500 of interest or
@@ -270,7 +362,17 @@ died, in the year or after it but before it was filed, isn't prepared. Marketpla
 payments of the premium tax credit needs Form 8962, which Taxi doesn't prepare; without them, the return doesn't claim
 the credit, says so, and prints. The digital-asset question on page 1 of Form 1040 is asked, and printed: a sale or
 other disposal, and income such as staking or mining, aren't worked out yet; a gift names Form 709. Other income
-(unemployment, rent, alimony and the like) keeps the return from printing until Taxi works it out. A W-2 with wages
+(unemployment, rent, alimony and the like, and work income without a W-2, such as a household employee's wages, tips
+not reported to an employer, Form 8919 wages or strike benefits, and a taxable scholarship, fellowship grant or stipend
+not on a W-2) keeps the return from printing until Taxi works it out.
+Where a W-2 shows them, Income asks whether your elective deferrals (box 12 codes D, E, F, G, S, AA, BB and EE, when
+they add up to more than the lowest plan limit and aren't all designated Roth contributions) were more than your plan's
+limit, and whether your moving expenses
+differ from code P; with W-2 wages or a business, whether you received Medicaid waiver payments for caring for someone
+who lived in your home with you; with a business, whether some of its income is notary public fees; and Deductions,
+wherever Form
+8995 applies, whether last year's Form 8995 carried a loss forward. A Yes to any of them keeps the return from printing
+until Taxi works it out. A W-2 with wages
 reported to another state names that state's nonresident return as one you may need, or says what an agreement between
 the two states means. Someone without a social security number valid for employment says which number the IRS knows them
 by instead, never the number: Taxi names Form W-7 for each person applying for an ITIN or renewing one, with the ITIN
@@ -278,6 +380,21 @@ Operation's address instead of the usual one, and the credit for other dependent
 education credits follow the numbers each needs. A dependant's lifetime learning credit that rests on an ITIN applied for
 or renewed with the return, when the return claims nothing else for them (such as the credit for other dependents or
 head of household status), isn't worked out: the IRS issues a dependant's ITIN only for such a benefit, so Taxi says so.
+Someone with tips or overtime is asked whether some of their tips as an employee weren't reported to their employer:
+those are income on Form 1040, line 1c, with Form 4137 for cash and charge tips of $20 or more in a month, which Taxi
+doesn't prepare yet, so the return says so. A business's tips are part of its income, not these.
+
+**A US return printed earlier, with the help this change corrects.** Taxi's question help used to leave out that
+property tax paid to another country isn't deductible, that premiums taken from pay before tax aren't medical expenses
+and long-term care premiums are limited by age, that only tips in your income count, that the capital loss carryover is
+the Capital Loss Carryover Worksheet's (line 8 and 13, worked from the year before's return, not that return's Schedule D
+lines 6 and 14), which dividends in box 1b aren't qualified, and that joint estimated tax is divided between separate
+returns as the spouses agree (or, if they can't agree, in proportion to each one's tax on the separate returns). Nor did
+Taxi stop at tips not reported to an employer (Form 1040, line 1c, and Form 4137), a Form 1099-DIV whose box 1b is
+more than box 1a, or a Form SSA-1099 whose box 4 is more than box 3 (box 5 typed without its parentheses was taxed).
+If you printed a US return before this changed and one of these applies to you, check that answer or slip and print it
+again; for tips not reported, or benefits repaid over those paid, Taxi now says so and doesn't print the return. A
+return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
 
 **A 2025 US return printed earlier.** Taxi used to count every age from the birthday, so it counted someone born on
 January 1 a year too young for the tests that count from the day before ("Ages" in
@@ -301,6 +418,13 @@ return with Form 8863 before this changed and any of these was yours, print it a
 Form 1040 line 29 can be lower or gone, and the refund smaller. If you already mailed it, a return already filed is
 corrected with Form 1040-X, which Taxi doesn't prepare.
 
+**A 2025 US return with tips from your own business, printed earlier.** Taxi used to deduct tips received in your own
+business as an employee's tips (Schedule 1-A, line 4c), without the limit of the business's net income (line 5), and
+left them in the business's qualified business income (Form 8995), so the deduction could be too large and the tax too
+low. If you printed such a 2025 return, move those tips from the employee's tips to the business's tips on the tips
+card, and print it again. If you already mailed it, a return already filed is corrected with Form 1040-X, which Taxi
+doesn't prepare.
+
 **A 2025 US return with care, education or an HSA, printed earlier.** The help of these questions used to leave out
 what the credits and deductions don't count, or count: summer school, tutoring, transportation, child support and the
 rest of what isn't care (above); that books count for the lifetime learning credit only if paid to the school, and that
@@ -315,6 +439,19 @@ money into your HSA for 2025 and you left it out, add it, print it again and com
 prepare. An education expense refunded after you filed is different: it doesn't change that return, and the part of the
 credit it undoes is added to the tax of the year you received the refund (Form 1040, line 16, "ECR"), which Taxi doesn't
 work out yet.
+
+**A 2025 US return of a married head of household with an HSA and family coverage, printed earlier.** Taxi used to ask
+whether your spouse has an HSA of their own only when you filed separately, so a married person filing as head of
+household, living apart from their spouse or with a spouse who is a nonresident alien, in the United States or abroad,
+kept their own coverage's whole HSA limit on Form 8889, and had the $1,000 at 55 or older on line 3 instead of line 7.
+Spouses who can both contribute share the family limit whatever their filing status. If you printed a 2025 US return as
+head of household while married, with an HSA, and you or your spouse had family coverage, check Deductions (with only
+your return here, answer the questions about your spouse's HSA) and print it again: Form 8889's lines 1, 3, 6, 7 and 8
+can change, and if what went into your HSA is more than your share, the return now says it's an excess contribution
+(Form 5329), which Taxi doesn't work out, instead of deducting it. Deductions now also asks everyone with an HSA about
+contributions to an Archer MSA (line 4): a return saved before has that question left to answer, and with a Yes it isn't
+worked out. If you already mailed it and your HSA deduction (Schedule 1, line 13) was more than your share, a return
+already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
 
 **A 2025 US return filed separately with a high income, printed earlier.** Taxi used to work out the alternative
 minimum tax of a married person filing separately with alternative minimum taxable income over $900,350 (Form 6251,
@@ -371,6 +508,63 @@ return out (with only U.S. Government pay from work in Canada, answer No to excl
 without the exclusion, and the tax can be higher). For the last, Form 8960 line 14 is now $125,000, so the net investment
 income tax (Schedule 2, line 12) and the total tax can be higher. If you already mailed it, a return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
 
+**A 2025 US return with a direct rollover to a Roth IRA, printed earlier.** Taxi used to leave box 2a of a Form 1099-R
+with code G in box 7 off Form 1040 lines 4b and 5b, so a direct rollover from a 401(k), 403(b) or other plan to a Roth
+IRA, an in-plan Roth rollover, or employer contributions made Roth, went untaxed. Taxi now counts box 2a of a code G
+form (0 for a direct rollover to another plan or a traditional IRA), and refuses one without box 2a until you enter it
+at Confirm. If you printed a 2025 US return with such a form before this changed, print it again: lines 4b or 5b, your
+AGI, the tax and the amount owed can be higher (there is still no 10% additional tax on it). A New York return carries
+it on line 9 or 10, but not in the pension and annuity exclusion on line 29, and subtracts on line 26 a rollover to a
+Roth IRA from a government plan whose pension New York subtracts on line 26 (of New York State or a New York local
+government, certain New York public authorities, the federal government, a U.S. territory or possession, or the
+District of Columbia; not a 457 plan). If you already mailed it, a return already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or California's Form 540 with Schedule X), which Taxi
+doesn't prepare.
+
+**A 2025 US return with Form 1116 or Form 2555 (income from abroad), printed earlier.** Taxi used to take the
+alternative minimum tax foreign tax credit (Form 6251, line 8) of a return with Form 1116 as the credit of Schedule 3,
+line 1, which only the credit without Form 1116 is, and to work out Form 6251 line 7 of a return with Form 2555 without
+the Foreign Earned Income Tax Worksheet of the IRS's Instructions for Form 6251. Either could leave out an alternative
+minimum tax that was due: Taxi printed such a return only with no alternative minimum tax, and without Form 6251. Taxi
+now says it doesn't work out a return with Form 1116 whose Form 6251 line 7 is more than line 10, or the exclusion with
+an alternative minimum tax to pay. If you printed a 2025 US return with Form 1116 or Form 2555 before this changed, open
+it again: if it now says so, fill in Form 6251 by the IRS's Instructions for Form 6251 (lines 7 and 8) to see whether an
+alternative minimum tax is due. If you already mailed it, a return already filed is corrected with Form 1040-X, which
+Taxi doesn't prepare.
+
+**A 2025 US return printed earlier with a filing status Taxi refused.** Taxi used to refuse head of household to a married
+person who lived apart from their spouse all of the last 6 months of the year with their child, and, in the United
+States, to a person whose spouse was a nonresident alien; to a person whose stepchild or other dependant lived in Canada
+or Mexico; and to a person someone else can claim, living with their own child. It refused qualifying surviving spouse
+when the child had too much income or filed a joint return, or the widow or widower could be claimed. It also gave a
+married head of household who didn't live apart from their spouse the credit for child care, and excluded their
+dependent care benefits up to $5,000 instead of up to their spouse's earned income and $2,500. And it gave head of
+household through a parent or another relative, and qualifying surviving spouse, when that person or child had no SSN,
+ITIN or ATIN and none was applied for, or when the widow or widower couldn't have filed jointly for the year their
+spouse died, and it listed a dependant with no number and none applied for in Form 1040's Dependents. If you printed a
+2025 US return before this changed in any of these situations, answer the new questions (whether a dependant lives in
+Canada or Mexico, whether a child was married, whether you could have filed jointly for the year your spouse died,
+whether your spouse was a nonresident alien, whether you lived apart from your spouse all of the last 6 months of the
+year, whether you paid over half the cost of your home) and print it again: the filing status, the standard deduction, the tax, the credits and the refund or amount owed can
+change, and a New York return of a married head of household with care isn't prepared until the rule New York applies is
+settled. If you already mailed it and they differ, a return already filed is corrected with Form 1040-X (and New York's
+Form IT-201-X, or California's Form 540 with Schedule X), which Taxi doesn't prepare.
+
+**A 2025 US return of a married head of household with the senior, tips or overtime deduction or an education credit,
+printed earlier.** Taxi used to give the enhanced deduction for seniors, the qualified tips deduction (an employee's
+tips and a business's) and the qualified overtime deduction (Schedule 1-A), and the education credits (the American
+opportunity and lifetime learning credits, Form 8863), to a married person filing as head of household because their
+spouse was a nonresident alien. A married person gets these deductions and credits only on a joint return, and being
+considered unmarried because of a nonresident-alien spouse is for head of household only, so such a return deducted or
+credited too much and its tax could be too low. A married head of household who lived apart from their spouse all of the
+last 6 months of 2025, paid over half the cost of their home, and whose child, whom they can claim or released to their
+other parent, lived there more than half the year still gets them, whether or not the spouse was a nonresident alien. If
+you printed a 2025 US return as head of household married to a nonresident alien, with the deduction for seniors (65 or
+older), qualified tips, qualified overtime or an education credit, check it: answer on Personal info whether you lived
+apart from your spouse all of the last 6 months of 2025 if it asks, and print it again. Schedule 1-A, Form 1040 line
+13b, Form 8863, Schedule 3 line 3, Form 1040 line 29, the tax and the refund or amount owed can change, and with tips
+from your own business Form 8995 too. If you already mailed it, a return already filed is corrected with Form 1040-X,
+which Taxi doesn't prepare.
+
 **Form 2441's line 2 and New York's Form IT-216 line 3, printed earlier.** Taxi used to list on these lines only the
 people with care paid, in the order Profile lists them (children before other dependants, the oldest first), three at
 most on Form IT-216 with no mark in column D, and to
@@ -380,6 +574,45 @@ and its Form 2441 or Form IT-216 had any of these: a qualifying person with no c
 persons; on Form IT-216, a person who can't care for themselves, or two or more people not listed youngest first; or,
 when you could be claimed as someone else's dependent, a child listed who can care for themselves and wasn't counted. The credits and every amount stay the same:
 only the lists, and the sheet or statement for the people past the form's rows, change.
+
+**A 2025 US return with an IRA contribution or student loan interest, printed earlier.** Taxi used to leave social
+security benefits out of the modified AGI of the IRA phase-out, so someone covered by a retirement plan at work could
+deduct too much (and had the deduction refused when their other income was already over the start of the phase-out); to
+give the spousal IRA limit to the spouse who earns more too; and to deny the student loan interest deduction to someone
+who could be claimed as a dependent but wasn't. If you printed a 2025 US return before this changed, check it again: the
+IRA deduction (Schedule 1, line 20), the student loan interest deduction (line 21), the taxable social security benefits
+(Form 1040, line 6b) and the refund or amount owed can change. Deductions now also asks about Roth IRA contributions,
+even if you said No about a traditional IRA, and Personal info whether someone claims you as a dependent when someone
+can and you paid student loan interest: the return isn't finished until you answer. Finish now names Form 8606 for
+traditional IRA contributions you can't deduct, and the return says it isn't worked out, and doesn't print, when IRA
+contributions are over the limit (traditional or Roth), when there are Roth IRA contributions with a modified AGI over
+the start of the Roth phase-out, or when a traditional IRA distribution comes in a year with nondeductible
+contributions. If you already mailed it and the amounts differ, a return already filed is corrected with Form 1040-X
+(and New York's Form IT-201-X, or California's Form 540 with Schedule X, when it changes them), which Taxi doesn't
+prepare.
+
+**A 2025 US return with the earned income credit or a child adopted or placed in the year, printed earlier.** Taxi used
+to count as a qualifying child a brother, sister or other relative who wasn't younger than you (or your spouse filing
+jointly) and wasn't permanently and totally disabled, for the earned income credit, head of household, the child tax
+credit and the credit for child care; to refuse the earned income credit to anyone who could be claimed as a dependent,
+a parent with their own qualifying child too; to give it to someone who could be another person's qualifying child, such
+as a student living with a parent; to give nothing to a filer whose only qualifying children had no valid social
+security number, where the credit for no qualifying child applies, unless they met that credit's own tests (25 to 64, a
+main home in the United States, not someone's dependent, and not married filing separately or as head of household), and
+then to leave off Schedule EIC; to give the credit with a qualifying child to someone filing separately or as head of
+household who lived apart from a spouse who was a nonresident alien (Taxi now follows the Form 1040 instructions there,
+and Finish says that the law may allow it); to give nothing to a married person filing separately under a written
+separation agreement who shared a home with their spouse in the last 6 months, or on a joint return with a qualifying
+child when one spouse's main home was outside the United States; to leave out a child adopted, or placed with you for
+adoption or as a foster child, during the year who lived with you more than half the time since but under 7 months (for
+head of household and the credits too), and, for a qualifying surviving spouse, one who lived with you the entire time
+since; to leave line 27c blank where the line 27a instructions say to check it; and, for someone living outside the
+United States on December 31, to count a child's months with them abroad. If you printed a 2025 US return before this
+changed and any of these was yours, answer the new questions on Personal info and print it again: the filing status, the
+credits on lines 19, 27a and 28 of Form 1040, Schedule EIC and line 27c, and the refund or amount owed can change, and
+so can the New York and California returns. If you already mailed it and the amounts differ, a return already filed is
+corrected with Form 1040-X (and New York's Form IT-201-X, or California's Form 540 with Schedule X), which Taxi doesn't
+prepare.
 
 ### California
 
@@ -411,7 +644,15 @@ For a person who lived in California all year, Taxi also prepares Form 540, from
   Youth Tax Credit, for a return that gets the California earned income tax credit, is $1,189 for each person on the
   return who claims it, less $21.71 for every $100 of California earned income over $27,425. When both spouses claim
   it, FTB 3514 works the reduction out once for the couple: line 37 times $43.42, cut (not rounded) to the cent on
-  line 38. Line 39 is what is left, rounded to the dollar ($1 if it is under $1).
+  line 38. Line 39 is what is left, rounded to the dollar ($1 if it is under $1). The three credits need a number for
+  you, and for your spouse on a joint return: a social security number (any, even one not valid for employment) or an
+  ITIN that hasn't expired. A qualifying child needs one too, never an ATIN, and a parent whose children don't count can
+  still get the credit for a worker without a qualifying child, from 18 with no upper age. An ITIN applied for with
+  Form W-7 sent with the return isn't counted on it: Finish says how to claim the credits once the IRS issues it by
+  October 15 of the next year (an amended Form 540 with Schedule X), or to wait to file. An expired ITIN renewed with
+  the return counts, which is Taxi's reading of FTB's instructions, and Finish says by when the IRS must renew it. A baby
+  born and died in the year who never got a number still counts, but Taxi can't count them yet. Part III of FTB 3514
+  lists up to three qualifying children, the youngest first, as a child under 6 must be listed there.
 - The renter's credit: $60, or $120 jointly or as head of household, under an income limit, for rent on your main home
   in California, or on the land under a mobile home you own there, for at least half the year. There is none if you or
   your spouse had the homeowner's property tax exemption at any time in the year, with one exception: you lived apart
@@ -464,6 +705,13 @@ This change is to how those lines are written; it doesn't change lines 28 and 39
 Credit, check Part IX of your FTB 3514 before you mail it: line 31's box for each of you who claims it, line 32 if a
 name in foster care was different, and line 33 or the proof.
 
+**A 2025 California return with a child or a filer without a number.** Taxi used to count a child with an ATIN, with
+no number or applying for an ITIN as a qualifying child for the California earned income tax credit and the Young Child
+Tax Credit, and to give the three credits of FTB 3514 to someone with no social security number or ITIN (or one applied
+for), or whose spouse filing jointly had none. If you printed such a return, open it and print it again: lines 20, 28
+and 39 of form FTB 3514, and the refund, could be too high, or the amount you owe too low. A return already mailed is
+corrected with Form 540 and Schedule X, which Taxi doesn't prepare.
+
 **A 2025 joint California return where both spouses claim the Foster Youth Tax Credit.** Taxi used to work out line 38
 of form FTB 3514 as twice one spouse's reduction, each cut to the cent, instead of line 37 times $43.42 cut once. With
 California earned income from $27,426 to $32,900, line 38 could be a cent too low and line 39 a dollar too high. Form
@@ -477,10 +725,22 @@ the New York City tax for a New York City resident and the Yonkers surcharge for
 where in New York you lived.
 
 - Additions and subtractions: interest from other states' bonds is added (you say how much is from New York bonds), and
-  414(h) retirement contributions of a public employee. Social security benefits, interest on U.S. obligations, a New
-  York State, local or federal government pension, and New York 529 contributions (up to $5,000, or $10,000 on a joint
-  return whichever of you contributed) are
-  subtracted. Someone who was 59½ or older can exclude up to $20,000 of other pension and IRA income.
+  414(h) retirement contributions of a public employee. Social security benefits, interest on U.S. obligations, a
+  government pension (of New York State or a New York local government, certain New York public authorities, the
+  federal government, a U.S. territory or possession, or the District of Columbia), and New York 529 contributions (up
+  to $5,000, or $10,000 on a joint return whichever of you contributed) are
+  subtracted. The government pension leaves out the part from working for another employer (such as a private
+  university) or from a supplemental annuity funded through salary reduction (but not the plans the Tax Department lists
+  as local government plans, such as the New York City Teachers' Retirement System's 403(b) plan), and distributions
+  from a government 457 deferred compensation plan. Someone who was 59½ or older can exclude up to $20,000 of other
+  pension and IRA income, periodic 457 distributions included, but not a direct rollover to a Roth IRA or a Roth
+  account, or employer contributions made Roth (code G on Form 1099-R), which stay taxed, unless a government plan whose
+  pension New York subtracts on line 26 (of New York State or a New York local government, certain New York public
+  authorities, the federal government, a U.S. territory or possession, or the District of Columbia) made the rollover:
+  that is subtracted on line 26,
+  and Income asks how much of box 2a it is, kept apart from the government pension (an amount left empty is never taken
+  as 0). Counting an in-plan Roth rollover in such a plan there, and keeping such a plan's employer contributions made
+  Roth taxed, is Taxi's reading: New York hasn't ruled on either.
 - The New York standard deduction ($8,000, $16,050 jointly, $11,200 as head of household, $3,100 for someone another
   person can claim), or Form IT-196 itemized deductions when they are larger, whatever the federal return does (filing
   separately with both New York returns here, both of you itemize or neither does, whichever costs the two of you less). Form
@@ -491,21 +751,24 @@ where in New York you lived.
   New York AGI. The New York City tax from its own table and rate schedule.
 - Credits: the household credits; the Empire State child credit ($1,000 for each child under 4, $330 for each child of 4
   to 16, Form IT-213); the earned income credits (30% of the federal credit for New York State, 10% to 30% for New York
-  City, Form IT-215); the child and dependent care credits (Form IT-216); the college tuition credit (Form IT-272); the
+  City, Form IT-215); the child and dependent care credits (Form IT-216); the college tuition credit (Form IT-272, on
+  undergraduate tuition at an approved college, university or occupational school, less financial aid, an employer's
+  reimbursement and refunds); the
   New York City school tax credits; and the New York City income tax elimination credit (Form IT-270).
 - The MCTMT for net earnings from self-employment over $50,000 in New York City or the seven counties near it (over
   $150,000 in each zone from 2026).
 - Payments: the New York State tax withheld on each W-2 and 1099-R whose state box says NY, and the New York City and
   Yonkers tax withheld (box 19 of a W-2 with box 20 NYC or YONKERS, box 17 of a 1099-R with box 18), each amount in
   whole dollars as it is entered on Forms IT-2 and IT-1099-R: lines 72 to 74 are the totals of those entries. And New
-  York estimated payments. The sales or use tax is asked, as Form IT-201 can't leave it blank.
+  York estimated payments, with MCTMT estimated tax. The sales or use tax is asked, as Form IT-201 can't leave it blank.
 
 On the New York return, Taxi says so instead of giving a wrong amount for: a part-year resident or a spouse in another
 state (Form IT-203), a part-year New York City or Yonkers resident (Form IT-360.1), spouses who lived in different
 places, tax withheld for another state (Form IT-112-R), New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC (no
 New York form takes it: check with the payer whether it was paid to New York), Yonkers earnings of a nonresident (Form
 Y-203), a business both
-inside and outside the MCTMT zones, other additions and subtractions (Form IT-225), and the real property tax credit
+inside and outside the MCTMT zones, other additions and subtractions (Form IT-225, such as a New York City public
+employer's flexible benefits program, IRC 125, in box 14 of a W-2), and the real property tax credit
 (Form IT-214). The New York forms are printed after the federal ones, from tax.ny.gov: Form IT-201, Forms IT-196, IT-213,
 IT-215, IT-216, IT-270 and IT-272 when they apply, and Form IT-2 with a record for each W-2 (and Form IT-1099-R for each
 1099-R with New York tax withheld).

@@ -7,10 +7,10 @@ import { ESIGN_ENVELOPES_PER_TICK, ESIGN_TICK_TIMEOUT_MS, esignTick } from '../.
 import { runTick, TICK_BUDGET_MS } from '../../src/app/server/lib/jobs/tick.ts'
 import { renderNotification } from '../../src/app/server/lib/notifications/templates.ts'
 import { appRequestWithDatabase, consoleHeaders } from '../support/server-harness.ts'
-import { ledgerHarness, type LedgerHarness } from '../support/ledger-helpers.ts'
+import { commit, getJson, ledgerHarness, type LedgerHarness } from '../support/ledger-helpers.ts'
 import { holderIdentity } from '../support/read-helpers.ts'
-import { ESIGN_ORIGIN, FakeEsign } from '../support/fake-esign.ts'
-import { addFile, call, connect, json, newTemplate, pdf, refusal } from '../support/esign-helpers.ts'
+import { ESIGN_ORIGIN, FakeEsign, type FakeField } from '../support/fake-esign.ts'
+import { addFile, call, connect, json, newTemplate, openEditor, pdf, refusal } from '../support/esign-helpers.ts'
 
 // Sending a grant for signature (routes/esign-envelopes.ts): a prepared packet goes to everyone the grant waits for, the
 // holder first, each signing inside Cap Table (routes/signing.ts). Cap Table follows the envelope ("Check now", and the
@@ -327,6 +327,216 @@ describe('following an envelope', () => {
     // Executed: nothing waits on the dashboard or in Securities Status.
     expect(await securitiesRow(s)).toBeUndefined()
     expect(await attention(s)).not.toContain('ESIGN_SIGNED')
+  })
+
+  it('sent to the company alone, executes the grant with its signature alone, and says so', async () => {
+    const s = await setup()
+    const rect = (y: number) => ({ x: 0.1, y, width: 0.3, height: 0.04 })
+    const company: FakeField[] = [
+      { type: 'Signature', role: 'company', page: 2, required: true, rect: rect(0.7) },
+      { type: 'Date signed', role: 'company', page: 2, required: true, rect: rect(0.8) },
+    ]
+    const session = await openEditor(s.l, s.esign, { documentId: s.notice, securityId: s.l.id('OPT-2') })
+    s.esign.save(session.sessionId, company)
+    s.packet = await json<api.EsignPacket>(await call(s.l, s.esign.env(), 'POST', '/esign/packets', s.l.rw, {
+      securityId: s.l.id('OPT-2'), documents: [{ documentId: s.notice, templateId: null, sessionId: session.sessionId }],
+    }), 201)
+    // No holder address is asked for.
+    const envelope = await sent(s, { holderEmail: undefined })
+    expect(envelope.signers.map((signer) => [signer.party, signer.status, signer.linkStatus])).toEqual([['company', 'ACTIVE', 'queued']])
+    expect((await s.l.db.prepare("SELECT to_email FROM notifications WHERE type = 'esign.signing_link'").all()).results).toEqual([{ to_email: SIGNER }])
+
+    await s.esign.complete(envelope.envelopeId, s.l.clock.time + HOUR)
+    const done = await refreshed(s, envelope.id)
+    expect(done).toMatchObject({ status: 'COMPLETED', execution: { status: 'executed', signed: 'company', refusal: null } })
+    expect(await executionStatus(s)).toBe('executed')
+    const transaction = await s.l.db.prepare("SELECT payload FROM transactions WHERE org_id = ? AND type = 'X_EXECUTION_STATUS' ORDER BY seq DESC LIMIT 1").bind(s.l.orgId).first<{ payload: string }>()
+    const payload = JSON.parse(transaction!.payload) as { status: string; signature_dates: object; attestation: string }
+    expect([payload.status, payload.signature_dates, payload.attestation]).toEqual(['executed', { company: '2026-10-21' }, 'Every box placed was completed in Esign, by the company signatory; the holder had none'])
+    // Everything due was signed, so the signed copy, evidence from the envelope, is the grant's agreement too.
+    const links = await s.l.db.prepare('SELECT role FROM document_links WHERE org_id = ? AND document_id = ? AND security_id = ? ORDER BY role')
+      .bind(s.l.orgId, done.signedDocumentId, s.l.id('OPT-2')).all()
+    expect(links.results).toEqual([{ role: 'AGREEMENT' }, { role: 'EVIDENCE' }])
+  })
+
+  it('keeps the signature page with the signed copy of a document sent without boxes', async () => {
+    const s = await setup()
+    s.packet = await json<api.EsignPacket>(await call(s.l, s.esign.env(), 'POST', '/esign/packets', s.l.rw, {
+      securityId: s.l.id('OPT-2'), documents: [{ documentId: s.notice, templateId: null }],
+    }), 201)
+    const envelope = await sent(s)
+    expect(envelope.documents.map((document) => [document.boxed, document.pageCount])).toEqual([[true, s.packet.pageCount]])
+    expect(envelope.signers.map((signer) => signer.party)).toEqual(['holder', 'company'])
+  })
+
+  it('sent to the holder alone, executes the grant with their signature alone', async () => {
+    const s = await setup()
+    const session = await openEditor(s.l, s.esign, { documentId: s.notice, securityId: s.l.id('OPT-2') })
+    s.esign.save(session.sessionId, [{ type: 'Signature', role: 'holder', page: 2, required: true, rect: { x: 0.1, y: 0.7, width: 0.3, height: 0.04 } }])
+    s.packet = await json<api.EsignPacket>(await call(s.l, s.esign.env(), 'POST', '/esign/packets', s.l.rw, {
+      securityId: s.l.id('OPT-2'), documents: [{ documentId: s.notice, templateId: null, sessionId: session.sessionId }],
+    }), 201)
+    const envelope = await sent(s, { companySignatoryId: undefined })
+    await s.esign.complete(envelope.envelopeId, s.l.clock.time + HOUR)
+    expect(await refreshed(s, envelope.id)).toMatchObject({ status: 'COMPLETED', execution: { status: 'executed', signed: 'holder', refusal: null } })
+    expect(await executionStatus(s)).toBe('executed')
+  })
+
+  it.each([
+    ['a date alone beside a signer', true, ['holder', 'company'], 'Every box placed was completed in Esign; the company signatory had no signature box'],
+    ['a date alone, and nobody else', false, ['company'], 'Every box placed was completed in Esign, by the company signatory; the holder had none; no signature box was placed'],
+  ] as const)('asks and e-mails the company for %s, and claims no signature of theirs', async (_what, holderSigns, asked, attestation) => {
+    const s = await setup()
+    const session = await openEditor(s.l, s.esign, { documentId: s.notice, securityId: s.l.id('OPT-2') })
+    s.esign.save(session.sessionId, [
+      ...(holderSigns ? [{ type: 'Signature', role: 'holder', page: 2, required: true, rect: { x: 0.1, y: 0.5, width: 0.3, height: 0.04 } }] : []),
+      { type: 'Date signed', role: 'company', page: 2, required: true, rect: { x: 0.1, y: 0.7, width: 0.3, height: 0.04 } },
+    ])
+    s.packet = await json<api.EsignPacket>(await call(s.l, s.esign.env(), 'POST', '/esign/packets', s.l.rw, {
+      securityId: s.l.id('OPT-2'), documents: [{ documentId: s.notice, templateId: null, sessionId: session.sessionId }],
+    }), 201)
+    expect([s.packet.parties, s.packet.signaturePage, s.packet.summary.company]).toEqual([asked, false, { signatures: 0, dates: 1, titles: 0, texts: 0 }])
+    const envelope = await sent(s, holderSigns ? {} : { holderEmail: undefined })
+    expect(envelope.signers.map((signer) => signer.party)).toEqual(asked)
+    if (!holderSigns) expect((await s.l.db.prepare("SELECT to_email FROM notifications WHERE type = 'esign.signing_link'").all()).results).toEqual([{ to_email: SIGNER }])
+    await s.esign.complete(envelope.envelopeId, s.l.clock.time + HOUR)
+    expect((await refreshed(s, envelope.id)).execution).toMatchObject({ status: 'executed', signed: holderSigns ? 'both' : 'company' })
+    expect(await executionStatus(s)).toBe('executed')
+    const row = await s.l.db.prepare("SELECT payload FROM transactions WHERE org_id = ? AND type = 'X_EXECUTION_STATUS' ORDER BY seq DESC LIMIT 1").bind(s.l.orgId).first<{ payload: string }>()
+    expect((JSON.parse(row!.payload) as { attestation: string }).attestation).toBe(attestation)
+  })
+
+  it('asks nobody again whose signature was recorded by hand since the packet was prepared', async () => {
+    const s = await setup()
+    await commit(s.l, s.l.rw, 'mark-executed', {
+      securityId: s.l.id('OPT-2'), signed: 'holder', executedAgreementDocumentId: await addFile(s.l, await pdf(1), { filename: 'Holder signed.pdf', kind: 'GRANT_AGREEMENT' }),
+      signatureDates: { holder: '2026-10-20' }, attestation: "This PDF bears the holder's signature", confirmation: 'OPT-2',
+    })
+    expect(await executionStatus(s)).toBe('pending_company')
+    expect((await refusal(await send(s)))[2]).toEqual(['ESIGN_PACKET_STALE'])
+    expect(s.esign.envelopes.size).toBe(0)
+  })
+
+  it('leaves a document already sent on the grant when its boxes are saved as a template', async () => {
+    const s = await setup()
+    const probe = await openEditor(s.l, s.esign, { documentId: s.notice })
+    const user = (await s.l.db.prepare('SELECT created_by AS id FROM esign_editor_sessions WHERE id = ?').bind(probe.sessionId).first<{ id: string }>())!.id
+    const own = await addFile(s.l, await pdf(3), { filename: 'Own.pdf', uploadedBy: user })
+    await attach(s.l, own)
+    s.packet = await json<api.EsignPacket>(await call(s.l, s.esign.env(), 'POST', '/esign/packets', s.l.rw, {
+      securityId: s.l.id('OPT-2'), documents: [{ documentId: own, templateId: null }],
+    }), 201)
+    await sent(s)
+    const session = await openEditor(s.l, s.esign, { documentId: own })
+    s.esign.save(session.sessionId, [{ type: 'Signature', role: 'holder', page: 1, required: true, rect: { x: 0.1, y: 0.7, width: 0.3, height: 0.04 } }])
+    await json(await call(s.l, s.esign.env(), 'POST', '/esign/templates', s.l.rw, { sessionId: session.sessionId, name: 'Own', onlyTemplate: true }), 201)
+    expect(await s.l.db.prepare('SELECT archived_at, frozen_at FROM documents WHERE id = ?').bind(own).first()).toEqual({ archived_at: null, frozen_at: null })
+  })
+
+  describe('when a signature recorded by hand is reversed', () => {
+    /** The company's signature recorded by hand, then a packet for the holder alone, whom OPT-2 still waits for. */
+    async function companySigned() {
+      const s = await setup()
+      const recorded = await commit(s.l, s.l.rw, 'mark-executed', {
+        securityId: s.l.id('OPT-2'), signed: 'company', executedAgreementDocumentId: await addFile(s.l, await pdf(1), { filename: 'Company signed.pdf', kind: 'GRANT_AGREEMENT' }),
+        signatureDates: { company: '2026-10-20' }, attestation: "This PDF bears the company signatory's signature", confirmation: 'OPT-2',
+      })
+      s.l.clock.time += HOUR
+      const place = async () => {
+        const opened = await openEditor(s.l, s.esign, { documentId: s.notice, securityId: s.l.id('OPT-2') })
+        s.esign.save(opened.sessionId, [{ type: 'Signature', role: 'holder', page: 2, required: true, rect: { x: 0.1, y: 0.7, width: 0.3, height: 0.04 } }])
+        return opened
+      }
+      const session = await place()
+      s.packet = await json<api.EsignPacket>(await call(s.l, s.esign.env(), 'POST', '/esign/packets', s.l.rw, {
+        securityId: s.l.id('OPT-2'), documents: [{ documentId: s.notice, templateId: null, sessionId: session.sessionId }],
+      }), 201)
+      expect(s.packet.parties).toEqual(['holder'])
+      const reverse = async () => {
+        s.l.clock.time += HOUR
+        const shown = await getJson<api.ReversalPreview>(s.l, s.l.sa, `/commands/${recorded.commandId}/reversal-preview`)
+        const response = await s.l.api('POST', s.l.path('/commands/reverse-command'), s.l.sa, {
+          commandId: recorded.commandId, note: 'Recorded in error', expectedLedgerSeq: shown.ledgerSeq, expectedDiffSha256: shown.diffSha256, confirmation: 'OPT-2',
+        })
+        expect(response.status, await response.clone().text()).toBe(200)
+        expect(await executionStatus(s)).toBe('pending_both')
+      }
+      return { s, reverse, place }
+    }
+
+    it('sends no packet that left that signer out without a word', async () => {
+      const { s, reverse } = await companySigned()
+      await reverse()
+      expect((await refusal(await send(s, { companySignatoryId: undefined })))[2]).toEqual(['ESIGN_PACKET_STALE'])
+      expect(s.esign.envelopes.size).toBe(0)
+    })
+
+    it('leaves the grant to a person when it was already sent', async () => {
+      const { s, reverse } = await companySigned()
+      const envelope = await sent(s, { companySignatoryId: undefined })
+      await reverse()
+      await s.esign.complete(envelope.envelopeId, s.l.clock.time + HOUR)
+      expect((await refreshed(s, envelope.id)).execution).toMatchObject({ status: 'refused', signed: null, refusal: { code: 'ESIGN_SIGNATURES_CHANGED' } })
+      expect(await executionStatus(s)).toBe('pending_both')
+    })
+
+    // A ledger entry carries the time its request started, not when it was committed: a reversal under way while the
+    // packet was prepared, and committed after it, looks older than the packet.
+    const startedBeforeThePacket = (s: Setup) => { s.l.clock.time -= HOUR + 60_000 }
+
+    it('sends no packet that left out a signer whose reversal was under way while it was prepared', async () => {
+      const { s, reverse } = await companySigned()
+      startedBeforeThePacket(s)
+      await reverse()
+      expect((await refusal(await send(s, { companySignatoryId: undefined })))[2]).toEqual(['ESIGN_PACKET_STALE'])
+      expect(s.esign.envelopes.size).toBe(0)
+    })
+
+    it('leaves the grant to a person when a reversal under way while the packet was prepared commits after it was sent', async () => {
+      const { s, reverse } = await companySigned()
+      const envelope = await sent(s, { companySignatoryId: undefined })
+      startedBeforeThePacket(s)
+      await reverse()
+      s.l.clock.time += 2 * HOUR
+      await s.esign.complete(envelope.envelopeId, s.l.clock.time + HOUR)
+      expect((await refreshed(s, envelope.id)).execution).toMatchObject({ status: 'refused', signed: null, refusal: { code: 'ESIGN_SIGNATURES_CHANGED' } })
+      expect(await executionStatus(s)).toBe('pending_both')
+    })
+
+    it('keeps no packet when it is reversed while the documents upload, and says who is awaited when they are prepared again', async () => {
+      const { s, reverse, place } = await companySigned()
+      const body = { securityId: s.l.id('OPT-2'), documents: [{ documentId: s.notice, templateId: null, sessionId: (await place()).sessionId }] }
+      const upload = s.esign.fetch
+      let reversed = false
+      const env = s.esign.env({
+        ESIGN_FETCH: async (input, init) => {
+          if (!reversed && init?.method === 'POST' && new URL(input).pathname === '/api/templates') {
+            reversed = true
+            await reverse()
+          }
+          return upload(input, init)
+        },
+      })
+      const before = await s.l.db.prepare('SELECT COUNT(*) AS n FROM esign_packets').first()
+      const refused = await call(s.l, env, 'POST', '/esign/packets', s.l.rw, body)
+      expect([refused.status, (await refused.json() as { error?: { reason?: string } }).error?.reason]).toEqual([409, 'state_changed'])
+      expect(reversed).toBe(true)
+      expect(await s.l.db.prepare('SELECT COUNT(*) AS n FROM esign_packets').first()).toEqual(before)
+      const again = await json<api.EsignPacket>(await call(s.l, s.esign.env(), 'POST', '/esign/packets', s.l.rw, body), 201)
+      expect([again.parties, again.waiting]).toEqual([['holder'], ['holder', 'company']])
+    })
+
+    it('executes the grant as usual when it stands, and never says the copy bears the signature recorded by hand', async () => {
+      const { s } = await companySigned()
+      expect(s.packet.waiting).toEqual(['holder'])
+      const envelope = await sent(s, { companySignatoryId: undefined })
+      await s.esign.complete(envelope.envelopeId, s.l.clock.time + HOUR)
+      expect((await refreshed(s, envelope.id)).execution).toMatchObject({ status: 'executed', signed: 'both' })
+      expect(await executionStatus(s)).toBe('executed')
+      const recorded = await s.l.db.prepare("SELECT payload FROM transactions WHERE org_id = ? AND type = 'X_EXECUTION_STATUS' ORDER BY seq DESC LIMIT 1").bind(s.l.orgId).first<{ payload: string }>()
+      expect((JSON.parse(recorded!.payload) as { attestation: string }).attestation)
+        .toBe("Every box placed was completed in Esign, by the holder; the grant wasn't waiting for the company signatory")
+    })
   })
 
   it('leaves an envelope an AI app sent for a person to mark executed', async () => {

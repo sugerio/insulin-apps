@@ -2,6 +2,7 @@ import type { api } from '#shared'
 import type { Context } from 'hono'
 import { isSelfDealing } from '../lib/access/self-dealing.ts'
 import { insertAudit } from '../lib/audit.ts'
+import { resolvedDocumentHolders } from '../lib/documents/visibility.ts'
 import type { Party } from '../lib/esign/boxes.ts'
 import { EsignError, type EsignClient } from '../lib/esign/client.ts'
 import { esignReadiness } from '../lib/esign/connection.ts'
@@ -83,6 +84,20 @@ export async function refuseSelfDealing(
     ip: clientIp(c), userAgent: userAgent(c), details: { method: c.req.method, path: c.req.path },
   }).run()
   throw new ApiError('self_dealing', message)
+}
+
+/** Nobody takes a document about their own holdings away either, as the documents routes refuse it; audited. */
+export async function refuseOwnDocument(c: Context<AppEnv>, deps: AppDeps, documentId: string): Promise<void> {
+  const auth = c.get('auth')
+  const orgId = c.req.param('orgId')!
+  const holders = [...await resolvedDocumentHolders(c.env.DB, { org_id: orgId, id: documentId })]
+  if (!auth.user.email || !await isSelfDealing(c.env.DB, orgId, auth.user.email, holders)) return
+  await insertAudit(c.env.DB, {
+    occurredAt: deps.now(), orgId, actorUserId: auth.user.id, actorEmail: auth.user.email, authMethod: auth.authMethod,
+    action: 'access.denied', targetType: 'document', targetId: documentId, result: 'denied', reason: 'self_dealing',
+    ip: clientIp(c), userAgent: userAgent(c), details: { method: c.req.method, path: c.req.path },
+  }).run()
+  throw new ApiError('self_dealing', 'An administrator cannot change documents about their own holdings')
 }
 
 /** The grant as the ledger is now, and the read context its values are read from. */

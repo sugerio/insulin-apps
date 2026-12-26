@@ -26,8 +26,11 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":false,
 "livedInNewYorkAllYear":true,
 "nyLocality":"elsewhere",
@@ -42,7 +45,8 @@
 "registeredPartnerInCommunityState":false,
 "digitalAssets":false,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

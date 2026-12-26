@@ -3,7 +3,7 @@ import { companyFreeze } from "../access/freeze.ts";
 import type { AppConfig } from "../config.ts";
 import { ApiError, log } from "../http.ts";
 import { orgLocalDate } from "../read/org.ts";
-import { expiryCandidatesToday, planExpiry, proposalOf } from "./commands/expire.ts";
+import { expiryCandidatesToday, expiryReversed, planExpiry, proposalOf } from "./commands/expire.ts";
 import { planTermination, type TerminationInput } from "./commands/terminate.ts";
 import { loadCommandContext, runCommand } from "./run.ts";
 import type { Actor } from "./types.ts";
@@ -131,11 +131,13 @@ export async function processDue(
       await upsertExpiryRun(db, orgId, localDate, details, now);
       result.proposedExpirations = candidates.length;
     } else if (ctx.settings.expiry.mode === "automatic") {
+      // An expiry an admin reversed isn't redone automatically: a person decides (report-only runs propose it again).
+      const due = candidates.filter((candidate) => !expiryReversed(ctx, candidate));
       const limit = options.automaticExpiryLimit === undefined
-        ? candidates.length
+        ? due.length
         : Math.max(0, Math.floor(options.automaticExpiryLimit));
-      const selected = candidates.slice(0, limit);
-      result.remainingExpirations = candidates.length - selected.length;
+      const selected = due.slice(0, limit);
+      result.remainingExpirations = due.length - selected.length;
       for (const candidate of selected) {
         try {
           const current = await loadCommandContext({ db, now, config, orgId, actor: systemActor("expire"), source: "system" });

@@ -1,7 +1,14 @@
-# Schedule 1-A, Parts II to IV: the 2025 deductions for qualified tips, qualified overtime compensation and car loan
-# interest. Part V (the enhanced deduction for seniors) is in federal.yaml. "Instructions" is the 2025 Instructions for
-# Form 1040, Schedule 1-A section; "Schedule 1-A" the 2025 form. Each part is cut by the modified AGI of line 3.
-# Tips and overtime from self-employment (lines 5 and 14b) aren't asked: this app has no self-employment income yet.
+# Schedule 1-A, Parts II to IV: the deductions for qualified tips, qualified overtime compensation and car loan
+# interest, from 2025 (2026 extends them, with its changes in rules/us/2026/schedule1a.yaml). Part V (the enhanced
+# deduction for seniors) is in federal.yaml.
+# "Instructions" is the 2025 Instructions for Form 1040, Schedule 1-A section; "Schedule 1-A" the 2025 form, whose line
+# numbers the ids keep (the 2026 form numbers Part II differently). Each part is cut by the modified AGI of line 3.
+# Tips are an employee's (line 4c) or received in the person's own business (line 5, each limited by that business's
+# net income; its Schedule C is self-employment.yaml's), and the business tips deducted leave its qualified business
+# income (F8995.2). Overtime reported on a Form 1099 (line 14b) isn't asked. Tips and overtime, like the enhanced
+# deduction for seniors, need a joint return of someone married: none on a separate return or for a head of household
+# considered unmarried only through a nonresident-alien spouse; a married person who lives apart (7703(b)) isn't
+# married for them (US.marriedNotJoint, federal.yaml). The car loan interest deduction needs no joint return.
 
 params:
   tipsMax:
@@ -51,13 +58,48 @@ questions:
     type: money
     module: income
     parent: hasTipsOrOvertime
-    ask: Qualified tips
+    ask: Qualified tips as an employee
     suggest: US.boxTips
     help: >-
       Tips customers chose to give you, in cash or by card, in a job on the IRS's list of tipped occupations (such as
-      wait staff, bartenders, hairdressers, delivery and rideshare drivers; see IRS.gov/TippedOccupations). Box 7 of
-      your W-2 shows the tips you reported to your employer, and is the amount to start from. Not service charges or
-      automatic gratuities. Enter 0 if your job isn't on the list.
+      wait staff, bartenders, hairdressers, delivery and rideshare drivers; see IRS.gov/TippedOccupations). Only tips in
+      your income count: those in box 7 of your W-2s, which shows the tips you reported to your employer and is the
+      amount to start from, and those you report on Form 4137. Not tips from your own business (they are asked as
+      business tips), and not service charges or automatic gratuities. Enter 0 if your job isn't on the list.
+  # Tips not reported to an employer are income on Form 1040, line 1c, and cash and charge tips of $20 or more in a
+  # month not all reported owe social security and Medicare tax on Form 4137 (Instructions, line 1c and Schedule 1-A,
+  # Part II), which this app doesn't prepare: a Yes is refused (SCOPE.tips; s1a23-G5, SUG-8913). Asked of each person
+  # with tips or overtime, with no default; it stores the answer only (the SUG-4212 rule).
+  unreportedTips:
+    type: choice
+    module: income
+    parent: hasTipsOrOvertime
+    ask: Some of your tips as an employee weren't reported to your employer
+    options: [no, yes]
+    optionLabels:
+      no: "No"
+      yes: "Yes"
+    help: >-
+      Cash and charge tips you kept without reporting them to your employer, and tips given as tickets or other things
+      of value, aren't in box 1 or box 7 of your W-2. They are income on Form 1040, line 1c, and if your cash and charge
+      tips were $20 or more in a month and you didn't report all of them, you owe social security and Medicare tax on
+      them, figured on Form 4137. Taxi doesn't prepare Form 4137 or take line 1c yet. Answer No if you only had overtime,
+      or only tips in your own business: those are part of its income, not these.
+  # Asked only of someone with a business of their own (self-employment.yaml) whose line 5 can take tips: not married
+  # without a joint return (US.marriedNotJoint), where line 5 is 0. It has no default: a return saved before it was asked isn't finished until it is answered, so tips entered
+  # above for a business aren't counted twice.
+  businessTips:
+    type: money
+    module: income
+    parent: hasTipsOrOvertime
+    askedWhen: { line: US.ownBusiness }
+    ask: Qualified tips included in your business's income
+    help: >-
+      Tips customers gave you in your own business, in an occupation on the IRS's list of tipped occupations
+      (IRS.gov/TippedOccupations), that are part of the amounts on a Form 1099-NEC, 1099-MISC or 1099-K you received
+      (the payer's earnings statement or your tip records show them). Cash that isn't on a 1099 doesn't count. They are
+      already in your business income: don't add them to it again. Not tips as an employee, which are asked above, and
+      not service charges or automatic gratuities. Enter 0 if none.
   qualifiedOvertime:
     type: money
     module: income
@@ -100,23 +142,76 @@ questions:
       write the car's VIN on Schedule 1-A yourself.
 
 lines:
-  # Part II: qualified tips, for each person who received them with a valid social security number.
+  # Part II: qualified tips, for each person who received them with a valid social security number: as an employee
+  # (line 4c), and in their own business (line 5).
   US.boxTips:
     label: Social security tips on this person's Forms W-2
     formula: "sum(W2.box7)"
     source: "Instructions, Schedule 1-A, line 4a: you can use the amount on Form W-2, box 7"
   US.ownTips:
-    label: This person's qualified tips
-    formula: "if(answer.hasTipsOrOvertime, if(answer.qualifiedTips == 0, 0, if(answer.hasValidSSN, answer.qualifiedTips, 0)), 0)"
-    source: "Instructions, Schedule 1-A, Part II: the person who received qualified tips must have a valid social security number"
+    label: This person's qualified tips as an employee
+    formula: >-
+      if(answer.hasTipsOrOvertime, if(answer.qualifiedTips == 0, 0,
+      if(count(W2.box1) == 0, unsupported("Tips as an employee come with a Form W-2: add it. Tips received in your own business are asked as business tips."),
+      if(answer.hasValidSSN, answer.qualifiedTips, 0))), 0)
+    source: >-
+      Instructions, Schedule 1-A, Part II: the person who received qualified tips must have a valid social security
+      number; an employee's tips are on their Form W-2 (line 4a; Form 4137, for tips not reported to the employer, isn't
+      prepared)
+  # Whether the business's tips are asked (businessTips) and line 5 takes them: its income (Schedule C) and
+  # self-employment tax don't read it.
+  US.ownBusiness:
+    label: Whether this person has a business of their own, on a return that can deduct its tips (1 for yes)
+    formula: "if(answer.hasSelfEmployment, if(line.US.marriedNotJoint == 1, 0, 1), 0)"
+    source: "Schedule C (self-employment.yaml): one business for each person; Schedule 1-A, line 5: if married, you must file jointly to claim the deduction (IRC 224(f): US.marriedNotJoint)"
+  US.ownBusinessTips:
+    label: This person's qualified tips received in their own business
+    formula: >-
+      if(answer.hasTipsOrOvertime, if(answer.hasSelfEmployment, if(answer.businessTips == 0, 0,
+      if(answer.businessTips > line.SC.1, unsupported("Your business's tips can't be more than its income (Schedule C, line 1): check both amounts"),
+      if(answer.hasValidSSN, answer.businessTips, 0))), 0), 0)
+    source: >-
+      Instructions, Schedule 1-A, line 5: qualified tips received in a trade or business, which are part of its income
+      (Schedule C, line 1); the person who received them must have a valid social security number
+  US.ownBusinessTipsLimit:
+    label: Net income of this person's business, for the tips deduction
+    formula: "max(0, line.SC.31 - line.SE.13)"
+    source: >-
+      Instructions, Schedule 1-A, line 5, Net income limitation: the net profit on the business's Schedule C (line 31)
+      less the deductible part of its self-employment tax (Schedule 1, line 15), not below zero. No SEP, SIMPLE or
+      qualified plan contribution or self-employed health insurance is asked (self-employment.yaml)
+  US.ownLine5:
+    label: This person's qualified tips from their business, up to its net income
+    formula: "if(line.US.ownBusinessTips == 0, 0, min(line.US.ownBusinessTips, line.US.ownBusinessTipsLimit))"
+    source: "Schedule 1-A, line 5: the net income limitation applies to each trade or business separately"
+  # Each of lines 4c, 5 and 14c: none filing separately; filing jointly, both spouses'; otherwise the person's own, but
+  # only where the joint return test of a married person (US.marriedNotJoint) allows. That test is read only when there
+  # is something to deduct (for line 5, a business and the tips card, as whether its tips are asked depends on it), so a
+  # married head of household without any isn't asked whether they lived apart.
   S1A.4c:
     label: Qualified tips received as an employee
-    formula: "if(line.US.separate == 1, 0, line.US.ownTips + if(line.US.joint == 1, spouse.line.US.ownTips, 0))"
-    source: "Schedule 1-A, Part II: if married, you must file jointly to claim the deduction; filing jointly, both spouses' tips"
+    formula: >-
+      if(line.US.separate == 1, 0, if(line.US.joint == 1, line.US.ownTips + spouse.line.US.ownTips,
+      if(line.US.ownTips == 0, 0, if(line.US.marriedNotJoint == 1, 0, line.US.ownTips))))
+    source: >-
+      Schedule 1-A, Part II: if married, you must file jointly to claim the deduction (IRC 224(f), a married individual
+      within 7703, and Treas. Reg. 1.224-1(f)(2): US.marriedNotJoint); filing jointly, both spouses' tips
+  S1A.5:
+    label: Qualified tips received in a trade or business
+    formula: >-
+      if(line.US.separate == 1, 0, if(line.US.joint == 1, line.US.ownLine5 + spouse.line.US.ownLine5,
+      if(answer.hasTipsOrOvertime, if(line.US.ownBusiness == 1, line.US.ownLine5, 0), 0)))
+    source: >-
+      Schedule 1-A, line 5: if married, you must file jointly (IRC 224(f): US.marriedNotJoint); filing jointly, both
+      spouses' business tips, each limited by their own business, never by the other's
+  S1A.6:
+    label: Qualified tips
+    formula: "line.S1A.4c + line.S1A.5"
+    source: "Schedule 1-A, line 6: lines 4c and 5"
   S1A.7:
     label: Qualified tips, up to $25,000
-    formula: "min(line.S1A.4c, param.tipsMax)"
-    source: "Schedule 1-A, lines 6 and 7 (no tips from a trade or business, line 5)"
+    formula: "min(line.S1A.6, param.tipsMax)"
+    source: "Schedule 1-A, line 7: the $25,000 is for the return's combined tips, not for each spouse (Instructions, Schedule 1-A, Part II)"
   S1A.9:
     label: Modified AGI over which the tips and overtime deductions are reduced
     formula: "if(line.US.joint == 1, param.tipsOvertimePhaseOutStartJoint, param.tipsOvertimePhaseOutStart)"
@@ -132,6 +227,16 @@ lines:
     label: Qualified tips deduction
     formula: "max(0, line.S1A.7 - line.S1A.12)"
 
+  # Tips not reported to an employer (unreportedTips, above): each person's own, on a joint return the spouse's named.
+  SCOPE.tips:
+    label: Tips not reported to an employer
+    formula: >-
+      if(answer.hasTipsOrOvertime, if(answer.unreportedTips == "yes",
+      unsupported("Tips you didn't report to your employer are income on Form 1040, line 1c, and cash and charge tips of $20 or more in a month not all reported owe social security and Medicare tax on Form 4137, which this app doesn't prepare yet"), 0), 0)
+      + if(line.US.joint == 1, if(spouse.answer.hasTipsOrOvertime, if(spouse.answer.unreportedTips == "yes",
+      unsupported("Your spouse's tips not reported to their employer are income on Form 1040, line 1c, and cash and charge tips of $20 or more in a month not all reported owe social security and Medicare tax on Form 4137, which this app doesn't prepare yet"), 0), 0), 0)
+    source: "Instructions, line 1c (tip income not reported on line 1a) and Schedule 1-A, Part II: you must file Form 4137 if you received cash and charge tips of $20 or more in a calendar month and didn't report all of those tips to your employer"
+
   # Part III: qualified overtime compensation.
   US.ownOvertime:
     label: This person's qualified overtime compensation
@@ -139,8 +244,12 @@ lines:
     source: "Instructions, Schedule 1-A, Part III: the person who received it must have a valid social security number"
   S1A.14c:
     label: Qualified overtime compensation
-    formula: "if(line.US.separate == 1, 0, line.US.ownOvertime + if(line.US.joint == 1, spouse.line.US.ownOvertime, 0))"
-    source: "Schedule 1-A, lines 14a to 14c (none from Form 1099-NEC or 1099-MISC, line 14b); if married, you must file jointly"
+    formula: >-
+      if(line.US.separate == 1, 0, if(line.US.joint == 1, line.US.ownOvertime + spouse.line.US.ownOvertime,
+      if(line.US.ownOvertime == 0, 0, if(line.US.marriedNotJoint == 1, 0, line.US.ownOvertime))))
+    source: >-
+      Schedule 1-A, lines 14a to 14c (none from Form 1099-NEC or 1099-MISC, line 14b); if married, you must file jointly
+      (IRC 225(e), a married individual within 7703: US.marriedNotJoint)
   S1A.15:
     label: Qualified overtime compensation, up to $12,500 ($25,000 jointly)
     formula: "min(line.S1A.14c, if(line.US.joint == 1, param.overtimeMaxJoint, param.overtimeMax))"

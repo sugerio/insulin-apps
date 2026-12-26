@@ -25,8 +25,11 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":false,
 "registeredPartnerInCommunityState":false,
 "digitalAssets":false,
@@ -34,7 +37,8 @@
 "hasMarketplace":true,
 "paidHalfOfHome":false,
 "hasValidSSN":true,
-"marketplaceAdvance":"yes"
+"marketplaceAdvance":"yes",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

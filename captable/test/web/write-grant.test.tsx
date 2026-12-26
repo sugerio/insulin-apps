@@ -91,6 +91,9 @@ describe("record options", () => {
     type("Number of options", "40000.5");
     click("Review");
     expect(errorOf("Number of options")).toBe("Use whole options.");
+    // This form records no legends on the option, and an exercise records none on its shares either.
+    expect(screen.getByText("None: this form records no legends")).toBeTruthy();
+    expect(screen.queryByText(/set on exercise shares/)).toBeNull();
     expect(callsTo(api.routes.grantEquityCompensation)).toHaveLength(0);
   }, 60_000);
 

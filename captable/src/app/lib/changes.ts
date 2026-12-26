@@ -174,7 +174,7 @@ const TRANSACTION_LABELS: Record<string, string> = {
   TX_VESTING_START: "Vesting start",
   TX_VESTING_ACCELERATION: "Vesting acceleration",
   TX_EQUITY_COMPENSATION_EXERCISE: "Exercise",
-  TX_STOCK_ISSUANCE: "Share issuance (book entry)",
+  TX_STOCK_ISSUANCE: "Share issuance",
   TX_EQUITY_COMPENSATION_CANCELLATION: "Option cancellation",
   TX_STOCK_REPURCHASE: "Share repurchase",
   TX_WARRANT_CANCELLATION: "Warrant cancellation",

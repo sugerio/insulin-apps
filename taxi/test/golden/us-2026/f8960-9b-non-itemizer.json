@@ -27,8 +27,11 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "itemMedical":"0",
 "itemStateTax":"0",
 "itemRealEstateTax":"0",
@@ -42,7 +45,8 @@
 "digitalAssets":false,
 "hasValidSSN":true,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

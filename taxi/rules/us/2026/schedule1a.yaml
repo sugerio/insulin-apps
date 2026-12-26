@@ -12,8 +12,17 @@
 # - tips: IRC 224(a) takes tips included on those statements (code TP) or reported on Form 4137, which this app doesn't
 #   prepare. Code TP is then this app's most, not the law's, so an answer over it is refused, on every return: the part
 #   over it may be tips not reported to the employer, which are income (Form 1040 line 1c) whatever the deduction.
-# Overtime and tips on a Form 1099 (Schedule 1-A lines 6 and 18; the 1099-NEC's boxes 1b and 1d) aren't taken, and an
-# amount in those boxes shows as not handled (self-employment.yaml).
+# A business's tips are 2025's line 5 (the 2026 form numbers Part II differently, with its business tips per business
+# on lines 6a to 6e and their total on line 7: SUG-8950 §A.6), from the businessTips answer, each limited by that
+# business's net income and left out of its qualified business income (F8995.2). From 2026 a tip counts only if a
+# payer's statement reports it separately as cash tips (IRC 224(a); 26 CFR 1.224-1(d)(1), T.D. 10044; 2025's relief for
+# tips inside a 1099's total is 1.224-1(d)(2), for taxable years beginning before 2026 only): Form 1099-NEC box 1b, Form
+# 1099-MISC box 13a or Form 1099-K box 1c (Schedule 1-A (2026), line 6, columns (vii), (ix) and (xi)). Box 1b is read
+# (US.boxBusinessTips), and the answer is refused over it (S1A.5): the part over it may be tips a 1099-MISC or 1099-K
+# reports, which this app doesn't read, or tips no statement reports, which aren't deducted, and it can't tell which. A
+# person's Forms 1099-NEC are their one business's (self-employment.yaml: one Schedule C for each person), so each
+# spouse's answer is checked against their own forms. Overtime in a 1099-NEC's box 1d (line 18) is refused (S1A.14c).
+# Figures: SUG-9801 (for SUG-9799, incident SUG-8947 F1).
 
 questions:
   # 2025's, starting from code TP instead of box 7, and saying what box 14b's code 000 means.
@@ -21,15 +30,38 @@ questions:
     type: money
     module: income
     parent: hasTipsOrOvertime
-    ask: Qualified tips
+    ask: Qualified tips as an employee
     suggest: US.boxTips
     help: >-
       Tips customers chose to give you, in cash or by card, in a job on the IRS's list of tipped occupations (such as
       wait staff, bartenders, hairdressers, delivery and rideshare drivers; see IRS.gov/TippedOccupations). The cash tips
       you reported to your employer are in box 12 of your W-2s, code TP: Taxi takes no more than that, so tips you
-      didn't report to your employer, or tips from your own business, aren't taken here. Box 14b shows the occupation
-      codes, and 000 among them means some of the tips were in a job not on the list, which don't count. Not service
-      charges or automatic gratuities. Enter 0 if your job isn't on the list.
+      didn't report to your employer aren't taken here. Tips from your own business are asked as business tips. Box 14b
+      shows the occupation codes, and 000 among them means some of the tips were in a job not on the list, which don't
+      count. Not service charges or automatic gratuities. Enter 0 if your job isn't on the list.
+  # 2025's, starting from box 1b of the person's Forms 1099-NEC, which is also as much as is taken (S1A.5). The service
+  # charge wording is the draft 2026 Instructions for Form 1040, Schedule 1-A, p. 106 (SUG-9801 §7). It asks for the tips
+  # a 1099-MISC (box 13a) or 1099-K (box 1c) reports too, which Schedule 1-A line 6 takes, so that S1A.5 refuses them
+  # rather than the return leaving them out without a word (the tax check SUG-10341).
+  businessTips:
+    type: money
+    module: income
+    parent: hasTipsOrOvertime
+    askedWhen: { line: US.ownBusiness }
+    ask: Qualified tips a Form 1099 reports for your business (1099-NEC box 1b, 1099-MISC box 13a, 1099-K box 1c)
+    suggest: US.boxBusinessTips
+    help: >-
+      Tips customers chose to give you in your own business, in an occupation on the IRS's list of tipped occupations
+      (IRS.gov/TippedOccupations). From {year}, only tips a payer's statement reports count. Taxi starts from box 1b of
+      the Forms 1099-NEC you added, and takes no more than that. Leave out a form whose box 1c shows only 000, and, when
+      box 1c shows 000 with another code, the part of box 1b from the occupation not on the list. If box 1c is blank,
+      count only tips from an occupation on the list, and ask the payer for a corrected form. Add the tips a Form
+      1099-MISC (box 13a) or a Form 1099-K (box 1c) reports too, by the same rules for its occupation code (box 13b or
+      box 1d): they count, but Taxi doesn't read those forms yet, so the return then says it can't take them. Cash tips
+      no statement reports don't count. The tips are already in your business income, as each form's total includes
+      them (box 1a of a 1099-NEC or 1099-K, box 3 of a 1099-MISC): don't add them again. Not tips as an employee, which
+      are asked above, and not a service charge or automatic gratuity added to the bill, unless the customer could leave
+      it off or change it without consequence. Enter 0 if none.
   # 2025's, starting from code TT, which is also as much as is deducted.
   qualifiedOvertime:
     type: money
@@ -64,6 +96,59 @@ lines:
     formula: "if(line.US.joint == 1, spouse.line.US.boxOvertime, 0)"
     source: "Schedule 1-A (2026), line 16, column (iii), for the spouse on a joint return"
 
+  # The cash tips the person's Forms 1099-NEC report, the most of their business's tips taken (S1A.5). A form whose box
+  # 1c holds only 000 reports tips that aren't qualified (Form 1099-NEC, Instructions for Recipient, box 1c); a blank
+  # box 1c, or 000 with another code, leaves the form counted (SUG-9801 §4, Taxi Lead's answer to its Q1). Box 1b is
+  # inside box 1a, so Schedule C line 1 never adds it (SUG-9801 §3).
+  US.boxBusinessTips:
+    label: Cash tips in box 1b of this person's Forms 1099-NEC, leaving out a form whose box 1c is only 000
+    formula: 'sum(NEC.box1B) - sumWhere(NEC.box1B, NEC.box1C, "000")'
+    source: >-
+      Schedule 1-A (2026), line 6, column (vii): the qualified tip amount included in Form 1099-NEC, box 1(b); Form
+      1099-NEC (Rev. December 2026), boxes 1b and 1c (code 000 alone: the cash tips are not qualified tips); 26 CFR
+      1.224-1(d)(1): qualified tips must be included in the cash tips separately reported on a statement
+  # Overtime compensation in box 1d of this person's Forms 1099-NEC, which S1A.14c refuses.
+  US.boxNecOvertime:
+    label: Overtime compensation in box 1d of this person's Forms 1099-NEC
+    formula: "sum(NEC.box1D)"
+    source: >-
+      Form 1099-NEC (Rev. December 2026), box 1d (included in box 1a); Schedule 1-A (2026), line 18, column (iv)
+
+  # 2025's, with a business's tips over the cash tips the person's Forms 1099-NEC report refused first, each spouse's
+  # against their own forms on a joint return. The answer is read only where it is asked (the tips card, and a business
+  # on a return that can deduct its tips: US.ownBusiness, which is 0 for a married person without a joint return,
+  # US.marriedNotJoint), so a return that never answered it isn't left waiting for it; where it isn't asked it isn't
+  # taken either (line 5 is 0 then).
+  S1A.5:
+    label: Qualified tips received in a trade or business
+    formula: >-
+      if(if(answer.hasTipsOrOvertime, if(line.US.ownBusiness == 1, answer.businessTips > line.US.boxBusinessTips, false), false),
+      unsupported("Your business's qualified tips are more than the cash tips in box 1b of your Forms 1099-NEC (not counting a form whose box 1c shows only the code 000), and this app can't take the part over it: from {year}, only tips a payer's statement reports count. This app reads only the 1099-NEC, so tips on a Form 1099-MISC (box 13a) or a Form 1099-K (box 1c) aren't taken, and tips no statement reports aren't deducted"),
+      if(if(line.US.joint == 1, if(spouse.answer.hasTipsOrOvertime, if(spouse.line.US.ownBusiness == 1, spouse.answer.businessTips > spouse.line.US.boxBusinessTips, false), false), false),
+      unsupported("Your spouse's business's qualified tips are more than the cash tips in box 1b of their Forms 1099-NEC (not counting a form whose box 1c shows only the code 000), and this app can't take the part over it: from {year}, only tips a payer's statement reports count. This app reads only the 1099-NEC, so tips on a Form 1099-MISC (box 13a) or a Form 1099-K (box 1c) aren't taken, and tips no statement reports aren't deducted"),
+      if(line.US.separate == 1, 0, if(line.US.joint == 1, line.US.ownLine5 + spouse.line.US.ownLine5,
+      if(answer.hasTipsOrOvertime, if(line.US.ownBusiness == 1, line.US.ownLine5, 0), 0)))))
+    source: >-
+      Schedule 1-A (2026), lines 6 and 7: for each business, the qualified tips included in Form 1099-NEC box 1(b), Form
+      1099-MISC box 13(a) or Form 1099-K box 1(c) (column (xii)), up to its net income (column (xiii)); IRC 224(a) and
+      26 CFR 1.224-1(d)(1), only tips separately reported on a statement. This app reads the 1099-NEC only. If married,
+      you must file jointly (IRC 224(f): US.marriedNotJoint); filing jointly, both spouses' business tips, each limited
+      by their own business
+
+  # 2025's, with overtime in box 1d of a Form 1099-NEC refused first, on every return, the person's or the spouse's on a
+  # joint return: Schedule 1-A (2026) takes it on line 18 (IRC 225(a), 6041(d)(4)), which this app doesn't work out.
+  S1A.14c:
+    label: Qualified overtime compensation
+    formula: >-
+      if(line.US.boxNecOvertime + if(line.US.joint == 1, spouse.line.US.boxNecOvertime, 0) > 0,
+      unsupported("Overtime compensation in box 1d of a Form 1099-NEC: its deduction (Schedule 1-A, line 18) isn't worked out by this app yet"),
+      if(line.US.separate == 1, 0, if(line.US.joint == 1, line.US.ownOvertime + spouse.line.US.ownOvertime,
+      if(line.US.ownOvertime == 0, 0, if(line.US.marriedNotJoint == 1, 0, line.US.ownOvertime)))))
+    source: >-
+      Schedule 1-A (2026), lines 16 to 20: line 18 takes the qualified overtime compensation in Form 1099-NEC, box 1d,
+      or Form 1099-MISC, box 14 (draft 2026 Instructions for Form 1040, Schedule 1-A, line 18), which this app doesn't
+      take; if married, you must file jointly (IRC 225(e), a married individual within 7703: US.marriedNotJoint)
+
   # 2025's, taking no more than the person's code TT.
   US.ownOvertime:
     label: This person's qualified overtime compensation
@@ -73,30 +158,37 @@ lines:
       225(a): only qualified overtime compensation included on the statements of 6041(d)(4) or 6051(a)(19), of which
       this app takes only the W-2's (6051(a)(19)); and the draft 2026 Instructions, Schedule 1-A, line 16: only the
       amount in box 12 with code TT
-  # 2025's, with an answer over the person's code TP refused first, on every return (a separate one, or one without a
-  # valid social security number, deducts no tips), each spouse's against their own W-2s on a joint return.
+  # 2025's, with an answer over the person's code TP refused first, on every return (a married person's without a joint
+  # return, US.marriedNotJoint, or one without a valid social security number, deducts no tips, but the part over code TP
+  # may still be income on line 1c), each spouse's against their own W-2s on a joint return.
   S1A.4c:
     label: Qualified tips received as an employee
     formula: >-
       if(if(answer.hasTipsOrOvertime, answer.qualifiedTips > line.US.boxTips, false),
-      unsupported("Your qualified tips are more than box 12, code TP, of your Forms W-2, and this app can't take the part over it: tips you didn't report to your employer are income on Form 1040, line 1c, and may need Form 4137, which this app doesn't prepare, and a W-2 that is wrong needs a corrected one from your employer. Tips from your own business aren't taken here"),
+      unsupported("Your qualified tips are more than box 12, code TP, of your Forms W-2, and this app can't take the part over it: tips you didn't report to your employer are income on Form 1040, line 1c, and may need Form 4137, which this app doesn't prepare, and a W-2 that is wrong needs a corrected one from your employer"),
       if(if(line.US.joint == 1, if(spouse.answer.hasTipsOrOvertime, spouse.answer.qualifiedTips > spouse.line.US.boxTips, false), false),
-      unsupported("Your spouse's qualified tips are more than box 12, code TP, of their Forms W-2, and this app can't take the part over it: tips they didn't report to their employer are income on Form 1040, line 1c, and may need Form 4137, which this app doesn't prepare, and a W-2 that is wrong needs a corrected one from their employer. Tips from their own business aren't taken here"),
-      if(line.US.separate == 1, 0, line.US.ownTips + if(line.US.joint == 1, spouse.line.US.ownTips, 0))))
+      unsupported("Your spouse's qualified tips are more than box 12, code TP, of their Forms W-2, and this app can't take the part over it: tips they didn't report to their employer are income on Form 1040, line 1c, and may need Form 4137, which this app doesn't prepare, and a W-2 that is wrong needs a corrected one from their employer"),
+      if(line.US.separate == 1, 0, if(line.US.joint == 1, line.US.ownTips + spouse.line.US.ownTips,
+      if(line.US.ownTips == 0, 0, if(line.US.marriedNotJoint == 1, 0, line.US.ownTips))))))
     source: >-
-      Schedule 1-A (2026), line 4: if married, you must file jointly to claim the deduction; filing jointly, both
-      spouses' tips. Column (iii) takes the tips in box 12, code TP, and column (iv) those reported on Form 4137 (IRC
-      224(a)), which this app doesn't prepare
+      Schedule 1-A (2026), line 4: if married, you must file jointly to claim the deduction (IRC 224(f), a married
+      individual within 7703, and Treas. Reg. 1.224-1(f)(2): US.marriedNotJoint); filing jointly, both spouses' tips.
+      Column (iii) takes the tips in box 12, code TP, and column (iv) those reported on Form 4137 (IRC 224(a)), which
+      this app doesn't prepare
 
 # Finish and the worksheet say when the overtime answered was more than code TT, with the amount taken, only where the
-# deduction is taken at all (a valid social security number, and not filing separately).
+# person can take the deduction (a valid social security number, and a joint return if married: US.marriedNotJoint). A
+# married head of household's test is read only where line 16 has overtime to take, as S1A.14c reads it, so the note
+# alone never asks whether they lived apart; with no code TT, line 16 has none on any route, and the note says so.
 notes:
   OVERTIMECAP:
     text: >-
       Schedule 1-A, line 16: the qualified overtime pay you entered is more than box 12, code TT, of your Forms W-2, so
       line 16 has {line.US.boxOvertime} for you, the amount there: from {year}, overtime on a W-2 is deducted only up to
       the amount the W-2 shows with code TT. If your W-2 is wrong, ask your employer for a corrected one
-    applies: "line.US.separate == 0 and answer.hasTipsOrOvertime and answer.hasValidSSN and answer.qualifiedOvertime > line.US.boxOvertime"
+    applies: >-
+      line.US.separate == 0 and answer.hasTipsOrOvertime and answer.hasValidSSN and answer.qualifiedOvertime > line.US.boxOvertime
+      and (line.US.marriedHoh == 0 or line.US.ownOvertime == 0 or line.US.marriedNotJoint == 0)
   OVERTIMECAPSPOUSE:
     text: >-
       Schedule 1-A, line 16: the qualified overtime pay entered for your spouse is more than box 12, code TT, of their

@@ -297,7 +297,7 @@ export const routes = {
     method: "POST",
     path: "/api/years/:year/slips",
     summary:
-      "Add a slip for an adult of the year: its type (one of the year's slip types, such as T4 or T5 in Canada, W2 or INT in the US), issuer and boxes as printed; a code box (such as box 7 of a 1099-R) holds one of its codes. It starts unconfirmed.",
+      "Add a slip for an adult of the year: its type (one of the year's slip types, such as T4 or T5 in Canada, W2 or INT in the US), issuer and boxes as printed; a code box (such as box 7 of a 1099-R) holds one of its codes. It starts unconfirmed. A W-2's box NQ (the part of box 1 that is a pension or annuity from a nonqualified deferred compensation plan or a nongovernmental 457(b) plan, not printed on the form) is refused with 400 when it is more than box 1, or missing while box 11 has an amount (0 if none of box 1 is such a pension).",
     permission: "taxi.prepare",
     params: yearParams,
     body: createSlipSchema,
@@ -307,7 +307,7 @@ export const routes = {
     method: "PATCH",
     path: "/api/years/:year/slips/:id",
     summary:
-      "Change a slip's issuer or boxes (boxes replaces them all). The slip goes back to unconfirmed. A box AI wasn't sure of is no longer marked once it is in boxes; one AI couldn't read stays marked until it is (0 if it is blank on the slip).",
+      "Change a slip's issuer or boxes (boxes replaces them all). The slip goes back to unconfirmed. A box AI wasn't sure of is no longer marked once it is in boxes; one AI couldn't read stays marked until it is (0 if it is blank on the slip). With boxes, a W-2's box NQ (the part of box 1 that is a pension or annuity from a nonqualified deferred compensation plan or a nongovernmental 457(b) plan, not printed on the form) is refused with 400 when it is more than box 1, or missing while box 11 has an amount (0 if none of box 1 is such a pension).",
     permission: "taxi.prepare",
     params: slipParams,
     body: updateSlipSchema,
@@ -326,7 +326,7 @@ export const routes = {
     method: "POST",
     path: "/api/years/:year/slips/confirm",
     summary:
-      "Confirm the unconfirmed slips of one adult (personId), or of every adult without it: someone checked each one against the paper slip. With slipIds, only those slips (each must be in the year, and the adult's when personId is given; 400 otherwise). Refused with 400, naming each box, while a slip has a box AI couldn't read and no amount: enter it first (0 if it is blank on the slip).",
+      "Confirm the unconfirmed slips of one adult (personId), or of every adult without it: someone checked each one against the paper slip. With slipIds, only those slips (each must be in the year, and the adult's when personId is given; 400 otherwise). Refused with 400, naming each box, while a slip has a box AI couldn't read and no amount: enter it first (0 if it is blank on the slip); and while a W-2 with an amount in box 11 has no box NQ, named at slips.<id>.boxes.NQ.",
     permission: "taxi.prepare",
     params: yearParams,
     body: confirmSlipsSchema,
@@ -396,14 +396,14 @@ export const fileRoutes = {
     method: "GET",
     path: "/api/years/:year/returns/:personId/forms",
     summary:
-      "A finished return as a PDF (application/pdf): the CRA's T1 and provincial form with the amounts filled in, then a worksheet. A year prints only on its own year's forms: while some of the forms a return needs aren't out yet for its year, the PDF holds the forms that are out and the worksheet, which names the others first, by agency. For a resident of Quebec, Revenu Québec's TP-1 and its schedules come after the federal forms. A US return prints on the IRS's Form 1040 and the schedules and forms it uses (Form 1116 for each category with Canadian tax, Form 2555 when wages are excluded), then for a resident of California FTB's Form 540 and for a resident of New York Form IT-201, with their schedules; on a joint return only the person preparing's prints (404 for the spouse). Refused with 400 for another language, with 409 while anything is left before filing (the message says what), and with 503 when canada.ca, revenuquebec.ca, irs.gov, ftb.ca.gov or tax.ny.gov doesn't answer or its form changed.",
+      "A finished return as a PDF (application/pdf): the CRA's T1 and provincial form with the amounts filled in, then a worksheet. A year prints only on its own year's forms: while some of the forms a return needs aren't out yet for its year, the PDF holds the forms that are out and the worksheet, which names the others first, by agency. For a resident of Quebec, the federal forms are followed by a list of what to write on each line of Revenu Québec's TP-1 and its schedules, to copy by hand onto Revenu Québec's own forms: Taxi fills in none of them, in any year. A US return prints on the IRS's Form 1040 and the schedules and forms it uses (Form 1116 for each category with Canadian tax, Form 2555 when wages are excluded), then for a resident of California FTB's Form 540 and for a resident of New York Form IT-201, with their schedules; on a joint return only the person preparing's prints (404 for the spouse). Refused with 400 for another language, with 409 while anything is left before filing (the message says what), and with 503 when canada.ca, irs.gov, ftb.ca.gov or tax.ny.gov doesn't answer or its form changed.",
     permission: "taxi.view",
     query: {
       type: "object",
       properties: {
         ...PROFILE_QUERY.properties,
         download: { type: "string", description: "Set (download=1) to get the PDF as an attachment to save; without it, it opens inline." },
-        language: { type: "string", enum: [...FORM_LANGUAGES], description: "fr prints Revenu Québec's forms in French; the CRA's forms and the worksheet stay in English. en by default." },
+        language: { type: "string", enum: [...FORM_LANGUAGES], description: "fr gives the list for Revenu Québec's forms in French, for its French forms; the CRA's forms and the worksheet stay in English. en by default." },
       },
       additionalProperties: false,
     },

@@ -1,9 +1,9 @@
 # A U.S. citizen or resident alien living outside the United States, in Canada: the federal return taxes their
 # worldwide income, so a Canadian employer's wages, and interest and dividends paid in Canada, are on it, in US dollars
 # (Pub. 54, Tax Guide for U.S. Citizens and Resident Aliens Abroad, 2025). Living outside the United States on
-# December 31 is the state "ABROAD" (person.province): no state return. A spouse who was neither a U.S. citizen nor a
-# resident alien makes the person preparing "considered unmarried" for head of household. What this app doesn't work
-# out for someone living abroad is said on the return (SCOPE.foreign).
+# December 31 is the state "ABROAD" (person.province): no state return. A spouse who was a nonresident alien at any time
+# in the year makes the person preparing "considered unmarried" for head of household, wherever they live. What this
+# app doesn't work out for someone living abroad is said on the return (SCOPE.foreign).
 
 params:
   irsCadPerUsd:
@@ -20,15 +20,22 @@ questions:
       You lived outside the United States on December 31. The earned income credit needs a main home in the United
       States for more than half of the year (a member of the U.S. military stationed abroad counts as living in the
       United States).
+  # Asked of a married person filing separately, their spouse's return not prepared here: living abroad, or in the
+  # United States with someone who could make them head of household (US.considerUnmarried; figures, SUG-8917 §2.7);
+  # and for the earned income credit, with a qualifying child and the special rule for separated spouses met (eic.yaml
+  # US.eicNraSpouse; figures, SUG-8925 §B4.3). For any part of the year, so a dual-status spouse answers Yes.
   spouseNonresidentAlien:
     type: boolean
     module: about
-    ask: Your spouse was neither a U.S. citizen nor a resident alien at any time in {year}
+    ask: Your spouse was a nonresident alien for some or all of {year}
     help: >-
-      Such as a Canadian spouse who doesn't live in the United States. You file separately, and your spouse files no US
-      return: write "NRA" where Form 1040 asks for their social security number. With a qualifying person, you can file
-      as head of household instead (you are considered unmarried). Filing jointly with them takes an election this app
-      doesn't handle.
+      Neither a U.S. citizen nor a resident alien for at least part of {year}, such as a Canadian who doesn't live in the
+      United States or who moved here during the year, and you didn't choose to treat them as a resident (a joint
+      return). You file separately; with a qualifying person you can file as head of household (you are considered
+      unmarried, for head of household only: still married, you get no deduction for seniors, tips or overtime and no
+      education credit, unless you also lived apart from your spouse with your child). Write "NRA" where Form 1040 asks
+      for their social security number if they have none. Filing separately or as head of household, you can't take the
+      earned income credit (Form 1040 instructions, line 27a, Nonresident aliens).
   hasCanadianIncome:
     type: boolean
     module: income
@@ -128,15 +135,23 @@ lines:
   US.usHome:
     label: The main home was in the United States for more than half of {year} (1 for yes)
     formula: "if(line.US.joint == 1, min(line.US.ownUsHome, spouse.line.US.ownUsHome), line.US.ownUsHome)"
-  # Married to a nonresident alien at any time of the year, and not choosing to treat them as a resident (a joint
-  # return), you are considered unmarried for head of household; otherwise you file separately. Asked of someone
-  # living outside the United States who files separately, their spouse's return not prepared here.
+  # A married person filing separately is considered unmarried for head of household in two ways (figures, SUG-8917
+  # §2.5 and §2.7): their spouse was a nonresident alien at any time of the year, and they didn't choose to treat them as
+  # a resident (a joint return), wherever they live (26 USC §2(b)(2)(B)); or as a married person who lives apart
+  # (US.livingApart, §7703(b)). With both spouses' returns prepared here, only the second can apply. The spouse's
+  # status is asked of someone living abroad, as before (a nonresident-alien spouse files no US return, so isn't asked
+  # whether they itemize: itemized.yaml US.itemizes), and in the United States only of someone with a person who could
+  # make them head of household (Test 2, then Test 1).
   US.considerUnmarried:
-    label: Considered unmarried for head of household, with a spouse who was a nonresident alien (1 for yes)
+    label: Considered unmarried for head of household (1 for yes)
     formula: >-
-      if(family.maritalStatus == "married", if(family.filingStatus == "separate", if(family.partnerInYear, 0,
-      if(line.US.abroad == 0, 0, if(answer.spouseNonresidentAlien, 1, 0))), 0), 0)
-    source: "Pub. 501, Head of Household, Considered Unmarried: your spouse was a nonresident alien at any time during the year"
+      if(family.maritalStatus == "married", if(family.filingStatus == "separate", if(family.partnerInYear, line.US.livingApart,
+      if(line.US.abroad == 1, if(answer.spouseNonresidentAlien, 1, line.US.livingApart),
+      if(sum(dependants.DEP.hohQualifying) > 0, if(answer.spouseNonresidentAlien, 1, line.US.livingApart),
+      if(sum(dependants.DEP.hohParent) > 0, if(answer.spouseNonresidentAlien, 1, line.US.livingApart), 0)))), 0), 0)
+    source: >-
+      Pub. 501, Head of Household, Considered Unmarried: your spouse was a nonresident alien at any time during the year;
+      Instructions, Head of Household, Married persons who live apart
   US.ownForeignScope:
     label: What this app doesn't work out for this person living outside the United States
     formula: >-

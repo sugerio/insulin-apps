@@ -27,8 +27,11 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":false,
 "livedInStateAllYear":true,
 "caFullYearCoverage":true,
@@ -48,7 +51,8 @@
 "partnerNotMarried":false,
 "caHomeownerExemption":false,
 "caSpouseHomeownerExemption":true,
-"livedApartAllYear":true
+"livedApartAllYear":true,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

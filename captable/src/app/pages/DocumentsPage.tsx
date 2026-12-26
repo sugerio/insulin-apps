@@ -85,6 +85,7 @@ export function DocumentsPage() {
           sub="Stored with SHA-256 checksums and versions; nothing is deleted in the app."
           actions={
             <>
+              <Button asChild variant="outline" size="sm"><Link to={href("company#signing-templates")}>Manage templates</Link></Button>
               <WriteButton label="Create folder" size="sm" onClick={() => setDialog({ kind: "folder" })} />
               <WriteButton label="Upload" icon="upload" kind="secondary" onClick={() => setDialog({ kind: "upload" })} />
             </>

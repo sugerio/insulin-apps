@@ -36,6 +36,10 @@ import { parseFormula, references, type Formula } from "./formula.ts";
 //                                 (a list: sum, count, max, min)
 // A line with `each: dependant` is worked out once for each dependant in the year and reads:
 //   dependant.age                 the dependant's age on December 31
+//   dependant.birthMonth          the month the dependant was born, 1 to 12
+//   dependant.youngerThanYou      1 when the dependant was born on a later date than the person whose return claims them
+//                                 (the person preparing's when no one is named), or, when the year's filing status is
+//                                 joint, than either spouse; 0 otherwise, the same birth date included
 //   dependant.answer.<question>   an answer about the dependant (a question with `dependant: true`)
 //   line.<form>.<line>            another line worked out for the same dependant
 //   param.<name>, family.<fact>   as above
@@ -119,6 +123,13 @@ export interface Question {
   note?: string;
   /** For a choice: each option's words on screen. */
   optionLabels?: Record<string, string>;
+  /**
+   * For an amount: one the return asks for as a figure, never left as none by not adding it. While the return asks it, it
+   * is on its step like a choice: empty, it stays unanswered (the step and Finish wait for it); 0 is an answer. A question
+   * with no default whose blank would be taken as 0 otherwise, such as the part of a Form 1099-R's code G that went to a
+   * Roth IRA (Chengjun Yuan, 2026-12-25: a blank amount must not become 0).
+   */
+  required?: boolean;
   /** Used, and the result marked an estimate, while the question has no answer. */
   default?: string | boolean;
   /** The default is the app's choice, not a guess: the result is complete without an answer (a hint may change it). */
@@ -160,7 +171,7 @@ export interface SlipType {
   counts: string[];
   /**
    * Boxes that hold a code from a list, not an amount: a 1099-R's distribution code (box 7), which part of Form 8949 a
-   * 1099-B summary is for. A formula reads them only through sumWhere, sumRoundedWhere and countWhere.
+   * 1099-B summary is for. A formula reads them only through sumWhere, sumRoundedWhere, sumMinWhere and countWhere.
    */
   codes: Record<string, string[]>;
   /**
@@ -170,12 +181,38 @@ export interface SlipType {
   otherNames: string[];
   /** By box of those, the names a code also goes by, as printed (a W-2's box 20: NY CITY and NEW YORK CITY are NYC). */
   aliases: Record<string, Record<string, string[]>>;
+  /**
+   * Boxes the person enters that aren't printed on the slip, so AI reading leaves them to the person: a W-2's box NQ, the
+   * part of box 1 that is a pension from a nonqualified plan. Each has the help the slip's page shows; it is needed
+   * (`neededBoxes`) on a slip whose box `neededWith` holds an amount other than 0, and can't be more than box `atMost`.
+   * Left empty where it isn't needed, it is 0.
+   */
+  asked: Record<string, AskedBox>;
   /** A receipt or notice rather than a numbered slip: its "boxes" are amounts with no number printed beside them. */
   receipt: boolean;
   /** The years it may carry, relative to the tax year (0 the year itself; -1 last year's notice of assessment). */
   printedYears: number[];
   /** How it is named on screen when its id can't be (T4A(OAS) for T4AOAS). */
   name?: string;
+}
+
+/** A box the person enters that isn't printed on the slip (SlipType.asked). */
+export interface AskedBox {
+  help: string;
+  neededWith?: string;
+  atMost?: string;
+}
+
+/**
+ * The asked boxes a slip needs and has no amount in: each whose `neededWith` box holds an amount other than 0 (a W-2's
+ * box NQ when box 11 has one). Until it is entered the slip can't be confirmed and its return can't be worked out: 0 is
+ * an answer, so an empty box isn't taken as one. The boxes can be as typed on a slip's form (`1,000`, `4000.`, or an
+ * empty box): an amount other than 0 has a digit other than 0.
+ */
+export function neededBoxes(slipType: Pick<SlipType, "asked"> | undefined, boxes: Record<string, string>): string[] {
+  return Object.entries(slipType?.asked ?? {})
+    .filter(([box, asked]) => asked.neededWith !== undefined && (boxes[box] ?? "").trim() === "" && /[1-9]/.test(boxes[asked.neededWith] ?? ""))
+    .map(([box]) => box);
 }
 
 export const HINT_KINDS = ["saving", "info", "warning"] as const;
@@ -391,6 +428,26 @@ export interface FormSpec extends FormVersion {
   side?: "spouse";
   /** Whole dollars, with the cents printed on the form (California's): a whole amount is written without them. */
   wholeDollars?: true;
+  /**
+   * Revenu Québec's forms (revenuquebec.ca) are never drawn on: the return lists what goes on each, for the person to copy
+   * by hand onto the form (engine/by-hand.ts). What each box with a name instead of a line number asks for, and each
+   * column's heading (`<row>@<n>`), as the form words them, in English and in French.
+   */
+  byHand?: ByHandLabels;
+}
+
+/** The words a form copied by hand needs besides its line numbers, each in English and in French. */
+export interface ByHandLabels {
+  boxes: Record<string, Record<FormLanguage, string>>;
+  columns: Record<string, Record<FormLanguage, string>>;
+}
+
+/** Whether a form is Revenu Québec's: published on revenuquebec.ca (or a subdomain of it), in English or in French. */
+export function isRevenuQuebec(form: { url: string; french?: { url: string } }): boolean {
+  return [form.url, ...(form.french ? [form.french.url] : [])].some((url) => {
+    const host = new URL(url).hostname;
+    return host === "revenuquebec.ca" || host.endsWith(".revenuquebec.ca");
+  });
 }
 
 /**
@@ -436,6 +493,10 @@ export interface Note {
  * due; and `{line.<id>}`, a line's amount on the return, which needs no name here (its dots keep it apart from a name).
  */
 export const NOTE_WORDS = ["due"] as const;
+
+/** A line's amount, as a form to add's or a note's words name it, `{line.<id>}`, and as an unsupported() reason's, also the spouse's. */
+const LINE_AMOUNT = /^line\.[^}]+$/;
+const REASON_AMOUNT = /^(?:spouse\.)?line\.[^}]+$/;
 
 /**
  * A US state as a W-2 from it shows it to a resident of another (compile.ts sourceOtherState): whether it taxes the wages
@@ -552,14 +613,36 @@ export interface RuleSet {
 
 /**
  * A rule text with `{year}`, `{nextYear}` and `{lastYear}` written as the years they name for a tax year: "March 2,
- * {nextYear}" is "March 2, 2027" in 2026. The rule files write them in every text a person reads (a question's ask,
- * help, note and option labels, a hint, an unsupported() reason, a label, a line's or a param's source, which the
- * worksheet and the explanations show, a slip type, a form's words, AI reading's notes), so a year that extends another,
- * keeping its texts, says its own year. loadRuleSet writes them in.
+ * {nextYear}" is "March 2, 2027" in 2026. `{year-65}` is the year less 65, a birth year: "born in {year-65} or
+ * earlier" is "born in 1961 or earlier" in 2026. The rule files write them in every text a person reads (a question's
+ * ask, help, note and option labels, a hint, an unsupported() reason, a label, a line's or a param's source, which the
+ * worksheet and the explanations show, a slip type, a form's words, AI reading's notes), so a year that extends
+ * another, keeping its texts, says its own year. loadRuleSet writes them in, with the params (`withParams`).
  */
 export function withYears(text: string, year: number): string {
   const years: Record<string, number> = { year, nextYear: year + 1, lastYear: year - 1 };
-  return text.replace(/\{(year|nextYear|lastYear)\}/g, (_, name: string) => String(years[name]));
+  return text.replace(/\{(year|nextYear|lastYear)\}|\{year-(\d{1,3})\}/g, (_, name: string | undefined, before: string | undefined) =>
+    String(name === undefined ? year - Number(before) : years[name]),
+  );
+}
+
+/**
+ * A rule text with each `{param.<id>}` written as that param's value, as the forms print it: 95323 is "95,323" and
+ * 442.9 is "442.90" (the text writes the dollar sign: "over ${param.oasRecoveryThreshold}"), and `{param.<id>%}` as a
+ * percentage: 0.0163 is "1.63%". So a text that quotes a figure says the figure of its own year, as a year that extends
+ * another keeps the text and changes the param. `values` are the params by id; `fail` says what is wrong with one.
+ */
+export function withParams(text: string, values: Record<string, string | unknown[]>, fail: (message: string) => never): string {
+  return text.replace(/\{param\.([A-Za-z][A-Za-z0-9_]*)(%?)\}/g, (written, id: string, percent: string) => {
+    const value = Object.hasOwn(values, id) ? values[id] : undefined;
+    if (value === undefined) return fail(`${written} names no param`);
+    if (typeof value !== "string") return fail(`${written} is a table of brackets: name a param with one value`);
+    // The text writes the dollar sign before it, so a negative amount would read "$-1,234": none is quoted.
+    if (value.startsWith("-")) return fail(`${written} is negative: write the figure out`);
+    if (percent) return `${Dec.from(value).mul(100).toString()}%`;
+    const [whole, fraction] = value.split(".");
+    return `${whole!.replace(/\B(?=(\d{3})+$)/g, ",")}${fraction === undefined ? "" : `.${fraction.padEnd(2, "0")}`}`;
+  });
 }
 
 /** A formula with each unsupported() reason passed through `write`; its other text values compare as written. */
@@ -593,7 +676,8 @@ export interface Balance {
  * lines and its balance (which the year's `result`, `resultWhen` and `balances` add after their own), the line hints
  * add for it (`outcome`, when the year's outcome line doesn't count it, on each return that shows its balance), the
  * lines the worksheet sums it up with, and what Finish and the worksheet say about filing it, with the worksheet's notes
- * for some returns only.
+ * for some returns only. While a form of the return isn't out, they say only what Taxi leaves out of it (`disclosures`
+ * on Finish, `notes` on the worksheet), never how to file it.
  */
 export interface StateReturn {
   /** The state's two-letter code: `CA`. */
@@ -618,8 +702,13 @@ export interface StateReturn {
   balance: { refund: string; owing: string };
   outcome?: string;
   worksheet: string[];
-  /** What Finish says of the state's forms after the federal ones. */
+  /** What Finish says of filing the state's forms after the federal ones, once every form of the return is out. */
   finish: string;
+  /**
+   * What Finish says of what Taxi leaves out of the state's return that can change its amounts: after `finish` once
+   * every form is out, and alone while one isn't, when Finish says nothing of filing.
+   */
+  disclosures?: string;
   /** What is left to do by hand on the state's forms, filing alone and filing jointly. */
   toDo: { alone: string; joint: string };
   /** What only some returns have left to do: each note's text, said after `toDo` on a return where its line is 1. */
@@ -741,6 +830,7 @@ export const compiledRulesSchema = z.strictObject({
       best: z.boolean().optional(),
       dependant: z.boolean().optional(),
       identifier: z.boolean().optional(),
+      required: z.boolean().optional(),
       options: z.array(z.string()).optional(),
       parent: z.string().optional(),
       askedWhen: z.union([z.strictObject({ question: z.string(), options: z.array(z.string()) }), z.strictObject({ line: z.string() })]).optional(),
@@ -807,6 +897,7 @@ export const compiledRulesSchema = z.strictObject({
         outcome: z.string().optional(),
         worksheet: z.array(z.string()),
         finish: z.string(),
+        disclosures: z.string().optional(),
         toDo: z.strictObject({ alone: z.string(), joint: z.string() }),
         notes: z.array(z.strictObject({ line: z.string(), text: z.string() })).optional(),
         mail: z.string(),
@@ -823,6 +914,12 @@ export const compiledRulesSchema = z.strictObject({
       applies: z.string(),
       side: z.literal("spouse").optional(),
       wholeDollars: z.literal(true).optional(),
+      byHand: z
+        .strictObject({
+          boxes: z.record(z.string(), z.strictObject({ en: z.string(), fr: z.string() })),
+          columns: z.record(z.string(), z.strictObject({ en: z.string(), fr: z.string() })),
+        })
+        .optional(),
       fields: z.array(compiledFieldSchema),
       dependants: z
         .strictObject({
@@ -917,6 +1014,7 @@ export const compiledRulesSchema = z.strictObject({
       codes: z.record(z.string(), z.array(z.string())).default({}),
       otherNames: z.array(z.string()).optional(),
       aliases: z.record(z.string(), z.record(z.string(), z.array(z.string()))).optional(),
+      asked: z.record(z.string(), z.strictObject({ help: z.string(), neededWith: z.string().optional(), atMost: z.string().optional() })).optional(),
       receipt: z.boolean(),
       printedYears: z.array(z.number().int()).min(1),
       name: z.string().optional(),
@@ -931,21 +1029,27 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
   const fail = (entry: string, message: string, column?: number): never => {
     throw new RuleError({ file: where(entry), entry, column }, message);
   };
+  const paramValues = Object.fromEntries(Object.entries(compiled.params).map(([id, param]) => [id, param.value]));
   /**
-   * A text a person reads, with its years written in (`withYears`); any other name in braces is a mistake, but for those
-   * written in when it is shown (`shownWith`): a form to add's or a note's for each dependant, {name}; a note's, {due}
-   * (print.ts); an unsupported() reason's, the words of the state of its return (STATE_WORDS, evaluate.ts).
+   * A text a person reads, with its years and params written in (`withYears`, `withParams`); any other name in braces
+   * is a mistake, but for those written in when it is shown (`shownWith`): a form to add's or a note's for each
+   * dependant, {name}; a note's, {due}; an unsupported() reason's, the words of the state of its return (STATE_WORDS,
+   * evaluate.ts); and the amounts it may name (`amounts`): a form to add's and a note's, a line's, {line.<id>} (print.ts),
+   * and an unsupported() reason's, also the spouse's, {spouse.line.<id>} (evaluate.ts reasonWords).
    */
-  const text = (entry: string, value: string, named = false, shownWith: readonly string[] = []): string => {
-    const written = withYears(value, compiled.year);
+  const text = (entry: string, value: string, named = false, shownWith: readonly string[] = [], amounts?: RegExp): string => {
+    // A percentage is {param.<id>%}: {param.<id>}% would print the rate itself, 0.15%.
+    const percent = /\{param\.\w+\}\s?%|\$\{param\.\w+%\}/.exec(value);
+    if (percent) fail(entry, `${percent[0]}: write a rate as {param.<id>%} and an amount as \${param.<id>}`);
+    const written = withParams(withYears(value, compiled.year), paramValues, (message) => fail(entry, message));
     const later = new Set([...(named ? ["name"] : []), ...shownWith]);
-    const unknown = [...written.matchAll(/\{([A-Za-z_]\w*)\}/g)].find((match) => !later.has(match[1]!));
-    if (unknown) fail(entry, `${unknown[0]} isn't a year: write {year}, {nextYear} or {lastYear}`);
+    const unknown = [...written.matchAll(/\{([A-Za-z_][^{}]*)\}/g)].find((match) => !later.has(match[1]!) && !amounts?.test(match[1]!));
+    if (unknown) fail(entry, `${unknown[0]} isn't a year or a param: write {year}, {nextYear}, {lastYear}, {year-<n>}, {param.<id>} or {param.<id>%}`);
     return written;
   };
   const texts = (entry: string, values: Record<string, string>) => Object.fromEntries(Object.entries(values).map(([key, value]) => [key, text(entry, value)]));
   /** A formula's source as an explanation shows it: its unsupported() reasons as evaluated (a text value holds no quote). */
-  const shown = (source: string) => source.replace(/(?<![\w.])(unsupported\(\s*")([^"]*)"/g, (_, call: string, reason: string) => `${call}${withYears(reason, compiled.year)}"`);
+  const shown = (entry: string, source: string) => source.replace(/(?<![\w.])(unsupported\(\s*")([^"]*)"/g, (_, call: string, reason: string) => `${call}${text(entry, reason, false, STATE_WORDS, REASON_AMOUNT)}"`);
 
   const params = new Map<string, Param>();
   for (const [id, param] of Object.entries(compiled.params)) {
@@ -969,7 +1073,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
       if (error instanceof FormulaSyntaxError) fail(entry, error.message, error.column);
       throw error;
     }
-    return source.includes("{") ? withReasons(formula, (reason) => text(entry, reason, false, STATE_WORDS)) : formula;
+    return source.includes("{") ? withReasons(formula, (reason) => text(entry, reason, false, STATE_WORDS, REASON_AMOUNT)) : formula;
   };
   /** A compiled field's place, and its condition. */
   const placeOf = (where: string, field: z.infer<typeof compiledFieldSchema>) => ({
@@ -986,7 +1090,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
     lines.set(id, {
       id,
       label: text(`lines.${id}`, line.label),
-      text: shown(line.formula),
+      text: shown(`lines.${id}`, line.formula),
       formula,
       ...(line.source === undefined ? {} : { source: text(`lines.${id}`, line.source) }),
       ...(line.module === undefined ? {} : { module: line.module }),
@@ -1010,7 +1114,13 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
   const slips = new Map(
     Object.entries(compiled.slips).map(([id, slip]) => {
       const entry = `slips.${id}`;
-      const words = { title: text(entry, slip.title), about: text(entry, slip.about), boxes: texts(entry, slip.boxes), ...(slip.name === undefined ? {} : { name: text(entry, slip.name) }) };
+      const words = {
+        title: text(entry, slip.title),
+        about: text(entry, slip.about),
+        boxes: texts(entry, slip.boxes),
+        asked: Object.fromEntries(Object.entries(slip.asked ?? {}).map(([box, asked]) => [box, { ...asked, help: text(entry, asked.help) }])),
+        ...(slip.name === undefined ? {} : { name: text(entry, slip.name) }),
+      };
       return [id, { id, ...slip, otherNames: slip.otherNames ?? [], aliases: slip.aliases ?? {}, ...words } satisfies SlipType];
     }),
   );
@@ -1049,6 +1159,12 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
       if (codes.length === 0 || codes.some((code) => !/^[0-9A-Z]{1,12}$/.test(code))) fail(`slips.${slip.id}`, `code box ${box} needs codes of 1 to 12 capital letters or digits`);
       if (slip.counts.includes(box) || slip.informational.includes(box)) fail(`slips.${slip.id}`, `code box ${box} can't also be a count or informational`);
     }
+    for (const [box, asked] of Object.entries(slip.asked)) {
+      // An amount the person enters, compared with amounts: never a code, a count or a box that changes nothing.
+      const amountBox = (each: string) => each in slip.boxes && !(each in slip.codes) && !slip.counts.includes(each);
+      if (!amountBox(box) || slip.informational.includes(box)) fail(`slips.${slip.id}`, `asked box ${box} must be one of its amount boxes, not informational`);
+      for (const other of [asked.neededWith, asked.atMost]) if (other !== undefined && (other === box || !amountBox(other))) fail(`slips.${slip.id}`, `asked box ${box}: ${other} isn't another of its amount boxes`);
+    }
     for (const box of slip.otherNames) if (!(box in slip.codes)) fail(`slips.${slip.id}`, `box ${box} holds other names too, so it is a code box: give it its codes`);
     for (const [box, byCode] of Object.entries(slip.aliases)) {
       if (!slip.otherNames.includes(box)) fail(`slips.${slip.id}`, `box ${box} has other names for its codes, so it holds other names too: list it in otherNames`);
@@ -1082,6 +1198,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
       partYearForm: text(entry, state.partYearForm),
       ...(outcome === undefined ? {} : { outcome }),
       finish: text(entry, state.finish),
+      ...(state.disclosures === undefined ? {} : { disclosures: text(entry, state.disclosures) }),
       toDo: { alone: text(entry, state.toDo.alone), joint: text(entry, state.toDo.joint) },
       notes: (state.notes ?? []).map((note) => ({ line: note.line, text: text(entry, note.text) })),
       mail: text(entry, state.mail),
@@ -1113,23 +1230,23 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
       return {
         id: each.id,
         form: text(entry, each.form, named),
-        why: text(entry, each.why, named),
+        why: text(entry, each.why, named, [], LINE_AMOUNT),
         applies: parse(entry, each.applies),
         ...(each.each === undefined ? {} : { each: each.each }),
         ...(each.when === undefined ? {} : { when: parse(entry, each.when) }),
-        more: (each.more ?? []).map((part) => ({ when: parse(entry, part.when), text: text(entry, part.text, named) })),
+        more: (each.more ?? []).map((part) => ({ when: parse(entry, part.when), text: text(entry, part.text, named, [], LINE_AMOUNT) })),
       };
     }),
     notes: (compiled.notes ?? []).map((each) => {
       const entry = `notes.${each.id}`;
       return {
         id: each.id,
-        text: text(entry, each.text, each.each === "dependant", NOTE_WORDS),
+        text: text(entry, each.text, each.each === "dependant", NOTE_WORDS, LINE_AMOUNT),
         applies: parse(entry, each.applies),
         worksheet: each.worksheet ?? true,
         ...(each.each === undefined ? {} : { each: each.each }),
         ...(each.when === undefined ? {} : { when: parse(entry, each.when) }),
-        more: (each.more ?? []).map((part) => ({ when: parse(entry, part.when), text: text(entry, part.text, each.each === "dependant", NOTE_WORDS) })),
+        more: (each.more ?? []).map((part) => ({ when: parse(entry, part.when), text: text(entry, part.text, each.each === "dependant", NOTE_WORDS, LINE_AMOUNT) })),
         mail: each.mail ?? false,
       };
     }),
@@ -1140,6 +1257,8 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
     forms: new Map(
       Object.entries(compiled.forms).map(([id, form]) => {
         const entry = `forms.${id}`;
+        // Revenu Québec's forms are never drawn on: one without the words for its list is refused here too (compile.ts).
+        if (!form.byHand && isRevenuQuebec(form)) fail(entry, "Revenu Québec's forms are never drawn on: this one has no byHand, the words for its list");
         const spec: FormSpec = {
           id,
           title: text(entry, form.title),
@@ -1150,6 +1269,14 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
           appliesText: form.applies,
           ...(form.side === undefined ? {} : { side: form.side }),
           ...(form.wholeDollars ? { wholeDollars: true as const } : {}),
+          ...(form.byHand === undefined
+            ? {}
+            : {
+                byHand: {
+                  boxes: Object.fromEntries(Object.entries(form.byHand.boxes).map(([key, { en, fr }]) => [key, { en: text(`${entry}.byHand`, en), fr: text(`${entry}.byHand`, fr) }])),
+                  columns: Object.fromEntries(Object.entries(form.byHand.columns).map(([key, { en, fr }]) => [key, { en: text(`${entry}.byHand`, en), fr: text(`${entry}.byHand`, fr) }])),
+                },
+              }),
           fields: form.fields.map((field): FormField => {
             const where = `${entry}.fields.${field.key}`;
             const place = placeOf(where, field);
@@ -1350,7 +1477,7 @@ function checkBrackets(rows: BracketRow[], fail: (message: string) => never) {
 // ---------------------------------------------------------------------------
 // Checks: every name exists, types agree, and no line depends on itself
 
-// "codes": a slip box holding a code, which only sumWhere, sumRoundedWhere and countWhere read.
+// "codes": a slip box holding a code, which only sumWhere, sumRoundedWhere, sumMinWhere and countWhere read.
 type Type = "number" | "string" | "boolean" | "list" | "table" | "codes";
 
 const FUNCTIONS: Record<string, { args: [number, number]; check: (types: Type[], args: Formula[]) => Type | string }> = {
@@ -1406,6 +1533,10 @@ const FUNCTIONS: Record<string, { args: [number, number]; check: (types: Type[],
   // The same amounts, each rounded to the dollar (half up) before they are added: the total of the whole-dollar
   // entries of a summary form that takes one record a slip (New York's IT-2 and IT-1099-R), not the slips' total rounded.
   sumRoundedWhere: { args: [3, 40], check: whereCheck },
+  // sumMinWhere(W2.boxNQ, W2.box16, W2.box15, "CA"): for each slip whose code box holds one of the codes, the smaller of
+  // its two amount boxes, added up: an amount at most each slip's own other box, not at most the other box's total
+  // (FTB 3514 line 15: each W-2's pension at most its own California wages). A slip without a box has 0 there.
+  sumMinWhere: { args: [4, 40], check: (types, args) => whereCheck(types, args, 2) },
   // sumBefore(return.dependants.DEP.x), in a dependant's line: DEP.x's total over the dependants before this one on its
   // return, in the year's order. A return's amount split in proportion to DEP.x as round(amount × (before + own) / total)
   // less round(amount × before / total) adds up to the amount to the cent, the last one taking the remainder.
@@ -1425,16 +1556,24 @@ const FUNCTIONS: Record<string, { args: [number, number]; check: (types: Type[],
 
 export const FUNCTION_NAMES = Object.keys(FUNCTIONS);
 
-/** The functions that read a code box: an amount box's slips, kept by the code their code box holds. */
-const WHERE = new Set(["sumWhere", "countWhere", "sumRoundedWhere"]);
+/** The functions that read a code box, each with the place of its code box: amount boxes' slips, kept by the code their code box holds. */
+const WHERE = new Map([
+  ["sumWhere", 1],
+  ["countWhere", 1],
+  ["sumRoundedWhere", 1],
+  ["sumMinWhere", 2],
+]);
 
-function whereCheck(types: Type[], args: Formula[]): Type | string {
-  const [amount, code] = args;
-  const usage = "takes a slip box of amounts, a code box of the same slip type, then the codes in quotes or as text facts (person.province)";
-  if (types[0] !== "list" || types[1] !== "codes" || amount?.kind !== "ref" || code?.kind !== "ref") return usage;
-  if (args.slice(2).some((arg, index) => !(arg.kind === "string" || (arg.kind === "ref" && types[index + 2] === "string")))) return usage;
+/** `amounts` slip boxes of amounts, then a code box of the same slip type and side, then the codes. */
+function whereCheck(types: Type[], args: Formula[], amounts = 1): Type | string {
+  const boxes = args.slice(0, amounts);
+  const code = args[amounts];
+  const usage = `takes ${amounts === 1 ? "a slip box" : "two slip boxes"} of amounts, a code box of the same slip type, then the codes in quotes or as text facts (person.province)`;
+  if (types.slice(0, amounts).some((type) => type !== "list") || types[amounts] !== "codes" || code?.kind !== "ref") return usage;
+  if (boxes.some((box) => box.kind !== "ref")) return usage;
+  if (args.slice(amounts + 1).some((arg, index) => !(arg.kind === "string" || (arg.kind === "ref" && types[index + amounts + 1] === "string")))) return usage;
   const slipOf = (path: string[]) => (path[0] === "spouse" ? path.slice(1, 2).concat("spouse") : path.slice(0, 1)).join(".");
-  return slipOf(amount.path) === slipOf(code.path) ? "number" : usage;
+  return boxes.every((box) => slipOf((box as Extract<Formula, { kind: "ref" }>).path) === slipOf(code.path)) ? "number" : usage;
 }
 
 function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, column?: number) => never) {
@@ -1470,6 +1609,8 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     }
     // The answer says whether there is a number, or which kind: the number itself is never asked or kept.
     if (question.identifier && question.type !== "boolean" && question.type !== "choice") fail(entry, "An identifier question is a yes/no or a choice, never the number");
+    // A required amount is asked as a figure: it has no default, so an empty one stays unanswered.
+    if (question.required && (question.type !== "money" || question.default !== undefined)) fail(entry, "Only an amount with no default is required");
     if (question.default !== undefined) {
       const ok =
         isNumberQuestion(question.type)
@@ -1525,6 +1666,16 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     const entry = `lines.${line.id}`;
     const reads = new Set<string>();
     if (formulaType(ruleSet, line.formula, (message, column) => fail(entry, message, column), reads, line.each ?? "person") !== "number") fail(entry, "A line must be a number");
+    // An unsupported() reason's amounts ({line.<id>}, or the spouse's {spouse.line.<id>}: evaluate.ts) are lines it reads.
+    withReasons(line.formula, (reason) => {
+      for (const [, spouse, id] of reason.matchAll(/\{(spouse\.)?line\.([^}]+)\}/g)) {
+        const named = ruleSet.lines.get(id!) ?? fail(entry, `{line.${id}}: no line ${id}`);
+        if ((named.each === "dependant") !== (line.each === "dependant")) fail(entry, `{line.${id}}: a reason names a line of the same side as its own`);
+        if (spouse && line.each === "dependant") fail(entry, `{spouse.line.${id}}: a line for each dependant has no spouse`);
+        reads.add(id!);
+      }
+      return reason;
+    });
     edges.set(line.id, reads);
   }
 
@@ -1699,6 +1850,13 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
   for (const each of ruleSet.formsToAdd) {
     const at = (message: string, column?: number) => fail(`formsToAdd.${each.id}`, message, column);
     if (formulaType(ruleSet, each.applies, at, new Set(), each.each ?? "person") !== "boolean") at("applies must be a yes/no value");
+    // An amount it names is a line's, on the return: of an adult, not one for each dependant (print.ts formsToAdd).
+    for (const words of [each.why, ...each.more.map((part) => part.text)]) {
+      for (const [, id] of words.matchAll(/\{line\.([^}]+)\}/g)) {
+        const line = ruleSet.lines.get(id!) ?? at(`{line.${id}}: no line ${id}`);
+        if (line.each === "dependant") at(`{line.${id}}: a line for each dependant has no amount on the return`);
+      }
+    }
     checkWhen(each, at);
     for (const part of each.more) if (formulaType(ruleSet, part.when, at, new Set()) !== "boolean") at("A sentence's when must be a yes/no value");
   }
@@ -1783,12 +1941,13 @@ function formulaType(ruleSet: RuleSet, formula: Formula, fail: (message: string,
       }
       const type = fn.check(formula.args.map(typeOf), formula.args);
       if (!["number", "string", "boolean", "list", "table"].includes(type)) fail(`${formula.name} ${type}`, formula.column);
-      if (WHERE.has(formula.name)) {
+      const at = WHERE.get(formula.name);
+      if (at !== undefined) {
         // Each code in quotes must be one the code box can hold; a text fact holds whatever it holds.
-        const path = (formula.args[1] as Extract<Formula, { kind: "ref" }>).path;
+        const path = (formula.args[at] as Extract<Formula, { kind: "ref" }>).path;
         const [slipId, boxRef] = path[0] === "spouse" ? path.slice(1) : path;
         const codes = ruleSet.slips.get(slipId!)!.codes[boxRef!.slice(3)]!;
-        for (const arg of formula.args.slice(2).filter((each): each is Extract<Formula, { kind: "string" }> => each.kind === "string")) {
+        for (const arg of formula.args.slice(at + 1).filter((each): each is Extract<Formula, { kind: "string" }> => each.kind === "string")) {
           if (!codes.includes(arg.value)) fail(`${formula.name}: ${slipId} box ${boxRef!.slice(3)} holds ${codes.join(", ")}, not ${arg.value}`, formula.column);
         }
       }
@@ -1839,14 +1998,14 @@ function refType(ruleSet: RuleSet, path: string[], fail: (message: string) => ne
     }
     case "dependant": {
       if (scope !== "dependant") return fail(`${name}: only a line with each: dependant reads dependant.<…>; a return reads dependants.<line>`);
-      if (rest.length === 1 && (rest[0] === "age" || rest[0] === "birthMonth")) return "number";
+      if (rest.length === 1 && (rest[0] === "age" || rest[0] === "birthMonth" || rest[0] === "youngerThanYou")) return "number";
       if (rest.length === 2 && rest[0] === "answer") {
         const question = ruleSet.questions.get(rest[1]!);
         if (!question) return fail(`No question ${rest[1]}`);
         if (!question.dependant) return fail(`${name}: ${question.id} is asked about an adult (add dependant: true to ask it about each dependant)`);
         return isNumberQuestion(question.type) ? "number" : question.type === "boolean" ? "boolean" : "string";
       }
-      return fail(`${name}: a dependant has age, birthMonth and answer.<question>`);
+      return fail(`${name}: a dependant has age, birthMonth, youngerThanYou and answer.<question>`);
     }
     case "dependants": {
       // One value per dependant claimed on this return: a list, like a slip box.

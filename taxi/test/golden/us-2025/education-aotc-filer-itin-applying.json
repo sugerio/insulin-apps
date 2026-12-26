@@ -27,8 +27,11 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "educationExpenses":"4000",
 "paidForCare":false,
 "hasValidSSN":false,
@@ -37,7 +40,8 @@
 "died":"no",
 "hasMarketplace":false,
 "tin":"applying",
-"educationCredit":"aotc"
+"educationCredit":"aotc",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

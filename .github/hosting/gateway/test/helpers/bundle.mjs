@@ -5,6 +5,7 @@ import { rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { writeDocs } from '../../scripts/build-docs.mjs'
 
 export const gatewayDir = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 export const COMPATIBILITY_DATE = '2026-10-13'
@@ -48,12 +49,16 @@ export async function buildBundle(outDir) {
 
 let pending
 
-/** The bundle test/run.mjs built (GATEWAY_BUNDLE), or one built now for a test file run on its own. */
+/**
+ * The bundle test/run.mjs built (GATEWAY_BUNDLE), or one built now for a test file run on its own, from a docs module
+ * written first, as `npm test` writes it (it isn't committed).
+ */
 export function bundlePath() {
   if (process.env.GATEWAY_BUNDLE) return Promise.resolve(process.env.GATEWAY_BUNDLE)
   pending ??= (async () => {
     const dir = await mkdtemp(join(tmpdir(), 'gateway-bundle-'))
     process.on('exit', () => rmSync(dir, { recursive: true, force: true }))
+    await writeDocs()
     return buildBundle(dir)
   })()
   return pending

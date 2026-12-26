@@ -93,6 +93,28 @@ describe("the in-app Docs", () => {
     );
   });
 
+  it("tell someone who printed a 2025 US return with Form 1116 or Form 2555 that it had no AMT or Form 6251, and to fill one in if it is now refused", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const section = screen.getByRole("heading", { level: 2, name: "Living in Canada: both returns" }).closest("section")!.textContent;
+    // A return with an AMT to pay was already refused with either form, and Form 6251 prints only with an AMT to pay
+    // (line 11): a printed return had no Form 6251 to check.
+    expect(section).toMatch(/could leave out an AMT that was due \(Taxi printed such returns only with no AMT, and without Form 6251\)/);
+    expect(section).toMatch(/If it now says it isn't worked out, fill in Form 6251 by the IRS's instructions for lines 7 and 8 to see whether an AMT is due/);
+  });
+
+  it("tell someone who printed a 2025 US return with an IRA contribution or student loan interest to check it, and how to correct one filed", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const section = screen.getByRole("heading", { level: 2, name: "IRA contributions and student loan interest" }).closest("section")!.textContent;
+    // Leaving the benefits out of the phase-out's modified AGI gave too large a deduction to returns that printed.
+    expect(section).toMatch(/Taxi used to leave social security benefits out of the modified AGI of the IRA phase-out, so someone covered by a plan at work could deduct too much/);
+    // The IRA deduction and student loan interest change the AGI, which New York's and California's returns start from.
+    expect(section).toMatch(
+      /if you printed a 2025 US return before this changed, check it again\. A return already filed is corrected with Form 1040-X \(and New York's Form IT-201-X, or California's Form 540 with Schedule X, when it changes them\), which Taxi doesn't prepare\./,
+    );
+  });
+
   it("say that someone eligible for an HSA in no month of 2025 can't deduct any", async () => {
     await renderApp("/docs/us-tax-basics");
     await screen.findByRole("heading", { level: 1, name: "US tax basics" });
@@ -125,6 +147,8 @@ describe("the in-app Docs", () => {
     expect(years).toMatch(/Some of California's 2026 amounts aren't published yet either: the source shown with each says so/);
     // Nothing says a country's 2026 isn't offered.
     expect(years).not.toMatch(/as for the United States' 2026/);
+    // Revenu Québec's 2026 forms get the list, not forms filled in.
+    expect(years.replace(/\s+/g, " ")).toMatch(/Once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by hand, as for 2025: Taxi doesn't fill them in\./);
     expect(within(paragraph).getByRole("link", { name: "2026 US returns" }).getAttribute("href")).toBe("/docs/us-tax-basics#us-2026");
   });
 
@@ -146,6 +170,19 @@ describe("the in-app Docs", () => {
     const states = (screen.getByRole("heading", { level: 2, name: "State returns" })).closest("section")!.textContent ?? "";
     expect(states).toMatch(/From 2026, a state's return \(California's and New York's included, each with its own 2026 rules\) also stops at a W-2/);
     expect(states).not.toMatch(/still 2025's/);
+  });
+
+  it("say Taxi doesn't fill in Revenu Québec's forms: a list to copy by hand onto Revenu Québec's own TP-1, or software it has authorized", async () => {
+    await renderApp("/docs/getting-started");
+    await screen.findByRole("heading", { level: 1, name: "Getting started" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(text).toContain("Taxi doesn't fill in Revenu Québec's forms: for a TP-1 you get a list of what to write on each line of Revenu Québec's own TP-1 and schedules, to copy onto them by hand, or you file with software Revenu Québec has authorized.");
+    expect(text).toContain("the download lists what to write on each line and box of the TP-1 and its schedules, in English or French, for you to copy by hand onto Revenu Québec's own forms");
+    expect(text).not.toMatch(/prints it on Revenu Québec's forms|and Revenu Québec's for a TP-1/);
+    await renderApp("/docs/tax-basics");
+    const basics = ((await screen.findByRole("heading", { level: 2, name: "2026 Canadian returns" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    expect(basics).toContain("Taxi adds each of the CRA's forms once it is out, and for Revenu Québec's, which it doesn't fill in, the list of what to copy onto them by hand");
+    expect(basics).not.toMatch(/Taxi adds each form once it is out/);
   });
 
   it("say on Canadian tax basics what changes in Quebec for 2026, and what a 2026 return does in Taxi", async () => {
@@ -170,6 +207,14 @@ describe("the in-app Docs", () => {
     expect(text).toMatch(/A grandparent or stepparent who lived with you until they died makes you head of household only when their months say so/);
     expect(text).toMatch(/A grandparent or stepparent qualifies you only by living with you more than half the year, or, if they died during it, more than half of the part of it they were alive/);
     expect(text).toMatch(/proof that you or your spouse paid at least \$600 of the child's support/);
+  });
+
+  it("say where a 1099-INT's bond premium goes: taxable interest on Schedule B, a tax-exempt bond's on line 2a", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = screen.getByRole("article").textContent;
+    expect(text).toMatch(/boxes 11 and 12 lower the taxable interest on Schedule B, and box 13, on a tax-exempt bond, the tax-exempt interest on Form 1040, line 2a/);
+    expect(text).not.toMatch(/boxes 11 to 13\) lowers the interest on Schedule B/);
   });
 
   it("say on Personal info how to count the months of someone who died in the tax year", async () => {

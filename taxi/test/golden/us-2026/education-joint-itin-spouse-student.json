@@ -27,8 +27,11 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":false,
 "digitalAssets":false,
 "died":"no",
@@ -36,7 +39,8 @@
 "hasValidSSN":true,
 "partnerNotMarried":false,
 "hasMarketplace":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":false,
@@ -56,8 +60,11 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":false,
 "digitalAssets":false,
 "died":"no",

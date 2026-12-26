@@ -28,8 +28,11 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "businessIncome":"27000",
 "businessExtras":"none",
 "businessAdvertising":"500",
@@ -50,7 +53,10 @@
 "hasValidSSN":true,
 "died":"no",
 "hasMarketplace":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"qbiLossCarryforward":false,
+"notaryFees":false,
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":false,
@@ -71,8 +77,11 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "businessIncome":"0",
 "businessExtras":"none",
 "businessAdvertising":"0",
@@ -89,7 +98,10 @@
 "businessOtherExpenses":"0",
 "digitalAssets":false,
 "hasValidSSN":true,
-"died":"no"
+"died":"no",
+"qbiLossCarryforward":false,
+"notaryFees":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

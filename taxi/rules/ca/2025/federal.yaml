@@ -139,7 +139,7 @@ params:
     value: 29%
   donationTopRate:
     label: Donation credit rate on income in the top bracket
-    source: "Schedule 9 line 20: 33% on the part of donations up to taxable income over $253,414"
+    source: "Schedule 9 line 20: 33% on the part of donations up to taxable income over ${param.donationTopThreshold}"
     value: 33%
   donationLowLimit:
     label: Donations at the low rate
@@ -272,11 +272,11 @@ params:
     source: "5005-S8, Part 3 line 10 and Part 4 line 42: 10.8% (maximum $7,322.40)"
     value: 10.8%
   childCareUnder7:
-    label: Child care limit for a child born in 2019 or later
+    label: Child care limit for a child born in {year-6} or later
     source: "Form T778, Part B, line 1: $8,000"
     value: 8000
   childCare7to16:
-    label: Child care limit for a child born in 2009 to 2018
+    label: Child care limit for a child born in {year-16} to {year-7}
     source: "Form T778, Part B, line 3: $5,000"
     value: 5000
   childCareDisabled:
@@ -1044,7 +1044,7 @@ lines:
       line.T1.10100 + line.T1.10400 + line.T1.11300 + line.T1.11400 + line.T1.11500 + line.T1.11600 + line.T1.11900 + line.T1.12000
       + line.T1.12100 + line.T1.12500 + line.T1.12600 + line.T1.12700 + line.T1.12800 + line.T1.12900 + line.T1.12905 + line.T1.12906
       + line.T1.13000 + line.T1.13010 + line.T1.13500 + line.T1.13700 + line.T1.13900 + line.T1.14100 + line.T1.14300 + line.T1.14700
-      + line.SCOPE.departure + line.SCOPE.died + line.SCOPE.crypto
+      + line.SCOPE.departure + line.SCOPE.died + line.SCOPE.crypto + line.SCOPE.establishment
 
   # Leaving Canada: property other than Canadian real estate and registered plans is deemed sold on the day you left.
   SCOPE.departure:
@@ -1074,6 +1074,19 @@ lines:
     formula: >-
       if(answer.cryptoDisposed,
       unsupported("Selling, trading, spending or giving away crypto-assets may result in a disposition, which gives a capital gain or loss, or business income or a business loss. This app doesn't work them out yet"), 0)
+  # A business with a permanent establishment outside the province or territory of residence on December 31 (or on
+  # leaving Canada), or outside Canada (figures for SUG-8384, section 3): its income may have to be allocated on Form
+  # T2203, which replaces Form 428, can add the federal surtax on income earned outside Canada (row 127; 131 on the
+  # 5005-R) and changes the Quebec abatement (line 44000); a resident of Quebec works out Quebec's tax on form TP-22-V,
+  # and one of elsewhere with an establishment in Quebec may owe a TP-1 with form TP-25-V. Not worked out: refused,
+  # for a resident of Quebec on the TP-1 too, with the same words (qc.yaml QC.scope). Read only with self-employment,
+  # so a yes saved before self-employment was taken off changes nothing. Sources: Income Tax Regulations 2600 to 2606;
+  # Form T2203 (2025), page 1; canada.ca/line-42800; Guide 5000-G (2025), pages 49 and 50.
+  SCOPE.establishment:
+    label: A business with a permanent establishment outside the province or territory
+    formula: >-
+      if(answer.hasSelfEmployment and answer.businessOutsideProvince,
+      unsupported("A business with a permanent establishment outside the province or territory where you lived at the end of {year} (or when you left Canada), or outside Canada, isn't handled by this app yet. Its income may have to be allocated on Form T2203, Provincial and Territorial Taxes for Multiple Jurisdictions, which replaces Form 428 and can add a federal surtax on income earned outside Canada or change the Quebec abatement. If you lived in Quebec and the establishment was elsewhere in Canada, Quebec's tax is worked out on form TP-22-V; if you lived elsewhere and it was in Quebec, you may also have to file a Quebec return, with form TP-25-V"), 0)
 
   # Step 3 – Net income
   T1.20700:
@@ -1149,11 +1162,11 @@ lines:
     label: Child care is claimed on one of the year's returns (1 for yes)
     formula: "if(answer.hasChildCare or (line.SPOUSES.together == 1 and spouse.answer.hasChildCare), 1, 0)"
   T778.1:
-    label: Basic limit for children born in 2019 or later
+    label: Basic limit for children born in {year-6} or later
     formula: >-
       param.childCareUnder7 * (family.childrenUnder7 - if(answer.hasChildCare, answer.childCareDisabledUnder7,
       if(line.SPOUSES.together == 1, if(spouse.answer.hasChildCare, spouse.answer.childCareDisabledUnder7, 0), 0)))
-    source: "Form T778, Part B, line 1: $8,000 for each child born in 2019 or later the disability amount can't be claimed for. The counts come from the return that entered child care"
+    source: "Form T778, Part B, line 1: $8,000 for each child born in {year-6} or later the disability amount can't be claimed for. The counts come from the return that entered child care"
   T778.2:
     label: Basic limit for children the disability amount can be claimed for
     formula: >-
@@ -1162,12 +1175,12 @@ lines:
       + spouse.answer.childCareDisabledOlder, 0), 0))
     source: "Form T778, Part B, line 2 (67960): $11,000 for each child the disability amount can be claimed for, born in {year} or earlier"
   T778.3:
-    label: Basic limit for children born from 2009 to 2018, and older infirm children
+    label: Basic limit for children born from {year-16} to {year-7}, and older infirm children
     formula: >-
       param.childCare7to16 * (family.childrenUnder17 - family.childrenUnder7 + if(answer.hasChildCare,
       answer.childCareInfirmOlder - answer.childCareDisabled7to16, if(line.SPOUSES.together == 1, if(spouse.answer.hasChildCare,
       spouse.answer.childCareInfirmOlder - spouse.answer.childCareDisabled7to16, 0), 0)))
-    source: "Form T778, Part B, line 3: $5,000 for each child born from 2009 to 2018, and born in 2008 or earlier with an infirmity, the disability amount can't be claimed for"
+    source: "Form T778, Part B, line 3: $5,000 for each child born from {year-16} to {year-7}, and born in {year-17} or earlier with an infirmity, the disability amount can't be claimed for"
   CC.limit:
     label: Basic limit for child care expenses
     formula: >-
@@ -1244,7 +1257,7 @@ lines:
       - min(line.T1.31000 + round(line.CPP.first * 50%, 2), line.CPP.offset)
       - min(round(line.CPP.second * 50%, 2), max(0, line.CPP.offset - line.T1.31000 - round(line.CPP.first * 50%, 2))),
       line.T1.31000 + line.CPP.first + line.CPP.second)
-    source: "Schedule 8, Part 4 line 17 (no employment), or Part 5 lines 70 to 88: half of each contribution, twice for the additional ones, less the employment overpayment used. In Quebec, 5005-S8 Part 3 line 15 or Part 4 lines 68 to 86, which come to the same amount (its 84.375% split of lines 73 to 75 only divides it)"
+    source: "Schedule 8, Part 4 line 17 (no employment), or Part 5 lines 70 to 88: half of each contribution, twice for the additional ones, less the employment overpayment used. In Quebec, 5005-S8 Part 3 line 15 or Part 4 lines 68 to 86, which come to the same amount (its {param.qppBaseShare%} split of lines 73 to 75 only divides it)"
   T1.22215:
     label: Deduction for CPP enhanced contributions on employment income
     module: deductions
@@ -1255,7 +1268,7 @@ lines:
   T1.22300:
     label: Deduction for PPIP premiums on self-employment income
     formula: "round(line.PPIP.sePremium * param.ppipSelfEmployedDeductionShare, 2)"
-    source: "5005-S10, Part A, line 9: line 7 × 43.736% (maximum $376.32)"
+    source: "5005-S10, Part A, line 9: line 7 × {param.ppipSelfEmployedDeductionShare%} (maximum $376.32)"
   T1.22900:
     label: Other employment expenses
     formula: >-
@@ -1294,13 +1307,13 @@ lines:
       if(min(T4E.box7) != 30 or max(T4E.box7) != 30 or count(T4E.box7) < count(T4E.box15),
       unsupported("Repaying EI benefits is worked out here only when every T4E slip with regular benefits shows 30% in box 7. Work out the chart on each T4E yourself"),
       round(min(line.EI.benefits, max(0, line.T1.23400 - line.T1.12500 - param.eiRepaymentThreshold)) * param.eiRepaymentRate, 2)))
-    source: "T4E repayment chart, lines 1 to 4: 30% of box 15 (less box 30) or of net income over $82,125, whichever is less, when box 7 shows 30%"
+    source: "T4E repayment chart, lines 1 to 4: {param.eiRepaymentRate%} of box 15 (less box 30) or of net income over ${param.eiRepaymentThreshold}, whichever is less, when box 7 shows 30%"
   T1.23500:
     label: Social benefits repayment
     formula: >-
       line.EI.repayment + min(max(0, line.T1.11300 + line.T1.14600 - sum(T4AOAS.box20)),
       round(max(0, line.T1.23400 - line.EI.repayment - line.T1.12500 - param.oasRecoveryThreshold) * param.oasRecoveryRate, 2))
-    source: "Federal Worksheet, line 23500, lines 1 to 21: the EI repayment, plus 15% of net income (less the EI repayment and RDSP income) over $93,454, up to the OAS and net federal supplements received"
+    source: "Federal Worksheet, line 23500, lines 1 to 21: the EI repayment, plus {param.oasRecoveryRate%} of net income (less the EI repayment and RDSP income) over ${param.oasRecoveryThreshold}, up to the OAS and net federal supplements received"
   T1.23600:
     label: Net income
     formula: "max(0, line.T1.23400 - line.T1.23500)"
@@ -1328,15 +1341,15 @@ lines:
   CPP.ympe:
     label: Your maximum pensionable earnings
     formula: "round(param.cppMaxPensionableEarnings * line.CPP.months / 12, 2)"
-    source: "Schedule 8, Part 2, line B: $71,300 for 12 months, prorated by line A"
+    source: "Schedule 8, Part 2, line B: ${param.cppMaxPensionableEarnings} for 12 months, prorated by line A"
   CPP.secondMax:
     label: Your maximum amount subject to second additional contributions
     formula: "round(param.cpp2MaxEarnings * line.CPP.months / 12, 2)"
-    source: "Schedule 8, Part 2, line C: $9,900 for 12 months, prorated by line A"
+    source: "Schedule 8, Part 2, line C: ${param.cpp2MaxEarnings} for 12 months, prorated by line A"
   CPP.yampe:
     label: Your additional maximum pensionable earnings
     formula: "round(param.cppAdditionalMaxPensionableEarnings * line.CPP.months / 12, 2)"
-    source: "Schedule 8, Part 2, line D: $81,200 for 12 months, prorated by line A"
+    source: "Schedule 8, Part 2, line D: ${param.cppAdditionalMaxPensionableEarnings} for 12 months, prorated by line A"
   CPP.exemption:
     label: Your maximum basic exemption
     formula: "round(param.cppBasicExemption * line.CPP.months / 12, 2)"
@@ -1375,7 +1388,7 @@ lines:
   CPP.actualBase:
     label: Base CPP or QPP contributions deducted
     formula: 'round(line.CPP.deducted * if(person.province == "QC", param.qppBaseShare, param.cppBaseShare), 2)'
-    source: "Schedule 8, Part 3, lines 8 and 9: 83.1933% of box 16 of T4 slips. In Quebec, 5005-S8 Part 2, line 9: 84.375% of box 17"
+    source: "Schedule 8, Part 3, lines 8 and 9: {param.cppBaseShare%} of box 16 of T4 slips. In Quebec, 5005-S8 Part 2, line 9: {param.qppBaseShare%} of box 17"
   CPP.actualFirst:
     label: First additional CPP or QPP contributions deducted
     formula: "line.CPP.deducted - line.CPP.actualBase"
@@ -1383,7 +1396,7 @@ lines:
   CPP.requiredBase:
     label: Base CPP or QPP contributions required on employment earnings
     formula: 'round(line.CPP.employedBaseEarnings * if(person.province == "QC", param.qppBaseRate, param.cppBaseRate), 2)'
-    source: "Schedule 8, Part 3, line 11: 4.95%. In Quebec, 5005-S8 Part 2, line 11: 5.4%"
+    source: "Schedule 8, Part 3, line 11: {param.cppBaseRate%}. In Quebec, 5005-S8 Part 2, line 11: {param.qppBaseRate%}"
   CPP.requiredFirst:
     label: First additional CPP contributions required on employment earnings
     formula: "round(line.CPP.employedBaseEarnings * param.cppFirstRate, 2)"
@@ -1455,7 +1468,7 @@ lines:
   CPP.covered:
     label: Earnings already covered by employment contributions
     formula: 'round(line.CPP.employedPaid * if(person.province == "QC", param.qppEarningsPerContribution, param.cppEarningsPerContribution), 2)'
-    source: "Schedule 8, Part 5, line 20: × 16.80672. In Quebec, 5005-S8 Part 4, line 19: × 15.625"
+    source: "Schedule 8, Part 5, line 20: × {param.cppEarningsPerContribution}. In Quebec, 5005-S8 Part 4, line 19: × {param.qppEarningsPerContribution}"
   CPP.exemptionLeft:
     label: Basic exemption not used by employment
     formula: "max(0, line.CPP.exemption - line.CPP.employed)"
@@ -1476,7 +1489,7 @@ lines:
   CPP.base:
     label: Base CPP or QPP contributions on self-employment earnings
     formula: 'round(line.CPP.baseEarnings * if(person.province == "QC", param.qppSelfEmployedBaseRate, param.cppSelfEmployedBaseRate), 2)'
-    source: "Schedule 8, Part 5, line 43: 9.9%. In Quebec, 5005-S8 Part 3 line 10 and Part 4 line 42: 10.8%"
+    source: "Schedule 8, Part 5, line 43: {param.cppSelfEmployedBaseRate%}. In Quebec, 5005-S8 Part 3 line 10 and Part 4 line 42: {param.qppSelfEmployedBaseRate%}"
   CPP.first:
     label: First additional CPP contributions on self-employment earnings
     formula: "round(line.CPP.baseEarnings * param.cppSelfEmployedFirstRate, 2)"
@@ -1506,7 +1519,7 @@ lines:
     label: Other payments deduction
     formula: >-
       if(line.T1.14600 > 0 and max(0, line.T1.23400) - line.T1.12500 > param.oasRecoveryThreshold,
-      unsupported("Net federal supplements with net income over $93,454 (line 25000) aren't handled by this app yet"), line.T1.14700)
+      unsupported("Net federal supplements with net income over ${param.oasRecoveryThreshold} (line 25000) aren't handled by this app yet"), line.T1.14700)
     source: "Federal Worksheet, line 25000: the amount on line 14700"
   T1.25200:
     label: Non-capital losses of other years
@@ -1608,11 +1621,11 @@ lines:
     formula: >-
       if(person.age >= 65, max(0, round(param.ageAmountMax * line.RES.factor, 2)
       - round(max(0, line.T1.23600 - round(param.ageAmountThreshold * line.RES.factor, 2)) * param.ageAmountRate, 2)), 0)
-    source: "Federal Worksheet, line 30100: for people born in 1960 or earlier, $9,028 less 15% of net income over $45,522 (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
+    source: "Federal Worksheet, line 30100: for people born in {year-65} or earlier, ${param.ageAmountMax} less {param.ageAmountRate%} of net income over ${param.ageAmountThreshold} (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
   S5.3:
     label: Spouse or common-law partner amount before their net income
     formula: "if(line.HH.partner == 1, line.T1.30000 + if(answer.spouseInfirm, round(param.caregiverChildAmount * line.RES.factor, 2), 0), 0)"
-    source: "Schedule 5, line 30300, lines 1 to 3: your basic personal amount (line 30000), plus $2,687 for a spouse with an infirmity, prorated as line 30000 is"
+    source: "Schedule 5, line 30300, lines 1 to 3: your basic personal amount (line 30000), plus ${param.caregiverChildAmount} for a spouse with an infirmity, prorated as line 30000 is"
   T1.30300:
     label: Spouse or common-law partner amount
     formula: "if(line.HH.partner == 1, max(0, line.S5.3 - line.HH.spouseIncomeForCredits), 0)"
@@ -1626,19 +1639,19 @@ lines:
     formula: >-
       if(line.HH.partner == 1 and answer.spouseInfirm, max(0, min(round(param.caregiverMax * line.RES.factor, 2),
       max(0, round(param.caregiverBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits)) - line.T1.30300), 0)
-    source: "Schedule 5 line 30425: $28,798 less their net income (up to $8,601), less the spouse amount on line 30300"
+    source: "Schedule 5 line 30425: ${param.caregiverBase} less their net income (up to ${param.caregiverMax}), less the spouse amount on line 30300"
   T1.30450:
     label: Canada caregiver amount for other infirm dependants age 18 or older
     formula: >-
       if(answer.hasInfirmDependant, if(answer.infirmDependants > 1, unsupported("The Canada caregiver amount for more than one adult dependant isn't handled by this app yet"),
       if(answer.infirmDependants == 0, 0, min(round(param.caregiverMax * line.RES.factor, 2),
       max(0, round(param.caregiverBase * line.RES.factor, 2) - answer.infirmDependantIncome)))), 0)
-    source: "Schedule 5 line 30450: $28,798 less the dependant's net income, up to $8,601"
+    source: "Schedule 5 line 30450: ${param.caregiverBase} less the dependant's net income, up to ${param.caregiverMax}"
   T1.30500:
     label: Canada caregiver amount for infirm children under 18 years of age
     formula: >-
       round((if(answer.hasInfirmChildren, answer.infirmChildren * param.caregiverChildAmount, 0)) * line.RES.factor, 2)
-    source: "T1 lines 30499 and 30500: $2,687 for each child"
+    source: "T1 lines 30499 and 30500: ${param.caregiverChildAmount} for each child"
   T1.T84:
     label: Credit amounts for you and your dependants (T1 line 84)
     formula: "line.T1.30000 + line.T1.30100 + line.T1.30300 + line.T1.30400 + line.T1.30425 + line.T1.30450 + line.T1.30500"
@@ -1669,7 +1682,7 @@ lines:
       min(param.eiPremiumMaxQc, round(line.EI.insurable * param.eiPremiumRateQc, 2))),
       if(line.EI.insurable < param.eiMinInsurableEarnings, 0,
       min(param.eiPremiumMax, round(line.EI.insurable * param.eiPremiumRate, 2))))
-    source: "Form T2204, lines 10 and 12: 1.64% of line 1, up to $1,077.48; line 1 is 0 when insurable earnings are less than $2,000 (note 1). In Quebec, 5005-S10 Part C, lines 18 to 20: 1.31%, up to $860.67; line 18 is 0 when insurable earnings are $2,000 or less"
+    source: "Form T2204, lines 10 and 12: {param.eiPremiumRate%} of line 1, up to ${param.eiPremiumMax}; line 1 is 0 when insurable earnings are less than ${param.eiMinInsurableEarnings} (note 1). In Quebec, 5005-S10 Part C, lines 18 to 20: {param.eiPremiumRateQc%}, up to ${param.eiPremiumMaxQc}; line 18 is 0 when insurable earnings are ${param.eiMinInsurableEarnings} or less"
   T1.31200:
     label: Employment insurance premiums through employment
     module: credits
@@ -1693,21 +1706,21 @@ lines:
     formula: >-
       if(person.province == "QC", if(line.PPIP.insurable < param.ppipMinEarnings, 0, min(param.ppipPremiumMax, sum(T4.box55))),
       if(sum(T4.box55) > 0, unsupported("PPIP premiums (box 55 of a T4) of a person living outside Quebec on December 31 aren't handled by this app yet"), 0))
-    source: "5005-R line 31205 and canada.ca/line-31205: box 55 of all T4 slips, up to $484.12; nothing when PPIP insurable earnings are less than $2,000 (the TP-1 refunds them)"
+    source: "5005-R line 31205 and canada.ca/line-31205: box 55 of all T4 slips, up to ${param.ppipPremiumMax}; nothing when PPIP insurable earnings are less than ${param.ppipMinEarnings} (the TP-1 refunds them)"
   PPIP.seEarnings:
     label: Self-employment income subject to the PPIP premium
     formula: >-
       if(person.province == "QC" and max(0, line.SE.net) + line.PPIP.insurable >= param.ppipMinEarnings,
       min(max(0, line.SE.net), max(0, param.ppipMaxInsurableEarnings - line.PPIP.insurable)), 0)
-    source: "5005-S10, Part A, lines 1 to 5: net business income (TP-1 Schedule L line 27, the self-employment lines here, not less than 0), up to $98,000 less the PPIP insurable employment earnings; none when the two total less than $2,000 (TP-1 Schedule R)"
+    source: "5005-S10, Part A, lines 1 to 5: net business income (TP-1 Schedule L line 27, the self-employment lines here, not less than 0), up to ${param.ppipMaxInsurableEarnings} less the PPIP insurable employment earnings; none when the two total less than ${param.ppipMinEarnings} (TP-1 Schedule R)"
   PPIP.sePremium:
     label: PPIP premium on self-employment income
     formula: "round(line.PPIP.seEarnings * param.ppipSelfEmployedRate, 2)"
-    source: "5005-S10, Part A, line 7: line 5 × 0.878% (maximum $860.44)"
+    source: "5005-S10, Part A, line 7: line 5 × {param.ppipSelfEmployedRate%} (maximum ${param.qpipMaxSelfEmployed})"
   T1.31215:
     label: PPIP premiums payable on self-employment income
     formula: "line.PPIP.sePremium - line.T1.22300"
-    source: "5005-S10, Part A, line 10: line 7 minus line 9 (maximum $484.12)"
+    source: "5005-S10, Part A, line 10: line 7 minus line 9 (maximum ${param.ppipPremiumMax})"
   T1.31260:
     label: Canada employment amount
     module: credits
@@ -1732,9 +1745,9 @@ lines:
     label: Adoption expenses
     formula: >-
       if(answer.hasAdoption, if(answer.adoptedChildren > 1 and answer.adoptionExpenses > param.adoptionMax,
-      unsupported("Adoption expenses over $19,580 for more than one child are claimed child by child, which this app doesn't handle yet"),
+      unsupported("Adoption expenses over ${param.adoptionMax} for more than one child are claimed child by child, which this app doesn't handle yet"),
       min(answer.adoptionExpenses, param.adoptionMax)), 0)
-    source: "canada.ca/line-31300: up to $19,580 for each child"
+    source: "canada.ca/line-31300: up to ${param.adoptionMax} for each child"
   T1.T96:
     label: CPP, EI, PPIP, volunteer, employment, home and adoption amounts (T1 line 96; line 100 of 5005-R)
     formula: >-
@@ -1748,12 +1761,12 @@ lines:
     label: Disability amount for self
     formula: >-
       round((if(answer.hasDisability, param.disabilityAmount, 0)) * line.RES.factor, 2)
-    source: "T1 line 31600: $10,138 at 18 or older, with an approved Form T2201"
+    source: "T1 line 31600: ${param.disabilityAmount} at 18 or older, with an approved Form T2201"
   T1.31800:
     label: Disability amount transferred from a dependant
     formula: >-
       round((if(answer.hasDisabledDependant, if(answer.disabledChildren > 1 and answer.disabledChildCare > 0, unsupported("Child care for more than one child with a disability is worked out child by child, which this app doesn't handle yet"), answer.disabledChildren * (param.disabilityAmount + param.disabilitySupplementMax) - min(answer.disabledChildren * param.disabilitySupplementMax, max(0, answer.disabledChildCare - param.disabilityCareThreshold)) + answer.disabledAdults * param.disabilityAmount), 0)) * line.RES.factor, 2)
-    source: "Federal Worksheet, line 31800: $10,138, plus up to $5,914 for a child under 18, less care over $3,464. The app assumes the dependant had no income"
+    source: "Federal Worksheet, line 31800: ${param.disabilityAmount}, plus up to ${param.disabilitySupplementMax} for a child under 18, less care over ${param.disabilityCareThreshold}. The app assumes the dependant had no income"
   T1.T101:
     label: Credit amounts before tuition (T1 line 101)
     formula: "line.T1.T84 + line.T1.T96 + line.T1.31400 + line.T1.31600 + line.T1.31800"
@@ -1789,11 +1802,11 @@ lines:
     formula: >-
       if(answer.hasOtherDependantMedical, max(0, answer.otherDependantMedical
       - min(param.medicalThresholdMax, round(answer.otherDependantIncome * param.medicalThresholdRate, 2))), 0)
-    source: "Federal Worksheet, line 33199: their expenses over whichever is less, $2,834 or 3% of their net income"
+    source: "Federal Worksheet, line 33199: their expenses over whichever is less, ${param.medicalThresholdMax} or {param.medicalThresholdRate%} of their net income"
   T1.33200:
     label: Allowable medical expenses
     formula: "max(0, line.T1.33099 - min(param.medicalThresholdMax, round(line.T1.23600 * param.medicalThresholdRate, 2))) + line.T1.33199"
-    source: "T1 lines 107 to 112: expenses over whichever is less, $2,834 or 3% of net income, and those for other dependants"
+    source: "T1 lines 107 to 112: expenses over whichever is less, ${param.medicalThresholdMax} or {param.medicalThresholdRate%} of net income, and those for other dependants"
   T1.33500:
     label: Federal non-refundable credit amounts
     formula: "line.T1.T101 + line.T1.31900 + line.T1.32300 + line.T1.32400 + line.T1.32600 + line.T1.33200"
@@ -1871,7 +1884,7 @@ lines:
   T1.42800:
     label: Provincial tax
     formula: 'if(person.province == "ON", line.ON428.90, if(person.province == "BC", line.BC428.91, if(person.province == "AB", line.AB428.75, if(person.province == "MB", line.MB428.82, if(person.province == "SK", line.SK428.82, if(person.province == "NB", line.NB428.97, if(person.province == "NL", line.NL428.105, if(person.province == "NS", line.NS428.99, if(person.province == "PE", line.PE428.97, if(person.province == "YT", line.YT428.79, if(person.province == "NT", line.NT428.66, if(person.province == "NU", line.NU428.66, if(person.province == "QC", 0, unsupported("Provincial tax for this province isn''t handled by this app"))))))))))))))'
-    source: "The Form 428 of your province or territory. A resident of Quebec has none: Quebec's tax is on the TP-1, and 5005-R line 42800 is only for Form T2203 (a business with a permanent establishment outside Quebec), which isn't handled"
+    source: "The Form 428 of your province or territory. A resident of Quebec has none: Quebec's tax is on the TP-1, and 5005-R line 42800 is only for Form T2203. A return with a business that had a permanent establishment outside the province or territory, or outside Canada, which may need Form T2203 in place of Form 428, is refused (SCOPE.establishment)"
   T1.42100:
     label: CPP contributions payable on self-employment income
     formula: 'if(person.province == "QC", 0, max(0, line.CPP.base + line.CPP.first + line.CPP.second - 2 * line.CPP.offset))'
@@ -1906,7 +1919,7 @@ lines:
   T1.44000:
     label: Refundable Quebec abatement
     formula: 'if(person.province == "QC", round(line.T1.42900 * param.quebecAbatementRate, 2), 0)'
-    source: "5005-R line 44000 (row 156) and canada.ca/line-44000: line 42900 × 16.5%, for a resident of Quebec on December 31. Form T2203 (a business with a permanent establishment outside Quebec) isn't handled"
+    source: "5005-R line 44000 (row 156) and canada.ca/line-44000: line 42900 × 16.5%, for a resident of Quebec on December 31. A return with a business that had a permanent establishment outside Quebec, where Form T2203 works out the abatement on Quebec's share of the income only, is refused (SCOPE.establishment)"
   # Federal Worksheet, line 45200 – the refundable medical expense supplement
   MED.earned:
     label: Earnings for the refundable medical expense supplement
@@ -1924,7 +1937,7 @@ lines:
       if(person.residentAllYear and person.age >= 18 and line.MED.earned >= param.medicalSupplementMinEarnings,
       max(0, min(round((line.T1.21500 + line.T1.33200) * param.medicalSupplementRate, 2), param.medicalSupplementMax)
       - round(max(0, line.MED.familyIncome - param.medicalSupplementThreshold) * param.medicalSupplementReductionRate, 2)), 0)
-    source: "Federal Worksheet, line 45200: 25% of lines 21500 and 33200, up to $1,504, less 5% of family net income over $33,294"
+    source: "Federal Worksheet, line 45200: {param.medicalSupplementRate%} of lines 21500 and 33200, up to ${param.medicalSupplementMax}, less {param.medicalSupplementReductionRate%} of family net income over ${param.medicalSupplementThreshold}"
 
   # Schedule 6 – Canada workers benefit. A couple's basic benefit is claimed once: on the return of the spouse with the
   # higher working income (the person preparing when equal); each spouse claims their own disability supplement.
@@ -1969,7 +1982,7 @@ lines:
       if(line.CWB.netIncome + line.HH.spouseNetIncome - min(param.cwbSecondaryEarnerMax, line.CWB.netIncome, line.HH.spouseNetIncome) < line.CWB.familyLimit and line.CWB.working > 0,
       unsupported("The Canada workers benefit for a couple needs your spouse's or partner's working income: prepare their return here too"), line.CWB.familyLimit)),
       line.CWB.netIncome)
-    source: "Schedule 6, lines 13 to 15: with the secondary earner exemption (up to $16,386). With a spouse whose return isn't prepared here, a family that might get the benefit is asked to prepare it; one that can't is put at the limit"
+    source: "Schedule 6, lines 13 to 15: with the secondary earner exemption (up to ${param.cwbSecondaryEarnerMax}). With a spouse whose return isn't prepared here, a family that might get the benefit is asked to prepare it; one that can't is put at the limit"
   CWB.familyLimit:
     label: Adjusted family net income from which a family gets no Canada workers benefit
     formula: >-
@@ -2101,7 +2114,7 @@ lines:
   T1.45355:
     label: Multigenerational home renovation tax credit
     formula: "round(min(answer.multigenerationalRenovation, param.renovationMax) * param.renovationRate, 2)"
-    source: "Schedule 12: 14.5% of qualifying expenditures, up to $50,000"
+    source: "Schedule 12: {param.renovationRate%} of qualifying expenditures, up to ${param.renovationMax}"
   T1.45600:
     label: Part XII.2 tax credit
     formula: "sum(T3.box38)"
@@ -2261,7 +2274,7 @@ lines:
   S11.11:
     label: Income the tuition amount can reduce to zero tax
     formula: "if(line.T1.26000 <= param.tuitionIncomeThreshold, line.T1.26000, round(line.T1.40400 / param.creditRate, 2))"
-    source: "Schedule 11 line 11: taxable income, or above $57,375, federal tax on taxable income ÷ 14.5%"
+    source: "Schedule 11 line 11: taxable income, or above ${param.tuitionIncomeThreshold}, federal tax on taxable income ÷ {param.creditRate%}"
   S11.13:
     label: Room left after other credits
     formula: "max(0, line.S11.11 - line.T1.T101)"

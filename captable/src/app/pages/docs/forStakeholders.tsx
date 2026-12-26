@@ -50,8 +50,9 @@ export const forStakeholders: DocTopic = {
             <li><b>Exercise history</b> and the <b>documents</b> that belong to the grant, such as your option agreement.</li>
           </ul>
           <p>
-            Shares show the price paid, the <b>holding start date</b>, how they are held (most are book entries on the company's
-            records), their legends and the <b>83(b) election</b>: shares that vest over time show <b>Not recorded</b> when the
+            Shares show the price paid, the <b>holding start date</b>, how they are held, their <b>stock certificate</b> (choose
+            <b> Download PDF</b> to save it; Cap Table generates it, and once the shares are no longer yours, for example after a
+            repurchase or a transfer, it is void and no longer offered), their legends and the <b>83(b) election</b>: shares that vest over time show <b>Not recorded</b> when the
             company has no election on record. Restricted shares show how many have vested, and whether the company may buy back
             the unvested ones and until when. To learn what these
             terms mean, see <DocLink to="equity-basics" section="vesting">Vesting</DocLink> and the <DocLink to="glossary">Glossary</DocLink>.

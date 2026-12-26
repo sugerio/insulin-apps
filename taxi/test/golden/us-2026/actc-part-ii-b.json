@@ -71,8 +71,11 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":false,
 "paidHalfOfHome":true,
 "hasValidSSN":true,
@@ -81,7 +84,8 @@
 "died":"no",
 "hasMarketplace":false,
 "wantsPublicBenefit":"yes",
-"publicBenefitEligible":"yes"
+"publicBenefitEligible":"yes",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

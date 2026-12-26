@@ -208,24 +208,44 @@ With e-signature on (**Company › Profile & Settings › E-signature**), a gran
 can go to its signers through Esign: choose **Actions › Send for signature** on its page. A grant recorded awaiting
 signatures opens it straight away.
 
-1. **Documents.** Choose the PDFs to send, from the security's and its plan's, in the order the signers read them (the
-   arrows move a document). Give each document they sign a signing template's boxes, or **Place boxes…** to make one;
-   a document without boxes is there to be read. **Next** prepares the packet.
-2. **Review boxes** shows the whole packet in Esign's editor, to move a box before sending.
-3. **Signers.** The holder signs first, at the address you choose, then the company signatory you choose (an active
-   signatory with an e-mail, never the holder). **Sign by** starts at the holder's exercise deadline if they have left,
-   else 30 days from today.
-4. **Send for signature.** Each signer is e-mailed when it's their turn, and signs in Cap Table, signed in at that
-   address: Esign e-mails them a code to confirm it's them. A signer Cap Table has never seen signed in at that
-   address is named before you send: invite them first (**Invite to Cap Table** for the holder; the platform's People
+1. **Upload document.** Choose a PDF, or drop it in; it uploads by itself and is kept with the security. A document
+   already on the security or its plan can be chosen instead, or a template: the document it was made on opens with its
+   boxes in place.
+2. **Place the boxes.** Drag a signature and a date box to where each signer signs. On the same screen, check who signs:
+   the holder's address, the company signatory (an active one with an e-mail, never the holder) and **Sign by**, which
+   starts at the holder's exercise deadline if they have left, else 30 days from today. A signer Cap Table has never seen
+   signed in at that address is named: invite them first (**Invite to Cap Table** for the holder; the platform's People
    page for a signatory).
+3. **Send.** The holder signs first, then the company signatory. Each is e-mailed when it's their turn, and signs in Cap
+   Table, signed in at that address: Esign e-mails them a code to confirm it's them.
+
+If a box is missing, Cap Table says what that means and asks before it sends; **Send anyway** sends:
+
+- **One signer has no box:** they aren't asked or e-mailed, and the security is marked executed without them once the
+  other has filled in theirs.
+- **A signer has boxes but none to sign**, such as only a date: they're e-mailed to fill those in, the document won't show
+  their signature, and the security is marked executed without it.
+- **A signer has signed already:** boxes placed for them are left out of this send, and kept only in a template.
+- **Nobody has a box:** Cap Table adds a signature page at the end, where everyone signs and dates.
+- **A signer has no date box:** the day they sign is recorded, but not shown beside the signature.
+
+**Save template** keeps the boxes for other documents of the same form, and sends nothing. A file you just uploaded is
+kept only as the template, not among the security's documents (it is archived there); one already there stays. It takes you back to
+the first screen, where **Or use a template** lists it (**Manage templates**, there and on
+**Documents**, opens them under **Company › Profile & Settings** to edit, rename or archive). Choosing a template opens the document it was made on, with its
+boxes in place, ready to send; moving them there doesn't change the template. The signer sees that whole document, and Cap
+Table warns if it is also filed with another holder. To use a template's boxes on a different PDF, use **Send several
+documents together**, with one document or more. **Send several documents
+together** sends up to 10 PDFs in the order the signers read them, each with its own boxes, a template or **Read only (no
+signing)**; **Review boxes** there shows them all in Esign's editor before you send.
 
 The **E-signature** section of the security's page follows what was sent: each signer's progress, the e-mail telling
 them their turn came (held while holder mail is on hold), and the sign-by date. **Check now** asks Esign at once; Cap
 Table checks every few minutes anyway. **Void** withdraws it, saying why. Once everyone has signed, the signed copies
 are kept with the security as evidence and Cap Table marks it executed with each signer's date, unless an AI app sent
 it: then **Needs attention** lists it under **Signed in Esign** for an admin to mark executed. Nothing is marked
-executed while the company is frozen. You never send or void on your own holdings.
+executed while the company is frozen. That holds when
+only one signer had a box too: the security is executed without the other, and its page says who was asked. You never send or void on your own holdings.
 
 ## How vesting is worked out
 
@@ -245,18 +265,26 @@ paying. Once both the notice and the full payment have arrived, open the option 
 
 1. **Notice of exercise:** upload the signed notice and the date you received it.
 2. **Payment:** the amount, the date it arrived, the method (ACH, wire, check or cash) and a reference.
-3. **Exercise date:** the later of the notice date and the full-payment date. It can't be in the future or after the
-   option's exercise deadline, unless the deadline is extended (you can do that from the same page).
+3. **Exercise date:** the later of the notice date and the full-payment date. It can't be in the future. After the
+   option's exercise deadline, only an app admin can record it, as a late exercise (below).
 4. **Quantity:** at most what is vested and not yet exercised on that date. Unvested options can't be exercised.
 5. **ISO check:** ISO shares exercised after the ISO deadline are recorded as NSO, and the page says so.
 6. **Fair market value** on the exercise date, from the valuation valid that day. If none applies, enter it with its
    source and a document.
 7. **Tax details:** the treatment (W-2, 1099-NEC, or non-US with local payroll) and the withholding collected. These
    are entered, not calculated.
-8. **Resulting shares:** their ID. Cap Table creates them as book entries.
+8. **Resulting shares:** their ID. Cap Table creates them and generates their stock certificate. An exercise records
+   no legends on them, so their certificates carry none.
 
 Then choose **Record exercise**. The option goes down, the new shares appear, and the company's capital contribution
 goes up. Cap Table e-mails the holder that the exercise was recorded, with the ID of their new shares.
+
+**A late exercise.** When the notice or the full payment arrived after the option's exercise deadline, an app admin
+can still record the exercise with its real dates, one option at a time. The page asks why, and the reason is kept with
+the exercise and in Recent Activity. Extending the deadline doesn't help here: an extension starts on the day it is
+recorded. If the option has already expired, reverse the expiry first, from the option's page. If the holder signed the
+grant after the exercise date, mark it executed with the real signature dates first. The shares follow the usual ISO
+rules (after the ISO deadline they are NSO), and nothing is exercised after the option's expiration date.
 
 ### Exercise requests
 
@@ -476,12 +504,15 @@ Cap Table never edits history. To correct something, someone who records changes
 it, giving a reason, and then records it again correctly if needed.
 
 - A reversal undoes the whole change: reversing an exercise removes the exercise and the shares it created together.
-- You can reverse a grant, an exercise, a termination, a cancellation, a recorded repurchase, a **Mark executed**, or a
-  merge. The buttons are on the security's page (**Reverse last transaction**, **Reverse the exercise**) and on the
+- You can reverse a grant, an exercise, a termination, a cancellation, a recorded repurchase, a **Mark executed**, a
+  merge, or an expiry. The buttons are on the security's page (**Reverse last transaction**, **Reverse the exercise**) and on the
   stakeholder's page (**Reverse termination**, **Undo stakeholder merge**). Reversing a cancellation or a repurchase
   takes back the pool capacity it returned, so it is refused once a later grant has used that capacity.
 - If something later depends on it (an exercise from a grant, say), reverse that first. The reversal preview shows what
   depends on what.
+- Once an expiry is reversed, automatic expiry doesn't redo it: a person decides what becomes of the option (a late
+  exercise, say). A report-only expiry run still lists it. A new deadline (an extension, or a corrected termination)
+  expires the option again once it passes.
 - The original stays visible in the history, marked as reversed, with who reversed it, when and why.
 - Reversing a termination or an exercise that e-mailed the holder sends a short correction notice to the same
   addresses, unless you untick it.
@@ -490,9 +521,27 @@ it, giving a reason, and then records it again correctly if needed.
 
 ## Certificates and company settings
 
-- **Certificates** lists the share certificates on record (number, holder, class, quantity, issue date, status); the
-  import creates one for each share lot. **Legends** lists the legends used on shares, and **Terms** the certificate
-  terms of each class. Cap Table doesn't generate or sign certificates; shares it creates are book entries.
+### Stock certificates
+
+Cap Table generates each share lot's **stock certificate** as a PDF: a lot it issues, such as the shares from an
+exercise or the remainder of a repurchase, gets its certificate right after it is recorded, and a lot already on record
+gets its own the first time someone downloads it. The certificate carries the company's legal name and state of
+incorporation, the certificate number (the lot's ID), the holder's legal name (or their name when none is recorded), the
+number of shares in figures and in words, the class and its par value, the issue date, the officers marked
+**Certificate (primary)** and **Certificate (secondary)** under **Profile & Settings › Signatories** with a line each to
+sign a printed copy, and, on a second page, the legends recorded on the lot. Download it with **Download PDF** on the
+share's page; the holder downloads their own from their view of the share.
+
+When the shares are later cancelled, repurchased, transferred or reversed, the certificate shows **Void**: it is kept,
+and an admin can still download it, but the holder is no longer offered it. If that change is itself reversed, the
+certificate is current again. While the records are frozen, no new certificate is generated.
+
+### Company settings
+
+
+- **Certificates** lists the certificates on record (number, holder, class, quantity, issue date, PDF, status): the ones
+  Cap Table generated and those the import recorded for each share lot. **Legends** lists the legends used on shares,
+  and **Terms** the certificate terms of each class. Cap Table doesn't sign or send certificates.
 - **Company › Profile & Settings** has the **Company Profile** (company name, legal name, state of incorporation,
   incorporation date, time zone, fiscal year end, EIN, share unit, address), the **Company contact for holders**, the
   **Display** settings (how many decimals to show), the **Signatories** and the **Payment instructions**. An Admin adds
@@ -504,11 +553,12 @@ it, giving a reason, and then records it again correctly if needed.
   organization. The secret is kept sealed and never shown again; leave it empty to keep it. Each change is e-mailed to
   every app admin. If Esign later refuses the client (deleted, or its secret rotated), sending stops and the app admins
   are told: save the client again, or press **Test** once it works.
-- **Signing templates**, on the same page, keep where the holder and the company signatory sign on a form, so a
+- **Signing templates**, on the same page (also **Manage templates** on **Documents**), keep where the holder and the company signatory sign on a form, so a
   grant's documents can go for signature without placing boxes each time. Anyone who records changes makes one with
   **New template**: choose a PDF from the company's documents, place the boxes in Esign's editor (a signature and a date
   for each signer, titles and text if the form asks, and pre-filled boxes Cap Table fills from the grant, such as the
-  holder's name or the number of options or shares), name the template and press **Save template**. **Move boxes** opens the editor
+  holder's name or the number of options or shares), name the template and press **Save template**. No box is required,
+  for any signer. **Move boxes** opens the editor
   again; documents already sent keep the boxes they were sent with. Archive a template you no longer use; **Show
   archived templates** lists it, to restore it. The editor needs e-signature to be on; if it stays blank after an app
   admin turned it on, reload the page.

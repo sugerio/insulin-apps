@@ -14,7 +14,9 @@ import { StepLayout } from "../components/StepLayout.tsx";
 import { STEP_LABELS, stepPath, useReturn, useYear } from "../components/YearFrame.tsx";
 import { formatMoney } from "../lib/format.ts";
 import { useEstimate, useSlips } from "../lib/useYearData.ts";
+import { AUTHORIZED_SOFTWARE } from "../shared/engine/by-hand.ts";
 import { Evaluation } from "../shared/engine/evaluate.ts";
+import type { StateReturn } from "../shared/engine/rules.ts";
 import { rulesFor } from "../shared/rules/index.ts";
 
 // Step 6, `/returns/:year/:personId/finish`: the open return's refund or balance owing, its key lines with why each is
@@ -123,13 +125,14 @@ function Results({ estimate, slips }: { estimate: Estimate; slips: SlipList }) {
           country={year.country}
           abroad={year.country === "us" && year.adults.find((adult) => adult.personId === owner.id)?.province === OUTSIDE_US}
           quebec={balances.some((balance) => balance.name === "Quebec")}
-          states={rules.states.filter((state) => balances.some((balance) => balance.name === state.name)).map((state) => state.finish)}
+          states={rules.states.filter((state) => balances.some((balance) => balance.name === state.name))}
           toAdd={formsToAdd(rules, evaluation, owner.id)}
           notes={notesOf(rules, evaluation, owner.id, "finish")}
           mail={mailOf(rules, evaluation, owner.id)}
           notOut={formsNotOut(rules, evaluation, owner.id)}
-          printed={[...rules.forms.values()].some((form) => evaluation.evaluate(owner.id, form.applies).value === true)}
-          french={[...rules.forms.values()].some((form) => form.french !== undefined && evaluation.evaluate(owner.id, form.applies).value === true)}
+          printed={[...rules.forms.values()].some((form) => !form.byHand && evaluation.evaluate(owner.id, form.applies).value === true)}
+          listed={[...rules.forms.values()].some((form) => form.byHand !== undefined && evaluation.evaluate(owner.id, form.applies).value === true)}
+          french={[...rules.forms.values()].some((form) => form.byHand !== undefined && form.french !== undefined && evaluation.evaluate(owner.id, form.applies).value === true)}
           href={`/api/years/${year.key}/returns/${owner.id}/forms`}
           fileName={`Taxi ${yearName(year)} return - ${owner.name}.pdf`}
         />
@@ -159,12 +162,14 @@ function Headline({ title, refund, owing }: { title?: string; refund: string | n
 }
 
 /**
- * The return on the CRA's forms (and, for a resident of Quebec, on Revenu Québec's TP-1 after them), or on the IRS's (and
- * for a resident of a state Taxi prepares a return for, the state's forms after them), with its worksheet: only a finished return can be printed. Revenu Québec's forms print in English or in French. `toAdd` are
- * the forms the return needs that aren't printed, and `notes` what to know about filing it that names no form. `notOut` are the forms of its year that aren't out yet (a year
- * prints only on its own forms): the PDF then holds the forms that are out, if any, and the worksheet. The PDF is fetched
- * here and saved, so the page can say it is being prepared (a first print downloads each official form) and why it
- * couldn't be.
+ * The return on the CRA's forms, or on the IRS's (and for a resident of a state Taxi prepares a return for, the state's
+ * forms after them), with its worksheet: only a finished return can be printed. For a resident of Quebec, Revenu Québec's
+ * TP-1 and schedules aren't filled in: the PDF lists, after the CRA's forms, what to copy by hand onto each, in English or
+ * in French, for the person to fill in Revenu Québec's own form or file with software Revenu Québec has authorized.
+ * `toAdd` are the forms the return needs that aren't printed, and `notes` what to know about filing it that names no
+ * form. `notOut` are the forms of its year that aren't out yet (a year prints only on its own forms): the PDF then holds
+ * the forms that are out, if any, the list for Revenu Québec's that are out, and the worksheet. The PDF is fetched here and
+ * saved, so the page can say it is being prepared (a first print downloads each official form) and why it couldn't be.
  */
 function Download({
   ready,
@@ -178,6 +183,7 @@ function Download({
   mail,
   notOut,
   printed,
+  listed,
   french,
   href,
   fileName,
@@ -188,17 +194,22 @@ function Download({
   /** The return of someone living outside the United States: no state return, and until June 15 to file (abroadDeadline). */
   abroad: boolean;
   quebec: boolean;
-  /** What Finish says of each state return printed after the federal forms (the rules' `states`, `finish`). */
-  states: string[];
+  /**
+   * Each state return printed after the federal forms (the rules' `states`): how to file it (`finish`), then what Taxi
+   * leaves out of it (`disclosures`); while a form isn't out, only what Taxi leaves out.
+   */
+  states: Pick<StateReturn, "code" | "finish" | "disclosures">[];
   toAdd: { form: string; why: string }[];
   notes: string[];
   /** Where the return is mailed instead of the usual address (a note with `mail`), or null. */
   mail: string | null;
   /** The forms the return needs that aren't out yet for its year, by agency. */
   notOut: { agency: string; forms: string[] }[];
-  /** Whether any of the return's forms is out: without one, the PDF is the worksheet alone. */
+  /** Whether any of the return's forms that Taxi fills in is out. */
   printed: boolean;
-  /** Whether a form that prints has a French version (Revenu Québec's): only then is there a language to choose. */
+  /** Whether any of Revenu Québec's forms is out for the return: the PDF lists what to copy by hand onto it. */
+  listed: boolean;
+  /** Whether a form listed has a French version (Revenu Québec's): only then is there a language to choose, the list's. */
   french: boolean;
   href: string;
   fileName: string;
@@ -225,10 +236,16 @@ function Download({
           <p>
             <span className="font-medium text-foreground">Not ready to file yet.</span> Some of your return's {year} forms aren't out yet: agencies put out
             the forms for a year from December to February, and Taxi prints a return only on its own year's forms, never on an earlier year's.{" "}
-            {printed
-              ? "The download has the forms that are out, filled in, and a worksheet that shows every amount and how it was worked out."
-              : "The download is a worksheet that shows every amount and how it was worked out."}{" "}
-            Don't file until every form is out: Taxi adds each one once its agency puts it out.
+            {printed && listed
+              ? "The download has the CRA's forms that are out, filled in, the list of what to copy by hand onto Revenu Québec's forms that are out, and a worksheet that shows every amount and how it was worked out."
+              : printed
+                ? "The download has the forms that are out, filled in, and a worksheet that shows every amount and how it was worked out."
+                : listed
+                  ? "The download has the list of what to copy by hand onto Revenu Québec's forms that are out, and a worksheet that shows every amount and how it was worked out."
+                  : "The download is a worksheet that shows every amount and how it was worked out."}{" "}
+            {notOut.some(({ agency }) => agency === "Revenu Québec")
+              ? "Don't file until every form is out: Taxi adds each of the CRA's forms once it is out, and for Revenu Québec's forms, which Taxi doesn't fill in, the list of what to copy onto them by hand."
+              : "Don't file until every form is out: Taxi adds each one once its agency puts it out."}
           </p>
           <ul aria-label="Forms not out yet" className="list-disc pl-5">
             {notOut.map(({ agency, forms }) => (
@@ -237,6 +254,8 @@ function Download({
               </li>
             ))}
           </ul>
+          {/* What Taxi leaves out of a state's return is said now; how to file it, once every form is out (SUG-10200). */}
+          {states.flatMap(({ code, disclosures }) => (disclosures ? [<p key={code}>{disclosures}</p>] : []))}
         </div>
       ) : country === "us" ? (
         <p className="text-xs text-muted-foreground">
@@ -245,20 +264,32 @@ function Download({
           {mail === null
             ? "Attach Copy B of each W-2, sign Form 1040 and mail it to the IRS; or copy the amounts into IRS e-file software."
             : `Attach Copy B of each W-2 and sign Form 1040. ${mail}.`}
-          {states.map((text) => ` ${text}`).join("")}
+          {states.map(({ finish, disclosures }) => ` ${finish}${disclosures ? ` ${disclosures}` : ""}`).join("")}
           {abroad
             ? ` Living outside the United States on ${formatDate(filingDeadline("us", year))}, and your main place of work is outside the United States too, you have until ${formatDate(abroadDeadline(year))} to file and pay: attach a statement saying so. Interest on tax owed still runs from ${formatDate(filingDeadline("us", year))}.`
             : ""}
         </p>
       ) : quebec ? (
-        <p className="text-xs text-muted-foreground">
-          Both of your returns, filled in with what Taxi knows: the CRA's T1 for residents of Quebec with the schedules and forms it uses, then Revenu
-          Québec's TP-1 with its schedules, and a worksheet that shows how each amount was worked out. By hand, add on the T1 your social insurance
-          number (or the tax number the CRA gave you instead, or nothing if you have neither), on the TP-1 your social insurance number if you have one,
-          and on both your address and the other answers on the first pages. Mail them in two parts, each signed: the federal return to the CRA, the
-          TP-1 to Revenu Québec. Or copy the amounts into tax software certified for both. Revenu Québec's forms can be printed in French; the CRA's forms
-          and the worksheet stay in English.
-        </p>
+        <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+          <p>
+            Your federal return on the CRA's T1 for residents of Quebec, with the schedules and forms it uses, filled in with what Taxi knows; then, for
+            your Quebec return, a list of what to write on each line and box of Revenu Québec's TP-1 and its schedules; and a worksheet that shows how
+            each amount was worked out. Taxi doesn't fill in Revenu Québec's forms: print the TP-1 and the schedules the list names from revenuquebec.ca
+            and copy the list onto them by hand, or file your Quebec return with software Revenu Québec has authorized.
+          </p>
+          <p>
+            By hand, add on the T1 your social insurance number (or the tax number the CRA gave you instead, or nothing if you have neither), on the TP-1
+            your social insurance number if you have one, and on both your address and the other answers on the first pages. Mail them in two parts, each
+            signed: the federal return to the CRA, the TP-1 to Revenu Québec. Or copy the amounts into NETFILE-certified software for the federal return.
+            The list can be in French, for Revenu Québec's French forms; the CRA's forms and the worksheet stay in English.
+          </p>
+          <p>
+            <a className="underline underline-offset-2" href={AUTHORIZED_SOFTWARE} target="_blank" rel="noreferrer">
+              Software Revenu Québec has authorized for people filing their own return
+            </a>{" "}
+            (revenuquebec.ca, in French).
+          </p>
+        </div>
       ) : (
         <p className="text-xs text-muted-foreground">
           The CRA's T1, the schedules and forms your return uses and the provincial forms, filled in with what Taxi knows, and a worksheet that shows how
@@ -295,7 +326,7 @@ function Download({
       ) : null}
       {french && ready ? (
         <div className="flex flex-wrap items-center gap-3 text-sm">
-          <span id={languageLabel}>Revenu Québec's forms in</span>
+          <span id={languageLabel}>The list for Revenu Québec's forms in</span>
           <RadioGroup aria-labelledby={languageLabel} value={language} onValueChange={(value) => setLanguage(value as FormLanguage)} className="flex gap-3">
             {(["en", "fr"] as const).map((each) => (
               <Label key={each} className="flex cursor-pointer items-center gap-1.5 font-normal">
@@ -311,7 +342,15 @@ function Download({
           <div className="flex flex-wrap items-center gap-3">
             <Button size="sm" onClick={() => void download()} disabled={state.status === "preparing"}>
               <FileDown aria-hidden="true" />
-              {!printed ? "Download the worksheet (PDF)" : notOut.length > 0 ? "Download the forms that are out (PDF)" : "Download the forms (PDF)"}
+              {!printed && !listed
+                ? "Download the worksheet (PDF)"
+                : listed
+                  ? notOut.length > 0
+                    ? "Download the forms that are out and the list (PDF)"
+                    : "Download the forms and the list (PDF)"
+                  : notOut.length > 0
+                    ? "Download the forms that are out (PDF)"
+                    : "Download the forms (PDF)"}
             </Button>
             <p role="status" className="text-xs text-muted-foreground">
               {state.status === "preparing" ? "Preparing your forms… The first time, Taxi downloads each official form, which can take a little while." : null}

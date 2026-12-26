@@ -1,3 +1,5 @@
+import { attestedBy } from "../ledger/commands/mark-executed.ts";
+import { stateAt, type LoadedLedger } from "../read/ledger.ts";
 import { api, engine } from "#shared";
 import { insertAudit, type AuditEntry } from "../audit.ts";
 import { sha256Hex } from "../crypto.ts";
@@ -67,6 +69,34 @@ interface SignerRow {
 export const ROLE_OF_PARTY: Record<EsignParty, "HOLDER" | "COMPANY_SIGNATORY"> = { holder: "HOLDER", company: "COMPANY_SIGNATORY" };
 const PARTY_OF_ROLE: Record<string, EsignParty> = { HOLDER: "holder", COMPANY_SIGNATORY: "company" };
 const OPEN = "('IN_PROGRESS', 'FINALIZING')";
+
+/** When a packet was prepared: the ledger head its batch asserted, kept with its audit row, and its time. */
+export interface PreparedAt { seq: number | null; at: number }
+
+export async function preparedAt(db: D1Database, orgId: string, packet: { id: string; created_at: number }): Promise<PreparedAt> {
+  const row = await db.prepare(
+    "SELECT json_extract(details, '$.ledgerSeq') AS seq FROM audit_events WHERE target_id = ? AND org_id = ? AND action = 'esign.packet_prepared' ORDER BY id LIMIT 1",
+  ).bind(packet.id, orgId).first<{ seq: unknown }>();
+  return { seq: typeof row?.seq === "number" ? row.seq : null, at: packet.created_at };
+}
+
+/**
+ * Whoever the grant waits for now but didn't when the packet was prepared, as the ledger knew it then: a signature
+ * recorded by hand was reversed meanwhile. An agreement prepared before that never asked them, and nobody was told
+ * they'd be left out. A ledger entry carries the time its request started, so a reversal under way while the packet was
+ * prepared looks older than the packet: the ledger head the packet was prepared at decides, and only a packet that
+ * didn't keep it goes by its time.
+ */
+export function newlyAwaited(ledger: LoadedLedger, input: { securityId: string; since: PreparedAt; today: string }): EsignParty[] {
+  const known = input.since.seq
+    ?? ledger.transactions.reduce((seq, tx) => ((ledger.txMeta.get(tx.id)?.recordedAt ?? 0) <= input.since.at ? Math.max(seq, tx.seq) : seq), 0);
+  const waitsFor = (asKnownAt: number | null) => {
+    const status = stateAt(ledger, { asOf: input.today, asKnownAt }).securities.get(input.securityId)?.executionStatus;
+    return api.ESIGN_PARTIES.filter((party) => status === "pending_both" || status === `pending_${party}`);
+  };
+  const then = waitsFor(known);
+  return waitsFor(null).filter((party) => !then.includes(party));
+}
 
 export function partiesOf(row: Pick<EnvelopeRow, "parties">): EsignParty[] {
   return row.parties.split(",") as EsignParty[];
@@ -196,8 +226,11 @@ export async function envelopesJson(
       .bind(orgId, ids).all<{ signature_request_id: string; notification_id: string }>(),
     db.prepare("SELECT id, esign_envelope_id, fields, sent_via FROM esign_packets WHERE org_id = ? AND esign_envelope_id IN (SELECT value FROM json_each(?))")
       .bind(orgId, ids).all<{ id: string; esign_envelope_id: string; fields: string; sent_via: "browser" | "ai_app" }>(),
-    db.prepare("SELECT * FROM esign_executions WHERE org_id = ? AND esign_envelope_id IN (SELECT value FROM json_each(?))")
-      .bind(orgId, ids).all<{ esign_envelope_id: string; status: "executed" | "refused"; transaction_id: string | null; refusal_code: string | null; refusal_message: string | null; recorded_at: number }>(),
+    db.prepare(
+      `SELECT x.*, json_extract(t.payload, '$.attestation') AS attestation FROM esign_executions x
+       LEFT JOIN transactions t ON t.org_id = x.org_id AND t.id = x.transaction_id
+       WHERE x.org_id = ? AND x.esign_envelope_id IN (SELECT value FROM json_each(?))`,
+    ).bind(orgId, ids).all<{ attestation: string | null; esign_envelope_id: string; status: "executed" | "refused"; transaction_id: string | null; refusal_code: string | null; refusal_message: string | null; recorded_at: number }>(),
     seenAddresses(db, orgId),
   ]);
   const labels = await userActorLabels(db, rows.map((row) => row.requested_by), input.pii);
@@ -263,6 +296,7 @@ export async function envelopesJson(
           status: execution.status,
           at: execution.recorded_at,
           transactionId: execution.transaction_id,
+          signed: execution.status === "refused" ? null : attestedBy(execution.attestation),
           refusal: execution.refusal_code === null ? null : { code: execution.refusal_code, message: execution.refusal_message ?? "" },
         }
         : null,

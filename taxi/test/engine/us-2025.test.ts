@@ -58,8 +58,8 @@ function oneW2(options: {
       })),
     },
     answers: {
-      p1: { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasItemized: false, spouseItemizes: false, hasValidSSN: true, paidHalfOfHome: true, paidForCare: false, ...options.answers },
-      ...(options.joint ? { p2: { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasItemized: false, hasValidSSN: true, ...options.spouseAnswers } } : {}),
+      p1: { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, spouseItemizes: false, hasValidSSN: true, paidHalfOfHome: true, paidForCare: false, qualifyingChildOfOther: "no", ...options.answers },
+      ...(options.joint ? { p2: { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasValidSSN: true, ...options.spouseAnswers } } : {}),
     },
     slips: [
       {
@@ -207,7 +207,7 @@ describe("the 2025 US rules", () => {
 
     it("ask for the spouse's earned income filing separately when the spouse's return isn't prepared here", () => {
       // Line 19 is the spouse's earned income: without their return in the year, it is asked.
-      const input = withCare({ wages: "30000", married: true, box10: "5000", expenses: "4000", answers: { livedApartLastSixMonths: false, careBenefitsCarriedOver: "0", careBenefitsForfeited: "0", careSpouseEarned: "1500" } });
+      const input = withCare({ wages: "30000", married: true, box10: "5000", expenses: "4000", answers: { spouseNonresidentAlien: false, livedApartLastSixMonths: false, careBenefitsCarriedOver: "0", careBenefitsForfeited: "0", careSpouseEarned: "1500" } });
       expect([line(input, "F2441.19"), line(input, "F2441.25"), line(input, "F1040.1e")]).toEqual(["1500", "1500", "3500"]);
     });
 
@@ -371,7 +371,9 @@ describe("the 2025 US rules", () => {
     /** Head of household with one child born on `birthDate`, who lived with you `months` months of 2025. */
     const newborn = (birthDate: string, months: string) => {
       const input = oneW2({ wages: "40000", hoh: true });
-      input.family.dependants[0] = { ...input.family.dependants[0]!, birthDate, answers: { ...input.family.dependants[0]!.answers, monthsWithYou: months } };
+      // Not adopted or placed with you: the exception for a placement (SUG-8925 §B6.2) is asked of a child with you 6
+      // months or less, a newborn too.
+      input.family.dependants[0] = { ...input.family.dependants[0]!, birthDate, answers: { ...input.family.dependants[0]!.answers, monthsWithYou: months, placedInYear: "no" } };
       return new Evaluation(rules, input);
     };
 
@@ -399,7 +401,8 @@ describe("the 2025 US rules", () => {
     it("lets a widow or widower file as a qualifying surviving spouse only when the child lived with them every month since birth", () => {
       const qss = (birthDate: string, months: string) => {
         const input = oneW2({ wages: "40000", hoh: true, maritalStatus: "widowed", answers: { spouseDiedIn2025: false, spouseDiedIn2023Or2024: true } });
-        input.family.dependants[0] = { ...input.family.dependants[0]!, birthDate, answers: { ...input.family.dependants[0]!.answers, monthsWithYou: months } };
+        // Not adopted or placed with you in 2025, which would count all of the time since (SUG-8925 §B6.2, O9).
+        input.family.dependants[0] = { ...input.family.dependants[0]!, birthDate, answers: { ...input.family.dependants[0]!.answers, monthsWithYou: months, placedInYear: "no" } };
         return new Evaluation(rules, input).line("p1", "US.qss").value?.toString();
       };
       // Born June 1: seven months alive, counting June.
@@ -422,7 +425,7 @@ describe("the 2025 US rules", () => {
       id: "d0",
       name: "Pat",
       birthDate: "1950-05-05",
-      answers: { relationship: "parent", monthsWithYou: "0", paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, grossIncome: "0", supportedByYou: true, fatherOrMother: true, paidHalfOfParentHome: true },
+      answers: { relationship: "parent", monthsWithYou: "0", paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, grossIncome: "0", supportedByYou: true, fatherOrMother: true, paidHalfOfParentHome: true, hasSSN: true },
     };
     const evaluation = new Evaluation(rules, input);
     expect(evaluation.line("p1", "US.hoh").value?.toString()).toBe("1");
@@ -581,6 +584,9 @@ describe("self-employment: Schedules C, SE and 1, and Form 8995", () => {
         businessIncome: income,
         businessExtras: "none",
         ...Object.fromEntries(expenses.map((name) => [`business${name}`, "0"])),
+        // No notary public fees, and no loss carried forward to Form 8995 (SUG-9845).
+        notaryFees: false,
+        qbiLossCarryforward: false,
         ...extra,
       },
     });
@@ -697,10 +703,12 @@ describe("education: Form 8863 and the student loan interest deduction", () => {
     expect(evaluation(oneW2({ wages: "50000", answers: { canBeClaimed: true } })).result().people[0]!.questions).not.toContain("claimedAsDependent");
   });
 
-  it("gives the credits, but not the student loan deduction, to someone who could be claimed and isn't", () => {
+  // Schedule 1, line 21: "aren't claimed as a dependent", not "can't be claimed" (incident SUG-8916 D5); until then the
+  // deduction was 0 here.
+  it("gives the credits and the student loan deduction to someone who could be claimed and isn't", () => {
     const answers = { ...course("4000", "aotc"), ...loan("1000"), canBeClaimed: true, claimedAsDependent: false };
     const [credit, deduction] = lines(oneW2({ wages: "50000", answers }), ["F8863.1", "S1.21"]);
-    expect([Number(credit) > 0, deduction]).toEqual([true, "0"]);
+    expect([Number(credit) > 0, deduction]).toEqual([true, "1000"]);
   });
 
   it("makes none of the credit refundable for someone under 24, not filing jointly, with a parent alive, as Form 8863 line 7 says", () => {
@@ -827,6 +835,45 @@ describe("part 6: investments, retirement income, adjustments, itemized deductio
     expect(notes(withSlips({ ...base, answers: { ...base.answers, p1: { ...base.answers.p1!, earlyException: true } } }, r("R", "1", "1000", "1000")))).toMatch(/Form 5329/);
   });
 
+  it("taxes box 2a of a direct rollover with code G (to a Roth IRA, or in-plan Roth), and refuses one without box 2a (incident SUG-8916 D3)", () => {
+    // The incident's 2025 case: single, born 1985, $70,000 of wages with $7,500 withheld, and a 401(k) rolled directly into
+    // a Roth IRA, box 1 and box 2a $20,000, code G. Taxable income $74,250: the Tax Table's row $74,250-$74,300 gives
+    // $11,255, so $3,755 owed (Taxi gave line 5b 0 and a $645 refund).
+    const base = oneW2({ wages: "70000", birthDate: "1985-08-08", answers: { hasPension: true, indirectRollover: false, iraBasis: false, earlyException: false } });
+    base.slips[0]!.boxes = { ...base.slips[0]!.boxes, 2: "7500" };
+    const roth = withSlips(base, r("R", "G", "20000", "20000"));
+    const ids = ["F1040.5a", "F1040.5b", "F1040.9", "F1040.15", "F1040.16", "S2.8", "US.pensionRollover", "F1040.34", "F1040.37"];
+    expect(ids.map((id) => line(roth, id))).toEqual(["20000", "20000", "90000", "74250", "11255", "0", "1", "0", "3755"]);
+    // A tax-free direct rollover (box 2a 0), from a plan or an IRA, stays off lines 4b and 5b; code H's box 2a is 0 too.
+    const free = withSlips(base, r("R", "G", "20000", "0"), r("RIRA", "G", "5000", "0"), r("R", "H", "3000", "0"));
+    expect(["F1040.4a", "F1040.4b", "F1040.5a", "F1040.5b", "US.iraRollover", "US.pensionRollover"].map((id) => line(free, id))).toEqual(["5000", "0", "23000", "0", "1", "1"]);
+    // Box 2a left blank on a code G slip: refused until it is entered.
+    expect(notes(withSlips(base, r("R", "G", "20000")))).toMatch(/no taxable amount in box 2a: .*for code G in box 7, 0 unless the money went to a Roth IRA/);
+    expect(notes(withSlips(base, r("R", "H", "20000")))).not.toMatch(/no taxable amount in box 2a/);
+    // Filing jointly, the spouse's code G is on the joint line 5b. A taxable IRA code G with nondeductible contributions
+    // needs Form 8606, like any other taxable IRA distribution.
+    const rollover = { hasPension: true, hasIraDistribution: true, indirectRollover: false, iraBasis: false, earlyException: false };
+    const joint = oneW2({ wages: "70000", joint: true, answers: rollover, spouseAnswers: rollover });
+    joint.slips.push({ id: "g", person: "p2", type: "R", issuer: "Plan", boxes: { 1: "20000", "2A": "20000", 7: "G" } });
+    expect(["F1040.5b", "F1040.9", "US.pensionRollover"].map((id) => line(joint, id))).toEqual(["20000", "90000", "1"]);
+    expect(notes(withSlips(oneW2({ wages: "70000", answers: { ...rollover, iraBasis: true } }), r("RIRA", "G", "5000", "5000")))).toMatch(/Form 8606/);
+  });
+
+  it("asks for a Form 1099-R that reports a rollover or Roth employer contributions too, in 2025 and 2026 (tax check SUG-9910, L2)", () => {
+    // Someone whose only Form 1099-R is a direct rollover, an in-plan Roth rollover or employer contributions made Roth
+    // (all code G) answers Yes to the pension question, and the slip says it takes them.
+    const rules2026 = rulesFor("us", 2026)!;
+    for (const year of [rules, rules2026]) {
+      expect(year.questions.get("hasPension")!.help, `${year.year}`).toBe(
+        "A Form 1099-R from each pension, annuity, 401(k), 403(b) or other plan, with the IRA/SEP/SIMPLE box not checked: one that paid you, rolled money over for you (to a Roth IRA or a Roth account in the plan too), or reports employer contributions you chose to make Roth.",
+      );
+    }
+    const about = (box: string) =>
+      `A pension, an annuity, or a distribution from a 401(k), 403(b) or other retirement plan, money the plan rolled over for you (to a Roth IRA or a Roth account in the plan too), or employer contributions you chose to make Roth, with the IRA/SEP/SIMPLE box${box} not checked`;
+    expect(rules.slips.get("R")!.about).toBe(about(""));
+    expect(rules2026.slips.get("R")!.about).toBe(about(" (7b)"));
+  });
+
   it("taxes social security benefits by the worksheet: none under the base amount, up to 85%", () => {
     const benefits = (wages: string, amount: string) =>
       withSlips(oneW2({ wages, answers: { hasSocialSecurity: true } }), { type: "SSA", issuer: "Social Security Administration", boxes: { 5: amount } });
@@ -837,7 +884,7 @@ describe("part 6: investments, retirement income, adjustments, itemized deductio
 
   it("deducts an HSA up to the limit less the employer's part, and says what it doesn't work out", () => {
     const hsa = (answers: Record<string, string | boolean>) =>
-      oneW2({ wages: "50000", answers: { hasHsa: true, hsaContributions: "3000", hsaCoverage: "self", hsaAllYear: "yes", hsaDistributed: "no", hsaOtherCases: "no", ...answers } });
+      oneW2({ wages: "50000", answers: { hasHsa: true, hsaContributions: "3000", hsaCoverage: "self", hsaAllYear: "yes", hsaDistributed: "no", hsaOtherCases: "no", hsaArcherMsa: "no", ...answers } });
     expect(line(hsa({}), "S1.13")).toBe("3000");
     expect(notes(hsa({ hsaContributions: "5000" }))).toMatch(/excess contribution/);
     expect(notes(hsa({ hsaAllYear: "no" }))).toMatch(/last-month rule/);
@@ -853,8 +900,13 @@ describe("part 6: investments, retirement income, adjustments, itemized deductio
     expect(line(ira("88900", true), "S1.20")).toBe("200"); // $70, raised to the $200 minimum
     expect(line(ira("89000", true), "S1.20")).toBe("0");
     expect(line(ira("5000", true, true, { livedApartAllYear: false }), "S1.20")).toBe("3500"); // filing separately and covered: phased out from $0
+    // With social security benefits, Pub. 590-A, Appendix B (incident SUG-8916 D1; until then refused): Worksheet 1 puts
+    // the benefits' taxable part worked out without the IRA deduction, $850 (85% of $1,000), in the modified AGI,
+    // $85,171: $7,000 x $3,829 / $10,000 = $2,680.30, rounded up to $2,690; line 6b, worked out with it, is still $850.
     const withBenefits = withSlips(ira("84321", true), { type: "SSA", issuer: "Social Security Administration", boxes: { 5: "1000" } });
-    expect(notes({ ...withBenefits, answers: { ...withBenefits.answers, p1: { ...withBenefits.answers.p1!, hasSocialSecurity: true } } })).toMatch(/Pub. 590-A/);
+    const benefits = { ...withBenefits, answers: { ...withBenefits.answers, p1: { ...withBenefits.answers.p1!, hasSocialSecurity: true } } };
+    expect(["US.iraBenefits", "US.iraMagi", "S1.20", "F1040.6b"].map((id) => line(benefits, id))).toEqual(["850", "85171", "2690", "850"]);
+    expect(notes(benefits)).toBe("");
   });
 
   it("phases the IRA deduction out filing separately only with a plan, as single after living apart all year, and jointly for a surviving spouse", () => {
@@ -1110,7 +1162,7 @@ describe("spouses' HSAs: the family limit shared (Form 8889, lines 1 to 8)", () 
 
   it("filing separately with only one return here, asks whether the spouse was eligible too", () => {
     const separate = (answers: Record<string, string | boolean>) =>
-      oneW2({ wages: "50000", married: true, answers: { hasHsa: true, hsaContributions: "3000", hsaCoverage: "self", hsaAllYear: "yes", hsaNonMedical: "no", ...answers } });
+      oneW2({ wages: "50000", married: true, answers: { hasHsa: true, hsaContributions: "3000", hsaCoverage: "self", hsaAllYear: "yes", hsaNonMedical: "no", hsaArcherMsa: "no", ...answers } });
     expect(new Evaluation(rules, separate({})).result().people[0]!.missing.map((each) => each.question)).toContain("spouseHsaFamily");
     // The spouse's months are asked only once the spouse's HSA is answered.
     expect(new Evaluation(rules, separate({})).result().people[0]!.missing.map((each) => each.question)).not.toContain("spouseHsaAllYear");
@@ -1135,7 +1187,7 @@ describe("spouses' HSAs: the family limit shared (Form 8889, lines 1 to 8)", () 
 
   it("gives someone who can be claimed as a dependent no deduction", () => {
     // The Figures' scope test: single, 20, claimable, $1,000 into an HSA with self-only coverage.
-    const dependent = oneW2({ wages: "15000", birthDate: "2005-02-02", answers: { canBeClaimed: true, hasHsa: true, hsaContributions: "1000", hsaCoverage: "self", hsaAllYear: "yes", hsaNonMedical: "no" } });
+    const dependent = oneW2({ wages: "15000", birthDate: "2005-02-02", answers: { canBeClaimed: true, hasHsa: true, hsaContributions: "1000", hsaCoverage: "self", hsaAllYear: "yes", hsaNonMedical: "no", hsaArcherMsa: "no" } });
     const evaluation = new Evaluation(rules, dependent);
     expect(evaluation.line("p1", "F8889.8").value?.toString()).toBe("0");
     expect(evaluation.line("p1", "F8889.13").status).toBe("missing");
@@ -1339,11 +1391,17 @@ describe("head of household through a parent elsewhere, and a child of parents w
         id: "d0",
         name: "Mia",
         birthDate: "2017-04-04",
-        answers: { relationship: "child", monthsWithYou: "3", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, grossIncome: "0", ...answers },
+        answers: { relationship: "child", monthsWithYou: "3", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, grossIncome: "0", placedInYear: "no", ...answers },
       };
       return evaluate(input).result().dependants[0]!;
     };
     const missingOf = (answers: Record<string, string | boolean>) => child(answers).missing.map((item) => item.question);
+    // First whether they were adopted or placed with you in 2025, which can make them your qualifying child (SUG-8925
+    // §B6.2): then no release is asked about.
+    const unasked = oneW2({ taxable: "40000", hoh: true });
+    unasked.family.dependants[0] = { id: "d0", name: "Mia", birthDate: "2017-04-04", answers: { relationship: "child", monthsWithYou: "3", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, grossIncome: "0", supportedByYou: true } };
+    expect(evaluate(unasked).result().dependants[0]!.missing.map((item) => item.question)).toEqual(["placedInYear"]);
+    expect(missingOf({ supportedByYou: true, placedInYear: "moreThanHalf", releasedToOther: false })).toEqual([]);
     expect(missingOf({ supportedByYou: true })).toEqual(["releasedToYou"]);
     expect(missingOf({ supportedByYou: true, releasedToYou: "form8332" })).toEqual(["parentsApart", "parentsCustody"]);
     // The parents' support is asked only when you didn't pay over half yourself.
@@ -1412,5 +1470,299 @@ describe("head of household through a parent elsewhere, and a child of parents w
     // A foster child who lived with you all year is your qualifying child, but not one you could release.
     input.family.dependants[0]!.answers!.relationship = "foster";
     expect(evaluate(input).result().dependants[0]!.questions).not.toContain("releasedToOther");
+  });
+});
+
+describe("filing status where the person qualifies (SUG-8914 A1, A2, A3 and A6)", () => {
+  const evaluate = (input: EngineInput) => new Evaluation(rules, input);
+  const lines = (input: EngineInput, ids: string[], who = "p1") => {
+    const evaluation = evaluate(input);
+    return Object.fromEntries(ids.map((id) => [id, evaluation.line(who, id).value?.toString() ?? null]));
+  };
+  const questions = (input: EngineInput) => {
+    const result = evaluate(input).result();
+    return { you: result.people[0]!.questions, dependant: result.dependants[0]?.questions ?? [] };
+  };
+
+  it("keeps married filing separately for someone who can be claimed, who lived apart and released their child (figures, SUG-8917 §2.8)", () => {
+    // Someone who can be claimed is entitled to no deduction under section 151 (152(b)(1)), which a release to the other
+    // parent ("but for section 152(e)") doesn't change: no married persons who live apart, so no head of household.
+    const input = goldenInput("hoh-married-lived-apart-released");
+    expect(lines(input, ["US.livingApart", "US.hoh", "US.separate"])).toEqual({ "US.livingApart": "1", "US.hoh": "1", "US.separate": "0" });
+    input.answers.p1!.canBeClaimed = true;
+    expect(lines(input, ["US.livingApart", "US.considerUnmarried", "US.hoh", "US.separate"])).toEqual({
+      "US.livingApart": "0",
+      "US.considerUnmarried": "0",
+      "US.hoh": "0",
+      "US.separate": "1",
+    });
+    expect(lines(input, ["DEP.apartChild"], "d1")).toEqual({ "DEP.apartChild": "0" });
+  });
+
+  it("asks a married person filing separately in the United States about a nonresident-alien spouse, then living apart, only with someone who could qualify them", () => {
+    const base = goldenInput("hoh-married-lived-apart");
+    const without = (keys: string[]) => {
+      const input = structuredClone(base);
+      for (const key of keys) delete input.answers.p1![key];
+      return input;
+    };
+    // The spouse's status first: a nonresident alien at any time makes you considered unmarried, wherever you live.
+    expect(evaluate(without(["spouseNonresidentAlien", "livedApartLastSixMonths"])).result().people[0]!.missing.map((item) => item.question)).toEqual(["spouseNonresidentAlien"]);
+    expect(evaluate(without(["livedApartLastSixMonths"])).result().people[0]!.missing.map((item) => item.question)).toEqual(["livedApartLastSixMonths"]);
+    const nra = without(["livedApartLastSixMonths"]);
+    nra.answers.p1!.spouseNonresidentAlien = true;
+    expect(lines(nra, ["US.considerUnmarried", "US.hoh"])).toEqual({ "US.considerUnmarried": "1", "US.hoh": "1" });
+    // With no one who could make them head of household, neither is asked.
+    const alone = without(["spouseNonresidentAlien", "livedApartLastSixMonths"]);
+    alone.family.dependants = [];
+    expect(questions(alone).you).not.toContain("spouseNonresidentAlien");
+    expect(questions(alone).you).not.toContain("livedApartLastSixMonths");
+    expect(lines(alone, ["US.separate"])).toEqual({ "US.separate": "1" });
+  });
+
+  it("asks whether a dependant lives in Canada or Mexico only when they aren't a U.S. citizen, national or resident alien, and whether a child is married only when it decides", () => {
+    const stepchild = goldenInput("hoh-canadian-stepchild");
+    expect(questions(stepchild).dependant).toEqual(expect.arrayContaining(["residentCanadaMexico", "childMarried"]));
+    // A U.S. citizen with a social security number: neither.
+    const citizen = goldenInput("hoh-married-lived-apart");
+    expect(questions(citizen).dependant).not.toContain("residentCanadaMexico");
+    expect(questions(citizen).dependant).not.toContain("childMarried");
+    // A married child who fails the citizen test doesn't qualify (26 USC §2(b)(1)(A)(i)); unmarried, they do.
+    const married = goldenInput("hoh-married-child-fails-citizen-test");
+    expect(lines(married, ["US.hoh"])).toEqual({ "US.hoh": "0" });
+    married.family.dependants[0]!.answers!.childMarried = false;
+    expect(lines(married, ["US.hoh"])).toEqual({ "US.hoh": "1" });
+    // A resident of Canada is a dependent for head of household, but not for the credit for other dependents.
+    expect(lines(stepchild, ["DEP.dependent", "DEP.odcDependent", "DEP.listed", "DEP.hohNotDependent"], "d1")).toEqual({
+      "DEP.dependent": "1",
+      "DEP.odcDependent": "0",
+      "DEP.listed": "0",
+      "DEP.hohNotDependent": "1",
+    });
+  });
+
+  it("asks a qualifying surviving spouse whether they could have filed jointly for the year of death, once the spouse died in 2023 or 2024", () => {
+    const input = goldenInput("qss-child-gross-income");
+    delete input.answers.p1!.couldFileJointlyYearOfDeath;
+    expect(evaluate(input).result().people[0]!.estimates.map((item) => item.question)).toEqual(["couldFileJointlyYearOfDeath"]);
+    input.answers.p1!.spouseDiedIn2023Or2024 = false;
+    expect(questions(input).you).not.toContain("couldFileJointlyYearOfDeath");
+    // With no child or stepchild who could make them a qualifying surviving spouse, it can't decide anything.
+    const alone = goldenInput("qss-child-gross-income");
+    delete alone.answers.p1!.couldFileJointlyYearOfDeath;
+    alone.family.dependants = [];
+    expect(questions(alone).you).not.toContain("couldFileJointlyYearOfDeath");
+    expect(lines(alone, ["US.qss"])).toEqual({ "US.qss": "0" });
+  });
+
+  it("asks a qualifying surviving spouse's child's number last, once the other conditions hold", () => {
+    // The son of 22 isn't a dependent (his income), so only qualifying surviving spouse reads his number: not asked when
+    // the widower couldn't have filed jointly, or didn't pay over half the cost of the home.
+    for (const answers of [{ couldFileJointlyYearOfDeath: false }, { paidHalfOfHome: false }]) {
+      const input = goldenInput("qss-child-gross-income");
+      Object.assign(input.answers.p1!, answers);
+      delete input.family.dependants[0]!.answers!.hasSSN;
+      expect(questions(input).dependant, JSON.stringify(answers)).not.toContain("hasSSN");
+      expect(lines(input, ["US.qss", "US.single"]), JSON.stringify(answers)).toEqual({ "US.qss": "0", "US.single": "1" });
+    }
+    const asked = goldenInput("qss-child-gross-income");
+    delete asked.family.dependants[0]!.answers!.hasSSN;
+    expect(questions(asked).dependant).toContain("hasSSN");
+  });
+
+  it("takes an ITIN applied for with Form W-7 for a qualifying surviving spouse's child only when the child is listed as a dependent", () => {
+    // An ITIN isn't assigned for a qualifying surviving spouse's child who isn't claimed as a dependent on the return
+    // (Instructions for Form W-7, Allowable tax benefit): the son of 22 with $8,000 of income isn't one.
+    // Only a number already issued counts for them, each answer named as DEP.hasTin names its own.
+    const adult = goldenInput("qss-child-gross-income");
+    Object.assign(adult.family.dependants[0]!.answers!, { hasSSN: false });
+    const qss = (dependantTin: string) => {
+      adult.family.dependants[0]!.answers!.dependantTin = dependantTin;
+      return lines(adult, ["US.qss"])["US.qss"];
+    };
+    expect(["ssn", "itin", "renewing", "applying", "atin", "none"].map(qss)).toEqual(["1", "1", "0", "0", "1", "0"]);
+    // A son of 10, a dependent listed on the return with Form W-7 attached: qualifying surviving spouse, and the W-7.
+    const young = goldenInput("qualifying-surviving-spouse");
+    Object.assign(young.family.dependants[0]!.answers!, { hasSSN: false, dependantTin: "applying" });
+    expect(lines(young, ["US.qss"])).toEqual({ "US.qss": "1" });
+    expect(lines(young, ["DEP.w7"], young.family.dependants[0]!.id)).toEqual({ "DEP.w7": "1" });
+  });
+
+  it("doesn't ask for the number of a child you released to their other parent to make you head of household", () => {
+    const input = goldenInput("custodial-parent-released");
+    const child = input.family.dependants[0]!;
+    delete child.answers!.hasSSN;
+    const evaluation = evaluate(input);
+    expect(evaluation.line("p1", "US.hoh").value?.toString()).toBe("1");
+    expect(evaluation.line("p1", "US.hoh").status).toBe("complete");
+  });
+
+  it("asks for the earned income of a spouse prepared here who wasn't a resident all year, rather than counting their pay abroad (Form 2441, line 19)", () => {
+    // Married filing separately, living together, both returns here: the spouse, a nonresident alien living in Canada
+    // (whose own return this app refuses), had $30,000 of Canadian wages, which aren't part of their U.S. gross income.
+    const input = goldenInput("care-married-hoh-benefits");
+    input.people[0]!.province = "FL";
+    input.people.push({ id: "p2", name: "Robin", role: "spouse", birthDate: "1990-04-04", province: "ABROAD", residentAllYear: false });
+    input.answers.p2 = { ...input.answers.p1, hasWages: false, hasCanadianIncome: true, canadianWages: "30000" };
+    input.answers.p1!.careSpouseEarned = "0";
+    expect(lines(input, ["US.separate", "US.careUnmarried", "F2441.19", "F2441.25", "F1040.1e"])).toEqual({
+      "US.separate": "1",
+      "US.careUnmarried": "0",
+      "F2441.19": "0",
+      "F2441.25": "0",
+      "F1040.1e": "3000",
+    });
+    expect(lines(input, ["US.ownEarned"], "p2")).toEqual({ "US.ownEarned": "30000" });
+    // A spouse who was a resident all year: their own earned income, as before.
+    input.people[1]!.residentAllYear = true;
+    input.people[1]!.province = "FL";
+    input.slips.push({ id: "s", person: "p2", type: "W2", issuer: "Initech", boxes: { 1: "20000", 2: "0", 5: "20000", 6: "290" } });
+    input.answers.p2!.hasWages = true;
+    expect(lines(input, ["F2441.19"])).toEqual({ "F2441.19": "20000" });
+  });
+});
+
+// Incident SUG-8924, Fix A (figures, SUG-8925): the qualifying child's age test, younger than you, and the questions the
+// earned income credit's steps add, each asked only where it decides. The golden cases kids-*.json and eic-*.json hold
+// the amounts; these hold the edges.
+describe("the earned income credit's steps and the qualifying child (SUG-8924, Fix A)", () => {
+  const evaluate = (input: EngineInput) => new Evaluation(rules, input);
+  const line = (input: EngineInput, id: string, who = "d0") => evaluate(input).line(who, id).value?.toString();
+  /** A brother or sister born on `birthDate` who lived with you all year, with no income, and the answers given. */
+  const sibling = (birthDate: string, answers: Record<string, string | boolean>, options: Parameters<typeof oneW2>[0] = {}) => {
+    const input = oneW2({ wages: "15000", birthDate: "2005-06-01", hoh: true, ...options });
+    input.family.dependants[0] = {
+      id: "d0",
+      name: "Sam",
+      birthDate,
+      answers: { relationship: "sibling", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, grossIncome: "0", supportedByYou: true, livedWithOther: "no", ...answers },
+    };
+    return input;
+  };
+
+  it("counts a qualifying child only when born after you, or after either spouse filing jointly, unless disabled", () => {
+    // You were born on June 1, 2005; a student brother of 20 born the same day isn't younger, one born a day later is.
+    expect(line(sibling("2005-06-01", { fullTimeStudent: true, disabled: false }), "DEP.ageTest")).toBe("0");
+    expect(line(sibling("2005-06-02", { fullTimeStudent: true }), "DEP.ageTest")).toBe("1");
+    expect(line(sibling("2005-05-31", { fullTimeStudent: true, disabled: false }), "DEP.ageTest")).toBe("0");
+    // Filing jointly, younger than your spouse (born 1991) is enough; filing separately, it isn't.
+    const older = { fullTimeStudent: true, disabled: false };
+    expect(line(sibling("2003-03-03", older, { joint: true }), "DEP.ageTest")).toBe("1");
+    expect(line(sibling("2003-03-03", older, { married: true }), "DEP.ageTest")).toBe("0");
+    // Permanently and totally disabled: no younger test, at any age.
+    expect(line(sibling("2003-03-03", { disabled: true }), "DEP.ageTest")).toBe("1");
+    expect(line(sibling("1980-03-03", { disabled: true }), "DEP.ageTest")).toBe("1");
+    // Under 19 and not younger: only disability counts, and whether they are a student isn't asked.
+    const teen = sibling("2007-06-06", { disabled: false }, { birthDate: "2008-01-01" });
+    expect(line(teen, "DEP.ageTest")).toBe("0");
+    expect(evaluate(teen).result().dependants[0]!.questions).not.toContain("fullTimeStudent");
+    // The age band without the younger test is still met, for whether they could be someone else's qualifying child.
+    expect(line(sibling("2005-06-01", older), "DEP.ageBand")).toBe("1");
+  });
+
+  it("changes the readers of the age test only for someone not younger than you: a qualifying relative instead", () => {
+    const younger = sibling("2007-02-02", { fullTimeStudent: true });
+    const notYounger = sibling("2004-03-03", { fullTimeStudent: true, disabled: false });
+    const ids = ["DEP.qualifyingChild", "DEP.qualifyingRelative", "DEP.dependent", "DEP.ctcChild", "DEP.odcDependent", "DEP.hohQualifying", "DEP.careDependant", "DEP.esccChild", "DEP.calEitcChild", "DEP.eicQualifyingChild"];
+    expect(ids.map((id) => line(younger, id))).toEqual(["1", "0", "1", "0", "1", "1", "1", "0", "1", "1"]);
+    // Still a dependent for the care credit's qualifying person (DEP.careDependant), as a qualifying relative.
+    expect(ids.map((id) => line(notYounger, id))).toEqual(["0", "1", "1", "0", "1", "1", "1", "0", "0", "0"]);
+    // Head of household through the brother as a qualifying relative, and no earned income credit at 20 (Step 4,
+    // question 2), with line 27c checked (decision O5).
+    expect(["US.hoh", "F1040.27a", "US.eic27c"].map((id) => line(notYounger, id, "p1"))).toEqual(["1", "0", "1"]);
+  });
+
+  it("asks whether you could be someone else's qualifying child last, never filing jointly, and only where it decides", () => {
+    const without = (input: EngineInput) => {
+      delete input.answers.p1!.qualifyingChildOfOther;
+      return input;
+    };
+    // With a qualifying child, single: asked once the other conditions are met.
+    const child = without(oneW2({ wages: "20000", hoh: true }));
+    expect(evaluate(child).result().people[0]!.missing.map((item) => item.question)).toEqual(["qualifyingChildOfOther"]);
+    // Over the credit's income limit, or filing jointly: never asked.
+    expect(evaluate(without(oneW2({ wages: "60000", hoh: true }))).result().people[0]!.questions).not.toContain("qualifyingChildOfOther");
+    const joint = oneW2({ wages: "20000", joint: true, dependants: 1 });
+    expect(evaluate(joint).result().people.flatMap((person) => person.questions)).not.toContain("qualifyingChildOfOther");
+    expect(line(joint, "F1040.27a", "p1")).toBe("4328");
+    // Without a qualifying child, under 25: the age test stops it first.
+    expect(evaluate(without(oneW2({ wages: "9000", birthDate: "2002-01-02" }))).result().people[0]!.questions).not.toContain("qualifyingChildOfOther");
+    // The answers: someone else's qualifying child gets no credit, unless that person files only to get tax back.
+    expect(line(oneW2({ wages: "20000", hoh: true, answers: { qualifyingChildOfOther: "taxpayer" } }), "F1040.27a", "p1")).toBe("0");
+    expect(line(oneW2({ wages: "20000", hoh: true, answers: { qualifyingChildOfOther: "refundOnly" } }), "F1040.27a", "p1")).toBe("4328");
+  });
+
+  it("bars someone who can be claimed only without a qualifying child, unless the person who can claim them files only for a refund", () => {
+    // A claimable filer with a qualifying child isn't asked about the person who can claim them.
+    const parent = oneW2({ wages: "5000", hoh: true, answers: { canBeClaimed: true } });
+    expect(evaluate(parent).result().people[0]!.questions).not.toContain("claimerRefundOnly");
+    expect(line(parent, "F1040.27a", "p1")).toBe("1709");
+    // Without one, at 30: asked, and it decides.
+    const alone = oneW2({ wages: "4000", answers: { canBeClaimed: true } });
+    expect(evaluate(alone).result().people[0]!.missing.map((item) => item.question)).toEqual(["claimerRefundOnly"]);
+    expect(line(oneW2({ wages: "4000", answers: { canBeClaimed: true, claimerRefundOnly: true } }), "F1040.27a", "p1")).toBe("308");
+    expect(line(oneW2({ wages: "4000", answers: { canBeClaimed: true, claimerRefundOnly: false } }), "F1040.27a", "p1")).toBe("0");
+    // Filing jointly, a couple someone can claim gets no credit, and isn't asked (decision O2).
+    const joint = oneW2({ wages: "4000", joint: true, answers: { canBeClaimed: true } });
+    expect(evaluate(joint).result().people.flatMap((person) => person.questions)).not.toContain("claimerRefundOnly");
+    expect(line(joint, "F1040.27a", "p1")).toBe("0");
+  });
+
+  it("asks a married person filing separately about a written separation agreement only with a qualifying child, after living apart", () => {
+    const separate = (answers: Record<string, string | boolean>, dependants = 1) =>
+      oneW2({ wages: "20000", married: true, dependants, answers: { spouseNonresidentAlien: false, paidHalfOfHome: false, livedApartAllYear: false, ...answers } });
+    expect(evaluate(separate({ livedApartLastSixMonths: false })).result().people[0]!.missing.map((item) => item.question)).toEqual(["legalSeparationApart"]);
+    expect(evaluate(separate({ livedApartLastSixMonths: true })).result().people[0]!.questions).not.toContain("legalSeparationApart");
+    expect(evaluate(separate({ livedApartLastSixMonths: false }, 0)).result().people[0]!.questions).not.toContain("legalSeparationApart");
+    expect(line(separate({ livedApartLastSixMonths: false, legalSeparationApart: true }), "F1040.27a", "p1")).toBe("4328");
+    expect(line(separate({ livedApartLastSixMonths: false, legalSeparationApart: false }), "F1040.27a", "p1")).toBe("0");
+  });
+
+  it("asks about an adoption or a placement only of someone related as a qualifying child can be, with 6 months or less", () => {
+    const placed = (relationship: string, months: string) => {
+      const input = oneW2({ wages: "30000", hoh: true });
+      input.family.dependants[0] = { ...input.family.dependants[0]!, answers: { ...input.family.dependants[0]!.answers, relationship, monthsWithYou: months, supportedByYou: true, grossIncome: "0" } };
+      return evaluate(input).result().dependants[0]!.questions;
+    };
+    expect(placed("child", "5")).toContain("placedInYear");
+    expect(placed("foster", "4")).toContain("placedInYear");
+    expect(placed("child", "7")).not.toContain("placedInYear");
+    expect(placed("parent", "5")).not.toContain("placedInYear");
+    // More than half the time since makes them a qualifying child, and all of it as having lived with you all year (O9).
+    const months = (answer: string) => {
+      const input = oneW2({ wages: "30000", hoh: true });
+      input.family.dependants[0] = { ...input.family.dependants[0]!, answers: { ...input.family.dependants[0]!.answers, monthsWithYou: "5", placedInYear: answer } };
+      return ["DEP.livedHalfYear", "DEP.qualifyingChild", "DEP.withYouAllYear"].map((id) => line(input, id));
+    };
+    expect(months("entireTime")).toEqual(["1", "1", "1"]);
+    expect(months("moreThanHalf")).toEqual(["1", "1", "0"]);
+    expect(months("halfOrLess")).toEqual(["0", "0", "0"]);
+    // A baby born in January and adopted in September, in your home the entire time since: all of the year too, which
+    // the birth's own rule (every month since the birth) doesn't give.
+    const baby = oneW2({ wages: "40000", hoh: true, maritalStatus: "widowed", answers: { spouseDiedIn2025: false, spouseDiedIn2023Or2024: true, couldFileJointlyYearOfDeath: true } });
+    baby.family.dependants[0] = { ...baby.family.dependants[0]!, birthDate: "2025-01-10", answers: { ...baby.family.dependants[0]!.answers, monthsWithYou: "4", placedInYear: "entireTime" } };
+    expect(["DEP.livedHalfYear", "DEP.withYouAllYear"].map((id) => line(baby, id))).toEqual(["1", "1"]);
+    expect(line(baby, "US.qss", "p1")).toBe("1");
+  });
+
+  it("compares a dependant claimed on the spouse's separate return with the spouse's birth date", () => {
+    // Married filing separately, both returns here: you were born in 2004 and your spouse in 2006; a student brother of
+    // 20 born in 2005 is younger than you, not than your spouse.
+    const couple = goldenInput("kids-mfs-self-only");
+    couple.people[0]!.birthDate = "2004-01-01";
+    couple.people[1]!.birthDate = "2006-01-01";
+    const brother = (claimedBy: string) => {
+      const input = structuredClone(couple);
+      input.family.dependants[0] = {
+        id: "d1",
+        name: "Sam",
+        birthDate: "2005-01-01",
+        claimedBy,
+        answers: { relationship: "sibling", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, fullTimeStudent: true, disabled: false },
+      };
+      return input;
+    };
+    expect(line(brother("p1"), "DEP.ageTest", "d1")).toBe("1");
+    expect(line(brother("p2"), "DEP.ageTest", "d1")).toBe("0");
   });
 });

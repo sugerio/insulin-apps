@@ -94,7 +94,7 @@ params:
     value: 2065
   mbFamilyBenefitChild:
     label: Family tax benefit amount per dependent child
-    source: "MB428-A line 9: $2,752 for each dependent child born in 2007 or later"
+    source: "MB428-A line 9: $2,752 for each dependent child born in {year-18} or later"
     value: 2752
   mbFamilyBenefitRate:
     label: Family tax benefit reduction rate
@@ -102,7 +102,7 @@ params:
     value: 9%
   mbChildAgeLimit:
     label: Age under which a child counts for the family tax benefit and the personal tax credit
-    source: "MB428-A line 9 and MB479 line 16: children born in 2007 or later (18 or younger at the end of 2025)"
+    source: "MB428-A line 9 and MB479 line 16: children born in {year-18} or later (18 or younger at the end of {year})"
     value: 19
   mbPersonalCreditBasic:
     label: Personal tax credit, basic credit for you, your spouse or an eligible dependant
@@ -110,11 +110,11 @@ params:
     value: 195
   mbPersonalCreditAge:
     label: Personal tax credit, age credit
-    source: "MB479 lines 8 and 10: $113 for each of you born in 1960 or earlier"
+    source: "MB479 lines 8 and 10: $113 for each of you born in {year-65} or earlier"
     value: 113
   mbPersonalCreditChild:
     label: Personal tax credit per dependent child
-    source: "MB479 line 16: $26 for each dependent child born in 2007 or later"
+    source: "MB479 line 16: $26 for each dependent child born in {year-18} or later"
     value: 26
   mbPersonalCreditRate:
     label: Personal tax credit reduction rate
@@ -253,7 +253,7 @@ lines:
     formula: >-
       if(person.age >= 65, max(0, round(param.mbAgeAmountMax * line.RES.factor, 2)
       - round(max(0, line.T1.23600 - round(param.mbAgeAmountThreshold * line.RES.factor, 2)) * param.mbAgeAmountRate, 2)), 0)
-    source: "Worksheet MB428, line 58080: for people born in 1960 or earlier, $3,728 less 15% of net income over $27,749 (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
+    source: "Worksheet MB428, line 58080: for people born in {year-65} or earlier, ${param.mbAgeAmountMax} less {param.mbAgeAmountRate%} of net income over ${param.mbAgeAmountThreshold} (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
   # For a part-year resident, the base is prorated, and then the net income is subtracted, not prorated (canada.ca,
   # completing a return for newcomers, Example 3 for line 30300).
   MB428.13:
@@ -311,7 +311,7 @@ lines:
       unsupported("Only one of you can claim the Manitoba children's arts amount for a child, up to $500 each. Together you claim more: enter each child's fees on one return"),
       min(answer.childArtsFees, param.mbArtsMax * family.childrenUnder17)))
     source: >-
-      Manitoba information guide, line 58326: up to $500 for each child under 16 at the start of the year (born in 2009
+      Manitoba information guide, line 58326: up to ${param.mbArtsMax} for each child under 16 at the start of the year (born in {year-16}
       or later). The extra $500 for a child with a disability isn't handled
   MB428.27:
     label: Adoption expenses
@@ -471,7 +471,7 @@ lines:
     formula: >-
       if(family.childrenUnder19 - if(line.MB428.16 > 0, 1, 0) > 0, if(line.MB.higherIncome == 1, param.mbFamilyBenefitChild
       * (family.childrenUnder19 - if(line.MB428.16 > 0, 1, 0)), 0), 0)
-    source: "MB428-A line 9: children born in 2007 or later, other than the one claimed as an eligible dependant"
+    source: "MB428-A line 9: children born in {year-18} or later, other than the one claimed as an eligible dependant"
   MB428A.6:
     label: Disability amount for spouse or common-law partner
     formula: >-
@@ -484,7 +484,7 @@ lines:
       + if(line.MB.disabledDependants > 0, if(line.MB.higherIncome == 1, line.MB.disabledDependants, 0), 0))
     source: "MB428-A line 7: yours, and each dependant's on line 58480, claimed by the spouse with the higher net income"
   MB428A.8:
-    label: Amount for disabled dependants born in 2007 or earlier
+    label: Amount for disabled dependants born in {year-18} or earlier
     formula: "if(line.MB.infirmDependants > 0, if(line.MB.higherIncome == 1, param.mbFamilyBenefitDisability * line.MB.infirmDependants, 0), 0)"
     source: "MB428-A line 8: each dependant claimed on line 58200, by the spouse with the higher net income"
   MB428A.10:
@@ -580,19 +580,19 @@ lines:
       if(line.HH.partner == 1, param.mbPersonalCreditBasic
       + if(family.partnerInYear, if(spouse.person.age >= 65, param.mbPersonalCreditAge, 0)
       + if(spouse.answer.hasDisability, param.mbPersonalCreditDisability, 0), 0), 0)
-    source: "MB479 lines 9 to 12: $195, $113 if they were born in 1960 or earlier and $113 if they have the disability amount (counted only when their return is prepared here)"
+    source: "MB479 lines 9 to 12: ${param.mbPersonalCreditBasic}, $113 if they were born in {year-65} or earlier and $113 if they have the disability amount (counted only when their return is prepared here)"
   MB479.14:
     label: Disability credit for self or for a dependant
     formula: "param.mbPersonalCreditDisability * (if(line.MB428.34 > 0, 1, 0) + line.MB.disabledDependants)"
     source: "MB479 line 14: yours (line 58440) and each dependant's on line 58480 of your or your spouse's MB428"
   MB479.15:
-    label: Credit for disabled dependants born in 2007 or earlier
+    label: Credit for disabled dependants born in {year-18} or earlier
     formula: "param.mbPersonalCreditDisabledDependant * line.MB.infirmDependants"
     source: "MB479 line 15: each dependant claimed on line 58200 of your or your spouse's MB428"
   MB479.16:
     label: Credit for dependent children
     formula: "param.mbPersonalCreditChild * (family.childrenUnder19 - if(line.MB428.16 > 0, 1, 0))"
-    source: "MB479 line 16: children born in 2007 or later, other than the one claimed as an eligible dependant"
+    source: "MB479 line 16: children born in {year-18} or later, other than the one claimed as an eligible dependant"
   MB479.17:
     label: Total personal credits
     formula: >-
@@ -619,7 +619,7 @@ lines:
   MB479.26:
     label: School taxes the credit covers
     formula: "min(line.MB479.22, round(param.mbHomeownersCreditMax * line.MB479.24, 2))"
-    source: "MB479 lines 23 to 26: whichever is less, the school taxes or $1,500 for the days you owned it"
+    source: "MB479 lines 23 to 26: whichever is less, the school taxes or ${param.mbHomeownersCreditMax} for the days you owned it"
   MB479.27:
     label: Homeowners affordability tax credit advance
     formula: "if(line.MB479.22 > 0, answer.schoolTaxAdvance, 0)"
@@ -645,7 +645,7 @@ lines:
     formula: >-
       if(line.MB479.30 > 0 and line.MB.senior == 1, round((param.mbRentersSeniorBase
       - min(param.mbRentersSeniorReductionMax, round(line.MB479.6 * param.mbRentersSeniorRate, 2))) / param.mbMonthsInYear, 2), 0)
-    source: "MB479 lines 31 to 35: $903.57 less 0.8214% of family income (at most $328.57), divided by 12"
+    source: "MB479 lines 31 to 35: ${param.mbRentersSeniorBase} less {param.mbRentersSeniorRate%} of family income (at most ${param.mbRentersSeniorReductionMax}), divided by 12"
   MB479.37:
     label: Months you rented
     formula: "if(line.MB479.30 > 0, min(line.RENT.months, param.mbMonthsInYear), 0)"
@@ -653,7 +653,7 @@ lines:
   MB479.38:
     label: Renters credit for the months you rented
     formula: "round(max(line.MB479.35, param.mbRentersMonthly) * line.MB479.37, 2)"
-    source: "MB479 lines 36 to 38: whichever is more, line 35 or $47.91, times the months"
+    source: "MB479 lines 36 to 38: whichever is more, line 35 or ${param.mbRentersMonthly}, times the months"
   MB479.39:
     label: Renters affordability tax credit
     formula: "min(line.MB479.30, line.MB479.38)"

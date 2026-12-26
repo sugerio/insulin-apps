@@ -28,6 +28,18 @@ params:
     label: Modified AGI from which the IRA deduction is reduced, not covered but the spouse is, married filing jointly
     source: "Notice 2025-67: $242,000, none left at $252,000"
     value: 242000
+  rothPhaseOutSingle:
+    label: Modified AGI from which the Roth IRA limit is reduced, single, head of household, or filing separately having lived apart all year
+    source: "Notice 2025-67, p. 5: $153,000 to $168,000 for taxpayers who are single or heads of household"
+    value: 153000
+  rothPhaseOutJoint:
+    label: Modified AGI from which the Roth IRA limit is reduced, married filing jointly or qualifying surviving spouse
+    source: "Notice 2025-67, p. 5: $242,000 to $252,000 for married couples filing jointly"
+    value: 242000
+  rothPhaseOutSeparate:
+    label: Modified AGI from which the Roth IRA limit is reduced, filing separately having lived with the spouse at some time in {year}
+    source: "Notice 2025-67, p. 5: $0 to $10,000 for a married individual filing a separate return (not subject to an annual cost-of-living adjustment)"
+    value: 0
 
 lines:
   # 2025's, with a source that quotes 2026's figures (its formula unchanged).
@@ -42,11 +54,11 @@ lines:
       unsupported("HSA eligibility for only part of {year} is figured with the Line 3 Limitation Chart and the last-month rule, and what was put in while not eligible is an excess contribution (Form 5329), which this app doesn't work out"))),
       if(line.US.hsaFamily == 1, param.hsaFamily, param.hsaSelfOnly) + if(person.age >= 55 and line.F8889.7 == 0, param.hsaCatchUp, 0)))
     source: >-
-      Form 8889 (2026), line 3: $4,400 for self-only coverage, $8,750 for family coverage, eligible all of 2026 (no
-      Archer MSA, line 4); 8889 instructions, line 3, rule 6: 55 or older at the end of 2026, unmarried or married with
-      self-only coverage, adds $1,000 here (line 7 otherwise); rules 2 to 5: eligibility for part of the year, or a
-      change of coverage, uses the Line 3 Limitation Chart, whose limit counts only the months eligible: none of them
-      is 0, and anything put in is an excess contribution (line 13)
+      Form 8889 (2026), line 3: $4,400 for self-only coverage, $8,750 for family coverage, eligible all of 2026 (line 4
+      is 0: Archer MSA contributions are refused, US.hsaScope); 8889 instructions, line 3, rule 6: 55 or older at the end
+      of 2026, unmarried or married with self-only coverage, adds $1,000 here (line 7 otherwise); rules 2 to 5:
+      eligibility for part of the year, or a change of coverage, uses the Line 3 Limitation Chart, whose limit counts
+      only the months eligible: none of them is 0, and anything put in is an excess contribution (line 13)
   F8889.6:
     label: Your share of the HSA limit
     formula: >-

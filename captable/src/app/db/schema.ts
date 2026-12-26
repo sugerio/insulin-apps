@@ -2436,8 +2436,8 @@ export const esignPacketDocuments = sqliteTable(
 // An editing session Cap Table opened in Esign's editor. Esign's sessions all belong to the company's one OAuth client,
 // so this row says whose it is (the company, and the person who opened it) and what for: boxes for a new template on a
 // document, new boxes for a template, or a packet's boxes reviewed before it is sent. `connection_version` is the connection's `config_version` it was opened under:
-// once an app admin saves another client, the session is no longer used. Its result is read from Esign once, by whoever
-// opened it, within two hours.
+// once an app admin saves another client, the session is no longer used. Its result is kept once, by whoever
+// opened it, within two hours; boxes placed on a document for one send are read for its packet without using the session.
 export const esignEditorSessions = sqliteTable(
   'esign_editor_sessions',
   {

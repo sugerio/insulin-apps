@@ -27,8 +27,11 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":false,
 "hasValidSSN":true,
 "hasOtherForeignIncome":false,
@@ -50,7 +53,8 @@
 "canadianInvestmentTax":"0",
 "w2WagesWorkInCanada":"5000",
 "claimForeignExclusion":false,
-"coveredByPlan":true
+"coveredByPlan":true,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

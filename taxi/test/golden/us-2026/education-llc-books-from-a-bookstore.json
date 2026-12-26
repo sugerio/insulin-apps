@@ -27,8 +27,11 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":false,
 "hasValidSSN":true,
 "registeredPartnerInCommunityState":false,
@@ -36,7 +39,8 @@
 "died":"no",
 "hasMarketplace":false,
 "educationExpenses":"9000",
-"educationCredit":"llc"
+"educationCredit":"llc",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

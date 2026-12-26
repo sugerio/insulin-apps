@@ -195,17 +195,27 @@ describe("the year in the US rule texts", () => {
       [
         ...["F6251.4", "F2441.8", "US.educationAllowed", "DEP.aotc30", "DEP.llc31", "F1040.13a", "F1040.14", "SA.10", "SA.11", "SA.12", "SA.17"],
         ...["US.itemizes", "F1040.33", "F8995.11"],
+        // the $400 minimum (line 16) gives a deduction with line 14 at 0, so a loss carried forward is asked there too
+        // (SUG-10214 M1)
+        "F8995.15",
         // the 30% limit's guard on gifts (SUG-8677 §8.3)
         "SA.14",
         // the 2026 Form 1099-R's box 7a and 7c, and the 1099-NEC's box 1a
         ...["US.ownIraTaxable", "US.ownPensionTaxable", "US.ownIraRollover", "US.ownPensionRollover", "US.ownEarlyDistribution", "US.ownRetirementScope", "SC.1"],
+        // box 2a of code G, which New York's line 29 leaves out (incident SUG-8916 D3)
+        "US.ownRothRolloverTaxable",
         // the 2026 W-2's box 12, code TP, where the qualified tips start
         "US.boxTips",
         // IRC 225(a) and 224(a): overtime up to code TT, and tips over code TP refused (tax check SUG-9231, T2 and T4)
         ...["US.ownOvertime", "S1A.4c"],
+        // IRC 224(a) and 26 CFR 1.224-1(d)(1): a business's tips over box 1b of the person's Forms 1099-NEC refused, and
+        // overtime in box 1d (Schedule 1-A line 18) refused (SUG-9801, for SUG-9799)
+        ...["S1A.5", "S1A.14c"],
         // Form 8960 line 9b, refused over IRC 68's threshold until the Lines 9 and 10 Section 68 Limitation Worksheet is
         // worked out (SUG-8950 §D.3, SUG-8957)
         "F8960.9b",
+        // the 2026 W-2's railroad retirement in box 14a and its code TA (SUG-8970 §1.1 and §2)
+        "SCOPE.w2Form",
       ].sort(),
     );
     const relabelled = written.filter((id) => compiled2026.lines[id]!.label !== compiled2025.lines[id]!.label);

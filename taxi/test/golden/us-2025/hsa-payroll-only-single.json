@@ -25,8 +25,11 @@
 "hasSocialSecurity":false,
 "hasLossCarryover":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":false,
 "hasHsa":false,
 "hsaContributions":"0",
@@ -34,10 +37,12 @@
 "hsaAllYear":"yes",
 "hsaDistributed":"no",
 "hsaOtherCases":"no",
+"hsaArcherMsa":"no",
 "registeredPartnerInCommunityState":false,
 "digitalAssets":false,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

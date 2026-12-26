@@ -61,8 +61,11 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":false,
 "hasValidSSN":true,
 "livedInCaliforniaAllYear":true,
@@ -75,7 +78,8 @@
 "died":"no",
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
-"caHomeownerExemption":false
+"caHomeownerExemption":false,
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":false,
@@ -96,8 +100,11 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "hasValidSSN":true,
 "livedInCaliforniaAllYear":true,
 "caEstimatedPayments":"0",

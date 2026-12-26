@@ -41,7 +41,7 @@ async function seedCouple(server: TestServer): Promise<{ alex: Person; sam: Pers
   const none = {
     ...{ hasInterest: false, hasTipsOrOvertime: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", hasCarLoan: false, hasSelfEmployment: false },
     ...{ hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false },
-    ...{ hasLossCarryover: false, hasHsa: false, hasIraContribution: false, hasOtherIncome: false, hasValidSSN: true, digitalAssets: false, died: "no", hasMarketplace: false },
+    ...{ hasLossCarryover: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasOtherIncome: false, hasValidSSN: true, digitalAssets: false, died: "no", hasMarketplace: false },
     ...{ livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, earlierMarriageInCommunityState: false },
   };
   const items = { itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "0", itemNoncashGifts: "0" };

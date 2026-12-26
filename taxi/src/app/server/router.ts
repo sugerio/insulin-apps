@@ -16,6 +16,9 @@ export async function handleAppRequest(request: Request): Promise<Response> {
     // The e-mail that tells someone a profile is shared with them goes through the platform's mail relay
     // (lib/sharing.ts), over the same binding.
     SUGER_MAIL_URL: readAppEnv('SUGER_MAIL_URL'),
+    // A local or test stack's switch that opens a compiled year production keeps closed (lib/test-years.ts): it counts
+    // only in the dev server or behind a local gateway, never on the production deploy.
+    TAXI_TEST_OPEN_YEARS: readAppEnv('TAXI_TEST_OPEN_YEARS'),
     ...(gatewayFetch ? { METRICS_FETCH: gatewayFetch, MAIL_FETCH: gatewayFetch } : {}),
   })
 }

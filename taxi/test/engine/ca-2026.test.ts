@@ -261,3 +261,42 @@ describe("the 2026 texts a person reads", () => {
     expect(ask("childCareInfirmOlder")).toContain(`born in ${2026 - 17} or earlier`);
   });
 });
+
+describe("a business with a permanent establishment outside the province or territory, inherited from 2025 (SUG-8384)", () => {
+  // rules/ca/2026/questions.yaml overrides only the questions whose words change: this one comes through `extends`.
+  // test/engine/ca-establishment.test.ts has every case for both years.
+  const ASK = "A place of business outside your province or territory, or outside Canada";
+  const MESSAGE = "A business with a permanent establishment outside the province or territory where you lived at the end of 2026 (or when you left Canada), or outside Canada, isn't handled by this app yet.";
+  const withAnswer = (outside: boolean | null) => {
+    const input = structuredClone(golden("shop-owner-bc"));
+    if (outside === null) delete input.answers.p1!.businessOutsideProvince;
+    else input.answers.p1!.businessOutsideProvince = outside;
+    return input;
+  };
+
+  it("is asked on a 2026 return with self-employment, with no default, and says 2026 throughout its help", () => {
+    const question = rules.questions.get("businessOutsideProvince")!;
+    expect(question).toMatchObject({ type: "boolean", module: "income", ask: ASK });
+    expect(question.default).toBeUndefined();
+    expect(question.help).toContain("at any time in 2026");
+    expect(question.help).toContain("December 31, 2026");
+    expect(question.help).not.toContain("2025");
+    const person = new Evaluation(rules, withAnswer(null)).result().people[0]!;
+    expect(person.questions).toContain("businessOutsideProvince");
+    expect(person.missing).toEqual([{ question: "businessOutsideProvince", ask: ASK }]);
+  });
+
+  it("refuses a yes with 2026's words, apart from the 2026 forms not being out yet", () => {
+    const input = withAnswer(true);
+    const evaluation = new Evaluation(rules, input);
+    refused(evaluation, "p1", "T1.15000", MESSAGE);
+    expect(blockers(evaluation, input, "p1").join(" ")).toContain(MESSAGE);
+    expect(formsNotOut(rules, evaluation, "p1").map((group) => group.agency)).toContain("CRA");
+    // Unanswered, the return waits on the question, and the forms are still named as not out.
+    const unanswered = new Evaluation(rules, withAnswer(null));
+    expect(blockers(unanswered, withAnswer(null), "p1")).toContain(`Needed: ${ASK}.`);
+    expect(formsNotOut(rules, unanswered, "p1").map((group) => group.agency)).toContain("CRA");
+    // Answered No, the return is its golden case's (test/golden/ca-2026/shop-owner-bc.json).
+    expect(new Evaluation(rules, withAnswer(false)).line("p1", "T1.48500").status).toBe("complete");
+  });
+});

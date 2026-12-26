@@ -28,8 +28,11 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "businessIncome":"0",
 "businessExtras":"none",
 "businessAdvertising":"0",
@@ -61,7 +64,10 @@
 "hasValidSSN":true,
 "died":"no",
 "hasMarketplace":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"qbiLossCarryforward":false,
+"notaryFees":false,
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":true,
@@ -82,8 +88,11 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "livedInNewYorkAllYear":true,
 "nyLocality":"elsewhere",
 "nyPublicRetirement":"0",
@@ -96,7 +105,9 @@
 "nyRealPropertyCredit":false,
 "digitalAssets":false,
 "hasValidSSN":true,
-"died":"no"
+"died":"no",
+"qbiLossCarryforward":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

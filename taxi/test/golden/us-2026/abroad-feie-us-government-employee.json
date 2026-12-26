@@ -44,8 +44,11 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":false,
 "hasValidSSN":true,
 "hasOtherForeignIncome":false,
@@ -69,7 +72,8 @@
 "died":"no",
 "hasMarketplace":false,
 "w2WagesWorkInCanada":"90000",
-"usGovernmentPay":true
+"usGovernmentPay":true,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

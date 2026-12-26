@@ -27,7 +27,8 @@
 "releasedToYou":"form8332",
 "parentsApart":true,
 "parentsCustody":true,
-"livedWithOther":"taxpayer"
+"livedWithOther":"taxpayer",
+"placedInYear":"no"
 }
 }
 ]
@@ -52,8 +53,11 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":true,
 "paidHalfOfHome":true,
 "hasValidSSN":true,
@@ -65,7 +69,8 @@
 "priorYearCare":false,
 "careBenefitsCarriedOver":"0",
 "wantsPublicBenefit":"yes",
-"publicBenefitEligible":"yes"
+"publicBenefitEligible":"yes",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

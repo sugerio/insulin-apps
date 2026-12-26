@@ -47,8 +47,11 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":true,
 "hasValidSSN":true,
 "registeredPartnerInCommunityState":false,
@@ -59,7 +62,8 @@
 "priorYearCare":false,
 "paidHalfOfHome":true,
 "careBenefitsCarriedOver":"0",
-"careBenefitsForfeited":"0"
+"careBenefitsForfeited":"0",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

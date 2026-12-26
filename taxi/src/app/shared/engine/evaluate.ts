@@ -2,7 +2,7 @@ import { z } from "zod";
 import { Dec } from "./decimal.ts";
 import { EngineError } from "./errors.ts";
 import type { BinaryOperator, Formula } from "./formula.ts";
-import { isNumberQuestion, slipCode, stateWords, type BracketRow, type Question, type RuleSet, type Status } from "./rules.ts";
+import { documentName, isNumberQuestion, neededBoxes, slipCode, stateWords, type BracketRow, type Question, type RuleSet, type Status } from "./rules.ts";
 
 // Evaluates the returns of one year. The input is one JSON document per year (the people,
 // their answers and their slips); the screens, AI reading and API clients all produce it. Evaluation is lazy and
@@ -334,6 +334,16 @@ export class Evaluation {
           const fact = key.startsWith("family.") ? key : key.startsWith(`${person.id}:person.`) ? key.slice(person.id.length + 1) : null;
           if (fact !== null && this.node(key).status === "missing") missing.push({ question: fact, ask: this.node(key).label });
         }
+        // A box a slip needs and that hasn't been entered (neededBoxes: a W-2's box NQ when box 11 has an amount), when a
+        // result line reads that box: named by the slip, as `slips.<id>.boxes.<box>`.
+        for (const slip of this.input.slips.filter((each) => each.person === person.id)) {
+          const type = this.rules.slips.get(slip.type)!;
+          for (const box of neededBoxes(type, slip.boxes)) {
+            if (reached.has(`${person.id}:${slip.type}.box${box}`)) {
+              missing.push({ question: `slips.${slip.id}.boxes.${box}`, ask: `${documentName(type, slip.type)} from ${slip.issuer}: ${type.boxes[box]}` });
+            }
+          }
+        }
         for (const id of asked) {
           const question = this.rules.questions.get(id)!;
           if (id in answered || question.decision) continue;
@@ -427,12 +437,20 @@ export class Evaluation {
         ...(notes.length > 0 ? { notes } : {}),
       };
     }
-    // dependant.age, dependant.birthMonth, dependant.answer.<question>
+    // dependant.age, dependant.birthMonth, dependant.youngerThanYou, dependant.answer.<question>
     if (rest[0] === "age") {
       return { value: Dec.of(this.input.year - Number(dependant.birthDate.slice(0, 4))), status: "complete", label: `${dependant.name}: age on December 31`, reads: [] };
     }
     if (rest[0] === "birthMonth") {
       return { value: Dec.of(Number(dependant.birthDate.slice(5, 7))), status: "complete", label: `${dependant.name}: month of birth`, reads: [] };
+    }
+    if (rest[0] === "youngerThanYou") {
+      // Born on a later date than the person whose return claims them, or, filing jointly, than either spouse: ISO dates
+      // compare as text. The same date isn't younger.
+      const claimer = dependant.claimedBy ?? this.selfId();
+      const adults = this.input.family.filingStatus === "joint" ? this.input.people : this.input.people.filter((each) => each.id === claimer);
+      const younger = adults.some((each) => dependant.birthDate > each.birthDate);
+      return { value: Dec.of(younger ? 1 : 0), status: "complete", label: `${dependant.name}: younger than you`, reads: [] };
     }
     const question = this.rules.questions.get(rest[1]!)!;
     return { ...this.answerNode(question, dependant.answers?.[question.id]), label: `${dependant.name}: ${question.ask}` };
@@ -460,6 +478,19 @@ export class Evaluation {
     const theirs = provinceOf(this.spouseOf(personId));
     const state = this.rules.states.find((each) => each.code === own) ?? this.rules.states.find((each) => each.code === theirs);
     return state === undefined ? reason : stateWords(this.rules, state, reason);
+  }
+
+  /**
+   * An unsupported() reason as the return says it: the words of its state (`withStateWords`), and the amounts it names,
+   * `{line.<id>}` or the spouse's `{spouse.line.<id>}`, worked out from the side of the line it is in (an excess
+   * contribution's amount, adjustments.yaml).
+   */
+  private reasonWords(personId: string, reason: string, reads: string[]): string {
+    return this.withStateWords(personId, reason).replace(/\{(spouse\.)?line\.([^}]+)\}/g, (_, spouse: string | undefined, id: string) => {
+      const key = this.key(personId, [...(spouse ? ["spouse"] : []), "line", ...splitLine(id)]);
+      reads.push(key);
+      return moneyText(this.node(key).value as Dec | null);
+    });
   }
 
   private spouseOf(personId: string): string | undefined {
@@ -554,14 +585,16 @@ export class Evaluation {
         const mine = this.input.slips.filter((each) => each.person === personId && each.type === slip.id);
         if (rest[0] === "slips") return { value: Dec.of(mine.length), status: "complete", label: `${slip.id} slips`, reads: [] };
         const box = rest[0]!.slice("box".length);
-        // A code box is read only through sumWhere, sumRoundedWhere and countWhere, from its amount box's slips: it has no
-        // amounts.
+        // A code box is read only through sumWhere, sumRoundedWhere, sumMinWhere and countWhere, from its amount boxes'
+        // slips: it has no amounts.
         const items = mine
           .filter((each) => box in each.boxes && !(box in slip.codes))
           .map((each) => ({ label: `${slip.id} from ${each.issuer}`, value: Dec.from(each.boxes[box]!), issuer: each.issuer, boxes: each.boxes }));
+        // A box a slip needs and doesn't have (neededBoxes) leaves the box missing, not 0: until the person enters it.
+        const needed = box in slip.asked && mine.some((each) => neededBoxes(slip, each.boxes).includes(box));
         return {
-          value: items.map((item) => item.value),
-          status: "complete",
+          value: needed ? null : items.map((item) => item.value),
+          status: needed ? "missing" : "complete",
           label: `${slip.id} box ${box}: ${slip.boxes[box]}`,
           reads: [],
           items,
@@ -654,7 +687,7 @@ export class Evaluation {
       }
       case "call": {
         if (formula.name === "unsupported") {
-          notes.push(this.withStateWords(personId, (formula.args[0] as Extract<Formula, { kind: "string" }>).value));
+          notes.push(this.reasonWords(personId, (formula.args[0] as Extract<Formula, { kind: "string" }>).value, reads));
           return MISSING;
         }
         if (formula.name === "countIssuers") {
@@ -662,6 +695,8 @@ export class Evaluation {
           const key = this.key(personId, (formula.args[0] as Extract<Formula, { kind: "ref" }>).path);
           reads.push(key);
           const node = this.node(key);
+          // A box a slip still needs (neededBoxes) has no value: its slips' amounts aren't all there yet.
+          if (node.value === null) return MISSING;
           const issuers = new Set((node.items ?? []).filter((item) => !item.value.isZero()).map((item) => item.issuer!.trim().toLowerCase()));
           return { value: Dec.of(issuers.size), status: node.status };
         }
@@ -687,12 +722,32 @@ export class Evaluation {
           const codes = named.map((each) => (typeof each === "string" ? each : String(each.value)));
           reads.push(amountKey);
           const node = this.node(amountKey);
+          if (node.value === null) return MISSING;
           const kept = (node.items ?? []).filter((item) => codes.includes(item.boxes?.[codeBox] ?? ""));
           const status = worst(node.status, ...named.flatMap((each) => (typeof each === "string" ? [] : [each.status])));
           if (formula.name === "countWhere") return { value: Dec.of(kept.length), status };
           // sumRoundedWhere rounds each slip's amount to the dollar first, half up, as `round` does.
           const amounts = kept.map((item) => (formula.name === "sumRoundedWhere" ? item.value.roundTo(0, "HALF_UP") : item.value));
           return { value: Dec.sum(amounts), status };
+        }
+        if (formula.name === "sumMinWhere") {
+          // Each slip kept by its code gives the smaller of its two amount boxes; a slip without a box has 0 there.
+          const [amountKey, capKey] = formula.args.slice(0, 2).map((arg) => this.key(personId, (arg as Extract<Formula, { kind: "ref" }>).path)) as [string, string];
+          const capPath = (formula.args[1] as Extract<Formula, { kind: "ref" }>).path;
+          const capBox = capPath[capPath.length - 1]!.slice("box".length);
+          const codePath = (formula.args[2] as Extract<Formula, { kind: "ref" }>).path;
+          const codeBox = codePath[codePath.length - 1]!.slice("box".length);
+          const named = formula.args.slice(3).map((arg) => (arg.kind === "string" ? arg.value : evaluate(arg)));
+          if (named.some((each) => typeof each !== "string" && each.value === null)) return MISSING;
+          const codes = named.map((each) => (typeof each === "string" ? each : String(each.value)));
+          reads.push(amountKey, capKey);
+          const amount = this.node(amountKey);
+          const cap = this.node(capKey);
+          if (amount.value === null || cap.value === null) return MISSING;
+          const capOf = (boxes: Record<string, string> | undefined) => (boxes && capBox in boxes ? Dec.from(boxes[capBox]!) : Dec.ZERO);
+          const kept = (amount.items ?? []).filter((item) => codes.includes(item.boxes?.[codeBox] ?? ""));
+          const status = worst(amount.status, cap.status, ...named.flatMap((each) => (typeof each === "string" ? [] : [each.status])));
+          return { value: Dec.sum(kept.map((item) => Dec.min(item.value, capOf(item.boxes)))), status };
         }
         if (formula.name === "if") {
           const condition = evaluate(formula.args[0]!);
@@ -733,6 +788,14 @@ export class Evaluation {
       inputs,
     };
   }
+}
+
+/** An amount as Finish, the worksheet and a reason write one: $1,234.56. */
+export function moneyText(value: Dec | null): string {
+  if (value === null) return "an amount not worked out yet";
+  const rounded = value.roundTo(2, "HALF_UP");
+  const [whole, fraction = ""] = rounded.abs().toString().split(".");
+  return `${rounded.isNegative() ? "-" : ""}$${whole!.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}.${fraction.padEnd(2, "0")}`;
 }
 
 /** `T1.10100` → ["T1", "10100"]. */

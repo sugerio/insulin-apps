@@ -25,8 +25,11 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "businessIncome":"0",
 "businessExtras":"none",
 "businessAdvertising":"0",
@@ -57,7 +60,10 @@
 "digitalAssets":false,
 "hasValidSSN":true,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"qbiLossCarryforward":false,
+"notaryFees":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[{"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Agency","boxes":{"1":"110000"}}]

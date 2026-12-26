@@ -1,5 +1,5 @@
 {
-"about":"California, 23, single and claimed by a parent, $30,000 of wages, a child of 8 who can't care for themselves with $3,000 of care in California: federal credit 810, FTB 3506 line 12 405",
+"about":"California, 23, single and claimed by a parent, $30,000 of wages, a child of 8 who can't care for themselves with $3,000 of care in California: federal credit 810, FTB 3506 line 12 405. The filer is their parent's qualifying child (a full-time student), and the parent files for more than getting tax back: no earned income credit (line 27c checked)",
 "input":{
 "country":"us",
 "year":2025,
@@ -47,8 +47,11 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "hasValidSSN":true,
 "paidForCare":true,
 "householdEmployer":false,
@@ -64,7 +67,9 @@
 "caEstimatedPayments":"0",
 "registeredPartnerInCommunityState":false,
 "digitalAssets":false,
-"died":"no"
+"died":"no",
+"qualifyingChildOfOther":"taxpayer",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

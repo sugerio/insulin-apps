@@ -1,5 +1,6 @@
 import { api } from "#shared";
 import type { EsignPlacedField, EsignPrefillDefinition } from "./client.ts";
+import { SIGNATURE_PAGE } from "./pdf.ts";
 
 // Boxes (docs/architecture.md, E-signature): Esign's placed fields as Cap Table keeps them in a signing template.
 // Esign names whose a field is by its role; Cap Table's roles are its parties, `holder` and `company`, and it uses the
@@ -25,7 +26,8 @@ const PREFILL_LABELS = new Map<string, string>(api.ESIGN_PREFILLS.map((prefill) 
 
 /**
  * The boxes of an Esign template its editor saved, in Esign's order, each with an id of Cap Table's. `prefill` is the
- * template's pre-filled fields once per name, where Esign lists a value typed for one (its default).
+ * template's pre-filled fields once per name, where Esign lists a value typed for one (its default). None is fine: no
+ * template or send needs a box for any signer.
  */
 export function boxesFromEsign(fields: readonly EsignPlacedField[], prefill: readonly EsignPrefillDefinition[] = []): Box[] {
   const typed = new Map(prefill.map((definition) => [definition.name, definition.default]));
@@ -69,8 +71,15 @@ export function boxesFromEsign(fields: readonly EsignPlacedField[], prefill: rea
   const parsed = api.esignBoxSchema.array().safeParse(boxes);
   if (!parsed.success) throw new BoxesRefused("ESIGN_BOXES_INVALID", "Each box must lie on a page of the document");
   assertCounts(parsed.data, "this template");
-  if (!parsed.data.some((box) => box.party !== null)) throw new BoxesRefused("ESIGN_BOXES_INVALID", "Place at least one signature box");
   return parsed.data;
+}
+
+/**
+ * A template's boxes as its row keeps them. The table takes no empty list (`esign_templates_fields_check`, and loosening
+ * it would rebuild a table with triggers), so a template without boxes is kept as `[null]`, which `parseBoxes` reads as none.
+ */
+export function templateFields(boxes: readonly Box[]): string {
+  return boxes.length > 0 ? JSON.stringify(boxes) : "[null]";
 }
 
 /** Stored boxes, read back. */
@@ -113,26 +122,72 @@ export function prefillLabel(name: string): string {
   return PREFILL_LABELS.get(name) ?? name;
 }
 
-/**
- * A packet's boxes: each document's template boxes moved to the pages it starts on, those of a party that doesn't sign
- * left out (pre-filled boxes, nobody's, stay). Every party that signs needs a signature box and a date box somewhere in
- * the packet.
- */
-export function packetBoxes(documents: readonly { boxes: readonly Box[]; firstPage: number }[], parties: readonly Party[]): Box[] {
-  const boxes = documents.flatMap((document, index) => document.boxes
-    .filter((box) => box.party === null || parties.includes(box.party))
-    .map((box) => ({ ...box, id: `d${index + 1}-${box.id}`.slice(0, 64), page: box.page + document.firstPage - 1 })));
-  assertSignable(boxes, parties);
-  return boxes;
+/** Whether a party has a box to fill in, of any type, on any of the documents. */
+const fillsIn = (documents: readonly { boxes: readonly Box[] }[], party: Party) =>
+  documents.some((document) => document.boxes.some((box) => box.party === party));
+
+/** The parties among these with no signature box: their boxes are filled in, but the document bears no signature of theirs. */
+export function withoutSignature(boxes: readonly Box[], parties: readonly Party[]): Party[] {
+  return parties.filter((party) => !boxes.some((box) => box.party === party && box.type === "Signature"));
 }
 
-/** Refuses boxes where a party that signs lacks a required signature box or a date box, or more boxes than Esign signs. */
+/**
+ * Who is asked to complete a packet: of those the grant waits for, whoever has a box to fill in, of any type; anyone
+ * else isn't asked, and the grant is executed without them. With no box for anyone, everyone it waits for, on a
+ * signature page Cap Table adds (`signaturePage`).
+ */
+export function signingParties(documents: readonly { boxes: readonly Box[] }[], waiting: readonly Party[]): { parties: Party[]; signaturePage: boolean } {
+  const all = api.ESIGN_PARTIES.filter((party) => waiting.includes(party));
+  const boxed = all.filter((party) => fillsIn(documents, party));
+  return boxed.length > 0 ? { parties: boxed, signaturePage: false } : { parties: all, signaturePage: true };
+}
+
+/** Whether a packet's signers are still ones the grant waits for. */
+export function partiesStillSign(parties: readonly Party[], waiting: readonly Party[]): boolean {
+  return parties.length > 0 && parties.every((party) => waiting.includes(party));
+}
+
+/**
+ * A packet's boxes: each document's boxes moved to the pages it starts on, those of a party that doesn't sign left out
+ * (pre-filled boxes, nobody's, stay).
+ */
+export function packetBoxes(documents: readonly { boxes: readonly Box[]; firstPage: number }[], parties: readonly Party[]): Box[] {
+  return documents.flatMap((document, index) => document.boxes
+    .filter((box) => box.party === null || parties.includes(box.party))
+    .map((box) => ({ ...box, id: `d${index + 1}-${box.id}`.slice(0, 64), page: box.page + document.firstPage - 1 })));
+}
+
+/** What the ids of the boxes on a signature page Cap Table added start with: a packet's row says so no other way. */
+const ON_SIGNATURE_PAGE = "sigpage-";
+
+/** Whether Cap Table added a signature page to the packet these boxes are on. */
+export function hasSignaturePage(boxes: readonly Box[]): boolean {
+  return boxes.some((box) => box.id.startsWith(ON_SIGNATURE_PAGE));
+}
+
+/** Boxes reviewed on a packet with a signature page, those on that page (its last) known by their ids as before. */
+export function onSignaturePage(boxes: readonly Box[], page: number): Box[] {
+  return boxes.map((box) => (box.page === page ? { ...box, id: `${ON_SIGNATURE_PAGE}${box.id}`.slice(0, 64) } : box));
+}
+
+/** A signature and a date box for each party on the signature page, where `pdf.ts` draws their lines. */
+export function signaturePageBoxes(parties: readonly Party[], page: number): Box[] {
+  return parties.flatMap((party, index): Box[] => {
+    const at = SIGNATURE_PAGE.rows[index]!;
+    const box = (type: SignerBoxType, rect: Box["rect"]): Box => ({ id: `${ON_SIGNATURE_PAGE}${party}-${SLUG[type]}`, type, party, page, required: true, rect });
+    return [
+      box("Signature", { x: SIGNATURE_PAGE.left, y: at, width: SIGNATURE_PAGE.signatureWidth, height: SIGNATURE_PAGE.height }),
+      box("Date signed", { x: SIGNATURE_PAGE.dateLeft, y: at, width: SIGNATURE_PAGE.dateWidth, height: SIGNATURE_PAGE.height }),
+    ];
+  });
+}
+
+/** Refuses reviewed boxes where a party the packet goes to has no box, which Esign refuses, or more than Esign signs. */
 export function assertSignable(boxes: readonly Box[], parties: readonly Party[]): void {
-  const has = (party: Party, type: api.EsignBoxType) => boxes.some((box) => box.party === party && box.type === type && box.required);
-  const missing = parties.filter((party) => !has(party, "Signature") || !has(party, "Date signed"));
+  const missing = parties.filter((party) => !fillsIn([{ boxes }], party));
   if (missing.length > 0) {
     const who = missing.map((party) => (party === "holder" ? "the holder" : "the company signatory")).join(" and ");
-    throw new BoxesRefused("ESIGN_SIGNATURE_BOX_MISSING", `The documents need a signature box and a date box for ${who}: choose a template with them, or place them`);
+    throw new BoxesRefused("ESIGN_SIGNATURE_BOX_MISSING", `This packet goes to ${who}, who needs a box to fill in: place one`);
   }
   assertCounts(boxes, "this packet");
 }

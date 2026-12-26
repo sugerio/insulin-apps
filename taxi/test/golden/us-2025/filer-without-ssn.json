@@ -43,8 +43,11 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":false,
 "paidHalfOfHome":true,
 "hasValidSSN":false,
@@ -52,7 +55,8 @@
 "registeredPartnerInCommunityState":false,
 "digitalAssets":false,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[
@@ -69,6 +73,7 @@
 "p1":{
 "F1040.19":"500",
 "F1040.27a":"0",
+"US.eic27c":"0",
 "F1040.28":"0",
 "S8812.12":"500",
 "F1040.1a":"52000",

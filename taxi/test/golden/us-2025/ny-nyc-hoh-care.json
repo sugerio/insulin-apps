@@ -45,8 +45,11 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":true,
 "householdEmployer":false,
 "priorYearCare":false,
@@ -66,7 +69,9 @@
 "digitalAssets":false,
 "died":"no",
 "hasMarketplace":false,
-"careBenefitsCarriedOver":"0"
+"careBenefitsCarriedOver":"0",
+"qualifyingChildOfOther":"no",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

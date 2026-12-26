@@ -12,9 +12,10 @@ import { renderApp } from "./support.tsx";
 const NONE = {
   hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false,
   hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false,
-  hasHsa: false, hasIraContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", hasValidSSN: true, died: "no",
+  hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", hasValidSSN: true, died: "no",
   digitalAssets: false, hasMarketplace: false, spouseItemizes: false, paidForCare: false, livedInCommunityState: false, spouseLivedInCommunityState: false,
   heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false,
+  qualifiedOpportunityFund: false, hasOtherSales: false, medicaidWaiverPayments: false,
 };
 
 interface Seed {
@@ -72,6 +73,9 @@ describe("the 2025 US screening on Finish", () => {
     ["a digital asset sold", { maritalStatus: "single", answers: { digitalAssets: true, digitalAssetsDisposed: "yes", digitalAssetsGift: "no", digitalAssetsWages: "no", digitalAssetsBusiness: "no", digitalAssetsRewards: "no" } }, /Form 8949 and Schedule D/],
     ["digital assets from staking", { maritalStatus: "single", answers: { digitalAssets: true, digitalAssetsDisposed: "no", digitalAssetsGift: "no", digitalAssetsWages: "no", digitalAssetsBusiness: "no", digitalAssetsRewards: "yes" } }, /Schedule 1, line 8v/],
     ["other income", { maritalStatus: "single", answers: { hasOtherIncome: true } }, /so this return can't be printed until it is/],
+    // The sales the return can't report yet (SUG-8974), the spouse's named on a joint return.
+    ["sales not on a broker's 1099-B", { maritalStatus: "single", answers: { hasOtherSales: true } }, /Sales or exchanges not on a broker's 1099-B .* go on Form 8949 and Schedule D, or on the form for each/],
+    ["a spouse's qualified opportunity fund", { maritalStatus: "married", filingStatus: "joint", spouse: { inYear: true, answers: { qualifiedOpportunityFund: true } }, answers: {} }, /Your spouse's investment in a qualified opportunity fund, if made with a deferred capital gain, is reported on Form 8997/],
     ["a separate return in Texas (M1)", { maritalStatus: "married", filingStatus: "separate", province: "TX", spouse: { inYear: false }, answers: { livedApartLastSixMonths: false } }, /^.*Filing separately while you live in a community property state/],
     ["a move from Texas (M2a)", { maritalStatus: "married", filingStatus: "separate", spouse: { inYear: false }, answers: { partnerNotMarried: false, livedInCommunityState: true } }, /Your permanent legal home was in a community property state while you were married in 2025/],
     ["a spouse in California, both returns here (M3s)", { maritalStatus: "married", filingStatus: "separate", spouse: { inYear: true, province: "CA" }, answers: {} }, /With your spouse living in a community property state/],

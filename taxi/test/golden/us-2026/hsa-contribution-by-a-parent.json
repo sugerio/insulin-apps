@@ -25,8 +25,11 @@
 "hasLossCarryover":false,
 "hasHsa":true,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":false,
 "hasValidSSN":true,
 "registeredPartnerInCommunityState":false,
@@ -37,7 +40,9 @@
 "hsaCoverage":"self",
 "hsaAllYear":"yes",
 "hsaDistributed":"no",
-"hsaOtherCases":"no"
+"hsaOtherCases":"no",
+"hsaArcherMsa":"no",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

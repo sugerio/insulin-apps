@@ -4,6 +4,7 @@ import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import { officialForms, type FormSource } from "../../src/app/server/lib/forms.ts";
+import { AUTHORIZED_SOFTWARE } from "../../src/app/shared/engine/by-hand.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { OWNER, VIEWER, type TestServer } from "../support/server.ts";
 import { catchDownloads, holdRequests, renderApp } from "./support.tsx";
@@ -91,18 +92,22 @@ describe("the forms on Finish", () => {
     expect((within(forms).getByRole("button", { name: "Download the forms (PDF)" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it("print Revenu Québec's forms in English or French for a resident of Quebec", async () => {
+  it("give a resident of Quebec the list for Revenu Québec's forms, in English or French, pointing to Revenu Québec's form or authorized software", async () => {
     const source = standIn();
     const saved = catchDownloads();
     await renderApp("/returns/2025/finish", { seed: (s) => seed(s, true, { province: "QC" }), server: { forms: source } });
     const forms = await screen.findByRole("region", { name: "Your forms" });
-    const choice = within(forms).getByRole("radiogroup", { name: "Revenu Québec's forms in" });
+    const text = forms.textContent!.replace(/\s+/g, " ");
+    expect(text).toContain("Taxi doesn't fill in Revenu Québec's forms: print the TP-1 and the schedules the list names from revenuquebec.ca and copy the list onto them by hand, or file your Quebec return with software Revenu Québec has authorized.");
+    expect(text).not.toMatch(/Both of your returns, filled in|TP-1 with its schedules, and a worksheet|tax software certified for both/);
+    const link = within(forms).getByRole("link", { name: "Software Revenu Québec has authorized for people filing their own return" }) as HTMLAnchorElement;
+    expect(link.href).toBe(AUTHORIZED_SOFTWARE);
+    const choice = within(forms).getByRole("radiogroup", { name: "The list for Revenu Québec's forms in" });
     fireEvent.click(within(choice).getByRole("radio", { name: "Français" }));
-    fireEvent.click(within(forms).getByRole("button", { name: "Download the forms (PDF)" }));
+    fireEvent.click(within(forms).getByRole("button", { name: "Download the forms and the list (PDF)" }));
     await waitFor(() => expect(saved).toHaveLength(1));
-    const tp1 = rulesFor("ca", 2025)!.forms.get("TP1")!;
-    expect(source.fetched).toContain(tp1.french!.url);
-    expect(source.fetched).not.toContain(tp1.url);
+    // Only the CRA's forms are downloaded: Revenu Québec's are listed, never drawn on.
+    expect(source.fetched).toEqual([rulesFor("ca", 2025)!.forms.get("T1QC")!.url]);
   });
 
   it("offer no language choice outside Quebec", async () => {

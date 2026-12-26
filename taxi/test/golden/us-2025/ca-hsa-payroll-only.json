@@ -27,8 +27,11 @@
 "hasSocialSecurity":false,
 "hasLossCarryover":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":false,
 "livedInCaliforniaAllYear":true,
 "caFullYearCoverage":true,
@@ -42,10 +45,12 @@
 "hsaDistributed":"no",
 "hsaEarnings":"85",
 "hsaOtherCases":"no",
+"hsaArcherMsa":"no",
 "registeredPartnerInCommunityState":false,
 "digitalAssets":false,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

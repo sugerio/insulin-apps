@@ -27,8 +27,11 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":false,
 "hasValidSSN":true,
 "hasOtherForeignIncome":false,
@@ -43,7 +46,8 @@
 "died":"no",
 "hasMarketplace":false,
 "coveredByPlan":true,
-"foreignIncomeBeyond1099":false
+"foreignIncomeBeyond1099":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

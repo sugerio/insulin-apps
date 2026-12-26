@@ -26,8 +26,11 @@
 "hasLossCarryover":false,
 "hasHsa":false,
 "hasIraContribution":false,
+"hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
 "paidForCare":false,
 "livedInCaliforniaAllYear":true,
 "caFullYearCoverage":true,
@@ -36,7 +39,8 @@
 "caEstimatedPayments":"0",
 "registeredPartnerInCommunityState":false,
 "digitalAssets":false,
-"died":"no"
+"died":"no",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

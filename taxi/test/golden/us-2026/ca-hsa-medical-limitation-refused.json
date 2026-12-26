@@ -1,5 +1,5 @@
 {
-"about":"California, 2026, single, federal AGI $298,000: $40,000 of medical expenses paid from an HSA ($17,650 in column C) and $1,000 of real estate tax. Over the AGI where California limits itemized deductions, FTB's worksheet (which leaves out only federal Schedule A line 4) and IRC 68(c)(1) through R&TC 17077 (which leaves out the whole deduction under section 213, column C included) give different limitations (6% of the AGI over the limit against 80% of $1,000, $800): refused until a person decides. California's 2026 figures aren't in the rules yet, so the lines they change (the tax table, the credits, the standard deduction) are left out",
+"about":"California, 2026, single, federal AGI $298,000: $40,000 of medical expenses paid from an HSA ($17,650 in column C) and $1,000 of real estate tax. Over the AGI where California limits itemized deductions, FTB's worksheet (which leaves out only federal Schedule A line 4) and IRC 68(c)(1) through R&TC 17077 (which leaves out the whole deduction under section 213, column C included) give different limitations (6% of the AGI over the limit against 80% of $1,000, $800): refused until a person decides. The case pins the lines incident SUG-9142's fix (CA2) changes, not California's other amounts. Over 2025's AGI limitation amount too, so also refused until FTB publishes 2026's (CALSCOPE.agiLimitation, SUG-9483's cut-off list)",
 "input":{
 "country":"us",
 "year":2026,
@@ -32,7 +32,7 @@
 "hasOtherIncome":false,
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
-"livedInCaliforniaAllYear":true,
+"livedInStateAllYear":true,
 "caFullYearCoverage":true,
 "caUseTax":"0",
 "caEstimatedPayments":"0",
@@ -57,7 +57,9 @@
 "itemPersonalPropertyTax":"0",
 "itemMortgageOther":"0",
 "itemCashGifts":"0",
-"itemNoncashGifts":"0"
+"itemNoncashGifts":"0",
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[
@@ -96,7 +98,8 @@
 },
 "refused":{
 "p1":[
-"Your federal AGI is over the amount where California limits itemized deductions (Schedule CA (540), line 29), and there FTB's Itemized Deductions Worksheet and the law it follows (R&TC 17077, IRC 68(c)) treat medical expenses paid with HSA money differently, which this app doesn't work out yet"
+"Your federal AGI is over the amount where California limits itemized deductions (Schedule CA (540), line 29), and there FTB's Itemized Deductions Worksheet and the law it follows (R&TC 17077, IRC 68(c)) treat medical expenses paid with HSA money differently, which this app doesn't work out yet",
+"California's 2026 AGI limitation amounts aren't published yet (FTB's 2026 Form 540 Booklet), so Taxi doesn't prepare a California return with a federal AGI over $252,203 filing single or separately until they are"
 ]
 }
 }

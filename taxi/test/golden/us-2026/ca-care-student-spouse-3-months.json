@@ -64,7 +64,7 @@
 "careBenefitsCarriedOver":"0",
 "careStudentMonths":"0",
 "careDisabledMonths":"0",
-"livedInCaliforniaAllYear":true,
+"livedInStateAllYear":true,
 "caFullYearCoverage":true,
 "caUseTax":"0",
 "caPaidRent":false,
@@ -75,7 +75,9 @@
 "hasRothContribution":false,
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasWages":false,
@@ -103,12 +105,13 @@
 "died":"no",
 "careStudentMonths":"3",
 "careDisabledMonths":"0",
-"livedInCaliforniaAllYear":true,
+"livedInStateAllYear":true,
 "caEstimatedPayments":"0",
 "hasRothContribution":false,
 "caPaidRent":false,
 "qualifiedOpportunityFund":false,
-"hasOtherSales":false
+"hasOtherSales":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[

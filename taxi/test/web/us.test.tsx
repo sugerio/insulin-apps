@@ -23,7 +23,7 @@ async function seedFinishedUs(server: TestServer) {
   year = await call("PUT", "/api/years/2025/answers", {
     revision: year.revision,
     personId: alex.id,
-    answers: { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0" },
+    answers: { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0" },
   });
   await call("POST", "/api/years/2025/slips/confirm", { revision: year.revision });
   return alex;
@@ -62,7 +62,7 @@ describe("a United States year", () => {
     fireEvent.click(screen.getByRole("button", { name: "Start 2025" }));
     await waitFor(() => expect(router.state.location.pathname).toBe(`/returns/2025-ca/${alex.id}/personal`));
     expect(await screen.findByLabelText("Province on December 31")).toBeTruthy();
-    // Both years are listed, and nothing is left to start for 2025: only Canada's 2026, open for Canada alone.
+    // Both years are listed, and nothing is left to start for 2025: only 2026, for either country.
     await router.navigate("/returns");
     expect(await screen.findByRole("heading", { name: "2025 Canadian tax year" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "2025 US tax year" })).toBeTruthy();
@@ -174,6 +174,11 @@ describe("a United States year", () => {
       },
     });
     expect(await screen.findByRole("heading", { name: "Personal info" })).toBeTruthy();
+    // The card beside it keeps 2025's amounts and states, from the 2025 rules.
+    const notes = screen.getByRole("heading", { name: "How these answers affect the tax" }).closest<HTMLElement>('[data-slot="card"]')!;
+    expect(notes.textContent).toContain("Standard deduction. $15,750, plus $2,000 ($1,600 if married)");
+    expect(notes.textContent).toContain("The credit is 20% to 35% of up to $3,000 ($6,000 for two");
+    expect(notes.textContent).toContain("A resident of California or New York on December 31 also gets that state's return");
     expect(screen.queryByLabelText("Province on December 31")).toBeNull();
     expect(screen.getByRole("radiogroup", { name: "A U.S. citizen or resident alien all year?" })).toBeTruthy();
     // The state: California's and New York's returns are prepared too; another state's says where to file it, or that
@@ -335,7 +340,7 @@ describe("dependants in the browser", () => {
         await call("PUT", "/api/years/2025/answers", {
           revision: year.revision,
           personId: alex.id,
-          answers: { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", paidHalfOfHome: true, hasValidSSN: true },
+          answers: { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", paidHalfOfHome: true, hasValidSSN: true },
         });
       },
     });
@@ -494,7 +499,7 @@ describe("a New Yorker filing separately without their spouse in the year", () =
           revision: year.revision,
           personId: alex.id,
           answers: {
-            hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, hasValidSSN: true, estimatedPayments: "0",
+            hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, hasValidSSN: true, estimatedPayments: "0",
             livedInNewYorkAllYear: true, nySalesTax: "0", nyEstimatedPayments: "0", nyPublicRetirement: "0", nyOtherAdditions: false, nyOtherSubtractions: false, nyGovernmentPension: "0", ny529: "0",
           },
         });
@@ -550,7 +555,7 @@ describe("an HSA on Deductions (SUG-7232)", () => {
     year = await call("PUT", "/api/years/2025/answers", {
       revision: year.revision,
       personId: alex.id,
-      answers: { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", hasValidSSN: true },
+      answers: { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", hasValidSSN: true },
     });
     await call("POST", "/api/years/2025/slips/confirm", { revision: year.revision });
     return alex;
@@ -628,7 +633,7 @@ describe("a choice of a step's own (PR #92's review, SUG-4237)", () => {
         answers: {
           ...{ hasWages: false, hasInterest: false, hasTipsOrOvertime: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", hasCarLoan: false, hasSelfEmployment: true },
           ...{ hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false },
-          ...{ hasLossCarryover: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasOtherIncome: false, medicaidWaiverPayments: false, qualifiedOpportunityFund: false, hasOtherSales: false, businessIncome: "0", businessExtras: "none" },
+          ...{ hasLossCarryover: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherSales: false, businessIncome: "0", businessExtras: "none" },
           ...{ businessAdvertising: "0", businessCar: "0", businessContractLabor: "0", businessInsurance: "0", businessProfessional: "0", businessOffice: "1000", businessRent: "0" },
           ...{ businessSupplies: "2000", businessTravel: "0", businessMeals: "0", businessUtilities: "0", businessOtherExpenses: "0", paidForCare: false },
           ...{ livedInNewYorkAllYear: true, nyLocality: "nyc", nyPublicRetirement: "0", nyOtherAdditions: false, nyOtherSubtractions: false, ny529: "0", nyEstimatedPayments: "6000" },

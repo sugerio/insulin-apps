@@ -53,7 +53,9 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "coveredByPlan":true,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasWages":false,
@@ -99,7 +101,8 @@
 "canadianQualifiedDividends":"0",
 "canadianInvestmentTax":"0",
 "claimForeignExclusion":false,
-"coveredByPlan":false
+"coveredByPlan":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[

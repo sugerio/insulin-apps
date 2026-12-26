@@ -1,5 +1,5 @@
 {
-"about":"California, 2026, married filing jointly, $60,000 and $40,000 of wages, living apart all year: you own a home with the homeowner's property tax exemption, your spouse rents: renter's credit $60, whichever spouse had the exemption (questions 7 to 11). The California amounts after the credit are left out: California's 2026 figures aren't in the rules yet",
+"about":"California, 2026, married filing jointly, $60,000 and $40,000 of wages, living apart all year: you own a home with the homeowner's property tax exemption, your spouse rents: renter's credit $60, whichever spouse had the exemption (questions 7 to 11). The California amounts after the credit are left out: the case pins the lines incident SUG-9142's fix changes",
 "input":{
 "country":"us",
 "year":2026,
@@ -34,7 +34,7 @@
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
 "paidForCare":false,
-"livedInCaliforniaAllYear":true,
+"livedInStateAllYear":true,
 "caFullYearCoverage":true,
 "caUseTax":"0",
 "caPaidRent":false,
@@ -47,7 +47,9 @@
 "earlierMarriageInCommunityState":false,
 "caHomeownerExemption":true,
 "livedApartAllYear":true,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasWages":true,
@@ -74,13 +76,15 @@
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
 "hasValidSSN":true,
-"livedInCaliforniaAllYear":true,
+"livedInStateAllYear":true,
 "caEstimatedPayments":"0",
 "digitalAssets":false,
 "died":"no",
 "caPaidRent":true,
 "caHomeownerExemption":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

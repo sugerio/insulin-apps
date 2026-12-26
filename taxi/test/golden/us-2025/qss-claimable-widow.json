@@ -62,7 +62,9 @@
 "paidHalfOfHome":true,
 "claimedAsDependent":true,
 "qualifyingChildOfOther":"taxpayer",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

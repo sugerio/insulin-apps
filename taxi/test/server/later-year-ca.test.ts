@@ -33,7 +33,7 @@ describe("a later year with none of its forms out", () => {
     server = await startServer({ now: () => 1_767_225_600_000, forms: source });
     expect((await json<YearList>(server.call("GET", "/api/years"))).supported).toEqual([
       { country: "ca", years: [2025, 2026, LATER] },
-      { country: "us", years: [2025] },
+      { country: "us", years: [2025, 2026] },
     ]);
     const alex = await json<Person>(server.call("POST", "/api/people", { body: { name: "Alex Martin", relationship: "self", birthDate: "1985-04-02" } }), 201);
     await json<TaxYear>(server.call("POST", "/api/years", { body: { year: LATER, country: "ca", people: [alex.id] } }), 201);

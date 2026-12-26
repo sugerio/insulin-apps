@@ -53,7 +53,8 @@
 "hasRothContribution":false,
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
-"usGovernmentPay":false
+"usGovernmentPay":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[

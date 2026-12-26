@@ -27,6 +27,23 @@ export const usTaxBasics: DocTopic = {
             software. See <DocLink to="us-tax-basics" section="state-returns">State returns</DocLink> for what a state return Taxi prepares
             covers.
           </InApp>
+          <p>
+            Schedule 2 adds taxes other than the income tax, such as self-employment tax, the 10% tax on an early distribution from a
+            retirement plan, or household employment taxes for someone you paid to work in your home. Schedule 3 takes credits other than
+            those on Form 1040 itself, such as the foreign tax credit, the child and dependent care credit or the education credits.
+          </p>
+          <InApp>
+            the return works out self-employment tax, the alternative minimum tax, the net investment income tax, Additional Medicare Tax and the
+            10% tax on an early distribution with code 1. Credits asks each of you whether you owe another tax listed on Schedule 2 (tax on a 529 plan,
+            Coverdell ESA or ABLE distribution not used for its purpose, on excess contributions or a required minimum distribution you didn't
+            take, social security and Medicare tax on unreported tips or on Form 8919 wages, household employment taxes, the recapture of a
+            credit or a federal mortgage subsidy, and the like): a Yes isn't worked out yet, and the return says so instead of printing. Finish
+            and the worksheet of every US return name the credits it doesn't claim yet: the residential clean energy credit (Form 5695), the
+            general business credit (Form 3800), the credit for prior year minimum tax (Form 8801), the adoption credit (Form 8839), the credit
+            for the elderly or disabled (Schedule R), the clean vehicle credits (Form 8936), the mortgage interest credit (Form 8396), the
+            District of Columbia first-time homebuyer credit (Form 8859), the credit for federal tax on fuels (Form 4136), and the other
+            credits of Schedule 3, lines 6 and 13. A credit left out makes the tax higher, never lower, so the return still prints.
+          </InApp>
         </>
       ),
     },
@@ -268,7 +285,9 @@ export const usTaxBasics: DocTopic = {
               1. On a New York return it is line 16; at 59½ or older, Taxi doesn't work out whether it counts toward the $20,000 pension
               exclusion (line 29) and says so, unless your pensions, annuities and IRA distributions that count toward line 29 already reach
               it (a government pension New York subtracts on line 26 doesn't count). On a California return it comes off the earned income of
-              FTB 3514 (line 15), each W-2's at most the California wages in its own box 16.
+              FTB 3514 (line 15), each W-2's at most the California wages in its own box 16. Wages for work you did as an inmate in a penal
+              institution go on Schedule 1, line 8u, instead of line 1a, and aren't earned income for the earned income credit or California's:
+              with W-2 wages, Income asks whether some were, and Taxi doesn't work them out yet, so a Yes is said on the return.
             </li>
             <li>
               <b>Form W-2, boxes 12 to 14:</b> box 12 holds codes with amounts. Taxi reads those that change the return beyond box 1, and
@@ -310,12 +329,18 @@ export const usTaxBasics: DocTopic = {
               it was, and box 2a the taxable amount. Code G is mostly a direct rollover: box 2a is 0 when it went to another plan or a
               traditional IRA, and the taxable amount when it went to a Roth IRA or a Roth account in the same plan, which is taxed (without the
               10% additional tax). Employer contributions you chose to make Roth have code G too, taxed the same way. Code H, from a Roth account
-              to a Roth IRA, has 0.
+              to a Roth IRA, has 0. Code 3 is a disability pension: from a plan, until you reach the minimum retirement age your employer's plan
+              sets, it is earned income on line 1h instead of a pension on lines 5a and 5b. Income asks about it, a California resident too
+              (FTB 3514 counts it as earned income as well), and Taxi doesn't work out line 1h yet, so a Yes is said on the return. A Form
+              RRB-1099-R from the Railroad Retirement Board isn't a Form 1099-R: it shows no distribution code, and its taxable part is figured
+              with the Simplified Method or the General Rule. Taxi doesn't take it yet: answer Yes to Other income, and the return says so.
             </li>
             <li>
               <b>Form SSA-1099:</b> social security benefits. Up to 85% of them can be taxable. Benefits repaid in the year that are more than
               those paid (box 4 over box 3) leave net benefits below zero: none of that person's are taxable (filing jointly, they lower the
               spouse's), and the repayments may give a deduction or a credit (IRS Publication 915), which Taxi doesn't work out: the return says so.
+              A Form RRB-1099 from the Railroad Retirement Board, for railroad retirement benefits that stand in for social security, isn't
+              entered as a Form SSA-1099: Taxi doesn't take it yet, so answer Yes to Other income, and the return says so.
             </li>
             <li>
               <b>Form 1098:</b> the interest you paid on a mortgage.
@@ -731,7 +756,8 @@ export const usTaxBasics: DocTopic = {
             separately): with 2024 benefits used in the grace period, the worksheet says to use your plan's maximum if it is less.
           </p>
           <p>
-            New York's credit needs a social security number or an ITIN for you, your spouse on a joint return and each person on IT-216's line 3.
+            New York's credit needs a social security number or an ITIN for you, your spouse on a joint return and each person on IT-216's line 3
+            for 2025 and its line 1 from 2026.
             With an ITIN applied for with Form W-7, or no number for you or your spouse, the credit is 0 and Form IT-216 isn't filed. For an ITIN
             applied for, Finish gives the instructions' two choices, to claim it on an amended return once the number comes or to extend the return
             with Form IT-370; with no number, it says to claim it on an amended return once you have one. Taxi doesn't
@@ -936,7 +962,8 @@ export const usTaxBasics: DocTopic = {
             every amount in whole dollars: cents under 50 left out, 50 cents or more rounded up. The New York State, New York City and Yonkers tax
             withheld (lines 72 to 74) are the totals of those entries, and of the tax withheld on any Forms 1099-G and W-2G, which Taxi doesn't
             take. No New York form takes New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC. A self-employed person with more than $50,000
-            of earnings in New York City or the counties near it also pays the MCTMT, a tax for the region's public transit.
+            of earnings in New York City or the counties near it ($150,000 from 2026, in each of the two zones) also pays the MCTMT, a tax
+            for the region's public transit.
           </p>
           <InApp>
             When a 1099-INT, 1099-DIV or 1099-NEC shows New York tax withheld, Taxi says so on the New York return instead of claiming it: check
@@ -1171,9 +1198,9 @@ export const usTaxBasics: DocTopic = {
             says so instead, and isn't printed (check with the payer whether it was paid to New York). Taxi asks whether you lived in that state all year, and the return says what it doesn't prepare, and isn't printed,
             when you or your spouse didn't (the state's part-year or nonresident return); when a W-2 or 1099 shows state tax withheld for another
             state, or for no state named (the credit for tax paid to another state); or when a couple filing jointly lived in two states on
-            December 31. From 2026, the return of a state Taxi adds that year (California's and New York's 2026 rules are still 2025's) also
-            stops at a W-2 with wages for another state, or for no state named (and names any reciprocity agreement), and when the state's filing
-            requirement doesn't ask for your return, Finish says so: you file it only to get back tax withheld. A state's form for the year can
+            December 31. From 2026, a state's return (California's and New York's included, each with its own 2026 rules) also stops at a W-2
+            with wages for another state, or for no state named (and names any reciprocity agreement), and for a state whose rules in Taxi say
+            when its filing requirement asks for your return, Finish says so when it doesn't: you file it only to get back tax withheld. A state's form for the year can
             come out after its rules: <b>Finish</b> then names it as not out yet, by the agency that publishes it, and the download holds the forms
             that are out and the worksheet. Until every form is out, Finish and the worksheet don't say how to file the state's return or where to
             mail it. Finish still says what Taxi leaves out of the return that can change its amounts, and the worksheet still gives the state's
@@ -1209,8 +1236,7 @@ export const usTaxBasics: DocTopic = {
             with the agency that collects its tax, such as the Regional Income Tax Agency (RITA) or the Central Collection Agency (CCA).
           </p>
           <InApp>
-            Ohio's 2026 return comes when Taxi offers 2026 for the United States: its rules are ready. For a full-year Ohio resident, Taxi
-            then prepares Form IT 1040 with the Schedules of Adjustments, Business Income, Credits, Dependents and Ohio Withholding. It
+            For 2026, for a full-year Ohio resident, Taxi prepares Form IT 1040 with the Schedules of Adjustments, Business Income, Credits, Dependents and Ohio Withholding. It
             works out the tax from your federal AGI, with Ohio's deductions for social security, U.S. bond interest, military pay and
             retirement, 529 contributions and medical expenses, and the retirement income, senior citizen, child care, exemption, joint
             filing and earned income credits. It asks, on Income, Deductions and Credits, what your Ohio return needs and what it can't
@@ -1267,8 +1293,7 @@ export const usTaxBasics: DocTopic = {
             the local tax collector, outside Philadelphia; a Philadelphia resident owes the City's Wage Tax and School Income Tax instead.
           </p>
           <InApp>
-            Pennsylvania's 2026 return comes when Taxi opens 2026 US returns. For a full-year Pennsylvania resident, Taxi will then prepare
-            the PA-40 with the federal return, including tax forgiveness (Schedule SP), the child and dependent care credit, and the 529, ABLE,
+            For 2026, for a full-year Pennsylvania resident, Taxi prepares the PA-40 with the federal return, including tax forgiveness (Schedule SP), the child and dependent care credit, and the 529, ABLE,
             HSA and student loan deductions. It doesn't prepare part-year or nonresident returns, the credit for tax paid to another state,
             unreimbursed employee expenses or restricted tax credits, and says so. It only estimates the Working Pennsylvanians Tax Credit,
             beside the return, as the Department works it out. Taxi tells you about, but doesn't prepare, the local earned income tax return
@@ -1299,7 +1324,7 @@ export const usTaxBasics: DocTopic = {
             is due May 1.
           </p>
           <InApp>
-            Virginia's 2026 return comes when <b>Returns</b> offers 2026 for the United States. Taxi will then prepare Form 760 with Schedule
+            For 2026, Taxi prepares Form 760 with Schedule
             ADJ and Virginia Schedule A, from your federal return: Virginia's standard or itemized deductions (Virginia's itemized deductions
             take medical expenses over 10% of AGI, and state and local taxes without the federal limit, with Virginia's own limit at a high
             income), its exemptions and age deduction, the deductions for child care and Commonwealth Savers contributions, the spouse tax
@@ -1350,7 +1375,12 @@ export const usTaxBasics: DocTopic = {
               over, down to 35%. Over $75,000 ($150,000 filing jointly) it goes down one more point for each $2,000 ($4,000 jointly), to 20%. Up
               to $7,500 of dependent care benefits is tax free: $3,750 married and filing separately, or married as head of household, unless
               you lived apart from your spouse all of the last 6 months of the year and paid over half the cost of keeping up your home, where the
-              person in care lived more than half the year.
+              person in care lived more than half the year. As for 2025, each qualifying person needs a social security number, an ITIN or an
+              ATIN (an ITIN applied for or renewed with Form W-7 sent with the return counts only for a dependent the return lists); filing
+              jointly, a spouse with no wages who was a full-time student for some part of each of 5 or more months of the year counts as earning
+              $250 for each of those months ($500 with two or more qualifying persons), and with fewer than 5 months, none; and a child born on
+              January 1, 2013 is 13 all of 2026, so isn't a qualifying person as a child under 13. A spouse who couldn't care for themselves is
+              a qualifying person too, which Taxi doesn't list yet: the return says so.
             </li>
             <li>
               <b>Gifts to charity without itemizing:</b> cash gifts to most charities, up to $1,000 ($2,000 filing jointly), are deducted on Form
@@ -1402,8 +1432,52 @@ export const usTaxBasics: DocTopic = {
               and not those of a form whose occupation code (box 1c of a 1099-NEC) is only 000: those tips aren't qualified tips.
             </li>
           </ul>
+          <p>
+            <b>California and New York in 2026.</b> California indexes its amounts by 3.4% (a standard deduction of $5,900, or $11,800 filing
+            jointly or as head of household; a personal exemption credit of $158 and a dependent exemption credit of $491). It follows the
+            federal law as it was on January 1, 2025, so the 2026 federal changes don't reach Form 540, but one: its child and dependent care
+            credit, a share of the federal credit, uses the federal 2026 rate. It keeps the $5,000 limit on tax-free dependent care benefits
+            ($2,500 married filing separately), so what the federal return leaves out over it is added to California income on Schedule CA,
+            and FTB 3506 counts the care left after the $5,000. Its itemized deductions start from Schedule A before the 0.5% floor on gifts
+            and the cut in the 37% bracket. The California earned income tax credit is for earned income and AGI under $34,051, and is at
+            least $1 for anyone who qualifies; the Young Child and Foster Youth Tax Credits are up to $1,229.
+          </p>
+          <p>
+            New York lowers its first five rates by 0.1 point (3.90% to 5.90%) and subtracts the federal deduction for qualified tips, up to
+            $25,000. Its child and dependent care credit is its own from 2026, refundable: 55% of the care with New York AGI of $15,000 or less,
+            falling with income to 4% from $219,000, on care not paid by a dependent care account, up to $3,000 for one person ($6,000,
+            $7,500, $8,500 or $9,000 for two to five or more) and up to the earned income (filing jointly, the lower of the two). It counts a
+            child under 13 at the end of the year, so not one who turned 13 during it, whom the federal credit counts until the birthday, and each
+            one it counts, on Form IT-216's line 1, needs a social security number or an ITIN the IRS has issued. The New York City credit is a
+            share of it for the children under 4. Gifts to charity on Form IT-196 are those Schedule A allows, after the 0.5%
+            floor. The MCTMT starts at $150,000 of self-employment earnings in each zone. The Empire State child credit is $500 for each child
+            of 4 to 16 in 2026 and 2027, up from $330.
+          </p>
           <InApp>
-            <b>Returns</b> doesn't offer 2026 for the United States yet. Once it does, a 2026 return is worked out with these changes. Taxi asks
+            For a 2026 California or New York return, Personal info asks once whether you lived all of 2026 in the state you lived in on
+            December 31, and a W-2 with wages or tax for another state stops it, as for any state's return. Taxi gives the 2026 Empire State
+            child credit, $500 for a child of 4 to 16. California doesn't allow the mortgage insurance
+            premiums of a Form 1098's box 5: a California return that itemizes takes them out on Schedule CA. California's 2026 AGI limitation amounts aren't published yet, so Taxi
+            doesn't prepare a California return with a federal AGI over 2025's amounts ($252,203, or $504,411 filing jointly and $378,310 as
+            head of household) until they are. A New York return with care expenses isn't worked out where its care credit may differ from
+            what Taxi can work out: for a married head of household who didn't
+            live apart from their spouse for the last 6 months of the year, for a child under 13 who is your dependent as a qualifying
+            relative, for someone who can't care for themselves and isn't your dependent, or for someone in care who isn't your dependent, such as a
+            child you released to their other parent, while their ITIN is applied for or renewed. As for 2025, New York's 2026 care credit is 0,
+            and Form IT-216 isn't filed, while an ITIN is applied for with Form W-7 for someone it counts, for you or for your spouse filing
+            jointly (Finish says how to claim it once the number comes), and isn't worked out for someone with an ATIN; California's FTB 3506
+            leaves out a dependent whose ITIN is applied for.
+          </InApp>
+          <InApp>
+            <b>Returns</b> offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT
+            1040 and Pennsylvania's PA-40 for their residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these
+            states' 2026 forms are out yet,
+            and Taxi prints on none of them yet: <b>Finish</b> says the return isn't ready to file and names each form that isn't out by agency
+            (the IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the Virginia and Ohio Departments of
+            Taxation, the Pennsylvania Department of Revenue), and the download is the worksheet alone
+            until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published
+            yet: a California return they could change isn't worked out until they are, and their source, shown in why a line is what it is
+            and on the worksheet, says so. Taxi asks
             Schedule 3-A's two questions in the IRS's words on <b>Credits</b>, only when line 6 is more than 0: "Do you want to receive your
             federal public benefit?" and, after a Yes, "Are you or your spouse a U.S. citizen, U.S. national, or qualified alien?" on a joint
             return, or "Are you a U.S. citizen, U.S. national, or qualified alien?" on any other (a social security number valid for work

@@ -1,5 +1,5 @@
 {
-"about":"California, married filing jointly, $52,000 of wages, a spouse with no wages who was a full-time student in 7 months (none only at a night school), a child of 3 with an SSN and $4,000 of care and a child of 9 applying for an ITIN with Form W-7 sent with the return and $1,500 of care: the federal credit counts both, so $500 a month (line 5 3,500); form FTB 3506 lists only the child with a number on the California return, so one qualifying person and $250 a month (2026 instructions for form FTB 3506, line 5): line 5 1,750, 35% of it, then 43%. Form 540 line 40 isn't pinned: California's 2026 figures aren't in the rules yet",
+"about":"California, married filing jointly, $52,000 of wages, a spouse with no wages who was a full-time student in 7 months (none only at a night school), a child of 3 with an SSN and $4,000 of care and a child of 9 applying for an ITIN with Form W-7 sent with the return and $1,500 of care: the federal credit counts both, so $500 a month (line 5 3,500); form FTB 3506 lists only the child with a number on the California return, so one qualifying person and $250 a month (2026 instructions for form FTB 3506, line 5): line 5 1,750, 35% of it, then 43%. Form 540 line 40 isn't pinned: the case pins form FTB 3506's lines, Form 540's AGI and its dependent exemptions, not California's tax",
 "input":{
 "country":"us",
 "year":2026,
@@ -83,7 +83,7 @@
 "careDisabledMonths":"0",
 "wantsPublicBenefit":"yes",
 "publicBenefitEligibleJoint":"yes",
-"livedInCaliforniaAllYear":true,
+"livedInStateAllYear":true,
 "caFullYearCoverage":true,
 "caUseTax":"0",
 "caPaidRent":false,
@@ -92,7 +92,9 @@
 "hasRothContribution":false,
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasWages":false,
@@ -120,13 +122,14 @@
 "died":"no",
 "careStudentMonths":"7",
 "careDisabledMonths":"0",
-"livedInCaliforniaAllYear":true,
+"livedInStateAllYear":true,
 "caEstimatedPayments":"0",
 "caCareNightSchool":false,
 "caPaidRent":false,
 "hasRothContribution":false,
 "qualifiedOpportunityFund":false,
-"hasOtherSales":false
+"hasOtherSales":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[

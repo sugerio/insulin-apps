@@ -1,5 +1,5 @@
 {
-"about":"New York outside New York City, care-child-no-tin's facts: no qualifying person on Form 2441 line 2, so no federal credit, and Taxi's New York credit, which counts the same persons, is 0 (Form IT-216 (2026) asks for an SSN or ITIN for each person listed; SUG-4238 builds 2026's credit and checks its instructions)",
+"about":"New York outside New York City, care-child-no-tin's facts: no qualifying person on Form 2441 line 2, so no federal credit, and the child with no SSN, ITIN or ATIN is left off Form IT-216 (2026) line 1 too, as off Form 2441 line 2 (SUG-9064's narrow reading), so line 1 counts no one and the New York credit is 0",
 "input":{
 "country":"us",
 "year":2026,
@@ -59,7 +59,7 @@
 "died":"no",
 "hasMarketplace":false,
 "careBenefitsCarriedOver":"0",
-"livedInNewYorkAllYear":true,
+"livedInStateAllYear":true,
 "nyLocality":"elsewhere",
 "nyPublicRetirement":"0",
 "nyOtherAdditions":false,
@@ -72,7 +72,9 @@
 "hasRothContribution":false,
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[
@@ -97,6 +99,7 @@
 "S3.2":"0",
 "F1040.24":"1588",
 "F1040.34":"212",
+"IT216.1":"0",
 "IT216.14":"0",
 "IT201.64":"0"
 }

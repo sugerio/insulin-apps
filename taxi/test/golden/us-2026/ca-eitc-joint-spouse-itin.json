@@ -51,7 +51,7 @@
 "hasOtherIncome":false,
 "paidForCare":false,
 "hasValidSSN":true,
-"livedInCaliforniaAllYear":true,
+"livedInStateAllYear":true,
 "caFullYearCoverage":true,
 "caUseTax":"0",
 "caPaidRent":false,
@@ -68,7 +68,9 @@
 "hasRothContribution":false,
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasWages":false,
@@ -93,7 +95,7 @@
 "hasOtherIncome":false,
 "paidForCare":false,
 "hasValidSSN":false,
-"livedInCaliforniaAllYear":true,
+"livedInStateAllYear":true,
 "caEstimatedPayments":"0",
 "digitalAssets":false,
 "died":"no",
@@ -102,7 +104,8 @@
 "hasRothContribution":false,
 "caPaidRent":false,
 "qualifiedOpportunityFund":false,
-"hasOtherSales":false
+"hasOtherSales":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[

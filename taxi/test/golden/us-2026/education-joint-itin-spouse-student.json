@@ -40,7 +40,9 @@
 "partnerNotMarried":false,
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasWages":false,
@@ -72,7 +74,8 @@
 "educationExpenses":"4000",
 "educationCredit":"aotc",
 "hasValidSSN":false,
-"tin":"itin"
+"tin":"itin",
+"otherSchedule2Tax":false
 }
 },
 "slips":[

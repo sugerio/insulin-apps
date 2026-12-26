@@ -1,5 +1,5 @@
 {
-"about":"California, ca-care-child-itin-applying's facts with the child's expired ITIN renewed with Form W-7 sent with the return: the ITIN has been issued and is written on the return, so form FTB 3506 counts the child as Form 540 line 10 does (35% of $3,000, then 43%), and the federal credit counts the child too. The California amounts after line 17 are left out: California's 2026 figures aren't in the rules yet",
+"about":"California, ca-care-child-itin-applying's facts with the child's expired ITIN renewed with Form W-7 sent with the return: the ITIN has been issued and is written on the return, so form FTB 3506 counts the child as Form 540 line 10 does (35% of $3,000, then 43%), and the federal credit counts the child too. Form 540's amounts after line 17 aren't pinned: the case pins form FTB 3506's lines, Form 540's AGI and its dependent exemptions, not California's tax",
 "input":{
 "country":"us",
 "year":2026,
@@ -53,7 +53,7 @@
 "priorYearCare":false,
 "paidHalfOfHome":true,
 "hasValidSSN":true,
-"livedInCaliforniaAllYear":true,
+"livedInStateAllYear":true,
 "caFullYearCoverage":true,
 "caUseTax":"0",
 "caPaidRent":false,
@@ -67,7 +67,9 @@
 "hasRothContribution":false,
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

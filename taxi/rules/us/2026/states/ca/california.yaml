@@ -1,0 +1,573 @@
+# California's resident return for 2026: Form 540 with Schedule CA (540), Schedule P (540), FTB 3506 and FTB 3514
+# (Figures: California and New York 2026, SUG-4232). Only what changes from 2025: the rest is rules/us/2025/california.yaml,
+# which this folder extends like any entry (the same id replaces, null removes), and this folder's entry under `states`
+# replaces 2025's (rules/us/2025/states.yaml). Each number names its source; check it there before changing it.
+#
+# 2026 is indexed by 3.4% (CCPI). California conforms to the IRC as of January 1, 2025 (SB 711, Ch. 231, Stats. 2025),
+# so it follows none of P.L. 119-21 but the care credit's federal rate (FTB 3506, line 7, takes federal Form 2441, line
+# 8): it keeps the $5,000 dependent care exclusion (Schedule CA adds back what the federal $7,500 excluded over it) and
+# ignores the federal 0.5% floor on gifts and the new limit on itemized deductions (Schedule CA starts from federal
+# Schedule A before them); and it allows no deduction for the mortgage insurance premiums of federal Schedule A, line
+# 8d (Summary, sec. 70108). FTB's 2026 Form 540 Booklet and Schedule CA instructions aren't out yet: a source that names
+# them reads them as 2025's, and is checked again on the 2026 document. Schedule P's 2026 AMT amounts are the 2026
+# Schedule P instructions' (SUG-9483 §3). The AGI limitation thresholds aren't published yet: they are 2025's until they
+# are (each source says so), and a return they could change is refused (CALSCOPE.agiLimitation).
+#
+# The short names in a source are these documents:
+#   Tax News: FTB, Tax News, October 2026, "2026 Indexing" (updated 10/13/2026).
+#     https://www.ftb.ca.gov/about-ftb/newsroom/tax-news/2026/10.html
+#   Rate Schedules: 2026 California Tax Rate Schedules (10/30/2026). https://www.ftb.ca.gov/forms/2026/2026-540-tax-rate-schedules.pdf
+#   Tax Table: 2026 California Tax Table (11/16/2026). https://www.ftb.ca.gov/forms/2026/2026-540-taxtable.pdf
+#   3514 Booklet: 2026 FTB 3514 California Earned Income Tax Credit Booklet, with the 2026 EITC Table.
+#     https://www.ftb.ca.gov/forms/2026/2026-3514-booklet.html
+#   Volunteer Manual: FTB 5130, California Volunteer Reference Manual (REV 09.10.2026). https://www.ftb.ca.gov/help/free-tax-help/5130.pdf
+#   Summary: FTB, Summary of Federal Income Tax Changes, P.L. 119-21 (updated 12/10/2026).
+#     https://www.ftb.ca.gov/about-ftb/data-reports-plans/summary-of-federal-income-tax-changes/index.html
+#   R&TC: the California Revenue and Taxation Code, https://leginfo.legislature.ca.gov
+#   Schedule P instructions (2026): FTB, 2026 Instructions for Schedule P (540).
+#     https://www.ftb.ca.gov/forms/2026/2026-540-p-instructions.html
+
+states:
+  CA:
+    name: California
+    files: CAL.files
+    form: Form 540
+    partYearForm: Form 540NR
+    credit: Schedule S
+    agency: Franchise Tax Board
+    site: ftb.ca.gov
+    # AGI, taxable income, tax, payments and the balance, on the return of a California resident (the person
+    # preparing's on a joint return).
+    result: [F540.17, F540.19, F540.35, F540.47, F540.64, F540.78, F540.115, F540.111]
+    resultWhen:
+      F540.17: &californiaReturn 'line.CAL.files == 1 and (person.role == "self" or line.US.joint == 0)'
+      F540.19: *californiaReturn
+      F540.35: *californiaReturn
+      F540.47: *californiaReturn
+      F540.64: *californiaReturn
+      F540.78: *californiaReturn
+      F540.115: *californiaReturn
+      F540.111: *californiaReturn
+    balance: { refund: F540.115, owing: F540.111 }
+    worksheet: [F540.17, F540.19, F540.31, F540.64, F540.78]
+    finish: >-
+      After them comes California's Form 540 with its schedules and credit forms: sign it and mail it to the Franchise
+      Tax Board apart from the federal return (the worksheet gives the address), or file it with CalFile or e-file
+      software.
+    toDo:
+      alone: >-
+        California: Form 540 and its schedules come after the federal forms, filled in the same way. Still to do by
+        hand: the SSNs or ITINs (yours and each dependent's), your address and county, your date of birth, any
+        contributions, the care providers on FTB 3506 and each child's details on FTB 3514 if you have them; then sign
+        Form 540 and attach Copy B of each W-2 that shows California wages.
+      joint: >-
+        California: Form 540 and its schedules come after the federal forms, filled in the same way. Still to do by
+        hand: the SSNs or ITINs (yours, your spouse's and each dependent's), your address and county, your dates of
+        birth, any contributions, the care providers on FTB 3506 and each child's details on FTB 3514 if you have them;
+        then sign Form 540 (both of you) and attach Copy B of each W-2 that shows California wages.
+    # FTB 3514's Part IX on a return with the Foster Youth Tax Credit, as 2025's (rules/us/2025/states.yaml).
+    notes:
+      - line: CAL.fosterYouthSelf
+        text: >-
+          California's Foster Youth Tax Credit (FTB 3514, Part IX): Taxi checked line 31a (Primary Taxpayer) for you.
+          Still to do by hand: on line 32, the first and last name you had while in foster care, only if it is different
+          from the name on this return; and check line 33a if you consent to the California Department of Social
+          Services (CDSS) sharing limited information about you with the Franchise Tax Board to verify your eligibility
+          for the credit (consent is optional, and you may only consent for yourself). If you don't check it, attach to
+          this return a letter issued by a county or state agency confirming your status as a foster youth at or after
+          age 13, or other proof of that status.
+      - line: CAL.fosterYouthSpouse
+        text: >-
+          California's Foster Youth Tax Credit (FTB 3514, Part IX): Taxi checked line 31b (Spouse/RDP) for your spouse.
+          Still to do by hand: on line 32, in the Spouse/RDP column, the first and last name your spouse had while in
+          foster care, only if it is different from the name on this return; and your spouse checks line 33b if they
+          consent to the California Department of Social Services (CDSS) sharing limited information about them with
+          the Franchise Tax Board to verify their eligibility for the credit (consent is optional, and only your spouse
+          may give it). If your spouse doesn't check it, attach to this return a letter issued by a county or state
+          agency confirming their status as a foster youth at or after age 13, or other proof of that status.
+      - line: CAL.fosterYouthBoth
+        text: >-
+          California's Foster Youth Tax Credit (FTB 3514, Part IX): Taxi checked line 31a (Primary Taxpayer) for you and
+          line 31b (Spouse/RDP) for your spouse. Still to do by hand: on line 32, in each of your columns, the first and
+          last name each of you had while in foster care, only if it is different from the name on this return; and on
+          line 33, each of you checks your own box (33a for you, 33b for your spouse) if you consent to the California
+          Department of Social Services (CDSS) sharing limited information about you with the Franchise Tax Board to
+          verify your eligibility for the credit (consent is optional, and each of you may only consent for yourself).
+          For each of you who doesn't check it, attach to this return a letter issued by a county or state agency
+          confirming that person's status as a foster youth at or after age 13, or other proof of that status.
+    mail: >-
+      Mail Form 540 to the Franchise Tax Board, separately from the federal return: with a payment, to PO Box 942867,
+      Sacramento CA 94267-0001; otherwise to PO Box 942840, Sacramento CA 94240-0001. Or file it free online with
+      CalFile or other e-file software (ftb.ca.gov/file).
+
+params:
+  # Exemption credits and the standard deduction (2026 indexing).
+  caPersonalCredit:
+    label: California personal exemption credit
+    source: "Tax News: personal exemption credit amount for single, separate, and head of household taxpayers, $158; Volunteer Manual, p. 26"
+    value: 158
+  caBlindCredit:
+    label: California blind exemption credit
+    source: "R&TC 17054(e): the same base as the personal exemption credit, indexed under 17054(i): $158 for 2026 (Form 540, line 8, isn't out yet)"
+    value: 158
+  caSeniorCredit:
+    label: California senior exemption credit
+    source: "R&TC 17054(c); Tax News: personal and senior exemption credit amount for joint filers, $316 (two of $158)"
+    value: 158
+  caDependentCredit:
+    label: California dependent exemption credit
+    source: "Tax News; Volunteer Manual, p. 26: the dependent exemption credit for tax year 2026 is $491"
+    value: 491
+  caStandardSingle:
+    label: California standard deduction, Single or Married filing separately
+    source: "Tax News: standard deduction, single or married/RDP filing separately, $5,900; Volunteer Manual, p. 35"
+    value: 5900
+  caStandardJoint:
+    label: California standard deduction, Married filing jointly, Head of household or Qualifying surviving spouse
+    source: "Tax News: standard deduction, married/RDP filing jointly, head of household and qualifying surviving spouse, $11,800; Volunteer Manual, p. 35"
+    value: 11800
+  # Not published yet: FTB indexes them by the exact CCPI ratio, in the 2026 Booklet's AGI Limitation Worksheet.
+  caLimitSingle:
+    label: Federal AGI over which California's exemption credits and itemized deductions are limited, Single or Married filing separately
+    source: >-
+      The 2026 amount isn't published yet (2026 Booklet, line 32, AGI Limitation Worksheet, line b; R&TC 17054.1(f) and
+      17077): 2025's $252,203 until it is
+    value: 252203
+  caLimitJoint:
+    label: Federal AGI over which California's exemption credits and itemized deductions are limited, Married filing jointly or Qualifying surviving spouse
+    source: "The 2026 amount isn't published yet (2026 Booklet, line 32, AGI Limitation Worksheet, line b): 2025's $504,411 until it is"
+    value: 504411
+  caLimitHead:
+    label: Federal AGI over which California's exemption credits and itemized deductions are limited, Head of household
+    source: "The 2026 amount isn't published yet (2026 Booklet, line 32, AGI Limitation Worksheet, line b): 2025's $378,310 until it is"
+    value: 378310
+
+  # Tax rates (Form 540, line 31).
+  caRatesSingle:
+    label: California tax rate schedule X, Single or Married filing separately
+    source: "Rate Schedules, 2026 Schedule X; Tax News"
+    value:
+      - { upTo: 11456, rate: 1%, base: 0 }
+      - { upTo: 27157, rate: 2%, base: 114.56 }
+      - { upTo: 42861, rate: 4%, base: 428.58 }
+      - { upTo: 59498, rate: 6%, base: 1056.74 }
+      - { upTo: 75197, rate: 8%, base: 2054.96 }
+      - { upTo: 384109, rate: 9.3%, base: 3310.88 }
+      - { upTo: 460927, rate: 10.3%, base: 32039.70 }
+      - { upTo: 768213, rate: 11.3%, base: 39951.95 }
+      - { rate: 12.3%, base: 74675.27 }
+  caRatesJoint:
+    label: California tax rate schedule Y, Married filing jointly or Qualifying surviving spouse
+    source: "Rate Schedules, 2026 Schedule Y"
+    value:
+      - { upTo: 22912, rate: 1%, base: 0 }
+      - { upTo: 54314, rate: 2%, base: 229.12 }
+      - { upTo: 85722, rate: 4%, base: 857.16 }
+      - { upTo: 118996, rate: 6%, base: 2113.48 }
+      - { upTo: 150394, rate: 8%, base: 4109.92 }
+      - { upTo: 768218, rate: 9.3%, base: 6621.76 }
+      - { upTo: 921854, rate: 10.3%, base: 64079.39 }
+      - { upTo: 1536426, rate: 11.3%, base: 79903.90 }
+      - { rate: 12.3%, base: 149350.54 }
+  caRatesHead:
+    label: California tax rate schedule Z, Head of household
+    source: "Rate Schedules, 2026 Schedule Z"
+    value:
+      - { upTo: 22927, rate: 1%, base: 0 }
+      - { upTo: 54316, rate: 2%, base: 229.27 }
+      - { upTo: 70018, rate: 4%, base: 857.05 }
+      - { upTo: 86654, rate: 6%, base: 1485.13 }
+      - { upTo: 102356, rate: 8%, base: 2483.29 }
+      - { upTo: 522385, rate: 9.3%, base: 3739.45 }
+      - { upTo: 626864, rate: 10.3%, base: 42802.15 }
+      - { upTo: 1044771, rate: 11.3%, base: 53563.49 }
+      - { rate: 12.3%, base: 100786.98 }
+
+  # The renter's credit (2026 indexing; the credit itself is unchanged, R&TC 17053.5(k)(2)).
+  caRenterLimitSingle:
+    label: California AGI up to which the renter's credit is allowed, Single or Married filing separately
+    source: "Tax News: nonrefundable renter's credit, single or married/RDP filing separately, California AGI of $55,830 or less; Volunteer Manual, p. 37"
+    value: 55830
+  caRenterLimitJoint:
+    label: California AGI up to which the renter's credit is allowed, Married filing jointly, Head of household or Qualifying surviving spouse
+    source: "Tax News: married/RDP filing jointly, head of household or qualifying surviving spouse, California AGI of $111,660 or less; Volunteer Manual, p. 37"
+    value: 111660
+
+  # The child and dependent care credit: California keeps the $5,000 exclusion of dependent care benefits.
+  caCareBenefitsMax:
+    label: Most dependent care benefits California excludes
+    source: >-
+      Summary, sec. 70404 (the $7,500 exclusion): California doesn't conform, as of its specified date of January 1, 2025,
+      so the exclusion stays IRC 129(a)(2)(A)'s $5,000 ($2,500 married filing separately); Schedule CA adds back the
+      excess, as the 2021 Schedule CA instructions, line 1, column C, did for the federal $10,500
+    value: 5000
+  caCareBenefitsMaxSeparate:
+    label: Most dependent care benefits California excludes, married filing separately with the spouse's earned income
+    source: "Summary, sec. 70404; IRC 129(a)(2)(A) as of January 1, 2025: $2,500 for a married individual filing a separate return"
+    value: 2500
+
+  # Schedule P (540)'s 2026 AMT amounts (SUG-9483 §3).
+  caAmtExemptionSingle:
+    label: California AMT exemption, Single or Head of household
+    source: >-
+      Schedule P instructions (2026), Exemption Worksheet, line 1: "Enter $95,902 if single or head of household"
+      (R&TC 17062(b)(5))
+    value: 95902
+  caAmtExemptionJoint:
+    label: California AMT exemption, Married filing jointly or Qualifying surviving spouse
+    source: "Schedule P instructions (2026), Exemption Worksheet, line 1: $127,872 if married/RDP filing jointly or qualifying surviving spouse/RDP"
+    value: 127872
+  caAmtExemptionSeparate:
+    label: California AMT exemption, Married filing separately
+    source: "Schedule P instructions (2026), Exemption Worksheet, line 1: $63,932 if married/RDP filing separately"
+    value: 63932
+  caAmtPhaseOutSingle:
+    label: California AMTI over which the AMT exemption goes down, Single or Head of household
+    source: "Schedule P instructions (2026), Exemption Worksheet, line 3: $359,633 if single or head of household (R&TC 17062(b)(6))"
+    value: 359633
+  caAmtPhaseOutJoint:
+    label: California AMTI over which the AMT exemption goes down, Married filing jointly or Qualifying surviving spouse
+    source: "Schedule P instructions (2026), Exemption Worksheet, line 3: $479,512 if married/RDP filing jointly or qualifying surviving spouse/RDP"
+    value: 479512
+  caAmtPhaseOutSeparate:
+    label: California AMTI over which the AMT exemption goes down, Married filing separately
+    source: "Schedule P instructions (2026), Exemption Worksheet, line 3: $239,752 if married/RDP filing separately"
+    value: 239752
+  caAmtPhaseOutRate:
+    label: Reduction of the California AMT exemption
+    source: >-
+      R&TC 17062.1: IRC 55 to 59 as they read on January 1, 2015, so P.L. 119-21's 50% doesn't apply; Schedule P
+      instructions, Exemption Worksheet, line 5: multiply line 4 by 25% (.25)
+    value: 25%
+  caAmtChildAmount:
+    label: California AMT exemption of certain children under 24, before their earned income
+    source: >-
+      Schedule P instructions (2026), line 22, Certain Children Under Age 24: "earned income plus $10,000", and the
+      Exemption Worksheet, line 7: California's own amount, not the federal $9,750 of Rev. Proc. 2025-32
+    value: 10000
+
+  # FTB 3514: the California EITC, the Young Child Tax Credit and the Foster Youth Tax Credit.
+  calEitcLimit:
+    label: Federal AGI and earned income from which there is no California EITC
+    source: "3514 Booklet, B. Differences in California and Federal Law: both your earned income and federal AGI must be less than $34,051"
+    value: 34051
+  calEitcInvestmentLimit:
+    label: Most investment income someone can have and get the California EITC
+    source: "3514 Booklet, Worksheet 1, line 13: more than $4,978, you cannot take the credit; Volunteer Manual, p. 36"
+    value: 4978
+  calEitcRateNoChild:
+    label: California EITC rate as it rises, no qualifying child
+    source: >-
+      R&TC 17052(b)(1): 7.65%, times the adjustment factor of 85% for the 2026 tax year (Budget Act of 2026, AB 109,
+      Ch. 19, Stats. 2026, item 7730-001-0001, provision 5); checked row by row against the 2026 EITC Table
+    value: 6.5025%
+  calEitcRateOneChild:
+    label: California EITC rate as it rises, one qualifying child
+    source: "R&TC 17052(b)(1): 34%, times the 2026 factor of 85%; checked against the 2026 EITC Table"
+    value: 28.9%
+  calEitcRateTwoChildren:
+    label: California EITC rate as it rises, two qualifying children
+    source: "R&TC 17052(b)(1): 40%, times the 2026 factor of 85%; checked against the 2026 EITC Table"
+    value: 34%
+  calEitcRateThreeChildren:
+    label: California EITC rate as it rises, three or more qualifying children
+    source: "R&TC 17052(b)(1): 45%, times the 2026 factor of 85%; checked against the 2026 EITC Table"
+    value: 38.25%
+  calEitcPeakNoChild:
+    label: Earned income at which the California EITC is largest, no qualifying child
+    source: "3514 Booklet, California Earned Income Tax Credit Worksheet, line 5: $4,819 with no qualifying children"
+    value: 4819
+  calEitcPeakOneChild:
+    label: Earned income at which the California EITC is largest, one qualifying child
+    source: "3514 Booklet, the Worksheet, line 5: $7,236 with 1 qualifying child"
+    value: 7236
+  calEitcPeakMoreChildren:
+    label: Earned income at which the California EITC is largest, two or more qualifying children
+    source: "3514 Booklet, the Worksheet, line 5: $10,157 with 2 or more qualifying children"
+    value: 10157
+  calEitcTailRateNoChild:
+    label: Rate of the California EITC's second phase-out, no qualifying child
+    source: "R&TC 17052(o): a second phase-out percentage, 1.08% times the 2026 factor of 85%; checked against the 2026 EITC Table"
+    value: 0.918%
+  calEitcTailRateOneChild:
+    label: Rate of the California EITC's second phase-out, one qualifying child
+    source: "R&TC 17052(o): 3.54% times 85%; checked against the 2026 EITC Table"
+    value: 3.009%
+  calEitcTailRateTwoChildren:
+    label: Rate of the California EITC's second phase-out, two qualifying children
+    source: "R&TC 17052(o): 4.94% times 85%; checked against the 2026 EITC Table"
+    value: 4.199%
+  calEitcTailRateThreeChildren:
+    label: Rate of the California EITC's second phase-out, three or more qualifying children
+    source: "R&TC 17052(o): 5.01% times 85%; checked against the 2026 EITC Table"
+    value: 4.2585%
+  calEitcTailEndNoChild:
+    label: Earned income at which the California EITC's second phase-out reaches zero, no qualifying child
+    source: >-
+      The 2026 EITC Table (3514 Booklet): FTB prints no amount for it, so this is one that gives every row of the table,
+      as for 2025 (Figures: California and New York 2026, SUG-4232, §1)
+    value: 34077
+  calEitcTailEndOneChild:
+    label: Earned income at which the California EITC's second phase-out reaches zero, one qualifying child
+    source: "The 2026 EITC Table, every row (SUG-4232, §1)"
+    value: 34012.35
+  calEitcTailEndTwoChildren:
+    label: Earned income at which the California EITC's second phase-out reaches zero, two qualifying children
+    source: "The 2026 EITC Table, every row (SUG-4232, §1)"
+    value: 34012.23
+  calEitcTailEndThreeChildren:
+    label: Earned income at which the California EITC's second phase-out reaches zero, three or more qualifying children
+    source: "The 2026 EITC Table, every row (SUG-4232, §1)"
+    value: 34005.38
+  calYoungChildCredit:
+    label: Young Child Tax Credit and Foster Youth Tax Credit, most for each
+    source: "3514 Booklet, Young Child Tax Credit: the maximum credit amount is $1,229 (the Foster Youth Tax Credit's the same)"
+    value: 1229
+  calYoungChildThreshold:
+    label: Earned income over which the Young Child and Foster Youth Tax Credits go down
+    source: "3514 Booklet, Young Child Tax Credit: a threshold amount of $28,357 (FTB 3514, lines 25 and 36)"
+    value: 28357
+  calYoungChildReduction:
+    label: Reduction of the Young Child or Foster Youth Tax Credit for each $100 over the threshold
+    source: "3514 Booklet, FTB 3514 lines 26 and 27: reduced by $21.58 for each $100 over the threshold (line 38, one claimant of the FYTC, the same)"
+    value: 21.58
+  calFosterYouthReductionBoth:
+    label: Reduction of the Foster Youth Tax Credit for each $100 over the threshold when both spouses claim it
+    source: "3514 Booklet, FTB 3514 line 38: $43.16 when both taxpayer and spouse/RDP claim the FYTC, two decimal places, do not round"
+    value: 43.16
+
+questions:
+  # Asked as the shared machinery's livedInStateAllYear (rules/us/2026/state-returns.yaml), whose refusal names
+  # California's Form 540NR (ST.scopeResidency).
+  livedInCaliforniaAllYear: null
+
+lines:
+  # Exemption credits (lines 7 to 11): the years 2026's Booklet will name.
+  CAL.ownSenior:
+    label: 65 or older and not a dependent (1 for yes)
+    formula: "if(person.ageDayBefore >= 65, if(answer.canBeClaimed, 0, 1), 0)"
+    source: >-
+      Form 540 Booklet, line 9: "If your 65th birthday is on January 1, {nextYear}, you are considered to be age 65 on
+      December 31, {year}", an age reached on the day before the birthday
+  F540.9box:
+    label: Senior exemptions
+    formula: "line.CAL.ownSenior + if(line.US.joint == 1, spouse.line.CAL.ownSenior, 0)"
+    source: "Form 540, line 9, and Booklet, line 9: 65 or older by December 31, {year}, and not claimed as a dependent"
+
+  # Income: Schedule CA (540), Part I. California keeps the $5,000 exclusion of dependent care benefits, so what the
+  # federal $7,500 excluded over it is added back in column C.
+  CAL.careExcluded:
+    label: Dependent care benefits California excludes
+    formula: >-
+      if(line.F2441.15 == 0, 0, min(line.F2441.20,
+      if(line.US.separate == 1 and line.US.careUnmarried == 0, param.caCareBenefitsMaxSeparate, param.caCareBenefitsMax)))
+    source: >-
+      Federal Form 2441, lines 15 to 25, with California's limit (Summary, sec. 70404): the smallest of the benefits, the
+      expenses and the earned income (line 20), and $5,000 ($2,500 married filing separately)
+  SCA.1e:
+    label: Dependent care benefits the federal return excludes and California taxes, added
+    formula: "round(max(0, line.F2441.25 - line.CAL.careExcluded), 0)"
+    source: >-
+      Schedule CA (540), Part I, line 1e (wages), column C: the benefits excluded on federal Form 2441, line 25, over
+      California's exclusion (Summary, sec. 70404; the 2021 Schedule CA instructions, line 1, column C, for the same
+      difference). The 2026 instructions, which will number the line, aren't out yet
+  SCA.10C:
+    label: Income additions
+    formula: "line.SCA.1h + line.SCA.1e + line.SCA.2C"
+
+  # Deductions: Schedule CA (540), Part II. Column A is federal Schedule A before the 0.5% floor on gifts and the new
+  # limit on itemized deductions, which California doesn't follow.
+  SCA.17A:
+    label: Federal itemized deductions, column A
+    formula: "round(line.SA.4 + line.SA.7 + line.SA.10 + line.SA.14, 0)"
+    source: >-
+      Schedule CA (540), Part II, line 17, column A: federal Schedule A, lines 4, 7, 10 and 14, the gifts before the 0.5%
+      floor of line 15 and without line 17's limit. California conforms to neither (Summary, secs. 70425 and 70111:
+      "No"), so Schedule CA starts from the deductions before them
+  # Line 5e's part of column C (#138 named it SCA.7C, and SCA.17C, {lastYear}'s, adds line 4's HSA-paid medical
+  # expenses to it), with {year}'s limit.
+  SCA.7C:
+    label: State and local taxes over the federal limit, added
+    formula: "round(line.SA.5d - line.SA.5e, 0)"
+    source: "Schedule CA instructions, line 5e: California doesn't conform to the federal limit on state and local taxes ($40,400 for 2026); the amount over it goes in column C (lines 5e and 7)"
+  # Federal Schedule A takes mortgage insurance premiums again from 2026 (line 8d, in line 10, and so in column A).
+  # California doesn't allow them: Schedule CA subtracts them in column B, with the state and local income tax.
+  SCA.17B:
+    label: State and local income tax and mortgage insurance premiums, subtracted
+    formula: "round(line.SA.5a, 0) + round(line.SA.8d, 0)"
+    source: >-
+      Schedule CA (540), Part II, column B: line 5a, "California does not allow a deduction for state and local income
+      tax" (Schedule CA instructions, line 5a); and line 8d, the mortgage insurance premiums of federal Schedule A, line
+      8d: "California specifically does not conform to the federal deduction for ... mortgage insurance premiums"
+      (Summary, sec. 70108: Does California Conform? No; R&TC 17201 and 17225), as the 2021 Schedule CA instructions,
+      line 8d, said: "California does not allow a deduction for mortgage insurance premiums. Enter the amount from column
+      A, line 8d on column B, line 8d". The 2026 instructions, which will number the line, aren't out yet
+  # The AGI limitation amounts of 2026 (caLimit*) aren't published yet (FTB's 2026 Form 540 Booklet), so a return they
+  # could change is refused until they are (Chengjun Yuan's decision of 2026-12-26 to apply the January 15 rule now;
+  # SUG-9483, the cut-off list). CAL.limit is compared only with federal AGI (F540.13), in SCA.limitation and the
+  # exemption credits' reduction (SP.18 takes the first back), and 2026's amounts are indexed up from 2025's, which
+  # caLimit* still hold: a return at or under 2025's amount for its filing status is worked out the same with either.
+  CALSCOPE.agiLimitation:
+    label: A federal AGI over {lastYear}'s AGI limitation amount, while {year}'s isn't published
+    formula: >-
+      if(line.F540.13 <= line.CAL.limit, 0, if(line.US.jointRates == 1,
+      unsupported("California's {year} AGI limitation amounts aren't published yet (FTB's {year} Form 540 Booklet), so Taxi doesn't prepare a California return with a federal AGI over ${param.caLimitJoint} filing jointly or as a qualifying surviving spouse until they are"),
+      if(line.US.hoh == 1,
+      unsupported("California's {year} AGI limitation amounts aren't published yet (FTB's {year} Form 540 Booklet), so Taxi doesn't prepare a California return with a federal AGI over ${param.caLimitHead} as head of household until they are"),
+      unsupported("California's {year} AGI limitation amounts aren't published yet (FTB's {year} Form 540 Booklet), so Taxi doesn't prepare a California return with a federal AGI over ${param.caLimitSingle} filing single or separately until they are"))))
+    source: >-
+      2026 Booklet, line 32, AGI Limitation Worksheet, line b, and the Schedule CA (540) instructions' Itemized
+      Deductions Worksheet (R&TC 17054.1(f), 17077): not published yet. {lastYear}'s amounts: $252,203 single or married
+      filing separately, $504,411 jointly or qualifying surviving spouse, $378,310 head of household
+
+  # Tax (line 31): the 2026 Tax Table.
+  CAL.tableMiddle:
+    label: The middle of the California Tax Table's row for line 19
+    formula: >-
+      if(line.F540.19 <= 50, 25, (floor(line.F540.19 - 51, 100) + 50 + min(floor(line.F540.19 - 51, 100) + 150, param.caTaxTableLimit)) / 2)
+    source: >-
+      Tax Table: a first row of $1 to $50, then rows $100 wide ($51 to $150) to $100,000, the last $99,951 to $100,000;
+      each row's tax is the tax on the middle of the row ($50 above the row's start), to the nearest dollar, which every
+      row of the 2026 Tax Table matches (SUG-4232, §4)
+
+  # Schedule P (540): the Certain January 1 Birthdays rule, for 2026.
+  SP.22:
+    label: Exemption amount
+    formula: >-
+      if(line.US.joint == 0 and line.US.claimable == 1 and person.ageDayBefore < 24,
+      min(max(0, line.CAL.amtExemptionFull - round(max(0, line.SP.21 - line.CAL.amtPhaseOut) * param.caAmtPhaseOutRate, 0)), param.caAmtChildAmount + round(line.US.earnedIncome, 0)),
+      max(0, line.CAL.amtExemptionFull - round(max(0, line.SP.21 - line.CAL.amtPhaseOut) * param.caAmtPhaseOutRate, 0)))
+    source: >-
+      Schedule P instructions, line 22 and the Exemption Worksheet: 25% of AMTI over the threshold off the exemption; for
+      someone under 24 whom another can claim (not on a joint return), at most earned income plus $10,000. Born on
+      January 1, 2003, someone is considered to be age 24 at the end of {year} (Certain January 1 Birthdays)
+
+  # Form FTB 3506. Line 7 takes the federal decimal, so 2026's federal rate (California follows IRC 21 for the year:
+  # Summary, sec. 70405, "Yes, with modifications"). With dependent care benefits, Part III works with California's
+  # $5,000 exclusion. Without them, line 3 is {lastYear}'s: the care of the qualifying persons FTB 3506 counts (F3506.2,
+  # rules/us/2025/california.yaml: federal line 2's, less a dependent whose ITIN is applied for; Chengjun Yuan's answer
+  # on SUG-9142, incident SUG-8918's Fix B), at most $3,000 or $6,000 by their count. With Part III, a dependent applying
+  # for an ITIN on federal line 2 is refused (F3506.12), so federal line 27's count is FTB 3506's.
+  F3506.3:
+    label: Qualified expenses
+    formula: >-
+      if(line.US.carePartIII == 1, round(min(max(0, line.F2441.27 - line.CAL.careExcluded), max(0, line.US.careExpenses - line.CAL.careExcluded)), 0),
+      if(line.F3506.2 == 0, 0, round(min(sum(dependants.DEP.caCareCounted), if(line.F3506.2 >= 2, param.careLimitTwo, param.careLimitOne)), 0)))
+    source: >-
+      FTB 3506, line 3: the care of the persons on line 2, at most $3,000 for one qualifying person or $6,000 for two or
+      more; with dependent care benefits, FTB 3506 Part III with California's exclusion (Summary, sec. 70404): the
+      smaller of $3,000 or $6,000 less the benefits California excludes, and the expenses less those benefits
+  F3506.7:
+    label: Decimal amount for federal AGI
+    formula: "line.F2441.8"
+    source: >-
+      3506 instructions, line 7: the federal decimal for federal AGI (R&TC 17052.6(a); Summary, sec. 70405), 2026's .50
+      down to .35, then to .20 over $75,000 ($150,000 jointly). The 2026 chart is keyed to the California filing status
+      and stops at $100,000, the credit's limit; the two filing statuses agree on every California return Taxi prepares,
+      as it refuses registered domestic partners in California (community-property.yaml). Row by row it is the same as
+      FTB's 2026 charts up to $100,000, but those are read on Form 540 line 13 in whole dollars, so at a row's edge the
+      decimal can differ by .01 (SUG-9175 §4) until FTB 3506 line 7 has charts of its own (SUG-9229)
+  # {lastYear}'s, with Fix B's refusals (rules/us/2025/california.yaml): Part IV with a dependent applying for an ITIN
+  # on federal line 2, and a spouse's student months partly only at a night school.
+  F3506.12:
+    label: Child and dependent care expenses credit
+    formula: >-
+      if(line.US.careExpenses == 0, 0, if(line.F2441.2 == 0, 0, if(line.US.careUnmarried == 0, 0, if(line.F540.13 > param.caCareAgiLimit, 0,
+      if(line.US.carePartIII == 1 and line.F3506.2 < line.F2441.2,
+      unsupported("A qualifying person for the care credit has an ITIN applied for with this return, and you have dependent care benefits: California's form FTB 3506 can't count that person until the ITIN is issued, but its Part IV excludes the benefits paid for everyone's care, and its instructions don't say how they then come off the care it counts: this app doesn't prepare the California credit then"),
+      if(line.F3506.2 == 0, 0,
+      if(answer.caCareInCalifornia,
+      if(line.CAL.careNightSchool > 0,
+      unsupported("Your spouse's months as a full-time student count for the California credit only at a school that isn't a night school (instructions for form FTB 3506, line 5), and this app can't tell those months apart: it doesn't prepare the California credit then"),
+      line.F3506.10),
+      unsupported("Care given outside California doesn't count for the California credit, and this app can't split it: form FTB 3506, line 2"))))))))
+    source: >-
+      FTB 3506, line 12: line 10 (no {lastYear} expenses, line 11); federal AGI of $100,000 or less and care in California (3506
+      instructions, C and line 9); none without a qualifying person whose number is on the return (F3506.2)
+
+  # Form FTB 3514, with the 2026 EITC Table.
+  CAL.eitcAge:
+    label: You, or your spouse filing jointly, are 18 or older (1 for yes)
+    formula: "if(person.ageDayBefore >= param.calEitcAge, 1, if(line.US.joint == 1, if(spouse.person.ageDayBefore >= param.calEitcAge, 1, 0), 0))"
+    source: "3514 Booklet, Step 4: 18 or older means born on or before January 1, 2009, an age reached on the day before the birthday"
+  CAL.eitcIncomeTests:
+    label: Meets the California EITC's tests of income (1 for yes)
+    formula: >-
+      if(line.F3514.19 < 1, 0, if(line.F3514.4 > param.calEitcInvestmentLimit, 0,
+      if(line.F540.13 >= param.calEitcLimit or line.F3514.19 >= param.calEitcLimit, 0, 1)))
+    source: >-
+      3514 Booklet, Step 1 a (federal AGI under $34,051), Step 2 (investment income) and Differences (earned income
+      under $34,051)
+  CAL.eitcMiddleEarned:
+    label: Middle of the EITC Table's row for earned income
+    formula: "floor(line.F3514.19 - 1, 50) + 25.5"
+    source: "2026 EITC Table: rows $50 wide from $1 ($1 to $50, $51 to $100), each worked out on its middle"
+  CAL.eitcValueEarned:
+    label: California EITC on the earned income row, before rounding
+    formula: >-
+      if(line.CAL.eitcMiddleEarned <= line.CAL.eitcPeak, line.CAL.eitcRate * line.CAL.eitcMiddleEarned,
+      max(line.CAL.eitcRate * (2 * line.CAL.eitcPeak - line.CAL.eitcMiddleEarned), line.CAL.eitcTailRate * (line.CAL.eitcTailEnd - line.CAL.eitcMiddleEarned), 0))
+    source: >-
+      The 2026 EITC Table, checked row by row (SUG-4232, §1): up at the rate to the peak, down at the same rate, then
+      down at the second phase-out rate to zero, whichever is larger (R&TC 17052(b) and (o))
+  # The 2026 EITC Table's last row ($34,001 to $34,050) is $1 in every column, where the formula gives less than $1, or
+  # less than zero: every eligible row is at least $1.
+  CAL.eitcTableEarned:
+    label: California EITC from the EITC Table for earned income
+    formula: "max(1, round(line.CAL.eitcValueEarned, 0))"
+    source: "The 2026 EITC Table: to the nearest dollar, and at least $1 (its last row, $34,001 to $34,050, is $1 in every column)"
+  CAL.eitcTableAGI:
+    label: California EITC from the EITC Table for federal AGI
+    formula: "max(1, round(line.CAL.eitcValueAGI, 0))"
+    source: "The 2026 EITC Table: to the nearest dollar, and at least $1 (its last row is $1 in every column)"
+  F3514.20:
+    label: California earned income tax credit
+    formula: >-
+      if(line.CAL.eitcEligible == 0, 0, if(line.F540.13 == line.F3514.19 or line.F540.13 < line.CAL.eitcPeak,
+      line.CAL.eitcTableEarned, min(line.CAL.eitcTableEarned, line.CAL.eitcTableAGI)))
+    source: >-
+      3514 Booklet, California Earned Income Tax Credit Worksheet: the credit on earned income; when federal AGI differs
+      and isn't under the line 5 amount ($4,819, $7,236 or $10,157), the smaller of that and the credit on AGI
+  CAL.youngReduction:
+    label: Young Child Tax Credit reduction, for one credit
+    formula: >-
+      floor(floor(max(0, line.F3514.19 - param.calYoungChildThreshold) / 100, 0.01) * param.calYoungChildReduction, 0.01)
+    source: "FTB 3514, lines 25 to 27: the excess over $28,357 divided by 100, and times $21.58, each to two decimals, not rounded"
+  F3514.28:
+    label: Young Child Tax Credit
+    formula: >-
+      if(line.CAL.eitcEligible == 0 or line.CAL.youngChildren == 0, 0,
+      if(param.calYoungChildCredit - line.CAL.youngReduction <= 0, 0, if(param.calYoungChildCredit - line.CAL.youngReduction < 1, 1,
+      round(param.calYoungChildCredit - line.CAL.youngReduction, 0))))
+    source: "FTB 3514, line 28: $1,229 less the reduction; between $0 and $1, $1; otherwise to the nearest dollar"
+  F3514.38:
+    label: Foster Youth Tax Credit reduction
+    formula: >-
+      floor(floor(max(0, line.F3514.19 - param.calYoungChildThreshold) / 100, 0.01)
+      * if(line.CAL.fosterYouths == 2, param.calFosterYouthReductionBoth, param.calYoungChildReduction), 0.01)
+    source: "FTB 3514, lines 36 to 38: line 37 times $21.58 (one claimant) or $43.16 (both), to two decimals, not rounded"
+  F3514.39:
+    label: Foster Youth Tax Credit
+    formula: >-
+      if(line.CAL.eitcEligible == 0, 0, if(line.CAL.fosterYouths == 0, 0,
+      if(line.CAL.fosterYouths * param.calYoungChildCredit - line.F3514.38 <= 0, 0,
+      if(line.CAL.fosterYouths * param.calYoungChildCredit - line.F3514.38 < 1, 1,
+      round(line.CAL.fosterYouths * param.calYoungChildCredit - line.F3514.38, 0)))))
+    source: "FTB 3514, line 39: line 35 ($1,229, or $2,458 when both claim) less line 38; between $0 and $1, $1; otherwise to the nearest dollar"
+
+  # The balance.
+  F540.99:
+    label: Overpaid tax available this year
+    formula: "line.F540.97"
+    source: "Form 540, line 99: line 97 less the amount applied to {nextYear} estimated tax (line 98, none)"
+
+  # What the California return doesn't work out. From 2026 the shared machinery refuses a part-year resident or
+  # nonresident, spouses in two states, and wages or state tax for another state (line.ST.scope, state-returns.yaml), in
+  # place of California's own residency and withholding refusals.
+  CALSCOPE.return:
+    label: California situations this app doesn't handle yet
+    formula: >-
+      line.ST.scope + line.CALSCOPE.coverage + line.CALSCOPE.youngChild + line.CALSCOPE.hsa + line.CALSCOPE.agiLimitation
+  CALSCOPE.residency: null
+  CALSCOPE.withholding: null
+  CAL.ownOtherStateTax: null

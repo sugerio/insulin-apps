@@ -1,5 +1,5 @@
-import { PDFArray, PDFDict, PDFDocument, PDFName, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
-import { amountStyleOf, formAmount, formNumber, type FilledForm, type PlacedMark } from "../../shared/engine/forms.ts";
+import { PDFArray, PDFDict, PDFDocument, PDFName, StandardFonts, degrees, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { amountStyleOf, formAmount, formNumber, styleOf, type FilledForm, type PlacedAmount, type PlacedMark } from "../../shared/engine/forms.ts";
 import { isRevenuQuebec, type FormSpec } from "../../shared/engine/rules.ts";
 import type { ByHandSheet } from "../../shared/engine/by-hand.ts";
 import { decryptPdf } from "./pdf-decrypt.ts";
@@ -9,9 +9,12 @@ import { decryptPdf } from "./pdf-decrypt.ts";
 // then a worksheet that says how every number was worked out. Each amount is drawn at its place on
 // the form's own page (the IRS's fill-in forms lose their empty fields first, so a reader shows only what is drawn): dollars ending just left of the line between dollars and
 // cents, cents just right of it (in a box with no such line, the amount with its decimal point ends at the box's end),
-// in its agency's style (amountStyleOf). A whole number ends where its dollars would; text starts at its box (smaller
+// in its agency's style, or its own (styleOf). A whole number ends where its dollars would; text starts at its box (smaller
 // when it doesn't fit, but never below 8 points: one that still doesn't fit is left for the worksheet), a date and the
-// digits after FTB 3506's printed decimal point have one digit per cell, and a tick is an X. Everything is in black
+// digits after FTB 3506's printed decimal point have one digit per cell, and a tick is an X. A form's own settings
+// (forms.yaml) change that for the forms that ask: a tick is an oval filled to its box, an amount in a comb has one
+// digit per cell, the last in the last cell (right-aligned to Virginia's printed ".00"), and an amount written unsigned
+// has its line's LOSS box or oval filled, or a "-" in its sign box (Ohio's), when it is negative. Everything is in black
 // ink: New York asks for black only (IT-201-I, "How to fill in the forms") and the IRS for black on a substitute form
 // (Pub 1167 §3.2.3); the CRA, Revenu Québec and California take it.
 
@@ -69,10 +72,16 @@ export async function buildReturnPdf(
     dropFields(source);
     const pages = await out.copyPages(source, source.getPageIndices());
     for (const page of pages) out.addPage(page);
-    const style = amountStyleOf(filled.form.url);
+    const style = styleOf(filled.form);
     for (const amount of filled.amounts) {
       const page = pages[amount.page - 1];
       if (!page) continue;
+      // The mark is beside the line, on its own page (the compiler checks it is the line's).
+      if (amount.negative) drawNegative(pages[amount.negative.page - 1] ?? page, font, amount.negative);
+      if (amount.cell !== undefined && amount.cells !== undefined) {
+        drawComb(page, font, amount, amount.cell, amount.cells);
+        continue;
+      }
       // A whole-dollar form (California's, New York's) prints its own cents: a whole amount is written as dollars only,
       // and a decimal in a box with no point printed (New York's IT-216 line 10) with its decimal point. A ratio (Form
       // 1116's line 19) is written with the decimals it was worked out to.
@@ -122,9 +131,40 @@ function dropFields(doc: PDFDocument): void {
   doc.catalog.delete(PDFName.of("AcroForm"));
 }
 
+/** An amount in a comb: its digits, unsigned, one per cell and centred in it, the last digit in the comb's last cell. */
+function drawComb(page: PDFPage, font: PDFFont, amount: PlacedAmount, cell: number, cells: number): void {
+  const digits = [...amount.value.abs().toString()];
+  digits.forEach((digit, index) => {
+    const at = cells - digits.length + index;
+    page.drawText(digit, { x: amount.x + cell * (at + 0.5) - font.widthOfTextAtSize(digit, SIZE) / 2, y: amount.y, size: SIZE, font, color: INK });
+  });
+}
+
+/** A negative amount's mark beside its line: its LOSS box or oval filled, or a "-" centred in its sign box. */
+function drawNegative(page: PDFPage, font: PDFFont, mark: NonNullable<PlacedAmount["negative"]>): void {
+  if (mark.mark === "fill") {
+    fillOval(page, mark.x, mark.y, mark.width, mark.height);
+    return;
+  }
+  // Helvetica's hyphen is about 0.28 of the size above the baseline.
+  page.drawText("-", { x: mark.x - font.widthOfTextAtSize("-", SIZE) / 2, y: mark.y - SIZE * 0.28, size: SIZE, font, color: INK });
+}
+
+/**
+ * An oval filled to the box centred at x and y, as a fill-in form fills it. Drawn rotated by nothing, which pdf-lib
+ * writes as one path; unrotated, it saves and restores the graphics state inside the path, which a PDF mustn't do.
+ */
+function fillOval(page: PDFPage, x: number, y: number, width: number, height: number): void {
+  page.drawEllipse({ x, y, xScale: width / 2, yScale: height / 2, color: INK, rotate: degrees(0) });
+}
+
 /** Writes a name, a date, a whole number or a tick at its place; false for a text too long for its box, left empty. */
 function drawMark(page: PDFPage, font: PDFFont, clean: (text: string) => string, mark: PlacedMark): boolean {
   if (mark.kind === "tick") {
+    if (mark.oval) {
+      fillOval(page, mark.x, mark.y, mark.oval.width, mark.oval.height);
+      return true;
+    }
     // An X centred in the box: Helvetica's capitals are about 0.72 of the size high.
     page.drawText("X", { x: mark.x - font.widthOfTextAtSize("X", SIZE) / 2, y: mark.y - SIZE * 0.36, size: SIZE, font, color: INK });
     return true;

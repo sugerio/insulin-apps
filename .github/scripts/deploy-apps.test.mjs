@@ -209,6 +209,59 @@ test("every gateway variable for this repository's apps fits Cloudflare's 5 KB a
   }
 })
 
+test('the deploy measures each SITE_APP_<APP> variable in UTF-8 bytes and refuses one over 5 KB before it builds or deploys anything', async () => {
+  const root = await fixtureRepository()
+  const manifest = JSON.parse(await readFile(join(root, 'alpha-app', 'package.json'), 'utf8'))
+  const write = (navigation, insulin = {}) => writeFile(join(root, 'alpha-app', 'package.json'), JSON.stringify({ ...manifest, insulin: { ...insulin, navigation } }))
+  const config = async () => buildGatewayConfig({ root: '/repository', apps: await listApps(root), settings: readSettings(settings()), databaseId: null })
+
+  // A personal app's own level 1 and its settings items, as Taxi's would be: they reach the gateway, marked.
+  await write([
+    { key: 'returns', label: 'Returns', icon: 'file-text', path: '/returns' },
+    { key: 'sharing', label: 'Sharing', icon: 'send', path: '/sharing', section: 'settings' },
+  ], { personal: true })
+  assert.deepEqual((await config()).vars.SITE_APP_ALPHA_APP.navigation, [
+    { key: 'returns', label: 'Returns', icon: 'file-text', path: '/returns' },
+    { key: 'sharing', label: 'Sharing', icon: 'send', path: '/sharing', section: 'settings' },
+  ])
+
+  // The worst case list-apps.mjs accepts: 12 items with the longest key, label and path, the 8 ordinary ones in groups
+  // of the longest name, and 4 settings items. Over 5,000 bytes, so the deploy refuses it, naming the variable.
+  const longest = (i, extra) => ({
+    key: `${String(i).padStart(2, '0')}${'k'.repeat(38)}`, label: 'L'.repeat(40), icon: 'layout-dashboard',
+    path: `/${String(i).padStart(2, '0')}${'p'.repeat(197)}`, role: 'EDITOR', maxRole: 'EDITOR', ...extra,
+  })
+  const worst = Array.from({ length: 12 }, (_, i) => longest(i, i < 4 ? { section: 'settings' } : { group: 'G'.repeat(40) }))
+  await write(worst)
+  const bytes = Buffer.byteLength(JSON.stringify(siteAppEntry((await listApps(root))[0], { source: 'https://github.com/sugerio/insulin-apps/tree/main/alpha-app' })), 'utf8')
+  assert.ok(bytes > 5000, `the worst case is ${bytes} bytes`)
+  await assert.rejects(config, new RegExp(`App "alpha-app": its gateway variable SITE_APP_ALPHA_APP is ${bytes} bytes, over Cloudflare's 5 KB a variable \\(5,000 bytes\\)`))
+  const out = await tempDirectory('deploy-apps-too-large-')
+  await assert.rejects(
+    () => deployApps({ root, out, environment: settings(), dryRun: true, skipBuild: true, spawn: () => assert.fail('spawned') }),
+    /SITE_APP_ALPHA_APP is \d+ bytes, over Cloudflare's 5 KB/,
+  )
+  assert.equal(existsSync(join(out, 'plan.json')), false, 'refused before a plan: nothing built, migrated or deployed')
+  // A deploy of that app alone refuses it too: in a release the apps go live before the gateway reads their variables.
+  await assert.rejects(
+    () => deployApps({ root, out, environment: settings(), dryRun: true, skipBuild: true, only: 'alpha-app', spawn: () => assert.fail('spawned') }),
+    /SITE_APP_ALPHA_APP is \d+ bytes/,
+  )
+
+  // Eleven of those items fit, with their four settings items.
+  await write(worst.slice(0, 11))
+  const fits = JSON.stringify((await config()).vars.SITE_APP_ALPHA_APP)
+  assert.ok(Buffer.byteLength(fits, 'utf8') <= 5000, `${Buffer.byteLength(fits, 'utf8')} bytes`)
+  assert.equal(JSON.parse(fits).navigation.filter((item) => item.section === 'settings').length, 4)
+
+  // Bytes, not characters: the same eleven with labels of 40 two-byte letters don't.
+  const accented = worst.slice(0, 11).map((item) => ({ ...item, label: 'é'.repeat(40) }))
+  await write(accented)
+  const characters = JSON.stringify(siteAppEntry((await listApps(root))[0], { source: 'https://github.com/sugerio/insulin-apps/tree/main/alpha-app' })).length
+  assert.ok(characters <= 5000, `${characters} characters`)
+  await assert.rejects(config, /SITE_APP_ALPHA_APP is \d+ bytes, over Cloudflare's 5 KB/)
+})
+
 test('extracts and validates the sender address', () => {
   assert.equal(emailAddress('sender@example.com'), 'sender@example.com')
   assert.equal(emailAddress('Example Sender <sender@example.com>'), 'sender@example.com')

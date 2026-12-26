@@ -245,14 +245,17 @@ section open in it).
     organizations and the link to create one. In an app it reads `/__insulin/me` and switches through
     `/__insulin/switch-org`, as the account bar does; on the gateway the page renders it;
   - the app's sections, from its navigation manifest (below), each an icon and a label, under optional group headings;
-  - then the platform's items, in every app: **Docs** (the app's in-app Docs) and, except in a personal app (§2.6),
-    which has no settings pages and puts a switcher of its own (the person's records and those shared with them) in the
-    organization switcher's place, **Settings**, whose level 2 is
-    People, Integrations, API access and Connect AI. Those four stay the gateway's pages on the apex
+  - then the platform's items, in every app: **Docs** (the app's in-app Docs) and **Settings**, whose level 2 lists the
+    app's own settings items first (the manifest's items with `section: "settings"`, below), then People,
+    Integrations, API access and Connect AI. Those four stay the gateway's pages on the apex
     (`insulinapps.com/apps/<app>/settings/...`, §3), so an app's code can never read or submit them; the app links to
     them (`/__insulin/me` gives their addresses as `settings: { users, integrations, api, connectAi }`, null where the
     person can't use the app, and the apex's origin as `apex`), and they render with that app's own level 1, so they
-    read as part of the app;
+    read as part of the app. A personal app (§2.6) puts a switcher of its own (the person's records and those shared
+    with them) in the organization switcher's place, and its level 2 never has People: `/__insulin/me` gives its
+    `settings` from the person alone, never from an organization, with `users` always null and each of the other
+    three null until that page serves a personal app (none does yet). The app shows Settings only when its level 2
+    has an item, and links only the pages it is given;
   - at the bottom, the person: their initials and name, with Account and Sign out.
 - **Level 2, the section column** (224px; 56px collapsed): shown when the open level-1 item has sub-items, which it
   lists under optional group headings, with a header naming the section. The page's own header carries the breadcrumb
@@ -283,8 +286,11 @@ pages (landing, sign-in, the docs), invitations, the consent page and the messag
 - **The account pages**: the organization's level 1, and **Account** in level 2: Profile, Security, AI agents.
 - **An app's settings pages**: the app's level 1 with the items the person's role in that app reaches (a custom role
   counts as the built-in role it is sent as, §2.4), consecutive items of one `group` under one heading, and no
-  children (they are the app's own level 2); then Docs (`https://<app>.insulinapps.com/docs`) and Settings. The
-  breadcrumb starts with the app: Cap Table › Settings › People.
+  children (they are the app's own level 2); then Docs (`https://<app>.insulinapps.com/docs`) and Settings. Settings'
+  level 2 is the app's own settings items that role reaches, on the app's host, then People, Integrations, API access
+  and Connect AI; Settings links to its first item. A personal app's is built from the person alone, with no
+  organization needed: its settings items, then only the pages that serve a personal app (none yet, so its settings
+  pages still answer 404, §2.6), never People. The breadcrumb starts with the app: Cap Table › Settings › People.
 - The open level-1 item whose level 2 holds the page has `aria-current="true"`; the page's own item `"page"`.
 - The organization switcher also links **All apps** (the home page). Switching from a page opened with `?org=` comes
   back without it, so the page shows the organization just chosen.
@@ -307,7 +313,8 @@ and the gateway both render from:
 "navigation": [
   { "key": "envelopes", "label": "Envelopes", "icon": "inbox", "path": "/envelopes",
     "children": [{ "key": "drafts", "label": "Drafts", "icon": "file-pen", "path": "/envelopes?status=draft" }] },
-  { "key": "templates", "label": "Templates", "icon": "files", "path": "/templates", "role": "EDITOR" }
+  { "key": "templates", "label": "Templates", "icon": "files", "path": "/templates", "role": "EDITOR" },
+  { "key": "branding", "label": "Branding", "icon": "signature", "path": "/branding", "role": "ADMIN", "section": "settings" }
 ]
 ```
 
@@ -317,15 +324,23 @@ bundles (`list-apps.mjs` lists them); `path` starts with `/` on the app's host a
 consecutive items with the same group share (an item without one has none); `role` (optional) is the least app role
 that sees it (VIEWER by default), and `maxRole` (optional) the most (ADMIN by default; an item for viewers only, such
 as a holder's own pages, says VIEWER); `children` holds level 2, the same fields without `children`. At most 12 items,
-and 12 children each. `list-apps.mjs` refuses a malformed manifest, and the deploy passes its level 1 to the gateway
-in its `SITE_APP_<APP>` variable, without children: the gateway never draws an app's level 2, and a Worker variable holds at most 5 KB
-(`deploy-apps.test.mjs` keeps every gateway variable for this repository's apps under it). Docs and Settings are added
-by the platform and aren't in the manifest.
+and 12 children each. `section` (optional) is `"settings"` for one of the app's own settings items (a personal
+app's sharing page, say): it is drawn first in Settings' level 2, in the app and on the gateway's settings pages,
+instead of in level 1. Such an item has no `children` and no `group`, an app has at most 4 of them (among the 12),
+and its `path` keeps every rule below, so it is never under `/settings/*`, which the gateway keeps on every app host;
+a child has no `section`.
+`list-apps.mjs` refuses a malformed manifest, and the deploy passes its level 1 and settings items to the gateway in its
+`SITE_APP_<APP>` variable, without children: the gateway never draws an item's children. A Worker variable holds at
+most 5 KB, so the deploy measures each `SITE_APP_<APP>` variable as JSON in UTF-8 bytes, and refuses one over 5,000
+before it builds or deploys anything (`deploy-apps.test.mjs` keeps every gateway variable for this repository's apps
+under it, and its worst case, 12 of the longest items with 4 settings items, over it). Docs and Settings are added by
+the platform and aren't in the manifest.
 In detail: a key has at most 40 characters and is unique across items and children; a `group` is 1 to 40 characters;
 any other field is refused; a `path` may carry a query but no fragment, before its query holds no `%`, empty or dot
 segment, and stays off `/api/__suger/*` too; `home` and `check-circle`, Lucide's older names for `house` and
 `circle-check`, are accepted as well. `check-insulin-app.mjs` checks it as the deploy does; the gateway checks it again
-(a malformed one fails it closed, like the other fields), and an app without a manifest loads with none.
+(a malformed one fails it closed, like the other fields; a settings item that breaks its own rules is refused for the
+same reason in all four places), and an app without a manifest loads with none.
 
 ## 4. What tokens may reach
 

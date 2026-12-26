@@ -52,6 +52,18 @@ test("an app's navigation manifest is checked as the deploy checks it", async ()
   assert.doesNotMatch(fine, /insulin\./)
 })
 
+test("an app's settings items (section \"settings\") are checked as the deploy checks them, with the same reasons", async () => {
+  const item = (extra = {}) => ({ key: 'sharing', label: 'Sharing', icon: 'send', path: '/sharing', section: 'settings', ...extra })
+  const five = Array.from({ length: 5 }, (_, i) => item({ key: `s${i}`, path: `/s${i}` }))
+  assert.match(await check('diary', { insulin: { personal: true, navigation: five } }), /insulin\.navigation must have at most 4 settings items \(section "settings"\)/)
+  assert.match(await check('diary', { insulin: { navigation: [item({ children: [{ key: 'b', label: 'B', icon: 'list', path: '/b' }] })] } }), /insulin\.navigation\[0\] must not have children: a settings item is drawn in level 2/)
+  assert.match(await check('diary', { insulin: { navigation: [item({ group: 'Taxi' })] } }), /insulin\.navigation\[0\] must not have a group: a settings item is drawn in level 2/)
+  assert.match(await check('diary', { insulin: { navigation: [item({ path: '/settings/sharing' })] } }), /insulin\.navigation\[0\]\.path must not be one of the gateway's paths \(\/settings\)/)
+  assert.match(await check('diary', { insulin: { navigation: [item({ section: 'account' })] } }), /insulin\.navigation\[0\] must have section "settings" or none/)
+  const fine = await check('diary', { insulin: { personal: true, navigation: [{ key: 'returns', label: 'Returns', icon: 'file-text', path: '/returns' }, ...five.slice(0, 4)] } })
+  assert.doesNotMatch(fine, /insulin\./)
+})
+
 test("an app's scheduled path is checked as the deploy checks it, against its public paths", async () => {
   assert.match(await check('signing', { insulin: { publicPaths: ['/api/public/'], scheduled: '/api/public/tick' } }), /insulin\.scheduled must not be one of the app's public paths/)
   assert.match(await check('signing', { insulin: { scheduled: '/tick' } }), /insulin\.scheduled must be a path under \/api\//)

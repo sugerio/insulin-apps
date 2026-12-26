@@ -58,7 +58,7 @@
 "careBenefitsCarriedOver":"1500",
 "careBenefitsForfeited":"0",
 "paidHalfOfHome":true,
-"livedInNewYorkAllYear":true,
+"livedInStateAllYear":true,
 "nyLocality":"elsewhere",
 "nyPublicRetirement":"0",
 "nyOtherAdditions":false,
@@ -139,7 +139,8 @@
 "F1040.32b":"0",
 "F1040.33":"1624",
 "F1040.34":"1624",
-"F1040.37":"0"
+"F1040.37":"0",
+"IT216.14":"1188"
 }
 }
 }

@@ -58,7 +58,7 @@ describe("a year opened for one country", () => {
     const list = await json<YearList>(server.call("GET", "/api/years"));
     expect(list.supported).toEqual([
       { country: "ca", years: [2025, 2026] },
-      { country: "us", years: [2025, LATER] },
+      { country: "us", years: [2025, 2026, LATER] },
     ]);
     const us = await json<TaxYear>(start(LATER, "us", [jordan.id]), 201);
     expect(us.key).toBe(`${LATER}-us`);

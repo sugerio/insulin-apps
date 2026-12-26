@@ -54,7 +54,7 @@
 "priorYearCare":false,
 "paidHalfOfHome":true,
 "hasValidSSN":true,
-"livedInCaliforniaAllYear":true,
+"livedInStateAllYear":true,
 "caFullYearCoverage":true,
 "caUseTax":"0",
 "caPaidRent":false,

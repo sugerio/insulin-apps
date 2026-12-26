@@ -470,8 +470,9 @@ describe("the compile checks of the state machinery (rules.ts loadRuleSet)", () 
     expect(withState({ joint: "CA.typo" })).toThrow("states.CA: No line CA.typo");
     expect(withState({ required: "CA.typo" })).toThrow("states.CA: No line CA.typo");
     expect(withState({ agency: "Franchise Tax Board", site: "ftb.ca.gov" })).not.toThrow();
-    expect(withState({ agency: "Franchise Tax Board" })).toThrow("states.CA: Name its agency and its site together");
-    expect(withState({ site: "ftb.ca.gov" })).toThrow("states.CA: Name its agency and its site together");
+    // California's 2026 entry (states/ca/) names both, so each leaves the other out.
+    expect(withState({ agency: "Franchise Tax Board", site: undefined })).toThrow("states.CA: Name its agency and its site together");
+    expect(withState({ agency: undefined, site: "ftb.ca.gov" })).toThrow("states.CA: Name its agency and its site together");
     expect(withState({ agency: "Franchise Tax Board", site: "https://www.ftb.ca.gov/" })).toThrow("states.CA: Its site is a host name, such as tax.illinois.gov, not https://www.ftb.ca.gov/");
   });
 

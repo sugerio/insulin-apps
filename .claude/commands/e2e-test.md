@@ -112,7 +112,7 @@ Report the split, for example `captable: browser (holder view) · api (a Viewer 
 | Gateway | `startDev` (Phase 1), on port 8797: `http://insulinapps.localhost:8797/`, docs at `/docs/`, mail at `/__insulin/dev/mail`; with no app, a stub app at `captable.insulinapps.localhost` echoes the identity headers it gets | Signed up during the run: an Owner who creates the organization, then people invited as Admin, Editor or Viewer, or to specific apps with an app role or a custom role | `npm test` in `.github/hosting/gateway/` (Miniflare) |
 | `captable` | Built, then behind the gateway: `http://captable.insulinapps.localhost:8797/` | The run's Owner (Admin in every app), an Editor, and a Viewer, who sees only their own holdings, matched by e-mail | `TZ=UTC npm test`; the workerd smoke (`.github/scripts/workerd-smoke/`, `node smoke.mjs`) |
 | `esign` | Built, then behind the gateway over https, with Esign's local settings (Phase 1): `https://esign.insulinapps.localhost:8797/` | Members as above; signers have no account and reach the public paths with codes from the captured mail | `TZ=UTC npm test` (its editor test drives Chrome) |
-| `taxi` | Built, then behind the gateway: `http://taxi.insulinapps.localhost:8797/`. A change in a year that is compiled but not open yet (the United States' 2026 before it opens) opens that year on this stack with `appVars: { taxi: { TAXI_TEST_OPEN_YEARS: 'us:2026' } }` (Phase 1; `taxi/AGENTS.md`, "Commands"), which production ignores | People signed up during the run, each with a profile of their own (a personal app), and people a profile is shared with by address, as Admin, Editor or Viewer | `TZ=UTC npm test` |
+| `taxi` | Built, then behind the gateway: `http://taxi.insulinapps.localhost:8797/`. A change in a year that is compiled but not open yet (none today; a later year compiled before it opens, such as the United States' 2027) opens that year on this stack with `appVars: { taxi: { TAXI_TEST_OPEN_YEARS: 'us:2027' } }` (Phase 1; `taxi/AGENTS.md`, "Commands"), which production ignores | People signed up during the run, each with a profile of their own (a personal app), and people a profile is shared with by address, as Admin, Editor or Viewer | `TZ=UTC npm test` |
 | Public docs | `/docs/` on the local gateway, signed out | Nobody | The gateway's `npm run check:docs` |
 | CI/CD | None: GitHub Actions don't run here | None | `node --test .github/scripts/*.test.mjs`; `actionlint`; the release and deploy go in the checks after the merge (Phase 5) |
 
@@ -166,7 +166,7 @@ Skip with `--plans-only`.
    `.github/scripts/deploy-apps.mjs`, and `SUGER_MAIL_URL` at a relay proxy like its `startRelayProxy`. Run it with
    `run_in_background`. Note each started task in `$D/started.md`.
    **Taxi**, for a change in a year that is compiled but not open yet, also gets
-   `appVars: { taxi: { TAXI_TEST_OPEN_YEARS: 'us:2026' } }`: the year is then offered, started and reached on this
+   `appVars: { taxi: { TAXI_TEST_OPEN_YEARS: 'us:2027' } }` (that year, once compiled): the year is then offered, started and reached on this
    stack only (never on the production deploy), and the report says the run set it.
 4. **Wait for it.** Poll `http://insulinapps.localhost:8797/` (with `curl -k https://…` over https) until it
    answers, for up to 3 minutes. Then sign up the run's Owner: `/signup` (name, `@example.test` email, a password

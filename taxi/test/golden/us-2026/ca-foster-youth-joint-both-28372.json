@@ -34,7 +34,7 @@
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
 "hasValidSSN":true,
-"livedInCaliforniaAllYear":true,
+"livedInStateAllYear":true,
 "caEstimatedPayments":"0",
 "paidForCare":false,
 "caFullYearCoverage":true,
@@ -75,11 +75,12 @@
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
 "hasValidSSN":true,
-"livedInCaliforniaAllYear":true,
+"livedInStateAllYear":true,
 "caEstimatedPayments":"0",
 "fosterYouth":true,
 "digitalAssets":false,
 "died":"no",
+"caPaidRent":false,
 "medicaidWaiverPayments":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
@@ -115,7 +116,11 @@
 "F1040.27a":"0",
 "F1040.33":"0",
 "F1040.34":"0",
-"F1040.37":"0"
+"F1040.37":"0",
+"F3514.38":"6.47",
+"F3514.39":"2452",
+"CAL.fosterYouthBoth":"1",
+"CAL.fosterYouthSpouse":"0"
 }
 }
 }

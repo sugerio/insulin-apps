@@ -68,7 +68,7 @@ describe("the year in the US rule texts", () => {
       "questions.hasLossCarryover", // A capital loss carried over from {lastYear}
       "questions.monthsWithYou", // a dependant's
       "questions.priorYearCare",
-      "questions.livedInCaliforniaAllYear", // California's and New York's, until their 2026 rules (SUG-4238)
+      "questions.caPaidRent", // California's (states/ca/ keeps it)
       "questions.nyLocality",
       "hints.estimatedTaxPenalty",
       "slips.SSA",
@@ -154,6 +154,14 @@ describe("the year in the US rule texts", () => {
       ["lines.S1A.36b", "before January 2, 1961", "before January 2, 1962"],
       ["lines.US.eicTableEarned", "The 2025 EIC Table", "The draft 2026 EIC Table"],
       ["lines.NYS.ownAge59Before", "59½ before January 1, 2025 (born before July 1965)", "59½ before January 1, 2026 (born before July 1966)"],
+      // California's, in its 2026 folder (states/ca/; review finding F5 of PR #89)
+      ["lines.CAL.ownSenior", "January 1, 2026, you are considered to be age 65 on December 31, 2025", "January 1, 2027, you are considered to be age 65 on December 31, 2026"],
+      ["lines.SP.22", "born on January 1, 2002, you are considered to be age 24 at the end of 2025", "January 1, 2003, someone is considered to be age 24 at the end of 2026"],
+      ["lines.CAL.eitcAge", "born on or before January 1, 2008", "born on or before January 1, 2009"],
+      ["lines.F540.9box", "65 or older by December 31, 2025", "65 or older by December 31, 2026"],
+      ["lines.F540.99", "applied to 2026 estimated tax", "applied to 2027 estimated tax"],
+      ["lines.SCA.7C", "the $40,000 limit", "($40,400 for 2026)"],
+      ["lines.CAL.eitcIncomeTests", "federal AGI under $32,901", "federal AGI under $34,051"],
     ] as const;
     for (const [where, before, after] of rewritten) {
       expect(source(rules2025, where), where).toContain(before);
@@ -170,12 +178,17 @@ describe("the year in the US rule texts", () => {
     // unsupported() reasons), or for a change of the law for 2026 (Figures: US federal 2026, SUG-4230 §2). Every other
     // line works out what 2025's does. F6251.4 adds line 3, the limit in the 37% bracket taken back.
     // A line new in 2026 (the law's, the state machinery's, Washington's) isn't written again.
+    // California's and New York's 2026 folders (states/ca/, states/ny/) are checked apart, below.
     const compiled2025 = compiledRulesFor("us", 2025)!;
-    const written = readYear(join(RULES_ROOT, "us", "2026"))
-      .files.flatMap((file) => Object.keys((file.data as { lines?: Record<string, unknown> }).lines ?? {}))
-      .filter((id) => id in compiled2025.lines);
-    expect(written.length).toBeGreaterThan(20);
     const compiled2026 = compiledRulesFor("us", 2026)!;
+    const files = readYear(join(RULES_ROOT, "us", "2026")).files;
+    const linesOf = (state: boolean) =>
+      files
+        .filter((file) => file.path.includes("/states/") === state)
+        .flatMap((file) => Object.keys((file.data as { lines?: Record<string, unknown> }).lines ?? {}))
+        .filter((id) => id in compiled2025.lines && id in compiled2026.lines);
+    const written = linesOf(false);
+    expect(written.length).toBeGreaterThan(20);
     const working = (formula: string) => formula.replace(/unsupported\(\s*"[^"]*"/g, "unsupported(\"\"");
     const changed = written.filter((id) => working(compiled2026.lines[id]!.formula) !== working(compiled2025.lines[id]!.formula));
     expect(changed.sort()).toEqual(
@@ -209,6 +222,35 @@ describe("the year in the US rule texts", () => {
     );
     const relabelled = written.filter((id) => compiled2026.lines[id]!.label !== compiled2025.lines[id]!.label);
     expect(relabelled.sort()).toEqual(["US.ownBoxes", "SA.14", "US.boxTips"].sort());
+    // The states' own changes for 2026 (Figures: California and New York 2026, SUG-4232 §2); every other line their
+    // folders write again is for its words.
+    const stateChanged = linesOf(true).filter((id) => working(compiled2026.lines[id]!.formula) !== working(compiled2025.lines[id]!.formula));
+    expect(stateChanged.sort()).toEqual(
+      [
+        // CA-3, the $5,000 exclusion of dependent care benefits: Schedule CA's add-back and FTB 3506 Part III
+        ...["SCA.10C", "F3506.3"],
+        // CA-4, the EITC Table's $1; CA-5, Schedule CA from Schedule A before the floor and the new limit
+        ...["CAL.eitcTableEarned", "CAL.eitcTableAGI", "SCA.17A"],
+        // the shared machinery's refusals in place of California's own, and the AGI limitation over 2025's amounts refused
+        // (SUG-9483, the cut-off list)
+        "CALSCOPE.return",
+        // mortgage insurance premiums, which California doesn't allow, subtracted in Schedule CA's column B (FTB's Summary,
+        // sec. 70108; SUG-9483, the cut-off list)
+        "SCA.17B",
+        // NY-4, tips (line 31 in line 32); NY-5, New York's own care credit, and the city's share of it (the 2026 IT-216's
+        // line 18 divides by all the expenses, SUG-9483 §4.1); NY-6, gifts after the 0.5% floor
+        ...["IT201.32", "IT216.14", "NYS.nycCareShare", "IT216.24", "IT196.19"],
+        // the shared machinery's refusals in place of New York's own residency and W-2 withholding ones
+        ...["NYSCOPE.return", "NYSCOPE.withholding"],
+        // a married head of household's care credit refused only with care New York counts (SUG-9483 §8 item 7)
+        "NYSCOPE.care",
+        // New York's own qualifying individuals, under 13 at the close of the year (SUG-9483 §4.1 item 5)
+        ...["NYS.careLimit", "DEP.nyCareExpenses"],
+        // Fix B's numbers for New York's care credit on line 1's qualifying individuals, not federal line 2's (incident
+        // SUG-8918; Tax Law 606(c-2)(4))
+        ...["DEP.nyCareNumber", "DEP.nyCareAtin", "NYS.careNumbers"],
+      ].sort(),
+    );
   });
 
   it("refuses a separate return over each year's own Form 6251 line 4 figure, and names that figure", () => {

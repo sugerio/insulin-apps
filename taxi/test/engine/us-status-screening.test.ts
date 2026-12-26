@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 
 // The filing status and dependency conditions the US return neither asked nor refused (SUG-8978, from the audit's gaps,
@@ -39,6 +40,14 @@ const shown = (input: EngineInput, personId = "p1") => {
     unhandled: result.unhandled,
     missing: result.missing,
   };
+};
+/** The return of the person preparing it, printed: each form, with what it has at each place. */
+const printed = (input: EngineInput) => {
+  const evaluation = new Evaluation(rules2026, input);
+  const self = input.people.find((each) => each.role === "self")!.id;
+  const joint = input.family.maritalStatus === "married" && input.family.filingStatus === "joint";
+  return fillForms(rules2026, evaluation, self, personalFacts(evaluation.input, self, { joint }))
+    .map(({ form, amounts, marks, left, slipsLeft }) => ({ form: form.id, amounts, marks, left, slipsLeft }));
 };
 const value = (input: EngineInput, id: string, owner = "p1") => new Evaluation(rules2026, input).line(owner, id).value?.toString() ?? null;
 
@@ -160,6 +169,31 @@ describe("a married child for the earned income credit (kids-G13)", () => {
       expect(value(input, "US.eicQualifyingChildren"), name).toBe("1");
       expect(shown(withDependant(input, { childMarried: true })), name).toEqual(shown(input));
     }
+  });
+
+  it("isn't asked of a child without a valid SSN beside a child with one who counts, as you have a qualifying child either way", () => {
+    // A child of 3 with an SSN, listed as your dependent, and a child of 9 with no SSN, ITIN or ATIN, so not listed: the
+    // credit counts the child of 3, and Schedule EIC lists only children with a valid SSN beside them.
+    const twoChildren = golden("care-student-spouse-child-no-tin");
+    const noNumber = twoChildren.family.dependants!.findIndex((each) => each.id === "d2");
+    expect(value(twoChildren, "US.eicChildren")).toBe("1");
+    expect(askedOfDependant(twoChildren, noNumber)).not.toContain("childMarried");
+    expect(person(twoChildren).estimates).toEqual([]);
+    const marriedToo = withDependant(twoChildren, { childMarried: true }, noNumber);
+    const result = (input: EngineInput) => new Evaluation(rules2026, input).result();
+    expect(result(marriedToo)).toEqual(result(twoChildren));
+    expect(printed(marriedToo)).toEqual(printed(twoChildren));
+    // Alone, a child without a valid SSN decides whether you have a qualifying child at all (Step 3 or Step 4): the
+    // single parent of 19 with a baby of 1 with no number isn't a head of household, so only the credit reads the answer.
+    const alone = withAnswers(golden("ca-eitc-young-parent-child-no-number"), { qualifyingChildOfOther: "no" });
+    expect(value(alone, "US.hoh")).toBe("0");
+    expect(askedOfDependant(alone)).toContain("childMarried");
+    const unmarried = withDependant(alone, { childMarried: false });
+    const married = withDependant(alone, { childMarried: true });
+    expect([unmarried, married].map((input) => value(input, "US.eicHasQualifyingChild"))).toEqual(["1", "0"]);
+    // Married, the baby isn't a qualifying child, and at 19 the credit without one (Step 4, 25 to 64) is 0.
+    expect(value(married, "F1040.27a")).toBe("0");
+    expect(value(unmarried, "F1040.27a")).not.toBe("0");
   });
 
   it("asks of the child of someone who can be claimed, who can claim no one, and says so in the help", () => {

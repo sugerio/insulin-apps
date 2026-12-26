@@ -280,6 +280,14 @@ lines:
     label: Qualifying children for the earned income credit, with or without a valid SSN
     formula: "sum(dependants.DEP.eicQualifyingChild)"
     source: "Instructions, line 27a, Step 3, question 1: a child who meets the conditions to be your qualifying child for the purpose of claiming the EIC, even one without a valid SSN"
+  # Whether you have a qualifying child for the credit at all (Step 3) or none (Step 4): a child with a valid SSN, counted
+  # first, settles it, so a child without one is tested only where that decides, and childMarried isn't asked of them
+  # beside a child with one who counts (SUG-8978). Everything that only asks whether there is one reads this line, not
+  # the count.
+  US.eicHasQualifyingChild:
+    label: Has a qualifying child for the earned income credit, with or without a valid SSN (1 for yes)
+    formula: "if(line.US.eicChildren > 0, 1, if(line.US.eicQualifyingChildren > 0, 1, 0))"
+    source: "Instructions, line 27a, Step 3, question 1: a child who meets the conditions to be your qualifying child for the purpose of claiming the EIC, even one without a valid SSN"
   US.eicKids:
     label: Qualifying children counted for the EIC Table (three or more count as three)
     formula: "min(3, line.US.eicChildren)"
@@ -381,7 +389,7 @@ lines:
       if(line.US.eicInvestment > param.eicInvestmentLimit, 0,
       if(line.F1040.11a >= line.US.eicLimitIfInUS or line.US.earnedIncome >= line.US.eicLimitIfInUS, 0, if(line.US.eicSSN == 0, 0,
       if(line.F1040.11a >= line.US.eicLimit or line.US.earnedIncome >= line.US.eicLimit, 0,
-      if(line.US.eicQualifyingChildren > 0,
+      if(line.US.eicHasQualifyingChild == 1,
       if(line.US.joint == 1, 1, if(line.US.eicMarriedNotJoint == 1, if(line.US.eicSeparated == 0, 0, if(line.US.eicNraSpouse == 1, 0,
       if(answer.qualifyingChildOfOther == "taxpayer", 0, 1))), if(answer.qualifyingChildOfOther == "taxpayer", 0, 1))),
       if(line.US.eicMarriedNotJoint == 1, 0, if(line.US.eicAge == 0, 0, if(line.US.usHome == 0, 0, if(line.US.joint == 1, 1,
@@ -407,7 +415,7 @@ lines:
       if(line.US.eicSSN == 0, if(line.F1040.11a < line.US.eicLimitNoChild, 1, if(line.F1040.11a >= line.US.eicLimit, 0, 1)),
       if(line.F1040.11a >= line.US.eicLimit, 0, if(line.US.feie == 1, 0,
       if(line.US.eicNraSpouse == 1, 1, if(line.US.eicInvestment > param.eicInvestmentLimit, 0,
-      if(line.US.eicQualifyingChildren > 0,
+      if(line.US.eicHasQualifyingChild == 1,
       if(line.US.joint == 1, 0, if(line.US.eicMarriedNotJoint == 1 and line.US.eicSeparated == 0, 0,
       if(answer.qualifyingChildOfOther == "taxpayer", 1, 0))),
       if(line.US.eicMarriedNotJoint == 1, 0, if(line.US.eicAge == 0, 1, if(line.US.usHome == 0, 1, if(line.US.joint == 1, 0,
@@ -427,7 +435,7 @@ lines:
       if(line.US.eicInvestment > param.eicInvestmentLimit, 0,
       if(line.F1040.11a >= line.US.eicLimitIfInUS or line.US.earnedIncome >= line.US.eicLimitIfInUS, 0, if(line.US.eicSSN == 0, 0,
       if(line.F1040.11a >= line.US.eicLimit or line.US.earnedIncome >= line.US.eicLimit, 0,
-      if(line.US.eicQualifyingChildren == 0, 0, if(line.US.eicMarriedNotJoint == 0, 0, if(line.US.eicSeparated == 0, 0,
+      if(line.US.eicHasQualifyingChild == 0, 0, if(line.US.eicMarriedNotJoint == 0, 0, if(line.US.eicSeparated == 0, 0,
       line.US.eicNraSpouse))))))))))
     source: >-
       Instructions, line 27a, Step 1, question 4 and Nonresident aliens; IRC 32(c)(1)(D) and 32(d)(2)(B); Pub. 596, Rules

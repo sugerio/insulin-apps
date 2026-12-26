@@ -58,3 +58,47 @@ export function overlap(a: PageText, b: PageText): boolean {
 export function overlapsOf(page: PageText[]): string[] {
   return page.flatMap((a, index) => page.slice(index + 1).flatMap((b) => (overlap(a, b) ? [`${a.text} | ${b.text}`] : [])));
 }
+
+/** A shape a page fills: its bounding box in page points. */
+export interface FilledShape {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+/** Each page's filled shapes (a filled oval's box), as pdfjs reads them (a copy, as inkOf). */
+export async function fillsOf(bytes: ArrayBuffer | Uint8Array): Promise<FilledShape[][]> {
+  type Matrix = [number, number, number, number, number, number];
+  const times = (a: Matrix, b: Matrix): Matrix => [
+    a[0] * b[0] + a[2] * b[1],
+    a[1] * b[0] + a[3] * b[1],
+    a[0] * b[2] + a[2] * b[3],
+    a[1] * b[2] + a[3] * b[3],
+    a[0] * b[4] + a[2] * b[5] + a[4],
+    a[1] * b[4] + a[3] * b[5] + a[5],
+  ];
+  const doc = await getDocument({ data: new Uint8Array(bytes.slice(0)) }).promise;
+  const pages: FilledShape[][] = [];
+  for (let page = 1; page <= doc.numPages; page += 1) {
+    const { fnArray, argsArray } = await (await doc.getPage(page)).getOperatorList();
+    let matrix: Matrix = [1, 0, 0, 1, 0, 0];
+    const saved: Matrix[] = [];
+    const shapes: FilledShape[] = [];
+    fnArray.forEach((fn, index) => {
+      const args = argsArray[index] as unknown[];
+      if (fn === OPS.save) saved.push(matrix);
+      else if (fn === OPS.restore) matrix = saved.pop() ?? matrix;
+      else if (fn === OPS.transform) matrix = times(matrix, args as Matrix);
+      else if (fn === OPS.constructPath) {
+        const [paint, , box] = args as [number, unknown, number[] | null];
+        if ((paint !== OPS.fill && paint !== OPS.eoFill) || !box) return;
+        const [x0, y0] = [matrix[0] * box[0]! + matrix[2] * box[1]! + matrix[4], matrix[1] * box[0]! + matrix[3] * box[1]! + matrix[5]];
+        const [x1, y1] = [matrix[0] * box[2]! + matrix[2] * box[3]! + matrix[4], matrix[1] * box[2]! + matrix[3] * box[3]! + matrix[5]];
+        shapes.push({ x0: Math.min(x0, x1), y0: Math.min(y0, y1), x1: Math.max(x0, x1), y1: Math.max(y0, y1) });
+      }
+    });
+    pages.push(shapes);
+  }
+  return pages;
+}

@@ -41,7 +41,10 @@
 "otherSchedule2Tax":false,
 "inmateWages":true,
 "registeredPartnerInCommunityState":false,
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false
 }
 },
 "slips":[

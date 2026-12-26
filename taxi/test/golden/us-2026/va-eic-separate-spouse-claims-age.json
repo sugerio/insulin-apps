@@ -78,7 +78,10 @@
 "qualifyingChildOfOther":"no",
 "vaSpouseClaims":true,
 "otherSchedule2Tax":false,
-"inmateWages":false
+"inmateWages":false,
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false
 }
 },
 "slips":[

@@ -51,6 +51,10 @@
 "digitalAssets":false,
 "died":"no",
 "hasMarketplace":false,
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false
 },
 "p2":{
@@ -94,6 +98,10 @@
 "digitalAssets":false,
 "died":"no",
 "hasMarketplace":false,
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false
 }
 },

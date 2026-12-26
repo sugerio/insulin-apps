@@ -87,6 +87,8 @@
 "careSpouseEarned":"0",
 "careBenefitsForfeited":"0",
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

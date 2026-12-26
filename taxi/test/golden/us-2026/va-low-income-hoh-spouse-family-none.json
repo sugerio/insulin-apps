@@ -93,7 +93,10 @@
 "vaSpouseClaims":false,
 "vaSpouseFamily":false,
 "otherSchedule2Tax":false,
-"inmateWages":false
+"inmateWages":false,
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false
 }
 },
 "slips":[

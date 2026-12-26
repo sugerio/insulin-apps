@@ -61,7 +61,10 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "vaSpouseCredit":false,
-"vaSpouseFamily":true
+"vaSpouseFamily":true,
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false
 }
 },
 "slips":[

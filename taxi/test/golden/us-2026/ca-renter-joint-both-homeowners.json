@@ -47,6 +47,9 @@
 "earlierMarriageInCommunityState":false,
 "caHomeownerExemption":true,
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 },
@@ -82,6 +85,9 @@
 "caPaidRent":true,
 "caHomeownerExemption":true,
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

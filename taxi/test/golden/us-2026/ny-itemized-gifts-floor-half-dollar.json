@@ -52,6 +52,9 @@
 "died":"no",
 "hasMarketplace":false,
 "cashGiftsNot12f":"no",
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

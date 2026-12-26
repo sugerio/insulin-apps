@@ -44,7 +44,10 @@
 "hasOtherSales":false,
 "medicaidWaiverPayments":false,
 "otherSchedule2Tax":false,
-"fosterYouth":false
+"fosterYouth":false,
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false
 }
 },
 "slips":[

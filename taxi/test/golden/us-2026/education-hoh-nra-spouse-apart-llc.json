@@ -68,6 +68,9 @@
 "spouseNonresidentAlien":true,
 "educationExpenses":"5000",
 "educationCredit":"llc",
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

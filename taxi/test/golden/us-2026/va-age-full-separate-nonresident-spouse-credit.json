@@ -81,7 +81,10 @@
 "qualifyingChildOfOther":"no",
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
-"vaSpouseCredit":true
+"vaSpouseCredit":true,
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false
 },
 "p2":{
 "hasInterest":false,
@@ -133,7 +136,10 @@
 "qualifyingChildOfOther":"no",
 "partnerNotMarried":false,
 "otherSchedule2Tax":false,
-"inmateWages":false
+"inmateWages":false,
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false
 }
 },
 "slips":[

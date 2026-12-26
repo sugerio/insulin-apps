@@ -50,6 +50,9 @@
 "died":"no",
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false
 },
 "p2":{
@@ -85,6 +88,9 @@
 "hasOtherSales":false,
 "digitalAssets":false,
 "died":"no",
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false
 }
 },

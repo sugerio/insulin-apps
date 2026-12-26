@@ -85,6 +85,9 @@
 "died":"no",
 "hasMarketplace":false,
 "careBenefitsCarriedOver":"0",
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

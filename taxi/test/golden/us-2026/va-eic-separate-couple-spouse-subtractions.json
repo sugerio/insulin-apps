@@ -80,7 +80,10 @@
 "vaSpouseClaims":true,
 "partnerNotMarried":false,
 "otherSchedule2Tax":false,
-"inmateWages":false
+"inmateWages":false,
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false
 },
 "p2":{
 "hasWages":true,
@@ -127,7 +130,10 @@
 "medicaidWaiverPayments":false,
 "livedApartLastSixMonths":true,
 "otherSchedule2Tax":false,
-"inmateWages":false
+"inmateWages":false,
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false
 }
 },
 "slips":[

@@ -70,6 +70,10 @@
 "livedApartLastSixMonths":false,
 "spouseNonresidentAlien":true,
 "foreignIncomeBeyond1099":false,
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

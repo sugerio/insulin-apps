@@ -169,14 +169,16 @@ year Taxi has rules for isn't offered until it is open for that country, once al
 federal return, and each state, province and territory Taxi prepares. Until then Returns doesn't offer it in that
 country, starting it is refused, and every path that names it is refused: while the year is open in the other
 country, saying Taxi doesn't prepare that year's returns there yet, and while it is open in neither, naming the years
-Taxi prepares. Today 2025 is open for Canada and the United States, and 2026 for Canada: the federal return, every
-province and territory, and Quebec's TP-1. The United States' 2026 isn't open yet.
+Taxi prepares. Today 2025 and 2026 are open for Canada and the United States. For 2026, that is Canada's federal
+return, every province and territory, and Quebec's TP-1; and the United States' federal return, with California's
+Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's PA-40 for their
+residents.
 
 A year's rules extend the year before's and list only what changed, except its forms: a year prints only the forms it
 lists itself, each checked against its own year's PDF by its SHA-256, and never on an earlier year's PDF. The agencies
 put out a year's forms from December to February. While a form the return needs isn't out yet for its year, Finish
 says the return isn't ready to file and names each such form by agency (the IRS, California's Franchise Tax Board, New
-York's Department of Taxation and Finance, the CRA, Revenu Québec). The download then holds the forms that are out,
+York's Department of Taxation and Finance, the CRA, Revenu Québec, or another state's own agency). The download then holds the forms that are out,
 filled in, and the worksheet, which names the missing forms first; with none out, it is the worksheet alone. Don't file
 until every form is out. None of the 2026 Canadian forms is out yet: a 2026 Canadian return is worked out with the 2026
 rules, every result line explained, and Finish and the worksheet name the forms not out yet by agency (the CRA's T1, its
@@ -187,6 +189,15 @@ to copy onto them by hand, as for 2025 (below), as Taxi fills in none of Revenu 
 person without a SIN gets the same cover letter, proof of identity and pointer to Form T1261. Where a 2026 return needs
 an amount the CRA hasn't published for 2026 yet, such as the Canada workers benefit's for a resident of Quebec, Alberta
 or Nunavut with a lower income, it says so and can't be finished until it is.
+
+Not all of the IRS's and the states' 2026 forms are out yet either, and the 2026 rules list none of them:
+a 2026 US return is worked out with the 2026 rules, every result line explained, and Finish and the worksheet name the
+forms not out yet by agency (the IRS's Form 1040 and the schedules and forms the return uses; California's Franchise
+Tax Board's Form 540 and its schedules; New York's Department of Taxation and Finance's Form IT-201 and its forms; Virginia's Form 760, Ohio's Form IT 1040
+and Pennsylvania's PA-40, by their own agencies).
+A finished 2026 US return downloads the worksheet alone, with no form, until Taxi adds them. California's 2026 AGI
+limitation amounts aren't published yet: a California return they could change (a federal AGI over 2025's amounts) isn't
+worked out until they are, and their source, shown with the line that uses it and on the worksheet, says so.
 
 ## The CRA's forms
 
@@ -376,5 +387,5 @@ document.
 - Not handled and not asked: electing to stop CPP contributions (Form CPT30), a CPP disability pension (which changes
   the months of CPP), and business, investment, mining and similar tax credits.
 - When the rules meet a case they don't handle, the number is shown as missing with the reason, never guessed.
-- The 2025 tax year, for Canada and the United States, and the 2026 tax year for Canada, whose forms aren't out yet. A
-  new year opens one country at a time (see "Tax years and their forms", above).
+- The 2025 and 2026 tax years, for Canada and the United States (the 2026 forms aren't in Taxi yet). A new year opens
+  one country at a time (see "Tax years and their forms", above).

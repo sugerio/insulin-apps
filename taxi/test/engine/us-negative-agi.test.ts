@@ -13,7 +13,8 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 // and 12 are 2026's own, of max(0, AGI) (SUG-4237). The limits on gifts are tested here.
 // California's and New York's gift limits are compared with the federal gifts (Schedule A, line 14), and a gift at an
 // AGI below 0 is over the federal limits too. So the tests of a gift set the federal gift lines to the gifts entered,
-// and the state's own limit is what decides.
+// and the state's own limit is what decides. From 2026 New York has no limit of its own: IT-196 line 19 is the gifts
+// IRC 170 allows (NY-6, rules/us/2026/states/ny/), so its 50% limit is tested on 2025's rules, where it still is.
 
 const rules = rulesFor("us", 2026)!;
 
@@ -112,7 +113,7 @@ describe("California at a federal AGI below 0 in 2026", () => {
 });
 
 describe("New York at a federal AGI below 0 in 2026", () => {
-  it("has a limit of 0 on IT-196 line 19, so with no gifts nothing is over it", () => {
+  it("takes no gifts on IT-196 line 19 with none", () => {
     const evaluation = new Evaluation(rules, golden("ny-negative-agi-medical").input);
     const lines = ["IT196.4", "IT196.19", "IT196.40", "IT196.45", "IT196.49", "NYS.itemizes", "IT201.34", "IT201.38"];
     expect(Object.fromEntries(lines.map((id) => [id, value(evaluation, id)]))).toEqual({
@@ -130,17 +131,48 @@ describe("New York at a federal AGI below 0 in 2026", () => {
     expect(unhandled(evaluation)).toEqual([]);
   });
 
+  it("has no limit of its own: line 19 is the gifts over 0.5% of federal AGI, as Schedule A line 15 (NY-6)", () => {
+    // $1 at an AGI below 0, where the 0.5% floor is 0; $15,001 of $30,000, over 2025's 50% limit, less the $150 floor.
+    for (const [input, gifts] of [
+      [changed("ny-negative-agi-medical", { itemCashGifts: "1" }), "1"],
+      [wagesAndGifts("ny-negative-agi-medical", "NY", "15001"), "14851"],
+    ] as const) {
+      const evaluation = new Evaluation(giftsAsEntered, input);
+      expect(value(evaluation, "SA.15")).toBe(gifts);
+      expect(value(evaluation, "IT196.19")).toBe(gifts);
+      expect(evaluation.line("p1", "IT196.19").status).toBe("complete");
+      expect(unhandled(evaluation)).toEqual([]);
+    }
+  });
+});
+
+describe("New York's own 50% limit at a federal AGI below 0, in 2025 (rules/us/2025/new-york.yaml)", () => {
+  const giftsAsEntered2025 = federalGiftsAsEntered(rulesFor("us", 2025)!);
+  /** A 2026 case's input as a 2025 return: New York's own residency question, and none of 2026's questions. */
+  const in2025 = (input: EngineInput): EngineInput => {
+    const { cashGiftsNot12f: _, ...answers } = input.answers.p1!;
+    const p1 = JSON.parse(JSON.stringify(answers).replaceAll('"livedInStateAllYear"', '"livedInNewYorkAllYear"')) as typeof answers;
+    return { ...input, year: 2025, answers: { ...input.answers, p1 } };
+  };
+
+  it("has a limit of 0 on IT-196 line 19, so with no gifts nothing is over it", () => {
+    const evaluation = new Evaluation(giftsAsEntered2025, in2025(golden("ny-negative-agi-medical").input));
+    expect(value(evaluation, "IT196.19")).toBe("0");
+    expect(evaluation.line("p1", "IT196.19").status).toBe("complete");
+    expect(unhandled(evaluation)).toEqual([]);
+  });
+
   it("refuses any gift there: each dollar is over the limit and carries over", () => {
-    const evaluation = new Evaluation(giftsAsEntered, changed("ny-negative-agi-medical", { itemCashGifts: "1" }));
+    const evaluation = new Evaluation(giftsAsEntered2025, in2025(changed("ny-negative-agi-medical", { itemCashGifts: "1" })));
     expect(evaluation.line("p1", "IT196.19").status).toBe("missing");
     expect(unhandled(evaluation)).toEqual([NEW_YORK]);
   });
 
   it("keeps the limit where it was at a positive AGI: $15,000 of gifts is 50% of $30,000, and $15,001 is over it", () => {
-    const at = new Evaluation(giftsAsEntered, wagesAndGifts("ny-negative-agi-medical", "NY", "15000"));
+    const at = new Evaluation(giftsAsEntered2025, in2025(wagesAndGifts("ny-negative-agi-medical", "NY", "15000")));
     expect(at.line("p1", "IT196.19").status).toBe("complete");
     expect(unhandled(at)).toEqual([]);
-    const over = new Evaluation(giftsAsEntered, wagesAndGifts("ny-negative-agi-medical", "NY", "15001"));
+    const over = new Evaluation(giftsAsEntered2025, in2025(wagesAndGifts("ny-negative-agi-medical", "NY", "15001")));
     expect(over.line("p1", "IT196.19").status).toBe("missing");
     expect(unhandled(over)).toEqual([NEW_YORK]);
   });

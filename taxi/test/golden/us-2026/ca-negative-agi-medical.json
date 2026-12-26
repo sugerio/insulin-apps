@@ -1,5 +1,5 @@
 {
-"about":"California, single, AGI of -$3,000 and $8,000 of medical expenses: Schedule A line 4 and Schedule CA line 4 are the $8,000, as the 7.5% floor is 0 at a negative AGI; California itemizes ($8,000 over $5,706) while the federal return doesn't; Schedule P line 2 is 0, not 2.5% of the negative AGI, and both taxable incomes are 0",
+"about":"California, single, AGI of -$3,000 and $8,000 of medical expenses: Schedule A line 4 and Schedule CA line 4 are the $8,000, as the 7.5% floor is 0 at a negative AGI; California itemizes ($8,000 over $5,900) while the federal return doesn't; Schedule P line 2 is 0, not 2.5% of the negative AGI, and both taxable incomes are 0",
 "input":{
 "country":"us",
 "year":2026,
@@ -40,7 +40,7 @@
 "itemMortgageOther":"0",
 "itemCashGifts":"0",
 "itemNoncashGifts":"0",
-"livedInCaliforniaAllYear":true,
+"livedInStateAllYear":true,
 "caFullYearCoverage":true,
 "caUseTax":"0",
 "caPaidRent":false,
@@ -112,7 +112,7 @@
 "F540.18":"8000",
 "F540.19":"0",
 "F540.31":"0",
-"F540.32":"153",
+"F540.32":"158",
 "F540.35":"0",
 "SP.1":"0",
 "SP.2":"0",

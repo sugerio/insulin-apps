@@ -19,11 +19,17 @@ const golden = (name: string) =>
 type Answers = Record<string, string | boolean | undefined>;
 type SlipBoxes = Record<string, string>;
 
-/** A 2026 input as the given year's: 2025's Form 1099-R has its code in box 7, and its rules don't ask 2026's questions. */
+/**
+ * A 2026 input as the given year's: 2025's Form 1099-R has its code in box 7, 2025 asks whether they lived in New York
+ * all year as New York's own question (2026 as the shared livedInStateAllYear), and its rules don't ask 2026's questions.
+ */
 function inYear(rules: RuleSet, input: EngineInput): EngineInput {
   const copy = JSON.parse(JSON.stringify(input)) as EngineInput;
   copy.year = rules.year;
   if (rules.year === 2025) {
+    for (const answers of Object.values(copy.answers) as Record<string, unknown>[]) {
+      if ("livedInStateAllYear" in answers) answers.livedInNewYorkAllYear = answers.livedInStateAllYear;
+    }
     for (const slip of copy.slips) {
       if ((slip.type === "R" || slip.type === "RIRA") && "7A" in slip.boxes) {
         slip.boxes = Object.fromEntries(Object.entries(slip.boxes).map(([box, amount]) => [box === "7A" ? "7" : box, amount]));

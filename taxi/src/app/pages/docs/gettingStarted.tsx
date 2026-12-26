@@ -47,8 +47,7 @@ export const gettingStarted: DocTopic = {
             California earned income tax credit and the renter's credit), and for a New York resident New York's Form IT-201 (with the New York
             City tax, the Empire State child credit and Form IT-2), each printed after the federal forms on the state's own forms and mailed apart
             (New York's amounts with a minus sign for a loss and no commas, as New York asks).
-            Virginia's Form 760 comes with the 2026 US year, when <b>Returns</b> offers it. Ohio's 2026 return (Form IT 1040) comes when Taxi
-            offers 2026 for the United States.
+            For 2026, it also prepares Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's PA-40 for their full-year residents.
             For another state, it prepares the federal return only. A state's return is a full-year resident's: it says so, and isn't printed,
             for a part-year resident or nonresident, state tax withheld for another state, or a couple filing jointly who lived in two states. For a
             Washington resident, Finish says when Washington's capital gains excise tax return, which Taxi doesn't prepare, is due (from
@@ -72,16 +71,23 @@ export const gettingStarted: DocTopic = {
             producers): it says so on the return.
           </p>
           <p>
-            <b>Tax years:</b> Taxi prepares 2025 returns, for Canada and for the United States, and 2026 Canadian returns: the T1 with every
-            province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident. A new tax year opens one country at a time, once
-            all of its rules for that country are in: until then <b>Returns</b> doesn't offer it there, as for the United States' 2026. Each year
-            prints only on its own year's forms, never on an earlier year's. The agencies put out a year's forms from December to February, so
-            while some of the forms your return needs aren't out yet, <b>Finish</b> says it isn't ready to file and names each one by agency (the
-            IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the CRA, Revenu Québec, or a state's own
-            agency, for a state whose rules come before its forms), and the download holds the forms that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms) aren't
-            out yet: a 2026 return is worked out like a 2025 one, but Finish names its forms as not out yet, and the download is the worksheet
-            alone until they are. Once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by hand, as for 2025: Taxi
-            doesn't fill them in. Don't file until every form is out. See <DocLink to="tax-basics" section="canadian-2026">2026 Canadian returns</DocLink>.
+            <b>Tax years:</b> Taxi prepares 2025 and 2026 returns, for Canada and for the United States. For 2026, that is the T1 with every
+            province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return (Form 1040), with California's
+            Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's PA-40 for their residents, worked out
+            with the 2026 rules. A new tax year opens one country at a time,
+            once all of its rules for that country are in: until then <b>Returns</b> doesn't offer it there. Each year prints only on its own
+            year's forms, never on an earlier year's. The agencies put out a year's forms from December to February, so while some of the forms
+            your return needs aren't out yet, <b>Finish</b> says it isn't ready to file and names each one by agency (the IRS, California's
+            Franchise Tax Board, New York's Department of Taxation and Finance, the CRA, Revenu Québec, or a state's own agency, for a state whose
+            rules come before its forms), and the download holds the forms that are out and the worksheet. The 2026 Canadian forms (the T1, the
+            TP-1 and the provincial and territorial forms) aren't out yet, nor are all of the IRS's, California's and New York's 2026 forms, and
+            Taxi prints on none of them yet: a 2026 return is worked out with its year's rules, but Finish names its forms as not out yet, and the
+            download is the worksheet alone until they are. Once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by
+            hand, as for 2025: Taxi doesn't fill them in. California's 2026 AGI limitation amounts aren't published yet either, so a
+            California return they could change (a federal AGI over 2025's amounts, $252,203 filing single) isn't worked out until
+            they are. Don't file until every form is out. See{" "}
+            <DocLink to="tax-basics" section="canadian-2026">2026 Canadian returns</DocLink> and{" "}
+            <DocLink to="us-tax-basics" section="us-2026">2026 US returns</DocLink>.
           </p>
         </>
       ),

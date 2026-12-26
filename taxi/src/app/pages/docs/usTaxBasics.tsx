@@ -837,6 +837,22 @@ export const usTaxBasics: DocTopic = {
             apart all year and only one of them had it, on a home of their own, while the other rented.
           </p>
           <p>
+            California doesn't treat a health savings account as tax-free, so medical expenses paid with HSA money count among its itemized
+            deductions: added to your other medical expenses, the part over 7.5% of federal AGI (Schedule CA, line 4, column C). Only those
+            Schedule A counts do: not medicine bought without a prescription (other than insulin), menstrual products, or care paid in an earlier
+            year. They can make California's itemized deductions larger than its standard deduction while the federal return takes the
+            standard deduction; FTB then asks for a copy of federal Schedule A with the return.
+          </p>
+          <InApp>
+            When California itemizes and those expenses add to its medical deduction, Deductions asks whether all of them are ones Schedule A
+            counts; if not, the return says so instead of giving a wrong amount. It says so too over the federal AGI where California limits
+            itemized deductions, when FTB's worksheet and the law it follows give different limits and either would have California itemize.
+            When only California itemizes, federal Schedule A is printed with the federal forms, and Finish says to attach a copy to Form 540
+            instead. Taxi used to leave these expenses out of California's itemized deductions: if you printed a 2025 California return and
+            took money out of an HSA for medical expenses, print it again, as lines 18 and 19 of Form 540 and the refund or amount owed can
+            change.
+          </InApp>
+          <p>
             Form 540 uses the filing status of your federal return, unless you are a registered domestic partner. A head of household must attach
             form FTB 3532, Head of Household Filing Status Schedule, to Form 540: it shows how you qualify (your marital status, the person who
             qualifies you, their gross income and the days they lived with you, where more than half the year is 183 days), and without it the

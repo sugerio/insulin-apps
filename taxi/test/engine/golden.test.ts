@@ -76,7 +76,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "CALSCOPE.withholding": "state tax withheld for another state: zero, or says so",
   "CALSCOPE.coverage": "the health coverage penalty (FTB 3853): zero, or says so",
   "CALSCOPE.youngChild": "the Young Child Tax Credit with no earned income: zero, or says so",
-  "CALSCOPE.hsa": "medical expenses paid from an HSA by a California itemizer (Schedule CA, Part II, line 4): zero, or says so",
+  "CALSCOPE.hsa": "medical expenses paid from an HSA that Schedule CA, Part II, line 4, column C doesn't take (some not counted under IRC 213, or the limitation's two readings): zero, or says so (us-2026 ca-hsa-medical-*-refused.json)",
   // New York: each NYSCOPE line is zero, or says what the New York return doesn't handle (test/engine/new-york.test.ts).
   "NYSCOPE.return": "situations the New York return doesn't handle yet: zero, or says so",
   "NYSCOPE.residency": "a nonresident or part-year resident of New York (Form IT-203): zero, or says so",
@@ -143,6 +143,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // line 26's and the one the Roth IRA modified AGI leaves out (card 7351a7ae): non-zero in us-2026's
     // rollover-code-g-government-plan-*.json and roth-magi-rollover-to-roth-ira.json, and tested for 2025 in
     // code-g-answers.test.ts.
+    // Medical expenses paid with HSA money on Schedule CA line 4, column C (SUG-9149, incident SUG-9142 CA2): non-zero in
+    // us-2026's ca-hsa-medical-*.json.
     lines: only(
       "F8960.9b",
       "F8960.9d",
@@ -165,6 +167,7 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "US.rothIraRollover",
       "DEP.calYoungChildToCome",
       "CAL.youngChildrenToCome",
+      "SCA.4C",
       "DEP.careNoTin",
       "DEP.careNewbornNoTin",
       "US.careDeemedMonths",

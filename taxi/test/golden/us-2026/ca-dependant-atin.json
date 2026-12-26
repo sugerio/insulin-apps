@@ -70,7 +70,8 @@
 "inmateWages":false,
 "caOnlyItemized":false,
 "caMovingOrAlimony":false,
-"caWageDifferences":false
+"caWageDifferences":false,
+"caPriorYearAmt":false
 }
 },
 "slips":[

@@ -10,8 +10,9 @@ import { startServer, type TestServer } from "../support/server.ts";
 // The caution on California's and New York's returns on the worksheet (SUG-8457): once for the agency on a return that
 // files its state's return, alone or joint, after where to mail it, and on no other return. These are 2025 returns, the
 // only US year that prints these forms: 2026 lists none of its own yet, and its worksheet leaves out every state's filing
-// steps, the caution with them, until they are out (state-notes-not-out.test.ts). 2026's entries carry the same caution
-// (test/engine/state-caution.test.ts).
+// steps, the caution with them, until they are out (state-notes-not-out.test.ts, which checks it for Virginia's, Ohio's
+// and Pennsylvania's 2026 returns, SUG-10757). 2026's entries carry the same caution, and Virginia's, Ohio's and
+// Pennsylvania's theirs (test/engine/state-caution.test.ts).
 
 let server: TestServer;
 beforeEach(async () => {

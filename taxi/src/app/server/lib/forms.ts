@@ -2,6 +2,7 @@ import { COUNTRY_ADJECTIVES, NO_INCOME_TAX_STATES, OUTSIDE_US, PROVINCE_NAMES, U
 import { Dec } from "../../shared/engine/decimal.ts";
 import { AUTHORIZED_SOFTWARE, byHandList, byHandSheet } from "../../shared/engine/by-hand.ts";
 import { decide } from "../../shared/engine/decide.ts";
+import { EngineError } from "../../shared/engine/errors.ts";
 import type { Evaluation } from "../../shared/engine/evaluate.ts";
 import { fillForms, formAmount, formNumber, personalFacts, type FilledForm, type LeftOut, type PersonalFacts } from "../../shared/engine/forms.ts";
 import { documentName, isRevenuQuebec, type FormLanguage, type FormSpec, type PersonalFact, type Question, type RuleSet, type StateReturn } from "../../shared/engine/rules.ts";
@@ -192,14 +193,20 @@ export interface PrintInput {
  * A finished return as it prints, from the year's evaluation: its forms filled in, and its worksheet once the texts too
  * long for their boxes are known. What its printing reads is noted (its result lines, its forms, and the worksheet's
  * forms to add, notes and lines), so the worksheet lists the answers this return reads and not those only the other
- * return of a couple reads.
+ * return of a couple reads. What a form can't take as its settings ask (fillForms: a negative amount on a line with no
+ * box to mark it, an amount its comb has no room for) is refused with a conflict that says so.
  */
 export function printedReturn(rules: RuleSet, evaluation: Evaluation, input: PrintInput): { filled: FilledForm[]; worksheet: (tooLong: TooLong[]) => Worksheet } {
   const { personId } = input;
   const read = evaluation.reading();
   const filled = read.during(() => {
     for (const id of evaluation.resultOf(personId)) evaluation.line(personId, id);
-    return fillForms(rules, evaluation, personId, input.facts, input.language);
+    try {
+      return fillForms(rules, evaluation, personId, input.facts, input.language);
+    } catch (error) {
+      if (error instanceof EngineError && error.code === "unprintable") throw conflict(error.message);
+      throw error;
+    }
   });
   const worksheet = (tooLong: TooLong[]) =>
     read.during(() =>

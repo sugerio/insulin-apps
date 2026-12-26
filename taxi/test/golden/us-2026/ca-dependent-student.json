@@ -50,7 +50,9 @@
 "caOnlyItemized":false,
 "caMovingOrAlimony":false,
 "caUsObligations":false,
-"caWageDifferences":false
+"caWageDifferences":false,
+"caJointCustody":false,
+"caPriorYearAmt":false
 }
 },
 "slips":[

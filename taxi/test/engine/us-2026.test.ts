@@ -564,12 +564,14 @@ describe("community property in 2026", () => {
         expect(person.unhandled, person.personId).toEqual((refused?.[person.personId] ?? []).map(yearOn));
         // The same questions, in the order the formulas read them: from 2026 the limit on itemized deductions in the 37%
         // bracket reads Schedule 1-A and the QBI deduction before the standard deduction, so the order moves. A separate
-        // return is also asked about tips, as tips over code TP are refused on every return (Taxi Lead on SUG-4237).
+        // return is also asked about tips, as tips over code TP are refused on every return (Taxi Lead on SUG-4237). A
+        // California return with tax is also asked about Form 540 line 43's credits Taxi doesn't work out (SUG-9213).
         const asked = before.people.find((each) => each.personId === person.personId)!.questions;
         expect(asked.length, person.personId).toBeGreaterThan(0);
         const asked2026 = asked.map((id) => (id === "livedInCaliforniaAllYear" ? "livedInStateAllYear" : id));
         const own2026 = person.questions.filter((id) => !(id in SCHEDULE_CA));
-        expect(own2026.sort(), person.personId).toEqual([...new Set([...asked2026, "hasTipsOrOvertime"])].sort());
+        const credits = own2026.filter((id) => ["caJointCustody", "caSeniorHeadOfHousehold", "caPriorYearAmt"].includes(id));
+        expect(own2026.sort(), person.personId).toEqual([...new Set([...asked2026, "hasTipsOrOvertime", ...credits])].sort());
       }
     });
   }

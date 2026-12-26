@@ -1,34 +1,40 @@
 import { describe, expect, it } from "vitest";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
-import { ANY_CAUTION, CAUTIONS } from "../support/state-caution.ts";
+import { ANY_CAUTION, CAUTION_YEARS, CAUTIONS } from "../support/state-caution.ts";
 
-// The caution on California's and New York's returns (test/support/state-caution.ts, SUG-8457). Each state's entry says
-// it once in Finish's text (`finish`) and once on the worksheet (`mail`, said once for a return alone or joint), in every
-// year that prepares it: 2025's entries (rules/us/2025/states.yaml), and 2026's own folders (rules/us/2026/states/ca/,
-// states/ny/), which replace them. No other state's text, and no other text of these states, says it.
+// The caution on a state's return (test/support/state-caution.ts): California's and New York's (SUG-8457), and
+// Virginia's, Ohio's and Pennsylvania's (SUG-10757). Each state's entry says it once in Finish's text (`finish`) and once
+// on the worksheet (`mail`, said once for a return alone or joint), in every year that prepares it: California's and New
+// York's in 2025's entries (rules/us/2025/states.yaml) and in 2026's own folders (rules/us/2026/states/ca/, states/ny/),
+// which replace them; Virginia's, Ohio's and Pennsylvania's in their 2026 folders (states/va/, oh/, pa/). No other
+// state's text, and no other text of these states, says it.
 
 const count = (text: string | undefined, part: string) => (text ?? "").split(part).length - 1;
 
-describe("the caution on California's and New York's returns", () => {
+describe("the caution on a state's return", () => {
   for (const year of [2025, 2026]) {
     const rules = rulesFor("us", year)!;
     for (const [code, caution] of Object.entries(CAUTIONS)) {
+      if (!CAUTION_YEARS[code as keyof typeof CAUTIONS].includes(year)) continue;
       it(`is in ${code}'s ${year} entry once on Finish and once on the worksheet`, () => {
-        const state = rules.states.find((each) => each.code === code)!;
+        // A year that should have the state's entry and doesn't fails here, rather than being left out.
+        const state = rules.states.find((each) => each.code === code);
         expect(state, `${code} ${year}`).toBeDefined();
-        expect(count(state.finish, caution)).toBe(1);
-        expect(count(state.mail, caution)).toBe(1);
+        expect(count(state!.finish, caution)).toBe(1);
+        expect(count(state!.mail, caution)).toBe(1);
+        // Its last sentence, in both.
+        expect(state!.finish.trimEnd().endsWith(caution), `${code} finish`).toBe(true);
+        expect(state!.mail.trimEnd().endsWith(caution), `${code} mail`).toBe(true);
         // Nowhere else the worksheet or Finish says of it, so it shows once per agency.
-        for (const text of [state.toDo.alone, state.toDo.joint, state.disclosures, ...state.notes.map((note) => note.text)]) {
+        for (const text of [state!.toDo.alone, state!.toDo.joint, state!.disclosures, ...state!.notes.map((note) => note.text)]) {
           expect(count(text, ANY_CAUTION)).toBe(0);
         }
       });
     }
 
     it(`is in no other state's ${year} entry, and in nothing else of the year`, () => {
-      const others = rules.states.filter((each) => !(each.code in CAUTIONS));
-      // 2026 has states of its own (Ohio, Pennsylvania, Virginia, and each one added later) to check against.
-      if (year === 2026) expect(others.length).toBeGreaterThan(0);
+      // Every state of the year without a caution (none in 2026 until Illinois's folder, which gets none, SUG-7133).
+      const others = rules.states.filter((each) => !CAUTION_YEARS[each.code as keyof typeof CAUTIONS]?.includes(year));
       for (const state of others) {
         for (const text of [state.finish, state.mail, state.toDo.alone, state.toDo.joint, state.disclosures, ...state.notes.map((note) => note.text)]) {
           expect(count(text, "hasn't confirmed whether"), state.code).toBe(0);

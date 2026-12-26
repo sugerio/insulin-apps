@@ -51,7 +51,10 @@
 "caOnlyItemized":false,
 "caMovingOrAlimony":false,
 "caUsObligations":false,
-"caBasisDifferences":false
+"caBasisDifferences":false,
+"caJointCustody":false,
+"caSeniorHeadOfHousehold":false,
+"caPriorYearAmt":false
 }
 },
 "slips":[

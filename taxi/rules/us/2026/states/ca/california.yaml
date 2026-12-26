@@ -26,6 +26,8 @@
 #   R&TC: the California Revenue and Taxation Code, https://leginfo.legislature.ca.gov
 #   Schedule P instructions (2026): FTB, 2026 Instructions for Schedule P (540).
 #     https://www.ftb.ca.gov/forms/2026/2026-540-p-instructions.html
+#   3800 instructions (2026): FTB, 2026 Instructions for Form FTB 3800. https://www.ftb.ca.gov/forms/2026/2026-3800-instructions.html
+#   3510 instructions (2026): FTB, 2026 Instructions for Form FTB 3510. https://www.ftb.ca.gov/forms/2026/2026-3510-instructions.html
 
 states:
   CA:
@@ -343,10 +345,83 @@ params:
     source: "3514 Booklet, FTB 3514 line 38: $43.16 when both taxpayer and spouse/RDP claim the FYTC, two decimal places, do not round"
     value: 43.16
 
+  # What Form 540 has that Taxi doesn't work out (Figures: SUG-9209 §2): its conditions, and the amounts their words name.
+  caKiddieThreshold:
+    label: Unearned income taxable by California over which a child's may be taxed at a parent's rate (form FTB 3800)
+    source: >-
+      3800 instructions (2026), Purpose: "The child had unearned income taxable by California of more than $2,700"; R&TC
+      17041(g)(1) applies IRC 1(g), and line 2's "$2,700, or $1,350 plus" is twice IRC 63(c)(5)(A)'s $1,350 for 2026
+      (Rev. Proc. 2025-32, sec. 4.14(2))
+    value: 2700
+  caJointCustodyRate:
+    label: Credit for Joint Custody Head of Household, share of the tax
+    source: "Volunteer Manual, p. 38; R&TC 17054.5(a)(1): 30 percent of net tax"
+    value: 30%
+  caJointCustodyMax:
+    label: Credit for Joint Custody Head of Household, most
+    source: "Volunteer Manual, p. 38: \"The maximum credit for 2026 tax year is $631 or 30 percent of net tax, whichever is less\"; R&TC 17054.5(a)(4), (b)"
+    value: 631
+  caSeniorHohRate:
+    label: Credit for Senior Head of Household, share of taxable income
+    source: "Volunteer Manual, p. 39; R&TC 17054.7(a): 2 percent of taxable income"
+    value: 2%
+  caSeniorHohMax:
+    label: Credit for Senior Head of Household, most
+    source: "Volunteer Manual, p. 39: $1,923 for 2026; R&TC 17054.7(a)"
+    value: 1923
+  caSeniorHohAgiLimit:
+    label: California AGI up to which the Credit for Senior Head of Household is allowed
+    source: >-
+      Volunteer Manual, p. 39: $102,006 for 2026, indexed under R&TC 17054.7(b); the statute's "does not exceed", so the
+      amount itself qualifies; Form 540, line 17 (R&TC 17072)
+    value: 102006
+  caEstimatedPenaltyMinimum:
+    label: Tax due from which an estimated tax penalty may apply (form FTB 5805)
+    source: >-
+      Form 540 Booklet, line 113: "Is line 100 less than $500 ($250 if married/RDP filing separately)? Yes Stop" (2025's,
+      to check again on 2026's)
+    value: 500
+
 questions:
   # Asked as the shared machinery's livedInStateAllYear (rules/us/2026/state-returns.yaml), whose refusal names
   # California's Form 540NR (ST.scopeResidency).
   livedInCaliforniaAllYear: null
+  # Form 540, line 43's credits Taxi doesn't work out (CALSCOPE.credits), each asked only where it could reduce the tax.
+  # A Yes refuses the California return; the federal return stays complete.
+  caJointCustody:
+    type: boolean
+    module: credits
+    ask: >-
+      A child, stepchild or grandchild of yours lived in your home 146 to 219 days in {year}, under a custody decree or a
+      written separation agreement, and you paid more than half the cost of keeping up that home
+    help: >-
+      This can give the Credit for Joint Custody Head of Household (Form 540, line 43, code 170): {param.caJointCustodyRate%}
+      of your tax, up to ${param.caJointCustodyMax}. It isn't for a head of household or joint return, or a qualifying
+      surviving spouse. The decree is one of dissolution or legal separation; a written agreement between the parents
+      counts while the proceedings are under way. If the child is married, you must be able to claim them as a dependent.
+    default: false
+  caSeniorHeadOfHousehold:
+    type: boolean
+    module: credits
+    ask: >-
+      You were head of household for {lastYear} or the year before, keeping a home for a qualifying person who died in
+      one of those two years
+    help: >-
+      At 65 or older, with California AGI of ${param.caSeniorHohAgiLimit} or less, this can give the Credit for Senior
+      Head of Household (Form 540, line 43, code 163): {param.caSeniorHohRate%} of your taxable income, up to
+      ${param.caSeniorHohMax}. You don't need to be head of household for {year}.
+    default: false
+  caPriorYearAmt:
+    type: boolean
+    module: credits
+    ask: >-
+      You have a California credit for alternative minimum tax carried over from {lastYear}, or you paid California
+      alternative minimum tax for {lastYear} (Schedule P (540))
+    help: >-
+      Either can give a credit for prior year alternative minimum tax (form FTB 3510) when you owe no California
+      alternative minimum tax for {year}. Your {lastYear} form FTB 3510 shows a carryover. The federal credit for an
+      earlier year's alternative minimum tax is on Form 8801, which this app doesn't prepare either.
+    default: false
 
 lines:
   # Exemption credits (lines 7 to 11): the years 2026's Booklet will name.
@@ -547,6 +622,17 @@ lines:
       if(param.calYoungChildCredit - line.CAL.youngReduction <= 0, 0, if(param.calYoungChildCredit - line.CAL.youngReduction < 1, 1,
       round(param.calYoungChildCredit - line.CAL.youngReduction, 0))))
     source: "FTB 3514, line 28: $1,229 less the reduction; between $0 and $1, $1; otherwise to the nearest dollar"
+  # Step 10's ages count as every US age at the end of a year does, by the day before the birthday, at both bounds:
+  # born January 1, 2009, someone is 18 at the end of 2026, as for the EITC (CAL.eitcAge); born January 1, 2001, 26
+  # (Chengjun Yuan's decision on SUG-9324, reading (b)). 2025's counts by the birthday (person.age), and keeps it (the
+  # 2026-first decision). The YCTC keeps dependant.age, a child's age by the birthday.
+  CAL.ownFosterYouth:
+    label: This person claims the Foster Youth Tax Credit (1 for yes)
+    formula: "if(person.ageDayBefore >= 18 and person.ageDayBefore <= 25, if(answer.fosterYouth, 1, 0), 0)"
+    source: >-
+      3514 Booklet, Step 10: "at least 18 years old and younger than 26 years old as of the last day of the taxable
+      year" (R&TC 17052.2(c)(1)(B): "18 to 25 years of age, inclusive"), an age reached on the day before the birthday, as
+      for Step 4 b ("born on or before January 1, 2009"), FTB 3800 and FTB 3510; in California foster care at 13 or older
   F3514.38:
     label: Foster Youth Tax Credit reduction
     formula: >-
@@ -575,6 +661,104 @@ lines:
     label: California situations this app doesn't handle yet
     formula: >-
       line.ST.scope + line.CALSCOPE.coverage + line.CALSCOPE.youngChild + line.CALSCOPE.hsa + line.CALSCOPE.agiLimitation
+      + line.CALSCOPE.kiddie + line.CALSCOPE.credits
+  # Form FTB 3800 (f540-G13), from what Taxi knows: a child's unearned income taxable by California, FTB 3800's own
+  # measure (line 1's worksheet: Form 540, line 17, less earned income), so the federal unearned income with Schedule CA's
+  # additions and subtractions, such as another state's bond interest (SCA.2C). Where the federal one is over its own
+  # $2,700, SCOPE.kiddie refuses the federal return already. Like SCOPE.kiddie, it asks nothing of a student, support or
+  # a living parent: it may refuse someone of 19 to 23 whom FTB 3800 doesn't cover, which its words say with "may".
+  CAL.unearned:
+    label: Unearned income taxable by California
+    formula: "max(0, line.F540.17 - round(line.US.earnedIncome, 0))"
+    source: >-
+      3800 instructions (2026), line 1: "the child's adjusted gross income from Form 540, line 17" less "the child's earned
+      income", including "unearned income that was not taxed on the child's federal tax return but is taxable under
+      California law"
+  CALSCOPE.kiddie:
+    label: A child's unearned income taxable by California taxed at a parent's rate (form FTB 3800)
+    formula: >-
+      if(line.CAL.files == 1 and line.US.joint == 0 and person.ageDayBefore < 24 and line.US.unearnedIncome <= param.kiddieThreshold
+      and line.CAL.unearned > param.caKiddieThreshold,
+      unsupported("Unearned income taxable by California (interest, dividends, capital gains, pensions and the like, with California's changes such as interest from other states' bonds) over ${param.caKiddieThreshold} for someone under 24 may be taxed at a parent's rate on form FTB 3800, which this app doesn't prepare"), 0)
+    source: >-
+      3800 instructions (2026), Purpose: "The child is age 18 and under or a full-time student under age 24 at the end of
+      2026. A child born on January 1, 2009, is considered to be age 18 at the end of 2026. A child born on January 1,
+      2003, is considered to be age 24 at the end of 2026", with unearned income taxable by California of more than
+      $2,700, and not filing a joint return
+  # Form 540, line 43's credits (f540-G14, f540-G15, f540-G18), each asked only where it could change the tax: Joint
+  # Custody Head of Household on a Single return (it isn't for head of household, joint or qualifying surviving spouse
+  # returns, and Taxi doesn't prepare a California resident's separate one: SCOPE.communityProperty), Senior Head of
+  # Household of someone 65 or older with California AGI up to its limit (on a joint return, each spouse who is), and
+  # prior year AMT (FTB 3510) without AMT for the year and with tax above the tentative minimum tax after the care credit,
+  # the only Section A credit Taxi takes (3510 instructions, Part III, lines 34 and 36). The Dependent Parent credit (code
+  # 173) needs a separate return, so it can't apply to one Taxi prepares. A Yes to FTB 3510 refuses also AMT paid only on
+  # exclusion items, which gives no credit: the app's limit.
+  CALSCOPE.credits:
+    label: Form 540 credits this app doesn't work out (Joint Custody and Senior Head of Household, prior year AMT)
+    formula: >-
+      if(line.CAL.files == 0 or line.F540.35 <= 0, 0,
+      if(line.US.single == 1 and answer.caJointCustody,
+      unsupported("The Credit for Joint Custody Head of Household (Form 540, line 43, code 170) isn't worked out by this app"), 0)
+      + if(line.F540.17 > param.caSeniorHohAgiLimit, 0,
+      if(person.ageDayBefore >= 65 and answer.caSeniorHeadOfHousehold,
+      unsupported("The Credit for Senior Head of Household (Form 540, line 43, code 163) isn't worked out by this app"), 0)
+      + if(line.US.joint == 1 and spouse.person.ageDayBefore >= 65 and spouse.answer.caSeniorHeadOfHousehold,
+      unsupported("The Credit for Senior Head of Household (Form 540, line 43, code 163) isn't worked out by this app"), 0))
+      + if(line.F540.61 > 0 or line.F540.35 - line.F540.40 <= line.SP.24, 0,
+      if(answer.caPriorYearAmt or (line.US.joint == 1 and spouse.answer.caPriorYearAmt),
+      unsupported("The credit for prior year alternative minimum tax (form FTB 3510, code 188) isn't worked out by this app"), 0)))
+    source: >-
+      Form 540 Booklet, lines 43 to 45, codes 170 and 163, and the Credit Chart (FTB 3510, code 188: "Must have paid
+      alternative minimum tax in a prior year and have no alternative minimum tax liability"); R&TC 17054.5(c) and (d),
+      17054.7(c): "Attained the age of 65 before the close of the taxable year", head of household for either of the two
+      years before for a qualifying individual who died in either; 3510 instructions (2026), B. Who Must File, and Part III
+      (Booklet 2025's, to check again on 2026's)
+  # FTB 3514's earned income (lines 13 and 15) from the W-2s, which the notes CAW2NOCAWAGES and CAW2NQDCOTHERSTATE read
+  # (rules/us/2026/california.yaml): where a W-2 without California's state boxes, or one whose pension from a
+  # nonqualified plan is on another state's line, can change the California credits.
+  # A W-2 whose wages (box 1) its box 16 doesn't show as California wages, W-2 by W-2: box 15 isn't CA, or it is with
+  # box 16 left out, at 0, or less than box 1 (each CA W-2's box 1 over the smaller of its boxes 1 and 16).
+  CAL.ownWagesWithoutCa:
+    label: This person has wages on a Form W-2 (box 1) that its box 16 doesn't show as California wages (1 for yes)
+    formula: >-
+      if(sum(W2.box1) - sumWhere(W2.box1, W2.box15, "CA") > 0, 1,
+      if(sumWhere(W2.box1, W2.box15, "CA") - sumMinWhere(W2.box1, W2.box16, W2.box15, "CA") > 0, 1, 0))
+    source: "3514 Booklet, line 13: only the wages of federal Form W-2, box 16, with box 15 CA, count as California wages"
+  CAL.ownNqdcOutsideCa:
+    label: Pension from a nonqualified plan (box NQ) on this person's Forms W-2 whose box 15 isn't CA
+    formula: 'sum(W2.boxNQ) - sumWhere(W2.boxNQ, W2.box15, "CA")'
+    source: "3514 Booklet, line 15: such a pension comes off line 13 only from the W-2 whose California wages it is in (CAL.ownNqdcPension)"
+  CAL.eitcTestsButEarned:
+    label: Meets the California EITC's tests but the one of earned income (1 for yes)
+    formula: >-
+      if(line.F3514.4 > param.calEitcInvestmentLimit or line.F540.13 >= param.calEitcLimit, 0,
+      if(line.CAL.eitcNumbers == 0, 0, line.CAL.eitcOtherTests))
+    source: "3514 Booklet, Step 1 a and b (federal AGI and the numbers), Step 2 (investment income) and Steps 1 d to 4"
   CALSCOPE.residency: null
   CALSCOPE.withholding: null
   CAL.ownOtherStateTax: null
+
+hints:
+  # Form 540, line 113 (f540-G12), as the federal estimatedTaxPenalty (rules/us/2025/hints.yaml): "Is line 100 less than
+  # $500 ...? Yes Stop"; "Is line 100 less than 10% of the amount on line 48 ...? Yes Stop ... No You may be subject to an
+  # estimated tax payment penalty; get form FTB 5805"; "The FTB can figure the penalty for you when you file your tax
+  # return and send you a bill" (Form 540 Booklet, line 113, 2025's; to check again on 2026's). So $500 and exactly 10%
+  # show it. Taxi has no line 34 (lump-sum distributions) and no California separate return. The exception named is
+  # line 113's: "less than 100% of your prior year tax liability (110% if AGI is more than $150,000 ...)", the AGI of the
+  # year before (IRC 6654(d)(1)(C), which R&TC 19136 applies); the one for an AGI of $1,000,000 or more, which must pay
+  # on the year's own tax, can't apply to a return Taxi works out (CALSCOPE.agiLimitation).
+  caEstimatedTaxPenalty:
+    kind: warning
+    title: You may owe California a penalty for paying too little during the year
+    text: >-
+      You owe ${param.caEstimatedPenaltyMinimum} or more on your California return, and at least a tenth of your tax after
+      credits (Form 540, line 48). The Franchise Tax Board may then charge a penalty for not paying enough tax during the
+      year, through withholding or estimated payments, unless an exception applies (for example, your withholding was at
+      least your {lastYear} California tax, or 110% of it if your AGI for {lastYear} was over $150,000). This app doesn't work out the
+      penalty (form FTB 5805): leave line 113 blank. The Franchise Tax Board can figure the penalty when you file and send
+      you a bill. To have more California tax withheld, give your employer a new Form DE 4.
+    when: >-
+      (person.role == "self" or line.US.joint == 0) and line.CAL.files == 1
+      and line.F540.100 >= param.caEstimatedPenaltyMinimum and line.F540.100 * 10 >= line.F540.48
+    amount: "line.F540.100"
+    amountLabel: California tax due

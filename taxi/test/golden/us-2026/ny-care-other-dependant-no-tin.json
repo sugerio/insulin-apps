@@ -1,5 +1,5 @@
 {
-"about":"New York outside New York City, married filing jointly, $50,000 and $30,000 of wages, a child of 6 with an SSN and $4,000 of care, and a parent who can care for herself, a dependent with no SSN, ITIN or ATIN: under the narrow reading of IT-216's \"each person listed\" (SUG-9064) she isn't on IT-216, so New York's credit isn't refused (its 2026 amount is Tax Law 606(c-2)'s, built by SUG-4238, so not pinned here); the federal return is worked",
+"about":"New York outside New York City, married filing jointly, $50,000 and $30,000 of wages, a child of 6 with an SSN and $4,000 of care, and a parent who can care for herself, a dependent with no SSN, ITIN or ATIN: she isn't a qualifying individual on IT-216 line 1 (Tax Law 606(c-2)(2)(B): under 13, or unable to care for herself), and the 2026 IT-216 asks a number only of those (line 1, column E), so the one she lacks doesn't touch New York's credit. Line 6 is $3,000, the limit for one; line 10 at a New York AGI of $80,000 is 0.55 less 0.1625, 0.3875; line 11 is $1,162.50, so line 16 is $1,163 in whole dollars. The federal return is worked",
 "input":{
 "country":"us",
 "year":2026,
@@ -185,7 +185,13 @@
 "F1040.27a":"0",
 "F1040.28":"0",
 "F1040.33":"4200",
-"F1040.34":"2207"
+"F1040.34":"2207",
+"IT201.19":"80000",
+"IT201.33":"80000",
+"IT216.1":"1",
+"IT216.14":"1163",
+"IT216.24":"0",
+"IT201.64":"1163"
 }
 }
 }

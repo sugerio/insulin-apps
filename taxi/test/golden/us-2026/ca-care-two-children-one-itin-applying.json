@@ -1,5 +1,5 @@
 {
-"about":"California, head of household, $40,000 of wages, a child of 5 with an SSN and $5,000 of care and a child of 8 applying for an ITIN with Form W-7 sent with the return and $1,000 of care, all in California: the federal credit counts both ($6,000 limit, held to the tax), with the credit for other dependents for the second; form FTB 3506 lists only the child with a number on the California return (R&TC 17052.6, IRC 21(e)(10)), so its line 3 is $3,000, line 7 the federal decimal .37 and line 9 .50 (Form 540 line 40 isn't pinned: California's 2026 figures aren't in the rules yet)",
+"about":"California, head of household, $40,000 of wages, a child of 5 with an SSN and $5,000 of care and a child of 8 applying for an ITIN with Form W-7 sent with the return and $1,000 of care, all in California: the federal credit counts both ($6,000 limit, held to the tax), with the credit for other dependents for the second; form FTB 3506 lists only the child with a number on the California return (R&TC 17052.6, IRC 21(e)(10)), so its line 3 is $3,000, line 7 the federal decimal .37 and line 9 .50 (Form 540 line 40 isn't pinned: the case pins form FTB 3506's lines, Form 540's AGI and its dependent exemptions, not California's tax)",
 "input":{
 "country":"us",
 "year":2026,

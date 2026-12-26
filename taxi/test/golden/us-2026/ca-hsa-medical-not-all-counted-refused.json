@@ -1,5 +1,5 @@
 {
-"about":"California, 2026, single, federal AGI $68,000, $12,000 taken out of an HSA for qualified medical expenses, not all of it for care Schedule A counts in 2026 (medicine without a prescription, or care paid in an earlier year): refused, as column C would make California itemize. California's 2026 figures aren't in the rules yet, so the lines they change (the tax table, the credits, the standard deduction) are left out",
+"about":"California, 2026, single, federal AGI $68,000, $12,000 taken out of an HSA for qualified medical expenses, not all of it for care Schedule A counts in 2026 (medicine without a prescription, or care paid in an earlier year): refused, as column C would make California itemize. The case pins the lines incident SUG-9142's fix (CA2) changes, not California's other amounts",
 "input":{
 "country":"us",
 "year":2026,

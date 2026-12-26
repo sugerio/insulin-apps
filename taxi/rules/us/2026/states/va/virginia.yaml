@@ -358,6 +358,8 @@ lines:
       unsupported("Filing separately, only one of you may claim Virginia's credit for low-income individuals, and Taxi doesn't choose which yet"), 0)
       + if(line.US.separate == 1 and family.partnerInYear == false, if(line.VA.ownAgeIncome == 1 or line.F760.9 <= line.VA.guideline,
       unsupported("Filing separately, Virginia's age deduction and its credit for low-income individuals count your spouse's income too, and your spouse isn't in this year in Taxi"), 0), 0)
+      + if(line.US.marriedHoh == 1, if(line.VA.ownAgeIncome == 1 or line.F760.9 <= line.VA.guideline,
+      unsupported("Married, Virginia's age deduction and its credit for low-income individuals count your spouse's income too, whatever your filing status, and Taxi doesn't add your spouse's income to a head of household return yet"), 0), 0)
       + if(line.VA.separateCouple == 1 and spouse.line.VA.files == 0 and line.US.claimable == 0
       and ((line.VA.familyAgeOrBlind == 0 and line.VA.familyVagi > line.VA.guideline)
       or (line.VA.familyAgeOrBlind > 0 and line.F1040.27a == 0 and line.VA.familyVagi + line.F760.4 > line.VA.guideline and line.VA.tax - line.F760.17 > 0))
@@ -375,7 +377,12 @@ lines:
       (VA.spouseVagi): with other income Virginia would subtract (their answer to vaSubtractions), a family over the
       guideline is refused where that income could bring it under: R3(b)'s, with no one 65 or older or blind, and
       R3(a)'s, with no federal earned income credit and tax for the credit to take, on line 10 plus the age deduction
-      (SUG-10103; Taxi Lead, SUG-10039)
+      (SUG-10103; Taxi Lead, SUG-10039). A married head of household files Filing Status 1 but is married: the age
+      deduction counts both spouses' income and the family has the spouse in it, whatever the filing status
+      (Instructions, p.11 and p.12; p.26, line 10; VA.married, VAADJ.11). Taxi doesn't add the spouse's income to their
+      return, so it is refused where the age deduction is income based or the filer's VAGI is at or under the guideline
+      for the family with the spouse, whether or not the spouse's return is in this year (Taxi Lead, SUG-10580: refused,
+      not asked; SUG-10560, V2 and V3)
   VA.separateCouple:
     label: Filing separately, with the spouse's return in this year too (1 for yes)
     formula: "if(line.VA.return == 1 and line.US.separate == 1 and family.partnerInYear, 1, 0)"
@@ -491,14 +498,16 @@ lines:
     label: Federal AGI plus the additions
     formula: "line.F760.1 + line.F760.2"
   VA.married:
-    label: Married filing jointly or separately (Filing Status 2 or 3), the age deduction on both spouses' income (1 for yes)
-    formula: "if(line.US.joint == 1 or line.US.separate == 1, 1, 0)"
+    label: Married, whatever the filing status, the age deduction on both spouses' income (1 for yes)
+    formula: "if(line.US.joint == 1 or line.US.separate == 1 or line.US.marriedHoh == 1, 1, 0)"
     source: >-
-      Instructions, p.11, Age Deduction Worksheet, lines 2 and 9 ("A. Filing Status 1, Single": your FAGI, $50,000;
-      "B. All Married Taxpayers": both spouses', $75,000), and p.12 ("For Filing Status 1, single taxpayers ... For all
-      married taxpayers, whether filing jointly or separately"). A married person who files federal head of household
-      files Filing Status 1, Single (Instructions, p.10; Form 760, "Federal head of household? Filing Status 1 only"), so
-      takes the single limit on their own income (SUG-10103, F1)
+      Instructions, p.11, Age Deduction Worksheet: "Married taxpayers must enter the combined income of both spouses,
+      regardless of filing status or whether one or both spouses claim an income-based age deduction", and line 9 ("B.
+      All Married Taxpayers": $75,000); p.12: "Regardless of whether filing jointly or separately, if you are married,
+      your income-based age deduction is determined using the combined income of both spouses"; Va. Code
+      58.1-322.03(5)(b): "$75,000 for married taxpayers". So a married head of household, who files Filing Status 1
+      (Instructions, p.10), takes the married limit too; their spouse's income is refused (VA.scopeChoice) (SUG-10560,
+      V2)
   VAAGE.1:
     label: Age Deduction Worksheet, filers whose age deduction is income based
     formula: >-
@@ -787,16 +796,20 @@ lines:
     source: >-
       Schedule ADJ, line 10, and Instructions, p.26: the VAGI of the filers and of each dependant claimed; filing
       separately, the same family total on each spouse's return, both spouses' and every dependant's of either (Va. Code
-      58.1-339.8(A); SUG-7126's figures, revision 3). With the spouse not in this year, the filer's and their dependants'
+      58.1-339.8(A); SUG-7126's figures, revision 3). With the spouse not in this year, or for a married head of
+      household, the filer's and their dependants' only: VA.scopeChoice refuses the return where the spouse's could count
   VAADJ.11:
     label: People in the family
     formula: >-
-      line.VA.exemptionCount + if(line.VA.return == 1 and line.US.separate == 1,
+      line.VA.exemptionCount + if(line.VA.return == 1 and (line.US.separate == 1 or line.US.marriedHoh == 1),
       1 + if(line.VA.separateCouple == 1, spouse.line.VA.ownDependants, 0), 0)
     source: >-
       Schedule ADJ, line 11: "the number of family members listed in Line 10", the filers and the dependants claimed;
-      filing separately, the spouse on every return, and the dependants the spouse claims when their return is in this
-      year (SUG-7126's figures, revision 3)
+      married and not filing jointly, the spouse on every return, a head of household's too (Instructions, p.26, line
+      10: "For all married taxpayers, enter your spouse's Social Security Number and name"; Va. Code 58.1-339.8(A):
+      "'Household' means ... in the case of married individuals, an individual and his spouse, regardless of whether ...
+      combined or separate ... returns"; SUG-10560, V3), and filing separately the dependants the spouse claims when
+      their return is in this year (SUG-7126's figures, revision 3)
   VA.guideline:
     label: 2026 poverty guideline for the family
     formula: "if(line.VA.return == 0, 0, param.vaPovertyFirst + param.vaPovertyEach * (line.VAADJ.11 - 1))"

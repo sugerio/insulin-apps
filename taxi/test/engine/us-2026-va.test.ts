@@ -46,6 +46,7 @@ const SUBTRACTIONS = "Virginia subtracts some of your income on Schedule ADJ (mi
 const SENIOR = "You (or your spouse) are 65 or older or blind and could instead claim Virginia's credit for low-income individuals or its earned income credit; Virginia lets you take whichever is better, and Taxi doesn't compare the two yet";
 const SEPARATE = "Filing separately, only one of you may claim Virginia's credit for low-income individuals, and Taxi doesn't choose which yet";
 const SPOUSE_AWAY = "Filing separately, Virginia's age deduction and its credit for low-income individuals count your spouse's income too, and your spouse isn't in this year in Taxi";
+const MARRIED_HOH = "Married, Virginia's age deduction and its credit for low-income individuals count your spouse's income too, whatever your filing status, and Taxi doesn't add your spouse's income to a head of household return yet";
 const SPOUSE_SUBTRACTIONS = "Filing separately, Virginia's credit for low-income individuals counts your spouse's income as Virginia would tax it, after the income Virginia subtracts (military pay or retirement, disability income and the like), which Taxi doesn't work out yet for a spouse who doesn't file a Virginia return";
 const PUBLIC_BENEFIT = "Your federal return gives back refundable credits on Schedule 3-A (Form 1040 line 32b), and Virginia hasn't said which earned income credit its 20% credit starts from in that case: Taxi doesn't prepare this Virginia return yet";
 
@@ -330,6 +331,32 @@ describe("Virginia's 2026 return", () => {
     expect(unhandled(input)).toEqual([SPOUSE_AWAY]);
     wages("22000");
     expect(unhandled(input)).toEqual([]);
+  });
+
+  it("refuses a married head of household when the age deduction or the credit needs the spouse's income, in this year or not (V2, V3)", () => {
+    // SUG-10560 §2.3: married, Filing Status 1 still counts both spouses' income for the age deduction, on the married
+    // limit, and lists the spouse on Schedule ADJ line 11. Route (ii), the spouse not in the year, 66: refused.
+    const input = caseInput("va-married-hoh-age-deduction.json");
+    const lines = (each: EngineInput, ids: string[]) => ids.map((id) => new Evaluation(rules, each).line("p1", id).value?.toString());
+    const wages = (each: EngineInput, amount: string) => Object.assign(each.slips.find((slip) => slip.person === "p1" && slip.type === "W2")!.boxes, {
+      "1": amount, "2": "0", "4": String(Number(amount) * 0.062), "5": amount, "6": String(Number(amount) * 0.0145), "15": "VA", "16": amount, "17": "100",
+    });
+    expect(unhandled(input)).toEqual([MARRIED_HOH]);
+    expect(lines(input, ["VA.married", "VAAGE.9", "VAADJ.11", "VA.guideline"])).toEqual(["1", "75000", "3", "27320"]);
+    // Under 65, VAGI $70,000 is over the guideline for three: nothing needs the spouse's income.
+    input.people[0]!.birthDate = "1980-03-03";
+    expect(unhandled(input)).toEqual([]);
+    // At $20,000 the credit for low-income individuals could need it.
+    wages(input, "20000");
+    expect(unhandled(input)).toEqual([MARRIED_HOH]);
+    // With the spouse's return in this year too (care-separate-living-apart in Virginia): the same, and the separate
+    // return's refusal, which says the spouse isn't in this year, doesn't apply.
+    const couple = movedToVirginia("care-separate-living-apart.json");
+    expect(lines(couple, ["US.marriedHoh", "US.separate", "VAADJ.11", "VA.guideline"])).toEqual(["1", "0", "3", "27320"]);
+    expect(unhandled(couple)).toEqual([]);
+    wages(couple, "20000");
+    expect(unhandled(couple)).toEqual([MARRIED_HOH]);
+    expect(unhandled(couple)).not.toContain(SPOUSE_AWAY);
   });
 
   it("refuses a federal earned income credit with Schedule 3-A's benefit taken back (R4), and nothing when either is 0", () => {

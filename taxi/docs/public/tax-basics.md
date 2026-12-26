@@ -617,7 +617,8 @@ blind box $800 more, and the tax is 2% to 5.75%. A couple filing jointly gets a 
 family at or under the poverty guideline can get a credit of $300 for each exemption, up to its tax, and a family with a
 federal earned income credit the refundable Virginia earned income credit, 20% of the federal one, whatever its income:
 it takes whichever is larger. Neither goes to a family that claims the age deduction or the 65 or older or blind
-exemptions, or to someone another taxpayer can claim. Virginia's return is due May 1.
+exemptions, or to someone another taxpayer can claim. A married person's income-based age deduction counts both
+spouses' income, and their family has the spouse in it, whatever their filing status. Virginia's return is due May 1.
 
 In Taxi, Virginia's 2026 return comes when **Returns** offers 2026 for the United States. Taxi will then prepare Form 760
 with Schedule ADJ and Virginia Schedule A, from your federal return: Virginia's standard or itemized deductions
@@ -631,8 +632,10 @@ earned income credit. Taxi doesn't prepare:
   income;
 - the return of someone 65 or older or blind who could take a low-income credit instead, of a couple filing separately
   at a low income or whose spouse has income Virginia subtracts, of someone filing separately whose spouse isn't in Taxi
-  when Virginia's age deduction or its low-income credit needs the spouse's income, or of someone whose federal return
-  gives back refundable credits on Schedule 3-A while claiming the earned income credit.
+  when Virginia's age deduction or its low-income credit needs the spouse's income, of a married person filing federal
+  head of household when the age deduction or the low-income credit needs the spouse's income, which Taxi doesn't add to
+  a head of household return yet, or of someone whose federal return gives back refundable credits on Schedule 3-A while
+  claiming the earned income credit.
 
 The return says so, and isn't printed. Taxi doesn't claim some of Virginia's deductions (such as foster care, long-term
 health care premiums, ABLEnow contributions or the $500 eligible educator deduction) or subtract a fund's dividends from

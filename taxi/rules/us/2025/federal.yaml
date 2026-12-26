@@ -278,8 +278,8 @@ lines:
       Form 1040, line 12d, and the Standard Deduction Worksheet for Dependents (Instructions, p.33 and p.35): born before
       January 2, 1961. "If you were born on January 1, 1961, you are considered to be age 65 at the end of 2025" (p.9):
       an age reached on the day before the birthday. On a separate return the spouse's boxes, which count only when the
-      spouse had no income, files no return and can't be claimed, aren't counted: such a spouse is refused
-      (screening.yaml SCOPE.separateSpouse)
+      spouse had no income, files no return and can't be claimed, aren't counted: such a spouse is refused where the
+      boxes could change the return (screening.yaml SCOPE.separateSpouse)
   US.ownExcessSocialSecurity:
     label: Social security tax withheld on this person's wages over the {year} maximum
     formula: >-

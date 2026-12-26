@@ -159,9 +159,10 @@ export const usTaxBasics: DocTopic = {
           </p>
           <InApp>
             a dependant's card asks whether someone who isn't a U.S. citizen, national or resident alien lives in Canada or Mexico, and, of a
-            child who is neither or who has no number, whether they were married at the end of the year. When you didn't pay over half of a
-            relative's support, it asks whether a multiple support agreement lets you claim them: Taxi doesn't work one out yet, so a yes is
-            refused and the return isn't printed. Personal info asks a widow or widower with a child
+            child who is neither or who has no number, whether they were married at the end of the year. When you didn't pay over half of the
+            support of someone who meets a qualifying relative's other tests, and their card doesn't say they paid over half of it themselves, it
+            asks whether a multiple support agreement lets you claim them: Taxi doesn't work one out yet, so a yes is refused and the return
+            isn't printed. Personal info asks a widow or widower with a child
             who could make them a qualifying surviving spouse whether they could have filed jointly for the year their spouse died, and a married person filing separately whose spouse's return isn't prepared here
             whether their spouse was a nonresident alien, in the United States too when someone could make them head of household.
           </InApp>
@@ -384,7 +385,8 @@ export const usTaxBasics: DocTopic = {
           </p>
           <InApp>
             Personal info asks about that spouse when you file separately and their return isn't prepared here (and they don't itemize on their
-            own). Taxi doesn't work out their boxes yet: a yes is refused, and the return isn't printed.
+            own), unless your itemized deductions are more than you could deduct without itemizing with their boxes (for 2026, with line 12f's
+            cash gifts too). Taxi doesn't work out their boxes yet: a yes is refused, and the return isn't printed.
           </InApp>
           <p>
             For 65 or older, the IRS counts an age as reached on the day before the birthday: 65 or older for 2025 means born before January 2,

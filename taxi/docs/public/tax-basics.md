@@ -223,7 +223,8 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   income, their joint return or someone being able to claim you; you need their number (one already issued when they
   aren't listed as your dependent), and you must have been able to file jointly for the year your spouse died. In Taxi, a dependant's card asks whether someone who isn't a U.S. citizen,
   national or resident alien lives in Canada or Mexico, and, of a child who is neither or who has no number, whether
-  they were married at the end of the year. When you didn't pay over half of a relative's support, it asks whether a
+  they were married at the end of the year. When you didn't pay over half of the support of someone who meets a
+  qualifying relative's other tests, and their card doesn't say they paid over half of it themselves, it asks whether a
   multiple support agreement lets you claim them: Taxi doesn't work one out yet, so a yes is refused and the return isn't
   printed.
 - **The earned income credit.** A refundable credit for a worker with a low income (Form 1040, line 27a), from the IRS's
@@ -291,7 +292,8 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   head of household. It is larger at 65 or older and for a blind person. Filing separately, your spouse's boxes for 65 or
   older and blind count too when your spouse had no income, isn't filing a return and can't be claimed as someone's
   dependent: in Taxi, Personal info asks about that spouse when their return isn't prepared here (and they don't itemize
-  on their own), and a yes is refused, as Taxi doesn't work their boxes out yet. You itemize instead (Schedule A) when your
+  on their own), unless your itemized deductions are more than you could deduct without itemizing with their boxes (for
+  2026, with line 12f's cash gifts too), and a yes is refused, as Taxi doesn't work their boxes out yet. You itemize instead (Schedule A) when your
   mortgage interest, state and local taxes, gifts to charity and large medical expenses add up to more. If you can take
   the standard deduction, you may still choose to itemize when the standard deduction is larger (the box on Schedule A,
   line 18 for 2025 and line 19 for 2026), which can cost less if you owe the alternative minimum tax or the net

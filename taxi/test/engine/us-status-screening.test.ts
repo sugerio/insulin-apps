@@ -53,6 +53,8 @@ const value = (input: EngineInput, id: string, owner = "p1") => new Evaluation(r
 
 const SEPARATE_SPOUSE =
   "Filing separately, your spouse's boxes on Form 1040, line 12d (born before January 2, 1962, or blind) count when your spouse had no income, isn't filing a return and can't be claimed as a dependent, which this app doesn't work out yet";
+const SUPPORTED_HELP =
+  "If no one paid over half of their support and you would claim them under a multiple support agreement (Form 2120), answer No: Taxi asks about the agreement where it can apply.";
 const MULTIPLE_SUPPORT =
   "A dependant claimed under a multiple support agreement goes on Form 1040 with Form 2120 attached, which this app doesn't work out yet: see their card on Personal info";
 
@@ -71,6 +73,26 @@ describe("a spouse's boxes on line 12d on a separate return (f1040-G13)", () => 
     expect(rules2026.questions.get("separateSpouseBoxes")!.ask).toContain("born before January 2, 1962, or was blind at the end of 2026");
     const year2025 = { ...refused, year: 2025 };
     expect(new Evaluation(rules2025, year2025).result().people[0]!.unhandled).toEqual([SEPARATE_SPOUSE.replace("1962", "1961")]);
+  });
+
+  it("isn't asked when the return itemizes more than the standard deduction could be with both boxes, where a yes changes nothing", () => {
+    const itemizing = (gifts: string) =>
+      withAnswers(golden("separate-spouse-boxes-refused"), {
+        hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0",
+        itemCashGifts: gifts, itemNoncashGifts: "0", cashGiftsNot12f: "no", separateSpouseBoxes: false,
+      });
+    // The most the boxes could give, filing separately for 2026: $16,100 + 2 × $1,650, with line 12f's $1,000 of the
+    // gifts when not itemizing, $20,400. Schedule A takes the gifts over 0.5% of AGI ($250).
+    const over = itemizing("20651");
+    const atMost = itemizing("20650");
+    expect([over, atMost].map((input) => value(input, "SA.17"))).toEqual(["20401", "20400"]);
+    expect(asked(over)).not.toContain("separateSpouseBoxes");
+    expect(shown(withAnswers(over, { separateSpouseBoxes: true }))).toEqual(shown(over));
+    expect(asked(atMost)).toContain("separateSpouseBoxes");
+    expect(person(withAnswers(atMost, { separateSpouseBoxes: true })).unhandled).toEqual([SEPARATE_SPOUSE]);
+    // 2025 has no line 12f: $15,750 + 2 × $1,600 is $18,950.
+    const ask2025 = (input: EngineInput) => new Evaluation(rules2025, { ...input, year: 2025 }).result().people[0]!.questions;
+    expect([itemizing("18951"), itemizing("18950")].map((input) => ask2025(input).includes("separateSpouseBoxes"))).toEqual([false, true]);
   });
 
   it("isn't asked with the spouse's own return here, on a joint return, a single return, as head of household, or when the spouse itemizes, and a yes left there changes nothing", () => {
@@ -136,12 +158,33 @@ describe("a multiple support agreement (kids-G8)", () => {
     }
   });
 
+  it("isn't asked of someone who paid over half of their own support, whom no agreement covers, and is of an aunt who didn't", () => {
+    // An aunt, an other relative, with gross income under the limit and support you didn't pay over half of.
+    const aunt = withDependant(golden("multiple-support-refused"), { relationship: "relative", paidOwnSupport: false, disabled: false, multipleSupport: false });
+    expect(askedOfDependant(aunt)).toContain("multipleSupport");
+    expect(person(withDependant(aunt, { multipleSupport: true })).unhandled).toEqual([MULTIPLE_SUPPORT]);
+    // The agreement needs no one person to have paid over half: here the aunt did, or a brother with $3,000 of income
+    // whose card already asks it.
+    const auntPaid = withDependant(aunt, { paidOwnSupport: true });
+    const brother = withDependant(golden("eic-married-sibling-not-dependent"), { grossIncome: "3000", supportedByYou: false });
+    // Nor, for the brother, whose card asked it first, the citizen test on the way to the agreement.
+    expect(askedOfDependant(brother)).not.toContain("citizenOrResident");
+    for (const [name, input] of Object.entries({ auntPaid, brother })) {
+      expect(askedOfDependant(input), name).toContain("paidOwnSupport");
+      expect(askedOfDependant(input), name).not.toContain("multipleSupport");
+      expect(shown(withDependant(input, { multipleSupport: true })), name).toEqual(shown(input));
+      expect(value(withDependant(input, { multipleSupport: true }), "DEP.multipleSupport", "d1"), name).toBe("0");
+    }
+  });
+
   it("says so in the help, and the release's help no longer says Taxi has no multiple support agreements", () => {
     for (const rules of [rules2025, rules2026]) {
       const help = rules.questions.get("multipleSupport")!.help!;
       expect(help).toContain("one of you who paid over 10% of it can claim them");
       expect(help).toContain("attaches Form 2120");
       expect(rules.questions.get("parentsSupport")!.help).toContain("the release doesn't apply: answer No.");
+      // Under an agreement no one paid over half, so the support question is answered No, and the agreement comes after.
+      expect(rules.questions.get("supportedByYou")!.help).toBe(SUPPORTED_HELP);
       expect(rules.questions.get("parentsSupport")!.help).not.toContain("Taxi has no multiple support agreements");
     }
   });

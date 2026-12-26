@@ -3,6 +3,9 @@
 # is in box 14a; and the 2026 form adds code TA, an employer's contributions to Trump accounts, which are income on line
 # 1h over $2,500 a person. The sources are the General Instructions for Forms W-2 and W-3 (2026), Jan 29, 2026
 # (https://www.irs.gov/pub/irs-pdf/iw2w3.pdf), the Form W-2 (2026) and the draft 2026 Instructions for Form 1040.
+#
+# A spouse's boxes on line 12d on a separate return (SCOPE.separateSpouse, from the audit's gap f1040-G13, SUG-8913) is
+# 2025's, compared with the standard deduction and line 12f's cash gifts, as 2026's US.itemizes compares them.
 
 params:
   deferralFloor:
@@ -53,3 +56,17 @@ lines:
       Form W-2 (2026), box 14a: railroad retirement (RRTA) compensation, tier 1 and tier 2 tax, Medicare tax and
       Additional Medicare Tax; Form 8959 (2026), Part II, and the draft 2026 Instructions, Schedule 3, line 11 (excess
       tier 1 RRTA tax); box 12 code TA and line 1h (IRC 128(b)(1))
+
+  # 2025's, where the standard deduction comes with line 12f's cash gifts (US.itemizes): the spouse's boxes can't change
+  # a return whose Schedule A is more than both.
+  SCOPE.separateSpouse:
+    label: A spouse's boxes on line 12d on a separate return
+    formula: >-
+      if(line.US.separate == 0, 0, if(family.partnerInYear, 0, if(line.US.considerUnmarried == 0 and answer.spouseItemizes, 0,
+      if(line.SA.17 > line.US.standard + line.US.nonItemizerGifts + 2 * param.additionalMarried, 0,
+      if(answer.separateSpouseBoxes, unsupported("Filing separately, your spouse's boxes on Form 1040, line 12d (born before January 2, {year-64}, or blind) count when your spouse had no income, isn't filing a return and can't be claimed as a dependent, which this app doesn't work out yet"), 0)))))
+    source: >-
+      Draft 2026 Instructions, line 12d: "If your filing status is married filing separately and your spouse was born
+      before January 2, {year-64}, or was blind at the end of {year}, you can check the appropriate box(es) on line 12d if
+      your spouse had no income, isn't filing a return, and can't be claimed as a dependent on another person's return";
+      the Standard Deduction Chart's footnote; line 12f; Pub. 501, Spouse 65 or Older or Blind

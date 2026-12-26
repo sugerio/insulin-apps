@@ -171,6 +171,9 @@ questions:
     module: about
     dependant: true
     ask: You paid over half of their support in {year}
+    help: >-
+      If no one paid over half of their support and you would claim them under a multiple support agreement (Form 2120),
+      answer No: Taxi asks about the agreement where it can apply.
   # A multiple support agreement (Form 2120; SUG-8913 kids-G8): asked of someone who would be your qualifying relative
   # but for the support test: you didn't pay over half of their support, and they meet the other tests
   # (DEP.multipleSupport). Yes is refused (SCOPE.multipleSupport). Like every question here, it is stored only as this answer: never copied to another
@@ -636,7 +639,10 @@ lines:
       to the other parent is theirs, one released to you yours
   # A multiple support agreement (SUG-8913 kids-G8): someone who would be your qualifying relative but for the support
   # test, as DEP.qualifyingRelative reads it, in its order: once supportedByYou is No (with their gross income under the
-  # limit), the tests after the support test, and multipleSupport last, so it is asked only where it decides. A Yes
+  # limit), the tests after the support test, and multipleSupport last, so it is asked only where it decides. Not of
+  # someone who paid over half of their own support: an agreement needs that no one person did. The card asks that of
+  # everyone but a parent: of your child, or a related child who lived with you over half the year and meets the age
+  # test, before the citizen test (so it is read first), and of the others in DEP.othersChildTest, after it. A Yes
   # there is refused (SCOPE.multipleSupport).
   DEP.multipleSupport:
     each: dependant
@@ -645,10 +651,13 @@ lines:
       if(line.DEP.qualifyingChild == 1, 0, if(line.DEP.releasedToYou == 1, 0,
       if(dependant.answer.relationship == "none" and line.DEP.withYouAllYear == 0, 0,
       if(dependant.answer.grossIncome < param.relativeIncomeLimit, if(dependant.answer.supportedByYou, 0,
+      if((dependant.answer.relationship == "child" or (line.DEP.relatedChild == 1 and line.DEP.livedHalfYear == 1 and line.DEP.ageTest == 1))
+      and dependant.answer.paidOwnSupport, 0,
       if(line.DEP.citizenTest == 1 and not dependant.answer.filedJointReturn,
       if(line.DEP.othersChildTest == 1, if(dependant.answer.livedWithOther == "taxpayer", 0,
       if(line.DEP.releasedAway == 1, 0, if(dependant.answer.multipleSupport, 1, 0))),
-      if(dependant.answer.multipleSupport, 1, 0)), 0)), 0))))
+      if((line.DEP.relatedChild == 1 or dependant.answer.relationship == "relative" or dependant.answer.relationship == "none")
+      and dependant.answer.paidOwnSupport, 0, if(dependant.answer.multipleSupport, 1, 0))), 0))), 0))))
     source: >-
       Instructions, Multiple support agreements: if no one person contributed over half of the support of your relative
       (or a person who lived with you all year as a member of your household) but you and another person(s) provided

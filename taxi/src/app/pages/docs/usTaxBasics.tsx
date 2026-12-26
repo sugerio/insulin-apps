@@ -1065,8 +1065,10 @@ export const usTaxBasics: DocTopic = {
             stops at a W-2 with wages for another state, or for no state named (and names any reciprocity agreement), and when the state's filing
             requirement doesn't ask for your return, Finish says so: you file it only to get back tax withheld. A state's form for the year can
             come out after its rules: <b>Finish</b> then names it as not out yet, by the agency that publishes it, and the download holds the forms
-            that are out and the worksheet. From 2026, box 20 of a W-2, the locality, is kept as printed for any place (a Pennsylvania municipality or school
-            district, say); Taxi works out New York City's and Yonkers' tax only.
+            that are out and the worksheet. Until every form is out, Finish and the worksheet don't say how to file the state's return or where to
+            mail it. Finish still says what Taxi leaves out of the return that can change its amounts, and the worksheet still gives the state's
+            notes on your return, with any steps they name. From 2026, box 20 of a W-2, the locality, is kept as printed for any place (a
+            Pennsylvania municipality or school district, say); Taxi works out New York City's and Yonkers' tax only.
           </InApp>
         </>
       ),
@@ -1107,7 +1109,7 @@ export const usTaxBasics: DocTopic = {
             stops if you took a lump sum credit on an earlier return, or if a pension from a nonqualified deferred compensation plan or a
             nongovernmental 457 plan on a W-2 could change the retirement income credit: the return says so, and isn't printed. Nor does it
             make this year's lump sum retirement or lump sum distribution election, or work out the interest penalty for underpaid estimated
-            tax (Form IT/SD 2210): the worksheet names both once the return's forms print. It tells you about, but doesn't prepare, the school district income tax return
+            tax (Form IT/SD 2210): the worksheet names both, before Ohio's 2026 forms are out too. It tells you about, but doesn't prepare, the school district income tax return
             (Form SD 100) and your city's or village's income tax return. Ohio's 2026 forms aren't out yet: <b>Finish</b> names Form IT 1040 as not
             out yet, by the Ohio Department of Taxation, and the worksheet holds its lines.
           </InApp>
@@ -1198,9 +1200,9 @@ export const usTaxBasics: DocTopic = {
             says so, and isn't printed. It doesn't claim some of Virginia's deductions (such as foster care, long-term health care premiums,
             ABLEnow contributions or the $500 eligible educator deduction) or subtract a fund's dividends from Treasury securities, and it
             prepares a joint Virginia return for a joint federal one, though separate Virginia returns can cost less: <b>Finish</b> and the
-            worksheet say so once the return's forms print. With an ITIN instead of a Social Security Number, write it where the Virginia
-            forms ask for that number. Until Taxi prints Virginia's 2026 forms, <b>Finish</b> names Form 760 by the Virginia Department of
-            Taxation, and the worksheet holds every amount.
+            worksheet say so, before Virginia's 2026 forms are out too. With an ITIN instead of a Social Security Number, write it where the
+            Virginia forms ask for that number. Until Taxi prints Virginia's 2026 forms, <b>Finish</b> names Form 760 by the Virginia Department
+            of Taxation and doesn't yet say how to file it, and the worksheet holds every amount and these notes.
           </InApp>
         </>
       ),

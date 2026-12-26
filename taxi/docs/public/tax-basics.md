@@ -455,7 +455,7 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   stops if you took a lump sum credit on an earlier return, or if a pension from a nonqualified deferred compensation
   plan or a nongovernmental 457 plan on a W-2 could change the retirement income credit: the return says so, and isn't
   printed. Nor does it make this year's lump sum retirement or lump sum distribution election, or work out the interest penalty for underpaid
-  estimated tax (Form IT/SD 2210): the worksheet names both once the return's forms print. Taxi tells you about, but doesn't prepare, the school
+  estimated tax (Form IT/SD 2210): the worksheet names both, before Ohio's 2026 forms are out too. Taxi tells you about, but doesn't prepare, the school
   district income tax return (Form SD 100) and your city's or village's income tax return. Ohio's 2026 forms aren't
   out yet: Finish names Form IT 1040 as not out yet, by the Ohio Department of Taxation, and the worksheet holds its
   lines.
@@ -610,9 +610,10 @@ earned income credit. Taxi doesn't prepare:
 The return says so, and isn't printed. Taxi doesn't claim some of Virginia's deductions (such as foster care, long-term
 health care premiums, ABLEnow contributions or the $500 eligible educator deduction) or subtract a fund's dividends from
 Treasury securities, and it prepares a joint Virginia return for a joint federal one, though separate Virginia returns
-can cost less: Finish and the worksheet say so once the return's forms print. With an ITIN instead of a Social Security
-Number, write it where the Virginia forms ask for that number. Until Taxi prints Virginia's 2026 forms, Finish names
-Form 760 by the Virginia Department of Taxation, and the worksheet holds every amount.
+can cost less: Finish and the worksheet say so, before Virginia's 2026 forms are out too. With an ITIN instead of a
+Social Security Number, write it where the Virginia forms ask for that number. Until Taxi prints Virginia's 2026 forms,
+Finish names Form 760 by the Virginia Department of Taxation and doesn't yet say how to file it, and the worksheet holds
+every amount and these notes.
 
 ## Living in Canada: both returns
 

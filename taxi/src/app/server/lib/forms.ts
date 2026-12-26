@@ -333,7 +333,7 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, input: WorksheetInp
   const otherForms = toAdd.length > 0 ? 'the forms under "Forms to fill in yourself", below, and any other form not listed above' : "any form not listed above";
   const byHand = byHandRows(input.tooLong);
   const tooLong = byHand.length > 0 ? 'each entry under "Still to do by hand", below, too long for its box on the form; ' : "";
-  const { intro, result } =
+  const { intro, result, stateSections = [] }: { intro: string[]; result: WorksheetRow[]; stateSections?: Worksheet["sections"] } =
     rules.country === "us"
       ? usWorksheet(rules, line, {
           prepared,
@@ -349,6 +349,8 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, input: WorksheetInp
       : canadaWorksheet(rules, evaluation, line, input.personId, { prepared, formNames, otherForms, tooLong });
   // Some forms not out yet: the worksheet says so first, instead of naming the forms before it as the whole return, and
   // keeps only its last paragraph (every line below): the others tell how to file, and name forms the PDF doesn't hold.
+  // Each state's notes, said there after its filing steps, get a section of their own instead (stateSections): what Taxi
+  // leaves out of a state's return, which can make its amounts too high, is no filing step (SUG-10200).
   if (input.notOut.length > 0) {
     intro.splice(0, intro.length - 1, [
       `Prepared with Taxi on ${prepared}. Taxi doesn't file returns. Not ready to file yet: these ${input.year.year} forms aren't out yet, so Taxi doesn't print them: they are listed under "Forms not out yet", below.`,
@@ -404,6 +406,7 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, input: WorksheetInp
       ...(byHand.length > 0 ? [{ heading: "Still to do by hand", rows: byHand }] : []),
       ...(toAdd.length > 0 ? [{ heading: "Forms to fill in yourself", rows: toAdd }] : []),
       ...(notes.length > 0 ? [{ heading: "Notes on filing", rows: notes }] : []),
+      ...(input.notOut.length > 0 ? stateSections : []),
       { heading: "Slips, receipts and notices", rows: slips.length > 0 ? slips : [{ text: "None." }] },
       ...answers,
       ...(hints.length > 0 ? [{ heading: "Hints applied", rows: hints }] : []),
@@ -527,19 +530,27 @@ function canadaWorksheet(
 const NUMBERS_BY_HAND = "the social security numbers, or the ITIN or ATIN in their place, of those who have one";
 
 /**
+ * A state's notes on this return: each of its notes whose line is 1 (California's on FTB 3514's Part IX, with the Foster
+ * Youth Tax Credit; Virginia's deductions Taxi doesn't claim).
+ */
+export function stateNotes(state: StateReturn, line: (id: string) => Dec | null): string[] {
+  return state.notes.filter((note) => line(note.line)?.eq(Dec.ONE) ?? false).map((note) => note.text);
+}
+
+/**
  * What a state's return has left to do by hand, as the worksheet says it: the state's `toDo`, filing alone or jointly,
- * then each of its notes whose line is 1 on this return (California's on FTB 3514's Part IX, with the Foster Youth Tax
- * Credit).
+ * then its notes on this return (stateNotes).
  */
 export function stateToDo(state: StateReturn, joint: boolean, line: (id: string) => Dec | null): string[] {
-  return [joint ? state.toDo.joint : state.toDo.alone, ...state.notes.filter((note) => line(note.line)?.eq(Dec.ONE) ?? false).map((note) => note.text)];
+  return [joint ? state.toDo.joint : state.toDo.alone, ...stateNotes(state, line)];
 }
 
 /**
  * A US return's worksheet text: what Taxi filled in, what is left to fill in by hand, and how to file (by mail to the
  * IRS, at the address irs.gov gives for the state, or by e-file); for a state return Taxi prepares (the rules' `states`),
  * the same for it, filed apart with the state; for another state, that its return is filed elsewhere; and the result,
- * from the rules' result lines.
+ * from the rules' result lines. `stateSections` are each state's notes on this return under its name, which the
+ * worksheet shows instead of the intro's filing steps while a form isn't out.
  */
 function usWorksheet(
   rules: RuleSet,
@@ -555,7 +566,7 @@ function usWorksheet(
     replaced,
     mail,
   }: WorksheetText & { joint: boolean; state: string | null; spouseState: string | null; replaced: ("self" | "spouse")[]; mail: string | null },
-): { intro: string[]; result: WorksheetRow[] } {
+): { intro: string[]; result: WorksheetRow[]; stateSections: Worksheet["sections"] } {
   const named = (id: string) => `${rules.lines.get(id)!.label} (line ${id.split(".")[1]})`;
   const carLoan = line("S1A.30")?.gt(Dec.ZERO) ?? false;
   const business = line("S1.3")?.gt(Dec.ZERO) ?? false;
@@ -622,6 +633,10 @@ function usWorksheet(
       "Every line Taxi works out is listed below with how it was worked out.",
     ],
     result,
+    stateSections: states.flatMap((each) => {
+      const rows = stateNotes(each, line).map((text) => ({ text }));
+      return rows.length > 0 ? [{ heading: `Notes on the ${each.name} return`, rows }] : [];
+    }),
   };
 }
 

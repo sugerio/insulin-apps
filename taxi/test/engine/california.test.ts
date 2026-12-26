@@ -380,6 +380,40 @@ describe("the 2025 California return", () => {
     expect(agree.result().people[0]!.questions).toContain("caHsaMedicalCounts");
     limited.answers = { ...limited.answers, p1: { ...limited.answers.p1, caHsaMedicalCounts: true } };
     expect(status(limited)[2]).not.toContain("Schedule CA (540)");
+    // The two readings differ but California's standard deduction is larger by either (an HSA of $24,000: $1,650 in
+    // column C, so line 29 is $530 by the worksheet's $2,120 limitation and $1,850 by IRC 68(c)'s $800, both under
+    // $5,706): the limitation changes nothing, and the return is worked out, as it was before column C.
+    const eitherWay = { ...(JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/ca-hsa-medical-limitation-refused.json"), "utf8")) as { input: EngineInput }).input, year: 2025 };
+    eitherWay.answers = { ...eitherWay.answers, p1: { ...eitherWay.answers.p1, hsaDistributions: "24000" } };
+    const standardBoth = new Evaluation(rules, eitherWay);
+    expect(["SCA.4C", "SCA.limitation", "SCA.29", "CAL.itemizes", "F540.18"].map((id) => standardBoth.line("p1", id).value?.toString())).toEqual(["1650", "2120", "530", "0", "5706"]);
+    expect(status(eitherWay)[1]).not.toBe("missing");
+    expect(status(eitherWay)[2]).not.toContain("Schedule CA (540)");
+    // Where only IRC 68(c)'s reading would itemize (an HSA of $29,350: line 29 is $5,252 by the worksheet, $7,200 by IRC
+    // 68(c)), it is refused still.
+    eitherWay.answers = { ...eitherWay.answers, p1: { ...eitherWay.answers.p1, hsaDistributions: "29350" } };
+    expect(new Evaluation(rules, eitherWay).line("p1", "CAL.itemizes").value?.toString()).toBe("0");
+    expect(status(eitherWay)[2]).toContain("FTB's Itemized Deductions Worksheet and the law it follows");
+  });
+
+  it("tells a return that itemizes only in California to attach federal Schedule A to Form 540", () => {
+    const golden = (name: string) => (JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput }).input;
+    const attach = (input: EngineInput, where: "finish" | "worksheet") => {
+      const year = rulesFor("us", input.year)!;
+      return notesOf(year, new Evaluation(year, input), "p1", where).filter((note) => note.includes("federal Schedule A"));
+    };
+    for (const input of [golden("ca-hsa-medical-joint"), { ...golden("ca-hsa-medical-itemizes"), year: 2025 }]) {
+      for (const where of ["finish", "worksheet"] as const) {
+        expect(attach(input, where)).toEqual([
+          "California itemizes deductions while your federal return takes the standard deduction: attach a copy of federal Schedule A (Form 1040) to Form 540, as the Schedule CA (540) instructions ask. The federal return doesn't need it",
+        ]);
+      }
+    }
+    // Not when California takes the standard deduction too, nor when the federal return itemizes as well.
+    expect(attach(golden("ca-hsa-medical-still-standard"), "finish")).toEqual([]);
+    const itemizer = californian({ wages: "60000", answers: { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "20000", itemPersonalPropertyTax: "0", itemMortgageOther: "0", mortgageQualifies: "yes", itemCashGifts: "0", itemNoncashGifts: "0" } });
+    expect(["US.itemizes", "CAL.itemizes"].map((id) => new Evaluation(rules, itemizer).line("p1", id).value?.toString())).toEqual(["1", "1"]);
+    expect(attach(itemizer, "finish")).toEqual([]);
   });
 
   it("points a young child's credit at the W-2's state boxes when wages have no California wages, and not otherwise", () => {

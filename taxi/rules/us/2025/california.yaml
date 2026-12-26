@@ -670,8 +670,16 @@ lines:
       Schedule CA instructions, Itemized Deductions Worksheet, lines 1 to 9: the smaller of 80% of the deductions other
       than medical, or 6% of federal AGI over the limit. Line 2 leaves out only federal Schedule A line 4, so column C's
       medical expenses paid with HSA money stay in; IRC 68(c)(1), which R&TC 17077 follows, leaves out the whole
-      deduction under section 213. Over the limit with an amount in column C, where the two give different limitations,
-      CALSCOPE.hsa refuses until a person decides (SUG-9145 §4.4)
+      deduction under section 213. Over the limit with an amount in column C, where the two give different limitations
+      and the return itemizes by either, CALSCOPE.hsa refuses until a person decides (SUG-9145 §4.4)
+  CAL.limitation68c:
+    label: Itemized deductions limitation without column C's medical expenses paid with HSA money (IRC 68(c))
+    formula: >-
+      if(line.F540.13 <= line.CAL.limit, 0, if(line.SCA.28 - line.SCA.4 - line.SCA.4C <= 0, 0,
+      min(round((line.SCA.28 - line.SCA.4 - line.SCA.4C) * param.caItemizedShare, 0), round((line.F540.13 - line.CAL.limit) * param.caItemizedRate, 0))))
+    source: >-
+      IRC 68(c)(1), which R&TC 17077 follows: the itemized deductions it limits leave out the deduction under section
+      213, columns A and C of Schedule CA line 4; otherwise the worksheet's lines 1 to 9 (SUG-9145 §4.4)
   SCA.29:
     label: California itemized deductions
     formula: "line.SCA.28 - line.SCA.limitation"
@@ -1215,8 +1223,10 @@ lines:
       if(line.CAL.ownOtherStateTax + if(line.US.joint == 1, spouse.line.CAL.ownOtherStateTax, 0) > 0,
       unsupported("A form shows state tax withheld for another state, or doesn't say for which state: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Tax paid to another state may give a credit (Schedule S), which this app doesn't work out"), 0)
   # Medical expenses paid with HSA money (Schedule CA line 4, column C) that Taxi doesn't work out: where the itemized
-  # deductions limitation's two readings differ (SUG-9145 §4.4, open for a person to decide), and, where column C
-  # changes the return (it itemizes), expenses Form 8889 line 15 counts and IRC 213 doesn't (§4.2).
+  # deductions limitation's two readings differ (SUG-9145 §4.4, open for a person to decide) and the return itemizes by
+  # either (the IRC 68(c) reading's is the larger line 29; a separate return's choice also weighs the spouse's, so it
+  # refuses whenever they differ), and, where column C changes the return (it itemizes), expenses Form 8889 line 15
+  # counts and IRC 213 doesn't (§4.2).
   CAL.ownHsaMedicalCounts:
     label: All the medical expenses this person paid with HSA money are ones Schedule A counts for {year} (1 for yes)
     formula: "if(line.F8889.15 <= 0, 1, if(answer.caHsaMedicalCounts, 1, 0))"
@@ -1227,8 +1237,8 @@ lines:
     label: Medical expenses paid with money from an HSA this app doesn't work out
     formula: >-
       if(line.SCA.4C <= 0, 0,
-      if(line.F540.13 > line.CAL.limit and line.SCA.limitation != if(line.SCA.28 - line.SCA.4 - line.SCA.4C <= 0, 0,
-      min(round((line.SCA.28 - line.SCA.4 - line.SCA.4C) * param.caItemizedShare, 0), round((line.F540.13 - line.CAL.limit) * param.caItemizedRate, 0))),
+      if(line.F540.13 > line.CAL.limit and line.SCA.limitation != line.CAL.limitation68c and (line.CAL.itemizes == 1
+      or line.US.separate == 1 or line.SCA.28 - line.CAL.limitation68c > line.CAL.standard),
       unsupported("Your federal AGI is over the amount where California limits itemized deductions (Schedule CA (540), line 29), and there FTB's Itemized Deductions Worksheet and the law it follows (R&TC 17077, IRC 68(c)) treat medical expenses paid with HSA money differently, which this app doesn't work out yet"),
       if(line.CAL.itemizes == 0, 0,
       if(line.CAL.ownHsaMedicalCounts == 1, 0, unsupported("Some of the medical expenses you paid with HSA money aren't ones Schedule A counts for {year} (medicine bought without a prescription, other than insulin, menstrual products, or care paid in an earlier year), and this app can't take them apart for Schedule CA (540), line 4"))
@@ -1399,3 +1409,10 @@ notes:
     worksheet: false
     each: dependant
     when: "line.CAL.files == 1 and line.CAL.eitcEligible == 1"
+  # Federal Schedule A prints with the federal forms (forms.yaml SA) when only California itemizes, but it goes with
+  # Form 540: "Attach a copy of federal Schedule A (Form 1040) to your Form 540" (Schedule CA (540) instructions, Part II).
+  CASCHEDULEA:
+    text: >-
+      California itemizes deductions while your federal return takes the standard deduction: attach a copy of federal
+      Schedule A (Form 1040) to Form 540, as the Schedule CA (540) instructions ask. The federal return doesn't need it
+    applies: "line.CAL.files == 1 and line.CAL.itemizes == 1 and line.US.itemizes == 0"

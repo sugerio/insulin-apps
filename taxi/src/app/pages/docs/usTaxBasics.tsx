@@ -768,10 +768,11 @@ export const usTaxBasics: DocTopic = {
           <InApp>
             When California itemizes and those expenses add to its medical deduction, Deductions asks whether all of them are ones Schedule A
             counts; if not, the return says so instead of giving a wrong amount. It says so too over the federal AGI where California limits
-            itemized deductions, when FTB's worksheet and the law it follows give different limits. Federal Schedule A is printed with the
-            California forms when only California itemizes. Taxi used to leave these expenses out of California's itemized deductions: if you
-            printed a 2025 California return and took money out of an HSA for medical expenses, print it again, as lines 18 and 19 of Form 540
-            and the refund or amount owed can change.
+            itemized deductions, when FTB's worksheet and the law it follows give different limits and either would have California itemize.
+            When only California itemizes, federal Schedule A is printed with the federal forms, and Finish says to attach a copy to Form 540
+            instead. Taxi used to leave these expenses out of California's itemized deductions: if you printed a 2025 California return and
+            took money out of an HSA for medical expenses, print it again, as lines 18 and 19 of Form 540 and the refund or amount owed can
+            change.
           </InApp>
           <p>
             Someone from 18 to 25 who was in California foster care at 13 or older, for a return that gets the California earned income tax

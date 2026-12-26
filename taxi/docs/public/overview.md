@@ -625,7 +625,8 @@ For a person who lived in California all year, Taxi also prepares Form 540, from
   count.
 - The California standard deduction ($5,706, or $11,412 jointly or as head of household), or itemized deductions when
   they are larger, whatever the federal return does; when only California itemizes, federal Schedule A is printed with
-  it, as FTB asks. Both are limited over $252,203 of federal AGI ($504,411 jointly).
+  the federal forms, and Finish says to attach a copy to Form 540, as FTB asks. Both are limited over $252,203 of
+  federal AGI ($504,411 jointly).
   Filing separately, both spouses itemize on their California returns or both take the standard deduction: with both
   returns here, Taxi takes whichever deducts more for the two of you together (once both returns can be worked out, it
   works them out both ways and keeps whichever costs the two of you less); with only yours, Personal info asks whether
@@ -689,8 +690,9 @@ amount for: a part-year resident or a spouse in another state (Form 540NR), tax 
 without health coverage (form FTB 3853), gifts to charity over 50% of federal AGI, which carry over (at an AGI of zero or
 less, any gift), medical expenses paid with HSA money that Schedule A doesn't count when California itemizes with them,
 those expenses over the federal AGI where California limits itemized deductions when FTB's worksheet and the law it
-follows give different limits, and the Young Child Tax Credit with no California earned income (when W-2s
-show wages but none for California, it asks you to check their state boxes, 15 and 16). The California forms are
+follows give different limits and either would have California itemize, and the Young Child Tax Credit with no
+California earned income (when W-2s show wages but none for California, it asks you to check their state boxes, 15 and
+16). The California forms are
 printed after the federal ones, from ftb.ca.gov: Form 540, Schedule CA (540), Schedule P (540), FTB 3506 and FTB 3514.
 With the Foster Youth Tax Credit, Taxi checks line 31's box on FTB 3514 for each of you who claims it (a for you, the
 first name on Form 540; b for your spouse on a joint return). Line 32 and line 33 are yours: line 32 only if your name

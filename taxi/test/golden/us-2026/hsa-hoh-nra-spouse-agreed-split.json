@@ -73,7 +73,10 @@
 "spouseHsaFamily":true,
 "spouseHsaAllYear":"yes",
 "hsaAgreedSplit":true,
-"hsaFamilyShare":"6000"
+"hsaFamilyShare":"6000",
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

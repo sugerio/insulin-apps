@@ -76,7 +76,9 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "registeredPartnerInCommunityState":false,
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"hasOtherInterest":false,
+"foreignTrust":false
 }
 },
 "slips":[]

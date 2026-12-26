@@ -40,7 +40,10 @@
 "hasMarketplace":false,
 "educationExpenses":"3800",
 "educationCredit":"aotc",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

@@ -61,7 +61,9 @@ and issuer, that is, it has at least one amount, each of its amounts is on that 
 it couldn't read is one that slip has. Any other reading is added as a slip of its own, even a fuller or a blurred
 copy, since two partly read slips of one issuer can be different slips. When it may be the same slip as another (same
 type, person and issuer, and no box holding different amounts), the message says so, and Confirm marks it for the
-person to remove one or keep both. Receipts are never matched: two can hold the same amount from the same place.
+person to remove one or keep both. The boxes a question's help tells the person to lower from what is printed (a US
+1099-DIV's boxes 1b and 7, a 1099-INT's box 6) aren't compared, so an edited slip and a copy as printed are still
+marked. Receipts are never matched: two can hold the same amount from the same place.
 Claude gives a file one year, so a file holding documents of different years (a T4 and last year's notice of
 assessment, say) is best uploaded one document at a time. Each slip goes to the adult whose name is on it. A slip
 naming someone else in the year, such as a child's T4, isn't added, since they have no return here, and the message

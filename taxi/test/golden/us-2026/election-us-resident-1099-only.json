@@ -47,7 +47,10 @@
 "hasMarketplace":false,
 "coveredByPlan":true,
 "foreignIncomeBeyond1099":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false
 }
 },
 "slips":[

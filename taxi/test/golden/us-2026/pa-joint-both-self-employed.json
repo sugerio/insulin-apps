@@ -66,7 +66,10 @@
 "paUseTax":"0",
 "qbiLossCarryforward":false,
 "medicaidWaiverPayments":false,
-"notaryFees":false
+"notaryFees":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 },
 "p2":{
 "hasWages":false,
@@ -115,7 +118,10 @@
 "paAble":"0",
 "qbiLossCarryforward":false,
 "medicaidWaiverPayments":false,
-"notaryFees":false
+"notaryFees":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

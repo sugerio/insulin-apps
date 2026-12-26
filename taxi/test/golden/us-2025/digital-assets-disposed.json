@@ -42,7 +42,10 @@
 "digitalAssetsWages":"no",
 "digitalAssetsBusiness":"no",
 "digitalAssetsRewards":"no",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

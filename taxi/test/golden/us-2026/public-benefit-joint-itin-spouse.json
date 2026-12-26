@@ -75,7 +75,10 @@
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
 "wantsPublicBenefit":"yes",
-"publicBenefitEligibleJoint":"yes"
+"publicBenefitEligibleJoint":"yes",
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 },
 "p2":{
 "hasWages":true,
@@ -105,7 +108,10 @@
 "hasValidSSN":true,
 "digitalAssets":false,
 "died":"no",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

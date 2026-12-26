@@ -146,7 +146,8 @@ capital gains on Schedule D, line 15, and the federal return still prints. See
 The US return covers:
 
 - Income: wages on Form W-2, and interest on Form 1099-INT (with savings bond and Treasury interest, and tax-exempt
-  interest).
+  interest). Everyone is asked about financial accounts outside the United States, wherever they live: a Yes names
+  Schedule B (Part III) and FinCEN Form 114 (the FBAR) as forms to file.
 - Investments: dividends on Form 1099-DIV, and sales of stocks, bonds and funds on Form 1099-B. A broker's 1099-B is
   entered as one summary for each part of Form 8949 (box A, B, D or E). Sales whose basis was reported to the IRS (box A
   or D) and that need no adjustment go on Schedule D, lines 1a and 8a. A capital loss is deducted up to $3,000 ($1,500
@@ -317,7 +318,12 @@ These come in later versions: allocated tips (box 8 of the W-2) and unreported t
 A, B, H, K, M, N, Q, R, T, Z and II, its Statutory employee box (box 13) and railroad retirement (RRTA) in box 14 (14a
 from 2026), employer contributions to Trump accounts over $2,500 a person (code TA, from 2026), elective deferrals over
 a plan's limit and moving expenses that differ from code P (both asked where the W-2 shows them), bond premium on a
-1099-INT (boxes 11 to 13), notary public fees in a business, a loss carried forward to Form 8995 from last year,
+1099-INT (boxes 11 to 13), original issue discount on a Form 1099-OID and a seller-financed mortgage's interest,
+interest or dividends received as a nominee (Schedule B's Nominee Distribution), nondividend distributions more than
+the basis left in the shares they were paid on (a No is a note that they lower it), section 199A dividends on shares
+held 45 days or less or owed to someone else (not qualified REIT dividends for Form 8995), a distribution from, or being a grantor of or transferor to, a foreign
+trust (Form 3520), accrued interest, savings bond interest reported in an earlier year, the Form 8815 exclusion and
+frozen deposits (named in the interest help, not taken), notary public fees in a business, a loss carried forward to Form 8995 from last year,
 nontaxable Medicaid waiver payments in W-2 wages or a business's income (Schedule 1, line 8s), a business loss, a
 household employee (Schedule H), other income (unemployment,
 rent, alimony and the like: asked on Income), sales that need Form 8949 (among them a 1099-B with box 2's Ordinary,
@@ -865,7 +871,8 @@ them. Columns E and F (each person's social security number and date of birth) s
 on the sheet.
 
 AI reads the US forms you upload: Forms W-2, 1099-INT, 1099-DIV, 1099-B (a broker's summary, one for each part of Form
-8949), 1099-R, 1099-NEC, SSA-1099, 1098, 1098-T and 1098-E, with their state boxes. Each one goes to the return of the person named on it. A 1098-E is added to the student loan interest. A 1098-T is not added to the
+8949), 1099-R, 1099-NEC, SSA-1099, 1098, 1098-T and 1098-E, with their state boxes. It leaves a Form 1099-OID out:
+Income asks about original issue discount instead. Each one goes to the return of the person named on it. A 1098-E is added to the student loan interest. A 1098-T is not added to the
 credit as it is: its box 1, less boxes 5 and 10, is offered as the start of that person's education expenses on
 Personal info. A 1098-T for a dependant is not added, because a dependant has no return here: enter its amounts on the
 dependant's card. You can also type each form in on Income or Confirm.

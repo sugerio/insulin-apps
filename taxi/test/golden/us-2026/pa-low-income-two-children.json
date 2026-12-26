@@ -81,7 +81,10 @@
 "paExtensionPayment":"0",
 "paUseTax":"0",
 "qualifyingChildOfOther":"no",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

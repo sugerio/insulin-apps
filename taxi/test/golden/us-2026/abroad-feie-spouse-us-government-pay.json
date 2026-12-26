@@ -60,7 +60,9 @@
 "canadianInvestmentTax":"0",
 "claimForeignExclusion":true,
 "foreignBonaFide":true,
-"usGovernmentPay":false
+"usGovernmentPay":false,
+"hasOtherInterest":false,
+"foreignTrust":false
 },
 "p2":{
 "hasWages":true,
@@ -108,7 +110,9 @@
 "w2WagesWorkInCanada":"85000",
 "claimForeignExclusion":false,
 "coveredByPlan":true,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false
 }
 },
 "slips":[

@@ -37,7 +37,10 @@
 "registeredPartnerInCommunityState":false,
 "hasMarketplace":false,
 "indirectRollover":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

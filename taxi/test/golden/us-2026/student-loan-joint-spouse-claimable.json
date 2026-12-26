@@ -41,7 +41,10 @@
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
 "studentLoanInterest":"0",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 },
 "p2":{
 "hasWages":true,
@@ -71,7 +74,10 @@
 "hasValidSSN":true,
 "died":"no",
 "claimedAsDependent":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

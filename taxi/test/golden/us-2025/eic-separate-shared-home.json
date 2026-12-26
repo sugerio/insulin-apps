@@ -68,7 +68,10 @@
 "qualifyingChildOfOther":"no",
 "paidHalfOfHome":false,
 "livedApartAllYear":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 },
 "p2":{
 "hasWages":true,
@@ -105,7 +108,10 @@
 "heldCommunityProperty":false,
 "registeredPartnerInCommunityState":false,
 "livedApartAllYear":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

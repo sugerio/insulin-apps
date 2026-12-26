@@ -58,7 +58,10 @@
 "canadianDividends":"0",
 "canadianQualifiedDividends":"0",
 "canadianInvestmentTax":"0",
-"claimForeignExclusion":false
+"claimForeignExclusion":false,
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false
 },
 "p2":{
 "hasWages":false,
@@ -105,7 +108,9 @@
 "canadianInvestmentTax":"0",
 "claimForeignExclusion":true,
 "foreignBonaFide":true,
-"usGovernmentPay":false
+"usGovernmentPay":false,
+"hasOtherInterest":false,
+"foreignTrust":false
 }
 },
 "slips":[{"id":"p1-int-0","person":"p1","type":"INT","issuer":"Example Savings Bank","boxes":{"1":"30000"}}]

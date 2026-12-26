@@ -68,7 +68,10 @@
 "householdEmployer":false,
 "priorYearCare":false,
 "careBenefitsCarriedOver":"0",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

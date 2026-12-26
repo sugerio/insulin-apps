@@ -40,7 +40,10 @@
 "died":"no",
 "hasMarketplace":false,
 "unreportedTips":"no",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

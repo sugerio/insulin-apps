@@ -15,7 +15,7 @@ const NONE = {
   hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", hasValidSSN: true, died: "no",
   digitalAssets: false, hasMarketplace: false, spouseItemizes: false, paidForCare: false, livedInCommunityState: false, spouseLivedInCommunityState: false,
   heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false,
-  qualifiedOpportunityFund: false, hasOtherSales: false, medicaidWaiverPayments: false,
+  qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasOtherSales: false, medicaidWaiverPayments: false,
 };
 
 interface Seed {

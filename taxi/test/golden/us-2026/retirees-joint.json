@@ -40,7 +40,10 @@
 "digitalAssets":false,
 "died":"no",
 "hasMarketplace":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -70,7 +73,10 @@
 "indirectRollover":false,
 "iraBasis":false,
 "digitalAssets":false,
-"died":"no"
+"died":"no",
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

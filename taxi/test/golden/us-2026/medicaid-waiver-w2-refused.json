@@ -39,7 +39,10 @@
 "paidForCare":false,
 "registeredPartnerInCommunityState":false,
 "paidHalfOfHome":false,
-"medicaidWaiverPayments":true
+"medicaidWaiverPayments":true,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

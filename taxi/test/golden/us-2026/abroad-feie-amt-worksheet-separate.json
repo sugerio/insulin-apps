@@ -60,7 +60,10 @@
 "hasRothContribution":false,
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
-"usGovernmentPay":false
+"usGovernmentPay":false,
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false
 }
 },
 "slips":[{"id":"p1-int-0","person":"p1","type":"INT","issuer":"Example Savings Bank","boxes":{"1":"140000"}}]

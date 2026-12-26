@@ -81,7 +81,10 @@
 "caHomeownerExemption":false,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligibleJoint":"yes",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 },
 "p2":{
 "hasWages":false,
@@ -112,7 +115,10 @@
 "caEstimatedPayments":"0",
 "digitalAssets":false,
 "died":"no",
-"caHomeownerExemption":false
+"caHomeownerExemption":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

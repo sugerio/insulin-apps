@@ -40,7 +40,10 @@
 "partnerNotMarried":false,
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 },
 "p2":{
 "hasWages":false,
@@ -72,7 +75,10 @@
 "educationExpenses":"4000",
 "educationCredit":"aotc",
 "hasValidSSN":false,
-"tin":"itin"
+"tin":"itin",
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

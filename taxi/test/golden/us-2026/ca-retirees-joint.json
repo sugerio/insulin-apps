@@ -46,7 +46,11 @@
 "digitalAssets":false,
 "died":"no",
 "hasMarketplace":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -77,7 +81,10 @@
 "caEstimatedPayments":"0",
 "digitalAssets":false,
 "died":"no",
-"caPaidRent":false
+"caPaidRent":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

@@ -61,7 +61,10 @@
 "itemMortgageOther":"0",
 "itemCashGifts":"0",
 "itemNoncashGifts":"0",
-"usGovernmentPay":false
+"usGovernmentPay":false,
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false
 }
 },
 "slips":[{"id":"p1-int-0","person":"p1","type":"INT","issuer":"Shore Bank","boxes":{"1":"30000"}}]

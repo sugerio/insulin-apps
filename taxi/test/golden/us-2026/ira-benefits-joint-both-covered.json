@@ -42,7 +42,10 @@
 "iraContribution":"8600",
 "hasRothContribution":false,
 "coveredByPlan":true,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 },
 "p2":{
 "hasWages":true,
@@ -73,7 +76,10 @@
 "iraContribution":"8600",
 "hasRothContribution":false,
 "coveredByPlan":true,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

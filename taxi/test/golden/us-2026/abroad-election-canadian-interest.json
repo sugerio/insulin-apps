@@ -52,7 +52,10 @@
 "registeredPartnerInCommunityState":false,
 "digitalAssets":false,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false
 }
 },
 "slips":[

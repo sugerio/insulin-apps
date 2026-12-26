@@ -50,7 +50,10 @@
 "hasRothContribution":false,
 "medicaidWaiverPayments":false,
 "qualifiedOpportunityFund":false,
-"hasOtherSales":false
+"hasOtherSales":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

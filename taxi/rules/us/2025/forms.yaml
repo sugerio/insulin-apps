@@ -1658,10 +1658,11 @@ formsToAdd:
           IRS renews it
   SB:
     form: Schedule B (Form 1040), Interest and Ordinary Dividends
+    # A foreign account needs it whatever the interest, for each adult wherever they live (schd-G13): the why names both.
     why: >-
-      because your taxable interest or your ordinary dividends are more than $1,500: list each payer and amount (your
-      1099-INT and 1099-DIV forms, below) in Parts I and II, and answer the questions about foreign accounts and trusts
-      in Part III
+      because your taxable interest or your ordinary dividends are more than $1,500, or you had a financial account in a
+      foreign country: list each payer and amount (your 1099-INT and 1099-DIV forms, below) in Parts I and II, and answer
+      the questions about foreign accounts and trusts in Part III
     applies: "line.F1040.2b > 1500 or line.F1040.3b > 1500 or line.US.foreignAccounts > 0"
   FBAR:
     form: FinCEN Form 114, Report of Foreign Bank and Financial Accounts (the FBAR)
@@ -2041,6 +2042,19 @@ notes:
     applies: 'if(line.DEP.dependent == 1, if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "renewing"), false) and line.DEP.aotc30 + line.DEP.llc31 > 0'
     each: dependant
     when: "line.US.claimsDependants == 1 and line.US.educationAsked == 1 and line.F8863.7 + line.F8863.18 > 0"
+  # Nondividend distributions no more than the basis (investments.yaml nondividendOverBasis answered No; SUG-8913 schd-G9;
+  # the Instructions, line 3b, Nondividend Distributions): not on the return, but they lower the basis. On a joint return,
+  # the spouse's too.
+  NONDIVIDEND:
+    text: >-
+      The nondividend distributions in box 3 of your Forms 1099-DIV aren't on this return: they lower your basis in the
+      shares, which counts when you sell them, so keep a record of it
+    applies: "sum(DIV.box3) > 0 and not answer.nondividendOverBasis"
+  NONDIVIDENDSPOUSE:
+    text: >-
+      The nondividend distributions in box 3 of your spouse's Forms 1099-DIV aren't on this return: they lower their basis
+      in the shares, which counts when they sell them, so keep a record of it
+    applies: "if(line.US.joint == 1, sum(spouse.DIV.box3) > 0 and not spouse.answer.nondividendOverBasis, false)"
   # Marketplace coverage without advance payments (SUG-4226 §3.3, decision 3): Form 8962 is needed only to take the
   # credit, so it isn't a form to add, and the return prints.
   MARKETPLACE:

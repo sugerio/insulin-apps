@@ -272,7 +272,14 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   all designated Roth contributions (AA, BB and EE), ask whether they were over your plan's limit, and code P whether your moving expenses were different: a Yes isn't worked
   out yet. With W-2 wages or a business, Taxi asks whether you received Medicaid waiver payments for caring for
   someone who lived in your home with you, which may be nontaxable (Schedule 1, line 8s): a Yes isn't worked out yet. A Form 1099-INT from a bank that paid you $10 or more of interest (bond premium in its boxes 11 to 13 isn't
-  worked out yet: the return says so), and a Form 1099-DIV for dividends. A Form 1099-B from a broker for what you sold. A Form 1099-R for
+  worked out yet: the return says so), and a Form 1099-DIV for dividends. Taxi asks about what they don't show or
+  that changes them: original issue discount on a Form 1099-OID, a seller-financed mortgage's interest, amounts you
+  received as a nominee, nondividend distributions (box 3) more than the basis left in the shares, and REIT dividends
+  (box 5) on shares held 45 days or less, none of which is worked out yet, so a Yes keeps the return from printing.
+  Foreign tax in box 7 of a 1099-DIV or box 6 of a 1099-INT counts only on shares or bonds held at least 16 days of the
+  31 days around the payment, and only the part legally owed and not refundable under a tax treaty. Everyone is asked
+  about financial accounts in another country (Schedule B and the FBAR) and about a foreign trust (Form 3520, which
+  Taxi doesn't take). A Form 1099-B from a broker for what you sold. A Form 1099-R for
   money from an IRA or pension, and a Form SSA-1099 for social security benefits. A Form 1099-NEC from a business that
   paid you $600 or more as a contractor; notary public fees in your business (no self-employment tax) and a loss
   carried forward to Form 8995 from last year aren't worked out yet, so Taxi asks about them and says so. A Form 1098 for mortgage interest, a Form 1098-T from a college, and a Form

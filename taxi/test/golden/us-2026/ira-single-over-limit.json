@@ -40,7 +40,10 @@
 "iraContribution":"9500",
 "hasRothContribution":false,
 "coveredByPlan":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[{"id":"p1-w2-0","person":"p1","type":"W2","issuer":"Harbor Co","boxes":{"1":"60000","2":"6000"}}]

@@ -39,7 +39,10 @@
 "hasMarketplace":false,
 "tin":"none",
 "educationCredit":"aotc",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

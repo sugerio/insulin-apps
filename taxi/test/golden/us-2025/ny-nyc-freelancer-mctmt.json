@@ -63,7 +63,10 @@
 "hasMarketplace":false,
 "qbiLossCarryforward":false,
 "notaryFees":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[{"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Agency","boxes":{"1":"110000"}}]

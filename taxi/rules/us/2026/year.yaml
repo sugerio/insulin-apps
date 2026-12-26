@@ -29,7 +29,8 @@ extends: 2025
 # (slips.yaml), the 1099-NEC's boxes 1a and 1c (self-employment.yaml; box 1c's codes as the W-2's box 14b, so that 000
 # alone stays exactly 000 for US.boxBusinessTips, SUG-9801 §4), and the 1099-R's boxes 7a to 7d (retirement.yaml). The
 # W-2's other box 12 codes that change the return, its Statutory employee box and railroad retirement in box 14a are
-# read as 2025's are, the year's other codes left out (Figures SUG-8970 §6).
+# read as 2025's are, the year's other codes left out (Figures SUG-8970 §6). A Form 1099-OID is left out, as 2025's says:
+# Income asks about it (investments.yaml hasOtherInterest, SUG-8980).
 reading:
   documents: United States information returns (Forms W-2, 1099, 1098 and SSA-1099)
   notes:
@@ -40,7 +41,7 @@ reading:
     - "On a 1099 or 1098, report the payer's, lender's or school's name as issuer. A form can print a box that is a checkbox (such as boxes 7, 8 and 9 of a 1098-T): leave checkboxes out, unless the list names one."
     - "A Form 1099-R is type RIRA when its IRA/SEP/SIMPLE box (7b) is checked, and type R when it isn't. Its box 7a holds one or two distribution codes: report the first under 7A and a second, if any, under 7A2 (box 7a printed 4D is 4 under 7A, and D under 7A2). When its Trump account box (7c) is checked, report X under 7C. Box 7d isn't read."
     - "A broker's Form 1099-B usually comes as a yearly statement that sums the sales up by part of Form 8949: 'Box A' (short-term, basis reported to the IRS), 'Box B' (short-term, not reported), 'Box D' (long-term, reported), 'Box E' (long-term, not reported). Return one 1099-B for each part that has sales, with that letter under CAT and the part's totals: proceeds (1D), cost or other basis (1E), accrued market discount (1F) and wash sale loss disallowed (1G). Federal income tax withheld (box 4) goes on the first."
-    - "A broker's statement often holds a 1099-DIV and a 1099-INT too: return them as well."
+    - "A broker's statement often holds a 1099-DIV and a 1099-INT too: return them as well. A Form 1099-OID (original issue discount) isn't read: leave it out, as Income asks about it."
     # As 2025's: a 1099-B's checkboxes, and its boxes 8 to 11 (SUG-8974).
     - "On a 1099-B, three checkboxes are read, on the part whose sale has them checked: report ORDINARY under 2 when box 2's Ordinary box is checked (its short-term and long-term boxes are the part, under CAT), COLLECTIBLES or QOF under 3 when box 3's Collectibles or QOF box is checked, and CHECKED under 7 when box 7 is checked; leave them out otherwise. Regulated futures, foreign currency and section 1256 option contracts are in boxes 8 to 11, amounts with no part: report each without its sign or parentheses (a loss of (6,000.00) is 6000.00), on a 1099-B of its own without CAT."
     - "For a Form 1098-T, person is the student, and issuer the school. For a Form 1098-E, person is the borrower, and issuer the lender. For a Form 1098, person is the borrower, and issuer the lender. For a Form SSA-1099, person is the beneficiary, and issuer is Social Security Administration."

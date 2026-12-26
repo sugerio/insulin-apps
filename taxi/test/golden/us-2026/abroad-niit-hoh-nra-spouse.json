@@ -72,7 +72,10 @@
 "heldCommunityProperty":false,
 "spouseNonresidentAlien":true,
 "coveredByPlan":true,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false
 }
 },
 "slips":[

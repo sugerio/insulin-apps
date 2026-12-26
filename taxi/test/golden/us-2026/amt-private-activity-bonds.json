@@ -37,7 +37,11 @@
 "died":"no",
 "hasMarketplace":false,
 "foreignIncomeBeyond1099":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

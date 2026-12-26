@@ -19,7 +19,7 @@ const ANSWERS = {
   hasPension: true,
   hasSocialSecurity: false,
   hasOtherIncome: false,
-  qualifiedOpportunityFund: false,
+  qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false,
   hasOtherSales: false,
   died: "no",
   digitalAssets: false,

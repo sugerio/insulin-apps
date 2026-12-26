@@ -41,7 +41,10 @@
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
 "qbiLossCarryforward":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 },
 "p2":{
 "hasWages":false,
@@ -86,7 +89,10 @@
 "businessOtherExpenses":"0",
 "notaryFees":true,
 "qbiLossCarryforward":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

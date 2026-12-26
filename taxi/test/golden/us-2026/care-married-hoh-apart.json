@@ -84,7 +84,9 @@
 "householdEmployer":false,
 "priorYearCare":false,
 "wantsPublicBenefit":"yes",
-"publicBenefitEligible":"yes"
+"publicBenefitEligible":"yes",
+"hasOtherInterest":false,
+"foreignTrust":false
 }
 },
 "slips":[]

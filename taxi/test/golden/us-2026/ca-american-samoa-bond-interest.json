@@ -42,7 +42,11 @@
 "died":"no",
 "hasMarketplace":false,
 "caBondInterest":"1000",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

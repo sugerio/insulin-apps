@@ -67,7 +67,10 @@
 "livedApartLastSixMonths":true,
 "spouseNonresidentAlien":true,
 "educationExpenses":"5000",
-"educationCredit":"llc"
+"educationCredit":"llc",
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

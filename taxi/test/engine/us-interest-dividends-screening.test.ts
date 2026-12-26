@@ -185,6 +185,8 @@ describe("the 2026 US return's interest and dividends it doesn't take", () => {
       expect(rulesFor("us", year)!.questions.get("reitShortHeld")!.ask).toMatch(/held 45 days or less, or you must pay them to someone else$/);
       expect(help("foreignTrust", year)).toMatch(/^A trust is foreign unless a court in the United States can supervise its administration and U\.S\. persons control\s+all of its substantial decisions\./);
       expect(help("hasDividends", year)).toMatch(/\(more for some preferred stock\), not counting days your risk of loss was reduced/);
+      // Interest too: IRC 901(l)(4) applies rules like 901(k)(5)'s, so IRC 246(c)(4)'s days of reduced risk of loss don't count.
+      expect(help("hasInterest", year)).toMatch(/before your right to the interest arose, not counting days your risk of loss was reduced,/);
       // Each words its year from the rule set.
       expect(help("hasInterest", year)).not.toMatch(/20\d\d/);
     }

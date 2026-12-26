@@ -294,8 +294,8 @@ export const usTaxBasics: DocTopic = {
               and 12 lower the taxable interest on Schedule B, and box 13, on a tax-exempt bond, the tax-exempt interest on Form
               1040, line 2a. Taxi doesn't work it out yet: an amount there keeps the return from printing. Foreign tax in box 6
               counts only when you held the bonds or other property at least 16 days of the 31 days around when your right to the
-              interest arose, and only the part legally owed and not refundable or reduced under a tax treaty: leave the rest out of
-              box 6. Taxi doesn't take what Schedule B or Form 8815 subtracts
+              interest arose, not counting days your risk of loss was reduced, and only the part legally owed and not refundable or
+              reduced under a tax treaty: leave the rest out of box 6. Taxi doesn't take what Schedule B or Form 8815 subtracts
               from a 1099-INT: accrued interest you paid when you bought a bond, savings bond interest reported in an earlier year,
               the exclusion of savings bond interest used for higher education (Form 8815), or interest on frozen deposits.
             </li>

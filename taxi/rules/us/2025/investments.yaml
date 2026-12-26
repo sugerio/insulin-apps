@@ -140,7 +140,8 @@ questions:
     # The qualified dividends that aren't: the Instructions, line 3a, Exception (schd-G8, SUG-8913). Box 5's qualified REIT
     # dividends: the Instructions for Form 8995, p. 3, and Treas. Reg. 1.199A-3(c)(2)(ii) (sbiz-G10). The foreign tax that
     # counts: the Instructions, Schedule 3, line 1, Exception, conditions 3 and 5, and the Instructions for Form 1116,
-    # Foreign Taxes Not Eligible for a Credit, items 1 and 5, and IRC 901(k)(3), the days of reduced risk of loss not counted
+    # Foreign Taxes Not Eligible for a Credit, items 1 and 5, IRC 901(k)(3) (some preferred stock), and IRC 901(k)(5) with
+    # IRC 246(c)(4), the days of reduced risk of loss not counted
     # (s1a23-G12, foreign-G9). Boxes 1b and 7, lowered as this says, are DIV.lowered.
     help: >-
       A Form 1099-DIV from each fund, broker or company that paid you $10 or more of dividends or capital gain

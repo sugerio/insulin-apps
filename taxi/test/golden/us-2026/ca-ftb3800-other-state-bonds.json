@@ -50,7 +50,11 @@
 "inmateWages":false,
 "caJointCustody":false,
 "caPriorYearAmt":false,
-"hasRothContribution":false
+"hasRothContribution":false,
+"caOnlyItemized":false,
+"caMovingOrAlimony":false,
+"caUsObligations":false,
+"caWageDifferences":false
 }
 },
 "slips":[

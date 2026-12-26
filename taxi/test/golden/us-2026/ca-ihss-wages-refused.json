@@ -49,7 +49,9 @@
 "inmateWages":false,
 "caWageDifferences":true,
 "caOnlyItemized":false,
-"caMovingOrAlimony":false
+"caMovingOrAlimony":false,
+"caJointCustody":false,
+"caPriorYearAmt":false
 }
 },
 "slips":[

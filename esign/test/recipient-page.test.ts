@@ -463,6 +463,42 @@ test('Review names the document with its fingerprint and offers the PDF; Sign sa
  } finally {globalThis.fetch=oldFetch;(globalThis as any).window=oldWindow;delete (globalThis as any).IS_REACT_ACT_ENVIRONMENT;}
 });
 
+test('a signer with only a Date signed field adopts no signature: they agree, and the date is filled in', async()=>{
+ const {default:Renderer,act}=await import('react-test-renderer');(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+ const oldCreate=URL.createObjectURL,oldRevoke=URL.revokeObjectURL,oldFetch=globalThis.fetch,oldWindow=(globalThis as any).window,oldImage=(globalThis as any).Image;
+ URL.createObjectURL=()=>'blob:test/1';URL.revokeObjectURL=()=>{};
+ (globalThis as any).Image=class{src='';async decode(){}};
+ let signed:any;
+ try{
+  (globalThis as any).window={location:{origin:'http://127.0.0.1:5173',hash:'#code=test',pathname:'/'},history:{replaceState(){}}};
+  globalThis.fetch=async(input:any,init?:RequestInit)=>{const path=new URL(String(input)).pathname;
+   if(path.endsWith('/signing-page'))return Response.json({hosts:[],signingEnabled:true});
+   if(path.endsWith('/exchange'))return Response.json({token:'token'});
+   if(path.endsWith('/otp'))return Response.json({messageId:'test'});
+   if(path.endsWith('/verify'))return new Response(null,{status:204});
+   if(path.endsWith('/current'))return Response.json({id:'d0',sha256:'hash',fields:[{id:'d',type:'Date signed',page:1,required:true,rect:{x:.1,y:.1,width:.3,height:.1}}]});
+   if(path.endsWith('/pdf'))return new Response(new Blob(['pdf']));
+   if(path.endsWith('/signing/preview'))return new Response(new Blob(['png']),{headers:{'X-Preview-Text':'2026-12-24','X-Text-Width':'0.5','X-Text-Height':'0.5','X-Text-Top':'0'}});
+   if(path.endsWith('/signing/sign')){signed=JSON.parse(String(init?.body));return Response.json({},{status:202});}
+   throw new Error(path);};
+  const node=():any=>({nodeType:1,style:{},dataset:{},children:[] as any[],appendChild(child:any){this.children.push(child);},replaceChildren(...nodes:any[]){this.children=nodes;},replaceWith(){},querySelectorAll(){return this.children.filter((c:any)=>c.canvas);},ownerDocument:{createElement:()=>node(),querySelector:()=>null}});
+  const render=async(_blob:Blob,target:any)=>{target.appendChild({...node(),canvas:true});};
+  let r:any;await act(async()=>{r=Renderer.create(React.createElement(page.RecipientPage,{renderDocument:render}),{createNodeMock:()=>node()});}); await settle(act);
+  await toSignStep(r,act);await settle(act);
+  const labelled=(label:string)=>r.root.findAll((n:any)=>n.props?.['aria-label']===label)[0],text=visibleText(r.toJSON());
+  assert.match(text,/Complete your fields/);assert.match(text,/nothing to type: the date is filled in for you/);
+  assert.doesNotMatch(text,/Adopt your signature|Fields to sign/);
+  assert.equal(labelled('Full name'),undefined);assert.equal(labelled('Signature preview'),undefined);
+  const sign=()=>r.root.findAllByType('button').find((b:any)=>b.children.includes('Sign document'));
+  assert.equal(sign().props.disabled,true,'they agree first');
+  await act(async()=>{consentBox(r).props.onChange({target:{checked:true}});}); await settle(act);
+  assert.equal(sign().props.disabled,false);
+  await act(async()=>{await sign().props.onClick();});
+  assert.deepEqual([signed.signatures,signed.datePreviews,signed.signaturePreviews],[{},{d:'2026-12-24'},{}]);
+  await act(async()=>{r.unmount();});
+ } finally {URL.createObjectURL=oldCreate;URL.revokeObjectURL=oldRevoke;globalThis.fetch=oldFetch;(globalThis as any).window=oldWindow;(globalThis as any).Image=oldImage;delete (globalThis as any).IS_REACT_ACT_ENVIRONMENT;}
+});
+
 test('signatureCaption leaves out what is not known', ()=>{
  assert.equal(page.signatureCaption('Ana Partner','Partner Manager','Northbeam Consulting'),'Ana Partner · Partner Manager, Northbeam Consulting · Signed electronically through Esign');
  assert.equal(page.signatureCaption('Ana Partner','',undefined),'Ana Partner · Signed electronically through Esign');

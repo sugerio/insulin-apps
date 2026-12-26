@@ -703,7 +703,7 @@ describe("reverse", () => {
     expect(callsTo(api.routes.getCommand).map((call) => call.params.id)).toEqual([EXERCISE]);
     // The original command wrote no holder mail: no correction notice is offered.
     expect(screen.queryByRole("checkbox", { name: /correction notice/ })).toBeNull();
-    expect(within(panel).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Reverses: Share issuance (book entry) (Oct 20, 2026)", "Reverses: Exercise (Oct 20, 2026)"]);
+    expect(within(panel).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Reverses: Share issuance (Oct 20, 2026)", "Reverses: Exercise (Oct 20, 2026)"]);
     expect(screen.getByRole("region", { name: "OPT-1" }).textContent).toContain("Outstanding220,000→250,000");
     const button = screen.getByRole("button", { name: "Reverse" }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
@@ -903,7 +903,7 @@ describe("record repurchase", () => {
     });
     const panel = await screen.findByRole("region", { name: "Server preview" });
     expect(within(within(panel).getByRole("table", { name: "Transactions" })).getAllByRole("row").slice(1).map((item) => item.textContent)).toEqual([
-      "Share repurchaseOct 21, 2026CS-434,500", "Share issuance (book entry)Oct 21, 2026CS-937,500",
+      "Share repurchaseOct 21, 2026CS-434,500", "Share issuanceOct 21, 2026CS-937,500",
     ]);
     expect(within(panel).getByRole("region", { name: "CS-4" }).textContent).toContain("StatusOutstanding→Repurchased");
     const confirm = screen.getByRole("button", { name: "Record repurchase" }) as HTMLButtonElement;
@@ -1105,7 +1105,7 @@ describe("record repurchase", () => {
     expect(screen.getByText(/^Counted on/)).toBeTruthy();
     await openAction(BALANCE, "CS-9 Shares", /Reverse last transaction/);
     const panel = await screen.findByRole("region", { name: "Reversal preview" });
-    expect(within(panel).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Reverses: Share issuance (book entry) (Oct 21, 2026)", "Reverses: Share repurchase (Oct 21, 2026)"]);
+    expect(within(panel).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Reverses: Share issuance (Oct 21, 2026)", "Reverses: Share repurchase (Oct 21, 2026)"]);
     expect(screen.getByText("Record repurchase · CS-4")).toBeTruthy();
     type(/Reason/, "Recorded against the wrong lot");
     fireEvent.change(screen.getByLabelText(/to confirm/), { target: { value: "CS-4" } });

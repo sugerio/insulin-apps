@@ -1,9 +1,10 @@
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { api } from "#shared";
 
 // The PDF work signing templates and packets need (docs/architecture.md, E-signature): counting a document's pages,
-// merging a packet's documents in order, and cutting a signed packet back into its documents. Only pages are copied:
-// nothing is drawn, flattened or rewritten here (Esign prepares what it signs). The output never depends on the time it
+// merging a packet's documents in order, adding a signature page to one with no box for a signer, and cutting a signed
+// packet back into its documents. A document's own pages are only copied: nothing on them is drawn, flattened or
+// rewritten here (Esign prepares what it signs). The output never depends on the time it
 // was made, so a retry writes the same bytes.
 
 export type PdfRefusal = "unreadable" | "encrypted" | "no_pages" | "too_many_pages";
@@ -77,4 +78,31 @@ export async function extractPages(bytes: Uint8Array, first: number, count: numb
   const indices = Array.from({ length: count }, (_, index) => first - 1 + index);
   for (const page of await out.copyPages(source, indices)) out.addPage(page);
   return save(out);
+}
+
+/** Where the signature page's boxes are, as fractions of the page from its top left: a row for each signer. */
+export const SIGNATURE_PAGE = { left: 0.12, signatureWidth: 0.44, dateLeft: 0.62, dateWidth: 0.26, height: 0.05, rows: [0.24, 0.42] } as const;
+
+/** The PDF with a page added at its end, a titled signature and date line for each signer (`signaturePageBoxes`). */
+export async function addSignaturePage(bytes: Uint8Array, title: string, signers: readonly string[]): Promise<Uint8Array> {
+  const document = await load(bytes);
+  if (document.getPageCount() >= api.ESIGN_MAX_PAGES) throw new PdfRefused("too_many_pages", "No page is left for a signature page");
+  const [width, height] = [612, 792];
+  const page = document.addPage([width, height]);
+  const font = await document.embedFont(StandardFonts.Helvetica);
+  const bold = await document.embedFont(StandardFonts.HelveticaBold);
+  const plain = (text: string) => text.replace(/[^\x20-\x7e]/g, "?");
+  const write = (text: string, x: number, y: number, size: number, face = font) => page.drawText(plain(text), { x: x * width, y: height - y * height, size, font: face, color: rgb(0.1, 0.1, 0.1) });
+  write("Signature page", SIGNATURE_PAGE.left, 0.11, 18, bold);
+  write(title, SIGNATURE_PAGE.left, 0.14, 10);
+  signers.forEach((signer, index) => {
+    const top = SIGNATURE_PAGE.rows[index]!;
+    const line = top + SIGNATURE_PAGE.height + 0.005;
+    write(signer, SIGNATURE_PAGE.left, top - 0.015, 11, bold);
+    for (const [label, left, span] of [["Signature", SIGNATURE_PAGE.left, SIGNATURE_PAGE.signatureWidth], ["Date signed", SIGNATURE_PAGE.dateLeft, SIGNATURE_PAGE.dateWidth]] as const) {
+      page.drawLine({ start: { x: left * width, y: height - line * height }, end: { x: (left + span) * width, y: height - line * height }, thickness: 0.75, color: rgb(0.4, 0.4, 0.4) });
+      write(label, left, line + 0.018, 9);
+    }
+  });
+  return save(document);
 }

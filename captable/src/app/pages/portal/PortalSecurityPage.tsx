@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useParams } from "react-router";
 import { ChevronDownIcon } from "lucide-react";
-import { engine, type api } from "#shared";
+import { api, engine } from "#shared";
 import { Button } from "@/components/ui/button.tsx";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible.tsx";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table.tsx";
@@ -12,7 +12,8 @@ import { Badge, Banner, NotFoundState } from "../../components/Feedback.tsx";
 import { Card, PageHead, SectionTitle } from "../../components/Page.tsx";
 import { Deadline, DocumentCards, ExecutionBadge, PortalLink, PortalPage, PortalResourceView, StatusBadge } from "../../components/PortalParts.tsx";
 import { usePortal } from "../../components/PortalWorkspace.tsx";
-import { isApiError } from "../../lib/errors.ts";
+import { saveFile } from "../../api/request.ts";
+import { describeError, isApiError } from "../../lib/errors.ts";
 import { DASH, formatDate } from "../../lib/format.ts";
 import { ELECTION_83B_LABELS, TERMINATION_WINDOW_LABELS, periodLabel } from "../../lib/labels.ts";
 import {
@@ -240,6 +241,7 @@ function IsoSplit({ rows }: { rows: api.PortalOptionDetail["isoSplit"] }) {
 }
 
 const SHARE_FORMS: Record<api.PortalShareDetail["form"], string> = {
+  certificate: "Stock certificate",
   book_entry: "Book entry",
   migrated_unsigned_certificate: "Unsigned certificate (migrated)",
   uncertificated: "Uncertificated",
@@ -259,6 +261,37 @@ function OriginLabel({ origin }: { origin: NonNullable<api.PortalShareDetail["or
   return <>{kind} {origin.kind === "transfer" ? "from" : "of"} <OwnLot displayId={origin.from} /></>;
 }
 
+/**
+ * The lot's stock certificate: a current one downloads as a PDF (Cap Table generates it the first time); a void one is
+ * named but not offered. In an admin's preview the download stays off: it serves only the holder's own lots.
+ */
+function CertificateRow({ security, certificate }: { security: api.PortalSecurityDetail; certificate: NonNullable<api.PortalShareDetail["certificate"]> }) {
+  const { orgId, preview } = usePortal();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!certificate.current) return <>No. {certificate.number}, void: these shares are no longer outstanding</>;
+  const download = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await saveFile(api.routes.downloadPortalCertificate, { params: { orgId, id: security.id } }, `Stock certificate ${certificate.number}.pdf`);
+    } catch (failure) {
+      setError(describeError(failure));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      No. {certificate.number}{" "}
+      <Button type="button" variant="outline" size="xs" disabled={preview !== null || busy} title={preview !== null ? "Disabled in the preview" : undefined} onClick={() => void download()}>
+        Download PDF <span className="sr-only">stock certificate {certificate.number}</span>
+      </Button>
+      {error ? <div className="text-sm font-medium text-destructive" role="alert">{error}</div> : null}
+    </>
+  );
+}
+
 function ShareView({ security, detail }: { security: api.PortalSecurityDetail; detail: api.PortalShareDetail }) {
   const { format } = useDisplay();
   const numbers = security.numbers;
@@ -274,6 +307,7 @@ function ShareView({ security, detail }: { security: api.PortalSecurityDetail; d
           ["Issue date", formatDate(security.issueDate)],
           ["Price per share", format.price(detail.pricePerShare)],
           ["Form", SHARE_FORMS[detail.form]],
+          detail.certificate ? ["Certificate", <CertificateRow security={security} certificate={detail.certificate} />] : null,
           ["Legends", detail.legends.length ? detail.legends.join(", ") : "None"],
           ["Holding start date", detail.holdingStartDate ? formatDate(detail.holdingStartDate) : "Not recorded"],
           ["83(b)", election83bLabel(detail.election83b)],

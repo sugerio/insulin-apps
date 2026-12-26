@@ -155,14 +155,14 @@ The **Access** column uses these names:
 | PUT | `/api/orgs/{orgId}/esign/connection` | Save the Esign OAuth client (`version`, `clientId`, `clientSecret` the first time, `enabled`, `confirmation` `CONFIRM`), tested with Esign first; every app admin is told; works while frozen; in a browser only | Admin |
 | POST | `/api/orgs/{orgId}/esign/connection/test` | Ask Esign who the saved client is; a test that passes restarts a stopped connection; works while frozen; in a browser only | Admin |
 | GET | `/api/orgs/{orgId}/esign/templates` | The signing templates: each one's pages, boxes by signer and pre-filled boxes (`includeArchived=true` for archived ones too), and whether e-signature is ready to place boxes | Read |
-| POST | `/api/orgs/{orgId}/esign/editor-sessions` | Open Esign's box editor on a PDF of the company's documents (`documentId`), on a template (`templateId`) or on a packet not yet sent (`packetId`), for 2 hours; in a browser only | Record changes |
-| POST | `/api/orgs/{orgId}/esign/templates` | Keep the boxes saved in the editor as a new template (`sessionId`, `name`); in a browser only | Record changes |
+| POST | `/api/orgs/{orgId}/esign/editor-sessions` | Open Esign's box editor on a PDF of the company's documents (`documentId`; with `securityId`, for one send of that grant, and `sessionId` to move boxes placed before), on a template (`templateId`; with `securityId`, a copy for one send of that grant, on the document it was made on, answered as `document`) or on a packet not yet sent (`packetId`), for 2 hours; in a browser only | Record changes |
+| POST | `/api/orgs/{orgId}/esign/templates` | Keep the boxes saved in the editor as a new template (`sessionId`, `name`; `onlyTemplate` archives the document if you uploaded it and it isn't used elsewhere, never one about your own holdings); in a browser only | Record changes |
 | PATCH | `/api/orgs/{orgId}/esign/templates/{id}` | Rename a template, keep boxes moved in the editor (`sessionId`), or archive or restore it (`version`); in a browser only | Record changes |
-| POST | `/api/orgs/{orgId}/esign/packets` | Prepare a grant's documents for signature (`securityId`; `documents`, up to 10 PDFs attached to the grant or its plan, in order, each with a `templateId` or `null`): merged, with each template's boxes on its pages and the grant's pre-filled values checked, uploaded to Esign; it can be sent for a day | Record changes |
+| POST | `/api/orgs/{orgId}/esign/packets` | Prepare a grant's documents for signature (`securityId`; `documents`, up to 10 PDFs attached to the grant or its plan, or, with `sessionId`, one a template was made on, in order, each with a `templateId`, or `null` and optionally the `sessionId` of the editor its boxes were placed in, for this send only): merged, with each document's boxes on its pages and the grant's pre-filled values checked, uploaded to Esign; it can be sent for a day. `parties` answers who signs: of those the grant waits for, whoever has a box to fill in, of any type; when nobody has, everyone, on a page added at the end (`signaturePage`). `waiting` answers whom the grant waits for: one not in `parties` isn't asked. A change to the company's records meanwhile answers 409 `state_changed`: prepare it again | Record changes |
 | POST | `/api/orgs/{orgId}/esign/packets/{id}/boxes` | Keep the boxes reviewed in the editor opened on a packet not yet sent (`version`, `sessionId`); in a browser only | Record changes |
 | GET | `/api/orgs/{orgId}/esign/signers?securityId=` | Who may sign a grant's agreement: the holder's addresses and the company's signatories, whether Cap Table has seen a member at each, and the default and latest sign-by dates | Record changes |
 | GET | `/api/orgs/{orgId}/esign/envelopes` | Agreements sent for signature, newest first (`securityId` for one grant's): each signer's progress, the signed copy, and whether the grant was marked executed | Read |
-| POST | `/api/orgs/{orgId}/esign/envelopes` | Send a prepared packet for signature (`packetId`, `holderEmail`, `companySignatoryId`, `expiresOn`): everyone the grant waits for signs, holder first, inside Cap Table. A grant sent by an AI agent or OAuth client is never marked executed by Cap Table | Record changes |
+| POST | `/api/orgs/{orgId}/esign/envelopes` | Send a prepared packet for signature (`packetId`, `holderEmail`, `companySignatoryId`, `expiresOn`): everyone in the packet's `parties` signs, holder first, inside Cap Table. Once they all have, the grant is marked executed, also when only one party was asked (`execution.signed`). A grant sent by an AI agent or OAuth client is never marked executed by Cap Table | Record changes |
 | POST | `/api/orgs/{orgId}/esign/envelopes/{id}/refresh` | Check now: read the envelope from Esign, keep a signed copy, and mark a signed packet's grant executed | Record changes |
 | POST | `/api/orgs/{orgId}/esign/envelopes/{id}/void` | Withdraw an agreement out for signature (`version`, `reason`) | Record changes |
 
@@ -256,6 +256,7 @@ holder-mail hold keeps it back.
 | GET | `/api/orgs/{orgId}/securities-status` | Execution pending, scheduled terminations, former holders' securities, expiring | Read |
 | GET | `/api/orgs/{orgId}/securities` | Every security with its numbers | Read |
 | GET | `/api/orgs/{orgId}/securities/{id}` | Terms, numbers, execution status, deadlines, lineage, certificate, documents | Read |
+| GET | `/api/orgs/{orgId}/securities/{id}/certificate` | The share lot's stock certificate as a PDF, generated the first time it is asked for (not while frozen); a void one stays downloadable. A Read person's download counts as an export | Read |
 | GET | `/api/orgs/{orgId}/securities/{id}/vesting` | Vesting events with running totals, accelerations and the stop | Read |
 | GET | `/api/orgs/{orgId}/securities/{id}/timeline` | Transactions on the lot and its lineage, oldest first | Read |
 | GET | `/api/orgs/{orgId}/securities/{id}/termination-preview` | Vested, exercisable and deadlines on a termination date | Read |
@@ -265,7 +266,7 @@ holder-mail hold keeps it back.
 | GET | `/api/orgs/{orgId}/exercise-requests` | Imported exercise requests, read only | Read |
 | GET | `/api/orgs/{orgId}/exercise-requests/{id}` | One imported exercise request | Read |
 | GET | `/api/orgs/{orgId}/signature-requests` | Pulley's signature state at the import | Read |
-| GET | `/api/orgs/{orgId}/certificates` | Certificates, view only | Read |
+| GET | `/api/orgs/{orgId}/certificates` | Stock certificates, generated and imported, each with its status as of today (`VOID` once the shares are no longer outstanding) and `generated` | Read |
 | GET | `/api/orgs/{orgId}/legends` | Legends, view only | Read |
 | GET | `/api/orgs/{orgId}/certificate-terms` | Certificate terms, view only | Read |
 | GET | `/api/orgs/{orgId}/elections-83b` | Imported 83(b) records, view only | Read |
@@ -384,6 +385,7 @@ endpoint is for app admins. No endpoint returns a whole tax id, and every one th
 | GET | `/api/portal/orgs/{orgId}/how-to-exercise` | How to exercise: text, notice form, payment instructions, company contact | Holder |
 | POST | `/api/portal/orgs/{orgId}/visits` | Record the caller's visit; the first answers the privacy notice to show (browser only) | Holder |
 | GET | `/api/portal/documents/{id}/download` | Download a document the caller may see | Holder |
+| GET | `/api/portal/orgs/{orgId}/securities/{id}/certificate` | The current stock certificate of one of the caller's own share lots, as a PDF; a void one is never offered (404) | Holder |
 | GET | `/api/portal/orgs/{orgId}/tax` | The caller's tax page: their tax id's last four digits, the consent disclosure and their answer, and their Forms 3921 | Holder |
 | PUT | `/api/portal/orgs/{orgId}/tax-id` | Save the caller's own SSN or ITIN (`kind`, `tin`), sealed; in a browser only | Holder |
 | POST | `/api/portal/orgs/{orgId}/tax-consent` | Consent to tax statements electronically under the disclosure shown (`action`: `consent`, `disclosureSha256`), or withdraw (`action`: `withdraw`); in a browser only | Holder |

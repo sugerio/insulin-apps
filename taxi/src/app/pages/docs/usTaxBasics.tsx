@@ -79,7 +79,8 @@ export const usTaxBasics: DocTopic = {
         <>
           <p>
             A dependent is a qualifying child (your child, stepchild, foster child, brother or sister, or a descendant of one, who lived with you
-            more than half the year and meets the age test) or a qualifying relative (someone related to you, or who lived with you all year,
+            more than half the year and meets the age test: under 19 at the end of the year, or under 24 and a full-time student, and younger than
+            you or, filing jointly, your spouse; or any age and permanently and totally disabled) or a qualifying relative (someone related to you, or who lived with you all year,
             with gross income under $5,200 for 2025, whose support you paid over half of). Someone who is another person's qualifying child is
             never your qualifying relative, whether or not that person claims them, unless that person doesn't have to file a return and files
             none, or files only to get back tax withheld or estimated tax paid.
@@ -143,8 +144,9 @@ export const usTaxBasics: DocTopic = {
             last 6 months of the year (a spouse away only for a while still lives with you), paid over half the cost of your home, and it was the
             main home for more than half the year of your child, stepchild or foster child whom you can claim (with their number) or released to
             their other parent. Being considered unmarried is for head of household only: the earned income credit and the credit for child
-            care each ask, of a married person, that you lived apart all of the last 6 months of the year, and the deductions for seniors, tips
-            and overtime and the education credits need a joint return unless you lived apart that way with your child (below).
+            care each ask, of a married person, that you lived apart all of the last 6 months of the year (for the earned income credit, a
+            written separation agreement counts too, below), and the deductions for seniors, tips and overtime and the education credits need
+            a joint return unless you lived apart that way with your child (below).
           </p>
           <p>
             A qualifying surviving spouse's child, or stepchild, must have lived with you all year and be your dependent, or would be but for
@@ -174,6 +176,74 @@ export const usTaxBasics: DocTopic = {
             household with care isn't prepared until the rule New York applies is settled. If you already mailed it and they differ, a return
             already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or California's Form 540 with Schedule X), which Taxi
             doesn't prepare.
+          </InApp>
+        </>
+      ),
+    },
+    {
+      id: "eic",
+      title: "The earned income credit",
+      body: (
+        <>
+          <p>
+            The earned income credit (Form 1040, line 27a) is a refundable credit for a worker with a low income, from the IRS's EIC Table. It needs
+            earned income, and an AGI, under the limit for the number of qualifying children with a valid social security number; investment
+            income of $11,950 or less for 2025; a social security number valid for work for you, and for your spouse filing jointly; and no
+            foreign earned income exclusion (Form 2555). A qualifying child for it is your child, stepchild, foster child, brother or sister, or a
+            descendant of one; under 19 at the end of the year and younger than you (or your spouse, filing jointly), or under 24, a full-time
+            student and younger, or any age and permanently and totally disabled; who lived with you in the United States for more than half the
+            year. Born on the same day as you isn't younger. A child you adopted, or who was placed with you for adoption or as a foster child,
+            during the year counts as having lived with you more than half of it when your home was their main home for more than half the time
+            since; and as having lived with you all of it (for a qualifying surviving spouse, say) when it was their home the entire time since.
+          </p>
+          <p>
+            Without a qualifying child, you (or your spouse filing jointly) must be 25 to 64 at the end of the year, your main home (and your
+            spouse's filing jointly) must have been in the United States for more than half the year, and you can't be someone's dependent. A
+            qualifying child without a valid social security number still makes you someone with a qualifying child: when none of your qualifying
+            children has one, you can take the credit for someone without a qualifying child (the "self-only" credit), without those three tests,
+            and attach Schedule EIC with that child as Child 1; otherwise the credit and Schedule EIC count only the children who have one. If
+            you could be someone else's qualifying child (your parent's, say: you lived with them more than half the year and are under 19, or under
+            24 and a student, or disabled), you can't take the credit, with or without a child of your own, unless that person needn't file a
+            return and files none, or one only to get back tax withheld. Someone who can be claimed as a dependent can take it with a qualifying
+            child; without one, only when the person who can claim them needn't file and files none, or one only to get back tax withheld.
+            Filing jointly, a couple someone can claim gets none.
+          </p>
+          <p>
+            A married person who doesn't file jointly (separately, or as head of household) gets no credit without a qualifying child. With one,
+            they get it under the special rule for separated spouses: they didn't live with their spouse in the last 6 months of the year, or they
+            are legally separated under a written separation agreement and didn't live in the same household at the end of the year; the box
+            below the Dependents on Form 1040 is then checked. When the spouse was a nonresident alien for some or all of the year, the Form 1040
+            instructions say there is no credit. Line 27c, "If you do not want to claim the EIC", is checked where the line 27a instructions say
+            so: with no valid social security number, a spouse who was a nonresident alien, as someone else's qualifying child, without a main
+            home in the United States for more than half the year, or too young or too old without a qualifying child.
+          </p>
+          <InApp>
+            Personal info asks, last and only where it decides, whether you could be someone else's qualifying child (never filing jointly), and,
+            if someone can claim you and you have no qualifying child, whether that person files only to get back tax withheld. It asks a married
+            person filing separately or as head of household who didn't live apart from their spouse whether they are separated under a written
+            agreement; about each child who lived with you 6 months or less (and, for a qualifying surviving spouse, 7 to 11), whether they were
+            adopted or placed with you during the year; and, if you (or your spouse, filing jointly) lived outside the United States on
+            December 31, how many of a child's months with you were in the United States, which Schedule EIC's line 6 then shows. Taxi
+            follows the Form 1040 instructions for a spouse who was a nonresident alien: it doesn't claim the credit, checks line 27c, and
+            Finish says that the law (Internal Revenue Code section 32(d)(2)(B), and IRS Publication 596, Rules 3 and 4) may allow it when
+            you meet the special rule for separated spouses. Schedule EIC's line 6 shows 7 months for a child adopted or placed during the
+            year who lived with you more than half the time since but under 7 months.
+          </InApp>
+          <InApp>
+            Taxi used to count as a qualifying child a brother, sister or other relative who wasn't younger than you (or your spouse
+            filing jointly) and wasn't permanently and totally disabled; to refuse the credit to anyone who could be claimed, a parent
+            with their own child too; to give it to someone else's qualifying child; to give nothing to a filer whose only qualifying
+            children had no valid social security number unless they met the tests for someone without a qualifying child, and then to
+            leave off Schedule EIC; to give the credit with a qualifying child to someone filing separately or as head of household who
+            lived apart from a spouse who was a nonresident alien; to give nothing to a married person filing separately under a written
+            separation agreement who shared a home with their spouse in the last 6 months, or on a joint return with a qualifying child
+            when one spouse's main home was outside the United States; to give nothing for a child adopted or placed during the year who
+            lived with you under 7 months, and, for a qualifying surviving spouse, to leave out one who lived with you the entire time
+            since; to leave line 27c blank where the line 27a instructions say to check it (above); and to count a child's months abroad.
+            If you printed a 2025 US return before this changed with any of these, answer the new questions and print it again: the filing
+            status, the credits on lines 19, 27a and 28 of Form 1040, Schedule EIC, and the refund or amount owed can change, and so can
+            the New York and California returns. If you already mailed it and the amounts differ, a return already filed is corrected with
+            Form 1040-X, which Taxi doesn't prepare.
           </InApp>
         </>
       ),
@@ -394,17 +464,23 @@ export const usTaxBasics: DocTopic = {
           </p>
           <p>
             When both spouses can contribute and either has family coverage, both count as having family coverage and share one limit of $8,550,
-            half each unless they agree on another split, filing jointly or separately. Each spouse's $1,000 at 55 or older, and their employer's
-            contributions, stay their own.
+            half each unless they agree on another split, whatever their filing status: jointly, separately, or as head of household while
+            married. Each spouse's $1,000 at 55 or older, and their employer's contributions, stay their own.
           </p>
           <InApp>
             Deductions asks whether you had an HSA in 2025; a W-2 with an amount in box 12, code W, puts it on your return by itself. Then it asks
             what you, or someone else for you, put in (not your employer) and, once money went in for 2025, your coverage and whether you were eligible every month; whether you took
-            money out, how much, and whether all of it paid qualified medical expenses; and whether one of the cases it doesn't work out applies
+            money out, how much, and whether all of it paid qualified medical expenses; whether one of the cases it doesn't work out applies
             (box 12, code W, with another year's contributions, money moved from an IRA, excess contributions from earlier years, or a
-            contribution under the last-month rule). With both your returns here, Deductions asks each of you about your HSA and works out the
-            split; with only yours, filing separately, it asks whether your spouse has an HSA of their own too. Taxi used to give a spouse with
-            self-only coverage their own limit in that case: if you printed a 2025 US return before this changed, print it again and compare. Print
+            contribution under the last-month rule); and whether money went into an Archer MSA for 2025, yours, your employer's or, with family
+            coverage, your spouse's (Form 8889, line 4, which lowers the limit and which Taxi doesn't work out: a Yes keeps the return from
+            printing). A return saved before that question was asked has it left to answer on Deductions. With both your returns here, Deductions
+            asks each of you about your HSA and works out the split; with only yours, married and not filing a joint return (separately, or as
+            head of household), it asks whether your spouse has an HSA of their own too. Taxi used to give a spouse with self-only coverage their
+            own limit in that case: if you printed a 2025 US return before this changed, print it again and compare. It used to ask a married head
+            of household nothing about their spouse's HSA, so their return kept the whole limit and put the $1,000 at 55 or older on line 3: if you
+            printed a 2025 US return as a married head of household with an HSA, and you or your spouse had family coverage, check Deductions
+            (with only your return here, answer the questions about your spouse's HSA) and print it again. Print
             it again too if you had $1,000 more at 55 or older and weren't married with family coverage: that $1,000 is now on line 3 of Form 8889.
             If you took money out of an HSA in 2025, add A health savings account (HSA) on Deductions if it isn't on your return (it used to ask
             only about money you put in yourself), say what you took out, then print it again: Form 8889 now has Part II. If someone else, such as

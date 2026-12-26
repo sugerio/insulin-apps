@@ -65,6 +65,7 @@
 "heldCommunityProperty":false,
 "registeredPartnerInCommunityState":false,
 "paidHalfOfHome":false,
+"qualifyingChildOfOther":"no",
 "medicaidWaiverPayments":false
 },
 "p2":{

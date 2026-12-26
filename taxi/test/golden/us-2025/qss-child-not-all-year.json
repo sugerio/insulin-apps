@@ -21,7 +21,8 @@
 "fullTimeStudent":false,
 "disabled":false,
 "grossIncome":"8000",
-"supportedByYou":true
+"supportedByYou":true,
+"placedInYear":"no"
 }
 }
 ]

@@ -90,6 +90,7 @@
 "ohUseTax":"0",
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
+"qualifyingChildOfOther":"no",
 "medicaidWaiverPayments":false
 }
 },

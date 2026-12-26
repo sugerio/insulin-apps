@@ -74,6 +74,19 @@ Apps can't use these paths, because the gateway answers them first:
 - `/settings/users`, `/settings/integrations`, `/settings/api` and `/settings/connect-ai` (and everything below them);
 - `/mcp` and `/.well-known/oauth-*`.
 
+### An app's navigation
+
+Every app and the signed-in pages of `insulinapps.com` share one navigation of two levels. An app declares its own first
+level in its `package.json` (`insulin.navigation`: up to 12 items, each a key, label, icon and path on the app's host,
+with an optional group, roles and children), and the platform adds **Docs** and **Settings**. The second level of
+**Settings** lists the app's own settings items first: the items marked `"section": "settings"`, at most four, with no
+children or group and never a path under `/settings/`. Then come the app's **People**, **Integrations**, **API access**
+and **Connect AI** pages on `insulinapps.com`, which show the app's first level too, so they read as part of the app.
+
+An app learns where those pages are from `/__insulin/me`, whose `settings` gives each page's address, or null where you
+can't use it. A personal app, such as Taxi, has no **People** page: its `settings` come from you alone, never from an
+organization, and none of its other three pages is there yet.
+
 ## How a request reaches an app
 
 When your browser opens a page of an app:

@@ -156,10 +156,15 @@ brings nothing over and says why.
 
 This part is about the United States. A U.S. citizen or resident files Form 1040 for each calendar year with the IRS
 (the Internal Revenue Service). It reports income, takes deductions and credits, and works out the federal tax. Each
-state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York, and
-prints them on the IRS's and the state's own forms. California's Franchise Tax Board and New York's Department of
-Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs their
-approval: Finish and the worksheet say so.
+state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York (for
+2026, of Virginia, Ohio or Pennsylvania too), and prints them on the IRS's and the state's own forms. California's
+Franchise Tax Board and New York's Department of Taxation and Finance haven't confirmed whether a return printed this
+way (their own forms, filled in by Taxi) needs their approval: Finish and the worksheet say so. The Virginia Department
+of Taxation, the Ohio Department of Taxation and the Pennsylvania Department of Revenue haven't confirmed whether a
+return printed this way needs their approval either: Finish and the worksheet say so once every 2026 form of the
+return, the state's and the IRS's, is out and Taxi prints them. Each of the five agencies approves returns or forms that
+software prints for it (Ohio's, paper returns with a 2D barcode, which Taxi doesn't add), and none says whether its own
+form, filled in by software, needs that approval.
 
 - **The deadline.** The return and any tax you owe are due on April 15 of the year after the tax year, the regular due
   date. When a deadline falls on a Saturday, a Sunday or a legal holiday in the District of Columbia (Emancipation Day,
@@ -654,6 +659,24 @@ renewed. As for 2025,
 New York's 2026 care credit is 0, and Form IT-216 isn't filed, while an ITIN is applied for with Form W-7 for someone it
 counts, for you or for your spouse filing jointly (Finish says how to claim it once the number comes), and isn't worked
 out for someone with an ATIN; California's FTB 3506 leaves out a dependent whose ITIN is applied for.
+
+Form 540 is mailed to the Franchise Tax Board in its own envelope, with Copy 2 of each Form W-2 and W-2G, and of each
+Form 1099 that shows California tax withheld, on its front. When your federal return has forms or schedules other than
+Schedules A and B, a copy of it goes behind Form 540 and its California forms; FTB 3514 asks for it too with business
+income, with Schedules C and SE. Form FTB 3805P goes with the 2½% tax on an early distribution on line 63, with "FTB
+3805P" written to the left of the amount; on a joint return where each of you made California estimated tax payments
+separately, under your own number, a statement on the front of Form 540 says the payments were made under both your
+numbers (line 72); and the first year you claim the blind exemption credit (line 8), a doctor's statement that you are
+visually impaired goes on its back. In Taxi, a 2026
+California return names FTB 3805P, the copy of the federal return, the statement of estimated payments and the doctor's
+statement under "Forms to fill in yourself" on Finish and the worksheet, each only when it applies; the W-2s and 1099s
+to attach are among the worksheet's steps for filing, once FTB's forms are out. The worksheet's notes on the California
+return say what is left to write by hand on California's forms: the year your spouse died on line 5, for a qualifying
+surviving spouse; a dependent's relationship on line 10, when they aren't your child or foster child; on FTB 3506, line
+2's five columns for each qualifying person (their name, number, date of birth, your custody and the care's cost) and
+the money in Part I Taxi doesn't ask about, such as child support; on FTB 3514, lines 1a and 1b, and lines 18a to 18e
+with business income; and, when your HSA earned something, that a gain or loss from selling investments inside it
+goes on Schedule D (540) and Schedule CA's line 7a rather than line 2b.
 
 In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's
 Form IT-201, Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's PA-40 for their residents, worked out with the

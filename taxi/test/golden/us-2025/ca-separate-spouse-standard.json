@@ -49,6 +49,7 @@
 "digitalAssets":false,
 "died":"no",
 "hasMarketplace":false,
+"separateSpouseBoxes":false,
 "hasOtherInterest":false,
 "nomineeAmounts":false,
 "foreignTrust":false,

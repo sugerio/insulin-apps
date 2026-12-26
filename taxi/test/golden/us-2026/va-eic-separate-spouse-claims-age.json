@@ -75,6 +75,7 @@
 "vaCredits":false,
 "livedInStateAllYear":true,
 "medicaidWaiverPayments":false,
+"separateSpouseBoxes":false,
 "qualifyingChildOfOther":"no",
 "vaSpouseClaims":true,
 "otherSchedule2Tax":false,

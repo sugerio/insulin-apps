@@ -39,6 +39,7 @@
 "died":"no",
 "hasMarketplace":false,
 "medicaidWaiverPayments":false,
+"separateSpouseBoxes":false,
 "hasOtherInterest":false,
 "foreignTrust":false,
 "hasForeignAccounts":false,

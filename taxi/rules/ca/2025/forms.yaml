@@ -1,7 +1,8 @@
 # The CRA forms a return is printed on, and what goes in each row. A row is the number printed at the right of its box
 # (or the line code of a box without one); form-layout.yaml says where it is on the CRA's print PDF. A resident of
-# Quebec's return also prints on Revenu Québec's TP-1 and schedules, at the end: their rows are the line numbers
-# printed left of their boxes (see "Revenu Québec's forms" below). Each amount is a formula from the return's side,
+# Quebec's return also fills in Revenu Québec's TP-1 and schedules, which Taxi never draws on: it lists what goes in
+# each of their rows, the line numbers printed left of their boxes, for the person to copy by hand onto Revenu
+# Québec's own form (see "Revenu Québec's forms" below). Each amount is a formula from the return's side,
 # like a line's. A zero or a missing amount is left blank, as the CRA asks ("complete only the lines that apply to
 # you"), unless the field says `zero: true`. Rows the app has nothing for (a pension, a foreign tax credit) are left
 # out. `<row>@<n>` is the row's n-th box from the left (the "you" column of a "you / your spouse" table is @1, an
@@ -12,7 +13,7 @@
 #                          spouseLastName or spouseBirthDate
 # A form applies to the returns whose `applies` is yes; the forms are printed in this order, as the CRA asks them
 # attached: the T1, its schedules and forms, then the provincial or territorial ones; for a resident of Quebec, the
-# TP-1 and its schedules after them.
+# list of the TP-1's and its schedules' entries after them.
 #
 # A bracket table fills, in the column of the bracket the amount falls in, the amount, the amount over the column's
 # floor, that times the rate, and that plus the printed base; its parts are the printed tables, in bracket order.
@@ -21,8 +22,8 @@
 # CRA or Revenu Québec changes is measured again with npm run form-layout before it is filled.
 #
 # Revenu Québec publishes each form in French too: `french` gives that version's title and url. It has the same rows
-# and fields, placed by its own layout (<FORM>-fr in form-layout.yaml); a return is printed on it when its forms are
-# asked for in French.
+# and fields, placed by its own layout (<FORM>-fr in form-layout.yaml); the list is in French, with that version's
+# title, pages and address, when its forms are asked for in French.
 
 forms:
   T1:
@@ -2801,8 +2802,13 @@ forms:
 
   # -------------------------------------------------------------------------------------------------------------------
   # Revenu Québec's forms: a resident of Quebec files the TP-1 besides the federal return (T1QC and its schedules,
-  # above), so it prints after them, followed by the TP-1's schedules in Revenu Québec's order. The PDFs come from
-  # revenuquebec.ca. A row is the line number printed in the frame left of its box: the TP-1's own line, or the
+  # above). Taxi never draws on them, in any year (Chengjun Yuan's decision of 2026-12-22, SUG-4203): its guide asks a
+  # return filled in with software and mailed for authorized software, a barcode page and an authorization number
+  # (TP-1.G (2025-12), p. 8). So after the federal forms the PDF lists, for the TP-1 and then its schedules in Revenu
+  # Québec's order, each entry below with its page, line, column and what to write, for the person to copy by hand
+  # onto the form they print from revenuquebec.ca (url); the layouts give each entry's page. A Revenu Québec form needs
+  # `byHand`, the words for each box it names in words and each column of `<row>@<n>` (compile.ts refuses one
+  # without), so none can be drawn. A row is the line number printed in the frame left of its box: the TP-1's own line, or the
   # schedule's. A decimal line keeps its point ("377.1" is line TP1.377_1); a number printed again is keyed by its page
   # ("p3:199" is line 199 carried to page 3; on Schedule P's page 2, section 2's line 64 is "p2:64"), then by its order
   # on that page ("p2:64#2"). Schedule D (the solidarity tax credit) has no amounts and its dwelling and roll
@@ -2816,6 +2822,26 @@ forms:
     url: https://www.revenuquebec.ca/documents/en/formulaires/tp/2025-12/TP-1.D-V%282025-12%29.pdf
     french: { title: "TP-1 Déclaration de revenus (Revenu Québec)", url: https://www.revenuquebec.ca/documents/fr/formulaires/tp/2025-12/TP-1.D%282025-12%29.pdf }
     applies: person.province == "QC"
+    # What its boxes named in words ask, as the TP-1 words them (TP-1.D-V and TP-1.D (2025-12), pages 1 and 2).
+    byHand:
+      boxes:
+        lastName: { en: "line 1, last name", fr: "ligne 1, nom de famille" }
+        firstName: { en: "line 2, first name", fr: "ligne 2, prénom" }
+        birthDate: { en: "line 4, date of birth (year, month, day)", fr: "ligne 4, date de naissance (année, mois, jour)" }
+        spouseNo: { en: "line 12, did you have a spouse on December 31, {year}? Box 1, No", fr: "ligne 12, votre situation le 31 décembre {year} : case 1, sans conjoint(e)" }
+        spouseYes: { en: "line 12, did you have a spouse on December 31, {year}? Box 2, Yes", fr: "ligne 12, votre situation le 31 décembre {year} : case 2, avec conjoint(e)" }
+        foreignPropertyYes:
+          en: "line 25, did you hold designated foreign property whose total cost was more than CAD 100,000 at any time during the year? Box 1, Yes"
+          fr: "ligne 25, déteniez-vous des biens étrangers désignés dont le coût total était supérieur à 100 000 $ CA à un moment quelconque de l’année ? Case 1, oui"
+        foreignPropertyNo:
+          en: "line 25, did you hold designated foreign property whose total cost was more than CAD 100,000 at any time during the year? Box 2, No"
+          fr: "ligne 25, déteniez-vous des biens étrangers désignés dont le coût total était supérieur à 100 000 $ CA à un moment quelconque de l’année ? Case 2, non"
+        spouseLastName: { en: "line 31, your spouse's last name", fr: "ligne 31, nom de famille de votre conjoint(e)" }
+        spouseFirstName: { en: "line 32, your spouse's first name", fr: "ligne 32, prénom de votre conjoint(e)" }
+        spouseBirthDate: { en: "line 36, your spouse's date of birth (year, month, day)", fr: "ligne 36, date de naissance de votre conjoint(e) (année, mois, jour)" }
+        spouseSelfEmployed:
+          en: "line 50, your spouse earned income from self-employment or received an RL-29 slip"
+          fr: "ligne 50, votre conjoint(e) a gagné des revenus comme travailleur(-euse) autonome ou a reçu un relevé 29"
     fields:
       # Information about you and your spouse: what the app knows. The SIN, address, sex, language, the first-return
       # box, the dates of a change in situation, arrival or departure, and the other questions stay for the person.
@@ -2946,6 +2972,11 @@ forms:
     url: https://www.revenuquebec.ca/documents/en/formulaires/tp/2025-12/TP-1.D.B-V%282025-12%29.pdf
     french: { title: "Annexe B, Allègements fiscaux (Revenu Québec)", url: https://www.revenuquebec.ca/documents/fr/formulaires/tp/2025-12/TP-1.D.B%282025-12%29.pdf }
     applies: 'person.province == "QC" and (line.TP1.361 > 0 or line.TP1.381 > 0 or line.QCB.50 > 0)'
+    # The work chart's columns (TP-1.D.B-V and TP-1.D.B (2025-12), page 1).
+    byHand:
+      columns:
+        "1": { en: "You", fr: "Vous" }
+        "2": { en: "Your spouse", fr: "Votre conjoint(e)" }
     fields:
       # Part A – Family income
       "10": line.TP1.275
@@ -2999,6 +3030,7 @@ forms:
     url: https://www.revenuquebec.ca/documents/en/formulaires/tp/2025-12/TP-1.D.C-V%282025-12%29.pdf
     french: { title: "Annexe C, Crédit d’impôt pour frais de garde d’enfants (Revenu Québec)", url: https://www.revenuquebec.ca/documents/fr/formulaires/tp/2025-12/TP-1.D.C%282025-12%29.pdf }
     applies: 'person.province == "QC" and line.TP1.455 > 0'
+    byHand: {}
     fields:
       "41": line.QCC.41
       # Part B – Childcare expense limit
@@ -3022,6 +3054,11 @@ forms:
     url: https://www.revenuquebec.ca/documents/en/formulaires/tp/2025-12/TP-1.D.F-V%282025-12%29.pdf
     french: { title: "Annexe F, Cotisation au Fonds des services de santé (Revenu Québec)", url: https://www.revenuquebec.ca/documents/fr/formulaires/tp/2025-12/TP-1.D.F%282025-12%29.pdf }
     applies: 'person.province == "QC" and line.TP1.446 > 0'
+    # Part B's columns (TP-1.D.F-V and TP-1.D.F (2025-12), page 1).
+    byHand:
+      columns:
+        "1": { en: "If $63,060 or less", fr: "S’il ne dépasse pas 63 060 $" }
+        "2": { en: "If more than $63,060", fr: "S’il dépasse 63 060 $" }
     fields:
       # Part A – Income subject to the contribution
       "10": line.TP1.199
@@ -3064,6 +3101,12 @@ forms:
     applies: >-
       person.province == "QC" and (line.QCG.gains != 0
       or (answer.soldProperty and answer.propertyUse == "principal_residence"))
+    # Part A's box (TP-1.D.G-V and TP-1.D.G (2025-12), page 1).
+    byHand:
+      boxes:
+        principalResidence:
+          en: "line 109, you designated the property as a principal residence in form TP-274-V"
+          fr: "ligne 109, vous avez désigné le bien comme résidence principale dans le formulaire TP-274"
     fields:
       # Part A – a home that was the principal residence every year owned (form TP-274-V goes with it).
       principalResidence: { tick: 'answer.soldProperty and answer.propertyUse == "principal_residence"' }
@@ -3089,6 +3132,12 @@ forms:
     url: https://www.revenuquebec.ca/documents/en/formulaires/tp/2025-12/TP-1.D.J-V%282025-12%29.pdf
     french: { title: "Annexe J, Crédit d’impôt pour maintien à domicile des aînés (Revenu Québec)", url: https://www.revenuquebec.ca/documents/fr/formulaires/tp/2025-12/TP-1.D.J%282025-12%29.pdf }
     applies: 'person.province == "QC" and line.TP1.458 > 0'
+    # Page 1's box, and the columns of Part A, section 2 (TP-1.D.J-V and TP-1.D.J (2025-12)).
+    byHand:
+      boxes:
+        youNonDependent: { en: "line 4, You: non-dependent", fr: "ligne 4, Vous : autonome" }
+      columns:
+        "1": { en: "1, First month of the year", fr: "1, Premier mois de l’année" }
     fields:
       youNonDependent: { tick: answer.hasHomeSupport }
       "30@1": { value: "clamp(answer.homeSupportRent, param.homeSupportRentMin, param.homeSupportRentMax)", when: "line.QCJ.34 > 0" }
@@ -3113,6 +3162,13 @@ forms:
     url: https://www.revenuquebec.ca/documents/en/formulaires/tp/2025-12/TP-1.D.K-V%282025-12%29.pdf
     french: { title: "Annexe K, Cotisation au régime d’assurance médicaments du Québec (Revenu Québec)", url: https://www.revenuquebec.ca/documents/fr/formulaires/tp/2025-12/TP-1.D.K%282025-12%29.pdf }
     applies: 'person.province == "QC" and line.TP1.447 > 0'
+    # Part C's columns (TP-1.D.K-V and TP-1.D.K (2025-12), page 2).
+    byHand:
+      columns:
+        "1": { en: "Individual without a spouse on December 31, A", fr: "Particulier sans conjoint(e) au 31 décembre, A" }
+        "2": { en: "Individual without a spouse on December 31, B", fr: "Particulier sans conjoint(e) au 31 décembre, B" }
+        "3": { en: "Individual with a spouse on December 31, A", fr: "Particulier avec conjoint(e) au 31 décembre, A" }
+        "4": { en: "Individual with a spouse on December 31, B", fr: "Particulier avec conjoint(e) au 31 décembre, B" }
     fields:
       # Part A – Income used to calculate the premium
       "36": line.TP1.275
@@ -3164,6 +3220,7 @@ forms:
     url: https://www.revenuquebec.ca/documents/en/formulaires/tp/2025-12/TP-1.D.L-V%282025-12%29.pdf
     french: { title: "Annexe L, Revenus d’entreprise (Revenu Québec)", url: https://www.revenuquebec.ca/documents/fr/formulaires/tp/2025-12/TP-1.D.L%282025-12%29.pdf }
     applies: 'person.province == "QC" and line.TP1.164 != 0'
+    byHand: {}
     fields:
       "12": line.T1.13499
       "13": line.T1.14099
@@ -3178,14 +3235,20 @@ forms:
       "27": line.TP1.164
       "34": line.TP1.164
 
-  # On the return of the spouse with the higher work income. Column 1 (the work premium) only: the adapted work premium
-  # (column 2), the designated child's name (Part B) and the supplement (Part D) aren't handled. Part E is section 1 for
-  # a person with a spouse, section 2 ("p2:") for one without. The spouse's work income comes as a total (lines 38, 49).
+  # On the return of the spouse with the higher work income. Part E's column 1 (the work premium), and column 2 (the
+  # adapted work premium) when it applies (line.QCP.adapted); the designated child's name (Part B) and the supplement
+  # (Part D) aren't handled. Part E is section 1 for a person with a spouse, section 2 ("p2:", lower on the same page)
+  # for one without. The spouse's work income comes as a total (lines 38, 49).
   QCP:
     title: Schedule P, Tax Credits Respecting the Work Premium (Revenu Québec)
     url: https://www.revenuquebec.ca/documents/en/formulaires/tp/2025-12/TP-1.D.P-V%282025-12%29.pdf
     french: { title: "Annexe P, Crédits d’impôt relatifs à la prime au travail (Revenu Québec)", url: https://www.revenuquebec.ca/documents/fr/formulaires/tp/2025-12/TP-1.D.P%282025-12%29.pdf }
     applies: 'person.province == "QC" and line.TP1.456 > 0'
+    # Part E's columns, in sections 1 and 2 (TP-1.D.P-V and TP-1.D.P (2025-12), page 2).
+    byHand:
+      columns:
+        "1": { en: "Work premium", fr: "Prime au travail" }
+        "2": { en: "Adapted work premium", fr: "Prime au travail adaptée" }
     fields:
       # Part A – Work income
       "10": "max(0, line.TP1.101 - sum(RL1.box211))"
@@ -3250,6 +3313,7 @@ forms:
     url: https://www.revenuquebec.ca/documents/en/formulaires/tp/2025-12/TP-1.D.Q-V%282025-12%29.pdf
     french: { title: "Annexe Q, Revenus de retraite transférés à votre conjoint au 31 décembre (Revenu Québec)", url: https://www.revenuquebec.ca/documents/fr/formulaires/tp/2025-12/TP-1.D.Q%282025-12%29.pdf }
     applies: 'person.province == "QC" and line.TP1.245 > 0'
+    byHand: {}
     fields:
       "10": line.TP1.122
       "20": line.QCQ.20
@@ -3265,6 +3329,7 @@ forms:
     url: https://www.revenuquebec.ca/documents/en/formulaires/tp/2025-12/TP-1.D.R-V%282025-12%29.pdf
     french: { title: "Annexe R, Cotisation au Régime québécois d’assurance parentale (Revenu Québec)", url: https://www.revenuquebec.ca/documents/fr/formulaires/tp/2025-12/TP-1.D.R%282025-12%29.pdf }
     applies: 'person.province == "QC" and line.TP1.439 > 0'
+    byHand: {}
     fields:
       "10": line.QCR.12
       "12": line.QCR.12
@@ -3282,6 +3347,7 @@ forms:
     url: https://www.revenuquebec.ca/documents/en/formulaires/tp/2025-12/TP-1.D.T-V%282025-12%29.pdf
     french: { title: "Annexe T, Crédit d’impôt pour frais de scolarité ou d’examen (Revenu Québec)", url: https://www.revenuquebec.ca/documents/fr/formulaires/tp/2025-12/TP-1.D.T%282025-12%29.pdf }
     applies: 'person.province == "QC" and line.QCT.45 > 0'
+    byHand: {}
     fields:
       "40.6": { value: sum(RL8.boxB), when: "line.QCT.41 > 0" }
       "40.7": { value: line.T1.45350, when: "line.QCT.41 > 0" }
@@ -3302,6 +3368,7 @@ forms:
     url: https://www.revenuquebec.ca/documents/en/formulaires/tp/2025-12/TP-1.D.U-V%282025-12%29.pdf
     french: { title: "Annexe U, Cotisation et déduction relatives au Régime de rentes du Québec (Revenu Québec)", url: https://www.revenuquebec.ca/documents/fr/formulaires/tp/2025-12/TP-1.D.U%282025-12%29.pdf }
     applies: 'person.province == "QC" and (line.QCU.23 > 0 or line.QCU.33 > 0)'
+    byHand: {}
     fields:
       # Part B – Deduction for QPP contributions on employment income
       "10": { value: "min(line.TP1.98, param.qppMaxEmployee)", when: "line.QCU.33 == 0" }

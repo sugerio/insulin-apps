@@ -136,7 +136,7 @@ lines:
     formula: >-
       if(person.age >= 65, max(0, round(param.abAgeAmountMax * line.RES.factor, 2)
       - round(max(0, line.T1.23600 - round(param.abAgeAmountThreshold * line.RES.factor, 2)) * param.abAgeAmountRate, 2)), 0)
-    source: "Worksheet AB428, line 58080: for people born in 1960 or earlier, $6,221 less 15% of net income over $46,308 (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
+    source: "Worksheet AB428, line 58080: for people born in {year-65} or earlier, ${param.abAgeAmountMax} less {param.abAgeAmountRate%} of net income over ${param.abAgeAmountThreshold} (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
   # For a part-year resident, the base is prorated, and then the net income is subtracted, not prorated (canada.ca,
   # completing a return for newcomers, Example 3 for line 30300).
   AB428.20:
@@ -158,7 +158,7 @@ lines:
     formula: >-
       if(answer.hasInfirmDependant, if(answer.infirmDependants == 1, if(answer.infirmDependantHome == "elsewhere",
       min(round(param.abCaregiverMax * line.RES.factor, 2), max(0, round(param.abInfirmDependantBase * line.RES.factor, 2) - answer.infirmDependantIncome)), 0), 0), 0)
-    source: "Worksheet AB428, line 58200: $21,458 less the dependant's net income, up to $12,922 (both prorated for a part-year resident before the income comes off)"
+    source: "Worksheet AB428, line 58200: ${param.abInfirmDependantBase} less the dependant's net income, up to ${param.abCaregiverMax} (both prorated for a part-year resident before the income comes off)"
   AB428.25:
     label: Alberta basic, age, spouse and dependant amounts
     formula: "line.AB428.16 + line.AB428.17 + line.AB428.20 + line.AB428.23 + line.AB428.24"
@@ -167,9 +167,9 @@ lines:
     label: Alberta adoption expenses
     formula: >-
       if(answer.hasAdoption, if(answer.adoptedChildren > 1 and answer.adoptionExpenses > param.abAdoptionMax,
-      unsupported("Alberta adoption expenses over $19,354 for more than one child are claimed child by child, which this app doesn't handle yet"),
+      unsupported("Alberta adoption expenses over ${param.abAdoptionMax} for more than one child are claimed child by child, which this app doesn't handle yet"),
       min(answer.adoptionExpenses, param.abAdoptionMax)), 0)
-    source: "AB428 line 31 (58330) and 5009-PC: the line 31300 expenses, up to $19,354 for each child"
+    source: "AB428 line 31 (58330) and 5009-PC: the line 31300 expenses, up to ${param.abAdoptionMax} for each child"
   AB428.32:
     label: CPP, EI and adoption credit amounts
     formula: "line.T1.30800 + line.T1.31000 + line.T1.31200 + line.AB428.31"
@@ -181,13 +181,13 @@ lines:
   AB428.34:
     label: Alberta pension income amount
     formula: "min(param.abPensionAmountMax, line.PEN.creditBase)"
-    source: "AB428 line 34 (58360): eligible pension income, up to $1,719"
+    source: "AB428 line 34 (58360): eligible pension income, up to ${param.abPensionAmountMax}"
   AB428.35:
     label: Alberta caregiver amount
     formula: >-
       if(answer.hasInfirmDependant, if(answer.infirmDependants == 1, if(answer.infirmDependantHome == "with_you",
       min(round(param.abCaregiverMax * line.RES.factor, 2), max(0, round(param.abCaregiverBase * line.RES.factor, 2) - answer.infirmDependantIncome)), 0), 0), 0)
-    source: "Worksheet AB428, line 58400: $33,467 less the dependant's net income, up to $12,922 (both prorated for a part-year resident before the income comes off), for a dependant who lived with you"
+    source: "Worksheet AB428, line 58400: ${param.abCaregiverBase} less the dependant's net income, up to ${param.abCaregiverMax} (both prorated for a part-year resident before the income comes off), for a dependant who lived with you"
   AB428.36:
     label: Alberta credit amounts with pension and caregiver amounts
     formula: "line.AB428.33 + line.AB428.34 + line.AB428.35"
@@ -196,12 +196,12 @@ lines:
     label: Alberta disability amount for self
     formula: >-
       round((if(answer.hasDisability, param.abDisabilityAmount, 0)) * line.RES.factor, 2)
-    source: "AB428 line 37 (58440): $17,219 at 18 or older, with an approved Form T2201"
+    source: "AB428 line 37 (58440): ${param.abDisabilityAmount} at 18 or older, with an approved Form T2201"
   AB428.38:
     label: Alberta disability amount transferred from a dependant
     formula: >-
       round((if(answer.hasDisabledDependant, if(answer.disabledChildren > 1 and answer.disabledChildCare > 0, unsupported("Child care for more than one child with a disability is worked out child by child, which this app doesn't handle yet"), answer.disabledChildren * (param.abDisabilityAmount + param.abDisabilitySupplementMax) - min(answer.disabledChildren * param.abDisabilitySupplementMax, max(0, answer.disabledChildCare - param.abDisabilityCareThreshold)) + answer.disabledAdults * param.abDisabilityAmount), 0)) * line.RES.factor, 2)
-    source: "Worksheet AB428, line 58480: $17,219, plus up to $12,922 for a child under 18, less care over $3,524. The app assumes the dependant had no income, so lines 8 to 11 don't limit it"
+    source: "Worksheet AB428, line 58480: ${param.abDisabilityAmount}, plus up to ${param.abDisabilitySupplementMax} for a child under 18, less care over ${param.abDisabilityCareThreshold}. The app assumes the dependant had no income, so lines 8 to 11 don't limit it"
   AB428.39:
     label: Alberta credit amounts with disability amounts
     formula: "line.AB428.36 + line.AB428.37 + line.AB428.38"
@@ -223,13 +223,13 @@ lines:
   AB428.49:
     label: Allowable medical expenses
     formula: "max(0, line.T1.33099 - min(param.abMedicalThresholdMax, round(line.T1.23600 * param.medicalThresholdRate, 2)))"
-    source: "AB428 lines 44 to 49: expenses over whichever is less, $2,884 or 3% of net income"
+    source: "AB428 lines 44 to 49: expenses over whichever is less, ${param.abMedicalThresholdMax} or {param.medicalThresholdRate%} of net income"
   AB428.50:
     label: Allowable amount of medical expenses for other dependants
     formula: >-
       if(answer.hasOtherDependantMedical, max(0, answer.otherDependantMedical
       - min(param.abMedicalThresholdMax, round(answer.otherDependantIncome * param.medicalThresholdRate, 2))), 0)
-    source: "Worksheet AB428, line 58729: their expenses over line 48 of their AB428 (whichever is less, $2,884 or 3% of their net income)"
+    source: "Worksheet AB428, line 58729: their expenses over line 48 of their AB428 (whichever is less, ${param.abMedicalThresholdMax} or {param.medicalThresholdRate%} of their net income)"
   AB428.51:
     label: Alberta medical expense amounts
     formula: "line.AB428.49 + line.AB428.50"
@@ -260,7 +260,7 @@ lines:
   AB428.74:
     label: Alberta supplemental tax credit
     formula: "round(max(0, round(line.AB428.52 * param.abCreditRate, 2) - param.abSupplementalBase) * param.abSupplementalRate, 2)"
-    source: "Worksheet AB428, line 61545: credit amounts (less unused tuition) at 8%, over $4,800, at 25%"
+    source: "Worksheet AB428, line 61545: credit amounts (less unused tuition) at {param.abCreditRate%}, over ${param.abSupplementalBase}, at {param.abSupplementalRate%}"
   # Form T2036 – the provincial foreign tax credit: the foreign tax left after the federal credit, up to the share of
   # the province's tax otherwise payable on the foreign income.
   AB.taxOtherwise:
@@ -301,7 +301,7 @@ lines:
   ABS2.5:
     label: Their taxable income, for the transfer
     formula: "if(spouse.line.T1.26000 <= param.abFirstBracketTop, spouse.line.T1.26000, round(spouse.line.AB428.8 / param.abCreditRate, 2))"
-    source: "AB(S2) line 5: line 26000 if it is $60,000 or less, else their Alberta tax on taxable income ÷ 8%"
+    source: "AB(S2) line 5: line 26000 if it is ${param.abFirstBracketTop} or less, else their Alberta tax on taxable income ÷ {param.abCreditRate%}"
   ABS2.10:
     label: Their adjusted taxable income
     formula: "max(0, line.ABS2.5 - spouse.line.AB428.16 - spouse.line.AB428.32)"

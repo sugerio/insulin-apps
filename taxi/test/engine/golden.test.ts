@@ -73,7 +73,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "CALSCOPE.withholding": "state tax withheld for another state: zero, or says so",
   "CALSCOPE.coverage": "the health coverage penalty (FTB 3853): zero, or says so",
   "CALSCOPE.youngChild": "the Young Child Tax Credit with no earned income: zero, or says so",
-  "CALSCOPE.hsa": "medical expenses paid from an HSA by a California itemizer (Schedule CA, Part II, line 4): zero, or says so",
+  "CALSCOPE.hsa": "medical expenses paid from an HSA that Schedule CA, Part II, line 4, column C doesn't take (some not counted under IRC 213, or the limitation's two readings): zero, or says so (us-2026 ca-hsa-medical-*-refused.json)",
   // New York: each NYSCOPE line is zero, or says what the New York return doesn't handle (test/engine/new-york.test.ts).
   "NYSCOPE.return": "situations the New York return doesn't handle yet: zero, or says so",
   "NYSCOPE.residency": "a nonresident or part-year resident of New York (Form IT-203): zero, or says so",
@@ -132,7 +132,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // SUG-8916 D4 and SUG-9157 CA7 (SUG-9798): a W-2 pension from a nonqualified plan (box NQ) on Schedule 1 line 8t,
     // New York's line 16 and FTB 3514 line 15: non-zero in us-2026's w2-*.json; 2025's printed rows of them are checked a
     // year back in us-forms.test.ts. A child under 6 whose number is to come, for CALSCOPE.youngChild (SUG-10056):
-    // non-zero in us-2026's ca-eitc-child-atin.json and ca-eitc-child-itin-applying.json.
+    // non-zero in us-2026's ca-eitc-child-atin.json and ca-eitc-child-itin-applying.json. Medical expenses paid with HSA
+    // money on Schedule CA line 4, column C (SUG-9149, incident SUG-9142 CA2): non-zero in us-2026's ca-hsa-medical-*.json.
     lines: only(
       "F8960.9b",
       "F8960.9d",
@@ -151,6 +152,7 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "F3514.15",
       "DEP.calYoungChildToCome",
       "CAL.youngChildrenToCome",
+      "SCA.4C",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are us-2026's",
   },

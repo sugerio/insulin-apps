@@ -1109,6 +1109,36 @@ describe("2025 US forms", () => {
     expect(["1aA", "1zA", "8tA", "9aA", "10A"].map((key) => at(sca, key))).toEqual(["70000", "70000", "9000", "9000", "79000"]);
   });
 
+  it("prints Schedule CA (540) line 4, column C, keeps line 7's column C for taxes, and adds federal Schedule A when only California itemizes (SUG-9149)", () => {
+    // us-2026's ca-hsa-medical-with-schedule-a a year back: $900 of federal Schedule A line 4 in column A, the $6,000
+    // more of HSA-paid medical expenses in column C (line 17's column C), and nothing over the SALT limit on lines 5e
+    // and 7. The federal return takes the standard deduction, so Schedule A is there only for California, with the box
+    // that says so ticked.
+    const yearBack = (name: string): Golden["input"] => ({ ...(JSON.parse(readFileSync(resolve(GOLDEN, "../us-2026", `${name}.json`), "utf8")) as Golden).input, year: 2025 });
+    const filled = print(yearBack("ca-hsa-medical-with-schedule-a"));
+    expect(filled.map((each) => each.form.id)).toEqual(["F1040", "S1", "SA", "F8889", "F540", "SCA540"]);
+    const sca = formOf(filled, "SCA540");
+    expect(["notItemizedFederal", "1", "3", "p5:4A", "p5:4C", "5aB", "5eC", "7C", "p6:17A", "p6:17B", "17C", "18"].map((key) => at(sca, key))).toEqual([
+      "X",
+      "6000",
+      "5100",
+      "900",
+      "6000",
+      "2500",
+      undefined,
+      undefined,
+      "3400",
+      "2500",
+      "6000",
+      "6900",
+    ]);
+    expect(["1", "4", "5a", "17"].map((key) => at(formOf(filled, "SA"), key))).toEqual(["6000", "900", "2500", "3400"]);
+    // Taking California's standard deduction too, neither Schedule A nor Part II of Schedule CA is printed.
+    const standard = print(yearBack("ca-hsa-medical-still-standard"));
+    expect(standard.map((each) => each.form.id)).not.toContain("SA");
+    expect(at(formOf(standard, "SCA540"), "p5:4C")).toBeUndefined();
+  });
+
   it("writes Form 8863's decimals as a digit and three more, and fills page 2 for a dependant when no adult is a student", () => {
     const f8863 = formOf(print(golden("education-aotc-child").input), "F8863");
     expect(["6", "6digits", "line7NoRefund", "17", "names2"].map((key) => at(f8863, key))).toEqual(["1", "000", undefined, undefined, "Dana Wells"]);

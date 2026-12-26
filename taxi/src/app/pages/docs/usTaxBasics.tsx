@@ -737,6 +737,21 @@ export const usTaxBasics: DocTopic = {
             apart all year and only one of them had it, on a home of their own, while the other rented.
           </p>
           <p>
+            California doesn't treat a health savings account as tax-free, so medical expenses paid with HSA money count among its itemized
+            deductions: added to your other medical expenses, the part over 7.5% of federal AGI (Schedule CA, line 4, column C). Only those
+            Schedule A counts do: not medicine bought without a prescription (other than insulin), menstrual products, or care paid in an earlier
+            year. They can make California's itemized deductions larger than its standard deduction while the federal return takes the
+            standard deduction; FTB then asks for a copy of federal Schedule A with the return.
+          </p>
+          <InApp>
+            When California itemizes and those expenses add to its medical deduction, Deductions asks whether all of them are ones Schedule A
+            counts; if not, the return says so instead of giving a wrong amount. It says so too over the federal AGI where California limits
+            itemized deductions, when FTB's worksheet and the law it follows give different limits. Federal Schedule A is printed with the
+            California forms when only California itemizes. Taxi used to leave these expenses out of California's itemized deductions: if you
+            printed a 2025 California return and took money out of an HSA for medical expenses, print it again, as lines 18 and 19 of Form 540
+            and the refund or amount owed can change.
+          </InApp>
+          <p>
             Someone from 18 to 25 who was in California foster care at 13 or older, for a return that gets the California earned income tax
             credit, can also get the Foster Youth Tax Credit: $1,189 each, less $21.71 for every $100 of California earned income over $27,425.
             When both spouses claim it, form FTB 3514 works the reduction out once for the couple: line 37 times $43.42, cut (not rounded) to

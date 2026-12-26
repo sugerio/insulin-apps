@@ -260,11 +260,12 @@ forms:
       "11": line.S3.11
       "15": line.S3.11
 
-  # Schedule A: when the return itemizes.
+  # Schedule A: when the return itemizes, or the California return does without it (Schedule CA instructions, Part II:
+  # "complete federal Schedule A … Attach a copy").
   SA:
     title: Schedule A (Form 1040), Itemized Deductions
     url: https://www.irs.gov/pub/irs-prior/f1040sa--2025.pdf
-    applies: "line.US.itemizes == 1"
+    applies: "line.US.itemizes == 1 or (line.CAL.files == 1 and line.CAL.itemizes == 1)"
     fields:
       names: { text: returnNames }
       "1": line.SA.1
@@ -1027,22 +1028,24 @@ forms:
       27B: line.SCA.27B
       27C: line.SCA.27C
       # Part II, when Form 540 itemizes: federal Schedule A in column A, the state and local income tax taken out
-      # (column B) and the taxes over the federal $40,000 limit put back (column C).
+      # (column B), and the medical expenses paid with HSA money and the taxes over the federal $40,000 limit put back
+      # (column C).
       notItemizedFederal: { tick: "line.CAL.itemizes == 1 and line.US.itemizes == 0" }
       "1": { value: "round(line.SA.1, 0)", when: "line.CAL.itemizes == 1" }
       "2": { value: "round(line.F1040.11a, 0)", when: "line.CAL.itemizes == 1" }
       "3": { value: "round(line.SA.3, 0)", when: "line.CAL.itemizes == 1" }
       p5:4A: { value: line.SCA.4, when: "line.CAL.itemizes == 1" }
+      p5:4C: { value: line.SCA.4C, when: "line.CAL.itemizes == 1" }
       5aA: { value: "round(line.SA.5a, 0)", when: "line.CAL.itemizes == 1" }
       5aB: { value: line.SCA.17B, when: "line.CAL.itemizes == 1" }
       p5:5bA: { value: "round(line.SA.5b, 0)", when: "line.CAL.itemizes == 1" }
       5cA: { value: "round(line.SA.5c, 0)", when: "line.CAL.itemizes == 1" }
       5dA: { value: "round(line.SA.5d, 0)", when: "line.CAL.itemizes == 1" }
       5eA: { value: "round(line.SA.5e, 0)", when: "line.CAL.itemizes == 1" }
-      5eC: { value: line.SCA.17C, when: "line.CAL.itemizes == 1" }
+      5eC: { value: line.SCA.7C, when: "line.CAL.itemizes == 1" }
       p5:7A: { value: "round(line.SA.7, 0)", when: "line.CAL.itemizes == 1" }
       p5:7B: { value: line.SCA.17B, when: "line.CAL.itemizes == 1" }
-      7C: { value: line.SCA.17C, when: "line.CAL.itemizes == 1" }
+      7C: { value: line.SCA.7C, when: "line.CAL.itemizes == 1" }
       p5:8aA: { value: "round(line.SA.8a, 0)", when: "line.CAL.itemizes == 1" }
       p5:8eA: { value: "round(line.SA.8a, 0)", when: "line.CAL.itemizes == 1" }
       p5:10A: { value: "round(line.SA.10, 0)", when: "line.CAL.itemizes == 1" }

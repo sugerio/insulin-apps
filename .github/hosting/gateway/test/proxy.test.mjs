@@ -3,7 +3,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash, randomBytes } from 'node:crypto'
-import { NAVIGATE, UUID_RE, startGateway } from './helpers/harness.mjs'
+import { NAVIGATE, UUID_RE, assertLimitersWorked, freshLimitWindow, startGateway } from './helpers/harness.mjs'
 
 let h
 let production
@@ -156,9 +156,11 @@ test('over https, responses get HSTS unless the app set its own; the session coo
 test('RL_APP limits each user\'s app requests', async () => {
   const person = await member(limited)
   const statuses = []
+  await freshLimitWindow()
   for (let i = 0; i < 7; i += 1) statuses.push((await person.client.get(limited.url('captable', '/api/echo'))).status)
   assert.deepEqual(statuses.slice(0, 5), [200, 200, 200, 200, 200])
   const over = await person.client.get(limited.url('captable', '/api/echo'))
+  assertLimitersWorked(limited)
   assert.equal(over.status, 429)
   assert.deepEqual(JSON.parse(over.text), { error: 'rate_limited' })
   assert.equal((await person.client.get(limited.url('captable', '/'))).status, 429)

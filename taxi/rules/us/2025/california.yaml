@@ -338,6 +338,17 @@ questions:
       Interest, dividends and gains in your health savings account for {year} (your HSA's statement shows them).
       California doesn't treat an HSA as tax-free, so they are taxed, and the HSA deduction and your employer's
       contributions are added back (Schedule CA, lines 1h, 2 and 13).
+  # Asked only where the medical expenses paid with HSA money change the California return: it itemizes, with them in
+  # column C of Schedule CA line 4 (CALSCOPE.hsa).
+  caHsaMedicalCounts:
+    type: boolean
+    module: deductions
+    ask: All the medical expenses you paid with HSA money in {year} were paid in {year}, for care Schedule A counts
+    help: >-
+      Not for medicine bought without a prescription (other than insulin), menstrual products, or care you paid for in
+      an earlier year and took back from the HSA in {year}. California deducts the medical expenses you paid with HSA
+      money with your other medical expenses (Schedule CA (540), line 4), because it doesn't treat an HSA as tax-free, but
+      only those Schedule A counts.
   caCareInCalifornia:
     type: boolean
     module: credits
@@ -465,8 +476,9 @@ lines:
     formula: "line.CAL.ownSenior + if(line.US.joint == 1, spouse.line.CAL.ownSenior, 0)"
     source: "Form 540, line 9, and Booklet, line 9: 65 or older by December 31, 2025, and not claimed as a dependent"
   # Line 10 counts a dependant only with their identifying number on the return (R&TC 17054(d)(2)(A)(ii)(I)): a social
-  # security number of any kind, an ITIN, one renewed with the return (it is written on it), or an ATIN, a number of IRC
-  # 6109 (Treas. Reg. 301.6109-1(a)(1)(i); Chengjun Yuan's answer on SUG-9142: an ATIN counts, as for IRC 21). An
+  # security number of any kind, an ITIN, one renewed with the return (it is written on it), or an ATIN, which
+  # Chengjun Yuan confirmed on SUG-9142 (2026-12-25): R&TC 17054(d) asks for the identifying number "as defined in
+  # Section 6109", and Treas. Reg. 301.6109-1(a)(1)(i) lists ATINs among those numbers (SUG-9145 §1.2). An
   # ITIN applied for with the return isn't on it yet, and a dependant in the United States can get one, so form FTB 3568
   # isn't for them (FTB 3568 instructions, A): neither counts, and Finish says how to claim the credit later (notes,
   # below).
@@ -477,8 +489,9 @@ lines:
       if(line.DEP.dependent == 0, 0, if(dependant.answer.hasSSN, 1, if(dependant.answer.dependantTin == "ssn"
       or dependant.answer.dependantTin == "itin" or dependant.answer.dependantTin == "renewing" or dependant.answer.dependantTin == "atin", 1, 0)))
     source: >-
-      R&TC 17054(d)(2)(A)(ii): no dependent exemption credit for someone unless their identifying number (IRC 6109) is
-      on the return; Booklet, line 10: each dependent's SSN or ITIN
+      R&TC 17054(d)(2)(A)(ii): no dependent exemption credit for someone unless their identifying number (IRC 6109: an
+      SSN, an ITIN or an ATIN, Treas. Reg. 301.6109-1(a)(1)(i)) is on the return; Booklet, line 10: each dependent's SSN
+      or ITIN
   F540.10box:
     label: Dependent exemptions
     formula: "if(line.US.claimsDependants == 1, sum(dependants.DEP.caDependentCredit), 0)"
@@ -604,9 +617,26 @@ lines:
       from line 2 of the 'Standard Deduction Worksheet for Dependents' in the instructions for federal Form 1040", which
       counts Schedule 1 line 8t (US.dependentEarned)
   SCA.4:
-    label: Medical and dental expenses
+    label: Medical and dental expenses, column A
     formula: "round(line.SA.4, 0)"
-    source: "Schedule CA (540), Part II, line 4: the federal amount (California has the same 7.5% floor)"
+    source: "Schedule CA (540), Part II, line 4, column A: federal Schedule A, line 4"
+  # California doesn't apply IRC 223 (R&TC 17215.4), so nor 223(f)(6), which keeps medical expenses paid with HSA money
+  # off Schedule A: they are medical expenses under IRC 213(a), with Schedule A line 1's, over one 7.5% floor
+  # (SUG-9145 §4.1). Line 1 already leaves out what an HSA paid, so nothing counts twice. Filing jointly, both spouses'
+  # Form 8889 line 15; separately, each one's own: Taxi prepares a separate California return only with separate
+  # property (SCOPE.communityProperty), so an HSA and what it paid are its owner's.
+  CAL.hsaMedical:
+    label: Qualified medical expenses paid with HSA money, Form 8889 line 15, on this return
+    formula: "line.F8889.15 + if(line.US.joint == 1, spouse.line.F8889.15, 0)"
+    source: "Form 8889, line 15: yours, and your spouse's on a joint return (IRC 213(a): the taxpayer, the spouse and a dependent)"
+  SCA.4C:
+    label: Medical expenses paid with HSA money, added
+    formula: "max(0, round(line.SA.1 + line.CAL.hsaMedical - line.SA.3, 0) - line.SCA.4)"
+    source: >-
+      Schedule CA instructions, Part II, line 1 through line 4: "If you received a tax-free HSA distribution for qualified
+      medical expenses, enter the qualified expenses paid that exceed 7.5% of federal AGI on line 4, column C", with
+      Schedule A line 1's expenses, as the paragraph before combines self-employed health insurance with them: what
+      California allows (IRC 213(a), R&TC 17215.4) less the federal amount in column A
   SCA.5:
     label: Real estate and personal property taxes
     formula: "round(line.SA.5b, 0) + round(line.SA.5c, 0)"
@@ -619,10 +649,14 @@ lines:
     label: State and local income tax, subtracted
     formula: "round(line.SA.5a, 0)"
     source: "Schedule CA instructions, line 5a: California does not allow a deduction for state and local income tax; enter it in column B"
-  SCA.17C:
+  SCA.7C:
     label: State and local taxes over the federal limit, added
     formula: "round(line.SA.5d - line.SA.5e, 0)"
-    source: "Schedule CA instructions, line 5e: California doesn't conform to the $40,000 limit; the amount over it goes in column C"
+    source: "Schedule CA instructions, line 5e: California doesn't conform to the $40,000 limit; the amount over it goes in column C (lines 5e and 7)"
+  SCA.17C:
+    label: Itemized deductions added, column C
+    formula: "line.SCA.4C + line.SCA.7C"
+    source: "Schedule CA (540), line 17, column C: lines 4 and 7 (the other lines of column C have nothing)"
   SCA.18:
     label: Itemized deductions after California's adjustments
     formula: >-
@@ -642,7 +676,20 @@ lines:
     formula: >-
       if(line.F540.13 <= line.CAL.limit, 0, if(line.SCA.28 - line.SCA.4 <= 0, 0,
       min(round((line.SCA.28 - line.SCA.4) * param.caItemizedShare, 0), round((line.F540.13 - line.CAL.limit) * param.caItemizedRate, 0))))
-    source: "Schedule CA instructions, Itemized Deductions Worksheet, lines 1 to 9: the smaller of 80% of the deductions other than medical, or 6% of federal AGI over the limit"
+    source: >-
+      Schedule CA instructions, Itemized Deductions Worksheet, lines 1 to 9: the smaller of 80% of the deductions other
+      than medical, or 6% of federal AGI over the limit. Line 2 leaves out only federal Schedule A line 4, so column C's
+      medical expenses paid with HSA money stay in; IRC 68(c)(1), which R&TC 17077 follows, leaves out the whole
+      deduction under section 213. Over the limit with an amount in column C, where the two give different limitations
+      and the return itemizes by either, CALSCOPE.hsa refuses until a person decides (SUG-9145 §4.4)
+  CAL.limitation68c:
+    label: Itemized deductions limitation without column C's medical expenses paid with HSA money (IRC 68(c))
+    formula: >-
+      if(line.F540.13 <= line.CAL.limit, 0, if(line.SCA.28 - line.SCA.4 - line.SCA.4C <= 0, 0,
+      min(round((line.SCA.28 - line.SCA.4 - line.SCA.4C) * param.caItemizedShare, 0), round((line.F540.13 - line.CAL.limit) * param.caItemizedRate, 0))))
+    source: >-
+      IRC 68(c)(1), which R&TC 17077 follows: the itemized deductions it limits leave out the deduction under section
+      213, columns A and C of Schedule CA line 4; otherwise the worksheet's lines 1 to 9 (SUG-9145 §4.4)
   SCA.29:
     label: California itemized deductions
     formula: "line.SCA.28 - line.SCA.limitation"
@@ -718,8 +765,10 @@ lines:
     label: Medical and dental expenses
     formula: "if(line.CAL.itemizes == 1, min(line.SCA.4, round(max(0, line.F540.13) * param.caAmtMedicalRate, 0)), 0)"
     source: >-
-      Schedule P (540), line 2: the smaller of federal Schedule A, line 4, or 2½% of federal AGI (Form 1040, line 11b);
-      0 at an AGI of zero or less, where the 7.5% floor and the AMT's are both 0 (SUG-4944)
+      Schedule P (540), line 2: the smaller of federal Schedule A, line 4 (column A of Schedule CA line 4, without the
+      medical expenses paid with HSA money of column C: the instructions say "Do not include any adjustment for
+      differences between federal and California laws"), or 2½% of federal AGI (Form 1040, line 11b); 0 at an AGI of
+      zero or less, where the 7.5% floor and the AMT's are both 0 (SUG-4944)
   SP.3:
     label: Personal property taxes and real property taxes
     formula: "if(line.CAL.itemizes == 1, line.SCA.5, 0)"
@@ -1235,14 +1284,30 @@ lines:
     formula: >-
       if(line.CAL.ownOtherStateTax + if(line.US.joint == 1, spouse.line.CAL.ownOtherStateTax, 0) > 0,
       unsupported("A form shows state tax withheld for another state, or doesn't say for which state: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Tax paid to another state may give a credit (Schedule S), which this app doesn't work out"), 0)
-  CALSCOPE.hsa:
-    label: Medical expenses paid with money from an HSA, itemizing
-    formula: >-
-      if(line.F8889.15 + if(line.US.joint == 1, spouse.line.F8889.15, 0) > 0, if(line.CAL.itemizes == 1,
-      unsupported("Itemizing in California, medical expenses paid with money from an HSA count on Schedule CA (540), Part II, line 4, which this app doesn't work out"), 0), 0)
+  # Medical expenses paid with HSA money (Schedule CA line 4, column C) that Taxi doesn't work out: where the itemized
+  # deductions limitation's two readings differ (SUG-9145 §4.4, open for a person to decide) and the return itemizes by
+  # either (the IRC 68(c) reading's is the larger line 29; a separate return's choice also weighs the spouse's, so it
+  # refuses whenever they differ), and, where column C changes the return (it itemizes), expenses Form 8889 line 15
+  # counts and IRC 213 doesn't (§4.2).
+  CAL.ownHsaMedicalCounts:
+    label: All the medical expenses this person paid with HSA money are ones Schedule A counts for {year} (1 for yes)
+    formula: "if(line.F8889.15 <= 0, 1, if(answer.caHsaMedicalCounts, 1, 0))"
     source: >-
-      Schedule CA (540) instructions, Part II, line 4, column C: qualified medical expenses paid with HSA distributions,
-      the part over 7.5% of federal AGI
+      IRC 213(b): medicine counts only if prescribed, or insulin, where an HSA's qualified medical expenses (IRC
+      223(d)(2)(A)) need no prescription and count menstrual products; 213(a): expenses paid during the year
+  CALSCOPE.hsa:
+    label: Medical expenses paid with money from an HSA this app doesn't work out
+    formula: >-
+      if(line.SCA.4C <= 0, 0,
+      if(line.F540.13 > line.CAL.limit and line.SCA.limitation != line.CAL.limitation68c and (line.CAL.itemizes == 1
+      or line.US.separate == 1 or line.SCA.28 - line.CAL.limitation68c > line.CAL.standard),
+      unsupported("Your federal AGI is over the amount where California limits itemized deductions (Schedule CA (540), line 29), and there FTB's Itemized Deductions Worksheet and the law it follows (R&TC 17077, IRC 68(c)) treat medical expenses paid with HSA money differently, which this app doesn't work out yet"),
+      if(line.CAL.itemizes == 0, 0,
+      if(line.CAL.ownHsaMedicalCounts == 1, 0, unsupported("Some of the medical expenses you paid with HSA money aren't ones Schedule A counts for {year} (medicine bought without a prescription, other than insulin, menstrual products, or care paid in an earlier year), and this app can't take them apart for Schedule CA (540), line 4"))
+      + if(line.US.joint == 1, if(spouse.line.CAL.ownHsaMedicalCounts == 1, 0, unsupported("Some of the medical expenses your spouse paid with HSA money aren't ones Schedule A counts for {year} (medicine bought without a prescription, other than insulin, menstrual products, or care paid in an earlier year), and this app can't take them apart for Schedule CA (540), line 4")), 0))))
+    source: >-
+      Schedule CA (540) instructions, Part II, line 4, column C, and the Itemized Deductions Worksheet, line 2; R&TC
+      17077 and IRC 68(c)(1); IRC 213(a) and (b)
   CALSCOPE.coverage:
     label: The health coverage penalty
     formula: 'if(answer.caFullYearCoverage, 0, unsupported("Without health coverage all year, the Individual Shared Responsibility Penalty (Form 540, line 92, and form FTB 3853) applies, which this app doesn''t work out"))'
@@ -1426,3 +1491,10 @@ notes:
     worksheet: false
     each: dependant
     when: "line.CAL.files == 1 and line.CAL.eitcEligible == 1"
+  # Federal Schedule A prints with the federal forms (forms.yaml SA) when only California itemizes, but it goes with
+  # Form 540: "Attach a copy of federal Schedule A (Form 1040) to your Form 540" (Schedule CA (540) instructions, Part II).
+  CASCHEDULEA:
+    text: >-
+      California itemizes deductions while your federal return takes the standard deduction: attach a copy of federal
+      Schedule A (Form 1040) to Form 540, as the Schedule CA (540) instructions ask. The federal return doesn't need it
+    applies: "line.CAL.files == 1 and line.CAL.itemizes == 1 and line.US.itemizes == 0"

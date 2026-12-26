@@ -270,12 +270,32 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   from 2026). Codes D, E, F, G, S, AA, BB and EE over the lowest plan limit ($16,500 for 2025, $17,000 for 2026), not
   all designated Roth contributions (AA, BB and EE), ask whether they were over your plan's limit, and code P whether your moving expenses were different: a Yes isn't worked
   out yet. With W-2 wages or a business, Taxi asks whether you received Medicaid waiver payments for caring for
-  someone who lived in your home with you, which may be nontaxable (Schedule 1, line 8s): a Yes isn't worked out yet. A Form 1099-INT from a bank that paid you $10 or more of interest (bond premium in its boxes 11 to 13 isn't
+  someone who lived in your home with you, which may be nontaxable (Schedule 1, line 8s): a Yes isn't worked out yet.
+  It also asks whether some of your wages were for work you did as an inmate in a penal institution: those go on
+  Schedule 1, line 8u, not line 1a, and aren't earned income for the earned income credit or California's, so a Yes
+  isn't worked out yet either. A Form 1099-INT from a bank that paid you $10 or more of interest (bond premium in its boxes 11 to 13 isn't
   worked out yet: the return says so), and a Form 1099-DIV for dividends. A Form 1099-B from a broker for what you sold. A Form 1099-R for
-  money from an IRA or pension, and a Form SSA-1099 for social security benefits. A Form 1099-NEC from a business that
+  money from an IRA or pension, and a Form SSA-1099 for social security benefits. A plan's disability pension (code 3
+  on a Form 1099-R) received before the minimum retirement age your employer's plan sets is earned income on line 1h,
+  not a pension on lines 5a and 5b: Taxi asks, and a Yes isn't worked out yet. Taxi doesn't take a Form RRB-1099 or
+  RRB-1099-R from the Railroad Retirement Board yet (an RRB-1099-R shows no distribution code, and its taxable part is
+  figured with the Simplified Method or the General Rule): answer Yes to Other income for either, and the return says
+  so. A Form 1099-NEC from a business that
   paid you $600 or more as a contractor; notary public fees in your business (no self-employment tax) and a loss
   carried forward to Form 8995 from last year aren't worked out yet, so Taxi asks about them and says so. A Form 1098 for mortgage interest, a Form 1098-T from a college, and a Form
   1098-E from a lender that received $600 or more of student loan interest.
+- **Other taxes and credits.** Schedule 2 adds taxes other than the income tax, and Schedule 3 takes credits other than
+  those on Form 1040 itself. Taxi works out self-employment tax, the alternative minimum tax, the net investment income
+  tax, Additional Medicare Tax and the 10% tax on an early distribution with code 1, and asks each person whether they
+  owe another tax listed on Schedule 2 (such as tax on a 529 plan, Coverdell ESA or ABLE distribution not used for its
+  purpose, on excess contributions or a required minimum distribution not taken, social security and Medicare tax on
+  unreported tips or Form 8919 wages, household employment taxes, or the recapture of a credit or a federal mortgage
+  subsidy): a Yes isn't worked out yet, and the return says so instead of printing. Finish and the worksheet name the
+  credits a return doesn't claim yet: the residential clean energy credit (Form 5695), the general business credit (Form
+  3800), the credit for prior year minimum tax (Form 8801), the adoption credit (Form 8839), the credit for the elderly
+  or disabled (Schedule R), the clean vehicle credits (Form 8936), the mortgage interest credit (Form 8396), the District
+  of Columbia first-time homebuyer credit (Form 8859), the credit for federal tax on fuels (Form 4136), and the other
+  credits of Schedule 3, lines 6 and 13. A credit left out makes the tax higher, never lower, so the return still prints.
 - **The standard deduction or itemizing.** Most people take the standard deduction. For 2025 it is $15,750 for a
   single person or for each spouse filing separately, $31,500 for a married couple filing jointly, and $23,625 for a
   head of household. It is larger at 65 or older and for a blind person. You itemize instead (Schedule A) when your

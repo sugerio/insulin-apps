@@ -72,7 +72,8 @@
 "canadianInvestmentTax":"300",
 "claimForeignExclusion":false,
 "wantsPublicBenefit":"yes",
-"publicBenefitEligible":"yes"
+"publicBenefitEligible":"yes",
+"otherSchedule2Tax":false
 }
 },
 "slips":[{"id":"p1-int-0","person":"p1","type":"INT","issuer":"Example Savings Bank","boxes":{"1":"4000"}}]

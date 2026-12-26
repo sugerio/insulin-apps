@@ -60,7 +60,9 @@
 "spouseDiedIn2025":false,
 "spouseDiedIn2023Or2024":true,
 "couldFileJointlyYearOfDeath":true,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

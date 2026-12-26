@@ -48,7 +48,9 @@
 "nyRealPropertyCredit":false,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

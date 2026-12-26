@@ -865,11 +865,11 @@ describe("part 6: investments, retirement income, adjustments, itemized deductio
     const rules2026 = rulesFor("us", 2026)!;
     for (const year of [rules, rules2026]) {
       expect(year.questions.get("hasPension")!.help, `${year.year}`).toBe(
-        "A Form 1099-R from each pension, annuity, 401(k), 403(b) or other plan, with the IRA/SEP/SIMPLE box not checked: one that paid you, rolled money over for you (to a Roth IRA or a Roth account in the plan too), or reports employer contributions you chose to make Roth.",
+        "A Form 1099-R from each pension, annuity, 401(k), 403(b) or other plan, with the IRA/SEP/SIMPLE box not checked: one that paid you, rolled money over for you (to a Roth IRA or a Roth account in the plan too), or reports employer contributions you chose to make Roth. A Form RRB-1099-R from the Railroad Retirement Board (tier 2 benefits, vested dual benefits or a supplemental annuity) isn't one: it shows no distribution code, and its taxable part is figured with the Simplified Method or the General Rule (IRS Publication 575). This app doesn't take it yet, so answer Yes to Other income instead.",
       );
     }
     const about = (box: string) =>
-      `A pension, an annuity, or a distribution from a 401(k), 403(b) or other retirement plan, money the plan rolled over for you (to a Roth IRA or a Roth account in the plan too), or employer contributions you chose to make Roth, with the IRA/SEP/SIMPLE box${box} not checked`;
+      `A pension, an annuity, or a distribution from a 401(k), 403(b) or other retirement plan, money the plan rolled over for you (to a Roth IRA or a Roth account in the plan too), or employer contributions you chose to make Roth, with the IRA/SEP/SIMPLE box${box} not checked. Not a Form RRB-1099-R from the Railroad Retirement Board, which this app doesn't take yet: answer Yes to Other income for it`;
     expect(rules.slips.get("R")!.about).toBe(about(""));
     expect(rules2026.slips.get("R")!.about).toBe(about(" (7b)"));
   });

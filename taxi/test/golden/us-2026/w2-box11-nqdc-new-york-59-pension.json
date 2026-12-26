@@ -48,7 +48,9 @@
 "nyRealPropertyCredit":false,
 "indirectRollover":false,
 "earlyException":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

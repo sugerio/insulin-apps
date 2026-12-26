@@ -190,6 +190,18 @@ describe("the in-app Docs", () => {
     expect(text).not.toMatch(/boxes 11 to 13\) lowers the interest on Schedule B/);
   });
 
+  it("say what else the US return can't take around earned income: Schedule 2, the credits it doesn't claim, code 3, an inmate's wages, the RRB forms (SUG-8975)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(text).toMatch(/Credits asks each of you whether you owe another tax listed on Schedule 2 /);
+    expect(text).toMatch(/Finish and the worksheet of every US return name the credits it doesn't claim yet: .*the credit for prior year minimum tax \(Form 8801\), the adoption credit \(Form 8839\)/);
+    expect(text).toMatch(/Code 3 is a disability pension: from a plan, until you reach the minimum retirement age your employer's plan sets, it is earned income on line 1h/);
+    expect(text).toMatch(/Wages for work you did as an inmate in a penal institution go on Schedule 1, line 8u, instead of line 1a/);
+    expect(text).toMatch(/A Form RRB-1099-R from the Railroad Retirement Board isn't a Form 1099-R/);
+    expect(text).toMatch(/A Form RRB-1099 from the Railroad Retirement Board, for railroad retirement benefits that stand in for social security, isn't entered as a Form SSA-1099/);
+  });
+
   it("say on Personal info how to count the months of someone who died in the tax year", async () => {
     await renderApp("/docs/profile");
     await screen.findByRole("heading", { level: 2, name: "About you and your dependants (a US year)" });

@@ -38,7 +38,9 @@
 "hasMarketplace":false,
 "claimedAsDependent":true,
 "studentLoanInterest":"600",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

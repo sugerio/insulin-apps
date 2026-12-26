@@ -40,7 +40,8 @@
 "digitalAssets":false,
 "died":"no",
 "hasMarketplace":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"otherSchedule2Tax":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -70,7 +71,8 @@
 "indirectRollover":false,
 "iraBasis":false,
 "digitalAssets":false,
-"died":"no"
+"died":"no",
+"otherSchedule2Tax":false
 }
 },
 "slips":[

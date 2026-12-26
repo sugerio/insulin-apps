@@ -40,7 +40,9 @@
 "paidHalfOfHome":false,
 "hasValidSSN":true,
 "movingExpensesDiffer":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

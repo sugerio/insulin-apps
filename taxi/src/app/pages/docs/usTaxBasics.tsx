@@ -27,6 +27,23 @@ export const usTaxBasics: DocTopic = {
             software. See <DocLink to="us-tax-basics" section="state-returns">State returns</DocLink> for what a state return Taxi prepares
             covers.
           </InApp>
+          <p>
+            Schedule 2 adds taxes other than the income tax, such as self-employment tax, the 10% tax on an early distribution from a
+            retirement plan, or household employment taxes for someone you paid to work in your home. Schedule 3 takes credits other than
+            those on Form 1040 itself, such as the foreign tax credit, the child and dependent care credit or the education credits.
+          </p>
+          <InApp>
+            the return works out self-employment tax, the alternative minimum tax, the net investment income tax, Additional Medicare Tax and the
+            10% tax on an early distribution with code 1. Credits asks each of you whether you owe another tax listed on Schedule 2 (tax on a 529 plan,
+            Coverdell ESA or ABLE distribution not used for its purpose, on excess contributions or a required minimum distribution you didn't
+            take, social security and Medicare tax on unreported tips or on Form 8919 wages, household employment taxes, the recapture of a
+            credit or a federal mortgage subsidy, and the like): a Yes isn't worked out yet, and the return says so instead of printing. Finish
+            and the worksheet of every US return name the credits it doesn't claim yet: the residential clean energy credit (Form 5695), the
+            general business credit (Form 3800), the credit for prior year minimum tax (Form 8801), the adoption credit (Form 8839), the credit
+            for the elderly or disabled (Schedule R), the clean vehicle credits (Form 8936), the mortgage interest credit (Form 8396), the
+            District of Columbia first-time homebuyer credit (Form 8859), the credit for federal tax on fuels (Form 4136), and the other
+            credits of Schedule 3, lines 6 and 13. A credit left out makes the tax higher, never lower, so the return still prints.
+          </InApp>
         </>
       ),
     },
@@ -267,7 +284,9 @@ export const usTaxBasics: DocTopic = {
               1. On a New York return it is line 16; at 59½ or older, Taxi doesn't work out whether it counts toward the $20,000 pension
               exclusion (line 29) and says so, unless your pensions, annuities and IRA distributions that count toward line 29 already reach
               it (a government pension New York subtracts on line 26 doesn't count). On a California return it comes off the earned income of
-              FTB 3514 (line 15), each W-2's at most the California wages in its own box 16.
+              FTB 3514 (line 15), each W-2's at most the California wages in its own box 16. Wages for work you did as an inmate in a penal
+              institution go on Schedule 1, line 8u, instead of line 1a, and aren't earned income for the earned income credit or California's:
+              with W-2 wages, Income asks whether some were, and Taxi doesn't work them out yet, so a Yes is said on the return.
             </li>
             <li>
               <b>Form W-2, boxes 12 to 14:</b> box 12 holds codes with amounts. Taxi reads those that change the return beyond box 1, and
@@ -309,12 +328,18 @@ export const usTaxBasics: DocTopic = {
               it was, and box 2a the taxable amount. Code G is mostly a direct rollover: box 2a is 0 when it went to another plan or a
               traditional IRA, and the taxable amount when it went to a Roth IRA or a Roth account in the same plan, which is taxed (without the
               10% additional tax). Employer contributions you chose to make Roth have code G too, taxed the same way. Code H, from a Roth account
-              to a Roth IRA, has 0.
+              to a Roth IRA, has 0. Code 3 is a disability pension: from a plan, until you reach the minimum retirement age your employer's plan
+              sets, it is earned income on line 1h instead of a pension on lines 5a and 5b. Income asks about it, a California resident too
+              (FTB 3514 counts it as earned income as well), and Taxi doesn't work out line 1h yet, so a Yes is said on the return. A Form
+              RRB-1099-R from the Railroad Retirement Board isn't a Form 1099-R: it shows no distribution code, and its taxable part is figured
+              with the Simplified Method or the General Rule. Taxi doesn't take it yet: answer Yes to Other income, and the return says so.
             </li>
             <li>
               <b>Form SSA-1099:</b> social security benefits. Up to 85% of them can be taxable. Benefits repaid in the year that are more than
               those paid (box 4 over box 3) leave net benefits below zero: none of that person's are taxable (filing jointly, they lower the
               spouse's), and the repayments may give a deduction or a credit (IRS Publication 915), which Taxi doesn't work out: the return says so.
+              A Form RRB-1099 from the Railroad Retirement Board, for railroad retirement benefits that stand in for social security, isn't
+              entered as a Form SSA-1099: Taxi doesn't take it yet, so answer Yes to Other income, and the return says so.
             </li>
             <li>
               <b>Form 1098:</b> the interest you paid on a mortgage.

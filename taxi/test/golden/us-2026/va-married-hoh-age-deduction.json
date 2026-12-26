@@ -79,7 +79,9 @@
 "vaCredits":false,
 "livedInStateAllYear":true,
 "careBenefitsCarriedOver":"0",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

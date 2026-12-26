@@ -6,7 +6,9 @@
 # 119-21 sec. 70204, IRC 530A). The lines that read the codes are 2025's with 7A for 7 and 7A2 for 7B: box 2a with code
 # G is taxed (a direct rollover to a Roth IRA, an in-plan Roth rollover, or employer contributions designated as Roth;
 # 0 for a direct rollover to another plan or a traditional IRA), and code H's box 2a is always 0 (incident SUG-8916 D3,
-# Figures SUG-8919).
+# Figures SUG-8919). A disability pension before the employer's minimum retirement age is asked of a plan's 1099-R with
+# code 3 in box 7a, as 2025's in box 7 (SCOPE.disabilityPension, SUG-8975), and the 1099-R isn't a Form RRB-1099-R, as in
+# 2025.
 
 # 2025's two questions about a Form 1099-R's code, naming 2026's box 7a (PR #92's review, F9).
 questions:
@@ -66,7 +68,8 @@ slips:
     about: >-
       A pension, an annuity, or a distribution from a 401(k), 403(b) or other retirement plan, money the plan rolled over
       for you (to a Roth IRA or a Roth account in the plan too), or employer contributions you chose to make Roth, with
-      the IRA/SEP/SIMPLE box (7b) not checked
+      the IRA/SEP/SIMPLE box (7b) not checked. Not a Form RRB-1099-R from the Railroad Retirement Board, which this app
+      doesn't take yet: answer Yes to Other income for it
     boxes: *retirementBoxes
     codes: *distributionCodes
     informational: [5, 16, 19]
@@ -127,3 +130,15 @@ lines:
     source: >-
       Instructions, lines 4a to 5b and Schedule 2, line 5 (line 8 in 2025); a distribution from a Trump account (Form
       1099-R (2026), box 7c; IRC 530A, P.L. 119-21 sec. 70204) isn't worked out
+  # 2025's, reading box 7a (Figures SUG-8970 §5).
+  SCOPE.disabilityPension:
+    label: A disability pension before the minimum retirement age
+    formula: >-
+      if(countWhere(R.box1, R.box7A, "3") > 0, if(answer.pensionBeforeMinimumAge,
+      unsupported("A disability pension (Form 1099-R, code 3) received before your employer's minimum retirement age is earned income on Form 1040, line 1h, which this app doesn't work out yet"), 0), 0)
+      + if(line.US.joint == 1, if(countWhere(spouse.R.box1, spouse.R.box7A, "3") > 0, if(spouse.answer.pensionBeforeMinimumAge,
+      unsupported("Your spouse's disability pension (Form 1099-R, code 3) received before their employer's minimum retirement age is earned income on Form 1040, line 1h, which this app doesn't work out yet"), 0), 0), 0)
+    source: >-
+      Instructions, line 1h: "Disability pensions shown on Form 1099-R if you haven't reached the minimum retirement age
+      set by your employer", and lines 5a and 5b (they go on line 1h instead; draft 2026 edition, pp. 28 and 31);
+      Instructions for Forms 1099-R and 5498 (2026), Guide to Distribution Codes: code 3, Disability, in box 7a

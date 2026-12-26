@@ -637,6 +637,7 @@ lines:
       line.SCOPE.residency + line.SCOPE.widowed + line.SCOPE.kiddie + line.SCOPE.care + line.SCOPE.otherIncome + line.SCOPE.investments + line.SCOPE.retirement
       + line.SCOPE.communityProperty + line.SCOPE.foreign + line.SCOPE.ftc + line.SCOPE.feie + line.SCOPE.died + line.SCOPE.marketplace + line.SCOPE.digitalAssets
       + line.SCOPE.ira + line.SCOPE.tips + line.SCOPE.dividends + line.SCOPE.socialSecurity + line.SCOPE.w2 + line.SCOPE.w2Form + line.SCOPE.selfEmployment + line.SCOPE.medicaidWaiver
+      + line.SCOPE.schedule2 + line.SCOPE.disabilityPension + line.SCOPE.inmateWages
   SCOPE.residency:
     label: A nonresident or dual-status alien
     formula: >-

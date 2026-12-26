@@ -1,12 +1,16 @@
 import { Dec } from "./decimal.ts";
+import { EngineError } from "./errors.ts";
 import type { EngineInput, Evaluation } from "./evaluate.ts";
 import type { Formula } from "./formula.ts";
-import { formIn, type DependantFact, type DependantField, type DependantTable, type FormLanguage, type FormSpec, type PersonalFact, type RuleSet, type SlipTable } from "./rules.ts";
+import { formIn, type DependantFact, type DependantField, type DependantTable, type FormLanguage, type FormSpec, type NegativeMark, type PersonalFact, type RuleSet, type SlipTable } from "./rules.ts";
 
 // What a return puts on each official form (forms.yaml), and where: the amounts and counts worked out by the same engine
 // as the return's lines, ticks from yes/no formulas, the name, birth date and province from the person's facts, and a
 // form's table of dependants or of slips, placed by the measured layout. Zero and missing amounts are left out (the form's box
-// stays blank), unless the form asks for the zero.
+// stays blank), unless the form asks for the zero. A form's own settings say how it is written in: text in capitals,
+// ticks as ovals, and amounts unsigned, a negative one marked beside its line. What such a form can't take is refused
+// with an EngineError "unprintable" (the server answers 409), never written wrong: a negative amount on a line with no
+// box or oval to mark it, and an amount its comb has too few cells for, or cents in a comb of whole dollars.
 
 export interface PlacedAmount {
   /** The row or line code it fills, `<row>@<n>` for a row's n-th box, or `<row>@<column>` in a bracket table. */
@@ -24,17 +28,22 @@ export interface PlacedAmount {
   decimals?: number;
   /** A ratio written with all its `decimals`, zeros included (IT-270's line 5: 0.6700, 1.0000). */
   fixed?: true;
+  /** In a comb of `cells` of `cell` points from x: whole dollars, one digit per cell, the last digit in the last cell. */
+  cell?: number;
+  cells?: number;
+  /** A negative amount on a form that writes its amounts unsigned: the box or oval beside its line that marks it. */
+  negative?: NegativeMark;
 }
 
 /**
  * Something else written on a form: text starting at x (in a box `width` wide, or one character per date cell of
  * `cell` points), a whole number ending at x (or one digit per cell of `cell` points from x), or a tick centred at x
- * and y.
+ * and y: an X, or an oval filled to its size on a form whose ticks are ovals.
  */
 export type PlacedMark =
   | { kind: "text"; key: string; page: number; x: number; y: number; text: string; width?: number; cell?: number }
   | { kind: "count"; key: string; page: number; x: number; y: number; text: string; cell?: number }
-  | { kind: "tick"; key: string; page: number; x: number; y: number };
+  | { kind: "tick"; key: string; page: number; x: number; y: number; oval?: { width: number; height: number } };
 
 export interface FilledForm {
   /** The version of the form printed: in French when asked for and the form has a French version. */
@@ -118,24 +127,55 @@ export function fillForms(rules: RuleSet, evaluation: Evaluation, personId: stri
     const factOf = (fact: PersonalFact) => (spec.side === "spouse" ? facts[SPOUSE_FACT[fact] ?? fact] : facts[fact]);
     const amounts: PlacedAmount[] = [];
     const marks: PlacedMark[] = [];
-    const place = (key: string, page: number, x: number, y: number, value: Dec | null, zero = false, plain = false, decimals?: number, fixed?: true) => {
+    const refuse = (key: string, why: string): never => {
+      throw new EngineError("unprintable", `Taxi can't print ${form.title}: its line ${key.split("@")[0]} ${why}.`);
+    };
+    const place = (
+      key: string,
+      page: number,
+      x: number,
+      y: number,
+      value: Dec | null,
+      zero = false,
+      plain = false,
+      decimals?: number,
+      fixed?: true,
+      placed: { cell?: number; cells?: number; negative?: NegativeMark } = {},
+    ) => {
       if (value === null || (value.isZero() && !zero)) return;
+      const rounded = value.roundTo(decimals ?? 2, "HALF_UP");
+      const { cell, cells, negative } = placed;
+      // A comb holds whole dollars, one digit per cell: an amount with cents or with more digits than it has cells is
+      // refused, never rounded or cut to fit.
+      if (cell !== undefined && cells !== undefined) {
+        const digits = rounded.abs().toString();
+        if (!rounded.isInteger()) refuse(key, `is ${rounded.toFixed(2)}, and the form has boxes for whole dollars only`);
+        if (digits.length > cells) refuse(key, `is ${digits}, ${digits.length} digits, and the form has ${cells} boxes for it`);
+      }
       amounts.push({
         key,
         page,
         x,
         y,
-        value: value.roundTo(decimals ?? 2, "HALF_UP"),
+        value: rounded,
         ...(plain ? { plain } : {}),
         ...(decimals === undefined ? {} : { decimals }),
         ...(fixed ? { fixed } : {}),
+        ...(cell !== undefined && cells !== undefined ? { cell, cells } : {}),
+        ...(negative && rounded.isNegative() ? { negative } : {}),
       });
+    };
+    // On a form that asks for capitals, every letter Taxi writes is one.
+    const letters = (text: string) => (form.capitals ? text.toLocaleUpperCase("en-US") : text);
+    const tick = (key: string, at: { page: number; x: number; y: number; width?: number; height?: number }): PlacedMark => {
+      const { page, x, y, width, height } = at;
+      return { kind: "tick", key, page, x, y, ...(form.ticks === "oval" && width !== undefined && height !== undefined ? { oval: { width, height } } : {}) };
     };
     for (const field of form.fields) {
       if (field.when && evaluation.evaluate(side, field.when.formula).value !== true) continue;
       const { key, page, x, y } = field;
       if (field.kind === "write") {
-        marks.push({ kind: "text", key, page, x, y, text: field.text, ...(field.width === undefined ? {} : { width: field.width }) });
+        marks.push({ kind: "text", key, page, x, y, text: letters(field.text), ...(field.width === undefined ? {} : { width: field.width }) });
         continue;
       }
       if (field.kind === "names") {
@@ -145,7 +185,7 @@ export function fillForms(rules: RuleSet, evaluation: Evaluation, personId: stri
           .filter((dependant) => evaluation.evaluate(dependant.id, field.formula).value === true)
           .map((dependant) => dependant.name.trim())
           .filter(Boolean);
-        if (names.length > 0) marks.push({ kind: "text", key, page, x, y, text: names.join(", "), ...(field.width === undefined ? {} : { width: field.width }) });
+        if (names.length > 0) marks.push({ kind: "text", key, page, x, y, text: letters(names.join(", ")), ...(field.width === undefined ? {} : { width: field.width }) });
         continue;
       }
       if (field.kind === "text") {
@@ -153,14 +193,14 @@ export function fillForms(rules: RuleSet, evaluation: Evaluation, personId: stri
         if (!fact) continue;
         // A date in boxes is its digits, one per cell (year, month, day); elsewhere it is written as stored.
         const text = field.cell !== undefined && (field.fact === "birthDate" || field.fact === "spouseBirthDate") ? fact.replaceAll("-", "") : fact;
-        marks.push({ kind: "text", key, page, x, y, text, ...(field.width === undefined ? {} : { width: field.width }), ...(field.cell === undefined ? {} : { cell: field.cell }) });
+        marks.push({ kind: "text", key, page, x, y, text: letters(text), ...(field.width === undefined ? {} : { width: field.width }), ...(field.cell === undefined ? {} : { cell: field.cell }) });
         continue;
       }
       const { value, status } = evaluation.evaluate(side, field.formula);
       if (field.kind === "tick") {
         // A tick says something about the person, so it is written only from what they said, never from a question's
         // usual answer standing in for theirs.
-        if (value === true && status === "complete") marks.push({ kind: "tick", key, page, x, y });
+        if (value === true && status === "complete") marks.push(tick(key, field));
       } else if (field.kind === "count") {
         // A decimal's digits (Form 8863's 0.429) keep their zeros: 1.000 is 1 and 000.
         const cell = field.cell === undefined ? {} : { cell: field.cell };
@@ -176,7 +216,7 @@ export function fillForms(rules: RuleSet, evaluation: Evaluation, personId: stri
         }
         if (text !== null) marks.push({ kind: "count", key, page, x, y, text, ...cell });
       } else if (field.kind === "amount") {
-        place(key, page, x, y, value instanceof Dec ? value : null, field.zero, field.plain, field.decimals, field.fixed);
+        place(key, page, x, y, value instanceof Dec ? value : null, field.zero, field.plain, field.decimals, field.fixed, field);
       }
     }
     for (const table of form.tables) {
@@ -202,8 +242,16 @@ export function fillForms(rules: RuleSet, evaluation: Evaluation, personId: stri
         first += part.columns.length;
       }
     }
-    const left = form.dependants ? fillDependants(form.dependants, evaluation, personId, amounts, marks) : [];
-    const slipsLeft = form.slips ? fillSlips(rules, form.slips, form.wholeDollars === true, evaluation, personId, amounts, marks) : [];
+    const left = form.dependants ? fillDependants(form.dependants, evaluation, personId, amounts, marks, { letters, tick }) : [];
+    const slipsLeft = form.slips ? fillSlips(rules, form.slips, form.wholeDollars === true, evaluation, personId, amounts, marks, letters) : [];
+    // A form that writes its amounts unsigned marks a negative one beside its line: on a line with no box or oval for
+    // it, the return isn't printed, rather than its loss written as a gain.
+    if (form.negative === "marked") {
+      const unmarked = amounts.find((amount) => amount.value.isNegative() && !amount.negative);
+      if (unmarked) {
+        refuse(unmarked.key, `is negative (${unmarked.value.toString()}), and the form writes its amounts without a sign and has no box or oval beside that line to mark a negative one`);
+      }
+    }
     filled.push({ form, language: form.french && language === "fr" ? "fr" : "en", amounts, marks, left, slipsLeft });
   }
   return filled;
@@ -223,9 +271,17 @@ type Written = { kind: "text"; text: string } | { kind: "count"; text: string } 
 /**
  * A form's table of dependants: each dependant of the return the table takes, in its order, one per column, each field
  * worked out from their side; the "more" box is ticked when they don't all fit. Returns those left out when the form
- * has a "more" box or a statement for them, with what the statement gives for each.
+ * has a "more" box or a statement for them, with what the statement gives for each. Its text and ticks are written as
+ * the form's are (`letters`, `tick`).
  */
-function fillDependants(table: DependantTable, evaluation: Evaluation, personId: string, amounts: PlacedAmount[], marks: PlacedMark[]): LeftOut[] {
+function fillDependants(
+  table: DependantTable,
+  evaluation: Evaluation,
+  personId: string,
+  amounts: PlacedAmount[],
+  marks: PlacedMark[],
+  write: { letters: (text: string) => string; tick: (key: string, at: { page: number; x: number; y: number; width?: number; height?: number }) => PlacedMark },
+): LeftOut[] {
   if (table.when && evaluation.evaluate(personId, table.when).value !== true) return [];
   const taken = evaluation.dependantsOf(personId).filter((dependant) => evaluation.evaluate(dependant.id, table.which).value === true);
   type Taken = (typeof taken)[number];
@@ -269,9 +325,9 @@ function fillDependants(table: DependantTable, evaluation: Evaluation, personId:
       const { key, page, x, y } = field;
       if (written.kind === "text") {
         const size = field.kind === "text" && field.cell !== undefined ? { cell: field.cell } : "width" in field && field.width !== undefined ? { width: field.width } : {};
-        marks.push({ kind: "text", key, page, x, y, text: written.text, ...size });
+        marks.push({ kind: "text", key, page, x, y, text: write.letters(written.text), ...size });
       } else if (written.kind === "tick") {
-        marks.push({ kind: "tick", key, page, x, y });
+        marks.push(write.tick(key, field));
       } else if (written.kind === "count") {
         marks.push({ kind: "count", key, page, x, y, text: written.text });
       } else {
@@ -280,7 +336,7 @@ function fillDependants(table: DependantTable, evaluation: Evaluation, personId:
     }
   });
   if (listed.length <= table.columns || (!table.more && !table.statement)) return [];
-  if (table.more) marks.push({ kind: "tick", key: "more", ...table.more });
+  if (table.more) marks.push(write.tick("more", table.more));
   // Each one left out, with each column of the statement worked out as the table's first column would write it.
   return listed.slice(table.columns).map((dependant) => ({
     name: dependant.name,
@@ -309,6 +365,7 @@ function fillSlips(
   personId: string,
   amounts: PlacedAmount[],
   marks: PlacedMark[],
+  letters: (text: string) => string,
 ): string[] {
   const spouse = table.spouse && evaluation.evaluate(personId, table.spouse).value === true ? evaluation.spouse(personId) : undefined;
   const people = [personId, ...(spouse ? [spouse] : [])];
@@ -325,7 +382,7 @@ function fillSlips(
       const written = field.issuer ? slip.issuer : slip.boxes[field.box!];
       if (written === undefined || written === "") continue;
       if (field.kind === "text") {
-        marks.push({ kind: "text", key, page, x, y, text: written, ...(field.width === undefined ? {} : { width: field.width }) });
+        marks.push({ kind: "text", key, page, x, y, text: letters(written), ...(field.width === undefined ? {} : { width: field.width }) });
         continue;
       }
       // Rounded first: one that rounds to nothing is left blank, like a zero.
@@ -338,11 +395,12 @@ function fillSlips(
 
 /**
  * How an agency asks for the amounts on its forms: a negative one in brackets (the CRA's "if negative, show in
- * brackets", the IRS's, California's) or with a minus sign (Revenu Québec's, New York's), and the thousands separated
- * or not (New York's "Do not write in dollar signs or commas").
+ * brackets", the IRS's, California's) or with a minus sign (Revenu Québec's, New York's), or unsigned with the form's
+ * own box or oval beside its line marked (`marked`, a form's own setting: styleOf), and the thousands separated or not
+ * (New York's "Do not write in dollar signs or commas").
  */
 export interface AmountStyle {
-  negative: "brackets" | "minus";
+  negative: "brackets" | "minus" | "marked";
   separators: boolean;
 }
 
@@ -367,6 +425,16 @@ export function amountStyleOf(url: string): AmountStyle {
   }
 }
 
+/**
+ * How a form's amounts are written: its agency's host's style (amountStyleOf), but unsigned on a form whose own entry
+ * says so (`negative: marked`: Virginia's, Ohio's and Pennsylvania's), its LOSS box or oval or its sign box beside the
+ * line marked instead. The host's style keeps the punctuation.
+ */
+export function styleOf(form: Pick<FormSpec, "url" | "negative">): AmountStyle {
+  const style = amountStyleOf(form.url);
+  return form.negative === "marked" ? { ...style, negative: "marked" } : style;
+}
+
 /** A whole number's digits, with thousands separators when the style has them: a space on a French form. */
 function grouped(digits: string, style: AmountStyle, language: FormLanguage): string {
   return style.separators ? digits.replace(/\B(?=(\d{3})+(?!\d))/g, language === "fr" ? " " : ",") : digits;
@@ -374,27 +442,28 @@ function grouped(digits: string, style: AmountStyle, language: FormLanguage): st
 
 /**
  * An amount as written in a form's box with a line between dollars and cents: the dollars and the cents, rounded to
- * the cent. A negative one opens its brackets before the dollars and closes them after the cents, or has a minus sign;
- * one that rounds to zero has neither.
+ * the cent. A negative one opens its brackets before the dollars and closes them after the cents, or has a minus sign,
+ * or neither when its form marks it beside the line (`marked`); one that rounds to zero has neither.
  */
 export function formAmount(value: Dec, style: AmountStyle = BRACKETS, language: FormLanguage = "en"): { dollars: string; cents: string } {
   const rounded = value.roundTo(2, "HALF_UP");
   const [whole, fraction = ""] = rounded.abs().toString().split(".");
   const dollars = grouped(whole!, style, language);
   const cents = fraction.padEnd(2, "0");
-  if (!rounded.isNegative()) return { dollars, cents };
+  if (!rounded.isNegative() || style.negative === "marked") return { dollars, cents };
   return style.negative === "minus" ? { dollars: `-${dollars}`, cents } : { dollars: `(${dollars}`, cents: `${cents})` };
 }
 
 /**
  * A number written as one piece, as worked out: a whole amount on a form that prints its own cents, or a ratio with its
  * decimals (a French form's after a comma), and with at least `places` of them, zeros included (IT-270's line 5 asks
- * for four: 1.0000). A negative one is in brackets, both of them, or has a minus sign.
+ * for four: 1.0000). A negative one is in brackets, both of them, or has a minus sign, or neither when its form marks it
+ * beside the line (`marked`).
  */
 export function formNumber(value: Dec, style: AmountStyle = BRACKETS, language: FormLanguage = "en", places = 0): string {
   const [whole, worked = ""] = value.abs().toString().split(".");
   const fraction = worked.padEnd(places, "0");
   const text = `${grouped(whole!, style, language)}${fraction === "" ? "" : `${language === "fr" ? "," : "."}${fraction}`}`;
-  if (!value.isNegative()) return text;
+  if (!value.isNegative() || style.negative === "marked") return text;
   return style.negative === "minus" ? `-${text}` : `(${text})`;
 }

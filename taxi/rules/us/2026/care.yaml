@@ -106,8 +106,11 @@ lines:
 
   # Fix B of incident SUG-8918 (C1, C4 and C6), which #140 (SUG-8922) builds in the shared care rules: until it merges,
   # 2026 refuses the three cases it changes, each named, as Chengjun Yuan decided for opening 2026 without it (SUG-10443).
-  # The conditions are SUG-8920's (items 6, 9 and 10a). When #140 merges, these three lines, careStudentMonthsMin and
-  # SCOPE.careFixB's term in SCOPE.care go (test/engine/us-2026-care-interim.test.ts says so).
+  # The conditions are SUG-8920's (items 6, 9 and 10a), with care counted (US.careExpenses): without it the count of
+  # qualifying persons and the deemed income change nothing. 2026 still has 2025's one answer for a spouse's months as a
+  # student or not able to care for themselves (studentOrDisabledMonths), which can't tell the two apart, so any of them
+  # is refused: Fix B counts a student's months only from 5 and refuses a disabled month. When #140 merges, these three
+  # lines, careStudentMonthsMin and SCOPE.careFixB's term in SCOPE.care go (test/engine/us-2026-care-interim.test.ts).
   DEP.careFixBNumber:
     each: dependant
     label: A qualifying person on Form 2441 with no number the credit counts (1 for yes)
@@ -131,12 +134,11 @@ lines:
   SCOPE.careFixB:
     label: Fix B's care-credit cases, until it merges
     formula: >-
-      if(line.US.paidForCare == 0, 0,
+      if(line.US.careExpenses == 0, 0,
       if(sum(dependants.DEP.careFixBNumber) > 0,
       unsupported("Someone counted for the credit for child and dependent care expenses has no social security number, ITIN or ATIN on this return (an ITIN applied for or renewed with Form W-7 sent with this return counts only for a dependent the return lists): Form 2441 counts a qualifying person only with their number on it, which this app doesn't work out for {year} yet"), 0)
-      + if(line.US.joint == 1 and ((answer.studentOrDisabledMonths > 0 and answer.studentOrDisabledMonths < param.careStudentMonthsMin)
-      or (spouse.answer.studentOrDisabledMonths > 0 and spouse.answer.studentOrDisabledMonths < param.careStudentMonthsMin)),
-      unsupported("You or your spouse were a full-time student or not able to care for yourselves in fewer than {param.careStudentMonthsMin} months of {year}: Form 2441 treats a spouse as earning ${param.careDeemedOne} or ${param.careDeemedTwo} a month only as a full-time student in {param.careStudentMonthsMin} or more months, and counts a spouse who couldn't care for themselves as a qualifying person, which this app doesn't work out for {year} yet"), 0)
+      + if(line.US.joint == 1 and (answer.studentOrDisabledMonths > 0 or spouse.answer.studentOrDisabledMonths > 0),
+      unsupported("You or your spouse were a full-time student or not able to care for yourselves in {year}: Form 2441 treats a spouse who was a full-time student as earning ${param.careDeemedOne} or ${param.careDeemedTwo} a month only if they were one in {param.careStudentMonthsMin} or more months, and counts a spouse who couldn't care for themselves as a qualifying person, which this app doesn't work out for {year} yet"), 0)
       + if(sum(dependants.DEP.careFixBJanuary1) > 0,
       unsupported("A child counted for the credit for child and dependent care expenses was born on January 1, {year-13}: they turned 13 on January 1, {year}, so Form 2441 doesn't count them as a qualifying child under 13 on any day of {year} (Rev. Rul. 2003-72), which this app doesn't work out for {year} yet"), 0))
     source: >-

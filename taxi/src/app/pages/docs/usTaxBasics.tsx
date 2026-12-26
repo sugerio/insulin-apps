@@ -1284,8 +1284,8 @@ export const usTaxBasics: DocTopic = {
               you lived apart from your spouse all of the last 6 months of the year and paid over half the cost of keeping up your home, where the
               person in care lived more than half the year. For now, Taxi doesn't work out a 2026 care credit that counts a qualifying
               person with no social security number, ITIN or ATIN on the return (an ITIN applied for with Form W-7 counts only for a
-              dependent the return lists), a spouse filing jointly who was a full-time student or not able to care for themselves in only 1
-              to 4 months, or a child born on January 1, 2013, who is 13 all of 2026: the return says so.
+              dependent the return lists), a spouse filing jointly who was a full-time student or not able to care for themselves in some months of
+              2026, or a child born on January 1, 2013, who is 13 all of 2026: the return says so.
             </li>
             <li>
               <b>Gifts to charity without itemizing:</b> cash gifts to most charities, up to $1,000 ($2,000 filing jointly), are deducted on Form

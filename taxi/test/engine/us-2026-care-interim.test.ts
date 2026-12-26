@@ -42,7 +42,7 @@ const withMonths = (months: number): EngineInput => {
 };
 
 const NUMBER = /has no social security number, ITIN or ATIN on this return/;
-const MONTHS = /in fewer than 5 months of 2026/;
+const MONTHS = /were a full-time student or not able to care for yourselves in 2026:/;
 const JANUARY_1 = /was born on January 1, 2013/;
 
 /** Refused once, on the estimate and among what keeps the year from printing, with the credit not worked out. */
@@ -86,11 +86,30 @@ describe("Fix B's care-credit cases, refused for 2026 until #140", () => {
     expect(new Evaluation(rules, parent("itin")).result().people[0]!.unhandled.join("\n")).not.toMatch(NUMBER);
   });
 
-  it("C4: refuses a spouse's 1 to 4 months as a student or not able to care for themselves, and works out 5 or more", () => {
-    for (const months of [1, 4]) expectRefused(withMonths(months), MONTHS);
-    // 5 months: 5 × $250 = 1,250 of deemed income on Form 2441, line 5 (SUG-8920 item 9, care-student-spouse-5-months).
-    expectWorkedOut(withMonths(5), "F2441.5", "1250");
-    expect(new Evaluation(rules, withMonths(0)).result().people[0]!.unhandled.join("\n")).not.toMatch(MONTHS);
+  it("C4: refuses a spouse's months as a student or not able to care for themselves, which 2026's one answer can't tell apart", () => {
+    // 1 to 4 months as a student count for nothing (Fix B: from 5); a disabled month makes the spouse a qualifying person
+    // (Fix B refuses it); and 4 months as a student with 2 disabled would be 6 (SUG-8920 item 9: line 5 is 2 × $500).
+    for (const months of [1, 4, 5, 6, 12]) expectRefused(withMonths(months), MONTHS);
+    expectWorkedOut(withMonths(0), "F2441.5", "0");
+  });
+
+  it("refuses none of them without care counted for the credit", () => {
+    const refusals = new RegExp(`${NUMBER.source}|${MONTHS.source}|${JANUARY_1.source}`);
+    const all = (input: EngineInput) => {
+      const copy = structuredClone(input);
+      for (const each of copy.family.dependants) each.answers = { ...each.answers, hasSSN: false, dependantTin: "none" };
+      copy.family.dependants[0]!.birthDate = "2013-01-01";
+      return copy;
+    };
+    const months = all(withMonths(4));
+    const noCare = structuredClone(months);
+    noCare.answers.p1 = { ...noCare.answers.p1, paidForCare: false };
+    const nothingCounted = structuredClone(months);
+    for (const each of nothingCounted.family.dependants) each.answers = { ...each.answers, careExpenses: "0" };
+    for (const input of [noCare, nothingCounted]) expect(new Evaluation(rules, input).result().people[0]!.unhandled.join("\n")).not.toMatch(refusals);
+    // With care, all three.
+    const reasons = new Evaluation(rules, months).result().people[0]!.unhandled.join("\n");
+    for (const words of [NUMBER, MONTHS, JANUARY_1]) expect(reasons).toMatch(words);
   });
 
   it("C6: refuses a child born on January 1, 13 years before the year's end, and works out January 2", () => {

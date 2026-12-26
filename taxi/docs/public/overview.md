@@ -761,6 +761,8 @@ follows give different limits and either would have California itemize, and the 
 California earned income (when W-2s show wages but none for California, it asks you to check their state boxes, 15 and
 16). The California forms are
 printed after the federal ones, from ftb.ca.gov: Form 540, Schedule CA (540), Schedule P (540), FTB 3506 and FTB 3514.
+The Franchise Tax Board hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its
+approval, and Finish and the worksheet say so on a return Taxi prints.
 A head of household's California return also needs form FTB 3532, Head of Household Filing Status Schedule, attached
 right after Form 540: without it, the FTB denies the status. Taxi doesn't print it yet. Finish and the worksheet name it
 on every California head of household return, with the year's form at ftb.ca.gov and what to write on each line: line
@@ -854,7 +856,9 @@ inside and outside the MCTMT zones, other additions and subtractions (Form IT-22
 employer's flexible benefits program, IRC 125, in box 14 of a W-2), and the real property tax credit
 (Form IT-214). The New York forms are printed after the federal ones, from tax.ny.gov: Form IT-201, Forms IT-196, IT-213,
 IT-215, IT-216, IT-270 and IT-272 when they apply, and Form IT-2 with a record for each W-2 (and Form IT-1099-R for each
-1099-R with New York tax withheld).
+1099-R with New York tax withheld). The New York State Department of Taxation and Finance hasn't confirmed whether a
+return printed this way (its own forms, filled in by Taxi) needs its approval, and Finish and the worksheet say so on a
+return Taxi prints.
 
 **A 2025 New York return printed earlier.** Taxi used to write the amounts of a W-2 or 1099-R on Forms IT-2 and
 IT-1099-R with their cents and a decimal point of its own, before the ".00" printed on the form, so wages of $60,000.67

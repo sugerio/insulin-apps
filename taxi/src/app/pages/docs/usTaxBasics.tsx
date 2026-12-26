@@ -23,9 +23,10 @@ export const usTaxBasics: DocTopic = {
           </p>
           <InApp>
             a US year prepares the federal Form 1040, with California's Form 540 for a California resident or New York's Form IT-201 for a New York
-            resident, and prints them on the IRS's and the state's own forms to sign and mail. For another state, file the state return with other
-            software. See <DocLink to="us-tax-basics" section="state-returns">State returns</DocLink> for what a state return Taxi prepares
-            covers.
+            resident, and prints them on the IRS's and the state's own forms to sign and mail. California's Franchise Tax Board and New York's
+            Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs
+            their approval: Finish and the worksheet say so. For another state, file the state return with other software. See{" "}
+            <DocLink to="us-tax-basics" section="state-returns">State returns</DocLink> for what a state return Taxi prepares covers.
           </InApp>
         </>
       ),

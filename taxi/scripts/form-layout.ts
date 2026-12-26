@@ -571,12 +571,16 @@ for (const spec of specs) {
     }
     shapes.push(...shapesOf(page, await pdfPage.getOperatorList()));
   }
+  // A form whose entry asks for filled ovals or unsigned amounts is read for its tick boxes' sizes, and for its amount
+  // combs (forms.yaml `ticks: oval`, `negative: marked`).
+  const entry = targetOf(form);
+  const asked = { sizes: entry.ticks === "oval" || entry.negative === "marked", amountCombs: entry.negative === "marked" };
   const measured = publishedOn(form, "irs.gov")
-    ? measureIrsForm(await readIrsFields(new Uint8Array(bytes)), IRS_PLACES[form], { exempt: IRS_EXEMPT[form] })
+    ? measureIrsForm(await readIrsFields(new Uint8Array(bytes)), IRS_PLACES[form], { exempt: IRS_EXEMPT[form], ...asked })
     : publishedOn(form, "ftb.ca.gov")
-      ? measureIrsForm(await readFtbFields(new Uint8Array(bytes)), IRS_PLACES[form], { lineOf: ftbLineOf, pagePrefix: true, skipAmbiguous: true, exempt: IRS_EXEMPT[form] })
+      ? measureIrsForm(await readFtbFields(new Uint8Array(bytes)), IRS_PLACES[form], { lineOf: ftbLineOf, pagePrefix: true, skipAmbiguous: true, exempt: IRS_EXEMPT[form], ...asked })
       : publishedOn(form, "tax.ny.gov")
-        ? measureIrsForm(await readNyFields(new Uint8Array(bytes)), IRS_PLACES[form], { lineOf: nyLineOf, exempt: IRS_EXEMPT[form] })
+        ? measureIrsForm(await readNyFields(new Uint8Array(bytes)), IRS_PLACES[form], { lineOf: nyLineOf, exempt: IRS_EXEMPT[form], ...asked })
         : (publishedOn(form, "revenuquebec.ca") ? measureRqForm : measureForm)(items, shapes, placesOf(form));
   layoutsIn(targetOf(form).file)[form] = { sha256: createHash("sha256").update(bytes).digest("hex"), pages: doc.numPages, ...measured };
   console.log(`form-layout: ${form}: ${doc.numPages} pages, ${Object.keys(measured.rows).length} rows, ${Object.keys(measured.columns ?? {}).length} rows with columns`);

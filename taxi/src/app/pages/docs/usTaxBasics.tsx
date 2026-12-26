@@ -25,7 +25,11 @@ export const usTaxBasics: DocTopic = {
             a US year prepares the federal Form 1040, with California's Form 540 for a California resident or New York's Form IT-201 for a New York
             resident, and prints them on the IRS's and the state's own forms to sign and mail. California's Franchise Tax Board and New York's
             Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs
-            their approval: Finish and the worksheet say so. For another state, file the state return with other software. See{" "}
+            their approval: Finish and the worksheet say so. For 2026, it also prepares Virginia's Form 760, Ohio's Form IT 1040 and
+            Pennsylvania's PA-40 for their residents. The Virginia Department of Taxation, the Ohio Department of Taxation and the Pennsylvania
+            Department of Revenue haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say
+            so once every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. For another state, file the state
+            return with other software. See{" "}
             <DocLink to="us-tax-basics" section="state-returns">State returns</DocLink> for what a state return Taxi prepares covers.
           </InApp>
           <p>
@@ -1388,10 +1392,10 @@ export const usTaxBasics: DocTopic = {
             deduction is $8,750 ($17,500 filing jointly), each exemption $930 and each 65 or older or blind box $800 more, and the tax is 2%
             to 5.75%. A couple filing jointly gets a spouse tax adjustment of up to $259. A family at or under the poverty guideline can get a
             credit of $300 for each exemption, up to its tax, and a family with a federal earned income credit the refundable Virginia earned
-            income credit, 20% of the federal one, whatever its income: it takes whichever is larger. Neither goes to a family that claims the
-            age deduction, the 65 or older or blind exemptions or the subtractions for Virginia National Guard pay, military basic pay or the
-            salary of a federal or state employee whose total salary from all employment is $15,000 or less, a spouse's separate return
-            included, or to someone another taxpayer can claim, and a married couple gets the Virginia earned income credit or the low-income
+            income credit, 20% of the federal one, whatever its income: it takes whichever is larger. Neither goes to a family in which anyone
+            claims the age deduction, the 65 or older or blind exemptions or the subtractions for Virginia National Guard pay, military basic
+            pay or the salary of a federal or state employee whose total salary from all employment is $15,000 or less, on a spouse's separate
+            return or a dependant's own return too, or to someone another taxpayer can claim, and a married couple gets the Virginia earned income credit or the low-income
             credit, not one of each. A married person's income-based age deduction counts both spouses' income, and their family has the
             spouse in it, whatever their filing status: the spouse's VAGI, which can be a loss, and the dependants the spouse claims.
             Virginia's return is due May 1.
@@ -1404,7 +1408,9 @@ export const usTaxBasics: DocTopic = {
             adjustment, and the credit for low-income individuals or the Virginia earned income credit. Taxi doesn't prepare a part-year or
             nonresident return, the credit for tax paid to another state, Virginia's Schedule CR credits, its subtractions for military pay or
             retirement, National Guard pay or disability income, or the return of someone 65 or older or blind who could take a low-income
-            credit instead, of a couple filing separately at a low income or whose spouse has income Virginia subtracts, of someone filing
+            credit instead, of a couple filing separately at a low income when either of them has Virginia tax (or, if the spouse in Taxi didn't
+            live in Virginia all year, when you have Virginia tax or a federal earned income credit), or whose spouse has income Virginia subtracts, of
+            someone filing
             separately whose spouse isn't in Taxi when Virginia's age deduction or its low-income credit needs the spouse's income, of a
             married person filing federal head of household when the age deduction or the low-income credit needs the spouse's income,
             which Taxi doesn't add to a head of household return yet, of someone whose federal return gives back refundable credits on
@@ -1419,7 +1425,9 @@ export const usTaxBasics: DocTopic = {
             it doesn't work out), it asks whether the spouse claims, on their own return, the age deduction, an exemption for 65 or older or
             blind, the subtraction for Virginia National Guard pay, military basic pay or a federal or state employee's salary, or the
             low-income credit, when your return would get the Virginia earned income credit: a yes means no Virginia
-            earned income credit. It doesn't claim some of Virginia's deductions (such as foster care, long-term health care premiums,
+            earned income credit. Where your return would get either credit, it also asks whether someone claimed as a dependant on your
+            return, or your spouse's, claims on their own Virginia return the age deduction, an exemption for 65 or older or blind, or one of
+            those three subtractions: a yes means neither credit, on your spouse's separate return too. It doesn't claim some of Virginia's deductions (such as foster care, long-term health care premiums,
             ABLEnow contributions or the $500 eligible educator deduction) or subtract a fund's dividends from Treasury securities, and it
             prepares a joint Virginia return for a joint federal one, though separate Virginia returns can cost less: <b>Finish</b> and the
             worksheet say so, before Virginia's 2026 forms are out too. With an ITIN instead of a Social Security Number, write it where the

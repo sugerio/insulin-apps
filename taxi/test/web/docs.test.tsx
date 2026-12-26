@@ -224,7 +224,7 @@ describe("the in-app Docs", () => {
       /or of someone filing separately whose spouse in Taxi isn't a Virginia resident, who claims the age deduction or the 65 or older or blind exemption, when it changes their tax, while the spouse claims the low-income credit or the Virginia earned income credit/,
       /a spouse filing separately in Taxi who isn't a Virginia resident, or whose subtractions it doesn't work out/,
       /a married couple gets the Virginia earned income credit or the low-income credit, not one of each/,
-      /the subtractions for Virginia National Guard pay, military basic pay or the salary of a federal or state employee whose total salary from all employment is \$15,000 or less, a spouse's separate return included/,
+      /the subtractions for Virginia National Guard pay, military basic pay or the salary of a federal or state employee whose total salary from all employment is \$15,000 or less, on a spouse's separate return or a dependant's own return too/,
     ];
     await renderApp("/docs/us-tax-basics");
     const section = ((await screen.findByRole("heading", { level: 2, name: "Virginia's Form 760 (2026)" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
@@ -251,23 +251,48 @@ describe("the in-app Docs", () => {
     for (const each of said) expect(us2026).toMatch(each);
   });
 
-  // California's and New York's agencies haven't confirmed whether a return printed on their own forms needs their
-  // approval, and the Docs say so where they say Taxi prints on them (SUG-8457).
-  const CAUTION = "California's Franchise Tax Board and New York's Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs their approval: Finish and the worksheet say so.";
-  it.each(["getting-started", "us-tax-basics"])("say on %s that California's and New York's agencies haven't confirmed whether a return printed this way needs their approval", async (slug) => {
-    await renderApp(`/docs/${slug}`);
-    await screen.findByRole("heading", { level: 1 });
-    expect((screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ")).toContain(CAUTION);
+  it("say what Virginia's return asks about a dependant's own return, and when it refuses separate returns at a low income, in the app and in the public docs (SUG-10104)", async () => {
+    const said = [
+      /Neither goes to a family in which anyone claims the age deduction/,
+      /Where your return would get either credit, (Taxi|it) also asks whether someone claimed as a dependant on your return, or your spouse's, claims on their own Virginia return the age deduction, an exemption for 65 or older or blind, or one of those three subtractions: a yes means neither credit, on your spouse's separate return too/,
+      /of a couple filing separately at a low income when either of them has Virginia tax \(or, if the spouse in Taxi didn't live in Virginia all year, when you have Virginia tax or a federal earned income credit\), or whose spouse has income Virginia subtracts/,
+    ];
+    await renderApp("/docs/us-tax-basics");
+    const section = ((await screen.findByRole("heading", { level: 2, name: "Virginia's Form 760 (2026)" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    for (const each of said) expect(section).toMatch(each);
+    const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8");
+    const virginia = markdown.slice(markdown.indexOf("## Virginia's Form 760 (2026)"), markdown.indexOf("\n## ", markdown.indexOf("## Virginia's Form 760 (2026)") + 1)).replace(/\s+/g, " ");
+    for (const each of said) expect(virginia).toMatch(each);
   });
 
-  it("say in the public docs that each of California's and New York's agencies hasn't confirmed whether a return printed this way needs its approval", () => {
+  // California's, New York's, and for 2026 Virginia's, Ohio's and Pennsylvania's agencies haven't confirmed whether a
+  // return printed on their own forms needs their approval, and the Docs say so where they say Taxi prints on them
+  // (SUG-8457, SUG-10757): the last three once every 2026 form of the return is out and Taxi prints them, as Finish and
+  // the worksheet say nothing of filing a state's return before, while any form of it, the IRS's too, isn't out.
+  const CAUTION = "California's Franchise Tax Board and New York's Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs their approval: Finish and the worksheet say so.";
+  const CAUTION_2026 = "The Virginia Department of Taxation, the Ohio Department of Taxation and the Pennsylvania Department of Revenue haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say so once every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them.";
+  const count = (text: string, part: string) => text.split(part).length - 1;
+  it.each(["getting-started", "us-tax-basics"])("say on %s that California's, New York's, Virginia's, Ohio's and Pennsylvania's agencies haven't confirmed whether a return printed this way needs their approval", async (slug) => {
+    await renderApp(`/docs/${slug}`);
+    await screen.findByRole("heading", { level: 1 });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(count(text, CAUTION)).toBe(1);
+    expect(count(text, CAUTION_2026)).toBe(1);
+  });
+
+  it("say in the public docs that each of the five agencies hasn't confirmed whether a return printed this way needs its approval", () => {
     const page = (name: string) => readFileSync(resolve(import.meta.dirname, `../../docs/public/${name}.md`), "utf8").replace(/\s+/g, " ");
-    expect(page("tax-basics")).toContain(CAUTION);
+    expect(count(page("tax-basics"), CAUTION)).toBe(1);
+    expect(count(page("tax-basics"), CAUTION_2026)).toBe(1);
     for (const name of ["how-it-works", "overview"]) {
-      for (const agency of ["Franchise Tax Board", "New York State Department of Taxation and Finance"]) {
-        expect(page(name), `${name}: ${agency}`).toMatch(new RegExp(`[Tt]he ${agency} hasn't confirmed whether a return printed this way \\(its own forms, filled in by Taxi\\) needs its approval`));
+      for (const agency of ["Franchise Tax Board", "New York State Department of Taxation and Finance", "Virginia Department of Taxation", "Ohio Department of Taxation", "Pennsylvania Department of Revenue"]) {
+        const said = page(name).match(new RegExp(`[Tt]he ${agency} hasn't confirmed whether a return printed this way \\(its own forms, filled in by Taxi\\) needs its approval`, "g"));
+        expect(said, `${name}: ${agency}`).toHaveLength(1);
       }
     }
+    // Virginia's, Ohio's and Pennsylvania's once every 2026 form of the return is out, the IRS's too, and Taxi prints them.
+    expect(page("how-it-works")).toContain("Until every 2026 form of the return is out, the IRS's too, Finish and the worksheet don't say how to file the state's return or where to mail it. Once they are and Taxi prints them, Finish and the worksheet also say, once, what the state's agency hasn't confirmed:");
+    expect(page("overview")).toContain("So once every 2026 form of the return is out, the state's and the IRS's, and Taxi prints them, Finish and the worksheet say so, once:");
   });
 
   it("give the glossary's yearly US amounts for each year Returns offers, not 2025's alone", async () => {

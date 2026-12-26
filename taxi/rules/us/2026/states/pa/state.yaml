@@ -51,9 +51,15 @@ states:
     balance: { refund: PA40.30, owing: PA40.28 }
     outcome: PA.net
     worksheet: [PA40.9, PA40.11, PA40.12, PA40.21, PA40.24]
+    # Finish's text (finish) and the worksheet's (mail, said once, joint or not) end with the caution Chengjun Yuan
+    # decided on SUG-4203 (2026-12-22), by SUG-10745's verdict: the Department approves the forms software prints,
+    # vendor by vendor and form by form, the PA-40 included (Approved Forms Software Vendors, pa.gov: its 2026 approval
+    # status of software vendors for forms only, updated December 23, 2026), and hasn't said whether its own form,
+    # filled in by software, needs that approval.
     finish: >-
       After them comes Pennsylvania's PA-40 with its schedules: sign it and mail it to the Pennsylvania Department of
-      Revenue (the worksheet gives the address), or file it on myPATH.
+      Revenue (the worksheet gives the address), or file it on myPATH. The Pennsylvania Department of Revenue hasn't
+      confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.
     # What the person writes by hand (Instructions (2025), pp. 4 and 5): Taxi stores no address or SSN.
     toDo:
       alone: >-
@@ -73,7 +79,8 @@ states:
       Mail the PA-40 by April 15, {nextYear}: with a payment (an amount on line 28, with the PA-40 V voucher) to PA DEPT
       OF REVENUE, PAYMENT ENCLOSED, 1 REVENUE PLACE, HARRISBURG PA 17129-0001; for a refund (an amount on line 29) to
       PA DEPT OF REVENUE, REFUND OR CREDIT REQUESTED, 3 REVENUE PLACE, HARRISBURG PA 17129-0003; with neither to PA DEPT
-      OF REVENUE, NO PAYMENT OR NO REFUND, 2 REVENUE PLACE, HARRISBURG PA 17129-0002.
+      OF REVENUE, NO PAYMENT OR NO REFUND, 2 REVENUE PLACE, HARRISBURG PA 17129-0002. The Pennsylvania Department of
+      Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.
 
 # What a Pennsylvania resident's return needs that Taxi doesn't prepare or print, on Finish and the worksheet, on the
 # return of the person preparing (a joint PA-40 is theirs). The local taxes are named, never worked out (SUG-7127 §10):

@@ -713,9 +713,11 @@ earned income credit. Taxi doesn't prepare:
   claiming the earned income credit;
 - the return of a married person whose spouse's Virginia return Taxi doesn't work out with theirs (a head of household,
   or filing separately without the spouse in Taxi) when the spouse had a loss or claims dependants of their own and the
-  low-income credit could then be larger than the Virginia earned income credit;
-- the return of such a person who claims the age deduction or the 65 or older or blind exemption, when it changes their
-  tax, while the spouse claims the low-income credit or the Virginia earned income credit.
+  low-income credit could then be larger than the Virginia earned income credit, or than what their own age deduction
+  or 65 or older or blind exemption saves;
+- the return of such a person, or of someone filing separately whose spouse in Taxi isn't a Virginia resident, who
+  claims the age deduction or the 65 or older or blind exemption, when it changes their tax, while the spouse claims the
+  low-income credit or the Virginia earned income credit.
 
 The return says so, and isn't printed. Where Taxi doesn't read the spouse's Virginia return (those two, and a spouse
 filing separately in Taxi who isn't a Virginia resident, or whose subtractions it doesn't work out), it asks whether the spouse claims, on their own

@@ -25,6 +25,8 @@
 #   Schedule A: the 2026 Virginia Schedule A, Rev. 10/26, with its instructions, Rev. 11/26.
 #     https://www.tax.virginia.gov/sites/default/files/taxforms/individual-income-tax/2026/schedule-2026.pdf and
 #     https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-sch-a-instructions.pdf
+#   Form 763 Instructions: the 2026 Form 763 Nonresident Instructions, Rev. 11/26 (read 2026-12-26, SUG-10699).
+#     https://www.tax.virginia.gov/sites/default/files/vatax-pdf/2026-763-instructions.pdf
 #   Va. Code: the Code of Virginia, title 58.1, chapter 3, as amended through the 2026 sessions (law.lis.virginia.gov).
 
 states:
@@ -394,12 +396,18 @@ lines:
       unsupported("Filing separately, Virginia's age deduction and its credit for low-income individuals count your spouse's income too, and your spouse isn't in this year in Taxi"), 0), 0)
       + if(line.US.marriedHoh == 1, if(line.VA.ownAgeIncome == 1 or line.F760.9 <= line.VA.guideline,
       unsupported("Married, Virginia's age deduction and its credit for low-income individuals count your spouse's income too, whatever your filing status, and Taxi doesn't add your spouse's income to a head of household return yet"), 0), 0)
-      + if(line.VA.spouseAway == 1 and line.F760.9 > line.VA.guideline and line.VA.barred == 0
-      and min(line.VA.exemptionCount * param.vaLowIncomeCredit, line.VA.tax) > line.VAADJ.16b, if(answer.vaSpouseFamily,
+      + if(line.VA.spouseAway == 1 and line.F760.9 > line.VA.guideline and line.US.claimable == 0
+      and ((line.VA.barred == 0 and min(line.VA.exemptionCount * param.vaLowIncomeCredit, line.VA.tax) > line.VAADJ.16b)
+      or (line.VA.ownAgeIncome == 0 and line.VA.ageOrBlind > 0 and line.F1040.27a == 0
+      and min(line.VA.exemptionCount * param.vaLowIncomeCredit, round(bracket(param.vaRates, max(0, line.F760.15 + line.F760.4 + line.VA.exemptionsB)), 0))
+      > round(bracket(param.vaRates, max(0, line.F760.15 + line.F760.4 + line.VA.exemptionsB)), 0) - line.VA.tax)), if(answer.vaSpouseFamily,
       unsupported("Virginia's credit for low-income individuals counts your spouse's income, which can be a loss, and the dependants your spouse claims, whatever your filing status, and Taxi doesn't add them to your return yet"), 0), 0)
-      + if(line.VA.spouseAway == 1 and line.VA.ownAgeIncome == 0 and (line.VA.ageOrBlind > 0 or line.F760.4 > 0) and line.F1040.27a == 0
-      and line.F760.9 > line.VA.guideline and line.F760.9 + line.F760.4 >= line.VA.threshold
-      and line.F760.15 + line.F760.4 + line.VA.exemptionsB >= 25, if(answer.vaSpouseCredit,
+      + if((line.VA.ageOrBlind > 0 or line.F760.4 > 0) and line.F1040.27a == 0
+      and line.F760.9 + line.F760.4 >= line.VA.threshold and line.F760.15 + line.F760.4 + line.VA.exemptionsB >= 25
+      and ((line.VA.spouseAway == 1 and line.VA.ownAgeIncome == 0 and line.F760.9 > line.VA.guideline)
+      or (line.VA.separateCouple == 1 and spouse.line.VA.files == 0
+      and ((round(round(spouse.line.F1040.27a, 0) * param.vaEicRate, 0) > 0 and line.VA.familyVagi + line.F760.4 > line.VA.guideline)
+      or (line.VA.tax - line.F760.17 <= 0 and (line.VA.familyVagi + line.F760.4 <= line.VA.guideline or spouse.answer.vaSubtractions))))), if(answer.vaSpouseCredit,
       unsupported("Your spouse claims Virginia's credit for low-income individuals or its earned income credit, which your family can't claim with your age deduction or your exemption for 65 or older or blind; Virginia lets your family take whichever is better, and Taxi doesn't compare the two yet"), 0), 0)
       + if(line.VA.separateCouple == 1 and spouse.line.VA.files == 0 and line.US.claimable == 0
       and ((line.VA.familyAgeOrBlind == 0 and line.VA.familyVagi > line.VA.guideline)
@@ -426,12 +434,15 @@ lines:
       not asked; SUG-10560, V2 and V3). With the spouse away (VA.spouseAway), a spouse's loss, or dependants only the
       spouse claims, can bring the family under the guideline (Va. Code 58.1-339.8(A): the combined VAGI of the spouse
       and of anyone claimed on the spouse's return; Instructions, p.26, line 10): asked (vaSpouseFamily) where the credit
-      for low-income individuals could beat the earned income credit (line 17), and refused on yes. The filer's age
-      deduction or Section B exemption with the spouse's credit is the same choice as R3's (Instructions, p.10: "Neither
-      spouse may claim an age deduction if one spouse claimed a Credit for Low-Income Individuals or Refundable Virginia
-      Earned Income Credit, even if filing separate returns"; p.26; 58.1-339.8(D)): asked (vaSpouseCredit) where the
-      benefit changes the tax and R3(a) doesn't already refuse the return, and refused on yes (SUG-10581; Taxi Lead,
-      SUG-10590)
+      for low-income individuals could beat the earned income credit (line 17), or where only the filer's own age
+      benefits bar the credits and the low-income credit would save more than they do (R3(a)'s choice; SUG-10699, F1),
+      and refused on yes. The filer's age deduction or Section B exemption with the spouse's credit is the same choice as
+      R3's (Instructions, p.10: "Neither spouse may claim an age deduction if one spouse claimed a Credit for Low-Income
+      Individuals or Refundable Virginia Earned Income Credit, even if filing separate returns"; p.26; 58.1-339.8(D)):
+      asked (vaSpouseCredit) where the benefit changes the tax and R3(a) doesn't already refuse the return, with the
+      spouse away, and filing separately with a spouse in this year who isn't a Virginia resident, whose Form 763 or
+      760PY Taxi doesn't read (Form 763 Instructions pp.12, 15; SUG-10699, F2), and refused on yes (SUG-10581; Taxi
+      Lead, SUG-10590)
   VA.separateCouple:
     label: Filing separately, with the spouse's return in this year too (1 for yes)
     formula: "if(line.VA.return == 1 and line.US.separate == 1 and family.partnerInYear, 1, 0)"

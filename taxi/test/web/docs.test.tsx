@@ -207,8 +207,8 @@ describe("the in-app Docs", () => {
   it("say what Virginia's return asks about a spouse whose return Taxi doesn't read, and what it refuses, in the app and in the public docs (SUG-10595)", async () => {
     const said = [
       /it asks whether the spouse claims, on their own return, the age deduction, an exemption for 65 or older or blind, a National Guard, military pay or government salary subtraction, or the low-income credit, when your return would get the Virginia earned income credit: a yes means no Virginia earned income credit/,
-      /when the spouse had a loss or claims dependants of their own and the low-income credit could then be larger than the Virginia earned income credit/,
-      /who claims the age deduction or the 65 or older or blind exemption, when it changes their tax, while the spouse claims the low-income credit or the Virginia earned income credit/,
+      /when the spouse had a loss or claims dependants of their own and the low-income credit could then be larger than the Virginia earned income credit, or than what their own age deduction or 65 or older or blind exemption saves/,
+      /or of someone filing separately whose spouse in Taxi isn't a Virginia resident, who claims the age deduction or the 65 or older or blind exemption, when it changes their tax, while the spouse claims the low-income credit or the Virginia earned income credit/,
       /a spouse filing separately in Taxi who isn't a Virginia resident, or whose subtractions it doesn't work out/,
       /a married couple gets the Virginia earned income credit or the low-income credit, not one of each/,
     ];

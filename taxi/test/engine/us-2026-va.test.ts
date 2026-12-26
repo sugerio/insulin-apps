@@ -475,11 +475,12 @@ describe("Virginia's 2026 return", () => {
     input.slips.find((slip) => slip.type === "F1098")!.boxes["1"] = "39045";
     expect(lines(["F760.15"])).toEqual(["-12775"]);
     expect(spouseAsked(input)).toEqual(["vaSpouseCredit"]);
-    // A blind filer under 65, over the guideline for two ($21,640), with tax: the $800 exemption alone.
+    // A blind filer under 65, over the guideline for two ($21,640), with tax: the $800 exemption alone. It saves $46
+    // ($1,486 less $1,440), less than the $300 credit a spouse's loss could bring, so the family is asked about too.
     const blind = caseInput("va-age-full-separate-spouse-credit.json");
     blind.people[0]!.birthDate = "1980-06-15";
     blind.answers.p1!.isBlind = true;
-    expect(spouseAsked(blind)).toEqual(["vaSpouseCredit"]);
+    expect(spouseAsked(blind)).toEqual(["vaSpouseFamily", "vaSpouseCredit"]);
     expect(unhandled(blind)).toEqual([SPOUSE_CREDIT]);
     blind.answers.p1!.vaSpouseCredit = false;
     expect(unhandled(blind)).toEqual([]);
@@ -495,6 +496,22 @@ describe("Virginia's 2026 return", () => {
     senior.people[0]!.birthDate = "1960-06-15";
     expect(unhandled(senior)).toEqual([SPOUSE_AWAY]);
     expect(spouseAsked(senior)).toEqual([]);
+  });
+
+  it("asks a filer with the full age deduction and no tax whether a spouse in this year who isn't a Virginia resident claims a credit, where income Virginia subtracts could bring the family under the guideline (SUG-10699, F2)", () => {
+    // va-age-full-separate-nonresident-spouse-low-income without the children, and Max at $25,000: the family's VAGI of
+    // $33,000 is over the guideline for two ($21,640) and Ada's tax is $0. Taxi doesn't take income Virginia subtracts
+    // out of Max's VAGI, so only with such income could his Form 763 claim the credit for low-income individuals.
+    const input = caseInput("va-age-full-separate-nonresident-spouse-low-income.json");
+    delete input.answers.p1!.vaSpouseCredit;
+    input.family.dependants = [];
+    setWages(input, 25000, "p2");
+    const lines = (ids: string[]) => ids.map((id) => new Evaluation(rules, input).line("p1", id).value?.toString());
+    expect(lines(["VA.familyVagi", "VA.guideline", "VA.tax"])).toEqual(["33000", "21640", "0"]);
+    input.answers.p2!.vaSubtractions = true;
+    expect(spouseAsked(input)).toEqual(["vaSpouseCredit"]);
+    input.answers.p2!.vaSubtractions = false;
+    expect(spouseAsked(input)).toEqual([]);
   });
 
   it("changes nothing on a stale yes, once its question isn't asked (SUG-10581)", () => {

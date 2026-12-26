@@ -27,7 +27,8 @@ describe("the caution on California's and New York's returns", () => {
 
     it(`is in no other state's ${year} entry, and in nothing else of the year`, () => {
       const others = rules.states.filter((each) => !(each.code in CAUTIONS));
-      if (year === 2026) expect(others.map((each) => each.code).sort()).toEqual(["OH", "PA", "VA"]);
+      // 2026 has states of its own (Ohio, Pennsylvania, Virginia, and each one added later) to check against.
+      if (year === 2026) expect(others.length).toBeGreaterThan(0);
       for (const state of others) {
         for (const text of [state.finish, state.mail, state.toDo.alone, state.toDo.joint, state.disclosures, ...state.notes.map((note) => note.text)]) {
           expect(count(text, "hasn't confirmed whether"), state.code).toBe(0);

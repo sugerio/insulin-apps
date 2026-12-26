@@ -109,15 +109,20 @@ questions:
     default: false
   # A foreign trust (schd-G13; Instructions for Schedule B, line 8; a trust is a United States person only when it meets
   # the court and control tests of IRC 7701(a)(30)(E), and foreign otherwise, 7701(a)(31)(B)): asked of each adult. A Yes is refused
-  # (US.ownForeignTrust): a distribution can be income, and Form 3520 goes to the IRS apart from the return.
+  # (SCOPE.foreign): a distribution can be income, and Form 3520 goes to the IRS apart from the return. A Canadian RRSP, RRIF
+  # or other Canadian retirement plan needs no Form 3520 (Instructions for Form 3520, Exceptions To Filing; Rev. Proc.
+  # 2014-55, 5.01), so the help leaves it out: it is an account abroad (hasForeignAccounts), and Schedule B is named for it
+  # (tax check SUG-10610 F1).
   foreignTrust:
     type: boolean
     module: income
     ask: In {year} you received a distribution from a foreign trust, or were the grantor of or a transferor to one
     help: >-
-      A trust is foreign unless a court in the United States can supervise its administration and U.S. persons control
-      all of its substantial decisions. A loan of cash or marketable securities from one generally counts as a
-      distribution. Schedule B, line 8, asks about it, and Form 3520 reports it.
+      A trust is foreign unless a court in the United States can exercise primary supervision over its administration
+      and U.S. persons control all of its substantial decisions. A loan of cash or marketable securities from one
+      generally counts as a distribution. Don't count a Canadian RRSP, RRIF or other Canadian retirement plan here: it
+      needs no Form 3520 (Rev. Proc. 2014-55), though Schedule B, line 8, still asks about it. Otherwise Schedule B,
+      line 8, asks about the trust, and Form 3520 reports it.
     default: false
   hasForeignAssets8938:
     type: boolean

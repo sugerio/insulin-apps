@@ -298,7 +298,8 @@ left under Before you file, and the download is refused.
   copy when there are more (filled in the same way, in whole dollars), says where to mail Form IT-201 (apart from the
   federal return), and what is left to fill in.
 - A form the return needs that Taxi doesn't print is named under "Forms to fill in yourself", on Finish and on the
-  worksheet: for a US return, Schedule B when the taxable interest is more than $1,500; Revenu Québec's Schedule D (the solidarity tax credit) for a resident of Quebec; Schedule 6 for residents
+  worksheet: for a US return, Schedule B when the taxable interest or the ordinary dividends are more than $1,500, or when
+  you, or your spouse on a joint return, had a financial account outside the United States; Revenu Québec's Schedule D (the solidarity tax credit) for a resident of Quebec; Schedule 6 for residents
   of Quebec, Alberta or Nunavut (5005-S6, 5009-S6, 5014-S6) when the return gets the Canada workers benefit or reports
   its advance payments from an RC210 slip, even with no benefit; Schedule MB428-A for Manitoba's family tax benefit;
   and Schedule ON(S11), BC(S11) or SK(S11) for provincial tuition amounts.

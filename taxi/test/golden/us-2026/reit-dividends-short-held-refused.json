@@ -52,7 +52,7 @@
 "issuer":"Lakeview Hardware",
 "boxes":{"1":"60000","2":"6000","4":"3720","5":"60000","6":"870"}
 },
-{"id":"p1-div-0","person":"p1","type":"DIV","issuer":"Realty Income Trust","boxes":{"5":"2000","1A":"2000"}}
+{"id":"p1-div-0","person":"p1","type":"DIV","issuer":"Juniper Hollow REIT","boxes":{"5":"2000","1A":"2000"}}
 ]
 },
 "expected":{

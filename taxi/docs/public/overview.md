@@ -336,7 +336,7 @@ a plan's limit and moving expenses that differ from code P (both asked where the
 interest or dividends received as a nominee (Schedule B's Nominee Distribution), nondividend distributions more than
 the basis left in the shares they were paid on (a No is a note that they lower it), section 199A dividends on shares
 held 45 days or less or owed to someone else (not qualified REIT dividends for Form 8995), a distribution from, or being a grantor of or transferor to, a foreign
-trust (Form 3520), accrued interest, savings bond interest reported in an earlier year, the Form 8815 exclusion and
+trust (Form 3520; a Canadian RRSP, RRIF or other Canadian retirement plan, which needs none, doesn't count), accrued interest, savings bond interest reported in an earlier year, the Form 8815 exclusion and
 frozen deposits (named in the interest help, not taken), notary public fees in a business, a loss carried forward to Form 8995 from last year,
 nontaxable Medicaid waiver payments in W-2 wages or a business's income (Schedule 1, line 8s), a business loss, a
 household employee (Schedule H), other income (unemployment,
@@ -380,7 +380,7 @@ on Form 2555. The app says so when one of them applies, instead of giving
 a wrong amount. A finished US return downloads as one PDF: the
 IRS's Form 1040 and the schedules and forms it uses (Schedules 1, 1-A, 2, 3, A, C, D, SE, 8812 and EIC, and Forms 1116,
 2441, 6251, 2555, 8863, 8889, 8995, 8959 and 8960), filled in, then a worksheet. Schedule B (more than $1,500 of interest or
-dividends) is named on the worksheet for you to fill in.
+dividends, or a financial account outside the United States) is named on the worksheet for you to fill in.
 
 Taxi also asks, where the answer changes the return, so it can say what it doesn't do yet. A return for someone who has
 died, in the year or after it but before it was filed, isn't prepared. Marketplace coverage (Form 1095-A) with advance

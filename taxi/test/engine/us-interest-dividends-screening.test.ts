@@ -163,6 +163,17 @@ describe("the 2026 US return's interest and dividends it doesn't take", () => {
     expect(refused(separate, "p2")).toEqual([expect.stringMatching(TRUST)]);
   });
 
+  it("ask a U.S. citizen living in Canada about a foreign trust, and refuse a Yes", () => {
+    // Single, living in Canada, a W-2 from New York, with accounts abroad and no foreign trust (as an RRSP holder answers,
+    // the help says): the return prints.
+    const canada = golden("abroad-commuter-new-york-w2");
+    expect(asked(canada)).toEqual(expect.arrayContaining(["hasForeignAccounts", "foreignTrust"]));
+    const trust = withAnswers(canada, "p1", { foreignTrust: true });
+    expect(total(canada)).not.toBeNull();
+    expect(total(trust)).toBeNull();
+    expect(refused(trust)).toEqual([expect.stringMatching(TRUST)]);
+  });
+
   it("help names Form 1099-OID, the adjustments not taken, the REIT holding period and the foreign tax that counts", () => {
     for (const year of [2025, 2026]) {
       expect(help("hasInterest", year)).toMatch(/Form 1099-OID/);
@@ -183,7 +194,9 @@ describe("the 2026 US return's interest and dividends it doesn't take", () => {
       expect(rulesFor("us", year)!.questions.get("nondividendOverBasis")!.ask).toMatch(/more than the basis left in the shares they were paid on$/);
       expect(help("nondividendOverBasis", year)).toMatch(/the basis of other shares doesn't count\.$/);
       expect(rulesFor("us", year)!.questions.get("reitShortHeld")!.ask).toMatch(/held 45 days or less, or you must pay them to someone else$/);
-      expect(help("foreignTrust", year)).toMatch(/^A trust is foreign unless a court in the United States can supervise its administration and U\.S\. persons control\s+all of its substantial decisions\./);
+      expect(help("foreignTrust", year)).toMatch(/^A trust is foreign unless a court in the United States can exercise primary supervision over its\s+administration and U\.S\. persons control all of its substantial decisions\./);
+      // A Canadian RRSP, RRIF or other Canadian retirement plan needs no Form 3520 (Rev. Proc. 2014-55), so it isn't a Yes.
+      expect(help("foreignTrust", year)).toMatch(/Don't count a Canadian RRSP, RRIF or other Canadian retirement plan here: it needs no\s+Form 3520 \(Rev\. Proc\. 2014-55\), though Schedule B, line 8, still asks about it\./);
       expect(help("hasDividends", year)).toMatch(/\(more for some preferred stock\), not counting days your risk of loss was reduced/);
       // Interest too: IRC 901(l)(4) applies rules like 901(k)(5)'s, so IRC 246(c)(4)'s days of reduced risk of loss don't count.
       expect(help("hasInterest", year)).toMatch(/before your right to the interest arose, not counting days your risk of loss was reduced,/);

@@ -157,7 +157,7 @@ lines:
     formula: >-
       if(person.age >= 65, max(0, round(param.nuAgeAmountMax * line.RES.factor, 2)
       - round(max(0, line.T1.23600 - round(param.nuAgeAmountThreshold * line.RES.factor, 2)) * param.nuAgeAmountRate, 2)), 0)
-    source: "Worksheet NU428, line 58080: for people born in 1960 or earlier, $12,303 less 15% of net income over $45,522 (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
+    source: "Worksheet NU428, line 58080: for people born in {year-65} or earlier, ${param.nuAgeAmountMax} less {param.nuAgeAmountRate%} of net income over ${param.nuAgeAmountThreshold} (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
   # For a part-year resident, the base is prorated, and then the net income is subtracted, not prorated (canada.ca,
   # completing a return for newcomers, Example 3 for line 30300).
   NU428.13:
@@ -176,7 +176,7 @@ lines:
     label: Nunavut amount for infirm dependants age 18 or older
     formula: >-
       if(line.T1.30450 > 0, min(round(param.nuInfirmDependantMax * line.RES.factor, 2), max(0, round(param.nuInfirmDependantBase * line.RES.factor, 2) - answer.infirmDependantIncome)), 0)
-    source: "Worksheet NU428, line 58200: $14,305 less the dependant's net income, up to $5,914 (both prorated for a part-year resident before the income comes off)"
+    source: "Worksheet NU428, line 58200: ${param.nuInfirmDependantBase} less the dependant's net income, up to ${param.nuInfirmDependantMax} (both prorated for a part-year resident before the income comes off)"
   # Only one spouse claims the amount for each young child. The one with the higher net income claims it (the person
   # preparing when they are equal), unless the other lives outside Nunavut; what they can't use moves to the other on
   # NU(S2).
@@ -203,12 +203,12 @@ lines:
     label: Nunavut disability amount for self
     formula: >-
       round((if(line.T1.31600 > 0, param.nuDisabilityAmount, 0)) * line.RES.factor, 2)
-    source: "NU428 line 30 (58440): claim $16,405 with an approved Form T2201"
+    source: "NU428 line 30 (58440): claim ${param.nuDisabilityAmount} with an approved Form T2201"
   NU428.31:
     label: Nunavut disability amount transferred from a dependant
     formula: >-
       round((if(line.T1.31800 > 0, answer.disabledChildren * (param.nuDisabilityAmount + param.nuDisabilitySupplementMax) - min(answer.disabledChildren * param.nuDisabilitySupplementMax, max(0, answer.disabledChildCare - param.nuDisabilityCareThreshold)) + answer.disabledAdults * param.nuDisabilityAmount, 0)) * line.RES.factor, 2)
-    source: "Worksheet NU428, line 58480: $16,405, plus up to $5,914 for a child under 18, less care over $3,464. The app assumes the dependant had no income"
+    source: "Worksheet NU428, line 58480: ${param.nuDisabilityAmount}, plus up to ${param.nuDisabilitySupplementMax} for a child under 18, less care over ${param.nuDisabilityCareThreshold}. The app assumes the dependant had no income"
   NU428.32:
     label: Nunavut credit amounts before tuition and transfers
     formula: >-
@@ -234,7 +234,7 @@ lines:
   NU428.43:
     label: Allowable medical expenses
     formula: "max(0, line.T1.33099 - min(param.nuMedicalThresholdMax, round(line.T1.23600 * param.medicalThresholdRate, 2)))"
-    source: "NU428 lines 38 to 43: expenses over whichever is less, $2,834 or 3% of net income"
+    source: "NU428 lines 38 to 43: expenses over whichever is less, ${param.nuMedicalThresholdMax} or {param.medicalThresholdRate%} of net income"
   NU428.44:
     label: Allowable amount of medical expenses for other dependants
     formula: "line.T1.33199"
@@ -276,7 +276,7 @@ lines:
   NU428.65:
     label: Tax credit for volunteer firefighters and search and rescue volunteers
     formula: "if(line.T1.31220 + line.T1.31240 > 0, param.nuVolunteerCredit, 0)"
-    source: "NU428 line 65 (62290): claim $722, on the same service as line 31220 or 31240"
+    source: "NU428 line 65 (62290): claim ${param.nuVolunteerCredit}, on the same service as line 31220 or 31240"
   NU428.66:
     label: Nunavut tax
     formula: "max(0, line.NU428.64 - line.NU428.65)"
@@ -297,7 +297,7 @@ lines:
   NUS11.13:
     label: Income the Nunavut tuition amount can reduce to zero tax
     formula: "max(0, if(line.T1.26000 <= param.nuFirstBracketTop, line.T1.26000, round(line.NU428.8 / param.nuCreditRate, 2)) - line.NU428.32)"
-    source: "NU(S11) lines 11 to 13: taxable income, or above $54,707, NU428 line 8 ÷ 4%, less NU428 line 32"
+    source: "NU(S11) lines 11 to 13: taxable income, or above ${param.nuFirstBracketTop}, NU428 line 8 ÷ {param.nuCreditRate%}, less NU428 line 32"
   NUS11.14:
     label: Unused Nunavut amounts claimed for {year}
     formula: "min(line.NUS11.1, line.NUS11.13)"

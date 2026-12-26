@@ -5,8 +5,8 @@ import { compiledRulesFor, rulesFor } from "../../src/app/shared/rules/index.ts"
 
 // The years in Canada's rule texts. rules/ca/2026/ extends 2025 and keeps most of its texts, so a text a person reads
 // writes the rule set's years as {year}, {nextYear} and {lastYear} (withYears, engine/rules.ts): 2026 then says 2026
-// where 2025 says 2025. A text naming what moves by year in other ways (a birth-year cohort, a limit quoted in an
-// unsupported() reason) is written again in the 2026 file that overrides its entry.
+// where 2025 says 2025. A birth year is {year-<n>} and a figure names its param, {param.<id>} (inherited-texts.test.ts),
+// so a birth-year cohort or a limit quoted in an unsupported() reason moves with the year too.
 
 const rules2025 = rulesFor("ca", 2025)!;
 const rules2026 = rulesFor("ca", 2026)!;

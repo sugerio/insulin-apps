@@ -316,6 +316,21 @@ left under Before you file, and the download is refused.
   Department of Taxation and Finance hasn't confirmed whether a return printed this way (its own forms, filled in by
   Taxi) needs its approval: software vendors need its approval for the substitute forms they produce (its Publication
   75), which doesn't say whether its own form, filled in by software, is one.
+- A 2026 Virginia, Ohio or Pennsylvania return isn't printed on the state's own forms until its 2026 forms are out and
+  Taxi adds them: until then Finish and the worksheet name them as not out yet, and don't say how to file the state's
+  return or where to mail it. Once Taxi prints them, Finish and the worksheet also say, once, what the state's agency
+  hasn't confirmed:
+  - the Virginia Department of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in by
+    Taxi) needs its approval: software companies agree to submit their computer-generated Virginia forms for its
+    approval, and not to let them be printed until it approves them (its 2026 Tax Software Provider Letter of Intent);
+  - the Ohio Department of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in by
+    Taxi) needs its approval: it approves the software that produces paper Ohio returns with a 2D barcode (its Approved
+    Software Products list, with each product's paper forms approval), and Taxi adds none;
+  - the Pennsylvania Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in
+    by Taxi) needs its approval: it approves the forms software prints, vendor by vendor and form by form, the PA-40
+    included (its Approved Forms Software Vendors lists).
+
+  None of the three says whether its own form, filled in by software, needs that approval.
 - A form the return needs that Taxi doesn't print is named under "Forms to fill in yourself", on Finish and on the
   worksheet: for a US return, Schedule B when the taxable interest or the ordinary dividends are more than $1,500, or when
   you, or your spouse on a joint return, had a financial account outside the United States; Revenu Québec's Schedule D (the solidarity tax credit) for a resident of Quebec; Schedule 6 for residents

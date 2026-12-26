@@ -221,23 +221,34 @@ describe("the in-app Docs", () => {
     for (const each of said) expect(virginia).toMatch(each);
   });
 
-  // California's and New York's agencies haven't confirmed whether a return printed on their own forms needs their
-  // approval, and the Docs say so where they say Taxi prints on them (SUG-8457).
+  // California's, New York's, and for 2026 Virginia's, Ohio's and Pennsylvania's agencies haven't confirmed whether a
+  // return printed on their own forms needs their approval, and the Docs say so where they say Taxi prints on them
+  // (SUG-8457, SUG-10757): the last three once Taxi prints the state's 2026 forms, as Finish and the worksheet say
+  // nothing of filing a state's return before.
   const CAUTION = "California's Franchise Tax Board and New York's Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs their approval: Finish and the worksheet say so.";
-  it.each(["getting-started", "us-tax-basics"])("say on %s that California's and New York's agencies haven't confirmed whether a return printed this way needs their approval", async (slug) => {
+  const CAUTION_2026 = "The Virginia Department of Taxation, the Ohio Department of Taxation and the Pennsylvania Department of Revenue haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say so once that state's 2026 forms are out and Taxi prints them.";
+  const count = (text: string, part: string) => text.split(part).length - 1;
+  it.each(["getting-started", "us-tax-basics"])("say on %s that California's, New York's, Virginia's, Ohio's and Pennsylvania's agencies haven't confirmed whether a return printed this way needs their approval", async (slug) => {
     await renderApp(`/docs/${slug}`);
     await screen.findByRole("heading", { level: 1 });
-    expect((screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ")).toContain(CAUTION);
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(count(text, CAUTION)).toBe(1);
+    expect(count(text, CAUTION_2026)).toBe(1);
   });
 
-  it("say in the public docs that each of California's and New York's agencies hasn't confirmed whether a return printed this way needs its approval", () => {
+  it("say in the public docs that each of the five agencies hasn't confirmed whether a return printed this way needs its approval", () => {
     const page = (name: string) => readFileSync(resolve(import.meta.dirname, `../../docs/public/${name}.md`), "utf8").replace(/\s+/g, " ");
-    expect(page("tax-basics")).toContain(CAUTION);
+    expect(count(page("tax-basics"), CAUTION)).toBe(1);
+    expect(count(page("tax-basics"), CAUTION_2026)).toBe(1);
     for (const name of ["how-it-works", "overview"]) {
-      for (const agency of ["Franchise Tax Board", "New York State Department of Taxation and Finance"]) {
-        expect(page(name), `${name}: ${agency}`).toMatch(new RegExp(`[Tt]he ${agency} hasn't confirmed whether a return printed this way \\(its own forms, filled in by Taxi\\) needs its approval`));
+      for (const agency of ["Franchise Tax Board", "New York State Department of Taxation and Finance", "Virginia Department of Taxation", "Ohio Department of Taxation", "Pennsylvania Department of Revenue"]) {
+        const said = page(name).match(new RegExp(`[Tt]he ${agency} hasn't confirmed whether a return printed this way \\(its own forms, filled in by Taxi\\) needs its approval`, "g"));
+        expect(said, `${name}: ${agency}`).toHaveLength(1);
       }
     }
+    // Virginia's, Ohio's and Pennsylvania's once Taxi prints the state's 2026 forms.
+    expect(page("how-it-works")).toContain("Once Taxi prints them, Finish and the worksheet also say, once, what the state's agency hasn't confirmed:");
+    expect(page("overview")).toContain("So once Taxi prints a state's 2026 forms, when they are out, Finish and the worksheet say so, once:");
   });
 
   it("give the glossary's yearly US amounts for each year Returns offers, not 2025's alone", async () => {

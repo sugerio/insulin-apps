@@ -57,9 +57,16 @@ states:
     # Finish says the three notes in short (Figures §8, decided by Taxi Lead on 2026-12-20); the worksheet says each in
     # full (notes, below), as a state's folder declares no notes of the year's own. How to file it (finish) is said once
     # every form is out; what Taxi leaves out (disclosures) is said after it, and alone while a form isn't out (SUG-10200).
+    # Finish's text (finish) and the worksheet's (mail, said once, joint or not) end with the caution Chengjun Yuan
+    # decided on SUG-4203 (2026-12-22), by SUG-10745's verdict: software companies agree to submit their
+    # computer-generated Virginia forms for the Department's approval, and not to let them be printed until it approves
+    # them (its 2026 Tax Software Provider Letter of Intent, p. 9), and it hasn't said whether its own form, filled in
+    # by software, needs that approval.
     finish: >-
       After them comes Virginia's Form 760 with Schedule ADJ and Virginia Schedule A when you have them: sign it and
       mail it to the Virginia Department of Taxation apart from the federal return (the worksheet gives the address).
+      The Virginia Department of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in
+      by Taxi) needs its approval.
     disclosures: >-
       Taxi doesn't claim some of Virginia's deductions (such as foster care, long-term health care premiums, ABLEnow
       contributions or the $500 eligible educator deduction), or subtract income from U.S. obligations other than the
@@ -109,7 +116,8 @@ states:
       VA 23218-1498. Virginia's return is due May 1, {nextYear}, or the next business day when that is a weekend or a
       holiday. Virginia requires paying electronically (tax.virginia.gov/payments) when a payment is over $1,500, and
       if you owe more than $1,000 it may add an addition to tax for underpaid estimated tax (Form 760C), which Taxi
-      doesn't work out.
+      doesn't work out. The Virginia Department of Taxation hasn't confirmed whether a return printed this way (its own
+      forms, filled in by Taxi) needs its approval.
 
 params:
   vaStandardSingle:

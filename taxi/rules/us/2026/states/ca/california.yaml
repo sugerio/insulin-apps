@@ -384,10 +384,12 @@ lines:
       Schedule CA (540), Part II, line 17, column A: federal Schedule A, lines 4, 7, 10 and 14, the gifts before the 0.5%
       floor of line 15 and without line 17's limit. California conforms to neither (Summary, secs. 70425 and 70111:
       "No"), so Schedule CA starts from the deductions before them
-  SCA.17C:
+  # Line 5e's part of column C (#138 named it SCA.7C, and SCA.17C, {lastYear}'s, adds line 4's HSA-paid medical
+  # expenses to it), with {year}'s limit.
+  SCA.7C:
     label: State and local taxes over the federal limit, added
     formula: "round(line.SA.5d - line.SA.5e, 0)"
-    source: "Schedule CA instructions, line 5e: California doesn't conform to the federal limit on state and local taxes ($40,400 for 2026); the amount over it goes in column C"
+    source: "Schedule CA instructions, line 5e: California doesn't conform to the federal limit on state and local taxes ($40,400 for 2026); the amount over it goes in column C (lines 5e and 7)"
   # Federal Schedule A takes mortgage insurance premiums again from 2026 (line 8d, in line 10, and so in column A).
   # California doesn't allow them: Schedule CA subtracts them in column B, with the state and local income tax.
   SCA.17B:

@@ -160,7 +160,7 @@ describe("the year in the US rule texts", () => {
       ["lines.CAL.eitcAge", "born on or before January 1, 2008", "born on or before January 1, 2009"],
       ["lines.F540.9box", "65 or older by December 31, 2025", "65 or older by December 31, 2026"],
       ["lines.F540.99", "applied to 2026 estimated tax", "applied to 2027 estimated tax"],
-      ["lines.SCA.17C", "the $40,000 limit", "($40,400 for 2026)"],
+      ["lines.SCA.7C", "the $40,000 limit", "($40,400 for 2026)"],
       ["lines.CAL.eitcIncomeTests", "federal AGI under $32,901", "federal AGI under $34,051"],
     ] as const;
     for (const [where, before, after] of rewritten) {

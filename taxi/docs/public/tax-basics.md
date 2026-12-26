@@ -659,9 +659,10 @@ Form 540 is mailed to the Franchise Tax Board in its own envelope, with Copy 2 o
 Form 1099 that shows California tax withheld, on its front. When your federal return has forms or schedules other than
 Schedules A and B, a copy of it goes behind Form 540 and its California forms; FTB 3514 asks for it too with business
 income, with Schedules C and SE. Form FTB 3805P goes with the 2½% tax on an early distribution on line 63, with "FTB
-3805P" written to the left of the amount; on a joint return where you each paid California estimated tax, a statement on
-the front of Form 540 says the payments were made under both your numbers (line 72); and the first year you claim the
-blind exemption credit (line 8), a doctor's statement that you are visually impaired goes on its back. In Taxi, a 2026
+3805P" written to the left of the amount; on a joint return where each of you made California estimated tax payments
+separately, under your own number, a statement on the front of Form 540 says the payments were made under both your
+numbers (line 72); and the first year you claim the blind exemption credit (line 8), a doctor's statement that you are
+visually impaired goes on its back. In Taxi, a 2026
 California return names FTB 3805P, the copy of the federal return, the statement of estimated payments and the doctor's
 statement under "Forms to fill in yourself" on Finish and the worksheet, each only when it applies; the W-2s and 1099s
 to attach are among the worksheet's steps for filing, once FTB's forms are out. The worksheet's notes on the California

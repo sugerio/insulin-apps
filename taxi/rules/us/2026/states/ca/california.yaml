@@ -154,18 +154,21 @@ states:
           and its state employer identification number (SEIN) from the Employment Development Department (each left
           blank if it has none), and on line 18e the six-digit code from box B of federal Schedule C; with more than one
           business, the one with the largest net profit or loss (3514 Booklet, lines 18 a–e)
-      # sca-G11, its HSA part: where an HSA's gains go. Line 2, column C: "Interest or other earnings earned from an HSA
-      # are not treated as tax deferred"; line 7a: "use Schedule D (540) ... Gain or loss from the sale of investments
-      # inside an HSA" (Schedule CA (540) instructions, 2025's). A gain moved there is the same amount on line 7a, unless a
-      # capital loss on Schedule D (540) takes it in, and a loss there is limited as capital losses are: so the note
-      # promises the same total only for a gain on a return without a capital loss.
+      # sca-G11, its HSA part: where an HSA's gains and losses go. Line 2, column C: "Interest or other earnings earned
+      # from an HSA are not treated as tax deferred"; line 7a: "use Schedule D (540) ... Gain or loss from the sale of
+      # investments inside an HSA" (Schedule CA (540) instructions, 2025's). Schedule D (540) sends the difference to
+      # line 7a from its line 12a, column B, or 12b, column C (2026's, lines 12a and 12b): column C for a gain inside
+      # the HSA, which the federal return doesn't count, and column B for a loss (SUG-10720). A gain moved there is the
+      # same amount on line 7a, unless a capital loss on Schedule D (540) takes it in, and a loss there is limited as
+      # capital losses are: so the note promises the same total only for a gain on a return without a capital loss.
       - line: CAL.hsaEarningsAdded
         text: >-
           California's Schedule CA (540): Taxi puts everything your HSA earned in {year} on line 2b, column C, where the
           instructions put an HSA's interest and other earnings. A gain or loss from selling investments inside the HSA
-          goes instead on California's Schedule D (540), which Taxi doesn't prepare, and from it on line 7a, column C: if
-          your HSA's statement shows one, move that part there. For a gain, on a return without a capital loss, the total
-          stays the same; otherwise Schedule D (540) may change it (Schedule CA (540) instructions, lines 2 and 7a)
+          goes instead on California's Schedule D (540), which Taxi doesn't prepare, and from its line 12a or 12b on
+          line 7a, column C for a gain or column B for a loss: if your HSA's statement shows one, move that part there.
+          For a gain, on a return without a capital loss, the total stays the same; otherwise Schedule D (540) may
+          change it (Schedule CA (540) instructions, lines 2 and 7a)
     mail: >-
       Mail Form 540 to the Franchise Tax Board in its own envelope, not with the federal return you send the IRS: with a
       payment, to PO Box 942867, Sacramento CA 94267-0001; otherwise to PO Box 942840, Sacramento CA 94240-0001. Or file

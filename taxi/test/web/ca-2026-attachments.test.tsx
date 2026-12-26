@@ -74,7 +74,7 @@ describe("Finish for a 2026 California return", () => {
     expect(named("Form FTB 3805P, Additional Taxes on Qualified Plans (Including IRAs) and Other Tax-Favored Accounts: because Form 540, line 63, has $250.00")).toHaveLength(1);
     expect(named("Form FTB 3805P")[0]).toContain("On a joint return, each of you who had an early distribution fills in an FTB 3805P of their own");
     expect(named("A copy of your federal return, for Form 540: because your federal return has forms or schedules other than Schedules A and B")).toHaveLength(1);
-    expect(named("A statement of your estimated tax payments, attached to the front of Form 540: because you and your spouse each made California estimated tax payments for 2026, which line 72 adds together on your joint return ($1,000.00)")).toHaveLength(1);
+    expect(named("A statement of your estimated tax payments, attached to the front of Form 540: because you and your spouse each entered California estimated tax payments for 2026, which line 72 adds together on your joint return ($1,000.00). If each of you made your payments separately")).toHaveLength(1);
     expect(named("A doctor's statement for the blind exemption credit, attached to the back of Form 540: because Form 540, line 8, claims the blind exemption credit")).toHaveLength(1);
     // The forms not out yet are still named by agency, Form 540 among the Franchise Tax Board's.
     const notOut = within(await screen.findByRole("region", { name: "Your forms" })).getByRole("list", { name: "Forms not out yet" });

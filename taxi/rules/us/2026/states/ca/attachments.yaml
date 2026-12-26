@@ -24,8 +24,8 @@ lines:
   # 1040 or 1040-SR return and all supporting federal forms and schedules to Form 540." The forms are those forms.yaml
   # prints with Form 1040 (2025's, not out for 2026 yet), each by its `applies`, the spouse's on a joint return too, and
   # the federal forms attached to Form 1040 that it names to fill in yourself: Forms 8606, 8938 and 8332. And Schedule
-  # 3-A, new in 2026, which 2025's forms don't have: Form 1040 (2026) attaches it "If you entered an amount on line 27a,
-  # 28, 29, or 30", its line 2 (schedule3a.yaml); a childless earned income credit has no other.
+  # 3-A, new in 2026, which 2025's forms don't have and schedule3a.yaml names as not out yet: Form 1040 (2026) attaches
+  # it "If you entered an amount on line 27a, 28, 29, or 30", its line 2; a childless earned income credit has no other.
   # test/engine/ca-2026-attachments.test.ts checks it says the same as those forms on every us-2026 golden case.
   CAL.federalCopy:
     label: The federal return has forms or schedules other than Schedules A and B (1 for yes)
@@ -73,12 +73,17 @@ lines:
     label: Form FTB 3514 goes with the California return, for its EITC, Young Child or Foster Youth Tax Credit (1 for yes)
     formula: "if(line.F3514.20 + line.F3514.28 + line.F3514.39 > 0, 1, 0)"
     source: "3514 Booklet, Part I, lines 1a and 1b"
-  # Line 18 is "Business income or (loss)", line 5 of the 3514 Booklet's Worksheet 3, which Form FTB 3514 has as line 19
-  # less line 16 (forms.yaml F3514). A business loss is refused for now ("A business loss (Schedule C) isn't worked out by
-  # this app yet"), so it is never below 0 on a return Taxi finishes; the day it is, a loss has lines 18a to 18e too.
+  # Line 18 is "Business income or (loss)", line 5 of the 3514 Booklet's Worksheet 3: Schedule C's net profit less the
+  # deductible part of self-employment tax (CAL.ownEarned's), each spouse's on a joint return, rounded on its own. Form
+  # FTB 3514 prints it as line 19 less line 16 (forms.yaml F3514), which rounding alone can make 1 with no business (a
+  # nonqualified plan's pension with cents in the wages, SUG-10720), so the amount is tested itself. A business loss is
+  # refused for now ("A business loss (Schedule C) isn't worked out by this app yet"), so it is never below 0 on a
+  # return Taxi finishes; the day it is, a loss has lines 18a to 18e too.
   CAL.form3514Business:
     label: Form FTB 3514 has business income on its line 18 (1 for yes)
-    formula: "if(line.CAL.form3514 == 1 and line.F3514.19 - line.F3514.16 > 0, 1, 0)"
+    formula: >-
+      if(line.CAL.form3514 == 1 and round(line.SC.31 - line.SE.13
+      + if(line.US.joint == 1, spouse.line.SC.31 - spouse.line.SE.13, 0), 0) > 0, 1, 0)
     source: >-
       3514 Booklet, line 18: "Attach a copy of your complete federal return, including any federal Schedule C ...
       Schedule SE"; lines 18 a–e, business information
@@ -126,13 +131,17 @@ formsToAdd:
           Booklet, line 18)
   # f540-G9: "If you or your spouse/RDP made separate estimated tax payments, but are now filing a joint income tax
   # return, add the amounts you each paid. Attach a statement to the front of Form 540 explaining that payments were made
-  # under both SSNs" (Form 540 Booklet, line 72). Each spouse's caEstimatedPayments is their own.
+  # under both SSNs" (Form 540 Booklet, line 72). Each spouse's caEstimatedPayments is their own, but it also counts a
+  # refund applied from last year and an extension payment, so a payment made jointly may be split between the two: the
+  # words name the payments each of them made separately, as the Booklet does, and Taxi asks nothing more (Taxi Lead's
+  # decision, SUG-10727).
   CAESTIMATES:
     form: A statement of your estimated tax payments, attached to the front of Form 540
     why: >-
-      because you and your spouse each made California estimated tax payments for {year}, which line 72 adds together
-      on your joint return ({line.F540.72}): the statement explains that the payments were made under both your social
-      security numbers (or ITINs) (Form 540 Booklet, line 72)
+      because you and your spouse each entered California estimated tax payments for {year}, which line 72 adds
+      together on your joint return ({line.F540.72}). If each of you made your payments separately, under your own
+      social security number (or ITIN), the statement explains that the payments were made under both your numbers
+      (Form 540 Booklet, line 72)
     applies: >-
       line.CAL.files == 1 and line.US.joint == 1 and person.role == "self" and line.CAL.ownEstimated > 0
       and spouse.line.CAL.ownEstimated > 0

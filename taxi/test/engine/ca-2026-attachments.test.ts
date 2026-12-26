@@ -102,13 +102,15 @@ describe("California's 2026 attachments: forms to fill in yourself", () => {
   });
 
   it("says the federal return has other forms or schedules exactly when one of the federal forms it prints or names applies (CAL.federalCopy)", () => {
-    // Every federal form Taxi prints for the year (2025's, not out for 2026 yet) other than Form 1040 and Schedule A, and
-    // the federal forms attached to Form 1040 that it names to fill in yourself; Schedule B is one too, but California
-    // leaves it out. On each us-2026 golden case, the line says the same as the forms.
+    // Every federal form Taxi prints for the year (2025's, not out for 2026 yet, and Schedule 3-A, new in 2026, which
+    // its formsNotOut names: schedule3a.yaml) other than Form 1040 and Schedule A, and the federal forms attached to
+    // Form 1040 that it names to fill in yourself; Schedule B is one too, but California leaves it out. On each us-2026
+    // golden case, the line says the same as the forms.
     const attached = ["Form 8606", "Form 8938", "Form 8332"];
     const federal = [...rules.forms.values(), ...rules.formsNotOut].filter((form) => /(^|\.)irs\.gov$/.test("url" in form ? new URL(form.url).hostname : form.site));
     const others = federal.filter((form) => form.id !== "F1040" && form.id !== "SA");
     expect(others.length).toBeGreaterThan(15);
+    expect(others.map((form) => form.id)).toContain("S3A");
     const counted = { yes: 0, no: 0 };
     for (const file of readdirSync(FOLDER).filter((name) => name.endsWith(".json"))) {
       const input = (JSON.parse(readFileSync(resolve(FOLDER, file), "utf8")) as { input: EngineInput }).input;
@@ -122,11 +124,9 @@ describe("California's 2026 attachments: forms to fill in yourself", () => {
         expect(others.some((form) => evaluation.evaluate("p1", form.applies).value === null), file).toBe(true);
         continue;
       }
-      // The person preparing's return: on a joint return, the spouse's forms are on it too. Schedule 3-A is new in 2026,
-      // so 2025's forms don't have it: Form 1040 (2026) attaches it with an amount on line 27a, 28, 29 or 30, its line 2.
+      // The person preparing's return: on a joint return, the spouse's forms are on it too.
       const has =
         others.some((form) => evaluation.evaluate("p1", form.applies).value === true) ||
-        (evaluation.line("p1", "S3A.2").value?.isPositive() ?? false) ||
         formsToAdd(rules, evaluation, "p1").some((each) => attached.some((form) => each.form.startsWith(form)));
       expect(value, file).toBe(has ? "1" : "0");
       counted[has ? "yes" : "no"] += 1;
@@ -139,9 +139,13 @@ describe("California's 2026 attachments: forms to fill in yourself", () => {
     const both = golden("ca-renter-joint-together-homeowner").input;
     both.answers.p1 = { ...both.answers.p1, caEstimatedPayments: "600" };
     both.answers.p2 = { ...both.answers.p2, caEstimatedPayments: "400" };
-    expect(named(both, ESTIMATES)[0]?.why).toBe(
-      "because you and your spouse each made California estimated tax payments for 2026, which line 72 adds together on your joint return ($1,000.00): the statement explains that the payments were made under both your social security numbers (or ITINs) (Form 540 Booklet, line 72)",
+    // Each entry can hold a payment made jointly, a refund applied from last year or an extension payment, which the
+    // Booklet's statement isn't for: the words name the payments each of them made separately, and ask nothing more.
+    const why = named(both, ESTIMATES)[0]?.why;
+    expect(why).toBe(
+      "because you and your spouse each entered California estimated tax payments for 2026, which line 72 adds together on your joint return ($1,000.00). If each of you made your payments separately, under your own social security number (or ITIN), the statement explains that the payments were made under both your numbers (Form 540 Booklet, line 72)",
     );
+    expect(why).toContain("If each of you made your payments separately");
     // The spouse's side of the joint return names none: the joint Form 540 is the person preparing's.
     const fromSpouse = formsToAdd(rules, new Evaluation(rules, both), "p2").map((each) => each.form);
     for (const form of [FTB3805P, FEDERAL_COPY, ESTIMATES, DOCTOR]) expect(fromSpouse).not.toContain(form);
@@ -232,13 +236,37 @@ describe("California's 2026 notes: what is left to write by hand", () => {
       { ...loss.slips[0]!, boxes: { ...loss.slips[0]!.boxes, "1A": "3000" } },
     ];
     expect(new Evaluation(rules, loss).result().people[0]!.unhandled).toContain("A business loss (Schedule C) isn't worked out by this app yet");
+    // No business: wages of $9,000.40 with $0.60 of a nonqualified plan's pension in them round to $8,999 on line 16
+    // and $9,000 on line 19, but line 18 has nothing, so no lines 18a to 18e, and the federal copy (named for Schedule
+    // 3-A) without FTB 3514's sentence.
+    const cents = inCalifornia(golden("eic-no-child").input);
+    cents.slips = cents.slips.map((slip) => ({ ...slip, boxes: { ...slip.boxes, 1: "9000.40", 16: "9000.40", NQ: "0.60" } }));
+    const evaluation = new Evaluation(rules, cents);
+    expect([evaluation.line("p1", "F3514.16").value?.toString(), evaluation.line("p1", "F3514.19").value?.toString()]).toEqual(["8999", "9000"]);
+    expect(evaluation.line("p1", "CAL.form3514").value?.toString()).toBe("1");
+    expect(evaluation.line("p1", "CAL.form3514Business").value?.toString()).toBe("0");
+    expect(caNotes(cents).map(words)).toContain(LINES_1);
+    expect(caNotes(cents).map(words)).not.toContain(LINES_18);
+    const copy = named(cents, FEDERAL_COPY);
+    expect(copy).toHaveLength(1);
+    expect(copy[0]!.why).not.toMatch(/FTB 3514 asks for it too/);
+    // A joint return where only the spouse has a business ($4,000 of income, $500 of supplies): line 18 is theirs.
+    const spouseBusiness = golden("ca-joint-young-children").input;
+    const selfEmployed = Object.fromEntries(Object.entries(golden("ca-self-employed-parent").input.answers.p1!).filter(([key]) => /^business|^hasSelfEmployment$/.test(key)));
+    spouseBusiness.answers.p1 = { ...spouseBusiness.answers.p1, qbiLossCarryforward: false };
+    spouseBusiness.answers.p2 = { ...spouseBusiness.answers.p2, ...selfEmployed, businessSupplies: "500", notaryFees: false, medicaidWaiverPayments: false, qbiLossCarryforward: false };
+    spouseBusiness.slips = [...spouseBusiness.slips, { id: "p2-nec-0", person: "p2", type: "NEC", issuer: "Studio", boxes: { "1A": "4000" } }];
+    const joint = new Evaluation(rules, spouseBusiness);
+    expect([joint.line("p1", "SC.31").value?.toString(), joint.line("p2", "SC.31").value?.toString()]).toEqual(["0", "3500"]);
+    expect(joint.line("p1", "CAL.form3514Business").value?.toString()).toBe("1");
+    expect(caNotes(spouseBusiness).map(words)).toContain(LINES_18);
     // No California EITC, Young Child or Foster Youth Tax Credit: no FTB 3514.
     expect(caNotes(golden("ca-single-renter").input).join("\n")).not.toContain("FTB 3514");
   });
 
-  it("says where an HSA's gains go when Schedule CA adds what the HSA earned (sca-G11)", () => {
+  it("says where an HSA's gains and losses go when Schedule CA adds what the HSA earned (sca-G11)", () => {
     expect(caNotes(golden("ca-hsa-wages").input).map(words)).toContain(
-      "California's Schedule CA (540): Taxi puts everything your HSA earned in 2026 on line 2b, column C, where the instructions put an HSA's interest and other earnings. A gain or loss from selling investments inside the HSA goes instead on California's Schedule D (540), which Taxi doesn't prepare, and from it on line 7a, column C: if your HSA's statement shows one, move that part there. For a gain, on a return without a capital loss, the total stays the same; otherwise Schedule D (540) may change it (Schedule CA (540) instructions, lines 2 and 7a)",
+      "California's Schedule CA (540): Taxi puts everything your HSA earned in 2026 on line 2b, column C, where the instructions put an HSA's interest and other earnings. A gain or loss from selling investments inside the HSA goes instead on California's Schedule D (540), which Taxi doesn't prepare, and from its line 12a or 12b on line 7a, column C for a gain or column B for a loss: if your HSA's statement shows one, move that part there. For a gain, on a return without a capital loss, the total stays the same; otherwise Schedule D (540) may change it (Schedule CA (540) instructions, lines 2 and 7a)",
     );
     expect(caNotes(golden("ca-hsa-medical-still-standard").input).join("\n")).not.toContain("HSA");
   });

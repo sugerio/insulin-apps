@@ -921,9 +921,9 @@ export const usTaxBasics: DocTopic = {
             tax withheld, on its front. When your federal return has forms or schedules other than Schedules A and B, a copy of it goes behind
             Form 540 and its California forms; FTB 3514 asks for it too with business income, with Schedules C and SE. Some lines ask for an
             attachment of their own: form FTB 3805P for the 2½% tax on an early distribution on line 63, with "FTB 3805P" written to the left of
-            the amount; on a joint return where you each paid California estimated tax, a statement on the front of Form 540 that the payments
-            were made under both your numbers (line 72); and, the first year you claim the blind exemption credit (line 8), a doctor's statement
-            on its back that you are visually impaired.
+            the amount; on a joint return where each of you made California estimated tax payments separately, under your own number, a
+            statement on the front of Form 540 that the payments were made under both your numbers (line 72); and, the first year you claim the
+            blind exemption credit (line 8), a doctor's statement on its back that you are visually impaired.
           </p>
           <InApp>
             On a 2026 California return, Finish and the worksheet name form FTB 3805P, the copy of the federal return, the statement of your

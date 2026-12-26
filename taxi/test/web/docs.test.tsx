@@ -204,6 +204,19 @@ describe("the in-app Docs", () => {
     expect(us2026).not.toMatch(/For now, Taxi doesn't work out a 2026 care credit/);
   });
 
+  it("say what California 2026 excludes of military retired pay and Survivor Benefit Plan annuities, and what each 1099-R asks, in the app and in the public docs (SUG-9212)", async () => {
+    const said = [
+      /From 2025 to 2029, California doesn't tax up to \$20,000 of retired pay for service in the uniformed services, and up to \$20,000 of Survivor Benefit Plan annuities, when federal AGI is \$125,000 or less \(\$250,000 filing jointly or as a qualifying surviving spouse\), on Schedule CA, line 5, column B; on a joint return, the \$20,000 of each type is for the two spouses together\. It doesn't tax railroad retirement either\./,
+      /On a 2026 California return, each Form 1099-R from a pension or plan with an amount in box 2a asks what it pays: retired pay for your service in the uniformed services, a Survivor Benefit Plan annuity, your share as a former spouse of a service member's retired pay, railroad retirement \(a Form RRB-1099-R\), or none of these; left empty, it is none of these\. Taxi subtracts the first two, up to \$20,000 of each\. It doesn't work out a Form RRB-1099-R, or a former spouse's share with federal AGI at or under the limit, which the law doesn't say the exclusion covers: the return says so, and isn't printed\. Taxi's 2025 California return doesn't ask it, and subtracts none of them\./,
+    ];
+    await renderApp("/docs/us-tax-basics");
+    const section = ((await screen.findByRole("heading", { level: 2, name: "2026 US returns" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    for (const each of said) expect(section).toMatch(each);
+    const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8");
+    const us2026 = markdown.slice(markdown.indexOf("## 2026 US returns"), markdown.indexOf("## Virginia's Form 760 (2026)")).replace(/\s+/g, " ");
+    for (const each of said) expect(us2026).toMatch(each);
+  });
+
   // California's and New York's agencies haven't confirmed whether a return printed on their own forms needs their
   // approval, and the Docs say so where they say Taxi prints on them (SUG-8457).
   const CAUTION = "California's Franchise Tax Board and New York's Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs their approval: Finish and the worksheet say so.";

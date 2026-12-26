@@ -627,7 +627,10 @@ benefits ($2,500 married filing separately), so what the federal return leaves o
 income on Schedule CA, and FTB 3506 counts the care left after the $5,000. Its itemized deductions start from Schedule A
 before the 0.5% floor on gifts and the cut in the 37% bracket. The California earned income tax credit is for earned
 income and AGI under $34,051, and is at least $1 for anyone who qualifies; the Young Child and Foster Youth Tax Credits
-are up to $1,229.
+are up to $1,229. From 2025 to 2029, California doesn't tax up to $20,000 of retired pay for service in the uniformed
+services, and up to $20,000 of Survivor Benefit Plan annuities, when federal AGI is $125,000 or less ($250,000 filing
+jointly or as a qualifying surviving spouse), on Schedule CA, line 5, column B; on a joint return, the $20,000 of each
+type is for the two spouses together. It doesn't tax railroad retirement either.
 
 New York lowers its first five rates by 0.1 point (3.90% to 5.90%) and subtracts the federal deduction for qualified
 tips, up to $25,000. Its child and dependent care credit is its own from 2026, refundable: 55% of the care with New York
@@ -643,7 +646,13 @@ in each zone. The Empire State child credit is $500 for each child of 4 to 16 in
 In Taxi, a 2026 California or New York return asks once, on Personal info, whether you lived all of 2026 in the state
 you lived in on December 31, and a W-2 with wages or tax for another state stops it, as for any state's return. Taxi
 gives the 2026 Empire State child credit, $500 for a child of 4 to 16. California doesn't allow
-the mortgage insurance premiums of a Form 1098's box 5: a California return that itemizes takes them out on Schedule CA. California's 2026 AGI
+the mortgage insurance premiums of a Form 1098's box 5: a California return that itemizes takes them out on Schedule CA. On a 2026
+California return, each Form 1099-R from a pension or plan with an amount in box 2a asks what it pays: retired pay for
+your service in the uniformed services, a Survivor Benefit Plan annuity, your share as a former spouse of a service
+member's retired pay, railroad retirement (a Form RRB-1099-R), or none of these; left empty, it is none of these. Taxi
+subtracts the first two, up to $20,000 of each. It doesn't work out a Form RRB-1099-R, or a former spouse's share with
+federal AGI at or under the limit, which the law doesn't say the exclusion covers: the return says so, and isn't printed.
+Taxi's 2025 California return doesn't ask it, and subtracts none of them. California's 2026 AGI
 limitation amounts aren't published yet, so Taxi doesn't prepare a California return with a federal AGI over 2025's
 amounts ($252,203, or $504,411 filing jointly and $378,310 as head of household) until they are. A New York return with
 care expenses isn't worked out where its care credit may differ from what Taxi can work out: for a married head of

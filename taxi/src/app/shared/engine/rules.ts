@@ -193,7 +193,9 @@ export interface SlipType {
    * Boxes the person enters that aren't printed on the slip, so AI reading leaves them to the person: a W-2's box NQ, the
    * part of box 1 that is a pension from a nonqualified plan. Each has the help the slip's page shows; it is needed
    * (`neededBoxes`) on a slip whose box `neededWith` holds an amount other than 0, and can't be more than box `atMost`.
-   * Left empty where it isn't needed, it is 0.
+   * Left empty where it isn't needed, it is 0. Or a code box the person picks a code in, each with its words (`choices`):
+   * a 1099-R's box CA5B, what it pays (uniformed services retired pay, a Survivor Benefit Plan annuity), never needed, and
+   * left empty it matches no code.
    */
   asked: Record<string, AskedBox>;
   /** A receipt or notice rather than a numbered slip: its "boxes" are amounts with no number printed beside them. */
@@ -209,6 +211,13 @@ export interface AskedBox {
   help: string;
   neededWith?: string;
   atMost?: string;
+  /** For a code box: each of its codes' words on screen (a 1099-R's box CA5B: USRP is retired pay for my service in the uniformed services). */
+  choices?: Record<string, string>;
+  /**
+   * Shown only on a slip whose box `shownWith` holds an amount other than 0, and only where the return reads it (`askedShown`):
+   * a 1099-R's box CA5B with an amount in box 2a, on a California return.
+   */
+  shownWith?: string;
 }
 
 /**
@@ -221,6 +230,17 @@ export function neededBoxes(slipType: Pick<SlipType, "asked"> | undefined, boxes
   return Object.entries(slipType?.asked ?? {})
     .filter(([box, asked]) => asked.neededWith !== undefined && (boxes[box] ?? "").trim() === "" && /[1-9]/.test(boxes[asked.neededWith] ?? ""))
     .map(([box]) => box);
+}
+
+/**
+ * Whether a slip's page shows an asked box: always, but one with `shownWith` (a 1099-R's box CA5B), only on a slip whose
+ * `shownWith` box holds an amount other than 0 (as typed: `9,000.`), and only where the return reads it: `read` is the
+ * return's `askedBoxes` (PersonResult), `R.CA5B`. A return that doesn't read it isn't changed by it, so it isn't asked.
+ */
+export function askedShown(slipType: Pick<SlipType, "id" | "asked">, box: string, boxes: Record<string, string>, read: readonly string[]): boolean {
+  const asked = slipType.asked[box];
+  if (asked?.shownWith === undefined) return true;
+  return read.includes(`${slipType.id}.${box}`) && /[1-9]/.test(boxes[asked.shownWith] ?? "");
 }
 
 export const HINT_KINDS = ["saving", "info", "warning"] as const;
@@ -1024,7 +1044,18 @@ export const compiledRulesSchema = z.strictObject({
       otherNames: z.array(z.string()).optional(),
       aliases: z.record(z.string(), z.record(z.string(), z.array(z.string()))).optional(),
       lowered: z.array(z.string()).optional(),
-      asked: z.record(z.string(), z.strictObject({ help: z.string(), neededWith: z.string().optional(), atMost: z.string().optional() })).optional(),
+      asked: z
+        .record(
+          z.string(),
+          z.strictObject({
+            help: z.string(),
+            neededWith: z.string().optional(),
+            atMost: z.string().optional(),
+            choices: z.record(z.string(), z.string()).optional(),
+            shownWith: z.string().optional(),
+          }),
+        )
+        .optional(),
       receipt: z.boolean(),
       printedYears: z.array(z.number().int()).min(1),
       name: z.string().optional(),
@@ -1128,7 +1159,12 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
         title: text(entry, slip.title),
         about: text(entry, slip.about),
         boxes: texts(entry, slip.boxes),
-        asked: Object.fromEntries(Object.entries(slip.asked ?? {}).map(([box, asked]) => [box, { ...asked, help: text(entry, asked.help) }])),
+        asked: Object.fromEntries(
+          Object.entries(slip.asked ?? {}).map(([box, asked]) => [
+            box,
+            { ...asked, help: text(entry, asked.help), ...(asked.choices === undefined ? {} : { choices: texts(entry, asked.choices) }) },
+          ]),
+        ),
         ...(slip.name === undefined ? {} : { name: text(entry, slip.name) }),
       };
       return [id, { id, ...slip, otherNames: slip.otherNames ?? [], aliases: slip.aliases ?? {}, lowered: slip.lowered ?? [], ...words } satisfies SlipType];
@@ -1172,8 +1208,23 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
     for (const [box, asked] of Object.entries(slip.asked)) {
       // An amount the person enters, compared with amounts: never a code, a count or a box that changes nothing.
       const amountBox = (each: string) => each in slip.boxes && !(each in slip.codes) && !slip.counts.includes(each);
-      if (!amountBox(box) || slip.informational.includes(box)) fail(`slips.${slip.id}`, `asked box ${box} must be one of its amount boxes, not informational`);
-      for (const other of [asked.neededWith, asked.atMost]) if (other !== undefined && (other === box || !amountBox(other))) fail(`slips.${slip.id}`, `asked box ${box}: ${other} isn't another of its amount boxes`);
+      if (box in slip.codes) {
+        // Or a code the person picks (a 1099-R's box CA5B), from its codes alone, each with its words; left empty it is
+        // no code, so it is never needed, and has no amount to cap.
+        const codes = slip.codes[box]!;
+        const words = Object.keys(asked.choices ?? {});
+        if (slip.otherNames.includes(box) || words.length !== codes.length || codes.some((code) => !words.includes(code))) {
+          fail(`slips.${slip.id}`, `asked code box ${box} gives the words of each of its codes, and only those, in choices`);
+        }
+        if (asked.neededWith !== undefined || asked.atMost !== undefined) fail(`slips.${slip.id}`, `asked code box ${box} is never needed or capped: left empty, it matches no code`);
+      } else {
+        if (!amountBox(box) || slip.informational.includes(box)) fail(`slips.${slip.id}`, `asked box ${box} must be one of its amount boxes, not informational`);
+        if (asked.choices !== undefined) fail(`slips.${slip.id}`, `asked box ${box} has choices, so it is a code box: give it its codes`);
+        for (const other of [asked.neededWith, asked.atMost]) if (other !== undefined && (other === box || !amountBox(other))) fail(`slips.${slip.id}`, `asked box ${box}: ${other} isn't another of its amount boxes`);
+      }
+      if (asked.shownWith !== undefined && (asked.shownWith === box || !amountBox(asked.shownWith))) {
+        fail(`slips.${slip.id}`, `asked box ${box}: shownWith ${asked.shownWith} isn't another of its amount boxes`);
+      }
     }
     for (const box of slip.lowered) {
       if (!(box in slip.boxes) || box in slip.codes || slip.counts.includes(box) || slip.informational.includes(box)) fail(`slips.${slip.id}`, `lowered box ${box} must be one of its amount boxes, not informational`);

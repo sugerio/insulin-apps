@@ -665,13 +665,15 @@ lines:
   OH.qualifyingSelf:
     label: Qualifying income for the joint filing credit, this person's
     formula: >-
-      round(max(0, sum(W2.box1) + sumWhere(RIRA.box2A, RIRA.box7A, "1", "2", "3", "4", "7")
-      + sumWhere(R.box2A, R.box7A, "1", "2", "3", "4", "7") - line.OH.ownMilitaryPay - line.OH.ownMilitaryRetirement
+      round(max(0, sum(W2.box1) + sumWhere(RIRA.box2A, RIRA.box7A, "1", "2", "3", "4", "7", "G")
+      + sumWhere(R.box2A, R.box7A, "1", "2", "3", "4", "7", "G") - line.OH.ownMilitaryPay - line.OH.ownMilitaryRetirement
       + if(line.OHBUS.14 > 0, line.SC.31 * line.OHBUS.14 / line.OHBUS.10, 0)), 0)
     source: >-
       IT 1040 Instructions (2026 draft), p. 35, line 11 and its example: wages, and taxable pensions and IRA
-      distributions, less the military pay and retirement deducted, and the person's share of the business income left
-      after the business income deduction (Schedule of Business Income line 14); not reduced by adjustments to income
+      distributions (box 2a with code G included, a rollover to a Roth account or employer contributions made Roth, as
+      federal AGI holds it: US.ownPensionTaxable, US.ownIraTaxable), less the military pay and retirement deducted, and
+      the person's share of the business income left after the business income deduction (Schedule of Business Income
+      line 14); not reduced by adjustments to income
   OH.qualifyingSpouse:
     label: Qualifying income for the joint filing credit, the spouse's
     formula: "if(line.OH.joint == 1, spouse.line.OH.qualifyingSelf, 0)"

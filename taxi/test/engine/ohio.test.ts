@@ -197,6 +197,27 @@ describe("Ohio's 2026 return (Form IT 1040)", () => {
     expect(evaluation.line("p1", "OH.jointStatement").value?.toString()).toBe("1");
   });
 
+  it("counts a taxable code G rollover as the joint filing credit's qualifying income, as Ohio AGI holds it", () => {
+    // $60,000 of wages, and a spouse whose only income is an in-plan Roth rollover: box 2a's $10,000 is in federal and
+    // Ohio AGI, and isn't interest, dividends, capital gains, rents or royalties. MAGI less two $2,150 exemptions is
+    // $65,700, the tax $332 plus 2.75% of $39,650, $1,422, and its 10% is $142. A rollover to a traditional IRA (box 2a
+    // 0) is in neither, and leaves the spouse under $500.
+    const couple = (taxable: string) => {
+      const input = golden("oh-joint-children");
+      input.family = { ...input.family, dependants: [] };
+      input.slips = [
+        { id: "w1", person: "p1", type: "W2", issuer: "Northwind", boxes: { "1": "60000", "2": "6000", "4": "3720", "5": "60000", "6": "870", "15": "OH", "16": "60000", "17": "1500" } },
+        { id: "r1", person: "p2", type: "R", issuer: "Old 401k", boxes: { "1": "10000", "7A": "G", "2A": taxable } },
+      ];
+      for (const id of ["p1", "p2"]) input.answers[id] = { ...input.answers[id], oh529: "0", ohHealthPremiums: "0", ohMedicalCare: "0", ohMilitaryRetirement: "0" };
+      input.answers.p2 = { ...input.answers.p2, hasWages: false, hasPension: true, rothIraRollover: "0" };
+      const evaluation = new Evaluation(rules, input);
+      return ["OH.qualifyingSelf", "OH.qualifyingSpouse", "OHCR.11"].map((id) => evaluation.line("p1", id).value?.toString());
+    };
+    expect(couple("10000")).toEqual(["60000", "10000", "142"]);
+    expect(couple("0")).toEqual(["60000", "0", "0"]);
+  });
+
   it("says on the worksheet what Taxi doesn't prepare, and what goes with the return", () => {
     const toDo = (input: EngineInput) => {
       const evaluation = new Evaluation(rules, input);

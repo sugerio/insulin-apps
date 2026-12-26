@@ -81,7 +81,8 @@
 "inmateWages":false,
 "hasForeignAccounts":false,
 "foreignTrust":false,
-"hasOtherInterest":false
+"hasOtherInterest":false,
+"vaDependantClaims":false
 }
 },
 "slips":[

@@ -82,6 +82,8 @@ const ALWAYS_ZERO: Record<string, string> = {
   "CALSCOPE.coverage": "the health coverage penalty (FTB 3853): zero, or says so",
   "CALSCOPE.youngChild": "the Young Child Tax Credit with no earned income: zero, or says so",
   "CALSCOPE.hsa": "medical expenses paid from an HSA that Schedule CA, Part II, line 4, column C doesn't take (some not counted under IRC 213, or the limitation's two readings): zero, or says so (us-2026 ca-hsa-medical-*-refused.json)",
+  "CALSCOPE.kiddie": "a child's unearned income taxable by California over $2,700 (form FTB 3800), from 2026: zero, or says so (us-2026 ca-ftb3800-other-state-bonds.json)",
+  "CALSCOPE.credits": "Form 540 line 43's Joint Custody and Senior Head of Household credits and the prior year AMT credit (FTB 3510), from 2026: zero, or says so (us-2026 ca-joint-custody-hoh-credit.json, ca-senior-hoh-credit.json, ca-prior-year-amt-credit.json)",
   // New York: each NYSCOPE line is zero, or says what the New York return doesn't handle (test/engine/new-york.test.ts).
   "NYSCOPE.return": "situations the New York return doesn't handle yet: zero, or says so",
   "NYSCOPE.careIndividuals": "someone New York's 2026 care credit may count differently from Form 2441: zero, or says so (ny-care-*-refused.json)",

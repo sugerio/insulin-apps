@@ -63,6 +63,25 @@ code in lower case (`states/il/`), in any `.yaml` files there:
 - its forms, and their layouts: `npm run form-layout -- us/<year> IL1040=<pdf>` writes a state's form's layout in its
   own folder, as `form-layout.yaml`.
 
+**How a form is written in.** A form's amounts follow its agency's host (`amountStyleOf` in
+`src/app/shared/engine/forms.ts`: brackets and commas, or New York's minus sign and no commas) unless its entry in
+`forms` says otherwise, as Virginia's, Ohio's and Pennsylvania's forms ask (SUG-10745 §5):
+
+- `capitals: true`: every name and word Taxi writes on it in capitals;
+- `ticks: oval`: a tick is an oval filled to its box, so every tick box the form fills needs its width and height in
+  the layout (`ticks: { single: [page, x, y, width, height] }`);
+- `negative: marked`: its amounts are written unsigned, and each line that can be negative names the tick box that
+  marks it, `negative: { fill: <box> }` (a LOSS box or oval, filled) or `negative: { minus: <box> }` (Ohio's sign box,
+  a "-" written in it). A negative amount on a line with none refuses printing (409), so a loss is never written as a
+  gain;
+- an amount whose place is a comb of the layout, `combs: { "1": [page, x, y, cell, cells] }`, is written one digit
+  per cell, right-aligned to its last cell, with no comma, on a form in whole dollars that writes its amounts
+  unsigned; an amount with more digits than cells, or with cents, refuses printing.
+
+Where `npm run form-layout` places a form by its fill-in fields (`scripts/form-irs.ts`), it reads what the entry needs
+from them: each tick box's size, and each comb its label numbers as that line's amount comb, with its cells. A form with
+a French version, or copied by hand, has none of these settings.
+
 From 2026, a state's return shares the machinery of `rules/us/2026/state-returns.yaml`: the state tax withheld on the
 person's own forms for the state they lived in on December 31 (`ST.ownWithheld`, `ST.ownWages`: `sumWhere` takes
 `person.province` as a code), and the refusals every state's return makes, which its own scope line adds

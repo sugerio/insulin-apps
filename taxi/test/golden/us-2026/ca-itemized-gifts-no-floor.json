@@ -57,7 +57,9 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "mortgageSharedBorrower":"no",
-"mortgageOverValue":"no"
+"mortgageOverValue":"no",
+"caJointCustody":false,
+"caPriorYearAmt":false
 }
 },
 "slips":[

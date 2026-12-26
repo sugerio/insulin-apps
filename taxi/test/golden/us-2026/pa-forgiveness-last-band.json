@@ -71,6 +71,7 @@
 "paExtensionPayment":"0",
 "paUseTax":"0",
 "paSpInsurance":"0",
+"qualifyingChildOfOther":"no",
 "medicaidWaiverPayments":false
 }
 },

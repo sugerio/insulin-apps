@@ -139,6 +139,7 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
     iraRollover: { field: "c1_35[0]", label: "1. Rollover" },
     pensionRollover: { field: "c1_38[0]", label: "1. Rollover" },
     benefitsLivedApart: { field: "c1_42[0]", label: "lived apart from your spouse the entire year" },
+    noEic: { field: "c2_13[0]", label: "If you do not want to claim the E I C, check here" },
     noScheduleD: { field: "c1_43[0]", label: "Schedule D not required" },
   },
   // Line 22's table: each car's interest deducted here, column (iii), one row for each spouse's car.

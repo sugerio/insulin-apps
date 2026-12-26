@@ -437,12 +437,20 @@ export class Evaluation {
         ...(notes.length > 0 ? { notes } : {}),
       };
     }
-    // dependant.age, dependant.birthMonth, dependant.answer.<question>
+    // dependant.age, dependant.birthMonth, dependant.youngerThanYou, dependant.answer.<question>
     if (rest[0] === "age") {
       return { value: Dec.of(this.input.year - Number(dependant.birthDate.slice(0, 4))), status: "complete", label: `${dependant.name}: age on December 31`, reads: [] };
     }
     if (rest[0] === "birthMonth") {
       return { value: Dec.of(Number(dependant.birthDate.slice(5, 7))), status: "complete", label: `${dependant.name}: month of birth`, reads: [] };
+    }
+    if (rest[0] === "youngerThanYou") {
+      // Born on a later date than the person whose return claims them, or, filing jointly, than either spouse: ISO dates
+      // compare as text. The same date isn't younger.
+      const claimer = dependant.claimedBy ?? this.selfId();
+      const adults = this.input.family.filingStatus === "joint" ? this.input.people : this.input.people.filter((each) => each.id === claimer);
+      const younger = adults.some((each) => dependant.birthDate > each.birthDate);
+      return { value: Dec.of(younger ? 1 : 0), status: "complete", label: `${dependant.name}: younger than you`, reads: [] };
     }
     const question = this.rules.questions.get(rest[1]!)!;
     return { ...this.answerNode(question, dependant.answers?.[question.id]), label: `${dependant.name}: ${question.ask}` };

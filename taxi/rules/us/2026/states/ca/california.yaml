@@ -552,6 +552,23 @@ lines:
     label: California situations this app doesn't handle yet
     formula: >-
       line.ST.scope + line.CALSCOPE.coverage + line.CALSCOPE.youngChild + line.CALSCOPE.hsa + line.CALSCOPE.agiLimitation
+      + line.CALSCOPE.careFixB
+  # Fix B's California part (Chengjun Yuan's answer on SUG-9142: FTB 3506 counts no one whose ITIN is applied for with
+  # Form W-7 sent with the return), which #140 (SUG-8922) builds in the shared FTB 3506 lines: until it merges, 2026
+  # refuses the California return it changes, with care counted and federal AGI within FTB 3506's limit (Taxi Lead's
+  # decision on SUG-10487, option a). A deliberate interim refusal, wider than #140 and not its result: it also refuses
+  # a household where #140 works out FTB 3506 for the other qualifying persons, and a person with no care of their own.
+  # When #140 is carried into this folder, #140's DEP.caCareQualifies lines replace these two (SUG-4238).
+  DEP.caCareFixBApplying:
+    each: dependant
+    label: A qualifying person on Form 2441 whose ITIN is applied for with Form W-7 (1 for yes)
+    formula: 'if(line.DEP.careQualifies == 0, 0, if(dependant.answer.hasSSN, 0, if(dependant.answer.dependantTin == "applying", 1, 0)))'
+    source: "3506 instructions, line 2, column (b): each qualifying person's SSN, or the ITIN they have been issued; R&TC 17052.6 and IRC 21(e)(10) (SUG-9142)"
+  CALSCOPE.careFixB:
+    label: A qualifying person whose ITIN is applied for, on the California care credit, until Fix B merges
+    formula: >-
+      if(line.US.careExpenses == 0 or line.US.careUnmarried == 0, 0, if(line.F540.13 > param.caCareAgiLimit, 0, if(sum(dependants.DEP.caCareFixBApplying) > 0,
+      unsupported("Someone counted for the federal credit for child and dependent care expenses has an ITIN applied for with Form W-7 sent with this return: California's form FTB 3506 counts a qualifying person only with an ITIN already issued, which this app doesn't work out for {year} yet"), 0)))
   CALSCOPE.residency: null
   CALSCOPE.withholding: null
   CAL.ownOtherStateTax: null

@@ -1378,7 +1378,11 @@ export const usTaxBasics: DocTopic = {
             head of household) until they are. A New York return with care expenses isn't worked out where its care credit may differ from
             what Taxi can work out: for a married head of household who didn't
             live apart from their spouse for the last 6 months of the year, for a child under 13 who is your dependent as a qualifying
-            relative, or for someone who can't care for themselves and isn't your dependent.
+            relative, or for someone who can't care for themselves and isn't your dependent. For now, Taxi doesn't prepare a 2026 California
+            return that can claim California's care credit (federal AGI of $100,000 or less) where someone counted for the federal care credit
+            has an ITIN applied for with Form W-7, nor a 2026 New York return that can claim New York's care credit where you, or your spouse
+            filing jointly, have an ITIN applied for or no number, or a qualifying individual has an ITIN applied for or an ATIN: the return
+            says so.
           </InApp>
           <InApp>
             <b>Returns</b> offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT

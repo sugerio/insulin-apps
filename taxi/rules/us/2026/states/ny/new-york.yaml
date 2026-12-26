@@ -396,13 +396,13 @@ questions:
     default: false
 
 lines:
-  # NY-4: the federal tips deduction, subtracted (line 31, through Form IT-225, whose code for it isn't published yet).
+  # NY-4: the federal tips deduction, subtracted (line 31, through Form IT-225, code S-145).
   IT201.31:
     label: Other New York subtractions (Form IT-225), qualified tips
     formula: "round(min(param.nysTipsLimit, line.S1A.13), 0)"
     source: >-
       Tax Law 612(c)(48) (Ch. 59 of 2026, Part B): the federal deduction for qualified tips (IRC 224, Schedule 1-A, line
-      13), up to $25,000; it goes on line 31 through Form IT-225, whose {year} code for it isn't published yet
+      13), up to $25,000; IT-225-I (2026), code S-145, to line 31 through Form IT-225
   IT201.32:
     label: New York subtractions
     formula: "line.IT201.26 + line.IT201.27 + line.IT201.28 + line.IT201.29 + line.IT201.30 + line.IT201.31"
@@ -572,7 +572,7 @@ lines:
     label: New York situations this app doesn't handle yet
     formula: >-
       line.ST.scope + line.NYSCOPE.locality + line.NYSCOPE.adjustments + line.NYSCOPE.withholding + line.NYSCOPE.mctmt
-      + line.NYSCOPE.realProperty + line.NYSCOPE.care + line.NYSCOPE.careIndividuals + line.NYSCOPE.pension
+      + line.NYSCOPE.realProperty + line.NYSCOPE.care + line.NYSCOPE.careIndividuals + line.NYSCOPE.pension + line.NYSCOPE.careFixB
   # A married head of household not treated as unmarried: Tax Law 606(c-2)(2)(A)(ii) gives them no credit, while the
   # 2026 IT-216-I bars only the Married filing separate return status. Refused, as for 2025 (SUG-8992 O9), but only
   # where the two readings differ, with care New York counts: with only line 12 benefits or a carryover, the credit is 0
@@ -622,6 +622,31 @@ lines:
       otherwise be claimed as a dependent", not IRC 21(b)(1)'s tests; IT-216-I (2026), Line 1: "List all qualifying
       individuals as it is possible to have no expenses for a qualifying individual". Only where IT-216 can give a
       credit: not for someone another can claim ((2)(A)(i)), nor filing separately without living apart ((2)(A)(ii))
+  # Fix B's New York part (Chengjun Yuan's answer on SUG-9064: the qualifying individuals' numbers, Tax Law
+  # 606(c-2)(4); Taxi Lead's decision on SUG-8922: IT-216 names no ATIN), which #140 builds for 2025: until it is carried
+  # into NY-5, 2026 refuses the New York return with care where a qualifying individual's ITIN is applied for with Form
+  # W-7 or their number is an ATIN, and where you, or your spouse on a joint return, have no number #140's 2025 rule
+  # takes (NYS.ownCareNumber there: an ITIN applied for, or none). The filer and spouse are in Chengjun Yuan's role set
+  # on SUG-9064; whether 2026 still asks for their numbers is Chengjun Yuan's question on SUG-10487, so until it is
+  # answered this refuses under both readings (Taxi Lead's decision on SUG-10487, option a). A deliberate interim
+  # refusal, wider than #140 and not its result: where these are refused for an ITIN applied for or no number, #140
+  # gives New York's credit as 0 with a note (NYCAREPENDING, NYCARENONE); an ATIN, #140 refuses too (DEP.nyCareAtin).
+  # When #140 is carried into NY-5, a 2026 version of its NYS.careNumbers replaces these three lines (SUG-4238).
+  DEP.nyCareFixBNumber:
+    each: dependant
+    label: A New York qualifying individual whose ITIN is applied for with Form W-7, or who has an ATIN (1 for yes)
+    formula: 'if(line.DEP.nyCareQualifies == 0, 0, if(dependant.answer.hasSSN, 0, if(dependant.answer.dependantTin == "applying" or dependant.answer.dependantTin == "atin", 1, 0)))'
+    source: "IT-216-I (2026), Definitions: a citizen or national of the United States, or has an ITIN issued by the IRS; IT-216 (2026), line 1, column E: SSN or ITIN; Tax Law 606(c-2)(4)"
+  NYS.ownCareFixBNumber:
+    label: Has a number #140's New York care credit takes for you or your spouse, until Fix B is carried (1 for yes)
+    formula: 'if(answer.hasValidSSN, 1, if(answer.tin == "ssn" or answer.tin == "itin" or answer.tin == "renewing", 1, 0))'
+    source: "IT-216-I (2025), Line 3 column E: a valid SSN, or an ITIN the IRS has issued; Chengjun Yuan's role set on SUG-9064 (#140's NYS.ownCareNumber)"
+  NYSCOPE.careFixB:
+    label: A number New York's care credit may not take, for you, your spouse or a qualifying individual, until Fix B is carried
+    formula: >-
+      if(line.NYS.careExpensesPaid == 0, 0, if(line.US.claimable == 1 or line.US.careUnmarried == 0, 0,
+      if(line.NYS.ownCareFixBNumber == 0 or (line.US.joint == 1 and spouse.line.NYS.ownCareFixBNumber == 0) or sum(dependants.DEP.nyCareFixBNumber) > 0,
+      unsupported("New York's credit for child and dependent care may need a social security number or an ITIN already issued for you, for your spouse on a joint return and for each qualifying individual on Form IT-216. On this return you or your spouse have an ITIN applied for with Form W-7 sent with it, or no number, or someone counted for the credit has an ITIN applied for or an adoption taxpayer identification number (ATIN), which this app doesn't work out for {year} yet"), 0)))
   NYSCOPE.residency: null
   NYS.ownOtherStateTax: null
   NYSCOPE.withholding:

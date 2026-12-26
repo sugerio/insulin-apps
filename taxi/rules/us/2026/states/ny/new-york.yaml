@@ -396,13 +396,13 @@ questions:
     default: false
 
 lines:
-  # NY-4: the federal tips deduction, subtracted (line 31, through Form IT-225, whose code for it isn't published yet).
+  # NY-4: the federal tips deduction, subtracted (line 31, through Form IT-225, code S-145).
   IT201.31:
     label: Other New York subtractions (Form IT-225), qualified tips
     formula: "round(min(param.nysTipsLimit, line.S1A.13), 0)"
     source: >-
       Tax Law 612(c)(48) (Ch. 59 of 2026, Part B): the federal deduction for qualified tips (IRC 224, Schedule 1-A, line
-      13), up to $25,000; it goes on line 31 through Form IT-225, whose {year} code for it isn't published yet
+      13), up to $25,000; IT-225-I (2026), code S-145, to line 31 through Form IT-225
   IT201.32:
     label: New York subtractions
     formula: "line.IT201.26 + line.IT201.27 + line.IT201.28 + line.IT201.29 + line.IT201.30 + line.IT201.31"

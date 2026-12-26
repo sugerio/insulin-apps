@@ -213,8 +213,9 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   year of your child, stepchild or foster child whom you can claim (with their number) or released to their other
   parent. Being considered unmarried is for head of household only: the earned income credit and the credit for child
   care each ask, of a married person, that you lived apart all of the last 6 months of the year (for the earned income
-  credit, a written separation agreement counts too, below), and the deductions for seniors, tips and overtime and the
-  education credits need a joint return unless you lived apart that way with your child (below). A qualifying surviving
+  credit, a written separation agreement counts too, below); the deductions for seniors, tips and overtime need a joint
+  return, and married filing separately's limits apply, unless you lived apart that way with your child; and the
+  education credits need, besides, a spouse who wasn't a nonresident alien (below). A qualifying surviving
   spouse's child, or stepchild, must have lived with you all year and be your dependent, or would be but for their gross
   income, their joint return or someone being able to claim you; you need their number (one already issued when they
   aren't listed as your dependent), and you must have been able to file jointly for the year your spouse died. In Taxi, a dependant's card asks whether someone who isn't a U.S. citizen,
@@ -357,18 +358,28 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   of a Form 1099-NEC (or box 13a of a Form 1099-MISC, or box 1c of a Form 1099-K, which Taxi doesn't read yet), each
   business's up to its net income. Taxi doesn't work out a business's tips when the deduction is limited (more than
   $25,000 of tips, or modified AGI of $151,000 or more, $301,000 jointly): it says so.
-- **Married, without a joint return.** The deductions for seniors, tips and overtime, and the education credits (the
-  American opportunity and lifetime learning credits, Form 8863), are a married person's only on a joint return: none
-  when married filing separately, and none as head of household when you are considered unmarried only because your
-  spouse was a nonresident alien, which is for head of household only. A married person who lived apart from their
-  spouse all of the last 6 months of the year, paid over half the cost of their home, and whose child, stepchild or
-  foster child, whom they can claim (with their number) or released to their other parent, lived there more than half
-  the year is considered unmarried for these too, whether or not the spouse was a nonresident alien, so they get them as
-  any head of household does. In Taxi, Personal info asks a head of household
-  married to a nonresident alien, with a child at home, whether they lived apart, when they are 65 or older, have tips
-  or overtime, or paid for education. The car loan interest deduction needs no joint return.
+- **Married, without a joint return.** The deductions for seniors, tips and overtime are a married person's only on a
+  joint return: none when married filing separately, and none as head of household when you are considered unmarried
+  only because your spouse was a nonresident alien, which is for head of household only. Such a head of household also
+  has married filing separately's limits where the law gives a married person filing a separate return limits of their
+  own: on state and local taxes (half the limit, reduced from half the income), on a capital loss ($1,500), on mortgage
+  debt ($375,000) and, from 2026, on mortgage insurance premiums (reduced from $50,000 of AGI), and on the alternative
+  minimum tax's 26% band (half as wide). The standard deduction, the tax rates, the AMT exemption and the student loan
+  interest deduction stay head of household's. A married person who lived apart from their spouse all of the last 6
+  months of the year, paid over half the cost of their home, and whose child, stepchild or foster child, whom they can
+  claim (with their number) or released to their other parent, lived there more than half the year is considered
+  unmarried for all of these too, whether or not the spouse was a nonresident alien, so they get them as any head of
+  household does. The education credits (the American opportunity and lifetime learning credits, Form 8863) need a
+  joint return too, unless you lived apart that way, and the IRS's instructions for Form 8863 allow none when your
+  spouse was a nonresident alien at any time in the year and you didn't choose to treat them as a resident (a joint
+  return), living apart or not. In Taxi,
+  Personal info asks a head of household married to a nonresident alien, with a child at home, whether they lived
+  apart when it changes an amount: when they are 65 or older or have tips or overtime, or when one of those limits could
+  cut a deduction. Mortgage interest on more than $375,000 of debt is then limited with Pub. 936, which Taxi doesn't
+  work out: it says so. The car loan interest deduction needs no joint return.
 - **Capital gains.** A gain on something you held more than a year, and qualified dividends, are taxed at 0%, 15% or
-  20%, less than other income. A capital loss lowers your income by $3,000 at most in a year; the rest carries over,
+  20%, less than other income. A capital loss lowers your income by $3,000 at most in a year ($1,500 filing separately,
+  or as head of household only because your spouse was a nonresident alien); the rest carries over,
   worked out on the Capital Loss Carryover Worksheet in the next year's Instructions for Schedule D. Qualified dividends
   are part of the ordinary dividends, and some in box 1b of a Form 1099-DIV aren't qualified for you, such as those on
   shares held less than 61 days of the 121 days around the ex-dividend date.
@@ -390,7 +401,9 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   undistributed capital gain (Form 2439) or a gain on property destroyed, stolen or condemned (Form 4684 for a casualty
   or theft), and a loan you made or a stock or bond you owned that became worthless.
 - **The alternative minimum tax.** A second way of working out the tax, with fewer deductions. You pay the larger of
-  the two. Few people owe it. Taxi works it out on Form 6251, but not for someone married filing separately whose
+  the two. Few people owe it. Filing separately, or as head of household only because your spouse was a nonresident
+  alien, its 26% rate stops at half the amount (Form 6251, lines 7, 18 and 39); such a head of household keeps head of
+  household's exemption. Taxi works it out on Form 6251, but not for someone married filing separately whose
   alternative minimum taxable income (line 4) is over $900,350 for 2025: the form then adds part of the exemption back,
   which Taxi doesn't work out yet, so it says so instead of giving the tax. With Form 1116 or Form 2555, see "The
   alternative minimum tax with Form 1116 or Form 2555", below.
@@ -538,8 +551,9 @@ changes:
   organization, IRS Pub. 526), a veterans' organization that isn't federally chartered, a fraternal lodge or a nonprofit
   cemetery, don't count there; Schedule A still counts them.
 - **Itemizing (Schedule A).** Gifts to charity count only for the part over 0.5% of your AGI. Mortgage insurance
-  premiums (box 5 of Form 1098) are deductible again, less 10% for each $1,000 ($500 married filing separately), or part
-  of it, of AGI over $100,000 ($50,000), and none over $109,000 ($54,500). Premiums paid for periods after 2026 are
+  premiums (box 5 of Form 1098) are deductible again, less 10% for each $1,000 ($500 married filing separately, or as
+  head of household only because your spouse was a nonresident alien), or part of it, of AGI over $100,000 ($50,000),
+  and none over $109,000 ($54,500). Premiums paid for periods after 2026 are
   spread over the loan's term or 84 months, whichever is shorter (not those for insurance from the Department of Veterans
   Affairs or the Rural Housing Service). In the 37% bracket, the itemized deductions are cut by 2/37 of the smaller of
   them and the income in that bracket (the IRS's worksheet multiplies by 5.4%); that cut doesn't apply to the

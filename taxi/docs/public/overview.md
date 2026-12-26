@@ -150,7 +150,8 @@ The US return covers:
 - Investments: dividends on Form 1099-DIV, and sales of stocks, bonds and funds on Form 1099-B. A broker's 1099-B is
   entered as one summary for each part of Form 8949 (box A, B, D or E). Sales whose basis was reported to the IRS (box A
   or D) and that need no adjustment go on Schedule D, lines 1a and 8a. A capital loss is deducted up to $3,000 ($1,500
-  filing separately), and a loss carried over from the year before is asked. Qualified dividends and long-term gains are taxed at
+  filing separately, or as head of household only because your spouse was a nonresident alien), and a loss carried over
+  from the year before is asked. Qualified dividends and long-term gains are taxed at
   0%, 15% or 20% (the Qualified Dividends and Capital Gain Tax Worksheet). Foreign tax on these forms of $300 or less
   ($600 jointly) is a credit, without Form 1116, when all the income from outside the United States is interest and
   dividends on Forms 1099: someone living in the United States with such tax is asked whether they had any other.
@@ -229,8 +230,22 @@ The US return covers:
   their U.S. gross income) and $2,500; Taxi then doesn't prepare a New York return with care or benefits for a married
   head of household, as New York's instructions let a head of household claim its credit and which rule applies isn't
   settled.
-  Filing jointly, a spouse who was a full-time student or couldn't care for themselves, and had no wages, counts as
-  earning $250 ($500) a month.
+  A child is 13 from their 13th birthday, so one born on January 1 thirteen years before the year is 13 all of it and
+  isn't a qualifying person as a child under 13 (one who can't care for themselves still is, at any age). Each qualifying person needs a social security number, an ITIN or an ATIN written on Form
+  2441, whenever it was issued; an ITIN applied for or renewed with Form W-7 sent with the return counts only for a
+  dependent the return lists. Taxi asks each qualifying person's number, dependent or not, and leaves off line 2 anyone
+  without one: they count for neither the $6,000 limit nor the $500 a month. Finish says how they can count: a
+  dependent through an ITIN applied for with Form W-7 sent with the return, and anyone on an amended return (Form
+  1040-X) once they have a number; for a dependent born in the year, it adds that one born and died in the year counts,
+  with "Died" written for the number, which Taxi doesn't prepare. With dependent care benefits and care paid for such
+  a person, or, with care paid for the others, such a person who would make two qualifying persons while a spouse counts
+  as earning income as a student (Part III of Form 2441 counts them, the credit doesn't), or a child born in the year
+  with no number and care paid for them, Taxi doesn't work the credit out, and says so.
+  Filing jointly, a spouse with no wages who was a full-time student for some part of each of 5 or more months of the
+  year counts as earning $250 ($500 with two or more qualifying persons on line 2) for each of those months, and with
+  fewer than 5 months, none. Each spouse is asked the months as a full-time student and the months unable to care for
+  themselves, apart; a spouse who couldn't care for themselves is a qualifying person on line 2, which Taxi doesn't list
+  yet, and says so.
 - The education credits (Form 8863), for you, your spouse filing jointly, or a dependant 14 or older. You enter each
   student's tuition and the fees they had to pay the school, less tax-free scholarships and grants and less refunds of
   these expenses received in the year, or after it but before you file (box 1 of the Forms 1098-T, less boxes 5 and 10,
@@ -245,11 +260,12 @@ The US return covers:
   credit is all of the first $2,000 and 25% of the next $2,000 for each student, and 40% of it is refundable. The
   lifetime learning credit is 20% of up to $10,000 for the return. Both are smaller from $80,000 of modified AGI
   ($160,000 jointly), and none is left at $90,000 ($180,000). They come after the care credit and before the child tax
-  credit. A married person takes them only on a joint return: not filing separately, nor as head of household only
-  because their spouse was a nonresident alien, unless they lived apart from their spouse all of the last 6 months of
-  the year, paid over half the cost of their home and their child, whom they can claim or released to their other
-  parent, lived there more than half the year. If someone
-  claims you as a dependent on their return, you can't take them either. If someone
+  credit. A married person takes them only on a joint return, or as head of household when they lived apart from their
+  spouse all of the last 6 months of the year, paid over half the cost of their home and their child, whom they can
+  claim or released to their other parent, lived there more than half the year: not filing separately, and not when
+  their spouse was a nonresident alien at any time in the year, living apart or not (the instructions for Form 8863,
+  unless they chose to treat the spouse as a resident on a joint return). If someone claims you as a dependent on their
+  return, you can't take them either. If someone
   can claim you, you claim no one, so your return counts no dependant's courses; your own still count unless someone
   does claim you. For 2025, the American opportunity credit needs a social security number or an ITIN for you (and your
   spouse, filing jointly) and a number for the student (a social security number, an ITIN or, for a dependant, an
@@ -259,7 +275,9 @@ The US return covers:
 - Deductions: the standard deduction, with the additional amounts at 65 or older (born before January 2, 1961: the
   IRS counts 65 as reached on the day before the birthday) and for blindness, the smaller
   deduction of someone who can be claimed as a dependent, or itemized deductions (Schedule A) when they are larger:
-  medical expenses over 7.5% of AGI (all of them at an AGI of zero or less), state and local taxes up to the 2025 limit of $40,000 (less at a higher income:
+  medical expenses over 7.5% of AGI (all of them at an AGI of zero or less), state and local taxes up to the 2025 limit of $40,000 (half
+  of it, reduced from half the income, filing separately or as head of household only because your spouse was a
+  nonresident alien; less at a higher income:
   the income tax withheld on each W-2, 1099-INT, 1099-DIV, 1099-NEC and 1099-R is counted, and you add what you paid and
   what other forms show; only property tax paid to a U.S. state, the District of Columbia, a U.S. territory such as Puerto
   Rico or Guam, or a local government in one of them, as foreign real estate and personal property taxes aren't
@@ -279,7 +297,10 @@ The US return covers:
   (they are then considered unmarried for these deductions
   too). An employee's tips start from box 7 of the W-2: only tips in your income count. A business's tips when the
   tips deduction is limited (more than $25,000 of tips, or modified AGI of $151,000 or more, $301,000 jointly) aren't
-  worked out: the return says so.
+  worked out: the return says so. Such a head of household, married to a nonresident alien and not living apart that
+  way, also has married filing separately's limits on state and local taxes, on a capital loss, on mortgage debt
+  ($375,000) and, from 2026, on mortgage insurance premiums, and on the alternative minimum tax's 26% band; the
+  standard deduction, the tax rates, the AMT exemption and student loan interest stay head of household's.
 - Student loan interest: up to $2,500 (Schedule 1, line 21), smaller from $85,000 of modified AGI ($170,000 jointly).
   It lowers the AGI. Filing separately, or if someone claims you (or your spouse, filing jointly) as a dependent on
   their return, you can't deduct it; someone who could claim you but doesn't takes nothing away.
@@ -300,7 +321,8 @@ The US return covers:
   2025, gets no HSA deduction. Deductions also asks everyone with an HSA about contributions to an Archer MSA (Form
   8889, line 4), which Taxi doesn't work out.
 - Tax: the IRS Tax Table under $100,000 and the Tax Computation Worksheet from $100,000, the capital gain rates, the
-  alternative minimum tax (Form 6251, with private activity bond interest), the Additional Medicare Tax, the net
+  alternative minimum tax (Form 6251, with private activity bond interest; its 26% band is half as wide filing
+  separately or as head of household only because your spouse was a nonresident alien), the Additional Medicare Tax, the net
   investment income tax on interest, dividends and gains (less, if you itemize, the share of your state and local
   income tax that line 8 of Form 8960 is of your AGI, on line 9b), and a credit for excess social security tax withheld
   by two or more employers.
@@ -343,7 +365,8 @@ who wasn't eligible in any month of 2025 or by someone who can be claimed as a d
 the HSA cases Deductions asks about together (box 12, code W, with another year's contributions, money moved from an
 IRA, excess contributions from earlier years, a failed testing period), contributions to an Archer MSA with an HSA (Form
 8889, line 4, and Form 8853), medical expenses paid from an HSA by a
-California itemizer, mortgage interest on more than $750,000 of debt, noncash gifts over $500 (Form 8283), gifts
+California itemizer, mortgage interest on more than $750,000 of debt ($375,000 filing separately, or as head of
+household only because your spouse was a nonresident alien), noncash gifts over $500 (Form 8283), gifts
 to charity over 60% of AGI in cash or 20% otherwise, which may be limited and carried over (a 2025 return with an AGI
 below zero stops there even with no gifts, as each limit is then below zero), and the
 alternative minimum tax of someone married filing separately whose alternative minimum taxable income is over $900,350
@@ -423,6 +446,15 @@ who can be claimed as a dependent. None of these is allowed: such a return claim
 return with Form 8863 before this changed and any of these was yours, print it again: Form 8863, Schedule 3 line 3 and
 Form 1040 line 29 can be lower or gone, and the refund smaller. If you already mailed it, a return already filed is
 corrected with Form 1040-X, which Taxi doesn't prepare.
+
+**A 2025 US return with child care printed earlier, with a qualifying person who had no number, a student spouse or a
+child born on January 1, 2012.** Taxi used to count for the care credit a qualifying person with no social security
+number, ITIN or ATIN, a spouse who was a full-time student in fewer than 5 months as earning $250 ($500) a month, and a
+child born on January 1, 2012 as under 13 in 2025: such a return claimed too much. If you printed a 2025 US return
+with Form 2441 before this changed and any of these was yours, answer the new questions on Personal info and print it
+again: the care credit (Form 2441, Schedule 3 line 2), New York's Form IT-216 and California's form FTB 3506 can be
+lower or gone. If you already mailed it, a return already filed is corrected with Form 1040-X (and New York's Form
+IT-201-X, or California's Form 540 with Schedule X), which Taxi doesn't prepare.
 
 **A 2025 US return with tips from your own business, printed earlier.** Taxi used to deduct tips received in your own
 business as an employee's tips (Schedule 1-A, line 4c), without the limit of the business's net income (line 5), and
@@ -563,13 +595,35 @@ spouse was a nonresident alien. A married person gets these deductions and credi
 considered unmarried because of a nonresident-alien spouse is for head of household only, so such a return deducted or
 credited too much and its tax could be too low. A married head of household who lived apart from their spouse all of the
 last 6 months of 2025, paid over half the cost of their home, and whose child, whom they can claim or released to their
-other parent, lived there more than half the year still gets them, whether or not the spouse was a nonresident alien. If
+other parent, lived there more than half the year still gets the deductions, whether or not the spouse was a nonresident
+alien, and the education credits only if the spouse wasn't (next paragraph). If
 you printed a 2025 US return as head of household married to a nonresident alien, with the deduction for seniors (65 or
 older), qualified tips, qualified overtime or an education credit, check it: answer on Personal info whether you lived
 apart from your spouse all of the last 6 months of 2025 if it asks, and print it again. Schedule 1-A, Form 1040 line
 13b, Form 8863, Schedule 3 line 3, Form 1040 line 29, the tax and the refund or amount owed can change, and with tips
 from your own business Form 8995 too. If you already mailed it, a return already filed is corrected with Form 1040-X,
 which Taxi doesn't prepare.
+
+**A 2025 US return of a head of household married to a nonresident alien, with itemized deductions, a capital loss, the
+alternative minimum tax or an education credit, printed earlier.** Where the law gives a married person filing a
+separate return limits of their own, Taxi used to give a married person filing as head of household only because their
+spouse was a nonresident alien head of household's instead: the limit on state and local taxes ($20,000 for 2025,
+reduced from $250,000 of modified AGI, where head of household's is $40,000 from $500,000), the capital loss deducted
+($1,500, not $3,000), the mortgage debt whose interest is deducted ($375,000, not $750,000) and the alternative minimum
+tax's 26% band ($119,550, not $239,100). It also gave the education credits to a head of household who lived apart from
+a nonresident-alien spouse with their child, where the instructions for Form 8863 allow none when the spouse was a
+nonresident alien at any time in the year. Such a return could deduct or credit too much, and its tax be too low. If you
+printed a 2025 US return as head of household married to a nonresident alien, check it if it has state and local taxes
+over $5,000 or mortgage interest on more than $375,000 of debt on Schedule A, a capital loss over $1,500 (and so the loss
+you carry over to 2026), or the alternative minimum tax or none with alternative minimum taxable income (Form 6251, line
+4, with Form 2555 the income it excludes added) over $207,650 (the $88,100 exemption and the separate return's $119,550
+band), where the narrower band can add it, unless you lived apart from your spouse all of the last 6 months
+of 2025, paid over half the cost of your home and your child lived there more than half the year; and if it has an
+education credit, check it whether or not you lived apart. Answer on Personal info whether you lived apart from your
+spouse if it asks, and print it again: Schedule A, Schedule D, Form 6251, Form 8863, Schedule 3 line 3, Form 1040 line
+29, the tax and the refund or amount owed can change. With mortgage debt over $375,000, Taxi now says the interest is
+limited with Pub. 936, which it doesn't work out. If you already mailed it, a return already filed is corrected with Form
+1040-X, which Taxi doesn't prepare.
 
 **Form 2441's line 2 and New York's Form IT-216 line 3, printed earlier.** Taxi used to list on these lines only the
 people with care paid, in the order Profile lists them (children before other dependants, the oldest first), three at
@@ -645,7 +699,10 @@ For a person who lived in California all year, Taxi also prepares Form 540, from
   or an ATIN. A dependent applying for an ITIN with Form W-7, or with no number, gets none, and Finish says how to claim
   it once they have one (an amended Form 540 with Schedule X).
 - Credits: the renter's credit (below); the child and
-  dependent care credit (form FTB 3506, up to $100,000 of federal AGI, for care in California); and the refundable
+  dependent care credit (form FTB 3506, up to $100,000 of federal AGI, for care in California, counting the qualifying
+  persons Form 2441 counts but a dependent whose ITIN is applied for with Form W-7, as California counts an ITIN only
+  once it is issued; Finish says how to claim it then. With dependent care benefits then, or a spouse's months as a
+  full-time student partly only at a night school, which California doesn't count, Taxi doesn't work it out); and the refundable
   California earned income tax credit, Young Child Tax Credit and Foster Youth Tax Credit (form FTB 3514). The Foster
   Youth Tax Credit, for a return that gets the California earned income tax credit, is $1,189 for each person on the
   return who claims it, less $21.71 for every $100 of California earned income over $27,425. When both spouses claim
@@ -695,6 +752,13 @@ without health coverage (form FTB 3853), gifts to charity over 50% of federal AG
 less, any gift), and the Young Child Tax Credit with no California earned income (when W-2s
 show wages but none for California, it asks you to check their state boxes, 15 and 16). The California forms are
 printed after the federal ones, from ftb.ca.gov: Form 540, Schedule CA (540), Schedule P (540), FTB 3506 and FTB 3514.
+A head of household's California return also needs form FTB 3532, Head of Household Filing Status Schedule, attached
+right after Form 540: without it, the FTB denies the status. Taxi doesn't print it yet. Finish and the worksheet name it
+on every California head of household return, with the year's form at ftb.ca.gov and what to write on each line: line
+1's box for your marital status, then the person who qualifies you, the youngest if more than one does (lines 2 and 3,
+with 3a and 3b only for someone 19 or older), their gross income (line 4) and the days they lived with you (line 5,
+where more than half the year is 183 days, and 365 for someone born or who died in the year). You write your SSN or
+ITIN at the top and theirs on line 3.
 With the Foster Youth Tax Credit, Taxi checks line 31's box on FTB 3514 for each of you who claims it (a for you, the
 first name on Form 540; b for your spouse on a joint return). Line 32 and line 33 are yours: line 32 only if your name
 while in foster care was different from the one on the return, and line 33's box if you consent to the California
@@ -757,7 +821,10 @@ where in New York you lived.
   New York AGI. The New York City tax from its own table and rate schedule.
 - Credits: the household credits; the Empire State child credit ($1,000 for each child under 4, $330 for each child of 4
   to 16, Form IT-213); the earned income credits (30% of the federal credit for New York State, 10% to 30% for New York
-  City, Form IT-215); the child and dependent care credits (Form IT-216); the college tuition credit (Form IT-272, on
+  City, Form IT-215); the child and dependent care credits (Form IT-216: none, and no IT-216, while an ITIN for you, your
+  spouse or a person on its line 3 is applied for, when Finish gives its instructions' two choices, or with no number
+  for you or your spouse, when it says to claim the credit on an amended return once you have one; not worked out for a
+  qualifying person with an ATIN); the college tuition credit (Form IT-272, on
   undergraduate tuition at an approved college, university or occupational school, less financial aid, an employer's
   reimbursement and refunds); the
   New York City school tax credits; and the New York City income tax elimination credit (Form IT-270).

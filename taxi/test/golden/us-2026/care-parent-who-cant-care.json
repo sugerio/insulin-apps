@@ -20,7 +20,8 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "cantCareForSelf":true,
-"careExpenses":"5000"
+"careExpenses":"5000",
+"hasSSN":true
 }
 }
 ]

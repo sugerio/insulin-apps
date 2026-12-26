@@ -46,7 +46,9 @@ form with a French version (`french` in forms.yaml, Revenu Québec's) is measure
 and keeps it in `form_files`. Forms and layouts don't extend: a year prints only the forms its own folder lists, each
 measured on its own year's PDF (the compiler refuses an earlier year's address or SHA-256). The year before's forms it
 doesn't list are `formsNotOut`: Finish and the worksheet name them by agency, and the PDF holds the forms that are out
-and the worksheet.
+and the worksheet. A form new in a year, which no earlier year lists, is named the same way from the year's own
+`formsNotOut` entries (its title, its publisher's `site` and when it `applies`; no layout, nothing printed), such as
+2026's Schedule 3-A and New York's Form IT-225, until a year lists it in `forms` (`test/engine/forms-not-out.test.ts`).
 
 ## Commands
 

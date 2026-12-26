@@ -192,9 +192,11 @@ or Nunavut with a lower income, it says so and can't be finished until it is.
 
 Not all of the IRS's and the states' 2026 forms are out yet either, and the 2026 rules list none of them:
 a 2026 US return is worked out with the 2026 rules, every result line explained, and Finish and the worksheet name the
-forms not out yet by agency (the IRS's Form 1040 and the schedules and forms the return uses; California's Franchise
-Tax Board's Form 540 and its schedules; New York's Department of Taxation and Finance's Form IT-201 and its forms; Virginia's Form 760, Ohio's Form IT 1040
-and Pennsylvania's PA-40, by their own agencies).
+forms not out yet by agency (the IRS's Form 1040 and the schedules and forms the return uses, with Schedule 3-A, new
+for 2026, for a federal public benefit; California's Franchise Tax Board's Form 540 and its schedules; New York's
+Department of Taxation and Finance's Form IT-201 and its forms, with Form IT-225 for the tips subtraction of line 31;
+Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's PA-40, by their own agencies). A form new in a year, which
+no earlier year has, is named the same way, by the agency that publishes it, until Taxi prints it.
 A finished 2026 US return downloads the worksheet alone, with no form, until Taxi adds them. California's 2026 AGI
 limitation amounts aren't published yet: a California return they could change (a federal AGI over 2025's amounts) isn't
 worked out until they are, and their source, shown with the line that uses it and on the worksheet, says so.

@@ -452,8 +452,7 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   there, on a separate return (Form SD 100), and many cities and villages tax wages and business profits, on a return
   filed with the city or village, or with the agency that collects its tax, such as the Regional Income Tax Agency
   (RITA) or the Central Collection Agency (CCA).
-  In Taxi, Ohio's 2026 return comes when Taxi offers 2026 for the United States: its rules are ready. For a full-year
-  Ohio resident, Taxi then prepares Form IT 1040 with the Schedules of Adjustments, Business Income, Credits,
+  In Taxi, for 2026, a full-year Ohio resident gets Form IT 1040 with the Schedules of Adjustments, Business Income, Credits,
   Dependents and Ohio Withholding. It works out the tax from your federal AGI, with Ohio's deductions for social
   security, U.S. bond interest, military pay and retirement, 529 contributions and medical expenses, and the
   retirement income, senior citizen, child care, exemption, joint filing and earned income credits. It doesn't prepare
@@ -489,8 +488,7 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   Working Pennsylvanians Tax Credit, 10% of the federal earned income credit, is worked out by the Department of Revenue.
   A resident with wages or self-employment income also files a local earned income tax return with the local tax
   collector, outside Philadelphia; a Philadelphia resident owes the City's Wage Tax and School Income Tax instead.
-  In Taxi, Pennsylvania's 2026 return comes
-  when 2026 US returns open: for a full-year resident, Taxi will then prepare the PA-40 with the federal return,
+  In Taxi, for 2026, a full-year resident gets the PA-40 with the federal return,
   including tax forgiveness, the care credit, and the 529, ABLE, HSA and student loan deductions. It doesn't prepare
   part-year or nonresident returns, the credit for tax paid to another state, unreimbursed employee expenses or
   restricted tax credits, and says so. It only estimates the Working Pennsylvanians Tax Credit. Taxi tells you about,
@@ -636,7 +634,7 @@ federal earned income credit the refundable Virginia earned income credit, 20% o
 it takes whichever is larger. Neither goes to a family that claims the age deduction or the 65 or older or blind
 exemptions, or to someone another taxpayer can claim. Virginia's return is due May 1.
 
-In Taxi, Virginia's 2026 return comes when **Returns** offers 2026 for the United States. Taxi will then prepare Form 760
+In Taxi, for 2026, a Virginia resident gets Form 760
 with Schedule ADJ and Virginia Schedule A, from your federal return: Virginia's standard or itemized deductions
 (Virginia's itemized deductions take medical expenses over 10% of AGI, and state and local taxes without the federal
 limit, with Virginia's own limit at a high income), its exemptions and age deduction, the deductions for child care and

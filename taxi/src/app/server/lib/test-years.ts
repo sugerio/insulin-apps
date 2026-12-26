@@ -2,7 +2,7 @@ import { COUNTRIES, type Country } from "#shared";
 
 // The switch that opens a compiled year production keeps closed (shared/rules/index.ts, OPEN), on a local or test stack
 // only, so that a year's builds are tested end to end, in the browser too, before the year opens for people:
-// TAXI_TEST_OPEN_YEARS=us:2026, a country and a year, several separated by commas. /e2e-test sets it on its stack
+// TAXI_TEST_OPEN_YEARS=us:2027, a country and a year, several separated by commas (every compiled year is open today). /e2e-test sets it on its stack
 // (startDev's `appVars`, .github/hosting/gateway/scripts/dev.mjs), and `npm run dev` takes it from the environment.
 // A year that isn't compiled stays closed (openForTests).
 //

@@ -452,7 +452,9 @@ describe("California separate returns: both itemize or both take the standard de
 // exemption. The amounts are the golden cases' (test/golden/us-2026/ca-dependant-*, ca-*-bond-interest, ca-renter-*).
 describe("the 2026 California return, in the rules it shares with 2025", () => {
   const rules2026 = rulesFor("us", 2026)!;
-  const in2026 = (input: EngineInput): EngineInput => ({ ...input, year: 2026 });
+  /** The input as 2026's, which asks whether they lived in California all year once, as livedInStateAllYear (ST.scope). */
+  const in2026 = (input: EngineInput): EngineInput =>
+    ({ ...JSON.parse(JSON.stringify(input).replaceAll('"livedInCaliforniaAllYear"', '"livedInStateAllYear"')), year: 2026 }) as EngineInput;
   const evaluate = (input: EngineInput) => new Evaluation(rules2026, in2026(input));
   const asked = (input: EngineInput, person = 0) => evaluate(input).result().people[person]!.questions;
   const renter = (options: Parameters<typeof californian>[0]) => evaluate(californian(options)).line("p1", "CAL.renterCredit").value?.toString() ?? null;
@@ -639,9 +641,10 @@ describe("the 2026 California return, in the rules it shares with 2025", () => {
     it("counts a child with an SSN, valid for employment or not, or an ITIN, renewed included; never an ATIN, one applied for or none", () => {
       const tins = [null, "ssn", "itin", "renewing", "atin", "applying", "none"];
       expect(tins.map((tin) => line(parent(tin), "DEP.calEitcChild", "d0"))).toEqual(["1", "1", "1", "1", "0", "0", "0"]);
-      // The no-child credit in their place ($259), and no Young Child Tax Credit.
+      // The no-child credit in their place ($259), and no Young Child Tax Credit. 2026's Young Child Tax Credit is $1,229
+      // (3514 Booklet (2026), General Information; calYoungChildCredit in rules/us/2026/states/ca/).
       expect(tins.map((tin) => [line(parent(tin), "F3514.20"), line(parent(tin), "F3514.28")])).toEqual([
-        ...Array(4).fill(["1149", "1189"]),
+        ...Array(4).fill(["1149", "1229"]),
         ...Array(3).fill(["259", "0"]),
       ]);
     });
@@ -783,7 +786,9 @@ describe("the 2026 California return, in the rules it shares with 2025", () => {
 // warning that a spouse filing a separate California return must itemize too (hints.yaml, caSpouseMustItemize).
 describe("the 2026 California return: CalEITC's age, and when a spouse must itemize too", () => {
   const rules2026 = rulesFor("us", 2026)!;
-  const in2026 = (input: EngineInput): EngineInput => ({ ...input, year: 2026 });
+  /** The input as 2026's, which asks whether they lived in California all year once, as livedInStateAllYear (ST.scope). */
+  const in2026 = (input: EngineInput): EngineInput =>
+    ({ ...JSON.parse(JSON.stringify(input).replaceAll('"livedInCaliforniaAllYear"', '"livedInStateAllYear"')), year: 2026 }) as EngineInput;
   const line = (input: EngineInput, id: string, personId = "p1") => new Evaluation(rules2026, in2026(input)).line(personId, id).value?.toString() ?? null;
   const ITEMS = { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "9000", itemNoncashGifts: "0", cashGiftsNot12f: "no" };
   const warned = (input: EngineInput) => findHints(rules2026, in2026(input)).filter((hint) => hint.id === "caSpouseMustItemize").map((hint) => hint.personId);

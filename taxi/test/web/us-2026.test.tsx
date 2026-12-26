@@ -140,11 +140,15 @@ describe("the United States' 2026 tax year", () => {
         [danaId, "W2", "Juniper Ridge Bakery", "58000", "CA", "2100"],
       ]);
     });
-    // Two questions have no answer to assume: digital assets on Income and California's use tax on Credits. Saving each
-    // page saves what isn't added as none.
+    // Three questions have no answer to assume: digital assets on Income, a Roth IRA contribution on Deductions and
+    // California's use tax on Credits. Saving each page saves what isn't added as none.
     const answers = async () => ((await (await server.call("GET", `/api/years/${YEAR}-us/estimate`)).json()) as Estimate).input.answers[danaId];
     await clickWhenEnabled(pageSave);
     await waitFor(async () => expect(await answers()).toMatchObject({ digitalAssets: false }));
+    await router.navigate(`/returns/${YEAR}-us/${danaId}/deductions`);
+    expect(await screen.findByRole("button", { name: "Contributions to a Roth IRA" })).toBeTruthy();
+    await clickWhenEnabled(pageSave);
+    await waitFor(async () => expect(await answers()).toMatchObject({ hasRothContribution: false }));
     await router.navigate(`/returns/${YEAR}-us/${danaId}/credits`);
     expect(await screen.findByRole("button", { name: "California use tax" })).toBeTruthy();
     await clickWhenEnabled(pageSave);

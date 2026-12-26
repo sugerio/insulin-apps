@@ -538,12 +538,29 @@ lines:
 
   # Refusals. ST.scope (state-returns.yaml) refuses a part-year resident or nonresident, wages or state tax withheld for
   # another state or for none named, and spouses filing jointly who lived in two states, in New York's words: it takes
-  # the place of 2025's NYSCOPE.residency and of NYSCOPE.withholding's tax for another state.
+  # the place of 2025's NYSCOPE.residency and of NYSCOPE.withholding's tax for another state. 2025's other refusals
+  # stay: a married head of household's care credit (NYSCOPE.care, below) and a nonqualified plan's pension at 59½
+  # (NYSCOPE.pension).
   NYSCOPE.return:
     label: New York situations this app doesn't handle yet
     formula: >-
       line.ST.scope + line.NYSCOPE.locality + line.NYSCOPE.adjustments + line.NYSCOPE.withholding + line.NYSCOPE.mctmt
-      + line.NYSCOPE.realProperty
+      + line.NYSCOPE.realProperty + line.NYSCOPE.care + line.NYSCOPE.pension
+  # A married head of household not treated as unmarried: Tax Law 606(c-2)(2)(A)(ii) gives them no credit, while the
+  # 2026 IT-216-I bars only the Married filing separate return status. Refused, as for 2025 (SUG-8992 O9), but only
+  # where the two readings differ, with care New York counts: with only line 12 benefits or a carryover, the credit is 0
+  # under both ((2)(D)(i) takes amounts incurred and paid in the year; (D)(ii) leaves out a care account's) (SUG-9483
+  # §8 item 7, Taxi Lead's decision).
+  NYSCOPE.care:
+    label: A married head of household's child and dependent care credit
+    formula: >-
+      if(line.US.marriedHoh == 0, 0, if(line.NYS.careExpensesPaid > 0, if(line.US.careUnmarried == 1, 0,
+      unsupported("New York's law allows its credit for child and dependent care to a married person who files a separate return, such as a head of household, only if they lived apart from their spouse for the last 6 months of the year, while its instructions bar only the Married filing separate return status. Which rule New York applies to you isn't settled, so Taxi doesn't prepare this New York return")), 0))
+    source: >-
+      Tax Law 606(c-2)(2)(A)(ii): not "a resident married individual filing a separate return unless such individual
+      meets the conditions in paragraph four of subdivision (e) of section twenty-one" (IRC 21(e)(4)(A): "an individual
+      who is married and who files a separate return"); IT-216-I (2026), Who qualifies: "not filing Married filing
+      separate return unless you meet the conditions below", and line A. Open for 2025 too (SUG-8992 O9; SUG-9483 §8)
   NYSCOPE.residency: null
   NYS.ownOtherStateTax: null
   NYSCOPE.withholding:

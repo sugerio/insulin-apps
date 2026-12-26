@@ -1,6 +1,7 @@
 import { loadRuleSet, type CompiledRules, type RuleSet } from "../engine/rules.ts";
 import { rulesFromFiles, storedFilesByName } from "../engine/stored.ts";
 import type { Country } from "../people.ts";
+import { OPEN } from "./open.ts";
 
 // The compiled rule sets the app ships, by country and year, in their stored form (engine/stored.ts: a year that
 // extends another holds what it changes, and each state with a folder of its own, such as rules/us/2026/states/il/,
@@ -14,17 +15,6 @@ let files: Readonly<Record<string, unknown>> | undefined;
 const storedFiles = (): Readonly<Record<string, unknown>> =>
   (files ??= storedFilesByName(import.meta.glob<unknown>("./*.json", { eager: true, import: "default" })));
 
-// The years open for each country: offered on Returns (`GET /api/years`), started and reached by the year routes. A
-// year's rules land over several builds, and each merge is a release, so compiling a year doesn't open it: it opens
-// for a country once all its rules there are in (federal, and each state, province and territory Taxi prepares).
-// Until then only the tests, `npm run rules:try`, the golden cases and a test stack (below) compute it. Every open year is compiled. An open
-// year can still lack its forms: until an agency puts out a year's forms, the year lists none of its own, and the year
-// before's are its `formsNotOut` (Finish and the worksheet name them, and the PDF holds the forms that are out and the
-// worksheet). Canada's 2026 is open with its federal, provincial and territorial rules and Quebec's (rules/ca/2026/,
-// with what it doesn't change from 2025), before its T1, TP-1 and provincial forms are out. The United States' 2026 is
-// open with its federal rules and California's and New York's (rules/us/2026/, with their folders states/ca/ and
-// states/ny/, and what they don't change from 2025), before the IRS's and the states' 2026 forms are out.
-const OPEN: Record<Country, readonly number[]> = { ca: [2025, 2026], us: [2025, 2026] };
 const loaded = new Map<string, RuleSet>();
 
 // A local or test stack can open compiled years OPEN doesn't, so that a year's builds are tested end to end before it

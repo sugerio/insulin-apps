@@ -83,7 +83,11 @@
 "careBenefitsCarriedOver":"0",
 "careBenefitsForfeited":"0",
 "wantsPublicBenefit":"yes",
-"publicBenefitEligible":"yes"
+"publicBenefitEligible":"yes",
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
+"hasRothContribution":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

@@ -81,7 +81,11 @@
 "died":"no",
 "hasMarketplace":false,
 "careBenefitsCarriedOver":"0",
-"careBenefitsForfeited":"0"
+"careBenefitsForfeited":"0",
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
+"hasRothContribution":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

@@ -81,7 +81,11 @@
 "registeredPartnerInCommunityState":false,
 "digitalAssets":false,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
+"hasRothContribution":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

@@ -447,16 +447,14 @@ lines:
     label: You, or your spouse filing jointly, are 18 or older (1 for yes)
     formula: "if(person.ageDayBefore >= param.calEitcAge, 1, if(line.US.joint == 1, if(spouse.person.ageDayBefore >= param.calEitcAge, 1, 0), 0))"
     source: "3514 Booklet, Step 4: 18 or older means born on or before January 1, 2009, an age reached on the day before the birthday"
-  CAL.eitcEligible:
-    label: Can take the California EITC (1 for yes)
+  CAL.eitcIncomeTests:
+    label: Meets the California EITC's tests of income (1 for yes)
     formula: >-
-      if(line.US.claimable == 1, 0, if(line.F3514.19 < 1, 0, if(line.F3514.4 > param.calEitcInvestmentLimit, 0,
-      if(line.F540.13 >= param.calEitcLimit or line.F3514.19 >= param.calEitcLimit, 0,
-      if(line.US.separate == 1, 0, if(line.CAL.eitcKids == 0, line.CAL.eitcAge, 1))))))
+      if(line.F3514.19 < 1, 0, if(line.F3514.4 > param.calEitcInvestmentLimit, 0,
+      if(line.F540.13 >= param.calEitcLimit or line.F3514.19 >= param.calEitcLimit, 0, 1)))
     source: >-
-      3514 Booklet, Step 1 (federal AGI under $34,051, an SSN or ITIN, which a return needs anyway), Step 2 (investment
-      income), Step 4 (no qualifying child: 18 or older) and Differences (earned income under $34,051); not someone
-      else's qualifying child, which the app takes as not being someone's dependent
+      3514 Booklet, Step 1 a (federal AGI under $34,051), Step 2 (investment income) and Differences (earned income
+      under $34,051)
   CAL.eitcMiddleEarned:
     label: Middle of the EITC Table's row for earned income
     formula: "floor(line.F3514.19 - 1, 50) + 25.5"

@@ -46,7 +46,11 @@
 "hasValidSSN":true,
 "died":"no",
 "hasMarketplace":false,
-"cashGiftsNot12f":"no"
+"cashGiftsNot12f":"no",
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
+"hasRothContribution":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

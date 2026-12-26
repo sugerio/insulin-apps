@@ -92,7 +92,11 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
+"hasRothContribution":false,
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":true,
@@ -129,7 +133,11 @@
 "studentOrDisabledMonths":"0",
 "livedInStateAllYear":true,
 "digitalAssets":false,
-"died":"no"
+"died":"no",
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
+"hasRothContribution":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

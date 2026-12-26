@@ -38,7 +38,11 @@
 "hasValidSSN":true,
 "died":"no",
 "hasMarketplace":false,
-"caHomeownerExemption":false
+"caHomeownerExemption":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false,
+"hasRothContribution":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

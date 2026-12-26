@@ -161,7 +161,7 @@ describe("the year in the US rule texts", () => {
       ["lines.F540.9box", "65 or older by December 31, 2025", "65 or older by December 31, 2026"],
       ["lines.F540.99", "applied to 2026 estimated tax", "applied to 2027 estimated tax"],
       ["lines.SCA.17C", "the $40,000 limit", "($40,400 for 2026)"],
-      ["lines.CAL.eitcEligible", "federal AGI under $32,901", "federal AGI under $34,051"],
+      ["lines.CAL.eitcIncomeTests", "federal AGI under $32,901", "federal AGI under $34,051"],
     ] as const;
     for (const [where, before, after] of rewritten) {
       expect(source(rules2025, where), where).toContain(before);
@@ -236,6 +236,8 @@ describe("the year in the US rule texts", () => {
         ...["IT201.32", "IT216.14", "NYS.nycCareShare", "IT216.24", "IT196.19"],
         // the shared machinery's refusals in place of New York's own residency and W-2 withholding ones
         ...["NYSCOPE.return", "NYSCOPE.withholding"],
+        // a married head of household's care credit refused only with care New York counts (SUG-9483 §8 item 7)
+        "NYSCOPE.care",
       ].sort(),
     );
   });

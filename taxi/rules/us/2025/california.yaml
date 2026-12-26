@@ -343,6 +343,16 @@ questions:
     module: credits
     ask: All the care you paid for was given in California
     help: The California credit for child and dependent care counts only care given in California (form FTB 3506).
+  # Asked of a spouse filing jointly whom Form 2441 treats as earning income as a full-time student (care.yaml's
+  # US.careDeemedMonths): FTB 3506's school leaves out a night school, the federal one doesn't, and Taxi can't split the
+  # months (Taxi Lead's decision on SUG-8922; figures, SUG-8920 item 7).
+  caCareNightSchool:
+    type: boolean
+    module: credits
+    ask: Some of your months as a full-time student in {year} were only at a night school
+    help: >-
+      The California credit for child and dependent care doesn't count a month at a night school or a correspondence
+      school as a month you were a student (form FTB 3506, line 5).
   # The renter's credit (Nonrefundable Renter's Credit Qualification Record, questions 3 to 6): asked of each of you on
   # a joint return, where either one renting counts. The homeowner's property tax exemption is its own question.
   caPaidRent:
@@ -456,7 +466,7 @@ lines:
     source: "Form 540, line 9, and Booklet, line 9: 65 or older by December 31, 2025, and not claimed as a dependent"
   # Line 10 counts a dependant only with their identifying number on the return (R&TC 17054(d)(2)(A)(ii)(I)): a social
   # security number of any kind, an ITIN, one renewed with the return (it is written on it), or an ATIN, a number of IRC
-  # 6109 (Treas. Reg. 301.6109-1(a)(1)(i); SUG-9142's question on the ATIN is open, and this counts it as before). An
+  # 6109 (Treas. Reg. 301.6109-1(a)(1)(i); Chengjun Yuan's answer on SUG-9142: an ATIN counts, as for IRC 21). An
   # ITIN applied for with the return isn't on it yet, and a dependant in the United States can get one, so form FTB 3568
   # isn't for them (FTB 3568 instructions, A): neither counts, and Finish says how to claim the credit later (notes,
   # below).
@@ -472,7 +482,7 @@ lines:
   F540.10box:
     label: Dependent exemptions
     formula: "if(line.US.claimsDependants == 1, sum(dependants.DEP.caDependentCredit), 0)"
-    source: "Booklet, line 10: the persons you listed as dependents on your federal return, each with their SSN or ITIN on the return"
+    source: "Booklet, line 10: the persons you listed as dependents on your federal return, each with their SSN, ITIN or ATIN on the return (R&TC 17054(d); SUG-9142)"
   F540.7:
     label: Personal exemption credits
     formula: "line.F540.7box * param.caPersonalCredit"
@@ -761,17 +771,49 @@ lines:
     formula: "max(0, line.F540.35 - line.SP.24)"
     source: "Schedule P (540), Part III, lines 1 to 3: Form 540, line 35, less the tentative minimum tax"
 
-  # Form FTB 3506: the child and dependent care credit, from the federal Form 2441 (care.yaml).
+  # Form FTB 3506: the child and dependent care credit, from the federal Form 2441 (care.yaml). It counts only the
+  # qualifying persons whose number is on the California return: those on federal line 2, less a dependent whose ITIN is
+  # applied for with Form W-7 (Chengjun Yuan's answer on SUG-9142: R&TC 17052.6 follows IRC 21, which needs the number
+  # on the return, and FTB 3506 asks for an issued ITIN). An ATIN, and an ITIN renewed with the return, count. Lines 3
+  # and 5 go by that count, which is federal line 2's but for them (figures, SUG-9806 §1).
+  DEP.caCareQualifies:
+    each: dependant
+    label: A qualifying person form FTB 3506 counts (1 for yes)
+    formula: 'if(line.DEP.careQualifies == 0, 0, if(dependant.answer.hasSSN, 1, if(dependant.answer.dependantTin == "applying", 0, 1)))'
+    source: >-
+      3506 instructions, line 2, column (b): each qualifying person's SSN, or the ITIN they have been issued; R&TC
+      17052.6(a)(1) and IRC 21(e)(10): no credit for a qualifying individual without their number on the return
+  DEP.caCareCounted:
+    each: dependant
+    label: Care expenses for a qualifying person form FTB 3506 counts
+    formula: "if(line.DEP.caCareQualifies == 1, line.DEP.careCounted, 0)"
+  F3506.2:
+    label: Qualifying persons
+    formula: "if(line.US.paidForCare == 0, 0, sum(dependants.DEP.caCareQualifies))"
+    source: >-
+      FTB 3506, line 2, and 3506 instructions, line 3: the qualifying persons whose number is on the return, who set the
+      limit of line 3 and the $250 or $500 a month of line 5, with care in California or not
+  # With Part III, federal line 3 as before: a dependent applying for an ITIN on federal line 2 is refused then (F3506.12).
   F3506.3:
     label: Qualified expenses
-    formula: "round(line.F2441.3, 0)"
-    source: "FTB 3506, line 3: as federal Form 2441, line 3, for care in California"
+    formula: >-
+      if(line.US.carePartIII == 1, round(line.F2441.3, 0), if(line.F3506.2 == 0, 0,
+      round(min(sum(dependants.DEP.caCareCounted), if(line.F3506.2 >= 2, param.careLimitTwo, param.careLimitOne)), 0)))
+    source: >-
+      FTB 3506, line 3: the care of the persons on line 2, at most $3,000 for one qualifying person or $6,000 for two or
+      more; as federal Form 2441, line 3, for care in California, when the two count the same persons
+  CAL.careDeemedMonthly:
+    label: Earned income treated as earned for each month as a student, for form FTB 3506
+    formula: "if(line.F3506.2 >= 2, param.careDeemedTwo, param.careDeemedOne)"
+    source: "3506 instructions, line 5: $250 a month, or $500 if you have two or more qualifying persons (F3506.2)"
   F3506.4:
     label: Your earned income
-    formula: "round(line.F2441.4, 0)"
+    formula: "round(line.F2441.4 + if(line.US.joint == 1, line.US.careDeemedMonths * (line.CAL.careDeemedMonthly - line.US.careDeemedMonthly), 0), 0)"
+    source: "FTB 3506, line 4: as federal Form 2441, line 4, a student's months at California's $250 or $500 (CAL.careDeemedMonthly)"
   F3506.5:
     label: Your spouse's earned income, or yours
-    formula: "round(line.F2441.5, 0)"
+    formula: "round(line.F2441.5 + if(line.US.joint == 1, spouse.line.US.careDeemedMonths * (line.CAL.careDeemedMonthly - line.US.careDeemedMonthly), 0), 0)"
+    source: "FTB 3506, line 5: as federal Form 2441, line 5, a student's months at California's $250 or $500 (CAL.careDeemedMonthly)"
   F3506.6:
     label: The smallest of lines 3, 4 and 5
     formula: "max(0, min(line.F3506.3, line.F3506.4, line.F3506.5))"
@@ -788,12 +830,30 @@ lines:
   F3506.10:
     label: Line 8 times line 9
     formula: "round(line.F3506.8 * line.F3506.9, 0)"
+  # A spouse treated as a student: a month only at a night school doesn't count for California, and Taxi can't split the
+  # months, so it is refused (caCareNightSchool).
+  CAL.careNightSchool:
+    label: A spouse's months as a full-time student were partly only at a night school (1 for yes)
+    formula: >-
+      if(line.US.joint == 0, 0, if(line.US.careDeemedMonths > 0, if(answer.caCareNightSchool, 1, 0), 0)
+      + if(spouse.line.US.careDeemedMonths > 0, if(spouse.answer.caCareNightSchool, 1, 0), 0))
+    source: "3506 instructions, line 5: a school does not include a night school or correspondence school"
+  # Part IV with a dependent applying for an ITIN on federal line 2: Part IV excludes the benefits paid for everyone's
+  # care, and the form doesn't say how they then come off the care FTB 3506 counts (figures, SUG-9806 §4 and §6).
   F3506.12:
     label: Child and dependent care expenses credit
     formula: >-
-      if(line.US.careExpenses == 0, 0, if(line.F2441.2 == 0, 0, if(line.US.careUnmarried == 0, 0, if(line.F540.13 > param.caCareAgiLimit, 0,
-      if(answer.caCareInCalifornia, line.F3506.10, unsupported("Care given outside California doesn't count for the California credit, and this app can't split it: form FTB 3506, line 2"))))))
-    source: "FTB 3506, line 12: line 10 (no 2024 expenses, line 11); federal AGI of $100,000 or less and care in California (3506 instructions, C and line 9)"
+      if(line.US.careExpenses == 0, 0, if(line.F3506.2 == 0, 0, if(line.US.careUnmarried == 0, 0, if(line.F540.13 > param.caCareAgiLimit, 0,
+      if(answer.caCareInCalifornia,
+      if(line.US.carePartIII == 1 and line.F3506.2 < line.F2441.2,
+      unsupported("A qualifying person for the care credit has an ITIN applied for with this return, and you have dependent care benefits: California's form FTB 3506 can't count that person until the ITIN is issued, but its Part IV excludes the benefits paid for everyone's care, and its instructions don't say how they then come off the care it counts: this app doesn't prepare the California credit then"),
+      if(line.CAL.careNightSchool > 0,
+      unsupported("Your spouse's months as a full-time student count for the California credit only at a school that isn't a night school (instructions for form FTB 3506, line 5), and this app can't tell those months apart: it doesn't prepare the California credit then"),
+      line.F3506.10)),
+      unsupported("Care given outside California doesn't count for the California credit, and this app can't split it: form FTB 3506, line 2"))))))
+    source: >-
+      FTB 3506, line 12: line 10 (no 2024 expenses, line 11); federal AGI of $100,000 or less and care in California (3506
+      instructions, C and line 9); none without a qualifying person whose number is on the return (F3506.2)
 
   # Credits (lines 40 to 48)
   F540.40:
@@ -1210,7 +1270,7 @@ notes:
   CADEPAPPLYING:
     text: >-
       No California dependent exemption credit for {name} on this return: Form 540, line 10, counts a dependent only
-      with their SSN or ITIN on the return (R&TC 17054(d)). Once the IRS issues the ITIN, you can claim it with an
+      with their SSN, ITIN or ATIN on the return (R&TC 17054(d)). Once the IRS issues the ITIN, you can claim it with an
       amended Form 540 (check AMENDED at the top) and Schedule X, writing the ITIN on line 10. Or wait to file your
       California return until the ITIN arrives: filing by October 15, {nextYear} avoids the late-filing penalty, but any
       tax you owe is due April 15, {nextYear}
@@ -1218,6 +1278,23 @@ notes:
     worksheet: false
     each: dependant
     when: "line.CAL.files == 1 and line.US.claimsDependants == 1"
+  # The same dependant on federal Form 2441, line 2, on a return where FTB 3506 gives a credit at all: care paid, all of
+  # it in California, federal AGI of $100,000 or less, and not filing separately unless treated as unmarried (F3506.12;
+  # figures, SUG-9806 §2). Said after CADEPAPPLYING, whose amending or waiting it shares; it promises no more credit than
+  # counting them would give.
+  CACAREAPPLYING:
+    text: >-
+      Form FTB 3506 leaves {name} out of the California child and dependent care credit too, though your federal Form
+      2441 counts them: California counts a qualifying person only with their number on the California return, and an
+      ITIN only once it has been issued (R&TC 17052.6 and IRC 21(e)(10); instructions for form FTB 3506, line 2). Leave
+      {name} off line 2 of form FTB 3506. On the amended return, list them on it with their ITIN, if that raises the
+      credit
+    applies: 'if(line.DEP.dependent == 1 and line.DEP.careQualifies == 1, if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "applying"), false)'
+    worksheet: false
+    each: dependant
+    when: >-
+      line.CAL.files == 1 and line.US.claimsDependants == 1 and line.US.paidForCare == 1 and line.US.careUnmarried == 1
+      and line.F540.13 <= param.caCareAgiLimit and answer.caCareInCalifornia
   # A dependant in the United States can get an ITIN whatever their immigration status, so form FTB 3568 (no
   # identifying number) isn't for them (FTB 3568 instructions, A; Instructions for Form W-7: an ITIN for a dependant
   # claimed for a tax benefit). One living in Canada or Mexico gets an ITIN only for some of those benefits, never the
@@ -1225,8 +1302,8 @@ notes:
   # N4, SUG-9990).
   CADEPNONE:
     text: >-
-      No California dependent exemption credit for {name}: Form 540, line 10, counts a dependent only with their SSN or
-      ITIN on the return (R&TC 17054(d)). Someone living in the United States can get an ITIN whatever their immigration
+      No California dependent exemption credit for {name}: Form 540, line 10, counts a dependent only with their SSN,
+      ITIN or ATIN on the return (R&TC 17054(d)). Someone living in the United States can get an ITIN whatever their immigration
       status, so form FTB 3568 isn't for them (FTB 3568 instructions). Once {name} has a number (a social security
       number if they can get one, otherwise an ITIN applied for with Form W-7 with a federal return that claims a tax
       benefit for them), you can claim it with an amended Form 540 (check AMENDED at the top) and Schedule X

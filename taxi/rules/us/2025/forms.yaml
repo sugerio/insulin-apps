@@ -491,9 +491,10 @@ forms:
     applies: "line.F2441.11 > 0 or line.US.carePartIII == 1"
     fields:
       names: { text: returnNames }
-      # A and B: filing separately as unmarried, and the deemed income of a spouse who was a student or disabled.
+      # A and B: filing separately as unmarried, and the deemed income of a spouse who was a full-time student, ticked
+      # only when it is entered: 5 months or more (care.yaml's US.careDeemedMonths; 2441 instructions, line B).
       livedApart: { tick: "line.US.separate == 1 and line.US.careUnmarried == 1" }
-      deemedIncome: { tick: "line.US.joint == 1 and answer.studentOrDisabledMonths + spouse.answer.studentOrDisabledMonths > 0" }
+      deemedIncome: { tick: "line.US.joint == 1 and line.US.careDeemedMonths + spouse.line.US.careDeemedMonths > 0" }
       # Part I, the care providers (name, address, identifying number), stays for the person to fill in.
       # Part II: the credit. Line 9b (2024 care paid in 2025) is 0: the app says so when it isn't.
       "3": line.F2441.3
@@ -1630,7 +1631,8 @@ formsToAdd:
       the agency that issued them, that its instructions ask for. You can instead apply in person at an IRS
       Taxpayer Assistance Center that offers ITIN service, or through an IRS acceptance agent. The IRS issues or
       renews an ITIN for a spouse or dependant only when they file their own return, are on a joint return, or are
-      claimed for a tax benefit on this return, such as the credit for other dependents
+      claimed for a tax benefit on this return, such as the credit for other dependents or the credit for child and
+      dependent care expenses
     applies: 'if(line.DEP.dependent == 1, if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "applying"), false)'
     each: dependant
     # A return that claims no dependants (someone who can be claimed) has none of theirs on it.
@@ -1646,7 +1648,7 @@ formsToAdd:
       because {name}'s ITIN has expired: attach Form W-7, marked as a renewal, to the front of this return, which
       shows the ITIN, with the documents its instructions ask for. The IRS issues or renews an ITIN for a spouse
       or dependant only when they file their own return, are on a joint return, or are claimed for a tax benefit
-      on this return, such as the credit for other dependents
+      on this return, such as the credit for other dependents or the credit for child and dependent care expenses
     applies: 'if(line.DEP.dependent == 1, if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "renewing"), false)'
     each: dependant
     # A return that claims no dependants (someone who can be claimed) has none of theirs on it.
@@ -1869,6 +1871,54 @@ notes:
     each: dependant
     # A return that claims no dependants (someone who can be claimed) has none of theirs on it.
     when: "line.US.claimsDependants == 1"
+  # The care credit and the numbers of its qualifying persons (care.yaml's DEP.careTin; figures, SUG-8920 items 6, 7 and
+  # 10), each said for the person it is about. A dependant on Form 2441, line 2, whose ITIN is applied for or renewed with
+  # Form W-7 sent with this return, when the return has the credit:
+  W7DEPCARE:
+    text: >-
+      The credit for child and dependent care expenses on this return counts {name} once the IRS issues the ITIN and
+      enters it on the return
+    applies: 'if(line.DEP.dependent == 1 and line.DEP.careQualifies == 1, if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "applying"), false)'
+    worksheet: false
+    each: dependant
+    when: "line.US.claimsDependants == 1 and line.US.paidForCare == 1 and line.F2441.11 > 0"
+  W7DEPRENEWCARE:
+    text: >-
+      The credit for child and dependent care expenses on this return counts {name}, and may not be allowed unless the
+      IRS renews their ITIN
+    applies: 'if(line.DEP.dependent == 1 and line.DEP.careQualifies == 1, if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "renewing"), false)'
+    worksheet: false
+    each: dependant
+    when: "line.US.claimsDependants == 1 and line.US.paidForCare == 1 and line.F2441.11 > 0"
+  # A dependant who is a qualifying person, with no number: left off Form 2441, line 2.
+  TINNONEDEPCARE:
+    text: >-
+      {name} needs a social security number, an ITIN or an ATIN written on Form 2441, whenever it was issued, to count
+      for the credit for child and dependent care expenses: until {name} has one, Taxi leaves them off Form 2441 and out
+      of that credit, which can then be claimed on an amended return (Form 1040-X)
+    applies: 'if(line.DEP.dependent == 1 and line.DEP.careEligible == 1, if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "none"), false)'
+    worksheet: false
+    each: dependant
+    when: "line.US.claimsDependants == 1 and line.US.paidForCare == 1"
+  # A qualifying person for the care credit whom this return doesn't list as a dependent (a parent with too much gross
+  # income, someone on a joint return, or the child of a filer who can be claimed), with no number or one only applied
+  # for or renewed with Form W-7: the IRS issues an ITIN for the care credit only to a dependent the return lists
+  # (care.yaml's DEP.careTin; figures, SUG-8920 items 6, 7 and 10).
+  TINNONECARE:
+    text: >-
+      {name} needs a social security number, an ITIN or an ATIN written on Form 2441 for the credit for child and
+      dependent care expenses to count them. A Form W-7 sent with your return for this credit must be for a dependent
+      the return lists (Instructions for Form W-7, Child and dependent care credit), and {name} isn't one: {name} can
+      apply as the W-7 instructions allow, for example with their own return if they file one. Until {name} has a
+      number, Taxi leaves them out of the credit; once they have it, the credit can be claimed on an amended return
+      (Form 1040-X)
+    applies: >-
+      if(line.DEP.careEligible == 1 and not (line.DEP.dependent == 1 and return.line.US.claimsDependants == 1),
+      if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "none" or dependant.answer.dependantTin == "applying"
+      or dependant.answer.dependantTin == "renewing"), false)
+    worksheet: false
+    each: dependant
+    when: "line.US.paidForCare == 1"
   # A child released to you under a decree or agreement made before 1985 (figures, SUG-8915 §A5.3, decision O7):
   # nothing is attached for it, as the instructions name none; the decree and the proof of the $600 are kept.
   PRE1985:

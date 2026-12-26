@@ -1584,12 +1584,51 @@ lines:
   IT216.13:
     label: New York State limitation decimal for New York AGI
     formula: "step(param.nysCareLimitation, line.IT201.33)"
+  # The numbers Form IT-216 needs (IT-216-I, Line 3 column E: "a valid SSN for each person listed on your tax return",
+  # or an ITIN the IRS has issued), for the persons the credit touches: you, your spouse on a joint return, and each
+  # person line 3 lists (Chengjun Yuan's answer, SUG-9064: for 2025 Tax Law 606(c)(1) leads to IRC 21(e)(10), and from
+  # 2026 606(c-2)(4) asks it of the qualifying individual and the care provider, whom Taxi doesn't record). A qualifying
+  # person with no number is already off line 3, as off federal line 2 (care.yaml's DEP.careQualifies). An ITIN renewed
+  # with the return has been issued; one applied for hasn't, so the credit is 0 and IT-216 isn't filed, as IT-216-I says
+  # to file without it and amend, or extend with IT-370 (notes NYCAREPENDING, NYCARENONE).
+  NYS.ownCareNumber:
+    label: Has the social security number or ITIN New York's care credit needs (1 for yes)
+    formula: 'if(answer.hasValidSSN, 1, if(answer.tin == "ssn" or answer.tin == "itin" or answer.tin == "renewing", 1, 0))'
+    source: "IT-216-I, Line 3 column E: a valid SSN, or an ITIN the IRS has issued"
+  DEP.nyCareNumber:
+    each: dependant
+    label: A qualifying person on Form IT-216, line 3, with a number New York takes (1 for yes)
+    formula: >-
+      if(line.DEP.careQualifies == 0, 0, if(dependant.answer.hasSSN, 1, if(dependant.answer.dependantTin == "ssn"
+      or dependant.answer.dependantTin == "itin" or dependant.answer.dependantTin == "renewing" or dependant.answer.dependantTin == "atin", 1, 0)))
+    source: >-
+      IT-216-I, Line 3 column E: a valid SSN, or an ITIN the IRS has issued. An ATIN counts here, and is refused on its own
+      (DEP.nyCareAtin)
+  DEP.nyCareAtin:
+    each: dependant
+    label: A qualifying person on Form IT-216, line 3, with an adoption taxpayer identification number (1 for yes)
+    formula: 'if(line.DEP.careQualifies == 0, 0, if(dependant.answer.hasSSN, 0, if(dependant.answer.dependantTin == "atin", 1, 0)))'
+  NYS.careNumbers:
+    label: Everyone Form IT-216 needs a number for has one New York takes (1 for yes)
+    formula: >-
+      if(line.NYS.ownCareNumber == 0, 0, if(line.US.joint == 1 and spouse.line.NYS.ownCareNumber == 0, 0,
+      if(sum(dependants.DEP.nyCareNumber) < sum(dependants.DEP.careQualifies), 0, 1)))
+    source: >-
+      IT-216-I, Line 3 column E: if you, your spouse or a qualifying person applied for an SSN or ITIN that won't come by
+      the due date, file without claiming the credit and without Form IT-216, and amend once it comes (or extend with
+      Form IT-370)
   IT216.14:
     label: New York State child and dependent care credit
     formula: >-
       if(line.US.careExpenses == 0, 0, if(line.F2441.2 == 0, 0, if(line.US.careUnmarried == 0, 0,
-      if(line.US.carePartIII == 1 and line.IT216.3b <= 0, 0, round(line.IT216.11 * line.IT216.13, 0)))))
-    source: "IT-216, line 14: line 12 times line 13, for the qualifying persons and the conditions of federal Form 2441"
+      if(sum(dependants.DEP.nyCareAtin) > 0,
+      unsupported("A qualifying person for the care credit has an adoption taxpayer identification number (ATIN). New York's Form IT-216 takes a social security number or an ITIN for each qualifying person and doesn't name the ATIN: this app doesn't prepare New York's credit then"),
+      if(line.NYS.careNumbers == 0, 0,
+      if(line.US.carePartIII == 1 and line.IT216.3b <= 0, 0, round(line.IT216.11 * line.IT216.13, 0)))))))
+    source: >-
+      IT-216, line 14: line 12 times line 13, for the qualifying persons and the conditions of federal Form 2441, and with
+      the numbers line 3 column E asks for (NYS.careNumbers). An ATIN isn't named by Form IT-216, so it is refused (Taxi
+      Lead's decision on SUG-8922)
   # Any qualifying person under 4: a qualifying child, or a child who can't care for themselves (who counts even for a
   # filer who can be claimed as a dependent).
   DEP.nycCareChild:
@@ -1923,3 +1962,29 @@ lines:
       if(line.IT201.19 > 18000, 0, if(answer.nyRealPropertyCredit,
       unsupported("With federal AGI of $18,000 or less and a New York home, you may get the real property tax credit (Form IT-214), which this app doesn't work out"), 0))
     source: "IT-214-I: household gross income of $18,000 or less"
+
+notes:
+  # New York's care credit lost for a number (IT-216-I, Line 3 column E; NYS.careNumbers): said where the credit would
+  # otherwise be worked out. On Finish only, like the notes on numbers (forms.yaml, TINSSN).
+  NYCAREPENDING:
+    text: >-
+      New York's credit for child and dependent care needs the social security number or ITIN of you, your spouse on a
+      joint return and each person on Form IT-216, and an ITIN applied for with this return won't be issued by the due
+      date: file this New York return without Form IT-216 and claim the credit on an amended return once the number
+      comes, or extend the New York return with Form IT-370 (IT-216-I, line 3 column E)
+    applies: >-
+      line.NYS.files == 1 and line.US.careExpenses > 0 and line.F2441.2 > 0 and line.US.careUnmarried == 1
+      and line.NYS.careNumbers == 0 and (if(answer.hasValidSSN, false, answer.tin == "applying")
+      or (line.US.joint == 1 and if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "applying"))
+      or sum(dependants.DEP.nyCareNumber) < sum(dependants.DEP.careQualifies))
+    worksheet: false
+  NYCARENONE:
+    text: >-
+      New York's credit for child and dependent care needs your social security number or ITIN, and your spouse's on a
+      joint return (IT-216-I, line 3 column E): without one, Taxi leaves the credit out of your New York return. Once you
+      have it, you can claim the credit on an amended New York return
+    applies: >-
+      line.NYS.files == 1 and line.US.careExpenses > 0 and line.F2441.2 > 0 and line.US.careUnmarried == 1
+      and line.NYS.careNumbers == 0 and (if(answer.hasValidSSN, false, answer.tin == "none")
+      or (line.US.joint == 1 and if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "none")))
+    worksheet: false

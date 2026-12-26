@@ -229,8 +229,18 @@ The US return covers:
   their U.S. gross income) and $2,500; Taxi then doesn't prepare a New York return with care or benefits for a married
   head of household, as New York's instructions let a head of household claim its credit and which rule applies isn't
   settled.
-  Filing jointly, a spouse who was a full-time student or couldn't care for themselves, and had no wages, counts as
-  earning $250 ($500) a month.
+  A child is 13 from their 13th birthday, so one born on January 1 thirteen years before the year is 13 all of it and
+  isn't a qualifying person. Each qualifying person needs a social security number, an ITIN or an ATIN written on Form
+  2441, whenever it was issued; an ITIN applied for or renewed with Form W-7 sent with the return counts only for a
+  dependent the return lists. Taxi asks each qualifying person's number, dependent or not, and leaves off line 2 anyone
+  without one: they count for neither the $6,000 limit nor the $500 a month, and Finish says how to claim the credit
+  once they have one (Form 1040-X). With dependent care benefits and such a person, or a child born in the year with no
+  number and care paid for them, Taxi doesn't work the credit out, and says so.
+  Filing jointly, a spouse with no wages who was a full-time student for some part of each of 5 or more months of the
+  year counts as earning $250 ($500 with two or more qualifying persons on line 2) for each of those months, and with
+  fewer than 5 months, none. Each spouse is asked the months as a full-time student and the months unable to care for
+  themselves, apart; a spouse who couldn't care for themselves is a qualifying person on line 2, which Taxi doesn't list
+  yet, and says so.
 - The education credits (Form 8863), for you, your spouse filing jointly, or a dependant 14 or older. You enter each
   student's tuition and the fees they had to pay the school, less tax-free scholarships and grants and less refunds of
   these expenses received in the year, or after it but before you file (box 1 of the Forms 1098-T, less boxes 5 and 10,
@@ -412,6 +422,15 @@ who can be claimed as a dependent. None of these is allowed: such a return claim
 return with Form 8863 before this changed and any of these was yours, print it again: Form 8863, Schedule 3 line 3 and
 Form 1040 line 29 can be lower or gone, and the refund smaller. If you already mailed it, a return already filed is
 corrected with Form 1040-X, which Taxi doesn't prepare.
+
+**A 2025 US return with child care printed earlier, with a qualifying person who had no number, a student spouse or a
+child born on January 1, 2012.** Taxi used to count for the care credit a qualifying person with no social security
+number, ITIN or ATIN, a spouse who was a full-time student in fewer than 5 months as earning $250 ($500) a month, and a
+child born on January 1, 2012 as under 13 in 2025: such a return claimed too much. If you printed a 2025 US return
+with Form 2441 before this changed and any of these was yours, answer the new questions on Personal info and print it
+again: the care credit (Form 2441, Schedule 3 line 2), New York's Form IT-216 and California's form FTB 3506 can be
+lower or gone. If you already mailed it, a return already filed is corrected with Form 1040-X (and New York's Form
+IT-201-X, or California's Form 540 with Schedule X), which Taxi doesn't prepare.
 
 **A 2025 US return with tips from your own business, printed earlier.** Taxi used to deduct tips received in your own
 business as an employee's tips (Schedule 1-A, line 4c), without the limit of the business's net income (line 5), and
@@ -634,7 +653,10 @@ For a person who lived in California all year, Taxi also prepares Form 540, from
   or an ATIN. A dependent applying for an ITIN with Form W-7, or with no number, gets none, and Finish says how to claim
   it once they have one (an amended Form 540 with Schedule X).
 - Credits: the renter's credit (below); the child and
-  dependent care credit (form FTB 3506, up to $100,000 of federal AGI, for care in California); and the refundable
+  dependent care credit (form FTB 3506, up to $100,000 of federal AGI, for care in California, counting the qualifying
+  persons Form 2441 counts but a dependent whose ITIN is applied for with Form W-7, as California counts an ITIN only
+  once it is issued; Finish says how to claim it then. With dependent care benefits then, or a spouse's months as a
+  full-time student partly only at a night school, which California doesn't count, Taxi doesn't work it out); and the refundable
   California earned income tax credit, Young Child Tax Credit and Foster Youth Tax Credit (form FTB 3514). The Foster
   Youth Tax Credit, for a return that gets the California earned income tax credit, is $1,189 for each person on the
   return who claims it, less $21.71 for every $100 of California earned income over $27,425. When both spouses claim
@@ -746,7 +768,9 @@ where in New York you lived.
   New York AGI. The New York City tax from its own table and rate schedule.
 - Credits: the household credits; the Empire State child credit ($1,000 for each child under 4, $330 for each child of 4
   to 16, Form IT-213); the earned income credits (30% of the federal credit for New York State, 10% to 30% for New York
-  City, Form IT-215); the child and dependent care credits (Form IT-216); the college tuition credit (Form IT-272, on
+  City, Form IT-215); the child and dependent care credits (Form IT-216: none, and no IT-216, while an ITIN for you, your
+  spouse or a person on its line 3 is applied for, or with no number for you or your spouse, as its instructions say,
+  and Finish gives their two choices; not worked out for a qualifying person with an ATIN); the college tuition credit (Form IT-272, on
   undergraduate tuition at an approved college, university or occupational school, less financial aid, an employer's
   reimbursement and refunds); the
   New York City school tax credits; and the New York City income tax elimination credit (Form IT-270).

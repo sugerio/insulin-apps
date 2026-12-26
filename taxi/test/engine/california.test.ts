@@ -48,8 +48,12 @@ const NO = {
   hasValidSSN: true,
   estimatedPayments: "0",
 };
-/** What a California resident answers that the federal return doesn't ask. */
-const CALIFORNIAN = { livedInCaliforniaAllYear: true, caFullYearCoverage: true, caUseTax: "0", caPaidRent: false, caEstimatedPayments: "0" };
+/**
+ * What a California resident answers that the federal return doesn't ask, or asks less often: FTB 3514 asks whether you
+ * could be someone else's qualifying child (Step 3 f, Step 4 e) from 18 without a child, where the federal credit asks it
+ * only from 25.
+ */
+const CALIFORNIAN = { livedInCaliforniaAllYear: true, caFullYearCoverage: true, caUseTax: "0", caPaidRent: false, caEstimatedPayments: "0", qualifyingChildOfOther: "no" };
 
 /** A California resident with one W-2 from a California employer (box 15 CA, box 16 the wages). */
 function californian(options: {
@@ -246,6 +250,14 @@ describe("the 2025 California return", () => {
     const youth = californian({ wages: "15000", birthDate: "2003-04-04", answers: { fosterYouth: true } });
     expect(lines(youth, ["F3514.39", "F540.77"])).toEqual(["1189", "1189"]);
     expect(lines(californian({ wages: "15000", birthDate: "1995-04-04", answers: { fosterYouth: true } }), ["F3514.39"])).toEqual(["0"]);
+  });
+
+  // Incident SUG-9157's CA9 on 2025's figures (figures, SUG-9158 §4.5): a single filer of 30 whom someone can claim, with
+  // a baby of 1 and $5,000 of California wages, gets the EITC Table's row 4,951-5,000 for one child and the Young Child
+  // Tax Credit, $1,438 + $1,189 = $2,627, where Taxi gave none. 2026's golden cases hold the rest.
+  it("gives a parent whom someone can claim the California EITC and the Young Child Tax Credit", () => {
+    const parent = californian({ wages: "5000", children: 1, childBirthDate: "2024-06-06", answers: { canBeClaimed: true } });
+    expect(lines(parent, ["US.claimable", "F3514.20", "F3514.28", "F540.115"])).toEqual(["1", "1438", "1189", "2627"]);
   });
 
   it("asks about foster care only once the California EITC is worked out", () => {
@@ -758,8 +770,11 @@ describe("the 2026 California return, in the rules it shares with 2025", () => {
       older.family.dependants[0]!.birthDate = "2019-03-03";
       expect(unhandled(older)).not.toContain("Young Child Tax Credit");
       expect(unhandled(parent("atin"))).not.toContain("Young Child Tax Credit");
-      // Nor where the child wouldn't make the credits yours: you can be claimed, or you file separately.
-      expect(unhandled(parent("atin", { canBeClaimed: true }, "0"))).not.toContain("Young Child Tax Credit");
+      // Being claimable doesn't stop a parent (Step 3 has no such test; incident SUG-9157, CA9). Nor where the child
+      // wouldn't make the credits yours: you could be someone else's qualifying child (Step 3 f), or you file separately.
+      expect(unhandled(parent("atin", { canBeClaimed: true }, "0"))).toContain(refusal);
+      expect(unhandled(parent("atin", { qualifyingChildOfOther: "taxpayer" }, "0"))).not.toContain("Young Child Tax Credit");
+      expect(unhandled(parent("atin", { qualifyingChildOfOther: "refundOnly" }, "0"))).toContain(refusal);
       const separate = californian({ wages: "0", married: true, children: 1, childBirthDate: "2022-03-03", answers: { livedApartLastSixMonths: false, spouseNonresidentAlien: false, qualifiedOvertime: "0" } });
       separate.slips[0]!.boxes = { 1: "0", 2: "0", 15: "CA", 16: "0" };
       separate.family.dependants[0]!.answers = { ...separate.family.dependants[0]!.answers, hasSSN: false, dependantTin: "atin" };
@@ -767,12 +782,43 @@ describe("the 2026 California return, in the rules it shares with 2025", () => {
       expect(unhandled(separate)).not.toContain("Young Child Tax Credit");
     });
 
-    it("asks nothing more about a child under 6 when you can be claimed, and can't take the credits", () => {
-      const claimable = parent(null, { canBeClaimed: true }, "6000");
-      claimable.people[0]!.birthDate = "2009-05-05";
-      claimable.family.dependants[0]!.birthDate = "2025-03-03";
-      claimable.family.dependants[0]!.answers = {};
-      expect(evaluate(claimable).result().dependants.flatMap((dependant) => dependant.questions)).not.toContain("hasSSN");
+    // Incident SUG-9157 (CA9, CA10; figures, SUG-9158 §2.2, §2.3 and §3.4): being claimable stops only a filer without a
+    // qualifying child (Step 4 f), with no refund-only exception, and never a couple filing jointly (Step 4 d); someone
+    // else's qualifying child gets none (Step 3 f, Step 4 e), unless that person files only for a refund. The amounts
+    // are the golden cases' (test/golden/us-2026/ca-eitc-claimable-*, ca-eitc-qc-of-parent-*, ca-eitc-joint-*).
+    it("gives a claimable parent the credits, and stops a claimable filer only without a qualifying child, refund only or not", () => {
+      expect(["F3514.20", "F3514.28"].map((id) => line(parent(null, { canBeClaimed: true }), id))).toEqual(["1149", "1229"]);
+      // A parent of 17 whom someone can claim is asked about a baby's number too: the child can give the credits.
+      const teen = parent(null, { canBeClaimed: true }, "6000");
+      teen.people[0]!.birthDate = "2009-05-05";
+      teen.family.dependants[0]!.birthDate = "2025-03-03";
+      expect(line(teen, "CAL.eitcKids")).toBe("1");
+      delete teen.family.dependants[0]!.answers!.hasSSN;
+      expect(evaluate(teen).result().dependants.flatMap((dependant) => dependant.questions)).toContain("hasSSN");
+      // Without a child: none, even when the person who can claim you files only to get back tax withheld.
+      const alone = (answers: Record<string, string | boolean>) => californian({ wages: "4000", answers });
+      expect(line(alone({ canBeClaimed: false }), "F3514.20")).toBe("259");
+      expect(line(alone({ canBeClaimed: true }), "F3514.20")).toBe("0");
+      expect(line(alone({ canBeClaimed: true, claimerRefundOnly: true }), "F3514.20")).toBe("0");
+      const read = (input: EngineInput) => evaluate(input).answersRead("p1", "CAL.eitcEligible").map((answer) => answer.question);
+      expect(read(alone({ canBeClaimed: true, claimerRefundOnly: true }))).not.toContain("claimerRefundOnly");
+      // Being claimable is tested first without a child, so it isn't asked whether you are someone else's qualifying child.
+      expect(read(alone({ canBeClaimed: true }))).not.toContain("qualifyingChildOfOther");
+    });
+
+    it("gives someone else's qualifying child none of the credits, with a child or without, and asks it from 18, never filing jointly", () => {
+      expect(["F3514.20", "F3514.28"].map((id) => line(parent(null, { qualifyingChildOfOther: "taxpayer" }), id))).toEqual(["0", "0"]);
+      expect(["F3514.20", "F3514.28"].map((id) => line(parent(null, { qualifyingChildOfOther: "refundOnly" }), id))).toEqual(["1149", "1229"]);
+      // At 19 without a child, where the federal credit (from 25) doesn't ask it.
+      const young = (answer: string) => californian({ wages: "4000", birthDate: "2007-05-05", answers: { qualifyingChildOfOther: answer } });
+      expect(["taxpayer", "refundOnly", "no"].map((answer) => line(young(answer), "F3514.20"))).toEqual(["0", "259", "259"]);
+      expect(evaluate(young("no")).answersRead("p1", "US.eicEligible").map((answer) => answer.question)).not.toContain("qualifyingChildOfOther");
+      expect(evaluate(young("no")).answersRead("p1", "CAL.eitcEligible").map((answer) => answer.question)).toContain("qualifyingChildOfOther");
+      // Filing jointly, neither spouse is asked, and a couple someone can claim isn't stopped (Taxi Lead's decision, SUG-9158 Q4).
+      const couple = (answers: Record<string, string | boolean>) =>
+        californian({ wages: "4000", joint: true, birthDate: "2007-05-05", spouseBirthDate: "2007-06-06", answers, spouseAnswers: { hasWages: false } });
+      expect(evaluate(couple({})).answersRead("p1", "CAL.eitcEligible").map((answer) => answer.question)).not.toContain("qualifyingChildOfOther");
+      expect(line(couple({ canBeClaimed: true }), "F3514.20")).toBe("259");
     });
 
     it("says on Finish, not on the worksheet, how to claim the credits once a number applied for is issued, where it would give them", () => {

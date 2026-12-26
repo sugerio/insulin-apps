@@ -909,13 +909,46 @@ describe("form FTB 3532 on a California head of household return, in 2025 and 20
     expect(in2026).toBe(named(rules, parent("single"))[0]!.why.replaceAll("2025", "2026"));
   });
 
-  it("gives a married head of household (a nonresident-alien spouse) boxes e and f, on a return refused for community property", () => {
+  it("gives a married head of household who lived apart boxes e and f and the half days, on a return refused for community property", () => {
     for (const [year, yearRules] of YEARS) {
-      const input = californian({ wages: "60000", married: true, hoh: true, answers: { spouseNonresidentAlien: true } });
+      const input = californian({ wages: "60000", married: true, hoh: true, answers: { spouseNonresidentAlien: false, livedApartLastSixMonths: true } });
       const evaluation = new Evaluation(yearRules, { ...input, year });
-      expect([line(yearRules, input, "US.considerUnmarried"), line(yearRules, input, "US.hoh"), line(yearRules, input, "CAL.files")], String(year)).toEqual(["1", "1", "1"]);
+      expect([line(yearRules, input, "US.livingApart"), line(yearRules, input, "US.hoh"), line(yearRules, input, "CAL.files")], String(year)).toEqual(["1", "1", "1"]);
       expect(evaluation.result().people[0]!.unhandled.join(" "), String(year)).toMatch(/Filing separately while you live in a community property state/);
       expect(named(yearRules, input), String(year)).toEqual([{ form: FTB3532, why: why("married", year) }]);
+    }
+  });
+
+  it("gives the married rules for line 5 to a married head of household who lived apart, with both returns prepared here", () => {
+    for (const [year, yearRules] of YEARS) {
+      const input = californian({ wages: "60000", joint: true, hoh: true, answers: { livedApartLastSixMonths: true }, spouseAnswers: { ...CALIFORNIAN, hasWages: false } });
+      input.family = { ...input.family, filingStatus: "separate" };
+      expect([line(yearRules, input, "US.livingApart"), line(yearRules, input, "US.hoh"), line(yearRules, input, "CAL.files")], String(year)).toEqual(["1", "1", "1"]);
+      expect(named(yearRules, input), String(year)).toEqual([{ form: FTB3532, why: why("married", year) }]);
+      // Both returns are prepared here, so the spouse isn't a nonresident alien, and isn't asked about.
+      expect(new Evaluation(yearRules, { ...input, year }).result().people[0]!.questions, String(year)).not.toContain("spouseNonresidentAlien");
+    }
+  });
+
+  // Pub. 1540, Nonresident Alien Spouse/RDP: "you are unmarried or not a registered domestic partner for head of
+  // household purposes", so line 5's half days and the last six months don't apply to them.
+  it("gives a married head of household with a nonresident-alien spouse boxes e and f, without the married rules for line 5", () => {
+    for (const [year, yearRules] of YEARS) {
+      const input = californian({ wages: "60000", married: true, hoh: true, answers: { spouseNonresidentAlien: true } });
+      expect([line(yearRules, input, "US.considerUnmarried"), line(yearRules, input, "US.hoh"), line(yearRules, input, "CAL.files")], String(year)).toEqual(["1", "1", "1"]);
+      expect(named(yearRules, input), String(year)).toEqual([{ form: FTB3532, why: forYear([WHY, LINE_1.married, LINES_2_TO_5].join(". "), year) }]);
+    }
+  });
+
+  // Pub. 1540, Widow or Widower: "If your spouse died during the year, then you were married at the end of the year",
+  // so line 1's box b (a spouse who died before the year) isn't theirs. Taxi refuses that return (SCOPE.widowed).
+  it("gives no box b to someone whose spouse died in the year", () => {
+    for (const [year, yearRules] of YEARS) {
+      const input = parent("widowed", { spouseDiedIn2025: true });
+      const evaluation = new Evaluation(yearRules, { ...input, year });
+      expect([line(yearRules, input, "US.hoh"), line(yearRules, input, "CAL.files")], String(year)).toEqual(["1", "1"]);
+      expect(evaluation.result().people[0]!.unhandled.join(" "), String(year)).toMatch(/Your spouse died in/);
+      expect(named(yearRules, input), String(year)).toEqual([{ form: FTB3532, why: forYear([WHY, LINES_2_TO_5].join(". "), year) }]);
     }
   });
 

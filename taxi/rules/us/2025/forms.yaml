@@ -1759,7 +1759,8 @@ formsToAdd:
     more:
       - when: 'family.maritalStatus == "single"'
         text: "Line 1: check a (not legally married or an RDP during {year})"
-      - when: 'family.maritalStatus == "widowed"'
+      # A spouse who died in the year leaves you married at its end (Pub. 1540, Widow or Widower): not box b.
+      - when: 'family.maritalStatus == "widowed" and not answer.spouseDiedIn2025'
         text: "Line 1: check b (your spouse died before {year})"
       - when: 'family.maritalStatus == "divorced"'
         text: >-
@@ -1794,8 +1795,10 @@ formsToAdd:
           and that person lived together in your home, and all of the days you and that person lived there without
           them
       # Married on December 31: half the days only when apart all of the last six months, and no head of household
-      # otherwise (Instructions, line 5).
-      - when: 'family.maritalStatus == "married"'
+      # otherwise (Instructions, line 5). Not with a nonresident-alien spouse, which makes you unmarried for head of
+      # household (Pub. 1540, Nonresident Alien Spouse/RDP). With both returns prepared here, the spouse isn't one and
+      # isn't asked (US.considerUnmarried), so partnerInYear comes first.
+      - when: 'family.maritalStatus == "married" and (family.partnerInYear or not answer.spouseNonresidentAlien)'
         text: >-
           As you were married on December 31, line 5 counts half of the days you, your spouse and that person lived
           together in your home, and all of the days you and that person lived there without your spouse. If your

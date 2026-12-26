@@ -238,6 +238,8 @@ describe("the year in the US rule texts", () => {
         ...["NYSCOPE.return", "NYSCOPE.withholding"],
         // a married head of household's care credit refused only with care New York counts (SUG-9483 §8 item 7)
         "NYSCOPE.care",
+        // New York's own qualifying individuals, under 13 at the close of the year (SUG-9483 §4.1 item 5)
+        ...["NYS.careLimit", "DEP.nyCareExpenses"],
       ].sort(),
     );
   });

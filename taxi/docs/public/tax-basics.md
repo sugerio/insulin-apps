@@ -567,23 +567,30 @@ New York lowers its first five rates by 0.1 point (3.90% to 5.90%) and subtracts
 tips, up to $25,000. Its child and dependent care credit is its own from 2026, refundable: 55% of the care with New York
 AGI of $15,000 or less, falling with income to 4% from $219,000, on care not paid by a dependent care account, up to
 $3,000 for one person ($6,000, $7,500, $8,500 or $9,000 for two to five or more) and up to the earned income (filing
-jointly, the lower of the two). The New York City credit is a share of it for the children under 4. Gifts to charity on
+jointly, the lower of the two). It counts a child under 13 at the end of the year, so not one who turned 13 during it,
+whom the federal credit counts until the birthday. The New York City credit is a share of it for the children under 4.
+Gifts to charity on
 Form IT-196 are those Schedule A allows, after the 0.5% floor. The MCTMT starts at $150,000 of self-employment earnings
 in each zone. The Empire State child credit is $500 for each child of 4 to 16 in 2026 and 2027, up from $330.
 
 In Taxi, a 2026 California or New York return asks once, on Personal info, whether you lived all of 2026 in the state
 you lived in on December 31, and a W-2 with wages or tax for another state stops it, as for any state's return. Taxi
-gives 2025's $330 Empire State child credit for a child of 4 to 16 until it has the 2026 amount. A California return
-that itemizes with mortgage insurance premiums (box 5 of a Form 1098) isn't worked out yet.
+gives the 2026 Empire State child credit, $500 for a child of 4 to 16. A California return
+that itemizes with mortgage insurance premiums (box 5 of a Form 1098) isn't worked out yet. California's 2026 AGI
+limitation amounts aren't published yet, so Taxi doesn't prepare a California return with a federal AGI over 2025's
+amounts ($252,203, or $504,411 filing jointly and $378,310 as head of household) until they are. A New York return with
+care expenses isn't worked out where its care credit may differ from what Taxi can work out: for a married head of
+household who didn't live apart from their spouse for the last 6 months of the year, for a child under 13 who is your
+dependent as a qualifying relative, or for someone who can't care for themselves and isn't your dependent.
 
 In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540 and New York's
 Form IT-201 for their residents, worked out with the 2026 rules and these changes. Not all of the IRS's, California's
 and New York's 2026 forms are out yet, and Taxi prints on none of them yet: **Finish** says the return isn't ready to
 file and names each form that isn't out by agency (the IRS, California's Franchise Tax Board, New York's Department of
 Taxation and Finance), and the download is the worksheet alone until they are. Taxi adds each form once it is out;
-don't file before. Some of California's 2026 amounts aren't published yet, such as its alternative
-minimum tax amounts (Schedule P): the source shown with each, in why a line
-is what it is and on the worksheet, says so, and what Taxi uses until it is. Taxi asks Schedule 3-A's two questions in the IRS's words on **Credits**, only when line 6 is more than 0: "Do
+don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
+change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says
+so. Taxi asks Schedule 3-A's two questions in the IRS's words on **Credits**, only when line 6 is more than 0: "Do
 you want to receive your federal public benefit?" and, after a Yes, "Are you or your spouse a U.S. citizen, U.S.
 national, or qualified alien?" on a joint return, or "Are you a U.S. citizen, U.S. national, or qualified alien?" on any
 other (a social security number valid for work doesn't answer it). Each is a Yes or a No to choose, never taken as a No,

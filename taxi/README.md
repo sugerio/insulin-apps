@@ -22,7 +22,8 @@ uploaded slips read by AI (or typed in), income, deductions, credits, the result
 - **Tax years.** Start a year: 2025 or 2026, for Canada or the United States. For 2026, the T1, TP-1 and provincial
   forms aren't out yet, nor are all of the IRS's, California's and New York's, and Taxi prints on none of them yet: a
   2026 return is worked out with the 2026 rules, Finish names those forms, and it downloads the worksheet alone until
-  they are. Some of California's and New York's 2026 amounts aren't published yet, and each one's source says so. You
+  they are. California's 2026 AGI limitation amounts aren't published yet: a California return they could change is
+  refused until they are, and their source says so. You
   and your spouse or partner each have a return; the app shows one person at a time, with a switcher to the other (on a
   US joint return too: each spouse's steps show their own content, and the result is the joint return's). Each return
   has seven steps: personal info, upload documents, income, deductions, credits, confirm, finish. The steps run in a row above each page, with the return's estimate above them.

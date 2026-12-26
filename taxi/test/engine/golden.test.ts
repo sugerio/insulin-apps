@@ -69,6 +69,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.ftc": "Form 1116 cases this app doesn't work out (1099 foreign tax with Canadian tax, itemizing, interest expense, qualified dividends outside the exception): zero, or says so (test/engine/us-abroad.test.ts)",
   // California: each CALSCOPE line is zero, or says what the California return doesn't handle (test/engine/california.test.ts).
   "CALSCOPE.return": "situations the California return doesn't handle yet: zero, or says so",
+  "CALSCOPE.agiLimitation": "a 2026 federal AGI over 2025's AGI limitation amount while 2026's isn't published: zero, or says so (ca-amt-property-tax.json, ca-high-income-itemized.json)",
   "CALSCOPE.residency": "a nonresident or part-year resident of California (Form 540NR): zero, or says so",
   "CALSCOPE.withholding": "state tax withheld for another state: zero, or says so",
   "CALSCOPE.coverage": "the health coverage penalty (FTB 3853): zero, or says so",
@@ -77,6 +78,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "CALSCOPE.mortgageInsurance": "2026 mortgage insurance premiums on an itemized California return: zero, or says so (test/engine/us-2026-states.test.ts)",
   // New York: each NYSCOPE line is zero, or says what the New York return doesn't handle (test/engine/new-york.test.ts).
   "NYSCOPE.return": "situations the New York return doesn't handle yet: zero, or says so",
+  "NYSCOPE.careIndividuals": "someone New York's 2026 care credit may count differently from Form 2441: zero, or says so (ny-care-*-refused.json)",
   "NYSCOPE.residency": "a nonresident or part-year resident of New York (Form IT-203): zero, or says so",
   "NYSCOPE.locality": "a part-year New York City or Yonkers resident, or spouses in different places: zero, or says so",
   "NYSCOPE.adjustments": "other New York additions and subtractions (Form IT-225): zero, or says so",

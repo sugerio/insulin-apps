@@ -82,8 +82,9 @@ export const gettingStarted: DocTopic = {
             TP-1 and the provincial and territorial forms) aren't out yet, nor are all of the IRS's, California's and New York's 2026 forms, and
             Taxi prints on none of them yet: a 2026 return is worked out with its year's rules, but Finish names its forms as not out yet, and the
             download is the worksheet alone until they are. Once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by
-            hand, as for 2025: Taxi doesn't fill them in. Some of California's 2026 amounts aren't published yet either: the
-            source shown with each says so, and what Taxi uses until it is. Don't file until every form is out. See{" "}
+            hand, as for 2025: Taxi doesn't fill them in. California's 2026 AGI limitation amounts aren't published yet either, so a
+            California return they could change (a federal AGI over 2025's amounts, $252,203 filing single) isn't worked out until
+            they are. Don't file until every form is out. See{" "}
             <DocLink to="tax-basics" section="canadian-2026">2026 Canadian returns</DocLink> and{" "}
             <DocLink to="us-tax-basics" section="us-2026">2026 US returns</DocLink>.
           </p>

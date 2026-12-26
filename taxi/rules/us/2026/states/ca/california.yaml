@@ -7,10 +7,10 @@
 # so it follows none of P.L. 119-21 but the care credit's federal rate (FTB 3506, line 7, takes federal Form 2441, line
 # 8): it keeps the $5,000 dependent care exclusion (Schedule CA adds back what the federal $7,500 excluded over it) and
 # ignores the federal 0.5% floor on gifts and the new limit on itemized deductions (Schedule CA starts from federal
-# Schedule A before them). FTB's 2026 Form 540 Booklet, Schedule CA and P instructions and FTB 3506 instructions aren't
-# out yet ("late December"): a source that names them reads them as 2025's, and is checked again on the 2026 document.
-# Two sets of 2026 amounts aren't published yet: the AGI limitation thresholds and Schedule P's AMT amounts. They are
-# 2025's until they are (each source says so), and the golden cases leave out every line they could change.
+# Schedule A before them). FTB's 2026 Form 540 Booklet, Schedule CA instructions and FTB 3506 instructions aren't out
+# yet: a source that names them reads them as 2025's, and is checked again on the 2026 document. Schedule P's 2026 AMT
+# amounts are the 2026 Schedule P instructions' (SUG-9483 §3). The AGI limitation thresholds aren't published yet: they
+# are 2025's until they are (each source says so), and the golden cases leave out every line they could change.
 #
 # The short names in a source are these documents:
 #   Tax News: FTB, Tax News, October 2026, "2026 Indexing" (updated 10/13/2026).
@@ -23,6 +23,8 @@
 #   Summary: FTB, Summary of Federal Income Tax Changes, P.L. 119-21 (updated 12/10/2026).
 #     https://www.ftb.ca.gov/about-ftb/data-reports-plans/summary-of-federal-income-tax-changes/index.html
 #   R&TC: the California Revenue and Taxation Code, https://leginfo.legislature.ca.gov
+#   Schedule P instructions (2026): FTB, 2026 Instructions for Schedule P (540).
+#     https://www.ftb.ca.gov/forms/2026/2026-540-p-instructions.html
 
 states:
   CA:
@@ -203,31 +205,33 @@ params:
     source: "Summary, sec. 70404; IRC 129(a)(2)(A) as of January 1, 2025: $2,500 for a married individual filing a separate return"
     value: 2500
 
-  # Schedule P (540): the AMT amounts aren't published yet.
+  # Schedule P (540)'s 2026 AMT amounts (SUG-9483 §3).
   caAmtExemptionSingle:
     label: California AMT exemption, Single or Head of household
-    source: "The 2026 amount isn't published yet (2026 Schedule P (540), line 22; R&TC 17062(b)(5)): 2025's $92,749 until it is"
-    value: 92749
+    source: >-
+      Schedule P instructions (2026), Exemption Worksheet, line 1: "Enter $95,902 if single or head of household"
+      (R&TC 17062(b)(5))
+    value: 95902
   caAmtExemptionJoint:
     label: California AMT exemption, Married filing jointly or Qualifying surviving spouse
-    source: "The 2026 amount isn't published yet (2026 Schedule P (540), line 22): 2025's $123,667 until it is"
-    value: 123667
+    source: "Schedule P instructions (2026), Exemption Worksheet, line 1: $127,872 if married/RDP filing jointly or qualifying surviving spouse/RDP"
+    value: 127872
   caAmtExemptionSeparate:
     label: California AMT exemption, Married filing separately
-    source: "The 2026 amount isn't published yet (2026 Schedule P (540), line 22): 2025's $61,830 until it is"
-    value: 61830
+    source: "Schedule P instructions (2026), Exemption Worksheet, line 1: $63,932 if married/RDP filing separately"
+    value: 63932
   caAmtPhaseOutSingle:
     label: California AMTI over which the AMT exemption goes down, Single or Head of household
-    source: "The 2026 amount isn't published yet (2026 Schedule P (540), line 22; R&TC 17062(b)(6)): 2025's $347,808 until it is"
-    value: 347808
+    source: "Schedule P instructions (2026), Exemption Worksheet, line 3: $359,633 if single or head of household (R&TC 17062(b)(6))"
+    value: 359633
   caAmtPhaseOutJoint:
     label: California AMTI over which the AMT exemption goes down, Married filing jointly or Qualifying surviving spouse
-    source: "The 2026 amount isn't published yet (2026 Schedule P (540), line 22): 2025's $463,745 until it is"
-    value: 463745
+    source: "Schedule P instructions (2026), Exemption Worksheet, line 3: $479,512 if married/RDP filing jointly or qualifying surviving spouse/RDP"
+    value: 479512
   caAmtPhaseOutSeparate:
     label: California AMTI over which the AMT exemption goes down, Married filing separately
-    source: "The 2026 amount isn't published yet (2026 Schedule P (540), line 22): 2025's $231,868 until it is"
-    value: 231868
+    source: "Schedule P instructions (2026), Exemption Worksheet, line 3: $239,752 if married/RDP filing separately"
+    value: 239752
   caAmtPhaseOutRate:
     label: Reduction of the California AMT exemption
     source: >-
@@ -236,8 +240,10 @@ params:
     value: 25%
   caAmtChildAmount:
     label: California AMT exemption of certain children under 24, before their earned income
-    source: "IRC 59(j) through R&TC 17062.1; Rev. Proc. 2025-32, sec. 4.11: $9,750 for 2026 (checked again on the 2026 Schedule P instructions)"
-    value: 9750
+    source: >-
+      Schedule P instructions (2026), line 22, Certain Children Under Age 24: "earned income plus $10,000", and the
+      Exemption Worksheet, line 7: California's own amount, not the federal $9,750 of Rev. Proc. 2025-32
+    value: 10000
 
   # FTB 3514: the California EITC, the Young Child Tax Credit and the Foster Youth Tax Credit.
   calEitcLimit:
@@ -392,6 +398,23 @@ lines:
     source: >-
       Federal Schedule A (2026), line 8d (rules/us/2026/itemized.yaml); R&TC 17024.5: California conforms to the IRC as
       of January 1, 2025 (SB 711), when IRC 163(h)(3)(E) didn't apply after 2021
+  # The AGI limitation amounts of 2026 (caLimit*) aren't published yet (FTB's 2026 Form 540 Booklet), so a return they
+  # could change is refused until they are (Chengjun Yuan's decision of 2026-12-26 to apply the January 15 rule now;
+  # SUG-9483 §7). CAL.limit is read only against federal AGI (F540.13: SCA.limitation, the exemption credits'
+  # reduction, SP.18), and 2026's amounts are indexed up from 2025's, which caLimit* still hold: a return at or under
+  # 2025's amount for its filing status is worked out the same with either.
+  CALSCOPE.agiLimitation:
+    label: A federal AGI over {lastYear}'s AGI limitation amount, while {year}'s isn't published
+    formula: >-
+      if(line.F540.13 <= line.CAL.limit, 0, if(line.US.jointRates == 1,
+      unsupported("California's {year} AGI limitation amounts aren't published yet (FTB's {year} Form 540 Booklet), so Taxi doesn't prepare a California return with a federal AGI over ${param.caLimitJoint} filing jointly or as a qualifying surviving spouse until they are"),
+      if(line.US.hoh == 1,
+      unsupported("California's {year} AGI limitation amounts aren't published yet (FTB's {year} Form 540 Booklet), so Taxi doesn't prepare a California return with a federal AGI over ${param.caLimitHead} as head of household until they are"),
+      unsupported("California's {year} AGI limitation amounts aren't published yet (FTB's {year} Form 540 Booklet), so Taxi doesn't prepare a California return with a federal AGI over ${param.caLimitSingle} filing single or separately until they are"))))
+    source: >-
+      2026 Booklet, line 32, AGI Limitation Worksheet, line b, and the Schedule CA (540) instructions' Itemized
+      Deductions Worksheet (R&TC 17054.1(f), 17077): not published yet. {lastYear}'s amounts: $252,203 single or married
+      filing separately, $504,411 jointly or qualifying surviving spouse, $378,310 head of household
 
   # Tax (line 31): the 2026 Tax Table.
   CAL.tableMiddle:
@@ -412,7 +435,7 @@ lines:
       max(0, line.CAL.amtExemptionFull - round(max(0, line.SP.21 - line.CAL.amtPhaseOut) * param.caAmtPhaseOutRate, 0)))
     source: >-
       Schedule P instructions, line 22 and the Exemption Worksheet: 25% of AMTI over the threshold off the exemption; for
-      someone under 24 whom another can claim (not on a joint return), at most earned income plus $9,750. Born on
+      someone under 24 whom another can claim (not on a joint return), at most earned income plus $10,000. Born on
       January 1, 2003, someone is considered to be age 24 at the end of {year} (Certain January 1 Birthdays)
 
   # Form FTB 3506. Line 7 takes the federal decimal, so 2026's federal rate (California follows IRC 21 for the year:
@@ -434,7 +457,9 @@ lines:
       3506 instructions, line 7: the federal decimal for federal AGI (R&TC 17052.6(a); Summary, sec. 70405), 2026's .50
       down to .35, then to .20 over $75,000 ($150,000 jointly). The 2026 chart is keyed to the California filing status
       and stops at $100,000, the credit's limit; the two filing statuses agree on every California return Taxi prepares,
-      as it refuses registered domestic partners in California (community-property.yaml)
+      as it refuses registered domestic partners in California (community-property.yaml). Row by row it is the same as
+      FTB's 2026 charts up to $100,000, but those are read on Form 540 line 13 in whole dollars, so at a row's edge the
+      decimal can differ by .01 (SUG-9175 §4) until FTB 3506 line 7 has charts of its own (SUG-9229)
   F3506.12:
     label: Child and dependent care expenses credit
     formula: >-
@@ -523,7 +548,9 @@ lines:
   # place of California's own residency and withholding refusals.
   CALSCOPE.return:
     label: California situations this app doesn't handle yet
-    formula: "line.ST.scope + line.CALSCOPE.coverage + line.CALSCOPE.youngChild + line.CALSCOPE.hsa + line.CALSCOPE.mortgageInsurance"
+    formula: >-
+      line.ST.scope + line.CALSCOPE.coverage + line.CALSCOPE.youngChild + line.CALSCOPE.hsa + line.CALSCOPE.mortgageInsurance
+      + line.CALSCOPE.agiLimitation
   CALSCOPE.residency: null
   CALSCOPE.withholding: null
   CAL.ownOtherStateTax: null

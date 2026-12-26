@@ -45,10 +45,44 @@ describe("California's 2026 rules", () => {
     ]);
   });
 
-  it("keep 2025's AGI limitation and Schedule P amounts until FTB publishes 2026's, each source saying so", () => {
-    for (const id of ["caLimitSingle", "caLimitJoint", "caLimitHead", "caAmtExemptionSingle", "caAmtExemptionJoint", "caAmtExemptionSeparate", "caAmtPhaseOutSingle", "caAmtPhaseOutJoint", "caAmtPhaseOutSeparate"]) {
+  it("keep 2025's AGI limitation amounts until FTB publishes 2026's, each source saying so", () => {
+    for (const id of ["caLimitSingle", "caLimitJoint", "caLimitHead"]) {
       expect(value(id), id).toBe(rules2025.params.get(id)!.value.toString());
       expect(rules.params.get(id)!.source, id).toMatch(/^The 2026 amount isn't published yet/);
+    }
+  });
+
+  it("refuses a return with a federal AGI over 2025's AGI limitation amount for its filing status while 2026's isn't published, and works out one at it (SUG-9483 §7)", () => {
+    const REFUSED = /California's 2026 AGI limitation amounts aren't published yet \(FTB's 2026 Form 540 Booklet\), so Taxi doesn't prepare a California return with a federal AGI over/;
+    /** The case with its one W-2's wages, the whole of its federal AGI, at `wages`. */
+    const earning = (name: string, wages: number) => {
+      const { input } = structuredClone(golden(name));
+      const w2 = input.slips.find((slip) => slip.type === "W2")!;
+      w2.boxes = { ...w2.boxes, 1: String(wages), 16: String(wages) };
+      return input;
+    };
+    const cases = [
+      ["ca-eitc-last-row", 252203, "over $252,203 filing single or separately"],
+      ["ca-joint-young-children", 504411, "over $504,411 filing jointly or as a qualifying surviving spouse"],
+      ["ca-hoh-care", 378310, "over $378,310 as head of household"],
+    ] as const;
+    for (const [name, limit, words] of cases) {
+      const at = new Evaluation(rules, earning(name, limit));
+      expect(at.line("p1", "F540.13").value?.toString(), name).toBe(String(limit));
+      expect(at.result().people[0]!.unhandled.join(" "), name).not.toMatch(REFUSED);
+      const over = new Evaluation(rules, earning(name, limit + 1));
+      expect(over.line("p1", "F540.13").value?.toString(), name).toBe(String(limit + 1));
+      expect(over.result().people[0]!.unhandled.join(" "), name).toMatch(REFUSED);
+      expect(over.result().people[0]!.unhandled.join(" "), name).toContain(words);
+    }
+  });
+
+  it("take Schedule P's 2026 AMT amounts from the 2026 Schedule P instructions, $10,000 for certain children (SUG-9483 §3)", () => {
+    const amounts = ["caAmtExemptionSingle", "caAmtExemptionJoint", "caAmtExemptionSeparate", "caAmtPhaseOutSingle", "caAmtPhaseOutJoint", "caAmtPhaseOutSeparate", "caAmtChildAmount"];
+    expect(amounts.map(value)).toEqual(["95902", "127872", "63932", "359633", "479512", "239752", "10000"]);
+    for (const id of amounts) {
+      expect(rules.params.get(id)!.source, id).toMatch(/^Schedule P instructions \(2026\)/);
+      expect(rules.params.get(id)!.source, id).not.toMatch(/published yet/);
     }
   });
 
@@ -76,5 +110,78 @@ describe("California's 2026 rules", () => {
     expect(evaluation.result().people[0]!.unhandled.join("\n")).toContain("the mortgage insurance premiums on your Forms 1098 (box 5, federal Schedule A, line 8d) aren't worked out on your California return yet");
     // Without them, the case is worked out (test/golden/us-2026/ca-itemized-gifts-no-floor.json).
     expect(new Evaluation(rules, input).result().people[0]!.unhandled).toEqual([]);
+  });
+});
+
+// New York's 2026 care credit refusals, as Taxi Lead decided (figures SUG-9483 §8 items 5 and 7): where the statute
+// and the instructions, or Form 2441 and New York's qualifying individuals, can give different credits, the return is
+// refused, and only there. 2025's test of the married head of household (new-york.test.ts), ported to 2026's narrower
+// gate: with only benefits (line 12) or a carryover (line 13), 2026's credit is 0 under both readings.
+describe("New York's 2026 care credit refusals", () => {
+  const input = (name: string) => structuredClone(golden(name).input);
+  const unhandled = (each: EngineInput) => new Evaluation(rules, each).result().people[0]!.unhandled.join(" ");
+
+  it("refuses a married head of household not treated as unmarried only with care New York counts", () => {
+    const REFUSED = /Which rule New York applies to you isn't settled, so Taxi doesn't prepare this New York return/;
+    const vary = (change: (each: EngineInput) => void) => {
+      const each = input("ny-care-married-hoh-spouse-at-home-refused");
+      change(each);
+      return each;
+    };
+    // Care expenses: refused.
+    expect(unhandled(input("ny-care-married-hoh-spouse-at-home-refused"))).toMatch(REFUSED);
+    // Benefits only (line 12, box 10) and a carryover only (line 13), with no care expenses of 2026: not refused in 2026.
+    const benefitsOnly = vary((each) => {
+      each.answers.p1!.paidForCare = false;
+      each.slips[0]!.boxes["10"] = "3000";
+    });
+    expect(unhandled(benefitsOnly)).not.toMatch(REFUSED);
+    expect(new Evaluation(rules, benefitsOnly).line("p1", "IT216.14").value?.toString()).toBe("0");
+    const carryover = vary((each) => {
+      each.answers.p1!.careBenefitsCarriedOver = "1000";
+      each.family!.dependants![0]!.answers!.careExpenses = "0";
+    });
+    expect(unhandled(carryover)).not.toMatch(REFUSED);
+    // No care: not refused, and whether they lived apart isn't asked (over the earned income credit's limit).
+    const noCare = vary((each) => {
+      each.answers.p1!.paidForCare = false;
+      delete each.answers.p1!.livedApartLastSixMonths;
+      each.slips[0]!.boxes["1"] = each.slips[0]!.boxes["5"] = each.slips[0]!.boxes["16"] = "70000";
+    });
+    const notAsked = new Evaluation(rules, noCare);
+    expect(notAsked.result().people[0]!.questions).not.toContain("livedApartLastSixMonths");
+    expect(notAsked.line("p1", "IT201.61").status).not.toBe("missing");
+    expect(unhandled(noCare)).not.toMatch(REFUSED);
+    // Lived apart: the credit is worked out.
+    expect(new Evaluation(rules, input("ny-care-married-hoh-spouse-abroad")).line("p1", "IT216.14").value?.toString()).toBe("1463");
+  });
+
+  it("refuses a return whose New York qualifying individuals may differ from Form 2441's only with care, and only where IT-216 could give a credit", () => {
+    const RELATIVE = /is your dependent as a qualifying relative, not your qualifying child, counts for New York's credit/;
+    const NOT_DEPENDENT = /Whether they count for New York's credit isn't settled/;
+    const relative = () => input("ny-care-qualifying-relative-under-13-refused");
+    const parent = () => input("ny-care-disabled-parent-not-dependent-refused");
+    expect(unhandled(relative())).toMatch(RELATIVE);
+    expect(unhandled(parent())).toMatch(NOT_DEPENDENT);
+    // No care paid: nothing to refuse.
+    const relativeNoCare = relative();
+    relativeNoCare.answers.p1!.paidForCare = false;
+    expect(unhandled(relativeNoCare)).not.toMatch(RELATIVE);
+    const parentNoCare = parent();
+    parentNoCare.family!.dependants![0]!.answers!.careExpenses = "0";
+    expect(unhandled(parentNoCare)).not.toMatch(NOT_DEPENDENT);
+    // Someone can claim the filer: Tax Law 606(c-2)(2)(A)(i) gives no credit under either reading.
+    const claimable = parent();
+    claimable.answers.p1!.canBeClaimed = true;
+    expect(unhandled(claimable)).not.toMatch(NOT_DEPENDENT);
+    // The qualifying relative is 13 at the close of 2026: not a New York qualifying individual either.
+    const thirteen = relative();
+    thirteen.family!.dependants![0]!.birthDate = "2013-06-06";
+    expect(unhandled(thirteen)).not.toMatch(RELATIVE);
+    // The parent became a dependent (gross income under $5,300): counted by both, worked out.
+    const dependent = parent();
+    dependent.family!.dependants![0]!.answers!.grossIncome = "5000";
+    expect(unhandled(dependent)).not.toMatch(NOT_DEPENDENT);
+    expect(new Evaluation(rules, dependent).line("p1", "IT216.14").value?.toString()).toBe("1425");
   });
 });

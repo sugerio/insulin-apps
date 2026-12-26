@@ -18,7 +18,7 @@ const TERMS: readonly (readonly [term: string, definition: ReactNode])[] = [
   ["Dependant", "Someone you support, such as a child or a parent who lives with you."],
   ["Digital asset", <>A cryptocurrency, stablecoin, NFT or similar asset, which page 1 of Form 1040 asks about. See <DocLink to="us-tax-basics" section="digital-assets">Digital assets</DocLink>.</>],
   ["Earned income credit", "A refundable US credit for people who work and have a low or moderate income, larger with qualifying children."],
-  ["Empire State child credit", "A refundable New York credit for each child under 17 ($1,000 under 4, $330 from 4 to 16), smaller at a high income (Form IT-213)."],
+  ["Empire State child credit", "A refundable New York credit for each child under 17 ($1,000 under 4, and from 4 to 16 $330 for 2025, $500 from 2026), smaller at a high income (Form IT-213)."],
   ["Exemption credit", "On California's Form 540: an amount taken off the tax for each person ($153), blind or senior person ($153 more) and dependent ($475, with their number on the return), smaller at a high income."],
   ["FHSA", "A first home savings account: a registered account for saving for a first home. The T4FHSA slip reports it."],
   ["FBAR", "FinCEN Form 114, the report of accounts outside the United States a U.S. person files online when their total was over $10,000 at any time of the year. It isn't part of the tax return."],

@@ -63,8 +63,9 @@ that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and th
 aren't out yet, nor are all of the IRS's, California's and New York's 2026 forms, and Taxi prints on none of them
 yet: a 2026 return is worked out, but Finish names its forms as not out yet and the download is the worksheet alone
 until they are; once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by hand, as for
-2025. Some of California's 2026 amounts aren't published yet either: the source shown with
-each says so, and what Taxi uses until it is. Don't file until every form is out. See
+2025. California's 2026 AGI limitation amounts aren't published yet either, so a California return they could change
+(a federal AGI over 2025's amounts, $252,203 filing single) isn't worked out until they are. Don't file until every form
+is out. See
 [2026 Canadian returns](/docs/taxi/tax-basics#2026-canadian-returns) for Quebec's changes for 2026, and
 [2026 US returns](/docs/taxi/tax-basics#2026-us-returns) for the federal ones.
 
@@ -750,7 +751,7 @@ where in New York you lived.
 - The New York State tax from the Tax Table, the tax rate schedule, or the tax computation worksheets over $107,650 of
   New York AGI. The New York City tax from its own table and rate schedule.
 - Credits: the household credits; the Empire State child credit ($1,000 for each child under 4, $330 for each child of 4
-  to 16, Form IT-213); the earned income credits (30% of the federal credit for New York State, 10% to 30% for New York
+  to 16 for 2025 and $500 from 2026, Form IT-213); the earned income credits (30% of the federal credit for New York State, 10% to 30% for New York
   City, Form IT-215); the child and dependent care credits (Form IT-216); the college tuition credit (Form IT-272, on
   undergraduate tuition at an approved college, university or occupational school, less financial aid, an employer's
   reimbursement and refunds); the

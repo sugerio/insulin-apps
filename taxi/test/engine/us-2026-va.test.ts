@@ -641,6 +641,9 @@ describe("Virginia's 2026 return", () => {
     expect(question.help).toContain("Answer for the returns as they are filed, and No if none of these dependants files a Virginia return.");
     // Filing separately, a yes on either return bars both (the household's bar), and the help says so.
     expect(question.help).toContain("Filing separately, this counts for both of your returns: a yes on either one means neither credit on both.");
+    // Code 39 is any federal or state employee's salary, not only Virginia's (p.21; Va. Code 58.1-322.02(16); SUG-10792).
+    expect(question.help).toContain("or the salary of a federal or state employee whose total salary from all employment is $15,000 or less");
+    expect(question.help).not.toContain("Virginia state salary");
     // Asked of va-dependant-claims-joint-none, and not while its federal earned income credit is missing: the answer is
     // read behind an if, which reads neither branch of a missing condition (`and` reads its right side then).
     const joint = caseInput("va-dependant-claims-joint-none.json");
@@ -756,6 +759,36 @@ describe("Virginia's 2026 return", () => {
     expect(lines("p1")).toEqual(["1", "1", "0"]);
     expect(unhandled(input)).toEqual([]);
     expect(unhandled(input, "p2")).toEqual([SUBTRACTIONS]);
+    // On Yes to that, his chain stops before his own vaDependantClaims: it isn't read, so it isn't asked, and her
+    // return reads his bar, not his answer.
+    Object.assign(input.answers.p1!, { vaSpouseClaims: true });
+    Object.assign(input.answers.p2!, { vaDependantClaims: false });
+    expect(new Evaluation(rules, input).result().people.find((each) => each.personId === "p1")!.questions).not.toContain("vaDependantClaims");
+    expect(lines("p2").slice(0, 2)).toEqual(["1", "1"]);
+    // The same for a married head of household (Gus pays over half the cost of the home) whose spouse files separately:
+    // her yes bars his credits too, and his hers.
+    const hoh = structuredClone(input);
+    Object.assign(hoh.answers.p1!, { vaSpouseClaims: false, vaDependantClaims: false, paidHalfOfHome: true });
+    Object.assign(hoh.answers.p2!, { vaSubtractions: false, vaDependantClaims: false });
+    setWages(hoh, 28000);
+    const hohLines = (personId: string) => ["VA.spouseAway", "VA.dependantClaimsAsked", "VA.barred", "VAADJ.16b"].map((id) => new Evaluation(rules, hoh).line(personId, id).value?.toString());
+    expect([hohLines("p1"), hohLines("p2")]).toEqual([["1", "1", "0", "753"], ["0", "1", "0", "614"]]);
+    for (const [gus, rae] of [[true, false], [false, true]] as const) {
+      hoh.answers.p1!.vaDependantClaims = gus;
+      hoh.answers.p2!.vaDependantClaims = rae;
+      expect([hohLines("p1"), hohLines("p2")], `Gus ${gus}, Rae ${rae}`).toEqual([["1", "1", "1", "0"], ["0", "1", "1", "0"]]);
+    }
+    expect([unhandled(hoh), unhandled(hoh, "p2")]).toEqual([[], []]);
+    // A spouse 65 or older doesn't bar him by her age alone: the family may take her exemption or his credit (p.10), and
+    // he is asked which (vaSpouseClaims).
+    Object.assign(hoh.answers.p1!, { vaDependantClaims: false, vaSpouseClaims: false });
+    Object.assign(hoh.answers.p2!, { vaDependantClaims: false });
+    hoh.people.find((person) => person.id === "p2")!.birthDate = "1958-05-05";
+    expect(spouseAsked(hoh)).toEqual(["vaSpouseClaims"]);
+    expect(hohLines("p1")).toEqual(["1", "1", "0", "753"]);
+    hoh.answers.p1!.vaSpouseClaims = true;
+    expect(hohLines("p1")).toEqual(["1", "1", "1", "0"]);
+    expect(unhandled(hoh)).toEqual([]);
     // A yes on a return that isn't asked (Rae with no credit at stake, in the case as it is) changes nothing on the other.
     const one = caseInput("va-separate-under-guideline-eic-dependant-claims.json");
     Object.assign(one.answers.p1!, { vaDependantClaims: false });
@@ -763,6 +796,15 @@ describe("Virginia's 2026 return", () => {
     expect(["VA.dependantClaimsAsked", "VA.barred", "VAADJ.17"].map((id) => new Evaluation(rules, one).line("p2", id).value?.toString())).toEqual(["0", "0", "0"]);
     expect(["VA.barred", "VAADJ.17"].map((id) => new Evaluation(rules, one).line("p1", id).value?.toString())).toEqual(["0", "882"]);
     expect(new Evaluation(rules, one).result().people.find((each) => each.personId === "p2")!.questions).not.toContain("vaDependantClaims");
+    // The other way round, the case as it is: Gus's yes bars Rae's family too, though she isn't asked, so her line 12 is 0
+    // ("If you qualify", p.26), not 1 (SUG-10792). Being claimed is the filer's own: a Rae someone can claim leaves Gus's.
+    Object.assign(one.answers.p1!, { vaDependantClaims: true });
+    Object.assign(one.answers.p2!, { vaDependantClaims: false });
+    expect(["VA.dependantClaimsAsked", "VA.barred", "VAADJ.12", "VAADJ.13"].map((id) => new Evaluation(rules, one).line("p2", id).value?.toString())).toEqual(["0", "1", "0", "0"]);
+    Object.assign(one.answers.p1!, { vaDependantClaims: false });
+    one.answers.p2!.canBeClaimed = true;
+    expect(["VA.barred", "VAADJ.17"].map((id) => new Evaluation(rules, one).line("p2", id).value?.toString())).toEqual(["1", "0"]);
+    expect(["VA.barred", "VAADJ.17"].map((id) => new Evaluation(rules, one).line("p1", id).value?.toString())).toEqual(["0", "882"]);
   });
 
   it("refuses a federal earned income credit with Schedule 3-A's benefit taken back (R4), and nothing when either is 0", () => {

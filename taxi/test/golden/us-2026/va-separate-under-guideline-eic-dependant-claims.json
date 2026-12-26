@@ -1,5 +1,5 @@
 {
-"about":"Virginia, married filing separately (Filing Status 3), both returns in this year: they lived apart the last 6 months of 2026, Gus with Joy, 17, and Max, 18 (not paying over half the cost of the home, so not head of household). Gus, $11,000 of wages: federal taxable income $0 under the $16,100 standard deduction, so the $500 credits for other dependents take nothing; the earned income credit for two children under the special rule for separated spouses, $4,410 (EIC Table row $11,000-$11,050: 40% of $11,025, under the $18,290 earned income amount). Rae, $9,000 of wages: no tax, no earned income credit (no qualifying child with her). Virginia: each VAGI is under the $11,950 filing threshold, so neither return has tax: family VAGI $11,000 + $9,000 = $20,000 for 4 (Gus, Joy, Max and Rae), at or under the $33,000 guideline, but the credit for low-income individuals is worth $0 on both returns, so nothing is refused (SUG-10103 F13). Gus's Virginia earned income credit would be 20% of $4,410, $882. Joy works as a park aide for a Virginia state agency for $4,000 and files her own Form 760, subtracting that salary (code 39, a federal or state salary of $15,000 or less), so her VAGI is $0 (vaDependantIncome 0), and her claim bars both credits (Instructions p.26, Eligibility Requirements; Va. Code 58.1-339.8(D)(3)): asked because the return is no longer refused, line 14 is $0, and Gus's refund is the $200 withheld, not $1,082. Rae has no credit at stake (no tax, no federal earned income credit), so she isn't asked; her refund is her $100 withheld (SUG-10104, SUG-10596)",
+"about":"Virginia, married filing separately (Filing Status 3), both returns in this year: they lived apart the last 6 months of 2026, Gus with Joy, 17, and Max, 18 (not paying over half the cost of the home, so not head of household). Gus, $11,000 of wages: federal taxable income $0 under the $16,100 standard deduction, so the $500 credits for other dependents take nothing; the earned income credit for two children under the special rule for separated spouses, $4,410 (EIC Table row $11,000-$11,050: 40% of $11,025, under the $18,290 earned income amount). Rae, $9,000 of wages: no tax, no earned income credit (no qualifying child with her). Virginia: each VAGI is under the $11,950 filing threshold, so neither return has tax: family VAGI $11,000 + $9,000 = $20,000 for 4 (Gus, Joy, Max and Rae), at or under the $33,000 guideline, but the credit for low-income individuals is worth $0 on both returns, so nothing is refused (SUG-10103 F13). Gus's Virginia earned income credit would be 20% of $4,410, $882. Joy works as a park aide for a Virginia state agency for $4,000 and files her own Form 760, subtracting that salary (code 39, a federal or state salary of $15,000 or less), so her VAGI is $0 (vaDependantIncome 0), and her claim bars both credits (Instructions p.26, Eligibility Requirements; Va. Code 58.1-339.8(D)(3)): asked because the return is no longer refused, line 14 is $0, and Gus's refund is the $200 withheld, not $1,082. Rae has no credit at stake (no tax, no federal earned income credit), so she isn't asked, but Joy's claim bars her family's credits too: her lines 12 and 13 are 0 (p.26, line 12: 'If you qualify'), not 1 and $300; her refund is her $100 withheld (SUG-10104, SUG-10596, SUG-10792)",
 "input":{
 "country":"us",
 "year":2026,
@@ -231,7 +231,7 @@
 "VA.separateCouple":"1",
 "VA.separateChoice":"0",
 "VA.dependantClaimsAsked":"0",
-"VA.barred":"0",
+"VA.barred":"1",
 "F760.9":"9000",
 "VA.exemptionsA":"930",
 "F760.14":"9680",
@@ -243,8 +243,8 @@
 "VAADJ.10":"20000",
 "VAADJ.11":"4",
 "VA.guideline":"33000",
-"VAADJ.12":"1",
-"VAADJ.13":"300",
+"VAADJ.12":"0",
+"VAADJ.13":"0",
 "VAADJ.14":"0",
 "VAADJ.16b":"0",
 "VAADJ.17":"0",

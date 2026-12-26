@@ -218,6 +218,23 @@ describe("Ohio's 2026 return (Form IT 1040)", () => {
     expect(couple("0")).toEqual(["60000", "0", "0"]);
   });
 
+  it("asks for military retirement pay only of a pension that can hold it, not of a code G form", () => {
+    // A code G form is only a rollover, an in-plan Roth rollover or employer contributions made Roth, never retired pay
+    // (R.C. 5747.01(A)(23)): its $10,000 in box 2a asks the part received on retiring, not military retirement, and an
+    // answer left from before deducts nothing on line 37. A code 7 pension still caps line 37 at its box 2a, without the
+    // code G form's beside it.
+    const withForms = (...forms: [code: string, taxable: string][]) => {
+      const input = golden("oh-single-wages", { p1: { hasPension: true, rothIraRollover: "0", ohRetirementIncome: "0", ohMilitaryRetirement: "12000" } });
+      input.slips = [...input.slips, ...forms.map(([code, taxable], i) => ({ id: `r${i}`, person: "p1", type: "R", issuer: "Old plan", boxes: { "1": taxable, "7A": code, "2A": taxable } }))];
+      const evaluation = new Evaluation(rules, input);
+      const asked = evaluation.result().people[0]!.questions;
+      return [asked.includes("ohMilitaryRetirement"), asked.includes("ohRetirementIncome"), evaluation.line("p1", "OHADJ.37").value?.toString()];
+    };
+    expect(withForms(["G", "10000"])).toEqual([false, true, "0"]);
+    expect(withForms(["7", "10000"])).toEqual([true, true, "10000"]);
+    expect(withForms(["7", "2400"], ["G", "6000"])).toEqual([true, true, "2400"]);
+  });
+
   it("says on the worksheet what Taxi doesn't prepare, and what goes with the return", () => {
     const toDo = (input: EngineInput) => {
       const evaluation = new Evaluation(rules, input);

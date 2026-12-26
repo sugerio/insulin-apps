@@ -653,6 +653,17 @@ lines:
       IRC 21(b)(1)(B): a dependent "as defined in section 152, determined without regard to subsections (b)(1), (b)(2),
       and (d)(1)(B)", which Tax Law 606(c-2)(2)(B)(iii) doesn't copy. A child you released to their other parent counts
       for New York (the proviso; IT-216-I (2026), Definitions: "a child you cannot claim as a dependent")
+  # Form 2441 leaves out a qualifying person who isn't your dependent while their ITIN is applied for or renewed with Form
+  # W-7, as the W-7 counts only for a dependent the return lists (care.yaml's DEP.careTin), so line 1, built on federal
+  # line 2, does too. New York's credit waits for an ITIN applied for and counts one renewed (NYS.careNumbers): which of
+  # these it does for that person isn't settled, so refused (the review of #113, F27).
+  DEP.nyCareTinToCome:
+    each: dependant
+    label: Someone New York's care credit may count who isn't your dependent, with an ITIN applied for or renewed (1 for yes)
+    formula: "if(line.DEP.careEligible == 0 or line.DEP.hasTin == 0 or line.DEP.careTin == 1, 0, if(dependant.age < param.nysCareAge or line.DEP.careDisabled == 1, 1, 0))"
+    source: >-
+      Tax Law 606(c-2)(2)(B) and (4); IT-216-I (2026), Definitions: a qualifying individual "is a citizen or national of
+      the United States or has an individual taxpayer identification number issued by the Internal Revenue Service"
   NYSCOPE.careIndividuals:
     label: Someone New York's care credit may count differently from Form 2441
     formula: >-
@@ -660,7 +671,9 @@ lines:
       if(sum(dependants.DEP.nyCareRelative) > 0,
       unsupported("A child under 13 who lived with you more than half the year and is your dependent as a qualifying relative, not your qualifying child, counts for New York's credit for child and dependent care but not for the federal credit, which this app doesn't work out yet, so Taxi doesn't prepare this New York return"), 0)
       + if(sum(dependants.DEP.nyCareNotDependent) > 0, if(line.NYS.careExpensesPaid > 0,
-      unsupported("Someone who can't care for themselves and lived with you counts for the federal credit for child and dependent care though they aren't your dependent, because of their income or a joint return. Whether they count for New York's credit isn't settled, so Taxi doesn't prepare this New York return"), 0), 0)))
+      unsupported("Someone who can't care for themselves and lived with you counts for the federal credit for child and dependent care though they aren't your dependent, because of their income or a joint return. Whether they count for New York's credit isn't settled, so Taxi doesn't prepare this New York return"), 0), 0)
+      + if(sum(dependants.DEP.nyCareTinToCome) > 0,
+      unsupported("Someone in care who isn't your dependent, such as a child you released to their other parent, has an ITIN applied for or renewed with this return. The federal credit for child and dependent care counts them only once it is issued, and whether New York's credit waits for it or counts them now isn't settled, so Taxi doesn't prepare this New York return"), 0)))
     source: >-
       Tax Law 606(c-2)(2)(B)(iii): "claimed as a dependent pursuant to section one hundred fifty-two ..., or could
       otherwise be claimed as a dependent", not IRC 21(b)(1)'s tests; IT-216-I (2026), Line 1: "List all qualifying

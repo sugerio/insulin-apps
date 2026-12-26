@@ -100,6 +100,35 @@ describe("the care credit's numbers, months and ages (incident SUG-8918)", () =>
     expect(care(finish(filerApplying)).some((note) => note.startsWith("New York's credit for child and dependent care needs the social security number or ITIN of you"))).toBe(true);
   });
 
+  it("give no New York credit for 2025 either while an ITIN is to come, nor without the filers' numbers, on 2025's IT-216", () => {
+    // 2026 writes New York's numbers again for its line 1 (states/ny/), so 2025's own lines are taken a year back here.
+    const back = (dependantTin: string) =>
+      withTin({ ...(JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/ny-care-child-atin.json"), "utf8").replaceAll('"livedInStateAllYear"', '"livedInNewYorkAllYear"')) as { input: EngineInput }).input, year: 2025 }, dependantTin);
+    const line2025 = (input: EngineInput, id: string) => new Evaluation(rules2025, input).line("p1", id).value?.toString() ?? null;
+    const finish2025 = (input: EngineInput) => care(notesOf(rules2025, new Evaluation(rules2025, input), "p1", "finish"));
+    const unhandled2025 = (input: EngineInput) => new Evaluation(rules2025, input).result().people.find((person) => person.personId === "p1")!.unhandled;
+    const itin = back("itin");
+    expect(line2025(itin, "F2441.2")).toBe("1");
+    expect(line2025(itin, "IT216.14")).not.toBe("0");
+    expect(line2025(back("renewing"), "IT216.14")).toBe(line2025(itin, "IT216.14"));
+    const applying = back("applying");
+    expect(["F2441.2", "IT216.14", "IT201.64"].map((id) => line2025(applying, id))).toEqual(["1", "0", "0"]);
+    expect(unhandled2025(applying)).toEqual([]);
+    expect(finish2025(applying)).toContain(
+      "New York's credit for child and dependent care needs the social security number or ITIN of you, your spouse on a joint return and each person on Form IT-216, and an ITIN applied for with this return isn't issued yet, so Taxi leaves Form IT-216 out. If it won't come by the due date, file this New York return without it and claim the credit on an amended return once the number comes, or extend the New York return with Form IT-370 and, once it comes, answer that you have it and print the return again (IT-216-I, line 3 column E)",
+    );
+    const atin = back("atin");
+    expect(line2025(atin, "IT216.14")).toBeNull();
+    expect(unhandled2025(atin)).toEqual([
+      "A qualifying person for the care credit has an adoption taxpayer identification number (ATIN). New York's Form IT-216 takes a social security number or an ITIN for each qualifying person and doesn't name the ATIN: this app doesn't prepare New York's credit then",
+    ]);
+    const filer = { ...itin, answers: { ...itin.answers, p1: { ...itin.answers.p1, hasValidSSN: false, tin: "none" } } };
+    expect(line2025(filer, "IT216.14")).toBe("0");
+    expect(finish2025(filer)).toContain(
+      "New York's credit for child and dependent care needs your social security number or ITIN, and your spouse's on a joint return (IT-216-I, line 3 column E): without one, Taxi leaves the credit out of your New York return. Once you have it, you can claim the credit on an amended New York return",
+    );
+  });
+
   it("say on Finish that form FTB 3506 leaves out a dependent whose ITIN is applied for, after line 10's note", () => {
     const notes = finish(golden("ca-care-child-itin-applying")).filter((note) => note.includes("Leo Vale") && /California/.test(note));
     expect(notes).toEqual([
@@ -239,6 +268,28 @@ describe("the care credit's numbers, months and ages (incident SUG-8918)", () =>
     second.family.dependants.push({ ...structuredClone(ava), id: "d2", name: "Eli Ruiz", answers: { ...ava.answers, careExpenses: "0", hasSSN: false, dependantTin: "applying" } });
     expect(["IT216.1", "IT216.14", "IT216.24"].map((id) => line(second, id))).toEqual(["2", "0", "0"]);
     expect(care(finish(second)).filter((note) => note.startsWith("New York's"))).toHaveLength(1);
+  });
+
+  it("refuse New York's 2026 credit for someone in care who isn't your dependent while their ITIN is applied for or renewed", () => {
+    // ny-care-disabled-child-released-to-other-parent's daughter, released to her other parent on Form 8332: a qualifying
+    // individual for you on Form 2441 and on IT-216's line 1, but not your dependent, so Form 2441 leaves her out while her
+    // ITIN is to come (care.yaml's DEP.careTin), and New York's line 1, built on it, would too.
+    const released = (dependantTin: string) => withTin(golden("ny-care-disabled-child-released-to-other-parent"), dependantTin);
+    expect(["IT216.1", "IT216.14"].map((id) => line(released("itin"), id))).toEqual(["1", "1388"]);
+    expect(unhandled(released("itin"))).toEqual([]);
+    for (const tin of ["applying", "renewing"]) {
+      expect(unhandled(released(tin)).join(" ")).toMatch(/isn't your dependent, such as a child you released to their other parent, has an ITIN/);
+    }
+    // Under 13, with a sister of 5 who has a number: New York would count the sister alone, at one person's limit.
+    const two = released("renewing");
+    const ava = two.family.dependants[0]!;
+    ava.birthDate = "2018-05-05";
+    ava.answers = { ...ava.answers, cantCareForSelf: false };
+    const { dependantTin: _tin, ...answers } = ava.answers!;
+    two.family.dependants.push({ ...structuredClone(ava), id: "d2", name: "Mia Reyes", birthDate: "2021-03-03", answers: { ...answers, hasSSN: true, releasedToOther: false, monthsWithYou: "12" } });
+    expect(unhandled(two).join(" ")).toMatch(/isn't your dependent, such as a child you released to their other parent, has an ITIN/);
+    // A dependent of yours whose ITIN is applied for is on line 1, and holds the credit back with the note (above).
+    expect(unhandled(withTin(golden("ny-nyc-hoh-care"), "applying"))).toEqual([]);
   });
 
   it("count a child born on January 1 thirteen years before as 13 all year, in 2025 and 2026 alike", () => {

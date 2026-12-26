@@ -596,7 +596,9 @@ limitation amounts aren't published yet, so Taxi doesn't prepare a California re
 amounts ($252,203, or $504,411 filing jointly and $378,310 as head of household) until they are. A New York return with
 care expenses isn't worked out where its care credit may differ from what Taxi can work out: for a married head of
 household who didn't live apart from their spouse for the last 6 months of the year, for a child under 13 who is your
-dependent as a qualifying relative, or for someone who can't care for themselves and isn't your dependent. As for 2025,
+dependent as a qualifying relative, for someone who can't care for themselves and isn't your dependent, or for someone in
+care who isn't your dependent, such as a child you released to their other parent, while their ITIN is applied for or
+renewed. As for 2025,
 New York's 2026 care credit is 0, and Form IT-216 isn't filed, while an ITIN is applied for with Form W-7 for someone it
 counts, for you or for your spouse filing jointly (Finish says how to claim it once the number comes), and isn't worked
 out for someone with an ATIN; California's FTB 3506 leaves out a dependent whose ITIN is applied for.

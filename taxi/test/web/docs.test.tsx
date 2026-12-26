@@ -161,7 +161,7 @@ describe("the in-app Docs", () => {
     expect(text.replace(/\s+/g, " ")).toMatch(/California's 2026 AGI limitation amounts aren't published yet: a California return they could change isn't worked out until they are/);
     expect(text).not.toMatch(/alternative minimum tax amounts \(Schedule P\)/);
     expect(text.replace(/\s+/g, " ")).toMatch(/so Taxi doesn't prepare a California return with a federal AGI over 2025's amounts \(\$252,203, or \$504,411 filing jointly and \$378,310 as head of household\) until they are/);
-    expect(text.replace(/\s+/g, " ")).toMatch(/for a married head of household who didn't live apart from their spouse for the last 6 months of the year, for a child under 13 who is your dependent as a qualifying relative, or for someone who can't care for themselves and isn't your dependent/);
+    expect(text.replace(/\s+/g, " ")).toMatch(/for a married head of household who didn't live apart from their spouse for the last 6 months of the year, for a child under 13 who is your dependent as a qualifying relative, for someone who can't care for themselves and isn't your dependent, or for someone in care who isn't your dependent, such as a child you released to their other parent, while their ITIN is applied for or renewed/);
     expect(text).not.toMatch(/doesn't offer 2026/);
     // What changes on California's and New York's 2026 returns, and what Taxi does with them.
     expect(text).toMatch(/California and New York in 2026\. California indexes its amounts by 3\.4%/);

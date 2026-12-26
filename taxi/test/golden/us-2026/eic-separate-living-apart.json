@@ -67,6 +67,7 @@
 "paidHalfOfHome":false,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
+"qualifyingChildOfOther":"no",
 "medicaidWaiverPayments":false
 },
 "p2":{

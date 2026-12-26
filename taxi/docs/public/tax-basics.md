@@ -308,14 +308,18 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   conversion goes on Form 8606, Part II). Filing jointly, the spouse with less compensation has the spousal limit: the
   dollar limit or both compensations less the other spouse's traditional and Roth contributions. Money over a limit is
   an excess contribution, taxed 6% a year on Form 5329 unless taken out with its earnings by the due date; the earnings
-  taken out are income for the year the contribution was made in (Form 1040, line 4b). With a retirement plan at work,
+  taken out are income for the year the contribution was made in (Form 1040, line 4b), and under 59½ they also go on
+  Form 5329, lines 1 and 2, with exception 21 (no additional tax). With a retirement plan at work,
   the deduction is phased out as the modified AGI rises; with social security benefits, that modified AGI counts the
   benefits as Pub. 590-A, Appendix B, works them out without the deduction. Contributions within the limit that aren't
   deductible go on Form 8606. Student loan interest, up to $2,500, is deducted on line 21 unless you file separately or
   someone claims you as a dependent on their return: someone who only could claim you takes nothing away. In Taxi,
   Deductions asks about both kinds of IRA, and the return says so instead of working out an excess or a reduced Roth
-  limit. Taxi doesn't add the earnings taken out with a contribution, or leave a conversion or a rollover to a Roth IRA
-  out of the Roth modified AGI it quotes: the return says so.
+  limit. With a Form 1099-R with code G, when it can change the Roth limit, Deductions asks how much of box 2a went into a
+  Roth IRA and leaves that out of the Roth modified AGI (an in-plan Roth rollover and employer contributions made Roth
+  stay in; the traditional IRA's phase-out keeps it all), and an amount left empty is never taken as 0. Taxi doesn't add
+  the earnings taken out with a contribution (or prepare Form 5329 for them under 59½), or leave a conversion of an IRA
+  to a Roth IRA out of the Roth modified AGI it quotes: the return says so.
 - **Ages.** For 65 or older, the IRS counts an age as reached on the day before the birthday: 65 or older for 2025 means
   born before January 2, 1961, so someone born on January 1, 1961 counts as 65. The same rule sets the earned income
   credit's lowest age (25), the ages of Form 8615 (the tax on a young person's investment income, which also decide
@@ -329,8 +333,10 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   those reported to the employer), and tips received in your own business, which can't be more than that business's net
   profit less the deductible half of its self-employment tax. The business tips deducted aren't qualified business
   income (Form 8995). Without a social security number valid for work there is no tips deduction, and a married person
-  gets it only on a joint return (below). Taxi doesn't work out a business's tips when the deduction is limited (more
-  than $25,000 of tips, or modified AGI of $151,000 or more, $301,000 jointly): it says so.
+  gets it only on a joint return (below). From 2026, a business's tips count only as a payer's form reports them: box 1b
+  of a Form 1099-NEC (or box 13a of a Form 1099-MISC, or box 1c of a Form 1099-K, which Taxi doesn't read yet), each
+  business's up to its net income. Taxi doesn't work out a business's tips when the deduction is limited (more than
+  $25,000 of tips, or modified AGI of $151,000 or more, $301,000 jointly): it says so.
 - **Married, without a joint return.** The deductions for seniors, tips and overtime, and the education credits (the
   American opportunity and lifetime learning credits, Form 8863), are a married person's only on a joint return: none
   when married filing separately, and none as head of household when you are considered unmarried only because your
@@ -456,7 +462,7 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   stops if you took a lump sum credit on an earlier return, or if a pension from a nonqualified deferred compensation
   plan or a nongovernmental 457 plan on a W-2 could change the retirement income credit: the return says so, and isn't
   printed. Nor does it make this year's lump sum retirement or lump sum distribution election, or work out the interest penalty for underpaid
-  estimated tax (Form IT/SD 2210): the worksheet names both once the return's forms print. Taxi tells you about, but doesn't prepare, the school
+  estimated tax (Form IT/SD 2210): the worksheet names both, before Ohio's 2026 forms are out too. Taxi tells you about, but doesn't prepare, the school
   district income tax return (Form SD 100) and your city's or village's income tax return. Ohio's 2026 forms aren't
   out yet: Finish names Form IT 1040 as not out yet, by the Ohio Department of Taxation, and the worksheet holds its
   lines.
@@ -543,7 +549,9 @@ changes:
   on the IRS's list). A Form 1099-NEC's box 1 is now 1a, with cash tips (1b) and overtime (1d) beside it, and a Form
   1099-R's box 7 is now 7a (the codes), 7b (the IRA/SEP/SIMPLE box), 7c (a Trump account) and 7d. From 2026 the overtime
   deduction takes only qualified overtime reported on a W-2 (code TT) or a Form 1099, and the tips deduction only tips
-  reported on those forms (code TP on a W-2) or on Form 4137.
+  reported on those forms (code TP on a W-2) or on Form 4137. A business's tips count only as a Form 1099-NEC reports
+  them in box 1b, a Form 1099-MISC in box 13a or a Form 1099-K in box 1c, and not those of a form whose occupation code
+  (box 1c of a 1099-NEC) is only 000: those tips aren't qualified tips.
 
 In Taxi, **Returns** doesn't offer 2026 for the United States yet. Once it does, a 2026 return is worked out with these
 changes. Taxi asks Schedule 3-A's two questions in the IRS's words on **Credits**, only when line 6 is more than 0: "Do
@@ -557,8 +565,12 @@ the return can't be finished until it is answered. Taxi takes the gifts on line 
 more. Income still asks your qualified tips and overtime pay, and starts them from box 12 of your W-2s, codes TP and TT.
 Taxi takes no more overtime than code TT, and Finish and the worksheet say when your answer was more and what was
 taken; tips over code TP aren't worked out, on any return, as Taxi doesn't prepare Form 4137. A business's tips are the
-amount you enter on the tips card, not read from a Form 1099, and overtime on a Form 1099 isn't taken: an amount in a
-1099-NEC's box 1b or 1d shows as not handled. Employer contributions to Trump accounts (code TA) are left out of
+amount you enter on the tips card, tips a Form 1099-MISC or 1099-K reports included. It starts from box 1b of your Forms
+1099-NEC (leaving out a form whose box 1c is only 000) and can't be more: more isn't worked out, as Taxi doesn't read a
+Form 1099-MISC or 1099-K yet and cash tips no form reports aren't deducted. A 1099-NEC made out to your business's name
+is yours: add it under you. On a joint return each spouse's business tips are checked against their own forms.
+Overtime in a 1099-NEC's box 1d isn't worked out yet,
+on any return: the return says so. Employer contributions to Trump accounts (code TA) are left out of
 income up to $2,500 for each person, over all their W-2s; more than that is income on line 1h, which Taxi doesn't work
 out yet, so the return says so. Boxes 14a and 14b change nothing, but railroad retirement (RRTA) in box 14a is said on
 the return, as it was in 2025's box 14. A Form 1099-R from a Trump account (box 7c checked) isn't worked out. With
@@ -611,9 +623,10 @@ earned income credit. Taxi doesn't prepare:
 The return says so, and isn't printed. Taxi doesn't claim some of Virginia's deductions (such as foster care, long-term
 health care premiums, ABLEnow contributions or the $500 eligible educator deduction) or subtract a fund's dividends from
 Treasury securities, and it prepares a joint Virginia return for a joint federal one, though separate Virginia returns
-can cost less: Finish and the worksheet say so once the return's forms print. With an ITIN instead of a Social Security
-Number, write it where the Virginia forms ask for that number. Until Taxi prints Virginia's 2026 forms, Finish names
-Form 760 by the Virginia Department of Taxation, and the worksheet holds every amount.
+can cost less: Finish and the worksheet say so, before Virginia's 2026 forms are out too. With an ITIN instead of a
+Social Security Number, write it where the Virginia forms ask for that number. Until Taxi prints Virginia's 2026 forms,
+Finish names Form 760 by the Virginia Department of Taxation and doesn't yet say how to file it, and the worksheet holds
+every amount and these notes.
 
 ## Living in Canada: both returns
 

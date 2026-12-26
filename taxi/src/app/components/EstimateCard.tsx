@@ -180,12 +180,17 @@ function Amount({ value, status }: { value: string | null; status: Status }) {
   );
 }
 
-/** One value of an explanation and, opened, the values that went into it. */
+/**
+ * One value of an explanation and, opened, the values that went into it, each level indented under the one before
+ * while its row is at least 12rem wide; a narrower row lists its values under it unindented. So a value opened many
+ * levels down keeps the room to read and open it in the estimate column and on a phone (a 2026 Ontario return's
+ * adoption expenses are 15 levels under Total payable), and a wide list such as Finish's indents every level.
+ */
 function ExplanationTree({ explanation, rules }: { explanation: Explanation; rules: RuleSet }) {
   const [open, setOpen] = useState(false);
   const expandable = explanation.inputs.length > 0 || explanation.formula !== undefined || explanation.source !== undefined;
   return (
-    <div className="flex flex-col gap-1 text-xs">
+    <div className="@container flex flex-col gap-1 text-xs">
       <button
         type="button"
         className="flex items-baseline gap-1.5 text-left disabled:cursor-default"
@@ -198,11 +203,11 @@ function ExplanationTree({ explanation, rules }: { explanation: Explanation; rul
         ) : (
           <span className="w-3 shrink-0" />
         )}
-        <span className="min-w-0 flex-1">{explanation.label}</span>
+        <span className="min-w-0 flex-1 wrap-anywhere">{explanation.label}</span>
         <span className="tabular-nums">{showValue(explanation, rules)}</span>
       </button>
       {open && expandable ? (
-        <div className="ml-1.5 border-l pl-3">
+        <div className="ml-1.5 border-l pl-3 @max-[12rem]:ml-0 @max-[12rem]:border-l-0 @max-[12rem]:pl-0">
           <ExplanationBody explanation={explanation} rules={rules} />
         </div>
       ) : null}

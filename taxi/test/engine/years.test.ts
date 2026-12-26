@@ -6,7 +6,8 @@ import { loadRuleSet, type RuleSet } from "../../src/app/shared/engine/rules.ts"
 import { openYears, rulesFor } from "../../src/app/shared/rules/index.ts";
 
 // `{year}`, `{nextYear}` and `{lastYear}` in a rule text a person reads are the years of the rule set they're read in,
-// as in year.yaml's reading notes: a year that extends another, and keeps its texts, says its own year.
+// as in year.yaml's reading notes: a year that extends another, and keeps its texts, says its own year. `{year-<n>}` is
+// a birth year, and `{param.<id>}` and `{param.<id>%}` write a param's value, so the year's own figures are said too.
 
 const manifest = (value: number, extendsYear: number | null) => ({
   country: "xx",
@@ -148,7 +149,13 @@ describe("the year in rule texts", () => {
       }
       throw new Error("compiled");
     };
-    expect(error({ paid: { ...texts.questions.paid, ask: "Paid in {Year}?" } })).toBe("rules/xx/2025/a.yaml, questions.paid: {Year} isn't a year: write {year}, {nextYear} or {lastYear}");
+    expect(error({ paid: { ...texts.questions.paid, ask: "Paid in {Year}?" } })).toBe(
+      "rules/xx/2025/a.yaml, questions.paid: {Year} isn't a year or a param: write {year}, {nextYear}, {lastYear}, {year-<n>}, {param.<id>} or {param.<id>%}",
+    );
+    // Only a note writes a line's amount in when it is shown (print.ts noteWords).
+    expect(error({ paid: { ...texts.questions.paid, ask: "Paid {line.A.1}?" } })).toBe(
+      "rules/xx/2025/a.yaml, questions.paid: {line.A.1} isn't a year or a param: write {year}, {nextYear}, {lastYear}, {year-<n>}, {param.<id>} or {param.<id>%}",
+    );
     expect(error({ status: { ...texts.questions.status, options: ["single", "married", "{year}"] } })).toBe("rules/xx/2025/a.yaml, questions.status: An option is a value: write {year} in its optionLabels");
   });
 
@@ -168,5 +175,68 @@ describe("the year in rule texts", () => {
     // Canada's 2026 is one of them, and says its own year.
     expect(openYears("ca")).toContain(2026);
     expect(rulesFor("ca", 2026)!.questions.get("died")!.optionLabels!.inYear).toBe("Yes, in 2026");
+  });
+});
+
+describe("the figures and birth years in rule texts", () => {
+  const params = {
+    rate: { label: "Rate", value: "14.5%", source: "s" },
+    limit: { label: "Limit", value: 93454, source: "s" },
+    premium: { label: "Premium", value: "484.12", source: "s" },
+    factor: { label: "Factor", value: "15.625", source: "s" },
+    brackets: { label: "Brackets", value: [{ upTo: 1000, rate: "10%" }, { rate: "20%" }], source: "s" },
+    class10_1: { label: "Class 10.1 rate", value: "30%", source: "s" },
+    loss: { label: "Loss", value: -250, source: "s" },
+  };
+  const figures = {
+    params,
+    lines: {
+      "A.1": { label: "Income", formula: "sum(S.box1)" },
+      "A.2": {
+        label: "Tax for people born in {year-65} or earlier",
+        formula: 'if(line.A.1 > param.limit, unsupported("Income over ${param.limit} isn\'t handled yet"), round(line.A.1 * param.rate, 2))',
+        source: "Worksheet: {param.rate%} of income up to ${param.limit}, at most ${param.premium}, × {param.factor}; class 10.1 at {param.class10_1%}",
+      },
+    },
+    questions: { status: { type: "choice", ask: "Status", options: ["single"], default: "single" } },
+    slips: { S: { title: "Slip", about: "Income", boxes: { 1: "Income" } } },
+  };
+  const changed = { params: { rate: { ...params.rate, value: "14%" }, limit: { ...params.limit, value: 95323 }, premium: { ...params.premium, value: "442.9" }, factor: { ...params.factor, value: "15.87302" } } };
+  const earlier = compile([folder(2025, null, { "a.yaml": figures })]);
+  const later = compile([folder(2025, null, { "a.yaml": figures }), folder(2026, 2025, { "b.yaml": changed })]);
+
+  it("writes each param's value as the forms print it, in the year it is read in, and the birth year of the year", () => {
+    expect(earlier.lines.get("A.2")!.source).toBe("Worksheet: 14.5% of income up to $93,454, at most $484.12, × 15.625; class 10.1 at 30%");
+    expect(later.lines.get("A.2")!.source).toBe("Worksheet: 14% of income up to $95,323, at most $442.90, × 15.87302; class 10.1 at 30%");
+    expect([earlier.lines.get("A.2")!.label, later.lines.get("A.2")!.label]).toEqual(["Tax for people born in 1960 or earlier", "Tax for people born in 1961 or earlier"]);
+    // The unsupported() reason the year keeps, and the formula as its explanation shows it.
+    const reason = (rules: RuleSet) => new Evaluation(rules, {
+      year: rules.year,
+      people: [{ id: "p", name: "Alex", role: "self", birthDate: "1980-04-02", province: "ON" }],
+      family: { maritalStatus: "single", dependants: [] },
+      answers: {},
+      slips: [{ id: "s", person: "p", type: "S", issuer: "Employer", boxes: { 1: "100000" } }],
+    }).explain("p", "line.A.2").notes;
+    expect(reason(earlier)).toEqual(["Income over $93,454 isn't handled yet"]);
+    expect(reason(later)).toEqual(["Income over $95,323 isn't handled yet"]);
+    expect(later.lines.get("A.2")!.text).toContain('unsupported("Income over $95,323 isn\'t handled yet")');
+  });
+
+  it("refuses a param that isn't one, a table of brackets, and a rate written as an amount", () => {
+    const error = (source: string) => {
+      try {
+        compileRules([folder(2025, null, { "a.yaml": { ...figures, lines: { ...figures.lines, "A.1": { ...figures.lines["A.1"], source } } } })], () => "test");
+      } catch (caught) {
+        if (caught instanceof RuleError) return caught.message;
+        throw caught;
+      }
+      throw new Error("compiled");
+    };
+    expect(error("Up to ${param.ceiling}")).toBe("rules/xx/2025/a.yaml, lines.A.1: {param.ceiling} names no param");
+    expect(error("Up to ${param.constructor}")).toBe("rules/xx/2025/a.yaml, lines.A.1: {param.constructor} names no param");
+    expect(error("Less ${param.loss}")).toBe("rules/xx/2025/a.yaml, lines.A.1: {param.loss} is negative: write the figure out");
+    expect(error("Above {param.brackets}")).toBe("rules/xx/2025/a.yaml, lines.A.1: {param.brackets} is a table of brackets: name a param with one value");
+    expect(error("At {param.rate}%")).toBe("rules/xx/2025/a.yaml, lines.A.1: {param.rate}%: write a rate as {param.<id>%} and an amount as ${param.<id>}");
+    expect(error("At ${param.rate%}")).toBe("rules/xx/2025/a.yaml, lines.A.1: ${param.rate%}: write a rate as {param.<id>%} and an amount as ${param.<id>}");
   });
 });

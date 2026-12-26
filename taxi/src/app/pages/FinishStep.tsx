@@ -16,6 +16,7 @@ import { formatMoney } from "../lib/format.ts";
 import { useEstimate, useSlips } from "../lib/useYearData.ts";
 import { AUTHORIZED_SOFTWARE } from "../shared/engine/by-hand.ts";
 import { Evaluation } from "../shared/engine/evaluate.ts";
+import type { StateReturn } from "../shared/engine/rules.ts";
 import { rulesFor } from "../shared/rules/index.ts";
 
 // Step 6, `/returns/:year/:personId/finish`: the open return's refund or balance owing, its key lines with why each is
@@ -124,7 +125,7 @@ function Results({ estimate, slips }: { estimate: Estimate; slips: SlipList }) {
           country={year.country}
           abroad={year.country === "us" && year.adults.find((adult) => adult.personId === owner.id)?.province === OUTSIDE_US}
           quebec={balances.some((balance) => balance.name === "Quebec")}
-          states={rules.states.filter((state) => balances.some((balance) => balance.name === state.name)).map((state) => state.finish)}
+          states={rules.states.filter((state) => balances.some((balance) => balance.name === state.name))}
           toAdd={formsToAdd(rules, evaluation, owner.id)}
           notes={notesOf(rules, evaluation, owner.id, "finish")}
           mail={mailOf(rules, evaluation, owner.id)}
@@ -193,8 +194,11 @@ function Download({
   /** The return of someone living outside the United States: no state return, and until June 15 to file (abroadDeadline). */
   abroad: boolean;
   quebec: boolean;
-  /** What Finish says of each state return printed after the federal forms (the rules' `states`, `finish`). */
-  states: string[];
+  /**
+   * Each state return printed after the federal forms (the rules' `states`): how to file it (`finish`), then what Taxi
+   * leaves out of it (`disclosures`); while a form isn't out, only what Taxi leaves out.
+   */
+  states: Pick<StateReturn, "code" | "finish" | "disclosures">[];
   toAdd: { form: string; why: string }[];
   notes: string[];
   /** Where the return is mailed instead of the usual address (a note with `mail`), or null. */
@@ -250,6 +254,8 @@ function Download({
               </li>
             ))}
           </ul>
+          {/* What Taxi leaves out of a state's return is said now; how to file it, once every form is out (SUG-10200). */}
+          {states.flatMap(({ code, disclosures }) => (disclosures ? [<p key={code}>{disclosures}</p>] : []))}
         </div>
       ) : country === "us" ? (
         <p className="text-xs text-muted-foreground">
@@ -258,7 +264,7 @@ function Download({
           {mail === null
             ? "Attach Copy B of each W-2, sign Form 1040 and mail it to the IRS; or copy the amounts into IRS e-file software."
             : `Attach Copy B of each W-2 and sign Form 1040. ${mail}.`}
-          {states.map((text) => ` ${text}`).join("")}
+          {states.map(({ finish, disclosures }) => ` ${finish}${disclosures ? ` ${disclosures}` : ""}`).join("")}
           {abroad
             ? ` Living outside the United States on ${formatDate(filingDeadline("us", year))}, and your main place of work is outside the United States too, you have until ${formatDate(abroadDeadline(year))} to file and pay: attach a statement saying so. Interest on tax owed still runs from ${formatDate(filingDeadline("us", year))}.`
             : ""}

@@ -507,6 +507,7 @@ describe("a step's requests", () => {
       const { server, router } = await renderApp("/returns/2025/income", { seed: (s) => seed(s) });
       fireEvent.click(within(await screen.findByRole("region", { name: "Add to your return" })).getByRole("button", { name: "Add Rental income" }));
       fireEvent.change(rents(), { target: { value: "1000" } });
+      fireEvent.change(screen.getByLabelText("Rental expenses"), { target: { value: "0" } });
       fireEvent.change(screen.getByLabelText("Capital cost allowance"), { target: { value: "none" } });
       const revision = await revisionOf(server);
       const saves = recordRequests(answersSaved);

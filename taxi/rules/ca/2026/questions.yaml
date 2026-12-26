@@ -64,35 +64,6 @@ questions:
     ask: An adult relative with an impairment depends on you
     help: A parent, grandparent, adult child, brother, sister, aunt, uncle, niece or nephew, 18 or older, with a net income under $29,374.
     default: false
-  # Form T778's child care limits go by birth year, which moves every year: for 2026, born in 2020 or later (under 7),
-  # from 2010 to 2019 (7 to 16), in 2009 or earlier (figures: childCareUnder7, childCare7to16). The bands themselves come
-  # from the dependants' ages at the end of the year (federal.yaml, T778.1 and T778.3).
-  childCareDisabledUnder7:
-    type: count
-    module: deductions
-    parent: hasChildCare
-    ask: Children born in 2020 or later with the disability tax credit
-    default: "0"
-  childCareDisabled7to16:
-    type: count
-    module: deductions
-    parent: hasChildCare
-    ask: Children born from 2010 to 2019 with the disability tax credit
-    default: "0"
-  childCareDisabledOlder:
-    type: count
-    module: deductions
-    parent: hasChildCare
-    ask: Children born in 2009 or earlier with the disability tax credit
-    help: An infirm child who depends on you, of any age.
-    default: "0"
-  childCareInfirmOlder:
-    type: count
-    module: deductions
-    parent: hasChildCare
-    ask: Children born in 2009 or earlier with an infirmity, without the disability tax credit
-    help: An infirm child who depends on you.
-    default: "0"
   # Saskatchewan's home renovation tax credit took the expenses incurred from October 1, 2024 to December 31, 2025 on the
   # 2025 return; in later years, those incurred during the year: saskatchewan.ca, "Saskatchewan Home Renovation Tax
   # Credit" ("In subsequent taxation years, total qualified expenses incurred, during that taxation year"); The Income
@@ -102,13 +73,4 @@ questions:
     module: credits
     ask: Home renovation expenses
     help: Renovations to the home you own and live in, in Saskatchewan, with the expenses incurred in {year} (Schedule SK(S12)), such as a kitchen, bathroom, roof, floors, deck or furnace. Not repairs, maintenance, furniture or appliances. Enter the family's expenses on one return.
-    default: 0
-  # Quebec's credit for children's activities is for a child of 6 to 16 at the end of the year (QC.childActivities counts
-  # them by age, qc-credits.yaml; Guide, line 462, point 25), whose birth years move every year: born from 2010 to 2020
-  # for 2026, from 2009 to 2019 for 2025. The 2025 question with only those years changed.
-  childActivityFees:
-    type: money
-    module: credits
-    ask: Children's sports, arts and activity fees
-    help: Registration or membership fees paid in {year} for your children's sports, arts, cultural or recreational programs, less any reimbursement. For each child, count at most your province's limit ($300 in Saskatchewan, or $400 for a child with the disability tax credit; $500 in Nova Scotia and in Quebec, for a child born from 2010 to 2020; $1,000 in Prince Edward Island). A couple can split them; enter only what you claim on this return.
     default: 0

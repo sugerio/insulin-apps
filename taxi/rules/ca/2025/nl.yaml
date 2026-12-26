@@ -186,7 +186,7 @@ lines:
     formula: >-
       if(person.age >= 65, max(0, round(param.nlAgeAmountMax * line.RES.factor, 2)
       - round(max(0, line.T1.23600 - round(param.nlAgeAmountThreshold * line.RES.factor, 2)) * param.nlAgeAmountRate, 2)), 0)
-    source: "Worksheet NL428, line 58080: for people born in 1960 or earlier, $7,064 less 15% of net income over $38,712 (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
+    source: "Worksheet NL428, line 58080: for people born in {year-65} or earlier, ${param.nlAgeAmountMax} less {param.nlAgeAmountRate%} of net income over ${param.nlAgeAmountThreshold} (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
   # For a part-year resident, the base and the maximum are prorated, and then the net income is subtracted, not
   # prorated (canada.ca, completing a return for newcomers, Example 3 for line 30300).
   NL428.20:
@@ -208,14 +208,14 @@ lines:
       if(answer.hasInfirmDependant, if(answer.infirmDependants > 1,
       unsupported("The Newfoundland and Labrador amounts for more than one adult dependant aren't handled by this app yet"),
       if(answer.infirmDependants == 1, min(round(param.nlInfirmMax * line.RES.factor, 2), max(0, round(param.nlInfirmBase * line.RES.factor, 2) - answer.infirmDependantIncome)), 0)), 0)
-    source: "Worksheet NL428, line 58200: $11,067 less the dependant's net income, up to $3,515"
+    source: "Worksheet NL428, line 58200: ${param.nlInfirmBase} less the dependant's net income, up to ${param.nlInfirmMax}"
   NL.caregiverAmount:
     label: Newfoundland and Labrador caregiver amount, before choosing
     formula: >-
       if(answer.hasInfirmDependant, if(answer.infirmDependants == 1, if(person.province == "NL" and answer.infirmDependantHome == "with_you",
       min(round(param.nlCaregiverMax * line.RES.factor, 2), max(0, round(param.nlCaregiverBase * line.RES.factor, 2) - answer.infirmDependantIncome)), 0), 0), 0)
     source: >-
-      Worksheet NL428, line 58400: $20,689 less the dependant's net income, up to $3,514, for a dependant who lived with
+      Worksheet NL428, line 58400: ${param.nlCaregiverBase} less the dependant's net income, up to ${param.nlCaregiverMax}, for a dependant who lived with
       you. A spouse living elsewhere, whose NL428 Schedule NL(S2) reads, isn't asked where the dependant lived: theirs
       is the amount for infirm dependants, which needs no shared home
   NL428.24:
@@ -226,11 +226,11 @@ lines:
   NL428.31:
     label: Newfoundland and Labrador volunteer firefighters' amount
     formula: 'if(answer.hasVolunteerService, if(answer.volunteerKind == "firefighter", param.nlVolunteerAmount, 0), 0)'
-    source: "NL428 line 58315: $3,000 when you claimed line 31220"
+    source: "NL428 line 58315: ${param.nlVolunteerAmount} when you claimed line 31220"
   NL428.32:
     label: Newfoundland and Labrador search and rescue volunteers' amount
     formula: 'if(answer.hasVolunteerService, if(answer.volunteerKind == "search_rescue", param.nlVolunteerAmount, 0), 0)'
-    source: "NL428 line 58316: $3,000 when you claimed line 31240"
+    source: "NL428 line 58316: ${param.nlVolunteerAmount} when you claimed line 31240"
   NL428.33:
     label: Child care amount
     formula: "line.T1.21400"
@@ -239,9 +239,9 @@ lines:
     label: Newfoundland and Labrador adoption expenses
     formula: >-
       if(answer.hasAdoption, if(answer.adoptedChildren > 1 and answer.adoptionExpenses > param.nlAdoptionMax,
-      unsupported("Newfoundland and Labrador adoption expenses over $14,935 for more than one child are claimed child by child, which this app doesn't handle yet"),
+      unsupported("Newfoundland and Labrador adoption expenses over ${param.nlAdoptionMax} for more than one child are claimed child by child, which this app doesn't handle yet"),
       min(answer.adoptionExpenses, param.nlAdoptionMax)), 0)
-    source: "NL428 line 58330: the expenses of line 31300, up to $14,935 for each child"
+    source: "NL428 line 58330: the expenses of line 31300, up to ${param.nlAdoptionMax} for each child"
   NL428.35:
     label: CPP, EI, volunteer, child care and adoption amounts
     formula: "line.T1.30800 + line.T1.31000 + line.T1.31200 + line.NL428.31 + line.NL428.32 + line.NL428.33 + line.NL428.34"
@@ -259,12 +259,12 @@ lines:
     label: Newfoundland and Labrador disability amount for self
     formula: >-
       round((if(answer.hasDisability, param.nlDisabilityAmount, 0)) * line.RES.factor, 2)
-    source: "NL428 line 58440: $7,467 at 18 or older, when you claim line 31600"
+    source: "NL428 line 58440: ${param.nlDisabilityAmount} at 18 or older, when you claim line 31600"
   NL428.41:
     label: Newfoundland and Labrador disability amount transferred from a dependant
     formula: >-
       round((if(answer.hasDisabledDependant, if(answer.disabledChildren > 1 and answer.disabledChildCare > 0, unsupported("Child care for more than one child with a disability is worked out child by child, which this app doesn't handle yet"), answer.disabledChildren * (param.nlDisabilityAmount + param.nlDisabilitySupplementMax) - min(answer.disabledChildren * param.nlDisabilitySupplementMax, max(0, answer.disabledChildCare - param.nlDisabilityCareThreshold)) + answer.disabledAdults * param.nlDisabilityAmount), 0)) * line.RES.factor, 2)
-    source: "Worksheet NL428, line 58480: $7,467, plus up to $3,514 for a child under 18, less care over $2,987. The app assumes the dependant had no income"
+    source: "Worksheet NL428, line 58480: ${param.nlDisabilityAmount}, plus up to ${param.nlDisabilitySupplementMax} for a child under 18, less care over ${param.nlDisabilityCareThreshold}. The app assumes the dependant had no income"
   NL428.42:
     label: Newfoundland and Labrador credit amounts before tuition and transfers
     formula: >-
@@ -294,13 +294,13 @@ lines:
   NL428.53:
     label: Allowable medical expenses for you, your spouse and your children
     formula: "max(0, line.T1.33099 - min(param.nlMedicalThresholdMax, round(line.T1.23600 * param.medicalThresholdRate, 2)))"
-    source: "NL428 lines 48 to 53: expenses over whichever is less, $2,410 or 3% of net income"
+    source: "NL428 lines 48 to 53: expenses over whichever is less, ${param.nlMedicalThresholdMax} or {param.medicalThresholdRate%} of net income"
   NL428.54:
     label: Allowable amount of medical expenses for other dependants
     formula: >-
       if(answer.hasOtherDependantMedical, max(0, answer.otherDependantMedical
       - min(param.nlMedicalThresholdMax, round(answer.otherDependantIncome * param.medicalThresholdRate, 2))), 0)
-    source: "Worksheet NL428, line 58729: their expenses less line 52 of their NL428 (whichever is less, $2,410 or 3% of their net income)"
+    source: "Worksheet NL428, line 58729: their expenses less line 52 of their NL428 (whichever is less, ${param.nlMedicalThresholdMax} or {param.medicalThresholdRate%} of their net income)"
   NL428.55:
     label: Allowable medical expenses
     formula: "line.NL428.53 + line.NL428.54"
@@ -384,11 +384,11 @@ lines:
     formula: >-
       min(param.nlLowIncomeReductionMax, param.nlLowIncomeBasic + if(line.HH.partner == 1, param.nlLowIncomeFamily, 0)
       + if(line.HH.partner == 0 and line.NL428.23 > 0, param.nlLowIncomeFamily, 0))
-    source: "NL428 lines 95 to 98: basic, and for a spouse or for an eligible dependant claimed on line 58160, up to $1,554"
+    source: "NL428 lines 95 to 98: basic, and for a spouse or for an eligible dependant claimed on line 58160, up to ${param.nlLowIncomeReductionMax}"
   NL428.100:
     label: Adjusted family income where the reduction starts to go down
     formula: "if(line.HH.partner == 1 or line.NL428.23 > 0, param.nlLowIncomeBaseFamily, param.nlLowIncomeBaseSingle)"
-    source: "NL428 line 100: $40,460 if you claimed an amount on line 96 or 97, else $23,928"
+    source: "NL428 line 100: ${param.nlLowIncomeBaseFamily} if you claimed an amount on line 96 or 97, else ${param.nlLowIncomeBaseSingle}"
   NL428.103:
     label: Adjusted family income over that amount, at 16%
     formula: "round(max(0, line.NL428.93 - line.NL428.100) * param.nlLowIncomeRate, 2)"
@@ -428,7 +428,7 @@ lines:
   NLS11.7:
     label: Income the tuition amount can reduce to zero tax
     formula: "if(line.T1.26000 <= param.nlFirstBracketTop, line.T1.26000, round(line.NL428.8 / param.nlCreditRate, 2))"
-    source: "NL(S11) line 7: taxable income, or above $44,192, NL428 line 8 or 15 ÷ 8.7%"
+    source: "NL(S11) line 7: taxable income, or above ${param.nlFirstBracketTop}, NL428 line 8 or 15 ÷ {param.nlCreditRate%}"
   NLS11.9:
     label: Room left after other Newfoundland and Labrador credits
     formula: "max(0, line.NLS11.7 - line.NL428.42)"

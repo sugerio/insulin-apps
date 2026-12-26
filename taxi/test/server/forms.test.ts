@@ -2,6 +2,7 @@ import { PDFDocument } from "pdf-lib";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
+import { buildReturnPdf } from "../../src/app/server/lib/forms-pdf.ts";
 import { officialForms, type FormSource } from "../../src/app/server/lib/forms.ts";
 import { Evaluation } from "../../src/app/shared/engine/evaluate.ts";
 import { formsToAdd, notesOf } from "../../src/app/shared/print.ts";
@@ -9,9 +10,9 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { inkOf } from "../support/pdf.ts";
 import { VIEWER, startServer, type TestServer } from "../support/server.ts";
 
-// Printing a return on the CRA's forms (and Revenu Québec's, for a resident of Quebec). The PDFs aren't in the
-// repository, so these tests print on blank stand-in pages of the same size and count, and read the amounts back from
-// where they were written.
+// Printing a return on the CRA's forms, with the list to copy by hand onto Revenu Québec's for a resident of Quebec. The
+// PDFs aren't in the repository, so these tests print on blank stand-in pages of the same size and count, and read the
+// amounts back from where they were written.
 
 const rules = rulesFor("ca", 2025)!;
 let server: TestServer;
@@ -100,6 +101,22 @@ async function pagesOf(bytes: ArrayBuffer) {
     pages.push(items);
   }
   return pages;
+}
+
+/** The values every statement binds from now on, to see what the server reads and writes. */
+function readsOf(running: TestServer): unknown[][] {
+  const bound: unknown[][] = [];
+  const prepare = running.db.prepare.bind(running.db);
+  running.db.prepare = ((sql: string) => {
+    const statement = prepare(sql);
+    const bind = statement.bind.bind(statement);
+    statement.bind = (...values: unknown[]) => {
+      bound.push(values);
+      return bind(...values);
+    };
+    return statement;
+  }) as typeof running.db.prepare;
+  return bound;
 }
 
 const download = (personId: string, as?: typeof VIEWER, query = "") => server.call("GET", `/api/years/2025/returns/${personId}/forms${query}`, as ? { as } : {});
@@ -262,65 +279,110 @@ describe("printing a return", () => {
     expect(pages[0]!.some((item) => item.text === "X" && Math.abs(item.y - field("married").y) < 4)).toBe(true);
   });
 
-  it("prints a Quebec resident's two returns: the T1 for residents of Quebec, then Revenu Québec's TP-1, then the worksheet", async () => {
+  it("prints a Quebec resident's federal forms, then the list to copy onto Revenu Québec's forms, then the worksheet, loading none of Revenu Québec's", async () => {
     const source = standIn();
     server = await startServer({ forms: source });
     const camille = await camilleInQuebec();
+    const read = readsOf(server);
 
-    const bytes = await (await download(camille.id)).arrayBuffer();
+    const response = await download(camille.id);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toBe("application/pdf");
+    const bytes = await response.arrayBuffer();
     const ink = await inkOf(bytes);
     const pages = await pagesOf(bytes);
-    // The federal forms first, then the TP-1 and its schedules (no group drug plan was said, so Schedule K's premium).
-    const printed = source.fetched.map((url) => [...rules.forms.values()].find((form) => form.url === url)!);
-    expect(printed.map((form) => form.id)).toEqual(["T1QC", "TP1", "QCK", "QCU"]);
-    const tp1 = rules.forms.get("TP1")!;
-    const offset = rules.forms.get("T1QC")!.pages;
-    // Line 101 (page 2 of the TP-1): the RL-1's box A, $62,000.00, on each side of the cents line.
-    const line101 = tp1.fields.find((field) => field.key === "101")!;
-    const written = pages[offset + line101.page - 1]!.filter((item) => Math.abs(item.y - line101.y) < 0.5);
-    expect(written.map((item) => item.text)).toEqual(["62,000", "00"]);
-    expect(written[0]!.x).toBeLessThan(line101.x);
-    expect(written[1]!.x).toBeGreaterThan(line101.x);
-    // Page 1: the name in its two boxes and no spouse; never a SIN or an address.
-    const place = (key: string) => tp1.fields.find((field) => field.key === key)!;
-    const at = (key: string) => pages[offset + place(key).page - 1]!.filter((item) => Math.abs(item.y - place(key).y) < 4 && Math.abs(item.x - place(key).x) < 20).map((item) => item.text);
-    expect(at("lastName")).toEqual(["Roy"]);
-    expect(at("firstName")).toEqual(["Camille"]);
-    expect(at("spouseNo")).toEqual(["X"]);
+    // Only the federal forms are downloaded and drawn on: nothing is asked of revenuquebec.ca, read from or written to
+    // form_files for it.
+    expect(source.fetched).toEqual([rules.forms.get("T1QC")!.url]);
+    expect(read.some((values) => values.some((value) => String(value).includes("revenuquebec.ca")))).toBe(false);
+    const kept = await server.db.prepare("SELECT url FROM form_files").all<{ url: string }>();
+    expect(kept.results.map((row) => row.url)).toEqual([rules.forms.get("T1QC")!.url]);
 
-    const worksheet = pages.slice(printed.reduce((sum, form) => sum + form.pages, 0)).flat().map((item) => item.text);
+    // The pages: the T1 for residents of Quebec, then the list, then the worksheet.
+    const offset = rules.forms.get("T1QC")!.pages;
+    const listAt = pages.findIndex((page) => page.some((item) => item.text === "Camille Roy: your 2025 Revenu Québec forms, to fill in by hand"));
+    const worksheetAt = pages.findIndex((page) => page.some((item) => item.text.includes("return worksheet")));
+    expect(listAt).toBe(offset);
+    expect(worksheetAt).toBeGreaterThan(listAt);
+    const list = pages.slice(listAt, worksheetAt).flat().map((item) => item.text).join(" ").replace(/\s+/g, " ");
+    // Each Revenu Québec form that applies, in Revenu Québec's order, with its blank form's address and its entries.
+    const titles = ["TP1", "QCK", "QCU"].map((id) => list.indexOf(rules.forms.get(id)!.title));
+    expect(titles.every((at) => at >= 0)).toBe(true);
+    expect([...titles].sort((a, b) => a - b)).toEqual(titles);
+    expect(list).toContain(`Blank form to print: ${rules.forms.get("TP1")!.url}`);
+    // Each row's answer is drawn at the right before its text, so the text reads it first.
+    expect(list).toContain("62,000.00 Page 2, line 101");
+    expect(list).toMatch(/([\d,]+\.\d\d) Page 2, line 199 \1 Page 3, line 199/);
+    expect(list).toMatch(/[\d,]+\.\d\d Page 5, line 47[89]/);
+    expect(list).toContain("Roy Page 1, line 1, last name");
+    expect(list).toContain("1991 03 14 Page 1, line 4, date of birth (year, month, day)");
+    expect(list).toContain("Tick the box Page 1, line 12, did you have a spouse on December 31, 2025? Box 1, No");
+    expect(list).toMatch(/authorized: its list for people filing their own return is "Logiciels autorisés pour la production de la déclaration de revenus des particuliers – Grand public"/);
+
+    const worksheet = pages.slice(worksheetAt).flat().map((item) => item.text);
     expect(worksheet).toContain("Camille Roy: 2025 Canadian return worksheet");
     expect(worksheet.some((text) => text.startsWith("Quebec refund (TP-1 line 478)") || text.startsWith("Quebec balance due (TP-1 line 479)"))).toBe(true);
-    expect(worksheet.join(" ")).toMatch(/Mail the two returns in two parts, each signed/);
+    const sheet = worksheet.join(" ").replace(/\s+/g, " ");
+    expect(sheet).toMatch(/Mail the two returns in two parts, each signed/);
+    expect(sheet).toContain("Your Quebec return goes on Revenu Québec's own TP-1 and schedules, which Taxi doesn't fill in");
+    expect(sheet).not.toMatch(/filled in with what Taxi knows: first the federal return|on Revenu Québec's TP-1 and its schedules:/);
 
-    // Everything Taxi writes on the CRA's forms and on Revenu Québec's is in black ink, the forms' own pages being blank
-    // here: the IRS and New York ask for black, and one ink serves every agency.
-    const forms = printed.reduce((sum, form) => sum + form.pages, 0);
-    const drawn = ink.slice(0, forms);
-    expect(drawn.slice(0, offset).reduce((sum, page) => sum + page.texts, 0)).toBeGreaterThan(10);
-    expect(drawn.slice(offset).reduce((sum, page) => sum + page.texts, 0)).toBeGreaterThan(10);
+    // What Taxi writes on the CRA's forms is in black ink, the forms' own pages being blank here.
+    const drawn = ink.slice(0, offset);
+    expect(drawn.reduce((sum, page) => sum + page.texts, 0)).toBeGreaterThan(10);
     expect([...new Set(drawn.flatMap((page) => page.colours))]).toEqual(["#000000"]);
   });
 
-  it("prints Revenu Québec's forms in French when asked, the CRA's in English, and refuses another language", async () => {
+  it("never loads a Revenu Québec form kept in form_files from before, and lists it as before", async () => {
+    const source = standIn();
+    server = await startServer({ forms: source });
+    const camille = await camilleInQuebec();
+    // A warm cache: the TP-1 and its schedules as kept when Taxi drew on them.
+    const blank = await (await PDFDocument.create()).save();
+    for (const id of ["TP1", "QCK", "QCU"]) {
+      for (const url of [rules.forms.get(id)!.url, rules.forms.get(id)!.french!.url]) {
+        await server.db.prepare("INSERT INTO form_files (org_id, url, sha256, bytes, fetched_at) VALUES ('*', ?, 'kept', ?, 1)").bind(url, blank).run();
+      }
+    }
+    const read = readsOf(server);
+    for (const query of ["", "?language=fr"]) {
+      const text = (await pagesOf(await (await download(camille.id, undefined, query)).arrayBuffer())).flat().map((item) => item.text).join(" ");
+      expect(text).toMatch(query ? /62 000,00 Page 2, ligne 101/ : /62,000\.00 Page 2, line 101/);
+    }
+    expect(source.fetched).toEqual([rules.forms.get("T1QC")!.url]);
+    expect(read.some((values) => values.some((value) => String(value).includes("revenuquebec.ca")))).toBe(false);
+    const kept = await server.db.prepare("SELECT url, fetched_at FROM form_files WHERE url LIKE '%revenuquebec.ca%'").all<{ url: string; fetched_at: number }>();
+    expect(kept.results.map((row) => row.fetched_at)).toEqual(Array(6).fill(1));
+  });
+
+  it("lists Revenu Québec's forms in French when asked, the CRA's forms and the worksheet in English, and refuses another language", async () => {
     const source = standIn();
     server = await startServer({ forms: source });
     const camille = await camilleInQuebec();
 
     const pages = await pagesOf(await (await download(camille.id, undefined, "?language=fr")).arrayBuffer());
-    const printed = source.fetched.map(versionAt);
-    expect(printed.map((form) => form.id)).toEqual(["T1QC", "TP1", "QCK", "QCU"]);
-    expect(source.fetched[0]).toBe(rules.forms.get("T1QC")!.url);
-    expect(source.fetched.slice(1)).toEqual(["TP1", "QCK", "QCU"].map((id) => rules.forms.get(id)!.french!.url));
-    // Line 101 on the French TP-1, at that version's place, written the French way.
-    const tp1 = { ...rules.forms.get("TP1")!, ...rules.forms.get("TP1")!.french! };
-    const line101 = tp1.fields.find((field) => field.key === "101")!;
-    const offset = rules.forms.get("T1QC")!.pages;
-    expect(pages[offset + line101.page - 1]!.filter((item) => Math.abs(item.y - line101.y) < 0.5).map((item) => item.text)).toEqual(["62 000", "00"]);
-    expect(pages.slice(printed.reduce((sum, form) => sum + form.pages, 0)).flat().map((item) => item.text).join(" ")).toMatch(/TP-1 Déclaration de revenus/);
+    expect(source.fetched).toEqual([rules.forms.get("T1QC")!.url]);
+    const listAt = pages.findIndex((page) => page.some((item) => item.text === "Camille Roy : vos formulaires 2025 de Revenu Québec, à remplir à la main"));
+    const worksheetAt = pages.findIndex((page) => page.some((item) => item.text.includes("return worksheet")));
+    expect(listAt).toBe(rules.forms.get("T1QC")!.pages);
+    const list = pages.slice(listAt, worksheetAt).flat().map((item) => item.text).join(" ").replace(/\s+/g, " ");
+    expect(list).toContain("TP-1 Déclaration de revenus (Revenu Québec)");
+    expect(list).toContain(`Formulaire vierge à imprimer : ${rules.forms.get("TP1")!.french!.url}`);
+    // Line 101 on the French TP-1, written the French way.
+    expect(list).toContain("62 000,00 Page 2, ligne 101");
+    expect(list).toContain("Cochez la case Page 1, ligne 12, votre situation le 31 décembre 2025 : case 1, sans conjoint(e)");
+    expect(pages.slice(worksheetAt).flat().map((item) => item.text)).toContain("Camille Roy: 2025 Canadian return worksheet");
 
     const refused = await json<{ error: { code: string } }>(download(camille.id, undefined, "?language=de"), 400);
     expect(refused.error.code).toBe("validation_failed");
+  });
+
+  it("refuses to draw on a Revenu Québec form", async () => {
+    const tp1 = rules.forms.get("TP1")!;
+    server = await startServer({ forms: standIn() });
+    const filled = { form: tp1, language: "en" as const, amounts: [], marks: [], left: [], slipsLeft: [] };
+    const blank = await (await PDFDocument.create()).save();
+    await expect(buildReturnPdf([{ filled, template: blank }], () => ({ title: "t", intro: [], sections: [] }))).rejects.toThrow("TP1 is Revenu Québec's: it is listed for the person to copy by hand, never drawn on");
   });
 
   it("refuses a form that isn't the one the layout was measured on", async () => {

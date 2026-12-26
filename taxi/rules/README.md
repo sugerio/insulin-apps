@@ -19,6 +19,15 @@ kept in git: `npm run dev`, `typecheck`, `test` and `build` run `npm run rules` 
   another earns there: `other-states.yaml`), and `states` (below). A year defines each entry once, wherever it is.
 - `states/<code>/`: a US state's own folder (below). Nothing else may be a folder.
 
+**A year's words.** A text a person reads (a label, a line's or a param's source, an `unsupported()` reason, a
+question, a hint, a slip type, a filing note, a form to add) is kept by the years that extend its year, so it writes
+what moves with the year as the year's: `{year}`, `{nextYear}` and `{lastYear}`; a birth year as `{year-<n>}` ("born in
+{year-65} or earlier" is 1960 in 2025 and 1961 in 2026); a figure as the param it is, `{param.<id>}` (its value as the
+forms print it: "over ${param.oasRecoveryThreshold}" is "over $95,323" in 2026) and a rate as `{param.<id>%}` ("15%").
+The compiler refuses a param that isn't one, or is a table of brackets. A figure no param holds (one worked out from
+others) is written out, and a later year that changes it overrides the text without it. `test/engine/inherited-texts.test.ts`
+checks that no text a year keeps writes out a figure of a param that changes, or a birth year.
+
 An `unsupported()` reason, what the return says it doesn't work out, can name an amount: `{line.<id>}` is that line's
 amount from the side of the line the reason is in, `{spouse.line.<id>}` the spouse's (an excess IRA contribution,
 `rules/us/2025/adjustments.yaml`); a line for each dependant names no spouse's line.
@@ -41,9 +50,12 @@ code in lower case (`states/il/`), in any `.yaml` files there:
   ones, by code; its `outcome` line, its refund less the amount owed, which hints and decisions add on each return that
   shows its balance, as its refund's `resultWhen` says (the compiler refuses a state they would count twice or not at
   all: 2025's `RESULT.net` counts California and New York itself); the `worksheet` lines that sum it up; what Finish
-  says of its forms (`finish`); what is left to do by hand (`toDo`, filing `alone` and `joint`), and what only some
-  returns have left (`notes`: each a `line` and a `text`, which the worksheet says after `toDo` on a return where that
-  line is 1, as California's on FTB 3514's Part IX with the Foster Youth Tax Credit); and where to mail it (`mail`);
+  says of filing its forms (`finish`), and of what Taxi leaves out of its return that can change its amounts
+  (`disclosures`, if any: after `finish`, as Virginia's deductions Taxi doesn't claim); what is left to do by hand
+  (`toDo`, filing `alone` and `joint`), and what only some returns have left (`notes`: each a `line` and a `text`,
+  which the worksheet says after `toDo` on a return where that line is 1, as California's on FTB 3514's Part IX with
+  the Foster Youth Tax Credit); and where to mail it (`mail`). While a form of the return isn't out yet, Finish says
+  the `disclosures` without `finish`, and the worksheet the `notes` under the state's name without `toDo` or `mail`;
 - its params, lines and questions, each figure with its official source;
 - its forms, and their layouts: `npm run form-layout -- us/<year> IL1040=<pdf>` writes a state's form's layout in its
   own folder, as `form-layout.yaml`.

@@ -123,6 +123,13 @@ export interface Question {
   note?: string;
   /** For a choice: each option's words on screen. */
   optionLabels?: Record<string, string>;
+  /**
+   * For an amount: one the return asks for as a figure, never left as none by not adding it. While the return asks it, it
+   * is on its step like a choice: empty, it stays unanswered (the step and Finish wait for it); 0 is an answer. A question
+   * with no default whose blank would be taken as 0 otherwise, such as the part of a Form 1099-R's code G that went to a
+   * Roth IRA (Chengjun Yuan, 2026-12-25: a blank amount must not become 0).
+   */
+  required?: boolean;
   /** Used, and the result marked an estimate, while the question has no answer. */
   default?: string | boolean;
   /** The default is the app's choice, not a guess: the result is complete without an answer (a hint may change it). */
@@ -421,6 +428,26 @@ export interface FormSpec extends FormVersion {
   side?: "spouse";
   /** Whole dollars, with the cents printed on the form (California's): a whole amount is written without them. */
   wholeDollars?: true;
+  /**
+   * Revenu Québec's forms (revenuquebec.ca) are never drawn on: the return lists what goes on each, for the person to copy
+   * by hand onto the form (engine/by-hand.ts). What each box with a name instead of a line number asks for, and each
+   * column's heading (`<row>@<n>`), as the form words them, in English and in French.
+   */
+  byHand?: ByHandLabels;
+}
+
+/** The words a form copied by hand needs besides its line numbers, each in English and in French. */
+export interface ByHandLabels {
+  boxes: Record<string, Record<FormLanguage, string>>;
+  columns: Record<string, Record<FormLanguage, string>>;
+}
+
+/** Whether a form is Revenu Québec's: published on revenuquebec.ca (or a subdomain of it), in English or in French. */
+export function isRevenuQuebec(form: { url: string; french?: { url: string } }): boolean {
+  return [form.url, ...(form.french ? [form.french.url] : [])].some((url) => {
+    const host = new URL(url).hostname;
+    return host === "revenuquebec.ca" || host.endsWith(".revenuquebec.ca");
+  });
 }
 
 /**
@@ -466,6 +493,10 @@ export interface Note {
  * due; and `{line.<id>}`, a line's amount on the return, which needs no name here (its dots keep it apart from a name).
  */
 export const NOTE_WORDS = ["due"] as const;
+
+/** A line's amount, as a form to add's or a note's words name it, `{line.<id>}`, and as an unsupported() reason's, also the spouse's. */
+const LINE_AMOUNT = /^line\.[^}]+$/;
+const REASON_AMOUNT = /^(?:spouse\.)?line\.[^}]+$/;
 
 /**
  * A US state as a W-2 from it shows it to a resident of another (compile.ts sourceOtherState): whether it taxes the wages
@@ -582,14 +613,36 @@ export interface RuleSet {
 
 /**
  * A rule text with `{year}`, `{nextYear}` and `{lastYear}` written as the years they name for a tax year: "March 2,
- * {nextYear}" is "March 2, 2027" in 2026. The rule files write them in every text a person reads (a question's ask,
- * help, note and option labels, a hint, an unsupported() reason, a label, a line's or a param's source, which the
- * worksheet and the explanations show, a slip type, a form's words, AI reading's notes), so a year that extends another,
- * keeping its texts, says its own year. loadRuleSet writes them in.
+ * {nextYear}" is "March 2, 2027" in 2026. `{year-65}` is the year less 65, a birth year: "born in {year-65} or
+ * earlier" is "born in 1961 or earlier" in 2026. The rule files write them in every text a person reads (a question's
+ * ask, help, note and option labels, a hint, an unsupported() reason, a label, a line's or a param's source, which the
+ * worksheet and the explanations show, a slip type, a form's words, AI reading's notes), so a year that extends
+ * another, keeping its texts, says its own year. loadRuleSet writes them in, with the params (`withParams`).
  */
 export function withYears(text: string, year: number): string {
   const years: Record<string, number> = { year, nextYear: year + 1, lastYear: year - 1 };
-  return text.replace(/\{(year|nextYear|lastYear)\}/g, (_, name: string) => String(years[name]));
+  return text.replace(/\{(year|nextYear|lastYear)\}|\{year-(\d{1,3})\}/g, (_, name: string | undefined, before: string | undefined) =>
+    String(name === undefined ? year - Number(before) : years[name]),
+  );
+}
+
+/**
+ * A rule text with each `{param.<id>}` written as that param's value, as the forms print it: 95323 is "95,323" and
+ * 442.9 is "442.90" (the text writes the dollar sign: "over ${param.oasRecoveryThreshold}"), and `{param.<id>%}` as a
+ * percentage: 0.0163 is "1.63%". So a text that quotes a figure says the figure of its own year, as a year that extends
+ * another keeps the text and changes the param. `values` are the params by id; `fail` says what is wrong with one.
+ */
+export function withParams(text: string, values: Record<string, string | unknown[]>, fail: (message: string) => never): string {
+  return text.replace(/\{param\.([A-Za-z][A-Za-z0-9_]*)(%?)\}/g, (written, id: string, percent: string) => {
+    const value = Object.hasOwn(values, id) ? values[id] : undefined;
+    if (value === undefined) return fail(`${written} names no param`);
+    if (typeof value !== "string") return fail(`${written} is a table of brackets: name a param with one value`);
+    // The text writes the dollar sign before it, so a negative amount would read "$-1,234": none is quoted.
+    if (value.startsWith("-")) return fail(`${written} is negative: write the figure out`);
+    if (percent) return `${Dec.from(value).mul(100).toString()}%`;
+    const [whole, fraction] = value.split(".");
+    return `${whole!.replace(/\B(?=(\d{3})+$)/g, ",")}${fraction === undefined ? "" : `.${fraction.padEnd(2, "0")}`}`;
+  });
 }
 
 /** A formula with each unsupported() reason passed through `write`; its other text values compare as written. */
@@ -623,7 +676,8 @@ export interface Balance {
  * lines and its balance (which the year's `result`, `resultWhen` and `balances` add after their own), the line hints
  * add for it (`outcome`, when the year's outcome line doesn't count it, on each return that shows its balance), the
  * lines the worksheet sums it up with, and what Finish and the worksheet say about filing it, with the worksheet's notes
- * for some returns only.
+ * for some returns only. While a form of the return isn't out, they say only what Taxi leaves out of it (`disclosures`
+ * on Finish, `notes` on the worksheet), never how to file it.
  */
 export interface StateReturn {
   /** The state's two-letter code: `CA`. */
@@ -648,8 +702,13 @@ export interface StateReturn {
   balance: { refund: string; owing: string };
   outcome?: string;
   worksheet: string[];
-  /** What Finish says of the state's forms after the federal ones. */
+  /** What Finish says of filing the state's forms after the federal ones, once every form of the return is out. */
   finish: string;
+  /**
+   * What Finish says of what Taxi leaves out of the state's return that can change its amounts: after `finish` once
+   * every form is out, and alone while one isn't, when Finish says nothing of filing.
+   */
+  disclosures?: string;
   /** What is left to do by hand on the state's forms, filing alone and filing jointly. */
   toDo: { alone: string; joint: string };
   /** What only some returns have left to do: each note's text, said after `toDo` on a return where its line is 1. */
@@ -771,6 +830,7 @@ export const compiledRulesSchema = z.strictObject({
       best: z.boolean().optional(),
       dependant: z.boolean().optional(),
       identifier: z.boolean().optional(),
+      required: z.boolean().optional(),
       options: z.array(z.string()).optional(),
       parent: z.string().optional(),
       askedWhen: z.union([z.strictObject({ question: z.string(), options: z.array(z.string()) }), z.strictObject({ line: z.string() })]).optional(),
@@ -837,6 +897,7 @@ export const compiledRulesSchema = z.strictObject({
         outcome: z.string().optional(),
         worksheet: z.array(z.string()),
         finish: z.string(),
+        disclosures: z.string().optional(),
         toDo: z.strictObject({ alone: z.string(), joint: z.string() }),
         notes: z.array(z.strictObject({ line: z.string(), text: z.string() })).optional(),
         mail: z.string(),
@@ -853,6 +914,12 @@ export const compiledRulesSchema = z.strictObject({
       applies: z.string(),
       side: z.literal("spouse").optional(),
       wholeDollars: z.literal(true).optional(),
+      byHand: z
+        .strictObject({
+          boxes: z.record(z.string(), z.strictObject({ en: z.string(), fr: z.string() })),
+          columns: z.record(z.string(), z.strictObject({ en: z.string(), fr: z.string() })),
+        })
+        .optional(),
       fields: z.array(compiledFieldSchema),
       dependants: z
         .strictObject({
@@ -962,21 +1029,27 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
   const fail = (entry: string, message: string, column?: number): never => {
     throw new RuleError({ file: where(entry), entry, column }, message);
   };
+  const paramValues = Object.fromEntries(Object.entries(compiled.params).map(([id, param]) => [id, param.value]));
   /**
-   * A text a person reads, with its years written in (`withYears`); any other name in braces is a mistake, but for those
-   * written in when it is shown (`shownWith`): a form to add's or a note's for each dependant, {name}; a note's, {due}
-   * (print.ts); an unsupported() reason's, the words of the state of its return (STATE_WORDS, evaluate.ts).
+   * A text a person reads, with its years and params written in (`withYears`, `withParams`); any other name in braces
+   * is a mistake, but for those written in when it is shown (`shownWith`): a form to add's or a note's for each
+   * dependant, {name}; a note's, {due}; an unsupported() reason's, the words of the state of its return (STATE_WORDS,
+   * evaluate.ts); and the amounts it may name (`amounts`): a form to add's and a note's, a line's, {line.<id>} (print.ts),
+   * and an unsupported() reason's, also the spouse's, {spouse.line.<id>} (evaluate.ts reasonWords).
    */
-  const text = (entry: string, value: string, named = false, shownWith: readonly string[] = []): string => {
-    const written = withYears(value, compiled.year);
+  const text = (entry: string, value: string, named = false, shownWith: readonly string[] = [], amounts?: RegExp): string => {
+    // A percentage is {param.<id>%}: {param.<id>}% would print the rate itself, 0.15%.
+    const percent = /\{param\.\w+\}\s?%|\$\{param\.\w+%\}/.exec(value);
+    if (percent) fail(entry, `${percent[0]}: write a rate as {param.<id>%} and an amount as \${param.<id>}`);
+    const written = withParams(withYears(value, compiled.year), paramValues, (message) => fail(entry, message));
     const later = new Set([...(named ? ["name"] : []), ...shownWith]);
-    const unknown = [...written.matchAll(/\{([A-Za-z_]\w*)\}/g)].find((match) => !later.has(match[1]!));
-    if (unknown) fail(entry, `${unknown[0]} isn't a year: write {year}, {nextYear} or {lastYear}`);
+    const unknown = [...written.matchAll(/\{([A-Za-z_][^{}]*)\}/g)].find((match) => !later.has(match[1]!) && !amounts?.test(match[1]!));
+    if (unknown) fail(entry, `${unknown[0]} isn't a year or a param: write {year}, {nextYear}, {lastYear}, {year-<n>}, {param.<id>} or {param.<id>%}`);
     return written;
   };
   const texts = (entry: string, values: Record<string, string>) => Object.fromEntries(Object.entries(values).map(([key, value]) => [key, text(entry, value)]));
   /** A formula's source as an explanation shows it: its unsupported() reasons as evaluated (a text value holds no quote). */
-  const shown = (source: string) => source.replace(/(?<![\w.])(unsupported\(\s*")([^"]*)"/g, (_, call: string, reason: string) => `${call}${withYears(reason, compiled.year)}"`);
+  const shown = (entry: string, source: string) => source.replace(/(?<![\w.])(unsupported\(\s*")([^"]*)"/g, (_, call: string, reason: string) => `${call}${text(entry, reason, false, STATE_WORDS, REASON_AMOUNT)}"`);
 
   const params = new Map<string, Param>();
   for (const [id, param] of Object.entries(compiled.params)) {
@@ -1000,7 +1073,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
       if (error instanceof FormulaSyntaxError) fail(entry, error.message, error.column);
       throw error;
     }
-    return source.includes("{") ? withReasons(formula, (reason) => text(entry, reason, false, STATE_WORDS)) : formula;
+    return source.includes("{") ? withReasons(formula, (reason) => text(entry, reason, false, STATE_WORDS, REASON_AMOUNT)) : formula;
   };
   /** A compiled field's place, and its condition. */
   const placeOf = (where: string, field: z.infer<typeof compiledFieldSchema>) => ({
@@ -1017,7 +1090,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
     lines.set(id, {
       id,
       label: text(`lines.${id}`, line.label),
-      text: shown(line.formula),
+      text: shown(`lines.${id}`, line.formula),
       formula,
       ...(line.source === undefined ? {} : { source: text(`lines.${id}`, line.source) }),
       ...(line.module === undefined ? {} : { module: line.module }),
@@ -1125,6 +1198,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
       partYearForm: text(entry, state.partYearForm),
       ...(outcome === undefined ? {} : { outcome }),
       finish: text(entry, state.finish),
+      ...(state.disclosures === undefined ? {} : { disclosures: text(entry, state.disclosures) }),
       toDo: { alone: text(entry, state.toDo.alone), joint: text(entry, state.toDo.joint) },
       notes: (state.notes ?? []).map((note) => ({ line: note.line, text: text(entry, note.text) })),
       mail: text(entry, state.mail),
@@ -1156,23 +1230,23 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
       return {
         id: each.id,
         form: text(entry, each.form, named),
-        why: text(entry, each.why, named),
+        why: text(entry, each.why, named, [], LINE_AMOUNT),
         applies: parse(entry, each.applies),
         ...(each.each === undefined ? {} : { each: each.each }),
         ...(each.when === undefined ? {} : { when: parse(entry, each.when) }),
-        more: (each.more ?? []).map((part) => ({ when: parse(entry, part.when), text: text(entry, part.text, named) })),
+        more: (each.more ?? []).map((part) => ({ when: parse(entry, part.when), text: text(entry, part.text, named, [], LINE_AMOUNT) })),
       };
     }),
     notes: (compiled.notes ?? []).map((each) => {
       const entry = `notes.${each.id}`;
       return {
         id: each.id,
-        text: text(entry, each.text, each.each === "dependant", NOTE_WORDS),
+        text: text(entry, each.text, each.each === "dependant", NOTE_WORDS, LINE_AMOUNT),
         applies: parse(entry, each.applies),
         worksheet: each.worksheet ?? true,
         ...(each.each === undefined ? {} : { each: each.each }),
         ...(each.when === undefined ? {} : { when: parse(entry, each.when) }),
-        more: (each.more ?? []).map((part) => ({ when: parse(entry, part.when), text: text(entry, part.text, each.each === "dependant", NOTE_WORDS) })),
+        more: (each.more ?? []).map((part) => ({ when: parse(entry, part.when), text: text(entry, part.text, each.each === "dependant", NOTE_WORDS, LINE_AMOUNT) })),
         mail: each.mail ?? false,
       };
     }),
@@ -1183,6 +1257,8 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
     forms: new Map(
       Object.entries(compiled.forms).map(([id, form]) => {
         const entry = `forms.${id}`;
+        // Revenu Québec's forms are never drawn on: one without the words for its list is refused here too (compile.ts).
+        if (!form.byHand && isRevenuQuebec(form)) fail(entry, "Revenu Québec's forms are never drawn on: this one has no byHand, the words for its list");
         const spec: FormSpec = {
           id,
           title: text(entry, form.title),
@@ -1193,6 +1269,14 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
           appliesText: form.applies,
           ...(form.side === undefined ? {} : { side: form.side }),
           ...(form.wholeDollars ? { wholeDollars: true as const } : {}),
+          ...(form.byHand === undefined
+            ? {}
+            : {
+                byHand: {
+                  boxes: Object.fromEntries(Object.entries(form.byHand.boxes).map(([key, { en, fr }]) => [key, { en: text(`${entry}.byHand`, en), fr: text(`${entry}.byHand`, fr) }])),
+                  columns: Object.fromEntries(Object.entries(form.byHand.columns).map(([key, { en, fr }]) => [key, { en: text(`${entry}.byHand`, en), fr: text(`${entry}.byHand`, fr) }])),
+                },
+              }),
           fields: form.fields.map((field): FormField => {
             const where = `${entry}.fields.${field.key}`;
             const place = placeOf(where, field);
@@ -1524,6 +1608,8 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     }
     // The answer says whether there is a number, or which kind: the number itself is never asked or kept.
     if (question.identifier && question.type !== "boolean" && question.type !== "choice") fail(entry, "An identifier question is a yes/no or a choice, never the number");
+    // A required amount is asked as a figure: it has no default, so an empty one stays unanswered.
+    if (question.required && (question.type !== "money" || question.default !== undefined)) fail(entry, "Only an amount with no default is required");
     if (question.default !== undefined) {
       const ok =
         isNumberQuestion(question.type)

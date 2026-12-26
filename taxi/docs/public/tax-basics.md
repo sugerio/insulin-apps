@@ -312,8 +312,7 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   head of household. It is larger at 65 or older and for a blind person. Filing separately, your spouse's boxes for 65 or
   older and blind count too when your spouse had no income, isn't filing a return and can't be claimed as someone's
   dependent: in Taxi, Personal info asks about that spouse when their return isn't prepared here (and they don't itemize
-  on their own), unless your itemized deductions are more than you could deduct without itemizing with their boxes (for
-  2026, with line 12f's cash gifts too), and a yes is refused, as Taxi doesn't work their boxes out yet. You itemize instead (Schedule A) when your
+  on their own), and a yes is refused, as Taxi doesn't work their boxes out yet. You itemize instead (Schedule A) when your
   mortgage interest, state and local taxes, gifts to charity and large medical expenses add up to more. If you can take
   the standard deduction, you may still choose to itemize when the standard deduction is larger (the box on Schedule A,
   line 18 for 2025 and line 19 for 2026), which can cost less if you owe the alternative minimum tax or the net

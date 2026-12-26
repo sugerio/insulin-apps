@@ -75,24 +75,19 @@ describe("a spouse's boxes on line 12d on a separate return (f1040-G13)", () => 
     expect(new Evaluation(rules2025, year2025).result().people[0]!.unhandled).toEqual([SEPARATE_SPOUSE.replace("1962", "1961")]);
   });
 
-  it("isn't asked when the return itemizes more than the standard deduction could be with both boxes, where a yes changes nothing", () => {
-    const itemizing = (gifts: string) =>
-      withAnswers(golden("separate-spouse-boxes-refused"), {
-        hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0",
-        itemCashGifts: gifts, itemNoncashGifts: "0", cashGiftsNot12f: "no", separateSpouseBoxes: false,
-      });
-    // The most the boxes could give, filing separately for 2026: $16,100 + 2 × $1,650, with line 12f's $1,000 of the
-    // gifts when not itemizing, $20,400. Schedule A takes the gifts over 0.5% of AGI ($250).
-    const over = itemizing("20651");
-    const atMost = itemizing("20650");
-    expect([over, atMost].map((input) => value(input, "SA.17"))).toEqual(["20401", "20400"]);
-    expect(asked(over)).not.toContain("separateSpouseBoxes");
-    expect(shown(withAnswers(over, { separateSpouseBoxes: true }))).toEqual(shown(over));
-    expect(asked(atMost)).toContain("separateSpouseBoxes");
-    expect(person(withAnswers(atMost, { separateSpouseBoxes: true })).unhandled).toEqual([SEPARATE_SPOUSE]);
-    // 2025 has no line 12f: $15,750 + 2 × $1,600 is $18,950.
+  it("is asked and refused when the return itemizes far more than the standard deduction with both boxes, as Virginia counts them anyway", () => {
+    // Virginia's exemption for 65 or older or blind reaches a separate return's spouse with no gross income whether or not
+    // the return itemizes (Va. Code § 58.1-322.03(2)(b)), and its rules don't count it there: the federal refusal stops
+    // that return too, so Schedule A, here $29,750 of $30,000 of gifts, doesn't skip the question.
+    const itemizing = withAnswers(golden("separate-spouse-boxes-refused"), {
+      hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0",
+      itemCashGifts: "30000", itemNoncashGifts: "0", cashGiftsNot12f: "no", separateSpouseBoxes: false,
+    });
+    expect([value(itemizing, "SA.17"), value(itemizing, "US.itemizes")]).toEqual(["29750", "1"]);
+    expect(asked(itemizing)).toContain("separateSpouseBoxes");
+    expect(person(withAnswers(itemizing, { separateSpouseBoxes: true })).unhandled).toEqual([SEPARATE_SPOUSE]);
     const ask2025 = (input: EngineInput) => new Evaluation(rules2025, { ...input, year: 2025 }).result().people[0]!.questions;
-    expect([itemizing("18951"), itemizing("18950")].map((input) => ask2025(input).includes("separateSpouseBoxes"))).toEqual([false, true]);
+    expect(ask2025(itemizing)).toContain("separateSpouseBoxes");
   });
 
   it("isn't asked with the spouse's own return here, on a joint return, a single return, as head of household, or when the spouse itemizes, and a yes left there changes nothing", () => {

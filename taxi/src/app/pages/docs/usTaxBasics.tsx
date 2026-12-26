@@ -410,8 +410,7 @@ export const usTaxBasics: DocTopic = {
           </p>
           <InApp>
             Personal info asks about that spouse when you file separately and their return isn't prepared here (and they don't itemize on their
-            own), unless your itemized deductions are more than you could deduct without itemizing with their boxes (for 2026, with line 12f's
-            cash gifts too). Taxi doesn't work out their boxes yet: a yes is refused, and the return isn't printed.
+            own). Taxi doesn't work out their boxes yet: a yes is refused, and the return isn't printed.
           </InApp>
           <p>
             For 65 or older, the IRS counts an age as reached on the day before the birthday: 65 or older for 2025 means born before January 2,

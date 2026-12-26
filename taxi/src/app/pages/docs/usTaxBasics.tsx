@@ -385,7 +385,9 @@ export const usTaxBasics: DocTopic = {
             from $150,000 of modified AGI ($300,000 jointly): an employee's tips (box 7 of the W-2 shows those reported to the employer), and
             tips received in your own business, which can't be more than that business's net profit less the deductible half of its
             self-employment tax. The business tips deducted aren't qualified business income (Form 8995). Without a social security number
-            valid for work there is no tips deduction, and a married person gets it only on a joint return (below).
+            valid for work there is no tips deduction, and a married person gets it only on a joint return (below). From 2026, a business's
+            tips count only as a payer's form reports them: box 1b of a Form 1099-NEC (or box 13a of a Form 1099-MISC, or box 1c of a Form
+            1099-K, which Taxi doesn't read yet), each business's up to its net income.
           </p>
           <p>
             The deductions for seniors, tips and overtime, and the education credits (the American opportunity and lifetime learning credits,
@@ -1284,7 +1286,9 @@ export const usTaxBasics: DocTopic = {
               amounts your employer labels itself) and 14b (the occupation codes of your tips, 000 for a job not on the IRS's list). A Form
               1099-NEC's box 1 is now 1a, with cash tips (1b) and overtime (1d) beside it, and a Form 1099-R's box 7 is now 7a (the codes), 7b
               (the IRA/SEP/SIMPLE box), 7c (a Trump account) and 7d. From 2026 the overtime deduction takes only qualified overtime reported on a
-              W-2 (code TT) or a Form 1099, and the tips deduction only tips reported on those forms (code TP on a W-2) or on Form 4137.
+              W-2 (code TT) or a Form 1099, and the tips deduction only tips reported on those forms (code TP on a W-2) or on Form 4137. A
+              business's tips count only as a Form 1099-NEC reports them in box 1b, a Form 1099-MISC in box 13a or a Form 1099-K in box 1c,
+              and not those of a form whose occupation code (box 1c of a 1099-NEC) is only 000: those tips aren't qualified tips.
             </li>
           </ul>
           <InApp>
@@ -1299,9 +1303,13 @@ export const usTaxBasics: DocTopic = {
             Schedule A, whichever deducts more. Income still asks your qualified tips and overtime pay, and starts them from box 12 of your
             W-2s, codes TP and TT. Taxi takes no more overtime than code TT, and Finish and the worksheet say when your answer was more and
             what was taken; tips over code TP aren't worked out, on any return, as Taxi doesn't prepare Form 4137. A business's tips are the amount
-            you enter on the tips card, not read from a Form 1099, and overtime on a Form 1099 isn't taken: an amount in a 1099-NEC's box 1b or
-            1d shows as not handled. Employer contributions to Trump accounts (code TA) are left out of income up to $2,500 for each
-            person, over all their W-2s; more than that is income on line 1h, which Taxi doesn't work out yet, so the return says so.
+            you enter on the tips card, tips a Form 1099-MISC or 1099-K reports included. It starts from box 1b of your Forms 1099-NEC (leaving
+            out a form whose box 1c is only 000) and can't be more: more isn't worked out, as Taxi doesn't read a Form 1099-MISC or 1099-K yet
+            and cash tips no form reports aren't deducted.
+            A 1099-NEC made out to your business's name is yours: add it under you. On a joint return each spouse's business tips are checked
+            against their own forms. Overtime in a 1099-NEC's box 1d isn't worked out yet, on any return: the return says so. Employer
+            contributions to Trump accounts (code TA) are left out of income up to $2,500 for each person, over all their W-2s; more than
+            that is income on line 1h, which Taxi doesn't work out yet, so the return says so.
             Boxes 14a and 14b change nothing, but railroad retirement (RRTA) in box 14a is said on the return, as it was in 2025's box 14. A
             Form 1099-R from a Trump account (box 7c checked) isn't worked out. With mortgage insurance
             premiums in box 5 of a Form 1098, Taxi asks whether any are for periods after 2026 (each of you about your own Forms 1098,

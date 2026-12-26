@@ -143,6 +143,20 @@ still says what Taxi leaves out of the return that can change its amounts, and t
 notes on your return, with any steps they name. From 2026, box 20 of a W-2, the locality, is kept as printed for any
 place (a Pennsylvania municipality or school district, say); Taxi works out the tax of New York City and Yonkers only.
 
+Virginia, Ohio and Pennsylvania, like California and New York (below), approve returns or forms that software prints
+for them, and none says whether its own form, filled in by software, needs that approval. So once every 2026 form of the
+return is out, the state's and the IRS's, and Taxi prints them, Finish and the worksheet say so, once:
+
+- the Virginia Department of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in by
+  Taxi) needs its approval: software companies agree to submit their computer-generated Virginia forms for its
+  approval, and not to let them be printed until it approves them (its 2026 Tax Software Provider Letter of Intent);
+- the Ohio Department of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi)
+  needs its approval: it approves the software that produces paper Ohio returns with a 2D barcode (its Approved
+  Software Products list), and Taxi adds none;
+- the Pennsylvania Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by
+  Taxi) needs its approval: it approves the forms software prints, vendor by vendor and form by form (its Approved Forms
+  Software Vendors lists).
+
 **Washington.** Washington has no income tax return for wages and interest, but taxes long-term capital gains over a
 yearly deduction on a return of its own, the capital gains excise tax return, which Taxi doesn't prepare. For a
 Washington resident, from 2026, Finish and the worksheet say when that return is due, or may be, from the long-term

@@ -28,13 +28,13 @@ function blockers(evaluation: Evaluation, input: EngineInput, personId: string):
 }
 
 describe("Canada's 2026 rules", () => {
-  it("are compiled for 2026, and offered beside 2025, for Canada only", () => {
+  it("are compiled for 2026, and offered beside 2025, as the United States' 2026 is", () => {
     expect(rules.year).toBe(2026);
     expect(rules.country).toBe("ca");
     expect(isOpen("ca", 2026)).toBe(true);
     expect(openYears("ca")).toEqual([2025, 2026]);
     expect(isOpen("ca", 2025)).toBe(true);
-    expect(isOpen("us", 2026)).toBe(false);
+    expect(isOpen("us", 2026)).toBe(true);
   });
 
   it("print on no form of their own: the 2025 forms are named as not out yet", () => {

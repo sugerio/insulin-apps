@@ -1,5 +1,5 @@
 {
-"about":"California, 2026, married filing jointly, $100,000 of wages and $9,500 of real estate tax: $6,000 and $5,000 of medical expenses paid from each spouse's HSA, $11,000 together over 7.5% of federal AGI ($7,500), so column C is $3,500 and California itemizes ($13,000 on line 18); either spouse's alone ($6,000 or $5,000) is under the floor, and without column C line 18 would be $9,500. California's 2026 figures aren't in the rules yet, so the lines they change (the tax table, the credits, the standard deduction) are left out",
+"about":"California, 2026, married filing jointly, $100,000 of wages and $9,500 of real estate tax: $6,000 and $5,000 of medical expenses paid from each spouse's HSA, $11,000 together over 7.5% of federal AGI ($7,500), so column C is $3,500 and California itemizes ($13,000 on line 18); either spouse's alone ($6,000 or $5,000) is under the floor, and without column C line 18 would be $9,500. The case pins the lines incident SUG-9142's fix (CA2) changes, not California's other amounts",
 "input":{
 "country":"us",
 "year":2026,
@@ -33,7 +33,7 @@
 "hasOtherIncome":false,
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
-"livedInCaliforniaAllYear":true,
+"livedInStateAllYear":true,
 "caFullYearCoverage":true,
 "caUseTax":"0",
 "caEstimatedPayments":"0",
@@ -88,7 +88,7 @@
 "hasOtherIncome":false,
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
-"livedInCaliforniaAllYear":true,
+"livedInStateAllYear":true,
 "caEstimatedPayments":"0",
 "digitalAssets":false,
 "hasValidSSN":true,

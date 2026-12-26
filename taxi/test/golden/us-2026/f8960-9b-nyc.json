@@ -46,7 +46,7 @@
 "hasValidSSN":true,
 "died":"no",
 "hasMarketplace":false,
-"livedInNewYorkAllYear":true,
+"livedInStateAllYear":true,
 "nyLocality":"nyc",
 "nyPublicRetirement":"0",
 "nyOtherAdditions":false,

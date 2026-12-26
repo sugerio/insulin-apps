@@ -1,23 +1,15 @@
 import "./setup.ts";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
-import type { Country } from "../../src/app/shared/people.ts";
 import { OWNER, type TestServer } from "../support/server.ts";
 import { clickWhenEnabled, pageSave, renderApp } from "./support.tsx";
 
 // What else the 2026 US return refuses around earned income (SUG-8975; rules/us/2025/screening.yaml SCOPE.schedule2 and
 // SCOPE.inmateWages): Income asks someone with W-2 wages whether some were earned as an inmate, Credits asks everyone
 // whether they owe another tax on Schedule 2, and a yes added there is saved and refused on Finish, so nothing prints.
-// The United States' 2026 is opened here as it will be once its rules are all in (shared/rules/index.ts keeps it closed
-// until then). People, employers and amounts are fictional.
-
-vi.mock("../../src/app/shared/rules/index.ts", async (actual) => {
-  const rules = await actual<typeof import("../../src/app/shared/rules/index.ts")>();
-  const openYears = (country: Country) => [...rules.openYears(country), ...(country === "us" ? [2026] : [])];
-  return { ...rules, openYears, isOpen: (country: Country, year: number) => openYears(country).includes(year) };
-});
+// People, employers and amounts are fictional.
 
 const INMATE_ASK = "Some of your wages were for work you did as an inmate in a penal institution";
 const INMATE = "Wages for work done as an inmate in a penal institution go on Schedule 1, line 8u, and aren't earned income for the earned income credit, which this app doesn't work out yet";

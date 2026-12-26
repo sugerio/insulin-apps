@@ -36,7 +36,7 @@
 "died":"no",
 "registeredPartnerInCommunityState":false,
 "hasMarketplace":false,
-"livedInNewYorkAllYear":true,
+"livedInStateAllYear":true,
 "nyLocality":"elsewhere",
 "nyPublicRetirement":"0",
 "nyOtherAdditions":false,
@@ -46,7 +46,9 @@
 "nySalesTax":"0",
 "nyGovernmentPension":"0",
 "nyRealPropertyCredit":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

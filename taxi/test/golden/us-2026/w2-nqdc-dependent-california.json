@@ -36,12 +36,14 @@
 "died":"no",
 "registeredPartnerInCommunityState":false,
 "hasMarketplace":false,
-"livedInCaliforniaAllYear":true,
+"livedInStateAllYear":true,
 "caFullYearCoverage":true,
 "caUseTax":"0",
 "caPaidRent":false,
 "caEstimatedPayments":"0",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

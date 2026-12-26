@@ -39,15 +39,6 @@ const EXCEPTIONS: Record<string, Record<string, string>> = {
     "lines.CAL.creditSteps.source: $2,500": "the same steps",
     "lines.S8812.20.label: $2,500": "Schedule 8812's earned income floor, actcEarnedFloor, which doesn't change; line 19 reads it",
     "lines.NYS.nycEicRate.source: $5,000": "a band of New York City's EIC rate table, not the dependent care benefits limit",
-    // California's and New York's 2025 rules, which us-2026 keeps until their own 2026 folders replace them: that build,
-    // SUG-4238, writes these texts for 2026 and takes them from this list (the US rules area is held by other pull
-    // requests until then).
-    "lines.SCA.7C.source: $40,000": "the federal SALT limit (saltCap) in California's 2025 rules: SUG-4238",
-    "lines.SP.22.source: born 2002": "the Certain January 1 Birthdays example of California's 2025 Schedule P: SUG-4238",
-    "lines.CAL.eitcAge.source: born 2008": "California's 2025 EITC age, born on or before January 1, 2008: SUG-4238",
-    "lines.CAL.ownSenior.source: born 2026": "the Form 540 Booklet's 2025 sentence on a 65th birthday on January 1, 2026: SUG-4238",
-    "lines.NYS.carePlanLimit.label: $5,000": "the dependent care benefits limit (careBenefitsMax) in New York's 2025 rules: SUG-4238",
-    "lines.NYS.carePlanLimit.source: $5,000": "the same limit: SUG-4238",
     // A qualifying surviving spouse's child (main's #99), whose source quotes the qualifying relative's gross income limit:
     // it waits on a change of its own, which writes ${param.relativeIncomeLimit} ($5,300 in 2026), as
     // rules/us/2025/dependants.yaml is held by other pull requests (#125, #127).

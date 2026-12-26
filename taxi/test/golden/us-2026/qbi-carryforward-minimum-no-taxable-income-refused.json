@@ -54,7 +54,8 @@
 "hasMarketplace":false,
 "qbiLossCarryforward":true,
 "notaryFees":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[{"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Harbor Studio","boxes":{"1A":"8000"}}]

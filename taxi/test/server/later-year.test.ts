@@ -58,7 +58,7 @@ describe("a year opened for one country", () => {
     const list = await json<YearList>(server.call("GET", "/api/years"));
     expect(list.supported).toEqual([
       { country: "ca", years: [2025, 2026] },
-      { country: "us", years: [2025, LATER] },
+      { country: "us", years: [2025, 2026, LATER] },
     ]);
     const us = await json<TaxYear>(start(LATER, "us", [jordan.id]), 201);
     expect(us.key).toBe(`${LATER}-us`);
@@ -124,7 +124,7 @@ describe("a later year's forms", () => {
       },
     };
   }
-  const ANSWERS = { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0" };
+  const ANSWERS = { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0" };
 
   /** Alex, single in California with a W-2, every answer given: a finished later-year return. */
   async function finishedInCalifornia(): Promise<Person> {

@@ -1,5 +1,5 @@
 {
-"about":"California, 2026, single, federal AGI $68,000: $8,000 of medical expenses paid from an HSA, $2,900 over 7.5% of federal AGI on Schedule CA line 4, column C: far less than California's standard deduction, which the return keeps, so whether all of it counts isn't asked. California's 2026 figures aren't in the rules yet, so the lines they change (the tax table, the credits, the standard deduction) are left out",
+"about":"California, 2026, single, federal AGI $68,000: $8,000 of medical expenses paid from an HSA, $2,900 over 7.5% of federal AGI on Schedule CA line 4, column C: far less than California's standard deduction, which the return keeps, so whether all of it counts isn't asked. The case pins the lines incident SUG-9142's fix (CA2) changes, not California's other amounts",
 "input":{
 "country":"us",
 "year":2026,
@@ -30,7 +30,7 @@
 "hasOtherIncome":false,
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
-"livedInCaliforniaAllYear":true,
+"livedInStateAllYear":true,
 "caFullYearCoverage":true,
 "caUseTax":"0",
 "caEstimatedPayments":"0",
@@ -48,7 +48,9 @@
 "hsaNonMedical":"no",
 "hsaOtherCases":"no",
 "hsaArcherMsa":"no",
-"hsaEarnings":"0"
+"hsaEarnings":"0",
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

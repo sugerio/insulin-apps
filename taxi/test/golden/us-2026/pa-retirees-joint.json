@@ -57,7 +57,8 @@
 "paSpInsurance":"0",
 "paSpGifts":"0",
 "paSpEducation":"0",
-"paSpOther":"0"
+"paSpOther":"0",
+"otherSchedule2Tax":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -89,7 +90,8 @@
 "paLocality":"elsewhere",
 "livedInStateAllYear":true,
 "pa529":"0",
-"paAble":"0"
+"paAble":"0",
+"otherSchedule2Tax":false
 }
 },
 "slips":[

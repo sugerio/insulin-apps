@@ -42,7 +42,9 @@
 "hsaDistributed":"no",
 "hsaOtherCases":"no",
 "hsaArcherMsa":"no",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

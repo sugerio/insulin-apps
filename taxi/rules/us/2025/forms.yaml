@@ -2176,3 +2176,18 @@ notes:
       rules still apply, such as not being someone else's qualifying child. If you think you can take it, ask a tax
       professional or the IRS
     applies: "line.US.eicNraSpouseBar == 1"
+  # The credits of Schedule 3 and Form 1040 that the return doesn't take (SUG-8970 §4.3, the audit's s1a23-G11, SUG-8975):
+  # named, not refused, as a missing credit makes the tax higher, never lower. On every US federal return, in 2026 too
+  # (notes extend). The saver's credit (Form 8880, Schedule 3 line 4) is left out on purpose: SUG-8956 prepares it or names
+  # it in a note of its own. 2025's line 5b, the energy efficient home improvement credit, is "Reserved" in 2026, so it
+  # isn't named (2025-only, dropped). Schedule 3 (2025 and 2026), lines 5a, 6a to 6z, 12 and 13a to 13z, and Form 1040,
+  # line 30 (Form 8839).
+  CREDITS:
+    text: >-
+      This return doesn't claim these credits, which this app doesn't work out yet: the residential clean energy credit
+      (Form 5695), the general business credit (Form 3800), the credit for prior year minimum tax (Form 8801), the
+      adoption credit (Form 8839), the credit for the elderly or disabled (Schedule R), the clean vehicle credits (Form
+      8936), the mortgage interest credit (Form 8396), the District of Columbia first-time homebuyer credit (Form 8859),
+      the credit for federal tax on fuels (Form 4136), and the other credits of Schedule 3, lines 6 and 13. If one applies
+      to you, it would lower your tax or raise your refund
+    applies: "true"

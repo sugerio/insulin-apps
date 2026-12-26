@@ -73,7 +73,9 @@
 "died":"no",
 "hasMarketplace":false,
 "w2WagesWorkInCanada":"90000",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

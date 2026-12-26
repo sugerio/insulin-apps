@@ -33,7 +33,7 @@
 "died":"no",
 "registeredPartnerInCommunityState":false,
 "hasMarketplace":false,
-"livedInNewYorkAllYear":true,
+"livedInStateAllYear":true,
 "nyLocality":"elsewhere",
 "nyPublicRetirement":"0",
 "nyOtherAdditions":false,
@@ -48,7 +48,9 @@
 "hasRothContribution":false,
 "medicaidWaiverPayments":false,
 "qualifiedOpportunityFund":false,
-"hasOtherSales":false
+"hasOtherSales":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

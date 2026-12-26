@@ -58,7 +58,7 @@
 "died":"no",
 "hasMarketplace":false,
 "careBenefitsCarriedOver":"0",
-"livedInNewYorkAllYear":true,
+"livedInStateAllYear":true,
 "nyLocality":"elsewhere",
 "nyPublicRetirement":"0",
 "nyOtherAdditions":false,
@@ -71,7 +71,9 @@
 "hasRothContribution":false,
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

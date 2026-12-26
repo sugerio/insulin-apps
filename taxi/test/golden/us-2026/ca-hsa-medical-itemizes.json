@@ -1,5 +1,5 @@
 {
-"about":"California, 2026, single with $70,000 of wages, $2,000 put into an HSA and $12,000 taken out for qualified medical expenses, the federal standard deduction: Schedule CA Part II line 4, column C adds the $6,900 over 7.5% of federal AGI ($5,100), so California itemizes, $6,900 on line 18, well over its standard deduction. California's 2026 figures aren't in the rules yet, so the lines they change (the tax table, the credits, the standard deduction) are left out",
+"about":"California, 2026, single with $70,000 of wages, $2,000 put into an HSA and $12,000 taken out for qualified medical expenses, the federal standard deduction: Schedule CA Part II line 4, column C adds the $6,900 over 7.5% of federal AGI ($5,100), so California itemizes, $6,900 on line 18, well over its standard deduction. The case pins the lines incident SUG-9142's fix (CA2) changes, not California's other amounts",
 "input":{
 "country":"us",
 "year":2026,
@@ -30,7 +30,7 @@
 "hasOtherIncome":false,
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
-"livedInCaliforniaAllYear":true,
+"livedInStateAllYear":true,
 "caFullYearCoverage":true,
 "caUseTax":"0",
 "caEstimatedPayments":"0",
@@ -49,7 +49,9 @@
 "hsaOtherCases":"no",
 "hsaArcherMsa":"no",
 "hsaEarnings":"0",
-"caHsaMedicalCounts":true
+"caHsaMedicalCounts":true,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

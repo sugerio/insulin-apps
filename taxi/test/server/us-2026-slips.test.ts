@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Estimate, Person, ReadResult, SlipList, TaxYear } from "#shared";
 import { promptFor, type ReadContext, type ReadOutcome, type SlipReader } from "../../src/app/server/lib/reader.ts";
 import { startServer, type TestServer } from "../support/server.ts";
@@ -6,13 +6,7 @@ import { startServer, type TestServer } from "../support/server.ts";
 // The 2026 W-2 (rules/us/2026/slips.yaml): box 12's codes TP, TT and TA and boxes 14a and 14b (General Instructions for
 // Forms W-2 and W-3 (2026), What's New; SUG-4230 §1, Slips), beside a box 20 that names a locality other than New York
 // City or Yonkers (SUG-7132), typed or read, and what AI reading is told of the 2026 slips (year.yaml, `reading`). The
-// United States' 2026 is opened for this test only (it isn't open: rules/index.ts).
-
-vi.mock("../../src/app/shared/rules/index.ts", async (importActual) => {
-  const actual = await importActual<typeof import("../../src/app/shared/rules/index.ts")>();
-  const openYears = (country: "ca" | "us") => [...actual.openYears(country), ...(country === "us" ? [2026] : [])];
-  return { ...actual, openYears, isOpen: (country: "ca" | "us", year: number) => openYears(country).includes(year) };
-});
+// United States' 2026 is open (rules/index.ts).
 
 let server: TestServer;
 let answers: ReadOutcome[];

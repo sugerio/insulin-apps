@@ -51,7 +51,8 @@
 "digitalAssets":false,
 "died":"no",
 "hasMarketplace":false,
-"registeredPartnerInCommunityState":false
+"registeredPartnerInCommunityState":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[]

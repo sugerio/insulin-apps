@@ -1456,19 +1456,20 @@ function checkBrackets(rows: BracketRow[], fail: (message: string) => never) {
     const previous = rows[index - 1]?.upTo ?? null;
     if (row.upTo && previous && !row.upTo.gt(previous)) fail("Brackets must go up");
     if (row.rate.isNegative()) fail("A rate can't be negative");
-    // A printed base is the exact tax below the bracket, rounded to the cent or (as New York's schedules print it) to
-    // the dollar, or (as California's print it) the printed base below it plus that bracket's tax, rounded to the cent:
-    // anything else is a typo.
+    // A printed base is the exact tax below the bracket, rounded to the cent or (as New York's 2025 schedules print it)
+    // to the dollar, or the printed base below it plus that bracket's tax, rounded to the cent (as California's print
+    // it) or to the dollar (as New York's 2026 schedules do, Tax Law 601 as amended by Ch. 59 of 2025): anything else
+    // is a typo.
     const below = rows[index - 1];
     const chained =
       below?.base !== undefined && below.upTo !== null
-        ? below.base.add(below.upTo.sub(rows[index - 2]?.upTo ?? Dec.ZERO).mul(below.rate)).roundTo(2, "HALF_UP")
+        ? below.base.add(below.upTo.sub(rows[index - 2]?.upTo ?? Dec.ZERO).mul(below.rate))
         : null;
     if (
       row.base !== undefined &&
       !row.base.eq(exact.roundTo(2, "HALF_UP")) &&
       !row.base.eq(exact.roundTo(0, "HALF_UP")) &&
-      !(chained !== null && row.base.eq(chained))
+      !(chained !== null && (row.base.eq(chained.roundTo(2, "HALF_UP")) || row.base.eq(chained.roundTo(0, "HALF_UP"))))
     ) {
       fail(`The base of bracket ${index + 1} is ${row.base.toString()}; the brackets below it give ${exact.roundTo(2, "HALF_UP").toString()}`);
     }

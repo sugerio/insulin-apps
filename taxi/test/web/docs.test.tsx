@@ -1,4 +1,6 @@
 import "./setup.ts";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { DOC_TOPICS } from "../../src/app/pages/docs/topics.ts";
@@ -136,13 +138,79 @@ describe("the in-app Docs", () => {
     expect(screen.getByRole("heading", { name: "Crypto-assets" })).toBeTruthy();
   });
 
-  it("say Taxi prepares 2026 Canadian returns, whose forms aren't out yet", async () => {
+  it("say Taxi prepares 2026 returns for Canada and the United States, whose forms aren't out yet", async () => {
     await renderApp("/docs/getting-started");
-    const years = (await screen.findAllByText(/^Tax years:/, { selector: "b" }))[0]!.closest("p")!.textContent ?? "";
-    expect(years).toMatch(/Taxi prepares 2025 returns, for Canada and for the United States, and 2026 Canadian returns: the T1 with every province's and territory's forms, and Revenu Québec's TP-1/);
-    expect(years).toMatch(/a 2026 return is worked out like a 2025 one, but Finish names its forms as not out yet, and the download is the worksheet alone until they are/);
+    const paragraph = (await screen.findAllByText(/^Tax years:/, { selector: "b" }))[0]!.closest("p")!;
+    const years = paragraph.textContent ?? "";
+    expect(years).toMatch(/Taxi prepares 2025 and 2026 returns, for Canada and for the United States/);
+    expect(years).toMatch(/For 2026, that is the T1 with every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return \(Form 1040\), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's PA-40 for their residents, worked out with the 2026 rules/);
+    expect(years).toMatch(/nor are all of the IRS's, California's and New York's 2026 forms, and Taxi prints on none of them yet/);
+    expect(years).toMatch(/a 2026 return is worked out with its year's rules, but Finish names its forms as not out yet, and the download is the worksheet alone until they are/);
+    expect(years.replace(/\s+/g, " ")).toMatch(/California's 2026 AGI limitation amounts aren't published yet either, so a California return they could change \(a federal AGI over 2025's amounts, \$252,203 filing single\) isn't worked out until they are/);
+    // Nothing says a country's 2026 isn't offered.
+    expect(years).not.toMatch(/as for the United States' 2026/);
     // Revenu Québec's 2026 forms get the list, not forms filled in.
     expect(years.replace(/\s+/g, " ")).toMatch(/Once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by hand, as for 2025: Taxi doesn't fill them in\./);
+    expect(within(paragraph).getByRole("link", { name: "2026 US returns" }).getAttribute("href")).toBe("/docs/us-tax-basics#us-2026");
+  });
+
+  it("say on US tax basics that Returns offers 2026, with California's and New York's returns, and what is not out or published yet", async () => {
+    await renderApp("/docs/us-tax-basics");
+    const section = (await screen.findByRole("heading", { level: 2, name: "2026 US returns" })).closest("section")!;
+    const text = section.textContent ?? "";
+    expect(text.replace(/\s+/g, " ")).toMatch(/Returns offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's PA-40 for their residents, worked out with the 2026 rules and these changes/);
+    expect(text.replace(/\s+/g, " ")).toMatch(/Finish says the return isn't ready to file and names each form that isn't out by agency \(the IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the Virginia and Ohio Departments of Taxation, the Pennsylvania Department of Revenue\), and the download is the worksheet alone until they are/);
+    expect(text.replace(/\s+/g, " ")).toMatch(/California's 2026 AGI limitation amounts aren't published yet: a California return they could change isn't worked out until they are/);
+    expect(text).not.toMatch(/alternative minimum tax amounts \(Schedule P\)/);
+    expect(text.replace(/\s+/g, " ")).toMatch(/so Taxi doesn't prepare a California return with a federal AGI over 2025's amounts \(\$252,203, or \$504,411 filing jointly and \$378,310 as head of household\) until they are/);
+    expect(text.replace(/\s+/g, " ")).toMatch(/for a married head of household who didn't live apart from their spouse for the last 6 months of the year, for a child under 13 who is your dependent as a qualifying relative, for someone who can't care for themselves and isn't your dependent, or for someone in care who isn't your dependent, such as a child you released to their other parent, while their ITIN is applied for or renewed/);
+    expect(text).not.toMatch(/doesn't offer 2026/);
+    // What changes on California's and New York's 2026 returns, and what Taxi does with them.
+    expect(text).toMatch(/California and New York in 2026\. California indexes its amounts by 3\.4%/);
+    expect(text).toMatch(/It keeps the \$5,000 limit on tax-free dependent care benefits/);
+    expect(text).toMatch(/Its child and dependent care credit is its own from 2026, refundable: 55% of the care/);
+    // Fix B's numbers, carried into California's and New York's 2026 rules (states/ca/, states/ny/).
+    expect(text.replace(/\s+/g, " ")).toMatch(/each one it counts, on Form IT-216's line 1, needs a social security number or an ITIN the IRS has issued/);
+    expect(text.replace(/\s+/g, " ")).toMatch(/As for 2025, New York's 2026 care credit is 0, and Form IT-216 isn't filed, while an ITIN is applied for with Form W-7 for someone it counts, for you or for your spouse filing jointly/);
+    expect(text.replace(/\s+/g, " ")).toMatch(/California's FTB 3506 leaves out a dependent whose ITIN is applied for/);
+    expect(text).toMatch(/Taxi gives the 2026 Empire State child credit, \$500 for a child of 4 to 16/);
+    expect(text).not.toMatch(/until it has the 2026 amount/);
+    expect(text).toMatch(/California doesn't allow the mortgage insurance premiums of a Form 1098's box 5: a California return that itemizes takes them out on Schedule CA/);
+    // The state returns of 2026 are California's and New York's own, no longer 2025's rules.
+    const states = (screen.getByRole("heading", { level: 2, name: "State returns" })).closest("section")!.textContent ?? "";
+    expect(states).toMatch(/From 2026, a state's return \(California's and New York's included, each with its own 2026 rules\) also stops at a W-2/);
+    expect(states).not.toMatch(/still 2025's/);
+  });
+
+  it("say what a 2026 care credit needs where the stand-in refusal was, in the app and in the public docs (e2e T38 of SUG-10555)", async () => {
+    // The 2026 federal care credit works out as 2025's: the numbers, a student spouse's 5 months and the January 1 birthday.
+    const federal = [
+      /As for 2025, each qualifying person needs a social security number, an ITIN or an ATIN \(an ITIN applied for or renewed with Form W-7 sent with the return counts only for a dependent the return lists\)/,
+      /filing jointly, a spouse with no wages who was a full-time student for some part of each of 5 or more months of the year counts as earning \$250 for each of those months \(\$500 with two or more qualifying persons\), and with fewer than 5 months, none/,
+      /a child born on January 1, 2013 is 13 all of 2026, so isn't a qualifying person as a child under 13/,
+    ];
+    // New York's 2026 credit counts the qualifying individuals on IT-216's line 1, not 2025's line 3.
+    const newYork = /each one it counts, on Form IT-216's line 1, needs a social security number or an ITIN the IRS has issued/;
+    await renderApp("/docs/us-tax-basics");
+    const section = ((await screen.findByRole("heading", { level: 2, name: "2026 US returns" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    for (const each of [...federal, newYork]) expect(section).toMatch(each);
+    expect(section).not.toMatch(/For now, Taxi doesn't work out a 2026 care credit/);
+    const page = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(page).toContain("New York's credit needs a social security number or an ITIN for you, your spouse on a joint return and each person on IT-216's line 3 for 2025 and its line 1 from 2026.");
+    // The public tax basics say the same in their 2026 US section.
+    const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8");
+    const us2026 = markdown.slice(markdown.indexOf("## 2026 US returns"), markdown.indexOf("## Virginia's Form 760 (2026)")).replace(/\s+/g, " ");
+    for (const each of [...federal, newYork]) expect(us2026).toMatch(each);
+    expect(us2026).not.toMatch(/For now, Taxi doesn't work out a 2026 care credit/);
+  });
+
+  it("give the glossary's yearly US amounts for each year Returns offers, not 2025's alone", async () => {
+    await renderApp("/docs/glossary");
+    await screen.findByRole("heading", { level: 1, name: "Glossary" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(text).toContain("workers with earned income under $32,901 for 2025 and $34,051 for 2026 (form FTB 3514)");
+    expect(text).toContain("for each person ($153 for 2025, $158 for 2026), blind or senior person (as much again) and dependent ($475 for 2025, $491 for 2026, with their number on the return)");
+    expect(text).toContain("up to $130,000 of wages earned abroad for 2025 ($132,900 for 2026) left out of US income");
   });
 
   it("say Taxi doesn't fill in Revenu Québec's forms: a list to copy by hand onto Revenu Québec's own TP-1, or software it has authorized", async () => {
@@ -188,6 +256,18 @@ describe("the in-app Docs", () => {
     const text = screen.getByRole("article").textContent;
     expect(text).toMatch(/boxes 11 and 12 lower the taxable interest on Schedule B, and box 13, on a tax-exempt bond, the tax-exempt interest on Form 1040, line 2a/);
     expect(text).not.toMatch(/boxes 11 to 13\) lowers the interest on Schedule B/);
+  });
+
+  it("say what else the US return can't take around earned income: Schedule 2, the credits it doesn't claim, code 3, an inmate's wages, the RRB forms (SUG-8975)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(text).toMatch(/Credits asks each of you whether you owe another tax listed on Schedule 2 /);
+    expect(text).toMatch(/Finish and the worksheet of every US return name the credits it doesn't claim yet: .*the credit for prior year minimum tax \(Form 8801\), the adoption credit \(Form 8839\)/);
+    expect(text).toMatch(/Code 3 is a disability pension: from a plan, until you reach the minimum retirement age your employer's plan sets, it is earned income on line 1h/);
+    expect(text).toMatch(/Wages for work you did as an inmate in a penal institution go on Schedule 1, line 8u, instead of line 1a/);
+    expect(text).toMatch(/A Form RRB-1099-R from the Railroad Retirement Board isn't a Form 1099-R/);
+    expect(text).toMatch(/A Form RRB-1099 from the Railroad Retirement Board, for railroad retirement benefits that stand in for social security, isn't entered as a Form SSA-1099/);
   });
 
   it("say on Personal info how to count the months of someone who died in the tax year", async () => {

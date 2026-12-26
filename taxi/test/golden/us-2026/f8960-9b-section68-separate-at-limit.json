@@ -52,7 +52,9 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "cashGiftsNot12f":"no",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

@@ -6,6 +6,11 @@ import { onLocalStack, testYearsOf } from "../../src/app/server/lib/test-years.t
 import { isOpen, openForTests, openYears, openedForTests } from "../../src/app/shared/rules/index.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 
+// Every compiled year is open since the United States' 2026 opened (rules/open.ts), so the switch has no year of its
+// own to open: these tests close the United States' 2026 again, as it was before, to stand for a compiled year that
+// production keeps closed. Everything else here is the app's own: the switch, OPEN's use and the routes.
+vi.mock("../../src/app/shared/rules/open.ts", () => ({ OPEN: { ca: [2025, 2026], us: [2025] } }));
+
 // The switch that opens a compiled year production keeps closed, on a local or test stack only (lib/test-years.ts):
 // TAXI_TEST_OPEN_YEARS=us:2026 opens the United States' 2026 in the dev server and behind a local gateway (/e2e-test's
 // stack), and changes nothing on a Worker the deploy set up, whatever else is set on it.

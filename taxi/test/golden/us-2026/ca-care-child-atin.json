@@ -1,5 +1,5 @@
 {
-"about":"California, head of household, $40,000 of wages, a child of 5 placed for adoption with an ATIN and $4,000 of care in California: the federal credit counts the child (Pub. 503, Taxpayer identification number) with the $500 credit for other dependents, and so does form FTB 3506 (SUG-9142's answer: R&TC 17052.6 follows IRC 21, and an ATIN is a number of IRC 6109, Treas. Reg. 301.6109-1(a)(1)(i)), as Form 540 line 10 does: 37% of $3,000, then 50%. Form 540 line 40 isn't pinned: California's 2026 figures aren't in the rules yet",
+"about":"California, head of household, $40,000 of wages, a child of 5 placed for adoption with an ATIN and $4,000 of care in California: the federal credit counts the child (Pub. 503, Taxpayer identification number) with the $500 credit for other dependents, and so does form FTB 3506 (SUG-9142's answer: R&TC 17052.6 follows IRC 21, and an ATIN is a number of IRC 6109, Treas. Reg. 301.6109-1(a)(1)(i)), as Form 540 line 10 does: 37% of $3,000, then 50%. Form 540 line 40 isn't pinned: the case pins form FTB 3506's lines, Form 540's AGI and its dependent exemptions, not California's tax",
 "input":{
 "country":"us",
 "year":2026,
@@ -58,7 +58,7 @@
 "died":"no",
 "hasMarketplace":false,
 "careBenefitsCarriedOver":"0",
-"livedInCaliforniaAllYear":true,
+"livedInStateAllYear":true,
 "caFullYearCoverage":true,
 "caUseTax":"0",
 "caPaidRent":false,
@@ -67,7 +67,9 @@
 "hasRothContribution":false,
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

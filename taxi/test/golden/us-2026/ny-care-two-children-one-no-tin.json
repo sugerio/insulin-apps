@@ -1,5 +1,5 @@
 {
-"about":"New York outside New York City, care-two-children-one-no-tin's facts: the federal credit counts only the child with a number; under the narrow reading of IT-216's \"each person listed\" (SUG-9064) the child with no SSN, ITIN or ATIN is a qualifying person left off line 3, as off Form 2441 line 2, so New York's credit isn't refused (its 2026 amount is Tax Law 606(c-2)'s, built by SUG-4238, so not pinned here)",
+"about":"New York outside New York City, care-two-children-one-no-tin's facts: the federal credit counts only the child with a number; the child with no SSN, ITIN or ATIN is left off IT-216 line 1, as off Form 2441 line 2, so New York's credit isn't refused (SUG-9064's narrow reading) and counts the other child only. Line 6 is $3,000, the limit for one, under her $5,000 of care; line 10 at a New York AGI of $40,000 is 0.55 less 0.0625, 0.4875; line 11 is $1,462.50, so line 16 is $1,463 in whole dollars",
 "input":{
 "country":"us",
 "year":2026,
@@ -77,7 +77,7 @@
 "died":"no",
 "hasMarketplace":false,
 "careBenefitsCarriedOver":"0",
-"livedInNewYorkAllYear":true,
+"livedInStateAllYear":true,
 "nyLocality":"elsewhere",
 "nyPublicRetirement":"0",
 "nyOtherAdditions":false,
@@ -93,7 +93,9 @@
 "qualifyingChildOfOther":"no",
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[
@@ -119,7 +121,13 @@
 "F1040.27a":"1849",
 "F1040.28":"1700",
 "F1040.33":"5349",
-"F1040.34":"5349"
+"F1040.34":"5349",
+"IT201.19":"40000",
+"IT201.33":"40000",
+"IT216.1":"1",
+"IT216.14":"1463",
+"IT216.24":"0",
+"IT201.64":"1463"
 }
 }
 }

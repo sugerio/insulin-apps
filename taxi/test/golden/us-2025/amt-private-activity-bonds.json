@@ -37,7 +37,9 @@
 "died":"no",
 "hasMarketplace":false,
 "foreignIncomeBeyond1099":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

@@ -9,8 +9,9 @@ Taxi prepares Canadian and US personal income tax returns for one tax profile pe
 their spouse or common-law partner. A Canadian year is the T1, in any province or territory; a resident of Quebec also
 gets Revenu Québec's TP-1. A tax year is of one country
 (`tax_years.country`), and a profile can hold the same year for each (unique on household, year and country): a US year
-uses the federal Form 1040 rules in `rules/us/2025/`, and `rulesFor(country, year)` picks the rule set. Paths name a
-year by its key, `2025-ca` or `2025-us` (`yearKeySchema`; a bare `2025` while the profile has one), which `app.ts`
+uses the federal Form 1040 rules in `rules/us/<year>/` (2025's, and 2026's, which extend them), and
+`rulesFor(country, year)` picks the rule set; `OPEN` in `src/app/shared/rules/index.ts` holds the years each country
+offers (2025 and 2026 for both). Paths name a year by its key, `2025-ca` or `2025-us` (`yearKeySchema`; a bare `2025` while the profile has one), which `app.ts`
 resolves once per request (`people.resolveYear`) to the row every function below reads by id. A US year records each adult's state (`returns.state`, as the API's `province`; `ABROAD` for outside the United States,
 `foreign.yaml`, with Form 1116 in `ftc.yaml` and Form 2555 in `feie.yaml`), and a California
 resident's return adds Form 540 (`california.yaml`) and a New York resident's Form IT-201 (`new-york.yaml`), each
@@ -64,7 +65,7 @@ Run from `taxi/` unless noted.
 | After changing `src/app/db/schema.ts` | `npm run db:generate` (drizzle-kit 0.31.11 with drizzle-orm 0.45.3, as in Cap Table's README, "Database changes") |
 | To check what publishing will build | `NITRO_PRESET=cloudflare_module npm run build` |
 | To try it | `npm run dev` (port 3000; you are the "Preview owner", `preview@example.test`, a stand-in owner). If 3000 is taken, `npm run rules && npx vite --configLoader native --port 3010` (vite started by itself writes no rules) |
-| To e2e-test a year that is compiled but not open (the United States' 2026 before it opens) | Set `TAXI_TEST_OPEN_YEARS=us:2026` (a country and a year, several separated by commas) on the local stack: `/e2e-test`'s `startDev` with `appVars: { taxi: { TAXI_TEST_OPEN_YEARS: 'us:2026' } }`, or `TAXI_TEST_OPEN_YEARS=us:2026 npm run dev`. The year is then offered, started and reached as if open, in the browser too. It opens compiled years only, and counts only in the dev server or behind a local gateway (`*.localhost`), never on the production deploy (`src/app/server/lib/test-years.ts`). People's Docs don't mention it |
+| To e2e-test a year that is compiled but not open (none today: every compiled year is open; the next is a later year compiled before it opens, such as the United States' 2027) | Set `TAXI_TEST_OPEN_YEARS=us:2027` (a country and a year, several separated by commas) on the local stack: `/e2e-test`'s `startDev` with `appVars: { taxi: { TAXI_TEST_OPEN_YEARS: 'us:2027' } }`, or `TAXI_TEST_OPEN_YEARS=us:2027 npm run dev`. The year is then offered, started and reached as if open, in the browser too. It opens compiled years only, and counts only in the dev server or behind a local gateway (`*.localhost`), never on the production deploy (`src/app/server/lib/test-years.ts`). People's Docs don't mention it |
 | From the repository root, before you finish | `node .github/scripts/check-insulin-app.mjs taxi` and `node .github/scripts/check-public-content.mjs` |
 
 ## Where things live

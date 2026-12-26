@@ -1,5 +1,5 @@
 {
-"about":"New York outside New York City, care-student-spouse-3-months's facts: the spouse has no deemed earned income, so no federal credit, and no New York credit under Taxi's rules or Tax Law 606(c-2), which deems no earnings for a student spouse (only those New York lines are pinned: SUG-4238 builds 2026's IT-216)",
+"about":"New York outside New York City, care-student-spouse-3-months's facts: the spouse has no deemed earned income, so no federal credit, and no New York credit under Taxi's rules or Tax Law 606(c-2), which deems no earnings for a student spouse (of New York's lines, only the credit's are pinned)",
 "input":{
 "country":"us",
 "year":2026,
@@ -64,7 +64,7 @@
 "careBenefitsCarriedOver":"0",
 "careStudentMonths":"0",
 "careDisabledMonths":"0",
-"livedInNewYorkAllYear":true,
+"livedInStateAllYear":true,
 "nyLocality":"elsewhere",
 "nyPublicRetirement":"0",
 "nyOtherAdditions":false,
@@ -79,7 +79,9 @@
 "hasRothContribution":false,
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasWages":false,
@@ -107,7 +109,7 @@
 "died":"no",
 "careStudentMonths":"3",
 "careDisabledMonths":"0",
-"livedInNewYorkAllYear":true,
+"livedInStateAllYear":true,
 "nyLocality":"elsewhere",
 "nyPublicRetirement":"0",
 "nyOtherAdditions":false,
@@ -119,7 +121,8 @@
 "nyRealPropertyCredit":false,
 "hasRothContribution":false,
 "qualifiedOpportunityFund":false,
-"hasOtherSales":false
+"hasOtherSales":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[

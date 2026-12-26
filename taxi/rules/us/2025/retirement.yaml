@@ -10,6 +10,12 @@
 # offset, a corrective distribution), two codes in box 7, a taxable amount the payer didn't figure (the Simplified
 # Method, nondeductible IRA contributions on Form 8606), a rollover you made yourself within 60 days, and an exception
 # to the 10% tax (Form 5329). Each says so.
+#
+# A disability pension (code 3 on a plan's 1099-R) received before the employer's minimum retirement age is earned income
+# on line 1h, not a pension on lines 5a and 5b, which isn't worked out: a yes/no asks it (pensionBeforeMinimumAge), and Yes
+# is refused (Figures SUG-8970 §5, the audit's f1040-G12 = sch1-G11 and the California audit's ftb3514-G10, SUG-8975).
+# Forms RRB-1099 and RRB-1099-R from the Railroad Retirement Board aren't taken (the audit's sch1-G14; SUG-9209 §1.2): the
+# help of the questions that add an SSA-1099 or a 1099-R sends them to Other income, which refuses.
 
 slips:
   RIRA:
@@ -46,7 +52,8 @@ slips:
     about: >-
       A pension, an annuity, or a distribution from a 401(k), 403(b) or other retirement plan, money the plan rolled over
       for you (to a Roth IRA or a Roth account in the plan too), or employer contributions you chose to make Roth, with
-      the IRA/SEP/SIMPLE box not checked
+      the IRA/SEP/SIMPLE box not checked. Not a Form RRB-1099-R from the Railroad Retirement Board, which this app doesn't
+      take yet: answer Yes to Other income for it
     boxes: *retirementBoxes
     codes: *distributionCodes
     informational: [5, 16, 19]
@@ -104,6 +111,9 @@ questions:
   # Code G is also a direct rollover, an in-plan Roth rollover and Roth employer contributions (Instructions for Forms
   # 1099-R and 5498, Direct Rollovers and Designated Roth accounts): a Form 1099-R that only reports one of them is asked
   # for here too, as the R slip says (tax check SUG-9910, L2).
+  # A Form RRB-1099-R isn't a Form 1099-R: it shows no distribution code, and its contributory amount is taxed as from a
+  # qualified employee plan, by the Simplified Method or the General Rule (IRS Pub. 575, "Form RRB-1099-R", as SUG-9209
+  # §1.2 quotes it), which this app doesn't work out.
   hasPension:
     type: boolean
     module: income
@@ -112,13 +122,22 @@ questions:
     help: >-
       A Form 1099-R from each pension, annuity, 401(k), 403(b) or other plan, with the IRA/SEP/SIMPLE box not checked:
       one that paid you, rolled money over for you (to a Roth IRA or a Roth account in the plan too), or reports employer
-      contributions you chose to make Roth.
+      contributions you chose to make Roth. A Form RRB-1099-R from the Railroad Retirement Board (tier 2 benefits, vested
+      dual benefits or a supplemental annuity) isn't one: it shows no distribution code, and its taxable part is figured
+      with the Simplified Method or the General Rule (IRS Publication 575). This app doesn't take it yet, so answer Yes to
+      Other income instead.
   hasSocialSecurity:
     type: boolean
     module: income
     slip: SSA
     ask: Social security benefits
-    help: The Form SSA-1099 the Social Security Administration sends each January.
+    # A Form RRB-1099 (the social security equivalent part of tier 1 railroad retirement benefits) goes on the same
+    # worksheet line as an SSA-1099 (Instructions, Social Security Benefits Worksheet, line 1), but Taxi has no slip for
+    # it: Other income takes it, and refuses (the audit's sch1-G14).
+    help: >-
+      The Form SSA-1099 the Social Security Administration sends each January. A Form RRB-1099 from the Railroad
+      Retirement Board (social security equivalent railroad retirement benefits) isn't entered here: this app doesn't
+      take it yet, so answer Yes to Other income instead.
   # Asked only when they matter, under the forms above.
   iraBasis:
     type: boolean
@@ -145,6 +164,19 @@ questions:
       as disability, medical expenses over 7.5% of AGI, a first home up to $10,000 from an IRA, higher education from an
       IRA, or a separation from service in or after the year you turned 55). An exception is claimed on Form 5329, which
       this app doesn't prepare.
+    default: false
+  # A disability pension before the employer's minimum retirement age (SUG-8970 §5): asked of each person with a plan's
+  # Form 1099-R (type R, the IRA/SEP/SIMPLE box not checked) with code 3, never an IRA's, which is always lines 4a and 4b. A
+  # California resident is asked it too: FTB 3514, line 13, counts it as earned income as well (ftb3514-G10). Yes is
+  # refused (SCOPE.disabilityPension). Stored only as this answer: never copied to another field, a document or a table,
+  # never logged, and never in the usage report.
+  pensionBeforeMinimumAge:
+    type: boolean
+    module: income
+    ask: You hadn't reached your employer's minimum retirement age when you received a disability pension (code 3 on a Form 1099-R)
+    help: >-
+      Code 3 means a disability pension. Until you reach the minimum retirement age your employer's plan sets, it is
+      earned income on Form 1040, line 1h, instead of a pension on lines 5a and 5b. The plan can tell you that age.
     default: false
   # Also California's renter's credit, filing jointly or separately (california.yaml, CAL.renterCredit): the
   # Qualification Record's question 10, "maintain separate residences for the entire year".
@@ -306,3 +338,18 @@ lines:
       Worksheet, lines 17 and 18: the smaller of line 16 and 85% of the benefits; with a traditional IRA deduction and a
       retirement plan at work, Pub. 590-A, Appendix B, Worksheet 3, line 19, worked out the same way with Worksheet 2's
       IRA deduction
+  # A disability pension before the employer's minimum retirement age (SUG-8970 §5, R14): a plan's 1099-R with code 3 in
+  # box 7 (7a from 2026, rules/us/2026/retirement.yaml). Each person's own, and on a joint return the spouse's, read from
+  # this side so the joint return says why it is refused; asked only where such a 1099-R is, so a Yes left from before
+  # changes nothing.
+  SCOPE.disabilityPension:
+    label: A disability pension before the minimum retirement age
+    formula: >-
+      if(countWhere(R.box1, R.box7, "3") > 0, if(answer.pensionBeforeMinimumAge,
+      unsupported("A disability pension (Form 1099-R, code 3) received before your employer's minimum retirement age is earned income on Form 1040, line 1h, which this app doesn't work out yet"), 0), 0)
+      + if(line.US.joint == 1, if(countWhere(spouse.R.box1, spouse.R.box7, "3") > 0, if(spouse.answer.pensionBeforeMinimumAge,
+      unsupported("Your spouse's disability pension (Form 1099-R, code 3) received before their employer's minimum retirement age is earned income on Form 1040, line 1h, which this app doesn't work out yet"), 0), 0), 0)
+    source: >-
+      Instructions, line 1h: "Disability pensions shown on Form 1099-R if you haven't reached the minimum retirement age
+      set by your employer", and lines 5a and 5b (they go on line 1h instead); Instructions for Forms 1099-R and 5498,
+      Guide to Distribution Codes: code 3, Disability

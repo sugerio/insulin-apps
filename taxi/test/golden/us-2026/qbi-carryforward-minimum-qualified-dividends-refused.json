@@ -54,7 +54,8 @@
 "hasMarketplace":false,
 "qbiLossCarryforward":true,
 "notaryFees":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[

@@ -58,10 +58,17 @@ states:
     balance: { refund: IT1040.26, owing: IT1040.22 }
     outcome: OH.net
     worksheet: [IT1040.3, IT1040.4, IT1040.5, IT1040.8c, IT1040.9, IT1040.13, IT1040.17]
+    # Finish's text (finish) and the worksheet's (mail, said once, joint or not) end with the caution Chengjun Yuan
+    # decided on SUG-4203 (2026-12-22), by SUG-10745's verdict: the Department approves the software that produces paper
+    # Ohio returns with a 2D barcode (Approved Software Products, tax.ohio.gov, November 2, 2026, with each product's
+    # "Paper Forms Approval Status"), and hasn't said whether its own form, filled in by software and printed without
+    # a 2D barcode, needs that approval.
     finish: >-
       After them comes Ohio's Form IT 1040 with its schedules: sign it and mail it to the Ohio Department of Taxation
       apart from the federal return (the worksheet gives the address). Taxi doesn't prepare Ohio's school district income
       tax return (Form SD 100) or a city's or village's income tax return: they are under Forms to fill in yourself.
+      The Ohio Department of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in by
+      Taxi) needs its approval.
     toDo:
       alone: >-
         Ohio: Form IT 1040 and its schedules come after the federal forms, in the order IT 1040, Adjustments, Business
@@ -118,7 +125,8 @@ states:
       2057, Columbus OH 43270-2057, with the Ohio Universal Payment Coupon (Individual Income Tax) and a check or money
       order to "Ohio Treasurer of State", with "{year} IT 1040" and the last four digits of your Social Security number
       on it; otherwise to PO Box 2679, Columbus OH 43270-2679. Or pay online at tax.ohio.gov/pay. A refund of $1.00 or
-      less isn't issued, and an amount owed of $1.00 or less needn't be paid.
+      less isn't issued, and an amount owed of $1.00 or less needn't be paid. The Ohio Department of Taxation hasn't
+      confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.
 
 # What an Ohio resident's return can need that Taxi doesn't prepare, on Finish and the worksheet, on the return of the
 # person preparing (a joint IT 1040 is theirs), as the state's to-do and notes aren't shown while a form isn't out

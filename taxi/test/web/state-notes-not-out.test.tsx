@@ -1,14 +1,21 @@
 import "./setup.ts";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Person, TaxYear } from "#shared";
+import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { APP_ROOT } from "../../scripts/rules-source.ts";
 import { OWNER, type TestServer } from "../support/server.ts";
+import { ANY_CAUTION, CAUTIONS } from "../support/state-caution.ts";
 import { renderApp } from "./support.tsx";
 
 // Finish for a 2026 Virginia return while a form of its year isn't out yet (SUG-10200): it says what Taxi leaves out of
 // Virginia's return, which can make its amounts too high, and none of its filing steps; once every form is out, it says
-// both, as before. The United States' 2026 is opened for this test only; with `formsOut.all`, no form is listed as not
-// out, and 2025's Form 1040 and a blank Form 760 stand in for the forms that are.
+// both, as before, its filing steps ending with the caution (SUG-10757). Nor does Finish say the caution on a 2026
+// Virginia, Ohio or Pennsylvania return while the state's forms aren't out (test/support/state-caution.ts). The United
+// States' 2026 is opened for this test only; with `formsOut.all`, no form is listed as not out, and 2025's Form 1040 and
+// a blank Form 760 stand in for the forms that are.
 
 const formsOut = vi.hoisted(() => ({ all: false }));
 
@@ -33,6 +40,8 @@ afterEach(() => {
 /** What Finish has said of Virginia's return since #123: how to file it, then what Taxi leaves out of it. */
 const FILING =
   "After them comes Virginia's Form 760 with Schedule ADJ and Virginia Schedule A when you have them: sign it and mail it to the Virginia Department of Taxation apart from the federal return (the worksheet gives the address).";
+/** How to file it ends with the caution (SUG-10757). */
+const FILED = `${FILING} ${CAUTIONS.VA}`;
 const DISCLOSURES =
   "Taxi doesn't claim some of Virginia's deductions (such as foster care, long-term health care premiums, ABLEnow contributions or the $500 eligible educator deduction), or subtract income from U.S. obligations other than the interest in box 3 of your Forms 1099-INT, so your Virginia tax may be lower; and a couple filing a joint federal return may file separate Virginia returns, which can cost less, though Taxi prepares a joint one. The worksheet says more.";
 
@@ -85,7 +94,48 @@ describe("Finish for a 2026 Virginia return", () => {
     await renderApp("/returns/2026-us/finish", { seed });
     const forms = await screen.findByRole("region", { name: "Your forms" });
     expect(within(forms).queryByRole("list", { name: "Forms not out yet" })).toBeNull();
-    expect(forms.textContent).toContain(`${FILING} ${DISCLOSURES}`);
+    expect(forms.textContent).toContain(`${FILED} ${DISCLOSURES}`);
     expect(forms.textContent?.split(DISCLOSURES)).toHaveLength(2);
+    expect(forms.textContent?.split(ANY_CAUTION)).toHaveLength(2);
+  });
+});
+
+const golden = (name: string) => JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput };
+
+/** A single resident's golden case (one person, their slips and answers), entered through the API: a finished 2026 return. */
+function seedGolden(name: string): (server: TestServer) => Promise<void> {
+  return async (server) => {
+    const { input } = golden(name);
+    const call = async <T,>(method: string, path: string, body: unknown) => {
+      const response = await server.call(method, path, { as: OWNER, body });
+      expect(response.status, `${method} ${path}`).toBeLessThan(300);
+      return (await response.json()) as T;
+    };
+    const [each] = input.people;
+    const person = await call<Person>("POST", "/api/people", { name: each!.name, relationship: each!.role, birthDate: each!.birthDate });
+    let year = await call<TaxYear>("POST", "/api/years", { year: 2026, country: "us", people: [person.id] });
+    year = await call<TaxYear>("PUT", "/api/years/2026-us/personal-info", { revision: year.revision, maritalStatus: "single", adults: [{ personId: person.id, province: each!.province, residentAllYear: true }] });
+    for (const slip of input.slips) {
+      year = await call<TaxYear>("POST", "/api/years/2026-us/slips", { revision: year.revision, personId: person.id, type: slip.type, issuer: slip.issuer, boxes: slip.boxes });
+    }
+    year = await call<TaxYear>("PUT", "/api/years/2026-us/answers", { revision: year.revision, personId: person.id, answers: input.answers[each!.id] });
+    year = await call<TaxYear>("POST", "/api/years/2026-us/slips/confirm", { revision: year.revision });
+    expect(year.returns[0]!.steps.finish).toBe("done");
+  };
+}
+
+describe("Finish for a 2026 Virginia, Ohio or Pennsylvania return while its forms aren't out", () => {
+  // Virginia's is the couple's joint return above; Ohio's and Pennsylvania's a single resident's golden case.
+  it.each([
+    { state: "VA" as const, agency: "Virginia Department of Taxation", form: "Form 760", seed },
+    { state: "OH" as const, agency: "Ohio Department of Taxation", form: "Form IT 1040", seed: seedGolden("oh-single-wages") },
+    { state: "PA" as const, agency: "Pennsylvania Department of Revenue", form: "PA-40", seed: seedGolden("pa-single") },
+  ])("names the $state form by its agency as not out, and doesn't say the caution", async ({ state, agency, form, seed }) => {
+    await renderApp("/returns/2026-us/finish", { seed });
+    const forms = await screen.findByRole("region", { name: "Your forms" });
+    const notOut = within(forms).getByRole("list", { name: "Forms not out yet" });
+    expect(within(notOut).getByText(new RegExp(`^${agency}:`)).textContent).toContain(form);
+    expect(document.body.textContent).not.toContain(CAUTIONS[state]);
+    expect(document.body.textContent).not.toContain(ANY_CAUTION);
   });
 });

@@ -1,10 +1,28 @@
-// The caution on California's and New York's returns, as each state's entry says it (Chengjun Yuan's decision on
-// SUG-4203, 2026-12-22; SUG-8457): each agency approves the substitute forms software vendors print (FTB Pub 1345, New
-// York's Pub 75), and hasn't said whether its own form filled in by Taxi needs that approval.
+// The caution on a state's return, as each state's entry says it (Chengjun Yuan's decision on SUG-4203, 2026-12-22):
+// each agency approves the forms software prints, and hasn't said whether its own form filled in by Taxi needs that
+// approval. California and New York (SUG-8457): FTB Pub 1345, New York's Pub 75. Virginia, Ohio and Pennsylvania
+// (SUG-10745's verdicts): Virginia's 2026 Tax Software Provider Letter of Intent, Ohio's Approved Software Products and
+// Pennsylvania's Approved Forms Software Vendors. Illinois gets none: its substitute forms rule exempts a copy of its
+// public form (SUG-7133).
 export const CAUTIONS = {
   CA: "The Franchise Tax Board hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
   NY: "The New York State Department of Taxation and Finance hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
+  VA: "The Virginia Department of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
+  OH: "The Ohio Department of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
+  PA: "The Pennsylvania Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
 } as const;
+
+/**
+ * The years whose rules have each state's entry: California's and New York's in 2025 (rules/us/2025/states.yaml) and
+ * 2026 (their own folders), Virginia's, Ohio's and Pennsylvania's in 2026 only (rules/us/2026/states/va/, oh/, pa/).
+ */
+export const CAUTION_YEARS: Record<keyof typeof CAUTIONS, readonly number[]> = {
+  CA: [2025, 2026],
+  NY: [2025, 2026],
+  VA: [2026],
+  OH: [2026],
+  PA: [2026],
+};
 
 /** What every caution says, whichever the agency. */
 export const ANY_CAUTION = "hasn't confirmed whether a return printed this way";

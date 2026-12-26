@@ -38,6 +38,9 @@ function reasons(formula: Formula): string[] {
   }
 }
 
+/** Schedule CA's items the 2026 California return asks as a yes/no (rules/us/2026/states/ca/schedule-ca.yaml, SUG-9214). */
+const SCHEDULE_CA = { caOnlyItemized: false, caMovingOrAlimony: false, caUsObligations: false, caWageDifferences: false, caBasisDifferences: false };
+
 const NO = { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasValidSSN: true };
 
 /** One adult with one W-2 in 2026; `taxable` is reached through wages less the 2026 standard deduction. */
@@ -552,6 +555,8 @@ describe("community property in 2026", () => {
           .replaceAll('"livedInCaliforniaAllYear"', '"livedInStateAllYear"'),
       ) as EngineInput;
       later.year = 2026;
+      // A California return asks Schedule CA's items too from 2026 (schedule-ca.yaml, SUG-9214): each answered No.
+      for (const answers of Object.values(later.answers)) Object.assign(answers, SCHEDULE_CA);
       const before = new Evaluation(rules2025, input).result();
       const after = new Evaluation(rules, later).result();
       for (const person of after.people) {
@@ -563,7 +568,8 @@ describe("community property in 2026", () => {
         const asked = before.people.find((each) => each.personId === person.personId)!.questions;
         expect(asked.length, person.personId).toBeGreaterThan(0);
         const asked2026 = asked.map((id) => (id === "livedInCaliforniaAllYear" ? "livedInStateAllYear" : id));
-        expect([...person.questions].sort(), person.personId).toEqual([...new Set([...asked2026, "hasTipsOrOvertime"])].sort());
+        const own2026 = person.questions.filter((id) => !(id in SCHEDULE_CA));
+        expect(own2026.sort(), person.personId).toEqual([...new Set([...asked2026, "hasTipsOrOvertime"])].sort());
       }
     });
   }

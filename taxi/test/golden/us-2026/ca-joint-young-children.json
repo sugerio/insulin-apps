@@ -86,7 +86,10 @@
 "foreignTrust":false,
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
-"inmateWages":false
+"inmateWages":false,
+"caOnlyItemized":false,
+"caMovingOrAlimony":false,
+"caWageDifferences":false
 },
 "p2":{
 "hasWages":false,

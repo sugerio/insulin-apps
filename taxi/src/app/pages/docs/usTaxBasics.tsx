@@ -905,6 +905,26 @@ export const usTaxBasics: DocTopic = {
             change.
           </InApp>
           <p>
+            Schedule CA also takes in items the federal return treats differently: itemized deductions California still allows (job expenses
+            your employer didn't pay back, tax preparation fees and investment expenses over 2% of federal AGI, a casualty, theft or disaster
+            loss of personal property, and interest on a loan from your utility for energy-efficient equipment); moving expenses for a new job
+            (form FTB 3913) and alimony paid under an agreement made after 2018 and by the end of 2025; dividends paid from U.S. obligations by
+            a fund with at least half its assets in U.S. and California obligations, and interest on U.S. obligations not in box 3 of a
+            1099-INT, which California doesn't tax; wage and business items it
+            taxes differently, such as IHSS supplementary payments, sick pay under FICA or the Railroad Retirement Act, a California qualified
+            stock option and student loan payments your employer made; and a California basis or carryover different from the federal one, such
+            as an IRA's basis from contributions made while you lived in another state, or a California capital loss carryover.
+          </p>
+          <InApp>
+            On a 2026 California return, Income and Deductions ask about these with a yes or no, each only where it can change the return, and
+            the person preparing a joint return answers for both of you. Deductions asks about the itemized deductions whenever California
+            taxable income is above 0, whether the return itemizes or not, and about moving expenses or alimony on every California return.
+            Income asks about U.S. obligations with a 1099-DIV's box 1a or a 1099-INT's box 1, about the wage and business items with a W-2 or a
+            business, and about a different basis or carryover with a 1099-R, a 1099-B, a capital gain or loss, or a capital loss carried over. A
+            yes isn't worked out yet: the California return says so instead of giving a wrong amount, and doesn't print. A 2025 return doesn't
+            ask.
+          </InApp>
+          <p>
             Form 540 uses the filing status of your federal return, unless you are a registered domestic partner. A head of household must attach
             form FTB 3532, Head of Household Filing Status Schedule, to Form 540: it shows how you qualify (your marital status, the person who
             qualifies you, their gross income and the days they lived with you, where more than half the year is 183 days), and without it the

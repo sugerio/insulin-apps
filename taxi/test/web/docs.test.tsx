@@ -296,6 +296,19 @@ describe("the in-app Docs", () => {
     expect(text).toMatch(/A Form RRB-1099 from the Railroad Retirement Board, for railroad retirement benefits that stand in for social security, isn't entered as a Form SSA-1099/);
   });
 
+  it("say what a 2026 California return asks about Schedule CA's items Taxi doesn't work out, in the app and in the public docs (SUG-9214)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const section = (screen.getByRole("heading", { level: 2, name: "California's Form 540" }).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    expect(section).toMatch(/Schedule CA also takes in items the federal return treats differently: itemized deductions California still allows/);
+    expect(section).toMatch(/moving expenses for a new job \(form FTB 3913\) and alimony paid under an agreement made after 2018 and by the end of 2025/);
+    expect(section).toMatch(/On a 2026 California return, Income and Deductions ask about these with a yes or no, each only where it can change the return, and the person preparing a joint return answers for both of you/);
+    expect(section).toMatch(/A yes isn't worked out yet: the California return says so instead of giving a wrong amount, and doesn't print\. A 2025 return doesn't ask\./);
+    const page = (name: string) => readFileSync(resolve(import.meta.dirname, "../../docs/public", name), "utf8").replace(/\s+/g, " ");
+    expect(page("tax-basics.md")).toMatch(/A 2026 California return also asks with a yes or no about the Schedule CA \(540\) items Taxi doesn't work out, each only where it can change the return/);
+    expect(page("overview.md")).toMatch(/A 2026 California return also asks with a yes or no about the Schedule CA \(540\) items Taxi doesn't work out/);
+  });
+
   it("say on Personal info how to count the months of someone who died in the tax year", async () => {
     await renderApp("/docs/profile");
     await screen.findByRole("heading", { level: 2, name: "About you and your dependants (a US year)" });

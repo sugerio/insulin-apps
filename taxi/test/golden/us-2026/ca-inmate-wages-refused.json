@@ -47,7 +47,10 @@
 "fosterYouth":false,
 "hasForeignAccounts":false,
 "foreignTrust":false,
-"hasOtherInterest":false
+"hasOtherInterest":false,
+"caOnlyItemized":false,
+"caMovingOrAlimony":false,
+"caWageDifferences":false
 }
 },
 "slips":[

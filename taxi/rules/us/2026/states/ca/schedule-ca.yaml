@@ -1,0 +1,145 @@
+# What Schedule CA (540) adds or subtracts that Taxi doesn't ask about, each asked as a yes/no where it can change the
+# California return, and refused on a Yes: no amount is stored (SUG-9214; the California audit's sca-G3, G7, G8, G9 and
+# G11, SUG-8889 and SUG-9131; Figures SUG-9209 §3). Each is asked of the person preparing on a joint return, for both of
+# you, as the California return is theirs (the result lines' resultWhen, california.yaml). The words of the questions and
+# refusals are SUG-9209 §3's, from the 2025 Instructions for Schedule CA (540)
+# (https://www.ftb.ca.gov/forms/2025/2025-540-ca-instructions.html): the 2026 instructions aren't out yet, so each is
+# checked again on them. 2025's return keeps these gaps (2026 first, the owner's decision of 2026-12-23).
+questions:
+  # sca-G3: Part II, lines 15 (personal casualty, theft and disaster losses), 19 to 22 (the miscellaneous deductions
+  # subject to the 2% floor, line 25) and 27 (a utility-financed energy loan's interest), which CAL.itemizes and
+  # Schedule CA's line 28 leave out. Asked whether the return itemizes or not: they can make itemizing better than the
+  # standard deduction.
+  caOnlyItemized:
+    type: boolean
+    module: deductions
+    ask: >-
+      You had expenses California deducts and the federal return doesn't: job expenses your employer didn't pay you
+      back, tax preparation fees, or investment and other expenses that together come to more than 2% of your federal
+      AGI; a casualty, theft or disaster loss of personal property; or interest on a loan from your utility for
+      energy-efficient equipment
+    help: >-
+      California still allows these itemized deductions (Schedule CA (540), Part II, lines 15, 19 to 22 and 27), and they
+      can make itemizing in California better than the standard deduction, even when you don't itemize on your federal
+      return. On a joint return, answer for both of you.
+  # sca-G7: line 14, column C (form FTB 3913, which California allows everyone, not only the Armed Forces), and line 19a,
+  # column C (alimony paid under the agreements California still deducts; FTB states the cutoff, which the codified
+  # R&TC doesn't hold: SUG-9209 §3).
+  caMovingOrAlimony:
+    type: boolean
+    module: deductions
+    ask: >-
+      In {year} you moved for a new job or business location at least 50 miles farther from your old home than your old
+      job was, or you paid alimony or separate maintenance under a divorce or separation agreement made after December
+      31, 2018 and on or before December 31, 2025
+    help: >-
+      California deducts moving expenses for a new job for everyone, not only the Armed Forces (form FTB 3913; Schedule
+      CA (540), line 14, column C), and alimony paid under such an agreement (line 19a, column C), which the federal
+      return doesn't deduct. An older agreement changed by then to follow the federal rules counts too. On a joint
+      return, answer for both of you.
+  # sca-G8: line 2, column B. Working the amount out needs an amount question, the owner's decision (a roadmap candidate
+  # on SUG-9131), so a Yes is refused.
+  caUsObligations:
+    type: boolean
+    module: income
+    ask: >-
+      You had dividends a fund paid from U.S. government obligations, from a fund with at least half its assets in U.S.
+      and California obligations together (its year-end statement gives the shares), or interest on U.S. obligations
+      that isn't in box 3 of a 1099-INT
+    help: >-
+      California doesn't tax interest on U.S. obligations, or a qualifying fund's dividends from them (Schedule CA (540),
+      line 2, column B). On a joint return, answer for both of you.
+  # sca-G9: lines 1a to 1h, 3 and 8c: IHSS supplementary payments, FICA and Railroad Retirement Act sick pay, ridesharing
+  # and CQSO benefits, the Native American earned income exemption (FTB 3504), treaty income, a contractor California
+  # treats as an employee, and an employer's student loan payments.
+  caWageDifferences:
+    type: boolean
+    module: income
+    ask: >-
+      Your wages or business income include any of these: IHSS supplementary payments; sick pay under FICA or the
+      Railroad Retirement Act; ridesharing benefits, or pay from exercising a California qualified stock option; earnings
+      exempt as an enrolled tribal member living in your tribe's Indian country (form FTB 3504); income a tax treaty
+      excludes from your federal return; business income California treats as an employee's wages; or student loan
+      payments your employer made for you
+    help: >-
+      California taxes these differently from the federal return (Schedule CA (540), lines 1a to 1h, 3 and 8c). On a
+      joint return, answer for both of you.
+  # sca-G11: lines 4, 5 and 7a, and Schedule D (540). An HSA's gains on line 7a are a note instead (SUG-9211).
+  caBasisDifferences:
+    type: boolean
+    module: income
+    ask: >-
+      California counts a different amount than the federal return for something from an earlier year: the basis in an
+      IRA or pension (for example, contributions made while you lived in another state), the basis of something you
+      sold, an annuity begun between July 1, 1986 and January 1, 1987 under the three-year rule, or a capital loss
+      carryover from your {lastYear} California Schedule D (540)
+    help: >-
+      California's taxable part or gain is then different (Schedule CA (540), lines 4, 5 and 7a; FTB Publication 1005 for
+      IRA and pension basis; Schedule D (540) for capital gains). On a joint return, answer for both of you.
+
+lines:
+  # California's return (CALSCOPE.return, california.yaml) adds them.
+  CALSCOPE.scheduleCa:
+    label: Schedule CA (540) items this app doesn't ask about
+    formula: >-
+      line.CALSCOPE.onlyItemized + line.CALSCOPE.movingOrAlimony + line.CALSCOPE.usObligations
+      + line.CALSCOPE.wageDifferences + line.CALSCOPE.basisDifferences
+  # Asked wherever line 19 is above 0, whether the return itemizes or not: the itemize choice can turn on them.
+  CALSCOPE.onlyItemized:
+    label: Itemized deductions California allows and the federal return doesn't
+    formula: >-
+      if(line.F540.19 > 0, if(answer.caOnlyItemized,
+      unsupported("Itemized deductions California allows and the federal return doesn't (Schedule CA (540), Part II, lines 15, 19 to 22 and 27) aren't worked out by this app"), 0), 0)
+    source: >-
+      Schedule CA (540) instructions (2025), Part II: lines 19 to 22, "the deduction for miscellaneous itemized
+      deductions subject to the 2% floor is suspended. California law does not conform"; line 15, "California allows
+      personal casualty and theft loss and disaster loss deductions"; line 27, interest on "a public utility company
+      financed loan that is used to purchase and install energy efficient equipment or products"
+  CALSCOPE.movingOrAlimony:
+    label: Moving expenses for a new job, and alimony paid, that California deducts
+    formula: >-
+      if(answer.caMovingOrAlimony,
+      unsupported("Moving expenses for a new job (form FTB 3913) and alimony paid that California deducts (Schedule CA (540), lines 14 and 19a, column C) aren't worked out by this app"), 0)
+    source: >-
+      Schedule CA (540) instructions (2025): line 14, "Non-military and military taxpayers, prepare form FTB 3913"; line
+      19a and General Information, Alimony: alimony paid under an agreement "executed after December 31, 2018, and on or
+      before December 31, 2025", or modified by then to follow the federal rules, goes in column C; FTB 3913
+      instructions (2025), Distance Test: 50 miles
+  # Asked with a 1099-DIV's box 1a or a 1099-INT's box 1 on the return.
+  CALSCOPE.usObligations:
+    label: Dividends and interest from U.S. obligations that California doesn't tax
+    formula: >-
+      if(sum(DIV.box1A) + sum(INT.box1) + if(line.US.joint == 1, sum(spouse.DIV.box1A) + sum(spouse.INT.box1), 0) > 0,
+      if(answer.caUsObligations,
+      unsupported("Dividends a fund pays from U.S. obligations, when at least half its assets are U.S. and California obligations, and interest on U.S. obligations not in box 3 of a 1099-INT, aren't taxed by California (Schedule CA (540), line 2, column B), which this app doesn't work out"), 0), 0)
+    source: >-
+      Schedule CA (540) instructions (2025), line 2, column B: "Any other bonds or obligations of the United States and
+      its territories", and "If the mutual fund has at least 50% of its assets invested in tax-exempt U.S. obligations
+      ... that amount of dividend is exempt from California tax"; FTB Pub. 1001 (2025), p. 8, Exempt interest dividends
+  # Asked with a W-2 or a Schedule C on the return.
+  CALSCOPE.wageDifferences:
+    label: Wage and business items California taxes differently
+    formula: >-
+      if(W2.slips > 0 or answer.hasSelfEmployment or (line.US.joint == 1 and (spouse.W2.slips > 0 or spouse.answer.hasSelfEmployment)),
+      if(answer.caWageDifferences,
+      unsupported("Wage and business items California taxes differently from the federal return (Schedule CA (540), lines 1a to 1h, 3 and 8c) aren't worked out by this app"), 0), 0)
+    source: >-
+      Schedule CA (540) instructions (2025), lines 1a to 1i: IHSS supplementary payments (line 1d, column B), sick pay
+      under FICA and the Railroad Retirement Act ("California excludes this item"), ridesharing (line 1h, column B),
+      California qualified stock options, the Native American earned income exemption (form FTB 3504), tax treaty income
+      (column C), and employees and independent contractors ("as wages on line 1a, column C"; lines 3, 15 and 17); line
+      8c: "California does not conform to the CARES Act regarding the exclusion of student loan payments"
+  # Asked with any Form 1099-R (either type, taxable or not), a Form 1099-B, a capital gain or loss on Form 1040 line
+  # 7a, or a capital loss carried over.
+  CALSCOPE.basisDifferences:
+    label: A California basis or carryover that differs from the federal one
+    formula: >-
+      if(R.slips + RIRA.slips + B.slips + if(line.US.joint == 1, spouse.R.slips + spouse.RIRA.slips + spouse.B.slips, 0) > 0
+      or line.F1040.7a != 0 or answer.hasLossCarryover or (line.US.joint == 1 and spouse.answer.hasLossCarryover),
+      if(answer.caBasisDifferences,
+      unsupported("A California basis or carryover that differs from the federal one (Schedule CA (540), lines 4, 5 and 7a, and Schedule D (540)) isn't worked out by this app"), 0), 0)
+    source: >-
+      Schedule CA (540) instructions (2025): lines 4a and 4b, "significant differences in the taxable amount of a
+      distribution ... Get FTB Pub. 1005"; line 5, a retirement annuity begun "between July 1, 1986, and January 1,
+      1987" under the three-year rule, "enter in column C"; line 7a, "the California basis of the assets ... may be
+      different ... use Schedule D (540)"

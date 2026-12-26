@@ -51,7 +51,11 @@
 "nomineeAmounts":false,
 "foreignTrust":false,
 "hasForeignAccounts":false,
-"otherSchedule2Tax":false
+"otherSchedule2Tax":false,
+"caOnlyItemized":false,
+"caMovingOrAlimony":false,
+"caUsObligations":false,
+"caBasisDifferences":false
 },
 "p2":{
 "hasValidSSN":true,

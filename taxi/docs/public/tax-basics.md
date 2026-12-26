@@ -645,7 +645,19 @@ you lived in on December 31, and a W-2 with wages or tax for another state stops
 gives the 2026 Empire State child credit, $500 for a child of 4 to 16. California doesn't allow
 the mortgage insurance premiums of a Form 1098's box 5: a California return that itemizes takes them out on Schedule CA. California's 2026 AGI
 limitation amounts aren't published yet, so Taxi doesn't prepare a California return with a federal AGI over 2025's
-amounts ($252,203, or $504,411 filing jointly and $378,310 as head of household) until they are. A New York return with
+amounts ($252,203, or $504,411 filing jointly and $378,310 as head of household) until they are. A 2026 California
+return also asks with a yes or no about the Schedule CA (540) items Taxi doesn't work out, each only where it can change
+the return, and the person preparing a joint return answers for both of you: on Deductions, itemized deductions
+California allows and the federal return doesn't (job expenses, tax preparation fees and investment expenses over 2% of
+federal AGI, a personal casualty, theft or disaster loss, a utility-financed energy loan's interest), whenever its
+taxable income is above 0, and moving expenses for a new job (form FTB 3913) or alimony paid under an agreement made
+after 2018 and by the end of 2025, on every return; on Income, dividends from U.S. obligations paid by a fund with at
+least half its assets in U.S. and California obligations, and interest on U.S. obligations not in box 3 of a 1099-INT,
+which California doesn't tax, with a 1099-DIV's box 1a or a 1099-INT's box 1, wage and business items it taxes differently
+(such as IHSS supplementary payments, FICA or railroad sick pay, or an employer's student loan payments), with a W-2 or a
+business, and a California basis or carryover different from the federal one (an IRA's or a pension's basis, the basis
+of something sold, a three-year-rule annuity, a California capital loss carryover), with a 1099-R, a 1099-B, a capital
+gain or loss or a capital loss carried over. A yes isn't worked out yet: the return says so and doesn't print. A New York return with
 care expenses isn't worked out where its care credit may differ from what Taxi can work out: for a married head of
 household who didn't live apart from their spouse for the last 6 months of the year, for a child under 13 who is your
 dependent as a qualifying relative, for someone who can't care for themselves and isn't your dependent, or for someone in

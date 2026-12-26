@@ -570,11 +570,13 @@ lines:
 
   # What the California return doesn't work out. From 2026 the shared machinery refuses a part-year resident or
   # nonresident, spouses in two states, and wages or state tax for another state (line.ST.scope, state-returns.yaml), in
-  # place of California's own residency and withholding refusals.
+  # place of California's own residency and withholding refusals; and Schedule CA's items Taxi doesn't ask about are
+  # refused on a Yes (CALSCOPE.scheduleCa, schedule-ca.yaml).
   CALSCOPE.return:
     label: California situations this app doesn't handle yet
     formula: >-
       line.ST.scope + line.CALSCOPE.coverage + line.CALSCOPE.youngChild + line.CALSCOPE.hsa + line.CALSCOPE.agiLimitation
+      + line.CALSCOPE.scheduleCa
   CALSCOPE.residency: null
   CALSCOPE.withholding: null
   CAL.ownOtherStateTax: null

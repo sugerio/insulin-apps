@@ -271,13 +271,17 @@ questions:
     default: false
   # Amounts received as a nominee (schd-G14; Instructions for Schedule B, lines 1 and 5; tax check SUG-9732 §2): asked
   # of each adult whose own Forms 1099-INT or 1099-DIV show interest or dividends, which only then can be someone else's.
+  # A joint return is taxed on both spouses' income (IRC 6013(d)(3); Pub. 550, Joint accounts), so a spouse's share is a
+  # nominee amount only filing separately (tax check SUG-10638 §5).
   nomineeAmounts:
     type: boolean
     module: income
     ask: Some of the interest or dividends on your Forms 1099-INT or 1099-DIV are someone else's (you received them as a nominee)
     help: >-
       Such as interest on an account in your name that is partly another person's, or dividends on shares held in your
-      name for someone else. The part that is theirs comes out of your interest or dividends on Schedule B as a Nominee
+      name for someone else. On a joint return, a share that is your spouse's isn't someone else's: both of your incomes
+      are on the return, so answer No for it. Filing separately, the part that belongs to your spouse under your state's
+      law is a nominee amount. The part that is theirs comes out of your interest or dividends on Schedule B as a Nominee
       Distribution, and you give the owner a Form 1099-INT or 1099-DIV unless the owner is your spouse.
     default: false
   # Nondividend distributions over the basis (schd-G9; the Instructions, line 3b, Nondividend Distributions, and Form

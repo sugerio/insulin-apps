@@ -163,6 +163,31 @@ describe("the 2026 US return's interest and dividends it doesn't take", () => {
     expect(refused(separate, "p2")).toEqual([expect.stringMatching(TRUST)]);
   });
 
+  it("name each spouse's own FBAR, for the total of their own accounts, and Form 114a when both have accounts", () => {
+    // The FBAR is each U.S. person's, and its $10,000 is each person's own total (FinCEN's instructions; tax check
+    // SUG-10638 §4).
+    const FBAR = "FinCEN Form 114, Report of Foreign Bank and Financial Accounts (the FBAR)";
+    const fbars = (input: EngineInput, personId = "p1") => shown(input, personId).toAdd.filter((each) => each.form === FBAR).map((each) => each.why);
+    const MINE = /^because you had a financial interest in or signature authority over accounts outside the United States: answer Yes on Schedule B, line 7a, Question 1\. When the total of your accounts \(a joint account counted at its full value\) was over \$10,000 at any time in 2026, file your FBAR online with FinCEN \(bsaefiling\.fincen\.treas\.gov\) by April 15, 2027 \(October 15 automatically\), unless an exception in its instructions applies\. It isn't mailed with the return$/;
+    const HERS = /^because your spouse had a financial interest in or signature authority over accounts outside the United States: answer Yes on Schedule B, line 7a, Question 1\. When the total of your spouse's accounts \(a joint account counted at its full value\) was over \$10,000 at any time in 2026, your spouse files their own FBAR online with FinCEN \(bsaefiling\.fincen\.treas\.gov\) by April 15, 2027 \(October 15 automatically\) if they are a U\.S\. citizen or resident/;
+    const FORM_114A = /\. When all the accounts one of you must report are jointly owned with the other, that spouse doesn't file a separate FBAR if the other reports the joint accounts on a timely filed FBAR and you both sign FinCEN Form 114a, which you keep with your records$/;
+    expect(fbars(withAnswers(single(), "p1", { hasForeignAccounts: true }))).toEqual([expect.stringMatching(MINE)]);
+    // Joint, only the spouse's accounts: the spouse's own FBAR, not the filer's.
+    const hers = fbars(withAnswers(joint(), "p2", { hasForeignAccounts: true }));
+    expect(hers).toEqual([expect.stringMatching(HERS)]);
+    expect(hers[0]).not.toMatch(FORM_114A);
+    // Joint, only the filer's accounts.
+    expect(fbars(withAnswers(joint(), "p1", { hasForeignAccounts: true }))).toEqual([expect.stringMatching(MINE)]);
+    // Both: one FBAR each, and Form 114a for accounts they own jointly.
+    const both = withAnswers(withAnswers(joint(), "p1", { hasForeignAccounts: true }), "p2", { hasForeignAccounts: true });
+    expect(fbars(both)).toEqual([expect.stringMatching(MINE), expect.stringMatching(HERS)]);
+    expect(fbars(both)[1]).toMatch(FORM_114A);
+    // Married filing separately: each FBAR is named on its own person's return.
+    const separate = withAnswers(golden("married-filing-separately"), "p2", { hasForeignAccounts: true });
+    expect(fbars(separate, "p1")).toEqual([]);
+    expect(fbars(separate, "p2")).toEqual([expect.stringMatching(MINE)]);
+  });
+
   it("ask a U.S. citizen living in Canada about a foreign trust, and refuse a Yes", () => {
     // Single, living in Canada, a W-2 from New York, with accounts abroad and no foreign trust (as an RRSP holder answers,
     // the help says): the return prints.
@@ -181,7 +206,12 @@ describe("the 2026 US return's interest and dividends it doesn't take", () => {
         // schd-G14: what Schedule B and Form 8815 adjust, which Taxi doesn't take.
         expect(help(id, year), id).toMatch(/received as a nominee/);
       }
-      expect(help("hasInterest", year)).toMatch(/accrued interest .*savings bond interest .*reported in an earlier year.*Form 8815.*frozen/);
+      expect(help("hasInterest", year)).toMatch(/accrued interest .*savings bond interest already reported in an earlier year.*\(a frozen deposit\).*\(Form 8815\)/);
+      // Lowered, box 1 or 3 leaves out the Schedule B the IRS requires; as printed, it overstates the interest: neither is
+      // right yet (tax check SUG-10638 §2).
+      expect(help("hasInterest", year)).toMatch(/Don't lower box 1 or 3 for them: with one of them, or to claim the exclusion, the return Taxi prepares isn't right for you yet\.$/);
+      // A joint return is taxed on both spouses' income, so a spouse's share isn't a nominee amount (tax check SUG-10638 §5).
+      expect(help("nomineeAmounts", year)).toMatch(/On a joint return, a share that is your spouse's isn't someone else's: both of your incomes are on the return, so answer No for it\. Filing separately, the part that belongs to your spouse under your state's law is a nominee amount\./);
       // sbiz-G10: only REIT dividends on shares held more than 45 days count for Form 8995.
       expect(help("hasDividends", year)).toMatch(/Box 5, section 199A dividends, counts for the qualified business income deduction only on shares held more than 45 days/);
       // s1a23-G12 and foreign-G9: the foreign tax that counts (i1040gi, Schedule 3, line 1, Exception, conditions 3 and 5).

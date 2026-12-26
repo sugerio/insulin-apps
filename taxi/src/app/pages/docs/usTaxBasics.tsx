@@ -315,9 +315,11 @@ export const usTaxBasics: DocTopic = {
               counts only when you held the bonds or other property at least 16 days of the 31 days around when your right to the
               interest arose, not counting days your risk of loss was reduced, and weren't obligated to pay it to someone else, and
               only the part legally owed and not refundable or reduced under a tax treaty: leave the rest out of box 6. Taxi
-              doesn't take what Schedule B or Form 8815 subtracts from a 1099-INT: accrued interest you paid when you bought a
-              bond, savings bond interest reported in an earlier year, the exclusion of savings bond interest used for higher
-              education (Form 8815), or interest on frozen deposits.
+              doesn't take yet what Schedule B or Form 8815 subtracts from a 1099-INT: accrued interest you paid when you bought
+              a bond, savings bond interest already reported in an earlier year, interest on a frozen deposit (one you couldn't
+              withdraw at the end of the year because the bank was, or might become, insolvent), or the exclusion of savings
+              bond interest used for higher education (Form 8815). Don't lower box 1 or 3 for them: with one of them, or to
+              claim the exclusion, the return Taxi prepares isn't right for you yet.
             </li>
             <li>
               <b>Form 1099-OID</b> (original issue discount) and the interest a buyer pays you on a mortgage you hold for property you sold

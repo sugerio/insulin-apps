@@ -1669,13 +1669,37 @@ formsToAdd:
       foreign country: list each payer and amount (your 1099-INT and 1099-DIV forms, below) in Parts I and II, and answer
       the questions about foreign accounts and trusts in Part III
     applies: "line.F1040.2b > 1500 or line.F1040.3b > 1500 or line.US.foreignAccounts > 0"
+  # The FBAR is each U.S. person's own, and its $10,000 is the total of that person's accounts, a joint one at its full
+  # value (FinCEN Form 114 line item filing instructions, Who Must File; Exceptions, Certain Accounts Jointly Owned by
+  # Spouses; fincen.gov, Reporting Jointly Held Accounts; tax check SUG-10638 §4). So on a joint return the spouse's
+  # accounts name the spouse's own FBAR, if they are a U.S. person (31 CFR 1010.350(b): a resident is one under IRC
+  # 7701(b), which the choice to treat a nonresident spouse as a resident doesn't change), and both spouses' accounts
+  # add Form 114a, which lets one spouse report the joint accounts for both.
   FBAR:
     form: FinCEN Form 114, Report of Foreign Bank and Financial Accounts (the FBAR)
     why: >-
-      because you have accounts outside the United States: answer Yes on Schedule B, line 7a, and when their total was
-      over $10,000 at any time in {year}, file the FBAR online with FinCEN (bsaefiling.fincen.treas.gov) by April 15, {nextYear}
-      (October 15 automatically). It isn't mailed with the return
-    applies: "line.US.foreignAccounts > 0"
+      because you had a financial interest in or signature authority over accounts outside the United States: answer Yes
+      on Schedule B, line 7a, Question 1. When the total of your accounts (a joint account counted at its full value) was
+      over $10,000 at any time in {year}, file your FBAR online with FinCEN (bsaefiling.fincen.treas.gov) by April 15,
+      {nextYear} (October 15 automatically), unless an exception in its instructions applies. It isn't mailed with the
+      return
+    applies: "if(answer.hasForeignAccounts, true, false)"
+  FBARSPOUSE:
+    form: FinCEN Form 114, Report of Foreign Bank and Financial Accounts (the FBAR)
+    why: >-
+      because your spouse had a financial interest in or signature authority over accounts outside the United States:
+      answer Yes on Schedule B, line 7a, Question 1. When the total of your spouse's accounts (a joint account counted at
+      its full value) was over $10,000 at any time in {year}, your spouse files their own FBAR online with FinCEN
+      (bsaefiling.fincen.treas.gov) by April 15, {nextYear} (October 15 automatically) if they are a U.S. citizen or
+      resident (see the FBAR's instructions), unless an exception in its instructions applies. It isn't mailed with the
+      return
+    applies: "if(line.US.joint == 1, if(spouse.answer.hasForeignAccounts, true, false), false)"
+    more:
+      - when: "if(answer.hasForeignAccounts, true, false)"
+        text: >-
+          When all the accounts one of you must report are jointly owned with the other, that spouse doesn't file a
+          separate FBAR if the other reports the joint accounts on a timely filed FBAR and you both sign FinCEN Form
+          114a, which you keep with your records
   F8938:
     form: Form 8938, Statement of Specified Foreign Financial Assets
     why: >-

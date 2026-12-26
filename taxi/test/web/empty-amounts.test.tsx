@@ -299,7 +299,7 @@ describe("an amount left empty in a card added on Income, Deductions or Credits"
 
 describe("the code G amounts asked as figures (incident SUG-8916 D3)", () => {
   const NY_ROLLOVER =
-    "Of box 2a of your Forms 1099-R with code G, the part a pension plan of New York State, a New York local government or the federal government rolled into a Roth IRA or a Roth account in the plan";
+    "Of box 2a of your Forms 1099-R with code G, the part a government plan (of New York State or a New York local government, the federal government, a U.S. territory or the District of Columbia) rolled into a Roth IRA or a Roth account in the plan";
   const ROTH_ROLLOVER = "Of box 2a of your Forms 1099-R with code G, the part rolled over into a Roth IRA";
 
   it("are on their steps with nothing to add, and a return saved before them, saved untouched, still waits for both and doesn't print", async () => {

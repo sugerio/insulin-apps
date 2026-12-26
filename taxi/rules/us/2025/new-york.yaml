@@ -831,14 +831,24 @@ questions:
     module: income
     required: true
     ask: >-
-      Of box 2a of your Forms 1099-R with code G, the part a pension plan of New York State, a New York local government
-      or the federal government rolled into a Roth IRA or a Roth account in the plan
+      Of box 2a of your Forms 1099-R with code G, the part a government plan (of New York State or a New York local
+      government, the federal government, a U.S. territory or the District of Columbia) rolled into a Roth IRA or a Roth
+      account in the plan
     help: >-
-      Money such a plan rolled over for you as one of its officers or employees, or the beneficiary of one, to a Roth IRA
-      or to a Roth account in the same plan (an in-plan Roth rollover): New York doesn't tax it (Form IT-201, line 26).
-      Leave out money from a government deferred compensation plan (IRC 457) and employer contributions you chose to make
-      Roth: New York taxes them. Don't count any of it again in your government pension for line 26. Enter 0 if none of it
-      is.
+      A pension plan of New York State, its local governments or certain public authorities, the U.S. government
+      (including the military and the Thrift Savings Plan), a U.S. territory or possession or one of its local
+      governments, or the District of Columbia, and a plan the Tax Department lists as a New York local government plan,
+      such as the New York City Teachers' Retirement System's IRC 403(b) plan, a New York City variable supplemental fund
+      or a listed union annuity fund (tax.ny.gov, search: seniors). Count what such a plan rolled over for you as one of
+      its officers or employees, as the beneficiary of one, or as a nonemployee spouse under a qualified domestic
+      relations order (QDRO) or a New York court's domestic relations order, to a Roth IRA or to a Roth account in the
+      same plan (an in-plan Roth rollover): New York doesn't tax it (Form IT-201, line 26). Leave out what New York
+      taxes: the part from working for an employer that isn't one of these, such as a private university (in the
+      Optional Retirement Program, count only the part from working for the State or City University of New York or the
+      State Education Department), the part from your own contributions to a supplemental annuity plan funded through
+      salary reduction (a plan the Tax Department lists counts in full, though), money from a government deferred
+      compensation plan (IRC 457), and employer contributions you chose to make Roth. Don't count any of it again in your
+      government pension for line 26. Enter 0 if none of it is.
   nyPensionAfter59:
     type: money
     module: income
@@ -1042,18 +1052,23 @@ lines:
   # Read only for a person with taxable code G, so it is asked only then, and an answer left from before counts for
   # nothing. NYS.ownGovernmentPension and line 29 keep to the pool without code G, so they never take it again.
   NYS.ownGovernmentRothRollover:
-    label: This person's code G rollover from a plan of New York State, a New York local government or the federal government
+    label: This person's code G rollover from a government plan whose pension New York subtracts on line 26
     formula: "if(line.US.ownRothRolloverTaxable == 0, 0, max(0, min(answer.nyGovernmentRothRollover, line.US.ownRothRolloverTaxable)))"
     source: >-
-      Tax Law 612(c)(3)(i) and (ii) and 20 NYCRR 112.3(c)(1)(i): pensions of New York State, its local governments and
-      the United States, lump sums included, to the extent included in federal gross income; TSB-A-09(9)I: "any amount of
+      Tax Law 612(c)(3)(i) and (ii) and 20 NYCRR 112.3(c)(1)(i): pensions of New York State, its subdivisions and
+      agencies (certain public authorities: IT-201-I line 26) and of the United States, a U.S. territory or possession or
+      its political subdivisions, and the District of Columbia, lump sums included, to the extent included in federal
+      gross income (612(c)(3)(ii); 20 NYCRR 112.3(c)(1)(i)(b)); 2026: the Tax Department's listed local government plans
+      (IT-201-I line 26, "search: seniors"); TSB-A-09(9)I: "any amount of
       the rollover that is included in Federal adjusted gross income pursuant to Internal Revenue Code § 408A will qualify
       for the income subtraction under Tax Law § 612(c)(3)(i)"; TSB-A-24(4)I: Thrift Savings Plan distributions qualify
       under 612(c)(3)(ii) to the extent included in federal AGI; not a government 457 plan's money (IT-201-I, line 26;
       TSB-A-02(2)I). Capped at the person's taxable code G (US.ownRothRolloverTaxable). Open points, Taxi's readings
       and not New York rulings (Chengjun Yuan, card 7351a7ae, 2026-12-25): an in-plan Roth rollover in such a plan counts
-      (IRC 402A(c)(4)(B) makes it a qualified rollover contribution, read with Tax Law 612(c)(3)(i)), and a government
-      plan's employer contributions designated as Roth stay taxed in New York
+      (IRC 402A(c)(4)(B) makes it a qualified rollover contribution, read with Tax Law 612(c)(3)(i)), a government
+      plan's employer contributions designated as Roth stay taxed in New York, and the same reading for a code G from a
+      public authority's, territory's, District of Columbia or listed plan (no New York ruling on a rollover from them;
+      the same footing as TSB-A-09(9)I and TSB-A-24(4)I; SUG-10318)
   IT201.26:
     label: Pensions of New York State and local governments and the federal government
     formula: >-

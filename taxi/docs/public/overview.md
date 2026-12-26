@@ -488,8 +488,9 @@ form (0 for a direct rollover to another plan or a traditional IRA), and refuses
 at Confirm. If you printed a 2025 US return with such a form before this changed, print it again: lines 4b or 5b, your
 AGI, the tax and the amount owed can be higher (there is still no 10% additional tax on it). A New York return carries
 it on line 9 or 10, but not in the pension and annuity exclusion on line 29, and subtracts on line 26 a rollover to a
-Roth IRA from a pension plan of New York State, a New York local government or the federal government (not a 457
-plan). If you already mailed it, a return already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or California's Form 540 with Schedule X), which Taxi
+Roth IRA from a government plan whose pension New York subtracts on line 26 (of New York State or a New York local
+government, certain New York public authorities, the federal government, a U.S. territory or possession, or the
+District of Columbia; not a 457 plan). If you already mailed it, a return already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or California's Form 540 with Schedule X), which Taxi
 doesn't prepare.
 
 **A 2025 US return with Form 1116 or Form 2555 (income from abroad), printed earlier.** Taxi used to take the
@@ -706,8 +707,10 @@ where in New York you lived.
   as local government plans, such as the New York City Teachers' Retirement System's 403(b) plan), and distributions
   from a government 457 deferred compensation plan. Someone who was 59½ or older can exclude up to $20,000 of other
   pension and IRA income, periodic 457 distributions included, but not a direct rollover to a Roth IRA or a Roth
-  account, or employer contributions made Roth (code G on Form 1099-R), which stay taxed, unless a pension plan of New
-  York State, a New York local government or the federal government made the rollover: that is subtracted on line 26,
+  account, or employer contributions made Roth (code G on Form 1099-R), which stay taxed, unless a government plan whose
+  pension New York subtracts on line 26 (of New York State or a New York local government, certain New York public
+  authorities, the federal government, a U.S. territory or possession, or the District of Columbia) made the rollover:
+  that is subtracted on line 26,
   and Income asks how much of box 2a it is, kept apart from the government pension (an amount left empty is never taken
   as 0). Counting an in-plan Roth rollover in such a plan there, and keeping such a plan's employer contributions made
   Roth taxed, is Taxi's reading: New York hasn't ruled on either.

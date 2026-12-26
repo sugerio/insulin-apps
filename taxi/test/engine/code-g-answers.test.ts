@@ -6,8 +6,8 @@ import type { RuleSet } from "../../src/app/shared/engine/rules.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 
 // The two amounts asked about box 2a of a Form 1099-R with code G (incident SUG-8916 D3; Chengjun Yuan's answer to card
-// 7351a7ae, 2026-12-25): New York's line 26 part, from a pension plan of New York State, a New York local government or
-// the federal government (nyGovernmentRothRollover; TSB-A-09(9)I, TSB-A-24(4)I), and the part rolled into a Roth IRA,
+// 7351a7ae, 2026-12-25): New York's line 26 part, from a government plan whose pension line 26 subtracts
+// (nyGovernmentRothRollover; TSB-A-09(9)I, TSB-A-24(4)I; SUG-10318), and the part rolled into a Roth IRA,
 // which the Roth IRA modified AGI leaves out (rothIraRollover; Pub. 590-A, Worksheet 2-1, line 2). Each is asked only
 // where it changes the return, has no default (a blank is never 0), is capped at the person's taxable code G, and works
 // the same in 2025 and 2026, which share the rules. The golden cases (us-2026 rollover-code-g-*.json, roth-magi-*.json)
@@ -128,6 +128,20 @@ for (const rules of [rulesFor("us", 2025)!, rulesFor("us", 2026)!]) {
       const a2 = inYear(rules, golden("rollover-code-g-new-york-government-pension"));
       expect(values(a2, ["IT201.26", "IT201.29", "IT201.33"])).toEqual({ "IT201.26": "30000", "IT201.29": "0", "IT201.33": "90000" });
       expect(missing(answering(a2, "p1", { nyGovernmentRothRollover: undefined }))).toEqual(["nyGovernmentRothRollover"]);
+    });
+
+    it("names every kind of plan line 26 subtracts, as someone with only code G is never asked the government pension", () => {
+      // The tax check SUG-10318: a public authority's plan, a U.S. territory's, the District of Columbia's and a plan the
+      // Tax Department lists count, as New York's and the federal government's do. Without Pension Co's code 7,
+      // NYS.ownRetirementIncome is 0, so nyGovernmentPension isn't asked and can't name them.
+      const onlyCodeG = { ...a1, slips: a1.slips.filter((slip) => slip.issuer !== "Pension Co") };
+      expect([asked(onlyCodeG, "nyGovernmentRothRollover"), asked(onlyCodeG, "nyGovernmentPension")]).toEqual([true, false]);
+      const { ask, help } = rules.questions.get("nyGovernmentRothRollover")!;
+      for (const plan of ["New York State", "New York local government", "federal government", "U.S. territory", "District of Columbia"]) expect(ask).toContain(plan);
+      for (const plan of ["certain public authorities", "Thrift Savings Plan", "territory or possession", "District of Columbia", "lists as a New York local government plan", "nonemployee spouse"]) {
+        expect(help).toContain(plan);
+      }
+      expect(`${ask} ${help}`).not.toMatch(/pension above/);
     });
 
     it("counts an in-plan Roth rollover and a code G on an IRA's Form 1099-R in the cap, and moves no federal line", () => {

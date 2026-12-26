@@ -236,10 +236,10 @@ describe("the in-app Docs", () => {
 
   // California's, New York's, and for 2026 Virginia's, Ohio's and Pennsylvania's agencies haven't confirmed whether a
   // return printed on their own forms needs their approval, and the Docs say so where they say Taxi prints on them
-  // (SUG-8457, SUG-10757): the last three once Taxi prints the state's 2026 forms, as Finish and the worksheet say
-  // nothing of filing a state's return before.
+  // (SUG-8457, SUG-10757): the last three once every 2026 form of the return is out and Taxi prints them, as Finish and
+  // the worksheet say nothing of filing a state's return before, while any form of it, the IRS's too, isn't out.
   const CAUTION = "California's Franchise Tax Board and New York's Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs their approval: Finish and the worksheet say so.";
-  const CAUTION_2026 = "The Virginia Department of Taxation, the Ohio Department of Taxation and the Pennsylvania Department of Revenue haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say so once that state's 2026 forms are out and Taxi prints them.";
+  const CAUTION_2026 = "The Virginia Department of Taxation, the Ohio Department of Taxation and the Pennsylvania Department of Revenue haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say so once every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them.";
   const count = (text: string, part: string) => text.split(part).length - 1;
   it.each(["getting-started", "us-tax-basics"])("say on %s that California's, New York's, Virginia's, Ohio's and Pennsylvania's agencies haven't confirmed whether a return printed this way needs their approval", async (slug) => {
     await renderApp(`/docs/${slug}`);
@@ -259,9 +259,9 @@ describe("the in-app Docs", () => {
         expect(said, `${name}: ${agency}`).toHaveLength(1);
       }
     }
-    // Virginia's, Ohio's and Pennsylvania's once Taxi prints the state's 2026 forms.
-    expect(page("how-it-works")).toContain("Once Taxi prints them, Finish and the worksheet also say, once, what the state's agency hasn't confirmed:");
-    expect(page("overview")).toContain("So once Taxi prints a state's 2026 forms, when they are out, Finish and the worksheet say so, once:");
+    // Virginia's, Ohio's and Pennsylvania's once every 2026 form of the return is out, the IRS's too, and Taxi prints them.
+    expect(page("how-it-works")).toContain("Until every 2026 form of the return is out, the IRS's too, Finish and the worksheet don't say how to file the state's return or where to mail it. Once they are and Taxi prints them, Finish and the worksheet also say, once, what the state's agency hasn't confirmed:");
+    expect(page("overview")).toContain("So once every 2026 form of the return is out, the state's and the IRS's, and Taxi prints them, Finish and the worksheet say so, once:");
   });
 
   it("give the glossary's yearly US amounts for each year Returns offers, not 2025's alone", async () => {

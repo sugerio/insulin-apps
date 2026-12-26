@@ -161,10 +161,10 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
 Franchise Tax Board and New York's Department of Taxation and Finance haven't confirmed whether a return printed this
 way (their own forms, filled in by Taxi) needs their approval: Finish and the worksheet say so. The Virginia Department
 of Taxation, the Ohio Department of Taxation and the Pennsylvania Department of Revenue haven't confirmed whether a
-return printed this way needs their approval either: Finish and the worksheet say so once that state's 2026 forms are
-out and Taxi prints them. Each of the five agencies approves returns or forms that software prints for it (Ohio's,
-paper returns with a 2D barcode, which Taxi doesn't add), and none says whether its own form, filled in by software,
-needs that approval.
+return printed this way needs their approval either: Finish and the worksheet say so once every 2026 form of the
+return, the state's and the IRS's, is out and Taxi prints them. Each of the five agencies approves returns or forms that
+software prints for it (Ohio's, paper returns with a 2D barcode, which Taxi doesn't add), and none says whether its own
+form, filled in by software, needs that approval.
 
 - **The deadline.** The return and any tax you owe are due on April 15 of the year after the tax year, the regular due
   date. When a deadline falls on a Saturday, a Sunday or a legal holiday in the District of Columbia (Emancipation Day,

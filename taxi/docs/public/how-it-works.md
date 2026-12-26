@@ -317,9 +317,9 @@ left under Before you file, and the download is refused.
   Taxi) needs its approval: software vendors need its approval for the substitute forms they produce (its Publication
   75), which doesn't say whether its own form, filled in by software, is one.
 - A 2026 Virginia, Ohio or Pennsylvania return isn't printed on the state's own forms until its 2026 forms are out and
-  Taxi adds them: until then Finish and the worksheet name them as not out yet, and don't say how to file the state's
-  return or where to mail it. Once Taxi prints them, Finish and the worksheet also say, once, what the state's agency
-  hasn't confirmed:
+  Taxi adds them: until then Finish and the worksheet name them as not out yet. Until every 2026 form of the return is
+  out, the IRS's too, Finish and the worksheet don't say how to file the state's return or where to mail it. Once they
+  are and Taxi prints them, Finish and the worksheet also say, once, what the state's agency hasn't confirmed:
   - the Virginia Department of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in by
     Taxi) needs its approval: software companies agree to submit their computer-generated Virginia forms for its
     approval, and not to let them be printed until it approves them (its 2026 Tax Software Provider Letter of Intent);

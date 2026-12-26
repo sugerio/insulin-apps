@@ -144,8 +144,8 @@ notes on your return, with any steps they name. From 2026, box 20 of a W-2, the 
 place (a Pennsylvania municipality or school district, say); Taxi works out the tax of New York City and Yonkers only.
 
 Virginia, Ohio and Pennsylvania, like California and New York (below), approve returns or forms that software prints
-for them, and none says whether its own form, filled in by software, needs that approval. So once Taxi prints a state's
-2026 forms, when they are out, Finish and the worksheet say so, once:
+for them, and none says whether its own form, filled in by software, needs that approval. So once every 2026 form of the
+return is out, the state's and the IRS's, and Taxi prints them, Finish and the worksheet say so, once:
 
 - the Virginia Department of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in by
   Taxi) needs its approval: software companies agree to submit their computer-generated Virginia forms for its

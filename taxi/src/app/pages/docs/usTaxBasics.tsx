@@ -28,7 +28,8 @@ export const usTaxBasics: DocTopic = {
             their approval: Finish and the worksheet say so. For 2026, it also prepares Virginia's Form 760, Ohio's Form IT 1040 and
             Pennsylvania's PA-40 for their residents. The Virginia Department of Taxation, the Ohio Department of Taxation and the Pennsylvania
             Department of Revenue haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say
-            so once that state's 2026 forms are out and Taxi prints them. For another state, file the state return with other software. See{" "}
+            so once every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. For another state, file the state
+            return with other software. See{" "}
             <DocLink to="us-tax-basics" section="state-returns">State returns</DocLink> for what a state return Taxi prepares covers.
           </InApp>
           <p>

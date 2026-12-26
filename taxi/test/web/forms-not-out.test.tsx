@@ -8,7 +8,7 @@ import { OWNER, type TestServer } from "../support/server.ts";
 import { renderApp } from "./support.tsx";
 
 // Finish for a 2026 US return names the forms new in 2026 that aren't out yet with the year before's, each under its
-// agency (SUG-10546): Schedule 3-A (Form 1040) among the IRS's, for a federal public benefit (its line 6 over 0), and
+// agency (SUG-10546): Schedule 3-A (Form 1040) among the IRS's, for a refundable credit (its line 2 over 0), and
 // Form IT-225 among New York's, for the tips subtraction (Form IT-201, line 31). The real rules and the real year gate:
 // nothing here is mocked. The person, the employer and the amounts are fictional.
 

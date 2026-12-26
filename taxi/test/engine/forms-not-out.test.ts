@@ -20,8 +20,9 @@ import { APP_ROOT, compileNamed, readChain, storedTexts } from "../../scripts/ru
 // that year and that Taxi doesn't print yet, with its title, its publisher's site and the returns it applies to. It has
 // no layout and prints nothing: Finish and the worksheet name it among the forms not out yet, by its agency, after the
 // forms of the year before that the year doesn't print, until a year lists it in `forms`. 2026 names two: Schedule 3-A
-// (Form 1040) for a return with a federal public benefit (its line 6 over 0), and New York's Form IT-225 for one with
-// the tips subtraction (Form IT-201, line 31). People and amounts are fictional.
+// (Form 1040) for a return that claims a refundable credit (an amount on Form 1040 line 27a, 28, 29 or 30: its line 2
+// over 0), and New York's Form IT-225 for one with the tips subtraction (Form IT-201, line 31). People and amounts are
+// fictional.
 
 const hash = (text: string) => `h${text.length}`;
 
@@ -224,6 +225,29 @@ describe("a state's form new in a year", () => {
     expect(notOut(rules, "AA")).toEqual([]);
   });
 
+  it("is named again, dropped or printed by the state's folder of a later year, and named once till it prints", () => {
+    // Birch's 2030 folder names Form BB-2; in 2031 that folder is part of the year, and Birch's 2031 folder is its part.
+    const BB2 = { title: "Form BB-2, Birch Credits", site: "tax.birch.example.test", applies: "line.BB.files == 1" };
+    /** The fixtures with Form BB-2 named in Birch's 2030 folder, and `later` in its 2031 folder. */
+    const birch = (later?: Record<string, unknown>) => {
+      const root = fixtures({ formsNotOut: { BB2 } }, "2030/states/bb");
+      if (later) writeFileSync(join(root, "xx", "2031", "states", "bb", "new.yaml"), stringify(later));
+      // Each reads back as compiled (storedTexts checks it).
+      storedTexts("xx-2031", root);
+      return loadRuleSet(compileNamed("xx-2031", root));
+    };
+    const named = (rules: RuleSet) => rules.formsNotOut.filter((each) => each.id === "BB2").map((each) => each.title);
+    expect(named(birch())).toEqual(["Form BB-2, Birch Credits"]);
+    expect(named(birch({ formsNotOut: { BB2: { ...BB2, title: "Form BB-2, Birch Credits for {year}" } } }))).toEqual(["Form BB-2, Birch Credits for 2031"]);
+    expect(named(birch({ formsNotOut: { BB2: null } }))).toEqual([]);
+    const printed = birch({
+      forms: { BB2: { title: BB2.title, url: "https://tax.birch.example.test/2031/bb-2.pdf", applies: BB2.applies, fields: { "1": "line.BB.tax" } } },
+      formLayout: { BB2: { sha256: "4".repeat(64), pages: 1, rows: { "1": [1, 500, 700] } } },
+    });
+    expect([...printed.forms.keys()]).toContain("BB2");
+    expect(named(printed)).toEqual([]);
+  });
+
   it("refuses a form an earlier year lists, and doesn't name one the year prints, whichever year is compiled", () => {
     const error = (root: string, name: string) => {
       try {
@@ -272,7 +296,7 @@ describe("2026's forms new in the year", () => {
     return (worksheet.sections.find((section) => section.heading === "Forms not out yet")?.rows ?? []).map((row) => row.text);
   }
 
-  it("name Schedule 3-A among the IRS's forms not out yet on a return whose line 6 is over 0, on Finish's list and the worksheet", () => {
+  it("name Schedule 3-A among the IRS's forms not out yet on a return that claims a refundable credit (line 2 over 0), on Finish's list and the worksheet", () => {
     const input = golden("eic-one-child-phase-in");
     expect(new Evaluation(rules, input).line("p1", "S3A.6").value?.toString()).toBe("5514");
     expect(named(rules, input).IRS).toContain(SCHEDULE_3A);
@@ -280,9 +304,16 @@ describe("2026's forms new in the year", () => {
     // Declining the benefit (line 7) still files the schedule.
     const declined = { ...input, answers: { p1: { ...input.answers.p1, wantsPublicBenefit: "no" } } };
     expect(named(rules, declined).IRS).toContain(SCHEDULE_3A);
-    // Not on a return whose line 6 is 0: New York's server with tips has no refundable credit over the tax.
+    // Also when the credits are no more than the tax (line 6 is 0): Form 1040 asks it attached whenever line 27a, 28, 29
+    // or 30 has an amount, and the schedule stops at line 6. Here the refundable American opportunity credit, line 29.
+    const aotc = golden("education-aotc-child");
+    expect(new Evaluation(rules, aotc).line("p1", "S3A.2").value?.toString()).toBe("1000");
+    expect(new Evaluation(rules, aotc).line("p1", "S3A.6").value?.toString()).toBe("0");
+    expect(named(rules, aotc).IRS).toContain(SCHEDULE_3A);
+    expect(worksheetNotOut(aotc)).toContain(`IRS: ${SCHEDULE_3A}`);
+    // Not on a return that claims none of them: New York's server with tips.
     const server = golden("ny-tips-server");
-    expect(new Evaluation(rules, server).line("p1", "S3A.6").value?.toString()).toBe("0");
+    expect(new Evaluation(rules, server).line("p1", "S3A.2").value?.toString()).toBe("0");
     expect(named(rules, server).IRS).not.toContain(SCHEDULE_3A);
     expect(worksheetNotOut(server)).not.toContain(`IRS: ${SCHEDULE_3A}`);
   });
@@ -342,7 +373,7 @@ describe("2026's forms new in the year", () => {
             ...chain.at(-1)!,
             files: [
               ...chain.at(-1)!.files,
-              printing("forms-test.yaml", "S3A", SCHEDULE_3A, "https://www.irs.gov/pub/irs-pdf/f1040s3a.pdf", "line.S3A.6 > 0", "6"),
+              printing("forms-test.yaml", "S3A", SCHEDULE_3A, "https://www.irs.gov/pub/irs-pdf/f1040s3a.pdf", "line.S3A.2 > 0", "6"),
               printing("states/ny/forms-test.yaml", "IT225", IT225, "https://www.tax.ny.gov/pdf/2026/inc/it225_2026_fill_in.pdf", "line.NYS.files == 1 and line.IT201.31 != 0", "31"),
             ],
           },

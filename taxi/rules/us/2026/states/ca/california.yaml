@@ -122,18 +122,22 @@ states:
           Form 540, line 10: Taxi writes a dependent's relationship to you only as Child or Foster child. Write each
           other dependent's relationship to you there yourself, such as Mother, Grandson or Niece (Form 540 Booklet,
           line 10)
-      # ftb3506-G4: column (b) and (d) of line 2, and Part I's sources Taxi doesn't ask about (3506 instructions, Part I
-      # and line 2). Its care providers (Part II) are the to-do's, which isn't said while a form isn't out.
+      # ftb3506-G4: line 2, and Part I's sources Taxi doesn't ask about (3506 instructions, Part I and line 2). Its
+      # care providers (Part II) are the to-do's, which isn't said while a form isn't out. No FTB 3506 Taxi prints fills
+      # in line 2 (forms.yaml F3506), so the note names its five columns until the forms build (SUG-9210) fills in (a),
+      # (c) and (e); column (b) takes the ATIN FTB 3506 counts (SUG-9142), as line 10 does.
       - line: CAL.form3506
         text: >-
-          California's FTB 3506: besides the care providers (Part II), still to do by hand: on line 2, column (b), each
-          qualifying person's SSN, or their ITIN if one has been issued, or "Died" for someone born and died in {year}
-          without either, with a copy of their birth and death certificates attached; column (d), if you shared custody,
-          the percentage of {year} the person was in your physical custody (with 50% or less of your child, you don't
-          qualify for the credit); and in Part I, the source and amount of any money you received in {year} that isn't
-          earned income but supported your household, including the kinds Taxi doesn't ask about, such as child
-          support, property settlements, public assistance benefits, court awards, inheritances and insurance proceeds
-          (FTB 3506 instructions, Part I and line 2)
+          California's FTB 3506: besides the care providers (Part II), still to do by hand: on line 2, for each
+          qualifying person, column (a), their name; column (b), their SSN, or their ITIN or ATIN if one has been
+          issued, or "Died" for someone born and died in {year} without any, with a copy of their birth and death
+          certificates attached; column (c), their date of birth, or the Yes box if they are disabled; column (d), if
+          you shared custody, the percentage of {year} the person was in your physical custody (with 50% or less of your
+          child, you don't qualify for the credit); column (e), the qualified expenses you paid in {year} for their care
+          in California; and in Part I, the source and amount of any money you received in {year} that isn't earned
+          income but supported your household, including the kinds Taxi doesn't ask about, such as child support,
+          property settlements, public assistance benefits, court awards, inheritances and insurance proceeds (FTB 3506
+          instructions, Part I and line 2)
       # ftb3514-G8: "1 a Has the Internal Revenue Service (IRS) previously disallowed your federal Earned Income Credit
       # (EIC)? b Has the Franchise Tax Board (FTB) previously disallowed your California EITC?" (form FTB 3514, Part I).
       # Once the federal question of Form 8862 is asked (SUG-8979), line 1a can take its answer.

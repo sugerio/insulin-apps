@@ -90,6 +90,10 @@ describe("California's 2026 attachments: forms to fill in yourself", () => {
     // FTB 3514 with business income asks for it too, with Schedules C and SE (ftb3514-G9).
     const business = named(golden("ca-self-employed-parent").input, FEDERAL_COPY)[0]?.why;
     expect(business).toBe(`${form!.why}. FTB 3514 asks for it too, with federal Schedule C and Schedule SE, for the business income on its line 18 (3514 Booklet, line 18)`);
+    // A childless earned income credit: its only federal schedule is Schedule 3-A, new in 2026.
+    const eic = inCalifornia(golden("eic-no-child").input);
+    expect(new Evaluation(rules, eic).line("p1", "S3A.2").value?.isPositive()).toBe(true);
+    expect(named(eic, FEDERAL_COPY)[0]?.why).toBe(form!.why);
     // A federal return of Form 1040 alone, or with Schedule A alone, attaches nothing.
     for (const name of ["ca-single-renter", "ca-itemized-gifts-no-floor", "ca-american-samoa-bond-interest"]) {
       expect(named(golden(name).input, FEDERAL_COPY), name).toEqual([]);
@@ -118,8 +122,12 @@ describe("California's 2026 attachments: forms to fill in yourself", () => {
         expect(others.some((form) => evaluation.evaluate("p1", form.applies).value === null), file).toBe(true);
         continue;
       }
-      // The person preparing's return: on a joint return, the spouse's forms are on it too.
-      const has = others.some((form) => evaluation.evaluate("p1", form.applies).value === true) || formsToAdd(rules, evaluation, "p1").some((each) => attached.some((form) => each.form.startsWith(form)));
+      // The person preparing's return: on a joint return, the spouse's forms are on it too. Schedule 3-A is new in 2026,
+      // so 2025's forms don't have it: Form 1040 (2026) attaches it with an amount on line 27a, 28, 29 or 30, its line 2.
+      const has =
+        others.some((form) => evaluation.evaluate("p1", form.applies).value === true) ||
+        (evaluation.line("p1", "S3A.2").value?.isPositive() ?? false) ||
+        formsToAdd(rules, evaluation, "p1").some((each) => attached.some((form) => each.form.startsWith(form)));
       expect(value, file).toBe(has ? "1" : "0");
       counted[has ? "yes" : "no"] += 1;
     }
@@ -193,10 +201,10 @@ describe("California's 2026 notes: what is left to write by hand", () => {
     expect(caNotes(third).join("\n")).toContain("Form 540, line 10:");
   });
 
-  it("names FTB 3506's line 2 columns (b) and (d) and Part I's other sources when it is printed (ftb3506-G4)", () => {
+  it("names FTB 3506's line 2, which Taxi doesn't fill in, and Part I's other sources when it is printed (ftb3506-G4)", () => {
     const care = golden("ca-care-child-atin").input;
     expect(caNotes(care).map(words)).toContain(
-      'California\'s FTB 3506: besides the care providers (Part II), still to do by hand: on line 2, column (b), each qualifying person\'s SSN, or their ITIN if one has been issued, or "Died" for someone born and died in 2026 without either, with a copy of their birth and death certificates attached; column (d), if you shared custody, the percentage of 2026 the person was in your physical custody (with 50% or less of your child, you don\'t qualify for the credit); and in Part I, the source and amount of any money you received in 2026 that isn\'t earned income but supported your household, including the kinds Taxi doesn\'t ask about, such as child support, property settlements, public assistance benefits, court awards, inheritances and insurance proceeds (FTB 3506 instructions, Part I and line 2)',
+      'California\'s FTB 3506: besides the care providers (Part II), still to do by hand: on line 2, for each qualifying person, column (a), their name; column (b), their SSN, or their ITIN or ATIN if one has been issued, or "Died" for someone born and died in 2026 without any, with a copy of their birth and death certificates attached; column (c), their date of birth, or the Yes box if they are disabled; column (d), if you shared custody, the percentage of 2026 the person was in your physical custody (with 50% or less of your child, you don\'t qualify for the credit); column (e), the qualified expenses you paid in 2026 for their care in California; and in Part I, the source and amount of any money you received in 2026 that isn\'t earned income but supported your household, including the kinds Taxi doesn\'t ask about, such as child support, property settlements, public assistance benefits, court awards, inheritances and insurance proceeds (FTB 3506 instructions, Part I and line 2)',
     );
     // No credit, no FTB 3506.
     expect(new Evaluation(rules, golden("ca-care-child-itin-applying").input).line("p1", "F3506.12").value?.toString()).toBe("0");

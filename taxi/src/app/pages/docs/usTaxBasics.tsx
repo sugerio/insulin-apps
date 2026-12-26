@@ -916,10 +916,10 @@ export const usTaxBasics: DocTopic = {
             estimated payments and the doctor's statement under Forms to fill in yourself, each only when it applies; the W-2s and 1099s to
             attach are among the worksheet's steps for filing, once FTB's forms are out. The worksheet's notes on the California return say what
             is left to write by hand on California's forms: the year your spouse died on line 5, if you are a qualifying surviving spouse; a
-            dependent's relationship on line 10, when they aren't your child or foster child; on FTB 3506, line 2's columns (b) and (d) and the
-            money in Part I Taxi doesn't ask about, such as child support; on FTB 3514, lines 1a and 1b, and lines 18a to 18e with business
-            income; and, when your HSA earned something, that a gain or loss from selling investments inside it goes on Schedule D (540) and
-            Schedule CA's line 7a rather than line 2b.
+            dependent's relationship on line 10, when they aren't your child or foster child; on FTB 3506, line 2's five columns for each
+            qualifying person (their name, number, date of birth, your custody and the care's cost) and the money in Part I Taxi doesn't ask about,
+            such as child support; on FTB 3514, lines 1a and 1b, and lines 18a to 18e with business income; and, when your HSA earned something,
+            that a gain or loss from selling investments inside it goes on Schedule D (540) and Schedule CA's line 7a rather than line 2b.
           </InApp>
           <p>
             Someone from 18 to 25 who was in California foster care at 13 or older, for a return that gets the California earned income tax

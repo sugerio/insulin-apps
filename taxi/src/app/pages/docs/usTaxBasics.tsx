@@ -1562,8 +1562,9 @@ export const usTaxBasics: DocTopic = {
             changes such as interest from other states' bonds, is over $2,700 isn't worked out (over $2,700 on the federal return already stops
             that one, as Form 8615 isn't prepared). The Foster Youth Tax Credit's ages, 18 to 25 at the end of the year, count by the day
             before the birthday, as the California EITC's 18 does: born January 1, 2009, you are 18 at the end of 2026, and born January 1,
-            2001, 26 (a 2025 return still counts them by the birthday). <b>Finish</b> says when a W-2 shows wages in box 1 that its state
-            boxes don't show as California wages (box 15 CA and box 16), which the California EITC doesn't count, and when a W-2's
+            2001, 26 (a 2025 return still counts them by the birthday). <b>Finish</b> says, where it could change your California earned
+            income tax credit, when a W-2 shows wages in box 1 that its state boxes don't show as California wages (box 15 CA and box 16),
+            which the California EITC doesn't count, and when a W-2's
             pension from a nonqualified plan (box 11) is on another state's line while another W-2 has your California wages, so FTB 3514 counts it as earned income; and from $500 of
             California tax due that is at least a tenth of your tax after credits (Form 540, line 48), it warns that the Franchise Tax Board
             may charge an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board

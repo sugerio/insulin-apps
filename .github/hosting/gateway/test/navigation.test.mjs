@@ -5,7 +5,9 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { APPS, startGateway } from './helpers/harness.mjs'
-import { parseNavCookie } from '../src/navigation.ts'
+import { readConfig } from '../src/config.ts'
+import { createContext } from '../src/context.ts'
+import { appShell, parseNavCookie } from '../src/navigation.ts'
 
 /** Cap Table with a navigation manifest: an item for every role, one for editors, one for admins and one for viewers only, in groups. */
 const NAVIGATION = [
@@ -154,6 +156,101 @@ test("an app's settings pages show the app's own level 1, as the person's role i
   await h.sql("INSERT INTO app_grants (org_id, user_id, app, role, created_at, updated_at) VALUES (?1, ?2, 'ledger', 'VIEWER', 0, 0)", orgId, people.appViewer.id)
   const ledger = await people.appViewer.client.get(h.url('apex', '/apps/ledger/settings/users'))
   assert.deepEqual(entries(shell(ledger.text).primary), ['Docs', 'Settings'])
+})
+
+test("an app's own settings items (section \"settings\") open Settings' level 2, before People, and leave level 1", async () => {
+  const withSettings = [
+    ...NAVIGATION,
+    { key: 'branding', label: 'Branding', icon: 'signature', path: '/branding?tab=logo', section: 'settings', role: 'ADMIN' },
+    { key: 'notices', label: 'Notices', icon: 'bell', path: '/notices', section: 'settings' },
+  ]
+  const g = await startGateway({ apps: [{ ...APPS[0], navigation: withSettings }] })
+  try {
+    const admin = await g.user({ name: 'Bea Admin' })
+    const org = await g.org(admin.client, 'Settings Items Org')
+    const viewer = await g.user({ name: 'Vic Viewer' })
+    await g.sql("INSERT INTO memberships (org_id, user_id, role, created_at, updated_at) VALUES (?1, ?2, 'VIEWER', 0, 0)", org, viewer.id)
+    for (const [person, role] of [[admin, 'ADMIN'], [viewer, 'VIEWER']]) {
+      const page = await person.client.get(g.url('apex', '/apps/captable/settings/api'))
+      assert.equal(page.status, 200, role)
+      const { primary, section, breadcrumb } = shell(page.text)
+      const level1 = { VIEWER: ['Dashboard', '# Equity', 'Stakeholders', '# Mine', 'My holdings', 'Docs', 'Settings'], ADMIN: ['Dashboard', '# Equity', 'Stakeholders', 'Grants', '# Admin', 'Audit log', 'Docs', 'Settings'] }
+      assert.deepEqual(entries(primary), level1[role], `${role}: level 1 is as before, without the settings items`)
+      const own = role === 'ADMIN' ? ['Branding', 'Notices'] : ['Notices']
+      assert.deepEqual(entries(section), [...own, 'People', 'Integrations', 'API access', 'Connect AI'], `${role}: the app's own first, as the role reaches them`)
+      assert.equal(hrefOf(section, 'Notices'), 'http://captable.insulinapps.localhost/notices', "an app's own settings item is on its host")
+      assert.equal(hrefOf(section, 'API access'), 'http://insulinapps.localhost/apps/captable/settings/api')
+      assert.match(section, /aria-current="page" data-active="true"[^>]*><svg[^>]*>(?:(?!<\/svg>)[\s\S])*<\/svg><span>API access<\/span>/)
+      assert.equal(section.match(/aria-current=/g).length, 1, 'the page shown, and only it')
+      const first = role === 'ADMIN' ? 'http://captable.insulinapps.localhost/branding?tab=logo' : 'http://captable.insulinapps.localhost/notices'
+      assert.equal(hrefOf(primary, 'Settings'), first, 'Settings opens on the first item of its level 2')
+      assert.deepEqual([...breadcrumb.matchAll(/>([^<>]+)<\/(?:a|span)>/g)].map((match) => match[1]), ['Cap Table', 'Settings', 'API access'])
+      const bar = /<div data-slot="nav-mobile" class="[^"]*">([\s\S]*?)<nav aria-label="Primary" id="insulin-nav-primary"/.exec(page.text)[1]
+      const drawer = /<details data-slot="nav-drawer" class="[^"]*">([\s\S]*)$/.exec(bar)[1]
+      assert.deepEqual(entries(/<nav aria-label="Section" class="[^"]*">[\s\S]*?<\/nav>/.exec(drawer)[0]), [...own, 'People', 'Integrations', 'API access', 'Connect AI'], `${role}: the narrow screen's drawer too`)
+    }
+  } finally {
+    await g.close()
+  }
+})
+
+/** A request's context on the apex, for an app's settings page, with apps' SITE_APP_<APP> entries as the deploy writes them. */
+function apexContext(apps, path) {
+  const binding = { prepare() {}, limit() {}, send() {}, fetch() {} }
+  const result = readConfig({
+    DB: binding, RL_AUTH: binding, RL_APP: binding, RL_PUBLIC: binding, EMAIL: binding, SITE_DOMAIN: 'insulinapps.localhost', SITE_ENV: 'test',
+    TURNSTILE_SITE_KEY: 'k', TURNSTILE_SECRET_KEY: 's', EMAIL_FROM: 'no-reply@example.test',
+    ...Object.fromEntries(apps.flatMap((app) => [[`SITE_APP_${app.name.toUpperCase()}`, app], [`APP_${app.name.toUpperCase()}`, binding]])),
+  })
+  assert.equal(result.ok, true, result.problems?.join(', '))
+  return createContext(new Request(`http://insulinapps.localhost${path}`), {}, { waitUntil() {} }, result.config)
+}
+
+const flat = (groups) => groups.flatMap((group) => [...(group.heading ? [`# ${group.heading}`] : []), ...group.items.map((item) => item.label)])
+
+test("a personal app's settings shell is the person's alone: its own level 1, and in level 2 its settings items, never People", () => {
+  const diary = {
+    name: 'diary', title: 'Diary', personal: true, navigation: [
+      { key: 'entries', label: 'Entries', icon: 'book-open', path: '/entries', group: 'Diary' },
+      { key: 'sharing', label: 'Sharing', icon: 'send', path: '/sharing', section: 'settings' },
+      { key: 'export', label: 'Export', icon: 'download', path: '/export?format=csv', section: 'settings' },
+    ],
+  }
+  const ctx = apexContext([diary], '/apps/diary/settings/connect-ai')
+  const app = ctx.config.apps[0]
+  assert.equal(app.personal, true)
+  const session = { user: { id: 'person-1', name: 'Ada Example', email: 'ada@example.test', verified: true, hasPassword: true }, activeOrg: null }
+  // No organization: the person, in none, is all it needs. A personal app is everyone's as its admin (DESIGN.md §2.6).
+  const model = appShell(ctx, session, { orgs: [], org: null, apps: [] }, app, 'ADMIN', 'connect-ai')
+  assert.equal(model.org, null)
+  assert.deepEqual(flat(model.primary), ['# Diary', 'Entries'], 'its level 1, without the settings items')
+  assert.deepEqual(model.platform.items.map((item) => [item.label, item.href, item.current]), [
+    ['Docs', 'http://diary.insulinapps.localhost/docs', false],
+    ['Settings', 'http://diary.insulinapps.localhost/sharing', true],
+  ], 'Settings opens on its first settings item, on the app host')
+  assert.equal(model.section.title, 'Settings')
+  // No People (it has none), and none of Integrations, API access and Connect AI: none serves a personal app yet, as
+  // /__insulin/me says.
+  assert.deepEqual(model.section.groups.flatMap((group) => group.items.map((item) => [item.label, item.href, item.current])), [
+    ['Sharing', 'http://diary.insulinapps.localhost/sharing', false],
+    ['Export', 'http://diary.insulinapps.localhost/export?format=csv', false],
+  ])
+  assert.deepEqual(model.breadcrumb.map((crumb) => crumb.label), ['Diary', 'Settings', 'Connect AI'])
+  assert.equal(model.breadcrumb[0].href, 'http://diary.insulinapps.localhost/')
+
+  // With an organization active, the same: it only fills the switcher.
+  const org = { id: 'org-1', name: 'Northwind Example', role: 'VIEWER' }
+  const inOrg = appShell(ctx, session, { orgs: [], org, apps: [] }, app, 'ADMIN', 'connect-ai')
+  assert.equal(inOrg.org, org)
+  assert.deepEqual(inOrg.section, model.section)
+  assert.deepEqual(inOrg.primary, model.primary)
+
+  // An organization app without settings items keeps its four pages, with Settings on People, as before.
+  const books = apexContext([{ name: 'books', title: 'Books', navigation: [{ key: 'ledger', label: 'Ledger', icon: 'list', path: '/ledger' }] }], '/apps/books/settings/users')
+  const orgModel = appShell(books, session, { orgs: [], org, apps: [] }, books.config.apps[0], 'VIEWER', 'users')
+  assert.deepEqual(flat(orgModel.primary), ['Ledger'])
+  assert.deepEqual(orgModel.section.groups.flatMap((group) => group.items.map((item) => item.label)), ['People', 'Integrations', 'API access', 'Connect AI'])
+  assert.equal(orgModel.platform.items[1].href, 'http://insulinapps.localhost/apps/books/settings/users')
 })
 
 test("an app's settings pages stack below xl, so a long organization name or the invite form can't widen the page", async () => {

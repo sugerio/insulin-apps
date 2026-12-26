@@ -54,7 +54,12 @@
 "hasRothContribution":false,
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

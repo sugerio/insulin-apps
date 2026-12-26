@@ -73,7 +73,10 @@
 "livedInCommunityState":true,
 "digitalAssets":false,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[]

@@ -163,7 +163,7 @@ describe("starting a tax year", () => {
     const list = await json<YearList>(server.call("GET", "/api/years"));
     expect(list.supported).toEqual([
       { country: "ca", years: [2025, 2026] },
-      { country: "us", years: [2025] },
+      { country: "us", years: [2025, 2026] },
     ]);
     expect(list.years[0]!.members).toEqual([alex.id, sam.id]);
     expect(list.years[0]!.returns.map((each) => [each.personId, each.name, each.steps.personal])).toEqual([

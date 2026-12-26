@@ -97,12 +97,28 @@ lines:
   F6251.6:
     label: AMTI over the exemption
     formula: "max(0, line.F6251.4 - line.F6251.5)"
+  # The 26% band of a married individual filing a separate return, marital status under 7703: also a married head of
+  # household who isn't unmarried under 7703(b) (US.marriedNotJoint), read only where it can matter: line 6 over zero,
+  # and line 6 plus the income Form 2555 excludes (AMTFEIW.3, line 6 itself without Form 2555) over the separate return's
+  # band. Line 17, taxed on line 18, is never more than line 6, the excluded income on the worksheet's line 5 never more
+  # than its line 3, and the worksheet isn't completed when line 6 is zero. The exemption (line 5) and line 4's add-back
+  # stay married filing separately's only: line 5 names head of household.
+  US.amtBandSeparate:
+    label: The 26% band of the AMT is a married individual's filing a separate return (1 for yes)
+    formula: "if(line.US.separate == 1, 1, if(line.F6251.6 > 0 and line.AMTFEIW.3 > param.amtBracketSeparate, line.US.marriedNotJoint, 0))"
+    source: >-
+      IRC 55(b)(1)(C): "In the case of a married individual filing a separate return, subparagraph (A) shall be applied
+      by substituting 50 percent of the dollar amount otherwise applicable ... marital status shall be determined under
+      section 7703" (US.marriedNotJoint); Chengjun Yuan's answer to Q1 of SUG-10060 (incident SUG-10080): the Code's
+      married amounts, the AMT brackets included, for a head of household only through a nonresident-alien spouse.
+      Form 6251, lines 7, 18 and 39, and the 6251 instructions' Foreign Earned Income Tax Worksheet—Line 7, lines 4 and
+      5: the smaller amount "if married filing separately"
   F6251.39:
     label: Tentative tax on line 6 at the AMT rates
     formula: >-
-      round(if(line.F6251.6 <= if(line.US.separate == 1, param.amtBracketSeparate, param.amtBracket), line.F6251.6 * param.amtLowRate,
-      line.F6251.6 * param.amtHighRate - if(line.US.separate == 1, param.amtBracketAdjustSeparate, param.amtBracketAdjust)), 2)
-    source: "Form 6251, lines 7 and 39"
+      round(if(line.F6251.6 <= if(line.US.amtBandSeparate == 1, param.amtBracketSeparate, param.amtBracket), line.F6251.6 * param.amtLowRate,
+      line.F6251.6 * param.amtHighRate - if(line.US.amtBandSeparate == 1, param.amtBracketAdjustSeparate, param.amtBracketAdjust)), 2)
+    source: "Form 6251, lines 7 and 39; the separate return's band also for a head of household only through a nonresident-alien spouse (US.amtBandSeparate, IRC 55(b)(1)(C))"
 
   # Part III, when the regular tax used the Qualified Dividends and Capital Gain Tax Worksheet.
   F6251.13:
@@ -118,8 +134,9 @@ lines:
   F6251.18:
     label: Tax on line 17 at the AMT rates
     formula: >-
-      round(if(line.F6251.17 <= if(line.US.separate == 1, param.amtBracketSeparate, param.amtBracket), line.F6251.17 * param.amtLowRate,
-      line.F6251.17 * param.amtHighRate - if(line.US.separate == 1, param.amtBracketAdjustSeparate, param.amtBracketAdjust)), 2)
+      round(if(line.F6251.17 <= if(line.US.amtBandSeparate == 1, param.amtBracketSeparate, param.amtBracket), line.F6251.17 * param.amtLowRate,
+      line.F6251.17 * param.amtHighRate - if(line.US.amtBandSeparate == 1, param.amtBracketAdjustSeparate, param.amtBracketAdjust)), 2)
+    source: "Form 6251, line 18; the separate return's band as on line 39 (US.amtBandSeparate)"
   F6251.21:
     label: Room in the 0% band
     formula: "max(0, line.QDW.6 - line.QDW.5)"
@@ -156,15 +173,15 @@ lines:
   AMTFEIW.4:
     label: Tax on line 3 at the AMT rates
     formula: >-
-      round(if(line.AMTFEIW.3 <= if(line.US.separate == 1, param.amtBracketSeparate, param.amtBracket), line.AMTFEIW.3 * param.amtLowRate,
-      line.AMTFEIW.3 * param.amtHighRate - if(line.US.separate == 1, param.amtBracketAdjustSeparate, param.amtBracketAdjust)), 2)
-    source: "6251 instructions, Foreign Earned Income Tax Worksheet—Line 7, line 4"
+      round(if(line.AMTFEIW.3 <= if(line.US.amtBandSeparate == 1, param.amtBracketSeparate, param.amtBracket), line.AMTFEIW.3 * param.amtLowRate,
+      line.AMTFEIW.3 * param.amtHighRate - if(line.US.amtBandSeparate == 1, param.amtBracketAdjustSeparate, param.amtBracketAdjust)), 2)
+    source: "6251 instructions, Foreign Earned Income Tax Worksheet—Line 7, line 4; the separate return's band as on line 39 (US.amtBandSeparate)"
   AMTFEIW.5:
     label: Tax on the excluded income at the AMT rates
     formula: >-
-      round(if(line.US.excludedForeign <= if(line.US.separate == 1, param.amtBracketSeparate, param.amtBracket), line.US.excludedForeign * param.amtLowRate,
-      line.US.excludedForeign * param.amtHighRate - if(line.US.separate == 1, param.amtBracketAdjustSeparate, param.amtBracketAdjust)), 2)
-    source: "6251 instructions, Foreign Earned Income Tax Worksheet—Line 7, line 5"
+      round(if(line.US.excludedForeign <= if(line.US.amtBandSeparate == 1, param.amtBracketSeparate, param.amtBracket), line.US.excludedForeign * param.amtLowRate,
+      line.US.excludedForeign * param.amtHighRate - if(line.US.amtBandSeparate == 1, param.amtBracketAdjustSeparate, param.amtBracketAdjust)), 2)
+    source: "6251 instructions, Foreign Earned Income Tax Worksheet—Line 7, line 5; the separate return's band as on line 39 (US.amtBandSeparate)"
   AMTFEIW.6:
     label: Tentative tax, with the foreign earned income exclusion
     formula: "if(line.F6251.6 <= 0, 0, line.AMTFEIW.4 - line.AMTFEIW.5)"

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { partApplies, possibleDuplicates } from "../../src/app/shared/progress.ts";
+import { maybeSameSlip, partApplies, possibleDuplicates } from "../../src/app/shared/progress.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 
 const slip = (id: string, type: string, issuer: string, boxes: Record<string, string>, personId = "alex") => ({ id, personId, type, issuer, boxes });
@@ -22,6 +22,31 @@ describe("possible duplicates", () => {
       slip("i", "T5", "Lakeview Credit Union", { 13: "1200" }),
     ]);
     expect(Object.fromEntries([...flagged].map(([id, other]) => [id, other.id]))).toEqual({ b: "a", i: "h" });
+  });
+
+  it("leaves out the boxes a help tells a person to lower: a 1099-DIV's 1b and 7, a 1099-INT's 6 (#108's review finding F9)", () => {
+    // hasDividends' help tells a person to leave out of box 1b the dividends not qualified for them, and of box 7 the
+    // foreign tax that doesn't count; hasInterest's, of a 1099-INT's box 6: a copy as printed is still the same slip.
+    const rules = rulesFor("us", 2026)!;
+    expect(rules.slips.get("DIV")!.lowered).toEqual(["1B", "7"]);
+    expect(rules.slips.get("INT")!.lowered).toEqual(["6"]);
+    const flagged = possibleDuplicates(rules, [
+      slip("edited", "DIV", "Big Broker", { "1A": "2000", "1B": "1200", 7: "30" }),
+      // The same 1099-DIV as printed, uploaded again or in a broker's composite statement.
+      slip("printed", "DIV", " big broker", { "1A": "2000.00", "1B": "2000", 7: "45" }),
+      // A different 1099-DIV from the same payer: box 1a differs.
+      slip("other", "DIV", "Big Broker", { "1A": "500", "1B": "500" }),
+      // A box not lowered by any help still tells two slips apart: box 2a here.
+      slip("gains", "DIV", "Index Fund", { "1A": "2000", "1B": "2000", "2A": "300" }),
+      slip("gains2", "DIV", "Index Fund", { "1A": "2000", "1B": "1500", "2A": "400" }),
+      slip("interest", "INT", "First Bank", { 1: "900", 6: "10" }),
+      slip("interest2", "INT", "First Bank", { 1: "900", 6: "25" }),
+      slip("interest3", "INT", "First Bank", { 1: "950", 6: "10" }),
+    ]);
+    expect(Object.fromEntries([...flagged].map(([id, other]) => [id, other.id]))).toEqual({ printed: "edited", interest2: "interest" });
+    // Without the lowered boxes, an edited box 1b would hide the copy (the flag before SUG-8980).
+    expect(maybeSameSlip(slip("a", "DIV", "Big Broker", { "1A": "2000", "1B": "1200" }), slip("b", "DIV", "Big Broker", { "1A": "2000", "1B": "2000" }))).toBe(false);
+    expect(maybeSameSlip(slip("a", "DIV", "Big Broker", { "1A": "2000", "1B": "1200" }), slip("b", "DIV", "Big Broker", { "1A": "2000", "1B": "2000" }), ["1B"])).toBe(true);
   });
 });
 

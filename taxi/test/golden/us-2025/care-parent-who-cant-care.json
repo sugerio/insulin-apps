@@ -20,7 +20,8 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "cantCareForSelf":true,
-"careExpenses":"5000"
+"careExpenses":"5000",
+"hasSSN":true
 }
 }
 ]
@@ -59,7 +60,12 @@
 "died":"no",
 "hasMarketplace":false,
 "careBenefitsCarriedOver":"0",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

@@ -60,7 +60,11 @@
 "ohOtherCredits":false,
 "ohUseTax":"0",
 "qualifiedOpportunityFund":false,
-"hasOtherSales":false
+"hasOtherSales":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
+"otherSchedule2Tax":false
 },
 "p2":{
 "hasWages":true,
@@ -110,7 +114,12 @@
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
 "ohUseTax":"0",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

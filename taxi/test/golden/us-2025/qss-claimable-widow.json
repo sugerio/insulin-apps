@@ -20,7 +20,8 @@
 "paidOwnSupport":false,
 "filedJointReturn":false,
 "citizenOrResident":true,
-"releasedToOther":false
+"releasedToOther":false,
+"childMarried":false
 }
 }
 ]
@@ -62,7 +63,12 @@
 "paidHalfOfHome":true,
 "claimedAsDependent":true,
 "qualifyingChildOfOther":"taxpayer",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

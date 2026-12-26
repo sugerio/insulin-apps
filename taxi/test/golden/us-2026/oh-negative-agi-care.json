@@ -91,7 +91,12 @@
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
 "qualifyingChildOfOther":"no",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

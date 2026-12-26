@@ -35,6 +35,12 @@ params:
     label: Earned income a student or disabled spouse is treated as having each month, two or more qualifying persons
     source: "2441 instructions, If You or Your Spouse Was a Student or Disabled: $500 if you had two or more qualifying persons"
     value: 500
+  careStudentMonthsMin:
+    label: Months a spouse must be a full-time student to be treated as earning income
+    source: >-
+      2441 instructions, If You or Your Spouse Was a Student or Disabled: a full-time student was enrolled as one at a
+      school for some part of each of 5 calendar months during {year}; Treas. Reg. 1.21-2(b)(4)
+    value: 5
   careBenefitsMax:
     label: Most dependent care benefits that can be excluded
     source: "2441 instructions, line 21: for 2025, $5,000 ($2,500 if married filing separately)"
@@ -66,14 +72,41 @@ questions:
     module: about
     ask: You paid in {year} for care given in {lastYear}
     help: Care given in {lastYear} and paid for in {year} can add to the {year} credit (Form 2441, line 9b).
+  # Asked of each spouse filing jointly, in place of studentOrDisabledMonths, which added both kinds of month and never
+  # applied the 5 months (incident SUG-8918, C4; figures, SUG-8920 item 9). Student months count only at 5 or more
+  # (US.careDeemedMonths); a month a spouse couldn't care for themselves is refused, as that spouse is then a qualifying
+  # person on line 2, which Taxi doesn't list (SUG-8994).
+  careStudentMonths:
+    type: count
+    module: about
+    max: 12
+    ask: Months of {year} you were enrolled as a full-time student
+    help: >-
+      Count a month if you were enrolled full time at a school, as the school counts full time, for any part of it; the
+      months needn't be in a row. A school is a high school, college, university, or technical, trade or mechanical
+      school, but not on-the-job training, a correspondence school or a school with courses only online. Filing jointly,
+      Form 2441 treats you as earning ${param.careDeemedOne} a month (${param.careDeemedTwo} with two or more people in
+      care) for these months only if you were a full-time student in {param.careStudentMonthsMin} or more months of
+      {year}. Enter 0 if you weren't.
+  careDisabledMonths:
+    type: count
+    module: about
+    max: 12
+    ask: Months of {year} you weren't able to care for yourself
+    help: >-
+      Count a month if, for any part of it, you couldn't dress, clean or feed yourself because of a physical or mental
+      condition, or needed constant attention to stay safe. Enter 0 if none.
+  # The question careStudentMonths and careDisabledMonths replace. No line reads it, so it is never asked and an answer
+  # given before is never counted: they are asked again. It stays so that a stored answer isn't refused as one this year
+  # doesn't use (evaluate.ts).
   studentOrDisabledMonths:
     type: count
     module: about
     max: 12
     ask: Months of {year} you were a full-time student or weren't able to care for yourself
     help: >-
-      Filing jointly, for each such month you are treated as earning at least $250 ($500 with two or more people in
-      care), so the credit for child care can apply when one of you didn't work. Enter 0 if neither applies.
+      Replaced by two questions: the months you were enrolled as a full-time student, and the months you weren't able to
+      care for yourself.
   spouseNeedsCare:
     type: boolean
     module: about
@@ -152,14 +185,18 @@ lines:
     each: dependant
     label: Lived with you more than half of {year} (1 for yes)
     formula: "if(line.DEP.monthsWithYou >= 7, 1, 0)"
+  # Under 13 at some time in the year: a child attains an age on the birthday (Rev. Rul. 2003-72 names IRC 21), and is a
+  # qualifying individual up to the day before it (Treas. Reg. 1.21-1(b)(3)). So born after January 1 of 13 years
+  # before: a child born on January 1 was 13 on every day of the year (incident SUG-8918, C6; figures, SUG-8920 item 10a).
   DEP.careChild:
     each: dependant
     label: A qualifying child under 13 for the care credit, who can care for themselves (1 for yes)
-    formula: "if(dependant.age <= 13, if(line.DEP.careDisabled == 1, 0, line.DEP.qualifyingChild), 0)"
+    formula: "if(dependant.age <= 12 or (dependant.age == 13 and dependant.bornJanuary1 == 0), if(line.DEP.careDisabled == 1, 0, line.DEP.qualifyingChild), 0)"
     source: >-
       2441 instructions, Qualifying Person(s), 1: a qualifying child under 13 you can claim; a child who turned 13
-      during {year} qualifies for the part of the year before (the expenses asked are for that part). One who can't care
-      for themselves is a qualifying person under 3 instead (DEP.careDisabled), so each person counts once
+      during {year} qualifies for the part of the year before (the expenses asked are for that part), and one born on
+      January 1 of {year-13} turned 13 on January 1, {year} (Rev. Rul. 2003-72; Treas. Reg. 1.21-1(b)(3)). One who can't
+      care for themselves is a qualifying person under 3 instead (DEP.careDisabled), so each person counts once
   DEP.careDependant:
     each: dependant
     label: Your dependent, or would be but for their gross income or a joint return (1 for yes)
@@ -179,13 +216,60 @@ lines:
       2441 instructions, Qualifying Person(s), 3: not physically or mentally able to care for themselves, and lived
       with you more than half the year, at any age, even when you (or your spouse filing jointly) could be claimed as a
       dependent (3c); 26 USC §21(b)(1)(B) sets no age; Pub. 503 (2025), Who Is a Qualifying Person
+  DEP.careEligible:
+    each: dependant
+    label: A qualifying person for the care credit, whatever their number (1 for yes)
+    formula: "if(line.DEP.careDisabled == 1, 1, if(return.line.US.claimsDependants == 1, line.DEP.careChild, 0))"
+    source: >-
+      2441 instructions, Qualifying Person(s): a qualifying child under 13 needs you to be able to claim dependants;
+      someone who can't care for themselves counts even when you could be claimed yourself (3c)
+  # The number of a qualifying person (incident SUG-8918, C1; figures, SUG-8920 items 6 and 7): an SSN, an ITIN or an
+  # ATIN counts for anyone, whatever the due date, as IRC 21(e)(10) asks only that it be on the return. An ITIN applied
+  # for or renewed with Form W-7 counts only for a dependent the return lists, as the IRS issues one for this credit only
+  # to them and enters it on the return; anyone else gets theirs through a return of their own (TINNONECARE says so).
+  # DEP.hasTin names the answers that count; none doesn't. Asked after the tests above, of every qualifying person,
+  # dependent or not; whether they are a dependent only on a return that claims dependants, as a claimable filer's can't.
+  DEP.careTin:
+    each: dependant
+    label: Has a number Form 2441 takes for a qualifying person (1 for yes)
+    formula: >-
+      if(line.DEP.hasTin == 0, 0, if(dependant.answer.hasSSN, 1,
+      if(dependant.answer.dependantTin == "applying" or dependant.answer.dependantTin == "renewing",
+      if(return.line.US.claimsDependants == 1 and line.DEP.dependent == 1, 1, 0), 1)))
+    source: >-
+      IRC 21(e)(10): no credit for a qualifying individual unless their TIN is on the return; 2441 instructions, line 2,
+      column (b), and Pub. 503, Taxpayer identification number: an SSN, an ITIN or an ATIN; Instructions for Form W-7
+      (Rev. December 2024), Child and dependent care credit: a Form W-7 for this credit needs a return that lists the
+      applicant as a dependent, and the IRS enters the ITIN on it when it issues it
+  # Line 2 lists each qualifying person with a number, and only they count for the limit of line 3 and the $250 or $500
+  # a month of a student spouse: one with no number is left off, whoever else is on it (Chengjun Yuan's answer, SUG-9030).
   DEP.careQualifies:
     each: dependant
     label: A qualifying person on Form 2441, line 2 (1 for yes)
-    formula: "if(line.DEP.careDisabled == 1, 1, if(return.line.US.claimsDependants == 1, line.DEP.careChild, 0))"
+    formula: "if(line.DEP.careEligible == 0, 0, line.DEP.careTin)"
     source: >-
-      Form 2441, line 2: a qualifying child under 13 needs you to be able to claim dependants; someone who can't care
-      for themselves counts even when you could be claimed yourself (2441 instructions, Qualifying Person(s), 3c)
+      Form 2441, line 2: each qualifying person, with their social security number (or ITIN or ATIN) in column (b); a
+      qualifying child under 13 needs you to be able to claim dependants, and someone who can't care for themselves
+      counts even when you could be claimed yourself (2441 instructions, Qualifying Person(s), 3c)
+  # A qualifying person left off line 2 for want of a number, with care paid for them: Part III's refusal reads it
+  # (F2441.16). Their care is asked only then, as the credit can't count it.
+  DEP.careNoTin:
+    each: dependant
+    label: A qualifying person with no number Form 2441 takes, with care paid for them (1 for yes)
+    formula: >-
+      if(return.line.US.paidForCare == 0, 0, if(line.DEP.careEligible == 0, 0, if(line.DEP.careTin == 1, 0,
+      if(dependant.answer.careExpenses > 0, 1, 0))))
+  # A child born in {year} with no number and care paid for them: born and died in the year, they count with "Died" in
+  # column (b), which Taxi doesn't know (figures, SUG-8920 item 8). F2441.2 refuses it.
+  DEP.careNewbornNoTin:
+    each: dependant
+    label: A qualifying person born in {year} with no number, with care paid for them (1 for yes)
+    formula: >-
+      if(return.line.US.paidForCare == 0, 0, if(line.DEP.careEligible == 0, 0, if(dependant.age > 0, 0,
+      if(dependant.answer.hasSSN, 0, if(dependant.answer.dependantTin == "none", if(dependant.answer.careExpenses > 0, 1, 0), 0)))))
+    source: >-
+      2441 instructions, line 2, column (b): if the child was born and died in {year} and didn't have an SSN, enter "Died"
+      and attach a copy of the child's birth certificate, death certificate, or hospital medical records
   DEP.careCounted:
     each: dependant
     label: Care expenses for a qualifying person
@@ -269,11 +353,17 @@ lines:
     formula: >-
       if(line.US.paidForCare == 0, 0,
       sum(dependants.DEP.careQualifies)
+      + if(sum(dependants.DEP.careNewbornNoTin) > 0,
+      unsupported("A child born in {year} with care paid for them has no social security number, ITIN or ATIN. Form 2441 counts a child who was born and died in {year} without a social security number, with “Died” written for the number and a copy of the birth certificate, death certificate or hospital records attached, which this app doesn't prepare. A living child's care counts for the credit only with a number: if they aren't eligible for a social security number, you can apply for an ITIN for them with Form W-7 sent with this return and answer that you're applying. Otherwise, if you had no dependent care benefits, you can prepare the return without their care by entering 0 for it, and claim it on an amended return once they have a number"), 0)
       + if(line.US.joint == 1, if(answer.spouseNeedsCare,
-      unsupported("Care for your spouse, who couldn't care for themselves, isn't worked out by this app yet (Form 2441)"), 0), 0))
+      unsupported("Care for your spouse, who couldn't care for themselves, isn't worked out by this app yet (Form 2441)"), 0)
+      + if(answer.careDisabledMonths + spouse.answer.careDisabledMonths > 0,
+      unsupported("You or your spouse weren't able to care for yourselves in some months of {year}: Form 2441 then counts that spouse as a qualifying person on line 2, even with no care paid for them, which this app doesn't do yet"), 0), 0))
     source: >-
-      Form 2441, line 2: a qualifying child under 13 needs you to be able to claim dependants; someone who can't care
-      for themselves counts even when you could be claimed yourself (2441 instructions, Qualifying Person(s), 3c)
+      Form 2441, line 2: each qualifying person with a number (DEP.careQualifies). A spouse who couldn't care for
+      themselves and lived with you more than half the year is a qualifying person too, with care paid for them or not
+      (2441 instructions, Qualifying Person(s), 2, and line 2, column (c)), which this app doesn't list (SUG-8994); nor
+      a child born and died in {year} with "Died" in column (b)
   US.careExpenses:
     label: Care expenses for the qualifying persons
     formula: "if(line.US.paidForCare == 0, 0, sum(dependants.DEP.careCounted))"
@@ -297,21 +387,37 @@ lines:
   US.careDeemedMonthly:
     label: Earned income treated as earned for each month as a student or not able to care for oneself
     formula: "if(line.F2441.2 >= 2, param.careDeemedTwo, param.careDeemedOne)"
+    source: >-
+      2441 instructions, If You or Your Spouse Was a Student or Disabled: $250 a month, or $500 with two or more
+      qualifying persons, those on line 2 (F2441.2)
+  # The months a spouse filing jointly is treated as earning income: a full-time student's, at 5 months or more. A month
+  # unable to care for oneself is refused (F2441.2 says why), here too for a return without care paid but with Part III.
+  # The student months are read first, so they are asked first.
+  US.careDeemedMonths:
+    label: Months of {year} you are treated as earning income as a full-time student, for Form 2441
+    formula: >-
+      if(answer.careStudentMonths >= param.careStudentMonthsMin, answer.careStudentMonths, 0)
+      + if(answer.careDisabledMonths > 0,
+      unsupported("You or your spouse weren't able to care for yourselves in some months of {year}: Form 2441 then counts that spouse as a qualifying person on line 2, even with no care paid for them, which this app doesn't do yet"), 0)
+    source: >-
+      2441 instructions, If You or Your Spouse Was a Student or Disabled: a full-time student for some part of each of 5
+      calendar months, which need not be consecutive; not on-the-job training, a correspondence school or a school with
+      courses only online. Treas. Reg. 1.21-2(b)(4)
   US.careEarnedSelf:
     label: Your earned income for Form 2441, without dependent care benefits
     formula: >-
-      if(line.US.joint == 0, line.US.ownEarned, if(answer.studentOrDisabledMonths == 0, line.US.ownEarned,
-      if(line.US.ownEarned > 0, unsupported("You had wages in months you were a student or weren't able to care for yourself: Form 2441 then compares them month by month, which this app doesn't do"),
-      if(spouse.answer.studentOrDisabledMonths > 0, unsupported("You and your spouse were both students or not able to care for yourselves in {year}: Form 2441 counts only one of you in a month, which this app doesn't work out"),
-      answer.studentOrDisabledMonths * line.US.careDeemedMonthly))))
+      if(line.US.joint == 0, line.US.ownEarned, if(line.US.careDeemedMonths == 0, line.US.ownEarned,
+      if(line.US.ownEarned > 0, unsupported("You had wages in months you were a full-time student: Form 2441 then compares them month by month, which this app doesn't do"),
+      if(spouse.line.US.careDeemedMonths > 0, unsupported("You and your spouse were both full-time students in {year}: Form 2441 counts only one of you in a month, which this app doesn't work out"),
+      line.US.careDeemedMonths * line.US.careDeemedMonthly))))
     source: "2441 instructions, lines 4 and 5, If You or Your Spouse Was a Student or Disabled"
   US.careEarnedSpouse:
     label: Your spouse's earned income for Form 2441, without dependent care benefits
     formula: >-
-      if(spouse.answer.studentOrDisabledMonths == 0, spouse.line.US.ownEarned,
-      if(spouse.line.US.ownEarned > 0, unsupported("Your spouse had wages in months they were a student or weren't able to care for themselves: Form 2441 then compares them month by month, which this app doesn't do"),
-      if(answer.studentOrDisabledMonths > 0, unsupported("You and your spouse were both students or not able to care for yourselves in {year}: Form 2441 counts only one of you in a month, which this app doesn't work out"),
-      spouse.answer.studentOrDisabledMonths * line.US.careDeemedMonthly)))
+      if(spouse.line.US.careDeemedMonths == 0, spouse.line.US.ownEarned,
+      if(spouse.line.US.ownEarned > 0, unsupported("Your spouse had wages in months they were a full-time student: Form 2441 then compares them month by month, which this app doesn't do"),
+      if(line.US.careDeemedMonths > 0, unsupported("You and your spouse were both full-time students in {year}: Form 2441 counts only one of you in a month, which this app doesn't work out"),
+      spouse.line.US.careDeemedMonths * line.US.careDeemedMonthly)))
     source: "2441 instructions, lines 4 and 5, If You or Your Spouse Was a Student or Disabled"
   US.careTaxableSelf:
     label: Your part of the taxable dependent care benefits
@@ -341,9 +447,20 @@ lines:
     label: Benefits for {year}
     formula: "max(0, line.F2441.12 + line.F2441.13 - line.F2441.14)"
     source: "Form 2441, line 15: lines 12 and 13, less line 14"
+  # Part III takes the care of every qualifying person (IRC 129 refers to IRC 21(b), which has no number in it), while
+  # line 2 counts only those with a number. The two counts differ, which Taxi doesn't work out, when one left off has
+  # care paid for them, or when they would make two qualifying persons while a spouse is treated as earning income: $500 a
+  # month for Part III (lines 18 and 19), $250 for the credit. Otherwise one count gives both (figures, SUG-8920 item 6b;
+  # SUG-9030 §4b).
   F2441.16:
     label: Qualified expenses incurred in {year}
-    formula: "line.US.careExpenses"
+    formula: >-
+      if(line.US.carePartIII == 1 and (sum(dependants.DEP.careNoTin) > 0
+      or (line.US.joint == 1 and line.US.careExpenses > 0 and line.F2441.2 < 2 and sum(dependants.DEP.careEligible) >= 2
+      and line.US.careDeemedMonths + spouse.line.US.careDeemedMonths > 0)),
+      unsupported("A qualifying person for the care credit has no social security number, ITIN or ATIN: dependent care benefits for their care can still be excluded on Form 2441, Part III, but the credit can't count them, which this app doesn't work out apart"),
+      line.US.careExpenses)
+    source: "Form 2441, line 16: qualified expenses incurred in {year} for the care of your qualifying person(s) (2441 instructions, line 16)"
   F2441.17:
     label: The smaller of line 15 and line 16
     formula: "min(line.F2441.15, line.F2441.16)"

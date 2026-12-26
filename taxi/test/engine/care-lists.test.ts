@@ -158,13 +158,14 @@ describe("who Form 2441 line 2 and IT-216 line 3 list, and how (SUG-8395)", () =
 
   it("doesn't list a claimable filer's child who can care for themselves, beside a disabled parent with care", () => {
     // A filer who can be claimed by someone else, with a parent who can't care for themselves and Lou, 6, who can, with
-    // a care answer kept from before (#72's e2e E13): line 2 counts the parent alone, and both forms list only them.
+    // a care answer kept from before (#72's e2e E13): line 2 counts the parent alone, and both forms list only them. Her
+    // social security number is asked too, as every qualifying person's (incident SUG-8918, C1).
     const input = golden("ny-claimable-disabled-child");
     input.family.dependants[0] = {
       id: "d1",
       name: "June Moreau",
       birthDate: "1950-08-08",
-      answers: { relationship: "parent", monthsWithYou: "12", grossIncome: "3000", supportedByYou: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, cantCareForSelf: true, careExpenses: "4000" },
+      answers: { relationship: "parent", monthsWithYou: "12", grossIncome: "3000", supportedByYou: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, cantCareForSelf: true, careExpenses: "4000", hasSSN: true },
     };
     const evaluation = new Evaluation(rules, input);
     expect(evaluation.line("p1", "F2441.2").value?.toString()).toBe("1");

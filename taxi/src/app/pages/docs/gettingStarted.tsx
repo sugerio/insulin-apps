@@ -46,9 +46,10 @@ export const gettingStarted: DocTopic = {
             Personal info asks each person's state. For a California resident, Taxi also prepares California's Form 540 (with Schedule CA, the
             California earned income tax credit and the renter's credit), and for a New York resident New York's Form IT-201 (with the New York
             City tax, the Empire State child credit and Form IT-2), each printed after the federal forms on the state's own forms and mailed apart
-            (New York's amounts with a minus sign for a loss and no commas, as New York asks).
-            Virginia's Form 760 comes with the 2026 US year, when <b>Returns</b> offers it. Ohio's 2026 return (Form IT 1040) comes when Taxi
-            offers 2026 for the United States.
+            (New York's amounts with a minus sign for a loss and no commas, as New York asks). California's Franchise Tax Board and New York's
+            Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs
+            their approval: Finish and the worksheet say so.
+            For 2026, it also prepares Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's PA-40 for their full-year residents.
             For another state, it prepares the federal return only. A state's return is a full-year resident's: it says so, and isn't printed,
             for a part-year resident or nonresident, state tax withheld for another state, or a couple filing jointly who lived in two states. For a
             Washington resident, Finish says when Washington's capital gains excise tax return, which Taxi doesn't prepare, is due (from
@@ -72,16 +73,23 @@ export const gettingStarted: DocTopic = {
             producers): it says so on the return.
           </p>
           <p>
-            <b>Tax years:</b> Taxi prepares 2025 returns, for Canada and for the United States, and 2026 Canadian returns: the T1 with every
-            province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident. A new tax year opens one country at a time, once
-            all of its rules for that country are in: until then <b>Returns</b> doesn't offer it there, as for the United States' 2026. Each year
-            prints only on its own year's forms, never on an earlier year's. The agencies put out a year's forms from December to February, so
-            while some of the forms your return needs aren't out yet, <b>Finish</b> says it isn't ready to file and names each one by agency (the
-            IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the CRA, Revenu Québec, or a state's own
-            agency, for a state whose rules come before its forms), and the download holds the forms that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms) aren't
-            out yet: a 2026 return is worked out like a 2025 one, but Finish names its forms as not out yet, and the download is the worksheet
-            alone until they are. Once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by hand, as for 2025: Taxi
-            doesn't fill them in. Don't file until every form is out. See <DocLink to="tax-basics" section="canadian-2026">2026 Canadian returns</DocLink>.
+            <b>Tax years:</b> Taxi prepares 2025 and 2026 returns, for Canada and for the United States. For 2026, that is the T1 with every
+            province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return (Form 1040), with California's
+            Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's PA-40 for their residents, worked out
+            with the 2026 rules. A new tax year opens one country at a time,
+            once all of its rules for that country are in: until then <b>Returns</b> doesn't offer it there. Each year prints only on its own
+            year's forms, never on an earlier year's. The agencies put out a year's forms from December to February, so while some of the forms
+            your return needs aren't out yet, <b>Finish</b> says it isn't ready to file and names each one by agency (the IRS, California's
+            Franchise Tax Board, New York's Department of Taxation and Finance, the CRA, Revenu Québec, or a state's own agency, for a state whose
+            rules come before its forms), and the download holds the forms that are out and the worksheet. The 2026 Canadian forms (the T1, the
+            TP-1 and the provincial and territorial forms) aren't out yet, nor are all of the IRS's, California's and New York's 2026 forms, and
+            Taxi prints on none of them yet: a 2026 return is worked out with its year's rules, but Finish names its forms as not out yet, and the
+            download is the worksheet alone until they are. Once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by
+            hand, as for 2025: Taxi doesn't fill them in. California's 2026 AGI limitation amounts aren't published yet either, so a
+            California return they could change (a federal AGI over 2025's amounts, $252,203 filing single) isn't worked out until
+            they are. Don't file until every form is out. See{" "}
+            <DocLink to="tax-basics" section="canadian-2026">2026 Canadian returns</DocLink> and{" "}
+            <DocLink to="us-tax-basics" section="us-2026">2026 US returns</DocLink>.
           </p>
         </>
       ),
@@ -113,7 +121,9 @@ export const gettingStarted: DocTopic = {
               added, since they have no return here, but a receipt for them (a medical or child care receipt) is. A slip whose name matches no one in the
               year stays in this return, marked to check whose it is. A file with the same name as one in this return replaces it and the slips read from it, and is read again. A file
               with the same content as one under another name isn't saved again, nor is a slip that adds nothing to one already here. A reading with anything more
-              (a clearer scan, say) is added as a slip of its own: when it may be the same slip as one already here, the message says so, to check at Confirm. A file uploaded by mistake can be deleted,
+              (a clearer scan, say) is added as a slip of its own: when it may be the same slip as one already here, the message says so, to check at Confirm. The boxes a
+              question's help tells you to lower from what is printed (a 1099-DIV's box 1b and 7, a 1099-INT's box 6) aren't compared, so a copy as printed is
+              still marked as maybe the same slip. A file uploaded by mistake can be deleted,
               with the slips read from it. Choosing a file's name downloads it as it was uploaded. You can also type slips in at Confirm.
             </li>
             <li>
@@ -158,7 +168,7 @@ export const gettingStarted: DocTopic = {
               removed it (it closes, saying so). A box AI couldn't read at all shows as <i>couldn't be read</i>: enter it with
               Edit (0 if it is blank on the paper slip) before the slip can be confirmed. A T5008 often has no cost (box 20): type it in from your records, or the gain
               can't be worked out. Changing a slip makes it unconfirmed again. A slip that may be the same as one above it (the same kind, from the same issuer,
-              with no box holding a different amount) says so: if it is, remove one; if they're different slips, keep both. A slip that is the other
+              with no box holding a different amount, leaving out the boxes you were told to lower) says so: if it is, remove one; if they're different slips, keep both. A slip that is the other
               person's can be moved to their return.
             </li>
             <li>

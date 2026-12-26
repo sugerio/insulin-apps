@@ -105,8 +105,9 @@ questions:
       Tuition and required fees for a university, college, vocational school or other school after high school that
       can take part in federal student aid. A Form 1098-T from the school shows what it received. It can give you the
       American opportunity credit or the lifetime learning credit (Form 8863). Married, you take them only on a joint
-      return, or as head of household when you lived apart from your spouse with your child: not as head of household
-      only because your spouse was a nonresident alien. Each dependant's expenses are asked under their name.
+      return, or as head of household when you lived apart from your spouse with your child, and only if your spouse
+      wasn't a nonresident alien at any time in {year} (unless you chose to treat them as a resident on a joint return).
+      Each dependant's expenses are asked under their name.
     default: false
   # The expenses are asked before the credit is chosen, so the help says what each credit counts: the 8863 instructions'
   # Qualified Education Expenses (books for the lifetime learning credit only if paid to the school, p. 4), Adjusted
@@ -219,25 +220,39 @@ lines:
   # Who can take the credits and the student loan interest deduction: not someone another person claims as a dependent
   # (someone who could be claimed but isn't can take them; incident SUG-8916 D5); for the credits, a joint return if
   # married (US.marriedNotJoint: filing separately, or head of household only through a nonresident-alien spouse;
-  # incident SUG-10080), and for the deduction, not filing separately. Whether someone can claim you still decides the
-  # standard deduction (line 12a, US.claimable) and the earned income credit.
+  # incident SUG-10080) and no spouse who was a nonresident alien (US.hohNraSpouse), and for the deduction, not filing
+  # separately (Pub. 970, which Chengjun Yuan's answer to Q1 of SUG-10060 follows). Whether someone can claim you still
+  # decides the standard deduction (line 12a, US.claimable) and the earned income credit.
   US.ownClaimedOnAnother:
     label: Someone claims this person as a dependent on their return (1 for yes)
     formula: "if(answer.canBeClaimed, if(answer.claimedAsDependent, 1, 0), 0)"
   US.claimedOnAnother:
     label: Someone claims you, or your spouse on a joint return, as a dependent on their return (1 for yes)
     formula: "if(line.US.ownClaimedOnAnother == 1, 1, if(line.US.joint == 1, spouse.line.US.ownClaimedOnAnother, 0))"
+  # A married head of household whose spouse was a nonresident alien at some time in the year, and who didn't choose to
+  # treat them as a resident (that choice is a joint return): with the spouse's return prepared here, its residency
+  # (person.residentAllYear, year.yaml), as F8960.14 reads it; without it, the answer US.considerUnmarried already asked
+  # of every married head of household, so nothing new is asked.
+  US.hohNraSpouse:
+    label: Married head of household whose spouse was a nonresident alien for some or all of {year} (1 for yes)
+    formula: "if(line.US.marriedHoh == 1, if(family.partnerInYear, if(spouse.person.residentAllYear, 0, 1), if(answer.spouseNonresidentAlien, 1, 0)), 0)"
+    source: "Pub. 501, Head of Household, Considered Unmarried: your spouse was a nonresident alien at any time during the year (foreign.yaml)"
+  # Married and not filing a joint return (US.marriedNotJoint) is a separate return, or a married head of household who
+  # isn't unmarried under 7703(b). A married head of household whose spouse isn't a nonresident alien is head of
+  # household only by 7703(b), and one whose spouse is takes no credit on any route (item 3), so testing US.separate and
+  # US.hohNraSpouse gives the same as testing US.marriedNotJoint too, without asking whether they lived apart.
   US.educationAllowed:
     label: This return can take the education credits (1 for yes)
-    formula: "if(line.US.marriedNotJoint == 1, 0, if(line.US.claimedOnAnother == 1, 0, 1))"
+    formula: "if(line.US.separate == 1, 0, if(line.US.hohNraSpouse == 1, 0, if(line.US.claimedOnAnother == 1, 0, 1)))"
     source: >-
-      8863 instructions, Who Can Claim an Education Credit: not married filing separately, and not someone listed as a
-      dependent on another's return. Married and not filing a joint return, no credit: "If the taxpayer is a married
-      individual (within the meaning of section 7703), this section shall apply only if the taxpayer and the taxpayer's
-      spouse file a joint return for the taxable year" (IRC 25A(g)(6): US.marriedNotJoint), so head of household only
-      through a nonresident-alien spouse takes none either (8863 instructions, Who Cannot Claim a Credit, item 3: "You
-      (or your spouse) were a nonresident alien for any part of {year} and didn't elect to be treated as a resident
-      alien for tax purposes"; Pub. 970, chapters 2 and 3)
+      8863 instructions, Who Cannot Claim a Credit: "2. Your filing status is married filing separately"; "3. You (or
+      your spouse) were a nonresident alien for any part of {year} and didn't elect to be treated as a resident alien for
+      tax purposes" (US.hohNraSpouse; Pub. 970, chapters 2 and 3), which Chengjun Yuan's answer to Q2 of SUG-10060
+      (incident SUG-10080) follows, so a head of household who lived apart from a nonresident-alien spouse takes none
+      either, although IRC 25A(g)(6) with 7703(b) would allow it; and not someone listed as a dependent on another's
+      return. Married and not filing a joint return, no credit: "If the taxpayer is a married individual (within the
+      meaning of section 7703), this section shall apply only if the taxpayer and the taxpayer's spouse file a joint
+      return for the taxable year" (IRC 25A(g)(6): US.marriedNotJoint)
   US.studentLoanAllowed:
     label: This return can take the student loan interest deduction (1 for yes)
     formula: "if(line.US.separate == 1, 0, if(line.US.claimedOnAnother == 1, 0, 1))"
@@ -245,9 +260,8 @@ lines:
       Instructions, Schedule 1, line 21: not married filing separately, and "You, or your spouse if filing jointly, aren't
       claimed as a dependent on someone else's (such as your parent's) {year} tax return"; Pub. 970, ch. 4: no one else is
       claiming you as a dependent on their tax return
-  # Whether someone claims you is asked only of someone who can be claimed and paid for education. The guard first is
-  # US.separate, not US.marriedNotJoint, so a married head of household is asked whether they lived apart
-  # (US.livingApart) only once they say they paid for education, where US.educationAllowed reads it.
+  # Whether someone claims you is asked only of someone who can be claimed and paid for education. US.educationAllowed
+  # never asks whether a married head of household lived apart from their spouse (US.hohNraSpouse).
   US.educationAsked:
     label: You, or your spouse on a joint return, paid for higher education, and this return can take the credits (1 for yes)
     formula: >-

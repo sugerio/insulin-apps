@@ -156,7 +156,10 @@ brings nothing over and says why.
 
 This part is about the United States. A U.S. citizen or resident files Form 1040 for each calendar year with the IRS
 (the Internal Revenue Service). It reports income, takes deductions and credits, and works out the federal tax. Each
-state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York.
+state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York, and
+prints them on the IRS's and the state's own forms. California's Franchise Tax Board and New York's Department of
+Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs their
+approval: Finish and the worksheet say so.
 
 - **The deadline.** The return and any tax you owe are due on April 15 of the year after the tax year, the regular due
   date. When a deadline falls on a Saturday, a Sunday or a legal holiday in the District of Columbia (Emancipation Day,
@@ -178,7 +181,10 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   and permanently and totally disabled) or a qualifying relative (someone related to you, or who lived with you all year, with gross income under $5,200 for 2025, whose
   support you paid over half of). Someone who is another person's qualifying child is never your qualifying relative,
   whether or not that person claims them, unless that person doesn't have to file a return and files none, or files only
-  to get back tax withheld or estimated tax paid. Head of household needs, besides being unmarried, either a qualifying
+  to get back tax withheld or estimated tax paid. A relative's gross income leaves out what someone permanently and
+  totally disabled earned at a sheltered workshop, where the medical care is the main reason they are there. When no one
+  paid over half of a relative's support but you and others did together, a multiple support agreement (Form 2120) can
+  let one of you who paid over 10% claim them. Head of household needs, besides being unmarried, either a qualifying
   person who lived with you more than half the year in a home whose cost you paid over half of, or your father or mother
   (by birth or adoption), your dependent, whose own home (or rest home) you paid over half the cost of for the whole
   year: they don't have to live with you. A grandparent or stepparent qualifies you only by living with you more than
@@ -213,20 +219,26 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   year of your child, stepchild or foster child whom you can claim (with their number) or released to their other
   parent. Being considered unmarried is for head of household only: the earned income credit and the credit for child
   care each ask, of a married person, that you lived apart all of the last 6 months of the year (for the earned income
-  credit, a written separation agreement counts too, below), and the deductions for seniors, tips and overtime and the
-  education credits need a joint return unless you lived apart that way with your child (below). A qualifying surviving
+  credit, a written separation agreement counts too, below); the deductions for seniors, tips and overtime need a joint
+  return, and married filing separately's limits apply, unless you lived apart that way with your child; and the
+  education credits need, besides, a spouse who wasn't a nonresident alien (below). A qualifying surviving
   spouse's child, or stepchild, must have lived with you all year and be your dependent, or would be but for their gross
   income, their joint return or someone being able to claim you; you need their number (one already issued when they
   aren't listed as your dependent), and you must have been able to file jointly for the year your spouse died. In Taxi, a dependant's card asks whether someone who isn't a U.S. citizen,
   national or resident alien lives in Canada or Mexico, and, of a child who is neither or who has no number, whether
-  they were married at the end of the year.
+  they were married at the end of the year. When you didn't pay over half of the support of someone who meets a
+  qualifying relative's other tests, and their card doesn't say they paid over half of it themselves, it asks whether a
+  multiple support agreement lets you claim them: Taxi doesn't work one out yet, so a yes is refused and the return isn't
+  printed.
 - **The earned income credit.** A refundable credit for a worker with a low income (Form 1040, line 27a), from the IRS's
   EIC Table. It needs earned income, and an AGI, under the limit for the number of qualifying children with a valid
   social security number; investment income of $11,950 or less for 2025; a social security number valid for work for
   you, and for your spouse filing jointly; and no foreign earned income exclusion (Form 2555). A qualifying child for it
   is your child, stepchild, foster child, brother or sister, or a descendant of one; under 19 at the end of the year and
   younger than you (or your spouse, filing jointly), or under 24, a full-time student and younger, or any age and
-  permanently and totally disabled; who lived with you in the United States for more than half the year. Born on the same
+  permanently and totally disabled; who lived with you in the United States for more than half the year. A child married
+  at the end of the year counts only if you can claim them as your dependent, or could but for releasing the claim to
+  them to their other parent. Born on the same
   day as you isn't younger. A child you adopted, or who was placed with you for adoption or as a foster child, during the
   year counts as having lived with you more than half of it when your home was their main home for more than half the
   time since, and all of it when it was their home the entire time since. Without a qualifying child, you (or your spouse
@@ -249,7 +261,9 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   special rule. Line 27c, "If you do not want to claim the EIC", is checked where the line 27a instructions say so. In
   Taxi, Personal info asks, last and only where it decides, whether you could be someone else's qualifying child (never
   filing jointly); whether the person who can claim you files only to get back tax withheld (with no qualifying child);
-  whether a married person who didn't live apart is separated under a written agreement; whether a child who lived with
+  whether a married person who didn't live apart is separated under a written agreement; whether a qualifying child for
+  the credit whom you can't list as your dependent, and didn't release to their other parent, was married at the end of
+  the year; whether a child who lived with
   you 6 months or less was adopted or placed with you during the year; and, when you (or your spouse, filing jointly)
   lived outside the United States on December 31, a child's months with you in the United States, which Schedule EIC's
   line 6 then shows.
@@ -270,15 +284,48 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   from 2026). Codes D, E, F, G, S, AA, BB and EE over the lowest plan limit ($16,500 for 2025, $17,000 for 2026), not
   all designated Roth contributions (AA, BB and EE), ask whether they were over your plan's limit, and code P whether your moving expenses were different: a Yes isn't worked
   out yet. With W-2 wages or a business, Taxi asks whether you received Medicaid waiver payments for caring for
-  someone who lived in your home with you, which may be nontaxable (Schedule 1, line 8s): a Yes isn't worked out yet. A Form 1099-INT from a bank that paid you $10 or more of interest (bond premium in its boxes 11 to 13 isn't
-  worked out yet: the return says so), and a Form 1099-DIV for dividends. A Form 1099-B from a broker for what you sold. A Form 1099-R for
-  money from an IRA or pension, and a Form SSA-1099 for social security benefits. A Form 1099-NEC from a business that
+  someone who lived in your home with you, which may be nontaxable (Schedule 1, line 8s): a Yes isn't worked out yet.
+  It also asks whether some of your wages were for work you did as an inmate in a penal institution: those go on
+  Schedule 1, line 8u, not line 1a, and aren't earned income for the earned income credit or California's, so a Yes
+  isn't worked out yet either. A Form 1099-INT from a bank that paid you $10 or more of interest (bond premium in its boxes 11 to 13 isn't
+  worked out yet: the return says so), and a Form 1099-DIV for dividends. Taxi asks about what they don't show or
+  that changes them: original issue discount on a Form 1099-OID, a seller-financed mortgage's interest, amounts you
+  received as a nominee, nondividend distributions (box 3) more than the basis left in the shares, and REIT dividends
+  (box 5) on shares held 45 days or less, none of which is worked out yet, so a Yes keeps the return from printing.
+  Foreign tax in box 7 of a 1099-DIV or box 6 of a 1099-INT counts only on shares or bonds held at least 16 days of the
+  31 days that began 15 days before the ex-dividend date (for interest, before your right to it arose; more for some
+  preferred stock), not counting days your risk of loss was reduced, when you weren't obligated to pay the amounts to
+  someone else, and only the part legally owed and not refundable or reduced under a tax treaty. Everyone
+  is asked about financial accounts in another country (Schedule B and the FBAR) and about a foreign trust (Form 3520,
+  which Taxi doesn't take; a Canadian RRSP, RRIF or other Canadian retirement plan isn't counted, as it needs no Form
+  3520). A Form 1099-B from a broker for what you sold. A Form 1099-R for
+  money from an IRA or pension, and a Form SSA-1099 for social security benefits. A plan's disability pension (code 3
+  on a Form 1099-R) received before the minimum retirement age your employer's plan sets is earned income on line 1h,
+  not a pension on lines 5a and 5b: Taxi asks, and a Yes isn't worked out yet. Taxi doesn't take a Form RRB-1099 or
+  RRB-1099-R from the Railroad Retirement Board yet (an RRB-1099-R shows no distribution code, and its taxable part is
+  figured with the Simplified Method or the General Rule): answer Yes to Other income for either, and the return says
+  so. A Form 1099-NEC from a business that
   paid you $600 or more as a contractor; notary public fees in your business (no self-employment tax) and a loss
   carried forward to Form 8995 from last year aren't worked out yet, so Taxi asks about them and says so. A Form 1098 for mortgage interest, a Form 1098-T from a college, and a Form
   1098-E from a lender that received $600 or more of student loan interest.
+- **Other taxes and credits.** Schedule 2 adds taxes other than the income tax, and Schedule 3 takes credits other than
+  those on Form 1040 itself. Taxi works out self-employment tax, the alternative minimum tax, the net investment income
+  tax, Additional Medicare Tax and the 10% tax on an early distribution with code 1, and asks each person whether they
+  owe another tax listed on Schedule 2 (such as tax on a 529 plan, Coverdell ESA or ABLE distribution not used for its
+  purpose, on excess contributions or a required minimum distribution not taken, social security and Medicare tax on
+  unreported tips or Form 8919 wages, household employment taxes, or the recapture of a credit or a federal mortgage
+  subsidy): a Yes isn't worked out yet, and the return says so instead of printing. Finish and the worksheet name the
+  credits a return doesn't claim yet: the residential clean energy credit (Form 5695), the general business credit (Form
+  3800), the credit for prior year minimum tax (Form 8801), the adoption credit (Form 8839), the credit for the elderly
+  or disabled (Schedule R), the clean vehicle credits (Form 8936), the mortgage interest credit (Form 8396), the District
+  of Columbia first-time homebuyer credit (Form 8859), the credit for federal tax on fuels (Form 4136), and the other
+  credits of Schedule 3, lines 6 and 13. A credit left out makes the tax higher, never lower, so the return still prints.
 - **The standard deduction or itemizing.** Most people take the standard deduction. For 2025 it is $15,750 for a
   single person or for each spouse filing separately, $31,500 for a married couple filing jointly, and $23,625 for a
-  head of household. It is larger at 65 or older and for a blind person. You itemize instead (Schedule A) when your
+  head of household. It is larger at 65 or older and for a blind person. Filing separately, your spouse's boxes for 65 or
+  older and blind count too when your spouse had no income, isn't filing a return and can't be claimed as someone's
+  dependent: in Taxi, Personal info asks about that spouse when their return isn't prepared here (and they don't itemize
+  on their own), and a yes is refused, as Taxi doesn't work their boxes out yet. You itemize instead (Schedule A) when your
   mortgage interest, state and local taxes, gifts to charity and large medical expenses add up to more. If you can take
   the standard deduction, you may still choose to itemize when the standard deduction is larger (the box on Schedule A,
   line 18 for 2025 and line 19 for 2026), which can cost less if you owe the alternative minimum tax or the net
@@ -337,18 +384,28 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   of a Form 1099-NEC (or box 13a of a Form 1099-MISC, or box 1c of a Form 1099-K, which Taxi doesn't read yet), each
   business's up to its net income. Taxi doesn't work out a business's tips when the deduction is limited (more than
   $25,000 of tips, or modified AGI of $151,000 or more, $301,000 jointly): it says so.
-- **Married, without a joint return.** The deductions for seniors, tips and overtime, and the education credits (the
-  American opportunity and lifetime learning credits, Form 8863), are a married person's only on a joint return: none
-  when married filing separately, and none as head of household when you are considered unmarried only because your
-  spouse was a nonresident alien, which is for head of household only. A married person who lived apart from their
-  spouse all of the last 6 months of the year, paid over half the cost of their home, and whose child, stepchild or
-  foster child, whom they can claim (with their number) or released to their other parent, lived there more than half
-  the year is considered unmarried for these too, whether or not the spouse was a nonresident alien, so they get them as
-  any head of household does. In Taxi, Personal info asks a head of household
-  married to a nonresident alien, with a child at home, whether they lived apart, when they are 65 or older, have tips
-  or overtime, or paid for education. The car loan interest deduction needs no joint return.
+- **Married, without a joint return.** The deductions for seniors, tips and overtime are a married person's only on a
+  joint return: none when married filing separately, and none as head of household when you are considered unmarried
+  only because your spouse was a nonresident alien, which is for head of household only. Such a head of household also
+  has married filing separately's limits where the law gives a married person filing a separate return limits of their
+  own: on state and local taxes (half the limit, reduced from half the income), on a capital loss ($1,500), on mortgage
+  debt ($375,000) and, from 2026, on mortgage insurance premiums (reduced from $50,000 of AGI), and on the alternative
+  minimum tax's 26% band (half as wide). The standard deduction, the tax rates, the AMT exemption and the student loan
+  interest deduction stay head of household's. A married person who lived apart from their spouse all of the last 6
+  months of the year, paid over half the cost of their home, and whose child, stepchild or foster child, whom they can
+  claim (with their number) or released to their other parent, lived there more than half the year is considered
+  unmarried for all of these too, whether or not the spouse was a nonresident alien, so they get them as any head of
+  household does. The education credits (the American opportunity and lifetime learning credits, Form 8863) need a
+  joint return too, unless you lived apart that way, and the IRS's instructions for Form 8863 allow none when your
+  spouse was a nonresident alien at any time in the year and you didn't choose to treat them as a resident (a joint
+  return), living apart or not. In Taxi,
+  Personal info asks a head of household married to a nonresident alien, with a child at home, whether they lived
+  apart when it changes an amount: when they are 65 or older or have tips or overtime, or when one of those limits could
+  cut a deduction. Mortgage interest on more than $375,000 of debt is then limited with Pub. 936, which Taxi doesn't
+  work out: it says so. The car loan interest deduction needs no joint return.
 - **Capital gains.** A gain on something you held more than a year, and qualified dividends, are taxed at 0%, 15% or
-  20%, less than other income. A capital loss lowers your income by $3,000 at most in a year; the rest carries over,
+  20%, less than other income. A capital loss lowers your income by $3,000 at most in a year ($1,500 filing separately,
+  or as head of household only because your spouse was a nonresident alien); the rest carries over,
   worked out on the Capital Loss Carryover Worksheet in the next year's Instructions for Schedule D. Qualified dividends
   are part of the ordinary dividends, and some in box 1b of a Form 1099-DIV aren't qualified for you, such as those on
   shares held less than 61 days of the 121 days around the ex-dividend date.
@@ -370,7 +427,9 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   undistributed capital gain (Form 2439) or a gain on property destroyed, stolen or condemned (Form 4684 for a casualty
   or theft), and a loan you made or a stock or bond you owned that became worthless.
 - **The alternative minimum tax.** A second way of working out the tax, with fewer deductions. You pay the larger of
-  the two. Few people owe it. Taxi works it out on Form 6251, but not for someone married filing separately whose
+  the two. Few people owe it. Filing separately, or as head of household only because your spouse was a nonresident
+  alien, its 26% rate stops at half the amount (Form 6251, lines 7, 18 and 39); such a head of household keeps head of
+  household's exemption. Taxi works it out on Form 6251, but not for someone married filing separately whose
   alternative minimum taxable income (line 4) is over $900,350 for 2025: the form then adds part of the exemption back,
   which Taxi doesn't work out yet, so it says so instead of giving the tax. With Form 1116 or Form 2555, see "The
   alternative minimum tax with Form 1116 or Form 2555", below.
@@ -452,8 +511,7 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   there, on a separate return (Form SD 100), and many cities and villages tax wages and business profits, on a return
   filed with the city or village, or with the agency that collects its tax, such as the Regional Income Tax Agency
   (RITA) or the Central Collection Agency (CCA).
-  In Taxi, Ohio's 2026 return comes when Taxi offers 2026 for the United States: its rules are ready. For a full-year
-  Ohio resident, Taxi then prepares Form IT 1040 with the Schedules of Adjustments, Business Income, Credits,
+  In Taxi, for 2026, a full-year Ohio resident gets Form IT 1040 with the Schedules of Adjustments, Business Income, Credits,
   Dependents and Ohio Withholding. It works out the tax from your federal AGI, with Ohio's deductions for social
   security, U.S. bond interest, military pay and retirement, 529 contributions and medical expenses, and the
   retirement income, senior citizen, child care, exemption, joint filing and earned income credits. It doesn't prepare
@@ -489,8 +547,7 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   Working Pennsylvanians Tax Credit, 10% of the federal earned income credit, is worked out by the Department of Revenue.
   A resident with wages or self-employment income also files a local earned income tax return with the local tax
   collector, outside Philadelphia; a Philadelphia resident owes the City's Wage Tax and School Income Tax instead.
-  In Taxi, Pennsylvania's 2026 return comes
-  when 2026 US returns open: for a full-year resident, Taxi will then prepare the PA-40 with the federal return,
+  In Taxi, for 2026, a full-year resident gets the PA-40 with the federal return,
   including tax forgiveness, the care credit, and the 529, ABLE, HSA and student loan deductions. It doesn't prepare
   part-year or nonresident returns, the credit for tax paid to another state, unreimbursed employee expenses or
   restricted tax credits, and says so. It only estimates the Working Pennsylvanians Tax Credit. Taxi tells you about,
@@ -511,15 +568,22 @@ changes:
   part of it) over, down to 35%. Over $75,000 ($150,000 filing jointly) it goes down one more point for each $2,000
   ($4,000 jointly), to 20%. Up to $7,500 of dependent care benefits is tax free: $3,750 married and filing separately, or
   married as head of household, unless you lived apart from your spouse all of the last 6 months of the year and paid
-  over half the cost of keeping up your home, where the person in care lived more than half the year.
+  over half the cost of keeping up your home, where the person in care lived more than half the year. As for 2025, each
+  qualifying person needs a social security number, an ITIN or an ATIN (an ITIN applied for or renewed with Form W-7
+  sent with the return counts only for a dependent the return lists); filing jointly, a spouse with no wages who was a
+  full-time student for some part of each of 5 or more months of the year counts as earning $250 for each of those
+  months ($500 with two or more qualifying persons), and with fewer than 5 months, none; and a child born on January 1,
+  2013 is 13 all of 2026, so isn't a qualifying person as a child under 13. A spouse who couldn't care for themselves
+  is a qualifying person too, which Taxi doesn't list yet: the return says so.
 - **Gifts to charity without itemizing.** Cash gifts to most charities, up to $1,000 ($2,000 filing jointly), are
   deducted on Form 1040 line 12f with the standard deduction. Gifts that set up or add to a donor-advised fund, and gifts
   to a supporting organization, a private foundation that isn't an operating foundation (unless it is a 50% limit
   organization, IRS Pub. 526), a veterans' organization that isn't federally chartered, a fraternal lodge or a nonprofit
   cemetery, don't count there; Schedule A still counts them.
 - **Itemizing (Schedule A).** Gifts to charity count only for the part over 0.5% of your AGI. Mortgage insurance
-  premiums (box 5 of Form 1098) are deductible again, less 10% for each $1,000 ($500 married filing separately), or part
-  of it, of AGI over $100,000 ($50,000), and none over $109,000 ($54,500). Premiums paid for periods after 2026 are
+  premiums (box 5 of Form 1098) are deductible again, less 10% for each $1,000 ($500 married filing separately, or as
+  head of household only because your spouse was a nonresident alien), or part of it, of AGI over $100,000 ($50,000),
+  and none over $109,000 ($54,500). Premiums paid for periods after 2026 are
   spread over the loan's term or 84 months, whichever is shorter (not those for insurance from the Department of Veterans
   Affairs or the Rural Housing Service). In the 37% bracket, the itemized deductions are cut by 2/37 of the smaller of
   them and the income in that bracket (the IRS's worksheet multiplies by 5.4%); that cut doesn't apply to the
@@ -553,8 +617,53 @@ changes:
   them in box 1b, a Form 1099-MISC in box 13a or a Form 1099-K in box 1c, and not those of a form whose occupation code
   (box 1c of a 1099-NEC) is only 000: those tips aren't qualified tips.
 
-In Taxi, **Returns** doesn't offer 2026 for the United States yet. Once it does, a 2026 return is worked out with these
-changes. Taxi asks Schedule 3-A's two questions in the IRS's words on **Credits**, only when line 6 is more than 0: "Do
+### California and New York in 2026
+
+California indexes its amounts by 3.4% (a standard deduction of $5,900, or $11,800 filing jointly or as head of
+household; a personal exemption credit of $158 and a dependent exemption credit of $491). It follows the federal law as
+it was on January 1, 2025, so the 2026 federal changes don't reach Form 540, but one: its child and dependent care
+credit, a share of the federal credit, uses the federal 2026 rate. It keeps the $5,000 limit on tax-free dependent care
+benefits ($2,500 married filing separately), so what the federal return leaves out over it is added to California
+income on Schedule CA, and FTB 3506 counts the care left after the $5,000. Its itemized deductions start from Schedule A
+before the 0.5% floor on gifts and the cut in the 37% bracket. The California earned income tax credit is for earned
+income and AGI under $34,051, and is at least $1 for anyone who qualifies; the Young Child and Foster Youth Tax Credits
+are up to $1,229.
+
+New York lowers its first five rates by 0.1 point (3.90% to 5.90%) and subtracts the federal deduction for qualified
+tips, up to $25,000. Its child and dependent care credit is its own from 2026, refundable: 55% of the care with New York
+AGI of $15,000 or less, falling with income to 4% from $219,000, on care not paid by a dependent care account, up to
+$3,000 for one person ($6,000, $7,500, $8,500 or $9,000 for two to five or more) and up to the earned income (filing
+jointly, the lower of the two). It counts a child under 13 at the end of the year, so not one who turned 13 during it,
+whom the federal credit counts until the birthday, and each one it counts, on Form IT-216's line 1, needs a social
+security number or an ITIN the IRS has issued. The New York City credit is a share of it for the children under 4.
+Gifts to charity on
+Form IT-196 are those Schedule A allows, after the 0.5% floor. The MCTMT starts at $150,000 of self-employment earnings
+in each zone. The Empire State child credit is $500 for each child of 4 to 16 in 2026 and 2027, up from $330.
+
+In Taxi, a 2026 California or New York return asks once, on Personal info, whether you lived all of 2026 in the state
+you lived in on December 31, and a W-2 with wages or tax for another state stops it, as for any state's return. Taxi
+gives the 2026 Empire State child credit, $500 for a child of 4 to 16. California doesn't allow
+the mortgage insurance premiums of a Form 1098's box 5: a California return that itemizes takes them out on Schedule CA. California's 2026 AGI
+limitation amounts aren't published yet, so Taxi doesn't prepare a California return with a federal AGI over 2025's
+amounts ($252,203, or $504,411 filing jointly and $378,310 as head of household) until they are. A New York return with
+care expenses isn't worked out where its care credit may differ from what Taxi can work out: for a married head of
+household who didn't live apart from their spouse for the last 6 months of the year, for a child under 13 who is your
+dependent as a qualifying relative, for someone who can't care for themselves and isn't your dependent, or for someone in
+care who isn't your dependent, such as a child you released to their other parent, while their ITIN is applied for or
+renewed. As for 2025,
+New York's 2026 care credit is 0, and Form IT-216 isn't filed, while an ITIN is applied for with Form W-7 for someone it
+counts, for you or for your spouse filing jointly (Finish says how to claim it once the number comes), and isn't worked
+out for someone with an ATIN; California's FTB 3506 leaves out a dependent whose ITIN is applied for.
+
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's
+Form IT-201, Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's PA-40 for their residents, worked out with the
+2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out yet, and Taxi prints on none of
+them yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
+California's Franchise Tax Board, New York's Department of Taxation and Finance, the Virginia and Ohio Departments of
+Taxation, the Pennsylvania Department of Revenue), and the download is the worksheet alone until they are. Taxi adds each form once it is out;
+don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
+change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says
+so. Taxi asks Schedule 3-A's two questions in the IRS's words on **Credits**, only when line 6 is more than 0: "Do
 you want to receive your federal public benefit?" and, after a Yes, "Are you or your spouse a U.S. citizen, U.S.
 national, or qualified alien?" on a joint return, or "Are you a U.S. citizen, U.S. national, or qualified alien?" on any
 other (a social security number valid for work doesn't answer it). Each is a Yes or a No to choose, never taken as a No,
@@ -603,9 +712,10 @@ blind box $800 more, and the tax is 2% to 5.75%. A couple filing jointly gets a 
 family at or under the poverty guideline can get a credit of $300 for each exemption, up to its tax, and a family with a
 federal earned income credit the refundable Virginia earned income credit, 20% of the federal one, whatever its income:
 it takes whichever is larger. Neither goes to a family that claims the age deduction or the 65 or older or blind
-exemptions, or to someone another taxpayer can claim. Virginia's return is due May 1.
+exemptions, or to someone another taxpayer can claim. A married person's income-based age deduction counts both
+spouses' income, and their family has the spouse in it, whatever their filing status. Virginia's return is due May 1.
 
-In Taxi, Virginia's 2026 return comes when **Returns** offers 2026 for the United States. Taxi will then prepare Form 760
+In Taxi, for 2026, a Virginia resident gets Form 760
 with Schedule ADJ and Virginia Schedule A, from your federal return: Virginia's standard or itemized deductions
 (Virginia's itemized deductions take medical expenses over 10% of AGI, and state and local taxes without the federal
 limit, with Virginia's own limit at a high income), its exemptions and age deduction, the deductions for child care and
@@ -617,8 +727,10 @@ earned income credit. Taxi doesn't prepare:
   income;
 - the return of someone 65 or older or blind who could take a low-income credit instead, of a couple filing separately
   at a low income or whose spouse has income Virginia subtracts, of someone filing separately whose spouse isn't in Taxi
-  when Virginia's age deduction or its low-income credit needs the spouse's income, or of someone whose federal return
-  gives back refundable credits on Schedule 3-A while claiming the earned income credit.
+  when Virginia's age deduction or its low-income credit needs the spouse's income, of a married person filing federal
+  head of household when the age deduction or the low-income credit needs the spouse's income, which Taxi doesn't add to
+  a head of household return yet, or of someone whose federal return gives back refundable credits on Schedule 3-A while
+  claiming the earned income credit.
 
 The return says so, and isn't printed. Taxi doesn't claim some of Virginia's deductions (such as foster care, long-term
 health care premiums, ABLEnow contributions or the $500 eligible educator deduction) or subtract a fund's dividends from

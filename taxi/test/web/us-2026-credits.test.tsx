@@ -2,19 +2,13 @@ import "./setup.ts";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { Person, TaxYear } from "#shared";
+import { Evaluation } from "../../src/app/shared/engine/evaluate.ts";
 import { OWNER, type TestServer } from "../support/server.ts";
 import { renderApp } from "./support.tsx";
 
-// Schedule 3-A's questions on Credits (SUG-4237, review findings F1 and F3 of PR #92). The US 2026 isn't open yet, so
-// this file opens it, as a later year's tests open theirs (test/support/later-year.ts): the year's own rules, open for
-// the United States too. Lines 7 and 8 have no default (Chengjun Yuan's Q1a on SUG-4246; TD 10064, preamble, part F):
+// Schedule 3-A's questions on Credits (SUG-4237, review findings F1 and F3 of PR #92), on a 2026 US return with the
+// year's own rules. Lines 7 and 8 have no default (Chengjun Yuan's Q1a on SUG-4246; TD 10064, preamble, part F):
 // leaving one isn't a No, so saving keeps it unanswered and the step says so.
-
-vi.mock("../../src/app/shared/rules/index.ts", async (importActual) => {
-  const actual = await importActual<typeof import("../../src/app/shared/rules/index.ts")>();
-  const openYears = (country: "ca" | "us") => [...new Set([...actual.openYears(country), ...(country === "us" ? [2026] : [])])].sort();
-  return { ...actual, openYears, isOpen: (country: "ca" | "us", year: number) => openYears(country).includes(year) };
-});
 
 const KEY = "2026-us";
 const LINE_7 = "Do you want to receive your federal public benefit?";
@@ -72,6 +66,17 @@ describe("Schedule 3-A's questions on Credits", () => {
     // Not a thing to add: a No declines the benefit, so it is never what isn't added, and it can't be removed.
     expect(screen.queryByRole("button", { name: `Add ${LINE_7}` })).toBeNull();
     expect(screen.queryByRole("button", { name: `Remove ${LINE_7}` })).toBeNull();
+  });
+
+  it("shows line 6 from the return without explaining it", async () => {
+    // Line 6's explanation writes out everything it reads, each time it is read: about two million values for Rosa. The
+    // step shows its amount on each render, and only a line opened on the Estimate or Finish is explained. Every
+    // explanation is written by explainKey, a private method.
+    const explain = vi.spyOn(Evaluation.prototype as unknown as { explainKey: () => unknown }, "explainKey");
+    await openCredits();
+    const fromSlips = await screen.findByRole("region", { name: "From your slips" });
+    expect(within(fromSlips).getByText("Federal public benefit (Schedule 3-A, line 6)").closest("li")!.textContent).toContain("$10,452.00");
+    expect(explain).not.toHaveBeenCalled();
   });
 
   it("saves the rest without line 7, and Save and continue stays and goes to it", async () => {

@@ -78,7 +78,10 @@
 "registeredPartnerInCommunityState":false,
 "qualifyingChildOfOther":"no",
 "wantsPublicBenefit":"yes",
-"publicBenefitEligible":"yes"
+"publicBenefitEligible":"yes",
+"hasOtherInterest":false,
+"foreignTrust":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[]

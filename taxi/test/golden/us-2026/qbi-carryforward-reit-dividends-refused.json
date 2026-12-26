@@ -40,7 +40,14 @@
 "paidHalfOfHome":false,
 "hasValidSSN":true,
 "qbiLossCarryforward":true,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"reitShortHeld":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

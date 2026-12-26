@@ -5,8 +5,8 @@
 #
 # A state's return refuses what this file refuses by adding line.ST.scope to its own scope line, which its tax reads, as
 # California's Form 540 adds CALSCOPE.return to its line 64 (test/engine/state-machinery.test.ts checks that every state
-# with a folder of its own does). California and New York, whose 2026 rules are still 2025's (states.yaml), refuse these
-# cases with their own lines and questions (CALSCOPE.residency, NYSCOPE.residency and their withholding lines).
+# with a folder of its own does). California's and New York's 2026 folders (states/ca/, states/ny/) read it in place of
+# their 2025 residency and withholding refusals and questions (CALSCOPE.residency, NYSCOPE.residency).
 
 questions:
   # Asked of a resident of a state whose return Taxi prepares, as California and New York ask theirs, on Personal info.

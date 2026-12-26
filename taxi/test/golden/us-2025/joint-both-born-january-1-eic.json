@@ -40,7 +40,12 @@
 "died":"no",
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -69,7 +74,11 @@
 "hasOtherSales":false,
 "paidForCare":false,
 "digitalAssets":false,
-"died":"no"
+"died":"no",
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[

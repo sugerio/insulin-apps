@@ -209,6 +209,19 @@ describe("compiling rule files", () => {
     expect(compileError(withBrackets(11))).toBe("rules/xx/2025/a.yaml, params.brackets: The base of bracket 2 is 11; the brackets below it give 10");
   });
 
+  it("takes a base printed as the printed base below it plus that bracket's tax, to the cent or to the dollar", () => {
+    // As New York's 2026 schedules print their bases: 17,928 is 8,391 + 161,650 × 5.9% = 17,928.35, to the dollar.
+    const brackets = (base3: number) => ({
+      label: "Brackets",
+      source: "s",
+      value: [{ upTo: 100, rate: "10.5%", base: 0 }, { upTo: 200, rate: "20.5%", base: 11 }, { rate: "30%", base: base3 }],
+    });
+    const withBrackets = (base3: number) => [year(2025, null, { "a.yaml": { ...base, params: { ...base.params, brackets: brackets(base3) } } })];
+    // The exact tax below (31), and the printed base below plus the bracket's tax (11 + 20.50) to the cent and to the dollar.
+    for (const base3 of [31, 31.5, 32]) expect(compileRules(withBrackets(base3), hash).params.brackets!.value, String(base3)).toHaveLength(3);
+    expect(compileError(withBrackets(33))).toBe("rules/xx/2025/a.yaml, params.brackets: The base of bracket 3 is 33; the brackets below it give 31");
+  });
+
   it("writes a ratio with its decimals only in a box with no cents line, and with all of them only when it has decimals", () => {
     const withField = (field: object, plain = ["1"]) => [
       year(2025, null, {

@@ -1,19 +1,12 @@
 import "./setup.ts";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import { OWNER, type TestServer } from "../support/server.ts";
 import { renderApp } from "./support.tsx";
 
 // The 2026 question on prepaid mortgage insurance on each spouse's Deductions page (SUG-4237, PR #92's review F18): each
-// person answers it about their own Forms 1098, on a joint return too (Taxi Lead's card cbe474d0 on SUG-8775). The US
-// 2026 isn't open yet, so this file opens it, as us-2026-credits.test.tsx does.
-
-vi.mock("../../src/app/shared/rules/index.ts", async (importActual) => {
-  const actual = await importActual<typeof import("../../src/app/shared/rules/index.ts")>();
-  const openYears = (country: "ca" | "us") => [...new Set([...actual.openYears(country), ...(country === "us" ? [2026] : [])])].sort();
-  return { ...actual, openYears, isOpen: (country: "ca" | "us", year: number) => openYears(country).includes(year) };
-});
+// person answers it about their own Forms 1098, on a joint return too (Taxi Lead's card cbe474d0 on SUG-8775).
 
 const KEY = "2026-us";
 const PREPAID = "Does box 5 of your Form 1098 include premiums for periods after 2026?";

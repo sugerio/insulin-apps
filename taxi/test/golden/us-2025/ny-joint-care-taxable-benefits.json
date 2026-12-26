@@ -96,7 +96,8 @@
 "careBenefitsCarriedOver":"0",
 "careBenefitsForfeited":"0",
 "spouseNeedsCare":false,
-"studentOrDisabledMonths":"0",
+"careStudentMonths":"0",
+"careDisabledMonths":"0",
 "livedInNewYorkAllYear":true,
 "nyLocality":"elsewhere",
 "nyPublicRetirement":"0",
@@ -112,7 +113,12 @@
 "died":"no",
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasWages":true,
@@ -139,7 +145,8 @@
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
 "hasValidSSN":true,
-"studentOrDisabledMonths":"0",
+"careStudentMonths":"0",
+"careDisabledMonths":"0",
 "livedInNewYorkAllYear":true,
 "nyLocality":"elsewhere",
 "nyPublicRetirement":"0",
@@ -152,7 +159,12 @@
 "nyRealPropertyCredit":false,
 "digitalAssets":false,
 "died":"no",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

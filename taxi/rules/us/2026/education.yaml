@@ -46,15 +46,16 @@ lines:
   # US.ownStudentExpenses is 2025's. So hasValidSSN is asked of everyone who paid for education.
   US.educationAllowed:
     label: This return can take the education credits (1 for yes)
-    formula: "if(line.US.marriedNotJoint == 1, 0, if(line.US.claimedOnAnother == 1, 0, line.US.filerSSN))"
+    formula: "if(line.US.separate == 1, 0, if(line.US.hohNraSpouse == 1, 0, if(line.US.claimedOnAnother == 1, 0, line.US.filerSSN)))"
     source: >-
-      8863 instructions, Who Can Claim an Education Credit: not married filing separately, and not someone listed as a
-      dependent on another's return; a married individual (within 7703) only on a joint return (IRC 25A(g)(6):
-      US.marriedNotJoint, as in 2025), so not head of household only through a nonresident-alien spouse (draft 2026
-      Instructions for Form 8863, Who Cannot Claim a Credit, item 3); and from 2026 (draft 2026 Instructions for Form
-      8863, Identification requirement;
-      IRC 25A(g)(1) as amended by P.L. 119-21 sec. 70606) a social security number valid for employment issued by the
-      due date, yours or, filing jointly, your spouse's
+      Draft 2026 Instructions for Form 8863, Who Cannot Claim a Credit: not married filing separately (item 2), and no
+      spouse who was a nonresident alien for any part of 2026 without electing to be treated as a resident (item 3:
+      US.hohNraSpouse, as in 2025, which Chengjun Yuan's answer to Q2 of SUG-10060 follows, so not head of household
+      either way through a nonresident-alien spouse); a married individual (within 7703) only on a joint return (IRC
+      25A(g)(6): US.marriedNotJoint, which these two tests cover); not someone listed as a dependent on another's
+      return; and from 2026 (draft 2026 Instructions for Form 8863, Identification requirement; IRC 25A(g)(1) as amended
+      by P.L. 119-21 sec. 70606) a social security number valid for employment issued by the due date, yours or, filing
+      jointly, your spouse's
   DEP.aotc30:
     each: dependant
     label: American opportunity credit for this dependant before the limits

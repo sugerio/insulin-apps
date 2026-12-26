@@ -150,9 +150,9 @@ describe("the 2025 US rules", () => {
     const care = { paidForCare: true, householdEmployer: false, priorYearCare: false };
     /** A head of household with children of 10 (each with `expenses` of care), or a couple filing jointly. */
     const withCare = (options: Parameters<typeof oneW2>[0] & { expenses?: string }) => {
-      const input = oneW2({ hoh: !options.joint, ...options, answers: { ...care, ...(options.joint ? { spouseNeedsCare: false, studentOrDisabledMonths: "0" } : {}), ...options.answers } });
+      const input = oneW2({ hoh: !options.joint, ...options, answers: { ...care, ...(options.joint ? { spouseNeedsCare: false, careStudentMonths: "0", careDisabledMonths: "0" } : {}), ...options.answers } });
       for (const dependant of input.family.dependants) dependant.answers = { ...dependant.answers, careExpenses: options.expenses ?? "3000" };
-      if (options.joint) input.answers.p2 = { ...input.answers.p2, studentOrDisabledMonths: "0" };
+      if (options.joint) input.answers.p2 = { ...input.answers.p2, careStudentMonths: "0", careDisabledMonths: "0" };
       return input;
     };
     const line = (input: EngineInput, id: string) => new Evaluation(rules, input).line("p1", id).value?.toString() ?? null;
@@ -214,7 +214,7 @@ describe("the 2025 US rules", () => {
     it("count a spouse with no wages who was a student as earning $250 a month, or $500 with two people in care", () => {
       const student = (children: number) => {
         const input = withCare({ wages: "60000", joint: true, dependants: children });
-        input.answers.p2 = { ...input.answers.p2, studentOrDisabledMonths: "9" };
+        input.answers.p2 = { ...input.answers.p2, careStudentMonths: "9" };
         return line(input, "F2441.5");
       };
       expect(student(1)).toBe("2250");
@@ -250,9 +250,11 @@ describe("the 2025 US rules", () => {
       expect(paid.dependants[1]!.estimates.map((item) => item.question)).toEqual(["cantCareForSelf"]);
       // With no benefits, what an account paid isn't asked.
       expect(paid.dependants[0]!.questions).not.toContain("careAccountPaid");
-      // Filing jointly, whether each spouse was a student.
+      // Filing jointly, each spouse's months as a student and unable to care for themselves; never the question the two
+      // replace (incident SUG-8918, C4), whose answer from before is left unread.
       const joint = asked(withCare({ wages: "50000", joint: true, dependants: 1 }));
-      expect(joint.people[1]!.questions).toContain("studentOrDisabledMonths");
+      expect(joint.people[1]!.questions).toEqual(expect.arrayContaining(["careStudentMonths", "careDisabledMonths"]));
+      expect(joint.people[1]!.questions).not.toContain("studentOrDisabledMonths");
     });
 
     it("say what they don't handle instead of giving a total tax", () => {
@@ -261,10 +263,10 @@ describe("the 2025 US rules", () => {
         return { total: result.lines.find((each) => each.id === "F1040.24")?.value ?? null, unhandled: result.unhandled.join(" ") };
       };
       const studentWithWages = withCare({ wages: "60000", joint: true, dependants: 1 });
-      studentWithWages.answers.p1 = { ...studentWithWages.answers.p1, studentOrDisabledMonths: "3" };
+      studentWithWages.answers.p1 = { ...studentWithWages.answers.p1, careStudentMonths: "6" };
       const bothStudents = withCare({ wages: "0", joint: true, dependants: 1 });
-      bothStudents.answers.p1 = { ...bothStudents.answers.p1, studentOrDisabledMonths: "3" };
-      bothStudents.answers.p2 = { ...bothStudents.answers.p2, studentOrDisabledMonths: "3" };
+      bothStudents.answers.p1 = { ...bothStudents.answers.p1, careStudentMonths: "6" };
+      bothStudents.answers.p2 = { ...bothStudents.answers.p2, careStudentMonths: "6" };
       bothStudents.slips = [];
       const cases: [string, EngineInput, RegExp][] = [
         ["a household employee", withCare({ wages: "50000", answers: { householdEmployer: true } }), /Schedule H/],
@@ -865,11 +867,11 @@ describe("part 6: investments, retirement income, adjustments, itemized deductio
     const rules2026 = rulesFor("us", 2026)!;
     for (const year of [rules, rules2026]) {
       expect(year.questions.get("hasPension")!.help, `${year.year}`).toBe(
-        "A Form 1099-R from each pension, annuity, 401(k), 403(b) or other plan, with the IRA/SEP/SIMPLE box not checked: one that paid you, rolled money over for you (to a Roth IRA or a Roth account in the plan too), or reports employer contributions you chose to make Roth.",
+        "A Form 1099-R from each pension, annuity, 401(k), 403(b) or other plan, with the IRA/SEP/SIMPLE box not checked: one that paid you, rolled money over for you (to a Roth IRA or a Roth account in the plan too), or reports employer contributions you chose to make Roth. A Form RRB-1099-R from the Railroad Retirement Board (tier 2 benefits, vested dual benefits or a supplemental annuity) isn't one: it shows no distribution code, and its taxable part is figured with the Simplified Method or the General Rule (IRS Publication 575). This app doesn't take it yet, so answer Yes to Other income instead.",
       );
     }
     const about = (box: string) =>
-      `A pension, an annuity, or a distribution from a 401(k), 403(b) or other retirement plan, money the plan rolled over for you (to a Roth IRA or a Roth account in the plan too), or employer contributions you chose to make Roth, with the IRA/SEP/SIMPLE box${box} not checked`;
+      `A pension, an annuity, or a distribution from a 401(k), 403(b) or other retirement plan, money the plan rolled over for you (to a Roth IRA or a Roth account in the plan too), or employer contributions you chose to make Roth, with the IRA/SEP/SIMPLE box${box} not checked. Not a Form RRB-1099-R from the Railroad Retirement Board, which this app doesn't take yet: answer Yes to Other income for it`;
     expect(rules.slips.get("R")!.about).toBe(about(""));
     expect(rules2026.slips.get("R")!.about).toBe(about(" (7b)"));
   });
@@ -1335,7 +1337,7 @@ describe("head of household through a parent elsewhere, and a child of parents w
 
   it("gives no dependent when the parents together paid half of their child's support or less (figures, SUG-8915: not a golden case)", () => {
     const input = goldenInput("noncustodial-child-form-8332");
-    Object.assign(input.family.dependants[0]!.answers!, { supportedByYou: false, parentsSupport: false });
+    Object.assign(input.family.dependants[0]!.answers!, { supportedByYou: false, parentsSupport: false, multipleSupport: false });
     expect([line(input, "DEP.releasedToYou", "d1"), line(input, "DEP.dependent", "d1")]).toEqual(["0", "0"]);
     expect([line(input, "F1040.19"), line(input, "F1040.34")]).toEqual(["0", "1165"]);
     // With the parents' support over half, the release holds again, without you paying over half yourself.
@@ -1710,7 +1712,7 @@ describe("the earned income credit's steps and the qualifying child (SUG-8924, F
 
   it("asks a married person filing separately about a written separation agreement only with a qualifying child, after living apart", () => {
     const separate = (answers: Record<string, string | boolean>, dependants = 1) =>
-      oneW2({ wages: "20000", married: true, dependants, answers: { spouseNonresidentAlien: false, paidHalfOfHome: false, livedApartAllYear: false, ...answers } });
+      oneW2({ wages: "20000", married: true, dependants, answers: { spouseNonresidentAlien: false, paidHalfOfHome: false, livedApartAllYear: false, separateSpouseBoxes: false, ...answers } });
     expect(evaluate(separate({ livedApartLastSixMonths: false })).result().people[0]!.missing.map((item) => item.question)).toEqual(["legalSeparationApart"]);
     expect(evaluate(separate({ livedApartLastSixMonths: true })).result().people[0]!.questions).not.toContain("legalSeparationApart");
     expect(evaluate(separate({ livedApartLastSixMonths: false }, 0)).result().people[0]!.questions).not.toContain("legalSeparationApart");

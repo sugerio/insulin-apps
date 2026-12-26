@@ -73,7 +73,8 @@
 "priorYearCare":false,
 "spouseNeedsCare":false,
 "hasValidSSN":true,
-"studentOrDisabledMonths":"0",
+"careStudentMonths":"0",
+"careDisabledMonths":"0",
 "wantsPublicBenefit":"yes",
 "publicBenefitEligibleJoint":"yes",
 "partnerNotMarried":false,
@@ -99,7 +100,12 @@
 "ohUseTax":"0",
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasWages":true,
@@ -124,7 +130,8 @@
 "hasItemized":false,
 "hasOtherIncome":false,
 "hasValidSSN":true,
-"studentOrDisabledMonths":"0",
+"careStudentMonths":"0",
+"careDisabledMonths":"0",
 "digitalAssets":false,
 "died":"no",
 "livedInStateAllYear":true,
@@ -143,7 +150,12 @@
 "ohOtherCredits":false,
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

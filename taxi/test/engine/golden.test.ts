@@ -45,12 +45,18 @@ const ALWAYS_ZERO: Record<string, string> = {
   "US.ownIraScope": "one person's IRA contributions this app doesn't work out: zero, or says so",
   "US.spouseIraScope": "a spouse's IRA contributions this app doesn't work out, on a joint return: zero, or says so",
   "SCOPE.tips": "tips not reported to an employer (Form 4137, Form 1040 line 1c): zero, or says so (tips-not-reported.json)",
-  "SCOPE.dividends": "qualified dividends on Forms 1099-DIV more than the ordinary dividends: zero, or says so (test/engine/us-help-checks.test.ts)",
+  "SCOPE.dividends": "qualified dividends on Forms 1099-DIV more than the ordinary dividends, Form 1099-OID and a seller-financed mortgage's interest, nominee amounts, nondividend distributions over the basis and REIT dividends held 45 days or less: zero, or says so (test/engine/us-help-checks.test.ts, us-interest-dividends-screening.test.ts; us-2026 oid-1099-refused.json, dividends-nominee-refused.json, dividends-nondividend-over-basis-refused.json, reit-dividends-short-held-refused.json)",
   "SCOPE.socialSecurity": "social security benefits repaid, more than the benefits (Pub. 915): zero, or says so (ss-repaid-more-than-benefits.json)",
   "SCOPE.w2": "W-2 box 12 codes and box 13's Statutory employee box this app doesn't work out: zero, or says so (us-2026 w2-*.json, joint-spouse-w2-*.json, statutory-employee-refused.json)",
   "SCOPE.w2Form": "railroad retirement in box 14 (14a from 2026), and Trump account contributions over $2,500 (2026): zero, or says so (us-2026 w2-rrta-refused.json, w2-trump-account-*.json)",
   "SCOPE.selfEmployment": "notary public fees in a business: zero, or says so (us-2026 sbiz-notary-refused.json, joint-spouse-notary-refused.json)",
   "SCOPE.medicaidWaiver": "Medicaid waiver payments in W-2 wages or a business: zero, or says so (us-2026 medicaid-waiver-w2-refused.json, joint-spouse-medicaid-waiver-refused.json)",
+  "SCOPE.separateSpouse": "a separate return whose spouse has boxes on line 12d (no income, no return, not anyone's dependent): zero, or says so (us-2026 separate-spouse-boxes-refused.json)",
+  "SCOPE.multipleSupport": "a dependant claimed under a multiple support agreement (Form 2120): zero, or says so (us-2026 multiple-support-refused.json)",
+  "DEP.multipleSupport": "a dependant claimed under a multiple support agreement: 1 only where SCOPE.multipleSupport says so (us-2026 multiple-support-refused.json), and zero in every 2025 case",
+  "SCOPE.schedule2": "another tax the person owes on Schedule 2: zero, or says so (us-2026 schedule-2-other-tax-refused.json, joint-spouse-schedule-2-other-tax-refused.json)",
+  "SCOPE.disabilityPension": "a disability pension (Form 1099-R code 3) before the employer's minimum retirement age: zero, or says so (us-2026 pension-code-3-before-minimum-age-refused.json)",
+  "SCOPE.inmateWages": "wages earned as an inmate in a penal institution: zero, or says so (us-2026 inmate-wages-refused.json, joint-spouse-inmate-wages-refused.json, ca-inmate-wages-refused.json)",
   "US.ownBrokerUnsupported": "one person's 1099-B summaries that need Form 8949: zero, or says so",
   "US.salesScope": "sales the return can't report yet (a 1099-B's checkboxes, a cost to correct, a qualified opportunity fund, sales not on a 1099-B): zero, or says so (test/engine/us-sales-screening.test.ts)",
   "US.ownRetirementScope": "one person's Forms 1099-R this app doesn't work out: zero, or says so",
@@ -61,7 +67,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "US.cpPartnerScope": "a registered domestic partner with a home in California, Nevada or Washington: zero, or says so (cp-registered-partner-*.json)",
   "SCOPE.marketplace": "advance payments of the premium tax credit (Form 8962): zero, or says so (marketplace-advance.json)",
   "SCOPE.digitalAssets": "digital assets sold, or received as income other than wages or business income: zero, or says so (digital-assets-*.json)",
-  "SCOPE.foreign": "living outside the United States, what isn't handled (Canadian funds and pensions, another country's income): zero, or says so (test/engine/us-abroad.test.ts)",
+  "SCOPE.foreign": "living outside the United States, what isn't handled (Canadian funds and pensions, another country's income), and a foreign trust: zero, or says so (test/engine/us-abroad.test.ts, us-interest-dividends-screening.test.ts)",
   "US.ownForeignScope": "one person's foreign situations this app doesn't work out: zero, or says so",
   "SCOPE.feie": "the foreign earned income exclusion cases this app doesn't work out (part of 2025, U.S. Government pay, with qualified dividends or capital gains, the AMT, with a tips or overtime deduction): zero, or says so (test/engine/us-abroad.test.ts, us-abroad-2026.test.ts)",
   "US.ownFeieScope": "one person's qualifying period of part of 2025, or U.S. Government pay: zero, or says so",
@@ -69,13 +75,15 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.ftc": "Form 1116 cases this app doesn't work out (1099 foreign tax with Canadian tax, itemizing, interest expense, qualified dividends outside the exception): zero, or says so (test/engine/us-abroad.test.ts)",
   // California: each CALSCOPE line is zero, or says what the California return doesn't handle (test/engine/california.test.ts).
   "CALSCOPE.return": "situations the California return doesn't handle yet: zero, or says so",
+  "CALSCOPE.agiLimitation": "a 2026 federal AGI over 2025's AGI limitation amount while 2026's isn't published: zero, or says so (ca-amt-property-tax.json, ca-high-income-itemized.json)",
   "CALSCOPE.residency": "a nonresident or part-year resident of California (Form 540NR): zero, or says so",
   "CALSCOPE.withholding": "state tax withheld for another state: zero, or says so",
   "CALSCOPE.coverage": "the health coverage penalty (FTB 3853): zero, or says so",
   "CALSCOPE.youngChild": "the Young Child Tax Credit with no earned income: zero, or says so",
-  "CALSCOPE.hsa": "medical expenses paid from an HSA by a California itemizer (Schedule CA, Part II, line 4): zero, or says so",
+  "CALSCOPE.hsa": "medical expenses paid from an HSA that Schedule CA, Part II, line 4, column C doesn't take (some not counted under IRC 213, or the limitation's two readings): zero, or says so (us-2026 ca-hsa-medical-*-refused.json)",
   // New York: each NYSCOPE line is zero, or says what the New York return doesn't handle (test/engine/new-york.test.ts).
   "NYSCOPE.return": "situations the New York return doesn't handle yet: zero, or says so",
+  "NYSCOPE.careIndividuals": "someone New York's 2026 care credit may count differently from Form 2441: zero, or says so (ny-care-*-refused.json)",
   "NYSCOPE.residency": "a nonresident or part-year resident of New York (Form IT-203): zero, or says so",
   "NYSCOPE.locality": "a part-year New York City or Yonkers resident, or spouses in different places: zero, or says so",
   "NYSCOPE.adjustments": "other New York additions and subtractions (Form IT-225): zero, or says so",
@@ -133,11 +141,16 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // New York's line 16 and FTB 3514 line 15: non-zero in us-2026's w2-*.json; 2025's printed rows of them are checked a
     // year back in us-forms.test.ts. A child under 6 whose number is to come, for CALSCOPE.youngChild (SUG-10056):
     // non-zero in us-2026's ca-eitc-child-atin.json and ca-eitc-child-itin-applying.json.
+    // The care credit's numbers, a student spouse's 5 months and California's night school (incident SUG-8918 C1 and C4,
+    // SUG-8922): non-zero in us-2026's care-*.json, ny-care-*.json and ca-care-*.json; New York's DEP.nyCareAtin, which
+    // 2026 writes again for its line 1, is tested for 2025 a year back in care-numbers.test.ts.
     // Box 2a of a code G rollover to a Roth IRA (SUG-8916 D3): non-zero in us-2026's rollover-code-g-*.json; 2025's copy of
     // the line (box 7) is tested in new-york.test.ts, and its lines 4b and 5b in us-2025.test.ts. Its two amounts, New York
     // line 26's and the one the Roth IRA modified AGI leaves out (card 7351a7ae): non-zero in us-2026's
     // rollover-code-g-government-plan-*.json and roth-magi-rollover-to-roth-ira.json, and tested for 2025 in
     // code-g-answers.test.ts.
+    // Medical expenses paid with HSA money on Schedule CA line 4, column C (SUG-9149, incident SUG-9142 CA2): non-zero in
+    // us-2026's ca-hsa-medical-*.json.
     lines: only(
       "F8960.9b",
       "F8960.9d",
@@ -160,6 +173,12 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "US.rothIraRollover",
       "DEP.calYoungChildToCome",
       "CAL.youngChildrenToCome",
+      "SCA.4C",
+      "DEP.careNoTin",
+      "DEP.careNewbornNoTin",
+      "US.careDeemedMonths",
+      "DEP.nyCareAtin",
+      "CAL.careNightSchool",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are us-2026's",
   },

@@ -71,7 +71,7 @@ describe("the care credit's numbers, months and ages (incident SUG-8918)", () =>
     expect(unhandled(applying)).toEqual([]);
     expect(care(finish(applying))).toEqual([
       "The credit for child and dependent care expenses on this return counts Ivo Quill once the IRS issues the ITIN and enters it on the return",
-      "New York's credit for child and dependent care needs the social security number or ITIN of you, your spouse on a joint return and each person on Form IT-216, and an ITIN applied for with this return won't be issued by the due date: file this New York return without Form IT-216 and claim the credit on an amended return once the number comes, or extend the New York return with Form IT-370 (IT-216-I, line 3 column E)",
+      "New York's credit for child and dependent care needs the social security number or ITIN of you, your spouse on a joint return and each person on Form IT-216, and an ITIN applied for with this return isn't issued yet, so Taxi leaves Form IT-216 out. If it won't come by the due date, file this New York return without it and claim the credit on an amended return once the number comes, or extend the New York return with Form IT-370 and, once it comes, answer that you have it and print the return again (IT-216-I, line 3 column E)",
     ]);
     // The filer with no number, nor one applied for: no New York credit; the federal one has no such condition.
     const filer = { ...itin, answers: { ...itin.answers, p1: { ...itin.answers.p1, hasValidSSN: false, tin: "none" } } };
@@ -107,6 +107,27 @@ describe("the care credit's numbers, months and ages (incident SUG-8918)", () =>
     input.answers.p2 = { ...input.answers.p2, studentOrDisabledMonths: "9" };
     expect([line(input, "F2441.5"), line(input, "S3.2"), line(input, "F1040.34")]).toEqual(["0", "0", "4810"]);
     expect(unhandled(input)).toEqual([]);
+    // With only that answer, the two counts are asked: the months unable to care for oneself first, as such a spouse is a
+    // qualifying person on line 2, then the student months.
+    const before = golden("care-student-spouse-3-months");
+    before.answers.p2 = { ...before.answers.p2, studentOrDisabledMonths: "9" };
+    delete before.answers.p2!.careStudentMonths;
+    delete before.answers.p2!.careDisabledMonths;
+    const missing = () => new Evaluation(rules, before).result().people.find((person) => person.personId === "p2")!.missing.map((item) => item.question);
+    expect(missing()).toEqual(["careDisabledMonths"]);
+    expect(line(before, "F1040.34")).toBeNull();
+    before.answers.p2 = { ...before.answers.p2, careDisabledMonths: "0" };
+    expect(missing()).toEqual(["careStudentMonths"]);
+  });
+
+  it("refuse California's credit with dependent care benefits and a dependent applying for an ITIN, alone on federal line 2 too", () => {
+    // ca-care-benefits-child-itin-applying without Ivy: Ned alone on Form 2441 line 2, none on FTB 3506's.
+    const input = golden("ca-care-benefits-child-itin-applying");
+    input.family.dependants = input.family.dependants.filter((dependant) => dependant.answers?.dependantTin === "applying");
+    const evaluation = new Evaluation(rules, input);
+    expect(["F2441.2", "F3506.2"].map((id) => evaluation.line("p1", id).value?.toString())).toEqual(["1", "0"]);
+    expect(evaluation.line("p1", "F3506.12").value).toBeNull();
+    expect(unhandled(input).join(" ")).toMatch(/its Part IV excludes the benefits paid for everyone's care/);
   });
 
   it("count a child born on January 1 thirteen years before as 13 all year, in 2025 and 2026 alike", () => {

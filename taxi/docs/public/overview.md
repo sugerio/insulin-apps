@@ -230,7 +230,7 @@ The US return covers:
   head of household, as New York's instructions let a head of household claim its credit and which rule applies isn't
   settled.
   A child is 13 from their 13th birthday, so one born on January 1 thirteen years before the year is 13 all of it and
-  isn't a qualifying person. Each qualifying person needs a social security number, an ITIN or an ATIN written on Form
+  isn't a qualifying person as a child under 13 (one who can't care for themselves still is, at any age). Each qualifying person needs a social security number, an ITIN or an ATIN written on Form
   2441, whenever it was issued; an ITIN applied for or renewed with Form W-7 sent with the return counts only for a
   dependent the return lists. Taxi asks each qualifying person's number, dependent or not, and leaves off line 2 anyone
   without one: they count for neither the $6,000 limit nor the $500 a month, and Finish says how to claim the credit

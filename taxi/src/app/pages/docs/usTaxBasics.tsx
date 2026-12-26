@@ -667,7 +667,7 @@ export const usTaxBasics: DocTopic = {
             other parent still counts, and one released to you doesn't), or someone who can't care for themselves and lived with you more than half
             the year, at any age. That one counts even when you could be claimed as someone else's dependent, when a child under 13 who can care for
             themselves doesn't. Each person counts once. A child is 13 from their 13th birthday, so one born on January 1 thirteen years before the
-            year is 13 all of it and doesn't count.
+            year is 13 all of it and isn't a qualifying person as a child under 13 (one who can't care for themselves still is, at any age).
           </p>
           <p>
             Each qualifying person needs a social security number, an ITIN or an ATIN written on Form 2441, whenever it was issued. An ITIN applied

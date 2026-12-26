@@ -1969,9 +1969,10 @@ notes:
   NYCAREPENDING:
     text: >-
       New York's credit for child and dependent care needs the social security number or ITIN of you, your spouse on a
-      joint return and each person on Form IT-216, and an ITIN applied for with this return won't be issued by the due
-      date: file this New York return without Form IT-216 and claim the credit on an amended return once the number
-      comes, or extend the New York return with Form IT-370 (IT-216-I, line 3 column E)
+      joint return and each person on Form IT-216, and an ITIN applied for with this return isn't issued yet, so Taxi
+      leaves Form IT-216 out. If it won't come by the due date, file this New York return without it and claim the credit
+      on an amended return once the number comes, or extend the New York return with Form IT-370 and, once it comes,
+      answer that you have it and print the return again (IT-216-I, line 3 column E)
     applies: >-
       line.NYS.files == 1 and line.US.careExpenses > 0 and line.F2441.2 > 0 and line.US.careUnmarried == 1
       and line.NYS.careNumbers == 0 and (if(answer.hasValidSSN, false, answer.tin == "applying")

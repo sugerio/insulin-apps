@@ -838,18 +838,20 @@ lines:
       if(line.US.joint == 0, 0, if(line.US.careDeemedMonths > 0, if(answer.caCareNightSchool, 1, 0), 0)
       + if(spouse.line.US.careDeemedMonths > 0, if(spouse.answer.caCareNightSchool, 1, 0), 0))
     source: "3506 instructions, line 5: a school does not include a night school or correspondence school"
-  # Part IV with a dependent applying for an ITIN on federal line 2: Part IV excludes the benefits paid for everyone's
-  # care, and the form doesn't say how they then come off the care FTB 3506 counts (figures, SUG-9806 §4 and §6).
+  # Part IV with a dependent applying for an ITIN on federal line 2, whoever else is on it: Part IV excludes the benefits
+  # paid for everyone's care, and the form doesn't say how they then come off the care FTB 3506 counts (figures, SUG-9806
+  # §4 and §6). Without them, no qualifying person FTB 3506 counts means no credit.
   F3506.12:
     label: Child and dependent care expenses credit
     formula: >-
-      if(line.US.careExpenses == 0, 0, if(line.F3506.2 == 0, 0, if(line.US.careUnmarried == 0, 0, if(line.F540.13 > param.caCareAgiLimit, 0,
+      if(line.US.careExpenses == 0, 0, if(line.F2441.2 == 0, 0, if(line.US.careUnmarried == 0, 0, if(line.F540.13 > param.caCareAgiLimit, 0,
       if(answer.caCareInCalifornia,
       if(line.US.carePartIII == 1 and line.F3506.2 < line.F2441.2,
       unsupported("A qualifying person for the care credit has an ITIN applied for with this return, and you have dependent care benefits: California's form FTB 3506 can't count that person until the ITIN is issued, but its Part IV excludes the benefits paid for everyone's care, and its instructions don't say how they then come off the care it counts: this app doesn't prepare the California credit then"),
+      if(line.F3506.2 == 0, 0,
       if(line.CAL.careNightSchool > 0,
       unsupported("Your spouse's months as a full-time student count for the California credit only at a school that isn't a night school (instructions for form FTB 3506, line 5), and this app can't tell those months apart: it doesn't prepare the California credit then"),
-      line.F3506.10)),
+      line.F3506.10))),
       unsupported("Care given outside California doesn't count for the California credit, and this app can't split it: form FTB 3506, line 2"))))))
     source: >-
       FTB 3506, line 12: line 10 (no 2024 expenses, line 11); federal AGI of $100,000 or less and care in California (3506

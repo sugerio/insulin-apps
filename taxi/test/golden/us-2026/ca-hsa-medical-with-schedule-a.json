@@ -61,7 +61,9 @@
 "foreignTrust":false,
 "hasOtherInterest":false,
 "otherSchedule2Tax":false,
-"inmateWages":false
+"inmateWages":false,
+"caJointCustody":false,
+"caPriorYearAmt":false
 }
 },
 "slips":[

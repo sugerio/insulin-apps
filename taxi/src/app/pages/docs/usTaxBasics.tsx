@@ -1582,6 +1582,24 @@ export const usTaxBasics: DocTopic = {
             leaves out a dependent whose ITIN is applied for.
           </InApp>
           <InApp>
+            On a 2026 California return, Taxi doesn't work out three credits of Form 540, line 43, and asks about each on <b>Credits</b> only
+            where it could lower your California tax: the Credit for Joint Custody Head of Household (code 170) on a Single return, the Credit
+            for Senior Head of Household (code 163) at 65 or older with California AGI of $102,006 or less (on a joint return, of each of you
+            who is 65), and the credit for prior year alternative minimum tax (form FTB 3510) with no California alternative minimum tax for
+            2026. A Yes to any of them stops the California return; the federal return is still worked out. Nor does Taxi prepare form FTB
+            3800: the California return of someone under 24, not filing jointly, whose unearned income taxable by California, with California's
+            changes such as interest from other states' bonds, is over $2,700 isn't worked out (over $2,700 on the federal return already stops
+            that one, as Form 8615 isn't prepared). The Foster Youth Tax Credit's ages, 18 to 25 at the end of the year, count by the day
+            before the birthday, as the California EITC's 18 does: born January 1, 2009, you are 18 at the end of 2026, and born January 1,
+            2001, 26 (a 2025 return still counts them by the birthday). <b>Finish</b> says, where it could change your California earned
+            income tax credit, when a W-2 shows wages in box 1 that its state boxes don't show as California wages (box 15 CA and box 16),
+            which the California EITC doesn't count, and when a W-2's
+            pension from a nonqualified plan (box 11) is on another state's line while another W-2 has your California wages, so FTB 3514 counts it as earned income; and from $500 of
+            California tax due that is at least a tenth of your tax after credits (Form 540, line 48), it warns that the Franchise Tax Board
+            may charge an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
+            can bill you.
+          </InApp>
+          <InApp>
             <b>Returns</b> offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT
             1040 and Pennsylvania's PA-40 for their residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these
             states' 2026 forms are out yet,

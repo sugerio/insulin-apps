@@ -54,6 +54,9 @@
 "hasRothContribution":false,
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false,
 "otherSchedule2Tax":false
 }
 },

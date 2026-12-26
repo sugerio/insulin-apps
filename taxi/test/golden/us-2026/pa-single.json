@@ -48,6 +48,10 @@
 "paEstimatedPayments":"0",
 "paExtensionPayment":"0",
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

@@ -72,6 +72,9 @@
 "nySalesTax":"0",
 "nyGovernmentPension":"0",
 "nyRealPropertyCredit":false,
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

@@ -61,6 +61,9 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 },
@@ -95,6 +98,9 @@
 "hasMarketplace":false,
 "hasValidSSN":false,
 "tin":"none",
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false
 }
 },

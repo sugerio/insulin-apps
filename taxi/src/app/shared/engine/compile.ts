@@ -99,6 +99,8 @@ const sourceSlip = z.strictObject({
   otherNames: z.array(sourceNumber).optional(),
   /** By box of those, the names a code also goes by, as printed (a W-2's box 20: NEW YORK CITY is NYC): SlipType.aliases. */
   aliases: z.record(z.string(), z.record(z.string(), z.array(z.string().min(1)).min(1))).optional(),
+  /** Amount boxes a question's help tells the person to lower from what is printed: rules.ts SlipType.lowered. */
+  lowered: z.array(sourceNumber).optional(),
   /** Boxes the person enters that aren't printed on the slip (a W-2's box NQ): rules.ts SlipType.asked. */
   asked: z
     .record(z.string(), z.strictObject({ help: z.string().min(1), neededWith: sourceNumber.optional(), atMost: sourceNumber.optional() }))
@@ -581,13 +583,14 @@ function compileYear(chain: SourceYear[], hash: (text: string) => string): { bas
     if (fallback === undefined) return rest;
     return { ...rest, default: typeof fallback === "boolean" || question.type === "choice" ? fallback : decimal(`questions.${id}`, fallback) };
   };
-  const compileSlip = ({ otherNames, aliases, asked, ...slip }: z.infer<typeof sourceSlip>) => ({
+  const compileSlip = ({ otherNames, aliases, lowered, asked, ...slip }: z.infer<typeof sourceSlip>) => ({
     ...slip,
     informational: (slip.informational ?? []).map(String),
     counts: (slip.counts ?? []).map(String),
     codes: Object.fromEntries(Object.entries(slip.codes ?? {}).map(([box, codes]) => [box, codes.map(String)])),
     ...(otherNames === undefined ? {} : { otherNames: otherNames.map(String) }),
     ...(aliases === undefined ? {} : { aliases }),
+    ...(lowered === undefined ? {} : { lowered: lowered.map(String) }),
     ...(asked === undefined
       ? {}
       : {

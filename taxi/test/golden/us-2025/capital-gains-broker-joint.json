@@ -42,6 +42,10 @@
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 },
@@ -73,6 +77,9 @@
 "hasValidSSN":true,
 "died":"no",
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

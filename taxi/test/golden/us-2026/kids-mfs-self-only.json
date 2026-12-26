@@ -71,6 +71,9 @@
 "publicBenefitEligible":"yes",
 "livedApartAllYear":false,
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 },
@@ -110,6 +113,9 @@
 "registeredPartnerInCommunityState":false,
 "livedApartAllYear":false,
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

@@ -50,6 +50,9 @@
 "hasRothContribution":false,
 "medicaidWaiverPayments":false,
 "unreportedTips":"no",
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

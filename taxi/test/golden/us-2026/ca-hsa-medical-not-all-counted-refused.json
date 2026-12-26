@@ -50,6 +50,9 @@
 "hsaArcherMsa":"no",
 "hsaEarnings":"0",
 "caHsaMedicalCounts":false,
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

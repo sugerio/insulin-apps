@@ -54,6 +54,9 @@
 "heldCommunityProperty":false,
 "coveredByPlan":true,
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 },
@@ -102,6 +105,8 @@
 "canadianInvestmentTax":"0",
 "claimForeignExclusion":false,
 "coveredByPlan":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
 "otherSchedule2Tax":false
 }
 },

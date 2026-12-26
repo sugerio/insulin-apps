@@ -48,6 +48,9 @@
 "coveredByPlan":true,
 "foreignIncomeBeyond1099":false,
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

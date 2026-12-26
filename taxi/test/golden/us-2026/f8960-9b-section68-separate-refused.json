@@ -52,6 +52,10 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "cashGiftsNot12f":"no",
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false
 }
 },

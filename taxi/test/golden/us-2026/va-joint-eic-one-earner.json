@@ -72,6 +72,10 @@
 "earlierMarriageInCommunityState":false,
 "publicBenefitEligibleJoint":"yes",
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 },
@@ -106,6 +110,9 @@
 "hasOtherSales":false,
 "digitalAssets":false,
 "died":"no",
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false
 }
 },

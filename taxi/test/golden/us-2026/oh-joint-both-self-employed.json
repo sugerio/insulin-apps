@@ -72,6 +72,9 @@
 "qbiLossCarryforward":false,
 "medicaidWaiverPayments":false,
 "notaryFees":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 },
@@ -133,6 +136,9 @@
 "qbiLossCarryforward":false,
 "medicaidWaiverPayments":false,
 "notaryFees":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false
 }
 },

@@ -45,6 +45,9 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligibleJoint":"yes",
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 },
@@ -78,6 +81,9 @@
 "hasRothContribution":false,
 "coveredByPlan":false,
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

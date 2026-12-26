@@ -77,11 +77,55 @@ test("a personal app's settings pages are nobody's, and no organization gives ac
   const grants = await h.sql('SELECT g.app FROM invitation_grants g JOIN invitations i ON i.id = g.invitation_id WHERE i.email = ?1', invitee)
   assert.deepEqual(grants.map((row) => row.app), ['captable'])
 
-  // In the app, the account bar's data has no settings for it.
+  // In the app, the account bar's data links none of them: an organization gives a personal app no settings page.
   const me = JSON.parse((await owner.client.get(h.url('diary', '/__insulin/me'))).text)
-  assert.equal(me.settings, null)
+  assert.deepEqual(me.settings, { users: null, integrations: null, api: null, connectAi: null })
   assert.equal(me.links.integrations, null)
   assert.equal(me.links.connectAi, null)
+})
+
+test("/__insulin/me gives a personal app's settings from the person alone, and an organization app's as before", async () => {
+  const none = { users: null, integrations: null, api: null, connectAi: null }
+  // Someone in no organization: the person is all a personal app's settings need. No People (it has none), and none of
+  // Integrations, API access and Connect AI serves a personal app yet.
+  const loner = await h.user({ name: 'Lee Loner' })
+  const alone = await loner.client.get(h.url('diary', '/__insulin/me'))
+  assert.equal(alone.status, 200)
+  const lonerMe = JSON.parse(alone.text)
+  assert.deepEqual(lonerMe.settings, none)
+  assert.equal(lonerMe.organization, null)
+  assert.equal(lonerMe.apex, h.url('apex', '/').replace(/\/$/, ''))
+  assert.deepEqual(lonerMe.user, { name: 'Lee Loner', email: loner.email })
+  assert.equal(lonerMe.links.integrations, null)
+  assert.equal(lonerMe.links.connectAi, null)
+
+  // With an organization active, the same: the organization has no say in it.
+  const owner = await h.user({ name: 'Ola Owner' })
+  const orgId = await h.org(owner.client, 'Me Org')
+  const ownerMe = JSON.parse((await owner.client.get(h.url('diary', '/__insulin/me'))).text)
+  assert.equal(ownerMe.organization.id, orgId)
+  assert.deepEqual(ownerMe.settings, none)
+  assert.equal(ownerMe.links.integrations, null)
+  assert.equal(ownerMe.links.connectAi, null)
+
+  // An organization app: its four pages for someone who can use it there, and none for someone who can't.
+  const captable = JSON.parse((await owner.client.get(h.url('captable', '/__insulin/me'))).text)
+  assert.deepEqual(captable.settings, {
+    users: h.url('apex', '/apps/captable/settings/users'),
+    integrations: h.url('apex', '/apps/captable/settings/integrations'),
+    api: h.url('apex', '/apps/captable/settings/api'),
+    connectAi: h.url('apex', '/apps/captable/settings/connect-ai'),
+  })
+  assert.equal(captable.links.members, h.url('apex', '/apps/captable/settings/users'))
+  assert.equal(captable.links.integrations, h.url('apex', '/apps/captable/settings/integrations'))
+  assert.equal(captable.links.connectAi, h.url('apex', '/apps/captable/settings/connect-ai'))
+  const outsider = JSON.parse((await loner.client.get(h.url('captable', '/__insulin/me'))).text)
+  assert.equal(outsider.settings, null, 'no organization, no Cap Table')
+  assert.equal(outsider.links.integrations, null)
+  // On the apex, no app: none.
+  assert.equal(JSON.parse((await owner.client.get(h.url('apex', '/__insulin/me'))).text).settings, null)
+  // Signed out: nobody.
+  assert.equal((await h.client().get(h.url('diary', '/__insulin/me'))).status, 401)
 })
 
 test('the home page lists personal apps apart, for someone in no organization too', async () => {

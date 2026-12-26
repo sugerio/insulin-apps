@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path'
 import { after, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { limitsProblems } from '../hosting/gateway/scripts/limits-catalog.mjs'
-import { NAVIGATION_ICONS, listApps, navigationPathProblem, publicPathProblem, readClientSettings, readEngine, readLimits, readNavigation, readPersonal, readStorage, scheduledProblem, validateAppName } from './list-apps.mjs'
+import { NAVIGATION_ICONS, NAVIGATION_SETTINGS_LIMIT, gatewayNavigation, listApps, navigationPathProblem, navigationSectionProblem, publicPathProblem, readClientSettings, readEngine, readLimits, readNavigation, readPersonal, readStorage, scheduledProblem, validateAppName } from './list-apps.mjs'
 
 const temporary = []
 after(async () => Promise.all(temporary.map((directory) => rm(directory, { recursive: true, force: true }))))
@@ -232,12 +232,12 @@ test("reads an app's navigation manifest, filling in the defaults", async () => 
   const root = await repository({ signing: { insulin: { navigation } } })
   assert.deepEqual((await listApps(root))[0].navigation, [
     {
-      key: 'envelopes', label: 'Envelopes', icon: 'inbox', path: '/envelopes', group: 'Signing', role: 'VIEWER', maxRole: 'ADMIN',
+      key: 'envelopes', label: 'Envelopes', icon: 'inbox', path: '/envelopes', group: 'Signing', role: 'VIEWER', maxRole: 'ADMIN', section: null,
       children: [{ key: 'drafts', label: 'Drafts', icon: 'file-pen', path: '/envelopes?status=draft', group: null, role: 'VIEWER', maxRole: 'ADMIN' }],
     },
-    { key: 'templates', label: 'Templates', icon: 'files', path: '/templates', group: null, role: 'EDITOR', maxRole: 'ADMIN', children: [] },
-    { key: 'home', label: 'Home', icon: 'home', path: '/', group: null, role: 'VIEWER', maxRole: 'ADMIN', children: [] },
-    { key: 'mine', label: 'My holdings', icon: 'chart-pie', path: '/mine', group: null, role: 'VIEWER', maxRole: 'VIEWER', children: [] },
+    { key: 'templates', label: 'Templates', icon: 'files', path: '/templates', group: null, role: 'EDITOR', maxRole: 'ADMIN', section: null, children: [] },
+    { key: 'home', label: 'Home', icon: 'home', path: '/', group: null, role: 'VIEWER', maxRole: 'ADMIN', section: null, children: [] },
+    { key: 'mine', label: 'My holdings', icon: 'chart-pie', path: '/mine', group: null, role: 'VIEWER', maxRole: 'VIEWER', section: null, children: [] },
   ])
   for (const icon of ['layout-dashboard', 'home', 'table', 'layers', 'chart-pie', 'shield', 'heart', 'users', 'building', 'file-text', 'award',
     'inbox', 'files', 'file-pen', 'signature', 'send', 'clock', 'check-circle', 'archive', 'settings', 'book-open', 'plug', 'key', 'bot',
@@ -300,6 +300,64 @@ test("a navigation path stays on the app's host and off the gateway's paths", ()
   ]) {
     assert.notEqual(navigationPathProblem(bad), null, String(bad))
   }
+})
+
+test("reads an app's own settings items (section \"settings\"), which Settings' level 2 lists first instead of level 1", async () => {
+  const navigation = [
+    { key: 'returns', label: 'Returns', icon: 'file-text', path: '/returns' },
+    { key: 'sharing', label: 'Sharing', icon: 'send', path: '/sharing', section: 'settings' },
+    { key: 'branding', label: 'Branding', icon: 'signature', path: '/branding?tab=logo', section: 'settings', role: 'ADMIN' },
+  ]
+  const root = await repository({ diary: { insulin: { personal: true, navigation } } })
+  assert.deepEqual((await listApps(root))[0].navigation, [
+    { key: 'returns', label: 'Returns', icon: 'file-text', path: '/returns', group: null, role: 'VIEWER', maxRole: 'ADMIN', section: null, children: [] },
+    { key: 'sharing', label: 'Sharing', icon: 'send', path: '/sharing', group: null, role: 'VIEWER', maxRole: 'ADMIN', section: 'settings', children: [] },
+    { key: 'branding', label: 'Branding', icon: 'signature', path: '/branding?tab=logo', group: null, role: 'ADMIN', maxRole: 'ADMIN', section: 'settings', children: [] },
+  ])
+  // The gateway gets them in its SITE_APP_<APP> variable with level 1, marked; an item without a section says nothing.
+  assert.deepEqual(gatewayNavigation(readNavigation('diary', navigation)), [
+    { key: 'returns', label: 'Returns', icon: 'file-text', path: '/returns' },
+    { key: 'sharing', label: 'Sharing', icon: 'send', path: '/sharing', section: 'settings' },
+    { key: 'branding', label: 'Branding', icon: 'signature', path: '/branding?tab=logo', role: 'ADMIN', section: 'settings' },
+  ])
+  assert.equal(NAVIGATION_SETTINGS_LIMIT, 4)
+  const settings = (count) => Array.from({ length: count }, (_, i) => ({ key: `s${i}`, label: `S${i}`, icon: 'settings', path: `/s${i}`, section: 'settings' }))
+  assert.equal(readNavigation('diary', [...settings(4), { key: 'a', label: 'A', icon: 'list', path: '/a' }]).length, 5, 'four, with other items')
+})
+
+test('refuses a malformed settings item with one reason, the same as the gateway gives', async () => {
+  const item = (extra = {}) => ({ key: 'sharing', label: 'Sharing', icon: 'send', path: '/sharing', section: 'settings', ...extra })
+  const settings = (count) => Array.from({ length: count }, (_, i) => item({ key: `s${i}`, path: `/s${i}` }))
+  for (const [raw, message] of [
+    [settings(5), /insulin\.navigation must have at most 4 settings items \(section "settings"\)/],
+    [[item({ children: [{ key: 'b', label: 'B', icon: 'list', path: '/b' }] })], /insulin\.navigation\[0\] must not have children: a settings item is drawn in level 2/],
+    [[item({ group: 'Taxi' })], /insulin\.navigation\[0\] must not have a group: a settings item is drawn in level 2/],
+    [[item({ section: 'account' })], /insulin\.navigation\[0\] must have section "settings" or none/],
+    [[item({ section: true })], /insulin\.navigation\[0\] must have section "settings" or none/],
+    [[item({ section: 'Settings' })], /insulin\.navigation\[0\] must have section "settings" or none/],
+    [[{ key: 'a', label: 'A', icon: 'list', path: '/a', children: [item()] }], /insulin\.navigation\[0\]\.children\[0\] must not have a section: only a level-1 item can be a settings item/],
+    // Every path rule still holds, so a settings item never takes one of the gateway's /settings/* pages.
+    [[item({ path: '/settings/sharing' })], /insulin\.navigation\[0\]\.path must not be one of the gateway's paths \(\/settings\)/],
+    [[item({ path: '/settings' })], /insulin\.navigation\[0\]\.path must not be one of the gateway's paths \(\/settings\)/],
+    [[item({ path: '/sharing#people' })], /insulin\.navigation\[0\]\.path must not hold a backslash, whitespace, a control character or a fragment/],
+    [[item({ key: 'returns' }), item({ key: 'returns', path: '/b' })], /insulin\.navigation\[1\]\.key "returns" is listed twice/],
+    // The fields first, then the section, as the gateway checks them: the first problem is the one named.
+    [[item({ path: '/settings/x', children: [{ key: 'b', label: 'B', icon: 'list', path: '/b' }] })], /insulin\.navigation\[0\]\.path must not be one of the gateway's paths/],
+    [[{ key: 'a', label: 'A', icon: 'list', path: '/a', children: [item({ path: '/mcp' })] }], /insulin\.navigation\[0\]\.children\[0\]\.path must not be one of the gateway's paths \(\/mcp\)/],
+  ]) {
+    assert.throws(() => readNavigation('diary', raw), message, JSON.stringify(raw).slice(0, 80))
+  }
+  const broken = await repository({ broken: { insulin: { navigation: settings(5) } } })
+  await assert.rejects(() => listApps(broken), /App "broken": insulin\.navigation must have at most 4 settings items/)
+
+  // The rule itself, which the gateway's config.ts repeats word for word (its unit tests compare the two).
+  assert.equal(navigationSectionProblem(item(), 1), null)
+  assert.equal(navigationSectionProblem({ key: 'a' }, 1), null, 'no section: an ordinary item')
+  assert.equal(navigationSectionProblem(item({ children: [], group: null }), 1), null, "list-apps.mjs's own output: no children, no group")
+  assert.equal(navigationSectionProblem(item({ children: [{ key: 'b' }] }), 1), 'must not have children: a settings item is drawn in level 2')
+  assert.equal(navigationSectionProblem(item({ group: 'Taxi' }), 1), 'must not have a group: a settings item is drawn in level 2')
+  assert.equal(navigationSectionProblem(item({ section: 'account' }), 1), 'must have section "settings" or none')
+  assert.equal(navigationSectionProblem(item(), 2), 'must not have a section: only a level-1 item can be a settings item')
 })
 
 test("reads an app's engine: a directory inside the app and the engine API version it calls", async () => {

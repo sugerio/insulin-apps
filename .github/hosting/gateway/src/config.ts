@@ -32,6 +32,11 @@ export interface NavigationChild {
 
 /** A level-1 entry of an app's navigation manifest. */
 export interface NavigationItem extends NavigationChild {
+  /**
+   * `settings` for one of the app's own settings items, which Settings' level 2 lists first instead of level 1 (it has
+   * no group and no children); null for an item of level 1.
+   */
+  section: 'settings' | null
   children: NavigationChild[]
 }
 
@@ -70,8 +75,8 @@ export interface HostedApp {
    */
   clientSettings: { path: string; description: string | null } | null
   /**
-   * The app's level 1 (DESIGN.md §3.2), which the gateway renders on the app's settings pages so they read as part of
-   * the app; empty for an app without a manifest.
+   * The app's level 1 and its own settings items (DESIGN.md §3.2), which the gateway renders on the app's settings pages
+   * so they read as part of the app; empty for an app without a manifest.
    */
   navigation: NavigationItem[]
   /**
@@ -314,6 +319,9 @@ export function isPublicPath(app: Pick<HostedApp, 'publicPaths'>, path: string):
 }
 
 const NAVIGATION_LIMIT = 12
+/** At most this many of an app's navigation items are its own settings items, as list-apps.mjs allows. */
+const NAVIGATION_SETTINGS_LIMIT = 4
+const NAVIGATION_SETTINGS_TOO_MANY = `must have at most ${NAVIGATION_SETTINGS_LIMIT} settings items (section "settings")`
 const NAVIGATION_KEY = /^[a-z0-9-]{1,40}$/
 const NAVIGATION_TEXT_MAX = 40
 // The gateway's own paths on an app host: an app's navigation never links to them.
@@ -338,6 +346,21 @@ export function navigationPathProblem(entry: unknown): string | null {
   for (const reserved of NAVIGATION_RESERVED) {
     if (bare === reserved || bare.startsWith(`${reserved}/`)) return `must not be one of the gateway's paths (${reserved})`
   }
+  return null
+}
+
+/**
+ * Why a navigation item's `section` is refused, or null. The same rule as .github/scripts/list-apps.mjs, word for word:
+ * `section: "settings"` makes a level-1 item one of the app's own settings items, drawn first in Settings' level 2: it
+ * has no children (an empty list is none) and no group (null is none). No other section exists, and a child has none.
+ */
+export function navigationSectionProblem(entry: Record<string, unknown>, level: 1 | 2): string | null {
+  const { section, children, group } = entry
+  if (section === undefined || section === null) return null
+  if (level === 2) return 'must not have a section: only a level-1 item can be a settings item'
+  if (section !== 'settings') return 'must have section "settings" or none'
+  if (children !== undefined && !(Array.isArray(children) && children.length === 0)) return 'must not have children: a settings item is drawn in level 2'
+  if (group !== undefined && group !== null) return 'must not have a group: a settings item is drawn in level 2'
   return null
 }
 
@@ -401,7 +424,8 @@ function navigationChild(raw: unknown, keys: Set<string>): NavigationChild | nul
 
 /**
  * An app's navigation manifest (DESIGN.md §3.2), as list-apps.mjs checked it: at most 12 items, each with at most 12
- * children that have no children of their own. A malformed one is a configuration problem, like the other fields.
+ * children that have no children of their own, and at most 4 of them the app's own settings items (`section`). A
+ * malformed one is a configuration problem, like the other fields.
  */
 export function parseNavigation(raw: unknown, where: string, problems: string[]): NavigationItem[] {
   if (raw === undefined || raw === null) return []
@@ -417,7 +441,13 @@ export function parseNavigation(raw: unknown, where: string, problems: string[])
       problems.push(`${where}[${index}]`)
       continue
     }
-    const children = (entry as Record<string, unknown>).children ?? []
+    const fields = entry as Record<string, unknown>
+    const sectionProblem = navigationSectionProblem(fields, 1)
+    if (sectionProblem) {
+      problems.push(`${where}[${index}] (${sectionProblem})`)
+      continue
+    }
+    const children = fields.children ?? []
     if (!Array.isArray(children) || children.length > NAVIGATION_LIMIT) {
       problems.push(`${where}[${index}].children (expected an array of at most ${NAVIGATION_LIMIT})`)
       continue
@@ -426,11 +456,14 @@ export function parseNavigation(raw: unknown, where: string, problems: string[])
     for (const [childIndex, child] of children.entries()) {
       const nested = typeof child === 'object' && child !== null && 'children' in child
       const value = nested ? null : navigationChild(child, keys)
-      if (value) parsed.push(value)
-      else problems.push(`${where}[${index}].children[${childIndex}]`)
+      // After the fields, as list-apps.mjs checks them: a child has no section.
+      const sectioned = value ? navigationSectionProblem(child as Record<string, unknown>, 2) : null
+      if (value && !sectioned) parsed.push(value)
+      else problems.push(`${where}[${index}].children[${childIndex}]${sectioned ? ` (${sectioned})` : ''}`)
     }
-    items.push({ ...item, children: parsed })
+    items.push({ ...item, section: fields.section === 'settings' ? 'settings' : null, children: parsed })
   }
+  if (items.filter((item) => item.section === 'settings').length > NAVIGATION_SETTINGS_LIMIT) problems.push(`${where} (${NAVIGATION_SETTINGS_TOO_MANY})`)
   return items
 }
 

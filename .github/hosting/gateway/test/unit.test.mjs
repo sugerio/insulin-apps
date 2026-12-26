@@ -13,9 +13,9 @@ import {
   verifyPassword,
 } from '../src/crypto.ts'
 import { cookieValues, serializeCookie, setCookieName, withoutCookies } from '../src/http/cookies.ts'
-import { bindingName, isAppName, isGatewayAppPath, issuesUrlFrom, navigationPathProblem, parseNavigation, parsePermissions, parseSecretKey, parseSender, readConfig, isPublicPath, parsePublicPaths, publicPathProblem, scheduledProblem } from '../src/config.ts'
+import { bindingName, isAppName, isGatewayAppPath, issuesUrlFrom, navigationPathProblem, navigationSectionProblem, parseNavigation, parsePermissions, parseSecretKey, parseSender, readConfig, isPublicPath, parsePublicPaths, publicPathProblem, scheduledProblem } from '../src/config.ts'
 import { NAV_ICON_NAMES, isNavIconName } from '../src/nav-icons.ts'
-import { NAVIGATION_ICONS, gatewayNavigation, listApps, navigationPathProblem as listAppsNavigationPathProblem, readNavigation } from '../../../scripts/list-apps.mjs'
+import { NAVIGATION_ICONS, gatewayNavigation, listApps, navigationPathProblem as listAppsNavigationPathProblem, navigationSectionProblem as listAppsNavigationSectionProblem, readNavigation } from '../../../scripts/list-apps.mjs'
 import { gatewayConfig, localCredentialKey } from '../scripts/app-config.mjs'
 import { safeReturnTo } from '../src/http/return-to.ts'
 import { attachmentFilename, senderAddress, senderName } from '../src/mail/sender.ts'
@@ -595,6 +595,54 @@ test("an app's navigation: the gateway bundles exactly list-apps.mjs's icons, an
   const refused = readConfig({ ...env, SITE_APP_CAPTABLE: { name: 'captable', navigation: [{ key: 'a', label: 'A', icon: 'list', path: '/__insulin/me' }] } })
   assert.equal(refused.ok, false, 'a malformed manifest fails closed, like the other fields')
   assert.ok(refused.problems.includes('SITE_APP_CAPTABLE.navigation[0]'))
+})
+
+test("an app's settings items (section \"settings\"): the gateway refuses what list-apps.mjs refuses, for the same reason", () => {
+  const sharing = { key: 'sharing', label: 'Sharing', icon: 'send', path: '/sharing', section: 'settings' }
+  for (const [entry, level] of [
+    [sharing, 1], [sharing, 2], [{ ...sharing, section: undefined }, 1], [{ ...sharing, section: null }, 1], [{ ...sharing, section: null }, 2],
+    [{ ...sharing, section: 'account' }, 1], [{ ...sharing, section: 'Settings' }, 1], [{ ...sharing, section: 1 }, 1],
+    [{ ...sharing, children: [] }, 1], [{ ...sharing, children: [{ key: 'b' }] }, 1], [{ ...sharing, children: 'x' }, 1],
+    [{ ...sharing, group: null }, 1], [{ ...sharing, group: 'Taxi' }, 1], [{ ...sharing, group: '' }, 1],
+  ]) {
+    assert.equal(navigationSectionProblem(entry, level), listAppsNavigationSectionProblem(entry, level), `the same verdict on ${JSON.stringify(entry)} at level ${level}`)
+  }
+
+  const manifest = [{ key: 'returns', label: 'Returns', icon: 'file-text', path: '/returns', group: 'Taxi' }, sharing, { ...sharing, key: 'export', path: '/export', role: 'EDITOR' }]
+  const problems = []
+  assert.deepEqual(parseNavigation(readNavigation('taxi', manifest), 'nav', problems), readNavigation('taxi', manifest), "list-apps.mjs's output passes unchanged")
+  assert.deepEqual(parseNavigation(gatewayNavigation(readNavigation('taxi', manifest)), 'nav', problems), readNavigation('taxi', manifest), "and the deploy's, without the defaults")
+  assert.deepEqual(problems, [])
+  assert.deepEqual(parseNavigation(manifest, 'nav', problems).map((item) => item.section), [null, 'settings', 'settings'])
+
+  const five = Array.from({ length: 5 }, (_, i) => ({ ...sharing, key: `s${i}`, path: `/s${i}` }))
+  for (const [raw, problem] of [
+    [five, 'nav (must have at most 4 settings items (section "settings"))'],
+    [[{ ...sharing, children: [{ key: 'b', label: 'B', icon: 'list', path: '/b' }] }], 'nav[0] (must not have children: a settings item is drawn in level 2)'],
+    [[{ ...sharing, group: 'Taxi' }], 'nav[0] (must not have a group: a settings item is drawn in level 2)'],
+    [[{ ...sharing, section: 'account' }], 'nav[0] (must have section "settings" or none)'],
+    [[{ key: 'a', label: 'A', icon: 'list', path: '/a', children: [sharing] }], 'nav[0].children[0] (must not have a section: only a level-1 item can be a settings item)'],
+    // The path rules hold as for any item: never one of the gateway's /settings/* pages.
+    [[{ ...sharing, path: '/settings/sharing' }], 'nav[0]'],
+    // The fields first, then the section, as list-apps.mjs checks them.
+    [[{ ...sharing, path: '/settings/x', children: [{ key: 'b', label: 'B', icon: 'list', path: '/b' }] }], 'nav[0]'],
+    [[{ key: 'a', label: 'A', icon: 'list', path: '/a', children: [{ ...sharing, path: '/mcp' }] }], 'nav[0].children[0]'],
+  ]) {
+    const found = []
+    parseNavigation(raw, 'nav', found)
+    assert.ok(found.includes(problem), `${JSON.stringify(raw).slice(0, 90)}: ${found.join(', ')}`)
+  }
+  assert.equal(parseNavigation(five.slice(0, 4), 'nav', problems).length, 4, 'four are allowed')
+  assert.deepEqual(problems, [])
+
+  const binding = { prepare() {}, limit() {}, send() {}, fetch() {} }
+  const env = {
+    DB: binding, RL_AUTH: binding, RL_APP: binding, RL_PUBLIC: binding, EMAIL: binding, APP_TAXI: binding, SITE_DOMAIN: 'example.test',
+    TURNSTILE_SITE_KEY: 'k', TURNSTILE_SECRET_KEY: 's', EMAIL_FROM: 'no-reply@example.test',
+  }
+  const refused = readConfig({ ...env, SITE_APP_TAXI: { name: 'taxi', personal: true, navigation: five } })
+  assert.equal(refused.ok, false, 'too many fails the config closed, like the other fields')
+  assert.ok(refused.problems.includes('SITE_APP_TAXI.navigation (must have at most 4 settings items (section "settings"))'), refused.problems.join(', '))
 })
 
 test("a local run's gateway config carries each app's level 1, as the deploy's does", async () => {

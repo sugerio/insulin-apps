@@ -41,9 +41,12 @@ code in lower case (`states/il/`), in any `.yaml` files there:
   ones, by code; its `outcome` line, its refund less the amount owed, which hints and decisions add on each return that
   shows its balance, as its refund's `resultWhen` says (the compiler refuses a state they would count twice or not at
   all: 2025's `RESULT.net` counts California and New York itself); the `worksheet` lines that sum it up; what Finish
-  says of its forms (`finish`); what is left to do by hand (`toDo`, filing `alone` and `joint`), and what only some
-  returns have left (`notes`: each a `line` and a `text`, which the worksheet says after `toDo` on a return where that
-  line is 1, as California's on FTB 3514's Part IX with the Foster Youth Tax Credit); and where to mail it (`mail`);
+  says of filing its forms (`finish`), and of what Taxi leaves out of its return that can change its amounts
+  (`disclosures`, if any: after `finish`, as Virginia's deductions Taxi doesn't claim); what is left to do by hand
+  (`toDo`, filing `alone` and `joint`), and what only some returns have left (`notes`: each a `line` and a `text`,
+  which the worksheet says after `toDo` on a return where that line is 1, as California's on FTB 3514's Part IX with
+  the Foster Youth Tax Credit); and where to mail it (`mail`). While a form of the return isn't out yet, Finish says
+  the `disclosures` without `finish`, and the worksheet the `notes` under the state's name without `toDo` or `mail`;
 - its params, lines and questions, each figure with its official source;
 - its forms, and their layouts: `npm run form-layout -- us/<year> IL1040=<pdf>` writes a state's form's layout in its
   own folder, as `form-layout.yaml`.

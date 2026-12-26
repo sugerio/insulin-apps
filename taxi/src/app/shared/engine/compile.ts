@@ -73,6 +73,8 @@ const sourceQuestion = z.strictObject({
   dependant: z.boolean().optional(),
   /** About a number that identifies the person, never the number, or their immigration status: see Question.identifier in rules.ts. */
   identifier: z.boolean().optional(),
+  /** An amount asked as a figure, never left as none by not adding it: see Question.required in rules.ts. */
+  required: z.boolean().optional(),
   parent: z.string().min(1).optional(),
   askedWhen: z
     .union([z.strictObject({ question: z.string().min(1), options: z.array(z.string().min(1)).min(1) }), z.strictObject({ line: z.string().min(1) })])
@@ -285,7 +287,8 @@ const sourceNote = z.strictObject({
  * `resultWhen` and `balances`), by code; the line hints and decisions add for it (`outcome`: its refund less the
  * amount owed, when year.yaml's outcome line doesn't count it already, added on each return that shows its balance, as
  * its refund's `resultWhen` says); and what Finish and the worksheet say of it, with the worksheet's notes for some
- * returns only (`notes`, each on the returns where its line is 1, as `files` says a return has the state).
+ * returns only (`notes`, each on the returns where its line is 1, as `files` says a return has the state). While a
+ * form of its year isn't out, Finish says only its `disclosures` and the worksheet only its notes: not how to file it.
  */
 const sourceState = z.strictObject({
   name: z.string().min(1),
@@ -309,8 +312,13 @@ const sourceState = z.strictObject({
   outcome: z.string().min(1).optional(),
   /** The lines the worksheet sums the state's return up with, after its refund or amount owed. */
   worksheet: z.array(z.string().min(1)),
-  /** What Finish says of the state's forms, printed after the federal ones. */
+  /** What Finish says of filing the state's forms, printed after the federal ones: said only once every form is out. */
   finish: z.string().min(1),
+  /**
+   * What Finish says of what Taxi leaves out of the state's return that can change its amounts (Virginia's deductions it
+   * doesn't claim): after `finish` once every form is out, and alone while one isn't (SUG-10200).
+   */
+  disclosures: z.string().min(1).optional(),
   /** What is left to fill in by hand on the state's forms, filing alone and filing jointly. */
   toDo: z.strictObject({ alone: z.string().min(1), joint: z.string().min(1) }),
   /** What only some returns have left to do, each said after `toDo` on a return where its line is 1. */

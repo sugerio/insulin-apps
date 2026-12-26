@@ -417,6 +417,16 @@ describe("notes and identifier answers", () => {
     expect(compileRules([year(2025, null, { "rules.yaml": base })], hash)).not.toHaveProperty("notes");
   });
 
+  it("keeps an amount required, and refuses required on anything but an amount with no default", () => {
+    // An amount asked as a figure, never left as none by not adding it (Question.required; card 7351a7ae).
+    const asked = (question: Record<string, unknown>) => [year(2025, null, { "rules.yaml": { ...base, questions: { q: { ask: "Asked", ...question } } } })];
+    expect(loadRuleSet(compileRules(asked({ type: "money", required: true }), hash)).questions.get("q")!.required).toBe(true);
+    expect(loadRuleSet(compileRules(asked({ type: "money" }), hash)).questions.get("q")!.required).toBeUndefined();
+    for (const question of [{ type: "boolean", required: true }, { type: "count", required: true }, { type: "percent", required: true }, { type: "money", required: true, default: 0 }]) {
+      expect(compileError(asked(question)), JSON.stringify(question)).toMatch(/Only an amount with no default is required/);
+    }
+  });
+
   it("refuses a note that isn't yes/no, an identifier answer that is a number, and a hint that changes one", () => {
     expect(compileError([year(2025, null, { "rules.yaml": { ...withNote, notes: { N: { text: "t", applies: "line.A.1" } } } })])).toMatch(/applies must be a yes\/no value/);
     expect(compileError([year(2025, null, { "rules.yaml": { ...base, questions: { n: { type: "money", ask: "Number", identifier: true } } } })])).toMatch(/never the number/);

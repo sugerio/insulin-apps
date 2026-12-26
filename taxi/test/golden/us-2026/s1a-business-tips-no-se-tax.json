@@ -1,5 +1,5 @@
 {
-"about":"Single, Florida: a business with $300 of profit (net earnings under $400, no SE tax) and $1,000 of tips: line 5 is the whole profit, 300. For 2026: SUG-8950 Fix A's case A4, with its inputs: the lines here (the 2025 form's numbers, which the ids keep) come out the same in 2026, as the 2026 figures they read (the standard deduction, Form 8995's threshold, the social security wage base) don't change them (taxable income, tax and the refund change, and aren't asserted). Incident SUG-8947 F1",
+"about":"Single, Florida: a business with $300 of profit (net earnings under $400, no SE tax) and $1,000 of tips: line 5 is the whole profit, 300. For 2026: SUG-8950 Fix A's case A4, with the business's income on a Form 1099-NEC whose box 1b reports the tips (from 2026 only tips a statement reports count: IRC 224(a), 26 CFR 1.224-1(d)); the lines here (the 2025 form's numbers, which the ids keep) are #103's. SUG-9801 (for SUG-9799), incident SUG-8947 F1",
 "input":{
 "country":"us",
 "year":2026,
@@ -28,7 +28,7 @@
 "hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
-"businessIncome":"4300",
+"businessIncome":"0",
 "businessExtras":"none",
 "businessAdvertising":"0",
 "businessCar":"4000",
@@ -53,7 +53,9 @@
 "businessTips":"1000",
 "unreportedTips":"no",
 "notaryFees":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false
 }
 },
 "slips":[
@@ -63,7 +65,8 @@
 "type":"W2",
 "issuer":"Elm Office Supply",
 "boxes":{"1":"30000","2":"3000","3":"30000","4":"1860.00","5":"30000","6":"435.00"}
-}
+},
+{"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Glow Booking Co.","boxes":{"1A":"4300","1B":"1000","1C":"603"}}
 ]
 },
 "expected":{
@@ -75,7 +78,17 @@
 "S1A.13":"300",
 "F8995.2":"0",
 "F1040.13a":"0",
-"F1040.13b":"300"
+"F1040.13b":"300",
+"US.boxBusinessTips":"1000",
+"SC.1":"4300",
+"F8995.15":"0",
+"F8995.16":"0",
+"F8995.17":"0",
+"F1040.15":"13900",
+"F1040.16":"1423",
+"F1040.24":"1423",
+"F1040.34":"1577",
+"F1040.37":"0"
 }
 }
 }

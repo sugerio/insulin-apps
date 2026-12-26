@@ -53,10 +53,12 @@ states:
     outcome: VA.net
     worksheet: [F760.9, F760.15, F760.18, F760.23, F760.26]
     # Finish says the three notes in short (Figures §8, decided by Taxi Lead on 2026-12-20); the worksheet says each in
-    # full (notes, below), as a state's folder declares no notes of the year's own.
+    # full (notes, below), as a state's folder declares no notes of the year's own. How to file it (finish) is said once
+    # every form is out; what Taxi leaves out (disclosures) is said after it, and alone while a form isn't out (SUG-10200).
     finish: >-
       After them comes Virginia's Form 760 with Schedule ADJ and Virginia Schedule A when you have them: sign it and
       mail it to the Virginia Department of Taxation apart from the federal return (the worksheet gives the address).
+    disclosures: >-
       Taxi doesn't claim some of Virginia's deductions (such as foster care, long-term health care premiums, ABLEnow
       contributions or the $500 eligible educator deduction), or subtract income from U.S. obligations other than the
       interest in box 3 of your Forms 1099-INT, so your Virginia tax may be lower; and a couple filing a joint federal

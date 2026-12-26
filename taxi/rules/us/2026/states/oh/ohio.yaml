@@ -12,7 +12,7 @@
 # before and after its tax limit, with the federal eligibility tests US.careExpenses, F2441.2 and US.careUnmarried),
 # the dependents the federal return claims (US.claimsDependants, DEP.dependent), and the forms' boxes: 1099-INT boxes 3
 # and 8 and 1099-DIV box 12 (US.ownExemptInterest), W-2 box 1 and its pension from a nonqualified plan (US.ownNqdcPension),
-# the 1099-R's boxes 2a and 7a (US.ownPensionTaxable), and each form's Ohio withholding. From 2026 the return refuses
+# the 1099-R's boxes 2a and 7a (by code), and each form's Ohio withholding. From 2026 the return refuses
 # what every state return refuses (ST.scope, rules/us/2026/state-returns.yaml), and Ohio's own cases (OH.scope).
 #
 # Ohio's municipal income taxes (to the city or village, or the agency that collects for it, such as RITA or CCA) and
@@ -288,8 +288,10 @@ questions:
     ask: Of your taxable pension, annuity and IRA income, the part you received because you retired
     help: >-
       Ohio's retirement income credit counts only retirement income "received on account of retirement": a pension after
-      retiring, say, not a withdrawal for another reason while you still work. Include military retirement: Taxi takes out
-      what you deduct on line 37 (Schedule of Credits line 2).
+      retiring, say, not a withdrawal for another reason before you retired. A rollover or conversion to a Roth IRA or a
+      Roth account in the plan counts only if you received it because you retired (a plan that paid out when you retired,
+      rolled into a Roth IRA); employer contributions you chose to make Roth never count. Include military retirement:
+      Taxi takes out what you deduct on line 37 (Schedule of Credits line 2).
     default: 0
   ohOtherBusinessIncome:
     type: boolean
@@ -479,8 +481,13 @@ lines:
     source: "IT 1040 Instructions (2026 draft), p. 28, line 35; R.C. 5747.01(A)(21)"
   OH.ownMilitaryRetirement:
     label: This person's military retirement pay in their pensions
-    formula: "if(line.US.ownPensionTaxable == 0, 0, min(answer.ohMilitaryRetirement, line.US.ownPensionTaxable))"
-    source: "IT 1040 Instructions (2026 draft), pp. 28-29, line 37: at most the person's taxable pensions (Form 1099-R, box 2a)"
+    formula: >-
+      if(sumWhere(R.box2A, R.box7A, "1", "2", "3", "4", "7") == 0, 0,
+      min(answer.ohMilitaryRetirement, sumWhere(R.box2A, R.box7A, "1", "2", "3", "4", "7")))
+    source: >-
+      IT 1040 Instructions (2026 draft), pp. 28-29, line 37: at most the person's taxable pensions (Form 1099-R, box 2a),
+      not code G's, which is only a rollover, an in-plan Roth rollover or employer contributions made Roth (Instructions
+      for Forms 1099-R and 5498 (2026), box 7a codes), never retired pay (R.C. 5747.01(A)(23))
   OHADJ.37:
     label: Uniformed services retirement income
     formula: "round(line.OH.ownMilitaryRetirement + if(line.OH.joint == 1, spouse.line.OH.ownMilitaryRetirement, 0), 0)"
@@ -587,10 +594,13 @@ lines:
     label: Tax before credits
     formula: "line.IT1040.8c"
   # Line 2: retirement income "received on account of retirement" in Ohio AGI: the person's answer, at most their
-  # taxable 1099-R amounts with codes 1, 2 and 7, less the military retirement they deduct (line 37).
+  # taxable 1099-R amounts with codes 1, 2, 7 and G, less the military retirement they deduct (line 37). A taxable code G
+  # amount (a rollover to a Roth IRA or an in-plan Roth rollover) counts when it was received because the person retired
+  # (the worksheet for line 3 leaves out only rollovers not in federal AGI, p. 52); employer contributions made Roth never
+  # do (Notice 2024-2, Q&A L-2 and L-9: contributions, reported as if an in-plan Roth rollover), as the help says.
   OH.ownRetirementTaxable:
-    label: This person's taxable Forms 1099-R with codes 1, 2 and 7 (box 2a)
-    formula: 'sumWhere(RIRA.box2A, RIRA.box7A, "1", "2", "7") + sumWhere(R.box2A, R.box7A, "1", "2", "7")'
+    label: This person's taxable Forms 1099-R with codes 1, 2, 7 and G (box 2a)
+    formula: 'sumWhere(RIRA.box2A, RIRA.box7A, "1", "2", "7", "G") + sumWhere(R.box2A, R.box7A, "1", "2", "7", "G")'
   OH.ownRetirementIncome:
     label: This person's retirement income for Ohio's credit
     formula: >-
@@ -665,13 +675,15 @@ lines:
   OH.qualifyingSelf:
     label: Qualifying income for the joint filing credit, this person's
     formula: >-
-      round(max(0, sum(W2.box1) + sumWhere(RIRA.box2A, RIRA.box7A, "1", "2", "3", "4", "7")
-      + sumWhere(R.box2A, R.box7A, "1", "2", "3", "4", "7") - line.OH.ownMilitaryPay - line.OH.ownMilitaryRetirement
+      round(max(0, sum(W2.box1) + sumWhere(RIRA.box2A, RIRA.box7A, "1", "2", "3", "4", "7", "G")
+      + sumWhere(R.box2A, R.box7A, "1", "2", "3", "4", "7", "G") - line.OH.ownMilitaryPay - line.OH.ownMilitaryRetirement
       + if(line.OHBUS.14 > 0, line.SC.31 * line.OHBUS.14 / line.OHBUS.10, 0)), 0)
     source: >-
       IT 1040 Instructions (2026 draft), p. 35, line 11 and its example: wages, and taxable pensions and IRA
-      distributions, less the military pay and retirement deducted, and the person's share of the business income left
-      after the business income deduction (Schedule of Business Income line 14); not reduced by adjustments to income
+      distributions (box 2a with code G included, a rollover to a Roth account or employer contributions made Roth, as
+      federal AGI holds it: US.ownPensionTaxable, US.ownIraTaxable), less the military pay and retirement deducted, and
+      the person's share of the business income left after the business income deduction (Schedule of Business Income
+      line 14); not reduced by adjustments to income
   OH.qualifyingSpouse:
     label: Qualifying income for the joint filing credit, the spouse's
     formula: "if(line.OH.joint == 1, spouse.line.OH.qualifyingSelf, 0)"

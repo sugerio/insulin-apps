@@ -94,8 +94,9 @@ at once. A state's rules for a year are in `rules/us/<year>/states/<code>/` (`st
   (`files`), its form and its part-year and nonresident form, the form of its credit for tax paid to another state
   (`credit`), who publishes its forms and where (`agency`, `site`: Finish names its form by them while it isn't out),
   its result lines (`result`, `resultWhen`) and its `balance`, its `outcome` line for hints and decisions, the lines
-  the worksheet sums it up with, what Finish and the worksheet say of filing it (`finish`, `toDo`, `mail`), and the
-  hooks its lines fill in: `joint` (its return of a couple is a joint one) and `required` (its filing requirement asks
+  the worksheet sums it up with, what Finish and the worksheet say of filing it (`finish`, `toDo`, `mail`) and of
+  what Taxi leaves out of it (`disclosures`, `notes`: what they still say while a form isn't out), and the hooks its
+  lines fill in: `joint` (its return of a couple is a joint one) and `required` (its filing requirement asks
   for this return);
 - its params, lines, questions and forms, and the forms' layouts: `npm run form-layout -- us/<year> IL1040=<pdf>`
   writes a state's form's layout in that state's folder;

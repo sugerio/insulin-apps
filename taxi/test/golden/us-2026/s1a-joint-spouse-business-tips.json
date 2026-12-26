@@ -1,5 +1,5 @@
 {
-"about":"Married filing jointly, Florida: one spouse's $6,000 of W-2 tips in full on line 4c; the other spouse's business tips ($3,000) limited to that business's profit less its half of SE tax (1,394.03) on line 5. For 2026: SUG-8950 Fix A's case A3, with its inputs: the lines here (the 2025 form's numbers, which the ids keep) come out the same in 2026, as the 2026 figures they read (the standard deduction, Form 8995's threshold, the social security wage base) don't change them (taxable income, tax and the refund change, and aren't asserted). Incident SUG-8947 F1",
+"about":"Married filing jointly, Florida: one spouse's $6,000 of W-2 tips in full on line 4c; the other spouse's business tips ($3,000) limited to that business's profit less its half of SE tax (1,394.03) on line 5. For 2026: SUG-8950 Fix A's case A3, with the business's income on a Form 1099-NEC whose box 1b reports the tips (from 2026 only tips a statement reports count: IRC 224(a), 26 CFR 1.224-1(d)); the lines here (the 2025 form's numbers, which the ids keep) are #103's. SUG-9801 (for SUG-9799), incident SUG-8947 F1",
 "input":{
 "country":"us",
 "year":2026,
@@ -56,7 +56,9 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "unreportedTips":"no",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false
 },
 "p2":{
 "hasWages":false,
@@ -80,7 +82,7 @@
 "hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
-"businessIncome":"10000",
+"businessIncome":"0",
 "businessExtras":"none",
 "businessAdvertising":"0",
 "businessCar":"8500",
@@ -105,7 +107,9 @@
 "businessTips":"3000",
 "unreportedTips":"no",
 "notaryFees":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false
 }
 },
 "slips":[
@@ -114,8 +118,9 @@
 "person":"p1",
 "type":"W2",
 "issuer":"Bayside Bistro",
-"boxes":{"1":"50000","2":"4000","3":"44000","4":"2728.00","5":"50000","6":"725.00","7":"6000","12TP":"6000"}
-}
+"boxes":{"1":"50000","2":"4000","3":"44000","4":"3100.00","5":"50000","6":"725.00","7":"6000","12TP":"6000","14B":"102"}
+},
+{"id":"p2-nec-0","person":"p2","type":"NEC","issuer":"Parcel Dash LLC","boxes":{"1A":"10000","1B":"3000","1C":"804"}}
 ]
 },
 "expected":{
@@ -130,8 +135,16 @@
 "F8995.2":"0",
 "F1040.13a":"0",
 "F1040.13b":"7394.03",
-"S2.4":"211.94"
+"S2.4":"211.94",
+"F8995.15":"0",
+"F8995.16":"0",
+"F8995.17":"0",
+"F1040.15":"11800",
+"F1040.16":"1183",
+"F1040.24":"1394.94",
+"F1040.34":"2605.06",
+"F1040.37":"0"
 },
-"p2":{"SC.31":"1500","SE.13":"105.97"}
+"p2":{"SC.31":"1500","SE.13":"105.97","US.boxBusinessTips":"3000","SC.1":"10000"}
 }
 }

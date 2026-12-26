@@ -51,7 +51,10 @@
 "hasValidSSN":true,
 "died":"no",
 "hasMarketplace":false,
-"cashGiftsNot12f":"no"
+"cashGiftsNot12f":"no",
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false
 }
 },
 "slips":[

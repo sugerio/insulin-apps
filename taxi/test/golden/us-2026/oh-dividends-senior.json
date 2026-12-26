@@ -50,7 +50,11 @@
 "ohOtherCredits":false,
 "ohUseTax":"0",
 "qualifiedOpportunityFund":false,
-"hasOtherSales":false
+"hasOtherSales":false,
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

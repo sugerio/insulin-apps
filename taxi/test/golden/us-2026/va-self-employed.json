@@ -61,7 +61,10 @@
 "hasMarketplace":false,
 "qbiLossCarryforward":false,
 "medicaidWaiverPayments":false,
-"notaryFees":false
+"notaryFees":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

@@ -51,7 +51,9 @@
 "digitalAssets":false,
 "died":"no",
 "hasMarketplace":false,
-"registeredPartnerInCommunityState":false
+"registeredPartnerInCommunityState":false,
+"hasOtherInterest":false,
+"foreignTrust":false
 }
 },
 "slips":[]

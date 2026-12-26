@@ -56,7 +56,10 @@
 "earlierMarriageInCommunityState":false,
 "qbiLossCarryforward":false,
 "notaryFees":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 },
 "p2":{
 "hasWages":false,
@@ -101,7 +104,10 @@
 "died":"no",
 "qbiLossCarryforward":false,
 "notaryFees":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

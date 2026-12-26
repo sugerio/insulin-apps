@@ -41,7 +41,10 @@
 "caUseTax":"0",
 "caPaidRent":false,
 "caEstimatedPayments":"0",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

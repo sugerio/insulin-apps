@@ -49,7 +49,10 @@
 "hasOtherSales":false,
 "hasRothContribution":false,
 "medicaidWaiverPayments":false,
-"unreportedTips":"no"
+"unreportedTips":"no",
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false
 }
 },
 "slips":[

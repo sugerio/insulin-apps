@@ -48,7 +48,10 @@
 "nyRealPropertyCredit":false,
 "indirectRollover":false,
 "medicaidWaiverPayments":false,
-"nyGovernmentRothRollover":"0"
+"nyGovernmentRothRollover":"0",
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

@@ -63,7 +63,10 @@
 "hasMarketplace":false,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 },
 "p2":{
 "hasWages":false,
@@ -92,7 +95,10 @@
 "hasValidSSN":false,
 "tin":"applying",
 "digitalAssets":false,
-"died":"no"
+"died":"no",
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

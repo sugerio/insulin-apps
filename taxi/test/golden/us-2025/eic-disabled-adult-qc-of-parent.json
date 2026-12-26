@@ -37,7 +37,10 @@
 "died":"no",
 "hasMarketplace":false,
 "qualifyingChildOfOther":"taxpayer",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

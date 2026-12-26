@@ -47,7 +47,10 @@
 "died":"no",
 "hasMarketplace":false,
 "cashGiftsNot12f":"no",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

@@ -83,8 +83,10 @@ describe("the US help that led to wrong amounts, for 2026 (and 2025)", () => {
     expect(help("hasDividends")).toMatch(/Box 1b, qualified dividends, is part of box 1a/);
     expect(help("hasDividends")).toMatch(/less than 61 days of the 121 days that began 60 days before the ex-dividend date/);
     expect(help("hasDividends")).toMatch(/less than 91 of the 181 days that began 90 days\s+before\), not counting days your risk of loss was reduced\. Leave them out of box 1b/);
-    // Nominee dividends come out of every box, not box 1b alone; SUG-8980 is to refuse them (SUG-9732, 2).
-    expect(help("hasDividends")).not.toMatch(/nominee/);
+    // Nominee dividends come out of every box, not box 1b alone: the help doesn't say to leave them out of box 1b, and
+    // SUG-8980 refuses them (investments.yaml nomineeAmounts; SUG-9732, 2).
+    expect(help("hasDividends")).not.toMatch(/nominee[^.]*box 1b|box 1b[^.]*nominee/);
+    expect(help("hasDividends")).toMatch(/Dividends you received as a nominee \(in your name, but someone else's\) and nondividend distributions \(box 3\) are asked about on their own/);
     expect(help("hasDividends")).toMatch(/The Instructions for Form 1040, line 3a, list the other exceptions/);
   });
 

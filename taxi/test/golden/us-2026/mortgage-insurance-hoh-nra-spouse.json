@@ -77,7 +77,10 @@
 "mortgageQualifies":"yes",
 "itemCashGifts":"0",
 "itemNoncashGifts":"0",
-"mortgageInsurancePrepaid":"no"
+"mortgageInsurancePrepaid":"no",
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

@@ -56,7 +56,10 @@
 "hasOtherSales":false,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -99,7 +102,10 @@
 "ohOtherDeductions":false,
 "ohOtherCredits":false,
 "qualifiedOpportunityFund":false,
-"hasOtherSales":false
+"hasOtherSales":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

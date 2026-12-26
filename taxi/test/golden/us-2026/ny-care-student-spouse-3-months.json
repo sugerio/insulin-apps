@@ -79,7 +79,10 @@
 "hasRothContribution":false,
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false
 },
 "p2":{
 "hasWages":false,
@@ -119,7 +122,10 @@
 "nyRealPropertyCredit":false,
 "hasRothContribution":false,
 "qualifiedOpportunityFund":false,
-"hasOtherSales":false
+"hasOtherSales":false,
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false
 }
 },
 "slips":[

@@ -41,7 +41,10 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "qualifyingChildOfOther":"no",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[{"id":"p1-w2-0","person":"p1","type":"W2","issuer":"Harbor Co","boxes":{"1":"3000","2":"0"}}]

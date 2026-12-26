@@ -104,7 +104,7 @@ describe("U.S. Government pay on Income, with the foreign earned income exclusio
 describe("the alternative minimum tax with Form 1116, on Finish", () => {
   it("says the AMT Form 1116 isn't prepared when Form 6251 line 7 is more than line 10, once for the joint return, and doesn't print", async () => {
     // Both credit their Canadian tax (Form 1116): with all their income from Canada, line 10 is 0 and line 7 isn't.
-    const answered = { qualifiedOpportunityFund: false, hasOtherSales: false };
+    const answered = { qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasOtherSales: false };
     let people!: { jordan: Person; sam: Person };
     const { router } = await renderApp("/returns", {
       seed: async (s) =>

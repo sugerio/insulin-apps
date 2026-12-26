@@ -45,7 +45,11 @@
 "paAble":"0",
 "paPriorYearCredit":"0",
 "paExtensionPayment":"0",
-"paUseTax":"0"
+"paUseTax":"0",
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

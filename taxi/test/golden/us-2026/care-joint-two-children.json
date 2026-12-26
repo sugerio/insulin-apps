@@ -85,7 +85,10 @@
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
 "careBenefitsCarriedOver":"0",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 },
 "p2":{
 "hasWages":true,
@@ -116,7 +119,10 @@
 "careDisabledMonths":"0",
 "digitalAssets":false,
 "died":"no",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

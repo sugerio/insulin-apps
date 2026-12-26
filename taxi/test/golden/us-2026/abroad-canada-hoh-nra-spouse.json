@@ -78,7 +78,9 @@
 "heldCommunityProperty":false,
 "registeredPartnerInCommunityState":false,
 "wantsPublicBenefit":"yes",
-"publicBenefitEligible":"yes"
+"publicBenefitEligible":"yes",
+"hasOtherInterest":false,
+"foreignTrust":false
 }
 },
 "slips":[]

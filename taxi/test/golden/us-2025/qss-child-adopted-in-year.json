@@ -60,7 +60,10 @@
 "spouseDiedIn2025":false,
 "spouseDiedIn2023Or2024":true,
 "couldFileJointlyYearOfDeath":true,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

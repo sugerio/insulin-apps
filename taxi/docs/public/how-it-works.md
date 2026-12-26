@@ -61,7 +61,9 @@ and issuer, that is, it has at least one amount, each of its amounts is on that 
 it couldn't read is one that slip has. Any other reading is added as a slip of its own, even a fuller or a blurred
 copy, since two partly read slips of one issuer can be different slips. When it may be the same slip as another (same
 type, person and issuer, and no box holding different amounts), the message says so, and Confirm marks it for the
-person to remove one or keep both. Receipts are never matched: two can hold the same amount from the same place.
+person to remove one or keep both. The boxes a question's help tells the person to lower from what is printed (a US
+1099-DIV's boxes 1b and 7, a 1099-INT's box 6) aren't compared, so an edited slip and a copy as printed are still
+marked. Receipts are never matched: two can hold the same amount from the same place.
 Claude gives a file one year, so a file holding documents of different years (a T4 and last year's notice of
 assessment, say) is best uploaded one document at a time. Each slip goes to the adult whose name is on it. A slip
 naming someone else in the year, such as a child's T4, isn't added, since they have no return here, and the message
@@ -307,7 +309,8 @@ left under Before you file, and the download is refused.
   copy when there are more (filled in the same way, in whole dollars), says where to mail Form IT-201 (apart from the
   federal return), and what is left to fill in.
 - A form the return needs that Taxi doesn't print is named under "Forms to fill in yourself", on Finish and on the
-  worksheet: for a US return, Schedule B when the taxable interest is more than $1,500; Revenu Québec's Schedule D (the solidarity tax credit) for a resident of Quebec; Schedule 6 for residents
+  worksheet: for a US return, Schedule B when the taxable interest or the ordinary dividends are more than $1,500, or when
+  you, or your spouse on a joint return, had a financial account outside the United States; Revenu Québec's Schedule D (the solidarity tax credit) for a resident of Quebec; Schedule 6 for residents
   of Quebec, Alberta or Nunavut (5005-S6, 5009-S6, 5014-S6) when the return gets the Canada workers benefit or reports
   its advance payments from an RC210 slip, even with no benefit; Schedule MB428-A for Manitoba's family tax benefit;
   and Schedule ON(S11), BC(S11) or SK(S11) for provincial tuition amounts.

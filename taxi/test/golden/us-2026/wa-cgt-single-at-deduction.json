@@ -37,7 +37,10 @@
 "hasValidSSN":true,
 "died":"no",
 "hasMarketplace":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

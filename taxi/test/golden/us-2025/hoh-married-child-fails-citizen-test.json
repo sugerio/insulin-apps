@@ -69,7 +69,10 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "paidHalfOfHome":true,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

@@ -69,7 +69,10 @@
 "medicaidWaiverPayments":false,
 "livedApartLastSixMonths":false,
 "spouseNonresidentAlien":true,
-"brokerBasisCorrection":false
+"brokerBasisCorrection":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

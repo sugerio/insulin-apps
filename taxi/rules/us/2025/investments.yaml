@@ -36,9 +36,14 @@ slips:
     # Box 14 is the state's code; box 16, with it, is California's withholding (california.yaml).
     codes:
       14: [AL, AK, AZ, AR, CA, CO, CT, DE, DC, FL, GA, HI, ID, IL, IN, IA, KS, KY, LA, ME, MD, MA, MI, MN, MS, MO, MT, NE, NV, NH, NJ, NM, NY, NC, ND, OH, OK, OR, PA, RI, SC, SD, TN, TX, UT, VT, VA, WA, WV, WI, WY]
-    # 2E and 2F are parts of 1a and 2a that matter only to a foreign person; box 3 lowers the basis of the shares, and box
-    # 6 is already in 1a. Boxes 2B to 2D, 9 and 10 aren't read: an amount in them says so.
+    # 2E and 2F are parts of 1a and 2a that matter only to a foreign person; box 3 lowers the basis of the shares
+    # (nondividendOverBasis asks whether it was more), and box 6 is already in 1a. Boxes 2B to 2D, 9 and 10 aren't read: an
+    # amount in them says so.
     informational: [2E, 2F, 3, 6]
+    # The boxes hasDividends' help tells a person to lower from what is printed (1b, the dividends not qualified for them;
+    # 7, the foreign tax that doesn't count), so that a copy as printed is still the same slip: Confirm's possible
+    # duplicates and an upload's message leave them out (progress.ts maybeSameSlip; #108's review finding F9, SUG-8980).
+    lowered: [1B, 7]
 
   B:
     title: Form 1099-B Proceeds From Broker Transactions
@@ -132,14 +137,26 @@ questions:
     module: income
     slip: DIV
     ask: Dividends
-    # The qualified dividends that aren't: the Instructions, line 3a, Exception (schd-G8, SUG-8913).
+    # The qualified dividends that aren't: the Instructions, line 3a, Exception (schd-G8, SUG-8913). Box 5's qualified REIT
+    # dividends: the Instructions for Form 8995, p. 3, and Treas. Reg. 1.199A-3(c)(2)(ii) (sbiz-G10). The foreign tax that
+    # counts: the Instructions, Schedule 3, line 1, Exception, conditions 3 and 5, and the Instructions for Form 1116,
+    # Foreign Taxes Not Eligible for a Credit, items 1 and 5, IRC 901(k)(3) (some preferred stock), and IRC 901(k)(5) with
+    # IRC 246(c)(4), the days of reduced risk of loss not counted
+    # (s1a23-G12, foreign-G9). Boxes 1b and 7, lowered as this says, are DIV.lowered.
     help: >-
       A Form 1099-DIV from each fund, broker or company that paid you $10 or more of dividends or capital gain
       distributions. Box 1b, qualified dividends, is part of box 1a. Some dividends in box 1b aren't qualified for you:
       those on shares you held less than 61 days of the 121 days that began 60 days before the ex-dividend date
       (preferred stock, for dividends for periods of more than 366 days: less than 91 of the 181 days that began 90 days
       before), not counting days your risk of loss was reduced. Leave them out of box 1b when you enter it. The
-      Instructions for Form 1040, line 3a, list the other exceptions (such as payments in lieu of dividends).
+      Instructions for Form 1040, line 3a, list the other exceptions (such as payments in lieu of dividends). Box 5,
+      section 199A dividends, counts for the qualified business income deduction only on shares held more than 45 days of
+      the 91 days that began 45 days before the ex-dividend date: you're asked if some weren't. Foreign tax in box 7 counts
+      only when you held the shares at least 16 days of the 31 days that began 15 days before the ex-dividend date (more
+      for some preferred stock), not counting days your risk of loss was reduced, and weren't obligated to pay the
+      dividends to someone else, and only the part legally owed and not refundable or reduced under a tax treaty: leave
+      the rest out of box 7. Dividends you received as a nominee
+      (in your name, but someone else's) and nondividend distributions (box 3) are asked about on their own.
   hasBrokerSales:
     type: boolean
     module: income
@@ -233,6 +250,61 @@ questions:
     parent: hasLossCarryover
     ask: Long-term capital loss carryover
     help: Line 13 of the Capital Loss Carryover Worksheet, which goes on Schedule D, line 14. Enter it as a positive amount.
+  # The interest and dividend conditions this app doesn't take, each refused (SCOPE.dividends) and asked only where its
+  # answer changes the return (SUG-8980, from SUG-8913's gaps schd-G9, schd-G12, schd-G14 and sbiz-G10). Like every
+  # question here, each is stored only as its answer: never copied to another field, a document or a table, never logged,
+  # and never in the usage report or AI reading.
+  #
+  # Interest Schedule B takes that isn't on a Form 1099-INT (schd-G12, schd-G14): original issue discount on a Form
+  # 1099-OID, which Taxi doesn't read (the Instructions, lines 2a and 2b), and the interest on a seller-financed mortgage,
+  # listed first on Schedule B, line 1, with the buyer's name, address and SSN (Instructions for Schedule B, line 1).
+  # Asked of each adult, as either comes without a 1099-INT.
+  hasOtherInterest:
+    type: boolean
+    module: income
+    ask: Original issue discount on a Form 1099-OID, or interest a buyer paid you on a mortgage you hold for property you sold them
+    help: >-
+      A Form 1099-OID reports original issue discount: interest on a bond, a certificate of deposit or other debt
+      issued for less than it pays back at maturity, such as a zero-coupon bond. A broker's yearly statement often holds
+      one. A seller-financed mortgage is a loan you gave the buyer of your home or other property, who pays you interest
+      on it. Both go on Schedule B and Form 1040, line 2a or 2b.
+    default: false
+  # Amounts received as a nominee (schd-G14; Instructions for Schedule B, lines 1 and 5; tax check SUG-9732 §2): asked
+  # of each adult whose own Forms 1099-INT or 1099-DIV show interest or dividends, which only then can be someone else's.
+  nomineeAmounts:
+    type: boolean
+    module: income
+    ask: Some of the interest or dividends on your Forms 1099-INT or 1099-DIV are someone else's (you received them as a nominee)
+    help: >-
+      Such as interest on an account in your name that is partly another person's, or dividends on shares held in your
+      name for someone else. The part that is theirs comes out of your interest or dividends on Schedule B as a Nominee
+      Distribution, and you give the owner a Form 1099-INT or 1099-DIV unless the owner is your spouse.
+    default: false
+  # Nondividend distributions over the basis (schd-G9; the Instructions, line 3b, Nondividend Distributions, and Form
+  # 1099-DIV, box 3): asked of each adult whose own Forms 1099-DIV have an amount in box 3. A Yes is refused; a No names
+  # the lower basis (forms.yaml notes.NONDIVIDEND).
+  nondividendOverBasis:
+    type: boolean
+    module: income
+    ask: Some of your nondividend distributions (box 3 of your Forms 1099-DIV) are more than the basis left in the shares they were paid on
+    help: >-
+      A nondividend distribution gives you back part of what you paid for the shares (your basis, less what earlier
+      nondividend distributions gave back). It isn't income until you have got all of your basis in those shares back:
+      after that, the rest is a capital gain, reported on Form 8949. Compare each distribution with the basis left in the
+      shares it was paid on: the basis of other shares doesn't count.
+    default: false
+  # REIT dividends on shares held 45 days or less (sbiz-G10; Instructions for Form 8995, p. 3, and Treas. Reg.
+  # 1.199A-3(c)(2)(ii) and (d)(4)(ii)): asked of each adult whose own Forms 1099-DIV have an amount in box 5.
+  reitShortHeld:
+    type: boolean
+    module: income
+    ask: Some of the section 199A dividends in box 5 of your Forms 1099-DIV are on shares you held 45 days or less, or you must pay them to someone else
+    help: >-
+      Count the days you held the shares in the 91 days that began 45 days before the ex-dividend date, not counting days
+      your risk of loss was reduced. Dividends on shares held 45 days or less, or that you must make related payments of
+      to someone else (as on a short sale of similar shares), aren't qualified REIT dividends for the qualified business
+      income deduction (Form 8995, line 6).
+    default: false
   # Asked of each adult living in the United States when the return has foreign tax on Forms 1099 the credit without
   # Form 1116 could take (S3.1); someone living outside it gives their Canadian income instead (foreign.yaml).
   foreignIncomeBeyond1099:
@@ -325,15 +397,42 @@ lines:
       deferred on that year's return); Schedule D's question (a disposal of any investment in a QOF: attach Form 8949);
       Instructions, line 7a: a sale of a capital asset goes on Form 8949 and Schedule D
   # Qualified dividends are part of the ordinary dividends (Instructions, line 3a), as SCOPE.foreign checks the Canadian
-  # ones: more in box 1b than in box 1a is an entry to check (schd-G8, SUG-8913).
+  # ones: more in box 1b than in box 1a is an entry to check (schd-G8, SUG-8913). Then the interest and dividend
+  # conditions this app doesn't take (the questions above, SUG-8980), each read only where its answer changes the return:
+  # nominee amounts with interest or dividends on a 1099, box 3's over the basis with box 3, and box 5's held 45 days or
+  # less with box 5. On a joint return, the spouse's too, read from this side so the joint return says why it is refused.
   SCOPE.dividends:
-    label: Qualified dividends more than the ordinary dividends
+    label: Interest and dividends this app doesn't work out yet
     formula: >-
       if(sum(DIV.box1B) > sum(DIV.box1A),
       unsupported("The qualified dividends on your Forms 1099-DIV (box 1b) are more than their ordinary dividends (box 1a), which include them: check them on Income"), 0)
-      + if(line.US.joint == 1, if(sum(spouse.DIV.box1B) > sum(spouse.DIV.box1A),
-      unsupported("The qualified dividends on your spouse's Forms 1099-DIV (box 1b) are more than their ordinary dividends (box 1a), which include them: check them on your spouse's Income"), 0), 0)
-    source: "Instructions, line 3a: qualified dividends are also included in the ordinary dividend total required to be shown on line 3b"
+      + if(answer.hasOtherInterest,
+      unsupported("Original issue discount (Form 1099-OID) and interest on a mortgage you hold for property you sold go on Schedule B, Part I (a seller-financed mortgage's first, with the buyer's name, address and SSN), and on Form 1040, line 2a or 2b, which this app doesn't work out yet"), 0)
+      + if(sum(INT.box1) + sum(INT.box3) + sum(INT.box8) + sum(DIV.box1A) + sum(DIV.box2A) + sum(DIV.box12) > 0, if(answer.nomineeAmounts,
+      unsupported("Interest or dividends you received as a nominee come out of the totals on Schedule B (a Nominee Distribution in Part I or II), which is then required whatever the totals, and you give the owner a Form 1099-INT or 1099-DIV unless the owner is your spouse: this app doesn't work that out yet"), 0), 0)
+      + if(sum(DIV.box3) > 0, if(answer.nondividendOverBasis,
+      unsupported("Nondividend distributions (box 3 of a Form 1099-DIV) more than your basis in the shares they were paid on are a capital gain, reported on Form 8949 and Schedule D, which this app doesn't prepare yet"), 0), 0)
+      + if(sum(DIV.box5) > 0, if(answer.reitShortHeld,
+      unsupported("Section 199A dividends (box 5 of a Form 1099-DIV) on shares held 45 days or less, or that you must pay to someone else, aren't qualified REIT dividends for the qualified business income deduction (Form 8995, line 6), and this app doesn't take them apart from the others yet"), 0), 0)
+      + if(line.US.joint == 1,
+      if(sum(spouse.DIV.box1B) > sum(spouse.DIV.box1A),
+      unsupported("The qualified dividends on your spouse's Forms 1099-DIV (box 1b) are more than their ordinary dividends (box 1a), which include them: check them on your spouse's Income"), 0)
+      + if(spouse.answer.hasOtherInterest,
+      unsupported("Your spouse's original issue discount (Form 1099-OID) or interest on a mortgage they hold for property they sold goes on Schedule B, Part I (a seller-financed mortgage's first, with the buyer's name, address and SSN), and on Form 1040, line 2a or 2b, which this app doesn't work out yet"), 0)
+      + if(sum(spouse.INT.box1) + sum(spouse.INT.box3) + sum(spouse.INT.box8) + sum(spouse.DIV.box1A) + sum(spouse.DIV.box2A) + sum(spouse.DIV.box12) > 0, if(spouse.answer.nomineeAmounts,
+      unsupported("Your spouse received interest or dividends as a nominee, which come out of the totals on Schedule B (a Nominee Distribution in Part I or II), then required whatever the totals, and the owner gets a Form 1099-INT or 1099-DIV unless the owner is you: this app doesn't work that out yet"), 0), 0)
+      + if(sum(spouse.DIV.box3) > 0, if(spouse.answer.nondividendOverBasis,
+      unsupported("Your spouse's nondividend distributions (box 3 of a Form 1099-DIV) more than their basis in the shares they were paid on are a capital gain, reported on Form 8949 and Schedule D, which this app doesn't prepare yet"), 0), 0)
+      + if(sum(spouse.DIV.box5) > 0, if(spouse.answer.reitShortHeld,
+      unsupported("Some of your spouse's section 199A dividends (box 5 of a Form 1099-DIV) are on shares held 45 days or less, or must be paid to someone else, which aren't qualified REIT dividends for the qualified business income deduction (Form 8995, line 6): this app doesn't take them apart from the others yet"), 0), 0), 0)
+    source: >-
+      Instructions, line 3a: qualified dividends are also included in the ordinary dividend total required to be shown
+      on line 3b; lines 2a and 2b (a Form 1099-OID's taxable and tax-exempt OID) and 3b (Schedule B with nominee
+      dividends; nondividend distributions over the basis are capital gains on Form 8949); Instructions for Schedule B,
+      Who must file, line 1 (seller-financed mortgages, nominees) and line 5 (nominees: give the owner a Form 1099-DIV
+      unless the owner is your spouse); Instructions for Form 8995, p. 3, and Treas. Reg. 1.199A-3(c)(2)(ii): no qualified
+      REIT dividend on a share held 45 days or less of the 91-day period beginning 45 days before the ex-dividend date, or to
+      the extent of an obligation to make related payments (as on a short sale)
 
   F1040.3a:
     label: Qualified dividends

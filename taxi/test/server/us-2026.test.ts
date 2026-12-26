@@ -26,7 +26,7 @@ const noForms: FormSource = {
   },
 };
 
-const ANSWERS = { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0" };
+const ANSWERS = { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0" };
 
 const addPerson = (name: string, relationship: string, birthDate: string) => json<Person>(server.call("POST", "/api/people", { body: { name, relationship, birthDate } }), 201);
 
@@ -95,5 +95,69 @@ describe("a 2026 US return's worksheet", () => {
     expect(answers).toContain("At any time during 2026, did you");
     expect(answers).not.toContain("not married to each other");
     expect(answers).not.toContain("another marriage or registered domestic partnership");
+  });
+});
+
+// Accounts outside the United States of someone living in it, and nondividend distributions no more than the basis
+// (SUG-8980; SUG-8913 schd-G13 and schd-G9): the worksheet names Schedule B and the FBAR, or says the basis is lower, on a
+// single return and a joint one, and says nothing of either otherwise.
+describe("a 2026 US return's foreign accounts and nondividend distributions", () => {
+  beforeEach(async () => {
+    server = await startServer({ now: () => 1_798_761_600_000, forms: noForms });
+  });
+
+  /** Saves these answers on a person's return, and checks the return is still finished. */
+  async function answer(personId: string, answers: Record<string, string | boolean>) {
+    const year = await json<TaxYear>(server.call("GET", "/api/years/2026-us"));
+    const saved = await json<TaxYear>(server.call("PUT", "/api/years/2026-us/answers", { body: { revision: year.revision, personId, answers } }));
+    expect(saved.returns[0]!.steps.finish).toBe("done");
+  }
+
+  /** Adds a fund's 1099-DIV with $2,000 of nondividend distributions (box 3) to a person's return, confirmed. */
+  async function nondividend(personId: string) {
+    let year = await json<TaxYear>(server.call("GET", "/api/years/2026-us"));
+    year = await json<TaxYear>(
+      server.call("POST", "/api/years/2026-us/slips", { body: { revision: year.revision, personId, type: "DIV", issuer: "Harbor Income Fund", boxes: { "1A": "150", "1B": "150", 3: "2000" } } }),
+      201,
+    );
+    await json<TaxYear>(server.call("POST", "/api/years/2026-us/slips/confirm", { body: { revision: year.revision } }));
+    await answer(personId, { hasDividends: true, nomineeAmounts: false, nondividendOverBasis: false });
+  }
+
+  /** Sam's id: the spouse's answers are their own, on the couple's one return. */
+  const spouse = async () => (await json<{ people: Person[] }>(server.call("GET", "/api/people"))).people.find((each) => each.relationship === "spouse")!.id;
+
+  const FBAR = "FinCEN Form 114, Report of Foreign Bank and Financial Accounts (the FBAR)";
+  const SCHEDULE_B = "Schedule B (Form 1040), Interest and Ordinary Dividends";
+
+  it("names Schedule B and the FBAR for a single person living in Florida with an account abroad, and not without one", async () => {
+    const alex = await finished(false);
+    expect((await printed(alex.id)).text).not.toContain(FBAR);
+    await answer(alex.id, { hasForeignAccounts: true });
+    const { text } = await printed(alex.id);
+    expect(text).toContain(FBAR);
+    expect(text).toContain(SCHEDULE_B);
+    expect(text).toContain("or you had a financial account in a foreign country");
+  });
+
+  it("names them on a joint return for the spouse's account abroad", async () => {
+    const alex = await finished(true);
+    expect((await printed(alex.id)).text).not.toContain(SCHEDULE_B);
+    await answer(await spouse(), { hasForeignAccounts: true });
+    const { text } = await printed(alex.id);
+    expect(text).toContain(FBAR);
+    expect(text).toContain(SCHEDULE_B);
+  });
+
+  it("says the basis is lower for nondividend distributions, single and for the spouse on a joint return", async () => {
+    const alex = await finished(false);
+    expect((await printed(alex.id)).text).not.toContain("nondividend distributions");
+    await nondividend(alex.id);
+    expect((await printed(alex.id)).text).toContain("The nondividend distributions in box 3 of your Forms 1099-DIV aren't on this return: they lower your basis in the shares");
+    server.close();
+    server = await startServer({ now: () => 1_798_761_600_000, forms: noForms });
+    const partner = await finished(true);
+    await nondividend(await spouse());
+    expect((await printed(partner.id)).text).toContain("The nondividend distributions in box 3 of your spouse's Forms 1099-DIV aren't on this return: they lower their basis in the shares");
   });
 });

@@ -51,7 +51,10 @@
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
 "medicaidWaiverPayments":false,
-"mortgageInsurancePrepaid":"no"
+"mortgageInsurancePrepaid":"no",
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false
 }
 },
 "slips":[

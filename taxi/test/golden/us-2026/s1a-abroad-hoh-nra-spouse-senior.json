@@ -84,7 +84,9 @@
 "claimForeignExclusion":false,
 "foreignBonaFide":true,
 "w2WagesWorkInCanada":"90000",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false
 }
 },
 "slips":[

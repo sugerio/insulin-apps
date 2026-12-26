@@ -43,7 +43,10 @@
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
 "unreportedTips":"no",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 },
 "p2":{
 "hasWages":true,
@@ -77,7 +80,10 @@
 "digitalAssets":false,
 "died":"no",
 "unreportedTips":"no",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

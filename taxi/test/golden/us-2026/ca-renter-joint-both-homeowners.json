@@ -46,7 +46,10 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "caHomeownerExemption":true,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 },
 "p2":{
 "hasWages":true,
@@ -79,7 +82,10 @@
 "died":"no",
 "caPaidRent":true,
 "caHomeownerExemption":true,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

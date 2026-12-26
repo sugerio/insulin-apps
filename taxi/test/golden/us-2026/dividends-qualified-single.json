@@ -38,7 +38,12 @@
 "hasMarketplace":false,
 "foreignIncomeBeyond1099":false,
 "qbiLossCarryforward":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"reitShortHeld":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

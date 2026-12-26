@@ -292,13 +292,47 @@ export const usTaxBasics: DocTopic = {
             <li>
               <b>Form 1099-INT:</b> interest from a bank, sent when it paid you $10 or more. Bond premium lowers the interest: boxes 11
               and 12 lower the taxable interest on Schedule B, and box 13, on a tax-exempt bond, the tax-exempt interest on Form
-              1040, line 2a. Taxi doesn't work it out yet: an amount there keeps the return from printing.
+              1040, line 2a. Taxi doesn't work it out yet: an amount there keeps the return from printing. Foreign tax in box 6
+              counts only when you held the bonds or other property at least 16 days of the 31 days around when your right to the
+              interest arose, not counting days your risk of loss was reduced, and weren't obligated to pay it to someone else, and
+              only the part legally owed and not refundable or reduced under a tax treaty: leave the rest out of box 6. Taxi
+              doesn't take what Schedule B or Form 8815 subtracts from a 1099-INT: accrued interest you paid when you bought a
+              bond, savings bond interest reported in an earlier year, the exclusion of savings bond interest used for higher
+              education (Form 8815), or interest on frozen deposits.
+            </li>
+            <li>
+              <b>Form 1099-OID</b> (original issue discount) and the interest a buyer pays you on a mortgage you hold for property you sold
+              them (a seller-financed mortgage): Income asks about both, and Taxi doesn't take either yet, so a Yes keeps the return from
+              printing. AI reading leaves a Form 1099-OID out.
             </li>
             <li>
               <b>Form 1099-DIV:</b> dividends and capital gain distributions from a fund or company. Box 1b, the qualified dividends, is part of
               box 1a, and some of it may not be qualified for you: those on shares held less than 61 days of the 121 days around the
               ex-dividend date (91 of 181 for some preferred stock), not counting days your risk of loss was reduced.
-              Leave those out of box 1b.
+              Leave those out of box 1b. Foreign tax in box 7 counts only when you held the shares at least 16 days of the 31 days
+              around the ex-dividend date (more for some preferred stock), not counting days your risk of loss was reduced, and
+              weren't obligated to pay the dividends to someone else, and only the part legally owed and not
+              refundable or reduced under a tax treaty: leave the rest out of box 7. With box 3, nondividend distributions, Income
+              asks whether some were more than the basis left in the shares they were paid on (another holding's basis doesn't
+              count): the part over it is a capital gain on Form 8949, which Taxi doesn't prepare, so a Yes keeps the return from
+              printing, and a No is a note on Finish and the worksheet that they lower your basis. With box 5, section 199A
+              dividends, it asks whether some are on shares you held 45 days or less (of the 91 days around the ex-dividend date)
+              or must pay to someone else: those aren't qualified REIT dividends for Form 8995, line 6, and a Yes keeps the return
+              from printing.
+            </li>
+            <li>
+              <b>Interest or dividends received as a nominee</b> (in your name, but someone else's): with a 1099-INT or 1099-DIV, Income
+              asks about them. They come out of the totals on Schedule B as a Nominee Distribution, and you give the owner a Form
+              1099 unless the owner is your spouse: Taxi doesn't work that out yet, so a Yes keeps the return from printing.
+            </li>
+            <li>
+              <b>Accounts outside the United States and foreign trusts:</b> Income asks everyone, wherever they live, about financial
+              accounts in another country that they had a financial interest in or could sign for: Finish and the worksheet then name
+              Schedule B (Part III asks about them) and FinCEN Form 114 (the FBAR), filed online when their total was over $10,000 at
+              any time of the year. It also asks about a distribution from a foreign trust, or being its grantor or a transferor to
+              it (Schedule B, line 8, and Form 3520), which Taxi doesn't take yet: a Yes keeps the return from printing. A
+              Canadian RRSP, RRIF or other Canadian retirement plan isn't counted there: it needs no Form 3520, though Schedule B,
+              line 8, still asks about it.
             </li>
             <li>
               <b>Form 1099-B:</b> what a broker sold for you. Its yearly statement sums the sales up by part of Form 8949 (box A, B, D or E). Its

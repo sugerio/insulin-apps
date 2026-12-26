@@ -119,7 +119,9 @@ export const gettingStarted: DocTopic = {
               added, since they have no return here, but a receipt for them (a medical or child care receipt) is. A slip whose name matches no one in the
               year stays in this return, marked to check whose it is. A file with the same name as one in this return replaces it and the slips read from it, and is read again. A file
               with the same content as one under another name isn't saved again, nor is a slip that adds nothing to one already here. A reading with anything more
-              (a clearer scan, say) is added as a slip of its own: when it may be the same slip as one already here, the message says so, to check at Confirm. A file uploaded by mistake can be deleted,
+              (a clearer scan, say) is added as a slip of its own: when it may be the same slip as one already here, the message says so, to check at Confirm. The boxes a
+              question's help tells you to lower from what is printed (a 1099-DIV's box 1b and 7, a 1099-INT's box 6) aren't compared, so a copy as printed is
+              still marked as maybe the same slip. A file uploaded by mistake can be deleted,
               with the slips read from it. Choosing a file's name downloads it as it was uploaded. You can also type slips in at Confirm.
             </li>
             <li>
@@ -164,7 +166,7 @@ export const gettingStarted: DocTopic = {
               removed it (it closes, saying so). A box AI couldn't read at all shows as <i>couldn't be read</i>: enter it with
               Edit (0 if it is blank on the paper slip) before the slip can be confirmed. A T5008 often has no cost (box 20): type it in from your records, or the gain
               can't be worked out. Changing a slip makes it unconfirmed again. A slip that may be the same as one above it (the same kind, from the same issuer,
-              with no box holding a different amount) says so: if it is, remove one; if they're different slips, keep both. A slip that is the other
+              with no box holding a different amount, leaving out the boxes you were told to lower) says so: if it is, remove one; if they're different slips, keep both. A slip that is the other
               person's can be moved to their return.
             </li>
             <li>

@@ -54,7 +54,10 @@
 "w2WagesWorkInCanada":"5000",
 "claimForeignExclusion":false,
 "coveredByPlan":true,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false
 }
 },
 "slips":[

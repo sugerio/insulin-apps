@@ -86,7 +86,9 @@
 "priorYearCare":false,
 "careSpouseEarned":"0",
 "careBenefitsForfeited":"0",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false
 }
 },
 "slips":[

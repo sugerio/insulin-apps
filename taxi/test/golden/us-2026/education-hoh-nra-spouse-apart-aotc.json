@@ -70,7 +70,10 @@
 "qualifiedTips":"0",
 "qualifiedOvertime":"3000",
 "unreportedTips":"no",
-"educationExpenses":"0"
+"educationExpenses":"0",
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

@@ -72,7 +72,9 @@
 "digitalAssets":false,
 "died":"no",
 "hasMarketplace":false,
-"usGovernmentPay":false
+"usGovernmentPay":false,
+"hasOtherInterest":false,
+"foreignTrust":false
 }
 },
 "slips":[]

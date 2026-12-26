@@ -69,7 +69,10 @@
 "qualifiedTips":"8000",
 "qualifiedOvertime":"2400",
 "unreportedTips":"no",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[

@@ -67,7 +67,24 @@ questions:
     module: income
     slip: INT
     ask: Interest
-    help: A Form 1099-INT from each bank, credit union or broker that paid you $10 or more of interest, and from the Treasury for savings bonds.
+    # Form 1099-OID and a seller-financed mortgage's interest (schd-G12, schd-G14) are hasOtherInterest's, nominee amounts
+    # nomineeAmounts' (investments.yaml). The foreign tax that counts: the Instructions, Schedule 3, line 1, Exception,
+    # conditions 3 and 5, and the Instructions for Form 1116, Foreign Taxes Not Eligible for a Credit, items 1 and 7 (the
+    # 31-day period, IRC 901(l); IRC 901(l)(4) applies rules like 901(k)(5)'s, so IRC 246(c)(4)'s days of reduced risk of
+    # loss don't count) (s1a23-G12, foreign-G9). What Schedule B and Form 8815 subtract, which Taxi doesn't: the
+    # Instructions for Schedule B, lines 1 and 3, and the Instructions, line 2b (schd-G14, SUG-8913). Box 6, lowered as this
+    # says, is left out when Confirm looks for a second copy of the slip (slips.yaml INT.lowered).
+    help: >-
+      A Form 1099-INT from each bank, credit union or broker that paid you $10 or more of interest, and from the Treasury
+      for savings bonds. Original issue discount on a Form 1099-OID, and interest a buyer paid you on a mortgage you hold
+      for property you sold them, are asked about on their own, and so is interest you received as a nominee (in your
+      name, but someone else's). Foreign tax in box 6 counts only when you held the bonds or other property at least 16
+      days of the 31 days that began 15 days before your right to the interest arose, not counting days your risk of loss
+      was reduced, and weren't obligated to pay it to someone else, and only the part legally owed and not refundable or
+      reduced under a tax treaty: leave the rest out of box 6. Taxi doesn't take what Schedule B or Form 8815 subtracts
+      from a 1099-INT: accrued interest you paid the seller when you bought a bond, savings bond interest you reported in
+      an earlier year, the exclusion of savings bond interest used for higher education (Form 8815), and interest on
+      deposits you couldn't withdraw because the bank failed (frozen deposits).
   hasTipsOrOvertime:
     type: boolean
     module: income

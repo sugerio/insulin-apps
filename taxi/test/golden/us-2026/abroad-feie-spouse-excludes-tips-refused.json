@@ -58,7 +58,9 @@
 "qualifiedOvertime":"0",
 "coveredByPlan":false,
 "unreportedTips":"no",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false
 },
 "p2":{
 "hasWages":false,
@@ -107,7 +109,9 @@
 "hasMarketplace":false,
 "w2WagesWorkInCanada":"0",
 "foreignBonaFide":true,
-"usGovernmentPay":false
+"usGovernmentPay":false,
+"hasOtherInterest":false,
+"foreignTrust":false
 }
 },
 "slips":[

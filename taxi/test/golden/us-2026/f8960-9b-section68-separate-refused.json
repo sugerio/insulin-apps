@@ -51,7 +51,11 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"cashGiftsNot12f":"no"
+"cashGiftsNot12f":"no",
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false,
+"hasForeignAccounts":false
 }
 },
 "slips":[{"id":"p1-int-0","person":"p1","type":"INT","issuer":"Harbor Savings","boxes":{"1":"500000"}}]

@@ -44,7 +44,9 @@
 "coveredByPlan":false,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligibleJoint":"yes",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasWages":false,
@@ -74,7 +76,8 @@
 "died":"no",
 "iraContribution":"8600",
 "hasRothContribution":false,
-"coveredByPlan":false
+"coveredByPlan":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[{"id":"p1-w2-0","person":"p1","type":"W2","issuer":"Harbor Co","boxes":{"1":"12000","2":"0"}}]

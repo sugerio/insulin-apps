@@ -38,7 +38,9 @@
 "hasMarketplace":false,
 "foreignIncomeBeyond1099":false,
 "qbiLossCarryforward":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

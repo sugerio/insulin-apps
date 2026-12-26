@@ -39,7 +39,9 @@
 "hasMarketplace":false,
 "qualifyingChildOfOther":"no",
 "claimerRefundOnly":true,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

@@ -10,6 +10,8 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 // return no longer asks changes nothing: no line, message, form to add or note.
 
 const rules = rulesFor("us", 2025)!;
+/** The note on every US return of the credits it doesn't take (forms.yaml notes.CREDITS, SUG-8975), left out where a test lists a return's own notes. */
+const notOnEveryReturn = (note: string) => !note.startsWith("This return doesn't claim these credits, which this app doesn't work out yet:");
 const golden = (name: string) => structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2025", `${name}.json`), "utf8")) as { input: EngineInput }).input);
 const withAnswers = (input: EngineInput, personId: string, answers: Record<string, string | boolean>): EngineInput => ({
   ...input,
@@ -27,8 +29,8 @@ const shown = (input: EngineInput) => {
       estimates,
       unhandled,
       toAdd: formsToAdd(rules, evaluation, personId),
-      finish: notesOf(rules, evaluation, personId, "finish"),
-      worksheet: notesOf(rules, evaluation, personId, "worksheet"),
+      finish: notesOf(rules, evaluation, personId, "finish").filter(notOnEveryReturn),
+      worksheet: notesOf(rules, evaluation, personId, "worksheet").filter(notOnEveryReturn),
       mail: mailOf(rules, evaluation, personId),
     })),
     dependants: result.dependants.map(({ dependantId, missing, estimates }) => ({ dependantId, missing, estimates })),

@@ -54,7 +54,9 @@
 "w2WagesWorkInCanada":"5000",
 "claimForeignExclusion":false,
 "coveredByPlan":true,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

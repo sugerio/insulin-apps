@@ -97,7 +97,9 @@
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
 "hasRothContribution":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasWages":true,
@@ -139,7 +141,9 @@
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
 "hasRothContribution":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

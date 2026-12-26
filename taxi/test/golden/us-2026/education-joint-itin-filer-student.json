@@ -42,7 +42,8 @@
 "tin":"itin",
 "partnerNotMarried":false,
 "hasMarketplace":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"otherSchedule2Tax":false
 },
 "p2":{
 "hasWages":true,
@@ -72,7 +73,9 @@
 "died":"no",
 "paidForEducation":false,
 "hasValidSSN":true,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

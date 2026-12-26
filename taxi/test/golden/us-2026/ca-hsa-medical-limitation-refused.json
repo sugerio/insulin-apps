@@ -58,6 +58,9 @@
 "itemMortgageOther":"0",
 "itemCashGifts":"0",
 "itemNoncashGifts":"0",
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

@@ -92,6 +92,9 @@
 "paSpGifts":"0",
 "paSpEducation":"0",
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 },
@@ -126,6 +129,9 @@
 "livedInStateAllYear":true,
 "pa529":"0",
 "paAble":"0",
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false
 }
 },

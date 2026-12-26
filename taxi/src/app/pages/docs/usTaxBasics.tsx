@@ -23,9 +23,10 @@ export const usTaxBasics: DocTopic = {
           </p>
           <InApp>
             a US year prepares the federal Form 1040, with California's Form 540 for a California resident or New York's Form IT-201 for a New York
-            resident, and prints them on the IRS's and the state's own forms to sign and mail. For another state, file the state return with other
-            software. See <DocLink to="us-tax-basics" section="state-returns">State returns</DocLink> for what a state return Taxi prepares
-            covers.
+            resident, and prints them on the IRS's and the state's own forms to sign and mail. California's Franchise Tax Board and New York's
+            Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs
+            their approval: Finish and the worksheet say so. For another state, file the state return with other software. See{" "}
+            <DocLink to="us-tax-basics" section="state-returns">State returns</DocLink> for what a state return Taxi prepares covers.
           </InApp>
           <p>
             Schedule 2 adds taxes other than the income tax, such as self-employment tax, the 10% tax on an early distribution from a
@@ -100,7 +101,10 @@ export const usTaxBasics: DocTopic = {
             you or, filing jointly, your spouse; or any age and permanently and totally disabled) or a qualifying relative (someone related to you, or who lived with you all year,
             with gross income under $5,200 for 2025, whose support you paid over half of). Someone who is another person's qualifying child is
             never your qualifying relative, whether or not that person claims them, unless that person doesn't have to file a return and files
-            none, or files only to get back tax withheld or estimated tax paid.
+            none, or files only to get back tax withheld or estimated tax paid. A relative's gross income leaves out what someone permanently and
+            totally disabled earned at a sheltered workshop, where the medical care is the main reason they are there. When no one paid over
+            half of a relative's support but you and others did together, a multiple support agreement (Form 2120) can let one of you who paid
+            over 10% claim them.
           </p>
           <p>
             Head of household needs, besides being unmarried, either a qualifying person who lived with you more than half the year in a home whose
@@ -173,7 +177,10 @@ export const usTaxBasics: DocTopic = {
           </p>
           <InApp>
             a dependant's card asks whether someone who isn't a U.S. citizen, national or resident alien lives in Canada or Mexico, and, of a
-            child who is neither or who has no number, whether they were married at the end of the year. Personal info asks a widow or widower with a child
+            child who is neither or who has no number, whether they were married at the end of the year. When you didn't pay over half of the
+            support of someone who meets a qualifying relative's other tests, and their card doesn't say they paid over half of it themselves, it
+            asks whether a multiple support agreement lets you claim them: Taxi doesn't work one out yet, so a yes is refused and the return
+            isn't printed. Personal info asks a widow or widower with a child
             who could make them a qualifying surviving spouse whether they could have filed jointly for the year their spouse died, and a married person filing separately whose spouse's return isn't prepared here
             whether their spouse was a nonresident alien, in the United States too when someone could make them head of household.
           </InApp>
@@ -210,7 +217,8 @@ export const usTaxBasics: DocTopic = {
             foreign earned income exclusion (Form 2555). A qualifying child for it is your child, stepchild, foster child, brother or sister, or a
             descendant of one; under 19 at the end of the year and younger than you (or your spouse, filing jointly), or under 24, a full-time
             student and younger, or any age and permanently and totally disabled; who lived with you in the United States for more than half the
-            year. Born on the same day as you isn't younger. A child you adopted, or who was placed with you for adoption or as a foster child,
+            year. Born on the same day as you isn't younger. A child married at the end of the year counts only if you can claim them as your
+            dependent, or could but for releasing the claim to them to their other parent. A child you adopted, or who was placed with you for adoption or as a foster child,
             during the year counts as having lived with you more than half of it when your home was their main home for more than half the time
             since; and as having lived with you all of it (for a qualifying surviving spouse, say) when it was their home the entire time since.
           </p>
@@ -240,7 +248,8 @@ export const usTaxBasics: DocTopic = {
             if someone can claim you and you have no qualifying child, whether that person files only to get back tax withheld. It asks a married
             person filing separately or as head of household who didn't live apart from their spouse whether they are separated under a written
             agreement; about each child who lived with you 6 months or less (and, for a qualifying surviving spouse, 7 to 11), whether they were
-            adopted or placed with you during the year; and, if you (or your spouse, filing jointly) lived outside the United States on
+            adopted or placed with you during the year; whether a qualifying child for the credit whom you can't list as your dependent, and
+            didn't release to their other parent, was married at the end of the year; and, if you (or your spouse, filing jointly) lived outside the United States on
             December 31, how many of a child's months with you were in the United States, which Schedule EIC's line 6 then shows. Taxi
             follows the Form 1040 instructions for a spouse who was a nonresident alien: it doesn't claim the credit, checks line 27c, and
             Finish says that the law (Internal Revenue Code section 32(d)(2)(B), and IRS Publication 596, Rules 3 and 4) may allow it when
@@ -311,13 +320,49 @@ export const usTaxBasics: DocTopic = {
             <li>
               <b>Form 1099-INT:</b> interest from a bank, sent when it paid you $10 or more. Bond premium lowers the interest: boxes 11
               and 12 lower the taxable interest on Schedule B, and box 13, on a tax-exempt bond, the tax-exempt interest on Form
-              1040, line 2a. Taxi doesn't work it out yet: an amount there keeps the return from printing.
+              1040, line 2a. Taxi doesn't work it out yet: an amount there keeps the return from printing. Foreign tax in box 6
+              counts only when you held the bonds or other property at least 16 days of the 31 days around when your right to the
+              interest arose, not counting days your risk of loss was reduced, and weren't obligated to pay it to someone else, and
+              only the part legally owed and not refundable or reduced under a tax treaty: leave the rest out of box 6. Taxi
+              doesn't take yet what Schedule B or Form 8815 subtracts from a 1099-INT: accrued interest you paid when you bought
+              a bond, savings bond interest already reported in an earlier year, interest on a frozen deposit (one you couldn't
+              withdraw at the end of the year because the bank was, or might become, insolvent), or the exclusion of savings
+              bond interest used for higher education (Form 8815). Don't lower box 1 or 3 for them: with one of them, or to
+              claim the exclusion, the return Taxi prepares isn't right for you yet.
+            </li>
+            <li>
+              <b>Form 1099-OID</b> (original issue discount) and the interest a buyer pays you on a mortgage you hold for property you sold
+              them (a seller-financed mortgage): Income asks about both, and Taxi doesn't take either yet, so a Yes keeps the return from
+              printing. AI reading leaves a Form 1099-OID out.
             </li>
             <li>
               <b>Form 1099-DIV:</b> dividends and capital gain distributions from a fund or company. Box 1b, the qualified dividends, is part of
               box 1a, and some of it may not be qualified for you: those on shares held less than 61 days of the 121 days around the
               ex-dividend date (91 of 181 for some preferred stock), not counting days your risk of loss was reduced.
-              Leave those out of box 1b.
+              Leave those out of box 1b. Foreign tax in box 7 counts only when you held the shares at least 16 days of the 31 days
+              around the ex-dividend date (more for some preferred stock), not counting days your risk of loss was reduced, and
+              weren't obligated to pay the dividends to someone else, and only the part legally owed and not
+              refundable or reduced under a tax treaty: leave the rest out of box 7. With box 3, nondividend distributions, Income
+              asks whether some were more than the basis left in the shares they were paid on (another holding's basis doesn't
+              count): the part over it is a capital gain on Form 8949, which Taxi doesn't prepare, so a Yes keeps the return from
+              printing, and a No is a note on Finish and the worksheet that they lower your basis. With box 5, section 199A
+              dividends, it asks whether some are on shares you held 45 days or less (of the 91 days around the ex-dividend date)
+              or must pay to someone else: those aren't qualified REIT dividends for Form 8995, line 6, and a Yes keeps the return
+              from printing.
+            </li>
+            <li>
+              <b>Interest or dividends received as a nominee</b> (in your name, but someone else's): with a 1099-INT or 1099-DIV, Income
+              asks about them. They come out of the totals on Schedule B as a Nominee Distribution, and you give the owner a Form
+              1099 unless the owner is your spouse: Taxi doesn't work that out yet, so a Yes keeps the return from printing.
+            </li>
+            <li>
+              <b>Accounts outside the United States and foreign trusts:</b> Income asks everyone, wherever they live, about financial
+              accounts in another country that they had a financial interest in or could sign for: Finish and the worksheet then name
+              Schedule B (Part III asks about them) and FinCEN Form 114 (the FBAR), filed online when their total was over $10,000 at
+              any time of the year. It also asks about a distribution from a foreign trust, or being its grantor or a transferor to
+              it (Schedule B, line 8, and Form 3520), which Taxi doesn't take yet: a Yes keeps the return from printing. A
+              Canadian RRSP, RRIF or other Canadian retirement plan isn't counted there: it needs no Form 3520, though Schedule B,
+              line 8, still asks about it.
             </li>
             <li>
               <b>Form 1099-B:</b> what a broker sold for you. Its yearly statement sums the sales up by part of Form 8949 (box A, B, D or E). Its
@@ -396,8 +441,14 @@ export const usTaxBasics: DocTopic = {
         <>
           <p>
             Most people take the standard deduction. For 2025 it is $15,750 for a single person or for each spouse filing separately, $31,500 for a
-            married couple filing jointly, and $23,625 for a head of household. It is larger at 65 or older and for a blind person.
+            married couple filing jointly, and $23,625 for a head of household. It is larger at 65 or older and for a blind person. Filing
+            separately, your spouse's boxes for 65 or older and blind count too when your spouse had no income, isn't filing a return and can't be
+            claimed as someone's dependent.
           </p>
+          <InApp>
+            Personal info asks about that spouse when you file separately and their return isn't prepared here (and they don't itemize on their
+            own). Taxi doesn't work out their boxes yet: a yes is refused, and the return isn't printed.
+          </InApp>
           <p>
             For 65 or older, the IRS counts an age as reached on the day before the birthday: 65 or older for 2025 means born before January 2,
             1961, so someone born on January 1, 1961 counts as 65. The same day-before rule sets the earned income credit's lowest age (25), and

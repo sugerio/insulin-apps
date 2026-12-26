@@ -85,6 +85,8 @@
 "priorYearCare":false,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
+"hasOtherInterest":false,
+"foreignTrust":false,
 "otherSchedule2Tax":false
 }
 },

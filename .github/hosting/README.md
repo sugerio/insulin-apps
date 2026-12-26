@@ -72,8 +72,9 @@ boolean `no_bundle`, and the primitive `assets` settings `binding`, `html_handli
 absolute entry and asset paths, D1 binding, console access mode, and disabled `workers.dev` and preview settings.
 
 The gateway has its own path-filtered workflow. Pull requests and pushes to `main` that change the gateway, its
-deployment and discovery scripts, or the public docs (`.github/hosting/docs/` and every app's `docs/public/`) run
-gateway typechecks and tests, which build the docs module first and fail on a page that doesn't build. A release
+deployment and discovery scripts, the public docs (`.github/hosting/docs/` and every app's `docs/public/`), or an app's
+`package.json` or `src/api.ts`, from which the docs build lists the apps, run gateway typechecks and tests, which build
+the docs module first and fail on a page that doesn't build. A release
 deploy migrates and deploys the gateway with all discovered app bindings. Custom domains are managed by the Worker
 deployment; there is no manual DNS provisioning. After deploying the gateway, the deploy lists its remote secrets and
 fails if `SITE_ENV` is present, because a retained secret is not removed merely by omitting it from a new configuration.

@@ -53,6 +53,10 @@
 "heldCommunityProperty":false,
 "cashGiftsNot12f":"no",
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

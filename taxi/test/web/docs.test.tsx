@@ -204,6 +204,25 @@ describe("the in-app Docs", () => {
     expect(us2026).not.toMatch(/For now, Taxi doesn't work out a 2026 care credit/);
   });
 
+  // California's and New York's agencies haven't confirmed whether a return printed on their own forms needs their
+  // approval, and the Docs say so where they say Taxi prints on them (SUG-8457).
+  const CAUTION = "California's Franchise Tax Board and New York's Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs their approval: Finish and the worksheet say so.";
+  it.each(["getting-started", "us-tax-basics"])("say on %s that California's and New York's agencies haven't confirmed whether a return printed this way needs their approval", async (slug) => {
+    await renderApp(`/docs/${slug}`);
+    await screen.findByRole("heading", { level: 1 });
+    expect((screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ")).toContain(CAUTION);
+  });
+
+  it("say in the public docs that each of California's and New York's agencies hasn't confirmed whether a return printed this way needs its approval", () => {
+    const page = (name: string) => readFileSync(resolve(import.meta.dirname, `../../docs/public/${name}.md`), "utf8").replace(/\s+/g, " ");
+    expect(page("tax-basics")).toContain(CAUTION);
+    for (const name of ["how-it-works", "overview"]) {
+      for (const agency of ["Franchise Tax Board", "New York State Department of Taxation and Finance"]) {
+        expect(page(name), `${name}: ${agency}`).toMatch(new RegExp(`[Tt]he ${agency} hasn't confirmed whether a return printed this way \\(its own forms, filled in by Taxi\\) needs its approval`));
+      }
+    }
+  });
+
   it("give the glossary's yearly US amounts for each year Returns offers, not 2025's alone", async () => {
     await renderApp("/docs/glossary");
     await screen.findByRole("heading", { level: 1, name: "Glossary" });
@@ -256,6 +275,13 @@ describe("the in-app Docs", () => {
     const text = screen.getByRole("article").textContent;
     expect(text).toMatch(/boxes 11 and 12 lower the taxable interest on Schedule B, and box 13, on a tax-exempt bond, the tax-exempt interest on Form 1040, line 2a/);
     expect(text).not.toMatch(/boxes 11 to 13\) lowers the interest on Schedule B/);
+  });
+
+  it("say on US tax basics not to lower a 1099-INT for the adjustments Taxi doesn't take yet (tax check SUG-10638 §2)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(text).toMatch(/Taxi doesn't take yet what Schedule B or Form 8815 subtracts from a 1099-INT: accrued interest you paid when you bought a bond, savings bond interest already reported in an earlier year, interest on a frozen deposit \(one you couldn't withdraw at the end of the year because the bank was, or might become, insolvent\), or the exclusion of savings bond interest used for higher education \(Form 8815\)\. Don't lower box 1 or 3 for them: with one of them, or to claim the exclusion, the return Taxi prepares isn't right for you yet\./);
   });
 
   it("say what else the US return can't take around earned income: Schedule 2, the credits it doesn't claim, code 3, an inmate's wages, the RRB forms (SUG-8975)", async () => {

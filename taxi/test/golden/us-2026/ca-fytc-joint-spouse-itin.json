@@ -48,6 +48,9 @@
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 },
@@ -84,6 +87,9 @@
 "caPaidRent":false,
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false
 }
 },

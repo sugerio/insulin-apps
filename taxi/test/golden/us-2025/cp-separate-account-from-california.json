@@ -41,6 +41,11 @@
 "died":"no",
 "hasMarketplace":false,
 "medicaidWaiverPayments":false,
+"separateSpouseBoxes":false,
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

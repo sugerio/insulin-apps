@@ -242,7 +242,7 @@ describe("what the 2026 US return says it doesn't handle", () => {
       "Taxable income over $201,750 ($201,775 married filing separately, $403,500 jointly) with business income or REIT dividends: the deduction is figured on Form 8995-A, which this app doesn't prepare yet",
     ]);
     input.family = { ...input.family, maritalStatus: "married", filingStatus: "separate" };
-    input.answers.p1 = { ...input.answers.p1, partnerNotMarried: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, spouseItemizes: false };
+    input.answers.p1 = { ...input.answers.p1, partnerNotMarried: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, spouseItemizes: false, separateSpouseBoxes: false };
     const separate = new Evaluation(rules, input);
     expect(separate.result().people[0]!.missing).toEqual([]);
     expect(separate.result().people[0]!.unhandled).toEqual([]);
@@ -795,7 +795,7 @@ describe("Schedule 1-A: tips received in your own business, in 2026", () => {
     // Filing separately it isn't asked (US.ownBusiness is 0) and line 5 takes nothing: an answer saved earlier isn't
     // read, whatever it is, and a return that never answered it isn't left waiting for it.
     const separate = (change: (input: EngineInput) => void) =>
-      a1({ partnerNotMarried: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, spouseItemizes: false }, (input) => {
+      a1({ partnerNotMarried: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, spouseItemizes: false, separateSpouseBoxes: false }, (input) => {
         input.family = { ...input.family, maritalStatus: "married", filingStatus: "separate" };
         change(input);
       });
@@ -1002,7 +1002,7 @@ describe("the law's changes for 2026", () => {
     // head of household). The answers stay stored when the filing status changes; line 8's don't carry over.
     const LINES_7_8 = ["wantsPublicBenefit", "publicBenefitEligible", "publicBenefitEligibleJoint"];
     const joint = answering(oneW2({ wages: "20000", joint: true, dependants: 2 }), "p1", { wantsPublicBenefit: "yes", publicBenefitEligibleJoint: "yes" });
-    const separate = answering(oneW2({ wages: "20000", separate: true, dependants: 2 }), "p1", { livedApartLastSixMonths: true, spouseNonresidentAlien: false, paidHalfOfHome: false, wantsPublicBenefit: "yes", publicBenefitEligible: "yes" });
+    const separate = answering(oneW2({ wages: "20000", separate: true, dependants: 2 }), "p1", { livedApartLastSixMonths: true, spouseNonresidentAlien: false, paidHalfOfHome: false, wantsPublicBenefit: "yes", publicBenefitEligible: "yes", separateSpouseBoxes: false });
     for (const [input, asked] of [[joint, "publicBenefitEligibleJoint"], [separate, "publicBenefitEligible"]] as const) {
       expect(Number(value(input, "S3A.6")), asked).toBeGreaterThan(0);
       expect(person(input).missing, asked).toEqual([]);
@@ -2297,6 +2297,50 @@ describe("The Code's married amounts for a married head of household through a n
       "F1040.24": "4365",
       "F1040.34": "635",
     });
+  });
+
+  it("says in the living-apart question's help what its answer decides now: no education credit, and the separate return's limits (SUG-10472)", () => {
+    // Since #135, a married head of household's education credits test the spouse's residency (US.hohNraSpouse), not
+    // living apart, and US.marriedNotJoint, which living apart decides (US.livingApart), gives them the separate
+    // return's limits. The help is 2025's, which 2026 keeps. Each rule that reads US.marriedNotJoint, in either year, is
+    // one the help names, so a rule that starts reading it changes the help too.
+    const named: Record<string, string> = {
+      "lines S1A.36a": "seniors",
+      "lines S1A.4c": "tips",
+      "lines US.ownBusiness": "tips",
+      "lines S1A.14c": "overtime",
+      "notes OVERTIMECAP": "overtime",
+      "lines US.saltSeparate": "state and local taxes",
+      "lines SD.21": "capital losses",
+      "lines US.mortgageDebtSeparate": "mortgage debt",
+      "lines SA.8d": "from 2026, mortgage insurance",
+      "lines US.amtBandSeparate": "the AMT's 26% band",
+    };
+    /** Each entry of a rule set, as `<section> <id>`, with a formula that reads US.marriedNotJoint. */
+    const readers = (ruleSet: typeof rules) => {
+      const found = new Set<string>();
+      const walk = (value: unknown, where: string): void => {
+        if (value === null || typeof value !== "object") return;
+        const ref = value as { kind?: unknown; path?: unknown };
+        if (ref.kind === "ref" && Array.isArray(ref.path) && ref.path.slice(-3).join(".") === "line.US.marriedNotJoint") found.add(where);
+        for (const [key, each] of value instanceof Map ? [...value.entries()] : Object.entries(value)) {
+          const id = (each as { id?: unknown } | null)?.id;
+          walk(each, where === "" ? String(key) : where.includes(" ") ? where : `${where} ${typeof id === "string" ? id : String(key)}`);
+        }
+      };
+      walk(ruleSet, "");
+      return [...found].sort();
+    };
+    expect(readers(rules2025)).toEqual(Object.keys(named).filter((key) => key !== "lines SA.8d" && key !== "notes OVERTIMECAP").sort());
+    expect(readers(rules)).toEqual(Object.keys(named).sort());
+    for (const ruleSet of [rules2025, rules]) {
+      const help = ruleSet.questions.get("livedApartLastSixMonths")!.help ?? "";
+      expect(help).not.toMatch(/education/);
+      expect(help).toContain(
+        "Filing separately, it can make you considered unmarried, so head of household with a child of yours who lived with you; it also decides the earned income credit and the credit for child care. As head of household, it decides the deductions for seniors, tips and overtime, which a married person takes only on a joint return, and whether married filing separately's limits apply to you: on state and local taxes, capital losses, mortgage debt and, from 2026, mortgage insurance, and on the AMT's 26% band.",
+      );
+      for (const [reader, words] of Object.entries(named)) expect(help, reader).toContain(words);
+    }
   });
 });
 

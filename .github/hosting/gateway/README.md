@@ -176,7 +176,9 @@ level 1, the open section's pages and the agents' files. The gateway puts a page
 account; the pages are public, indexable and under the usual CSP. `/docs/llms.txt` lists every page for AI
 agents, `/docs/llms-full.txt` holds all of them, and each page's Markdown is at its address with `.md`. The module
 is generated, never committed (above): `npm test` builds it first and fails on a page that doesn't build, and the
-gateway workflow runs when a docs page changes.
+gateway workflow runs when anything the build reads changes: a docs page, or an app's `package.json` or `src/api.ts`,
+from which it lists the apps (`check-app-workflows.mjs` checks that `gateway.yml` names each, for a push and a pull
+request).
 
 **Search, crawlers and agents** (`.github/hosting/docs/searching-the-docs.md` is the page for readers). The build also
 cuts each page at its headings into passages of plain text, each under its anchor (`scripts/docs/search-index.mjs`),

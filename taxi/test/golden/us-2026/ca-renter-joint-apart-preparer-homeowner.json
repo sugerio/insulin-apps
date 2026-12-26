@@ -48,6 +48,9 @@
 "caHomeownerExemption":true,
 "livedApartAllYear":true,
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 },
@@ -83,6 +86,9 @@
 "caPaidRent":true,
 "caHomeownerExemption":false,
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

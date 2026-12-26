@@ -61,6 +61,8 @@
 "usGovernmentPay":false,
 "unreportedTips":"no",
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

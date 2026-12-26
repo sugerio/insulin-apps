@@ -61,6 +61,10 @@
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
 "usGovernmentPay":false,
+"separateSpouseBoxes":false,
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false,
 "otherSchedule2Tax":false
 }
 },

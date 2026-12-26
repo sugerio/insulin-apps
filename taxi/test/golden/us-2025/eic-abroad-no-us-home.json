@@ -52,6 +52,8 @@
 "died":"no",
 "hasMarketplace":false,
 "registeredPartnerInCommunityState":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
 "otherSchedule2Tax":false
 }
 },

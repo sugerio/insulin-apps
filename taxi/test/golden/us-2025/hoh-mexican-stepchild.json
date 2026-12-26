@@ -79,6 +79,9 @@
 "spouseNonresidentAlien":true,
 "hasCanadianIncome":false,
 "livedApartLastSixMonths":false,
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false,
 "otherSchedule2Tax":false
 }
 },

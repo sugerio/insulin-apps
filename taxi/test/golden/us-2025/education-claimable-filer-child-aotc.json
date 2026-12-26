@@ -21,7 +21,8 @@
 "fullTimeStudent":true,
 "studentExpenses":"6000",
 "studentCredit":"aotc",
-"releasedToOther":false
+"releasedToOther":false,
+"childMarried":false
 }
 }
 ]
@@ -62,6 +63,9 @@
 "claimedAsDependent":false,
 "qualifyingChildOfOther":"no",
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

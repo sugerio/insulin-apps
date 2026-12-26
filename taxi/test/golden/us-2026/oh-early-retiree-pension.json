@@ -54,6 +54,9 @@
 "ohUseTax":"0",
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false
 }
 },

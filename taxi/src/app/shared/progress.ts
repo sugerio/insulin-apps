@@ -72,12 +72,14 @@ type SlipLike = Pick<Slip, "id" | "personId" | "type" | "issuer" | "boxes">;
 /**
  * Two slips that may be one: the same person's, of one type and issuer (case and spaces aside), with no box holding
  * different amounts, even when they have no box in common (a blurred copy with none read). Never merged: two partly read
- * slips of one issuer can be different ones, so a person decides.
+ * slips of one issuer can be different ones, so a person decides. `lowered` are the slip type's boxes a person may have
+ * lowered from what is printed (SlipType.lowered: a 1099-DIV's box 1b), which aren't compared: an edited slip and a copy
+ * as printed may still be one.
  */
-export function maybeSameSlip(a: Omit<SlipLike, "id">, b: Omit<SlipLike, "id">): boolean {
+export function maybeSameSlip(a: Omit<SlipLike, "id">, b: Omit<SlipLike, "id">, lowered: readonly string[] = []): boolean {
   if (a.personId !== b.personId || a.type !== b.type || a.issuer.trim().toLowerCase() !== b.issuer.trim().toLowerCase()) return false;
   return Object.keys(a.boxes)
-    .filter((box) => b.boxes[box] !== undefined)
+    .filter((box) => b.boxes[box] !== undefined && !lowered.includes(box))
     .every((box) => sameBoxValue(a.boxes[box]!, b.boxes[box]!));
 }
 
@@ -88,8 +90,9 @@ export function maybeSameSlip(a: Omit<SlipLike, "id">, b: Omit<SlipLike, "id">):
 export function possibleDuplicates<T extends SlipLike>(rules: RuleSet, slips: T[]): Map<string, T> {
   const flagged = new Map<string, T>();
   slips.forEach((slip, index) => {
-    if (rules.slips.get(slip.type)?.receipt) return;
-    const earlier = slips.slice(0, index).find((other) => maybeSameSlip(other, slip));
+    const type = rules.slips.get(slip.type);
+    if (type?.receipt) return;
+    const earlier = slips.slice(0, index).find((other) => maybeSameSlip(other, slip, type?.lowered));
     if (earlier) flagged.set(slip.id, earlier);
   });
   return flagged;

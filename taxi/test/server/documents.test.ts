@@ -814,3 +814,24 @@ describe("deleting a file", () => {
     expect((await json<SlipList>(server.call("GET", "/api/years/2025/slips"))).slips).toHaveLength(1);
   });
 });
+
+// A 1099-DIV whose box 1b the person lowered, as hasDividends' help says, is still the same slip as a copy as printed
+// uploaded again (#108's review finding F9, SUG-8980): the upload says it may be, so Confirm can mark it.
+describe("uploading a copy of a slip a person lowered a box of", () => {
+  it("says a 1099-DIV as printed may be the same slip as one whose box 1b was lowered, and not a different one from the payer", async () => {
+    const alex = await addPerson("Alex Martin", "self", "1985-04-02");
+    let year = await json<TaxYear>(server.call("POST", "/api/years", { body: { year: 2025, country: "us", people: [alex.id] } }), 201);
+    year = await json<TaxYear>(
+      server.call("POST", "/api/years/2025-us/slips", { body: { revision: year.revision, personId: alex.id, type: "DIV", issuer: "Big Broker", boxes: { "1A": "2000", "1B": "1200" } } }),
+      201,
+    );
+    const send = async (tag: string, boxes: Record<string, string>) => {
+      answers.push({ kind: "read", taxYear: 2025, slips: [{ type: "DIV", person: "Alex Martin", issuer: "Big Broker", boxes, unsure: [] }], model: "m" });
+      return (
+        await json<ReadResult>(server.call("POST", "/api/years/2025-us/documents", { raw: pdf(tag), headers: { "Content-Type": "application/pdf", "X-File-Name": encodeURIComponent(`${tag}.pdf`) } }))
+      ).message;
+    };
+    expect(await send("composite", { "1A": "2000.00", "1B": "2000.00" })).toBe("1099-DIV from Big Broker; it may be the same slip as the 1099-DIV from Big Broker already here: check at Confirm");
+    expect(await send("other account", { "1A": "500.00", "1B": "500.00" })).toBe("1099-DIV from Big Broker");
+  });
+});

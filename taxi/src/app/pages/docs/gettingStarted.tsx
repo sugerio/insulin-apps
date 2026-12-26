@@ -46,7 +46,9 @@ export const gettingStarted: DocTopic = {
             Personal info asks each person's state. For a California resident, Taxi also prepares California's Form 540 (with Schedule CA, the
             California earned income tax credit and the renter's credit), and for a New York resident New York's Form IT-201 (with the New York
             City tax, the Empire State child credit and Form IT-2), each printed after the federal forms on the state's own forms and mailed apart
-            (New York's amounts with a minus sign for a loss and no commas, as New York asks).
+            (New York's amounts with a minus sign for a loss and no commas, as New York asks). California's Franchise Tax Board and New York's
+            Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs
+            their approval: Finish and the worksheet say so.
             For 2026, it also prepares Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's PA-40 for their full-year residents.
             For another state, it prepares the federal return only. A state's return is a full-year resident's: it says so, and isn't printed,
             for a part-year resident or nonresident, state tax withheld for another state, or a couple filing jointly who lived in two states. For a
@@ -119,7 +121,9 @@ export const gettingStarted: DocTopic = {
               added, since they have no return here, but a receipt for them (a medical or child care receipt) is. A slip whose name matches no one in the
               year stays in this return, marked to check whose it is. A file with the same name as one in this return replaces it and the slips read from it, and is read again. A file
               with the same content as one under another name isn't saved again, nor is a slip that adds nothing to one already here. A reading with anything more
-              (a clearer scan, say) is added as a slip of its own: when it may be the same slip as one already here, the message says so, to check at Confirm. A file uploaded by mistake can be deleted,
+              (a clearer scan, say) is added as a slip of its own: when it may be the same slip as one already here, the message says so, to check at Confirm. The boxes a
+              question's help tells you to lower from what is printed (a 1099-DIV's box 1b and 7, a 1099-INT's box 6) aren't compared, so a copy as printed is
+              still marked as maybe the same slip. A file uploaded by mistake can be deleted,
               with the slips read from it. Choosing a file's name downloads it as it was uploaded. You can also type slips in at Confirm.
             </li>
             <li>
@@ -164,7 +168,7 @@ export const gettingStarted: DocTopic = {
               removed it (it closes, saying so). A box AI couldn't read at all shows as <i>couldn't be read</i>: enter it with
               Edit (0 if it is blank on the paper slip) before the slip can be confirmed. A T5008 often has no cost (box 20): type it in from your records, or the gain
               can't be worked out. Changing a slip makes it unconfirmed again. A slip that may be the same as one above it (the same kind, from the same issuer,
-              with no box holding a different amount) says so: if it is, remove one; if they're different slips, keep both. A slip that is the other
+              with no box holding a different amount, leaving out the boxes you were told to lower) says so: if it is, remove one; if they're different slips, keep both. A slip that is the other
               person's can be moved to their return.
             </li>
             <li>

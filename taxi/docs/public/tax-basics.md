@@ -304,10 +304,15 @@ approval: Finish and the worksheet say so.
   not a pension on lines 5a and 5b: Taxi asks, and a Yes isn't worked out yet. Taxi doesn't take a Form RRB-1099 or
   RRB-1099-R from the Railroad Retirement Board yet (an RRB-1099-R shows no distribution code, and its taxable part is
   figured with the Simplified Method or the General Rule): answer Yes to Other income for either, and the return says
-  so. A Form 1099-NEC from a business that
+  so. A qualified charitable distribution, paid by an IRA's trustee straight to a charity once you are 70½ or older,
+  isn't taxable, and the 1099-R doesn't show it: Taxi asks someone 70½ or older by December 31 with a taxed IRA
+  distribution, and a Yes isn't worked out yet. A Form 1099-NEC from a business that
   paid you $600 or more as a contractor; notary public fees in your business (no self-employment tax) and a loss
-  carried forward to Form 8995 from last year aren't worked out yet, so Taxi asks about them and says so. A Form 1098 for mortgage interest, a Form 1098-T from a college, and a Form
-  1098-E from a lender that received $600 or more of student loan interest.
+  carried forward to Form 8995 from last year aren't worked out yet, so Taxi asks about them and says so. A Form 1098 for
+  mortgage interest: itemizing, Taxi asks whether someone else (not a spouse you file jointly with) was also liable for
+  the loan and paid interest on it, as each of you then deducts only your share, and whether the mortgages on a home add
+  up to more than its fair market value (Pub. 936); a Yes to either isn't worked out yet. A Form 1098-T from a college,
+  and a Form 1098-E from a lender that received $600 or more of student loan interest.
 - **Other taxes and credits.** Schedule 2 adds taxes other than the income tax, and Schedule 3 takes credits other than
   those on Form 1040 itself. Taxi works out self-employment tax, the alternative minimum tax, the net investment income
   tax, Additional Medicare Tax and the 10% tax on an early distribution with code 1, and asks each person whether they
@@ -802,7 +807,13 @@ Income offers each return's amounts from the other
 posts after the year ends: until it is out, the panel brings nothing over and says why. A spouse who isn't a U.S. citizen or resident lets you file as head of household with a
 qualifying person; the net investment income tax then starts at married filing separately's $125,000 of modified AGI,
 not $200,000 (Instructions for Form 8960, line 14). Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian
-funds, self-employment abroad and income from a third country aren't worked out: the return says so. A Canadian who
+funds, self-employment abroad and income from a third country aren't worked out: the return says so. Wages are from
+where the work is done, so a Canadian employer's wages for days you worked in the United States are U.S. income, which
+Form 1116 and Form 2555 count apart from your foreign wages: where your Canadian wages go on either form, Income asks
+whether part of yours were, and a Yes isn't worked out yet. A sale's gain is foreign income on Form 1116 if you sold
+while your tax home was outside the United States and paid foreign tax of at least 10% of it, a loss can be too, and
+Taxi doesn't take Canada's tax on gains: sales on a 1099-B aren't worked out yet for someone living outside the
+United States, and the return says so. A Canadian who
 isn't a U.S. citizen or resident and earns US income files Form 1040-NR, which Taxi doesn't prepare.
 
 ### U.S. Government pay, and tips or overtime, with the exclusion

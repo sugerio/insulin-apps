@@ -31,6 +31,22 @@ questions:
       this app doesn't prepare.
     default: false
 
+  # 2025's question about a qualified charitable distribution (SCOPE.qcd, the audit's sch1-G10), naming 2026's box 7a,
+  # where the 2026 Instructions for Forms 1099-R and 5498 add code Y for one, optional for 2026: a code Y is refused as
+  # one this app doesn't work out, so the question is for a QCD the payer reported with code 7.
+  qualifiedCharitableDistribution:
+    type: boolean
+    module: income
+    ask: All or part of an IRA distribution was paid directly to a charity (a qualified charitable distribution)
+    help: >-
+      A qualified charitable distribution is paid by your IRA's trustee straight to a charity that can receive
+      tax-deductible gifts, on a day you were 70½ or older. It isn't taxable, so Form 1040, line 4b leaves it out. Your
+      Form 1099-R usually shows it as a normal distribution (code 7): with code Y in box 7a, the payer marked it as one,
+      and the return already says this app doesn't take that code. Not one: money paid to you that you then gave, or a
+      distribution from a SEP or SIMPLE IRA your employer contributed to for {year}. If you reached 70½ in {year} after
+      the distribution was paid, answer No.
+    default: false
+
 slips:
   RIRA:
     title: Form 1099-R from an IRA (the IRA/SEP/SIMPLE box checked)

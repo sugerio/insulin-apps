@@ -41,7 +41,12 @@
 "hasMarketplace":false,
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasWages":false,
@@ -72,7 +77,11 @@
 "digitalAssets":false,
 "died":"no",
 "educationExpenses":"3000",
-"educationCredit":"llc"
+"educationCredit":"llc",
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[

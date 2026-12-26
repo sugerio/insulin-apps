@@ -110,3 +110,6 @@ slips:
     # Box 15 is the state's code; box 17, with it, is California's withholding (california.yaml).
     codes:
       15: *states
+    # Box 6, lowered to the foreign tax that counts as hasInterest's help says, is left out when Confirm looks for a second
+    # copy of the slip (investments.yaml DIV.lowered).
+    lowered: [6]

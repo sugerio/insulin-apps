@@ -430,8 +430,9 @@ function checkReading(outcome: ReadOutcome, year: number, view: TaxYear, uploade
     ...found.map((slip, index) => {
       const said = `${name(slip)} from ${slip.issuer}${slip.personId === uploader.id ? "" : `, added to ${slip.personName}'s return`}${slip.guessed ? " (check whose it is)" : ""}`;
       if (rules.slips.get(slip.type)!.receipt) return said;
-      const here = existing.find((other) => maybeSameSlip(other, slip));
-      const inFile = here ? undefined : found.slice(0, index).find((other) => maybeSameSlip(other, slip));
+      const lowered = rules.slips.get(slip.type)!.lowered;
+      const here = existing.find((other) => maybeSameSlip(other, slip, lowered));
+      const inFile = here ? undefined : found.slice(0, index).find((other) => maybeSameSlip(other, slip, lowered));
       const like = here ?? inFile;
       return like ? `${said}; it may be the same slip as the ${name(like)} from ${like.issuer} ${here ? "already here" : "also in this file"}: check at Confirm` : said;
     }),

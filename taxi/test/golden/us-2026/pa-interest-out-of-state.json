@@ -50,7 +50,12 @@
 "paEstimatedPayments":"0",
 "paExtensionPayment":"0",
 "paUseTax":"0",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -83,7 +88,12 @@
 "paExemptInterestPa":"0",
 "livedInStateAllYear":true,
 "pa529":"0",
-"paAble":"0"
+"paAble":"0",
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[

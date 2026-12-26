@@ -48,7 +48,12 @@
 "hsaNonMedical":"no",
 "hsaOtherCases":"no",
 "hsaArcherMsa":"no",
-"hsaEarnings":"0"
+"hsaEarnings":"0",
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

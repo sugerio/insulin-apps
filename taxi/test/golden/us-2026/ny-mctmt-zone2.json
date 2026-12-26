@@ -63,7 +63,11 @@
 "hasRothContribution":false,
 "medicaidWaiverPayments":false,
 "qbiLossCarryforward":false,
-"notaryFees":false
+"notaryFees":false,
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[{"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Harbor Consulting","boxes":{"1A":"190000"}}]

@@ -64,7 +64,12 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "paidHalfOfHome":true,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

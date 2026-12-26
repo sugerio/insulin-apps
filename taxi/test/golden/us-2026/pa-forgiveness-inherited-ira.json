@@ -74,7 +74,12 @@
 "paSpEducation":"0",
 "paSpOther":"0",
 "qualifyingChildOfOther":"no",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

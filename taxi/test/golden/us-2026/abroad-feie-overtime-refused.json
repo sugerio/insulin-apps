@@ -60,7 +60,11 @@
 "foreignBonaFide":true,
 "usGovernmentPay":false,
 "unreportedTips":"no",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

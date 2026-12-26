@@ -57,7 +57,12 @@
 "paSpInsurance":"0",
 "paSpGifts":"0",
 "paSpEducation":"0",
-"paSpOther":"0"
+"paSpOther":"0",
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
+"otherSchedule2Tax":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -89,7 +94,11 @@
 "paLocality":"elsewhere",
 "livedInStateAllYear":true,
 "pa529":"0",
-"paAble":"0"
+"paAble":"0",
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[

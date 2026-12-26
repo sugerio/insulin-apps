@@ -69,7 +69,12 @@
 "medicaidWaiverPayments":false,
 "livedApartLastSixMonths":false,
 "spouseNonresidentAlien":true,
-"brokerBasisCorrection":false
+"brokerBasisCorrection":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

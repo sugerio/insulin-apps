@@ -159,7 +159,7 @@ describe("the in-app Docs", () => {
     const section = (await screen.findByRole("heading", { level: 2, name: "2026 US returns" })).closest("section")!;
     const text = section.textContent ?? "";
     expect(text.replace(/\s+/g, " ")).toMatch(/Returns offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's PA-40 for their residents, worked out with the 2026 rules and these changes/);
-    expect(text.replace(/\s+/g, " ")).toMatch(/Finish says the return isn't ready to file and names each form that isn't out by agency \(the IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the Virginia and Ohio Departments of Taxation, the Pennsylvania Department of Revenue\), and the download is the worksheet alone until they are/);
+    expect(text.replace(/\s+/g, " ")).toMatch(/Finish says the return isn't ready to file and names each form that isn't out by agency \(the IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the Virginia and Ohio Departments of Taxation, the Pennsylvania Department of Revenue\), with the forms new in 2026 your return needs: Schedule 3-A when it claims the earned income credit, the additional child tax credit or the refundable American opportunity credit \(Form 1040, line 27a, 28 or 29\), and New York's Form IT-225 when it subtracts qualified tips \(Form IT-201, line 31\)\. The download is the worksheet alone until they are/);
     expect(text.replace(/\s+/g, " ")).toMatch(/California's 2026 AGI limitation amounts aren't published yet: a California return they could change isn't worked out until they are/);
     expect(text).not.toMatch(/alternative minimum tax amounts \(Schedule P\)/);
     expect(text.replace(/\s+/g, " ")).toMatch(/so Taxi doesn't prepare a California return with a federal AGI over 2025's amounts \(\$252,203, or \$504,411 filing jointly and \$378,310 as head of household\) until they are/);
@@ -202,6 +202,25 @@ describe("the in-app Docs", () => {
     const us2026 = markdown.slice(markdown.indexOf("## 2026 US returns"), markdown.indexOf("## Virginia's Form 760 (2026)")).replace(/\s+/g, " ");
     for (const each of [...federal, newYork]) expect(us2026).toMatch(each);
     expect(us2026).not.toMatch(/For now, Taxi doesn't work out a 2026 care credit/);
+  });
+
+  // California's and New York's agencies haven't confirmed whether a return printed on their own forms needs their
+  // approval, and the Docs say so where they say Taxi prints on them (SUG-8457).
+  const CAUTION = "California's Franchise Tax Board and New York's Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs their approval: Finish and the worksheet say so.";
+  it.each(["getting-started", "us-tax-basics"])("say on %s that California's and New York's agencies haven't confirmed whether a return printed this way needs their approval", async (slug) => {
+    await renderApp(`/docs/${slug}`);
+    await screen.findByRole("heading", { level: 1 });
+    expect((screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ")).toContain(CAUTION);
+  });
+
+  it("say in the public docs that each of California's and New York's agencies hasn't confirmed whether a return printed this way needs its approval", () => {
+    const page = (name: string) => readFileSync(resolve(import.meta.dirname, `../../docs/public/${name}.md`), "utf8").replace(/\s+/g, " ");
+    expect(page("tax-basics")).toContain(CAUTION);
+    for (const name of ["how-it-works", "overview"]) {
+      for (const agency of ["Franchise Tax Board", "New York State Department of Taxation and Finance"]) {
+        expect(page(name), `${name}: ${agency}`).toMatch(new RegExp(`[Tt]he ${agency} hasn't confirmed whether a return printed this way \\(its own forms, filled in by Taxi\\) needs its approval`));
+      }
+    }
   });
 
   it("give the glossary's yearly US amounts for each year Returns offers, not 2025's alone", async () => {
@@ -256,6 +275,25 @@ describe("the in-app Docs", () => {
     const text = screen.getByRole("article").textContent;
     expect(text).toMatch(/boxes 11 and 12 lower the taxable interest on Schedule B, and box 13, on a tax-exempt bond, the tax-exempt interest on Form 1040, line 2a/);
     expect(text).not.toMatch(/boxes 11 to 13\) lowers the interest on Schedule B/);
+  });
+
+  it("say on US tax basics not to lower a 1099-INT for the adjustments Taxi doesn't take yet (tax check SUG-10638 §2)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(text).toMatch(/Taxi doesn't take yet what Schedule B or Form 8815 subtracts from a 1099-INT: accrued interest you paid when you bought a bond, savings bond interest already reported in an earlier year, interest on a frozen deposit \(one you couldn't withdraw at the end of the year because the bank was, or might become, insolvent\), or the exclusion of savings bond interest used for higher education \(Form 8815\)\. Don't lower box 1 or 3 for them: with one of them, or to claim the exclusion, the return Taxi prepares isn't right for you yet\./);
+  });
+
+  it("say what else the US return can't take around earned income: Schedule 2, the credits it doesn't claim, code 3, an inmate's wages, the RRB forms (SUG-8975)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(text).toMatch(/Credits asks each of you whether you owe another tax listed on Schedule 2 /);
+    expect(text).toMatch(/Finish and the worksheet of every US return name the credits it doesn't claim yet: .*the credit for prior year minimum tax \(Form 8801\), the adoption credit \(Form 8839\)/);
+    expect(text).toMatch(/Code 3 is a disability pension: from a plan, until you reach the minimum retirement age your employer's plan sets, it is earned income on line 1h/);
+    expect(text).toMatch(/Wages for work you did as an inmate in a penal institution go on Schedule 1, line 8u, instead of line 1a/);
+    expect(text).toMatch(/A Form RRB-1099-R from the Railroad Retirement Board isn't a Form 1099-R/);
+    expect(text).toMatch(/A Form RRB-1099 from the Railroad Retirement Board, for railroad retirement benefits that stand in for social security, isn't entered as a Form SSA-1099/);
   });
 
   it("say on Personal info how to count the months of someone who died in the tax year", async () => {

@@ -51,10 +51,15 @@ states:
       IT201.80: *newYorkReturn
     balance: { refund: IT201.78, owing: IT201.80 }
     worksheet: [IT201.33, IT201.38, IT201.46, IT201.58, IT201.62, IT201.76]
+    # Finish's text (finish) and the worksheet's (mail, said once, joint or not) end with the caution Chengjun Yuan
+    # decided on SUG-4203 (2026-12-22): the Department approves the substitute forms software vendors print (its
+    # Publication 75), and hasn't said whether its own form, filled in by software, needs that approval.
     finish: >-
       After them comes New York's Form IT-201 with Form IT-2 and its credit forms: sign it and mail it to the New York
       State Department of Taxation and Finance apart from the federal return (the worksheet gives the address), or file
       it with e-file software.
+      The New York State Department of Taxation and Finance hasn't confirmed whether a return printed this way (its own
+      forms, filled in by Taxi) needs its approval.
     toDo:
       alone: >-
         New York: Form IT-201 and its forms come after the federal forms, filled in the same way, with Form IT-2 for
@@ -81,6 +86,8 @@ states:
       with a payment (and Form IT-201-V), to State Processing Center, PO Box 15555, Albany NY 12212-5555; otherwise to
       State Processing Center, PO Box 61000, Albany NY 12261-0001. Or file it online with e-file software (tax.ny.gov,
       search: e-file).
+      The New York State Department of Taxation and Finance hasn't confirmed whether a return printed this way (its own
+      forms, filled in by Taxi) needs its approval.
 
 params:
   # NY-1: the rate cut (Ch. 59 of 2025, Part A). Each base is the printed base below it plus that bracket's tax, rounded
@@ -697,3 +704,15 @@ lines:
     label: Refund
     formula: "line.IT201.77"
     source: "Instructions, line 78: line 77 less the amount applied to {nextYear} estimated tax (line 79, none)"
+
+# Form IT-225, New York State Modifications, carries line 31's tips subtraction (code S-145) from 2026, and 2025 prints
+# no form of it: it is named here, with its title on the form (IT-225 (2026), https://www.tax.ny.gov/pdf/2026/inc/
+# it225_2026_fill_in.pdf: "New York State Modifications"), on a New York return whose line 31 isn't 0 (IT-225-I (2026),
+# code S-145, https://www.tax.ny.gov/forms/current-forms/it/it225i.htm). Finish and the worksheet name it among the
+# Department's forms not out yet until this folder prints it (SUG-9200): once its forms list it, with its layout, it is
+# named no more.
+formsNotOut:
+  IT225:
+    title: Form IT-225, New York State Modifications
+    site: www.tax.ny.gov
+    applies: "line.NYS.files == 1 and line.IT201.31 != 0"

@@ -61,7 +61,9 @@ and issuer, that is, it has at least one amount, each of its amounts is on that 
 it couldn't read is one that slip has. Any other reading is added as a slip of its own, even a fuller or a blurred
 copy, since two partly read slips of one issuer can be different slips. When it may be the same slip as another (same
 type, person and issuer, and no box holding different amounts), the message says so, and Confirm marks it for the
-person to remove one or keep both. Receipts are never matched: two can hold the same amount from the same place.
+person to remove one or keep both. The boxes a question's help tells the person to lower from what is printed (a US
+1099-DIV's boxes 1b and 7, a 1099-INT's box 6) aren't compared, so an edited slip and a copy as printed are still
+marked. Receipts are never matched: two can hold the same amount from the same place.
 Claude gives a file one year, so a file holding documents of different years (a T4 and last year's notice of
 assessment, say) is best uploaded one document at a time. Each slip goes to the adult whose name is on it. A slip
 naming someone else in the year, such as a child's T4, isn't added, since they have no return here, and the message
@@ -192,9 +194,11 @@ or Nunavut with a lower income, it says so and can't be finished until it is.
 
 Not all of the IRS's and the states' 2026 forms are out yet either, and the 2026 rules list none of them:
 a 2026 US return is worked out with the 2026 rules, every result line explained, and Finish and the worksheet name the
-forms not out yet by agency (the IRS's Form 1040 and the schedules and forms the return uses; California's Franchise
-Tax Board's Form 540 and its schedules; New York's Department of Taxation and Finance's Form IT-201 and its forms; Virginia's Form 760, Ohio's Form IT 1040
-and Pennsylvania's PA-40, by their own agencies).
+forms not out yet by agency (the IRS's Form 1040 and the schedules and forms the return uses, with Schedule 3-A, new
+for 2026, for the refundable credits; California's Franchise Tax Board's Form 540 and its schedules; New York's
+Department of Taxation and Finance's Form IT-201 and its forms, with Form IT-225 for the tips subtraction of line 31;
+Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's PA-40, by their own agencies). A form new in a year, which
+no earlier year has, is named the same way, by the agency that publishes it, until Taxi prints it.
 A finished 2026 US return downloads the worksheet alone, with no form, until Taxi adds them. California's 2026 AGI
 limitation amounts aren't published yet: a California return they could change (a federal AGI over 2025's amounts) isn't
 worked out until they are, and their source, shown with the line that uses it and on the worksheet, says so.
@@ -269,7 +273,10 @@ left under Before you file, and the download is refused.
   one on the return) or line 33 (each claimant's own consent for the California Department of Social Services to
   confirm their eligibility to the Franchise Tax Board, or else a letter from a county or state agency, or other proof,
   attached to the return). The worksheet says where to mail Form 540 (apart from the federal return) and what is left
-  to fill in, Part IX's lines 32 and 33 included when there is a Foster Youth Tax Credit.
+  to fill in, Part IX's lines 32 and 33 included when there is a Foster Youth Tax Credit. Finish and the worksheet also
+  say, once, that the Franchise Tax Board hasn't confirmed whether a return printed this way (its own forms, filled in
+  by Taxi) needs its approval: software developers need the FTB's written approval for the substitute forms they use
+  (FTB Publication 1345), and the FTB hasn't said whether its own form, filled in by software, is one.
 - A New York return prints after the federal forms on the Department of Taxation and Finance's own forms: Form IT-201,
   then Form IT-196 when the New York return itemizes, Forms IT-213, IT-215, IT-216, IT-270 and IT-272 when their credit
   applies, and Form IT-2 (and Form IT-1099-R for a 1099-R with New York tax withheld) last. Taxi downloads them from
@@ -305,9 +312,13 @@ left under Before you file, and the download is refused.
   asks: cents under 50 are left out, and 50 cents or more round up to the next dollar. Lines 72 to 74 of Form IT-201
   are the totals of those entries. The worksheet asks for another
   copy when there are more (filled in the same way, in whole dollars), says where to mail Form IT-201 (apart from the
-  federal return), and what is left to fill in.
+  federal return), and what is left to fill in. Finish and the worksheet also say, once, that the New York State
+  Department of Taxation and Finance hasn't confirmed whether a return printed this way (its own forms, filled in by
+  Taxi) needs its approval: software vendors need its approval for the substitute forms they produce (its Publication
+  75), which doesn't say whether its own form, filled in by software, is one.
 - A form the return needs that Taxi doesn't print is named under "Forms to fill in yourself", on Finish and on the
-  worksheet: for a US return, Schedule B when the taxable interest is more than $1,500; Revenu Québec's Schedule D (the solidarity tax credit) for a resident of Quebec; Schedule 6 for residents
+  worksheet: for a US return, Schedule B when the taxable interest or the ordinary dividends are more than $1,500, or when
+  you, or your spouse on a joint return, had a financial account outside the United States; Revenu Québec's Schedule D (the solidarity tax credit) for a resident of Quebec; Schedule 6 for residents
   of Quebec, Alberta or Nunavut (5005-S6, 5009-S6, 5014-S6) when the return gets the Canada workers benefit or reports
   its advance payments from an RC210 slip, even with no benefit; Schedule MB428-A for Manitoba's family tax benefit;
   and Schedule ON(S11), BC(S11) or SK(S11) for provincial tuition amounts.

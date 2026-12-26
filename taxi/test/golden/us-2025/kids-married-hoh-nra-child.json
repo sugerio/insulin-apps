@@ -97,7 +97,10 @@
 "registeredPartnerInCommunityState":false,
 "livedApartLastSixMonths":false,
 "legalSeparationApart":false,
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"hasOtherInterest":false,
+"foreignTrust":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[]

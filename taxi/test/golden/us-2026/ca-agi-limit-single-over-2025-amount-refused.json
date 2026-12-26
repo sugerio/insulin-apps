@@ -41,7 +41,12 @@
 "hasValidSSN":true,
 "died":"no",
 "hasMarketplace":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

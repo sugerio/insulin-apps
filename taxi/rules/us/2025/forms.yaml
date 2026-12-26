@@ -651,7 +651,7 @@ forms:
     url: https://www.irs.gov/pub/irs-prior/f1040sei--2025.pdf
     # Attached with any qualifying child, with or without a valid SSN: "complete and attach Schedule EIC, even if that
     # child doesn't have a valid SSN" (Instructions, line 27a, Step 3; figures, SUG-8925 §B3.3).
-    applies: "line.F1040.27a > 0 and line.US.eicQualifyingChildren > 0"
+    applies: "line.F1040.27a > 0 and line.US.eicHasQualifyingChild == 1"
     fields:
       names: { text: returnNames }
     # Each qualifying child with a valid SSN, three at most: the credit counts three, and a child without one is never
@@ -1663,18 +1663,43 @@ formsToAdd:
           IRS renews it
   SB:
     form: Schedule B (Form 1040), Interest and Ordinary Dividends
+    # A foreign account needs it whatever the interest, for each adult wherever they live (schd-G13): the why names both.
     why: >-
-      because your taxable interest or your ordinary dividends are more than $1,500: list each payer and amount (your
-      1099-INT and 1099-DIV forms, below) in Parts I and II, and answer the questions about foreign accounts and trusts
-      in Part III
+      because your taxable interest or your ordinary dividends are more than $1,500, or you had a financial account in a
+      foreign country: list each payer and amount (your 1099-INT and 1099-DIV forms, below) in Parts I and II, and answer
+      the questions about foreign accounts and trusts in Part III
     applies: "line.F1040.2b > 1500 or line.F1040.3b > 1500 or line.US.foreignAccounts > 0"
+  # The FBAR is each U.S. person's own, and its $10,000 is the total of that person's accounts, a joint one at its full
+  # value (FinCEN Form 114 line item filing instructions, Who Must File; Exceptions, Certain Accounts Jointly Owned by
+  # Spouses; fincen.gov, Reporting Jointly Held Accounts; tax check SUG-10638 §4). So on a joint return the spouse's
+  # accounts name the spouse's own FBAR, if they are a U.S. person (31 CFR 1010.350(b): a resident is one under IRC
+  # 7701(b), which the choice to treat a nonresident spouse as a resident doesn't change), and both spouses' accounts
+  # add Form 114a, which lets one spouse report the joint accounts for both.
   FBAR:
     form: FinCEN Form 114, Report of Foreign Bank and Financial Accounts (the FBAR)
     why: >-
-      because you have accounts outside the United States: answer Yes on Schedule B, line 7a, and when their total was
-      over $10,000 at any time in {year}, file the FBAR online with FinCEN (bsaefiling.fincen.treas.gov) by April 15, {nextYear}
-      (October 15 automatically). It isn't mailed with the return
-    applies: "line.US.foreignAccounts > 0"
+      because you had a financial interest in or signature authority over accounts outside the United States: answer Yes
+      on Schedule B, line 7a, Question 1. When the total of your accounts (a joint account counted at its full value) was
+      over $10,000 at any time in {year}, file your FBAR online with FinCEN (bsaefiling.fincen.treas.gov) by April 15,
+      {nextYear} (October 15 automatically), unless an exception in its instructions applies. It isn't mailed with the
+      return
+    applies: "if(answer.hasForeignAccounts, true, false)"
+  FBARSPOUSE:
+    form: FinCEN Form 114, Report of Foreign Bank and Financial Accounts (the FBAR)
+    why: >-
+      because your spouse had a financial interest in or signature authority over accounts outside the United States:
+      answer Yes on Schedule B, line 7a, Question 1. When the total of your spouse's accounts (a joint account counted at
+      its full value) was over $10,000 at any time in {year}, your spouse files their own FBAR online with FinCEN
+      (bsaefiling.fincen.treas.gov) by April 15, {nextYear} (October 15 automatically) if they are a U.S. citizen or
+      resident (see the FBAR's instructions), unless an exception in its instructions applies. It isn't mailed with the
+      return
+    applies: "if(line.US.joint == 1, if(spouse.answer.hasForeignAccounts, true, false), false)"
+    more:
+      - when: "if(answer.hasForeignAccounts, true, false)"
+        text: >-
+          When all the accounts one of you must report are jointly owned with the other, that spouse doesn't file a
+          separate FBAR if the other reports the joint accounts on a timely filed FBAR and you both sign FinCEN Form
+          114a, which you keep with your records
   F8938:
     form: Form 8938, Statement of Specified Foreign Financial Assets
     why: >-
@@ -2114,6 +2139,19 @@ notes:
     applies: 'if(line.DEP.dependent == 1, if(dependant.answer.hasSSN, false, dependant.answer.dependantTin == "renewing"), false) and line.DEP.aotc30 + line.DEP.llc31 > 0'
     each: dependant
     when: "line.US.claimsDependants == 1 and line.US.educationAsked == 1 and line.F8863.7 + line.F8863.18 > 0"
+  # Nondividend distributions no more than the basis (investments.yaml nondividendOverBasis answered No; SUG-8913 schd-G9;
+  # the Instructions, line 3b, Nondividend Distributions): not on the return, but they lower the basis. On a joint return,
+  # the spouse's too.
+  NONDIVIDEND:
+    text: >-
+      The nondividend distributions in box 3 of your Forms 1099-DIV aren't on this return: they lower your basis in the
+      shares, which counts when you sell them, so keep a record of it
+    applies: "sum(DIV.box3) > 0 and not answer.nondividendOverBasis"
+  NONDIVIDENDSPOUSE:
+    text: >-
+      The nondividend distributions in box 3 of your spouse's Forms 1099-DIV aren't on this return: they lower their basis
+      in the shares, which counts when they sell them, so keep a record of it
+    applies: "if(line.US.joint == 1, sum(spouse.DIV.box3) > 0 and not spouse.answer.nondividendOverBasis, false)"
   # Marketplace coverage without advance payments (SUG-4226 §3.3, decision 3): Form 8962 is needed only to take the
   # credit, so it isn't a form to add, and the return prints.
   MARKETPLACE:
@@ -2176,3 +2214,18 @@ notes:
       rules still apply, such as not being someone else's qualifying child. If you think you can take it, ask a tax
       professional or the IRS
     applies: "line.US.eicNraSpouseBar == 1"
+  # The credits of Schedule 3 and Form 1040 that the return doesn't take (SUG-8970 §4.3, the audit's s1a23-G11, SUG-8975):
+  # named, not refused, as a missing credit makes the tax higher, never lower. On every US federal return, in 2026 too
+  # (notes extend). The saver's credit (Form 8880, Schedule 3 line 4) is left out on purpose: SUG-8956 prepares it or names
+  # it in a note of its own. 2025's line 5b, the energy efficient home improvement credit, is "Reserved" in 2026, so it
+  # isn't named (2025-only, dropped). Schedule 3 (2025 and 2026), lines 5a, 6a to 6z, 12 and 13a to 13z, and Form 1040,
+  # line 30 (Form 8839).
+  CREDITS:
+    text: >-
+      This return doesn't claim these credits, which this app doesn't work out yet: the residential clean energy credit
+      (Form 5695), the general business credit (Form 3800), the credit for prior year minimum tax (Form 8801), the
+      adoption credit (Form 8839), the credit for the elderly or disabled (Schedule R), the clean vehicle credits (Form
+      8936), the mortgage interest credit (Form 8396), the District of Columbia first-time homebuyer credit (Form 8859),
+      the credit for federal tax on fuels (Form 4136), and the other credits of Schedule 3, lines 6 and 13. If one applies
+      to you, it would lower your tax or raise your refund
+    applies: "true"

@@ -59,7 +59,12 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "caPaidRent":false,
-"caHsaMedicalCounts":true
+"caHsaMedicalCounts":true,
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasWages":true,
@@ -99,7 +104,12 @@
 "hsaArcherMsa":"no",
 "hsaEarnings":"0",
 "caPaidRent":false,
-"caHsaMedicalCounts":true
+"caHsaMedicalCounts":true,
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

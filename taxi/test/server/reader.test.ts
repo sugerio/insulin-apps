@@ -82,4 +82,12 @@ describe("reading a slip with Claude", () => {
     expect(prompt).toContain("Never return an identification number");
     expect(prompt).not.toMatch(/Quebec|RRSP|Canada|\{year\}/);
   });
+
+  it("tells AI reading that a Form RRB-1099 or RRB-1099-R isn't a Form SSA-1099 or 1099-R, in 2025 and 2026 (SUG-8975)", () => {
+    for (const year of [2025, 2026]) {
+      const prompt = promptFor({ ...context, rules: rulesFor("us", year)! });
+      expect(prompt, String(year)).toContain("A Form RRB-1099 or RRB-1099-R from the Railroad Retirement Board isn't a Form SSA-1099 or 1099-R: leave it out.");
+      expect(prompt, String(year)).toContain("Not a Form RRB-1099-R from the Railroad Retirement Board, which this app doesn't take yet: answer Yes to Other income for it.");
+    }
+  });
 });

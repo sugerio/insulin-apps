@@ -61,7 +61,11 @@
 "paUseTax":"0",
 "qbiLossCarryforward":false,
 "medicaidWaiverPayments":false,
-"notaryFees":false
+"notaryFees":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[

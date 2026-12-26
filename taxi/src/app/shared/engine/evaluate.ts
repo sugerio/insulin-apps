@@ -290,6 +290,15 @@ export class Evaluation {
     return this.explainKey(this.key(personId, ref.split(".")), ref, personId);
   }
 
+  /**
+   * A name's value as its explanation gives it, without explaining it. An explanation writes out everything the value
+   * read, again each time it is read: for line 6 of a 2026 US return's Schedule 3-A, hundreds of thousands of entries, or
+   * millions (test/golden/us-2026).
+   */
+  value(personId: string, ref: string): string | null {
+    return display(this.node(this.key(personId, ref.split("."))).value);
+  }
+
   /** Every return's result lines, and what is missing, estimated or not handled. */
   result(): EvaluationResult {
     const reached = new Set<string>();
@@ -437,12 +446,16 @@ export class Evaluation {
         ...(notes.length > 0 ? { notes } : {}),
       };
     }
-    // dependant.age, dependant.birthMonth, dependant.youngerThanYou, dependant.answer.<question>
+    // dependant.age, dependant.birthMonth, dependant.bornJanuary1, dependant.youngerThanYou, dependant.answer.<question>
     if (rest[0] === "age") {
       return { value: Dec.of(this.input.year - Number(dependant.birthDate.slice(0, 4))), status: "complete", label: `${dependant.name}: age on December 31`, reads: [] };
     }
     if (rest[0] === "birthMonth") {
       return { value: Dec.of(Number(dependant.birthDate.slice(5, 7))), status: "complete", label: `${dependant.name}: month of birth`, reads: [] };
+    }
+    if (rest[0] === "bornJanuary1") {
+      const january1 = dependant.birthDate.slice(5, 10) === "01-01" ? 1 : 0;
+      return { value: Dec.of(january1), status: "complete", label: `${dependant.name}: born on January 1`, reads: [] };
     }
     if (rest[0] === "youngerThanYou") {
       // Born on a later date than the person whose return claims them, or, filing jointly, than either spouse: ISO dates

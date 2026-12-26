@@ -207,3 +207,15 @@ describe("New York's 2026 care credit refusals", () => {
     expect(new Evaluation(rules, dependent).line("p1", "IT216.14").value?.toString()).toBe("1425");
   });
 });
+
+describe("New York's 2026 Finish", () => {
+  it("names IT-216's line 1 for the qualifying individuals' numbers and dates of birth, as 2025's names line 3", () => {
+    // IT-216 (2026), line 1, columns E (SSN or ITIN) and F (date of birth); 2025's form had them on line 3.
+    const toDo = (ruleSet: typeof rules) => ruleSet.states.find((state) => state.code === "NY")!.toDo;
+    for (const text of [toDo(rules).alone, toDo(rules).joint]) {
+      expect(text.replace(/\s+/g, " ")).toContain("the care providers on Form IT-216 and, on its line 1, each qualifying person's social security number and date of birth (columns E and F, on the form and on any separate sheet)");
+      expect(text).not.toMatch(/on its line 3/);
+    }
+    for (const text of [toDo(rules2025).alone, toDo(rules2025).joint]) expect(text.replace(/\s+/g, " ")).toContain("on its line 3, each qualifying person's");
+  });
+});

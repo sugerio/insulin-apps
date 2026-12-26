@@ -731,7 +731,8 @@ export const usTaxBasics: DocTopic = {
             separately): with 2024 benefits used in the grace period, the worksheet says to use your plan's maximum if it is less.
           </p>
           <p>
-            New York's credit needs a social security number or an ITIN for you, your spouse on a joint return and each person on IT-216's line 3.
+            New York's credit needs a social security number or an ITIN for you, your spouse on a joint return and each person on IT-216's line 3
+            for 2025 and its line 1 from 2026.
             With an ITIN applied for with Form W-7, or no number for you or your spouse, the credit is 0 and Form IT-216 isn't filed. For an ITIN
             applied for, Finish gives the instructions' two choices, to claim it on an amended return once the number comes or to extend the return
             with Form IT-370; with no number, it says to claim it on an amended return once you have one. Taxi doesn't
@@ -1346,7 +1347,12 @@ export const usTaxBasics: DocTopic = {
               over, down to 35%. Over $75,000 ($150,000 filing jointly) it goes down one more point for each $2,000 ($4,000 jointly), to 20%. Up
               to $7,500 of dependent care benefits is tax free: $3,750 married and filing separately, or married as head of household, unless
               you lived apart from your spouse all of the last 6 months of the year and paid over half the cost of keeping up your home, where the
-              person in care lived more than half the year.
+              person in care lived more than half the year. As for 2025, each qualifying person needs a social security number, an ITIN or an
+              ATIN (an ITIN applied for or renewed with Form W-7 sent with the return counts only for a dependent the return lists); filing
+              jointly, a spouse with no wages who was a full-time student for some part of each of 5 or more months of the year counts as earning
+              $250 for each of those months ($500 with two or more qualifying persons), and with fewer than 5 months, none; and a child born on
+              January 1, 2013 is 13 all of 2026, so isn't a qualifying person as a child under 13. A spouse who couldn't care for themselves is
+              a qualifying person too, which Taxi doesn't list yet: the return says so.
             </li>
             <li>
               <b>Gifts to charity without itemizing:</b> cash gifts to most charities, up to $1,000 ($2,000 filing jointly), are deducted on Form
@@ -1414,8 +1420,8 @@ export const usTaxBasics: DocTopic = {
             falling with income to 4% from $219,000, on care not paid by a dependent care account, up to $3,000 for one person ($6,000,
             $7,500, $8,500 or $9,000 for two to five or more) and up to the earned income (filing jointly, the lower of the two). It counts a
             child under 13 at the end of the year, so not one who turned 13 during it, whom the federal credit counts until the birthday, and each
-            one it counts needs a social security number or an ITIN the IRS has issued. The New York City credit is a share of it for the children
-            under 4. Gifts to charity on Form IT-196 are those Schedule A allows, after the 0.5%
+            one it counts, on Form IT-216's line 1, needs a social security number or an ITIN the IRS has issued. The New York City credit is a
+            share of it for the children under 4. Gifts to charity on Form IT-196 are those Schedule A allows, after the 0.5%
             floor. The MCTMT starts at $150,000 of self-employment earnings in each zone. The Empire State child credit is $500 for each child
             of 4 to 16 in 2026 and 2027, up from $330.
           </p>

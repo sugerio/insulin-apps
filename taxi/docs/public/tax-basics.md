@@ -522,7 +522,13 @@ changes:
   part of it) over, down to 35%. Over $75,000 ($150,000 filing jointly) it goes down one more point for each $2,000
   ($4,000 jointly), to 20%. Up to $7,500 of dependent care benefits is tax free: $3,750 married and filing separately, or
   married as head of household, unless you lived apart from your spouse all of the last 6 months of the year and paid
-  over half the cost of keeping up your home, where the person in care lived more than half the year.
+  over half the cost of keeping up your home, where the person in care lived more than half the year. As for 2025, each
+  qualifying person needs a social security number, an ITIN or an ATIN (an ITIN applied for or renewed with Form W-7
+  sent with the return counts only for a dependent the return lists); filing jointly, a spouse with no wages who was a
+  full-time student for some part of each of 5 or more months of the year counts as earning $250 for each of those
+  months ($500 with two or more qualifying persons), and with fewer than 5 months, none; and a child born on January 1,
+  2013 is 13 all of 2026, so isn't a qualifying person as a child under 13. A spouse who couldn't care for themselves
+  is a qualifying person too, which Taxi doesn't list yet: the return says so.
 - **Gifts to charity without itemizing.** Cash gifts to most charities, up to $1,000 ($2,000 filing jointly), are
   deducted on Form 1040 line 12f with the standard deduction. Gifts that set up or add to a donor-advised fund, and gifts
   to a supporting organization, a private foundation that isn't an operating foundation (unless it is a 50% limit
@@ -582,8 +588,8 @@ tips, up to $25,000. Its child and dependent care credit is its own from 2026, r
 AGI of $15,000 or less, falling with income to 4% from $219,000, on care not paid by a dependent care account, up to
 $3,000 for one person ($6,000, $7,500, $8,500 or $9,000 for two to five or more) and up to the earned income (filing
 jointly, the lower of the two). It counts a child under 13 at the end of the year, so not one who turned 13 during it,
-whom the federal credit counts until the birthday, and each one it counts needs a social security number or an ITIN the
-IRS has issued. The New York City credit is a share of it for the children under 4.
+whom the federal credit counts until the birthday, and each one it counts, on Form IT-216's line 1, needs a social
+security number or an ITIN the IRS has issued. The New York City credit is a share of it for the children under 4.
 Gifts to charity on
 Form IT-196 are those Schedule A allows, after the 0.5% floor. The MCTMT starts at $150,000 of self-employment earnings
 in each zone. The Empire State child credit is $500 for each child of 4 to 16 in 2026 and 2027, up from $330.

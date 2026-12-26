@@ -111,7 +111,10 @@ describe("the 2026 W-2's new boxes beside another box 20 locality", () => {
     ]) {
       expect(prompt).toContain(box);
     }
-    // The W-2's note, with #93's localities kept; the 1099-NEC's box 1a; the 1099-R's boxes 7a to 7d.
+    // The W-2's note, with #93's localities kept; the 1099-NEC's boxes 1a and 1c (its codes as printed, so 000 alone stays
+    // 000 for US.boxBusinessTips: SUG-9801 §4); the 1099-R's boxes 7a to 7d.
+    expect(prompt).toContain("A 1099-NEC's box 1c holds one or two Treasury tipped occupation codes, three digits each (000 for an occupation not on the IRS's list): report them under 1C as printed, two with a comma between them (802, 000).");
+    expect(prompt).toContain("1C (Treasury tipped occupation code (TTOC); a code, one of 000, or any other name as printed)");
     expect(prompt).toContain("Box 12 holds codes with amounts: report the amounts with codes A, B, D, E, F, G, H, K, M, N, P, Q, R, S, T, W, Z, AA, BB, EE, II, TA, TP and TT, each under 12 and its code (12W, 12TA, 12AA); leave out the other codes (C, J, L, V, Y, DD, FF, GG, HH)");
     expect(prompt).toContain("In box 14a, report X under 14R when it shows railroad retirement (RRTA) compensation or tax (often labelled RRTA, Tier 1, Tier 2 or RRTA Medicare); leave its other items out. Box 14b holds one or two Treasury tipped occupation codes, three digits each (000 for an occupation not on the IRS's list): report them under 14B as printed, two with a comma between them (101, 000).");
     expect(prompt).toContain("report any other locality (a city, township, borough or school district) by its name as printed");

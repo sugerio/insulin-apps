@@ -1,5 +1,5 @@
 {
-"about":"Single, Florida: $4,000 of W-2 tips (box 7) on line 4c and $2,500 of a delivery business's tips on line 5, under its limit of 11,152.22; line 6 6,500; qualified business income 12,000 − 847.78 − 2,500 = 8,652.22. For 2026: SUG-8950 Fix A's case A2, with its inputs: the lines here (the 2025 form's numbers, which the ids keep) come out the same in 2026, as the 2026 figures they read (the standard deduction, Form 8995's threshold, the social security wage base) don't change them (taxable income, tax and the refund change, and aren't asserted). Incident SUG-8947 F1",
+"about":"Single, Florida: $4,000 of W-2 tips (box 7) on line 4c and $2,500 of a delivery business's tips on line 5, under its limit of 11,152.22; line 6 6,500; qualified business income 12,000 − 847.78 − 2,500 = 8,652.22. For 2026: SUG-8950 Fix A's case A2, with the business's income on a Form 1099-NEC whose box 1b reports the tips (from 2026 only tips a statement reports count: IRC 224(a), 26 CFR 1.224-1(d)); the lines here (the 2025 form's numbers, which the ids keep) are #103's. SUG-9801 (for SUG-9799), incident SUG-8947 F1",
 "input":{
 "country":"us",
 "year":2026,
@@ -28,7 +28,7 @@
 "hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
-"businessIncome":"20000",
+"businessIncome":"0",
 "businessExtras":"none",
 "businessAdvertising":"0",
 "businessCar":"8000",
@@ -52,9 +52,11 @@
 "qualifiedOvertime":"0",
 "businessTips":"2500",
 "unreportedTips":"no",
-"qbiLossCarryforward":false,
 "notaryFees":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"qbiLossCarryforward":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false
 }
 },
 "slips":[
@@ -63,8 +65,9 @@
 "person":"p1",
 "type":"W2",
 "issuer":"Harbor Grill",
-"boxes":{"1":"30000","2":"2500","3":"26000","4":"1612.00","5":"30000","6":"435.00","7":"4000","12TP":"4000"}
-}
+"boxes":{"1":"30000","2":"2500","3":"26000","4":"1860.00","5":"30000","6":"435.00","7":"4000","12TP":"4000","14B":"102"}
+},
+{"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Swift Courier LLC","boxes":{"1A":"20000","1B":"2500","1C":"804"}}
 ]
 },
 "expected":{
@@ -79,7 +82,18 @@
 "F8995.2":"8652.22",
 "F1040.13a":"1730.44",
 "F1040.13b":"6500",
-"S2.4":"1695.55"
+"S2.4":"1695.55",
+"US.boxBusinessTips":"2500",
+"SC.1":"20000",
+"SE.12":"1695.55",
+"F8995.15":"1730.44",
+"F8995.16":"400",
+"F8995.17":"1730.44",
+"F1040.15":"16821.78",
+"F1040.16":"1771",
+"F1040.24":"3466.55",
+"F1040.34":"0",
+"F1040.37":"966.55"
 }
 }
 }

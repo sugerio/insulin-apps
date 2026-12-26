@@ -39,7 +39,11 @@ Each return has seven steps:
 
 A step that isn't done says at its top what is left. In Income, Deductions and Credits, add what you have; what you
 don't add counts as none. Some items are groups: add self-employment, for example, and its card asks the kind of
-income, what you earned and your expenses.
+income, what you earned and your expenses. An amount left empty in a card you added isn't taken as 0: it stays
+unanswered, so when the return needs it, **Save and continue** saves the rest, stays on the step and goes to it, and
+Finish waits for it (enter 0 if you have none, unless its help says otherwise: for the most capital cost allowance to
+claim, 0 claims the most allowed). An amount the return asks for as a figure is on its step, with nothing to add, until
+you enter it, 0 included.
 
 > [!NOTE]
 > The forms are filled in with what Taxi knows: in Step 1 of the T1 your name, date of birth, marital status and
@@ -124,9 +128,11 @@ From 2026, the return of a state Taxi adds that year (California's and New York'
 stops at a W-2 with wages for another state, or for no state named, and names any reciprocity agreement between the
 two states; and when the state's filing requirement doesn't ask for your return, Finish says so: you file it only to
 get back tax withheld. A state's form for the year can come out after its rules: Finish then names it as not out yet,
-by the agency that publishes it, and the download holds the forms that are out and the worksheet. From 2026, box 20
-of a W-2, the locality, is kept as printed for any place (a Pennsylvania municipality or school district, say); Taxi
-works out the tax of New York City and Yonkers only.
+by the agency that publishes it, and the download holds the forms that are out and the worksheet. Until every form is
+out, Finish and the worksheet don't say how to file the state's return or where to mail it. Finish still says what Taxi
+leaves out of the return that can change its amounts, and the worksheet still gives the state's notes on your return,
+with any steps they name. From 2026, box 20 of a W-2, the locality, is kept as printed for any place (a Pennsylvania
+municipality or school district, say); Taxi works out the tax of New York City and Yonkers only.
 
 **Washington.** Washington has no income tax return for wages and interest, but taxes long-term capital gains over a
 yearly deduction on a return of its own, the capital gains excise tax return, which Taxi doesn't prepare. For a
@@ -159,9 +165,12 @@ The US return covers:
   citizen or resident allows head of household, with the net investment income tax from $125,000 of modified AGI. Accounts and assets abroad add Schedule B, the FBAR and Form 8938 as forms to file, and
   state tax withheld a state's nonresident return.
 - Retirement income: IRA distributions and pensions on Form 1099-R, with the taxable amount in box 2a and the
-  distribution code in box 7 (codes 1, 2, 3, 4 and 7, and direct rollovers G and H). An early distribution (code 1)
-  adds the 10% additional tax. Social security benefits on Form SSA-1099 are taxed by the Social Security Benefits
-  Worksheet: none, up to 50% or up to 85% of them.
+  distribution code in box 7 (7a from 2026: codes 1, 2, 3, 4 and 7, and direct rollovers G and H). A direct rollover
+  with code G is taxed by its box 2a: 0 when it went to another plan or a traditional IRA, the taxable amount when it
+  went to a Roth IRA or a Roth account in the same plan, as for employer contributions you chose to make Roth, which
+  have code G too (a form without box 2a waits until you enter it). Code H, from a Roth account to a Roth IRA, has 0.
+  An early distribution (code 1) adds the 10% additional tax; a rollover doesn't. Social security benefits on Form
+  SSA-1099 are taxed by the Social Security Benefits Worksheet: none, up to 50% or up to 85% of them.
 - Self-employment: one business for each person, as a sole proprietor (Schedule C). Its income is each Form 1099-NEC
   you add plus what you enter, and its expenses are asked line by line, with half of business meals. The app works out
   the self-employment tax (Schedule SE), deducts half of it (Schedule 1), and takes the qualified business income
@@ -276,7 +285,9 @@ The US return covers:
   traditional and Roth IRA contributions), smaller in the phase-out when you or your spouse are covered by a retirement
   plan at work (filing separately while you lived together, it is gone at $10,000 of modified AGI), with social security
   benefits counted in that modified AGI as Pub. 590-A, Appendix B, works them out; Deductions also asks about Roth IRA
-  contributions, which share the limit, and Finish names Form 8606 for contributions within the limit you can't deduct;
+  contributions, which share the limit (and, with a Form 1099-R with code G, how much of box 2a went into a Roth IRA
+  when that can change the Roth limit: the Roth phase-out's modified AGI leaves it out, but not an in-plan Roth
+  rollover or employer contributions made Roth), and Finish names Form 8606 for contributions within the limit you can't deduct;
   and contributions to a health savings account made by you, or by someone else for
   you such as a parent, but not by your employer (Form 8889, line 2), up to the year's limit less what your employer put in (box 12 of the W-2, code W, which alone puts the
   HSA on your return), with money taken out of it for qualified medical expenses on Form 8889, Part II. When both spouses can
@@ -317,7 +328,8 @@ qualified dividends more than the ordinary dividends on Forms 1099-DIV (box 1b o
 nondeductible IRA contributions (Finish names it, with the amount) and a traditional IRA distribution in a year with
 them, IRA contributions over the limit, traditional or Roth (an excess contribution, Form 5329: the return says so, with
 the amount), Roth IRA contributions with a modified AGI over the start of the Roth phase-out (a reduced Roth limit,
-Pub. 590-A Worksheet 2-2), the earnings taken out with a contribution (income for the year it was made in), a
+Pub. 590-A Worksheet 2-2), the earnings taken out with a contribution (income for the year it was made in,
+and under 59½ on Form 5329 with exception 21), a
 conversion to a Roth IRA (Form 8606, Part II), an exception to the 10% tax (Form 5329), HSA coverage for
 part of the year or coverage that changed between self-only and family, HSA contributions over the limit, by someone
 who wasn't eligible in any month of 2025 or by someone who can be claimed as a dependent (an excess contribution, Form
@@ -488,6 +500,18 @@ was yours, answer the new questions on Income and print it again. For the first 
 return out (with only U.S. Government pay from work in Canada, answer No to excluding it: the return is worked out
 without the exclusion, and the tax can be higher). For the last, Form 8960 line 14 is now $125,000, so the net investment
 income tax (Schedule 2, line 12) and the total tax can be higher. If you already mailed it, a return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
+
+**A 2025 US return with a direct rollover to a Roth IRA, printed earlier.** Taxi used to leave box 2a of a Form 1099-R
+with code G in box 7 off Form 1040 lines 4b and 5b, so a direct rollover from a 401(k), 403(b) or other plan to a Roth
+IRA, an in-plan Roth rollover, or employer contributions made Roth, went untaxed. Taxi now counts box 2a of a code G
+form (0 for a direct rollover to another plan or a traditional IRA), and refuses one without box 2a until you enter it
+at Confirm. If you printed a 2025 US return with such a form before this changed, print it again: lines 4b or 5b, your
+AGI, the tax and the amount owed can be higher (there is still no 10% additional tax on it). A New York return carries
+it on line 9 or 10, but not in the pension and annuity exclusion on line 29, and subtracts on line 26 a rollover to a
+Roth IRA from a government plan whose pension New York subtracts on line 26 (of New York State or a New York local
+government, certain New York public authorities, the federal government, a U.S. territory or possession, or the
+District of Columbia; not a 457 plan). If you already mailed it, a return already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or California's Form 540 with Schedule X), which Taxi
+doesn't prepare.
 
 **A 2025 US return with Form 1116 or Form 2555 (income from abroad), printed earlier.** Taxi used to take the
 alternative minimum tax foreign tax credit (Form 6251, line 8) of a return with Form 1116 as the credit of Schedule 3,
@@ -712,7 +736,14 @@ where in New York you lived.
   university) or from a supplemental annuity funded through salary reduction (but not the plans the Tax Department lists
   as local government plans, such as the New York City Teachers' Retirement System's 403(b) plan), and distributions
   from a government 457 deferred compensation plan. Someone who was 59½ or older can exclude up to $20,000 of other
-  pension and IRA income, periodic 457 distributions included.
+  pension and IRA income, periodic 457 distributions included, but not a direct rollover to a Roth IRA or a Roth
+  account, or employer contributions made Roth (code G on Form 1099-R), which stay taxed, unless a government plan whose
+  pension New York subtracts on line 26 (of New York State or a New York local government, certain New York public
+  authorities, the federal government, a U.S. territory or possession, or the District of Columbia) made the rollover:
+  that is subtracted on line 26,
+  and Income asks how much of box 2a it is, kept apart from the government pension (an amount left empty is never taken
+  as 0). Counting an in-plan Roth rollover in such a plan there, and keeping such a plan's employer contributions made
+  Roth taxed, is Taxi's reading: New York hasn't ruled on either.
 - The New York standard deduction ($8,000, $16,050 jointly, $11,200 as head of household, $3,100 for someone another
   person can claim), or Form IT-196 itemized deductions when they are larger, whatever the federal return does (filing
   separately with both New York returns here, both of you itemize or neither does, whichever costs the two of you less). Form

@@ -428,6 +428,26 @@ export interface FormSpec extends FormVersion {
   side?: "spouse";
   /** Whole dollars, with the cents printed on the form (California's): a whole amount is written without them. */
   wholeDollars?: true;
+  /**
+   * Revenu Québec's forms (revenuquebec.ca) are never drawn on: the return lists what goes on each, for the person to copy
+   * by hand onto the form (engine/by-hand.ts). What each box with a name instead of a line number asks for, and each
+   * column's heading (`<row>@<n>`), as the form words them, in English and in French.
+   */
+  byHand?: ByHandLabels;
+}
+
+/** The words a form copied by hand needs besides its line numbers, each in English and in French. */
+export interface ByHandLabels {
+  boxes: Record<string, Record<FormLanguage, string>>;
+  columns: Record<string, Record<FormLanguage, string>>;
+}
+
+/** Whether a form is Revenu Québec's: published on revenuquebec.ca (or a subdomain of it), in English or in French. */
+export function isRevenuQuebec(form: { url: string; french?: { url: string } }): boolean {
+  return [form.url, ...(form.french ? [form.french.url] : [])].some((url) => {
+    const host = new URL(url).hostname;
+    return host === "revenuquebec.ca" || host.endsWith(".revenuquebec.ca");
+  });
 }
 
 /**
@@ -894,6 +914,12 @@ export const compiledRulesSchema = z.strictObject({
       applies: z.string(),
       side: z.literal("spouse").optional(),
       wholeDollars: z.literal(true).optional(),
+      byHand: z
+        .strictObject({
+          boxes: z.record(z.string(), z.strictObject({ en: z.string(), fr: z.string() })),
+          columns: z.record(z.string(), z.strictObject({ en: z.string(), fr: z.string() })),
+        })
+        .optional(),
       fields: z.array(compiledFieldSchema),
       dependants: z
         .strictObject({
@@ -1231,6 +1257,8 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
     forms: new Map(
       Object.entries(compiled.forms).map(([id, form]) => {
         const entry = `forms.${id}`;
+        // Revenu Québec's forms are never drawn on: one without the words for its list is refused here too (compile.ts).
+        if (!form.byHand && isRevenuQuebec(form)) fail(entry, "Revenu Québec's forms are never drawn on: this one has no byHand, the words for its list");
         const spec: FormSpec = {
           id,
           title: text(entry, form.title),
@@ -1241,6 +1269,14 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
           appliesText: form.applies,
           ...(form.side === undefined ? {} : { side: form.side }),
           ...(form.wholeDollars ? { wholeDollars: true as const } : {}),
+          ...(form.byHand === undefined
+            ? {}
+            : {
+                byHand: {
+                  boxes: Object.fromEntries(Object.entries(form.byHand.boxes).map(([key, { en, fr }]) => [key, { en: text(`${entry}.byHand`, en), fr: text(`${entry}.byHand`, fr) }])),
+                  columns: Object.fromEntries(Object.entries(form.byHand.columns).map(([key, { en, fr }]) => [key, { en: text(`${entry}.byHand`, en), fr: text(`${entry}.byHand`, fr) }])),
+                },
+              }),
           fields: form.fields.map((field): FormField => {
             const where = `${entry}.fields.${field.key}`;
             const place = placeOf(where, field);

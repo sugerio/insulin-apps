@@ -1,10 +1,12 @@
 import { PDFArray, PDFDict, PDFDocument, PDFName, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
-import { formAmount, formNumber, type AmountStyle, type FilledForm, type PlacedMark } from "../../shared/engine/forms.ts";
-import type { FormSpec } from "../../shared/engine/rules.ts";
+import { amountStyleOf, formAmount, formNumber, type FilledForm, type PlacedMark } from "../../shared/engine/forms.ts";
+import { isRevenuQuebec, type FormSpec } from "../../shared/engine/rules.ts";
+import type { ByHandSheet } from "../../shared/engine/by-hand.ts";
 import { decryptPdf } from "./pdf-decrypt.ts";
 
-// Builds one return's PDF: each form (the CRA's, then for a resident of Quebec Revenu Québec's; or the IRS's) with its
-// amounts written in, then a worksheet that says how every number was worked out. Each amount is drawn at its place on
+// Builds one return's PDF: each form (the CRA's, or the IRS's and a state's) with its amounts written in; for a resident
+// of Quebec, the list of what to copy by hand onto Revenu Québec's forms, which are never drawn on (engine/by-hand.ts);
+// then a worksheet that says how every number was worked out. Each amount is drawn at its place on
 // the form's own page (the IRS's fill-in forms lose their empty fields first, so a reader shows only what is drawn): dollars ending just left of the line between dollars and
 // cents, cents just right of it (in a box with no such line, the amount with its decimal point ends at the box's end),
 // in its agency's style (amountStyleOf). A whole number ends where its dollars would; text starts at its box (smaller
@@ -35,6 +37,8 @@ export interface WorksheetRow {
   notes?: string[];
 }
 
+export { amountStyleOf };
+
 /** A text too long for its box even at 8 points: its box is left empty, and the worksheet lists it. */
 export interface TooLong {
   form: FormSpec;
@@ -44,24 +48,16 @@ export interface TooLong {
 }
 
 /**
- * How an agency asks for amounts, by the host its forms are published on: New York with a minus sign and no commas
- * (IT-201-I: "place a minus sign immediately to the left of the loss amount. Do not use brackets or parentheses", "Do
- * not write in dollar signs or commas"), Revenu Québec with a minus sign, and the CRA, the IRS and California in
- * brackets.
+ * The forms, then the list of what to copy by hand onto Revenu Québec's forms when there is one, then the worksheet, which
+ * is told the texts left off the forms. A Revenu Québec form is refused: it is listed, never drawn on.
  */
-export function amountStyleOf(url: string): AmountStyle {
-  switch (new URL(url).hostname) {
-    case "www.tax.ny.gov":
-      return { negative: "minus", separators: false };
-    case "www.revenuquebec.ca":
-      return { negative: "minus", separators: true };
-    default:
-      return { negative: "brackets", separators: true };
-  }
-}
-
-/** The forms, then the worksheet, which is told the texts left off the forms. */
-export async function buildReturnPdf(forms: { filled: FilledForm; template: Uint8Array }[], worksheet: (tooLong: TooLong[]) => Worksheet): Promise<Uint8Array> {
+export async function buildReturnPdf(
+  forms: { filled: FilledForm; template: Uint8Array }[],
+  worksheet: (tooLong: TooLong[]) => Worksheet,
+  byHand?: ByHandSheet,
+): Promise<Uint8Array> {
+  const drawn = forms.find(({ filled }) => filled.form.byHand || isRevenuQuebec(filled.form));
+  if (drawn) throw new Error(`${drawn.filled.form.id} is Revenu Québec's: it is listed for the person to copy by hand, never drawn on`);
   const out = await PDFDocument.create();
   const font = await out.embedFont(StandardFonts.Helvetica);
   const bold = await out.embedFont(StandardFonts.HelveticaBold);
@@ -100,6 +96,7 @@ export async function buildReturnPdf(forms: { filled: FilledForm; template: Uint
       if (page && !drawMark(page, font, clean, mark) && mark.kind === "text") tooLong.push({ form: filled.form, page: mark.page, key: mark.key, text: mark.text });
     }
   }
+  if (byHand) writeWorksheet(out, font, bold, byHand);
   const sheet = worksheet(tooLong);
   writeWorksheet(out, font, bold, sheet);
   out.setTitle(sheet.title);
@@ -151,12 +148,12 @@ function drawMark(page: PDFPage, font: PDFFont, clean: (text: string) => string,
 }
 
 /**
- * The worksheet's pages: text wrapped to the page, a row's answer or amount at the right. The answer goes beside the
- * first line of its row's text when it leaves ANSWER_GAP points between them; one too wide for that goes under the
+ * The worksheet's pages, and those of the list to copy by hand onto Revenu Québec's forms: text wrapped to the page, a
+ * row's answer or amount at the right. The answer goes beside the first line of its row's text when it leaves ANSWER_GAP points between them; one too wide for that goes under the
  * whole text, on lines of its own wrapped to the page, so it is never drawn over the text. A row's text and answer stay
  * on one page when they fit on one.
  */
-function writeWorksheet(out: PDFDocument, font: PDFFont, bold: PDFFont, worksheet: Worksheet): void {
+function writeWorksheet(out: PDFDocument, font: PDFFont, bold: PDFFont, worksheet: Worksheet | ByHandSheet): void {
   const clean = textCleaner(font);
   const width = PAGE[0] - 2 * MARGIN;
   const amountColumn = 110;

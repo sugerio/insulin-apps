@@ -163,6 +163,10 @@ describe("Canada's 2026 through the API", () => {
     expect(text).toContain("None of this return's forms is out yet, so none comes before this worksheet.");
     expect(text).toContain("CRA: T1 Income Tax and Benefit Return");
     expect(text).toMatch(/Revenu Québec: TP-1/);
+    // No Revenu Québec page and no list until Revenu Québec's 2026 forms are out; nothing promises a TP-1 filled in.
+    expect(text).not.toContain("to fill in by hand Taxi doesn't fill in Revenu Québec's forms");
+    expect(text).toContain("once its agency puts out its 2026 version, Taxi adds each of the CRA's forms, and for each of Revenu Québec's the list of what to copy onto it by hand (Taxi doesn't fill them in)");
+    expect(text).not.toMatch(/Taxi adds each one once its agency|filled in with what Taxi knows: first the federal return/);
     // The letter for someone without a SIN, with Form T1261 named once, in its pointer sentence.
     expect(text).toContain("A cover letter, and a certified copy of a proof of identity because you have no SIN: leave the SIN box blank on your federal return");
     expect(text.match(/T1261/g)).toEqual(["T1261"]);

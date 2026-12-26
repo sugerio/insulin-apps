@@ -361,9 +361,10 @@ who wasn't eligible in any month of 2025 or by someone who can be claimed as a d
 5329), HSA money not spent on qualified medical expenses,
 the HSA cases Deductions asks about together (box 12, code W, with another year's contributions, money moved from an
 IRA, excess contributions from earlier years, a failed testing period), contributions to an Archer MSA with an HSA (Form
-8889, line 4, and Form 8853), medical expenses paid from an HSA by a
-California itemizer, mortgage interest on more than $750,000 of debt ($375,000 filing separately, or as head of
-household only because your spouse was a nonresident alien), noncash gifts over $500 (Form 8283), gifts
+8889, line 4, and Form 8853), medical expenses paid from an HSA that Schedule A doesn't count when California
+itemizes with them, or where California's limit on itemized deductions takes them two ways, mortgage interest on more
+than $750,000 of debt ($375,000 filing separately, or as head of household only because your spouse was a nonresident
+alien), noncash gifts over $500 (Form 8283), gifts
 to charity over 60% of AGI in cash or 20% otherwise, which may be limited and carried over (a 2025 return with an AGI
 below zero stops there even with no gifts, as each limit is then below zero), and the
 alternative minimum tax of someone married filing separately whose alternative minimum taxable income is over $900,350
@@ -673,9 +674,16 @@ For a person who lived in California all year, Taxi also prepares Form 540, from
   Islands or the Northern Mariana Islands, and a fund's part from them or U.S. obligations when at least half of its
   assets were in them at the end of each quarter), and the rest is added, other states' bonds and American Samoa's
   included. It also adds the health savings account: the HSA deduction, your employer's contributions and what the HSA
-  earned. Itemized deductions leave out the state income tax and have no $40,000 limit.
+  earned. Itemized deductions leave out the state income tax and have no $40,000 limit. As California doesn't treat an
+  HSA as tax-free, they also take the medical expenses paid with HSA money: with your other medical expenses, over the
+  same 7.5% of federal AGI (line 4, column C; Schedule P's line 2 keeps the federal amount). Only those Schedule A
+  counts: not medicine bought without a prescription (other than insulin), menstrual products, or care paid in an
+  earlier year. When California itemizes and they add to its medical deduction, Deductions asks whether all of them
+  count.
 - The California standard deduction ($5,706, or $11,412 jointly or as head of household), or itemized deductions when
-  they are larger, whatever the federal return does. Both are limited over $252,203 of federal AGI ($504,411 jointly).
+  they are larger, whatever the federal return does; when only California itemizes, federal Schedule A is printed with
+  the federal forms, and Finish says to attach a copy to Form 540, as FTB asks. Both are limited over $252,203 of
+  federal AGI ($504,411 jointly).
   Filing separately, both spouses itemize on their California returns or both take the standard deduction: with both
   returns here, Taxi takes whichever deducts more for the two of you together (once both returns can be worked out, it
   works them out both ways and keeps whichever costs the two of you less); with only yours, Personal info asks whether
@@ -710,8 +718,10 @@ For a person who lived in California all year, Taxi also prepares Form 540, from
   your spouse had the homeowner's property tax exemption at any time in the year, with one exception: you lived apart
   all year, and only one of you had it, on a home of their own. Then a joint return gets $60 when the other one rented,
   and a separate return $60 when it was your spouse who had it. Filing jointly, your
-  spouse is asked too whether they rented (when you didn't) and, once one of you did, each of you whether you had the
-  exemption; whether you lived apart all year is asked only when one of you had it.
+  spouse is asked too whether they rented (when you didn't, or had the exemption) and, once one of you did, each of you
+  whether you had the exemption; whether you lived apart all year is asked only when one of you had it.
+- Payments: California tax withheld on each W-2 and 1099 whose state box says CA, and California estimated payments.
+  The use tax is asked, as Form 540 can't leave it blank.
 
 **A 2025 California return printed earlier.** Taxi used to count every dependent on Form 540, line 10, whatever their
 number; to ask only for the tax-exempt interest from California's bonds, so that interest from the bonds of Puerto Rico,
@@ -722,9 +732,9 @@ from a fund that holds them, or a renter's credit when you or your spouse had th
 answer the questions again and print it again: lines 10, 16 and 46, and the refund or amount owed, can change. The
 printed 2025 Form 540 still lists every dependent by name on line 10, though its count and credit leave out one without
 a number: cross that name out before you sign. If you already mailed it and it differs, a return already filed is
-corrected with Form 540 and Schedule X, which Taxi doesn't prepare.
-- Payments: California tax withheld on each W-2 and 1099 whose state box says CA, and California estimated payments.
-  The use tax is asked, as Form 540 can't leave it blank.
+corrected with Form 540 and Schedule X, which Taxi doesn't prepare. Taxi also used to leave medical expenses paid with
+HSA money out of California's itemized deductions: if you took money out of an HSA for them, print the return again,
+as lines 18 and 19 and the refund or amount owed can change.
 
 Community property (California, Texas and seven other states) may divide a married couple's income, deductions and tax
 withheld between their separate returns on Form 8958, which Taxi doesn't prepare. The federal return says so when you
@@ -738,8 +748,11 @@ to be filed as married/RDP. Taxi asks only about these nine states. It doesn't c
 country's law, which may also divide income between spouses' separate returns. On the California return, Taxi says so instead of giving a wrong
 amount for: a part-year resident or a spouse in another state (Form 540NR), tax withheld for another state, a year
 without health coverage (form FTB 3853), gifts to charity over 50% of federal AGI, which carry over (at an AGI of zero or
-less, any gift), and the Young Child Tax Credit with no California earned income (when W-2s
-show wages but none for California, it asks you to check their state boxes, 15 and 16). The California forms are
+less, any gift), medical expenses paid with HSA money that Schedule A doesn't count when California itemizes with them,
+those expenses over the federal AGI where California limits itemized deductions when FTB's worksheet and the law it
+follows give different limits and either would have California itemize, and the Young Child Tax Credit with no
+California earned income (when W-2s show wages but none for California, it asks you to check their state boxes, 15 and
+16). The California forms are
 printed after the federal ones, from ftb.ca.gov: Form 540, Schedule CA (540), Schedule P (540), FTB 3506 and FTB 3514.
 A head of household's California return also needs form FTB 3532, Head of Household Filing Status Schedule, attached
 right after Form 540: without it, the FTB denies the status. Taxi doesn't print it yet. Finish and the worksheet name it

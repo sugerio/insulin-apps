@@ -685,9 +685,12 @@ rises. For 2026, the standard deduction is $8,750 ($17,500 filing jointly), each
 blind box $800 more, and the tax is 2% to 5.75%. A couple filing jointly gets a spouse tax adjustment of up to $259. A
 family at or under the poverty guideline can get a credit of $300 for each exemption, up to its tax, and a family with a
 federal earned income credit the refundable Virginia earned income credit, 20% of the federal one, whatever its income:
-it takes whichever is larger. Neither goes to a family that claims the age deduction or the 65 or older or blind
-exemptions, or to someone another taxpayer can claim. A married person's income-based age deduction counts both
-spouses' income, and their family has the spouse in it, whatever their filing status. Virginia's return is due May 1.
+it takes whichever is larger. Neither goes to a family that claims the age deduction, the 65 or older or blind
+exemptions or the subtractions for National Guard pay, military basic pay or a federal or state salary of $15,000 or
+less, a spouse's separate return included, or to someone another taxpayer can claim, and a married couple gets the
+Virginia earned income credit or the low-income credit, not one of each. A married person's income-based age deduction
+counts both spouses' income, and their family has the spouse in it, whatever their filing status: the spouse's VAGI,
+which can be a loss, and the dependants the spouse claims. Virginia's return is due May 1.
 
 In Taxi, for 2026, a Virginia resident gets Form 760
 with Schedule ADJ and Virginia Schedule A, from your federal return: Virginia's standard or itemized deductions
@@ -704,9 +707,18 @@ earned income credit. Taxi doesn't prepare:
   when Virginia's age deduction or its low-income credit needs the spouse's income, of a married person filing federal
   head of household when the age deduction or the low-income credit needs the spouse's income, which Taxi doesn't add to
   a head of household return yet, or of someone whose federal return gives back refundable credits on Schedule 3-A while
-  claiming the earned income credit.
+  claiming the earned income credit;
+- the return of a married person whose spouse's Virginia return Taxi doesn't work out with theirs (a head of household,
+  or filing separately without the spouse in Taxi) when the spouse had a loss or claims dependants of their own and the
+  low-income credit could then be larger than the Virginia earned income credit;
+- the return of such a person who claims the age deduction or the 65 or older or blind exemption, when it changes their
+  tax, while the spouse claims the low-income credit or the Virginia earned income credit.
 
-The return says so, and isn't printed. Taxi doesn't claim some of Virginia's deductions (such as foster care, long-term
+The return says so, and isn't printed. Where Taxi doesn't read the spouse's Virginia return (those two, and a spouse
+filing separately in Taxi who isn't a Virginia resident, or whose subtractions it doesn't work out), it asks whether the spouse claims, on their own
+return, the age deduction, an exemption for 65 or older or blind, a National Guard, military pay or government salary
+subtraction, or the low-income credit, when your return would get the Virginia earned income credit: a yes means no
+Virginia earned income credit. Taxi doesn't claim some of Virginia's deductions (such as foster care, long-term
 health care premiums, ABLEnow contributions or the $500 eligible educator deduction) or subtract a fund's dividends from
 Treasury securities, and it prepares a joint Virginia return for a joint federal one, though separate Virginia returns
 can cost less: Finish and the worksheet say so, before Virginia's 2026 forms are out too. With an ITIN instead of a

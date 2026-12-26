@@ -4,8 +4,8 @@
 # December 31 is New York (person.province "NY") and who lived there all year; the New York City resident tax and its
 # credits, the Yonkers resident surcharge and the MCTMT are on the same return. Each number names its source:
 # "Instructions" is the 2025 Instructions for Form IT-201 (IT-201-I), "IT-196-I", "IT-213-I", "IT-215-I", "IT-216-I",
-# "IT-270-I" and "IT-272" the 2025 instructions or form named, and "Tax Table" the 2025 New York State and New York City
-# Tax Tables (tax.ny.gov, search: table); check it there before changing it.
+# "IT-270-I", "IT-272" and "IT-272-I" the 2025 instructions or form named, and "Tax Table" the 2025 New York State and
+# New York City Tax Tables (tax.ny.gov, search: table); check it there before changing it.
 #
 # The return starts from the federal one: lines 1 to 19 are the federal amounts (federal AGI is line 19), changed by
 # New York's additions and subtractions to New York AGI (line 33), then New York's deductions, tax, credits and
@@ -953,9 +953,10 @@ questions:
       (Form IT-272). Enter 0 for graduate courses.
   # Married and not filing jointly, your spouse is still one of your eligible students (Tax Law 606(t)(2)(B)): IT-272-I,
   # Spouses filing separately, counts what you paid "for yourself, your spouse, or a person whom you claim as a
-  # dependent". Asked on every New York return of a married filer not filing jointly (IT272.3), whatever
-  # paidForEducation says: that question is about yourself and your dependants. Only the amount is stored, and only
-  # IT-272 reads it. Its default keeps a return saved before it was asked as it was, an estimate, until it is answered.
+  # dependent" (2026's, updated November 10, 2026, says the same). Asked on every New York return of a married filer not
+  # filing jointly (IT272.3), whatever paidForEducation says: that question is about yourself and your dependants. Only
+  # the amount is stored, and only IT-272 reads it. Its default keeps a return saved before it was asked as it was, an
+  # estimate, until it is answered.
   nySpouseTuition:
     type: money
     module: credits

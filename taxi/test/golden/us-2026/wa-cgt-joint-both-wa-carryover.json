@@ -43,7 +43,9 @@
 "earlierMarriageInCommunityState":false,
 "shortLossCarryover":"0",
 "longLossCarryover":"40000",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasWages":false,
@@ -72,7 +74,8 @@
 "hasOtherSales":false,
 "digitalAssets":false,
 "hasValidSSN":true,
-"died":"no"
+"died":"no",
+"otherSchedule2Tax":false
 }
 },
 "slips":[

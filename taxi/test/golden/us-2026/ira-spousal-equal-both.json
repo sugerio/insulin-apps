@@ -44,7 +44,9 @@
 "coveredByPlan":false,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligibleJoint":"yes",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasWages":true,
@@ -75,7 +77,9 @@
 "iraContribution":"5000",
 "hasRothContribution":false,
 "coveredByPlan":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

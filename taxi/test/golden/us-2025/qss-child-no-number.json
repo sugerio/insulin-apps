@@ -62,7 +62,9 @@
 "spouseDiedIn2023Or2024":true,
 "couldFileJointlyYearOfDeath":true,
 "paidHalfOfHome":true,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

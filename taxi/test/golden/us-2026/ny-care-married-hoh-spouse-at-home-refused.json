@@ -75,7 +75,9 @@
 "hasRothContribution":false,
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
-"partnerNotMarried":false
+"partnerNotMarried":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

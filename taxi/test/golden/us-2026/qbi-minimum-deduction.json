@@ -52,7 +52,9 @@
 "hasMarketplace":false,
 "qbiLossCarryforward":false,
 "notaryFees":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

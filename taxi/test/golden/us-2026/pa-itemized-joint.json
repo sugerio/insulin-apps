@@ -59,7 +59,9 @@
 "paEstimatedPayments":"0",
 "paExtensionPayment":"0",
 "paUseTax":"0",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasWages":true,
@@ -92,7 +94,9 @@
 "livedInStateAllYear":true,
 "pa529":"0",
 "paAble":"0",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

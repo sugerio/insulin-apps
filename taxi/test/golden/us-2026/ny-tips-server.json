@@ -49,7 +49,9 @@
 "hasOtherSales":false,
 "hasRothContribution":false,
 "medicaidWaiverPayments":false,
-"unreportedTips":"no"
+"unreportedTips":"no",
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

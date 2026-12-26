@@ -42,7 +42,9 @@
 "died":"no",
 "hasMarketplace":false,
 "caHomeownerExemption":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

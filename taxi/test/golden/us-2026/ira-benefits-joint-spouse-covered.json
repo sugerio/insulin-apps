@@ -42,7 +42,9 @@
 "iraContribution":"8600",
 "hasRothContribution":false,
 "coveredByPlan":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasWages":true,
@@ -72,7 +74,9 @@
 "hasValidSSN":true,
 "died":"no",
 "coveredByPlan":true,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

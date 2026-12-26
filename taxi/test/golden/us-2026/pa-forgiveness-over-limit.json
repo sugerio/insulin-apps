@@ -91,7 +91,9 @@
 "paSpAlimony":"0",
 "paSpGifts":"0",
 "paSpEducation":"0",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasWages":false,
@@ -123,7 +125,8 @@
 "paLocality":"elsewhere",
 "livedInStateAllYear":true,
 "pa529":"0",
-"paAble":"0"
+"paAble":"0",
+"otherSchedule2Tax":false
 }
 },
 "slips":[

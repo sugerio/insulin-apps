@@ -77,7 +77,9 @@
 "mortgageQualifies":"yes",
 "itemCashGifts":"0",
 "itemNoncashGifts":"0",
-"mortgageInsurancePrepaid":"no"
+"mortgageInsurancePrepaid":"no",
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

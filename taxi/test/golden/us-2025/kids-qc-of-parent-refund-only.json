@@ -56,7 +56,9 @@
 "died":"no",
 "hasMarketplace":false,
 "qualifyingChildOfOther":"refundOnly",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

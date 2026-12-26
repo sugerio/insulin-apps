@@ -56,7 +56,9 @@
 "hasOtherSales":false,
 "medicaidWaiverPayments":false,
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasWages":false,
@@ -103,7 +105,8 @@
 "ohUseTax":"0",
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[

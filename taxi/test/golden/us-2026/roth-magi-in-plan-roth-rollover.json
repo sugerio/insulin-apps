@@ -41,7 +41,9 @@
 "indirectRollover":false,
 "medicaidWaiverPayments":false,
 "qualifiedOpportunityFund":false,
-"hasOtherSales":false
+"hasOtherSales":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

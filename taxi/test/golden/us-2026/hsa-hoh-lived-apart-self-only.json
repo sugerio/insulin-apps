@@ -72,7 +72,9 @@
 "hsaArcherMsa":"no",
 "spouseHsaFamily":true,
 "spouseHsaAllYear":"yes",
-"hsaAgreedSplit":false
+"hsaAgreedSplit":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

@@ -61,7 +61,9 @@
 "died":"no",
 "hasMarketplace":false,
 "tin":"none",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

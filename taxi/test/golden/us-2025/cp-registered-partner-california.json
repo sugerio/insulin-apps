@@ -43,7 +43,9 @@
 "digitalAssets":false,
 "died":"no",
 "hasMarketplace":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

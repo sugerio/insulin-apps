@@ -73,7 +73,9 @@
 "spouseHsaFamily":true,
 "spouseHsaAllYear":"yes",
 "hsaAgreedSplit":true,
-"hsaFamilyShare":"6000"
+"hsaFamilyShare":"6000",
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

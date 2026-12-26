@@ -339,7 +339,10 @@ A, B, H, K, M, N, Q, R, T, Z and II, its Statutory employee box (box 13) and rai
 from 2026), employer contributions to Trump accounts over $2,500 a person (code TA, from 2026), elective deferrals over
 a plan's limit and moving expenses that differ from code P (both asked where the W-2 shows them), bond premium on a
 1099-INT (boxes 11 to 13), notary public fees in a business, a loss carried forward to Form 8995 from last year,
-nontaxable Medicaid waiver payments in W-2 wages or a business's income (Schedule 1, line 8s), a business loss, a
+nontaxable Medicaid waiver payments in W-2 wages or a business's income (Schedule 1, line 8s), wages earned as an
+inmate in a penal institution (Schedule 1, line 8u), a plan's disability pension (Form 1099-R, code 3) received before
+the employer's minimum retirement age (earned income on line 1h), Forms RRB-1099 and RRB-1099-R from the Railroad
+Retirement Board, another tax you owe on Schedule 2 (asked on Credits), a business loss, a
 household employee (Schedule H), other income (unemployment,
 rent, alimony and the like: asked on Income), sales that need Form 8949 (among them a 1099-B with box 2's Ordinary,
 box 3's Collectibles or QOF, or box 7 checked, and shares from an employer plan or a sale on a 1099-B that needs a
@@ -390,14 +393,22 @@ the credit, says so, and prints. The digital-asset question on page 1 of Form 10
 other disposal, and income such as staking or mining, aren't worked out yet; a gift names Form 709. Other income
 (unemployment, rent, alimony and the like, and work income without a W-2, such as a household employee's wages, tips
 not reported to an employer, Form 8919 wages or strike benefits, and a taxable scholarship, fellowship grant or stipend
-not on a W-2) keeps the return from printing until Taxi works it out.
+not on a W-2, and railroad retirement benefits on a Form RRB-1099 or RRB-1099-R) keeps the return from printing until
+Taxi works it out. Finish and the worksheet of every US return name the credits it doesn't claim yet (the residential
+clean energy credit, the general business credit, the credit for prior year minimum tax, the adoption credit, the credit
+for the elderly or disabled, the clean vehicle credits, the mortgage interest credit, the District of Columbia
+first-time homebuyer credit, the credit for federal tax on fuels, and the other credits of Schedule 3, lines 6 and 13);
+a credit left out makes the tax higher, never lower, so the return still prints.
 Where a W-2 shows them, Income asks whether your elective deferrals (box 12 codes D, E, F, G, S, AA, BB and EE, when
 they add up to more than the lowest plan limit and aren't all designated Roth contributions) were more than your plan's
 limit, and whether your moving expenses
 differ from code P; with W-2 wages or a business, whether you received Medicaid waiver payments for caring for someone
-who lived in your home with you; with a business, whether some of its income is notary public fees; and Deductions,
+who lived in your home with you; with W-2 wages, whether some were for work you did as an inmate in a penal
+institution; with a plan's Form 1099-R with code 3, whether you hadn't reached your employer's minimum retirement age;
+with a business, whether some of its income is notary public fees; Deductions,
 wherever Form
-8995 applies, whether last year's Form 8995 carried a loss forward. A Yes to any of them keeps the return from printing
+8995 applies, whether last year's Form 8995 carried a loss forward; and Credits, whether you owe another tax listed on
+Schedule 2. A Yes to any of them keeps the return from printing
 until Taxi works it out. A W-2 with wages
 reported to another state names that state's nonresident return as one you may need, or says what an agreement between
 the two states means. Someone without a social security number valid for employment says which number the IRS knows them
@@ -761,6 +772,8 @@ follows give different limits and either would have California itemize, and the 
 California earned income (when W-2s show wages but none for California, it asks you to check their state boxes, 15 and
 16). The California forms are
 printed after the federal ones, from ftb.ca.gov: Form 540, Schedule CA (540), Schedule P (540), FTB 3506 and FTB 3514.
+The Franchise Tax Board hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its
+approval, and Finish and the worksheet say so on a return Taxi prints.
 A head of household's California return also needs form FTB 3532, Head of Household Filing Status Schedule, attached
 right after Form 540: without it, the FTB denies the status. Taxi doesn't print it yet. Finish and the worksheet name it
 on every California head of household return, with the year's form at ftb.ca.gov and what to write on each line: line
@@ -862,7 +875,9 @@ inside and outside the MCTMT zones, other additions and subtractions (Form IT-22
 employer's flexible benefits program, IRC 125, in box 14 of a W-2), and the real property tax credit
 (Form IT-214). The New York forms are printed after the federal ones, from tax.ny.gov: Form IT-201, Forms IT-196, IT-213,
 IT-215, IT-216, IT-270 and IT-272 when they apply, and Form IT-2 with a record for each W-2 (and Form IT-1099-R for each
-1099-R with New York tax withheld).
+1099-R with New York tax withheld). The New York State Department of Taxation and Finance hasn't confirmed whether a
+return printed this way (its own forms, filled in by Taxi) needs its approval, and Finish and the worksheet say so on a
+return Taxi prints.
 
 **A 2025 New York return printed earlier.** Taxi used to write the amounts of a W-2 or 1099-R on Forms IT-2 and
 IT-1099-R with their cents and a decimal point of its own, before the ".00" printed on the form, so wages of $60,000.67

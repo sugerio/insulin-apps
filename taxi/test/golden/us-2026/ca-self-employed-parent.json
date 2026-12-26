@@ -79,7 +79,8 @@
 "qualifyingChildOfOther":"no",
 "notaryFees":false,
 "medicaidWaiverPayments":false,
-"qbiLossCarryforward":false
+"qbiLossCarryforward":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[{"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Studio","boxes":{"5":"200","6":"CA","1A":"24000"}}]

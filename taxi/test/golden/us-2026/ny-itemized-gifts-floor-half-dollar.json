@@ -51,7 +51,9 @@
 "hasValidSSN":true,
 "died":"no",
 "hasMarketplace":false,
-"cashGiftsNot12f":"no"
+"cashGiftsNot12f":"no",
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

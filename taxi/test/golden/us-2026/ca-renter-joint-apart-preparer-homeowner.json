@@ -47,7 +47,9 @@
 "earlierMarriageInCommunityState":false,
 "caHomeownerExemption":true,
 "livedApartAllYear":true,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasWages":true,
@@ -80,7 +82,9 @@
 "died":"no",
 "caPaidRent":true,
 "caHomeownerExemption":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

@@ -133,6 +133,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // New York's line 16 and FTB 3514 line 15: non-zero in us-2026's w2-*.json; 2025's printed rows of them are checked a
     // year back in us-forms.test.ts. A child under 6 whose number is to come, for CALSCOPE.youngChild (SUG-10056):
     // non-zero in us-2026's ca-eitc-child-atin.json and ca-eitc-child-itin-applying.json.
+    // The care credit's numbers, a student spouse's 5 months and California's night school (incident SUG-8918 C1 and C4,
+    // SUG-8922): non-zero in us-2026's care-*.json, ny-care-*.json and ca-care-*.json.
     // Box 2a of a code G rollover to a Roth IRA (SUG-8916 D3): non-zero in us-2026's rollover-code-g-*.json; 2025's copy of
     // the line (box 7) is tested in new-york.test.ts, and its lines 4b and 5b in us-2025.test.ts. Its two amounts, New York
     // line 26's and the one the Roth IRA modified AGI leaves out (card 7351a7ae): non-zero in us-2026's
@@ -160,6 +162,11 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "US.rothIraRollover",
       "DEP.calYoungChildToCome",
       "CAL.youngChildrenToCome",
+      "DEP.careNoTin",
+      "DEP.careNewbornNoTin",
+      "US.careDeemedMonths",
+      "DEP.nyCareAtin",
+      "CAL.careNightSchool",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are us-2026's",
   },

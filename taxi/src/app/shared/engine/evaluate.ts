@@ -290,6 +290,15 @@ export class Evaluation {
     return this.explainKey(this.key(personId, ref.split(".")), ref, personId);
   }
 
+  /**
+   * A name's value as its explanation gives it, without explaining it. An explanation writes out everything the value
+   * read, again each time it is read: for line 6 of a 2026 US return's Schedule 3-A, hundreds of thousands of entries, or
+   * millions (test/golden/us-2026).
+   */
+  value(personId: string, ref: string): string | null {
+    return display(this.node(this.key(personId, ref.split("."))).value);
+  }
+
   /** Every return's result lines, and what is missing, estimated or not handled. */
   result(): EvaluationResult {
     const reached = new Set<string>();

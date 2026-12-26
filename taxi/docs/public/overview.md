@@ -728,6 +728,13 @@ follows give different limits and either would have California itemize, and the 
 California earned income (when W-2s show wages but none for California, it asks you to check their state boxes, 15 and
 16). The California forms are
 printed after the federal ones, from ftb.ca.gov: Form 540, Schedule CA (540), Schedule P (540), FTB 3506 and FTB 3514.
+A head of household's California return also needs form FTB 3532, Head of Household Filing Status Schedule, attached
+right after Form 540: without it, the FTB denies the status. Taxi doesn't print it yet. Finish and the worksheet name it
+on every California head of household return, with the year's form at ftb.ca.gov and what to write on each line: line
+1's box for your marital status, then the person who qualifies you, the youngest if more than one does (lines 2 and 3,
+with 3a and 3b only for someone 19 or older), their gross income (line 4) and the days they lived with you (line 5,
+where more than half the year is 183 days, and 365 for someone born or who died in the year). You write your SSN or
+ITIN at the top and theirs on line 3.
 With the Foster Youth Tax Credit, Taxi checks line 31's box on FTB 3514 for each of you who claims it (a for you, the
 first name on Form 540; b for your spouse on a joint return). Line 32 and line 33 are yours: line 32 only if your name
 while in foster care was different from the one on the return, and line 33's box if you consent to the California

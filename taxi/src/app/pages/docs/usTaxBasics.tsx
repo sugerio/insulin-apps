@@ -792,6 +792,18 @@ export const usTaxBasics: DocTopic = {
             change.
           </InApp>
           <p>
+            Form 540 uses the filing status of your federal return, unless you are a registered domestic partner. A head of household must attach
+            form FTB 3532, Head of Household Filing Status Schedule, to Form 540: it shows how you qualify (your marital status, the person who
+            qualifies you, their gross income and the days they lived with you, where more than half the year is 183 days), and without it the
+            FTB denies the status.
+          </p>
+          <InApp>
+            FTB 3532 isn't printed yet. On a California head of household return, Finish and the worksheet name it, with the year's form at
+            ftb.ca.gov and what to write on each line: line 1's box for your marital status, then the person who qualifies you, the youngest if
+            more than one does (lines 2 and 3, with 3a and 3b only for someone 19 or older), their gross income (line 4) and their days with you
+            (line 5). You write your SSN or ITIN at the top and theirs on line 3, and attach it right after Form 540.
+          </InApp>
+          <p>
             Someone from 18 to 25 who was in California foster care at 13 or older, for a return that gets the California earned income tax
             credit, can also get the Foster Youth Tax Credit: $1,189 each, less $21.71 for every $100 of California earned income over $27,425.
             When both spouses claim it, form FTB 3514 works the reduction out once for the couple: line 37 times $43.42, cut (not rounded) to

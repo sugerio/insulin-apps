@@ -2,6 +2,7 @@ import "./setup.ts";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { Person, TaxYear } from "#shared";
+import { Evaluation } from "../../src/app/shared/engine/evaluate.ts";
 import { OWNER, type TestServer } from "../support/server.ts";
 import { renderApp } from "./support.tsx";
 
@@ -72,6 +73,17 @@ describe("Schedule 3-A's questions on Credits", () => {
     // Not a thing to add: a No declines the benefit, so it is never what isn't added, and it can't be removed.
     expect(screen.queryByRole("button", { name: `Add ${LINE_7}` })).toBeNull();
     expect(screen.queryByRole("button", { name: `Remove ${LINE_7}` })).toBeNull();
+  });
+
+  it("shows line 6 from the return without explaining it", async () => {
+    // Line 6's explanation writes out everything it reads, each time it is read: about two million values for Rosa. The
+    // step shows its amount on each render, and only a line opened on the Estimate or Finish is explained. Every
+    // explanation is written by explainKey, a private method.
+    const explain = vi.spyOn(Evaluation.prototype as unknown as { explainKey: () => unknown }, "explainKey");
+    await openCredits();
+    const fromSlips = await screen.findByRole("region", { name: "From your slips" });
+    expect(within(fromSlips).getByText("Federal public benefit (Schedule 3-A, line 6)").closest("li")!.textContent).toContain("$10,452.00");
+    expect(explain).not.toHaveBeenCalled();
   });
 
   it("saves the rest without line 7, and Save and continue stays and goes to it", async () => {

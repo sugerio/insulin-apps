@@ -51,10 +51,15 @@ states:
       IT201.80: *newYorkReturn
     balance: { refund: IT201.78, owing: IT201.80 }
     worksheet: [IT201.33, IT201.38, IT201.46, IT201.58, IT201.62, IT201.76]
+    # Finish's text (finish) and the worksheet's (mail, said once, joint or not) end with the caution Chengjun Yuan
+    # decided on SUG-4203 (2026-12-22): the Department approves the substitute forms software vendors print (its
+    # Publication 75), and hasn't said whether its own form, filled in by software, needs that approval.
     finish: >-
       After them comes New York's Form IT-201 with Form IT-2 and its credit forms: sign it and mail it to the New York
       State Department of Taxation and Finance apart from the federal return (the worksheet gives the address), or file
       it with e-file software.
+      The New York State Department of Taxation and Finance hasn't confirmed whether a return printed this way (its own
+      forms, filled in by Taxi) needs its approval.
     toDo:
       alone: >-
         New York: Form IT-201 and its forms come after the federal forms, filled in the same way, with Form IT-2 for
@@ -81,6 +86,8 @@ states:
       with a payment (and Form IT-201-V), to State Processing Center, PO Box 15555, Albany NY 12212-5555; otherwise to
       State Processing Center, PO Box 61000, Albany NY 12261-0001. Or file it online with e-file software (tax.ny.gov,
       search: e-file).
+      The New York State Department of Taxation and Finance hasn't confirmed whether a return printed this way (its own
+      forms, filled in by Taxi) needs its approval.
 
 params:
   # NY-1: the rate cut (Ch. 59 of 2025, Part A). Each base is the printed base below it plus that bracket's tax, rounded

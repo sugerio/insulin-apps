@@ -269,7 +269,10 @@ left under Before you file, and the download is refused.
   one on the return) or line 33 (each claimant's own consent for the California Department of Social Services to
   confirm their eligibility to the Franchise Tax Board, or else a letter from a county or state agency, or other proof,
   attached to the return). The worksheet says where to mail Form 540 (apart from the federal return) and what is left
-  to fill in, Part IX's lines 32 and 33 included when there is a Foster Youth Tax Credit.
+  to fill in, Part IX's lines 32 and 33 included when there is a Foster Youth Tax Credit. Finish and the worksheet also
+  say, once, that the Franchise Tax Board hasn't confirmed whether a return printed this way (its own forms, filled in
+  by Taxi) needs its approval: software developers need the FTB's written approval for the substitute forms they use
+  (FTB Publication 1345), and the FTB hasn't said whether its own form, filled in by software, is one.
 - A New York return prints after the federal forms on the Department of Taxation and Finance's own forms: Form IT-201,
   then Form IT-196 when the New York return itemizes, Forms IT-213, IT-215, IT-216, IT-270 and IT-272 when their credit
   applies, and Form IT-2 (and Form IT-1099-R for a 1099-R with New York tax withheld) last. Taxi downloads them from
@@ -305,7 +308,10 @@ left under Before you file, and the download is refused.
   asks: cents under 50 are left out, and 50 cents or more round up to the next dollar. Lines 72 to 74 of Form IT-201
   are the totals of those entries. The worksheet asks for another
   copy when there are more (filled in the same way, in whole dollars), says where to mail Form IT-201 (apart from the
-  federal return), and what is left to fill in.
+  federal return), and what is left to fill in. Finish and the worksheet also say, once, that the New York State
+  Department of Taxation and Finance hasn't confirmed whether a return printed this way (its own forms, filled in by
+  Taxi) needs its approval: software vendors need its approval for the substitute forms they produce (its Publication
+  75), which doesn't say whether its own form, filled in by software, is one.
 - A form the return needs that Taxi doesn't print is named under "Forms to fill in yourself", on Finish and on the
   worksheet: for a US return, Schedule B when the taxable interest is more than $1,500; Revenu Québec's Schedule D (the solidarity tax credit) for a resident of Quebec; Schedule 6 for residents
   of Quebec, Alberta or Nunavut (5005-S6, 5009-S6, 5014-S6) when the return gets the Canada workers benefit or reports

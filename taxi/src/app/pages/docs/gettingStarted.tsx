@@ -46,7 +46,9 @@ export const gettingStarted: DocTopic = {
             Personal info asks each person's state. For a California resident, Taxi also prepares California's Form 540 (with Schedule CA, the
             California earned income tax credit and the renter's credit), and for a New York resident New York's Form IT-201 (with the New York
             City tax, the Empire State child credit and Form IT-2), each printed after the federal forms on the state's own forms and mailed apart
-            (New York's amounts with a minus sign for a loss and no commas, as New York asks).
+            (New York's amounts with a minus sign for a loss and no commas, as New York asks). California's Franchise Tax Board and New York's
+            Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs
+            their approval: Finish and the worksheet say so.
             For 2026, it also prepares Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's PA-40 for their full-year residents.
             For another state, it prepares the federal return only. A state's return is a full-year resident's: it says so, and isn't printed,
             for a part-year resident or nonresident, state tax withheld for another state, or a couple filing jointly who lived in two states. For a

@@ -2284,6 +2284,50 @@ describe("The Code's married amounts for a married head of household through a n
       "F1040.34": "635",
     });
   });
+
+  it("says in the living-apart question's help what its answer decides now: no education credit, and the separate return's limits (SUG-10472)", () => {
+    // Since #135, a married head of household's education credits test the spouse's residency (US.hohNraSpouse), not
+    // living apart, and US.marriedNotJoint, which living apart decides (US.livingApart), gives them the separate
+    // return's limits. The help is 2025's, which 2026 keeps. Each rule that reads US.marriedNotJoint, in either year, is
+    // one the help names, so a rule that starts reading it changes the help too.
+    const named: Record<string, string> = {
+      "lines S1A.36a": "seniors",
+      "lines S1A.4c": "tips",
+      "lines US.ownBusiness": "tips",
+      "lines S1A.14c": "overtime",
+      "notes OVERTIMECAP": "overtime",
+      "lines US.saltSeparate": "state and local taxes",
+      "lines SD.21": "capital losses",
+      "lines US.mortgageDebtSeparate": "mortgage debt",
+      "lines SA.8d": "from 2026, mortgage insurance",
+      "lines US.amtBandSeparate": "the AMT's 26% band",
+    };
+    /** Each entry of a rule set, as `<section> <id>`, with a formula that reads US.marriedNotJoint. */
+    const readers = (ruleSet: typeof rules) => {
+      const found = new Set<string>();
+      const walk = (value: unknown, where: string): void => {
+        if (value === null || typeof value !== "object") return;
+        const ref = value as { kind?: unknown; path?: unknown };
+        if (ref.kind === "ref" && Array.isArray(ref.path) && ref.path.slice(-3).join(".") === "line.US.marriedNotJoint") found.add(where);
+        for (const [key, each] of value instanceof Map ? [...value.entries()] : Object.entries(value)) {
+          const id = (each as { id?: unknown } | null)?.id;
+          walk(each, where === "" ? String(key) : where.includes(" ") ? where : `${where} ${typeof id === "string" ? id : String(key)}`);
+        }
+      };
+      walk(ruleSet, "");
+      return [...found].sort();
+    };
+    expect(readers(rules2025)).toEqual(Object.keys(named).filter((key) => key !== "lines SA.8d" && key !== "notes OVERTIMECAP").sort());
+    expect(readers(rules)).toEqual(Object.keys(named).sort());
+    for (const ruleSet of [rules2025, rules]) {
+      const help = ruleSet.questions.get("livedApartLastSixMonths")!.help ?? "";
+      expect(help).not.toMatch(/education/);
+      expect(help).toContain(
+        "Filing separately, it can make you considered unmarried, so head of household with a child of yours who lived with you; it also decides the earned income credit and the credit for child care. As head of household, it decides the deductions for seniors, tips and overtime, which a married person takes only on a joint return, and whether married filing separately's limits apply to you: on state and local taxes, capital losses, mortgage debt and, from 2026, mortgage insurance, and on the AMT's 26% band.",
+      );
+      for (const [reader, words] of Object.entries(named)) expect(help, reader).toContain(words);
+    }
+  });
 });
 
 // PR #58's review, F4 and F5 (SUG-5187), a year on: the ages of SUG-4225's ruling (F4) are reached on the day before

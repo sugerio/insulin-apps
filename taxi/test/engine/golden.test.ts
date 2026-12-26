@@ -37,6 +37,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.widowed": "a spouse who died in 2025: zero, or says so",
   "SCOPE.kiddie": "the kiddie tax: zero, or says so",
   "SCOPE.care": "a household employee (Schedule H), or 2024 care paid in 2025: zero, or says so",
+  "SCOPE.careFixB": "2026: Fix B's three care-credit cases, refused until #140 merges: zero, or says so (test/engine/us-2026-care-interim.test.ts)",
   "DEP.careAccountOver": "care a dependent care account paid for someone, more than their care: zero, or SCOPE.care says so (test/engine/care-account.test.ts)",
   "SCOPE.otherIncome": "other income (unemployment, rent and the like): zero, or says so",
   "SCOPE.investments": "1099-B summaries that need Form 8949: zero, or says so",

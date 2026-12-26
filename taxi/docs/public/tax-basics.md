@@ -522,7 +522,11 @@ changes:
   part of it) over, down to 35%. Over $75,000 ($150,000 filing jointly) it goes down one more point for each $2,000
   ($4,000 jointly), to 20%. Up to $7,500 of dependent care benefits is tax free: $3,750 married and filing separately, or
   married as head of household, unless you lived apart from your spouse all of the last 6 months of the year and paid
-  over half the cost of keeping up your home, where the person in care lived more than half the year.
+  over half the cost of keeping up your home, where the person in care lived more than half the year. For now, Taxi
+  doesn't work out a 2026 care credit that counts a qualifying person with no social security number, ITIN or ATIN on
+  the return (an ITIN applied for with Form W-7 counts only for a dependent the return lists), a spouse filing jointly
+  who was a full-time student or not able to care for themselves in only 1 to 4 months, or a child born on January 1,
+  2013, who is 13 all of 2026: the return says so.
 - **Gifts to charity without itemizing.** Cash gifts to most charities, up to $1,000 ($2,000 filing jointly), are
   deducted on Form 1040 line 12f with the standard deduction. Gifts that set up or add to a donor-advised fund, and gifts
   to a supporting organization, a private foundation that isn't an operating foundation (unless it is a 50% limit

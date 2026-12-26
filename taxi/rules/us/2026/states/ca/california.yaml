@@ -50,22 +50,30 @@ states:
       F540.111: *californiaReturn
     balance: { refund: F540.115, owing: F540.111 }
     worksheet: [F540.17, F540.19, F540.31, F540.64, F540.78]
+    # Form 540 goes to the FTB in its own envelope, though a copy of the federal return may go with it (formsToAdd
+    # CAFEDERALCOPY, attachments.yaml). What to attach to its front is the Booklet's (Federal Forms W-2, W-2G, and 1099,
+    # and California Forms 592-B and 593: "Attach all the Forms W-2 and W-2G you received to the lower front of your tax
+    # return. Also, attach any Forms 1099, 592-B, and 593 showing California income tax withheld"), Copy 2 being the
+    # state's copy, where 2025's says Copy B, the federal one (SUG-9211, f540-G6 and G7; 2025's keeps its words).
     finish: >-
       After them comes California's Form 540 with its schedules and credit forms: sign it and mail it to the Franchise
-      Tax Board apart from the federal return (the worksheet gives the address), or file it with CalFile or e-file
-      software.
+      Tax Board in its own envelope, not with the federal return you send the IRS (the worksheet gives the address), or
+      file it with CalFile or e-file software.
     toDo:
       alone: >-
         California: Form 540 and its schedules come after the federal forms, filled in the same way. Still to do by
         hand: the SSNs or ITINs (yours and each dependent's), your address and county, your date of birth, any
         contributions, the care providers on FTB 3506 and each child's details on FTB 3514 if you have them; then sign
-        Form 540 and attach Copy B of each W-2 that shows California wages.
+        Form 540 and attach to its lower front Copy 2 of each Form W-2 and W-2G you received, and of each Form 1099 that
+        shows California tax withheld (and any Form 592-B or 593 that does).
       joint: >-
         California: Form 540 and its schedules come after the federal forms, filled in the same way. Still to do by
         hand: the SSNs or ITINs (yours, your spouse's and each dependent's), your address and county, your dates of
         birth, any contributions, the care providers on FTB 3506 and each child's details on FTB 3514 if you have them;
-        then sign Form 540 (both of you) and attach Copy B of each W-2 that shows California wages.
-    # FTB 3514's Part IX on a return with the Foster Youth Tax Credit, as 2025's (rules/us/2025/states.yaml).
+        then sign Form 540 (both of you) and attach to its lower front Copy 2 of each Form W-2 and W-2G you received, and
+        of each Form 1099 that shows California tax withheld (and any Form 592-B or 593 that does).
+    # FTB 3514's Part IX on a return with the Foster Youth Tax Credit, as 2025's (rules/us/2025/states.yaml); then what
+    # else the person writes on California's forms, each on a return where its line is 1 (attachments.yaml, SUG-9211).
     notes:
       - line: CAL.fosterYouthSelf
         text: >-
@@ -95,10 +103,64 @@ states:
           verify your eligibility for the credit (consent is optional, and each of you may only consent for yourself).
           For each of you who doesn't check it, attach to this return a letter issued by a county or state agency
           confirming that person's status as a foster youth at or after age 13, or other proof of that status.
+      # f540-G11, until the forms build prints the year (SUG-9210): "Qualifying surviving spouse/RDP. Enter year
+      # spouse/RDP died" (Form 540, line 5); "If the child is not claimed as your dependent, enter the child's name in
+      # the entry space under the 'Qualifying surviving spouse/RDP' filing status" (Form 540 Booklet, line 5).
+      - line: US.qss
+        text: >-
+          Form 540, line 5 (Qualifying surviving spouse): write the year your spouse died ({year-2} or {lastYear}) in
+          the line's entry space, and the name of the child who qualifies you there too if you don't claim them as a
+          dependent (Form 540 Booklet, line 5)
+      # f540-G17.
+      - line: CAL.relationshipByHand
+        text: >-
+          Form 540, line 10: Taxi writes a dependent's relationship to you only as Child or Foster child. Write each
+          other dependent's relationship to you there yourself, such as Mother, Grandson or Niece (Form 540 Booklet,
+          line 10)
+      # ftb3506-G4: column (b) and (d) of line 2, and Part I's sources Taxi doesn't ask about (3506 instructions, Part I
+      # and line 2). Its care providers (Part II) are the to-do's, which isn't said while a form isn't out.
+      - line: CAL.form3506
+        text: >-
+          California's FTB 3506: besides the care providers (Part II), still to do by hand: on line 2, column (b), each
+          qualifying person's SSN, or their ITIN if one has been issued, or "Died" for someone born and died in {year}
+          without either, with a copy of their birth and death certificates attached; column (d), if you shared custody,
+          the percentage of {year} the person was in your physical custody (with 50% or less of your child, you don't
+          qualify for the credit); and in Part I, the source and amount of any money you received in {year} that isn't
+          earned income but supported your household, including the kinds Taxi doesn't ask about, such as child
+          support, property settlements, public assistance benefits, court awards, inheritances and insurance proceeds
+          (FTB 3506 instructions, Part I and line 2)
+      # ftb3514-G8: "1 a Has the Internal Revenue Service (IRS) previously disallowed your federal Earned Income Credit
+      # (EIC)? b Has the Franchise Tax Board (FTB) previously disallowed your California EITC?" (form FTB 3514, Part I).
+      # Once the federal question of Form 8862 is asked (SUG-8979), line 1a can take its answer.
+      - line: CAL.form3514
+        text: >-
+          California's FTB 3514, Part I: check Yes or No on line 1a, whether the IRS has disallowed your federal earned
+          income credit before, and on line 1b, whether the Franchise Tax Board has disallowed your California EITC
+          before (Yes if it was reduced or disallowed for any reason other than a math or clerical error: 3514 Booklet,
+          Specific Instructions)
+      # ftb3514-G9: lines 18 a–e (3514 Booklet); its copy of the federal return is formsToAdd CAFEDERALCOPY's.
+      - line: CAL.form3514Business
+        text: >-
+          California's FTB 3514, lines 18a to 18e: your business's name and street address, its business license number
+          and its state employer identification number (SEIN) from the Employment Development Department (each left
+          blank if it has none), and on line 18e the six-digit code from box B of federal Schedule C; with more than one
+          business, the one with the largest net profit or loss (3514 Booklet, lines 18 a–e)
+      # sca-G11, its HSA part: where an HSA's gains go. Line 2, column C: "Interest or other earnings earned from an HSA
+      # are not treated as tax deferred"; line 7a: "use Schedule D (540) ... Gain or loss from the sale of investments
+      # inside an HSA" (Schedule CA (540) instructions, 2025's). A gain moved there is the same amount on line 7a, unless a
+      # capital loss on Schedule D (540) takes it in, and a loss there is limited as capital losses are: so the note
+      # promises the same total only for a gain on a return without a capital loss.
+      - line: CAL.hsaEarningsAdded
+        text: >-
+          California's Schedule CA (540): Taxi puts everything your HSA earned in {year} on line 2b, column C, where the
+          instructions put an HSA's interest and other earnings. A gain or loss from selling investments inside the HSA
+          goes instead on California's Schedule D (540), which Taxi doesn't prepare, and from it on line 7a, column C: if
+          your HSA's statement shows one, move that part there. For a gain, on a return without a capital loss, the total
+          stays the same; otherwise Schedule D (540) may change it (Schedule CA (540) instructions, lines 2 and 7a)
     mail: >-
-      Mail Form 540 to the Franchise Tax Board, separately from the federal return: with a payment, to PO Box 942867,
-      Sacramento CA 94267-0001; otherwise to PO Box 942840, Sacramento CA 94240-0001. Or file it free online with
-      CalFile or other e-file software (ftb.ca.gov/file).
+      Mail Form 540 to the Franchise Tax Board in its own envelope, not with the federal return you send the IRS: with a
+      payment, to PO Box 942867, Sacramento CA 94267-0001; otherwise to PO Box 942840, Sacramento CA 94240-0001. Or file
+      it free online with CalFile or other e-file software (ftb.ca.gov/file).
 
 params:
   # Exemption credits and the standard deduction (2026 indexing).

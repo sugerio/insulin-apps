@@ -768,6 +768,14 @@ on every California head of household return, with the year's form at ftb.ca.gov
 with 3a and 3b only for someone 19 or older), their gross income (line 4) and the days they lived with you (line 5,
 where more than half the year is 183 days, and 365 for someone born or who died in the year). You write your SSN or
 ITIN at the top and theirs on line 3.
+On a 2026 California return, Finish and the worksheet also name what California asks Form 540 to carry that Taxi
+doesn't print, each only when it applies: form FTB 3805P with the tax on an early distribution (line 63), a copy of the
+federal return when it has forms or schedules other than Schedules A and B, a statement of a couple's estimated tax
+payments made under each of their numbers (line 72), and the doctor's statement for the first year of the blind
+exemption credit (line 8). The worksheet's notes on the California return say what is left to write by hand: line 5's
+year for a qualifying surviving spouse, line 10's relationship for a dependent other than a child or foster child,
+FTB 3506's line 2 columns (b) and (d) and Part I, FTB 3514's lines 1a and 1b (and 18a to 18e with business income), and
+where an HSA's gains go on Schedule CA.
 With the Foster Youth Tax Credit, Taxi checks line 31's box on FTB 3514 for each of you who claims it (a for you, the
 first name on Form 540; b for your spouse on a joint return). Line 32 and line 33 are yours: line 32 only if your name
 while in foster care was different from the one on the return, and line 33's box if you consent to the California

@@ -1,0 +1,145 @@
+# What California asks a 2026 Form 540 to carry that Taxi doesn't print, and the lines of its forms that Taxi leaves to
+# the person (SUG-9211, from the California audit's gaps f540-G4, G6, G9 to G11 and G17, ftb3506-G4, ftb3514-G8 and G9
+# and sca-G11: SUG-9131). Each is said only on a return where its condition holds:
+#   - what to attach, under "Forms to fill in yourself" on Finish and the worksheet (formsToAdd, below), on the return
+#     of the person preparing (a joint Form 540 is theirs), as the California result lines are;
+#   - what to write by hand, among the worksheet's notes on the California return (states.CA.notes, california.yaml),
+#     each on a return where its line below is 1: the worksheet says them while FTB's 2026 forms aren't out, and after
+#     the state's to-do once they are (server/lib/forms.ts worksheetOf).
+# No amount changes: each line here is 1 or 0. Until the forms build (SUG-9210) prints FTB 3805P and line 5's year, and
+# fills in FTB 3506's line 2 columns (a), (c) and (e) and the Part I amounts Taxi has, these name them.
+#
+# The short names in a source are these documents (the 2026 Form 540 Booklet isn't out yet: 2025's, checked again on
+# 2026's):
+#   Form 540 Booklet: FTB, 2025 California Resident Income Tax Return Form 540 Booklet.
+#     https://www.ftb.ca.gov/forms/2025/2025-540-booklet.html
+#   3805P instructions: FTB, 2026 Instructions for Form FTB 3805P. https://www.ftb.ca.gov/forms/2026/2026-3805p-instructions.html
+#   3506 instructions: FTB, 2026 Instructions for Form FTB 3506. https://www.ftb.ca.gov/forms/2026/2026-3506-instructions.html
+#   3514 Booklet: FTB, 2026 FTB 3514 California Earned Income Tax Credit Booklet, and the 2026 form FTB 3514.
+#     https://www.ftb.ca.gov/forms/2026/2026-3514-booklet.html
+
+lines:
+  # Form 540 Booklet, Attachments: "Other than Schedule A (Form 1040) or Schedule B (Form 1040) ..., did you attach any
+  # federal forms or schedules to your federal Form 1040 or 1040-SR? ... If Yes, attach a copy of your federal Form
+  # 1040 or 1040-SR return and all supporting federal forms and schedules to Form 540." The forms are those forms.yaml
+  # prints with Form 1040 (2025's, not out for 2026 yet), each by its `applies`, the spouse's on a joint return too, and
+  # the federal forms attached to Form 1040 that it names to fill in yourself: Forms 8606, 8938 and 8332.
+  # test/engine/ca-2026-attachments.test.ts checks it says the same as those forms on every us-2026 golden case.
+  CAL.federalCopy:
+    label: The federal return has forms or schedules other than Schedules A and B (1 for yes)
+    formula: >-
+      if(line.S1.10 != 0 or line.S1.26 > 0 or line.S1A.38 > 0 or line.S2.21 > 0 or line.F1040.17 > 0 or line.S3.8 > 0
+      or line.S3.11 > 0 or line.SC.31 > 0 or line.US.scheduleD == 1 or line.SE.6 > 0
+      or (line.US.form1116 == 1 and (line.F1116P.9 > 0 or line.F1116G.9 + line.F1116G.13 > 0))
+      or line.F2441.11 > 0 or line.US.carePartIII == 1 or line.F6251.11 > 0 or line.F2555.45 > 0
+      or (line.F1040.27a > 0 and line.US.eicQualifyingChildren > 0) or line.S8812.8 > 0 or line.F8863.7 + line.F8863.18 > 0
+      or line.US.hsaPartI == 1 or line.F8889.14a > 0 or line.F8995.15 > 0 or line.F8959.18 > 0 or line.F8959.24 > 0
+      or line.F8960.17 > 0 or line.US.ownIraNondeductible > 0 or line.US.spouseIraNondeductible > 0
+      or line.US.foreignAssets8938 > 0 or (line.US.claimsDependants == 1 and sum(dependants.DEP.form8332) > 0)
+      or (line.US.joint == 1 and (spouse.line.SC.31 > 0 or spouse.line.SE.6 > 0 or spouse.line.F2555.45 > 0
+      or spouse.line.US.hsaPartI == 1 or spouse.line.F8889.14a > 0)), 1, 0)
+    source: >-
+      Form 540 Booklet, Attachments to your tax return, and Assembling Your Tax Return: "Behind the supporting forms or
+      schedules, put a copy of your federal tax return"
+  DEP.form8332:
+    each: dependant
+    label: Released to you with Form 8332, which the federal return attaches (1 for yes)
+    formula: 'if(line.DEP.releasedToYou == 1, if(dependant.answer.releasedToYou == "form8332", 1, 0), 0)'
+    source: "Form 8332, as forms.yaml names it (formsToAdd.F8332): a copy goes with the federal return every year it is used"
+
+  # The notes' lines (states.CA.notes), each 1 on a return the note is for.
+  # Form 540 Booklet, line 10: "you must write each dependent's first and last name, SSN or ITIN, and relationship to
+  # you". The printed line 10 says only Child or Foster child (forms.yaml F540, three dependents); a fourth goes on the
+  # statement of other dependents, which names the relationship itself (formsToAdd.CA540DEP).
+  DEP.caRelationshipByHand:
+    each: dependant
+    label: On Form 540 line 10, and neither your child nor your foster child (1 for yes)
+    formula: >-
+      if(line.DEP.dependent == 0, 0, if(sumBefore(return.dependants.DEP.dependent) >= 3, 0,
+      if(dependant.answer.relationship == "child" or dependant.answer.relationship == "foster", 0, 1)))
+    source: "Form 540 Booklet, line 10: each dependent's relationship to you; Form 540, line 10, has room for three"
+  CAL.relationshipByHand:
+    label: A dependent on Form 540 line 10 who isn't your child or foster child (1 for yes)
+    formula: "if(line.US.claimsDependants == 1 and sum(dependants.DEP.caRelationshipByHand) > 0, 1, 0)"
+    source: "Form 540 Booklet, line 10"
+  # FTB 3506 and FTB 3514 are printed as forms.yaml's F3506 and F3514 say (2025's, not out for 2026 yet).
+  CAL.form3506:
+    label: Form FTB 3506 goes with the California return, for its care credit (1 for yes)
+    formula: "if(line.F3506.12 > 0, 1, 0)"
+    source: "3506 instructions, Part I, Part II and line 2: what the person fills in"
+  CAL.form3514:
+    label: Form FTB 3514 goes with the California return, for its EITC, Young Child or Foster Youth Tax Credit (1 for yes)
+    formula: "if(line.F3514.20 + line.F3514.28 + line.F3514.39 > 0, 1, 0)"
+    source: "3514 Booklet, Part I, lines 1a and 1b"
+  # Line 18 is "Business income or (loss)", line 5 of the 3514 Booklet's Worksheet 3, which Form FTB 3514 has as line 19
+  # less line 16 (forms.yaml F3514). A business loss is refused for now ("A business loss (Schedule C) isn't worked out by
+  # this app yet"), so it is never below 0 on a return Taxi finishes; the day it is, a loss has lines 18a to 18e too.
+  CAL.form3514Business:
+    label: Form FTB 3514 has business income on its line 18 (1 for yes)
+    formula: "if(line.CAL.form3514 == 1 and line.F3514.19 - line.F3514.16 > 0, 1, 0)"
+    source: >-
+      3514 Booklet, line 18: "Attach a copy of your complete federal return, including any federal Schedule C ...
+      Schedule SE"; lines 18 a–e, business information
+  # Schedule CA (540) instructions, line 7a (2025's, as 2026's aren't out): "use Schedule D (540) ... Gain or loss from
+  # the sale of investments inside an HSA". `hsaEarnings` asks for all of what the HSA earned, which SCA.2C adds on line
+  # 2b: the total is the same either way for a gain on a return without a capital loss (the audit's sca-G11).
+  CAL.hsaEarningsAdded:
+    label: Schedule CA adds what an HSA earned, on line 2b, column C (1 for yes)
+    formula: "if(line.CAL.ownHsaEarnings + if(line.US.joint == 1, spouse.line.CAL.ownHsaEarnings, 0) != 0, 1, 0)"
+    source: "Schedule CA (540) instructions, line 2, column C, and line 7a: an HSA's gains and losses on Schedule D (540)"
+
+formsToAdd:
+  # f540-G4: FTB 3805P, until the forms build prints it (SUG-9210). "If required to report additional tax, report it on
+  # line 63 and write 'FTB 3805P' to the left of the amount" (Form 540 Booklet, line 63); "you must attach your 2026 form
+  # FTB 3805P to your tax return" (3805P instructions, C); "Each spouse/RDP must complete a separate form FTB 3805P"
+  # (B, Joint Returns).
+  CA3805P:
+    form: Form FTB 3805P, Additional Taxes on Qualified Plans (Including IRAs) and Other Tax-Favored Accounts
+    why: >-
+      because Form 540, line 63, has {line.F540.63} of California's additional tax on an early distribution: get the
+      {year} form at ftb.ca.gov, fill in its Part I, attach it to Form 540, and write "FTB 3805P" to the left of the
+      amount on line 63
+    applies: 'line.CAL.files == 1 and (person.role == "self" or line.US.joint == 0) and line.F540.63 > 0'
+    more:
+      - when: "line.US.joint == 1"
+        text: >-
+          On a joint return, each of you who had an early distribution fills in an FTB 3805P of their own, and line 63
+          adds their tax together
+  # f540-G6, and FTB 3514's line 18 (ftb3514-G9): the copy of the federal return, behind Form 540's supporting forms
+  # (Form 540 Booklet, Assembling Your Tax Return). A business on FTB 3514's line 18 has Schedule C, so CAL.federalCopy
+  # holds already; it is named here all the same.
+  CAFEDERALCOPY:
+    form: A copy of your federal return, for Form 540
+    why: >-
+      because your federal return has forms or schedules other than Schedules A and B (Form 540 Booklet, Attachments):
+      attach a copy of your Form 1040 with all its forms and schedules, put behind Form 540 and the California forms and
+      schedules that go with it. The federal return itself goes to the IRS
+    applies: >-
+      line.CAL.files == 1 and (person.role == "self" or line.US.joint == 0)
+      and (line.CAL.federalCopy == 1 or line.CAL.form3514Business == 1)
+    more:
+      - when: "line.CAL.form3514Business == 1"
+        text: >-
+          FTB 3514 asks for it too, with federal Schedule C and Schedule SE, for the business income on its line 18 (3514
+          Booklet, line 18)
+  # f540-G9: "If you or your spouse/RDP made separate estimated tax payments, but are now filing a joint income tax
+  # return, add the amounts you each paid. Attach a statement to the front of Form 540 explaining that payments were made
+  # under both SSNs" (Form 540 Booklet, line 72). Each spouse's caEstimatedPayments is their own.
+  CAESTIMATES:
+    form: A statement of your estimated tax payments, attached to the front of Form 540
+    why: >-
+      because you and your spouse each made California estimated tax payments for {year}, which line 72 adds together
+      on your joint return ({line.F540.72}): the statement explains that the payments were made under both your social
+      security numbers (or ITINs) (Form 540 Booklet, line 72)
+    applies: >-
+      line.CAL.files == 1 and line.US.joint == 1 and person.role == "self" and line.CAL.ownEstimated > 0
+      and spouse.line.CAL.ownEstimated > 0
+  # f540-G10: "The first year you claim this exemption credit, attach a doctor's statement to the back of Form 540
+  # indicating you or your spouse/RDP are visually impaired" (Form 540 Booklet, line 8). Taxi doesn't ask which year
+  # is the first.
+  CADOCTOR:
+    form: A doctor's statement for the blind exemption credit, attached to the back of Form 540
+    why: >-
+      because Form 540, line 8, claims the blind exemption credit: the first year you claim it, attach a doctor's
+      statement that you (or your spouse) are visually impaired (Form 540 Booklet, line 8)
+    applies: 'line.CAL.files == 1 and (person.role == "self" or line.US.joint == 0) and line.F540.8box > 0'

@@ -609,6 +609,22 @@ New York's 2026 care credit is 0, and Form IT-216 isn't filed, while an ITIN is 
 counts, for you or for your spouse filing jointly (Finish says how to claim it once the number comes), and isn't worked
 out for someone with an ATIN; California's FTB 3506 leaves out a dependent whose ITIN is applied for.
 
+Form 540 is mailed to the Franchise Tax Board in its own envelope, with Copy 2 of each Form W-2 and W-2G, and of each
+Form 1099 that shows California tax withheld, on its front. When your federal return has forms or schedules other than
+Schedules A and B, a copy of it goes behind Form 540 and its California forms; FTB 3514 asks for it too with business
+income, with Schedules C and SE. Form FTB 3805P goes with the 2½% tax on an early distribution on line 63, with "FTB
+3805P" written to the left of the amount; on a joint return where you each paid California estimated tax, a statement on
+the front of Form 540 says the payments were made under both your numbers (line 72); and the first year you claim the
+blind exemption credit (line 8), a doctor's statement that you are visually impaired goes on its back. In Taxi, a 2026
+California return names FTB 3805P, the copy of the federal return, the statement of estimated payments and the doctor's
+statement under "Forms to fill in yourself" on Finish and the worksheet, each only when it applies; the W-2s and 1099s
+to attach are among the worksheet's steps for filing, once FTB's forms are out. The worksheet's notes on the California
+return say what is left to write by hand on California's forms: the year your spouse died on line 5, for a qualifying
+surviving spouse; a dependent's relationship on line 10, when they aren't your child or foster child; on FTB 3506, line
+2's columns (b) and (d) and the money in Part I Taxi doesn't ask about, such as child support; on FTB 3514, lines 1a
+and 1b, and lines 18a to 18e with business income; and, when your HSA earned something, that a gain or loss from
+selling investments inside it goes on Schedule D (540) and Schedule CA's line 7a rather than line 2b.
+
 In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's
 Form IT-201, Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's PA-40 for their residents, worked out with the
 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out yet, and Taxi prints on none of

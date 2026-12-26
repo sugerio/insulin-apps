@@ -2,7 +2,7 @@
 // refresh tokens, revocation, and Account → AI agents.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { PASSWORD, startGateway } from './helpers/harness.mjs'
+import { PASSWORD, assertLimitersWorked, freshLimitWindow, startGateway } from './helpers/harness.mjs'
 import { LOOPBACK, authorizeUrl, connect, decide, form, json, openConsent, pkce, registerClient, rpc } from './helpers/oauth.mjs'
 
 let h
@@ -242,7 +242,9 @@ test('review: junk token requests naming a public client id are slowed per IP an
     const attacker = limited.client()
     const junk = () => form(attacker, limited.url('apex', '/oauth/token'), { grant_type: 'refresh_token', refresh_token: `ia_rt_${'J'.repeat(43)}`, client_id: tokens.client.client_id })
     const statuses = []
+    await freshLimitWindow()
     for (let attempt = 0; attempt < 8; attempt += 1) statuses.push((await junk()).status)
+    assertLimitersWorked(limited)
     assert.ok(statuses.includes(429), `the attacker is slowed: ${statuses}`)
     const renewed = await form(limited.client(), limited.url('apex', '/oauth/token'), { grant_type: 'refresh_token', refresh_token: tokens.refresh_token, client_id: tokens.client.client_id })
     assert.equal(renewed.status, 200, 'the real client still refreshes')

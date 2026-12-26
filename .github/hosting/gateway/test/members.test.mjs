@@ -5,7 +5,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHmac, hkdfSync } from 'node:crypto'
-import { APPS, NAVIGATE, SECRET_KEY, UUID, splitStatements, startGateway, uniqueEmail } from './helpers/harness.mjs'
+import { APPS, NAVIGATE, SECRET_KEY, UUID, assertLimitersWorked, freshLimitWindow, splitStatements, startGateway, uniqueEmail } from './helpers/harness.mjs'
 import { appToken, connect, form, tool } from './helpers/oauth.mjs'
 import { readdirSync, readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
@@ -331,8 +331,10 @@ test('the member lookup is limited per person', async () => {
   const owner = await limited.user()
   await limited.org(owner.client, 'Limited Org')
   const header = await lookupHeader(owner, limited)
+  await freshLimitWindow()
   for (let attempt = 0; attempt < 3; attempt += 1) assert.equal((await lookup('a', header, { harness: limited })).status, 200)
   const refused = await lookup('a', header, { harness: limited })
+  assertLimitersWorked(limited)
   assert.equal(refused.status, 429)
   assert.equal(refused.headers.get('retry-after'), '60')
   const other = await limited.user()

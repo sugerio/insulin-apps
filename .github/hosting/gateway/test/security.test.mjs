@@ -2,7 +2,7 @@
 // development mail page, the www and https redirects, and failing closed without configuration.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { PASSWORD, TOKENS, siteverify, startGateway, uniqueEmail, uniqueIp } from './helpers/harness.mjs'
+import { PASSWORD, TOKENS, assertLimitersWorked, freshLimitWindow, siteverify, startGateway, uniqueEmail, uniqueIp } from './helpers/harness.mjs'
 
 const PAGE_CSP = "default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 
@@ -120,17 +120,21 @@ test('the old sign-in host redirects everything to the same address on the apex,
 test('RL_AUTH: per IP and per email address', async () => {
   const ip = uniqueIp()
   const statuses = []
+  await freshLimitWindow()
   for (let i = 0; i < 4; i += 1) statuses.push((await limited.signIn(limited.client({ ip }), { email: uniqueEmail('rl-ip'), password: 'wrong password!' })).status)
+  assertLimitersWorked(limited)
   assert.deepEqual(statuses, [401, 401, 401, 429])
   const email = uniqueEmail('rl-email')
   const byEmail = []
   for (let i = 0; i < 4; i += 1) byEmail.push((await limited.signIn(limited.client(), { email, password: 'wrong password!' })).status)
+  assertLimitersWorked(limited)
   assert.deepEqual(byEmail, [401, 401, 401, 429], 'a new IP each time, the same address')
   const page = await limited.signIn(limited.client({ ip }), { email: uniqueEmail('rl-page') })
   assert.match(page.text, /Too many attempts/)
   const googleIp = uniqueIp()
   const starts = []
   for (let i = 0; i < 4; i += 1) starts.push((await limited.client({ ip: googleIp }).get(limited.url('auth', '/auth/google/start'))).status)
+  assertLimitersWorked(limited)
   assert.deepEqual(starts, [302, 302, 302, 429], 'Google start has its own per-IP counter')
 })
 

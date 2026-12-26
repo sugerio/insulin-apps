@@ -247,6 +247,30 @@ export async function fillMembers(harness, orgId, count) {
   )
 }
 
+/** The rate limit bindings' period (RL_AUTH, RL_APP and RL_PUBLIC), in seconds. */
+const LIMIT_PERIOD = 60
+
+/**
+ * Waits, if less than `needs` milliseconds (under a minute) of the rate limiters' current window are left, for the next
+ * one to start. Miniflare's limiter counts in windows aligned to the wall clock, every key starting again at each
+ * minute, so a test that counts requests up to a small limit gets 200 for the 429 it expects when a minute ends in
+ * between. Call it after the test's setup, right before the counted requests: `needs` covers them and the assertions
+ * after them.
+ */
+export async function freshLimitWindow(needs = 15_000) {
+  const left = LIMIT_PERIOD * 1000 - (Date.now() % (LIMIT_PERIOD * 1000))
+  if (left < needs) await new Promise((resolve) => setTimeout(resolve, left + 100))
+}
+
+/**
+ * Fails if a rate limiter errored (rate_limit_failed in `harness`'s log). RL_APP and RL_PUBLIC then let the request
+ * through, as a window starting again would; RL_AUTH refuses it, as a limit reached would. Call it before asserting
+ * the 429, so that a limiter error fails as itself.
+ */
+export function assertLimitersWorked(harness) {
+  assert.doesNotMatch(harness.logText(), /"event":"rate_limit_failed"/, 'a rate limiter errored')
+}
+
 export async function startGateway(options = {}) {
   const harness = new Harness(options)
   await harness.start()
@@ -298,9 +322,9 @@ export class Harness {
   async start() {
     const bundle = await bundlePath()
     const ratelimits = {}
-    if (!this.omit.has('RL_AUTH')) ratelimits.RL_AUTH = { namespace_id: '1001', simple: { limit: this.limits.authLimit, period: 60 } }
-    if (!this.omit.has('RL_APP')) ratelimits.RL_APP = { namespace_id: '1002', simple: { limit: this.limits.appLimit, period: 60 } }
-    if (!this.omit.has('RL_PUBLIC')) ratelimits.RL_PUBLIC = { namespace_id: '1003', simple: { limit: this.limits.publicLimit, period: 60 } }
+    if (!this.omit.has('RL_AUTH')) ratelimits.RL_AUTH = { namespace_id: '1001', simple: { limit: this.limits.authLimit, period: LIMIT_PERIOD } }
+    if (!this.omit.has('RL_APP')) ratelimits.RL_APP = { namespace_id: '1002', simple: { limit: this.limits.appLimit, period: LIMIT_PERIOD } }
+    if (!this.omit.has('RL_PUBLIC')) ratelimits.RL_PUBLIC = { namespace_id: '1003', simple: { limit: this.limits.publicLimit, period: LIMIT_PERIOD } }
     const serviceBindings = { APP_CAPTABLE: 'stub-app', ...Object.fromEntries(this.stubBindings.map((binding) => [binding, 'stub-app'])) }
     if (this.mode === 'production' && !this.omit.has('EMAIL')) serviceBindings.EMAIL = { name: 'mail-stub', entrypoint: 'Mailer' }
     this.mf = new Miniflare(convertV4MiniflareOptions({

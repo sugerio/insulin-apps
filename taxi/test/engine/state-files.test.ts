@@ -160,6 +160,17 @@ describe("a state's rules in a folder of their own", () => {
     expect(target("BB40").file).toBe(join(FIXTURES, "xx/2030/states/bb/form-layout.yaml"));
     expect(target("F1").file).toBe(join(FIXTURES, "xx/2030/form-layout.yaml"));
   });
+
+  it("tells npm run form-layout how a form's entry asks for it to be written in, so it measures what that needs", () => {
+    const root = fixtures((year) => edit(join(year, "states/aa/forms.yaml"), "    applies: \"line.AA.files == 1\"", "    applies: \"line.AA.files == 1\"\n    ticks: oval\n    negative: marked"));
+    expect(formLayoutTarget(join(root, "xx/2030"))("AA1")).toEqual({
+      file: join(root, "xx/2030/states/aa/form-layout.yaml"),
+      url: "https://revenue.aster.example.test/2030/aa-1.pdf",
+      ticks: "oval",
+      negative: "marked",
+    });
+    expect(formLayoutTarget(join(FIXTURES, "xx/2030"))("AA1")).not.toHaveProperty("ticks");
+  });
 });
 
 describe("storing a year with state folders (src/app/shared/rules/<country>-<year>-<state>.json)", () => {

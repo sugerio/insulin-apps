@@ -7,13 +7,13 @@ import { appMetricsReport } from './metrics/report.ts'
 import { appLimits } from './limits/endpoint.ts'
 import { memberEvents, memberLookup, memberStatus } from './members/endpoints.ts'
 import type { Context } from './context.ts'
-import { apexUrl, appSettingsPath, originOf } from './context.ts'
+import { apexUrl, appSettingsPath, originOf, type AppSettingsTab } from './context.ts'
 import { listCapturedMail } from './db/mail.ts'
 import { findMembership, listMemberships } from './db/orgs.ts'
 import { BodyTooLarge, isFormBody, isJsonBody, isSameOrigin, readText, wantsJson } from './http/request.ts'
 import { htmlResponse, jsonResponse, redirect } from './http/response.ts'
 import { log } from './log.ts'
-import { navToggle } from './navigation.ts'
+import { appSettingsTabs, navToggle } from './navigation.ts'
 import { devMailPage, mailLinks } from './pages/dev-mail.tsx'
 import { afterPost, badRequestPage, methodNotAllowed, notFoundPage } from './pages/status.tsx'
 import { ROLE_LABELS } from './roles.ts'
@@ -60,8 +60,10 @@ export async function reservedRoutes(ctx: Context): Promise<Response> {
 /**
  * What the account bar and an app's navigation show: who is signed in, the active organization with their role (in an
  * app: their role in that app), the other organizations, the apex's origin, links (in an app: its own people,
- * integrations and Connect AI pages) and, in an app the person can use, its four settings pages (DESIGN.md §3.2: the
- * app's Settings links to them on the apex).
+ * integrations and Connect AI pages) and, in an app the person can use, its settings pages (DESIGN.md §3.2: the app's
+ * Settings links to them on the apex). An organization's app has all four for someone who can use it there; a
+ * personal app's come from the person alone, never from an organization, each null until it serves a personal app
+ * (appSettingsTabs: none yet).
  */
 async function me(ctx: Context): Promise<Response> {
   const session = await loadSession(ctx)
@@ -69,15 +71,12 @@ async function me(ctx: Context): Promise<Response> {
   const active = await activeOrg(ctx, session)
   const memberships = await listMemberships(ctx.config.db, session.user.id)
   const access = ctx.app && active ? await appAccess(ctx.config.db, ctx.app, active.id, session.user.id, active.role) : null
-  const app = access ? ctx.app : null
+  const app = ctx.app && (ctx.app.personal || access) ? ctx.app : null
+  const tabs = app ? appSettingsTabs(app) : []
+  const page = (tab: AppSettingsTab) => (app && tabs.includes(tab) ? apexUrl(ctx, appSettingsPath(app, tab)) : null)
   return jsonResponse({
     apex: originOf(ctx, ctx.config.domain),
-    settings: app ? {
-      users: apexUrl(ctx, appSettingsPath(app, 'users')),
-      integrations: apexUrl(ctx, appSettingsPath(app, 'integrations')),
-      api: apexUrl(ctx, appSettingsPath(app, 'api')),
-      connectAi: apexUrl(ctx, appSettingsPath(app, 'connect-ai')),
-    } : null,
+    settings: app ? { users: page('users'), integrations: page('integrations'), api: page('api'), connectAi: page('connect-ai') } : null,
     user: { name: session.user.name, email: session.user.email },
     organization: active ? { id: active.id, name: active.name, role: active.role, roleLabel: access?.label ?? ROLE_LABELS[active.role] } : null,
     organizations: memberships.map((membership) => ({

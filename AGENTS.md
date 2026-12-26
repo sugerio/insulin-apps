@@ -44,7 +44,11 @@ both before changing anything.
    **Navigation:** every app has the two-level, collapsible navigation of
    [DESIGN.md §3.2](.github/hosting/DESIGN.md): the organization switcher, its sections from `insulin.navigation` in
    `package.json`, then Docs and Settings (People, Integrations, API access, Connect AI, which link to the gateway's
-   pages), and the person at the bottom; each level collapses to icons. Repeat this rule in the app's own `AGENTS.md`.
+   pages), and the person at the bottom; each level collapses to icons. A manifest item with `"section": "settings"`
+   is one of the app's own settings items instead (no children or group, at most 4, never under `/settings/*`): it is
+   listed first in Settings' level 2, before those four, in the app and on the gateway's settings pages. A personal app
+   has no People, and links only the settings pages `/__insulin/me` gives it. Repeat this rule in the app's own
+   `AGENTS.md`.
 4. **Public repository.** Synthetic data only (example.com or `.test` addresses, fictional people and companies), in
    code, tests, fixtures and docs. No secrets, account ids or internal hostnames.
 5. **Accounts, roles and access belong to the platform.** The rules below follow from the design in

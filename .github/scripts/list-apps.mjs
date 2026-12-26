@@ -287,7 +287,7 @@ const NAVIGATION_KEY = /^[a-z0-9-]{1,40}$/
 const NAVIGATION_TEXT_MAX = 40
 const NAVIGATION_ROLE_ORDER = ['VIEWER', 'EDITOR', 'ADMIN']
 const NAVIGATION_ROLES = new Set(NAVIGATION_ROLE_ORDER)
-const NAVIGATION_FIELDS = new Set(['key', 'label', 'icon', 'path', 'group', 'role', 'maxRole', 'children'])
+const NAVIGATION_FIELDS = new Set(['key', 'label', 'icon', 'path', 'group', 'role', 'maxRole', 'section', 'children'])
 // The gateway's own paths on an app host (DESIGN.md §1, §3.2): an app's navigation never links to them.
 const NAVIGATION_RESERVED = ['/__insulin', '/settings', '/mcp', '/.well-known', '/api/__suger']
 
@@ -313,12 +313,33 @@ export function navigationPathProblem(entry) {
   return null
 }
 
+/** At most this many of an app's navigation items are its own settings items (`section: "settings"`). */
+export const NAVIGATION_SETTINGS_LIMIT = 4
+/** Why an app's navigation holds too many settings items. The gateway's config.ts gives the same reason. */
+export const NAVIGATION_SETTINGS_TOO_MANY = `must have at most ${NAVIGATION_SETTINGS_LIMIT} settings items (section "settings")`
+
+/**
+ * Why a navigation item's `section` is refused, or null (DESIGN.md §3.2). `section: "settings"` makes a level-1 item one
+ * of the app's own settings items, drawn first in Settings' level 2 instead of in level 1: it has no children (an empty
+ * list, as readNavigation writes it, is none) and no group (null is none). No other section exists, and a child has
+ * none. The gateway's config.ts applies the same rule, word for word.
+ */
+export function navigationSectionProblem(entry, level) {
+  const { section, children, group } = entry
+  if (section === undefined || section === null) return null
+  if (level === 2) return 'must not have a section: only a level-1 item can be a settings item'
+  if (section !== 'settings') return 'must have section "settings" or none'
+  if (children !== undefined && !(Array.isArray(children) && children.length === 0)) return 'must not have children: a settings item is drawn in level 2'
+  if (group !== undefined && group !== null) return 'must not have a group: a settings item is drawn in level 2'
+  return null
+}
+
 function navigationItem(app, entry, where, keys, level) {
   const at = `App ${JSON.stringify(app)}: ${where}`
   if (!entry || typeof entry !== 'object' || Array.isArray(entry)) throw new Error(`${at} must be an object`)
   if (level === 2 && 'children' in entry) throw new Error(`${at} must not have children: the navigation has two levels`)
   for (const field of Object.keys(entry)) {
-    if (!NAVIGATION_FIELDS.has(field)) throw new Error(`${at}.${field} is not a navigation field (key, label, icon, path, group, role, maxRole, children)`)
+    if (!NAVIGATION_FIELDS.has(field)) throw new Error(`${at}.${field} is not a navigation field (key, label, icon, path, group, role, maxRole, section, children)`)
   }
   const { key, label, icon, path, group, role = 'VIEWER', maxRole = 'ADMIN', children } = entry
   if (typeof key !== 'string' || !NAVIGATION_KEY.test(key)) throw new Error(`${at}.key must match ${NAVIGATION_KEY.source}`)
@@ -336,21 +357,29 @@ function navigationItem(app, entry, where, keys, level) {
   if (!NAVIGATION_ROLES.has(role)) throw new Error(`${at}.role must be VIEWER, EDITOR or ADMIN`)
   if (!NAVIGATION_ROLES.has(maxRole)) throw new Error(`${at}.maxRole must be VIEWER, EDITOR or ADMIN`)
   if (NAVIGATION_ROLE_ORDER.indexOf(maxRole) < NAVIGATION_ROLE_ORDER.indexOf(role)) throw new Error(`${at}.maxRole must not be below its role`)
+  // After the fields, as the gateway checks them, so both refuse an item for its first problem.
+  const sectionProblem = navigationSectionProblem(entry, level)
+  if (sectionProblem) throw new Error(`${at} ${sectionProblem}`)
   const item = { key, label: label.trim(), icon, path, group: group === undefined ? null : group.trim(), role, maxRole }
   if (level === 2) return item
   if (children !== undefined && (!Array.isArray(children) || children.length > NAVIGATION_LIMIT)) {
     throw new Error(`${at}.children must be an array of at most ${NAVIGATION_LIMIT}`)
   }
-  return { ...item, children: (children ?? []).map((child, index) => navigationItem(app, child, `${where}.children[${index}]`, keys, 2)) }
+  return {
+    ...item,
+    section: entry.section === 'settings' ? 'settings' : null,
+    children: (children ?? []).map((child, index) => navigationItem(app, child, `${where}.children[${index}]`, keys, 2)),
+  }
 }
 
 /**
  * An app's level-1 navigation, `insulin.navigation` in its package.json (DESIGN.md §3.2): at most 12 items of { key,
- * label, icon, path, group?, role?, maxRole?, children? }, each child the same without `children`, at most 12 per item.
- * `role` is the least app role that sees the item (VIEWER by default), `maxRole` the most (ADMIN by default: an item
- * for viewers only, such as a holder's own pages, says VIEWER), and `group` a heading shown above it; keys are unique
- * across items and children. The result spells out every field: `group` null when there is none, `children` [] on an
- * item without any. The gateway checks it again and refuses to start with a malformed one, so a mistake fails here,
+ * label, icon, path, group?, role?, maxRole?, section?, children? }, each child the same without `section` and
+ * `children`, at most 12 per item. `role` is the least app role that sees the item (VIEWER by default), `maxRole` the
+ * most (ADMIN by default: an item for viewers only, such as a holder's own pages, says VIEWER), and `group` a heading
+ * shown above it; `section: "settings"` makes it one of the app's own settings items, at most 4, which Settings' level 2
+ * lists first instead of level 1 (navigationSectionProblem). Keys are unique across items and children. The result
+ * spells out every field: `group` and `section` null when there is none, `children` [] on an item without any. The gateway checks it again and refuses to start with a malformed one, so a mistake fails here,
  * before a deploy.
  */
 export function readNavigation(app, raw) {
@@ -359,20 +388,26 @@ export function readNavigation(app, raw) {
     throw new Error(`App ${JSON.stringify(app)}: insulin.navigation must be an array of at most ${NAVIGATION_LIMIT}`)
   }
   const keys = new Set()
-  return raw.map((entry, index) => navigationItem(app, entry, `insulin.navigation[${index}]`, keys, 1))
+  const items = raw.map((entry, index) => navigationItem(app, entry, `insulin.navigation[${index}]`, keys, 1))
+  if (items.filter((item) => item.section === 'settings').length > NAVIGATION_SETTINGS_LIMIT) {
+    throw new Error(`App ${JSON.stringify(app)}: insulin.navigation ${NAVIGATION_SETTINGS_TOO_MANY}`)
+  }
+  return items
 }
 
 /**
- * An app's navigation as the gateway gets it in its SITE_APP_<APP> variable: level 1 without children, and without the fields that hold
- * their defaults (no group, role VIEWER, maxRole ADMIN), which the gateway fills in again. The gateway draws only an
- * app's level 1 (DESIGN.md §3.2), and a Worker variable is limited to 5 KB, which one list of every app's entry passed with the children.
+ * An app's navigation as the gateway gets it in its SITE_APP_<APP> variable: level 1 and the settings items without
+ * children, and without the fields that hold their defaults (no group, role VIEWER, maxRole ADMIN, no section), which the
+ * gateway fills in again. The gateway draws an app's level 1 and its settings items, never an item's children
+ * (DESIGN.md §3.2), and a Worker variable is limited to 5 KB, which one list of every app's entry passed with the children.
  */
 export function gatewayNavigation(navigation) {
-  return navigation.map(({ children: _children, group, role, maxRole, ...item }) => ({
+  return navigation.map(({ children: _children, group, role, maxRole, section, ...item }) => ({
     ...item,
     ...(group !== null ? { group } : {}),
     ...(role !== 'VIEWER' ? { role } : {}),
     ...(maxRole !== 'ADMIN' ? { maxRole } : {}),
+    ...(section ? { section } : {}),
   }))
 }
 

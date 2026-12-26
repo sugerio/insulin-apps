@@ -73,7 +73,30 @@ questions:
       part of {year} they were alive counts: enter 12 if your home was theirs all of that time, 7 if it was theirs more
       than half of that time but not all of it, and otherwise the months they lived with you, or 0 for a child born in
       {year}. A qualifying child, and head of household through someone who lived with you, need more than half of that
-      time; a qualifying surviving spouse's child, and someone not related to you, need all of it.
+      time; a qualifying surviving spouse's child, and someone not related to you, need all of it. For a child adopted or
+      placed with you in {year}, count the months since, the month of the adoption or placement included.
+  # The exception to time lived with you for a child adopted or placed in the year (figures, SUG-8925 §B6.2, decision
+  # O9): asked of someone related as a qualifying child can be, who meets the age test's ages (DEP.ageBand), with 6
+  # months or less (DEP.livedHalfYear); and of your child or foster child with 7 to 11 months where all of the year
+  # decides (DEP.withYouAllYear: a qualifying surviving spouse's child).
+  placedInYear:
+    type: choice
+    module: about
+    dependant: true
+    ask: Adopted by you, or placed with you for adoption or as a foster child, during {year}
+    help: >-
+      A child you adopted in {year}, a child lawfully placed with you in {year} for legal adoption by you, or a foster
+      child placed with you in {year} by an authorized placement agency (a state or local government agency, a
+      tax-exempt organization licensed by a state, or an Indian tribal government or an organization it authorizes) or
+      by a court's judgment, decree or order. Measure from the adoption or placement to December 31. Such a child counts
+      as having lived with you more than half of {year} for head of household, the child tax credit and the earned
+      income credit; and, if your home was theirs the entire time since, as having lived with you all of {year}.
+    options: [entireTime, moreThanHalf, halfOrLess, no]
+    optionLabels:
+      entireTime: Yes, and your home was their main home the entire time since
+      moreThanHalf: Yes, and your home was their main home for more than half of the time since, not all of it
+      halfOrLess: Yes, but your home was their main home for half of the time since or less
+      no: "No"
   fullTimeStudent:
     type: boolean
     module: about
@@ -427,13 +450,28 @@ lines:
       if(dependant.answer.relationship == "child" or dependant.answer.relationship == "foster"
       or dependant.answer.relationship == "sibling" or dependant.answer.relationship == "descendant", 1, 0)
     source: "Instructions, Qualifying child: your son, daughter, stepchild, foster child, brother, sister, or a descendant of any of them"
-  DEP.ageTest:
+  # The age test's ages, without its younger-than-you part (figures, SUG-8925 §B1.2): who could be someone else's
+  # qualifying child (DEP.othersChildTest), whose age the app doesn't know.
+  DEP.ageBand:
     each: dependant
-    label: Meets the qualifying child's age test (1 for yes)
+    label: Under 19, or under 24 and a full-time student, or permanently and totally disabled (1 for yes)
     formula: >-
       if(dependant.age < 19, 1, if(dependant.age < 24, if(dependant.answer.fullTimeStudent, 1, if(dependant.answer.disabled, 1, 0)),
       if(dependant.answer.disabled, 1, 0)))
     source: "Instructions, Qualifying child: under 19 at the end of {year}, or under 24 and a full-time student, or any age and permanently and totally disabled"
+  # Younger than you, or than either spouse filing jointly, by birth date: the same date isn't younger (figures,
+  # SUG-8925 §B1.1, O4). The disabled branch has no such test. Each question is asked only where it decides.
+  DEP.ageTest:
+    each: dependant
+    label: Meets the qualifying child's age test (1 for yes)
+    formula: >-
+      if(dependant.age < 19, if(dependant.youngerThanYou == 1, 1, if(dependant.answer.disabled, 1, 0)),
+      if(dependant.age < 24, if(dependant.youngerThanYou == 1, if(dependant.answer.fullTimeStudent, 1, if(dependant.answer.disabled, 1, 0)),
+      if(dependant.answer.disabled, 1, 0)), if(dependant.answer.disabled, 1, 0)))
+    source: >-
+      Instructions, Who Qualifies as Your Dependent, Step 1 (p. 17), and line 27a, Step 3 (p. 41): under 19 at the end of
+      {year} and younger than you (or your spouse if filing jointly), or under 24, a full-time student and younger, or
+      any age and permanently and totally disabled; Pub. 501, Child must be younger than you or your spouse
   # A child born in 2025 lived with you all year when your home was theirs for more than half of the time they were
   # alive (the residency test's exception); the months alive count the birth month. Someone who died in 2025 isn't
   # known to the app: the question's help asks for 12 when your home was theirs all of the part of the year they were
@@ -455,12 +493,30 @@ lines:
     each: dependant
     label: Lived with you all year, a child born in {year} every month since their birth (1 for yes)
     formula: >-
-      if(dependant.age == 0, if(dependant.answer.monthsWithYou >= 13 - dependant.birthMonth, 1, 0),
-      if(dependant.answer.monthsWithYou == 12, 1, 0))
+      if(dependant.age == 0 and dependant.answer.monthsWithYou >= 13 - dependant.birthMonth, 1,
+      if(dependant.answer.monthsWithYou == 12, 1, if(dependant.answer.relationship == "child" or dependant.answer.relationship == "foster",
+      if(dependant.answer.placedInYear == "entireTime", 1, 0), 0)))
     source: >-
       Instructions, Exception to time lived with you, and Pub. 501, Qualifying Surviving Spouse and Qualifying Relative
       (member of household): a person born or who died during the year lived with you all year if your home was theirs
-      the entire time they were alive in it
+      the entire time they were alive in it; and someone you adopted, or who was placed with you for adoption or as an
+      eligible foster child, in {year}, if your main home was theirs the entire time since (Instructions, Who Qualifies
+      as Your Dependent, p. 21; Pub. 501, Qualifying Surviving Spouse, Adopted child)
+  # The residency test of a qualifying child (figures, SUG-8925 §B6.2): more than half the year with you, or, for a
+  # child adopted or placed with you in the year, more than half the time since. Not months set to 12: the all-year
+  # tests (DEP.withYouAllYear) have their own exception. The care credit's DEP.livedWithYou, DEP.hohQualifying's
+  # qualifying relative and DEP.apartChild keep reading the months (O12).
+  DEP.livedHalfYear:
+    each: dependant
+    label: Lived with you more than half of {year}, or more than half the time since an adoption or placement in {year} (1 for yes)
+    formula: >-
+      if(line.DEP.monthsWithYou >= 7, 1, if(line.DEP.relatedChild == 0, 0, if(line.DEP.ageBand == 0, 0,
+      if(dependant.answer.placedInYear == "entireTime" or dependant.answer.placedInYear == "moreThanHalf", 1, 0))))
+    source: >-
+      Instructions, Who Qualifies as Your Dependent, Exception to time lived with you (p. 21), and line 27a, Exception to
+      time lived with you (p. 43): someone you adopted in {year}, who was lawfully placed with you for legal adoption by
+      you in {year}, or an eligible foster child placed with you during {year}, is considered to have lived with you for
+      more than half of {year} if your main home was theirs for more than half the time since
   # The citizen test of a dependent (IRC 152(b)(3); figures, SUG-8917 §3.4): a U.S. citizen, national or resident
   # alien, or a resident of Canada or Mexico. Dependency, head of household through a dependent, a qualifying surviving
   # spouse's child and the care credit read it; the child tax credit and the credit for other dependents don't.
@@ -478,17 +534,18 @@ lines:
     each: dependant
     label: Meets the qualifying child's tests other than the citizen test (1 for yes)
     formula: >-
-      if(line.DEP.relatedChild == 1 and line.DEP.monthsWithYou >= 7 and line.DEP.ageTest == 1
+      if(line.DEP.relatedChild == 1 and line.DEP.livedHalfYear == 1 and line.DEP.ageTest == 1
       and not dependant.answer.paidOwnSupport and not dependant.answer.filedJointReturn, 1, 0)
-    source: "Instructions, Who Qualifies as Your Dependent, Step 1: lived with you more than half of {year}, didn't pay over half of their own support, files no joint return"
+    source: "Instructions, Who Qualifies as Your Dependent, Step 1: lived with you more than half of {year} (or of the time since an adoption or placement), younger than you unless disabled, didn't pay over half of their own support, files no joint return"
   DEP.qualifyingChild:
     each: dependant
     label: A qualifying child (1 for yes)
     formula: "if(line.DEP.qcTests == 1, line.DEP.citizenTest, 0)"
     source: "Instructions, Who Qualifies as Your Dependent: Step 1, and the citizen test of Step 2"
-  # Who could be someone else's qualifying child (figures, SUG-8915 §A5.1): not yours, meets the age test, didn't pay
-  # over half of their own support, files no joint return, and is related to you as a qualifying child can be (with you
-  # 6 months or less), an other relative (their own parents'), or not related (a parent's living with you). A dependant
+  # Who could be someone else's qualifying child (figures, SUG-8915 §A5.1): not yours, meets the age test's ages
+  # (DEP.ageBand: the other person's age isn't known), didn't pay over half of their own support, files no joint return,
+  # and is related to you as a qualifying child can be (with you 6 months or less, or older than you whatever the
+  # months: SUG-8925 §B1.2), an other relative (their own parents'), or not related (a parent's living with you). A dependant
   # who is your parent is left out (the comment above DEP.relatedChild). One who meets Step 1 with you lived with you
   # more than half the year, so with no one else, whatever their citizenship.
   DEP.othersChildTest:
@@ -497,7 +554,7 @@ lines:
     formula: >-
       if(line.DEP.qcTests == 1, 0, if(line.DEP.relatedChild == 1 or dependant.answer.relationship == "relative"
       or dependant.answer.relationship == "none", if(not dependant.answer.paidOwnSupport and not dependant.answer.filedJointReturn
-      and line.DEP.ageTest == 1, 1, 0), 0))
+      and line.DEP.ageBand == 1, 1, 0), 0))
     source: >-
       Instructions, Who Qualifies as Your Dependent, Step 1 (a qualifying child's relationship, age, support and joint
       return tests) and Step 4: "Who wasn't a qualifying child (see Step 1) of any taxpayer for {year}"

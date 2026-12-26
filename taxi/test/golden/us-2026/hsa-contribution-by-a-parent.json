@@ -41,6 +41,7 @@
 "hsaAllYear":"yes",
 "hsaDistributed":"no",
 "hsaOtherCases":"no",
+"hsaArcherMsa":"no",
 "medicaidWaiverPayments":false
 }
 },

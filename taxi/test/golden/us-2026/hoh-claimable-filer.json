@@ -1,5 +1,5 @@
 {
-"about":"Single, 22, a full-time student her parent can claim, pays over half the cost of the apartment where she and her son of 4 lived all year: head of household (Test 2, item 2); Standard Deduction Worksheet for Dependents line 2 $20,450, line 3 (head of household) $24,150",
+"about":"Single, 22, a full-time student her parent can claim, pays over half the cost of the apartment where she and her son of 4 lived all year: head of household (Test 2, item 2); Standard Deduction Worksheet for Dependents line 2 $20,450, line 3 (head of household) $24,150. The filer is their parent's qualifying child (a full-time student), and the parent files for more than getting tax back: no earned income credit (line 27c checked)",
 "input":{
 "country":"us",
 "year":2026,
@@ -58,6 +58,7 @@
 "canBeClaimed":true,
 "claimedAsDependent":true,
 "paidHalfOfHome":true,
+"qualifyingChildOfOther":"taxpayer",
 "medicaidWaiverPayments":false
 }
 },

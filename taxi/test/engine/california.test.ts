@@ -192,7 +192,7 @@ describe("the 2025 California return", () => {
       wages: "50000",
       birthDate: "1958-02-02",
       slips,
-      answers: { hasInterest: true, hasSocialSecurity: true, caBondInterest: "400", hasHsa: true, hsaContributions: "2000", hsaCoverage: "self", hsaAllYear: "yes", hsaNonMedical: "no", hsaEarnings: "150" },
+      answers: { hasInterest: true, hasSocialSecurity: true, caBondInterest: "400", hasHsa: true, hsaContributions: "2000", hsaCoverage: "self", hsaAllYear: "yes", hsaNonMedical: "no", hsaArcherMsa: "no", hsaEarnings: "150" },
     });
     const [agi, sixB, b2, c2, b13, b27, c27, l14, l16, l17] = lines(input, ["F540.13", "SCA.6B", "SCA.2B", "SCA.2C", "SCA.13B", "SCA.27B", "SCA.27C", "F540.14", "F540.16", "F540.17"]);
     expect([b2, c2, b13]).toEqual(["900", "750", "2000"]);
@@ -347,7 +347,7 @@ describe("the 2025 California return", () => {
     expect(status(californian({ wages: "60000", box15: "OR", box17: "900" }))[2]).toContain("another state");
     expect(status(californian({ wages: "60000", answers: { caFullYearCoverage: false } }))[2]).toContain("FTB 3853");
     // Money taken out of an HSA for medical expenses, itemizing in California: Schedule CA, Part II, line 4 (SUG-7232's T14).
-    const hsa = { hasHsa: true, hsaContributions: "0", hsaDistributed: "yes", hsaDistributions: "2400", hsaNonMedical: "no", hsaOtherCases: "no", hsaEarnings: "0" };
+    const hsa = { hasHsa: true, hsaContributions: "0", hsaDistributed: "yes", hsaDistributions: "2400", hsaNonMedical: "no", hsaOtherCases: "no", hsaArcherMsa: "no", hsaEarnings: "0" };
     const itemize = { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "20000", itemPersonalPropertyTax: "0", itemMortgageOther: "0", mortgageQualifies: "yes", itemCashGifts: "0", itemNoncashGifts: "0" };
     const itemizer = status(californian({ wages: "60000", answers: { ...hsa, ...itemize } }));
     expect(itemizer[0]).not.toBe("missing");

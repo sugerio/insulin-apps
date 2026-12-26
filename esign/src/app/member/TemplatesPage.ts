@@ -305,7 +305,7 @@ export function TemplatesPage({ me }: { me: Me }) {
         h(Button, { disabled: busy, onClick: placeFields }, h(SquarePen, { 'aria-hidden': true }), 'Upload and place fields'))),
     h(Dialog, { open: !!editor && !editor.replacing, onOpenChange: (open) => { if (!open) setEditor(null) }, label: 'Field editor', dismissible: !editor?.requestId, className: 'sm:max-w-6xl' },
       h(DialogHeader, null, h(DialogTitle, null, 'Place the fields'),
-        h(DialogDescription, null, 'Give each role a Signature field, and Title, Text or Date signed fields where you want them. Save draft keeps your work to finish later; Save makes the template ready to use.')),
+        h(DialogDescription, null, 'Give each role at least one field: Signature, Title, Text or Date signed, where you want them. Save draft keeps your work to finish later; Save makes the template ready to use.')),
       notice,
       editor && !editor.replacing ? h('iframe', { ref: editorFrame, title: 'Signature field editor', src: editor.url, className: 'h-[70vh] w-full rounded-md border' }) : null,
       h(DialogFooter, null,

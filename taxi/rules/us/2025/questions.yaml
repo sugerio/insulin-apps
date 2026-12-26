@@ -6,7 +6,10 @@ questions:
     type: boolean
     module: about
     ask: Someone can claim you as a dependent
-    help: A parent or other person can claim you as a dependent on their {year} return, even if they don't. Your standard deduction may then be smaller (Form 1040, line 12a).
+    help: >-
+      A parent or other person can claim you as a dependent on their {year} return, even if they don't. Your standard
+      deduction may then be smaller (Form 1040, line 12a). Filing jointly, someone can claim you only if the two of you
+      file only to get back tax withheld or estimated tax paid, claiming no credit such as the earned income credit.
     default: false
   claimedAsDependent:
     type: boolean
@@ -71,7 +74,9 @@ questions:
     ask: Tips or overtime pay
     help: >-
       Tips you received in a tipped job, or overtime pay for hours over 40 a week. For {year} you can deduct qualified
-      tips and the "half" of time-and-a-half overtime on Schedule 1-A; filing separately, you can't.
+      tips and the "half" of time-and-a-half overtime on Schedule 1-A. Married, you can only on a joint return, or as
+      head of household when you lived apart from your spouse with your child: not filing separately, nor as head of
+      household only because your spouse was a nonresident alien.
     default: false
 
   # Work income without a W-2 is counted here too (Figures SUG-8970 §3.1; SUG-8913 f1040-G8): household employee wages,

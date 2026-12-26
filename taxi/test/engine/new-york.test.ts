@@ -44,6 +44,7 @@ const NO = {
   canBeClaimed: false,
   isBlind: false,
   estimatedPayments: "0",
+  qualifyingChildOfOther: "no",
 };
 /** What a New York resident answers that the federal return doesn't ask. */
 const NEW_YORKER = {

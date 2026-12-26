@@ -74,6 +74,7 @@
 "hasMarketplace":false,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
+"qualifyingChildOfOther":"no",
 "medicaidWaiverPayments":false
 }
 },

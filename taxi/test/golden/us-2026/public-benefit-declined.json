@@ -70,6 +70,7 @@
 "digitalAssets":false,
 "died":"no",
 "hasMarketplace":false,
+"qualifyingChildOfOther":"no",
 "medicaidWaiverPayments":false
 }
 },

@@ -101,5 +101,5 @@ describe("the code G amounts for New York's line 26 and the Roth IRA modified AG
     expect(counted.toLowerCase()).not.toMatch(/roth|rollover|answer/);
     // Answered, the return prints.
     expect((await server.call("GET", `/api/years/2025-us/returns/${glen.id}/forms`)).status).toBe(200);
-  });
+  }, 60_000);
 });

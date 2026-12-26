@@ -1987,9 +1987,37 @@ describe("The Code's married amounts for a married head of household through a n
     expect(lines(route(bonds, "iii"), ["F6251.6", "F6251.39"])).toEqual({ "F6251.6": "136900", "F6251.39": "35594" });
   });
 
+  // Route (iv) with Form 2555: abroad-feie-amt-worksheet's income (130,000 excluded), married to a nonresident alien and
+  // head of household through a parent, as C6.
+  const abroadExcluding = () => {
+    const feie = C("abroad-feie-amt-worksheet");
+    const married = abroad();
+    feie.family = married.family;
+    feie.answers.p1 = { ...married.answers.p1, ...feie.answers.p1 } as EngineInput["answers"][string];
+    return feie;
+  };
+
+  it("takes the separate return's 26% band on Form 6251 line 7's worksheet with Form 2555 on route (iv), and head of household's on (iii)", () => {
+    // The 6251 instructions' Foreign Earned Income Tax Worksheet—Line 7 taxes line 6 plus the excluded income, less the
+    // excluded income, at the AMT rates (line 4 and line 5 each "$122,250 or less if married filing separately"). Line 6
+    // 237,100: line 3 367,100 x 28% - 2,445 = 100,343, line 5 130,000 x 28% - 2,445 = 33,955, line 6 66,388; head of
+    // household's band, 367,100 x 28% - 4,890 = 97,898 less 130,000 x 26% = 33,800, gives 64,098.
+    const feie = abroadExcluding();
+    const ids = ["US.marriedNotJoint", "F6251.6", "AMTFEIW.3", "US.amtBandSeparate", "AMTFEIW.4", "AMTFEIW.5", "AMTFEIW.6", "F6251.7"];
+    expect(lines(feie, ids)).toEqual({ "US.marriedNotJoint": "1", "F6251.6": "237100", "AMTFEIW.3": "367100", "US.amtBandSeparate": "1", "AMTFEIW.4": "100343", "AMTFEIW.5": "33955", "AMTFEIW.6": "66388", "F6251.7": "66388" });
+    expect(lines(route(feie, "iii"), ids)).toEqual({ "US.marriedNotJoint": "0", "F6251.6": "237100", "AMTFEIW.3": "367100", "US.amtBandSeparate": "0", "AMTFEIW.4": "97898", "AMTFEIW.5": "33800", "AMTFEIW.6": "64098", "F6251.7": "64098" });
+    // Line 6 of 1,000 (interest of 50,000 and private activity bond interest of 41,100, less the 90,100 exemption) is
+    // under the band, but line 3, 131,000, is over it: 131,000 x 28% - 2,445 = 34,235 less 33,955 is 280, where head of
+    // household's band gives 34,060 - 33,800 = 260.
+    feie.slips[0]!.boxes = { 1: "50000", 8: "41100", 9: "41100" };
+    expect(lines(feie, ["F6251.6", "AMTFEIW.3", "US.amtBandSeparate", "AMTFEIW.6"])).toEqual({ "F6251.6": "1000", "AMTFEIW.3": "131000", "US.amtBandSeparate": "1", "AMTFEIW.6": "280" });
+    expect(lines(route(feie, "iii"), ["US.amtBandSeparate", "AMTFEIW.6"])).toEqual({ "US.amtBandSeparate": "0", "AMTFEIW.6": "260" });
+  });
+
   it("asks whether they lived apart only where an amount can differ", () => {
-    // Route (i) with a child at home: real estate taxes of 26,000 make the SALT limit depend on it, 5,000 don't (the
-    // separate return's limit is never under 5,000); a net capital loss of 5,000 does, one of 1,500 doesn't.
+    // Route (i) with a child at home: real estate taxes of 26,000 make the SALT limit depend on it, 20,200 (the separate
+    // return's limit up to 252,500 of modified AGI) and 5,000 don't; at wages of 600,000, where that limit is 5,000, 6,000
+    // do. A net capital loss of 5,000 does, one of 1,500 doesn't.
     const asked = (input: EngineInput) => evaluate(input).result().people[0]!.questions.includes("livedApartLastSixMonths");
     const unanswered = (input: EngineInput) => {
       const changed = route(input, "i");
@@ -2000,6 +2028,15 @@ describe("The Code's married amounts for a married head of household through a n
     expect([asked(salt), evaluate(salt).line("p1", "SA.saltLimit").status]).toEqual([true, "missing"]);
     const small = answering(salt, { itemRealEstateTax: "5000" });
     expect([asked(small), lines(small, ["SA.5e"])]).toEqual([false, { "SA.5e": "5000" }]);
+    const atLimit = answering(salt, { itemRealEstateTax: "20200" });
+    expect([asked(atLimit), lines(atLimit, ["US.saltLimitSeparate", "SA.5e"])]).toEqual([false, { "US.saltLimitSeparate": "20200", "SA.5e": "20200" }]);
+    const overLimit = answering(salt, { itemRealEstateTax: "20200.01" });
+    expect([asked(overLimit), evaluate(overLimit).line("p1", "SA.5e").status]).toEqual([true, "missing"]);
+    const highIncome = answering(salt, { itemRealEstateTax: "6000" });
+    expect(asked(highIncome)).toBe(false);
+    for (const box of ["1", "5"]) highIncome.slips[0]!.boxes[box] = "600000";
+    expect([asked(highIncome), lines(highIncome, ["US.saltLimitSeparate"])]).toEqual([true, { "US.saltLimitSeparate": "5000" }]);
+    expect(evaluate(highIncome).line("p1", "SA.5e").status).toBe("missing");
     const loss = unanswered(C("capital-loss-hoh-nra-spouse"));
     expect(asked(loss)).toBe(true);
     loss.slips.find((slip) => slip.boxes.CAT === "A")!.boxes["1D"] = "9000";
@@ -2029,6 +2066,12 @@ describe("The Code's married amounts for a married head of household through a n
     expect([asked(premiums), lines(premiums, ["US.eicEligible", "F1040.11a", "SA.8d"])]).toEqual([false, { "US.eicEligible": "0", "F1040.11a": "50000", "SA.8d": "1200" }]);
     premiums.slips[0]!.boxes["1"] = "50000.01";
     expect([asked(premiums), evaluate(premiums).line("p1", "SA.8d").status]).toEqual([true, "missing"]);
+    // At an AGI of 109,000 head of household's nine $1,000 steps leave 10% of the premiums, the separate return nothing,
+    // so it asks; over 109,000 nothing is left either way, so it doesn't.
+    premiums.slips[0]!.boxes["1"] = "109000";
+    expect([asked(premiums), evaluate(premiums).line("p1", "SA.8d").status]).toEqual([true, "missing"]);
+    premiums.slips[0]!.boxes["1"] = "109000.01";
+    expect([asked(premiums), lines(premiums, ["SA.8d"])]).toEqual([false, { "SA.8d": "0" }]);
     // Form 6251 line 6 of exactly 122,250 (C5 with 62,350 of private activity bond interest): 26% on either route,
     // 31,785; a dollar more asks.
     const amt = unanswered("amt-hoh-nra-spouse");

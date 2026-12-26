@@ -241,17 +241,25 @@ lines:
     label: State and local taxes
     formula: "line.SA.5a + line.SA.5b + line.SA.5c"
   # Married filing separately's limit, or a married head of household's who isn't unmarried under 7703(b), read only
-  # where it can matter: over half the $10,000 floor, the smallest limit a separate return can have.
+  # where it can matter: taxes over the separate return's own limit (US.saltLimitSeparate), which head of household's
+  # never is under. So Virginia's min(SA.5a, SA.saltLimit) doesn't change either.
+  US.saltLimitSeparate:
+    label: Limit on state and local taxes of a married individual filing a separate return
+    formula: >-
+      round(max(param.saltFloor, param.saltCap - round(max(0, line.F1040.11a + line.US.excludedForeign - param.saltPhaseOutStartSeparate)
+      * param.saltPhaseOutRate, 2)) * param.saltHalfSeparate, 2)
+    source: "Schedule A instructions, State and Local Tax Deduction Worksheet, lines 1 to 10, if married filing separately (SA.saltLimit)"
   US.saltSeparate:
     label: The state and local tax limit is a married individual's filing a separate return (1 for yes)
-    formula: "if(line.US.separate == 1, 1, if(line.SA.5d > param.saltFloor * param.saltHalfSeparate, line.US.marriedNotJoint, 0))"
+    formula: "if(line.US.separate == 1, 1, if(line.SA.5d > line.US.saltLimitSeparate, line.US.marriedNotJoint, 0))"
     source: >-
       IRC 164(b)(6) and (7)(B) (P.L. 119-21 sec. 70120(a)): "half the applicable limitation amount in the case of a
       married individual filing a separate return", reduced by 30% of modified AGI over "the threshold amount (half the
       threshold amount in the case of a married individual filing a separate return)"; Chengjun Yuan's answer to Q1 of
       SUG-10060 (incident SUG-10080): the Code's married amounts for a head of household only through a
       nonresident-alien spouse (US.marriedNotJoint). Schedule A instructions, State and Local Tax
-      Deduction Worksheet, lines 5, 9 and 10. At $5,000 or less of taxes (line 5d) the limit can't bind either way
+      Deduction Worksheet, lines 5, 9 and 10. With taxes (line 5d) no more than the separate return's limit, the limit
+      can't bind either way
   SA.saltLimit:
     label: Limit on state and local taxes
     formula: >-

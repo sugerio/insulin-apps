@@ -399,25 +399,27 @@ export const usTaxBasics: DocTopic = {
             year, paid over half the cost of their home, and whose child, stepchild or foster child, whom they can claim (with their number) or
             released to their other parent, lived there more than half the year is considered unmarried for all of these too, whether or not
             the spouse was a nonresident alien, so they get them as any head of household does. The education credits (the American
-            opportunity and lifetime learning credits, Form 8863) need a joint return too, and the IRS's instructions for Form 8863 allow none
-            when your spouse was a nonresident alien at any time in the year and you didn't choose to treat them as a resident (a joint
-            return), living apart or not. The car loan interest deduction needs no joint return.
+            opportunity and lifetime learning credits, Form 8863) need a joint return too, unless you lived apart that way, and the IRS's
+            instructions for Form 8863 allow none when your spouse was a nonresident alien at any time in the year and you didn't choose to
+            treat them as a resident (a joint return), living apart or not. The car loan interest deduction needs no joint return.
           </p>
           <InApp>
             Personal info asks a head of household married to a nonresident alien, with a child at home, whether they lived apart from their
             spouse all of the last 6 months of the year when it changes an amount: when they are 65 or older or have tips or overtime, or when
-            one of married filing separately's limits could cut a deduction (state and local taxes over $5,000, a capital loss over $1,500,
-            mortgage debt over $375,000, mortgage insurance with an AGI over $50,000, alternative minimum taxable income after the exemption
-            (Form 6251, line 6) over the separate return's 26% band). The tips card doesn't ask a business's tips of a married person who can't deduct them, and the education
+            one of married filing separately's limits could cut a deduction (state and local taxes over a separate return's limit on them, a
+            capital loss over $1,500, mortgage debt over $375,000, mortgage insurance with an AGI from $50,000 to $109,000, alternative
+            minimum taxable income after the exemption (Form 6251, line 6, with the income Form 2555 excludes added) over the separate
+            return's 26% band). The tips card doesn't ask a business's tips of a married person who can't deduct them, and the education
             expenses and the credit chosen aren't asked of one who can't take the credits. Mortgage interest on more than $375,000 of debt is
             then limited with Pub. 936, which Taxi doesn't work out: it says so. Taxi used to give the three deductions and the education
             credits to a head of household married to a nonresident alien who didn't live apart that way, and head of household's limits too;
             and the education credits to one who did. If you printed a 2025 US return before this changed as a head of household married to a
             nonresident alien, with the deduction for seniors, tips or overtime, an education credit, state and local taxes or mortgage
-            interest on Schedule A, a capital loss or the alternative minimum tax, answer whether you lived apart if Personal info asks and
-            print it again: it could deduct or credit too much, so Schedule 1-A, Schedule A, Schedule D, Form 6251, Form 8863, Schedule 3
-            line 3, Form 1040 lines 13b and 29, the tax and the refund or amount owed can change, and with tips from your own business Form
-            8995 too. If you already mailed it, a return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
+            interest on Schedule A, a capital loss, or the alternative minimum tax or none with alternative minimum taxable income (Form 6251,
+            line 4, with Form 2555 the income it excludes added) over $207,650 (the $88,100 exemption and the separate return's $119,550
+            band), where the narrower band can add it, answer whether you lived apart if Personal info asks and print it again: it could
+            deduct or credit too much, so Schedule 1-A, Schedule A, Schedule D, Form 6251, Form 8863, Schedule 3 line 3, Form 1040 lines
+            13b and 29, the tax and the refund or amount owed can change, and with tips from your own business Form 8995 too. If you already mailed it, a return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
           </InApp>
           <InApp>
             The tips card asks an employee's tips and, if you have a business and can deduct its tips, the tips included in its income: they are already in the

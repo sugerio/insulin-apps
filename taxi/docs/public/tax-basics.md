@@ -343,8 +343,9 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   claim (with their number) or released to their other parent, lived there more than half the year is considered
   unmarried for all of these too, whether or not the spouse was a nonresident alien, so they get them as any head of
   household does. The education credits (the American opportunity and lifetime learning credits, Form 8863) need a
-  joint return too, and the IRS's instructions for Form 8863 allow none when your spouse was a nonresident alien at any
-  time in the year and you didn't choose to treat them as a resident (a joint return), living apart or not. In Taxi,
+  joint return too, unless you lived apart that way, and the IRS's instructions for Form 8863 allow none when your
+  spouse was a nonresident alien at any time in the year and you didn't choose to treat them as a resident (a joint
+  return), living apart or not. In Taxi,
   Personal info asks a head of household married to a nonresident alien, with a child at home, whether they lived
   apart when it changes an amount: when they are 65 or older or have tips or overtime, or when one of those limits could
   cut a deduction. Mortgage interest on more than $375,000 of debt is then limited with Pub. 936, which Taxi doesn't

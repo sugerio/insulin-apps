@@ -247,7 +247,9 @@ lines:
       + if(line.US.joint == 1 and spouse.line.US.ownMortgageInsurance > 0 and spouse.answer.mortgageInsurancePrepaid == "yes", 1, 0) > 0,
       unsupported("Mortgage insurance premiums in box 5 of a Form 1098 for periods after {year} are spread over the shorter of the loan's term and 84 months, which this app doesn't work out"),
       max(0, line.US.mortgageInsurance - round(line.US.mortgageInsurance * min(1, param.mortgageInsuranceStepRate
-      * if(if(line.US.separate == 1, 1, if(line.F1040.11a > param.mortgageInsuranceStartSeparate, line.US.marriedNotJoint, 0)) == 1,
+      * if(if(line.US.separate == 1, 1, if(line.F1040.11a > param.mortgageInsuranceStartSeparate
+      and param.mortgageInsuranceStepRate * (0 - floor(min(0, param.mortgageInsuranceStart - line.F1040.11a), 1000)) / 1000 < 1,
+      line.US.marriedNotJoint, 0)) == 1,
       (0 - floor(min(0, param.mortgageInsuranceStartSeparate - line.F1040.11a), 500)) / 500,
       (0 - floor(min(0, param.mortgageInsuranceStart - line.F1040.11a), 1000)) / 1000)), 2)))))
     source: >-
@@ -260,7 +262,8 @@ lines:
       instructions, line 8d), are refused. The separate return's amounts ("$500 in the case of a married individual filing
       a separate return ... $50,000 in the case of a married individual filing a separate return", IRC 163(h)(3)(E)(ii))
       also apply to a head of household only through a nonresident-alien spouse
-      (US.marriedNotJoint, read only over $50,000 of AGI; Chengjun Yuan's answer to Q1 of SUG-10060, incident SUG-10080),
+      (US.marriedNotJoint, read only over $50,000 of AGI while head of household's steps leave some premiums, up to $109,000;
+      Chengjun Yuan's answer to Q1 of SUG-10060, incident SUG-10080),
       as does the $375,000 debt limit (US.mortgageDebtSeparate)
   SA.10:
     label: Interest you paid

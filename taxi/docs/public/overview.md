@@ -556,7 +556,9 @@ a nonresident-alien spouse with their child, where the instructions for Form 886
 nonresident alien at any time in the year. Such a return could deduct or credit too much, and its tax be too low. If you
 printed a 2025 US return as head of household married to a nonresident alien, check it if it has state and local taxes
 over $5,000 or mortgage interest on more than $375,000 of debt on Schedule A, a capital loss over $1,500 (and so the loss
-you carry over to 2026), or the alternative minimum tax, unless you lived apart from your spouse all of the last 6 months
+you carry over to 2026), or the alternative minimum tax or none with alternative minimum taxable income (Form 6251, line
+4, with Form 2555 the income it excludes added) over $207,650 (the $88,100 exemption and the separate return's $119,550
+band), where the narrower band can add it, unless you lived apart from your spouse all of the last 6 months
 of 2025, paid over half the cost of your home and your child lived there more than half the year; and if it has an
 education credit, check it whether or not you lived apart. Answer on Personal info whether you lived apart from your
 spouse if it asks, and print it again: Schedule A, Schedule D, Form 6251, Form 8863, Schedule 3 line 3, Form 1040 line

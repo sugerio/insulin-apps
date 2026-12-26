@@ -91,6 +91,11 @@ describe("the care credit's numbers, months and ages (incident SUG-8918)", () =>
       "No California dependent exemption credit for Leo Vale on this return: Form 540, line 10, counts a dependent only with their SSN, ITIN or ATIN on the return (R&TC 17054(d)). Once the IRS issues the ITIN, you can claim it with an amended Form 540 (check AMENDED at the top) and Schedule X, writing the ITIN on line 10. Or wait to file your California return until the ITIN arrives: filing by October 15, 2027 avoids the late-filing penalty, but any tax you owe is due April 15, 2027",
       "Form FTB 3506 leaves Leo Vale out of the California child and dependent care credit too, though your federal Form 2441 counts them: California counts a qualifying person only with their number on the California return, and an ITIN only once it has been issued (R&TC 17052.6 and IRC 21(e)(10); instructions for form FTB 3506, line 2). Leave Leo Vale off line 2 of form FTB 3506. On the amended return, list them on it with their ITIN, if that raises the credit",
     ]);
+    // With no one FTB 3506 counts, its credit is 0 wherever the care was given: not refused for care outside California.
+    const outside = golden("ca-care-child-itin-applying");
+    outside.answers.p1 = { ...outside.answers.p1, caCareInCalifornia: false };
+    expect([line(outside, "F3506.12"), line(outside, "F540.40")]).toEqual(["0", "0"]);
+    expect(unhandled(outside)).toEqual([]);
     // Renewed with the return: counted, so no such note.
     expect(finish(golden("ca-care-child-itin-renewing")).filter((note) => note.includes("FTB 3506"))).toEqual([]);
   });

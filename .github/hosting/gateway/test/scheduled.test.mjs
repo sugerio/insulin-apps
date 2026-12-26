@@ -2,7 +2,7 @@
 // limit on requests to public paths that change something (RL_PUBLIC, DESIGN.md §8.1).
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { APPS, startGateway } from './helpers/harness.mjs'
+import { APPS, assertLimitersWorked, freshLimitWindow, startGateway } from './helpers/harness.mjs'
 import { form } from './helpers/oauth.mjs'
 
 const CAPTABLE = APPS.find((app) => app.name === 'captable')
@@ -145,9 +145,11 @@ test('RL_PUBLIC: public requests that change something are limited per app and I
     const client = limited.client()
     // No body: a request refused before its body is read can reset the connection to workerd, which made this flaky.
     const post = (app = 'captable', who = client) => who.request(limited.url(app, '/api/public/echo'), { method: 'POST' })
+    await freshLimitWindow()
     assert.equal((await post()).status, 200)
     assert.equal((await post()).status, 200)
     const over = await post()
+    assertLimitersWorked(limited)
     assert.equal(over.status, 429)
     assert.deepEqual(JSON.parse(over.text), { error: 'rate_limited' })
     assert.equal(over.headers.get('retry-after'), '60')

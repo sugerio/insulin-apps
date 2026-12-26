@@ -189,6 +189,8 @@ describe("the year in the US rule texts", () => {
         "SA.14",
         // the 2026 Form 1099-R's box 7a and 7c, and the 1099-NEC's box 1a
         ...["US.ownIraTaxable", "US.ownPensionTaxable", "US.ownIraRollover", "US.ownPensionRollover", "US.ownEarlyDistribution", "US.ownRetirementScope", "SC.1"],
+        // box 2a of code G, which New York's line 29 leaves out (incident SUG-8916 D3)
+        "US.ownRothRolloverTaxable",
         // the 2026 W-2's box 12, code TP, where the qualified tips start
         "US.boxTips",
         // IRC 225(a) and 224(a): overtime up to code TT, and tips over code TP refused (tax check SUG-9231, T2 and T4)

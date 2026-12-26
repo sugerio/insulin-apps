@@ -197,6 +197,44 @@ describe("Ohio's 2026 return (Form IT 1040)", () => {
     expect(evaluation.line("p1", "OH.jointStatement").value?.toString()).toBe("1");
   });
 
+  it("counts a taxable code G rollover as the joint filing credit's qualifying income, as Ohio AGI holds it", () => {
+    // $60,000 of wages, and a spouse whose only income is an in-plan Roth rollover: box 2a's $10,000 is in federal and
+    // Ohio AGI, and isn't interest, dividends, capital gains, rents or royalties. MAGI less two $2,150 exemptions is
+    // $65,700, the tax $332 plus 2.75% of $39,650, $1,422, and its 10% is $142. A rollover to a traditional IRA (box 2a
+    // 0) is in neither, and leaves the spouse under $500.
+    const couple = (taxable: string) => {
+      const input = golden("oh-joint-children");
+      input.family = { ...input.family, dependants: [] };
+      input.slips = [
+        { id: "w1", person: "p1", type: "W2", issuer: "Northwind", boxes: { "1": "60000", "2": "6000", "4": "3720", "5": "60000", "6": "870", "15": "OH", "16": "60000", "17": "1500" } },
+        { id: "r1", person: "p2", type: "R", issuer: "Old 401k", boxes: { "1": "10000", "7A": "G", "2A": taxable } },
+      ];
+      for (const id of ["p1", "p2"]) input.answers[id] = { ...input.answers[id], oh529: "0", ohHealthPremiums: "0", ohMedicalCare: "0", ohMilitaryRetirement: "0" };
+      input.answers.p2 = { ...input.answers.p2, hasWages: false, hasPension: true, rothIraRollover: "0" };
+      const evaluation = new Evaluation(rules, input);
+      return ["OH.qualifyingSelf", "OH.qualifyingSpouse", "OHCR.11"].map((id) => evaluation.line("p1", id).value?.toString());
+    };
+    expect(couple("10000")).toEqual(["60000", "10000", "142"]);
+    expect(couple("0")).toEqual(["60000", "0", "0"]);
+  });
+
+  it("asks for military retirement pay only of a pension that can hold it, not of a code G form", () => {
+    // A code G form is only a rollover, an in-plan Roth rollover or employer contributions made Roth, never retired pay
+    // (R.C. 5747.01(A)(23)): its $10,000 in box 2a asks the part received on retiring, not military retirement, and an
+    // answer left from before deducts nothing on line 37. A code 7 pension still caps line 37 at its box 2a, without the
+    // code G form's beside it.
+    const withForms = (...forms: [code: string, taxable: string][]) => {
+      const input = golden("oh-single-wages", { p1: { hasPension: true, rothIraRollover: "0", ohRetirementIncome: "0", ohMilitaryRetirement: "12000" } });
+      input.slips = [...input.slips, ...forms.map(([code, taxable], i) => ({ id: `r${i}`, person: "p1", type: "R", issuer: "Old plan", boxes: { "1": taxable, "7A": code, "2A": taxable } }))];
+      const evaluation = new Evaluation(rules, input);
+      const asked = evaluation.result().people[0]!.questions;
+      return [asked.includes("ohMilitaryRetirement"), asked.includes("ohRetirementIncome"), evaluation.line("p1", "OHADJ.37").value?.toString()];
+    };
+    expect(withForms(["G", "10000"])).toEqual([false, true, "0"]);
+    expect(withForms(["7", "10000"])).toEqual([true, true, "10000"]);
+    expect(withForms(["7", "2400"], ["G", "6000"])).toEqual([true, true, "2400"]);
+  });
+
   it("says on the worksheet what Taxi doesn't prepare, and what goes with the return", () => {
     const toDo = (input: EngineInput) => {
       const evaluation = new Evaluation(rules, input);

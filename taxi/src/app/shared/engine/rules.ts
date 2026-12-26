@@ -123,6 +123,13 @@ export interface Question {
   note?: string;
   /** For a choice: each option's words on screen. */
   optionLabels?: Record<string, string>;
+  /**
+   * For an amount: one the return asks for as a figure, never left as none by not adding it. While the return asks it, it
+   * is on its step like a choice: empty, it stays unanswered (the step and Finish wait for it); 0 is an answer. A question
+   * with no default whose blank would be taken as 0 otherwise, such as the part of a Form 1099-R's code G that went to a
+   * Roth IRA (Chengjun Yuan, 2026-12-25: a blank amount must not become 0).
+   */
+  required?: boolean;
   /** Used, and the result marked an estimate, while the question has no answer. */
   default?: string | boolean;
   /** The default is the app's choice, not a guess: the result is complete without an answer (a hint may change it). */
@@ -777,6 +784,7 @@ export const compiledRulesSchema = z.strictObject({
       best: z.boolean().optional(),
       dependant: z.boolean().optional(),
       identifier: z.boolean().optional(),
+      required: z.boolean().optional(),
       options: z.array(z.string()).optional(),
       parent: z.string().optional(),
       askedWhen: z.union([z.strictObject({ question: z.string(), options: z.array(z.string()) }), z.strictObject({ line: z.string() })]).optional(),
@@ -1532,6 +1540,8 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     }
     // The answer says whether there is a number, or which kind: the number itself is never asked or kept.
     if (question.identifier && question.type !== "boolean" && question.type !== "choice") fail(entry, "An identifier question is a yes/no or a choice, never the number");
+    // A required amount is asked as a figure: it has no default, so an empty one stays unanswered.
+    if (question.required && (question.type !== "money" || question.default !== undefined)) fail(entry, "Only an amount with no default is required");
     if (question.default !== undefined) {
       const ok =
         isNumberQuestion(question.type)

@@ -307,14 +307,18 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   conversion goes on Form 8606, Part II). Filing jointly, the spouse with less compensation has the spousal limit: the
   dollar limit or both compensations less the other spouse's traditional and Roth contributions. Money over a limit is
   an excess contribution, taxed 6% a year on Form 5329 unless taken out with its earnings by the due date; the earnings
-  taken out are income for the year the contribution was made in (Form 1040, line 4b). With a retirement plan at work,
+  taken out are income for the year the contribution was made in (Form 1040, line 4b), and under 59½ they also go on
+  Form 5329, lines 1 and 2, with exception 21 (no additional tax). With a retirement plan at work,
   the deduction is phased out as the modified AGI rises; with social security benefits, that modified AGI counts the
   benefits as Pub. 590-A, Appendix B, works them out without the deduction. Contributions within the limit that aren't
   deductible go on Form 8606. Student loan interest, up to $2,500, is deducted on line 21 unless you file separately or
   someone claims you as a dependent on their return: someone who only could claim you takes nothing away. In Taxi,
   Deductions asks about both kinds of IRA, and the return says so instead of working out an excess or a reduced Roth
-  limit. Taxi doesn't add the earnings taken out with a contribution, or leave a conversion or a rollover to a Roth IRA
-  out of the Roth modified AGI it quotes: the return says so.
+  limit. With a Form 1099-R with code G, when it can change the Roth limit, Deductions asks how much of box 2a went into a
+  Roth IRA and leaves that out of the Roth modified AGI (an in-plan Roth rollover and employer contributions made Roth
+  stay in; the traditional IRA's phase-out keeps it all), and an amount left empty is never taken as 0. Taxi doesn't add
+  the earnings taken out with a contribution (or prepare Form 5329 for them under 59½), or leave a conversion of an IRA
+  to a Roth IRA out of the Roth modified AGI it quotes: the return says so.
 - **Ages.** For 65 or older, the IRS counts an age as reached on the day before the birthday: 65 or older for 2025 means
   born before January 2, 1961, so someone born on January 1, 1961 counts as 65. The same rule sets the earned income
   credit's lowest age (25), the ages of Form 8615 (the tax on a young person's investment income, which also decide

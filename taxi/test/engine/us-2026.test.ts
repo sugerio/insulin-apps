@@ -1542,12 +1542,21 @@ describe("IRA contributions and student loan interest (incident SUG-8916 D1, D2 
     return copy;
   };
   const roth = (input: EngineInput, personId: string, amount: string) => answering(input, personId, { hasRothContribution: true, rothContribution: amount });
-  /** The Roth phase-out refusal; `conversion` when the return has taxable IRA distributions or pensions (line 4b or 5b). */
-  const PHASE_OUT = (whose: string, magi: string, start: string, form = "", conversion = false) =>
-    `Your modified AGI for Roth IRA contributions, ${magi}${conversion ? ` ${BEFORE_LINE_2}` : ""}, is over ${start}, where the Roth IRA limit for 2026 starts to be reduced (Pub. 590-A, Worksheet 2-2), which this app doesn't work out: part of ${whose} Roth IRA contributions may still be allowed, and what is over the reduced limit is an excess contribution, taxed 6% a year on ${form}Form 5329 unless it is taken out with its earnings by the due date of your return (with extensions); ${whose === "your" ? "the earnings you take out are income for the year you made" : "the earnings your spouse takes out are income for the year they made"} the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add`;
-  // Pub. 590-A Worksheet 2-1, line 2 (tax check SUG-9911, T2): the modified AGI the refusal quotes still holds it.
-  const BEFORE_LINE_2 =
-    "(before leaving out any income from converting an IRA, or rolling a plan over, to a Roth IRA, which Pub. 590-A, Worksheet 2-1, line 2, subtracts; a conversion is reported on Form 8606, Part II, which this app doesn't prepare)";
+  /** The Roth phase-out refusal, with what its modified AGI left out of Worksheet 2-1, line 2, or still holds (`line2`). */
+  const PHASE_OUT = (whose: string, magi: string, start: string, form = "", line2 = "") =>
+    `Your modified AGI for Roth IRA contributions, ${magi}${line2 ? ` ${line2}` : ""}, is over ${start}, where the Roth IRA limit for 2026 starts to be reduced (Pub. 590-A, Worksheet 2-2), which this app doesn't work out: part of ${whose} Roth IRA contributions may still be allowed, and what is over the reduced limit is an excess contribution, taxed 6% a year on ${form}Form 5329 unless it is taken out with its earnings by the due date of your return (with extensions); ${whose === "your" ? "the earnings you take out are income for the year you made" : "the earnings your spouse takes out are income for the year they made"} the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add${whose === "your" ? UNDER_59_YOU : UNDER_59_SPOUSE}`;
+  // Pub. 590-A Worksheet 2-1, line 2 (tax checks SUG-9911, T2 and item 5, and SUG-9941 §2): the modified AGI the refusal
+  // quotes leaves out the code G rollover to a Roth IRA the answers give, and still holds an IRA's conversion.
+  const CONVERSION =
+    "(before leaving out any income from converting an IRA to a Roth IRA, which Pub. 590-A, Worksheet 2-1, line 2, subtracts; a conversion is reported on Form 8606, Part II, which this app doesn't prepare)";
+  const ROLLOVER = (amount: string) =>
+    `(after leaving out the ${amount} of Form 1099-R box 2a with code G that your answers say went into a Roth IRA, which Pub. 590-A, Worksheet 2-1, line 2, subtracts)`;
+  const ROLLOVER_AND_CONVERSION = (amount: string) =>
+    `(after leaving out the ${amount} of Form 1099-R box 2a with code G that your answers say went into a Roth IRA, which Pub. 590-A, Worksheet 2-1, line 2, subtracts, but before leaving out any income from converting an IRA to a Roth IRA, which that line subtracts too; a conversion is reported on Form 8606, Part II, which this app doesn't prepare)`;
+  // Under 59½, the earnings taken out also go on Form 5329, lines 1 and 2, with exception 21 (i5329 (2026), lines 15 and
+  // 23; tax check SUG-9941, N1).
+  const UNDER_59_YOU = "; if you were under 59½ when you took them out, they also go on Form 5329, lines 1 and 2, with exception 21 (no additional tax), which this app doesn't prepare";
+  const UNDER_59_SPOUSE = "; if your spouse was under 59½ when they took them out, they also go on your spouse's Form 5329, lines 1 and 2, with exception 21 (no additional tax), which this app doesn't prepare";
 
   it("asks the Roth IRA question beside the traditional one, of everyone, with no default, and its amount only after a Yes", () => {
     const question = rules.questions.get("hasRothContribution")!;
@@ -1594,23 +1603,37 @@ describe("IRA contributions and student loan interest (incident SUG-8916 D1, D2 
     expect(person(answering(oneW2({ wages: "400000" }), "p1", { hasRothContribution: false })).unhandled).toEqual([]);
   });
 
-  it("says the modified AGI it quotes still holds any Roth conversion or rollover, when line 4b or 5b has an amount", () => {
+  it("says what the modified AGI it quotes left out of Worksheet 2-1, line 2, and that it still holds an IRA conversion", () => {
     // $150,000 of wages and a $5,000 traditional IRA distribution (code 7, line 4b): $155,000 is over $153,000. Taxi
     // can't tell a conversion to a Roth IRA from any other distribution, so the refusal says the figure is before
-    // Worksheet 2-1, line 2, and that a conversion is Form 8606's, Part II.
+    // Worksheet 2-1, line 2, takes it, and that a conversion is Form 8606's, Part II.
     const ira = { id: "r", person: "p1", type: "RIRA", issuer: "Brokerage", boxes: { 1: "5000", "2A": "5000", "7A": "7" } };
     const wages = oneW2({ wages: "150000" });
     const distribution = roth(answering({ ...wages, slips: [...wages.slips, ira] }, "p1", { hasIraDistribution: true }), "p1", "1000");
     expect([value(distribution, "F1040.4b"), value(distribution, "US.rothMagi")]).toEqual(["5000", "155000"]);
-    expect(person(distribution).unhandled).toEqual([PHASE_OUT("your", "$155,000.00", "$153,000.00", "", true)]);
-    // A pension (line 5b) on the spouse's side of a joint return, with the spouse's Roth contribution: the same words.
+    expect(person(distribution).unhandled).toEqual([PHASE_OUT("your", "$155,000.00", "$153,000.00", "", CONVERSION)]);
+    // A pension (line 5b, code 7) on the spouse's side of a joint return, with the spouse's Roth contribution: no words
+    // about line 2. A plan's rollover to a Roth IRA has code G, asked on its own, and one made within 60 days is refused.
     const pension = { id: "q", person: "p2", type: "R", issuer: "Plan", boxes: { 1: "5000", "2A": "5000", "7A": "7" } };
     const joint = oneW2({ wages: "240000", joint: true });
     const spouse = roth(answering({ ...joint, slips: [...joint.slips, pension] }, "p2", { hasPension: true }), "p2", "1000");
     expect([value(spouse, "F1040.5b"), value(spouse, "US.rothMagi")]).toEqual(["5000", "245000"]);
-    expect(person(spouse).unhandled).toEqual([PHASE_OUT("your spouse's", "$245,000.00", "$242,000.00", "your spouse's ", true)]);
+    expect(person(spouse).unhandled).toEqual([PHASE_OUT("your spouse's", "$245,000.00", "$242,000.00", "your spouse's ")]);
     // Without either, the figure is the worksheet's: no words about conversions.
     expect(person(roth(oneW2({ wages: "155000" }), "p1", "1000")).unhandled).toEqual([PHASE_OUT("your", "$155,000.00", "$153,000.00")]);
+    // Code G on the return: the refusal says how much of it the answers left out, even 0, and the rest isn't called a
+    // rollover to a Roth IRA. $150,000 of wages and a $10,000 in-plan Roth rollover (code G), answered 0: $160,000.
+    const codeG = { id: "g", person: "p1", type: "R", issuer: "Plan", boxes: { 1: "10000", "2A": "10000", "7A": "G" } };
+    const inPlan = roth(answering({ ...wages, slips: [...wages.slips, codeG] }, "p1", { hasPension: true, rothIraRollover: "0" }), "p1", "1000");
+    expect(person(inPlan).unhandled).toEqual([PHASE_OUT("your", "$160,000.00", "$153,000.00", "", ROLLOVER("$0.00"))]);
+    // $4,000 of it to a Roth IRA, beside the IRA's $5,000 on line 4b: $160,000 less $4,000, still with any conversion.
+    const both = answering({ ...inPlan, slips: [...inPlan.slips, ira] }, "p1", { hasIraDistribution: true, rothIraRollover: "4000" });
+    expect([value(both, "US.rothMagiBefore"), value(both, "US.rothMagi")]).toEqual(["165000", "161000"]);
+    expect(person(both).unhandled).toEqual([PHASE_OUT("your", "$161,000.00", "$153,000.00", "", ROLLOVER_AND_CONVERSION("$4,000.00"))]);
+    // On a joint return, in the spouse's words for the spouse's Roth contribution, with both spouses' answers left out:
+    // Alex's $10,000 code G answered $6,000, the joint modified AGI $255,000 less $6,000.
+    const jointG = roth(answering({ ...joint, slips: [...joint.slips, { ...codeG, boxes: { ...codeG.boxes, 1: "15000", "2A": "15000" } }] }, "p1", { hasPension: true, rothIraRollover: "6000" }), "p2", "1000");
+    expect(person(jointG).unhandled).toEqual([PHASE_OUT("your spouse's", "$249,000.00", "$242,000.00", "your spouse's ", ROLLOVER("$6,000.00"))]);
   });
 
   it("refuses a spouse's Roth excess on the joint return, in the spouse's words", () => {
@@ -1620,7 +1643,7 @@ describe("IRA contributions and student loan interest (incident SUG-8916 D1, D2 
     const input = roth(answering(joint, "p2", { coveredByPlan: false }), "p2", "8000");
     expect([value(input, "US.ownIraLimit", "p2"), value(input, "US.ownRothExcess", "p2"), value(input, "S1.20")]).toEqual(["7500", "500", "7500"]);
     expect(person(input).unhandled).toEqual([
-      "$500.00 of your spouse's Roth IRA contributions for 2026 is over their limit, which their traditional IRA contributions share: an excess contribution. Take it out with its earnings by the due date of your return (with extensions) and change your spouse's contributions on Deductions; the earnings your spouse takes out are income for the year they made the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add. An excess left in is taxed 6% a year on your spouse's Form 5329, Part IV, which this app doesn't prepare",
+      "$500.00 of your spouse's Roth IRA contributions for 2026 is over their limit, which their traditional IRA contributions share: an excess contribution. Take it out with its earnings by the due date of your return (with extensions) and change your spouse's contributions on Deductions; the earnings your spouse takes out are income for the year they made the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add; if your spouse was under 59½ when they took them out, they also go on your spouse's Form 5329, lines 1 and 2, with exception 21 (no additional tax), which this app doesn't prepare. An excess left in is taxed 6% a year on your spouse's Form 5329, Part IV, which this app doesn't prepare",
     ]);
     expect(person(input, "p2").unhandled).toEqual([]);
     // Alex's Roth contributions lower Sam's limit too (IRC 219(c)(1)(B)(ii)(III)): with $12,000 of wages, Sam's limit is
@@ -1637,16 +1660,33 @@ describe("IRA contributions and student loan interest (incident SUG-8916 D1, D2 
     }
   });
 
+  it("says the earnings taken out under 59½ also go on Form 5329 with exception 21, in 2025 and 2026, in every text that has them taken out", () => {
+    // The 4 excess refusals and the Roth phase-out refusal (in its 4 forms: what Worksheet 2-1, line 2, left out and still
+    // holds, or neither), each in the person's and the spouse's words, and both Form 8606 notes: rules 2026 shares with 2025.
+    const count = (text: string, words: string) => text.split(words).length - 1;
+    for (const year of [rules, rules2025]) {
+      const own = year.lines.get("US.ownIraScope")!.text;
+      const spouse = year.lines.get("US.spouseIraScope")!.text;
+      expect([count(own, UNDER_59_YOU), count(own, UNDER_59_SPOUSE)], `${year.year} US.ownIraScope`).toEqual([6, 0]);
+      expect([count(spouse, UNDER_59_SPOUSE), count(spouse, UNDER_59_YOU)], `${year.year} US.spouseIraScope`).toEqual([6, 0]);
+      expect(count(own, "which this app doesn't add" + UNDER_59_YOU)).toBe(count(own, "which this app doesn't add"));
+      expect(count(spouse, "which this app doesn't add" + UNDER_59_SPOUSE)).toBe(count(spouse, "which this app doesn't add"));
+      const why = (id: string) => year.formsToAdd.find((each) => each.id === id)!.why;
+      expect(why("F8606"), `${year.year} F8606`).toContain("which this app doesn't add" + UNDER_59_YOU);
+      expect(why("F8606SPOUSE"), `${year.year} F8606SPOUSE`).toContain("which this app doesn't add" + UNDER_59_SPOUSE);
+    }
+  });
+
   it("names Form 8606 on Finish for each spouse's nondeductible contributions within the limit, and not for an excess", () => {
     const both = golden("us-2026", "ira-benefits-joint-both-covered").input;
     expect(formsToAdd(rules, evaluate(both), "p1")).toEqual([
       {
         form: "Form 8606, Nondeductible IRAs",
-        why: "because $3,440.00 of your traditional IRA contributions for 2026 aren't deductible: report them on Form 8606, line 1, and attach it (this app doesn't prepare it), or withdraw them with their earnings by the due date of your return (with extensions); the earnings you take out are income for the year you made the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add",
+        why: "because $3,440.00 of your traditional IRA contributions for 2026 aren't deductible: report them on Form 8606, line 1, and attach it (this app doesn't prepare it), or withdraw them with their earnings by the due date of your return (with extensions); the earnings you take out are income for the year you made the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add; if you were under 59½ when you took them out, they also go on Form 5329, lines 1 and 2, with exception 21 (no additional tax), which this app doesn't prepare",
       },
       {
         form: "Form 8606, Nondeductible IRAs, for your spouse",
-        why: "because $3,440.00 of your spouse's traditional IRA contributions for 2026 aren't deductible: report them on your spouse's own Form 8606, line 1, and attach it (this app doesn't prepare it), or your spouse withdraws them with their earnings by the due date of your return (with extensions); the earnings your spouse takes out are income for the year they made the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add",
+        why: "because $3,440.00 of your spouse's traditional IRA contributions for 2026 aren't deductible: report them on your spouse's own Form 8606, line 1, and attach it (this app doesn't prepare it), or your spouse withdraws them with their earnings by the due date of your return (with extensions); the earnings your spouse takes out are income for the year they made the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add; if your spouse was under 59½ when they took them out, they also go on your spouse's Form 5329, lines 1 and 2, with exception 21 (no additional tax), which this app doesn't prepare",
       },
     ]);
     expect(formsToAdd(rules, evaluate(golden("us-2026", "ira-benefits-just-over-start").input), "p1").map((each) => each.why)).toEqual([

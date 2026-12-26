@@ -305,7 +305,11 @@ export const usTaxBasics: DocTopic = {
               section 1256 contracts: a futures account's 1099-B is entered on its own, a loss without its minus sign.
             </li>
             <li>
-              <b>Form 1099-R:</b> money from an IRA, a pension or a 401(k). Box 7 holds a code that says what kind of distribution it was.
+              <b>Form 1099-R:</b> money from an IRA, a pension or a 401(k). Box 7 (7a from 2026) holds a code that says what kind of distribution
+              it was, and box 2a the taxable amount. Code G is mostly a direct rollover: box 2a is 0 when it went to another plan or a
+              traditional IRA, and the taxable amount when it went to a Roth IRA or a Roth account in the same plan, which is taxed (without the
+              10% additional tax). Employer contributions you chose to make Roth have code G too, taxed the same way. Code H, from a Roth account
+              to a Roth IRA, has 0.
             </li>
             <li>
               <b>Form SSA-1099:</b> social security benefits. Up to 85% of them can be taxable. Benefits repaid in the year that are more than
@@ -345,6 +349,16 @@ export const usTaxBasics: DocTopic = {
             return already filed is corrected with Form 1040-X, which Taxi doesn't prepare. An expense refunded after you filed is different: it
             doesn't change that return, and the part of the credit it undoes is added to the tax of the year you received the refund (Form 1040,
             line 16, "ECR"), which Taxi doesn't work out yet.
+          </InApp>
+          <InApp>
+            Taxi used to leave box 2a of a Form 1099-R with code G off Form 1040 lines 4b and 5b, so a direct rollover to a Roth IRA, an
+            in-plan Roth rollover, or employer contributions made Roth, went untaxed. It now counts box 2a, and refuses a code G form without it until you enter it at Confirm (0
+            for a direct rollover to another plan or a traditional IRA). If you printed a 2025 US return with such a form before this
+            changed, print it again: lines 4b or 5b, the tax and the amount owed can be higher, and a New York return carries it on line 9 or
+            10 but not in the pension and annuity exclusion (line 29); a rollover to a Roth IRA from a government plan whose pension New York
+            subtracts on line 26 (of New York State or a New York local government, certain New York public authorities, the federal
+            government, a U.S. territory or possession, or the District of Columbia; not a 457 plan) comes off on line 26. A return already filed is corrected with Form 1040-X (and New York's
+            Form IT-201-X, or California's Form 540 with Schedule X), which Taxi doesn't prepare.
           </InApp>
         </>
       ),
@@ -471,7 +485,7 @@ export const usTaxBasics: DocTopic = {
           </p>
           <InApp>
             Deductions asks whether you had an HSA in 2025; a W-2 with an amount in box 12, code W, puts it on your return by itself. Then it asks
-            what you, or someone else for you, put in (not your employer) and, once money went in for 2025, your coverage and whether you were eligible every month; whether you took
+            what you, or someone else for you, put in (not your employer) and, once money went in for 2025 (or while what you put in isn't entered), your coverage and whether you were eligible every month; whether you took
             money out, how much, and whether all of it paid qualified medical expenses; whether one of the cases it doesn't work out applies
             (box 12, code W, with another year's contributions, money moved from an IRA, excess contributions from earlier years, or a
             contribution under the last-month rule); and whether money went into an Archer MSA for 2025, yours, your employer's or, with family
@@ -512,7 +526,9 @@ export const usTaxBasics: DocTopic = {
             contribution: unless you take it out with its earnings by the due date of your return (with extensions), it is taxed 6% a year on
             Form 5329. The earnings you take out are income for the year you made the contribution in, not the year you take them out
             (Form 1040, line 4b): a contribution for one year made early the next, before the due date of the return, makes its earnings
-            income of the next year. The same goes for a nondeductible contribution you take out instead of reporting it on Form 8606.
+            income of the next year. The same goes for a nondeductible contribution you take out instead of reporting it on Form 8606. If you
+            were under 59½ when you took them out, the earnings also go on Form 5329, lines 1 and 2, with exception 21: no additional tax is
+            owed on them.
           </p>
           <p>
             If you or your spouse are covered by a retirement plan at work, the deduction is smaller as your modified AGI rises: for 2025 it is
@@ -532,15 +548,19 @@ export const usTaxBasics: DocTopic = {
             contributions you can't deduct (it doesn't prepare it). It doesn't work out an excess contribution (Form 5329), a Roth IRA limit
             reduced by a modified AGI over the start of the Roth phase-out, or a traditional IRA distribution in a year with nondeductible
             contributions, partly tax free by Form 8606: the return says so instead, with the excess amount. It doesn't add the earnings
-            you take out with a contribution: the return and Finish say so where they tell you to take one out. The modified AGI it quotes
-            for the Roth phase-out doesn't leave out a conversion or a rollover to a Roth IRA, which it can't tell from other distributions:
-            with IRA distributions or pensions on the return, it says so. Taxi used to leave social security benefits out of the modified
+            you take out with a contribution, or prepare Form 5329 for them when you were under 59½: the return and Finish say so where
+            they tell you to take one out. For the Roth phase-out, box 2a of a Form 1099-R with code G can be a rollover to a Roth IRA,
+            which its modified AGI leaves out, or an in-plan Roth rollover or employer contributions made Roth, which it keeps: when it can
+            change your Roth limit, Deductions asks how much of it went into a Roth IRA, and leaves that out (the traditional IRA's phase-out
+            keeps it all). Taxi can't tell a conversion of an IRA to a Roth IRA from other IRA distributions: with taxable IRA distributions on
+            the return, the modified AGI it quotes still holds any conversion, and it says so. Taxi used to leave social security benefits out of the modified
             AGI of the IRA phase-out, so someone covered by a plan at work could deduct too much (and had the deduction refused when their
             other income was already over the start of the phase-out), to give the spousal limit to the spouse who earns more too, and to
             deny student loan interest to someone who could be claimed but wasn't: if you printed a 2025 US return before this changed,
             check it again. A return already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or California's Form 540
             with Schedule X, when it changes them), which Taxi doesn't prepare. The Roth IRA question is new: a return saved before it was
-            asked shows it on Deductions as still to answer, even if you said No about a traditional IRA.
+            asked shows it on Deductions as still to answer, even if you said No about a traditional IRA. So does the amount of a code G
+            rollover that went into a Roth IRA, where it is asked: an amount left empty is never taken as 0, and 0 is an answer.
           </InApp>
         </>
       ),
@@ -814,7 +834,14 @@ export const usTaxBasics: DocTopic = {
             benefits, interest on U.S. bonds and New York State, local and federal government pensions (not a government 457 deferred compensation
             plan, or the part of a pension from a supplemental annuity funded through salary reduction, unless the Tax Department lists the plan as
             a local government plan, such as the New York City Teachers' Retirement System's 403(b) plan). Someone 59½ or older can exclude up to
-            $20,000 of other pension and IRA income, periodic 457 distributions included. Contributions to New York's 529 college savings program
+            $20,000 of other pension and IRA income, periodic 457 distributions included, but not a direct rollover to a Roth IRA or a Roth account,
+            or employer contributions made Roth (code G on Form 1099-R), which stay taxed, unless a government plan whose pension New York
+            subtracts on line 26 (of New York State or a New York local government, certain New York public authorities, the federal
+            government, a U.S. territory or possession, or the District of Columbia) made the rollover: that is subtracted on line 26, and
+            Income asks how much of box 2a it
+            is, kept apart from the government pension you enter (an amount left empty is never taken as 0). Counting an in-plan Roth rollover
+            in such a plan there, and keeping such a plan's employer contributions made Roth taxed, is Taxi's reading: New York hasn't ruled on
+            either. Contributions to New York's 529 college savings program
             are subtracted too: up to $5,000, or $10,000 on a joint return whichever spouse put the money in.
           </p>
           <p>

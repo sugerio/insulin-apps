@@ -73,6 +73,8 @@ const sourceQuestion = z.strictObject({
   dependant: z.boolean().optional(),
   /** About a number that identifies the person, never the number, or their immigration status: see Question.identifier in rules.ts. */
   identifier: z.boolean().optional(),
+  /** An amount asked as a figure, never left as none by not adding it: see Question.required in rules.ts. */
+  required: z.boolean().optional(),
   parent: z.string().min(1).optional(),
   askedWhen: z
     .union([z.strictObject({ question: z.string().min(1), options: z.array(z.string().min(1)).min(1) }), z.strictObject({ line: z.string().min(1) })])

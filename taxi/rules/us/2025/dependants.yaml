@@ -360,7 +360,8 @@ questions:
     ask: Has a social security number valid for employment
     help: Issued by the due date of the return. The child tax credit needs one; without it, the credit for other dependents may apply.
   # Which number the IRS knows a dependant by when it isn't a social security number valid for employment, never the
-  # number (figures, SUG-4226 §1.2): asked once hasSSN is No, of a dependant the return can count (DEP.dependent). It
+  # number (figures, SUG-4226 §1.2): asked once hasSSN is No, of a dependant the return can count (DEP.dependent), and of
+  # every qualifying person for the care credit, a dependent or not (care.yaml's DEP.careTin; incident SUG-8918, C1). It
   # decides the credit for other dependents (DEP.hasTin) and names Form W-7 (forms.yaml formsToAdd.W7DEP). Never listed
   # on the worksheet, never in a log, a usage count or AI reading (identifier); the option keys mean the same in any year.
   # The help's years (2022, 2023 and 2024) have no placeholder: the 2026 build writes its own.

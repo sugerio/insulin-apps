@@ -150,9 +150,9 @@ describe("the 2025 US rules", () => {
     const care = { paidForCare: true, householdEmployer: false, priorYearCare: false };
     /** A head of household with children of 10 (each with `expenses` of care), or a couple filing jointly. */
     const withCare = (options: Parameters<typeof oneW2>[0] & { expenses?: string }) => {
-      const input = oneW2({ hoh: !options.joint, ...options, answers: { ...care, ...(options.joint ? { spouseNeedsCare: false, studentOrDisabledMonths: "0" } : {}), ...options.answers } });
+      const input = oneW2({ hoh: !options.joint, ...options, answers: { ...care, ...(options.joint ? { spouseNeedsCare: false, careStudentMonths: "0", careDisabledMonths: "0" } : {}), ...options.answers } });
       for (const dependant of input.family.dependants) dependant.answers = { ...dependant.answers, careExpenses: options.expenses ?? "3000" };
-      if (options.joint) input.answers.p2 = { ...input.answers.p2, studentOrDisabledMonths: "0" };
+      if (options.joint) input.answers.p2 = { ...input.answers.p2, careStudentMonths: "0", careDisabledMonths: "0" };
       return input;
     };
     const line = (input: EngineInput, id: string) => new Evaluation(rules, input).line("p1", id).value?.toString() ?? null;
@@ -214,7 +214,7 @@ describe("the 2025 US rules", () => {
     it("count a spouse with no wages who was a student as earning $250 a month, or $500 with two people in care", () => {
       const student = (children: number) => {
         const input = withCare({ wages: "60000", joint: true, dependants: children });
-        input.answers.p2 = { ...input.answers.p2, studentOrDisabledMonths: "9" };
+        input.answers.p2 = { ...input.answers.p2, careStudentMonths: "9" };
         return line(input, "F2441.5");
       };
       expect(student(1)).toBe("2250");
@@ -250,9 +250,11 @@ describe("the 2025 US rules", () => {
       expect(paid.dependants[1]!.estimates.map((item) => item.question)).toEqual(["cantCareForSelf"]);
       // With no benefits, what an account paid isn't asked.
       expect(paid.dependants[0]!.questions).not.toContain("careAccountPaid");
-      // Filing jointly, whether each spouse was a student.
+      // Filing jointly, each spouse's months as a student and unable to care for themselves; never the question the two
+      // replace (incident SUG-8918, C4), whose answer from before is left unread.
       const joint = asked(withCare({ wages: "50000", joint: true, dependants: 1 }));
-      expect(joint.people[1]!.questions).toContain("studentOrDisabledMonths");
+      expect(joint.people[1]!.questions).toEqual(expect.arrayContaining(["careStudentMonths", "careDisabledMonths"]));
+      expect(joint.people[1]!.questions).not.toContain("studentOrDisabledMonths");
     });
 
     it("say what they don't handle instead of giving a total tax", () => {
@@ -261,10 +263,10 @@ describe("the 2025 US rules", () => {
         return { total: result.lines.find((each) => each.id === "F1040.24")?.value ?? null, unhandled: result.unhandled.join(" ") };
       };
       const studentWithWages = withCare({ wages: "60000", joint: true, dependants: 1 });
-      studentWithWages.answers.p1 = { ...studentWithWages.answers.p1, studentOrDisabledMonths: "3" };
+      studentWithWages.answers.p1 = { ...studentWithWages.answers.p1, careStudentMonths: "6" };
       const bothStudents = withCare({ wages: "0", joint: true, dependants: 1 });
-      bothStudents.answers.p1 = { ...bothStudents.answers.p1, studentOrDisabledMonths: "3" };
-      bothStudents.answers.p2 = { ...bothStudents.answers.p2, studentOrDisabledMonths: "3" };
+      bothStudents.answers.p1 = { ...bothStudents.answers.p1, careStudentMonths: "6" };
+      bothStudents.answers.p2 = { ...bothStudents.answers.p2, careStudentMonths: "6" };
       bothStudents.slips = [];
       const cases: [string, EngineInput, RegExp][] = [
         ["a household employee", withCare({ wages: "50000", answers: { householdEmployer: true } }), /Schedule H/],

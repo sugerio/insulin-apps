@@ -214,11 +214,12 @@ questions:
     # SUG-8913).
     help: >-
       A capital loss carries over from {lastYear} when your {lastYear} Schedule D, line 21, is a loss and either it is
-      smaller than the loss on line 16 (more than the $3,000, or $1,500 filing separately, you could deduct), or your
-      {lastYear} Form 1040, line 15, would be less than zero if it could be. Work it out with the Capital Loss Carryover
-      Worksheet in the {year} Instructions for Schedule D, from your {lastYear} return: your {lastYear} Schedule D's
-      lines 6 and 14 show the carryover into {lastYear}, not out of it. A carryover from a joint return you now file
-      separately from is deducted only on the return of the spouse who had the loss.
+      smaller than the loss on line 16 (more than you could deduct: $3,000, or $1,500 filing separately or as head of
+      household only because your spouse was a nonresident alien), or your {lastYear} Form 1040, line 15, would be less
+      than zero if it could be. Work it out with the Capital Loss Carryover Worksheet in the {year} Instructions for
+      Schedule D, from your {lastYear} return: your {lastYear} Schedule D's lines 6 and 14 show the carryover into
+      {lastYear}, not out of it. A carryover from a joint return you now file separately from is deducted only on the
+      return of the spouse who had the loss.
     default: false
   shortLossCarryover:
     type: money
@@ -387,10 +388,19 @@ lines:
   SD.16:
     label: Capital gain or loss
     formula: "line.SD.7 + line.SD.15"
+  # Married filing separately's limit, or a married head of household's who isn't unmarried under 7703(b)
+  # (US.marriedNotJoint), read only where it can matter: a loss over $1,500. The carryover to next year, not worked out
+  # here, starts from this line, so it follows.
   SD.21:
     label: Capital loss deducted
-    formula: "if(line.SD.16 >= 0, 0, max(line.SD.16, 0 - if(line.US.separate == 1, param.capitalLossLimitSeparate, param.capitalLossLimit)))"
-    source: "Schedule D, line 21: the smaller loss of line 16 or ($3,000), ($1,500) if married filing separately"
+    formula: >-
+      if(line.SD.16 >= 0, 0, max(line.SD.16, 0 - if(if(line.US.separate == 1, 1,
+      if(line.SD.16 < 0 - param.capitalLossLimitSeparate, line.US.marriedNotJoint, 0)) == 1, param.capitalLossLimitSeparate, param.capitalLossLimit)))
+    source: >-
+      Schedule D, line 21: the smaller loss of line 16 or ($3,000), ($1,500) if married filing separately; IRC 1211(b)(1):
+      "$3,000 ($1,500 in the case of a married individual filing a separate return)", which Chengjun Yuan's answer to Q1
+      of SUG-10060 (incident SUG-10080) also gives a head of household only through a nonresident-alien spouse
+      (US.marriedNotJoint)
   F1040.7a:
     label: Capital gain or loss
     formula: "if(line.US.scheduleD == 1, if(line.SD.16 >= 0, line.SD.16, line.SD.21), line.US.capitalGainDistributions)"

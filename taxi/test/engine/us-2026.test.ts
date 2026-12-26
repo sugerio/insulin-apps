@@ -1026,18 +1026,18 @@ describe("the law's changes for 2026", () => {
     expect(value(input, "SA.8d")).toBe("600");
     lender.boxes["2"] = "760000";
     expect(person(input).unhandled).toContain(
-      "Mortgage insurance premiums on a loan of more than $750,000, or on a loan not used to buy, build or improve the home, aren't worked out by this app",
+      "Mortgage insurance premiums on a loan of more than $750,000 ($375,000 married filing separately, or as head of household only through a nonresident-alien spouse), or on a loan not used to buy, build or improve the home, aren't worked out by this app",
     );
     // A loan not used to buy, build or improve the home, of any size, is refused too (PR #92's review, F16).
     lender.boxes["2"] = "200000";
-    expect(person(input).unhandled).not.toContain("Mortgage insurance premiums on a loan of more than $750,000, or on a loan not used to buy, build or improve the home, aren't worked out by this app");
-    expect(person(answering(input, "p1", { mortgageQualifies: "no" })).unhandled).toContain("Mortgage insurance premiums on a loan of more than $750,000, or on a loan not used to buy, build or improve the home, aren't worked out by this app");
+    expect(person(input).unhandled).not.toContain("Mortgage insurance premiums on a loan of more than $750,000 ($375,000 married filing separately, or as head of household only through a nonresident-alien spouse), or on a loan not used to buy, build or improve the home, aren't worked out by this app");
+    expect(person(answering(input, "p1", { mortgageQualifies: "no" })).unhandled).toContain("Mortgage insurance premiums on a loan of more than $750,000 ($375,000 married filing separately, or as head of household only through a nonresident-alien spouse), or on a loan not used to buy, build or improve the home, aren't worked out by this app");
     // On a joint return the two spouses' loans count together: $600,000 and $200,000 are over $750,000.
     const joint = golden("us-2026", "itemized-joint").input;
     joint.slips.push({ id: "p2-m1098", person: "p2", type: "F1098", issuer: "Other Lender", boxes: { 1: "6000", 2: "200000", 5: "900" } });
-    expect(person(joint).unhandled).toContain("Mortgage insurance premiums on a loan of more than $750,000, or on a loan not used to buy, build or improve the home, aren't worked out by this app");
+    expect(person(joint).unhandled).toContain("Mortgage insurance premiums on a loan of more than $750,000 ($375,000 married filing separately, or as head of household only through a nonresident-alien spouse), or on a loan not used to buy, build or improve the home, aren't worked out by this app");
     joint.slips.at(-1)!.boxes["2"] = "100000";
-    expect(person(joint).unhandled).not.toContain("Mortgage insurance premiums on a loan of more than $750,000, or on a loan not used to buy, build or improve the home, aren't worked out by this app");
+    expect(person(joint).unhandled).not.toContain("Mortgage insurance premiums on a loan of more than $750,000 ($375,000 married filing separately, or as head of household only through a nonresident-alien spouse), or on a loan not used to buy, build or improve the home, aren't worked out by this app");
   });
 
   it("asks whether the mortgages qualify only with mortgage interest or insurance on the return", () => {
@@ -1899,9 +1899,11 @@ describe("Schedule 1-A for a married head of household without a joint return (i
 
 describe("The education credits for a married head of household without a joint return (incident SUG-10080, SUG-10079 B1)", () => {
   // IRC 25A(g)(6): a married individual (within 7703) takes the American opportunity and lifetime learning credits only
-  // on a joint return, the same test as Schedule 1-A's (US.marriedNotJoint). education-hoh-nra-spouse-aotc: head of
-  // household through a son of 19 at home all year, the spouse a nonresident alien who lived there the last 6 months
-  // (route i). Student loan interest isn't in this change (SUG-10060 §B.3, Q1).
+  // on a joint return, the same test as Schedule 1-A's (US.marriedNotJoint); and the 8863 instructions' item 3 takes
+  // them from anyone whose spouse was a nonresident alien, living apart or not (Chengjun Yuan's answer to Q2 of
+  // SUG-10060 §B.3; SUG-10256). education-hoh-nra-spouse-aotc: head of household through a son of 19 at home all year,
+  // the spouse a nonresident alien who lived there the last 6 months (route i). Student loan interest stays allowed
+  // (Q1: Pub. 970).
   const evaluate = (input: EngineInput, yearRules = rules) => new Evaluation(yearRules, input);
   const lines = (evaluation: Evaluation, ids: string[]) => Object.fromEntries(ids.map((id) => [id, evaluation.line("p1", id).value?.toString() ?? null]));
   const b1 = () => structuredClone(golden("us-2026", "education-hoh-nra-spouse-aotc").input);
@@ -1922,13 +1924,27 @@ describe("The education credits for a married head of household without a joint 
     });
   });
 
-  it("keeps the credits of someone unmarried under 7703(b), nonresident-alien spouse or not (route iii)", () => {
-    // The Code's result; the 8863 instructions' item 3 would deny it (SUG-10060 §B.3, Q2, open). AOTC on 6,000:
-    // 2,000 + 25% of 2,000 = 2,500, 40% of it refundable; the lifetime learning credit 20% of 6,000.
+  it("takes the credits from someone unmarried under 7703(b) whose spouse was a nonresident alien (route iii), and keeps them on route (ii)", () => {
+    // Item 3 of the 8863 instructions, which Chengjun Yuan's answer to Q2 follows over IRC 25A(g)(6) with 7703(b).
     const apart = b1();
     apart.answers.p1 = { ...apart.answers.p1, livedApartLastSixMonths: true } as EngineInput["answers"][string];
-    expect(lines(evaluate(apart), ["US.livingApart", ...CREDITS])).toEqual({
+    const none = { "F8863.1": "0", "F8863.10": "0", "S3.3": "0", "F1040.29": "0" };
+    expect(lines(evaluate(apart), ["US.livingApart", "US.hohNraSpouse", ...CREDITS])).toEqual({
       "US.livingApart": "1",
+      "US.hohNraSpouse": "1",
+      "US.marriedNotJoint": "0",
+      "US.educationAllowed": "0",
+      ...none,
+    });
+    expect(lines(evaluate(credit(structuredClone(apart), "llc")), ["F8863.10", "S3.3", "F1040.29"])).toEqual({ "F8863.10": "0", "S3.3": "0", "F1040.29": "0" });
+    // A spouse who isn't a nonresident alien (route ii), whom neither change reaches: AOTC on 6,000 is 2,000 + 25% of
+    // 2,000 = 2,500, 40% of it refundable; the lifetime learning credit 20% of 6,000.
+    const resident = structuredClone(apart);
+    resident.answers.p1 = { ...resident.answers.p1, spouseNonresidentAlien: false } as EngineInput["answers"][string];
+    expect(lines(evaluate(resident), ["US.hoh", "US.livingApart", "US.hohNraSpouse", ...CREDITS])).toEqual({
+      "US.hoh": "1",
+      "US.livingApart": "1",
+      "US.hohNraSpouse": "0",
       "US.marriedNotJoint": "0",
       "US.educationAllowed": "1",
       "F8863.1": "2500",
@@ -1936,32 +1952,59 @@ describe("The education credits for a married head of household without a joint 
       "S3.3": "1500",
       "F1040.29": "1000",
     });
-    expect(lines(evaluate(credit(apart, "llc")), ["F8863.10", "S3.3", "F1040.29"])).toEqual({ "F8863.10": "6000", "S3.3": "1200", "F1040.29": "0" });
-    // The same with a spouse who isn't a nonresident alien (route ii), whom the change never reached.
-    const resident = structuredClone(apart);
-    resident.answers.p1 = { ...resident.answers.p1, spouseNonresidentAlien: false } as EngineInput["answers"][string];
-    expect(lines(evaluate(resident), ["US.hoh", "US.livingApart", ...CREDITS])).toEqual({ "US.hoh": "1", ...lines(evaluate(apart), ["US.livingApart", ...CREDITS]) });
+    expect(lines(evaluate(credit(resident, "llc")), ["F8863.10", "S3.3", "F1040.29"])).toEqual({ "F8863.10": "6000", "S3.3": "1200", "F1040.29": "0" });
   });
 
-  it("asks whether they lived apart only of someone who paid for education", () => {
+  it("keeps route (iii)'s Schedule 1-A deductions while it takes the credit away (education-hoh-nra-spouse-apart-aotc)", () => {
+    const apart = golden("us-2026", "education-hoh-nra-spouse-apart-aotc").input;
+    expect(lines(evaluate(apart), ["US.marriedNotJoint", "US.educationAllowed", "S1A.21", "F1040.13b", "S3.3", "F1040.29"])).toEqual({
+      "US.marriedNotJoint": "0",
+      "US.educationAllowed": "0",
+      "S1A.21": "3000",
+      "F1040.13b": "3000",
+      "S3.3": "0",
+      "F1040.29": "0",
+    });
+  });
+
+  it("takes the credits from a head of household whose spouse, prepared here, wasn't a resident all year", () => {
+    // The spouse's own return in the year says it (person.residentAllYear, as F8960.14 reads it): living apart with the
+    // son (7703(b)), head of household, no credit; a spouse who was a resident all year leaves the credit.
+    const withSpouse = (residentAllYear: boolean) => {
+      const input = b1();
+      input.answers.p1 = { ...input.answers.p1, livedApartLastSixMonths: true } as EngineInput["answers"][string];
+      delete input.answers.p1!.spouseNonresidentAlien;
+      input.people.push({ id: "p2", role: "spouse", province: "FL", residentAllYear, name: "Kai Wells", birthDate: "1978-08-08" } as EngineInput["people"][number]);
+      input.answers.p2 = { ...NO, hasWages: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", hasValidSSN: true } as EngineInput["answers"][string];
+      return evaluate(input);
+    };
+    expect(lines(withSpouse(false), ["US.hoh", "US.livingApart", "US.hohNraSpouse", "US.educationAllowed", "S3.3", "F1040.29"])).toEqual({
+      "US.hoh": "1",
+      "US.livingApart": "1",
+      "US.hohNraSpouse": "1",
+      "US.educationAllowed": "0",
+      "S3.3": "0",
+      "F1040.29": "0",
+    });
+    expect(lines(withSpouse(true), ["US.hohNraSpouse", "US.educationAllowed", "S3.3", "F1040.29"])).toEqual({ "US.hohNraSpouse": "0", "US.educationAllowed": "1", "S3.3": "1500", "F1040.29": "1000" });
+  });
+
+  it("never asks whether they lived apart for the credits, nor the expenses on either route through a nonresident-alien spouse", () => {
     const unanswered = b1();
     delete unanswered.answers.p1!.livedApartLastSixMonths;
     const person = (input: EngineInput) => evaluate(input).result().people[0]!;
-    expect(person(unanswered).questions).toContain("livedApartLastSixMonths");
-    expect(person(unanswered).missing.map((item) => item.question)).toContain("livedApartLastSixMonths");
-    expect(evaluate(unanswered).line("p1", "S3.3").status).toBe("missing");
-    // No (route i): the expenses and the credit aren't asked; Yes (route iii): they are.
-    const asked = (livedApart: boolean) => {
+    expect(person(unanswered).questions).not.toContain("livedApartLastSixMonths");
+    expect(person(unanswered).missing).toEqual([]);
+    expect(lines(evaluate(unanswered), ["US.educationAllowed", "S3.3"])).toEqual({ "US.educationAllowed": "0", "S3.3": "0" });
+    // No (route i) or Yes (route iii): the expenses and the credit aren't asked; with a spouse who isn't a nonresident
+    // alien, living apart (route ii), they are.
+    const asked = (livedApart: boolean, nonresidentAlien = true) => {
       const input = b1();
-      input.answers.p1 = { ...input.answers.p1, livedApartLastSixMonths: livedApart } as EngineInput["answers"][string];
+      input.answers.p1 = { ...input.answers.p1, livedApartLastSixMonths: livedApart, spouseNonresidentAlien: nonresidentAlien } as EngineInput["answers"][string];
       const result = evaluate(input).result();
       return [...result.people[0]!.questions, ...result.dependants[0]!.questions].filter((each) => ["educationExpenses", "studentExpenses", "studentCredit"].includes(each));
     };
-    expect([asked(false), asked(true)]).toEqual([[], ["educationExpenses", "studentExpenses", "studentCredit"]]);
-    // No education and nothing for Schedule 1-A: no new question for this married head of household.
-    unanswered.answers.p1 = { ...unanswered.answers.p1, paidForEducation: false } as EngineInput["answers"][string];
-    expect(person(unanswered).questions).not.toContain("livedApartLastSixMonths");
-    expect(person(unanswered).missing).toEqual([]);
+    expect([asked(false), asked(true), asked(true, false)]).toEqual([[], [], ["educationExpenses", "studentExpenses", "studentCredit"]]);
   });
 
   it("fixes 2025 through the rule it shares, and leaves the student loan interest deduction as it was", () => {
@@ -1985,14 +2028,15 @@ describe("The education credits for a married head of household without a joint 
   });
 
   it("prints Form 8863 and says what its credit needs only where the credit is taken (2025, whose forms are out)", () => {
-    // The son applying for an ITIN with Form W-7: route (i) prints no Form 8863 or Schedule 3 and says nothing of the
-    // education credit's ITIN (forms.yaml W7DEPEDU); route (iii) does both. Form W-7 is still to add on either.
-    const printed = (livedApart: boolean) => {
+    // The son applying for an ITIN with Form W-7: routes (i) and (iii) print no Form 8863 or Schedule 3 and say nothing
+    // of the education credit's ITIN (forms.yaml W7DEPEDU); route (ii), a spouse who isn't a nonresident alien, does
+    // both. Form W-7 is still to add on each.
+    const printed = (livedApart: boolean, nonresidentAlien = true) => {
       const input = b1();
       input.year = 2025;
       input.family.dependants[0]!.birthDate = "2006-09-09";
       input.family.dependants[0]!.answers = { ...input.family.dependants[0]!.answers, hasSSN: false, dependantTin: "applying" };
-      input.answers.p1 = { ...input.answers.p1, livedApartLastSixMonths: livedApart } as EngineInput["answers"][string];
+      input.answers.p1 = { ...input.answers.p1, livedApartLastSixMonths: livedApart, spouseNonresidentAlien: nonresidentAlien } as EngineInput["answers"][string];
       const evaluation = evaluate(input, rules2025);
       return {
         forms: fillForms(rules2025, evaluation, "p1", personalFacts(evaluation.input, "p1", { joint: false })).map((each) => each.form.id),
@@ -2002,7 +2046,243 @@ describe("The education credits for a married head of household without a joint 
     };
     const itin = "The education credit for Sam Wells's courses needs Sam Wells's ITIN. It counts as issued in time if this application is made by the return's due date (with extensions) and the IRS issues the ITIN from it";
     expect(printed(false)).toEqual({ forms: ["F1040", "S8812"], toAdd: ["Form W-7"], notes: [] });
-    expect(printed(true)).toEqual({ forms: ["F1040", "S3", "S8812", "F8863"], toAdd: ["Form W-7"], notes: [itin] });
+    expect(printed(true)).toEqual({ forms: ["F1040", "S8812"], toAdd: ["Form W-7"], notes: [] });
+    expect(printed(true, false)).toEqual({ forms: ["F1040", "S3", "S8812", "F8863"], toAdd: ["Form W-7"], notes: [itin] });
+  });
+});
+
+describe("The Code's married amounts for a married head of household through a nonresident-alien spouse (incident SUG-10080, SUG-10256)", () => {
+  // Chengjun Yuan's answer to Q1 of SUG-10060 §B.3: a married head of household who isn't unmarried under 7703(b)
+  // (routes i and iv, US.marriedNotJoint) takes the Code's amounts for "a married individual filing a separate return":
+  // the state and local tax limit, the mortgage debt limit and 2026's mortgage insurance phase-out, the capital loss limit
+  // and the AMT's 26% band. Routes (ii) and (iii), unmarried under 7703(b), keep head of household's, and so do the AMT
+  // exemption and student loan interest. The cases are SUG-10254's (C1 to C9), each worked by hand there.
+  const evaluate = (input: EngineInput, yearRules = rules) => new Evaluation(yearRules, input);
+  const lines = (input: EngineInput, ids: string[], yearRules = rules) => {
+    const evaluation = evaluate(input, yearRules);
+    return Object.fromEntries(ids.map((id) => [id, evaluation.line("p1", id).value?.toString() ?? null]));
+  };
+  const answering = (input: EngineInput, answers: Record<string, unknown>) => {
+    const changed = structuredClone(input);
+    changed.answers.p1 = { ...changed.answers.p1, ...answers } as EngineInput["answers"][string];
+    return changed;
+  };
+  const CHILD = {
+    id: "d1",
+    name: "Noa Example",
+    birthDate: "2014-01-20",
+    answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false },
+  };
+  /** A case of SUG-10254 with a child at home all year instead, the spouse a nonresident alien (i, iii) or not (ii), living apart (ii, iii) or not (i). */
+  const route = (input: EngineInput, which: "i" | "ii" | "iii") => {
+    const changed = answering(input, { livedApartLastSixMonths: which !== "i", spouseNonresidentAlien: which !== "ii" });
+    changed.family.dependants = [structuredClone(CHILD)] as EngineInput["family"]["dependants"];
+    return changed;
+  };
+  const C = (name: string) => structuredClone(golden("us-2026", name).input);
+  // Route (iv): C6, a U.S. citizen in Canada with no exclusion, living with the nonresident-alien spouse.
+  const abroad = () => C("capital-loss-abroad-hoh-nra-spouse");
+  const ITEMIZED = { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "0", itemNoncashGifts: "0" };
+
+  it("takes married filing separately's state and local tax limit on routes (i) and (iv), and head of household's on (ii) and (iii)", () => {
+    const salt = C("salt-hoh-nra-spouse");
+    const ids = ["US.marriedNotJoint", "US.saltSeparate", "SA.saltLimit", "SA.5e"];
+    expect(lines(salt, ids)).toEqual({ "US.marriedNotJoint": "1", "US.saltSeparate": "1", "SA.saltLimit": "20200", "SA.5e": "20200" });
+    expect(lines(route(salt, "i"), ids)).toEqual({ "US.marriedNotJoint": "1", "US.saltSeparate": "1", "SA.saltLimit": "20200", "SA.5e": "20200" });
+    for (const which of ["ii", "iii"] as const) {
+      expect(lines(route(salt, which), ids), which).toEqual({ "US.marriedNotJoint": "0", "US.saltSeparate": "0", "SA.saltLimit": "40400", "SA.5e": "26000" });
+    }
+    // Abroad, real estate taxes of 26,000 on modified AGI 78,500: half the 40,400 on route (iv), all of it on route (iii).
+    const taxes = answering(abroad(), { ...ITEMIZED, itemRealEstateTax: "26000" });
+    expect(lines(taxes, ["US.abroad", ...ids])).toEqual({ "US.abroad": "1", "US.marriedNotJoint": "1", "US.saltSeparate": "1", "SA.saltLimit": "20200", "SA.5e": "20200" });
+    expect(lines(route(taxes, "iii"), ids)).toEqual({ "US.marriedNotJoint": "0", "US.saltSeparate": "0", "SA.saltLimit": "40400", "SA.5e": "26000" });
+  });
+
+  it("takes the separate return's threshold and halves the $10,000 floor too", () => {
+    // Wages of 600,000: head of household's limit is 40,400 less 30% of the 95,000 over 505,000, 11,900; the separate
+    // return's is 40,400 less 30% of the 347,500 over 252,500, below the floor, so 10,000, halved to 5,000 (IRC
+    // 164(b)(7)(B)(iii) with (b)(6); the worksheet's lines 9 and 10).
+    const high = C("salt-hoh-nra-spouse");
+    for (const box of ["1", "5"]) high.slips[0]!.boxes[box] = "600000";
+    expect(lines(high, ["F1040.11a", "SA.saltLimit", "SA.5e"])).toEqual({ "F1040.11a": "600000", "SA.saltLimit": "5000", "SA.5e": "5000" });
+    expect(lines(route(high, "iii"), ["SA.saltLimit", "SA.5e"])).toEqual({ "SA.saltLimit": "11900", "SA.5e": "11900" });
+  });
+
+  it("limits a capital loss to $1,500 on routes (i) and (iv), and to $3,000 on (ii) and (iii)", () => {
+    const loss = C("capital-loss-hoh-nra-spouse");
+    expect(lines(loss, ["SD.16", "SD.21", "F1040.7a"])).toEqual({ "SD.16": "-5000", "SD.21": "-1500", "F1040.7a": "-1500" });
+    expect(lines(route(loss, "i"), ["SD.21"])).toEqual({ "SD.21": "-1500" });
+    for (const which of ["ii", "iii"] as const) expect(lines(route(loss, which), ["SD.21", "F1040.7a"]), which).toEqual({ "SD.21": "-3000", "F1040.7a": "-3000" });
+    expect(lines(abroad(), ["US.marriedNotJoint", "SD.16", "SD.21"])).toEqual({ "US.marriedNotJoint": "1", "SD.16": "-4000", "SD.21": "-1500" });
+    expect(lines(route(abroad(), "iii"), ["US.marriedNotJoint", "SD.21"])).toEqual({ "US.marriedNotJoint": "0", "SD.21": "-3000" });
+  });
+
+  it("refuses mortgage interest on more than $375,000 of debt on route (i), and not on (ii) or (iii)", () => {
+    const debt = C("mortgage-debt-hoh-nra-spouse");
+    const refusal =
+      "Mortgage interest on more than $750,000 of debt ($375,000 married filing separately, or as head of household only through a nonresident-alien spouse), or on a loan not used to buy, build or improve the home, is limited with Pub. 936, which this app doesn't work out";
+    expect(evaluate(debt).result().people[0]!.unhandled).toContain(refusal);
+    expect(lines(debt, ["US.mortgageDebtSeparate", "SA.8a"])).toEqual({ "US.mortgageDebtSeparate": "1", "SA.8a": null });
+    for (const which of ["ii", "iii"] as const) {
+      expect(evaluate(route(debt, which)).result().people[0]!.unhandled, which).not.toContain(refusal);
+      expect(lines(route(debt, which), ["US.mortgageDebtSeparate", "SA.8a"]), which).toEqual({ "US.mortgageDebtSeparate": "0", "SA.8a": "24000" });
+    }
+  });
+
+  it("phases out mortgage insurance premiums from $50,000 of AGI in $500 steps on route (i), and refuses them over $375,000 of debt", () => {
+    // AGI 52,250: 2,250 over, five $500 steps (the last a fraction), 50% off (C3); exactly 50,000, nothing off (C9).
+    const premiums = C("mortgage-insurance-hoh-nra-spouse");
+    expect(lines(premiums, ["F1040.11a", "SA.8d"])).toEqual({ "F1040.11a": "52250", "SA.8d": "600" });
+    for (const which of ["ii", "iii"] as const) expect(lines(route(premiums, which), ["SA.8d"]), which).toEqual({ "SA.8d": "1200" });
+    expect(lines(C("mortgage-insurance-hoh-nra-spouse-50000"), ["F1040.11a", "SA.8d"])).toEqual({ "F1040.11a": "50000", "SA.8d": "1200" });
+    const refusal =
+      "Mortgage insurance premiums on a loan of more than $750,000 ($375,000 married filing separately, or as head of household only through a nonresident-alien spouse), or on a loan not used to buy, build or improve the home, aren't worked out by this app";
+    const bigLoan = structuredClone(premiums);
+    bigLoan.slips.find((slip) => slip.type === "F1098")!.boxes["2"] = "400000";
+    expect(evaluate(bigLoan).result().people[0]!.unhandled).toContain(refusal);
+    expect(evaluate(route(bigLoan, "iii")).result().people[0]!.unhandled).not.toContain(refusal);
+  });
+
+  it("taxes AMT income over $122,250 at 28% on routes (i) and (iv), and keeps head of household's exemption", () => {
+    const amt = C("amt-hoh-nra-spouse");
+    const ids = ["F6251.5", "F6251.6", "US.amtBandSeparate", "F6251.18", "F6251.39", "F6251.11"];
+    expect(lines(amt, ids)).toEqual({ "F6251.5": "90100", "F6251.6": "139900", "US.amtBandSeparate": "1", "F6251.18": "33927", "F6251.39": "36727", "F6251.11": "15336" });
+    expect(lines(route(amt, "i"), ["F6251.18", "F6251.39"])).toEqual({ "F6251.18": "33927", "F6251.39": "36727" });
+    expect(lines(route(amt, "iii"), ids)).toEqual({ "F6251.5": "90100", "F6251.6": "139900", "US.amtBandSeparate": "0", "F6251.18": "33774", "F6251.39": "36374", "F6251.11": "15183" });
+    // Abroad, 150,000 of private activity bond interest: line 4 54,350 + 24,150 + 150,000 = 228,500, line 6 138,400,
+    // 28% less 2,445 = 36,307 on route (iv); on route (iii) the loss of 3,000 leaves line 6 136,900, at 26% 35,594.
+    const bonds = answering(abroad(), { hasInterest: true, foreignIncomeBeyond1099: false });
+    bonds.slips.push({ id: "p1-int-0", person: "p1", type: "INT", issuer: "Example Municipal Fund", boxes: { 8: "150000", 9: "150000" } });
+    expect(lines(bonds, ["F6251.4", "F6251.6", "F6251.39"])).toEqual({ "F6251.4": "228500", "F6251.6": "138400", "F6251.39": "36307" });
+    expect(lines(route(bonds, "iii"), ["F6251.6", "F6251.39"])).toEqual({ "F6251.6": "136900", "F6251.39": "35594" });
+  });
+
+  // Route (iv) with Form 2555: abroad-feie-amt-worksheet's income (130,000 excluded), married to a nonresident alien and
+  // head of household through a parent, as C6.
+  const abroadExcluding = () => {
+    const feie = C("abroad-feie-amt-worksheet");
+    const married = abroad();
+    feie.family = married.family;
+    feie.answers.p1 = { ...married.answers.p1, ...feie.answers.p1 } as EngineInput["answers"][string];
+    return feie;
+  };
+
+  it("takes the separate return's 26% band on Form 6251 line 7's worksheet with Form 2555 on route (iv), and head of household's on (iii)", () => {
+    // The 6251 instructions' Foreign Earned Income Tax Worksheet—Line 7 taxes line 6 plus the excluded income, less the
+    // excluded income, at the AMT rates (line 4 and line 5 each "$122,250 or less if married filing separately"). Line 6
+    // 237,100: line 3 367,100 x 28% - 2,445 = 100,343, line 5 130,000 x 28% - 2,445 = 33,955, line 6 66,388; head of
+    // household's band, 367,100 x 28% - 4,890 = 97,898 less 130,000 x 26% = 33,800, gives 64,098.
+    const feie = abroadExcluding();
+    const ids = ["US.marriedNotJoint", "F6251.6", "AMTFEIW.3", "US.amtBandSeparate", "AMTFEIW.4", "AMTFEIW.5", "AMTFEIW.6", "F6251.7"];
+    expect(lines(feie, ids)).toEqual({ "US.marriedNotJoint": "1", "F6251.6": "237100", "AMTFEIW.3": "367100", "US.amtBandSeparate": "1", "AMTFEIW.4": "100343", "AMTFEIW.5": "33955", "AMTFEIW.6": "66388", "F6251.7": "66388" });
+    expect(lines(route(feie, "iii"), ids)).toEqual({ "US.marriedNotJoint": "0", "F6251.6": "237100", "AMTFEIW.3": "367100", "US.amtBandSeparate": "0", "AMTFEIW.4": "97898", "AMTFEIW.5": "33800", "AMTFEIW.6": "64098", "F6251.7": "64098" });
+    // Line 6 of 1,000 (interest of 50,000 and private activity bond interest of 41,100, less the 90,100 exemption) is
+    // under the band, but line 3, 131,000, is over it: 131,000 x 28% - 2,445 = 34,235 less 33,955 is 280, where head of
+    // household's band gives 34,060 - 33,800 = 260.
+    feie.slips[0]!.boxes = { 1: "50000", 8: "41100", 9: "41100" };
+    expect(lines(feie, ["F6251.6", "AMTFEIW.3", "US.amtBandSeparate", "AMTFEIW.6"])).toEqual({ "F6251.6": "1000", "AMTFEIW.3": "131000", "US.amtBandSeparate": "1", "AMTFEIW.6": "280" });
+    expect(lines(route(feie, "iii"), ["US.amtBandSeparate", "AMTFEIW.6"])).toEqual({ "US.amtBandSeparate": "0", "AMTFEIW.6": "260" });
+  });
+
+  it("asks whether they lived apart only where an amount can differ", () => {
+    // Route (i) with a child at home: real estate taxes of 26,000 make the SALT limit depend on it, 20,200 (the separate
+    // return's limit up to 252,500 of modified AGI) and 5,000 don't; at wages of 600,000, where that limit is 5,000, 6,000
+    // do. A net capital loss of 5,000 does, one of 1,500 doesn't.
+    const asked = (input: EngineInput) => evaluate(input).result().people[0]!.questions.includes("livedApartLastSixMonths");
+    const unanswered = (input: EngineInput) => {
+      const changed = route(input, "i");
+      delete changed.answers.p1!.livedApartLastSixMonths;
+      return changed;
+    };
+    const salt = unanswered(C("salt-hoh-nra-spouse"));
+    expect([asked(salt), evaluate(salt).line("p1", "SA.saltLimit").status]).toEqual([true, "missing"]);
+    const small = answering(salt, { itemRealEstateTax: "5000" });
+    expect([asked(small), lines(small, ["SA.5e"])]).toEqual([false, { "SA.5e": "5000" }]);
+    const atLimit = answering(salt, { itemRealEstateTax: "20200" });
+    expect([asked(atLimit), lines(atLimit, ["US.saltLimitSeparate", "SA.5e"])]).toEqual([false, { "US.saltLimitSeparate": "20200", "SA.5e": "20200" }]);
+    const overLimit = answering(salt, { itemRealEstateTax: "20200.01" });
+    expect([asked(overLimit), evaluate(overLimit).line("p1", "SA.5e").status]).toEqual([true, "missing"]);
+    const highIncome = answering(salt, { itemRealEstateTax: "6000" });
+    expect(asked(highIncome)).toBe(false);
+    for (const box of ["1", "5"]) highIncome.slips[0]!.boxes[box] = "600000";
+    expect([asked(highIncome), lines(highIncome, ["US.saltLimitSeparate"])]).toEqual([true, { "US.saltLimitSeparate": "5000" }]);
+    expect(evaluate(highIncome).line("p1", "SA.5e").status).toBe("missing");
+    const loss = unanswered(C("capital-loss-hoh-nra-spouse"));
+    expect(asked(loss)).toBe(true);
+    loss.slips.find((slip) => slip.boxes.CAT === "A")!.boxes["1D"] = "9000";
+    loss.slips.find((slip) => slip.boxes.CAT === "D")!.boxes["1D"] = "14500";
+    expect([asked(loss), lines(loss, ["SD.16", "SD.21"])]).toEqual([false, { "SD.16": "-1500", "SD.21": "-1500" }]);
+  });
+
+  it("asks it at mortgage debt, mortgage insurance and AMT income just over the separate return's amounts, not at them", () => {
+    // Each on route (i) with a child at home and the question unanswered, real estate taxes at 5,000 so the SALT limit
+    // can't bind. Tax-exempt interest of 13,000 (Form 1099-INT box 8, not in AGI) is over the earned income credit's
+    // investment income limit, so the credit, which asks it of a married head of household with a child, doesn't.
+    const asked = (input: EngineInput) => evaluate(input).result().people[0]!.questions.includes("livedApartLastSixMonths");
+    const unanswered = (name: string, answers: Record<string, unknown> = {}) => {
+      const changed = answering(route(C(name), "i"), answers);
+      delete changed.answers.p1!.livedApartLastSixMonths;
+      return changed;
+    };
+    // Mortgage debt of exactly 375,000: the interest is deducted on either route; 375,001 asks, as the interest is refused on route (i).
+    const debt = unanswered("mortgage-debt-hoh-nra-spouse", { itemRealEstateTax: "5000" });
+    debt.slips.find((slip) => slip.type === "F1098")!.boxes["2"] = "375000";
+    expect([asked(debt), lines(debt, ["SA.8a"])]).toEqual([false, { "SA.8a": "24000" }]);
+    debt.slips.find((slip) => slip.type === "F1098")!.boxes["2"] = "375001";
+    expect([asked(debt), evaluate(debt).line("p1", "SA.8a").status]).toEqual([true, "missing"]);
+    // Mortgage insurance at an AGI of exactly 50,000: all of it on either route; at 50,000.01 it asks.
+    const premiums = unanswered("mortgage-insurance-hoh-nra-spouse-50000", { itemRealEstateTax: "5000", hasInterest: true, foreignIncomeBeyond1099: false });
+    premiums.slips.push({ id: "p1-int-0", person: "p1", type: "INT", issuer: "Example Municipal Fund", boxes: { 8: "13000" } });
+    expect([asked(premiums), lines(premiums, ["US.eicEligible", "F1040.11a", "SA.8d"])]).toEqual([false, { "US.eicEligible": "0", "F1040.11a": "50000", "SA.8d": "1200" }]);
+    premiums.slips[0]!.boxes["1"] = "50000.01";
+    expect([asked(premiums), evaluate(premiums).line("p1", "SA.8d").status]).toEqual([true, "missing"]);
+    // At an AGI of 109,000 head of household's nine $1,000 steps leave 10% of the premiums, the separate return nothing,
+    // so it asks; over 109,000 nothing is left either way, so it doesn't.
+    premiums.slips[0]!.boxes["1"] = "109000";
+    expect([asked(premiums), evaluate(premiums).line("p1", "SA.8d").status]).toEqual([true, "missing"]);
+    premiums.slips[0]!.boxes["1"] = "109000.01";
+    expect([asked(premiums), lines(premiums, ["SA.8d"])]).toEqual([false, { "SA.8d": "0" }]);
+    // Form 6251 line 6 of exactly 122,250 (C5 with 62,350 of private activity bond interest): 26% on either route,
+    // 31,785; a dollar more asks.
+    const amt = unanswered("amt-hoh-nra-spouse");
+    amt.slips.find((slip) => slip.type === "INT")!.boxes = { 8: "62350", 9: "62350" };
+    expect([asked(amt), lines(amt, ["F6251.6", "F6251.39"])]).toEqual([false, { "F6251.6": "122250", "F6251.39": "31785" }]);
+    amt.slips.find((slip) => slip.type === "INT")!.boxes = { 8: "62351", 9: "62351" };
+    expect([asked(amt), evaluate(amt).line("p1", "F6251.39").status]).toEqual([true, "missing"]);
+  });
+
+  it("fixes 2025 through the rules it shares: SUG-10254 E1 and E2 a year back", () => {
+    // E1: C1 in 2025 (W-2 box 3 at 2025's wage base): limit 20,000 of 40,000; tax 172,000 x 24% - 8,892 = 32,388.
+    const e1 = C("salt-hoh-nra-spouse");
+    e1.year = 2025;
+    Object.assign(e1.slips[0]!.boxes, { 3: "176100", 4: "10918.20" });
+    expect(lines(e1, ["SA.saltLimit", "SA.5e", "SA.17", "F1040.12e", "F1040.15", "F1040.16", "F1040.17", "F1040.24", "F1040.34"], rules2025)).toEqual({
+      "SA.saltLimit": "20000",
+      "SA.5e": "20000",
+      "SA.17": "28000",
+      "F1040.12e": "28000",
+      "F1040.15": "172000",
+      "F1040.16": "32388",
+      "F1040.17": "0",
+      "F1040.24": "31888",
+      "F1040.34": "3112",
+    });
+    // E2: Q2-A in 2025 (the son born in 2006, overtime without code TT): no credit, the overtime kept.
+    const e2 = C("education-hoh-nra-spouse-apart-aotc");
+    e2.year = 2025;
+    e2.family.dependants[0]!.birthDate = "2006-09-09";
+    delete e2.slips[0]!.boxes["12TT"];
+    expect(lines(e2, ["US.educationAllowed", "F1040.12e", "F1040.13b", "F1040.15", "F1040.16", "S3.3", "F1040.29", "F1040.24", "F1040.34"], rules2025)).toEqual({
+      "US.educationAllowed": "0",
+      "F1040.12e": "23625",
+      "F1040.13b": "3000",
+      "F1040.15": "43375",
+      "F1040.16": "4865",
+      "S3.3": "0",
+      "F1040.29": "0",
+      "F1040.24": "4365",
+      "F1040.34": "635",
+    });
   });
 });
 

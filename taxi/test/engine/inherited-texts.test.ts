@@ -42,7 +42,7 @@ const EXCEPTIONS: Record<string, Record<string, string>> = {
     // California's and New York's 2025 rules, which us-2026 keeps until their own 2026 folders replace them: that build,
     // SUG-4238, writes these texts for 2026 and takes them from this list (the US rules area is held by other pull
     // requests until then).
-    "lines.SCA.17C.source: $40,000": "the federal SALT limit (saltCap) in California's 2025 rules: SUG-4238",
+    "lines.SCA.7C.source: $40,000": "the federal SALT limit (saltCap) in California's 2025 rules: SUG-4238",
     "lines.SP.22.source: born 2002": "the Certain January 1 Birthdays example of California's 2025 Schedule P: SUG-4238",
     "lines.CAL.eitcAge.source: born 2008": "California's 2025 EITC age, born on or before January 1, 2008: SUG-4238",
     "lines.CAL.ownSenior.source: born 2026": "the Form 540 Booklet's 2025 sentence on a 65th birthday on January 1, 2026: SUG-4238",

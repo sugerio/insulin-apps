@@ -211,9 +211,14 @@ lines:
   # nonresident alien (2(b)(2)(B), for head of household only). The sections that allow something to a married
   # individual only on a joint return read it: the enhanced deduction for seniors (S1A.36a), qualified tips (S1A.4c,
   # S1A.5, and so US.ownBusiness) and qualified overtime (S1A.14c), tax check SUG-10060 Part A; and the education
-  # credits (US.educationAllowed, education.yaml), Part B1. The filing status, its rates and what else the instructions
-  # give married filing separately keep US.separate. Living apart is asked of a married head of household with a child
-  # at home, nonresident-alien spouse or not, as it decides here.
+  # credits (US.educationAllowed, education.yaml), Part B1, which item 3 of the 8863 instructions denies on every route
+  # through a nonresident-alien spouse. So do the Code's amounts for "a married individual filing a separate return",
+  # Chengjun Yuan's answer to Q1 of SUG-10060 (incident SUG-10080): the state and local tax limit (US.saltSeparate), the
+  # mortgage debt limit (US.mortgageDebtSeparate) and, from 2026, the mortgage insurance phase-out (SA.8d), the capital
+  # loss limit (SD.21) and the AMT's 26% band (US.amtBandSeparate); each reads it only where its amount can differ. The
+  # filing status, its rates, the AMT exemption, student loan interest (Pub. 970) and what else the instructions give
+  # married filing separately keep US.separate. Living apart is asked of a married head of household with a child at
+  # home, nonresident-alien spouse or not, where it decides an amount.
   US.marriedNotJoint:
     label: Married and not filing a joint return, for the deductions and credits that need one (1 for yes)
     formula: "if(line.US.separate == 1, 1, if(line.US.marriedHoh == 1, if(line.US.livingApart == 1, 0, 1), 0))"
@@ -226,7 +231,9 @@ lines:
       with your spouse to claim this deduction". 26 USC §2(b)(2)(B) makes someone whose spouse was a nonresident alien
       unmarried for head of household only (Pub. 501, Considered Unmarried: "but not for other purposes"); §7703(b)
       (Instructions, Married persons who live apart: "you are considered unmarried") is part of the 7703 these sections
-      name
+      name. IRC 164(b)(6) and (7), 163(h)(3)(B)(ii) and (E)(ii), 1211(b)(1) and 55(b)(1)(C) (which names 7703)
+      give "a married individual filing a separate return" amounts of its own, which Chengjun Yuan's answer to Q1 of
+      SUG-10060 gives this return too
 
   # Each person's own amounts. A joint return adds the spouse's (`spouse.line.US.own…`); a separate one doesn't.
   US.ownWages:

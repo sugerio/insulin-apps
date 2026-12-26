@@ -975,3 +975,8 @@ and open it, and your tax profile is yours, by the address you signed in with. N
 see it. Share it with your spouse or a tax professional as Admin, Editor or Viewer, and open the profiles shared with
 you; see [Sharing and access](/docs/taxi/roles-and-access). AI agents and API clients can't connect to Taxi yet; its API
 is described in [Taxi API](/docs/taxi/api).
+
+Taxi's navigation has **Returns** and **Profile**, then **Docs** and **Settings**. Settings opens **Sharing**, the
+first of its pages, which a second column lists; it isn't a page of its own. Insulin Apps' own settings pages
+(Integrations, API access and Connect AI) appear there, after Sharing, only once Taxi offers them; a personal app has no
+People page.

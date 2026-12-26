@@ -27,9 +27,10 @@ import { Page, PageHead } from "../components/Page.tsx";
 import { openProfile } from "../lib/profile.ts";
 import { useResource } from "../lib/useResource.ts";
 
-// `/sharing`: who can open the profile that is open, and the profiles shared with you. Taxi is a personal app: the
-// owner (and the admins they share it with) give other people a role on their profile by e-mail address. Everyone it
-// is shared with sees who else has it; anyone can leave a profile shared with them. Sharing is done in the browser.
+// `/sharing`, under Settings in the navigation: who can open the profile that is open, and the profiles shared with
+// you. Taxi is a personal app: the owner (and the admins they share it with) give other people a role on their profile
+// by e-mail address. Everyone it is shared with sees who else has it; anyone can leave a profile shared with them.
+// Sharing is done in the browser.
 
 type Notice = { kind: "success" | "warning" | "error"; text: string };
 
@@ -44,7 +45,7 @@ export function SharingPage() {
   };
   const refresh = async () => replace(await apiRequest(routes.listShares, {}));
   return (
-    <Page title="Sharing" crumbs={[["Sharing"]]}>
+    <Page title="Sharing" crumbs={[["Settings"], ["Sharing"]]}>
       <PageHead
         title="Sharing"
         sub={`Who can open ${whose}, and what each of them may do. Taxi is yours alone: no organization's owners or admins can see or manage it.`}

@@ -22,8 +22,8 @@ export const sharing: DocTopic = {
           </p>
           <p>
             No organization has a say in it. The owners and admins of your organizations can't see your profile, give anyone a role in it or take
-            yours away, and Taxi isn't listed among an organization's people and roles. Taxi has no Settings: who else can open your profile is up
-            to you, on the <b>Sharing</b> page.
+            yours away, and Taxi isn't listed among an organization's people and roles. Who else can open your profile is up to you, on the{" "}
+            <b>Sharing</b> page under <b>Settings</b>.
           </p>
           <p>Returns prepared in an organization's Taxi, before Taxi became personal, aren't shown here.</p>
         </>
@@ -35,9 +35,10 @@ export const sharing: DocTopic = {
       body: (
         <>
           <p>
-            Open <b>Sharing</b> in the navigation. Under <b>Share with someone</b>, enter the person's e-mail address, choose their role and
-            select <b>Share</b>. Taxi e-mails them that you shared it; if the e-mail can't be sent, the page says so, and you can tell them
-            yourself. A profile can be shared with up to {SHARES_PER_PROFILE} people.
+            Select <b>Settings</b> in the navigation: it opens <b>Sharing</b> (see <DocLink to="settings">Settings</DocLink>). Under{" "}
+            <b>Share with someone</b>, enter the person's e-mail address, choose their role and select <b>Share</b>. Taxi e-mails them that
+            you shared it; if the e-mail can't be sent, the page says so, and you can tell them yourself. A profile can be shared with up to{" "}
+            {SHARES_PER_PROFILE} people.
           </p>
           <p>
             They sign in to Insulin Apps with that address (signing up first, if they have no account) and open Taxi. Your profile is then under{" "}

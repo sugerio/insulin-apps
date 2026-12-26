@@ -57,7 +57,9 @@
 "itemPersonalPropertyTax":"0",
 "itemMortgageOther":"0",
 "itemCashGifts":"0",
-"itemNoncashGifts":"0"
+"itemNoncashGifts":"0",
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

@@ -56,7 +56,9 @@
 "itemMortgageOther":"0",
 "itemCashGifts":"0",
 "itemNoncashGifts":"0",
-"caHsaMedicalCounts":true
+"caHsaMedicalCounts":true,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

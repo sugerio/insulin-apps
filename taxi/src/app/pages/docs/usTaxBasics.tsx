@@ -145,8 +145,9 @@ export const usTaxBasics: DocTopic = {
             main home for more than half the year of your child, stepchild or foster child whom you can claim (with their number) or released to
             their other parent. Being considered unmarried is for head of household only: the earned income credit and the credit for child
             care each ask, of a married person, that you lived apart all of the last 6 months of the year (for the earned income credit, a
-            written separation agreement counts too, below), and the deductions for seniors, tips and overtime and the education credits need
-            a joint return unless you lived apart that way with your child (below).
+            written separation agreement counts too, below); the deductions for seniors, tips and overtime need a joint return, and married
+            filing separately's limits apply, unless you lived apart that way with your child; and the education credits need, besides, a
+            spouse who wasn't a nonresident alien (below).
           </p>
           <p>
             A qualifying surviving spouse's child, or stepchild, must have lived with you all year and be your dependent, or would be but for
@@ -334,8 +335,8 @@ export const usTaxBasics: DocTopic = {
               and 10, an insurer's being its own form, already leaves out the school's refunds in the year of that year's payments, its scholarships
               and grants, and an insurer's refunds); books, supplies and equipment for the courses count for the American opportunity credit
               wherever they were bought, and for the lifetime learning credit only if they had to be paid to the school. A married person takes
-              either credit only on a joint return, whether they would file separately or as head of household, unless they lived apart from
-              their spouse with their child (below).
+              either credit only on a joint return, or as head of household when they lived apart from their spouse with their child and the
+              spouse wasn't a nonresident alien at any time in the year (below).
             </li>
             <li>
               <b>Form 1098-E:</b> interest a lender received on a student loan, sent when it was $600 or more.
@@ -404,25 +405,37 @@ export const usTaxBasics: DocTopic = {
             1099-K, which Taxi doesn't read yet), each business's up to its net income.
           </p>
           <p>
-            The deductions for seniors, tips and overtime, and the education credits (the American opportunity and lifetime learning credits,
-            Form 8863), are a married person's only on a joint return: none when married filing separately, and none as head of household when
-            you are considered unmarried only because your spouse was a nonresident alien, which is for head of household only. A married
-            person who lived apart from their spouse all of the last 6 months of the year, paid over half the cost of their home, and whose
-            child, stepchild or foster child, whom they can claim (with their number) or released to their other parent, lived there more
-            than half the year is considered unmarried for these too, whether or not the spouse was a nonresident alien, so they get them as
-            any head of household does. The car loan interest deduction needs no joint return.
+            The deductions for seniors, tips and overtime are a married person's only on a joint return: none when married filing separately,
+            and none as head of household when you are considered unmarried only because your spouse was a nonresident alien, which is for
+            head of household only. Such a head of household also has married filing separately's limits where the law gives a married person
+            filing a separate return limits of their own: on state and local taxes (half the limit, reduced from half the income), on a capital
+            loss ($1,500), on mortgage debt ($375,000) and, from 2026, on mortgage insurance premiums (reduced from $50,000 of AGI), and on the
+            alternative minimum tax's 26% band (half as wide). The standard deduction, the tax rates, the AMT exemption and the student loan
+            interest deduction stay head of household's. A married person who lived apart from their spouse all of the last 6 months of the
+            year, paid over half the cost of their home, and whose child, stepchild or foster child, whom they can claim (with their number) or
+            released to their other parent, lived there more than half the year is considered unmarried for all of these too, whether or not
+            the spouse was a nonresident alien, so they get them as any head of household does. The education credits (the American
+            opportunity and lifetime learning credits, Form 8863) need a joint return too, unless you lived apart that way, and the IRS's
+            instructions for Form 8863 allow none when your spouse was a nonresident alien at any time in the year and you didn't choose to
+            treat them as a resident (a joint return), living apart or not. The car loan interest deduction needs no joint return.
           </p>
           <InApp>
             Personal info asks a head of household married to a nonresident alien, with a child at home, whether they lived apart from their
-            spouse all of the last 6 months of the year, when they are 65 or older, have tips or overtime, or paid for education: it decides
-            these deductions and credits. The tips card doesn't ask a business's tips of a married person who can't deduct them, and the
-            education expenses and the credit chosen aren't asked of one who can't take the credits. Taxi used to give the three deductions
-            and the education credits to a head of household married to a nonresident alien who didn't live apart that way. If you printed a
-            2025 US return before this changed as such a head of household, with the deduction for seniors, tips or overtime or an education
-            credit, answer whether you lived apart if Personal info asks and print it again: it deducted or credited too much, so Schedule
-            1-A, Form 1040 line 13b, Form 8863, Schedule 3 line 3, Form 1040 line 29, the tax and the refund or amount owed can change, and
-            with tips from your own business Form 8995 too. If you already mailed it, a return already filed is corrected with Form 1040-X,
-            which Taxi doesn't prepare.
+            spouse all of the last 6 months of the year when it changes an amount: when they are 65 or older or have tips or overtime, or when
+            one of married filing separately's limits could cut a deduction (state and local taxes over a separate return's limit on them, a
+            capital loss over $1,500, mortgage debt over $375,000, mortgage insurance with an AGI from $50,000 to $109,000, alternative
+            minimum taxable income after the exemption (Form 6251, line 6, with the income Form 2555 excludes added) over the separate
+            return's 26% band). The tips card doesn't ask a business's tips of a married person who can't deduct them, and the education
+            expenses and the credit chosen aren't asked of one who can't take the credits. Mortgage interest on more than $375,000 of debt is
+            then limited with Pub. 936, which Taxi doesn't work out: it says so. Taxi used to give the three deductions and the education
+            credits to a head of household married to a nonresident alien who didn't live apart that way, and head of household's limits too;
+            and the education credits to one who did. If you printed a 2025 US return before this changed as a head of household married to a
+            nonresident alien, with the deduction for seniors, tips or overtime, an education credit, state and local taxes or mortgage
+            interest on Schedule A, a capital loss, or the alternative minimum tax or none with alternative minimum taxable income (Form 6251,
+            line 4, with Form 2555 the income it excludes added) over $207,650 (the $88,100 exemption and the separate return's $119,550
+            band), where the narrower band can add it, answer whether you lived apart if Personal info asks and print it again: it could
+            deduct or credit too much, so Schedule 1-A, Schedule A, Schedule D, Form 6251, Form 8863, Schedule 3 line 3, Form 1040 lines
+            13b and 29, the tax and the refund or amount owed can change, and with tips from your own business Form 8995 too. If you already mailed it, a return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
           </InApp>
           <InApp>
             The tips card asks an employee's tips and, if you have a business and can deduct its tips, the tips included in its income: they are already in the
@@ -432,7 +445,8 @@ export const usTaxBasics: DocTopic = {
             changed with tips from your own business, move them to the business's tips on the tips card and print it again.
           </InApp>
           <p>
-            You itemize instead (Schedule A) when your mortgage interest, state and local taxes (up to $40,000 for 2025), gifts to charity and
+            You itemize instead (Schedule A) when your mortgage interest, state and local taxes (up to $40,000 for 2025, or $20,000 filing
+            separately or as head of household only because your spouse was a nonresident alien), gifts to charity and
             medical expenses over 7.5% of your income (all of them when that income is zero or less) add up to more. The state and local income tax is what was withheld during 2025, on your
             W-2s and on any 1099 that shows it, and what you paid yourself in 2025. If one spouse filing separately itemizes, the other must too.
           </p>
@@ -572,7 +586,8 @@ export const usTaxBasics: DocTopic = {
         <>
           <p>
             A gain on something you held more than a year, and qualified dividends, are taxed at 0%, 15% or 20%, less than other income. A capital
-            loss lowers your income by $3,000 at most in a year ($1,500 filing separately); the rest carries over to the next year.
+            loss lowers your income by $3,000 at most in a year ($1,500 filing separately, or as head of household only because your spouse
+            was a nonresident alien); the rest carries over to the next year.
           </p>
           <p>
             The carryover is worked out on the Capital Loss Carryover Worksheet in the next year's Instructions for Schedule D, from the year's
@@ -624,7 +639,9 @@ export const usTaxBasics: DocTopic = {
           <InApp>income asks about an employer plan's shares and other 1099-B corrections only when you have a 1099-B, and about a qualified opportunity fund and other sales on every return. Each Yes, and each of those 1099-B boxes, keeps the return from printing until Taxi prepares that form.</InApp>
           <p>
             The alternative minimum tax (AMT) is a second way of working out the tax, with fewer deductions and tax-free interest from some bonds
-            added back. You pay the larger of the two. Few people owe it.
+            added back. You pay the larger of the two. Few people owe it. Filing separately, or as head of household only because your spouse
+            was a nonresident alien, its 26% rate stops at half the amount (Form 6251, lines 7, 18 and 39); such a head of household keeps head
+            of household's exemption.
           </p>
           <p>
             Taxi works it out on Form 6251, but not for someone married filing separately whose alternative minimum taxable income (line 4)
@@ -1293,8 +1310,8 @@ export const usTaxBasics: DocTopic = {
             </li>
             <li>
               <b>Itemizing (Schedule A):</b> gifts to charity count only for the part over 0.5% of your AGI. Mortgage insurance premiums (box 5 of
-              Form 1098) are deductible again, less 10% for each $1,000 ($500 married filing separately), or part of it, of AGI over $100,000
-              ($50,000), and none over $109,000 ($54,500). Premiums paid for periods after 2026 are spread over the loan's term or 84 months,
+              Form 1098) are deductible again, less 10% for each $1,000 ($500 married filing separately, or as head of household only because
+              your spouse was a nonresident alien), or part of it, of AGI over $100,000 ($50,000), and none over $109,000 ($54,500). Premiums paid for periods after 2026 are spread over the loan's term or 84 months,
               whichever is shorter (not those for insurance from the Department of Veterans Affairs or the Rural Housing Service). In the 37%
               bracket, the itemized deductions are cut by 2/37 of the smaller of them and the income in that bracket (the IRS's worksheet
               multiplies by 5.4%); that cut doesn't apply to the alternative minimum tax. Over the same threshold ($640,600 of taxable income

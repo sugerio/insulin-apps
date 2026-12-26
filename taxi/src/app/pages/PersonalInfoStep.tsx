@@ -133,9 +133,13 @@ interface Requests {
 /** What each answer means for a US return. */
 function UsTaxNotes({ year }: { year: number }) {
   // The year's own amounts, from its rules (2026's standard deduction and care credit rate differ from 2025's).
-  const params = rulesFor("us", year)?.params;
+  const rules = rulesFor("us", year);
+  const params = rules?.params;
   const amount = (id: string) => formatMoney(params?.get(id)?.value.toString() ?? "0").replace(/\.00$/, "");
   const rate = (id: string) => `${Number(params?.get(id)?.value.toString() ?? "0") * 100}%`;
+  // And the states whose return it prepares with the federal one (2026's add Ohio, Pennsylvania and Virginia).
+  const states = preparedStates(rules).map((state) => US_STATE_NAMES[state]).sort();
+  const stateList = states.length > 1 ? `${states.slice(0, -1).join(", ")} or ${states.at(-1)}` : (states[0] ?? "");
   return (
     <Card size="sm">
       <CardHeader>
@@ -173,7 +177,7 @@ function UsTaxNotes({ year }: { year: number }) {
         </p>
         <p>
           <b className="text-foreground">Residency.</b> This is the federal return of a U.S. citizen or resident alien for the whole year. A
-          nonresident or dual-status alien files Form 1040-NR, which the app doesn't prepare. A resident of California or New York on
+          nonresident or dual-status alien files Form 1040-NR, which the app doesn't prepare. A resident of {stateList} on
           December 31 also gets that state's return; another state's isn't prepared. A U.S. citizen living in Canada answers Yes, and
           chooses Outside the United States for the state: the return then takes your Canadian income, in US dollars.
         </p>

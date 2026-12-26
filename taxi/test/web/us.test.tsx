@@ -174,6 +174,11 @@ describe("a United States year", () => {
       },
     });
     expect(await screen.findByRole("heading", { name: "Personal info" })).toBeTruthy();
+    // The card beside it keeps 2025's amounts and states, from the 2025 rules.
+    const notes = screen.getByRole("heading", { name: "How these answers affect the tax" }).closest<HTMLElement>('[data-slot="card"]')!;
+    expect(notes.textContent).toContain("Standard deduction. $15,750, plus $2,000 ($1,600 if married)");
+    expect(notes.textContent).toContain("The credit is 20% to 35% of up to $3,000 ($6,000 for two");
+    expect(notes.textContent).toContain("A resident of California or New York on December 31 also gets that state's return");
     expect(screen.queryByLabelText("Province on December 31")).toBeNull();
     expect(screen.getByRole("radiogroup", { name: "A U.S. citizen or resident alien all year?" })).toBeTruthy();
     // The state: California's and New York's returns are prepared too; another state's says where to file it, or that

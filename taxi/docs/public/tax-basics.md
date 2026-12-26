@@ -601,11 +601,12 @@ care expenses isn't worked out where its care credit may differ from what Taxi c
 household who didn't live apart from their spouse for the last 6 months of the year, for a child under 13 who is your
 dependent as a qualifying relative, or for someone who can't care for themselves and isn't your dependent.
 
-In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540 and New York's
-Form IT-201 for their residents, worked out with the 2026 rules and these changes. Not all of the IRS's, California's
-and New York's 2026 forms are out yet, and Taxi prints on none of them yet: **Finish** says the return isn't ready to
-file and names each form that isn't out by agency (the IRS, California's Franchise Tax Board, New York's Department of
-Taxation and Finance), and the download is the worksheet alone until they are. Taxi adds each form once it is out;
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's
+Form IT-201, Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's PA-40 for their residents, worked out with the
+2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out yet, and Taxi prints on none of
+them yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
+California's Franchise Tax Board, New York's Department of Taxation and Finance, the Virginia and Ohio Departments of
+Taxation, the Pennsylvania Department of Revenue), and the download is the worksheet alone until they are. Taxi adds each form once it is out;
 don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says
 so. Taxi asks Schedule 3-A's two questions in the IRS's words on **Credits**, only when line 6 is more than 0: "Do

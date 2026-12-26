@@ -105,6 +105,8 @@ describe("the United States' 2026 tax year", () => {
     const notes = screen.getByRole("heading", { name: "How these answers affect the tax" }).closest<HTMLElement>('[data-slot="card"]')!;
     expect(notes.textContent).toContain("Standard deduction. $16,100, plus $2,050 ($1,650 if married)");
     expect(notes.textContent).toContain("The credit is 20% to 50% of up to $3,000 ($6,000 for two");
+    // And the states whose return 2026 prepares with the federal one, from the same rules.
+    expect(notes.textContent).toContain("A resident of California, New York, Ohio, Pennsylvania or Virginia on December 31 also gets that state's return");
     answer(`Marital status on December 31, ${YEAR}`, "Single");
     answer("A U.S. citizen or resident alien all year?", "Yes");
     fireEvent.change(screen.getByLabelText("State on December 31"), { target: { value: "CA" } });

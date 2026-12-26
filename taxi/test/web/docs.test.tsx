@@ -141,7 +141,7 @@ describe("the in-app Docs", () => {
     const paragraph = (await screen.findAllByText(/^Tax years:/, { selector: "b" }))[0]!.closest("p")!;
     const years = paragraph.textContent ?? "";
     expect(years).toMatch(/Taxi prepares 2025 and 2026 returns, for Canada and for the United States/);
-    expect(years).toMatch(/For 2026, that is the T1 with every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return \(Form 1040\), with California's Form 540 and New York's Form IT-201 for their residents, worked out with the 2026 rules/);
+    expect(years).toMatch(/For 2026, that is the T1 with every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return \(Form 1040\), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's PA-40 for their residents, worked out with the 2026 rules/);
     expect(years).toMatch(/nor are all of the IRS's, California's and New York's 2026 forms, and Taxi prints on none of them yet/);
     expect(years).toMatch(/a 2026 return is worked out with its year's rules, but Finish names its forms as not out yet, and the download is the worksheet alone until they are/);
     expect(years.replace(/\s+/g, " ")).toMatch(/California's 2026 AGI limitation amounts aren't published yet either, so a California return they could change \(a federal AGI over 2025's amounts, \$252,203 filing single\) isn't worked out until they are/);
@@ -156,8 +156,8 @@ describe("the in-app Docs", () => {
     await renderApp("/docs/us-tax-basics");
     const section = (await screen.findByRole("heading", { level: 2, name: "2026 US returns" })).closest("section")!;
     const text = section.textContent ?? "";
-    expect(text).toMatch(/Returns offers 2026 for the United States: the federal return, with California's Form 540 and New York's Form IT-201 for their residents, worked out with the 2026 rules and these changes/);
-    expect(text).toMatch(/Finish says the return isn't ready to file and names each form that isn't out by agency \(the IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance\), and the download is the worksheet alone until they are/);
+    expect(text.replace(/\s+/g, " ")).toMatch(/Returns offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's PA-40 for their residents, worked out with the 2026 rules and these changes/);
+    expect(text.replace(/\s+/g, " ")).toMatch(/Finish says the return isn't ready to file and names each form that isn't out by agency \(the IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the Virginia and Ohio Departments of Taxation, the Pennsylvania Department of Revenue\), and the download is the worksheet alone until they are/);
     expect(text.replace(/\s+/g, " ")).toMatch(/California's 2026 AGI limitation amounts aren't published yet: a California return they could change isn't worked out until they are/);
     expect(text).not.toMatch(/alternative minimum tax amounts \(Schedule P\)/);
     expect(text.replace(/\s+/g, " ")).toMatch(/so Taxi doesn't prepare a California return with a federal AGI over 2025's amounts \(\$252,203, or \$504,411 filing jointly and \$378,310 as head of household\) until they are/);
@@ -176,6 +176,15 @@ describe("the in-app Docs", () => {
     const states = (screen.getByRole("heading", { level: 2, name: "State returns" })).closest("section")!.textContent ?? "";
     expect(states).toMatch(/From 2026, a state's return \(California's and New York's included, each with its own 2026 rules\) also stops at a W-2/);
     expect(states).not.toMatch(/still 2025's/);
+  });
+
+  it("give the glossary's yearly US amounts for each year Returns offers, not 2025's alone", async () => {
+    await renderApp("/docs/glossary");
+    await screen.findByRole("heading", { level: 1, name: "Glossary" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(text).toContain("workers with earned income under $32,901 for 2025 and $34,051 for 2026 (form FTB 3514)");
+    expect(text).toContain("for each person ($153 for 2025, $158 for 2026), blind or senior person (as much again) and dependent ($475 for 2025, $491 for 2026, with their number on the return)");
+    expect(text).toContain("up to $130,000 of wages earned abroad for 2025 ($132,900 for 2026) left out of US income");
   });
 
   it("say Taxi doesn't fill in Revenu Québec's forms: a list to copy by hand onto Revenu Québec's own TP-1, or software it has authorized", async () => {

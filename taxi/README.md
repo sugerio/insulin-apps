@@ -123,7 +123,8 @@ tax credits), with its own refund or amount owed; for a New York resident it add
 (`rules/us/2025/new-york.yaml`, and for 2026 `rules/us/2026/states/ny/`): New York's additions and subtractions, the standard deduction or Form IT-196, the Tax
 Table, rates and tax computation worksheets, the household credits, IT-213, IT-215, IT-216, IT-270 and IT-272, the
 New York City tax and credits, the Yonkers surcharge and the MCTMT, printed with Form IT-2 for 2025 (no 2026 form is
-printed yet). Another state's return isn't
+printed yet). For 2026 it also prepares Virginia's Form 760 (`rules/us/2026/states/va/`), Ohio's Form IT 1040
+(`states/oh/`) and Pennsylvania's PA-40 (`states/pa/`) for a full-year resident. Another state's return isn't
 prepared. A U.S. citizen living in Canada (the state "Outside the United States", `rules/us/2025/foreign.yaml`) enters
 Canadian wages, interest and dividends in US dollars, and gets the foreign tax credit for the Canadian tax on Form 1116
 (`ftc.yaml`: general and passive categories, the high-tax kickout, printed) or the foreign earned income exclusion on

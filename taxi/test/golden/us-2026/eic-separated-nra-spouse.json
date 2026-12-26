@@ -67,7 +67,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "livedApartAllYear":true,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"separateSpouseBoxes":false
 }
 },
 "slips":[

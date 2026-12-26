@@ -11,6 +11,9 @@
 # figures (SUG-8970 §1 to §3 and §6, for the audit's f1040-G8, sbiz-G1, kids-G6, s1a23-G6 and sbiz-G13, SUG-8913), read
 # from the General Instructions for Forms W-2 and W-3, the Form W-2's Instructions for Employee, the Instructions for
 # Form 1040 (line 1h) and Form 3903.
+#
+# A spouse's boxes on line 12d on a separate return (SCOPE.separateSpouse), from the audit's gap f1040-G13 (SUG-8913),
+# read from the Instructions, line 12d (p. 33) and the Standard Deduction Chart's footnote (p. 35).
 
 params:
   deferralFloor:
@@ -156,6 +159,19 @@ questions:
       travel and lodging to the new home, but not meals. If they were more than the code P total, the difference is a
       deduction on Form 3903; if they were less, the difference is income on Form 1040, line 1h. If they were the same,
       answer No.
+  # A spouse's boxes on line 12d on a separate return (SUG-8913 f1040-G13): asked of someone filing separately whose
+  # spouse isn't in the year, as a spouse whose return is prepared here files one. Yes is refused (SCOPE.separateSpouse).
+  # Stored only as this answer, like every question here.
+  separateSpouseBoxes:
+    type: boolean
+    module: about
+    ask: >-
+      Your spouse was born before January 2, {year-64}, or was blind at the end of {year}, and had no income, isn't filing
+      a return, and can't be claimed as a dependent on someone else's return
+    help: >-
+      Filing separately, you can then check your spouse's boxes on Form 1040, line 12d, which make your standard
+      deduction larger. A spouse born before January 2, {year-64} who died in {year} before turning 65 doesn't count as
+      born before that date. Someone turns 65 on the day before their 65th birthday.
 
 lines:
   # Someone who has died (SUG-4226 §2.3). On a joint return, the spouse's death too: the return is theirs together.
@@ -287,3 +303,18 @@ lines:
     source: >-
       Form W-2 (2025), box 14: railroad retirement (RRTA) compensation, tier 1 and tier 2 tax, Medicare tax and
       Additional Medicare Tax; Form 8959, Part III, and Instructions, Schedule 3, line 11 (excess tier 1 RRTA tax)
+
+  # A spouse's boxes on line 12d on a separate return (SUG-8913 f1040-G13): with a spouse who had no income, files no
+  # return and can't be claimed, they count, which this app doesn't work out. Their return isn't prepared here (a spouse
+  # in the year files one), so the question is asked only of someone filing separately without them, and not when their
+  # spouse itemizes on a separate return, as US.itemizes reads it: that spouse files one.
+  SCOPE.separateSpouse:
+    label: A spouse's boxes on line 12d on a separate return
+    formula: >-
+      if(line.US.separate == 0, 0, if(family.partnerInYear, 0, if(line.US.considerUnmarried == 0 and answer.spouseItemizes, 0,
+      if(answer.separateSpouseBoxes, unsupported("Filing separately, your spouse's boxes on Form 1040, line 12d (born before January 2, {year-64}, or blind) count when your spouse had no income, isn't filing a return and can't be claimed as a dependent, which this app doesn't work out yet"), 0))))
+    source: >-
+      Instructions, line 12d: "If your filing status is married filing separately and your spouse was born before
+      January 2, {year-64}, or was blind at the end of {year}, you can check the appropriate box(es) on line 12d if your
+      spouse had no income, isn't filing a return, and can't be claimed as a dependent on another person's return";
+      the Standard Deduction Chart's footnote; Pub. 501, Spouse 65 or Older or Blind

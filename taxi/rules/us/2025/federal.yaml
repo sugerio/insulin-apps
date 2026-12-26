@@ -271,7 +271,8 @@ lines:
       Form 1040, line 12d, and the Standard Deduction Worksheet for Dependents (Instructions, p.33 and p.35): born before
       January 2, 1961. "If you were born on January 1, 1961, you are considered to be age 65 at the end of 2025" (p.9):
       an age reached on the day before the birthday. On a separate return the spouse's boxes, which count only when the
-      spouse had no income and files no return, aren't counted
+      spouse had no income, files no return and can't be claimed, aren't counted: such a spouse is refused
+      (screening.yaml SCOPE.separateSpouse)
   US.ownExcessSocialSecurity:
     label: Social security tax withheld on this person's wages over the {year} maximum
     formula: >-
@@ -637,6 +638,7 @@ lines:
       line.SCOPE.residency + line.SCOPE.widowed + line.SCOPE.kiddie + line.SCOPE.care + line.SCOPE.otherIncome + line.SCOPE.investments + line.SCOPE.retirement
       + line.SCOPE.communityProperty + line.SCOPE.foreign + line.SCOPE.ftc + line.SCOPE.feie + line.SCOPE.died + line.SCOPE.marketplace + line.SCOPE.digitalAssets
       + line.SCOPE.ira + line.SCOPE.tips + line.SCOPE.dividends + line.SCOPE.socialSecurity + line.SCOPE.w2 + line.SCOPE.w2Form + line.SCOPE.selfEmployment + line.SCOPE.medicaidWaiver
+      + line.SCOPE.separateSpouse + line.SCOPE.multipleSupport
   SCOPE.residency:
     label: A nonresident or dual-status alien
     formula: >-

@@ -223,7 +223,7 @@ lines:
   DEP.eicQualifyingChild:
     each: dependant
     label: A qualifying child for the earned income credit, with or without a valid SSN (1 for yes)
-    formula: "if(line.DEP.eicTestsButUS == 1, line.DEP.eicInUS, 0)"
+    formula: "if(line.DEP.eicTestsButUS == 1, if(line.DEP.eicInUS == 1, line.DEP.eicMarriedTest, 0), 0)"
     source: >-
       Instructions, line 27a, Step 3, Qualifying Child: your son, daughter, stepchild, foster child, brother, sister, or
       a descendant of any of them; under 19 at the end of {year} and younger than you (or your spouse if filing jointly),
@@ -236,6 +236,23 @@ lines:
       if(line.DEP.relatedChild == 1 and line.DEP.livedHalfYear == 1 and line.DEP.ageTest == 1
       and not dependant.answer.filedJointReturn, 1, 0)
     source: "Instructions, line 27a, Step 3, Qualifying Child: relationship, age, residency and joint return tests"
+  # A married child (SUG-8913 kids-G13): a child married at the end of the year is a qualifying child for the credit only
+  # if you can claim them as your dependent, or could but for the rule for children of divorced or separated parents:
+  # listed as your dependent, with their number (DEP.listed), or released by you to their other parent, as for married
+  # persons who live apart (dependants.yaml DEP.apartChild). Someone who can be claimed claims no one (IRC 152(b)(1)), so
+  # a married child doesn't count for them. Read last, after the credit's other tests (and, for the EIC Table, after
+  # their number: DEP.eicChild), so a dependant's card asks their number as soon as before, and childMarried only of a
+  # child who isn't listed or released. DEP.eicChildIfInUS, the most the EIC Table could count, doesn't read it.
+  DEP.eicMarriedTest:
+    each: dependant
+    label: Unmarried at the end of {year}, or your dependent or released by you to their other parent, for the earned income credit (1 for yes)
+    formula: >-
+      if(line.DEP.listed == 1, 1, if(return.line.US.claimsDependants == 1 and line.DEP.releasedAway == 1, 1,
+      if(dependant.answer.childMarried, 0, 1)))
+    source: >-
+      Instructions, line 27a, Definitions, Married child: "A child who was married at the end of {year} is a
+      qualifying child only if (a) you can claim the child as your dependent, or (b) you could have claimed the child as
+      your dependent except for the special rule for Children of divorced or separated parents"; IRC 32(c)(3)(B)
   # "In the United States": when you, or your spouse filing jointly, lived outside it on December 31, the months the child
   # lived in it with you count, whichever of you prepares the return; with neither of you having a main home in it for
   # more than half the year, they can't have. Someone in a state on December 31 is taken to have had their home in the
@@ -253,8 +270,9 @@ lines:
   DEP.eicChild:
     each: dependant
     label: A qualifying child for the earned income credit with a valid SSN, counted by the EIC Table (1 for yes)
-    formula: "if(line.DEP.eicQualifyingChild == 1, if(dependant.answer.hasSSN, 1, 0), 0)"
-    source: "Instructions, line 27a, Step 1, question 1 and Step 5: the number of children who have valid SSNs"
+    formula: >-
+      if(line.DEP.eicTestsButUS == 1 and line.DEP.eicInUS == 1, if(dependant.answer.hasSSN, line.DEP.eicMarriedTest, 0), 0)
+    source: "Instructions, line 27a, Step 1, question 1 and Step 5: the number of children who have valid SSNs (DEP.eicQualifyingChild's, read in this order)"
   US.eicChildren:
     label: Qualifying children for the earned income credit with a valid SSN
     formula: "sum(dependants.DEP.eicChild)"

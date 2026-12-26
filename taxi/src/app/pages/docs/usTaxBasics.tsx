@@ -83,7 +83,10 @@ export const usTaxBasics: DocTopic = {
             you or, filing jointly, your spouse; or any age and permanently and totally disabled) or a qualifying relative (someone related to you, or who lived with you all year,
             with gross income under $5,200 for 2025, whose support you paid over half of). Someone who is another person's qualifying child is
             never your qualifying relative, whether or not that person claims them, unless that person doesn't have to file a return and files
-            none, or files only to get back tax withheld or estimated tax paid.
+            none, or files only to get back tax withheld or estimated tax paid. A relative's gross income leaves out what someone permanently and
+            totally disabled earned at a sheltered workshop, where the medical care is the main reason they are there. When no one paid over
+            half of a relative's support but you and others did together, a multiple support agreement (Form 2120) can let one of you who paid
+            over 10% claim them.
           </p>
           <p>
             Head of household needs, besides being unmarried, either a qualifying person who lived with you more than half the year in a home whose
@@ -155,7 +158,9 @@ export const usTaxBasics: DocTopic = {
           </p>
           <InApp>
             a dependant's card asks whether someone who isn't a U.S. citizen, national or resident alien lives in Canada or Mexico, and, of a
-            child who is neither or who has no number, whether they were married at the end of the year. Personal info asks a widow or widower with a child
+            child who is neither or who has no number, whether they were married at the end of the year. When you didn't pay over half of a
+            relative's support, it asks whether a multiple support agreement lets you claim them: Taxi doesn't work one out yet, so a yes is
+            refused and the return isn't printed. Personal info asks a widow or widower with a child
             who could make them a qualifying surviving spouse whether they could have filed jointly for the year their spouse died, and a married person filing separately whose spouse's return isn't prepared here
             whether their spouse was a nonresident alien, in the United States too when someone could make them head of household.
           </InApp>
@@ -192,7 +197,8 @@ export const usTaxBasics: DocTopic = {
             foreign earned income exclusion (Form 2555). A qualifying child for it is your child, stepchild, foster child, brother or sister, or a
             descendant of one; under 19 at the end of the year and younger than you (or your spouse, filing jointly), or under 24, a full-time
             student and younger, or any age and permanently and totally disabled; who lived with you in the United States for more than half the
-            year. Born on the same day as you isn't younger. A child you adopted, or who was placed with you for adoption or as a foster child,
+            year. Born on the same day as you isn't younger. A child married at the end of the year counts only if you can claim them as your
+            dependent, or could but for releasing the claim to them to their other parent. A child you adopted, or who was placed with you for adoption or as a foster child,
             during the year counts as having lived with you more than half of it when your home was their main home for more than half the time
             since; and as having lived with you all of it (for a qualifying surviving spouse, say) when it was their home the entire time since.
           </p>
@@ -222,7 +228,8 @@ export const usTaxBasics: DocTopic = {
             if someone can claim you and you have no qualifying child, whether that person files only to get back tax withheld. It asks a married
             person filing separately or as head of household who didn't live apart from their spouse whether they are separated under a written
             agreement; about each child who lived with you 6 months or less (and, for a qualifying surviving spouse, 7 to 11), whether they were
-            adopted or placed with you during the year; and, if you (or your spouse, filing jointly) lived outside the United States on
+            adopted or placed with you during the year; whether a qualifying child for the credit whom you can't list as your dependent, and
+            didn't release to their other parent, was married at the end of the year; and, if you (or your spouse, filing jointly) lived outside the United States on
             December 31, how many of a child's months with you were in the United States, which Schedule EIC's line 6 then shows. Taxi
             follows the Form 1040 instructions for a spouse who was a nonresident alien: it doesn't claim the credit, checks line 27c, and
             Finish says that the law (Internal Revenue Code section 32(d)(2)(B), and IRS Publication 596, Rules 3 and 4) may allow it when
@@ -370,8 +377,14 @@ export const usTaxBasics: DocTopic = {
         <>
           <p>
             Most people take the standard deduction. For 2025 it is $15,750 for a single person or for each spouse filing separately, $31,500 for a
-            married couple filing jointly, and $23,625 for a head of household. It is larger at 65 or older and for a blind person.
+            married couple filing jointly, and $23,625 for a head of household. It is larger at 65 or older and for a blind person. Filing
+            separately, your spouse's boxes for 65 or older and blind count too when your spouse had no income, isn't filing a return and can't be
+            claimed as someone's dependent.
           </p>
+          <InApp>
+            Personal info asks about that spouse when you file separately and their return isn't prepared here (and they don't itemize on their
+            own). Taxi doesn't work out their boxes yet: a yes is refused, and the return isn't printed.
+          </InApp>
           <p>
             For 65 or older, the IRS counts an age as reached on the day before the birthday: 65 or older for 2025 means born before January 2,
             1961, so someone born on January 1, 1961 counts as 65. The same day-before rule sets the earned income credit's lowest age (25), and

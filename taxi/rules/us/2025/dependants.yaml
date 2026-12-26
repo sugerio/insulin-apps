@@ -142,12 +142,18 @@ questions:
       not for the child tax credit or the credit for other dependents.
     default: false
   # Head of household through a qualifying child who isn't your dependent (figures, SUG-8917 §3.4 and §4.3, decision
-  # O5): asked only of a qualifying child who fails the citizen test, or who isn't listed for lack of a number.
+  # O5): asked only of a qualifying child who fails the citizen test, or who isn't listed for lack of a number. The
+  # earned income credit asks it too, of a qualifying child for the credit you can't list as your dependent and didn't
+  # release to their other parent (eic.yaml DEP.eicMarriedTest; SUG-8913 kids-G13).
   childMarried:
     type: boolean
     module: about
     dependant: true
     ask: Married at the end of {year}
+    help: >-
+      A married child counts for the earned income credit only if you can claim them as your dependent, or could but for
+      releasing the claim to them to their other parent; and for head of household only then, or when you can't only
+      because someone can claim you.
     default: false
   grossIncome:
     type: money
@@ -156,12 +162,29 @@ questions:
     ask: Their gross income in {year}
     help: >-
       Income that isn't exempt from tax, such as wages and interest; not social security benefits, unless part of them
-      is taxable: count that part.
+      is taxable: count that part. If they were permanently and totally disabled at any time in {year}, leave out what
+      they earned for services at a sheltered workshop: a school run by a tax-exempt organization or a government that
+      gives special instruction or training to ease their disability, where the medical care available is the main
+      reason they are there, and the income comes only from activities there that go with that care.
   supportedByYou:
     type: boolean
     module: about
     dependant: true
     ask: You paid over half of their support in {year}
+  # A multiple support agreement (Form 2120; SUG-8913 kids-G8): asked of someone who would be your qualifying relative
+  # but for the support test: you didn't pay over half of their support, and they meet the other tests
+  # (DEP.multipleSupport). Yes is refused (SCOPE.multipleSupport). Like every question here, it is stored only as this answer: never copied to another
+  # field, a document or a table, never logged, and never in the usage report or AI reading.
+  multipleSupport:
+    type: boolean
+    module: about
+    dependant: true
+    ask: You can claim them under a multiple support agreement for {year} (Form 2120)
+    help: >-
+      When no one paid over half of their support, but you and others who could each claim them but for that paid over
+      half together, one of you who paid over 10% of it can claim them, if each other person who paid over 10% signs a
+      statement not to claim them for {year}. The one who claims them attaches Form 2120, naming the others, and keeps
+      the statements. Answer No if you didn't pay over 10%, or if someone else claims them.
   # Head of household through a parent who lived with you half the year or less (Test 1; figures, SUG-8915 §A4.4):
   # asked only of a qualifying relative who is a `parent` (a parent, grandparent or stepparent) with 6 months or less,
   # when the filing status reaches them (DEP.hohParent).
@@ -261,8 +284,8 @@ questions:
     ask: Their parents together paid over half of their support in {year}
     help: >-
       Support paid by a parent's spouse counts as that parent's, so what you and your spouse paid counts for their
-      parent on your return. (If over half of their support is treated as paid by one person under a multiple support
-      agreement, Form 2120, the release doesn't apply; Taxi has no multiple support agreements.)
+      parent on your return. If over half of their support is treated as paid by one person under a multiple support
+      agreement (Form 2120), the release doesn't apply: answer No.
   # "Not a qualifying child of any other taxpayer" (IRC 152(d)(1)(D); figures, SUG-8915 §A5.1, §A5.2): asked of a
   # dependant who could be someone else's qualifying child (DEP.othersChildTest) when no release applies. The second
   # answer is Notice 2008-5's exception, printed in the instructions.
@@ -610,6 +633,35 @@ lines:
     source: >-
       Instructions, Who Qualifies as Your Dependent, and Children of divorced or separated parents: a child released
       to the other parent is theirs, one released to you yours
+  # A multiple support agreement (SUG-8913 kids-G8): someone who would be your qualifying relative but for the support
+  # test, as DEP.qualifyingRelative reads it, in its order: once supportedByYou is No (with their gross income under the
+  # limit), the tests after the support test, and multipleSupport last, so it is asked only where it decides. A Yes
+  # there is refused (SCOPE.multipleSupport).
+  DEP.multipleSupport:
+    each: dependant
+    label: Your dependent only under a multiple support agreement, Form 2120 (1 for yes)
+    formula: >-
+      if(line.DEP.qualifyingChild == 1, 0, if(line.DEP.releasedToYou == 1, 0,
+      if(dependant.answer.relationship == "none" and line.DEP.withYouAllYear == 0, 0,
+      if(dependant.answer.grossIncome < param.relativeIncomeLimit, if(dependant.answer.supportedByYou, 0,
+      if(line.DEP.citizenTest == 1 and not dependant.answer.filedJointReturn,
+      if(line.DEP.othersChildTest == 1, if(dependant.answer.livedWithOther == "taxpayer", 0,
+      if(line.DEP.releasedAway == 1, 0, if(dependant.answer.multipleSupport, 1, 0))),
+      if(dependant.answer.multipleSupport, 1, 0)), 0)), 0))))
+    source: >-
+      Instructions, Multiple support agreements: if no one person contributed over half of the support of your relative
+      (or a person who lived with you all year as a member of your household) but you and another person(s) provided
+      more than half, special rules may apply that would treat you as having provided over half; Pub. 501, Multiple
+      Support Agreement: each person would be able to claim them but for the support test, one who provides over 10%
+      claims them, each other one over 10% signs a statement, and Form 2120 is attached. 26 USC §152(d)(3)
+  # Read only on a return that can claim dependants, as Schedule 8812 reads DEP.dependent (S8812.6): someone who can be
+  # claimed claims no one, under an agreement or not.
+  SCOPE.multipleSupport:
+    label: A dependant claimed under a multiple support agreement (Form 2120)
+    formula: >-
+      if(line.US.claimsDependants == 0, 0, if(sum(dependants.DEP.multipleSupport) > 0,
+      unsupported("A dependant claimed under a multiple support agreement goes on Form 1040 with Form 2120 attached, which this app doesn't work out yet: see their card on Personal info"), 0))
+    source: "Instructions, Multiple support agreements; Form 2120, Multiple Support Declaration; Pub. 501, Multiple Support Agreement"
   DEP.ctcChild:
     each: dependant
     label: A qualifying child for the child tax credit (1 for yes)

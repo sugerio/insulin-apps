@@ -1335,7 +1335,7 @@ describe("head of household through a parent elsewhere, and a child of parents w
 
   it("gives no dependent when the parents together paid half of their child's support or less (figures, SUG-8915: not a golden case)", () => {
     const input = goldenInput("noncustodial-child-form-8332");
-    Object.assign(input.family.dependants[0]!.answers!, { supportedByYou: false, parentsSupport: false });
+    Object.assign(input.family.dependants[0]!.answers!, { supportedByYou: false, parentsSupport: false, multipleSupport: false });
     expect([line(input, "DEP.releasedToYou", "d1"), line(input, "DEP.dependent", "d1")]).toEqual(["0", "0"]);
     expect([line(input, "F1040.19"), line(input, "F1040.34")]).toEqual(["0", "1165"]);
     // With the parents' support over half, the release holds again, without you paying over half yourself.
@@ -1710,7 +1710,7 @@ describe("the earned income credit's steps and the qualifying child (SUG-8924, F
 
   it("asks a married person filing separately about a written separation agreement only with a qualifying child, after living apart", () => {
     const separate = (answers: Record<string, string | boolean>, dependants = 1) =>
-      oneW2({ wages: "20000", married: true, dependants, answers: { spouseNonresidentAlien: false, paidHalfOfHome: false, livedApartAllYear: false, ...answers } });
+      oneW2({ wages: "20000", married: true, dependants, answers: { spouseNonresidentAlien: false, paidHalfOfHome: false, livedApartAllYear: false, separateSpouseBoxes: false, ...answers } });
     expect(evaluate(separate({ livedApartLastSixMonths: false })).result().people[0]!.missing.map((item) => item.question)).toEqual(["legalSeparationApart"]);
     expect(evaluate(separate({ livedApartLastSixMonths: true })).result().people[0]!.questions).not.toContain("legalSeparationApart");
     expect(evaluate(separate({ livedApartLastSixMonths: false }, 0)).result().people[0]!.questions).not.toContain("legalSeparationApart");

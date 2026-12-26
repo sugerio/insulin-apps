@@ -178,7 +178,10 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   and permanently and totally disabled) or a qualifying relative (someone related to you, or who lived with you all year, with gross income under $5,200 for 2025, whose
   support you paid over half of). Someone who is another person's qualifying child is never your qualifying relative,
   whether or not that person claims them, unless that person doesn't have to file a return and files none, or files only
-  to get back tax withheld or estimated tax paid. Head of household needs, besides being unmarried, either a qualifying
+  to get back tax withheld or estimated tax paid. A relative's gross income leaves out what someone permanently and
+  totally disabled earned at a sheltered workshop, where the medical care is the main reason they are there. When no one
+  paid over half of a relative's support but you and others did together, a multiple support agreement (Form 2120) can
+  let one of you who paid over 10% claim them. Head of household needs, besides being unmarried, either a qualifying
   person who lived with you more than half the year in a home whose cost you paid over half of, or your father or mother
   (by birth or adoption), your dependent, whose own home (or rest home) you paid over half the cost of for the whole
   year: they don't have to live with you. A grandparent or stepparent qualifies you only by living with you more than
@@ -219,14 +222,18 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   income, their joint return or someone being able to claim you; you need their number (one already issued when they
   aren't listed as your dependent), and you must have been able to file jointly for the year your spouse died. In Taxi, a dependant's card asks whether someone who isn't a U.S. citizen,
   national or resident alien lives in Canada or Mexico, and, of a child who is neither or who has no number, whether
-  they were married at the end of the year.
+  they were married at the end of the year. When you didn't pay over half of a relative's support, it asks whether a
+  multiple support agreement lets you claim them: Taxi doesn't work one out yet, so a yes is refused and the return isn't
+  printed.
 - **The earned income credit.** A refundable credit for a worker with a low income (Form 1040, line 27a), from the IRS's
   EIC Table. It needs earned income, and an AGI, under the limit for the number of qualifying children with a valid
   social security number; investment income of $11,950 or less for 2025; a social security number valid for work for
   you, and for your spouse filing jointly; and no foreign earned income exclusion (Form 2555). A qualifying child for it
   is your child, stepchild, foster child, brother or sister, or a descendant of one; under 19 at the end of the year and
   younger than you (or your spouse, filing jointly), or under 24, a full-time student and younger, or any age and
-  permanently and totally disabled; who lived with you in the United States for more than half the year. Born on the same
+  permanently and totally disabled; who lived with you in the United States for more than half the year. A child married
+  at the end of the year counts only if you can claim them as your dependent, or could but for releasing the claim to
+  them to their other parent. Born on the same
   day as you isn't younger. A child you adopted, or who was placed with you for adoption or as a foster child, during the
   year counts as having lived with you more than half of it when your home was their main home for more than half the
   time since, and all of it when it was their home the entire time since. Without a qualifying child, you (or your spouse
@@ -249,7 +256,9 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   special rule. Line 27c, "If you do not want to claim the EIC", is checked where the line 27a instructions say so. In
   Taxi, Personal info asks, last and only where it decides, whether you could be someone else's qualifying child (never
   filing jointly); whether the person who can claim you files only to get back tax withheld (with no qualifying child);
-  whether a married person who didn't live apart is separated under a written agreement; whether a child who lived with
+  whether a married person who didn't live apart is separated under a written agreement; whether a qualifying child for
+  the credit whom you can't list as your dependent, and didn't release to their other parent, was married at the end of
+  the year; whether a child who lived with
   you 6 months or less was adopted or placed with you during the year; and, when you (or your spouse, filing jointly)
   lived outside the United States on December 31, a child's months with you in the United States, which Schedule EIC's
   line 6 then shows.
@@ -278,7 +287,10 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   1098-E from a lender that received $600 or more of student loan interest.
 - **The standard deduction or itemizing.** Most people take the standard deduction. For 2025 it is $15,750 for a
   single person or for each spouse filing separately, $31,500 for a married couple filing jointly, and $23,625 for a
-  head of household. It is larger at 65 or older and for a blind person. You itemize instead (Schedule A) when your
+  head of household. It is larger at 65 or older and for a blind person. Filing separately, your spouse's boxes for 65 or
+  older and blind count too when your spouse had no income, isn't filing a return and can't be claimed as someone's
+  dependent: in Taxi, Personal info asks about that spouse when their return isn't prepared here (and they don't itemize
+  on their own), and a yes is refused, as Taxi doesn't work their boxes out yet. You itemize instead (Schedule A) when your
   mortgage interest, state and local taxes, gifts to charity and large medical expenses add up to more. If you can take
   the standard deduction, you may still choose to itemize when the standard deduction is larger (the box on Schedule A,
   line 18 for 2025 and line 19 for 2026), which can cost less if you owe the alternative minimum tax or the net

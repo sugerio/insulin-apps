@@ -65,7 +65,8 @@
 "spouseNonresidentAlien":true,
 "qualifyingChildOfOther":"no",
 "livedApartAllYear":true,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"separateSpouseBoxes":false
 }
 },
 "slips":[

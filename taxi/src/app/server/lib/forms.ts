@@ -1,9 +1,10 @@
 import { COUNTRY_ADJECTIVES, NO_INCOME_TAX_STATES, OUTSIDE_US, PROVINCE_NAMES, US_STATE_NAMES, abroadDeadline, filesJointly, filingDeadline, formatDate, formsNotOut, formsToAdd, isAdult, mailOf, notesOf, otherStateWages, printBlockers, returnsOf, stateJoint, type Province, type Slip, type TaxYear, type UsState } from "#shared";
 import { Dec } from "../../shared/engine/decimal.ts";
+import { AUTHORIZED_SOFTWARE, byHandList, byHandSheet } from "../../shared/engine/by-hand.ts";
 import { decide } from "../../shared/engine/decide.ts";
 import type { Evaluation } from "../../shared/engine/evaluate.ts";
 import { fillForms, formAmount, formNumber, personalFacts, type FilledForm, type LeftOut, type PersonalFacts } from "../../shared/engine/forms.ts";
-import { documentName, type FormLanguage, type FormSpec, type PersonalFact, type Question, type RuleSet, type StateReturn } from "../../shared/engine/rules.ts";
+import { documentName, isRevenuQuebec, type FormLanguage, type FormSpec, type PersonalFact, type Question, type RuleSet, type StateReturn } from "../../shared/engine/rules.ts";
 import { rulesFor } from "../../shared/rules/index.ts";
 import { amountStyleOf, buildReturnPdf, type TooLong, type Worksheet, type WorksheetRow } from "./forms-pdf.ts";
 import { hintsOf, stillApplied } from "./hints.ts";
@@ -12,10 +13,12 @@ import type { YearRef } from "./people.ts";
 import { openYear } from "./returns.ts";
 import { engineInputOf, loadWorkspace, printYear, spouseResult } from "./workspace.ts";
 
-// A return printed on the official forms (the CRA's, and for a resident of Quebec Revenu Québec's TP-1 and schedules
-// after them; or the IRS's Form 1040 and its schedules), with a worksheet: built on request from what is stored, only
-// once the return is finished (shared/print.ts). The PDFs are downloaded from canada.ca, revenuquebec.ca or irs.gov the
-// first time anyone prints on them and kept in D1 (form_files) once for everyone, as they are the same public forms for
+// A return printed on the official forms (the CRA's; or the IRS's Form 1040 and its schedules, and a state's), with a
+// worksheet: built on request from what is stored, only once the return is finished (shared/print.ts). Revenu Québec's
+// TP-1 and schedules are never drawn on, in any year: for a resident of Quebec, the PDF lists what goes on each of them
+// after the CRA's forms, for the person to copy by hand onto Revenu Québec's own form (engine/by-hand.ts), and nothing
+// is downloaded from revenuquebec.ca. The PDFs are downloaded from canada.ca, irs.gov or a state's site the first time
+// anyone prints on them and kept in D1 (form_files) once for everyone, as they are the same public forms for
 // all; a file whose SHA-256 isn't the one the layout was measured on is refused, so a form its publisher changed is
 // never filled in the wrong places. A year prints only on its own forms (compile.ts): while some of a later year's
 // forms aren't out, its return prints the forms that are, and a worksheet that names the others first.
@@ -94,8 +97,9 @@ export function officialForms(send: typeof fetch = fetch, timeoutMs = DOWNLOAD_T
 export const craForms = officialForms();
 
 /**
- * A person's return on the forms, with the worksheet. In French (`language` fr), Revenu Québec's forms are printed on
- * their French versions; the CRA's forms and the worksheet stay in English.
+ * A person's return on the forms, then the list of what to copy by hand onto Revenu Québec's forms (none of which is
+ * loaded, from form_files or revenuquebec.ca), then the worksheet. In French (`language` fr), the list is in French, for
+ * Revenu Québec's French forms; the CRA's forms and the worksheet stay in English.
  */
 export async function printReturn(
   db: Db,
@@ -158,9 +162,12 @@ export async function printReturn(
     hints: applied.map(({ hint, effect }) => ({ hint, effect })),
     now,
   });
+  // Revenu Québec's forms are set aside before any form is loaded: they are listed, never drawn on.
   const forms = [];
-  for (const each of printed.filled) forms.push({ filled: each, template: await formTemplate(db, each.form, source, now) });
-  return { bytes: new Uint8Array(await buildReturnPdf(forms, printed.worksheet)), name: `Taxi ${year.year} ${COUNTRY_ADJECTIVES[view.country]} return - ${person.name}.pdf` };
+  for (const each of printed.filled) if (!each.form.byHand && !isRevenuQuebec(each.form)) forms.push({ filled: each, template: await formTemplate(db, each.form, source, now) });
+  const listed = byHandList(printed.filled);
+  const byHand = listed.length > 0 ? byHandSheet(listed, { name: person.name, year: year.year, language }) : undefined;
+  return { bytes: new Uint8Array(await buildReturnPdf(forms, printed.worksheet, byHand)), name: `Taxi ${year.year} ${COUNTRY_ADJECTIVES[view.country]} return - ${person.name}.pdf` };
 }
 
 /** What a return prints besides the year's evaluation: whose it is, and what the worksheet lists of the year as stored. */
@@ -205,7 +212,8 @@ export function printedReturn(rules: RuleSet, evaluation: Evaluation, input: Pri
         people: input.people,
         read,
         hints: input.hints,
-        forms: filled.map((each) => each.form),
+        forms: filled.flatMap((each) => (each.form.byHand ? [] : [each.form])),
+        listed: filled.flatMap((each) => (each.form.byHand ? [each.form] : [])),
         notOut: formsNotOut(rules, evaluation, personId),
         left: filled.flatMap((each) => (each.left.length > 0 ? [{ form: each.form, people: each.left }] : [])),
         slipsLeft: filled.flatMap((each) => (each.slipsLeft.length > 0 ? [{ form: each.form, names: each.slipsLeft }] : [])),
@@ -257,7 +265,10 @@ interface WorksheetInput {
   /** What the return's printing reads (Evaluation.reading). */
   read: Pick<ReturnType<Evaluation["reading"]>, "answers">;
   hints: { hint: string; effect: string | null }[];
+  /** The forms drawn on, before the worksheet. */
   forms: FormSpec[];
+  /** Revenu Québec's forms, listed before the worksheet for the person to copy by hand. */
+  listed: FormSpec[];
   /** The forms the return needs that aren't out yet for its year, by agency: they aren't printed. */
   notOut: { agency: string; forms: string[] }[];
   /** The dependants a form's table had no room for, by form, with what its statement gives for each. */
@@ -307,6 +318,7 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, input: WorksheetInp
   const line = (id: string) => evaluation.line(input.personId, id).value;
   const prepared = new Date(input.now).toISOString().slice(0, 10);
   const formNames = input.forms.map((form) => form.title).join("; ");
+  const listedNames = input.listed.map((form) => form.title).join("; ");
   // A table of dependants with no room for some: the instructions ask for them on a statement attached to the form, or on
   // a separate sheet. With the table's statement, what it says, and each one's details to copy, as the form writes them.
   const statements: WorksheetRow[] = input.left.map(({ form, people }) => {
@@ -333,7 +345,7 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, input: WorksheetInp
   const otherForms = toAdd.length > 0 ? 'the forms under "Forms to fill in yourself", below, and any other form not listed above' : "any form not listed above";
   const byHand = byHandRows(input.tooLong);
   const tooLong = byHand.length > 0 ? 'each entry under "Still to do by hand", below, too long for its box on the form; ' : "";
-  const { intro, result } =
+  const { intro, result, stateSections = [] }: { intro: string[]; result: WorksheetRow[]; stateSections?: Worksheet["sections"] } =
     rules.country === "us"
       ? usWorksheet(rules, line, {
           prepared,
@@ -346,14 +358,19 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, input: WorksheetInp
           replaced: otherStateWages(rules, evaluation, input.personId).replaced.map((id) => (id === input.personId ? "self" : "spouse")),
           mail: mailOf(rules, evaluation, input.personId),
         })
-      : canadaWorksheet(rules, evaluation, line, input.personId, { prepared, formNames, otherForms, tooLong });
+      : canadaWorksheet(rules, evaluation, line, input.personId, { prepared, formNames, otherForms, tooLong }, listedNames);
   // Some forms not out yet: the worksheet says so first, instead of naming the forms before it as the whole return, and
   // keeps only its last paragraph (every line below): the others tell how to file, and name forms the PDF doesn't hold.
+  // Each state's notes, said there after its filing steps, get a section of their own instead (stateSections): what Taxi
+  // leaves out of a state's return, which can make its amounts too high, is no filing step (SUG-10200).
   if (input.notOut.length > 0) {
     intro.splice(0, intro.length - 1, [
       `Prepared with Taxi on ${prepared}. Taxi doesn't file returns. Not ready to file yet: these ${input.year.year} forms aren't out yet, so Taxi doesn't print them: they are listed under "Forms not out yet", below.`,
       formNames ? `Before this worksheet are the forms that are out, filled in with what Taxi knows: ${formNames}.` : "None of this return's forms is out yet, so none comes before this worksheet.",
-      `Don't file until every form is out: Taxi adds each one once its agency puts out its ${input.year.year} version, and this worksheet shows every amount until then.`,
+      ...(listedNames ? [`Before this worksheet too is the list of what to copy by hand onto Revenu Québec's forms that are out, which Taxi doesn't fill in: ${listedNames}.`] : []),
+      input.notOut.some(({ agency }) => agency === "Revenu Québec")
+        ? `Don't file until every form is out: once its agency puts out its ${input.year.year} version, Taxi adds each of the CRA's forms, and for each of Revenu Québec's the list of what to copy onto it by hand (Taxi doesn't fill them in); this worksheet shows every amount until then.`
+        : `Don't file until every form is out: Taxi adds each one once its agency puts out its ${input.year.year} version, and this worksheet shows every amount until then.`,
     ].join(" "));
   }
   const notOut: WorksheetRow[] = input.notOut.flatMap(({ agency, forms }) => forms.map((form) => ({ text: `${agency}: ${form}` })));
@@ -404,6 +421,7 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, input: WorksheetInp
       ...(byHand.length > 0 ? [{ heading: "Still to do by hand", rows: byHand }] : []),
       ...(toAdd.length > 0 ? [{ heading: "Forms to fill in yourself", rows: toAdd }] : []),
       ...(notes.length > 0 ? [{ heading: "Notes on filing", rows: notes }] : []),
+      ...(input.notOut.length > 0 ? stateSections : []),
       { heading: "Slips, receipts and notices", rows: slips.length > 0 ? slips : [{ text: "None." }] },
       ...answers,
       ...(hints.length > 0 ? [{ heading: "Hints applied", rows: hints }] : []),
@@ -466,13 +484,17 @@ const SPOUSE_SIN_BY_HAND = "your spouse's or partner's social insurance number (
 /** The same on the TP-1: no source says it takes the CRA's number, so only a SIN (Taxi Lead's decision, SUG-8020). */
 const TP1_SIN_BY_HAND = "your social insurance number, if you have one, and your spouse's or partner's, if they have one";
 
-/** A Canadian return's worksheet text: how to file (a resident of Quebec files two returns), and the result. */
+/**
+ * A Canadian return's worksheet text: how to file (a resident of Quebec files two returns, the TP-1 on Revenu Québec's
+ * own forms, filled in by hand from the list, `listedNames`), and the result.
+ */
 function canadaWorksheet(
   rules: RuleSet,
   evaluation: Evaluation,
   line: (id: string) => Dec | null,
   personId: string,
   { prepared, formNames, otherForms, tooLong }: WorksheetText,
+  listedNames: string,
 ): { intro: string[]; result: WorksheetRow[] } {
   const refund = line("T1.48400");
   const owing = line("T1.48500");
@@ -502,11 +524,11 @@ function canadaWorksheet(
   return {
     intro: quebec
       ? [
-          `Prepared with Taxi on ${prepared}. Taxi doesn't file returns. As a resident of Quebec you file two returns, and both are here, filled in with what Taxi knows: first the federal return on the CRA's forms, then your Quebec return on Revenu Québec's TP-1 and its schedules: ${formNames}.`,
-          "Filled in for you: in Step 1 of the T1, your name, date of birth, marital status and province, and your spouse's or partner's first name and net income; on pages 1 and 2 of the TP-1, your name and date of birth, whether you had a spouse, and your spouse's name, date of birth and net income; on both returns and on each schedule and form above, every row Taxi works out. A row left blank is one Taxi doesn't know or that doesn't apply to you.",
-          `Still to do by hand before you file on paper: ${tooLong}on both returns, your mailing address; on the T1, ${SIN_BY_HAND}, ${SPOUSE_SIN_BY_HAND}, your email address, language and the other Step 1 questions; on the TP-1, ${TP1_SIN_BY_HAND}, your sex, language of communication and the other questions on page 1; any blank row of a schedule that applies to you (such as each child's details on Schedule C); and ${otherForms}. Keep your slips and receipts; the CRA and Revenu Québec may ask for them.`,
-          "Mail the two returns in two parts, each signed: the federal return (the T1 for residents of Quebec, with its schedules and forms) to the CRA, at your tax centre; the TP-1, with its schedules, to Revenu Québec.",
-          "To file online: copy the amounts into tax software certified for NETFILE and for Revenu Québec's NetFile Québec, and file both returns there.",
+          `Prepared with Taxi on ${prepared}. Taxi doesn't file returns. As a resident of Quebec you file two returns. Your federal return is here on the CRA's own forms, filled in with what Taxi knows: ${formNames}. Your Quebec return goes on Revenu Québec's own TP-1 and schedules, which Taxi doesn't fill in: print them from revenuquebec.ca and copy onto them by hand what the list before this worksheet gives for each line and box${listedNames ? `: ${listedNames}` : ""}.`,
+          "Filled in for you: in Step 1 of the T1, your name, date of birth, marital status and province, and your spouse's or partner's first name and net income; on the T1 and on each schedule and form of the CRA above, every row Taxi works out. In the list for the TP-1: your name and date of birth, whether you had a spouse, your spouse's name, date of birth and net income, and every row Taxi works out on the TP-1 and its schedules. A row left blank, or not in the list, is one Taxi doesn't know or that doesn't apply to you.",
+          `Still to do by hand before you file on paper: ${tooLong}on the TP-1 and its schedules, every entry of the list; on both returns, your mailing address; on the T1, ${SIN_BY_HAND}, ${SPOUSE_SIN_BY_HAND}, your email address, language and the other Step 1 questions; on the TP-1, ${TP1_SIN_BY_HAND}, your sex, language of communication and the other questions on page 1; any blank row of a schedule that applies to you (such as each child's details on Schedule C); and ${otherForms}. Keep your slips and receipts; the CRA and Revenu Québec may ask for them.`,
+          "Mail the two returns in two parts, each signed: the federal return (the T1 for residents of Quebec, with its schedules and forms) to the CRA, at your tax centre; the TP-1 you filled in, with its schedules, to Revenu Québec.",
+          `To file online: copy the amounts into tax software certified for NETFILE for the federal return, and for the TP-1 into software Revenu Québec has authorized (its list for people filing their own return: ${AUTHORIZED_SOFTWARE}).`,
           "Every line Taxi works out is listed below with how it was worked out.",
         ]
       : [
@@ -527,19 +549,27 @@ function canadaWorksheet(
 const NUMBERS_BY_HAND = "the social security numbers, or the ITIN or ATIN in their place, of those who have one";
 
 /**
+ * A state's notes on this return: each of its notes whose line is 1 (California's on FTB 3514's Part IX, with the Foster
+ * Youth Tax Credit; Virginia's deductions Taxi doesn't claim).
+ */
+export function stateNotes(state: StateReturn, line: (id: string) => Dec | null): string[] {
+  return state.notes.filter((note) => line(note.line)?.eq(Dec.ONE) ?? false).map((note) => note.text);
+}
+
+/**
  * What a state's return has left to do by hand, as the worksheet says it: the state's `toDo`, filing alone or jointly,
- * then each of its notes whose line is 1 on this return (California's on FTB 3514's Part IX, with the Foster Youth Tax
- * Credit).
+ * then its notes on this return (stateNotes).
  */
 export function stateToDo(state: StateReturn, joint: boolean, line: (id: string) => Dec | null): string[] {
-  return [joint ? state.toDo.joint : state.toDo.alone, ...state.notes.filter((note) => line(note.line)?.eq(Dec.ONE) ?? false).map((note) => note.text)];
+  return [joint ? state.toDo.joint : state.toDo.alone, ...stateNotes(state, line)];
 }
 
 /**
  * A US return's worksheet text: what Taxi filled in, what is left to fill in by hand, and how to file (by mail to the
  * IRS, at the address irs.gov gives for the state, or by e-file); for a state return Taxi prepares (the rules' `states`),
  * the same for it, filed apart with the state; for another state, that its return is filed elsewhere; and the result,
- * from the rules' result lines.
+ * from the rules' result lines. `stateSections` are each state's notes on this return under its name, which the
+ * worksheet shows instead of the intro's filing steps while a form isn't out.
  */
 function usWorksheet(
   rules: RuleSet,
@@ -555,7 +585,7 @@ function usWorksheet(
     replaced,
     mail,
   }: WorksheetText & { joint: boolean; state: string | null; spouseState: string | null; replaced: ("self" | "spouse")[]; mail: string | null },
-): { intro: string[]; result: WorksheetRow[] } {
+): { intro: string[]; result: WorksheetRow[]; stateSections: Worksheet["sections"] } {
   const named = (id: string) => `${rules.lines.get(id)!.label} (line ${id.split(".")[1]})`;
   const carLoan = line("S1A.30")?.gt(Dec.ZERO) ?? false;
   const business = line("S1.3")?.gt(Dec.ZERO) ?? false;
@@ -622,6 +652,10 @@ function usWorksheet(
       "Every line Taxi works out is listed below with how it was worked out.",
     ],
     result,
+    stateSections: states.flatMap((each) => {
+      const rows = stateNotes(each, line).map((text) => ({ text }));
+      return rows.length > 0 ? [{ heading: `Notes on the ${each.name} return`, rows }] : [];
+    }),
   };
 }
 

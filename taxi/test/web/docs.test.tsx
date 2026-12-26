@@ -93,6 +93,16 @@ describe("the in-app Docs", () => {
     );
   });
 
+  it("tell someone who printed a 2025 US return with Form 1116 or Form 2555 that it had no AMT or Form 6251, and to fill one in if it is now refused", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const section = screen.getByRole("heading", { level: 2, name: "Living in Canada: both returns" }).closest("section")!.textContent;
+    // A return with an AMT to pay was already refused with either form, and Form 6251 prints only with an AMT to pay
+    // (line 11): a printed return had no Form 6251 to check.
+    expect(section).toMatch(/could leave out an AMT that was due \(Taxi printed such returns only with no AMT, and without Form 6251\)/);
+    expect(section).toMatch(/If it now says it isn't worked out, fill in Form 6251 by the IRS's instructions for lines 7 and 8 to see whether an AMT is due/);
+  });
+
   it("tell someone who printed a 2025 US return with an IRA contribution or student loan interest to check it, and how to correct one filed", async () => {
     await renderApp("/docs/us-tax-basics");
     await screen.findByRole("heading", { level: 1, name: "US tax basics" });
@@ -131,6 +141,21 @@ describe("the in-app Docs", () => {
     const years = (await screen.findAllByText(/^Tax years:/, { selector: "b" }))[0]!.closest("p")!.textContent ?? "";
     expect(years).toMatch(/Taxi prepares 2025 returns, for Canada and for the United States, and 2026 Canadian returns: the T1 with every province's and territory's forms, and Revenu Québec's TP-1/);
     expect(years).toMatch(/a 2026 return is worked out like a 2025 one, but Finish names its forms as not out yet, and the download is the worksheet alone until they are/);
+    // Revenu Québec's 2026 forms get the list, not forms filled in.
+    expect(years.replace(/\s+/g, " ")).toMatch(/Once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by hand, as for 2025: Taxi doesn't fill them in\./);
+  });
+
+  it("say Taxi doesn't fill in Revenu Québec's forms: a list to copy by hand onto Revenu Québec's own TP-1, or software it has authorized", async () => {
+    await renderApp("/docs/getting-started");
+    await screen.findByRole("heading", { level: 1, name: "Getting started" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(text).toContain("Taxi doesn't fill in Revenu Québec's forms: for a TP-1 you get a list of what to write on each line of Revenu Québec's own TP-1 and schedules, to copy onto them by hand, or you file with software Revenu Québec has authorized.");
+    expect(text).toContain("the download lists what to write on each line and box of the TP-1 and its schedules, in English or French, for you to copy by hand onto Revenu Québec's own forms");
+    expect(text).not.toMatch(/prints it on Revenu Québec's forms|and Revenu Québec's for a TP-1/);
+    await renderApp("/docs/tax-basics");
+    const basics = ((await screen.findByRole("heading", { level: 2, name: "2026 Canadian returns" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    expect(basics).toContain("Taxi adds each of the CRA's forms once it is out, and for Revenu Québec's, which it doesn't fill in, the list of what to copy onto them by hand");
+    expect(basics).not.toMatch(/Taxi adds each form once it is out/);
   });
 
   it("say on Canadian tax basics what changes in Quebec for 2026, and what a 2026 return does in Taxi", async () => {

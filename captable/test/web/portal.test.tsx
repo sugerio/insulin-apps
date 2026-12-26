@@ -467,6 +467,7 @@ describe("holding detail", () => {
     expect(definitionOf("Issue date").textContent).toBe("Mar 20, 2026");
     expect(definitionOf("Price per share").textContent).toBe("$0.10");
     expect(definitionOf("Form").textContent).toBe("Book entry");
+    expect(document.body.textContent).not.toContain("Download PDF");
     expect(definitionOf("Legends").textContent).toBe("Rule 144 legend, ISO disqualifying disposition legend");
     expect(definitionOf("Holding start date").textContent).toBe("Not recorded");
     expect(definitionOf("83(b)").textContent).toBe("Not required");
@@ -485,6 +486,45 @@ describe("holding detail", () => {
     await screen.findByRole("heading", { name: /^PS-3 Shares/, level: 1 });
     expect(definitionOf("Holding start date").textContent).toBe("Jun 1, 2021");
     expect(screen.queryByText(/held in book entry/)).toBeNull();
+  });
+
+  it("offers the holder their share's current stock certificate as a PDF, and names a void one without offering it", async () => {
+    const headers = {
+      "Content-Type": "application/pdf", "Content-Disposition": "attachment; filename*=UTF-8''Stock%20certificate%20PS-3.pdf", "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "no-store", "Content-Security-Policy": "sandbox; default-src 'none'", Digest: `sha-256=${"A".repeat(43)}=`,
+    };
+    const lot = MARCUS_SHARES[0]!;
+    const { callsTo } = renderPortal(`${PORTFOLIO}/securities/${lot.id}`, [MARCUS], {
+      handlers: [
+        ...portalHandlers([MARCUS], { details: [securityDetail(lot, { pricePerShare: "1.92", form: "certificate", certificate: { number: "PS-3", current: true } })] }),
+        mock(api.routes.downloadPortalCertificate, () => new Response("%PDF", { status: 200, headers })),
+      ],
+    });
+    await screen.findByRole("heading", { name: /^PS-3 Shares/, level: 1 });
+    expect(definitionOf("Form").textContent).toBe("Stock certificate");
+    expect(definitionOf("Certificate").textContent).toBe("No. PS-3 Download PDF stock certificate PS-3");
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn(() => "blob:certificate"), revokeObjectURL: vi.fn() }));
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    fireEvent.click(screen.getByRole("button", { name: "Download PDF stock certificate PS-3" }));
+    await waitFor(() => expect(click).toHaveBeenCalledOnce());
+    expect(callsTo(api.routes.downloadPortalCertificate).map((call) => call.url.pathname)).toEqual([`/api/portal/orgs/${ORG_ID}/securities/${lot.id}/certificate`]);
+    click.mockRestore();
+    cleanup();
+
+    renderPortal(`${PORTFOLIO}/securities/${lot.id}`, [MARCUS], {
+      handlers: portalHandlers([MARCUS], { details: [securityDetail(lot, { pricePerShare: "1.92", form: "uncertificated", certificate: { number: "PS-3", current: false } })] }),
+    });
+    await screen.findByRole("heading", { name: /^PS-3 Shares/, level: 1 });
+    expect(definitionOf("Certificate").textContent).toBe("No. PS-3, void: these shares are no longer outstanding");
+    expect(screen.queryByRole("button", { name: /Download PDF/ })).toBeNull();
+  });
+
+  it("keeps the certificate download off in an admin's preview of the holder", async () => {
+    const lot = { ...MARCUS_SHARES[0]! };
+    const holding = { ...NADIA, securities: [lot] };
+    renderPreview(`/securities/${lot.id}`, holding, { details: [securityDetail(lot, { form: "certificate", certificate: { number: "PS-3", current: true } })] });
+    await screen.findByRole("heading", { name: /^PS-3 Shares/, level: 1 });
+    expect((screen.getByRole("button", { name: "Download PDF stock certificate PS-3" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("states the company's repurchase right on restricted shares, before and after the holder leaves", async () => {

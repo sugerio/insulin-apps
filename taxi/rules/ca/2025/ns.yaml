@@ -115,7 +115,7 @@ params:
     value: 600
   nsTaxReductionChild:
     label: Nova Scotia low-income tax reduction per dependent child
-    source: "NS428 line 75: $165 for each dependent child born in 2007 or later"
+    source: "NS428 line 75: $165 for each dependent child born in {year-18} or later"
     value: 165
   nsTaxReductionBase:
     label: Adjusted family income where the Nova Scotia low-income tax reduction starts to go down
@@ -171,7 +171,7 @@ lines:
     formula: >-
       if(person.age >= 65, max(0, round(param.nsAgeAmountMax * line.RES.factor, 2)
       - round(max(0, line.T1.23600 - round(param.nsAgeAmountThreshold * line.RES.factor, 2)) * param.nsAgeAmountRate, 2)), 0)
-    source: "Worksheet NS428, line 58080: for people born in 1960 or earlier, $5,734 less 15% of net income over $30,828 (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
+    source: "Worksheet NS428, line 58080: for people born in {year-65} or earlier, ${param.nsAgeAmountMax} less {param.nsAgeAmountRate%} of net income over ${param.nsAgeAmountThreshold} (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)"
   # For a part-year resident, the base, the $874 and the maximum are prorated, and then the net income is subtracted,
   # not prorated (canada.ca, completing a return for newcomers, Example 3 for line 30300).
   NS428.13:
@@ -179,13 +179,13 @@ lines:
     formula: >-
       round(if(line.HH.partner == 1, min(round(param.nsSpouseMax * line.RES.factor, 2), max(0, round(param.nsSpouseBase * line.RES.factor, 2)
       - max(round(param.nsSpouseIncomeFloor * line.RES.factor, 2), line.HH.spouseIncomeForCredits))), 0), 2)
-    source: "NS428 lines 11 to 13: $12,618 less whichever is more, $874 or their net income"
+    source: "NS428 lines 11 to 13: ${param.nsSpouseBase} less whichever is more, ${param.nsSpouseIncomeFloor} or their net income"
   NS428.16:
     label: Nova Scotia amount for an eligible dependant
     formula: >-
       round(if(line.HH.partner == 0 and family.childrenUnder18 > 0, min(round(param.nsSpouseMax * line.RES.factor, 2), max(0, round(param.nsSpouseBase * line.RES.factor, 2)
       - max(round(param.nsSpouseIncomeFloor * line.RES.factor, 2), answer.dependantNetIncome))), 0), 2)
-    source: "NS428 lines 14 to 16: $12,618 less whichever is more, $874 or their net income"
+    source: "NS428 lines 14 to 16: ${param.nsSpouseBase} less whichever is more, ${param.nsSpouseIncomeFloor} or their net income"
   # The amount for infirm dependants needs no shared home, unlike the caregiver amount (line 28), which the app can't
   # tell; so the infirm amount is claimed for an adult relative with an impairment.
   NS428.17:
@@ -193,7 +193,7 @@ lines:
     formula: >-
       if(answer.hasInfirmDependant, if(answer.infirmDependants > 1, unsupported("The Canada caregiver amount for more than one adult dependant isn't handled by this app yet"),
       answer.infirmDependants * min(round(param.nsInfirmMax * line.RES.factor, 2), max(0, round(param.nsInfirmBase * line.RES.factor, 2) - answer.infirmDependantIncome))), 0)
-    source: "Worksheet NS428, line 58200: $8,744 less the dependant's net income, up to $2,885 (both prorated for a part-year resident before the income comes off)"
+    source: "Worksheet NS428, line 58200: ${param.nsInfirmBase} less the dependant's net income, up to ${param.nsInfirmMax} (both prorated for a part-year resident before the income comes off)"
   # The child claimed as an eligible dependant gets no amount for young children; the app claims the eligible dependant
   # for the child with the fewest months under 6, which leaves the most months here.
   NS428.58229:
@@ -307,7 +307,7 @@ lines:
   NS428.75:
     label: Reduction for dependent children
     formula: "param.nsTaxReductionChild * max(0, family.childrenUnder19 - if(line.NS428.16 > 0, 1, 0))"
-    source: "NS428 line 75: $165 for each child born in 2007 or later, other than the one claimed on line 73"
+    source: "NS428 line 75: ${param.nsTaxReductionChild} for each child born in {year-18} or later, other than the one claimed on line 73"
   NS428.76:
     label: Nova Scotia tax reductions
     formula: "line.NS428.74 + line.NS428.75"
@@ -340,7 +340,7 @@ lines:
   NS428.98:
     label: Nova Scotia age tax credit
     formula: "if(person.age >= 65 and line.T1.26000 < param.nsAgeTaxCreditLimit, param.nsAgeTaxCredit, 0)"
-    source: "NS428 line 98: $1,000 for people born in 1960 or earlier with taxable income under $24,000"
+    source: "NS428 line 98: ${param.nsAgeTaxCredit} for people born in {year-65} or earlier with taxable income under ${param.nsAgeTaxCreditLimit}"
   NS428.99:
     label: Nova Scotia tax
     formula: "max(0, line.NS428.87 - line.NS428.98)"
@@ -361,7 +361,7 @@ lines:
     formula: >-
       max(0, if(line.T1.26000 <= param.nsFirstBracketTop, line.T1.26000, round(line.NS428.8 / param.nsCreditRate, 2))
       - line.NS428.32)
-    source: "NS(S11) lines 7 to 9: taxable income, or above $30,507 Nova Scotia tax on it ÷ 8.79%, less NS428 line 32"
+    source: "NS(S11) lines 7 to 9: taxable income, or above ${param.nsFirstBracketTop} Nova Scotia tax on it ÷ {param.nsCreditRate%}, less NS428 line 32"
   NSS11.10:
     label: Unused amounts claimed for {year}
     formula: "min(line.NSS11.1, line.NSS11.9)"

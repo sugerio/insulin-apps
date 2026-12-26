@@ -1,5 +1,5 @@
 {
-"about":"Single, Florida: $5,000 of W-2 tips (line 4c) and $4,000 of a rideshare business's tips (line 5), modified AGI 150,999: line 10 999, line 11 0 (decreased to a whole number), line 12 0, so the deduction (line 13, 9,000) is all of line 6 and the return isn't refused; qualified business income 24,700 − 1,745 − 4,000 = 18,955. For 2026: SUG-8950 Fix A's case A7, with its inputs: the lines here (the 2025 form's numbers, which the ids keep) come out the same in 2026, as the 2026 figures they read (the standard deduction, Form 8995's threshold, the social security wage base) don't change them (taxable income, tax and the refund change, and aren't asserted). Incident SUG-8947 F1",
+"about":"Single, Florida: $5,000 of W-2 tips (line 4c) and $4,000 of a rideshare business's tips (line 5), modified AGI 150,999: line 10 999, line 11 0 (decreased to a whole number), line 12 0, so the deduction (line 13, 9,000) is all of line 6 and the return isn't refused; qualified business income 24,700 − 1,745 − 4,000 = 18,955. For 2026: SUG-8950 Fix A's case A7, with the business's income on a Form 1099-NEC whose box 1b reports the tips (from 2026 only tips a statement reports count: IRC 224(a), 26 CFR 1.224-1(d)); the lines here (the 2025 form's numbers, which the ids keep) are #103's. SUG-9801 (for SUG-9799), incident SUG-8947 F1",
 "input":{
 "country":"us",
 "year":2026,
@@ -30,7 +30,7 @@
 "hasRothContribution":false,
 "hasItemized":false,
 "hasOtherIncome":false,
-"businessIncome":"40000",
+"businessIncome":"0",
 "businessExtras":"none",
 "businessAdvertising":"0",
 "businessCar":"15300",
@@ -54,9 +54,11 @@
 "qualifiedOvertime":"0",
 "businessTips":"4000",
 "unreportedTips":"no",
-"qbiLossCarryforward":false,
 "notaryFees":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"qbiLossCarryforward":false,
+"qualifiedOpportunityFund":false,
+"hasOtherSales":false
 }
 },
 "slips":[
@@ -65,8 +67,19 @@
 "person":"p1",
 "type":"W2",
 "issuer":"Coral Tavern",
-"boxes":{"1":"128044","2":"26000","3":"123044","4":"7938.73","5":"128044","6":"1856.64","7":"5000","12TP":"5000"}
+"boxes":{
+"1":"128044",
+"2":"26000",
+"3":"123044",
+"4":"7938.73",
+"5":"128044",
+"6":"1856.64",
+"7":"5000",
+"12TP":"5000",
+"14B":"101"
 }
+},
+{"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Rideway Inc.","boxes":{"1A":"40000","1B":"4000","1C":"802"}}
 ]
 },
 "expected":{
@@ -86,7 +99,12 @@
 "F8995.2":"18955",
 "F1040.13a":"3791",
 "F1040.13b":"9000",
-"S2.4":"3490"
+"S2.4":"3490",
+"US.boxBusinessTips":"4000",
+"SC.1":"40000",
+"F8995.15":"3791",
+"F8995.16":"400",
+"F8995.17":"3791"
 }
 }
 }

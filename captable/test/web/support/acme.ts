@@ -230,14 +230,14 @@ export const SECURITIES = {
     id: IDS.cs1, displayId: "CS-1",
     terms: { share_price: money("0.0001"), quantity: "4000000", vesting_terms_id: IDS.vs1, x_holding_start_date: "2021-02-15", x_issue_reason: "Founder RSPA", consideration_text: "Cash and IP assignment" },
     numbers: numbers({ issued: "4000000", outstanding: "4000000", fullyDiluted: "4000000", vested: "4000000", vestedOutstanding: "4000000", fullyDilutedPct: ratio(4000000, 24312120), outstandingPct: ratio(4000000, 19945120) }),
-    certificate: { id: uuid(13, 1), number: "CS-1", status: "ISSUED", documentId: IDS.doc2 },
+    certificate: { id: uuid(13, 1), number: "CS-1", status: "ISSUED", documentId: IDS.doc2, generated: false },
   }),
   cs7: security({
     id: IDS.cs7, displayId: "CS-7", stakeholderId: IDS.daniel, stakeholderName: "Daniel Achterberg", issueDate: "2026-03-20", parentSecurityId: IDS.opt1,
     stockPlanId: IDS.plan, boardApprovalDate: null,
     terms: { share_price: money("0.1"), x_origin: "EXERCISE", x_source_security_id: IDS.opt1 },
     numbers: numbers({ issued: "50000", outstanding: "50000", fullyDiluted: "50000", vested: "50000", vestedOutstanding: "50000", fullyDilutedPct: ratio(50000, 24312120) }),
-    certificate: { id: uuid(13, 7), number: "CS-7", status: "ISSUED", documentId: null },
+    certificate: { id: uuid(13, 7), number: "CS-7", status: "ISSUED", documentId: null, generated: false },
   }),
   ps9: security({
     id: IDS.ps9, displayId: "PS-9", stakeholderId: IDS.northgate, stakeholderName: "Northgate Ventures Fund II, L.P.", subtype: "PREFERRED",

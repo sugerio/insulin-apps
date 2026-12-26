@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { Slip } from "#shared";
 import { printedReturn } from "../../src/app/server/lib/forms.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
-import { personalFacts } from "../../src/app/shared/engine/forms.ts";
+import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { findHints } from "../../src/app/shared/engine/hints.ts";
 import type { Formula } from "../../src/app/shared/engine/formula.ts";
 import { formsToAdd, notesOf } from "../../src/app/shared/print.ts";
@@ -62,7 +62,7 @@ function oneW2(options: { taxable?: string; wages?: string; joint?: boolean; sep
       })),
     },
     answers: {
-      p1: { ...NO, spouseItemizes: false, paidHalfOfHome: true, paidForCare: false },
+      p1: { ...NO, spouseItemizes: false, paidHalfOfHome: true, paidForCare: false, qualifyingChildOfOther: "no" },
       ...(options.joint ? { p2: { ...NO } } : {}),
     },
     slips: [
@@ -384,7 +384,7 @@ describe("Form 8960 line 9b in 2026, from 2025's lines (SUG-8957)", () => {
     // and $300 of state income tax, all of it on line 9b (not 300 × 20,000 / 15,600 = 384.62).
     const input = golden("us-2026", "f8960-9b-nyc").input;
     input.people[0]!.province = "FL";
-    input.answers.p1 = { ...input.answers.p1, hasWages: false, itemStateTax: "300", hasHsa: true, hsaContributions: "4400", hsaCoverage: "self", hsaAllYear: "yes", hsaNonMedical: "no", hsaDistributed: "no", hsaOtherCases: "no" };
+    input.answers.p1 = { ...input.answers.p1, hasWages: false, itemStateTax: "300", hasHsa: true, hsaContributions: "4400", hsaCoverage: "self", hsaAllYear: "yes", hsaNonMedical: "no", hsaDistributed: "no", hsaOtherCases: "no", hsaArcherMsa: "no" };
     input.slips = input.slips.filter((slip) => slip.type !== "W2");
     expect(line(input, "F1040.11a").value?.toString()).toBe("15600");
     expect(line(input, "US.itemizes").value?.toString()).toBe("1");
@@ -575,6 +575,13 @@ describe("Schedule 1-A: tips received in your own business, in 2026", () => {
     return new Evaluation(rules, input);
   };
   const value = (evaluation: Evaluation, id: string) => evaluation.line("p1", id).value?.toString() ?? null;
+  // From 2026 only tips a payer's statement reports count (IRC 224(a); 26 CFR 1.224-1(d)(1)), and Taxi reads only the
+  // 1099-NEC's box 1b: an answer over it is refused, the person's own or, on a joint return, the spouse's (SUG-9801 §2).
+  const BUSINESS_TIPS =
+    "Your business's qualified tips are more than the cash tips in box 1b of your Forms 1099-NEC (not counting a form whose box 1c shows only the code 000), and this app can't take the part over it: from 2026, only tips a payer's statement reports count. This app reads only the 1099-NEC, so tips on a Form 1099-MISC (box 13a) or a Form 1099-K (box 1c) aren't taken, and tips no statement reports aren't deducted";
+  const BUSINESS_TIPS_SPOUSE =
+    "Your spouse's business's qualified tips are more than the cash tips in box 1b of their Forms 1099-NEC (not counting a form whose box 1c shows only the code 000), and this app can't take the part over it: from 2026, only tips a payer's statement reports count. This app reads only the 1099-NEC, so tips on a Form 1099-MISC (box 13a) or a Form 1099-K (box 1c) aren't taken, and tips no statement reports aren't deducted";
+  const necOf = (input: EngineInput, person = "p1") => input.slips.find((slip) => slip.type === "NEC" && slip.person === person)!;
 
   it("asks a business's tips only of someone with a business, and relabels the employee's", () => {
     const questions = (answers: Record<string, string | boolean>) => a1(answers).result().people[0]!.questions;
@@ -584,11 +591,44 @@ describe("Schedule 1-A: tips received in your own business, in 2026", () => {
     expect(rules.questions.get("businessTips")).toMatchObject({ module: "income", parent: "hasTipsOrOvertime", askedWhen: { line: "US.ownBusiness" } });
     expect(rules.questions.get("businessTips")!.default).toBeUndefined();
     expect(rules.questions.get("qualifiedTips")!.ask).toBe("Qualified tips as an employee");
-    // 2026's help names the 1099s' tip boxes; 2025's, Notice 2025-69's rule that the tips be part of a 1099's amount.
-    expect(rules.questions.get("businessTips")!.help).toContain("box 1b of a Form 1099-NEC, box 13a of a Form 1099-MISC or box 1c of a Form 1099-K");
-    expect(rules.questions.get("businessTips")!.help).not.toContain("part of the amounts");
+    // 2026's starts from box 1b of the person's Forms 1099-NEC and says only tips a statement reports count (SUG-9801 §7);
+    // it asks for the tips a 1099-MISC or 1099-K reports too, which S1A.5 refuses (SUG-10341). 2025's keeps Notice
+    // 2025-69's rule that the tips be part of a 1099's amount.
+    expect(rules.questions.get("businessTips")).toMatchObject({
+      ask: "Qualified tips a Form 1099 reports for your business (1099-NEC box 1b, 1099-MISC box 13a, 1099-K box 1c)",
+      suggest: "US.boxBusinessTips",
+    });
+    const help = rules.questions.get("businessTips")!.help!;
+    expect(help).toContain("From 2026, only tips a payer's statement reports count. Taxi starts from box 1b of the Forms 1099-NEC you added, and takes no more than that.");
+    expect(help).toContain("Leave out a form whose box 1c shows only 000, and, when box 1c shows 000 with another code, the part of box 1b from the occupation not on the list.");
+    expect(help).toContain("If box 1c is blank, count only tips from an occupation on the list, and ask the payer for a corrected form.");
+    expect(help).toContain(
+      "Add the tips a Form 1099-MISC (box 13a) or a Form 1099-K (box 1c) reports too, by the same rules for its occupation code (box 13b or box 1d): they count, but Taxi doesn't read those forms yet, so the return then says it can't take them. Cash tips no statement reports don't count.",
+    );
+    // Each form's tips are inside its total, which business income already holds (SUG-9801 §3): never entered twice.
+    expect(help).toContain("The tips are already in your business income, as each form's total includes them (box 1a of a 1099-NEC or 1099-K, box 3 of a 1099-MISC): don't add them again.");
+    expect(help).toContain("unless the customer could leave it off or change it without consequence");
+    expect(help).not.toContain("part of the amounts");
     expect(rules2025.questions.get("businessTips")!.help).toContain("part of the amounts on a Form 1099-NEC, 1099-MISC or 1099-K");
+    expect(rules.questions.get("businessIncome")!.help).toContain(
+      "Cash tips go here too, but not again when a form's total already includes them (a 1099-K's box 1c is in its box 1a, a 1099-MISC's box 13a in its box 3, a 1099-NEC's box 1b in its box 1a). Taxi deducts only tips a Form 1099-NEC reports in box 1b: tips a Form 1099-K (box 1c) or 1099-MISC (box 13a) reports are deductible too, but Taxi doesn't take them yet (enter them in your business tips as well, and the return says so).",
+    );
+    expect(rules2025.questions.get("businessIncome")!.help).not.toContain("box 1b");
     expect([value(a1(), "US.ownBusiness"), value(a1({ hasSelfEmployment: false }), "US.ownBusiness")]).toEqual(["1", "0"]);
+  });
+
+  it("asks for the tips a Form 1099-K reports too, and refuses them rather than leaving them out (SUG-10341)", () => {
+    // A1's rideshare business paid through a platform instead: its $15,000 on a 1099-K (business income) with $3,000 of
+    // tips in the 1099-K's box 1c, and no 1099-NEC. Schedule 1-A line 6 takes them, but Taxi doesn't read a 1099-K: the
+    // question asks for them, and the answer it asks for is refused with the message that says why, never a 0 taken.
+    const platform = (businessTips: string) =>
+      a1({ businessIncome: "15000", businessTips }, (input) => {
+        input.slips = input.slips.filter((slip) => slip.type !== "NEC");
+      });
+    expect(platform("0").result().people[0]!.questions).toContain("businessTips");
+    expect([value(platform("3000"), "SC.1"), value(platform("3000"), "US.boxBusinessTips")]).toEqual(["15000", "0"]);
+    expect(platform("3000").result().people[0]!.unhandled).toEqual([BUSINESS_TIPS]);
+    expect(value(platform("3000"), "S1A.5")).toBeNull();
   });
 
   it("asks about tips not reported to an employer as an employee's, and tells someone with only business tips to answer No", () => {
@@ -669,7 +709,8 @@ describe("Schedule 1-A: tips received in your own business, in 2026", () => {
     // Case A3 with case A1's business for the employee spouse too (its limit 1,858.70) and $500 of tips there: that
     // business's unused room never goes to the other spouse's tips (1,394.03 of their $3,000 count).
     const joint = golden("us-2026", "s1a-joint-spouse-business-tips").input;
-    joint.answers.p1 = { ...joint.answers.p1, hasSelfEmployment: true, businessTips: "500" };
+    joint.answers.p1 = { ...joint.answers.p1, hasSelfEmployment: true, businessIncome: "0", businessTips: "500", notaryFees: false };
+    joint.slips.push({ id: "p1-nec-0", person: "p1", type: "NEC", issuer: "Lumen Rides Inc.", boxes: { "1A": "15000", "1B": "500", "1C": "802" } });
     const both = new Evaluation(rules, joint);
     expect([...["p1", "p2"].map((id) => both.line(id, "US.ownLine5").value?.toString()), value(both, "S1A.5")]).toEqual(["500", "1394.03", "1894.03"]);
     // Case A6 at exactly $25,000 of tips (20,000 as an employee, 5,000 of the business's): line 13 is all of line 6, so
@@ -681,16 +722,85 @@ describe("Schedule 1-A: tips received in your own business, in 2026", () => {
     expect(at("5000.01").result().people[0]!.unhandled).toEqual(a6.refused!.p1);
   });
 
-  it("refuses an employee's tips without a W-2, and a business's tips over its income", () => {
+  it("refuses an employee's tips without a W-2, and a business's tips over box 1b of its Forms 1099-NEC or over its income", () => {
     const noW2 = a1({ qualifiedTips: "500" }, (input) => {
-      input.slips = [];
+      input.slips = input.slips.filter((slip) => slip.type !== "W2");
     });
     // 2026's code TP cap (PR #92) refuses them first: without a W-2 there is no code TP.
     expect(noW2.result().people[0]!.unhandled).toEqual([expect.stringMatching(/^Your qualified tips are more than box 12, code TP, of your Forms W-2/)]);
-    expect(a1({ businessTips: "15000" }).result().people[0]!.unhandled).toEqual([]);
-    expect(a1({ businessTips: "15000.01" }).result().people[0]!.unhandled).toEqual([
-      "Your business's tips can't be more than its income (Schedule C, line 1): check both amounts",
-    ]);
+    // Up to box 1b (3,000) the answer is taken; a cent more is refused, never capped: the part over it may be tips a
+    // 1099-MISC or 1099-K reports, which Taxi doesn't read, or tips no statement reports (SUG-9801 §2).
+    expect([value(a1({ businessTips: "3000" }), "S1A.5"), a1({ businessTips: "3000" }).result().people[0]!.unhandled]).toEqual(["1858.7", []]);
+    const over = a1({ businessTips: "3000.01" });
+    expect([over.result().people[0]!.unhandled, value(over, "S1A.5"), value(over, "F8995.2"), value(over, "F1040.15")]).toEqual([[BUSINESS_TIPS], null, null, null]);
+    // #103's check against Schedule C line 1 stays behind it, for a slip whose box 1b is more than its box 1a, which
+    // includes it.
+    const odd = a1({ businessTips: "15000.01" }, (input) => {
+      Object.assign(necOf(input).boxes, { "1B": "16000" });
+    });
+    expect(odd.result().people[0]!.unhandled).toEqual(["Your business's tips can't be more than its income (Schedule C, line 1): check both amounts"]);
+  });
+
+  it("reads box 1b of the person's own Forms 1099-NEC, leaving out a form whose box 1c is only 000", () => {
+    const boxes = (code: string | null, answers: Record<string, string | boolean> = {}) =>
+      a1(answers, (input) => {
+        const nec = necOf(input);
+        if (code === null) delete nec.boxes["1C"];
+        else nec.boxes["1C"] = code;
+      });
+    // Box 1c only 000: the form's tips aren't qualified tips (Form 1099-NEC, box 1c). 000 with another code, in either
+    // order, or a blank box 1c leave the form counted (SUG-9801 §4; Taxi Lead's answer to its Q1).
+    expect(["802", "000", "802, 000", "000, 802", null].map((code) => value(boxes(code), "US.boxBusinessTips"))).toEqual(["3000", "0", "3000", "3000", "3000"]);
+    expect(boxes("000").result().people[0]!.unhandled).toEqual([BUSINESS_TIPS]);
+    expect(boxes("000", { businessTips: "0" }).result().people[0]!.unhandled).toEqual([]);
+    // The box is inside box 1a: Schedule C line 1 doesn't add it, and no box 1B "isn't handled" any more.
+    expect(value(a1(), "SC.1")).toBe("15000");
+    // The answer starts from the box (the question's suggestion).
+    expect(rules.questions.get("businessTips")!.suggest).toBe("US.boxBusinessTips");
+  });
+
+  it("checks each spouse's business tips against their own forms on a joint return, and names the spouse's", () => {
+    // SUG-9801's N9 with the answers the other way round: Lee's 2,600 is over Lee's own box 1b (2,500), though under the
+    // two spouses' 3,700; the joint return (the first spouse's) says it is the spouse's.
+    const input = golden("us-2026", "s1a-nec-tips-joint-spouse-form-refused").input;
+    input.answers.p1 = { ...input.answers.p1, businessTips: "1200" };
+    input.answers.p2 = { ...input.answers.p2, businessTips: "2600" };
+    const evaluation = new Evaluation(rules, input);
+    expect([evaluation.line("p1", "US.boxBusinessTips").value?.toString(), evaluation.line("p2", "US.boxBusinessTips").value?.toString()]).toEqual(["1200", "2500"]);
+    expect([evaluation.result().people[0]!.unhandled, value(evaluation, "S1A.5"), value(evaluation, "F1040.15")]).toEqual([[BUSINESS_TIPS_SPOUSE], null, null]);
+    // Each at their own box: taken, each limited by their own business (N8's lines).
+    input.answers.p2 = { ...input.answers.p2, businessTips: "2500" };
+    const both = new Evaluation(rules, input);
+    expect([both.result().people[0]!.unhandled, value(both, "S1A.5")]).toEqual([[], "3700"]);
+  });
+
+  it("refuses business tips over the boxes without a valid social security number too, and neither asks nor reads them filing separately", () => {
+    // Without a valid SSN the question is asked (line 5 then takes 0), so its answer is checked.
+    expect(a1({ hasValidSSN: false, businessTips: "3000.01" }).result().people[0]!.unhandled).toEqual([BUSINESS_TIPS]);
+    expect(value(a1({ hasValidSSN: false }), "S1A.5")).toBe("0");
+    // Filing separately it isn't asked (US.ownBusiness is 0) and line 5 takes nothing: an answer saved earlier isn't
+    // read, whatever it is, and a return that never answered it isn't left waiting for it.
+    const separate = (change: (input: EngineInput) => void) =>
+      a1({ partnerNotMarried: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, spouseItemizes: false }, (input) => {
+        input.family = { ...input.family, maritalStatus: "married", filingStatus: "separate" };
+        change(input);
+      });
+    const saved = separate((input) => {
+      input.answers.p1!.businessTips = "9000";
+    });
+    const never = separate((input) => {
+      delete input.answers.p1!.businessTips;
+    });
+    for (const evaluation of [saved, never]) {
+      const [person] = evaluation.result().people;
+      expect([value(evaluation, "S1A.5"), value(evaluation, "F8995.2"), person!.unhandled, person!.missing, person!.questions.includes("businessTips")]).toEqual(["0", "1858.7", [], [], false]);
+    }
+  });
+
+  it("deducts no business tips from box 1b without the tips card, and doesn't say box 1B isn't handled", () => {
+    const off = a1({ hasTipsOrOvertime: false });
+    expect([value(off, "US.boxBusinessTips"), value(off, "S1A.5"), value(off, "S1A.13"), value(off, "F8995.2")]).toEqual(["3000", "0", "0", "1858.7"]);
+    expect(off.result().people[0]!.unhandled).toEqual([]);
   });
 });
 
@@ -1035,7 +1145,7 @@ describe("the law's changes for 2026", () => {
     expect(value(input, "ITEMW.6", "p2")).toBe("0");
   });
 
-  it("reads a 2026 Form 1099-NEC's box 1a, keeps box 1c's code, and says boxes 1b and 1d, tips and overtime it doesn't take, aren't handled", () => {
+  it("reads a 2026 Form 1099-NEC's box 1a, keeps box 1c's code, reads box 1b into the business's tips, and refuses overtime in box 1d", () => {
     const input = golden("us-2026", "freelancer-single").input;
     const nec = input.slips.find((each) => each.type === "NEC")!;
     expect(nec.boxes).toHaveProperty("1A");
@@ -1043,14 +1153,27 @@ describe("the law's changes for 2026", () => {
     // Box 1c, a code of three digits, is kept as printed (000 too), as the W-2's box 14b, and only shown.
     Object.assign(nec.boxes, { "1C": "101" });
     expect([value(input, "SC.1"), person(input).unhandled]).toEqual([before, []]);
-    // Taxi reads no tips or overtime from a Form 1099's boxes, though Schedule 1-A takes them on lines 6 and 18 (Taxi
-    // Lead on card e7e43204, T2 and T4; a business's tips are asked as businessTips): an amount in box 1b or 1d is named
-    // as not handled, never left out without a word. A blank box (0) needs nothing.
-    Object.assign(nec.boxes, { "1B": "300", "1D": "200" });
-    expect(value(input, "SC.1")).toBe(before);
-    expect(person(input).unhandled).toEqual([`1099-NEC from ${nec.issuer}: box 1B isn't handled by this app`, `1099-NEC from ${nec.issuer}: box 1D isn't handled by this app`]);
+    // Box 1b is read into US.boxBusinessTips, the most of the business's tips taken (Schedule 1-A line 6), and box 1d,
+    // overtime on line 18, is refused, on every return (SUG-9801 §2 and §6). Both are inside box 1a: Schedule C line 1
+    // doesn't change. A blank box (0) needs nothing.
+    Object.assign(nec.boxes, { "1B": "300" });
+    expect([value(input, "SC.1"), value(input, "US.boxBusinessTips"), person(input).unhandled]).toEqual([before, "300", []]);
+    const BOX_1D = "Overtime compensation in box 1d of a Form 1099-NEC: its deduction (Schedule 1-A, line 18) isn't worked out by this app yet";
+    Object.assign(nec.boxes, { "1D": "200" });
+    expect([value(input, "SC.1"), person(input).unhandled, value(input, "S1A.14c"), value(input, "F1040.15")]).toEqual([before, [BOX_1D], null, null]);
+    // Without a valid social security number too, though no overtime is deducted then.
+    expect(person({ ...input, answers: { ...input.answers, p1: { ...input.answers.p1, hasValidSSN: false } } }).unhandled).toEqual([BOX_1D]);
     Object.assign(nec.boxes, { "1B": "0", "1D": "0" });
     expect(person(input).unhandled).toEqual([]);
+    // A spouse's box 1d on a joint return, and box 1d on a separate return, are refused too.
+    const joint = golden("us-2026", "s1a-nec-tips-joint-two-businesses").input;
+    expect(person(joint).unhandled).toEqual([]);
+    Object.assign(joint.slips.find((slip) => slip.type === "NEC" && slip.person === "p2")!.boxes, { "1D": "500" });
+    expect([person(joint).unhandled, value(joint, "S1A.14c")]).toEqual([[BOX_1D], null]);
+    const separate = golden("us-2026", "overtime-and-car-loan-separate").input;
+    separate.answers.p1 = { ...separate.answers.p1, hasSelfEmployment: true, businessIncome: "0", businessExtras: "none", notaryFees: false };
+    separate.slips.push({ id: "p1-nec-0", person: "p1", type: "NEC", issuer: "Metro Staffing Partners", boxes: { "1A": "5000", "1D": "400" } });
+    expect(person(separate).unhandled).toContain(BOX_1D);
     const necType = rules.slips.get("NEC")!;
     expect([necType.codes["1C"], necType.otherNames, necType.informational]).toEqual([["000"], ["1C"], ["7"]]);
   });
@@ -1419,12 +1542,21 @@ describe("IRA contributions and student loan interest (incident SUG-8916 D1, D2 
     return copy;
   };
   const roth = (input: EngineInput, personId: string, amount: string) => answering(input, personId, { hasRothContribution: true, rothContribution: amount });
-  /** The Roth phase-out refusal; `conversion` when the return has taxable IRA distributions or pensions (line 4b or 5b). */
-  const PHASE_OUT = (whose: string, magi: string, start: string, form = "", conversion = false) =>
-    `Your modified AGI for Roth IRA contributions, ${magi}${conversion ? ` ${BEFORE_LINE_2}` : ""}, is over ${start}, where the Roth IRA limit for 2026 starts to be reduced (Pub. 590-A, Worksheet 2-2), which this app doesn't work out: part of ${whose} Roth IRA contributions may still be allowed, and what is over the reduced limit is an excess contribution, taxed 6% a year on ${form}Form 5329 unless it is taken out with its earnings by the due date of your return (with extensions); ${whose === "your" ? "the earnings you take out are income for the year you made" : "the earnings your spouse takes out are income for the year they made"} the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add`;
-  // Pub. 590-A Worksheet 2-1, line 2 (tax check SUG-9911, T2): the modified AGI the refusal quotes still holds it.
-  const BEFORE_LINE_2 =
-    "(before leaving out any income from converting an IRA, or rolling a plan over, to a Roth IRA, which Pub. 590-A, Worksheet 2-1, line 2, subtracts; a conversion is reported on Form 8606, Part II, which this app doesn't prepare)";
+  /** The Roth phase-out refusal, with what its modified AGI left out of Worksheet 2-1, line 2, or still holds (`line2`). */
+  const PHASE_OUT = (whose: string, magi: string, start: string, form = "", line2 = "") =>
+    `Your modified AGI for Roth IRA contributions, ${magi}${line2 ? ` ${line2}` : ""}, is over ${start}, where the Roth IRA limit for 2026 starts to be reduced (Pub. 590-A, Worksheet 2-2), which this app doesn't work out: part of ${whose} Roth IRA contributions may still be allowed, and what is over the reduced limit is an excess contribution, taxed 6% a year on ${form}Form 5329 unless it is taken out with its earnings by the due date of your return (with extensions); ${whose === "your" ? "the earnings you take out are income for the year you made" : "the earnings your spouse takes out are income for the year they made"} the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add${whose === "your" ? UNDER_59_YOU : UNDER_59_SPOUSE}`;
+  // Pub. 590-A Worksheet 2-1, line 2 (tax checks SUG-9911, T2 and item 5, and SUG-9941 §2): the modified AGI the refusal
+  // quotes leaves out the code G rollover to a Roth IRA the answers give, and still holds an IRA's conversion.
+  const CONVERSION =
+    "(before leaving out any income from converting an IRA to a Roth IRA, which Pub. 590-A, Worksheet 2-1, line 2, subtracts; a conversion is reported on Form 8606, Part II, which this app doesn't prepare)";
+  const ROLLOVER = (amount: string) =>
+    `(after leaving out the ${amount} of Form 1099-R box 2a with code G that your answers say went into a Roth IRA, which Pub. 590-A, Worksheet 2-1, line 2, subtracts)`;
+  const ROLLOVER_AND_CONVERSION = (amount: string) =>
+    `(after leaving out the ${amount} of Form 1099-R box 2a with code G that your answers say went into a Roth IRA, which Pub. 590-A, Worksheet 2-1, line 2, subtracts, but before leaving out any income from converting an IRA to a Roth IRA, which that line subtracts too; a conversion is reported on Form 8606, Part II, which this app doesn't prepare)`;
+  // Under 59½, the earnings taken out also go on Form 5329, lines 1 and 2, with exception 21 (i5329 (2026), lines 15 and
+  // 23; tax check SUG-9941, N1).
+  const UNDER_59_YOU = "; if you were under 59½ when you took them out, they also go on Form 5329, lines 1 and 2, with exception 21 (no additional tax), which this app doesn't prepare";
+  const UNDER_59_SPOUSE = "; if your spouse was under 59½ when they took them out, they also go on your spouse's Form 5329, lines 1 and 2, with exception 21 (no additional tax), which this app doesn't prepare";
 
   it("asks the Roth IRA question beside the traditional one, of everyone, with no default, and its amount only after a Yes", () => {
     const question = rules.questions.get("hasRothContribution")!;
@@ -1471,23 +1603,37 @@ describe("IRA contributions and student loan interest (incident SUG-8916 D1, D2 
     expect(person(answering(oneW2({ wages: "400000" }), "p1", { hasRothContribution: false })).unhandled).toEqual([]);
   });
 
-  it("says the modified AGI it quotes still holds any Roth conversion or rollover, when line 4b or 5b has an amount", () => {
+  it("says what the modified AGI it quotes left out of Worksheet 2-1, line 2, and that it still holds an IRA conversion", () => {
     // $150,000 of wages and a $5,000 traditional IRA distribution (code 7, line 4b): $155,000 is over $153,000. Taxi
     // can't tell a conversion to a Roth IRA from any other distribution, so the refusal says the figure is before
-    // Worksheet 2-1, line 2, and that a conversion is Form 8606's, Part II.
+    // Worksheet 2-1, line 2, takes it, and that a conversion is Form 8606's, Part II.
     const ira = { id: "r", person: "p1", type: "RIRA", issuer: "Brokerage", boxes: { 1: "5000", "2A": "5000", "7A": "7" } };
     const wages = oneW2({ wages: "150000" });
     const distribution = roth(answering({ ...wages, slips: [...wages.slips, ira] }, "p1", { hasIraDistribution: true }), "p1", "1000");
     expect([value(distribution, "F1040.4b"), value(distribution, "US.rothMagi")]).toEqual(["5000", "155000"]);
-    expect(person(distribution).unhandled).toEqual([PHASE_OUT("your", "$155,000.00", "$153,000.00", "", true)]);
-    // A pension (line 5b) on the spouse's side of a joint return, with the spouse's Roth contribution: the same words.
+    expect(person(distribution).unhandled).toEqual([PHASE_OUT("your", "$155,000.00", "$153,000.00", "", CONVERSION)]);
+    // A pension (line 5b, code 7) on the spouse's side of a joint return, with the spouse's Roth contribution: no words
+    // about line 2. A plan's rollover to a Roth IRA has code G, asked on its own, and one made within 60 days is refused.
     const pension = { id: "q", person: "p2", type: "R", issuer: "Plan", boxes: { 1: "5000", "2A": "5000", "7A": "7" } };
     const joint = oneW2({ wages: "240000", joint: true });
     const spouse = roth(answering({ ...joint, slips: [...joint.slips, pension] }, "p2", { hasPension: true }), "p2", "1000");
     expect([value(spouse, "F1040.5b"), value(spouse, "US.rothMagi")]).toEqual(["5000", "245000"]);
-    expect(person(spouse).unhandled).toEqual([PHASE_OUT("your spouse's", "$245,000.00", "$242,000.00", "your spouse's ", true)]);
+    expect(person(spouse).unhandled).toEqual([PHASE_OUT("your spouse's", "$245,000.00", "$242,000.00", "your spouse's ")]);
     // Without either, the figure is the worksheet's: no words about conversions.
     expect(person(roth(oneW2({ wages: "155000" }), "p1", "1000")).unhandled).toEqual([PHASE_OUT("your", "$155,000.00", "$153,000.00")]);
+    // Code G on the return: the refusal says how much of it the answers left out, even 0, and the rest isn't called a
+    // rollover to a Roth IRA. $150,000 of wages and a $10,000 in-plan Roth rollover (code G), answered 0: $160,000.
+    const codeG = { id: "g", person: "p1", type: "R", issuer: "Plan", boxes: { 1: "10000", "2A": "10000", "7A": "G" } };
+    const inPlan = roth(answering({ ...wages, slips: [...wages.slips, codeG] }, "p1", { hasPension: true, rothIraRollover: "0" }), "p1", "1000");
+    expect(person(inPlan).unhandled).toEqual([PHASE_OUT("your", "$160,000.00", "$153,000.00", "", ROLLOVER("$0.00"))]);
+    // $4,000 of it to a Roth IRA, beside the IRA's $5,000 on line 4b: $160,000 less $4,000, still with any conversion.
+    const both = answering({ ...inPlan, slips: [...inPlan.slips, ira] }, "p1", { hasIraDistribution: true, rothIraRollover: "4000" });
+    expect([value(both, "US.rothMagiBefore"), value(both, "US.rothMagi")]).toEqual(["165000", "161000"]);
+    expect(person(both).unhandled).toEqual([PHASE_OUT("your", "$161,000.00", "$153,000.00", "", ROLLOVER_AND_CONVERSION("$4,000.00"))]);
+    // On a joint return, in the spouse's words for the spouse's Roth contribution, with both spouses' answers left out:
+    // Alex's $10,000 code G answered $6,000, the joint modified AGI $255,000 less $6,000.
+    const jointG = roth(answering({ ...joint, slips: [...joint.slips, { ...codeG, boxes: { ...codeG.boxes, 1: "15000", "2A": "15000" } }] }, "p1", { hasPension: true, rothIraRollover: "6000" }), "p2", "1000");
+    expect(person(jointG).unhandled).toEqual([PHASE_OUT("your spouse's", "$249,000.00", "$242,000.00", "your spouse's ", ROLLOVER("$6,000.00"))]);
   });
 
   it("refuses a spouse's Roth excess on the joint return, in the spouse's words", () => {
@@ -1497,7 +1643,7 @@ describe("IRA contributions and student loan interest (incident SUG-8916 D1, D2 
     const input = roth(answering(joint, "p2", { coveredByPlan: false }), "p2", "8000");
     expect([value(input, "US.ownIraLimit", "p2"), value(input, "US.ownRothExcess", "p2"), value(input, "S1.20")]).toEqual(["7500", "500", "7500"]);
     expect(person(input).unhandled).toEqual([
-      "$500.00 of your spouse's Roth IRA contributions for 2026 is over their limit, which their traditional IRA contributions share: an excess contribution. Take it out with its earnings by the due date of your return (with extensions) and change your spouse's contributions on Deductions; the earnings your spouse takes out are income for the year they made the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add. An excess left in is taxed 6% a year on your spouse's Form 5329, Part IV, which this app doesn't prepare",
+      "$500.00 of your spouse's Roth IRA contributions for 2026 is over their limit, which their traditional IRA contributions share: an excess contribution. Take it out with its earnings by the due date of your return (with extensions) and change your spouse's contributions on Deductions; the earnings your spouse takes out are income for the year they made the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add; if your spouse was under 59½ when they took them out, they also go on your spouse's Form 5329, lines 1 and 2, with exception 21 (no additional tax), which this app doesn't prepare. An excess left in is taxed 6% a year on your spouse's Form 5329, Part IV, which this app doesn't prepare",
     ]);
     expect(person(input, "p2").unhandled).toEqual([]);
     // Alex's Roth contributions lower Sam's limit too (IRC 219(c)(1)(B)(ii)(III)): with $12,000 of wages, Sam's limit is
@@ -1514,16 +1660,33 @@ describe("IRA contributions and student loan interest (incident SUG-8916 D1, D2 
     }
   });
 
+  it("says the earnings taken out under 59½ also go on Form 5329 with exception 21, in 2025 and 2026, in every text that has them taken out", () => {
+    // The 4 excess refusals and the Roth phase-out refusal (in its 4 forms: what Worksheet 2-1, line 2, left out and still
+    // holds, or neither), each in the person's and the spouse's words, and both Form 8606 notes: rules 2026 shares with 2025.
+    const count = (text: string, words: string) => text.split(words).length - 1;
+    for (const year of [rules, rules2025]) {
+      const own = year.lines.get("US.ownIraScope")!.text;
+      const spouse = year.lines.get("US.spouseIraScope")!.text;
+      expect([count(own, UNDER_59_YOU), count(own, UNDER_59_SPOUSE)], `${year.year} US.ownIraScope`).toEqual([6, 0]);
+      expect([count(spouse, UNDER_59_SPOUSE), count(spouse, UNDER_59_YOU)], `${year.year} US.spouseIraScope`).toEqual([6, 0]);
+      expect(count(own, "which this app doesn't add" + UNDER_59_YOU)).toBe(count(own, "which this app doesn't add"));
+      expect(count(spouse, "which this app doesn't add" + UNDER_59_SPOUSE)).toBe(count(spouse, "which this app doesn't add"));
+      const why = (id: string) => year.formsToAdd.find((each) => each.id === id)!.why;
+      expect(why("F8606"), `${year.year} F8606`).toContain("which this app doesn't add" + UNDER_59_YOU);
+      expect(why("F8606SPOUSE"), `${year.year} F8606SPOUSE`).toContain("which this app doesn't add" + UNDER_59_SPOUSE);
+    }
+  });
+
   it("names Form 8606 on Finish for each spouse's nondeductible contributions within the limit, and not for an excess", () => {
     const both = golden("us-2026", "ira-benefits-joint-both-covered").input;
     expect(formsToAdd(rules, evaluate(both), "p1")).toEqual([
       {
         form: "Form 8606, Nondeductible IRAs",
-        why: "because $3,440.00 of your traditional IRA contributions for 2026 aren't deductible: report them on Form 8606, line 1, and attach it (this app doesn't prepare it), or withdraw them with their earnings by the due date of your return (with extensions); the earnings you take out are income for the year you made the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add",
+        why: "because $3,440.00 of your traditional IRA contributions for 2026 aren't deductible: report them on Form 8606, line 1, and attach it (this app doesn't prepare it), or withdraw them with their earnings by the due date of your return (with extensions); the earnings you take out are income for the year you made the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add; if you were under 59½ when you took them out, they also go on Form 5329, lines 1 and 2, with exception 21 (no additional tax), which this app doesn't prepare",
       },
       {
         form: "Form 8606, Nondeductible IRAs, for your spouse",
-        why: "because $3,440.00 of your spouse's traditional IRA contributions for 2026 aren't deductible: report them on your spouse's own Form 8606, line 1, and attach it (this app doesn't prepare it), or your spouse withdraws them with their earnings by the due date of your return (with extensions); the earnings your spouse takes out are income for the year they made the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add",
+        why: "because $3,440.00 of your spouse's traditional IRA contributions for 2026 aren't deductible: report them on your spouse's own Form 8606, line 1, and attach it (this app doesn't prepare it), or your spouse withdraws them with their earnings by the due date of your return (with extensions); the earnings your spouse takes out are income for the year they made the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add; if your spouse was under 59½ when they took them out, they also go on your spouse's Form 5329, lines 1 and 2, with exception 21 (no additional tax), which this app doesn't prepare",
       },
     ]);
     expect(formsToAdd(rules, evaluate(golden("us-2026", "ira-benefits-just-over-start").input), "p1").map((each) => each.why)).toEqual([
@@ -1600,6 +1763,246 @@ describe("a W-2 pension from a nonqualified plan beyond line 1a (incident SUG-89
     ]);
     const result = evaluation.result().people.find((each) => each.personId === "p1")!;
     expect(result.missing.map((each) => each.question)).toContain("slips.p1-w2-0.boxes.NQ");
+  });
+});
+
+describe("Schedule 1-A for a married head of household without a joint return (incident SUG-10080)", () => {
+  // Tax check SUG-10060, Part A (handed over in SUG-10073): the enhanced deduction for seniors, the qualified tips
+  // deduction and the qualified overtime deduction need a joint return of someone married within 7703 (IRC
+  // 151(d)(5)(C)(v), 224(f), 225(e)). Head of household only through a nonresident-alien spouse (2(b)(2)(B)) leaves them
+  // married; living apart (7703(b)) doesn't, nonresident-alien spouse or not (US.marriedNotJoint).
+  const evaluate = (input: EngineInput, yearRules = rules) => new Evaluation(yearRules, input);
+  const lines = (evaluation: Evaluation, ids: string[]) => Object.fromEntries(ids.map((id) => [id, evaluation.line("p1", id).value?.toString() ?? null]));
+  const answering = (input: EngineInput, answers: Record<string, unknown>) => {
+    const changed = structuredClone(input);
+    changed.answers.p1 = { ...changed.answers.p1, ...answers } as EngineInput["answers"][string];
+    return changed;
+  };
+  const DEDUCTIONS = ["US.livingApart", "US.marriedNotJoint", "S1A.13", "S1A.21", "S1A.37", "F1040.13b"];
+
+  it("asks a head of household through a nonresident-alien spouse with a child at home whether they lived apart, and a No takes all three away", () => {
+    // Route (iii), s1a-hoh-nra-spouse-apart-senior-tips-overtime (SUG-10060 A5): 67, tips 8,000 and overtime 2,400,
+    // her child at home all year, over half the cost of the home; the spouse a nonresident alien.
+    const apart = golden("us-2026", "s1a-hoh-nra-spouse-apart-senior-tips-overtime").input;
+    const unanswered = structuredClone(apart);
+    delete unanswered.answers.p1!.livedApartLastSixMonths;
+    const person = evaluate(unanswered).result().people[0]!;
+    expect(person.questions).toContain("livedApartLastSixMonths");
+    expect(person.missing.map((item) => item.question)).toContain("livedApartLastSixMonths");
+    expect(["S1A.13", "S1A.21", "S1A.37"].map((id) => evaluate(unanswered).line("p1", id).status)).toEqual(["missing", "missing", "missing"]);
+    // Yes: not married under 7703(b), so all three. No: still head of household (2(b)(2)(B)), but married, so none.
+    expect(lines(evaluate(apart), ["US.hoh", ...DEDUCTIONS])).toEqual({
+      "US.hoh": "1",
+      "US.livingApart": "1",
+      "US.marriedNotJoint": "0",
+      "S1A.13": "8000",
+      "S1A.21": "2400",
+      "S1A.37": "6000",
+      "F1040.13b": "16400",
+    });
+    const together = answering(apart, { livedApartLastSixMonths: false });
+    expect(lines(evaluate(together), ["US.considerUnmarried", "US.hoh", ...DEDUCTIONS])).toEqual({
+      "US.considerUnmarried": "1",
+      "US.hoh": "1",
+      "US.livingApart": "0",
+      "US.marriedNotJoint": "1",
+      "S1A.13": "0",
+      "S1A.21": "0",
+      "S1A.37": "0",
+      "F1040.13b": "0",
+    });
+    // The car loan interest deduction needs no joint return (Schedule 1-A, Part IV): still taken.
+    const carLoan = answering(together, { hasCarLoan: true, carLoanInterest: "3000", carLoanQualifies: "yes" });
+    expect(lines(evaluate(carLoan), ["S1A.30", "F1040.13b"])).toEqual({ "S1A.30": "3000", "F1040.13b": "3000" });
+  });
+
+  it("asks a business's tips only where line 5 can take them, and leaves the business's income alone", () => {
+    // Route (i), s1a-hoh-nra-spouse-business-tips (SUG-10060 A7): no line 5, so no question; Schedule C and the
+    // self-employment tax unchanged. Living apart with a child at home (route iii), the question is asked again, and
+    // from 2026 the tips are taken only as box 1b of a Form 1099-NEC reports them (SUG-9799), so the salon's receipts
+    // are on one here.
+    const salon = golden("us-2026", "s1a-hoh-nra-spouse-business-tips").input;
+    const asked = (input: EngineInput) => evaluate(input).result().people[0]!.questions;
+    expect(asked(salon)).not.toContain("businessTips");
+    expect(lines(evaluate(salon), ["US.ownBusiness", "SC.31", "SE.12", "S1A.5", "F8995.2"])).toEqual({
+      "US.ownBusiness": "0",
+      "SC.31": "62000",
+      "SE.12": "8760.32",
+      "S1A.5": "0",
+      "F8995.2": "57619.84",
+    });
+    const apart = answering(salon, { livedApartLastSixMonths: true, businessIncome: "0" });
+    apart.slips = [{ id: "p1-nec-0", person: "p1", type: "NEC", issuer: "Seaside Salon Suites", boxes: { "1A": "70000", "1B": "5000", "1C": "603" } }];
+    apart.family.dependants = [{ id: "d1", name: "Ivy Arden", birthDate: "2014-03-03", answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false } }];
+    expect(asked(apart)).toContain("businessTips");
+    expect(lines(evaluate(apart), ["US.livingApart", "US.ownBusiness", "SC.31", "S1A.5"])).toEqual({ "US.livingApart": "1", "US.ownBusiness": "1", "SC.31": "62000", "S1A.5": "5000" });
+    // A cent less in box 1b than the answer is refused there, as on any return whose line 5 takes the business's tips.
+    const over = structuredClone(apart);
+    over.slips[0]!.boxes["1B"] = "4999.99";
+    expect(evaluate(over).result().people[0]!.unhandled).toEqual([expect.stringContaining("more than the cash tips in box 1b of your Forms 1099-NEC")]);
+  });
+
+  it("names overtime over code TT on Finish only where the overtime is deducted", () => {
+    // s1a-hoh-nra-spouse-tips-overtime (route i, A6) with 3,000 answered over code TT's 2,400: no deduction, no note;
+    // living apart with a child at home (route iii, A5) the same answer is capped and named.
+    const overtimeNote = (input: EngineInput) => notesOf(rules, evaluate(input), "p1", "finish").some((note) => note.startsWith("Schedule 1-A, line 16"));
+    const together = answering(golden("us-2026", "s1a-hoh-nra-spouse-tips-overtime").input, { qualifiedOvertime: "3000" });
+    expect([lines(evaluate(together), ["S1A.14c"]), overtimeNote(together)]).toEqual([{ "S1A.14c": "0" }, false]);
+    const apart = answering(golden("us-2026", "s1a-hoh-nra-spouse-apart-senior-tips-overtime").input, { qualifiedOvertime: "3000" });
+    expect([lines(evaluate(apart), ["S1A.14c"]), overtimeNote(apart)]).toEqual([{ "S1A.14c": "2400" }, true]);
+    // With no code TT there is no overtime to take, whatever the answer: the note alone doesn't ask about living apart
+    // (here with no tips either, and under 65), and it says line 16 has $0.00, as on any route.
+    const noCode = answering(together, { qualifiedTips: "0" });
+    delete noCode.answers.p1!.livedApartLastSixMonths;
+    noCode.family.dependants = apart.family.dependants;
+    delete noCode.slips[0]!.boxes["12TT"];
+    expect(evaluate(noCode).result().people[0]!.questions).not.toContain("livedApartLastSixMonths");
+    expect([lines(evaluate(noCode), ["S1A.14c"]), overtimeNote(noCode)]).toEqual([{ "S1A.14c": "0" }, true]);
+    // A married head of household who lived apart (7703(b), route ii: s1a-hoh-apart-senior) with overtime answered and
+    // no code TT keeps the note an unmarried filer gets: line 16 has $0.00, the amount there.
+    const routeTwo = answering(golden("us-2026", "s1a-hoh-apart-senior").input, { hasTipsOrOvertime: true, qualifiedTips: "0", qualifiedOvertime: "2400", unreportedTips: "no" });
+    expect([lines(evaluate(routeTwo), ["US.livingApart", "S1A.14c"]), overtimeNote(routeTwo)]).toEqual([{ "US.livingApart": "1", "S1A.14c": "0" }, true]);
+  });
+
+  it("keeps the refusal of tips over code TP on such a return, which deducts none", () => {
+    const over = answering(golden("us-2026", "s1a-hoh-nra-spouse-tips-overtime").input, { qualifiedTips: "9000" });
+    expect(evaluate(over).result().people[0]!.unhandled).toEqual([
+      "Your qualified tips are more than box 12, code TP, of your Forms W-2, and this app can't take the part over it: tips you didn't report to your employer are income on Form 1040, line 1c, and may need Form 4137, which this app doesn't prepare, and a W-2 that is wrong needs a corrected one from your employer",
+    ]);
+  });
+
+  it("fixes 2025 through the rules it shares: the same people's 2025 returns have the hand-over's lines", () => {
+    // SUG-10060 A.3, 2025 rows (13b, 15, 16, 24); the inputs are the 2026 cases a year back, with 2025's tips in box 7
+    // (no box 12 codes TP and TT).
+    const RIGHT: Record<string, [string, string, string, string]> = {
+      "s1a-hoh-nra-spouse-senior": ["0", "34375", "3785", "3285"],
+      "s1a-hoh-nra-spouse-senior-blind": ["0", "32375", "3545", "3045"],
+      "s1a-hoh-apart-senior": ["6000", "28375", "3065", "865"],
+      "s1a-hoh-apart-senior-blind": ["6000", "26375", "2825", "625"],
+      "s1a-hoh-nra-spouse-apart-senior-tips-overtime": ["16400", "19975", "2057", "0"],
+      "s1a-hoh-nra-spouse-tips-overtime": ["0", "28375", "3065", "2565"],
+      "s1a-hoh-nra-spouse-business-tips": ["0", "27195.87", "2921", "11181.32"],
+      "s1a-abroad-hoh-nra-spouse-senior": ["0", "64375", "7385", "6885"],
+    };
+    for (const [name, right] of Object.entries(RIGHT)) {
+      const input = structuredClone(golden("us-2026", name).input);
+      input.year = 2025;
+      for (const slip of input.slips) {
+        delete slip.boxes["12TP"];
+        delete slip.boxes["12TT"];
+      }
+      const evaluation = evaluate(input, rules2025);
+      expect(["F1040.13b", "F1040.15", "F1040.16", "F1040.24"].map((id) => evaluation.line("p1", id).value?.toString() ?? null), name).toEqual(right);
+    }
+  });
+});
+
+describe("The education credits for a married head of household without a joint return (incident SUG-10080, SUG-10079 B1)", () => {
+  // IRC 25A(g)(6): a married individual (within 7703) takes the American opportunity and lifetime learning credits only
+  // on a joint return, the same test as Schedule 1-A's (US.marriedNotJoint). education-hoh-nra-spouse-aotc: head of
+  // household through a son of 19 at home all year, the spouse a nonresident alien who lived there the last 6 months
+  // (route i). Student loan interest isn't in this change (SUG-10060 §B.3, Q1).
+  const evaluate = (input: EngineInput, yearRules = rules) => new Evaluation(yearRules, input);
+  const lines = (evaluation: Evaluation, ids: string[]) => Object.fromEntries(ids.map((id) => [id, evaluation.line("p1", id).value?.toString() ?? null]));
+  const b1 = () => structuredClone(golden("us-2026", "education-hoh-nra-spouse-aotc").input);
+  const credit = (input: EngineInput, studentCredit: string) => {
+    input.family.dependants[0]!.answers = { ...input.family.dependants[0]!.answers, studentCredit };
+    return input;
+  };
+  const CREDITS = ["US.marriedNotJoint", "US.educationAllowed", "F8863.1", "F8863.10", "S3.3", "F1040.29"];
+
+  it("takes the lifetime learning credit away too on route (i)", () => {
+    expect(lines(evaluate(credit(b1(), "llc")), CREDITS)).toEqual({
+      "US.marriedNotJoint": "1",
+      "US.educationAllowed": "0",
+      "F8863.1": "0",
+      "F8863.10": "0",
+      "S3.3": "0",
+      "F1040.29": "0",
+    });
+  });
+
+  it("keeps the credits of someone unmarried under 7703(b), nonresident-alien spouse or not (route iii)", () => {
+    // The Code's result; the 8863 instructions' item 3 would deny it (SUG-10060 §B.3, Q2, open). AOTC on 6,000:
+    // 2,000 + 25% of 2,000 = 2,500, 40% of it refundable; the lifetime learning credit 20% of 6,000.
+    const apart = b1();
+    apart.answers.p1 = { ...apart.answers.p1, livedApartLastSixMonths: true } as EngineInput["answers"][string];
+    expect(lines(evaluate(apart), ["US.livingApart", ...CREDITS])).toEqual({
+      "US.livingApart": "1",
+      "US.marriedNotJoint": "0",
+      "US.educationAllowed": "1",
+      "F8863.1": "2500",
+      "F8863.10": "0",
+      "S3.3": "1500",
+      "F1040.29": "1000",
+    });
+    expect(lines(evaluate(credit(apart, "llc")), ["F8863.10", "S3.3", "F1040.29"])).toEqual({ "F8863.10": "6000", "S3.3": "1200", "F1040.29": "0" });
+    // The same with a spouse who isn't a nonresident alien (route ii), whom the change never reached.
+    const resident = structuredClone(apart);
+    resident.answers.p1 = { ...resident.answers.p1, spouseNonresidentAlien: false } as EngineInput["answers"][string];
+    expect(lines(evaluate(resident), ["US.hoh", "US.livingApart", ...CREDITS])).toEqual({ "US.hoh": "1", ...lines(evaluate(apart), ["US.livingApart", ...CREDITS]) });
+  });
+
+  it("asks whether they lived apart only of someone who paid for education", () => {
+    const unanswered = b1();
+    delete unanswered.answers.p1!.livedApartLastSixMonths;
+    const person = (input: EngineInput) => evaluate(input).result().people[0]!;
+    expect(person(unanswered).questions).toContain("livedApartLastSixMonths");
+    expect(person(unanswered).missing.map((item) => item.question)).toContain("livedApartLastSixMonths");
+    expect(evaluate(unanswered).line("p1", "S3.3").status).toBe("missing");
+    // No (route i): the expenses and the credit aren't asked; Yes (route iii): they are.
+    const asked = (livedApart: boolean) => {
+      const input = b1();
+      input.answers.p1 = { ...input.answers.p1, livedApartLastSixMonths: livedApart } as EngineInput["answers"][string];
+      const result = evaluate(input).result();
+      return [...result.people[0]!.questions, ...result.dependants[0]!.questions].filter((each) => ["educationExpenses", "studentExpenses", "studentCredit"].includes(each));
+    };
+    expect([asked(false), asked(true)]).toEqual([[], ["educationExpenses", "studentExpenses", "studentCredit"]]);
+    // No education and nothing for Schedule 1-A: no new question for this married head of household.
+    unanswered.answers.p1 = { ...unanswered.answers.p1, paidForEducation: false } as EngineInput["answers"][string];
+    expect(person(unanswered).questions).not.toContain("livedApartLastSixMonths");
+    expect(person(unanswered).missing).toEqual([]);
+  });
+
+  it("fixes 2025 through the rule it shares, and leaves the student loan interest deduction as it was", () => {
+    // SUG-10079 B1, 2025: the same people a year back (the son born in 2006).
+    const input = b1();
+    input.year = 2025;
+    input.family.dependants[0]!.birthDate = "2006-09-09";
+    expect(lines(evaluate(input, rules2025), ["US.educationAllowed", "S3.3", "F1040.24", "F1040.29", "F1040.34"])).toEqual({
+      "US.educationAllowed": "0",
+      "S3.3": "0",
+      "F1040.24": "4725",
+      "F1040.29": "0",
+      "F1040.34": "1775",
+    });
+    // Student loan interest of 1,000, under the $85,000 at which the deduction starts to shrink: deducted in both
+    // years, as before this change.
+    for (const [yearRules, year] of [[rules2025, input], [rules, b1()]] as const) {
+      year.answers.p1 = { ...year.answers.p1, hasStudentLoan: true, studentLoanInterest: "1000" } as EngineInput["answers"][string];
+      expect(lines(evaluate(year, yearRules), ["US.marriedNotJoint", "US.studentLoanAllowed", "S1.21"])).toEqual({ "US.marriedNotJoint": "1", "US.studentLoanAllowed": "1", "S1.21": "1000" });
+    }
+  });
+
+  it("prints Form 8863 and says what its credit needs only where the credit is taken (2025, whose forms are out)", () => {
+    // The son applying for an ITIN with Form W-7: route (i) prints no Form 8863 or Schedule 3 and says nothing of the
+    // education credit's ITIN (forms.yaml W7DEPEDU); route (iii) does both. Form W-7 is still to add on either.
+    const printed = (livedApart: boolean) => {
+      const input = b1();
+      input.year = 2025;
+      input.family.dependants[0]!.birthDate = "2006-09-09";
+      input.family.dependants[0]!.answers = { ...input.family.dependants[0]!.answers, hasSSN: false, dependantTin: "applying" };
+      input.answers.p1 = { ...input.answers.p1, livedApartLastSixMonths: livedApart } as EngineInput["answers"][string];
+      const evaluation = evaluate(input, rules2025);
+      return {
+        forms: fillForms(rules2025, evaluation, "p1", personalFacts(evaluation.input, "p1", { joint: false })).map((each) => each.form.id),
+        toAdd: formsToAdd(rules2025, evaluation, "p1").map((each) => each.form.split(",")[0]),
+        notes: notesOf(rules2025, evaluation, "p1", "finish").filter((note) => note.startsWith("The education credit")),
+      };
+    };
+    const itin = "The education credit for Sam Wells's courses needs Sam Wells's ITIN. It counts as issued in time if this application is made by the return's due date (with extensions) and the IRS issues the ITIN from it";
+    expect(printed(false)).toEqual({ forms: ["F1040", "S8812"], toAdd: ["Form W-7"], notes: [] });
+    expect(printed(true)).toEqual({ forms: ["F1040", "S3", "S8812", "F8863"], toAdd: ["Form W-7"], notes: [itin] });
   });
 });
 

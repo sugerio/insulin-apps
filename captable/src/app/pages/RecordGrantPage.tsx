@@ -648,7 +648,7 @@ function GrantWizard({ back, plans, templates, valuations, stakeholders }: Wizar
                 <TextField label="State exemption" value={values.state} onChange={(value) => set("state", value)} />
                 <TextField label="Issue reason" value={values.issueReason} onChange={(value) => set("issueReason", value)} error={errorOf("issueReason")} />
                 <TextField label="ID" value={values.displayId} onChange={(value) => set("displayId", value)} placeholder={optionId ? `Auto: ${optionId}` : "Auto-assigned"} hint="Auto-assigned; editable (must be unique)." error={errorOf("displayId")} />
-                <div className="flex flex-col gap-1.5"><span className="text-sm font-medium">Legends</span><div className="text-xs text-muted-foreground">Defaults: none on options (set on exercise shares)</div></div>
+                <div className="flex flex-col gap-1.5"><span className="text-sm font-medium">Legends</span><div className="text-xs text-muted-foreground">None: this form records no legends</div></div>
               </div>
             </Question>
             <Question n={11} title="Signatures" required>

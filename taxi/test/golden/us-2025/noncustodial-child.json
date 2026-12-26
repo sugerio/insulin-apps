@@ -23,7 +23,8 @@
 "fullTimeStudent":false,
 "disabled":false,
 "releasedToYou":"no",
-"livedWithOther":"taxpayer"
+"livedWithOther":"taxpayer",
+"placedInYear":"no"
 }
 }
 ]

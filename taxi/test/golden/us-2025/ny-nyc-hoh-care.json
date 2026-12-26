@@ -70,6 +70,7 @@
 "died":"no",
 "hasMarketplace":false,
 "careBenefitsCarriedOver":"0",
+"qualifyingChildOfOther":"no",
 "medicaidWaiverPayments":false
 }
 },

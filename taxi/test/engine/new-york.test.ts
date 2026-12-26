@@ -44,6 +44,7 @@ const NO = {
   canBeClaimed: false,
   isBlind: false,
   estimatedPayments: "0",
+  qualifyingChildOfOther: "no",
 };
 /** What a New York resident answers that the federal return doesn't ask. */
 const NEW_YORKER = {
@@ -463,6 +464,28 @@ describe("the 2025 New York return", () => {
     expect(retiree["IT201.29"]).toBe("20000");
     expect(retiree["IT201.27"]).toBe(retiree["IT201.15"]);
     expect(retiree["IT201.33"]).toBe(String(Number(retiree["IT201.19"]) - Number(retiree["IT201.32"])));
+    // A direct rollover with code G to a Roth IRA (box 2a $20,000) is on line 10 but not line 29: only the $8,000 pension
+    // and the $4,000 IRA distribution are excluded (incident SUG-8916 D3; Taxi Lead's decision, SUG-8919). It is from a
+    // private 401(k), so none of it is a government plan's for line 26 (nyGovernmentRothRollover 0; code-g-answers.test.ts).
+    const rollover = (pension: string, nyGovernmentPension = "0") =>
+      values(
+        newYorker({
+          wages: "70000",
+          birthDate: "1962-03-03",
+          answers: { hasPension: true, hasIraDistribution: true, iraBasis: false, indirectRollover: false, earlyException: false, nyGovernmentPension, nyGovernmentRothRollover: "0" },
+          slips: [
+            { id: "r", person: "p1", type: "R", issuer: "Old Employer 401k", boxes: { 1: "20000", "2A": "20000", 7: "G" } },
+            { id: "p", person: "p1", type: "R", issuer: "Pension Co", boxes: { 1: pension, "2A": pension, 7: "7" } },
+            { id: "i", person: "p1", type: "RIRA", issuer: "IRA Co", boxes: { 1: "4000", "2A": "4000", 7: "7" } },
+          ],
+        }),
+        ["IT201.9", "IT201.10", "IT201.26", "IT201.29"],
+      );
+    expect(rollover("8000")).toEqual({ "IT201.9": "4000", "IT201.10": "28000", "IT201.26": "0", "IT201.29": "12000" });
+    // With a $22,000 pension, the other $26,000 reaches the $20,000 limit by itself.
+    expect(rollover("22000")).toEqual({ "IT201.9": "4000", "IT201.10": "42000", "IT201.26": "0", "IT201.29": "20000" });
+    // The $8,000 pension from a New York government on line 26 leaves the IRA's $4,000 for line 29.
+    expect(rollover("8000", "8000")).toEqual({ "IT201.9": "4000", "IT201.10": "28000", "IT201.26": "8000", "IT201.29": "4000" });
     // Interest on U.S. obligations subtracted; tax-exempt interest from other states' bonds added.
     const interest = values(
       newYorker({
@@ -739,6 +762,11 @@ describe("the 2026 New York questions", () => {
     const after59 = help(rules2026, "nyPensionAfter59");
     expect(after59).toContain("You turned 59½ during 2026");
     expect(after59).toContain("Leave out the government pension you entered for line 26.");
+    // Line 29 leaves code G out, and this answer caps it for someone who turned 59½ in the year: a rollover entered here
+    // would let in pension income from before the birthday (incident SUG-8916 D3).
+    expect(after59).toContain(
+      "The taxable amount of a Form 1099-R with code G (a direct rollover to a Roth IRA or a Roth account, or employer contributions made Roth) doesn't count either: leave it out too.",
+    );
     expect(after59).toContain(
       "Periodic distributions from a government deferred compensation plan (IRC 457), and periodic payments from your own contributions to a supplemental annuity plan funded through salary reduction, aren't a government pension: include them here, unless they are from a plan you entered for line 26, such as the New York City Teachers' Retirement System's 403(b) plan",
     );

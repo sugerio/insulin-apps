@@ -305,9 +305,11 @@ A **legend** is a statement on a certificate, or in the notice that goes with un
 restrictions on the shares: for example that they haven't been registered under securities laws and can't be freely
 resold, or that the company has a right of first refusal or a repurchase right.
 
-**In Cap Table:** **Certificates** lists the certificates on record, **Legends** the legends used on shares, and
-**Terms** the certificate wording for each class. A holder's share page shows the share's form and legends. Cap Table
-doesn't generate or sign certificates: shares it creates, such as those from an exercise, are book entries.
+**In Cap Table:** Cap Table generates a stock certificate as a PDF for each share lot it issues, and for a lot already
+on record the first time someone downloads it; it shows Void once the shares are cancelled, repurchased, transferred or
+reversed. **Certificates** lists the certificates on record, **Legends** the legends used on shares, and **Terms** the
+certificate wording for each class. A holder's share page shows the share's form, its certificate and its legends. Cap
+Table doesn't sign certificates: the company's officers sign a printed copy.
 
 ## Repurchase rights
 

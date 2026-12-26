@@ -203,9 +203,9 @@ test('fields the field editor would refuse are refused with its answers, and not
     const title: Field = { id: 'partner-title', type: 'Title', role: 'partner', page: 1, required: true, rect: { x: 0.6, y: 0.1, width: 0.3, height: 0.03 } };
     await refuse([...signers, title], too(title), 'a Title box 24 points high');
     await refuse([...signers, moved(legalName, { height: 0.014 })], too(legalName), 'a pre-filled box 11 points high');
-    await refuse([partnerSignature, partnerDate, { ...sellerSignature, required: false }], { error: 'invalid_signing_fields', message: 'Role seller: no required Signature field' }, 'a role whose only Signature is optional');
-    await refuse([partnerSignature, partnerDate], { error: 'invalid_signing_fields', message: 'Role seller: missing Signature field' }, 'a role without a Signature');
-    await refuse([], { error: 'invalid_signing_fields', message: 'Role partner: missing Signature field' }, 'no fields at all');
+    await refuse([partnerSignature, partnerDate, { ...sellerSignature, required: false }], { error: 'invalid_signing_fields', message: 'Role seller: no required field' }, 'a role whose only field is optional');
+    await refuse([partnerSignature, partnerDate], { error: 'invalid_signing_fields', message: 'Role seller: no fields' }, 'a role without a field');
+    await refuse([], { error: 'invalid_signing_fields', message: 'Role partner: no fields' }, 'no fields at all');
     await refuse([...signers, { ...partnerDate, id: 'stamp', type: 'Stamp', rect: { x: 0.6, y: 0.1, width: 0.2, height: 0.05 } }], { error: 'invalid_pdf_or_fields' }, 'a field type Esign doesn\'t know');
     await refuse([...signers, { ...partnerDate, id: 'box', type: 'Text box', rect: { x: 0.6, y: 0.1, width: 0.2, height: 0.05 } }], { error: 'invalid_signing_fields', message: 'Role partner: unsupported field type' }, 'a field type signers can\'t sign');
     await refuse([...signers, { ...partnerDate, id: 'witness', role: 'witness', rect: { x: 0.6, y: 0.1, width: 0.2, height: 0.05 } }], { error: 'invalid_pdf_or_fields' }, 'a role the template hasn\'t');

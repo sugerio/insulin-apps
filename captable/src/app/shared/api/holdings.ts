@@ -104,8 +104,13 @@ export const securitySchema = z.object({
   boardApprovalDate: isoDateSchema.nullable(),
   boardApprovalNotRecordedInPulley: z.boolean(),
   numbers: securityNumbersSchema.optional(),
+  /**
+   * The lot's stock certificate: its record, its status as of today (VOID once the lot is no longer outstanding) and its
+   * PDF; `generated` when Cap Table made that PDF. Null for a lot that has none yet: an outstanding share lot gets one
+   * the first time it is downloaded (`GET …/securities/:id/certificate`).
+   */
   certificate: z
-    .object({ id: uuidSchema, number: z.string(), status: z.enum(CERTIFICATE_STATUSES), documentId: uuidSchema.nullable() })
+    .object({ id: uuidSchema, number: z.string(), status: z.enum(CERTIFICATE_STATUSES), documentId: uuidSchema.nullable(), generated: z.boolean() })
     .nullable(),
   provenance: z.object({
     importedFromPulley: z.boolean(),
@@ -557,7 +562,10 @@ export type SignatureRequest = z.infer<typeof signatureRequestSchema>;
 export const signatureRequestListSchema = listSchema(signatureRequestSchema);
 export const securityFilterQuerySchema = z.object({ securityId: uuidSchema.optional() });
 
-/** An imported certificate retained as a read-only historical record. */
+/**
+ * A stock certificate: one Cap Table generated for a share lot, or an imported record. `status` is as of today: an
+ * issued certificate whose lot was later cancelled, repurchased, transferred or reversed reads VOID.
+ */
 export const certificateSchema = z.object({
   id: uuidSchema,
   securityId: uuidSchema,
@@ -571,6 +579,8 @@ export const certificateSchema = z.object({
   legends: z.array(z.object({ name: z.string(), text: z.string() })),
   renderingNote: z.string().nullable(),
   importedFromPulley: z.boolean(),
+  /** The PDF (`documentId`) is one Cap Table generated. */
+  generated: z.boolean(),
 });
 export type Certificate = z.infer<typeof certificateSchema>;
 export const certificateListSchema = listSchema(certificateSchema);

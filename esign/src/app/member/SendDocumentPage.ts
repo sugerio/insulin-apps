@@ -158,7 +158,7 @@ export function SendDocumentPage({ me }: { me: Me }) {
       setStep(1)
     })
   }
-  /** Asks the editor to save the fields: as a draft, or ready (every signer has a required Signature) to go on. */
+  /** Asks the editor to save the fields: as a draft, or ready (every signer has a required field) to go on. */
   function askEditor(asDraft: boolean) {
     if (!editor || !editor.ready || editor.requestId || !frame.current?.contentWindow) return
     const requestId = crypto.randomUUID()
@@ -248,7 +248,7 @@ export function SendDocumentPage({ me }: { me: Me }) {
 
   if (step === 1) return h('div', { className: 'flex flex-col gap-6' }, header,
     h(Card, null,
-      h(CardHeader, null, h(CardTitle, null, h('h2', null, 'Fields')), h(CardDescription, null, 'For each signer, choose their role under Placing fields for, and place a Signature field (at least one required each), and Title, Text or Date signed fields, where they sign: choose the field, then click where it goes on the page.')),
+      h(CardHeader, null, h(CardTitle, null, h('h2', null, 'Fields')), h(CardDescription, null, 'For each signer, choose their role under Placing fields for, and place Signature, Title, Text or Date signed fields (at least one required each) where they go: choose the field, then click where it goes on the page.')),
       h(CardContent, null, editor ? h('iframe', { ref: frame, title: 'Signature field editor', src: editor.url, className: 'h-[70vh] w-full rounded-md border' }) : h('p', { role: 'status', className: 'text-sm text-muted-foreground' }, 'Opening the field editor…')),
       h(CardFooter, { className: 'flex flex-wrap gap-2' },
         h(Button, { key: 'back', variant: 'ghost', disabled: !!editor?.requestId, onClick: () => { setEditor(null); setStep(0) } }, h(ArrowLeft, { 'aria-hidden': true }), 'Back'),

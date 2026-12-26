@@ -7,14 +7,15 @@ import { planMarkExecuted, type MarkExecutedFields } from "../ledger/commands/ma
 import { loadCommandContext, runCommand } from "../ledger/run.ts";
 import type { Actor } from "../ledger/types.ts";
 import { orgLocalDate } from "../read/org.ts";
-import { partiesOf, signedWith, tasksOf, type EnvelopeRow } from "./envelopes.ts";
+import { parseBoxes, withoutSignature } from "./boxes.ts";
+import { newlyAwaited, partiesOf, preparedAt, signedWith, tasksOf, type EnvelopeRow } from "./envelopes.ts";
 
 // Marking a grant executed once its packet is signed (docs/architecture.md, E-signature). A packet envelope Esign
-// completed bears every signature the grant waited for, in the boxes placed for them, under Esign's sealed certificate:
-// the system records mark-executed with the signed copy, each signer's date as Esign recorded it, and the attestation
-// that the copy bears both signatures. What the ledger refuses (the grant was cancelled, reversed or marked executed by
-// hand meanwhile, or a date rule) is recorded, and a person marks it executed by hand. An envelope an AI app sent is
-// always left to a person, and nothing is executed while the company is frozen.
+// completed has every box placed filled in, under Esign's sealed certificate, and that executes the grant: the system
+// records mark-executed with the signed copy, each signer's date as Esign recorded it, and an attestation of who
+// had boxes, and who of them had none to sign. What the ledger refuses (the grant was cancelled, reversed or marked
+// executed by hand meanwhile, or a date rule) is recorded, and a person marks it executed by hand. An envelope an AI app
+// sent is always left to a person, and nothing is executed while the company is frozen.
 
 const ACTOR: Actor = { kind: "system", userId: null, email: null, authMethod: null, receiptActor: "system:esign", fullAccess: false, appAdmin: false };
 
@@ -23,8 +24,8 @@ export type ExecutionOutcome = "executed" | "refused" | "skipped" | "failed";
 /** Marks one completed packet envelope's grant executed, once; a failure that may pass is left for the next tick. */
 export async function executeSignedEnvelope(db: D1Database, config: AppConfig | null, row: EnvelopeRow, now: number): Promise<ExecutionOutcome> {
   if (row.status !== "COMPLETED" || row.signed_document_id === null) return "skipped";
-  const packet = await db.prepare("SELECT id, sent_via FROM esign_packets WHERE org_id = ? AND esign_envelope_id = ?")
-    .bind(row.org_id, row.id).first<{ id: string; sent_via: "browser" | "ai_app" }>();
+  const packet = await db.prepare("SELECT id, sent_via, fields, created_at FROM esign_packets WHERE org_id = ? AND esign_envelope_id = ?")
+    .bind(row.org_id, row.id).first<{ id: string; sent_via: "browser" | "ai_app"; fields: string; created_at: number }>();
   if (!packet) return "skipped";
   if (await db.prepare("SELECT 1 AS found FROM esign_executions WHERE org_id = ? AND esign_envelope_id = ?").bind(row.org_id, row.id).first()) return "skipped";
   const org = await db.prepare("SELECT timezone, status FROM orgs WHERE id = ?").bind(row.org_id).first<{ timezone: string; status: string }>();
@@ -59,28 +60,32 @@ export async function executeSignedEnvelope(db: D1Database, config: AppConfig | 
       }
       dates[party] = orgLocalDate(org.timezone, task.signedAt!);
     }
-    // The envelope must bear every signature the grant waits for now. Its parties were whoever it waited for when it was
-    // sent; a signature recorded or reversed by hand since can leave one this envelope never collected.
-    const status = currentState(ctx).securities.get(row.security_id)?.executionStatus ?? null;
-    if (status?.startsWith("pending") && signedWith(row, status) !== "both") {
+    // Someone awaited only since the packet was prepared (their signature, recorded by hand, was reversed) was never asked,
+    // and the sender never told they'd be left out: a person decides.
+    if (newlyAwaited(ctx.ledger, { securityId: row.security_id, since: await preparedAt(db, row.org_id, packet), today: ctx.today }).length > 0) {
       await record("refused", {
         code: "ESIGN_SIGNATURES_CHANGED",
-        message: "The grant waits for a signature this envelope didn't collect: its signatures changed since it was sent",
+        message: "The grant waits for a signature this envelope didn't ask for: its signatures changed since it was prepared",
       });
       return "refused";
     }
+    // Every box placed is filled in, so the grant is executed, even where only one party had a box, or one had none to
+    // sign. What is recorded says so.
+    const status = currentState(ctx).securities.get(row.security_id)?.executionStatus ?? null;
+    const parties = partiesOf(row);
+    const bears = (status?.startsWith("pending") ? signedWith(row, status) : "both") ?? (parties.length === 1 ? parties[0]! : "both");
     // mark-executed's own rules decide the rest: the grant still waiting for signatures, the dates not before its issue
     // date or its current status. Its confirmation is a person's typed display ID, which a system command doesn't ask.
     const body: MarkExecutedFields = {
       securityId: row.security_id,
-      signed: "both",
+      signed: bears,
       executedAgreementDocumentId: row.signed_document_id,
       signatureDates: dates,
-      attestation: api.MARK_EXECUTED_ATTESTATIONS.both,
+      attestation: api.MARK_EXECUTED_ATTESTATIONS[bears],
       confirmation: "",
       acknowledge: [],
       documentIds: [],
-      note: "Signed through Esign by every party it waited for, in the boxes placed for them; recorded by Cap Table on Esign's sealed certificate.",
+      note: "Completed through Esign in every box placed; recorded by Cap Table on Esign's sealed certificate.",
     } as MarkExecutedFields;
     const outcome = await runCommand(ctx, {
       route: "SYSTEM esign-mark-executed",
@@ -92,7 +97,7 @@ export async function executeSignedEnvelope(db: D1Database, config: AppConfig | 
       expectedDiffSha256: null,
       acknowledge: [],
       autoAcknowledge: true,
-    }, (current) => planMarkExecuted(current, body, { confirm: false }));
+    }, (current) => planMarkExecuted(current, body, { confirm: false, completed: { parties, unsigned: withoutSignature(parseBoxes(packet.fields), parties) } }));
     const transactionId = outcome.result.transactions[0]?.id ?? null;
     if (transactionId === null) throw new Error("mark-executed recorded no transaction");
     await record("executed", { transactionId });

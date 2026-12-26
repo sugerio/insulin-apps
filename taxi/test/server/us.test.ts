@@ -404,7 +404,7 @@ describe("printing a US return", () => {
   it("prints an answer too wide to go beside its question under it on the worksheet: an HSA's family coverage", async () => {
     server.close();
     server = await startServer({ now: () => 1_767_225_600_000, forms: standIn() });
-    const hsa = { hasHsa: true, hsaContributions: "2000", hsaCoverage: "family", hsaAllYear: "yes", hsaDistributed: "no", hsaOtherCases: "no" };
+    const hsa = { hasHsa: true, hsaContributions: "2000", hsaCoverage: "family", hsaAllYear: "yes", hsaDistributed: "no", hsaOtherCases: "no", hsaArcherMsa: "no" };
     const { alex } = await finished(false, "FL", { answers: hsa });
     const response = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`);
     expect(response.status, await response.clone().text()).toBe(200);
@@ -569,7 +569,7 @@ describe("printing a US return", () => {
       server.close();
       const source = standIn();
       server = await startServer({ now: () => 1_767_225_600_000, forms: source });
-      const care = { paidForCare: true, householdEmployer: false, priorYearCare: false, careBenefitsCarriedOver: "0", paidHalfOfHome: true, hasValidSSN: true, caCareInCalifornia: true };
+      const care = { paidForCare: true, householdEmployer: false, priorYearCare: false, careBenefitsCarriedOver: "0", paidHalfOfHome: true, hasValidSSN: true, caCareInCalifornia: true, qualifyingChildOfOther: "no" };
       const child = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false, careExpenses: "3000", cantCareForSelf: false };
       const { alex } = await finished(false, "CA", { wages, answers: care, children: [{ name: "Leo Rivera", birthDate: "2020-02-02", answers: child }] });
       const response = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`);
@@ -897,7 +897,7 @@ describe("printing a US return", () => {
       server.close();
       const source = standIn();
       server = await startServer({ now: () => 1_767_225_600_000, forms: source });
-      const household = { paidHalfOfHome: true, paidForCare: false, hasValidSSN: true };
+      const household = { paidHalfOfHome: true, paidForCare: false, hasValidSSN: true, qualifyingChildOfOther: "no" };
       const child = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false };
       const { alex } = await finished(false, "NY", { wages, answers: household, children: [{ name: "Leo Rivera", birthDate: "2020-02-02", answers: child }] });
       const response = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`);
@@ -1278,7 +1278,7 @@ describe("a joint return", () => {
         server.call("POST", "/api/years/2025/slips", { body: { revision: current.revision, personId, type: "W2", issuer: "Globex", boxes: { 1: wages, 2: "0", 4: "0", 5: wages, 6: (Number(wages) * 0.0145).toFixed(2) } } }),
         201,
       );
-      const hsa = { hasHsa: true, hsaContributions: contributions, hsaCoverage: coverage, hsaAllYear: "yes", hsaDistributed: "no", hsaOtherCases: "no", hsaAgreedSplit: false };
+      const hsa = { hasHsa: true, hsaContributions: contributions, hsaCoverage: coverage, hsaAllYear: "yes", hsaDistributed: "no", hsaOtherCases: "no", hsaArcherMsa: "no", hsaAgreedSplit: false };
       current = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: current.revision, personId, answers: { ...done, ...hsa } } }));
     }
     const agi = async () => {
@@ -1311,7 +1311,7 @@ describe("a joint return", () => {
       const boxes = { 1: wages, 2: "0", 4: "0", 5: wages, 6: (Number(wages) * 0.0145).toFixed(2), ...(box12W ? { "12W": box12W } : {}) };
       current = await json<TaxYear>(server.call("POST", "/api/years/2025/slips", { body: { revision: current.revision, personId, type: "W2", issuer: "Globex", boxes } }), 201);
     }
-    const hsa = { hsaContributions: "0", hsaDistributed: "no", hsaOtherCases: "no" };
+    const hsa = { hsaContributions: "0", hsaDistributed: "no", hsaOtherCases: "no", hsaArcherMsa: "no" };
     current = await json<TaxYear>(
       server.call("PUT", "/api/years/2025/answers", { body: { revision: current.revision, personId: alex.id, answers: { ...done, ...hsa, hasHsa: true, hsaContributions: "5000", hsaCoverage: "family", hsaAllYear: "yes", hsaAgreedSplit: false } } }),
     );
@@ -1462,7 +1462,11 @@ describe("the earned income credit", () => {
     let estimate = await json<Estimate>(server.call("GET", "/api/years/2025/estimate"));
     // The credit needs a valid SSN: asked before the credit is worked out.
     expect(estimate.result.people[0]!.missing.map((item) => item.question)).toEqual(["hasValidSSN"]);
-    await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: rae.id, answers: { hasValidSSN: true } } }));
+    year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: rae.id, answers: { hasValidSSN: true } } }));
+    // Then, last, whether she could be someone else's qualifying child (Step 4, question 5; SUG-8925 §B2.3).
+    estimate = await json<Estimate>(server.call("GET", "/api/years/2025/estimate"));
+    expect(estimate.result.people[0]!.missing.map((item) => item.question)).toEqual(["qualifyingChildOfOther"]);
+    await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: rae.id, answers: { qualifyingChildOfOther: "no" } } }));
     estimate = await json<Estimate>(server.call("GET", "/api/years/2025/estimate"));
     const line = (id: string) => estimate.result.people[0]!.lines.find((each) => each.id === id)?.value;
     // $9,000 of earned income without a qualifying child: the largest credit, $649.

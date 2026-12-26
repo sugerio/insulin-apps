@@ -1,4 +1,4 @@
-import { api } from "#shared";
+import { api, type engine } from "#shared";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { isSelfDealing } from "../lib/access/self-dealing.ts";
@@ -21,7 +21,11 @@ import {
 } from "../lib/documents/visibility.ts";
 import { BodyTooLargeError, ApiError, clientIp, forbidden, notFound, readJson, userAgent } from "../lib/http.ts";
 import { runLimited } from "../lib/rate-limits.ts";
+import { ensureCertificate, holdsCertificate, lotCertificates } from "../lib/certificates/certificates.ts";
+import { loadReadContext, replayed, type ReadContext, type Viewer } from "../lib/read/context.ts";
+import { refuseFrozenCompany } from "../middleware/route-guard.ts";
 import type { AppDeps, AppEnv } from "../types.ts";
+import { viewerOf } from "./reads.ts";
 
 const uuid = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
 const patchBody = z.strictObject({
@@ -429,8 +433,58 @@ async function download(c: Context<AppEnv>, deps: AppDeps, row: DocumentRow, sco
   return new Response(store.stream(row.org_id, row.id, row.byte_size), { headers });
 }
 
+/**
+ * A share lot's stock certificate, generated first when the lot holds one and has none yet (refused while the company is
+ * frozen), then served as any document download: counted against the person's limits and audited.
+ */
+async function serveCertificate(
+  c: Context<AppEnv>, deps: AppDeps, ctx: ReadContext, state: engine.LedgerState, security: engine.SecurityState,
+  scopes: { download: true; export?: boolean }, currentOnly: boolean,
+): Promise<Response> {
+  const orgId = ctx.org.id;
+  const securityId = security.identity.id;
+  let certificate = (await lotCertificates(c.env.DB, orgId, state, securityId)).get(securityId) ?? null;
+  if (!certificate?.documentId && holdsCertificate(security)) {
+    await refuseFrozenCompany(c, deps, orgId);
+    const auth = c.get("auth");
+    certificate = await ensureCertificate({ ctx, state, security, now: deps.now(), requestedBy: { userId: auth.user.id, email: auth.user.email } });
+  }
+  // The holder is offered only a current certificate: never a void or cancelled one, which the company keeps.
+  if (currentOnly && certificate !== null && certificate.status !== "ISSUED") {
+    throw notFound("These shares have no current certificate");
+  }
+  if (!certificate?.documentId) {
+    throw notFound("These shares have no stock certificate: they were no longer outstanding before one was generated");
+  }
+  const row = await c.env.DB.prepare("SELECT * FROM documents WHERE org_id = ? AND id = ?").bind(orgId, certificate.documentId).first<DocumentRow>();
+  if (!row) throw notFound("Certificate not found");
+  return download(c, deps, row, scopes);
+}
+
+/**
+ * The company's ledger as of today, and one share lot of it (404 for anything else): for a holder an issued one, for an
+ * admin also one whose issuance was reversed, whose kept certificate stays downloadable.
+ */
+async function shareLot(c: Context<AppEnv>, deps: AppDeps, orgId: string, viewer: Viewer, id: string, issuedOnly: boolean) {
+  if (!uuid.safeParse(id).success) throw notFound();
+  const ctx = await loadReadContext(c.env.DB, c.get("config"), orgId, viewer, deps.now());
+  const state = replayed(ctx, { asOf: ctx.today, asKnownAt: null });
+  const security = state.securities.get(id);
+  if (!security || security.identity.family !== "STOCK" || (issuedOnly && (!security.issued || security.retracted))) throw notFound("Share lot not found");
+  return { ctx, state, security };
+}
+
 export function documentRoutes(deps: AppDeps) {
   const routes = new Hono<AppEnv>();
+
+  routes.get("/securities/:id/certificate", async (c) => {
+    const orgId = c.req.param("orgId")!;
+    const grant = await adminGrant(c, deps, orgId, false);
+    // A certificate names its holder: a View-only person without personal data sees none.
+    if (grant.access === "admin_ro" && !grant.pii) return deny(c, deps, "pii_access_required", "A stock certificate names its holder");
+    const { ctx, state, security } = await shareLot(c, deps, orgId, viewerOf(c), c.req.param("id")!, false);
+    return serveCertificate(c, deps, ctx, state, security, { download: true, export: grant.access === "admin_ro" }, false);
+  });
 
   routes.post("/documents", (c) => uploadDocument(c, deps, null));
   routes.post("/documents/:id/versions", async (c) => {
@@ -841,8 +895,21 @@ function holderIds(c: Context<AppEnv>, orgId: string): Set<string> | null {
   return matches.length === 0 ? null : new Set(matches.map((match) => match.stakeholderId));
 }
 
+const HOLDER_VIEWER: Viewer = { access: "admin_ro", fullAccess: false, pii: false, userId: null, email: null };
+
 export function portalDocumentRoutes(deps: AppDeps) {
   const routes = new Hono<AppEnv>();
+  routes.get("/orgs/:orgId/securities/:id/certificate", async (c) => {
+    if (!c.get("config").portalEnabled) throw notFound();
+    const orgId = c.req.param("orgId")!;
+    const ownIds = holderIds(c, orgId);
+    if (!ownIds) throw notFound();
+    const { ctx, state, security } = await shareLot(c, deps, orgId, HOLDER_VIEWER, c.req.param("id")!, true);
+    // Only the caller's own lots, and only a current certificate: a void one is kept for the company, never offered.
+    if (!ownIds.has(security.identity.stakeholderId)) throw notFound("Share lot not found");
+    if (!holdsCertificate(security)) throw notFound("These shares are no longer outstanding, so their certificate is void");
+    return serveCertificate(c, deps, ctx, state, security, { download: true }, true);
+  });
   routes.get("/orgs/:orgId/documents", async (c) => {
     if (!c.get("config").portalEnabled) throw notFound();
     const orgId = c.req.param("orgId")!;

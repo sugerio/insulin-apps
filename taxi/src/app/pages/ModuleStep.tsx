@@ -1347,7 +1347,7 @@ function FromYourSlips({ module, estimate }: { module: ReturnModule; estimate: E
   if (!estimate.result.people.some((each) => each.personId === person.id)) return null;
   const lines = [...rules.lines.values()]
     .filter((line) => line.module === module)
-    .map((line) => ({ line, value: evaluation.explain(person.id, `line.${line.id}`).value }))
+    .map((line) => ({ line, value: evaluation.value(person.id, `line.${line.id}`) }))
     .filter(({ value }) => value !== null && Number(value) !== 0);
   if (lines.length === 0) return null;
   return (

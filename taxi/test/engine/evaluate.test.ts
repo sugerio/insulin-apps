@@ -201,6 +201,16 @@ describe("evaluating a year", () => {
     expect(new Evaluation(rules, input()).explain("a", "line.R.partner").inputs[0]).toMatchObject({ ref: "spouse.line.R.total", value: "80" });
   });
 
+  it("gives a name's value as its explanation does, without explaining it", () => {
+    const evaluation = new Evaluation(rules, input());
+    // A line, the spouse's, a slip box, an answer left to its default, a param's table, the person's and the family's
+    // facts, a count and one still missing.
+    for (const ref of ["line.R.total", "spouse.line.R.total", "S.box1", "answer.deduction", "param.brackets", "person.age", "family.childrenUnder18", "line.R.slips", "line.R.gated"]) {
+      expect(evaluation.value("a", ref), ref).toBe(new Evaluation(rules, input()).explain("a", ref).value);
+    }
+    expect([evaluation.value("a", "line.R.total"), evaluation.value("a", "param.brackets"), evaluation.value("a", "line.R.gated")]).toEqual(["250.5", "table", null]);
+  });
+
   it("refuses input that doesn't fit the rules", () => {
     const refused = (overrides: Partial<EngineInput>) => {
       try {

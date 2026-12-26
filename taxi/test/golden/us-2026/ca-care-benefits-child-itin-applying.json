@@ -93,7 +93,10 @@
 "hasRothContribution":false,
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false
 },
 "p2":{
 "hasWages":true,
@@ -130,7 +133,10 @@
 "medicaidWaiverPayments":false,
 "paidForCare":false,
 "careBenefitsCarriedOver":"0",
-"careBenefitsForfeited":"0"
+"careBenefitsForfeited":"0",
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false
 }
 },
 "slips":[

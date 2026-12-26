@@ -49,7 +49,10 @@
 "hsaOtherCases":"no",
 "hsaArcherMsa":"no",
 "hsaEarnings":"0",
-"caHsaMedicalCounts":false
+"caHsaMedicalCounts":false,
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false
 }
 },
 "slips":[

@@ -47,6 +47,9 @@
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

@@ -58,6 +58,10 @@
 "paSpGifts":"0",
 "paSpEducation":"0",
 "paSpOther":"0",
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false
 },
 "p2":{
@@ -91,6 +95,9 @@
 "livedInStateAllYear":true,
 "pa529":"0",
 "paAble":"0",
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false
 }
 },

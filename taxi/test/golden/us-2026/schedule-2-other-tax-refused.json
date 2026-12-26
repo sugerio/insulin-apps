@@ -40,7 +40,10 @@
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
 "medicaidWaiverPayments":false,
-"inmateWages":false
+"inmateWages":false,
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false
 }
 },
 "slips":[

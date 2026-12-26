@@ -55,6 +55,8 @@
 "digitalAssets":false,
 "died":"no",
 "hasMarketplace":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
 "otherSchedule2Tax":false
 }
 },

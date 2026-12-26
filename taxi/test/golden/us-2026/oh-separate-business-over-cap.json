@@ -76,6 +76,9 @@
 "qbiLossCarryforward":false,
 "medicaidWaiverPayments":false,
 "notaryFees":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false
 },
 "p2":{
@@ -127,6 +130,10 @@
 "hasOtherSales":false,
 "ohUseTax":"0",
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

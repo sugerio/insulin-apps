@@ -80,6 +80,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "registeredPartnerInCommunityState":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
 "otherSchedule2Tax":false
 }
 },

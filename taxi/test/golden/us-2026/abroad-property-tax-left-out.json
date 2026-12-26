@@ -62,6 +62,9 @@
 "itemCashGifts":"0",
 "itemNoncashGifts":"0",
 "usGovernmentPay":false,
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false,
 "otherSchedule2Tax":false
 }
 },

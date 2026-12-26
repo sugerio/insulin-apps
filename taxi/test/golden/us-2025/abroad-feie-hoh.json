@@ -73,6 +73,8 @@
 "died":"no",
 "hasMarketplace":false,
 "usGovernmentPay":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
 "otherSchedule2Tax":false
 }
 },

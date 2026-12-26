@@ -42,6 +42,9 @@
 "tin":"applying",
 "educationCredit":"aotc",
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

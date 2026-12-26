@@ -78,7 +78,10 @@
 "vaCredits":false,
 "livedInStateAllYear":true,
 "medicaidWaiverPayments":false,
-"legalSeparationApart":false
+"legalSeparationApart":false,
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false
 }
 },
 "slips":[

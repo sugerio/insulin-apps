@@ -278,7 +278,17 @@ approval: Finish and the worksheet say so.
   It also asks whether some of your wages were for work you did as an inmate in a penal institution: those go on
   Schedule 1, line 8u, not line 1a, and aren't earned income for the earned income credit or California's, so a Yes
   isn't worked out yet either. A Form 1099-INT from a bank that paid you $10 or more of interest (bond premium in its boxes 11 to 13 isn't
-  worked out yet: the return says so), and a Form 1099-DIV for dividends. A Form 1099-B from a broker for what you sold. A Form 1099-R for
+  worked out yet: the return says so), and a Form 1099-DIV for dividends. Taxi asks about what they don't show or
+  that changes them: original issue discount on a Form 1099-OID, a seller-financed mortgage's interest, amounts you
+  received as a nominee, nondividend distributions (box 3) more than the basis left in the shares, and REIT dividends
+  (box 5) on shares held 45 days or less, none of which is worked out yet, so a Yes keeps the return from printing.
+  Foreign tax in box 7 of a 1099-DIV or box 6 of a 1099-INT counts only on shares or bonds held at least 16 days of the
+  31 days that began 15 days before the ex-dividend date (for interest, before your right to it arose; more for some
+  preferred stock), not counting days your risk of loss was reduced, when you weren't obligated to pay the amounts to
+  someone else, and only the part legally owed and not refundable or reduced under a tax treaty. Everyone
+  is asked about financial accounts in another country (Schedule B and the FBAR) and about a foreign trust (Form 3520,
+  which Taxi doesn't take; a Canadian RRSP, RRIF or other Canadian retirement plan isn't counted, as it needs no Form
+  3520). A Form 1099-B from a broker for what you sold. A Form 1099-R for
   money from an IRA or pension, and a Form SSA-1099 for social security benefits. A plan's disability pension (code 3
   on a Form 1099-R) received before the minimum retirement age your employer's plan sets is earned income on line 1h,
   not a pension on lines 5a and 5b: Taxi asks, and a Yes isn't worked out yet. Taxi doesn't take a Form RRB-1099 or

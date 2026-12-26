@@ -55,6 +55,9 @@
 "claimForeignExclusion":false,
 "coveredByPlan":true,
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"nomineeAmounts":false,
+"foreignTrust":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

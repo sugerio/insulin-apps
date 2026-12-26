@@ -40,7 +40,10 @@
 "pensionBeforeMinimumAge":false,
 "hasRothContribution":false,
 "qualifiedOpportunityFund":false,
-"hasOtherSales":false
+"hasOtherSales":false,
+"hasForeignAccounts":false,
+"foreignTrust":false,
+"hasOtherInterest":false
 }
 },
 "slips":[

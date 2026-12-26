@@ -80,6 +80,9 @@
 "earlierMarriageInCommunityState":false,
 "caHomeownerExemption":false,
 "medicaidWaiverPayments":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 },
@@ -113,6 +116,9 @@
 "digitalAssets":false,
 "died":"no",
 "caHomeownerExemption":false,
+"hasOtherInterest":false,
+"foreignTrust":false,
+"hasForeignAccounts":false,
 "otherSchedule2Tax":false
 }
 },

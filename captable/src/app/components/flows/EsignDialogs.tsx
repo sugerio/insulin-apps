@@ -14,27 +14,27 @@ import { settingsLinks, usePlatformAccount } from "../../lib/platform.ts";
 import { allOf, useResource, type Resource } from "../../lib/useResource.ts";
 import { DismissButton, Modal } from "../Dialog.tsx";
 import { Badge, Banner } from "../Feedback.tsx";
-import { DateField, SelectField, TextAreaField } from "../Form.tsx";
+import { TextAreaField } from "../Form.tsx";
 import { useWorkspace } from "../OrgWorkspace.tsx";
 import { usePii } from "../Pii.tsx";
 import { useToast } from "../Toast.tsx";
-import { EsignEditorDialog, NewTemplateDialog, summaryText } from "./EsignBoxes.tsx";
-import { InvitationsResult, InviteDialog, invitable } from "./InviteDialogs.tsx";
+import { securityLinkIntent, UploadDocumentDialog } from "./DocumentDialogs.tsx";
+import { EsignEditorDialog, PlaceBoxesDialog, summaryText } from "./EsignBoxes.tsx";
+import { ConfirmSend, LEFT_OUT, missingBoxes, SendDocument, useSigners, WHO_SIGNS, whoSigns, type Chosen, type Pending } from "./EsignSend.tsx";
+import { InvitationsResult, InviteDialog } from "./InviteDialogs.tsx";
 
 // E-signature (docs/architecture.md, E-signature). Send for signature prepares an execution-pending grant's documents
-// as a packet, with each signer's boxes from a signing template, and sends it to whoever the grant waits for, the
+// as a packet, with each signer's boxes placed for that send or from a signing template, and sends it to whoever the grant waits for, the
 // holder first; each signs inside Cap Table, signed in. The panel on the security page follows each envelope, checks it
 // now and voids it. Once everyone has signed, Cap Table marks the grant executed with the signed copies.
 
 const UNAVAILABLE = "Esign can't be reached right now, so nothing was sent. Try again in a few minutes.";
 
-type Pending = "pending_holder" | "pending_company" | "pending_both";
-
-/** Who signs, in order: whoever the grant waits for, the holder first (never the holder alone on a grant awaiting both). */
-const WHO_SIGNS: Record<Pending, string> = {
-  pending_both: "The holder signs first, then the company signatory countersigns.",
-  pending_holder: "The holder signs.",
-  pending_company: "The company signatory signs.",
+/** Where the boxes go on a document placed for this send. */
+const WHERE_BOXES_GO: Record<Pending, string> = {
+  pending_both: "where the holder signs, and to where the company signatory signs",
+  pending_holder: "where the holder signs",
+  pending_company: "where the company signatory signs",
 };
 
 function Refusal({ error, title }: { error: unknown; title: string }) {
@@ -43,11 +43,17 @@ function Refusal({ error, title }: { error: unknown; title: string }) {
 }
 
 /**
- * Send for signature: the documents in order, each with a signing template's boxes or none (it is there to be read);
- * the packet Cap Table prepares from them, whose boxes can be reviewed; then who signs and by when.
+ * Send for signature: one document, uploaded here, its boxes and signers on one screen (`SendDocument`); or, asked for
+ * there, several documents together (`SendWizard`).
  */
-export function SendForSignatureDialog({ security, onClose, onDone }: { security: api.SecurityDetail; onClose: () => void; onDone: (envelope: api.EsignEnvelope) => void }) {
+export function SendForSignatureDialog({ security, onUploaded, onClose, onDone }: { security: api.SecurityDetail; onUploaded: () => void; onClose: () => void; onDone: (envelope: api.EsignEnvelope) => void }) {
   const { orgId } = useWorkspace();
+  const [several, setSeveral] = useState(false);
+  // What was uploaded and saved in this dialog, for one document and several alike: the page's own lists reload later.
+  const [uploaded, setUploaded] = useState<Chosen[]>([]);
+  const [added, setAdded] = useState<api.EsignTemplate[]>([]);
+  // Uploaded here and kept only as a template: not one of the grant's documents any more.
+  const [kept, setKept] = useState<string[]>([]);
   const signers = useResource((signal) => apiRequest(api.routes.listEsignSigners, { params: { orgId }, query: { securityId: security.id }, signal }), [orgId, security.id]);
   const stakeholder = useResource((signal) => apiRequest(api.routes.getStakeholder, { params: { orgId, id: security.stakeholderId }, signal }), [orgId, security.stakeholderId]);
   const templates = useResource((signal) => apiRequest(api.routes.listEsignTemplates, { params: { orgId }, query: {}, signal }), [orgId]);
@@ -66,55 +72,74 @@ export function SendForSignatureDialog({ security, onClose, onDone }: { security
       </Modal>
     );
   }
+  const active = [...templates.data!.items.filter((template) => template.archivedAt === null), ...added];
   const planPdfs = (planDocuments.data!.items as readonly api.Document[]).filter((document) => document.contentType === "application/pdf" && document.archivedAt === null);
+  const documents: Listed[] = [
+    ...security.documents.map((document) => ({ id: document.id, filename: document.filename, uploaded: false, source: "grant" as const, agreement: document.kind === "GRANT_AGREEMENT" })),
+    ...uploaded.map((document) => ({ ...document, uploaded: true, source: "grant" as const, agreement: true })),
+    ...planPdfs.map((document) => ({ id: document.id, filename: document.filename, uploaded: false, source: "plan" as const, agreement: false })),
+  ].filter((entry, index, all) => all.findIndex((other) => other.id === entry.id) === index && !kept.includes(entry.id));
+  if (!several) {
+    return (
+      <SendDocument
+        security={security} signers={signers.data!} stakeholder={stakeholder.data!} templates={active} reloadStakeholder={stakeholder.reload}
+        documents={documents}
+        onStored={(document) => {
+          setUploaded((current) => [...current, document]);
+          onUploaded();
+        }}
+        onTemplate={(template, keptFrom) => {
+          setAdded((current) => [...current, template]);
+          if (keptFrom === null) return;
+          setKept((current) => [...current, keptFrom]);
+          onUploaded();
+        }}
+        onSeveral={() => setSeveral(true)} onClose={onClose} onDone={onDone}
+      />
+    );
+  }
   return (
     <SendWizard
-      security={security} signers={signers.data!} stakeholder={stakeholder.data!} templates={templates.data!.items.filter((template) => template.archivedAt === null)}
-      reloadTemplates={templates.reload} reloadStakeholder={stakeholder.reload}
-      planDocuments={planPdfs.map((document) => ({ id: document.id, filename: document.filename }))}
-      onClose={onClose} onDone={onDone}
+      security={security} signers={signers.data!} stakeholder={stakeholder.data!} templates={active}
+      reloadStakeholder={stakeholder.reload}
+      documents={documents}
+      onUploaded={onUploaded} onClose={onClose} onDone={onDone}
     />
   );
 }
 
-interface Row { id: string; filename: string; source: "grant" | "plan"; include: boolean; templateId: string }
+/** A document either way of sending offers: the grant's or its plan's, and whether it was uploaded in this dialog. */
+interface Listed extends Chosen { uploaded: boolean; source: "grant" | "plan"; agreement: boolean }
+
+/** `boxes` is a template's id, NO_BOXES, or PLACED: those `sessionId`'s editor saved on it for this send. */
+interface Row { id: string; filename: string; source: "grant" | "plan"; include: boolean; boxes: string; sessionId: string | null }
 const NO_BOXES = "none";
+const PLACED = "placed";
 const PLACE = "place";
 
-type Aside = { kind: "place"; row: Row } | { kind: "review" } | { kind: "invite" } | { kind: "invited"; result: api.StakeholderInvitations };
+type Aside = { kind: "upload" } | { kind: "place"; row: Row } | { kind: "review" } | { kind: "invite" } | { kind: "invited"; result: api.StakeholderInvitations };
 
-function SendWizard({ security, signers, stakeholder, templates, reloadTemplates, reloadStakeholder, planDocuments, onClose, onDone }: {
+/**
+ * Several documents sent together: the documents in order, one uploaded here included, each with boxes placed for this send, a
+ * signing template's or none (it is there to be read); the packet Cap Table prepares from them, whose boxes can be reviewed; then who signs and by when.
+ */
+function SendWizard({ security, signers, stakeholder, templates, reloadStakeholder, documents, onUploaded, onClose, onDone }: {
   security: api.SecurityDetail; signers: api.EsignSigners; stakeholder: api.StakeholderDetail; templates: readonly api.EsignTemplate[];
-  reloadTemplates: () => void; reloadStakeholder: () => void; planDocuments: readonly { id: string; filename: string }[];
-  onClose: () => void; onDone: (envelope: api.EsignEnvelope) => void;
+  reloadStakeholder: () => void; documents: readonly Listed[];
+  onUploaded: () => void; onClose: () => void; onDone: (envelope: api.EsignEnvelope) => void;
 }) {
-  const { orgId, today } = useWorkspace();
+  const { orgId } = useWorkspace();
   const toast = useToast();
-  const pii = usePii();
-  const platform = usePlatformAccount();
-  const people = settingsLinks(platform).find((link) => link.key === "users")?.href ?? null;
   const pending = security.executionStatus as Pending;
-  const holderSigns = pending !== "pending_company";
-  const companySigns = pending !== "pending_holder";
-  const emails = signers.holder.emails;
-  const [known, setKnown] = useState<readonly api.EsignTemplate[]>(templates);
-  useEffect(() => setKnown(templates), [templates]);
   const [rows, setRows] = useState<Row[]>(() => {
-    const grant = security.documents.map((document) => ({ id: document.id, filename: document.filename, source: "grant" as const, include: document.kind === "GRANT_AGREEMENT", templateId: NO_BOXES }));
     // With one template, it goes on the grant's agreements to start with.
     const only = templates.length === 1 ? templates[0]!.id : NO_BOXES;
-    return [
-      ...grant.map((row) => (row.include ? { ...row, templateId: only } : row)),
-      ...planDocuments.filter((document) => !grant.some((row) => row.id === document.id))
-        .map((document) => ({ id: document.id, filename: document.filename, source: "plan" as const, include: false, templateId: NO_BOXES })),
-    ];
+    return documents.map(({ id, filename, source, agreement }) => ({ id, filename, source, include: agreement, boxes: agreement ? only : NO_BOXES, sessionId: null }));
   });
   const [step, setStep] = useState<"documents" | "signers">("documents");
   const [packet, setPacket] = useState<api.EsignPacket | null>(null);
   const [aside, setAside] = useState<Aside | null>(null);
-  const [holderEmail, setHolderEmail] = useState(emails.length === 1 ? emails[0]!.email : "");
-  const [signatoryId, setSignatoryId] = useState(signers.signatories.length === 1 ? signers.signatories[0]!.id : "");
-  const [expiresOn, setExpiresOn] = useState(signers.defaultExpiresOn);
+  const [confirming, setConfirming] = useState(false);
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [refusal, setRefusal] = useState<unknown>(undefined);
   const [busy, setBusy] = useState(false);
@@ -131,12 +156,11 @@ function SendWizard({ security, signers, stakeholder, templates, reloadTemplates
     setErrors((current) => ({ ...current, documents: undefined }));
     setPrepareKey(newIdempotencyKey());
   };
-  const changeSigner = (field: string, apply: () => void) => {
-    apply();
-    setErrors((current) => ({ ...current, [field]: undefined }));
-    setRefusal(undefined);
-    setSendKey(newIdempotencyKey());
-  };
+  const people = useSigners({
+    signers, stakeholder,
+    onChange: () => { setRefusal(undefined); setSendKey(newIdempotencyKey()); },
+    onInvite: () => setAside({ kind: "invite" }),
+  });
   // A move keeps focus on its arrow, or the other one at either end, and says where the document went, once.
   const table = useRef<HTMLDivElement>(null);
   const [moved, setMoved] = useState<{ id: string; by: -1 | 1; text: string } | null>(null);
@@ -156,6 +180,33 @@ function SendWizard({ security, signers, stakeholder, templates, reloadTemplates
     (arrow(moved.by) ?? arrow(moved.by === 1 ? -1 : 1))?.focus();
   }, [moved]);
 
+  const requestPacket = async (chosen: readonly Row[], idempotencyKey: string) => {
+    const prepared = await apiRequest(api.routes.prepareEsignPacket, {
+      params: { orgId },
+      body: {
+        securityId: security.id,
+        documents: chosen.map((row) => (row.boxes === PLACED && row.sessionId !== null
+          ? { documentId: row.id, templateId: null, sessionId: row.sessionId }
+          : { documentId: row.id, templateId: row.boxes === NO_BOXES ? null : row.boxes })),
+      },
+      idempotencyKey,
+    });
+    setPacket(prepared);
+    // A new packet is a new send: the server keeps what each send key first asked Esign for.
+    setSendKey(newIdempotencyKey());
+    setStep("signers");
+  };
+
+  // Boxes saved on the only document to send: the packet is prepared at once, and only the signers are left to choose.
+  // A refusal shows in the editor, where the boxes can be put right and saved again.
+  const boxesPlaced = async (placing: Row, sessionId: string) => {
+    const next = rows.map((row) => (row.id === placing.id ? { ...row, include: true, boxes: PLACED, sessionId } : row));
+    editRows(() => next);
+    const chosen = next.filter((row) => row.include);
+    if (chosen.length === 1) await requestPacket(chosen, newIdempotencyKey());
+    setAside(null);
+  };
+
   const prepare = async () => {
     const chosen = rows.filter((row) => row.include);
     if (chosen.length === 0) {
@@ -169,15 +220,7 @@ function SendWizard({ security, signers, stakeholder, templates, reloadTemplates
     setBusy(true);
     setRefusal(undefined);
     try {
-      const prepared = await apiRequest(api.routes.prepareEsignPacket, {
-        params: { orgId },
-        body: { securityId: security.id, documents: chosen.map((row) => ({ documentId: row.id, templateId: row.templateId === NO_BOXES ? null : row.templateId })) },
-        idempotencyKey: prepareKey,
-      });
-      setPacket(prepared);
-      // A new packet is a new send: the server keeps what each send key first asked Esign for.
-      setSendKey(newIdempotencyKey());
-      setStep("signers");
+      await requestPacket(chosen, prepareKey);
     } catch (error) {
       setRefusal(error);
     } finally {
@@ -185,26 +228,19 @@ function SendWizard({ security, signers, stakeholder, templates, reloadTemplates
     }
   };
 
-  const send = async () => {
+  const send = async (confirmed = false) => {
     if (!packet) return;
-    const found: Record<string, string> = {};
-    if (holderSigns && !holderEmail) found.email = "Choose the address the holder signs at.";
-    if (companySigns && !signatoryId) found.signatory = "Choose who signs for the company.";
-    if (!expiresOn) found.date = "Choose the sign-by date.";
-    else if (expiresOn <= today) found.date = "The sign-by date must be after today.";
-    else if (expiresOn > signers.latestExpiresOn) found.date = `Esign takes a sign-by date up to ${formatDate(signers.latestExpiresOn)}.`;
-    setErrors(found);
-    if (Object.keys(found).length) return;
+    setConfirming(false);
+    if (!people.check(packet.parties)) return;
+    if (!confirmed && missingBoxes(packet, security, signers).length > 0) {
+      setConfirming(true);
+      return;
+    }
     setBusy(true);
     try {
       const envelope = await apiRequest(api.routes.sendForSignature, {
         params: { orgId },
-        body: {
-          packetId: packet.id,
-          ...(holderSigns ? { holderEmail } : {}),
-          ...(companySigns ? { companySignatoryId: signatoryId } : {}),
-          expiresOn,
-        },
+        body: { packetId: packet.id, ...people.body(packet.parties) },
         idempotencyKey: sendKey,
       });
       toast({ message: `${security.displayId} sent for signature: each signer is e-mailed when it's their turn, and signs in Cap Table` });
@@ -225,18 +261,34 @@ function SendWizard({ security, signers, stakeholder, templates, reloadTemplates
     }
   };
 
+  if (aside?.kind === "upload") {
+    return (
+      <UploadDocumentDialog
+        title={`Upload a document for ${security.displayId}`}
+        link={securityLinkIntent(security)}
+        onClose={() => setAside(null)}
+        onDone={(document) => {
+          // Uploaded here to be signed: its boxes come next.
+          const row: Row = { id: document.id, filename: document.filename, source: "grant", include: true, boxes: NO_BOXES, sessionId: null };
+          onUploaded();
+          editRows((current) => [...current.filter((entry) => entry.id !== row.id), row]);
+          setAside({ kind: "place", row });
+        }}
+      />
+    );
+  }
   if (aside?.kind === "place") {
     const placing = aside.row;
     return (
-      <NewTemplateDialog
+      <PlaceBoxesDialog
+        key={placing.id}
+        securityId={security.id}
         document={placing}
+        placed={placing.sessionId}
+        who={WHERE_BOXES_GO[pending]}
+        leftOut={LEFT_OUT[pending]}
+        onSaved={(sessionId) => boxesPlaced(placing, sessionId)}
         onClose={() => setAside(null)}
-        onDone={(template) => {
-          setKnown((current) => [...current, template]);
-          reloadTemplates();
-          editRows((current) => current.map((row) => (row.id === placing.id ? { ...row, include: true, templateId: template.id } : row)));
-          setAside(null);
-        }}
       />
     );
   }
@@ -278,8 +330,8 @@ function SendWizard({ security, signers, stakeholder, templates, reloadTemplates
           </>
         }
       >
-        <p className="text-sm text-muted-foreground">Choose the documents in the order the signers read them. Put a signing template's boxes on each document they sign; one without boxes is there to be read. {WHO_SIGNS[pending]}</p>
-        {rows.length === 0 ? <p className="text-sm">No document is attached to {security.displayId} or its plan: upload the agreement first (Actions › Upload document).</p> : (
+        <p className="text-sm text-muted-foreground">Choose the documents in the order the signers read them. On each document they sign, place the signature boxes or use a signing template's; one set to Read only is included for the signers to read, with nothing to sign. {WHO_SIGNS[pending]}</p>
+        {rows.length === 0 ? <p className="text-sm">No document is attached to {security.displayId} or its plan yet: upload the agreement, then place the signature boxes on it.</p> : (
           <div ref={table}>
           <Table aria-label="Documents">
             <TableHeader>
@@ -294,15 +346,16 @@ function SendWizard({ security, signers, stakeholder, templates, reloadTemplates
                   </TableCell>
                   <TableCell className="whitespace-normal [overflow-wrap:anywhere]">{row.filename}{row.source === "plan" ? <span className="text-muted-foreground"> · the plan's</span> : null}</TableCell>
                   <TableCell>
-                    <NativeSelect aria-label={`Boxes on ${row.filename}`} className="w-56" value={row.templateId} disabled={busy || !row.include}
+                    <NativeSelect aria-label={`Boxes on ${row.filename}`} className="w-56" value={row.boxes} disabled={busy || !row.include}
                       onChange={(event) => {
                         const value = event.target.value;
                         if (value === PLACE) setAside({ kind: "place", row });
-                        else editRows((current) => current.map((entry) => (entry.id === row.id ? { ...entry, templateId: value } : entry)));
+                        else editRows((current) => current.map((entry) => (entry.id === row.id ? { ...entry, boxes: value } : entry)));
                       }}>
-                      <NativeSelectOption value={NO_BOXES}>No boxes: to be read</NativeSelectOption>
-                      {known.map((template) => <NativeSelectOption key={template.id} value={template.id}>{template.name} ({template.pageCount} p.)</NativeSelectOption>)}
-                      <NativeSelectOption value={PLACE}>Place boxes…</NativeSelectOption>
+                      <NativeSelectOption value={NO_BOXES}>Read only (no signing)</NativeSelectOption>
+                      {row.sessionId !== null ? <NativeSelectOption value={PLACED}>Signature boxes placed</NativeSelectOption> : null}
+                      <NativeSelectOption value={PLACE}>{row.sessionId !== null ? "Move the signature boxes…" : "Place signature boxes…"}</NativeSelectOption>
+                      {templates.map((template) => <NativeSelectOption key={template.id} value={template.id}>Template: {template.name} ({template.pageCount} p.)</NativeSelectOption>)}
                     </NativeSelect>
                   </TableCell>
                   <TableCell>
@@ -317,6 +370,7 @@ function SendWizard({ security, signers, stakeholder, templates, reloadTemplates
           </Table>
           </div>
         )}
+        <div><Button type="button" size="sm" variant="outline" onClick={() => setAside({ kind: "upload" })} disabled={busy}>Upload document</Button></div>
         <p role="status" className="sr-only">{moved?.text ?? ""}</p>
         {errors.documents ? <p className="text-sm font-medium text-destructive" role="alert">{errors.documents}</p> : null}
         <Refusal error={refusal} title="Not prepared" />
@@ -324,13 +378,7 @@ function SendWizard({ security, signers, stakeholder, templates, reloadTemplates
     );
   }
 
-  // Signers sign inside Cap Table, signed in at the address they sign at: one never seen there may need inviting first.
-  const holderAddress = emails.find((entry) => entry.email === holderEmail);
-  const signatory = signers.signatories.find((entry) => entry.id === signatoryId);
-  const unseen = [
-    holderSigns && holderAddress && !holderAddress.member ? { who: signers.holder.name, email: holderAddress.email, holder: true } : null,
-    companySigns && signatory && !signatory.member ? { who: signatory.name, email: signatory.email, holder: false } : null,
-  ].filter((entry): entry is { who: string; email: string; holder: boolean } => entry !== null);
+  if (!packet) return null;
   return (
     <Modal
       title={title}
@@ -344,70 +392,22 @@ function SendWizard({ security, signers, stakeholder, templates, reloadTemplates
       }
     >
       <p className="text-sm text-muted-foreground">
-        {WHO_SIGNS[pending]} Cap Table e-mails each signer when it's their turn; they sign in Cap Table, signed in at that address, and Esign e-mails them a code to confirm it's them. When everyone has signed, the signed documents are kept with {security.displayId} and it is marked executed.
+        {whoSigns(packet.parties)} Cap Table e-mails each signer when it's their turn; they sign in Cap Table, signed in at that address, and Esign e-mails them a code to confirm it's them.
       </p>
       {packet ? (
         <section aria-label="Packet" className="rounded-md border p-3 text-sm">
           <ul className="flex flex-col gap-1">
             {packet.documents.map((document) => (
-              <li key={document.documentId} className="[overflow-wrap:anywhere]">{document.filename} · pages {document.firstPage}–{document.firstPage + document.pageCount - 1}{document.templateName ? ` · ${document.templateName}` : " · to be read"}</li>
+              <li key={document.documentId} className="[overflow-wrap:anywhere]">{document.filename} · pages {document.firstPage}–{document.firstPage + document.pageCount - 1}{document.templateName ? ` · ${document.templateName}` : document.boxed ? " · boxes placed" : " · read only"}</li>
             ))}
           </ul>
           <p className="mt-2 text-muted-foreground">{summaryText(packet.summary)}{packet.reviewed ? " · reviewed" : ""}</p>
           <Button type="button" size="sm" variant="outline" className="mt-2" onClick={() => setAside({ kind: "review" })} disabled={busy}>Review boxes</Button>
         </section>
       ) : null}
-      {holderSigns ? (
-        <SelectField
-          label="Holder's e-mail"
-          required
-          value={holderEmail}
-          onChange={(value) => changeSigner("email", () => setHolderEmail(value))}
-          placeholder={emails.length ? `Choose ${signers.holder.name}'s address` : "The holder has no e-mail address"}
-          options={emails.map((entry) => [entry.email, `${pii.email(entry.email)}${entry.member ? "" : " (never signed in)"}`] as const)}
-          hint={`${signers.holder.name} signs in Cap Table, signed in at this address; a leaver needs a personal one.`}
-          error={errors.email}
-          disabled={busy}
-        />
-      ) : null}
-      {companySigns ? (
-        <SelectField
-          label="Company signatory"
-          required
-          value={signatoryId}
-          onChange={(value) => changeSigner("signatory", () => setSignatoryId(value))}
-          placeholder={signers.signatories.length ? "Choose who signs for the company" : "No signatory has an e-mail address"}
-          options={signers.signatories.map((entry) => [entry.id, `${entry.name}${entry.title ? `, ${entry.title}` : ""}${entry.member ? "" : " (never signed in)"}`] as const)}
-          hint="An active signatory with an e-mail address, who isn't the holder (Company › Signatories)."
-          error={errors.signatory}
-          disabled={busy}
-        />
-      ) : null}
-      <DateField
-        label="Sign by"
-        required
-        value={expiresOn}
-        min={today}
-        max={signers.latestExpiresOn}
-        onChange={(value) => changeSigner("date", () => setExpiresOn(value))}
-        hint="To begin with: the holder's exercise deadline if they have left, else 30 days from today."
-        error={errors.date}
-        disabled={busy}
-      />
-      {unseen.length ? (
-        <Banner kind="warn" title={unseen.length === 1 ? `${unseen[0]!.who} has never signed in to Cap Table` : "These signers have never signed in to Cap Table"}>
-          <p>
-            {unseen.map((entry) => `${entry.who} (${pii.email(entry.email)})`).join(" and ")} sign{unseen.length === 1 ? "s" : ""} in Cap Table, signed in at that address. Invite {unseen.length === 1 ? "them" : "them"} before they're e-mailed, or they can't open the agreement.
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {unseen.some((entry) => entry.holder) && invitable(stakeholder) ? <Button type="button" size="sm" variant="outline" onClick={() => setAside({ kind: "invite" })} disabled={busy}>Invite to Cap Table</Button> : null}
-            {unseen.some((entry) => !entry.holder)
-              ? (people ? <Button asChild size="sm" variant="outline"><a href={people}>Invite on the platform's People page</a></Button> : <span>Invite the signatory on the platform's People page.</span>)
-              : null}
-          </div>
-        </Banner>
-      ) : null}
+      {people.fields(packet.parties, busy)}
       <Refusal error={refusal} title="Not sent" />
+      {confirming ? <ConfirmSend notes={missingBoxes(packet, security, signers)} busy={busy} onBack={() => setConfirming(false)} onSend={() => void send(true)} /> : null}
     </Modal>
   );
 }
@@ -512,7 +512,7 @@ export function EsignPanel({ security, list, canAct, onChanged, onVoid }: {
                 {envelope.documents.map((document) => (
                   <li key={document.documentId} className="[overflow-wrap:anywhere]">
                     {document.signedDocumentId ? <Link to={href(`documents/${document.signedDocumentId}`)}>{document.filename}, signed</Link> : document.filename}
-                    <span className="text-muted-foreground"> · {document.boxed ? "signed in its boxes" : "to be read"}</span>
+                    <span className="text-muted-foreground"> · {document.boxed ? "signed in its boxes" : "read only"}</span>
                   </li>
                 ))}
               </ul>
@@ -520,7 +520,9 @@ export function EsignPanel({ security, list, canAct, onChanged, onVoid }: {
             {envelope.status === "COMPLETED" && envelope.signedDocumentId ? (
               <p className="mt-2">
                 <Link to={href(`documents/${envelope.signedDocumentId}`)}>Signed copy</Link>, with Esign's certificate of completion.
-                {envelope.execution?.status === "executed" ? ` Marked executed by Cap Table on ${formatDate(format.localDate(envelope.execution.at))}.` : null}
+                {envelope.execution?.status === "executed"
+                  ? ` Marked executed by Cap Table on ${formatDate(format.localDate(envelope.execution.at))}${envelope.execution.signed === "company" ? "; only the company signatory was asked to sign" : envelope.execution.signed === "holder" ? "; only the holder was asked to sign" : ""}.`
+                  : null}
                 {envelope.execution?.status === "refused" ? ` Cap Table couldn't mark it executed: ${envelope.execution.refusal?.message ?? "the ledger refused it"}` : null}
                 {isExecutionPending(security.executionStatus) && envelope.signed !== null && envelope.execution?.status !== "executed"
                   ? (envelope.signing === "boxes" && envelope.execution === null && envelope.sentVia !== "ai_app" ? " Cap Table marks it executed within ten minutes." : " Mark the agreement executed with it (Actions › Mark executed).")

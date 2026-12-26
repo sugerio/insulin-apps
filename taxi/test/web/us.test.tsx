@@ -571,11 +571,14 @@ describe("an HSA on Deductions (SUG-7232)", () => {
     fireEvent.change(screen.getByLabelText("You took money out of an HSA in 2025"), { target: { value: "no" } });
     fireEvent.change(screen.getByLabelText("Any of these apply to your HSA"), { target: { value: "no" } });
     fireEvent.change(screen.getByLabelText("HSA contributions for 2025 made by you, or by someone else for you, but not by your employer"), { target: { value: "0" } });
+    // Archer MSA contributions are asked by themselves, with nothing chosen for anyone (SUG-10084).
+    expect((screen.getByLabelText("Contributions to an Archer MSA for 2025") as HTMLSelectElement).value).toBe("");
+    fireEvent.change(screen.getByLabelText("Contributions to an Archer MSA for 2025"), { target: { value: "no" } });
     expect(screen.queryByLabelText("What you took out of your HSAs in 2025")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Save and continue" }));
     await waitFor(() => expect(router.state.location.pathname).toMatch(/\/credits$/));
     const estimate = await estimateOf(server);
-    expect(estimate.input.answers[alex.id]).toMatchObject({ hasHsa: true, hsaContributions: "0", hsaCoverage: "self", hsaAllYear: "yes", hsaDistributed: "no", hsaOtherCases: "no" });
+    expect(estimate.input.answers[alex.id]).toMatchObject({ hasHsa: true, hsaContributions: "0", hsaCoverage: "self", hsaAllYear: "yes", hsaDistributed: "no", hsaOtherCases: "no", hsaArcherMsa: "no" });
     const lines = Object.fromEntries(estimate.result.people[0]!.lines.map((line) => [line.id, line]));
     expect([lines["F1040.11a"]!.value, lines["F1040.11a"]!.status]).toEqual(["62000", "complete"]);
   });

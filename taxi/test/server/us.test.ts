@@ -404,7 +404,7 @@ describe("printing a US return", () => {
   it("prints an answer too wide to go beside its question under it on the worksheet: an HSA's family coverage", async () => {
     server.close();
     server = await startServer({ now: () => 1_767_225_600_000, forms: standIn() });
-    const hsa = { hasHsa: true, hsaContributions: "2000", hsaCoverage: "family", hsaAllYear: "yes", hsaDistributed: "no", hsaOtherCases: "no" };
+    const hsa = { hasHsa: true, hsaContributions: "2000", hsaCoverage: "family", hsaAllYear: "yes", hsaDistributed: "no", hsaOtherCases: "no", hsaArcherMsa: "no" };
     const { alex } = await finished(false, "FL", { answers: hsa });
     const response = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`);
     expect(response.status, await response.clone().text()).toBe(200);
@@ -1278,7 +1278,7 @@ describe("a joint return", () => {
         server.call("POST", "/api/years/2025/slips", { body: { revision: current.revision, personId, type: "W2", issuer: "Globex", boxes: { 1: wages, 2: "0", 4: "0", 5: wages, 6: (Number(wages) * 0.0145).toFixed(2) } } }),
         201,
       );
-      const hsa = { hasHsa: true, hsaContributions: contributions, hsaCoverage: coverage, hsaAllYear: "yes", hsaDistributed: "no", hsaOtherCases: "no", hsaAgreedSplit: false };
+      const hsa = { hasHsa: true, hsaContributions: contributions, hsaCoverage: coverage, hsaAllYear: "yes", hsaDistributed: "no", hsaOtherCases: "no", hsaArcherMsa: "no", hsaAgreedSplit: false };
       current = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: current.revision, personId, answers: { ...done, ...hsa } } }));
     }
     const agi = async () => {
@@ -1311,7 +1311,7 @@ describe("a joint return", () => {
       const boxes = { 1: wages, 2: "0", 4: "0", 5: wages, 6: (Number(wages) * 0.0145).toFixed(2), ...(box12W ? { "12W": box12W } : {}) };
       current = await json<TaxYear>(server.call("POST", "/api/years/2025/slips", { body: { revision: current.revision, personId, type: "W2", issuer: "Globex", boxes } }), 201);
     }
-    const hsa = { hsaContributions: "0", hsaDistributed: "no", hsaOtherCases: "no" };
+    const hsa = { hsaContributions: "0", hsaDistributed: "no", hsaOtherCases: "no", hsaArcherMsa: "no" };
     current = await json<TaxYear>(
       server.call("PUT", "/api/years/2025/answers", { body: { revision: current.revision, personId: alex.id, answers: { ...done, ...hsa, hasHsa: true, hsaContributions: "5000", hsaCoverage: "family", hsaAllYear: "yes", hsaAgreedSplit: false } } }),
     );

@@ -8,10 +8,11 @@
 # money went in for 2025 (lines 2 and 9), Part II when money came out (lines 14a to 16).
 #
 # Spouses who are both eligible for an HSA, either with family coverage, share the family limit (8889 instructions,
-# How To Complete Part I), on a joint return or separate ones: half each unless they agree otherwise (line 6), each
-# with their own $1,000 at 55 or older and their own employer's contributions (line 9). The $1,000 is on line 7 for
-# someone married who counts as having family coverage, and added on line 3 otherwise (8889 instructions, line 3 and
-# the Note under it).
+# How To Complete Part I), whatever their filing status, a married head of household's included (IRC 223(b)(5) is for
+# "individuals who are married to each other" and never refers to section 7703; SUG-10083): half each unless they agree
+# otherwise (line 6), each with their own $1,000 at 55 or older and their own employer's contributions (line 9). The
+# $1,000 is on line 7 for someone married who counts as having family coverage, and added on line 3 otherwise (8889
+# instructions, line 3 and the Note under it).
 #
 # Not worked out, each said on the return: HSA eligibility for part of the year (the last-month rule), yours or,
 # sharing the family limit, your spouse's, and coverage that changed between self-only and family; an excess
@@ -19,7 +20,8 @@
 # qualified medical expenses (Schedule 1, line 8f, and the 20% on Schedule 2, line 17c), rolled over, or from an HSA
 # inherited from someone other than a spouse; the Employer Contribution Worksheet, a transfer from an IRA (line 10),
 # earlier years' excess contributions and a failed testing period (Part III), all asked in one question
-# (hsaOtherCases).
+# (hsaOtherCases); and contributions to an Archer MSA, which lower the limit (line 4), asked by themselves
+# (hsaArcherMsa).
 #
 # The traditional IRA deduction follows IRC 219 and Pub. 590-A where the IRA Deduction Worksheet allows more (Taxi
 # Lead's decision, incident SUG-8916 D2): each person's limit is the dollar limit or their compensation, and on a joint
@@ -198,6 +200,22 @@ questions:
       you moved money from an IRA into the HSA; contributions over the limit from earlier years are still in it; or you
       put money in for {lastYear} under the last-month rule and weren't eligible all of {year}.
     default: "no"
+  # Form 8889, line 4: Archer MSA contributions lower the HSA limit, which this app doesn't work out, so "yes" is refused
+  # (US.hsaScope). Asked of everyone with an HSA by itself, with no default: a "None of these" saved for hsaOtherCases
+  # before this was asked doesn't answer it (Chengjun Yuan, SUG-10080), so a return saved before has it left to answer.
+  hsaArcherMsa:
+    type: choice
+    module: deductions
+    parent: hasHsa
+    ask: Contributions to an Archer MSA for {year}
+    options: [no, yes]
+    optionLabels:
+      no: None
+      yes: Yes
+    help: >-
+      An Archer MSA is a medical savings account, not an HSA. Answer yes if you or your employer contributed to an
+      Archer MSA of yours for {year} or, if you or your spouse had family coverage, anyone contributed to your spouse's
+      Archer MSA: it lowers your HSA limit (Form 8889, line 4).
   # Asked only when both spouses are eligible and either has family coverage (US.hsaShared).
   hsaAgreedSplit:
     type: boolean
@@ -215,16 +233,17 @@ questions:
     parent: hsaAgreedSplit
     ask: Your share of the $8,550 family limit
     help: The part of the family limit the two of you agreed is yours (Form 8889, line 6). Your spouse's share is the rest.
-  # Asked filing separately with only your return here, when you are eligible for an HSA (US.hsaShared).
+  # Asked of someone married who isn't filing a joint return, with only their return here, when they are eligible for an
+  # HSA (US.hsaShared): filing separately or as head of household.
   spouseHsaFamily:
     type: boolean
     module: deductions
     ask: Your spouse has an HSA of their own too, and one of you had family coverage
     help: >-
       Your spouse could contribute to an HSA in {year} (covered by a high-deductible health plan, and not anyone's
-      dependent) and has an HSA of their own, and your plan or theirs covered more than one person. You then both count
-      as having family coverage and share one family limit, even filing separately (Form 8889, lines 1 and 6). If your
-      spouse has no HSA, answer no.
+      dependent) and has an HSA of their own, or opens one by April 15, {nextYear} for {year}, and your plan or theirs
+      covered more than one person. You then both count as having family coverage and share one family limit, even if
+      you don't file a joint return (Form 8889, lines 1 and 6). If your spouse has no HSA, answer no.
   spouseHsaAllYear:
     type: choice
     module: deductions
@@ -323,21 +342,27 @@ lines:
       8889 instructions, Part I: you cannot deduct contributions if you are someone else's dependent for {year} (Pub. 969:
       an eligible individual can't be claimed as a dependent on someone else's return)
   # Someone eligible in no month of 2025 (hsaAllYear "none") isn't an eligible individual: they share nothing, and nor
-  # does their spouse with them. The coverage is read before the months, so the two are asked together.
+  # does their spouse with them. The coverage is read before the months, so the two are asked together. Being married is
+  # the test, not the filing status: a married head of household shares as a married person filing separately does, on
+  # every route to it (SUG-10083).
   US.hsaShared:
     label: Both spouses eligible for an HSA, either with family coverage, sharing the family limit (1 for yes)
     formula: >-
-      if(line.US.hsaEligible == 0, 0, if(line.US.joint == 0 and line.US.separate == 0, 0,
+      if(line.US.hsaEligible == 0, 0, if(family.maritalStatus != "married", 0,
       if(family.partnerInYear,
       if(spouse.line.US.hsaEligible == 1 and (answer.hsaCoverage == "family" or spouse.answer.hsaCoverage == "family")
       and answer.hsaAllYear != "none" and spouse.answer.hsaAllYear != "none", 1, 0),
       if(answer.hsaAllYear != "none" and answer.spouseHsaFamily, 1, 0))))
     source: >-
-      8889 instructions, How To Complete Part I: if you and your spouse are both eligible individuals and either of you
-      has an HDHP with family coverage, you both are treated as having only the family coverage plan; line 1: whether
-      you file jointly or separately; line 6: when you and your spouse each have separate HSAs. Pub. 969: the rules for
-      married people apply only if both spouses are eligible, which someone eligible in no month of {year} isn't. A spouse
-      eligible without an HSA of their own isn't asked about: this return keeps its own coverage's limit
+      IRC 223(b)(5): "individuals who are married to each other", with no filing status (section 7703(b) and section
+      2(b)(2)(B) treat someone as unmarried only for the provisions that refer to them, and 223 doesn't; Pub. 501:
+      considered unmarried "for the purpose of using head of household status but not for other purposes"); 8889
+      instructions, How To Complete Part I: if you and your spouse are both eligible individuals and either of you has an
+      HDHP with family coverage, you both are treated as having only the family coverage plan; line 1: regardless of
+      whether you file jointly or separately. Pub. 969: the rules for married people apply only if both spouses are
+      eligible, which someone eligible in no month of {year} isn't. Form 8889, line 6: the limit is divided when you and
+      your spouse each have separate HSAs, so a spouse eligible without an HSA of their own isn't asked about: this
+      return keeps its own coverage's limit
   US.hsaFamily:
     label: Counts as having family coverage, Form 8889 line 1 (1 for yes)
     formula: 'if(line.US.hsaPartI == 0, 0, if(line.US.hsaShared == 1 or answer.hsaCoverage == "family", 1, 0))'
@@ -350,13 +375,17 @@ lines:
     label: HSA situations this app doesn't work out
     formula: >-
       if(line.US.hasHsa == 0, 0,
-      if(answer.hsaOtherCases == "yes",
+      if(answer.hsaArcherMsa == "yes",
+      unsupported("Contributions to an Archer MSA for {year}, yours, your employer's and, if you or your spouse had family coverage, those to your spouse's Archer MSA, lower your HSA limit (Form 8889, line 4), which this app doesn't work out; nor does it prepare Form 8853, where yours and your employer's are reported"), 0)
+      + if(answer.hsaOtherCases == "yes",
       unsupported("Your HSA needs the Employer Contribution Worksheet (box 12, code W, with contributions for another year), line 10 (money moved from an IRA), Form 5329 (excess contributions from earlier years) or Part III (a contribution under the last-month rule without being eligible all of {year}) of Form 8889, which this app doesn't work out"),
       line.F8889.14c - line.F8889.15))
     source: >-
-      8889 instructions: the Employer Contribution Worksheet and line 10 (line 9), Prior Year Excess Contributions,
-      lines 16 and 17b (to Schedule 1, line 8f, and Schedule 2, line 17c), line 14b, Death of HSA Account Beneficiary
-      and Part III
+      Form 8889 ({year}), line 4: "Enter the amount you and your employer contributed to your Archer MSAs for {year} from
+      Form 8853, lines 1 and 2. If you or your spouse had family coverage under an HDHP at any time during {year}, also
+      include any amount contributed to your spouse's Archer MSAs"; 8889 instructions: the Employer Contribution
+      Worksheet and line 10 (line 9), Prior Year Excess Contributions, lines 16 and 17b (to Schedule 1, line 8f, and
+      Schedule 2, line 17c), line 14b, Death of HSA Account Beneficiary and Part III
   F8889.2:
     label: HSA contributions you made, or others made for you
     formula: "if(line.US.hasHsa == 1, answer.hsaContributions, 0)"
@@ -374,11 +403,11 @@ lines:
       unsupported("HSA eligibility for only part of {year} is figured with the Line 3 Limitation Chart and the last-month rule, and what was put in while not eligible is an excess contribution (Form 5329), which this app doesn't work out"))),
       if(line.US.hsaFamily == 1, param.hsaFamily, param.hsaSelfOnly) + if(person.age >= 55 and line.F8889.7 == 0, param.hsaCatchUp, 0)))
     source: >-
-      Form 8889, line 3: $4,300 for self-only coverage, $8,550 for family coverage, eligible all of 2025 (no Archer
-      MSA, line 4); 8889 instructions, line 3, rule 6: 55 or older at the end of 2025, unmarried or married with
-      self-only coverage, adds $1,000 here (line 7 otherwise); rules 2 to 5: eligibility for part of the year, or a
-      change of coverage, uses the Line 3 Limitation Chart, whose limit counts only the months eligible: none of them
-      is 0, and anything put in is an excess contribution (line 13)
+      Form 8889, line 3: $4,300 for self-only coverage, $8,550 for family coverage, eligible all of 2025 (line 4 is 0:
+      Archer MSA contributions are refused, US.hsaScope); 8889 instructions, line 3, rule 6: 55 or older at the end of
+      2025, unmarried or married with self-only coverage, adds $1,000 here (line 7 otherwise); rules 2 to 5: eligibility
+      for part of the year, or a change of coverage, uses the Line 3 Limitation Chart, whose limit counts only the months
+      eligible: none of them is 0, and anything put in is an excess contribution (line 13)
   F8889.6:
     label: Your share of the HSA limit
     formula: >-
@@ -396,12 +425,13 @@ lines:
   F8889.7:
     label: Additional contribution at 55 or older, married with family coverage
     formula: >-
-      if(person.age >= 55 and line.US.hsaFamily == 1 and (line.US.joint == 1 or line.US.separate == 1) and answer.hsaAllYear != "none",
+      if(person.age >= 55 and line.US.hsaFamily == 1 and family.maritalStatus == "married" and answer.hsaAllYear != "none",
       param.hsaCatchUp, 0)
     source: >-
-      8889 instructions, line 7 and the Note under line 3: $1,000 if 55 or older at the end of {year}, married, and you or
-      your spouse had family coverage, figured here and not on line 3; not allocable among spouses (line 3, rule 6);
-      only for a month you were, or were considered to be, an eligible individual (line 7, item 1)
+      8889 instructions, line 7 and the Note under line 3: $1,000 if 55 or older at the end of {year}, married (whatever
+      the filing status, as IRC 223(b)(5)), and you or your spouse had family coverage, figured here and not on line 3;
+      not allocable among spouses (line 3, rule 6); only for a month you were, or were considered to be, an eligible
+      individual (line 7, item 1)
   F8889.8:
     label: HSA contribution limit
     formula: >-

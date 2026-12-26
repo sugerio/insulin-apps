@@ -63,7 +63,7 @@ test('a save-error may say nothing was saved (refused: true), for a host to let 
 
 test('the editor answers a host that did not ask with the three keys every host reads, and one that asked with shown and refused', async () => {
  const {saveErrorAnswer}=await import('../src/app/ui/editor-save-protocol.ts');
- const refusedSave={message:'Role Partner: add a Signature field.',shown:true as const,refused:true as const};
+ const refusedSave={message:'Role Partner: add a field.',shown:true as const,refused:true as const};
  // An Esign page loaded before this answer had its keys, or a host that never asks: exactly the keys it accepts.
  assert.deepEqual(saveErrorAnswer('req-1',refusedSave,false),{type:'esign.editor.save-error',requestId:'req-1',message:refusedSave.message});
  assert.deepEqual(saveErrorAnswer('req-1',refusedSave,true),{type:'esign.editor.save-error',requestId:'req-1',message:refusedSave.message,shown:true,refused:true});

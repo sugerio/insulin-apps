@@ -288,10 +288,11 @@ describe("an amount left empty in a card added on Income, Deductions or Credits"
     expect(screen.queryByLabelText(ELIGIBLE)).toBeNull();
     fireEvent.change(screen.getByLabelText("You took money out of an HSA in 2026"), { target: { value: "no" } });
     fireEvent.change(screen.getByLabelText("Any of these apply to your HSA"), { target: { value: "no" } });
+    fireEvent.change(screen.getByLabelText("Contributions to an Archer MSA for 2026"), { target: { value: "no" } });
     const saves = recordSaves();
     await saveAndContinue();
     await waitFor(() => expect(router.state.location.pathname).toMatch(/\/credits$/));
-    expect(saves.last()).toMatchObject({ hasHsa: true, hsaContributions: "0", hsaDistributed: "no", hsaOtherCases: "no" });
+    expect(saves.last()).toMatchObject({ hasHsa: true, hsaContributions: "0", hsaDistributed: "no", hsaOtherCases: "no", hsaArcherMsa: "no" });
     expect(saves.last()).not.toHaveProperty("hsaCoverage");
     expect(saves.last()).not.toHaveProperty("hsaAllYear");
   });

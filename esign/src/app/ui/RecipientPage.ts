@@ -437,6 +437,8 @@ export function RecipientPage({renderDocument=defaultRender}:{renderDocument?:Re
       h('p',null,`${sender||'The sender'} can require stronger checks, such as ID verification, for some documents.`)));
 
   // Step 3: the signature's preview (the server's image of the first Signature field, when the template places one).
+  // A signer whose placed fields hold no Signature adopts none: they fill in their fields and agree.
+  const signsName=!fields.length||signatureFieldIds.length>0,hasDates=fields.some(f=>f.type==='Date signed');
   const firstSignature=fields.find(f=>f.type==='Signature'),previewUrl=firstSignature&&SIGNATURE_NAME.test(fullName)&&fullName.length<=64?adoptUrl:'';
   const nameError=fullName&&(!SIGNATURE_NAME.test(fullName)||fullName.length>64)?'Use English letters and single spaces only.':Object.entries(fieldErrors).find(([id,error])=>error&&signatureFieldIds.includes(id))?.[1]??adoptError;
   const titleError=Object.entries(fieldErrors).find(([id,error])=>error&&titleFieldIds.includes(id))?.[1]??'';
@@ -517,13 +519,13 @@ export function RecipientPage({renderDocument=defaultRender}:{renderDocument?:Re
             h('span',null,`Viewed ${Math.min(viewed,pageCount)} of ${pageCount} ${pageCount===1?'page':'pages'}`))),
         showVerification && h('section',{className:'esign-confirm'},verification),
         ready && step===3 && h('aside',{className:'esign-side esign-sign-panel'},h('section',{className:'esign-adopt'},
-          h('h2',null,'Adopt your signature'),h('p',{className:'esign-sub'},'This is how your signature appears on the document.'),
-          h('div',{className:'esign-adopt-inputs'},
-            h('label',{className:'esign-field'},h('span',null,'Full name'),h(Input,{'aria-label':'Full name',value:fullName,maxLength:64,disabled:signing,onChange:(event:React.ChangeEvent<HTMLInputElement>)=>{if(!signingLock.current)setFullName(event.target.value);}})),
+          h('h2',null,signsName?'Adopt your signature':'Complete your fields'),h('p',{className:'esign-sub'},signsName?'This is how your signature appears on the document.':fillable.length?`Fill in what the document asks of you, then agree below.${hasDates?' The date is filled in for you.':''}`:'There is nothing to type: the date is filled in for you. Agree below to finish.'),
+          (signsName||titleShown)&&h('div',{className:'esign-adopt-inputs'},
+            signsName&&h('label',{className:'esign-field'},h('span',null,'Full name'),h(Input,{'aria-label':'Full name',value:fullName,maxLength:64,disabled:signing,onChange:(event:React.ChangeEvent<HTMLInputElement>)=>{if(!signingLock.current)setFullName(event.target.value);}})),
             titleShown&&titleInput('Title')),
-          nameError&&h('p',{role:'alert',className:'esign-field-error'},nameError),
+          signsName&&nameError&&h('p',{role:'alert',className:'esign-field-error'},nameError),
           titleError&&h('p',{role:'alert',className:'esign-field-error'},titleError),
-          h('div',{className:'esign-preview','aria-label':'Signature preview'},
+          signsName&&h('div',{className:'esign-preview','aria-label':'Signature preview'},
             h('div',{className:'esign-preview-label'},'Preview'),
             previewUrl?h('img',{src:previewUrl,alt:'Your signature',className:'esign-preview-image'}):h('div',{className:'esign-preview-name'},fullName||' '),
             h('div',{className:'esign-preview-line'}),
@@ -531,8 +533,8 @@ export function RecipientPage({renderDocument=defaultRender}:{renderDocument?:Re
           h('label',{className:'esign-check esign-consent'},
             h('input',{type:'checkbox',className:checkClass,'aria-label':'Consent to sign',checked:consent,disabled:signing,onChange:(event:React.ChangeEvent<HTMLInputElement>)=>{if(!signingLock.current)setConsent(event.target.checked);}}),
             h('span',null,consentText,' ',artifact.disclosure&&linkButton('Read the electronic records disclosure',(event:React.MouseEvent)=>{event.preventDefault();setShowDisclosure(true);})))),
-          fillable.length>0&&section('Fields to sign',
-            h('p',{className:'esign-sub',role:'status'},requiredLeft.length?`${requiredLeft.length} required ${requiredLeft.length===1?'field':'fields'} left to sign. Select each one on the document, or here.`:'Every required field is signed.'),
+          fillable.length>0&&section(signsName?'Fields to sign':'Fields to fill in',
+            h('p',{className:'esign-sub',role:'status'},requiredLeft.length?`${requiredLeft.length} required ${requiredLeft.length===1?'field':'fields'} left to ${signsName?'sign':'fill in'}. Select each one on the document, or here.`:signsName?'Every required field is signed.':'Every required field is filled in.'),
             h('ul',{className:'esign-field-list','aria-label':'Your fields'},...fillable.map(field=>h('li',{key:field.id,'data-field-state':applied[field.id]?'signed':field.required?'required':'optional','data-field-type':field.type},
               field.type==='Text'?h('label',{htmlFor:`esign-text-${field.id}`},`${fieldTitle(field)} · page ${field.page}`,field.required?h('span',{className:'esign-required',title:'Required'},' *'):h('span',{className:'esign-optional'},' (optional)'))
                 :h('span',null,`${fieldTitle(field)} · page ${field.page}`,field.required?h('span',{className:'esign-required',title:'Required'},' *'):h('span',{className:'esign-optional'},' (optional)')),

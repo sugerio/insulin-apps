@@ -884,7 +884,7 @@ describe("part 6: investments, retirement income, adjustments, itemized deductio
 
   it("deducts an HSA up to the limit less the employer's part, and says what it doesn't work out", () => {
     const hsa = (answers: Record<string, string | boolean>) =>
-      oneW2({ wages: "50000", answers: { hasHsa: true, hsaContributions: "3000", hsaCoverage: "self", hsaAllYear: "yes", hsaDistributed: "no", hsaOtherCases: "no", ...answers } });
+      oneW2({ wages: "50000", answers: { hasHsa: true, hsaContributions: "3000", hsaCoverage: "self", hsaAllYear: "yes", hsaDistributed: "no", hsaOtherCases: "no", hsaArcherMsa: "no", ...answers } });
     expect(line(hsa({}), "S1.13")).toBe("3000");
     expect(notes(hsa({ hsaContributions: "5000" }))).toMatch(/excess contribution/);
     expect(notes(hsa({ hsaAllYear: "no" }))).toMatch(/last-month rule/);
@@ -1162,7 +1162,7 @@ describe("spouses' HSAs: the family limit shared (Form 8889, lines 1 to 8)", () 
 
   it("filing separately with only one return here, asks whether the spouse was eligible too", () => {
     const separate = (answers: Record<string, string | boolean>) =>
-      oneW2({ wages: "50000", married: true, answers: { hasHsa: true, hsaContributions: "3000", hsaCoverage: "self", hsaAllYear: "yes", hsaNonMedical: "no", ...answers } });
+      oneW2({ wages: "50000", married: true, answers: { hasHsa: true, hsaContributions: "3000", hsaCoverage: "self", hsaAllYear: "yes", hsaNonMedical: "no", hsaArcherMsa: "no", ...answers } });
     expect(new Evaluation(rules, separate({})).result().people[0]!.missing.map((each) => each.question)).toContain("spouseHsaFamily");
     // The spouse's months are asked only once the spouse's HSA is answered.
     expect(new Evaluation(rules, separate({})).result().people[0]!.missing.map((each) => each.question)).not.toContain("spouseHsaAllYear");
@@ -1187,7 +1187,7 @@ describe("spouses' HSAs: the family limit shared (Form 8889, lines 1 to 8)", () 
 
   it("gives someone who can be claimed as a dependent no deduction", () => {
     // The Figures' scope test: single, 20, claimable, $1,000 into an HSA with self-only coverage.
-    const dependent = oneW2({ wages: "15000", birthDate: "2005-02-02", answers: { canBeClaimed: true, hasHsa: true, hsaContributions: "1000", hsaCoverage: "self", hsaAllYear: "yes", hsaNonMedical: "no" } });
+    const dependent = oneW2({ wages: "15000", birthDate: "2005-02-02", answers: { canBeClaimed: true, hasHsa: true, hsaContributions: "1000", hsaCoverage: "self", hsaAllYear: "yes", hsaNonMedical: "no", hsaArcherMsa: "no" } });
     const evaluation = new Evaluation(rules, dependent);
     expect(evaluation.line("p1", "F8889.8").value?.toString()).toBe("0");
     expect(evaluation.line("p1", "F8889.13").status).toBe("missing");

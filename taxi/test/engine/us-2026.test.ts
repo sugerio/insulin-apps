@@ -384,7 +384,7 @@ describe("Form 8960 line 9b in 2026, from 2025's lines (SUG-8957)", () => {
     // and $300 of state income tax, all of it on line 9b (not 300 × 20,000 / 15,600 = 384.62).
     const input = golden("us-2026", "f8960-9b-nyc").input;
     input.people[0]!.province = "FL";
-    input.answers.p1 = { ...input.answers.p1, hasWages: false, itemStateTax: "300", hasHsa: true, hsaContributions: "4400", hsaCoverage: "self", hsaAllYear: "yes", hsaNonMedical: "no", hsaDistributed: "no", hsaOtherCases: "no" };
+    input.answers.p1 = { ...input.answers.p1, hasWages: false, itemStateTax: "300", hasHsa: true, hsaContributions: "4400", hsaCoverage: "self", hsaAllYear: "yes", hsaNonMedical: "no", hsaDistributed: "no", hsaOtherCases: "no", hsaArcherMsa: "no" };
     input.slips = input.slips.filter((slip) => slip.type !== "W2");
     expect(line(input, "F1040.11a").value?.toString()).toBe("15600");
     expect(line(input, "US.itemizes").value?.toString()).toBe("1");

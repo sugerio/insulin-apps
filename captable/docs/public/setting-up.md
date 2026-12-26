@@ -387,7 +387,7 @@ schedule, with `POST /api/orgs/{orgId}/vesting-terms/{id}/confirm`.
 ## What isn't imported
 
 - **Documents and files.** Upload them after the import. Each imported share lot does get a certificate record with its
-  number.
+  number, and Cap Table generates its PDF the first time someone downloads it.
 - **Valuations.** Record your 409A valuations yourself.
 - **Signatures.** Cap Table can't tell which agreements were still waiting for signatures, so imported grants count as
   signed.

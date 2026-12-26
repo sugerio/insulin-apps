@@ -135,11 +135,20 @@ describe("record exercise", () => {
     ]);
     const panel = await screen.findByRole("region", { name: "Server preview" });
     const rows = within(within(panel).getByRole("table", { name: "Transactions" })).getAllByRole("row").map((row) => row.textContent);
-    expect(rows.slice(1)).toEqual(["ExerciseOct 20, 2026OPT-130,000", "Share issuance (book entry)Oct 20, 2026CS-930,000"]);
+    expect(rows.slice(1)).toEqual(["ExerciseOct 20, 2026OPT-130,000", "Share issuanceOct 20, 2026CS-930,000"]);
     expect(within(panel).getByRole("region", { name: "Company" }).textContent).toContain("Capital contribution$16,147,718.60→$16,150,718.60");
     expect(within(panel).getByRole("region", { name: "OPT-1" }).textContent).toContain("Outstanding250,000→220,000");
     // The holder hears of it once the hold is off; the preview says so.
     expect(within(panel).getByRole("region", { name: "E-mails" }).textContent).toContain("Exercise recorded to 1 address · held while holder mail is on hold");
+  }, 60_000);
+
+  it("says the new lots get the stock certificate Cap Table generates, with only the legends recorded on them: an exercise records none", async () => {
+    renderPage(`securities/${IDS.opt1}/exercise`, handlers(commandRoute(api.routes.exerciseOption, { preview: preview() })), { role: "admin_rw" });
+    await screen.findByRole("heading", { name: "Record exercise — OPT-1", level: 1 });
+    const shares = screen.getByRole("heading", { name: "6. Resulting shares" }).closest("section")!;
+    expect(shares.textContent).toContain("FormStock certificate (Cap Table generates it as a PDF for each new share lot)");
+    expect(shares.textContent).toContain("LegendsNone: a certificate carries only the legends recorded on its lot, and an exercise records none.");
+    expect(shares.textContent).not.toMatch(/L1|L2|L3/);
   }, 60_000);
 
   it("records the reviewed exercise with its seq, diff and key, then returns to the option", async () => {
@@ -154,7 +163,7 @@ describe("record exercise", () => {
     expect(real.body).toMatchObject({ expectedLedgerSeq: 412, expectedDiffSha256: DIFF_A, acknowledge: [], lots: [{ portion: "ISO", quantity: "30000" }], resultingShares: [{ portion: "ISO", displayId: "CS-9" }] });
     expectSentWithServerSplit(dryRuns(callsTo(api.routes.exerciseOption))[0]!, real, preview().exercise!);
     expect(real.headers.get("Idempotency-Key")).toBeTruthy();
-    expect(await screen.findByText("Exercise recorded — CS-9 issued (book entry)")).toBeTruthy();
+    expect(await screen.findByText("Exercise recorded — CS-9 issued, with a stock certificate")).toBeTruthy();
   }, 60_000);
 
   it("shows the server's violations next to the quantity, the payment and the date", async () => {

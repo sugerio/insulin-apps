@@ -289,8 +289,10 @@ The US return covers:
   you such as a parent, but not by your employer (Form 8889, line 2), up to the year's limit less what your employer put in (box 12 of the W-2, code W, which alone puts the
   HSA on your return), with money taken out of it for qualified medical expenses on Form 8889, Part II. When both spouses can
   contribute and either has family coverage, they share the family limit, half each unless they agree on another
-  split, filing jointly or separately (with only your return here, Deductions asks about your spouse's). Someone who
-  can be claimed as a dependent, or wasn't eligible for an HSA in any month of 2025, gets no HSA deduction.
+  split, whatever their filing status, a married head of household's included (with only your return here, Deductions
+  asks about your spouse's). Someone who can be claimed as a dependent, or wasn't eligible for an HSA in any month of
+  2025, gets no HSA deduction. Deductions also asks everyone with an HSA about contributions to an Archer MSA (Form
+  8889, line 4), which Taxi doesn't work out.
 - Tax: the IRS Tax Table under $100,000 and the Tax Computation Worksheet from $100,000, the capital gain rates, the
   alternative minimum tax (Form 6251, with private activity bond interest), the Additional Medicare Tax, the net
   investment income tax on interest, dividends and gains (less, if you itemize, the share of your state and local
@@ -330,7 +332,8 @@ part of the year or coverage that changed between self-only and family, HSA cont
 who wasn't eligible in any month of 2025 or by someone who can be claimed as a dependent (an excess contribution, Form
 5329), HSA money not spent on qualified medical expenses,
 the HSA cases Deductions asks about together (box 12, code W, with another year's contributions, money moved from an
-IRA, excess contributions from earlier years, a failed testing period), medical expenses paid from an HSA by a
+IRA, excess contributions from earlier years, a failed testing period), contributions to an Archer MSA with an HSA (Form
+8889, line 4, and Form 8853), medical expenses paid from an HSA by a
 California itemizer, mortgage interest on more than $750,000 of debt, noncash gifts over $500 (Form 8283), gifts
 to charity over 60% of AGI in cash or 20% otherwise, which may be limited and carried over (a 2025 return with an AGI
 below zero stops there even with no gifts, as each limit is then below zero), and the
@@ -425,6 +428,19 @@ money into your HSA for 2025 and you left it out, add it, print it again and com
 prepare. An education expense refunded after you filed is different: it doesn't change that return, and the part of the
 credit it undoes is added to the tax of the year you received the refund (Form 1040, line 16, "ECR"), which Taxi doesn't
 work out yet.
+
+**A 2025 US return of a married head of household with an HSA and family coverage, printed earlier.** Taxi used to ask
+whether your spouse has an HSA of their own only when you filed separately, so a married person filing as head of
+household, living apart from their spouse or with a spouse who is a nonresident alien, in the United States or abroad,
+kept their own coverage's whole HSA limit on Form 8889, and had the $1,000 at 55 or older on line 3 instead of line 7.
+Spouses who can both contribute share the family limit whatever their filing status. If you printed a 2025 US return as
+head of household while married, with an HSA, and you or your spouse had family coverage, check Deductions (with only
+your return here, answer the questions about your spouse's HSA) and print it again: Form 8889's lines 1, 3, 6, 7 and 8
+can change, and if what went into your HSA is more than your share, the return now says it's an excess contribution
+(Form 5329), which Taxi doesn't work out, instead of deducting it. Deductions now also asks everyone with an HSA about
+contributions to an Archer MSA (line 4): a return saved before has that question left to answer, and with a Yes it isn't
+worked out. If you already mailed it and your HSA deduction (Schedule 1, line 13) was more than your share, a return
+already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
 
 **A 2025 US return filed separately with a high income, printed earlier.** Taxi used to work out the alternative
 minimum tax of a married person filing separately with alternative minimum taxable income over $900,350 (Form 6251,

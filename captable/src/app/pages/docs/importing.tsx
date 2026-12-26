@@ -233,7 +233,7 @@ export const importing: DocTopic = {
           </p>
           <h3>What isn't imported</h3>
           <ul>
-            <li><b>Documents and files</b>: upload agreements, board consents, certificates, plan documents and valuation reports afterwards. Each imported share lot does get a certificate record with its number.</li>
+            <li><b>Documents and files</b>: upload agreements, board consents, certificates, plan documents and valuation reports afterwards. Each imported share lot does get a certificate record with its number, and Cap Table generates its PDF the first time someone downloads it.</li>
             <li><b>Valuations</b>: record your 409A valuations yourself.</li>
             <li><b>Signatures</b>: Cap Table can't tell which agreements were still waiting for signatures, so imported grants count as signed.</li>
             <li><b>Workflow records</b> kept in Pulley, such as exercise requests, 83(b) elections and notes, and Pulley's own accounts and settings.</li>

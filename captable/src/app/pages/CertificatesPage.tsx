@@ -12,12 +12,13 @@ import { Card, Page, PageHead } from "../components/Page.tsx";
 import { DASH, formatDate } from "../lib/format.ts";
 import { allOf, useResource } from "../lib/useResource.ts";
 
-// Certificates, legends and terms, view only. Imported certificates are unsigned PDFs rendered by Pulley; the app
-// doesn't generate, sign or send certificates.
+// Certificates, legends and terms, view only. Cap Table generates a share lot's stock certificate as a PDF (at the first
+// download, or right after the command that issues the lot); imported certificates are unsigned PDFs rendered by Pulley.
+// A certificate whose shares are no longer outstanding reads void, and is kept.
 
 const STATUS_LABELS: Record<api.Certificate["status"], [string, "grey" | "red"]> = {
-  ISSUED: ["Unsigned PDF (migrated)", "grey"],
-  VOID: ["Voided (migrated)", "red"],
+  ISSUED: ["Current", "grey"],
+  VOID: ["Void", "red"],
   CANCELLED: ["Cancelled", "red"],
 };
 
@@ -40,7 +41,7 @@ function CertificateDownload({ certificate }: { certificate: api.Certificate }) 
   if (!certificate.documentId) return <>{DASH}</>;
   return (
     <>
-      <Button type="button" variant="ghost" size="xs" disabled={busy === certificate.documentId} onClick={() => void download(certificate.documentId!, `${certificate.certificateNumber}_certificate_unsigned.pdf`)}>
+      <Button type="button" variant="ghost" size="xs" disabled={busy === certificate.documentId} onClick={() => void download(certificate.documentId!, certificate.generated ? `Stock certificate ${certificate.certificateNumber}.pdf` : `${certificate.certificateNumber}_certificate_unsigned.pdf`)}>
         Download <span className="sr-only">certificate {certificate.certificateNumber}</span>
       </Button>
       {error ? <div className="text-xs font-medium text-destructive" role="alert">{error}</div> : null}
@@ -58,8 +59,8 @@ export function CertificatesPage() {
       <Card>
         <PageHead title="Certificates" sub="View only." />
         <Subnav active="certificates" />
-        <Banner kind="info" title="No officer signature is recorded on migrated certificates">
-          Cap Table doesn't generate or sign certificates: shares it creates, such as the shares from an exercise, are book entries, and a share without a certificate shows "Uncertificated" on its page.
+        <Banner kind="info" title="Cap Table generates each share lot's stock certificate">
+          Every share lot Cap Table issues, such as the shares from an exercise, gets its stock certificate as a PDF, and a lot already on record gets its own the first time someone downloads it from the share's page or the holder's view. The officers named under Signatories sign a printed copy: no signature is recorded on a certificate. When the shares are later cancelled, repurchased, transferred or reversed, the certificate reads void and is kept.
         </Banner>
         {/* Holder, class and quantity come from the share records: the table waits for them rather than leaving blanks. */}
         <ResourceView resource={allOf(certificates, securities, classes)}>
@@ -75,7 +76,7 @@ export function CertificatesPage() {
                 rowKey={(certificate) => certificate.id}
                 defaultSort={["id", "asc"]}
                 search={(certificate) => `${certificate.certificateNumber} ${security(certificate)?.stakeholderName ?? ""}`}
-                empty="No certificates were migrated."
+                empty="No certificates yet: a share lot's certificate appears here once it is generated."
                 filters={[{ key: "date", label: "Issue date", type: "daterange", test: (certificate, range) => (!range.from || certificate.issuedDate >= range.from) && (!range.to || certificate.issuedDate <= range.to) }]}
                 columns={[
                   { key: "id", label: "Cert ID", render: (certificate) => <SecurityLink id={certificate.securityId} family="STOCK" displayId={certificate.certificateNumber} />, compare: byDisplayId((certificate) => certificate.certificateNumber) },
@@ -94,7 +95,7 @@ export function CertificatesPage() {
             );
           }}
         </ResourceView>
-        <p className="text-xs text-muted-foreground">The app doesn't generate, sign or send certificates. <Link className="font-medium underline underline-offset-4" to={href("share-classes")}>Share classes</Link></p>
+        <p className="text-xs text-muted-foreground">Cap Table doesn't sign or send certificates. <Link className="font-medium underline underline-offset-4" to={href("share-classes")}>Share classes</Link></p>
       </Card>
     </Page>
   );

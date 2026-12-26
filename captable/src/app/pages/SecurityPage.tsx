@@ -5,7 +5,7 @@ import { ChevronDownIcon } from "lucide-react";
 import { Button } from "@/components/ui/button.tsx";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible.tsx";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table.tsx";
-import { apiRequest } from "../api/request.ts";
+import { apiRequest, saveFile } from "../api/request.ts";
 import { ActionsMenu, OwnRecordScope, type ActionEntry } from "../components/Actions.tsx";
 import { ProgressBar, VestingChart } from "../components/Charts.tsx";
 import { DescriptionList, type DlRow } from "../components/DescriptionList.tsx";
@@ -26,6 +26,7 @@ import { ReverseDialog, type ReverseTarget } from "../components/flows/ReverseDi
 import { securityLinkIntent, UploadDocumentDialog } from "../components/flows/DocumentDialogs.tsx";
 import { compareDecimals, formatFractionPercent, fractionOf, isPositive, multiplyDecimals, sumDecimals } from "../lib/decimal.ts";
 import { electionsInForce } from "../lib/elections.ts";
+import { describeError } from "../lib/errors.ts";
 import { DASH, addYears, formatDate, formatDaysLeft } from "../lib/format.ts";
 import {
   ELECTION_83B_LABELS,
@@ -123,6 +124,14 @@ function SecurityBody({ security, initialDialog, onChanged, onDialogClosed }: { 
   const dialogDone = () => {
     closeDialog();
     onChanged();
+  };
+  // A document uploaded while sending is on the page once that dialog closes: reading the page again sooner would close it.
+  const uploadedToSend = useRef(false);
+  const leaveSend = (sent: boolean) => {
+    closeDialog();
+    if (uploadedToSend.current) onChanged();
+    else if (sent) esign.reload();
+    uploadedToSend.current = false;
   };
   const { stakeholder, timeline } = useRelated(security);
   // E-signature: the security's envelopes, and whether the company's connection to Esign can send.
@@ -244,7 +253,7 @@ function SecurityBody({ security, initialDialog, onChanged, onDialogClosed }: { 
       {dialog === "repurchase" ? <RecordRepurchaseDialog securityId={security.id} onClose={closeDialog} onDone={dialogDone} /> : null}
       {dialog === "reverse" ? <ReverseDialog target={reverseTarget} onClose={closeDialog} onDone={dialogDone} /> : null}
       {dialog === "upload" ? <UploadDocumentDialog link={securityLinkIntent(security)} title={`Upload a document for ${security.displayId}`} onClose={closeDialog} onDone={dialogDone} /> : null}
-      {dialog === "sendForSignature" ? <SendForSignatureDialog security={security} onClose={closeDialog} onDone={() => { closeDialog(); esign.reload(); }} /> : null}
+      {dialog === "sendForSignature" ? <SendForSignatureDialog security={security} onUploaded={() => { uploadedToSend.current = true; }} onClose={() => leaveSend(false)} onDone={() => leaveSend(true)} /> : null}
       {voiding ? <VoidEnvelopeDialog envelope={voiding} displayId={security.displayId} onClose={() => setVoiding(null)} onDone={() => { setVoiding(null); esign.reload(); }} /> : null}
     </OwnRecordScope>
   );
@@ -569,7 +578,7 @@ function OptionLeft({ security, vesting, definition, plan, fmv, isoSplit, stakeh
           ["Country", security.exemption.country ?? "United States"],
           ["State exemption", security.exemption.state ?? DASH],
           ["Issue reason", terms.issueReason(security.terms) ?? DASH],
-          ["Legend(s)", security.legends.length ? security.legends.map((legend) => legend.name).join(", ") : "Exercise-type defaults"],
+          ["Legend(s)", security.legends.length ? security.legends.map((legend) => legend.name).join(", ") : DASH],
           ["Acceleration terms", terms.accelerationLabel(terms.accelerationTerms(security.terms))],
           ["Early exercise allowed", yesNo(terms.earlyExercisable(security.terms))],
           ["Execution status", isExecutionPending(security.executionStatus) ? <Badge tone="amber">{EXECUTION_LABELS[security.executionStatus]}</Badge> : EXECUTION_LABELS[security.executionStatus]],
@@ -661,7 +670,7 @@ function ShareLeft({ security, vesting, definition, stockClass, plan, elections 
           ["Capital contribution", origin === "BALANCE" && terms.capitalContribution(security.terms) === null && security.lineage.parent ? <>Counted on <SecurityLink id={security.lineage.parent.id} family="STOCK" displayId={security.lineage.parent.displayId} /></> : format.money(capital)],
           ["Issue date", formatDate(security.issueDate)],
           ["Status", <Badge tone={SECURITY_STATUS_TONES[security.status]}>{SECURITY_STATUS_LABELS[security.status]}</Badge>],
-          ["Certificate", security.certificate?.documentId ? <>{certificate} <CertificateDownload documentId={security.certificate.documentId} number={security.certificate.number} /></> : certificate],
+          ["Certificate", security.certificate?.documentId || security.status === "OUTSTANDING" ? <>{certificate} <CertificateDownload securityId={security.id} number={security.certificate?.number ?? security.displayId} /></> : certificate],
         ]}
       />
       {restricted ? (
@@ -702,12 +711,26 @@ function ShareLeft({ security, vesting, definition, stockClass, plan, elections 
   );
 }
 
-function CertificateDownload({ documentId, number }: { documentId: string; number: string }) {
-  const { download, error } = useDownload();
+/** The lot's stock certificate as a PDF: Cap Table generates it the first time anyone asks, and a void one stays downloadable. */
+function CertificateDownload({ securityId, number }: { securityId: string; number: string }) {
+  const { orgId } = useWorkspace();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const download = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await saveFile(api.routes.downloadSecurityCertificate, { params: { orgId, id: securityId } }, `Stock certificate ${number}.pdf`);
+    } catch (cause) {
+      setError(`Stock certificate ${number}: ${describeError(cause)}`);
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <>
-      <Button type="button" variant="ghost" size="xs" onClick={() => void download(documentId, `${number}_certificate_unsigned.pdf`)}>
-        Download <span className="sr-only">certificate {number}</span>
+      <Button type="button" variant="ghost" size="xs" disabled={busy} onClick={() => void download()}>
+        Download PDF <span className="sr-only">stock certificate {number}</span>
       </Button>
       {error ? <div className="text-sm font-medium text-destructive" role="alert">{error}</div> : null}
     </>

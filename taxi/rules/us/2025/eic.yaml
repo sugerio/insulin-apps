@@ -147,8 +147,10 @@ questions:
       Your spouse didn't live in your home at any time from July through December. A spouse away only for a while (for
       business, medical care, school or military service) still lives in your home: answer No. Filing separately, it
       can make you considered unmarried, so head of household with a child of yours who lived with you; it also decides
-      the earned income credit and the credit for child care, and, as head of household, the deductions for seniors,
-      tips and overtime and the education credits, which a married person takes only on a joint return.
+      the earned income credit and the credit for child care. As head of household, it decides the deductions for
+      seniors, tips and overtime, which a married person takes only on a joint return, and whether married filing
+      separately's limits apply to you: on state and local taxes, capital losses, mortgage debt and, from 2026,
+      mortgage insurance, and on the AMT's 26% band.
   # Step 3, question 5 (figures, SUG-8925 §B3.4): asked of a married person not filing jointly, with a qualifying child
   # for the credit, who didn't live apart from their spouse all of the last 6 months, where the credit depends on it.
   # Legally separated by a decree is already unmarried (federal.yaml), so it is a written separation agreement.

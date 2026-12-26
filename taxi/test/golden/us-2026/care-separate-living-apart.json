@@ -72,6 +72,7 @@
 "heldCommunityProperty":false,
 "registeredPartnerInCommunityState":false,
 "careBenefitsCarriedOver":"0",
+"qualifyingChildOfOther":"no",
 "medicaidWaiverPayments":false
 },
 "p2":{

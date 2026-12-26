@@ -446,12 +446,16 @@ export class Evaluation {
         ...(notes.length > 0 ? { notes } : {}),
       };
     }
-    // dependant.age, dependant.birthMonth, dependant.youngerThanYou, dependant.answer.<question>
+    // dependant.age, dependant.birthMonth, dependant.bornJanuary1, dependant.youngerThanYou, dependant.answer.<question>
     if (rest[0] === "age") {
       return { value: Dec.of(this.input.year - Number(dependant.birthDate.slice(0, 4))), status: "complete", label: `${dependant.name}: age on December 31`, reads: [] };
     }
     if (rest[0] === "birthMonth") {
       return { value: Dec.of(Number(dependant.birthDate.slice(5, 7))), status: "complete", label: `${dependant.name}: month of birth`, reads: [] };
+    }
+    if (rest[0] === "bornJanuary1") {
+      const january1 = dependant.birthDate.slice(5, 10) === "01-01" ? 1 : 0;
+      return { value: Dec.of(january1), status: "complete", label: `${dependant.name}: born on January 1`, reads: [] };
     }
     if (rest[0] === "youngerThanYou") {
       // Born on a later date than the person whose return claims them, or, filing jointly, than either spouse: ISO dates

@@ -242,7 +242,7 @@ describe("what the 2026 US return says it doesn't handle", () => {
       "Taxable income over $201,750 ($201,775 married filing separately, $403,500 jointly) with business income or REIT dividends: the deduction is figured on Form 8995-A, which this app doesn't prepare yet",
     ]);
     input.family = { ...input.family, maritalStatus: "married", filingStatus: "separate" };
-    input.answers.p1 = { ...input.answers.p1, partnerNotMarried: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, spouseItemizes: false };
+    input.answers.p1 = { ...input.answers.p1, partnerNotMarried: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, spouseItemizes: false, separateSpouseBoxes: false };
     const separate = new Evaluation(rules, input);
     expect(separate.result().people[0]!.missing).toEqual([]);
     expect(separate.result().people[0]!.unhandled).toEqual([]);
@@ -795,7 +795,7 @@ describe("Schedule 1-A: tips received in your own business, in 2026", () => {
     // Filing separately it isn't asked (US.ownBusiness is 0) and line 5 takes nothing: an answer saved earlier isn't
     // read, whatever it is, and a return that never answered it isn't left waiting for it.
     const separate = (change: (input: EngineInput) => void) =>
-      a1({ partnerNotMarried: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, spouseItemizes: false }, (input) => {
+      a1({ partnerNotMarried: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, spouseItemizes: false, separateSpouseBoxes: false }, (input) => {
         input.family = { ...input.family, maritalStatus: "married", filingStatus: "separate" };
         change(input);
       });
@@ -1002,7 +1002,7 @@ describe("the law's changes for 2026", () => {
     // head of household). The answers stay stored when the filing status changes; line 8's don't carry over.
     const LINES_7_8 = ["wantsPublicBenefit", "publicBenefitEligible", "publicBenefitEligibleJoint"];
     const joint = answering(oneW2({ wages: "20000", joint: true, dependants: 2 }), "p1", { wantsPublicBenefit: "yes", publicBenefitEligibleJoint: "yes" });
-    const separate = answering(oneW2({ wages: "20000", separate: true, dependants: 2 }), "p1", { livedApartLastSixMonths: true, spouseNonresidentAlien: false, paidHalfOfHome: false, wantsPublicBenefit: "yes", publicBenefitEligible: "yes" });
+    const separate = answering(oneW2({ wages: "20000", separate: true, dependants: 2 }), "p1", { livedApartLastSixMonths: true, spouseNonresidentAlien: false, paidHalfOfHome: false, wantsPublicBenefit: "yes", publicBenefitEligible: "yes", separateSpouseBoxes: false });
     for (const [input, asked] of [[joint, "publicBenefitEligibleJoint"], [separate, "publicBenefitEligible"]] as const) {
       expect(Number(value(input, "S3A.6")), asked).toBeGreaterThan(0);
       expect(person(input).missing, asked).toEqual([]);

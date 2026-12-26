@@ -49,6 +49,7 @@
 "digitalAssets":false,
 "died":"no",
 "hasMarketplace":false,
+"separateSpouseBoxes":false,
 "otherSchedule2Tax":false
 }
 },

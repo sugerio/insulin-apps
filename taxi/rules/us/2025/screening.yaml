@@ -12,6 +12,9 @@
 # from the General Instructions for Forms W-2 and W-3, the Form W-2's Instructions for Employee, the Instructions for
 # Form 1040 (line 1h) and Form 3903.
 #
+# A spouse's boxes on line 12d on a separate return (SCOPE.separateSpouse), from the audit's gap f1040-G13 (SUG-8913),
+# read from the Instructions, line 12d (p. 33) and the Standard Deduction Chart's footnote (p. 35).
+#
 # Another tax the person owes on Schedule 2 (SCOPE.schedule2) and wages earned as an inmate (SCOPE.inmateWages), for the
 # audit's s1a23-G11 and the California audit's ftb3514-G12 (SUG-8975): the rules, the two questions and every word are
 # Taxi Tax Analyst's figures (SUG-8970 §4.2 and §10), read from the 2026 Schedule 2 and the draft 2026 Instructions for
@@ -163,6 +166,19 @@ questions:
       travel and lodging to the new home, but not meals. If they were more than the code P total, the difference is a
       deduction on Form 3903; if they were less, the difference is income on Form 1040, line 1h. If they were the same,
       answer No.
+  # A spouse's boxes on line 12d on a separate return (SUG-8913 f1040-G13): asked of someone filing separately whose
+  # spouse isn't in the year, as a spouse whose return is prepared here files one. Yes is refused (SCOPE.separateSpouse).
+  # Stored only as this answer, like every question here.
+  separateSpouseBoxes:
+    type: boolean
+    module: about
+    ask: >-
+      Your spouse was born before January 2, {year-64}, or was blind at the end of {year}, and had no income, isn't filing
+      a return, and can't be claimed as a dependent on someone else's return
+    help: >-
+      Filing separately, you can then check your spouse's boxes on Form 1040, line 12d, which make your standard
+      deduction larger. A spouse born before January 2, {year-64} who died in {year} before turning 65 doesn't count as
+      born before that date. Someone turns 65 on the day before their 65th birthday.
   # Another tax the person owes on Schedule 2 (SUG-8970 §4.2): asked of each adult, each spouse for themselves on a joint
   # return, so the refusal can name the spouse. Yes is refused (SCOPE.schedule2). The help names what the return already
   # works out, so it isn't counted twice. Stored only as this answer: never copied to another field, a document or a
@@ -355,3 +371,20 @@ lines:
       Schedule 1, line 8u. Do not report these wages on line 1a" (draft 2026 edition, p. 26); IRC 32(c)(2)(B)(iv) and
       Form W-2, Notice to Employee: not earned income for the earned income credit; FTB 3514, line 15: nor for the
       California earned income tax credit
+
+  # A spouse's boxes on line 12d on a separate return (SUG-8913 f1040-G13): with a spouse who had no income, files no
+  # return and can't be claimed, they count, which this app doesn't work out. Their return isn't prepared here (a spouse
+  # in the year files one), so the question is asked only of someone filing separately without them, and not when their
+  # spouse itemizes on a separate return, as US.itemizes reads it: that spouse files one. Nor when Schedule A is more
+  # than the standard deduction with both of the spouse's boxes: the return itemizes either way.
+  SCOPE.separateSpouse:
+    label: A spouse's boxes on line 12d on a separate return
+    formula: >-
+      if(line.US.separate == 0, 0, if(family.partnerInYear, 0, if(line.US.considerUnmarried == 0 and answer.spouseItemizes, 0,
+      if(line.SA.17 > line.US.standard + 2 * param.additionalMarried, 0,
+      if(answer.separateSpouseBoxes, unsupported("Filing separately, your spouse's boxes on Form 1040, line 12d (born before January 2, {year-64}, or blind) count when your spouse had no income, isn't filing a return and can't be claimed as a dependent, which this app doesn't work out yet"), 0)))))
+    source: >-
+      Instructions, line 12d: "If your filing status is married filing separately and your spouse was born before
+      January 2, {year-64}, or was blind at the end of {year}, you can check the appropriate box(es) on line 12d if your
+      spouse had no income, isn't filing a return, and can't be claimed as a dependent on another person's return";
+      the Standard Deduction Chart's footnote; Pub. 501, Spouse 65 or Older or Blind

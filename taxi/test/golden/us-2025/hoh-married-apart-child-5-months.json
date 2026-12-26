@@ -23,7 +23,8 @@
 "grossIncome":"0",
 "supportedByYou":false,
 "releasedToYou":"no",
-"placedInYear":"no"
+"placedInYear":"no",
+"livedWithOther":"taxpayer"
 }
 }
 ]
@@ -68,6 +69,7 @@
 "heldCommunityProperty":false,
 "paidHalfOfHome":true,
 "medicaidWaiverPayments":false,
+"separateSpouseBoxes":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

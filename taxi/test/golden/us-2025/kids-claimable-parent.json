@@ -17,7 +17,8 @@
 "hasSSN":true,
 "paidOwnSupport":false,
 "filedJointReturn":false,
-"citizenOrResident":true
+"citizenOrResident":true,
+"childMarried":false
 }
 }
 ]

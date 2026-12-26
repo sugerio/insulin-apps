@@ -66,6 +66,7 @@
 "qualifyingChildOfOther":"no",
 "livedApartAllYear":true,
 "medicaidWaiverPayments":false,
+"separateSpouseBoxes":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

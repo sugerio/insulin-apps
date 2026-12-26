@@ -174,7 +174,10 @@ export const profile: DocTopic = {
             whether it has an income tax return to file with other software. Someone living outside the United States on December 31, such as a
             U.S. citizen living in Canada, chooses <b>Outside the United States</b>: there is no state return, and Income asks about their Canadian
             income (see <DocLink to="us-tax-basics" section="living-in-canada">living in Canada</DocLink>). Married to a spouse who wasn't a U.S.
-            citizen or resident alien, they file separately, or as head of household with a qualifying person. A nonresident or dual-status
+            citizen or resident alien, they file separately, or as head of household with a qualifying person. A nonresident spouse treated as a
+            U.S. resident under the choice a couple made for an earlier year, still in effect, is a resident alien all year: answer Yes, and
+            check the box on Form 1040 for a spouse treated as a resident and write their name, which the app doesn't fill in. Making that
+            choice for the year takes a joint return with a statement both spouses sign, which the app doesn't prepare. A nonresident or dual-status
             alien files Form 1040-NR, which the app doesn't prepare: answer No, and the return says so.
           </p>
           <p>

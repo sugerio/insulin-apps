@@ -774,6 +774,7 @@ function AdultCard({
           </p>
           <RadioGroup
             aria-labelledby={`${id}-resident`}
+            aria-describedby={country === "us" ? `${id}-resident-help` : undefined}
             value={draft.residentAllYear === null ? "" : draft.residentAllYear ? "yes" : "no"}
             onValueChange={(value) => onChange({ residentAllYear: value === "yes" })}
             disabled={!editable}
@@ -782,6 +783,13 @@ function AdultCard({
             <Choice value="yes" label="Yes" />
             <Choice value="no" label="No" />
           </RadioGroup>
+          {country === "us" ? (
+            <p className="text-xs text-muted-foreground" id={`${id}-resident-help`}>
+              Answer Yes for a nonresident spouse treated as a U.S. resident under the choice the two of you made for an earlier year, if it is
+              still in effect. Then check the box on Form 1040 for a spouse treated as a resident and write their name: Taxi doesn't fill it in.
+              Making that choice for {taxYear} takes a joint return with a statement you both sign, which Taxi doesn't prepare: answer No.
+            </p>
+          ) : null}
         </div>
         {children}
       </CardContent>

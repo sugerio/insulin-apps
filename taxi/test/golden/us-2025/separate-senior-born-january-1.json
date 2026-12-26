@@ -42,6 +42,7 @@
 "heldCommunityProperty":false,
 "registeredPartnerInCommunityState":false,
 "medicaidWaiverPayments":false,
+"separateSpouseBoxes":false,
 "otherSchedule2Tax":false,
 "inmateWages":false
 }

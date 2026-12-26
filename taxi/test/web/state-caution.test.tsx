@@ -9,7 +9,9 @@ import { renderApp } from "./support.tsx";
 // The caution on California's and New York's returns on Finish (SUG-8457): once for the agency, after how to file its
 // state's return, on a return that files it, alone or joint, and on no other return. These are 2025 returns, the only US
 // year that prints these forms: on a 2026 return Finish says nothing of filing a state's return until its forms are out
-// (state-notes-not-out.test.tsx), and 2026's entries carry the same caution (test/engine/state-caution.test.ts).
+// (state-notes-not-out.test.tsx, which checks it for Virginia's, Ohio's and Pennsylvania's 2026 returns, SUG-10757), and
+// 2026's entries carry the same caution, and Virginia's, Ohio's and Pennsylvania's theirs
+// (test/engine/state-caution.test.ts).
 
 const ANSWERS = {
   ...{ hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false },

@@ -50,6 +50,9 @@ export const gettingStarted: DocTopic = {
             Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs
             their approval: Finish and the worksheet say so.
             For 2026, it also prepares Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's PA-40 for their full-year residents.
+            The Virginia Department of Taxation, the Ohio Department of Taxation and the Pennsylvania Department of Revenue haven't confirmed
+            whether a return printed this way needs their approval either: Finish and the worksheet say so once every 2026 form of the return,
+            the state's and the IRS's, is out and Taxi prints them.
             For another state, it prepares the federal return only. A state's return is a full-year resident's: it says so, and isn't printed,
             for a part-year resident or nonresident, state tax withheld for another state, or a couple filing jointly who lived in two states. For a
             Washington resident, Finish says when Washington's capital gains excise tax return, which Taxi doesn't prepare, is due (from

@@ -1,16 +1,23 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { PDFDocument } from "pdf-lib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Person, TaxYear } from "#shared";
+import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { APP_ROOT } from "../../scripts/rules-source.ts";
 import { startServer, type TestServer } from "../support/server.ts";
+import { ANY_CAUTION, CAUTIONS } from "../support/state-caution.ts";
 
 // A 2026 Virginia return's worksheet while a form of its year isn't out yet (SUG-10200): it holds Virginia's notes, what
 // Taxi leaves out of the return that can make the amounts too high, under Virginia's name, and none of its filing steps
 // (its toDo or where to mail it). Once every form is out, the worksheet is as before: the notes follow the toDo, then
-// where to mail it. The United States' 2026 is opened for this test only; with `formsOut.all`, no form is listed as not
-// out, and 2025's Form 1040 and a blank Form 760 stand in for the forms that are (their pages print blank).
+// where to mail it, which ends with the caution (SUG-10757). Nor does the worksheet say the caution on a 2026 Virginia,
+// Ohio or Pennsylvania return while the state's forms aren't out (test/support/state-caution.ts). The United States'
+// 2026 is opened for this test only; with `formsOut.all`, no form is listed as not out, and 2025's Form 1040 and a blank
+// Form 760 stand in for the forms that are (their pages print blank).
 
 const formsOut = vi.hoisted(() => ({ all: false }));
 
@@ -130,5 +137,47 @@ describe("a 2026 Virginia return's worksheet", () => {
     expect(items).not.toContain("Notes on the Virginia return");
     expect(text).toContain([virginia.toDo.joint, ...virginia.notes.filter((note) => note.line !== "VA.itin").map((note) => note.text), virginia.mail].map(said).join(" "));
     expect(text).toContain("Mail the return to the IRS address for your state on irs.gov/WhereToFile");
+    expect(text.split(CAUTIONS.VA)).toHaveLength(2);
+    expect(text.split(ANY_CAUTION)).toHaveLength(2);
+  });
+});
+
+const golden = (name: string) => JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput };
+
+/** A single resident's golden case (one person, their slips and answers), entered through the API: a finished 2026 return. */
+async function finishedGolden(name: string): Promise<Person> {
+  const { input } = golden(name);
+  const [each] = input.people;
+  const person = await json<Person>(server.call("POST", "/api/people", { body: { name: each!.name, relationship: each!.role, birthDate: each!.birthDate } }), 201);
+  let year = await json<TaxYear>(server.call("POST", "/api/years", { body: { year: 2026, country: "us", people: [person.id] } }), 201);
+  year = await json<TaxYear>(
+    server.call("PUT", "/api/years/2026-us/personal-info", { body: { revision: year.revision, maritalStatus: "single", adults: [{ personId: person.id, province: each!.province, residentAllYear: true }] } }),
+  );
+  for (const slip of input.slips) {
+    year = await json<TaxYear>(server.call("POST", "/api/years/2026-us/slips", { body: { revision: year.revision, personId: person.id, type: slip.type, issuer: slip.issuer, boxes: slip.boxes } }), 201);
+  }
+  year = await json<TaxYear>(server.call("PUT", "/api/years/2026-us/answers", { body: { revision: year.revision, personId: person.id, answers: input.answers[each!.id] } }));
+  year = await json<TaxYear>(server.call("POST", "/api/years/2026-us/slips/confirm", { body: { revision: year.revision } }));
+  expect(year.returns[0]!.steps.finish).toBe("done");
+  return person;
+}
+
+describe("a 2026 Virginia, Ohio or Pennsylvania return's worksheet while its forms aren't out", () => {
+  beforeEach(async () => {
+    server = await startServer({ now: () => 1_798_761_600_000, forms: standIn });
+  });
+
+  // Virginia's is the couple's joint return above; Ohio's and Pennsylvania's a single resident's golden case.
+  it.each([
+    { state: "VA" as const, agency: "Virginia Department of Taxation", form: "Form 760", enter: finishedInVirginia },
+    { state: "OH" as const, agency: "Ohio Department of Taxation", form: "Form IT 1040", enter: () => finishedGolden("oh-single-wages") },
+    { state: "PA" as const, agency: "Pennsylvania Department of Revenue", form: "PA-40", enter: () => finishedGolden("pa-single") },
+  ])("names the $state form by its agency as not out, and doesn't say the caution", async ({ state, agency, form, enter }) => {
+    const person = await enter();
+    const { text } = await worksheet(person.id);
+    expect(text).toContain("Not ready to file yet: these 2026 forms aren't out yet");
+    expect(text).toContain(`${agency}: ${form}`);
+    expect(text).not.toContain(CAUTIONS[state]);
+    expect(text).not.toContain(ANY_CAUTION);
   });
 });

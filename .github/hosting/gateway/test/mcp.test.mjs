@@ -2,7 +2,7 @@
 // person (with their role at each call), and what an MCP token can't reach.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { startGateway } from './helpers/harness.mjs'
+import { assertLimitersWorked, freshLimitWindow, startGateway } from './helpers/harness.mjs'
 import { connect, json, rpc, tool } from './helpers/oauth.mjs'
 
 let h
@@ -146,12 +146,14 @@ test('review: a batch holds at most 10 messages, and every tool call in it count
     const tokens = await connect(limited, person, orgId)
     const send = (messages) => json(limited.client(), limited.url('captable', '/mcp'), messages, { Authorization: `Bearer ${tokens.access_token}` })
     const call = (id) => ({ jsonrpc: '2.0', id, method: 'tools/call', params: { name: 'whoami', arguments: {} } })
+    await freshLimitWindow()
     const tooMany = await send(Array.from({ length: 11 }, (_, index) => call(index)))
     assert.equal(tooMany.status, 400)
     assert.equal(tooMany.json.error.code, -32600)
     assert.match(tooMany.json.error.message, /at most 10/)
     // Of the four requests a minute, the refused batch took one and this request another: five tool calls share two.
     const batch = await send(Array.from({ length: 5 }, (_, index) => call(index)))
+    assertLimitersWorked(limited)
     assert.equal(batch.status, 200)
     assert.equal(batch.json.filter((answer) => answer.result).length, 2)
     assert.equal(batch.json.filter((answer) => answer.error?.code === -32000).length, 3)

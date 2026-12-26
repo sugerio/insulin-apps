@@ -117,6 +117,19 @@ describe("the in-app Docs", () => {
     );
   });
 
+  it("say what California asks Form 540 to carry, and what a 2026 California return names to attach and to write by hand", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const section = screen.getByRole("heading", { level: 2, name: "California's Form 540" }).closest("section")!.textContent;
+    expect(section).toMatch(/Form 540 is mailed to the FTB in its own envelope, with Copy 2 of each Form W-2 and W-2G, and of each Form 1099 that shows California tax withheld, on its front/);
+    expect(section).toMatch(/form FTB 3805P for the 2½% tax on an early distribution on line 63, with "FTB 3805P" written to the left of the amount/);
+    // The statement is for payments each of you made separately (Form 540 Booklet, line 72), not every entry of both.
+    expect(section).toMatch(/on a joint return where each of you made California estimated tax payments separately, under your own number, a statement on the front of Form 540 that the payments were made under both your numbers \(line 72\)/);
+    expect(section).toMatch(/On a 2026 California return, Finish and the worksheet name form FTB 3805P, the copy of the federal return, the statement of your estimated payments and the doctor's statement under Forms to fill in yourself, each only when it applies/);
+    expect(section).toMatch(/on FTB 3514, lines 1a and 1b, and lines 18a to 18e with business income/);
+    expect(section).toMatch(/on FTB 3506, line 2's five columns for each qualifying person \(their name, number, date of birth, your custody and the care's cost\)/);
+  });
+
   it("say that someone eligible for an HSA in no month of 2025 can't deduct any", async () => {
     await renderApp("/docs/us-tax-basics");
     await screen.findByRole("heading", { level: 1, name: "US tax basics" });

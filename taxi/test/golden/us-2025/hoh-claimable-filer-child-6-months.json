@@ -59,7 +59,9 @@
 "canBeClaimed":true,
 "claimedAsDependent":true,
 "paidHalfOfHome":true,
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

@@ -86,7 +86,8 @@
 "businessOtherExpenses":"0",
 "medicaidWaiverPayments":false,
 "notaryFees":false,
-"qbiLossCarryforward":false
+"qbiLossCarryforward":false,
+"otherSchedule2Tax":false
 }
 },
 "slips":[]

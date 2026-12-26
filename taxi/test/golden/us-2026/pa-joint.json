@@ -50,7 +50,9 @@
 "paOtherItems":false,
 "pa529":"0",
 "paUseTax":"0",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasWages":true,
@@ -83,7 +85,9 @@
 "pa529":"1500",
 "livedInStateAllYear":true,
 "paAble":"0",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

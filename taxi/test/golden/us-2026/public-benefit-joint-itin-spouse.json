@@ -75,7 +75,8 @@
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
 "wantsPublicBenefit":"yes",
-"publicBenefitEligibleJoint":"yes"
+"publicBenefitEligibleJoint":"yes",
+"otherSchedule2Tax":false
 },
 "p2":{
 "hasWages":true,
@@ -105,7 +106,9 @@
 "hasValidSSN":true,
 "digitalAssets":false,
 "died":"no",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

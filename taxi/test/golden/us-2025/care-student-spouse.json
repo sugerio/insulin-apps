@@ -67,7 +67,9 @@
 "hasMarketplace":false,
 "earlierMarriageInCommunityState":false,
 "careBenefitsCarriedOver":"0",
-"medicaidWaiverPayments":false
+"medicaidWaiverPayments":false,
+"otherSchedule2Tax":false,
+"inmateWages":false
 },
 "p2":{
 "hasWages":false,
@@ -97,7 +99,8 @@
 "careStudentMonths":"9",
 "careDisabledMonths":"0",
 "digitalAssets":false,
-"died":"no"
+"died":"no",
+"otherSchedule2Tax":false
 }
 },
 "slips":[

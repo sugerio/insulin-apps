@@ -39,7 +39,9 @@
 "paidForCare":false,
 "registeredPartnerInCommunityState":false,
 "paidHalfOfHome":false,
-"medicaidWaiverPayments":true
+"medicaidWaiverPayments":true,
+"otherSchedule2Tax":false,
+"inmateWages":false
 }
 },
 "slips":[

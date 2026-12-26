@@ -683,7 +683,25 @@ export const usTaxBasics: DocTopic = {
             so you (and your spouse, filing jointly) could work. A qualifying person is a child under 13 you can claim (one you released to their
             other parent still counts, and one released to you doesn't), or someone who can't care for themselves and lived with you more than half
             the year, at any age. That one counts even when you could be claimed as someone else's dependent, when a child under 13 who can care for
-            themselves doesn't. Each person counts once.
+            themselves doesn't. Each person counts once. A child is 13 from their 13th birthday, so one born on January 1 thirteen years before the
+            year is 13 all of it and isn't a qualifying person as a child under 13 (one who can't care for themselves still is, at any age).
+          </p>
+          <p>
+            Each qualifying person needs a social security number, an ITIN or an ATIN written on Form 2441, whenever it was issued. An ITIN applied
+            for or renewed with Form W-7 sent with the return counts only for a dependent the return lists: the IRS issues one for this credit only
+            to them. Taxi asks each qualifying person's number, dependent or not, and leaves off line 2 anyone without one: they don't count for the
+            $6,000 limit or the $500 a month either. Finish says how they can count: a dependent through an ITIN applied for with Form W-7 sent with
+            the return, and anyone on an amended return (Form 1040-X) once they have a number; for a dependent born in the year, it adds that one born
+            and died in the year counts, with "Died" written for the number, which Taxi doesn't prepare. With dependent care benefits and care paid for
+            such a person, or, with care paid for the others, such a person who would make two qualifying persons while a spouse counts as earning
+            income as a student (Part III of Form 2441 counts them, the credit doesn't), or with a child born in the year who has no number and care
+            paid for them, Taxi doesn't work the credit out, and says so.
+          </p>
+          <p>
+            Filing jointly, a spouse with no wages who was a full-time student for some part of each of 5 or more months of the year counts as earning
+            $250 for each of those months ($500 with two or more qualifying persons on line 2); with fewer than 5 months, none. Taxi asks each of you
+            the months you were a full-time student and the months you weren't able to care for yourself, apart. A spouse who couldn't care for
+            themselves is a qualifying person on line 2 too, which Taxi doesn't list yet: it says so.
           </p>
           <p>
             Care is what keeps the person well and safe while you work: day care, a babysitter, before- or after-school care, a day camp, and
@@ -711,6 +729,17 @@ export const usTaxBasics: DocTopic = {
             York's law makes its credit a share of the federal one, which only takes off the excluded benefits, so the two can differ when
             some benefits are taxed or an earned income is low. Worksheet 1's line 11 takes your plan's maximum as $5,000 ($2,500 filing
             separately): with 2024 benefits used in the grace period, the worksheet says to use your plan's maximum if it is less.
+          </p>
+          <p>
+            New York's credit needs a social security number or an ITIN for you, your spouse on a joint return and each person on IT-216's line 3.
+            With an ITIN applied for with Form W-7, or no number for you or your spouse, the credit is 0 and Form IT-216 isn't filed. For an ITIN
+            applied for, Finish gives the instructions' two choices, to claim it on an amended return once the number comes or to extend the return
+            with Form IT-370; with no number, it says to claim it on an amended return once you have one. Taxi doesn't
+            work New York's credit out for a qualifying person with an ATIN, which Form IT-216 doesn't name. California's FTB 3506 counts the
+            qualifying persons Form 2441 counts but a dependent whose ITIN is applied for with Form W-7, as California counts an ITIN only once it is
+            issued; an ATIN, or an ITIN renewed with the return, counts. Finish says to leave them off FTB 3506's line 2 and how to claim the credit
+            once the ITIN is issued. With dependent care benefits then, or when a spouse's months as a full-time student were partly only at a night
+            school, which California doesn't count, Taxi doesn't work the California credit out.
           </p>
           <p>
             Filing jointly, 2024 benefits used in the grace period with no box 10 on either W-2, and partly taxed, aren't worked out: Taxi
@@ -741,6 +770,13 @@ export const usTaxBasics: DocTopic = {
             Form 2441 then: the care credit, your income on Form 1040 line 1e, New York's Form IT-216 and California's FTB 3506 can
             change. If you already mailed it and they differ, a return already filed is corrected with Form 1040-X (and New York's Form
             IT-201-X, or California's Form 540 with Schedule X), which Taxi doesn't prepare.
+          </InApp>
+          <InApp>
+            Taxi used to count for the care credit a qualifying person with no social security number, ITIN or ATIN, a spouse who was a full-time
+            student in fewer than 5 months as earning $250 ($500) a month, and a child born on January 1, 2012 as under 13 in 2025. If you printed a
+            2025 return before this changed and any of these was yours, answer the new questions on Personal info and print it again: the care
+            credit, New York's Form IT-216 and California's FTB 3506 can be lower or gone. If you already mailed it, a return already filed is
+            corrected with Form 1040-X (and New York's Form IT-201-X, or California's Form 540 with Schedule X), which Taxi doesn't prepare.
           </InApp>
           <InApp>
             Taxi used to list on Form 2441's line 2 and Form IT-216's line 3 only the people with care paid, in the order Profile lists them

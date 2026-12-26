@@ -72,6 +72,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.ftc": "Form 1116 cases this app doesn't work out (1099 foreign tax with Canadian tax, itemizing, interest expense, qualified dividends outside the exception): zero, or says so (test/engine/us-abroad.test.ts)",
   // California: each CALSCOPE line is zero, or says what the California return doesn't handle (test/engine/california.test.ts).
   "CALSCOPE.return": "situations the California return doesn't handle yet: zero, or says so",
+  "CALSCOPE.agiLimitation": "a 2026 federal AGI over 2025's AGI limitation amount while 2026's isn't published: zero, or says so (ca-amt-property-tax.json, ca-high-income-itemized.json)",
   "CALSCOPE.residency": "a nonresident or part-year resident of California (Form 540NR): zero, or says so",
   "CALSCOPE.withholding": "state tax withheld for another state: zero, or says so",
   "CALSCOPE.coverage": "the health coverage penalty (FTB 3853): zero, or says so",
@@ -79,6 +80,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "CALSCOPE.hsa": "medical expenses paid from an HSA that Schedule CA, Part II, line 4, column C doesn't take (some not counted under IRC 213, or the limitation's two readings): zero, or says so (us-2026 ca-hsa-medical-*-refused.json)",
   // New York: each NYSCOPE line is zero, or says what the New York return doesn't handle (test/engine/new-york.test.ts).
   "NYSCOPE.return": "situations the New York return doesn't handle yet: zero, or says so",
+  "NYSCOPE.careIndividuals": "someone New York's 2026 care credit may count differently from Form 2441: zero, or says so (ny-care-*-refused.json)",
   "NYSCOPE.residency": "a nonresident or part-year resident of New York (Form IT-203): zero, or says so",
   "NYSCOPE.locality": "a part-year New York City or Yonkers resident, or spouses in different places: zero, or says so",
   "NYSCOPE.adjustments": "other New York additions and subtractions (Form IT-225): zero, or says so",
@@ -137,7 +139,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // year back in us-forms.test.ts. A child under 6 whose number is to come, for CALSCOPE.youngChild (SUG-10056):
     // non-zero in us-2026's ca-eitc-child-atin.json and ca-eitc-child-itin-applying.json.
     // The care credit's numbers, a student spouse's 5 months and California's night school (incident SUG-8918 C1 and C4,
-    // SUG-8922): non-zero in us-2026's care-*.json, ny-care-*.json and ca-care-*.json.
+    // SUG-8922): non-zero in us-2026's care-*.json, ny-care-*.json and ca-care-*.json; New York's DEP.nyCareAtin, which
+    // 2026 writes again for its line 1, is tested for 2025 a year back in care-numbers.test.ts.
     // Box 2a of a code G rollover to a Roth IRA (SUG-8916 D3): non-zero in us-2026's rollover-code-g-*.json; 2025's copy of
     // the line (box 7) is tested in new-york.test.ts, and its lines 4b and 5b in us-2025.test.ts. Its two amounts, New York
     // line 26's and the one the Roth IRA modified AGI leaves out (card 7351a7ae): non-zero in us-2026's

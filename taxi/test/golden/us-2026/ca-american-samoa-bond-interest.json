@@ -1,5 +1,5 @@
 {
-"about":"California, 2026, single with $60,000 of wages and $3,000 of tax-exempt interest: $1,000 from American Samoa bonds, which California taxes (Schedule CA instructions, line 2, column C), $500 from Guam's and $500 from California's, which it doesn't, and $1,000 from Illinois's: column C adds $2,000. The California amounts after line 17 are left out: California's 2026 figures aren't in the rules yet",
+"about":"California, 2026, single with $60,000 of wages and $3,000 of tax-exempt interest: $1,000 from American Samoa bonds, which California taxes (Schedule CA instructions, line 2, column C), $500 from Guam's and $500 from California's, which it doesn't, and $1,000 from Illinois's: column C adds $2,000. The California amounts after line 17 are left out: the case pins the lines incident SUG-9142's fix changes",
 "input":{
 "country":"us",
 "year":2026,
@@ -31,7 +31,7 @@
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
 "paidForCare":false,
-"livedInCaliforniaAllYear":true,
+"livedInStateAllYear":true,
 "caFullYearCoverage":true,
 "caUseTax":"0",
 "caPaidRent":false,

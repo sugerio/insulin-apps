@@ -477,8 +477,7 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   there, on a separate return (Form SD 100), and many cities and villages tax wages and business profits, on a return
   filed with the city or village, or with the agency that collects its tax, such as the Regional Income Tax Agency
   (RITA) or the Central Collection Agency (CCA).
-  In Taxi, Ohio's 2026 return comes when Taxi offers 2026 for the United States: its rules are ready. For a full-year
-  Ohio resident, Taxi then prepares Form IT 1040 with the Schedules of Adjustments, Business Income, Credits,
+  In Taxi, for 2026, a full-year Ohio resident gets Form IT 1040 with the Schedules of Adjustments, Business Income, Credits,
   Dependents and Ohio Withholding. It works out the tax from your federal AGI, with Ohio's deductions for social
   security, U.S. bond interest, military pay and retirement, 529 contributions and medical expenses, and the
   retirement income, senior citizen, child care, exemption, joint filing and earned income credits. It doesn't prepare
@@ -514,8 +513,7 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
   Working Pennsylvanians Tax Credit, 10% of the federal earned income credit, is worked out by the Department of Revenue.
   A resident with wages or self-employment income also files a local earned income tax return with the local tax
   collector, outside Philadelphia; a Philadelphia resident owes the City's Wage Tax and School Income Tax instead.
-  In Taxi, Pennsylvania's 2026 return comes
-  when 2026 US returns open: for a full-year resident, Taxi will then prepare the PA-40 with the federal return,
+  In Taxi, for 2026, a full-year resident gets the PA-40 with the federal return,
   including tax forgiveness, the care credit, and the 529, ABLE, HSA and student loan deductions. It doesn't prepare
   part-year or nonresident returns, the credit for tax paid to another state, unreimbursed employee expenses or
   restricted tax credits, and says so. It only estimates the Working Pennsylvanians Tax Credit. Taxi tells you about,
@@ -536,7 +534,13 @@ changes:
   part of it) over, down to 35%. Over $75,000 ($150,000 filing jointly) it goes down one more point for each $2,000
   ($4,000 jointly), to 20%. Up to $7,500 of dependent care benefits is tax free: $3,750 married and filing separately, or
   married as head of household, unless you lived apart from your spouse all of the last 6 months of the year and paid
-  over half the cost of keeping up your home, where the person in care lived more than half the year.
+  over half the cost of keeping up your home, where the person in care lived more than half the year. As for 2025, each
+  qualifying person needs a social security number, an ITIN or an ATIN (an ITIN applied for or renewed with Form W-7
+  sent with the return counts only for a dependent the return lists); filing jointly, a spouse with no wages who was a
+  full-time student for some part of each of 5 or more months of the year counts as earning $250 for each of those
+  months ($500 with two or more qualifying persons), and with fewer than 5 months, none; and a child born on January 1,
+  2013 is 13 all of 2026, so isn't a qualifying person as a child under 13. A spouse who couldn't care for themselves
+  is a qualifying person too, which Taxi doesn't list yet: the return says so.
 - **Gifts to charity without itemizing.** Cash gifts to most charities, up to $1,000 ($2,000 filing jointly), are
   deducted on Form 1040 line 12f with the standard deduction. Gifts that set up or add to a donor-advised fund, and gifts
   to a supporting organization, a private foundation that isn't an operating foundation (unless it is a 50% limit
@@ -579,8 +583,53 @@ changes:
   them in box 1b, a Form 1099-MISC in box 13a or a Form 1099-K in box 1c, and not those of a form whose occupation code
   (box 1c of a 1099-NEC) is only 000: those tips aren't qualified tips.
 
-In Taxi, **Returns** doesn't offer 2026 for the United States yet. Once it does, a 2026 return is worked out with these
-changes. Taxi asks Schedule 3-A's two questions in the IRS's words on **Credits**, only when line 6 is more than 0: "Do
+### California and New York in 2026
+
+California indexes its amounts by 3.4% (a standard deduction of $5,900, or $11,800 filing jointly or as head of
+household; a personal exemption credit of $158 and a dependent exemption credit of $491). It follows the federal law as
+it was on January 1, 2025, so the 2026 federal changes don't reach Form 540, but one: its child and dependent care
+credit, a share of the federal credit, uses the federal 2026 rate. It keeps the $5,000 limit on tax-free dependent care
+benefits ($2,500 married filing separately), so what the federal return leaves out over it is added to California
+income on Schedule CA, and FTB 3506 counts the care left after the $5,000. Its itemized deductions start from Schedule A
+before the 0.5% floor on gifts and the cut in the 37% bracket. The California earned income tax credit is for earned
+income and AGI under $34,051, and is at least $1 for anyone who qualifies; the Young Child and Foster Youth Tax Credits
+are up to $1,229.
+
+New York lowers its first five rates by 0.1 point (3.90% to 5.90%) and subtracts the federal deduction for qualified
+tips, up to $25,000. Its child and dependent care credit is its own from 2026, refundable: 55% of the care with New York
+AGI of $15,000 or less, falling with income to 4% from $219,000, on care not paid by a dependent care account, up to
+$3,000 for one person ($6,000, $7,500, $8,500 or $9,000 for two to five or more) and up to the earned income (filing
+jointly, the lower of the two). It counts a child under 13 at the end of the year, so not one who turned 13 during it,
+whom the federal credit counts until the birthday, and each one it counts, on Form IT-216's line 1, needs a social
+security number or an ITIN the IRS has issued. The New York City credit is a share of it for the children under 4.
+Gifts to charity on
+Form IT-196 are those Schedule A allows, after the 0.5% floor. The MCTMT starts at $150,000 of self-employment earnings
+in each zone. The Empire State child credit is $500 for each child of 4 to 16 in 2026 and 2027, up from $330.
+
+In Taxi, a 2026 California or New York return asks once, on Personal info, whether you lived all of 2026 in the state
+you lived in on December 31, and a W-2 with wages or tax for another state stops it, as for any state's return. Taxi
+gives the 2026 Empire State child credit, $500 for a child of 4 to 16. California doesn't allow
+the mortgage insurance premiums of a Form 1098's box 5: a California return that itemizes takes them out on Schedule CA. California's 2026 AGI
+limitation amounts aren't published yet, so Taxi doesn't prepare a California return with a federal AGI over 2025's
+amounts ($252,203, or $504,411 filing jointly and $378,310 as head of household) until they are. A New York return with
+care expenses isn't worked out where its care credit may differ from what Taxi can work out: for a married head of
+household who didn't live apart from their spouse for the last 6 months of the year, for a child under 13 who is your
+dependent as a qualifying relative, for someone who can't care for themselves and isn't your dependent, or for someone in
+care who isn't your dependent, such as a child you released to their other parent, while their ITIN is applied for or
+renewed. As for 2025,
+New York's 2026 care credit is 0, and Form IT-216 isn't filed, while an ITIN is applied for with Form W-7 for someone it
+counts, for you or for your spouse filing jointly (Finish says how to claim it once the number comes), and isn't worked
+out for someone with an ATIN; California's FTB 3506 leaves out a dependent whose ITIN is applied for.
+
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's
+Form IT-201, Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's PA-40 for their residents, worked out with the
+2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out yet, and Taxi prints on none of
+them yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
+California's Franchise Tax Board, New York's Department of Taxation and Finance, the Virginia and Ohio Departments of
+Taxation, the Pennsylvania Department of Revenue), and the download is the worksheet alone until they are. Taxi adds each form once it is out;
+don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
+change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says
+so. Taxi asks Schedule 3-A's two questions in the IRS's words on **Credits**, only when line 6 is more than 0: "Do
 you want to receive your federal public benefit?" and, after a Yes, "Are you or your spouse a U.S. citizen, U.S.
 national, or qualified alien?" on a joint return, or "Are you a U.S. citizen, U.S. national, or qualified alien?" on any
 other (a social security number valid for work doesn't answer it). Each is a Yes or a No to choose, never taken as a No,
@@ -631,7 +680,7 @@ federal earned income credit the refundable Virginia earned income credit, 20% o
 it takes whichever is larger. Neither goes to a family that claims the age deduction or the 65 or older or blind
 exemptions, or to someone another taxpayer can claim. Virginia's return is due May 1.
 
-In Taxi, Virginia's 2026 return comes when **Returns** offers 2026 for the United States. Taxi will then prepare Form 760
+In Taxi, for 2026, a Virginia resident gets Form 760
 with Schedule ADJ and Virginia Schedule A, from your federal return: Virginia's standard or itemized deductions
 (Virginia's itemized deductions take medical expenses over 10% of AGI, and state and local taxes without the federal
 limit, with Virginia's own limit at a high income), its exemptions and age deduction, the deductions for child care and

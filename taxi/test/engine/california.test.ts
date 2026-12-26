@@ -119,6 +119,11 @@ const lines = (input: EngineInput, ids: string[]) => {
   return ids.map((id) => evaluation.line("p1", id).value?.toString() ?? null);
 };
 
+/** A us-2026 case a year back: 2025 asks whether they lived in California all year as livedInCaliforniaAllYear, 2026 once
+ * for every state as livedInStateAllYear (ST.scope). */
+const backTo2025 = (name: string) =>
+  ({ ...(JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/us-2026/${name}.json`), "utf8").replaceAll('"livedInStateAllYear"', '"livedInCaliforniaAllYear"')) as { input: EngineInput }).input, year: 2025 }) as EngineInput;
+
 describe("the 2025 California return", () => {
   it("gives the California Tax Table's tax for every row, at both ends, for each filing status column", () => {
     const table = read("us-2025-ca-tax-table.json");
@@ -368,7 +373,7 @@ describe("the 2025 California return", () => {
     expect(standard[2]).not.toContain("Schedule CA (540), line 4");
     // Filing jointly, each spouse who paid with HSA money is asked, and a spouse's No is refused too (us-2026's
     // ca-hsa-medical-joint a year back: $11,000 together, $3,500 in column C).
-    const couple = { ...(JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/ca-hsa-medical-joint.json"), "utf8")) as { input: EngineInput }).input, year: 2025 };
+    const couple = backTo2025("ca-hsa-medical-joint");
     expect(new Evaluation(rules, couple).result().people.map((person) => person.questions.includes("caHsaMedicalCounts"))).toEqual([true, true]);
     couple.answers = { ...couple.answers, p2: { ...couple.answers.p2, caHsaMedicalCounts: false } };
     const spouseNo = status(couple);
@@ -377,7 +382,7 @@ describe("the 2025 California return", () => {
     // Over the AGI limit, the itemized deductions limitation's two readings agree when 6% of the AGI over it is the
     // smaller in both (us-2026's ca-hsa-medical-limitation-refused a year back, with $262,000 of wages: 6% of $7,797 is
     // $468, less than 80% of the $1,000 of real estate tax): nothing is refused, and whether all of it counts is asked.
-    const limited = { ...(JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/ca-hsa-medical-limitation-refused.json"), "utf8")) as { input: EngineInput }).input, year: 2025 };
+    const limited = backTo2025("ca-hsa-medical-limitation-refused");
     limited.slips = [{ ...limited.slips[0]!, boxes: { ...limited.slips[0]!.boxes, 1: "262000", 5: "262000", 6: "4141.00", 16: "262000" } }];
     const agree = new Evaluation(rules, limited);
     expect(["F540.13", "SCA.4C", "SCA.limitation"].map((id) => agree.line("p1", id).value?.toString())).toEqual(["260000", "20500", "468"]);
@@ -387,7 +392,7 @@ describe("the 2025 California return", () => {
     // The two readings differ but California's standard deduction is larger by either (an HSA of $24,000: $1,650 in
     // column C, so line 29 is $530 by the worksheet's $2,120 limitation and $1,850 by IRC 68(c)'s $800, both under
     // $5,706): the limitation changes nothing, and the return is worked out, as it was before column C.
-    const eitherWay = { ...(JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/ca-hsa-medical-limitation-refused.json"), "utf8")) as { input: EngineInput }).input, year: 2025 };
+    const eitherWay = backTo2025("ca-hsa-medical-limitation-refused");
     eitherWay.answers = { ...eitherWay.answers, p1: { ...eitherWay.answers.p1, hsaDistributions: "24000" } };
     const standardBoth = new Evaluation(rules, eitherWay);
     expect(["SCA.4C", "SCA.limitation", "SCA.29", "CAL.itemizes", "F540.18"].map((id) => standardBoth.line("p1", id).value?.toString())).toEqual(["1650", "2120", "530", "0", "5706"]);
@@ -406,7 +411,7 @@ describe("the 2025 California return", () => {
       const year = rulesFor("us", input.year)!;
       return notesOf(year, new Evaluation(year, input), "p1", where).filter((note) => note.includes("federal Schedule A"));
     };
-    for (const input of [golden("ca-hsa-medical-joint"), { ...golden("ca-hsa-medical-itemizes"), year: 2025 }]) {
+    for (const input of [golden("ca-hsa-medical-joint"), backTo2025("ca-hsa-medical-itemizes")]) {
       for (const where of ["finish", "worksheet"] as const) {
         expect(attach(input, where)).toEqual([
           "California itemizes deductions while your federal return takes the standard deduction: attach a copy of federal Schedule A (Form 1040) to Form 540, as the Schedule CA (540) instructions ask. The federal return doesn't need it",
@@ -513,7 +518,9 @@ describe("California separate returns: both itemize or both take the standard de
 // exemption. The amounts are the golden cases' (test/golden/us-2026/ca-dependant-*, ca-*-bond-interest, ca-renter-*).
 describe("the 2026 California return, in the rules it shares with 2025", () => {
   const rules2026 = rulesFor("us", 2026)!;
-  const in2026 = (input: EngineInput): EngineInput => ({ ...input, year: 2026 });
+  /** The input as 2026's, which asks whether they lived in California all year once, as livedInStateAllYear (ST.scope). */
+  const in2026 = (input: EngineInput): EngineInput =>
+    ({ ...JSON.parse(JSON.stringify(input).replaceAll('"livedInCaliforniaAllYear"', '"livedInStateAllYear"')), year: 2026 }) as EngineInput;
   const evaluate = (input: EngineInput) => new Evaluation(rules2026, in2026(input));
   const asked = (input: EngineInput, person = 0) => evaluate(input).result().people[person]!.questions;
   const renter = (options: Parameters<typeof californian>[0]) => evaluate(californian(options)).line("p1", "CAL.renterCredit").value?.toString() ?? null;
@@ -700,9 +707,10 @@ describe("the 2026 California return, in the rules it shares with 2025", () => {
     it("counts a child with an SSN, valid for employment or not, or an ITIN, renewed included; never an ATIN, one applied for or none", () => {
       const tins = [null, "ssn", "itin", "renewing", "atin", "applying", "none"];
       expect(tins.map((tin) => line(parent(tin), "DEP.calEitcChild", "d0"))).toEqual(["1", "1", "1", "1", "0", "0", "0"]);
-      // The no-child credit in their place ($259), and no Young Child Tax Credit.
+      // The no-child credit in their place ($259), and no Young Child Tax Credit. 2026's Young Child Tax Credit is $1,229
+      // (3514 Booklet (2026), General Information; calYoungChildCredit in rules/us/2026/states/ca/).
       expect(tins.map((tin) => [line(parent(tin), "F3514.20"), line(parent(tin), "F3514.28")])).toEqual([
-        ...Array(4).fill(["1149", "1189"]),
+        ...Array(4).fill(["1149", "1229"]),
         ...Array(3).fill(["259", "0"]),
       ]);
     });
@@ -844,7 +852,9 @@ describe("the 2026 California return, in the rules it shares with 2025", () => {
 // warning that a spouse filing a separate California return must itemize too (hints.yaml, caSpouseMustItemize).
 describe("the 2026 California return: CalEITC's age, and when a spouse must itemize too", () => {
   const rules2026 = rulesFor("us", 2026)!;
-  const in2026 = (input: EngineInput): EngineInput => ({ ...input, year: 2026 });
+  /** The input as 2026's, which asks whether they lived in California all year once, as livedInStateAllYear (ST.scope). */
+  const in2026 = (input: EngineInput): EngineInput =>
+    ({ ...JSON.parse(JSON.stringify(input).replaceAll('"livedInCaliforniaAllYear"', '"livedInStateAllYear"')), year: 2026 }) as EngineInput;
   const line = (input: EngineInput, id: string, personId = "p1") => new Evaluation(rules2026, in2026(input)).line(personId, id).value?.toString() ?? null;
   const ITEMS = { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "9000", itemNoncashGifts: "0", cashGiftsNot12f: "no" };
   const warned = (input: EngineInput) => findHints(rules2026, in2026(input)).filter((hint) => hint.id === "caSpouseMustItemize").map((hint) => hint.personId);

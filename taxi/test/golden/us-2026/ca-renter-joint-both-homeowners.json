@@ -1,5 +1,5 @@
 {
-"about":"California, 2026, married filing jointly, $60,000 and $40,000 of wages, living apart all year: both of you had the homeowner's property tax exemption in 2026, your spouse on a home sold in February before renting: no renter's credit (question 9). The California amounts after the credit are left out: California's 2026 figures aren't in the rules yet",
+"about":"California, 2026, married filing jointly, $60,000 and $40,000 of wages, living apart all year: both of you had the homeowner's property tax exemption in 2026, your spouse on a home sold in February before renting: no renter's credit (question 9). The California amounts after the credit are left out: the case pins the lines incident SUG-9142's fix changes",
 "input":{
 "country":"us",
 "year":2026,
@@ -34,7 +34,7 @@
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
 "paidForCare":false,
-"livedInCaliforniaAllYear":true,
+"livedInStateAllYear":true,
 "caFullYearCoverage":true,
 "caUseTax":"0",
 "caPaidRent":false,
@@ -73,7 +73,7 @@
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
 "hasValidSSN":true,
-"livedInCaliforniaAllYear":true,
+"livedInStateAllYear":true,
 "caEstimatedPayments":"0",
 "digitalAssets":false,
 "died":"no",

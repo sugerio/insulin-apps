@@ -10,11 +10,12 @@ import type { Formula } from "../../src/app/shared/engine/formula.ts";
 import { formsToAdd, notesOf } from "../../src/app/shared/print.ts";
 import { partApplies } from "../../src/app/shared/progress.ts";
 import { compiledRulesFor, isOpen, openYears, rulesFor, storedRuleFiles } from "../../src/app/shared/rules/index.ts";
+import { readYear, RULES_ROOT } from "../../scripts/rules-source.ts";
 
 // The 2026 US federal rules (rules/us/2026/, extending 2025) against the figures of SUG-4230 (Figures: US federal
 // 2026): each figure that changes, every row of the IRS's draft 2026 Tax Table and EIC Table, what the return says it
 // doesn't handle, 2025's community property screen a year on, and the law's changes for 2026 (SUG-4237). The year is
-// compiled, not open: California's and New York's 2026 rules (SUG-4238) come first.
+// open, with California's and New York's 2026 rules (SUG-4238, test/engine/us-2026-states.test.ts).
 
 const rules = rulesFor("us", 2026)!;
 const rules2025 = rulesFor("us", 2025)!;
@@ -78,11 +79,11 @@ function oneW2(options: { taxable?: string; wages?: string; joint?: boolean; sep
 }
 
 describe("the 2026 US rules", () => {
-  it("are compiled from 2025's, and not offered: the United States' 2026 isn't open", () => {
+  it("are compiled from 2025's, with California's and New York's folders, and offered: the United States' 2026 is open", () => {
     expect(rules.year).toBe(2026);
-    expect(storedRuleFiles()).toContain("us-2026");
-    expect(isOpen("us", 2026)).toBe(false);
-    expect(openYears("us")).toEqual([2025]);
+    expect(storedRuleFiles()).toEqual(expect.arrayContaining(["us-2026", "us-2026-ca", "us-2026-ny"]));
+    expect(isOpen("us", 2026)).toBe(true);
+    expect(openYears("us")).toEqual([2025, 2026]);
     // Canada's 2026 is open; the United States' 2025 too.
     expect(isOpen("ca", 2026)).toBe(true);
     expect(isOpen("us", 2025)).toBe(true);
@@ -135,11 +136,18 @@ describe("the 2026 US rules", () => {
     expect(brackets("bracketsJoint")).toEqual(["24800", "100800", "211400", "403550", "512450", "768700", null]);
     expect(brackets("bracketsHead")).toEqual(["17700", "67450", "105700", "201750", "256200", "640600", null]);
     // Every other figure is 2025's, and 2025's own figures don't move. The 2026 exchange rate isn't out (crossBorder-2026.test.ts).
-    // A figure new in 2026 (Washington's deduction, washington.yaml) has no 2025 one to keep.
-    const others = [...rules.params.keys()].filter((id) => !(id in changed) && !id.startsWith("brackets") && rules2025.params.has(id));
+    // A figure new in 2026 (Washington's deduction, washington.yaml) has no 2025 one to keep. California's and New York's
+    // own figures are in their folders, checked against SUG-4232's by test/engine/us-2026-states.test.ts.
+    const states = new Set(
+      readYear(resolve(RULES_ROOT, "us", "2026"))
+        .files.filter((file) => file.path.includes("/states/"))
+        .flatMap((file) => Object.keys((file.data as { params?: Record<string, unknown> }).params ?? {})),
+    );
+    const others = [...rules.params.keys()].filter((id) => !(id in changed) && !states.has(id) && !id.startsWith("brackets") && rules2025.params.has(id));
     expect(others.length).toBeGreaterThan(100);
     for (const id of others) expect(value(id), id).toBe(rules2025.params.get(id)!.value.toString());
-    expect([...rules2025.params.keys()].filter((id) => !rules.params.has(id))).toEqual(["irsCadPerUsd"]);
+    // A state's folder may also remove a 2025 figure it no longer reads (New York's care credit table, NY-5).
+    expect([...rules2025.params.keys()].filter((id) => !rules.params.has(id) && !states.has(id))).toEqual(["irsCadPerUsd"]);
     expect(["qbiThresholdSeparate", "ftcExceptionLimitHead"].map((id) => rules2025.params.get(id)!.value.toString())).toEqual(["197300", "197300"]);
   });
 
@@ -537,7 +545,12 @@ describe("community property in 2026", () => {
   for (const file of cases) {
     it(`${file.replace(".json", "")}: the same answer a year on`, () => {
       const { input, refused } = golden("us-2025", file.replace(".json", ""));
-      const later = JSON.parse(JSON.stringify(input).replace(/"(20\d\d)-(\d\d-\d\d)"/g, (_, year: string, day: string) => `"${Number(year) + 1}-${day}"`)) as EngineInput;
+      // From 2026, California's return asks the shared machinery's livedInStateAllYear (state-returns.yaml).
+      const later = JSON.parse(
+        JSON.stringify(input)
+          .replace(/"(20\d\d)-(\d\d-\d\d)"/g, (_, year: string, day: string) => `"${Number(year) + 1}-${day}"`)
+          .replaceAll('"livedInCaliforniaAllYear"', '"livedInStateAllYear"'),
+      ) as EngineInput;
       later.year = 2026;
       const before = new Evaluation(rules2025, input).result();
       const after = new Evaluation(rules, later).result();
@@ -549,7 +562,8 @@ describe("community property in 2026", () => {
         // return is also asked about tips, as tips over code TP are refused on every return (Taxi Lead on SUG-4237).
         const asked = before.people.find((each) => each.personId === person.personId)!.questions;
         expect(asked.length, person.personId).toBeGreaterThan(0);
-        expect([...person.questions].sort(), person.personId).toEqual([...new Set([...asked, "hasTipsOrOvertime"])].sort());
+        const asked2026 = asked.map((id) => (id === "livedInCaliforniaAllYear" ? "livedInStateAllYear" : id));
+        expect([...person.questions].sort(), person.personId).toEqual([...new Set([...asked2026, "hasTipsOrOvertime"])].sort());
       }
     });
   }

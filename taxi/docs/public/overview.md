@@ -54,15 +54,21 @@ you enter it, 0 included.
 > number (or the tax number the CRA gave you instead, or nothing if you have neither), address and the other Step 1 answers by hand,
 > then sign and mail it, or copy the amounts into NETFILE-certified software.
 
-**Tax years.** Taxi prepares 2025 returns, for Canada and the United States, and 2026 Canadian returns: the T1 with
-every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident. A new tax year opens one
-country at a time, once all of its rules for that country are in (the United States' 2026 isn't open yet). Each year
-prints only on its own year's forms: while some of them aren't out yet, Finish names them by agency, and the download
-holds the forms that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and
-territorial forms) aren't out yet, so a 2026 return is worked out, but Finish names its forms as not out yet and the
-download is the worksheet alone until they are; once Revenu Québec's 2026 forms are out, the download lists what to
-copy onto them by hand, as for 2025. Don't file until every form is out. See
-[2026 Canadian returns](/docs/taxi/tax-basics#2026-canadian-returns) for Quebec's changes for 2026.
+**Tax years.** Taxi prepares 2025 and 2026 returns, for Canada and the United States. For 2026, that is the T1 with
+every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return (Form
+1040), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's
+PA-40 for their residents, worked out with the 2026 rules. A
+new tax year opens one country at a time, once all of its rules for that country are in. Each year prints only on its
+own year's forms: while some of them aren't out yet, Finish names them by agency, and the download holds the forms
+that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms)
+aren't out yet, nor are all of the IRS's, California's and New York's 2026 forms, and Taxi prints on none of them
+yet: a 2026 return is worked out, but Finish names its forms as not out yet and the download is the worksheet alone
+until they are; once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by hand, as for
+2025. California's 2026 AGI limitation amounts aren't published yet either, so a California return they could change
+(a federal AGI over 2025's amounts, $252,203 filing single) isn't worked out until they are. Don't file until every form
+is out. See
+[2026 Canadian returns](/docs/taxi/tax-basics#2026-canadian-returns) for Quebec's changes for 2026, and
+[2026 US returns](/docs/taxi/tax-basics#2026-us-returns) for the federal ones.
 
 ## Who it is for
 
@@ -104,14 +110,14 @@ with a paper return: a cover letter and a certified copy of a proof of identity 
 When you start a year, you choose Canada or the United States, and you can start the same year for the other too: a
 U.S. citizen living in Canada files both. A US year prepares the federal Form 1040 of a U.S. citizen or resident alien
 for the whole year, and Personal info asks each person's state on December 31, or Outside the United States. For a California resident, Taxi also prepares the California return (Form 540), and for a New York
-resident the New York return (Form IT-201). Virginia's return (Form 760) comes with the 2026 US year, when Returns
-offers it. Ohio's 2026 return (Form IT 1040) comes when Taxi offers 2026 for the United States: its rules are ready.
+resident the New York return (Form IT-201). For 2026, it also prepares Virginia's return (Form 760) and Ohio's (Form IT
+1040) for their full-year residents.
 For another state, Taxi prepares the federal return only, and says to file the state return with other software. A state with no income tax
 return (such as Texas or Florida) needs none.
 
-Pennsylvania's 2026 return (the PA-40) comes when 2026 US returns open: for a full-year Pennsylvania resident, Taxi will
-then prepare it with the federal return, with tax forgiveness, the care credit and Pennsylvania's deductions, and name
-the local earned income tax return and Philadelphia's taxes, which it doesn't prepare. See
+For 2026, Taxi prepares Pennsylvania's return (the PA-40) for a full-year Pennsylvania resident, with the federal
+return, with tax forgiveness, the care credit and Pennsylvania's deductions, and names the local earned income tax
+return and Philadelphia's taxes, which it doesn't prepare. See
 [Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
 
 **State returns.** A state's return is prepared beside the federal one for a full-year resident of a state whose rules
@@ -127,15 +133,15 @@ it doesn't prepare, and doesn't print the return, when:
   state on your state's return. The other state's nonresident return is named too, as above;
 - a married couple filing jointly lived in two states on December 31.
 
-From 2026, the return of a state Taxi adds that year (California's and New York's 2026 rules are still 2025's) also
-stops at a W-2 with wages for another state, or for no state named, and names any reciprocity agreement between the
-two states; and when the state's filing requirement doesn't ask for your return, Finish says so: you file it only to
-get back tax withheld. A state's form for the year can come out after its rules: Finish then names it as not out yet,
-by the agency that publishes it, and the download holds the forms that are out and the worksheet. Until every form is
-out, Finish and the worksheet don't say how to file the state's return or where to mail it. Finish still says what Taxi
-leaves out of the return that can change its amounts, and the worksheet still gives the state's notes on your return,
-with any steps they name. From 2026, box 20 of a W-2, the locality, is kept as printed for any place (a Pennsylvania
-municipality or school district, say); Taxi works out the tax of New York City and Yonkers only.
+From 2026, a state's return (California's and New York's included, each with its own 2026 rules) also stops at a W-2
+with wages for another state, or for no state named, and names any reciprocity agreement between the two states; and
+for a state whose rules in Taxi say when its filing requirement asks for your return, Finish says so when it doesn't:
+you file it only to get back tax withheld. A state's form for the year can come out after its rules: Finish then names
+it as not out yet, by the agency that publishes it, and the download holds the forms that are out and the worksheet.
+Until every form is out, Finish and the worksheet don't say how to file the state's return or where to mail it. Finish
+still says what Taxi leaves out of the return that can change its amounts, and the worksheet still gives the state's
+notes on your return, with any steps they name. From 2026, box 20 of a W-2, the locality, is kept as printed for any
+place (a Pennsylvania municipality or school district, say); Taxi works out the tax of New York City and Yonkers only.
 
 **Washington.** Washington has no income tax return for wages and interest, but taxes long-term capital gains over a
 yearly deduction on a return of its own, the capital gains excise tax return, which Taxi doesn't prepare. For a
@@ -143,7 +149,8 @@ Washington resident, from 2026, Finish and the worksheet say when that return is
 capital gains on Schedule D, line 15, and the federal return still prints. See
 [US tax basics](/docs/taxi/tax-basics#the-us-federal-return).
 
-The US return covers:
+The US return covers (the amounts below are 2025's; what changes for 2026 is under
+[2026 US returns](/docs/taxi/tax-basics#2026-us-returns)):
 
 - Income: wages on Form W-2, and interest on Form 1099-INT (with savings bond and Treasury interest, and tax-exempt
   interest).
@@ -822,15 +829,17 @@ where in New York you lived.
 - The New York State tax from the Tax Table, the tax rate schedule, or the tax computation worksheets over $107,650 of
   New York AGI. The New York City tax from its own table and rate schedule.
 - Credits: the household credits; the Empire State child credit ($1,000 for each child under 4, $330 for each child of 4
-  to 16, Form IT-213); the earned income credits (30% of the federal credit for New York State, 10% to 30% for New York
+  to 16 for 2025 and $500 from 2026, Form IT-213); the earned income credits (30% of the federal credit for New York State, 10% to 30% for New York
   City, Form IT-215); the child and dependent care credits (Form IT-216: none, and no IT-216, while an ITIN for you, your
-  spouse or a person on its line 3 is applied for, when Finish gives its instructions' two choices, or with no number
-  for you or your spouse, when it says to claim the credit on an amended return once you have one; not worked out for a
-  qualifying person with an ATIN); the college tuition credit (Form IT-272, on
+  spouse or a qualifying person on it, on its line 3 for 2025 and its line 1 from 2026, is applied for, when Finish says
+  to claim the credit on an amended return once the number comes or to extend the return with Form IT-370, or with no
+  number for you or your spouse, when it says to claim the credit on an amended return once you have one; not worked out
+  for a qualifying person with an ATIN); the college tuition credit (Form IT-272, on
   undergraduate tuition at an approved college, university or occupational school, less financial aid, an employer's
   reimbursement and refunds); the
   New York City school tax credits; and the New York City income tax elimination credit (Form IT-270).
-- The MCTMT for net earnings from self-employment over $50,000 in New York City or the seven counties near it.
+- The MCTMT for net earnings from self-employment over $50,000 in New York City or the seven counties near it (over
+  $150,000 in each zone from 2026).
 - Payments: the New York State tax withheld on each W-2 and 1099-R whose state box says NY, and the New York City and
   Yonkers tax withheld (box 19 of a W-2 with box 20 NYC or YONKERS, box 17 of a 1099-R with box 18), each amount in
   whole dollars as it is entered on Forms IT-2 and IT-1099-R: lines 72 to 74 are the totals of those entries. And New

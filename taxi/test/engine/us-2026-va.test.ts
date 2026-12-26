@@ -49,6 +49,30 @@ const SPOUSE_AWAY = "Filing separately, Virginia's age deduction and its credit 
 const MARRIED_HOH = "Married, Virginia's age deduction and its credit for low-income individuals count your spouse's income too, whatever your filing status, and Taxi doesn't add your spouse's income to a head of household return yet";
 const SPOUSE_SUBTRACTIONS = "Filing separately, Virginia's credit for low-income individuals counts your spouse's income as Virginia would tax it, after the income Virginia subtracts (military pay or retirement, disability income and the like), which Taxi doesn't work out yet for a spouse who doesn't file a Virginia return";
 const PUBLIC_BENEFIT = "Your federal return gives back refundable credits on Schedule 3-A (Form 1040 line 32b), and Virginia hasn't said which earned income credit its 20% credit starts from in that case: Taxi doesn't prepare this Virginia return yet";
+const SPOUSE_FAMILY = "Virginia's credit for low-income individuals counts your spouse's income, which can be a loss, and the dependants your spouse claims, whatever your filing status, and Taxi doesn't add them to your return yet";
+const SPOUSE_CREDIT = "Your spouse claims Virginia's credit for low-income individuals or its earned income credit, which your family can't claim with your age deduction or your exemption for 65 or older or blind; Virginia lets your family take whichever is better, and Taxi doesn't compare the two yet";
+
+/** Which of the questions about a spouse whose Virginia return Taxi doesn't read (SUG-10581) a return asks. */
+const SPOUSE_QUESTIONS = ["vaSpouseClaims", "vaSpouseFamily", "vaSpouseCredit"];
+const spouseAsked = (input: EngineInput, personId = "p1") =>
+  new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.questions.filter((id) => SPOUSE_QUESTIONS.includes(id));
+
+/** A person's only W-2 with these wages, Virginia's, the social security and Medicare taxes on them. */
+function setWages(input: EngineInput, amount: number, personId = "p1"): void {
+  Object.assign(input.slips.find((slip) => slip.person === personId && slip.type === "W2")!.boxes, {
+    "1": String(amount), "4": (amount * 0.062).toFixed(2), "5": String(amount), "6": (amount * 0.0145).toFixed(2), "16": String(amount),
+  });
+}
+
+/** Every line of each adult's return and what each return refuses: what a stale answer must leave as it is. */
+function everything(input: EngineInput) {
+  const evaluation = new Evaluation(rules, input);
+  return evaluation.result().people.map((person) => ({
+    person: person.personId,
+    unhandled: person.unhandled,
+    lines: [...rules.lines].filter(([, line]) => line.each !== "dependant").map(([id]) => `${id}=${evaluation.line(person.personId, id).value?.toString() ?? null}`),
+  }));
+}
 
 describe("Virginia's 2026 return", () => {
   it("is prepared beside the federal one for a full-year resident, refusing nothing, and prints", () => {
@@ -367,6 +391,190 @@ describe("Virginia's 2026 return", () => {
     wages(couple, "70000");
     expect(lines(couple, ["VA.ownAgeIncome", "F760.9", "VA.guideline"])).toEqual(["1", "58000", "27320"]);
     expect(unhandled(couple)).toEqual([MARRIED_HOH]);
+  });
+
+  it("asks whether a spouse whose return it doesn't read claims what bars the earned income credit, only where Virginia's credit is $1 or more (SUG-10581, P1)", () => {
+    // va-eic-hoh-spouse-claims-nothing: a married head of household with a federal earned income credit of $3,447.
+    const hoh = caseInput("va-eic-hoh-spouse-claims-nothing.json");
+    delete hoh.answers.p1!.vaSpouseClaims;
+    expect(spouseAsked(hoh)).toEqual(["vaSpouseClaims"]);
+    // At or under the guideline for the family of three ($27,320) the return is already refused: nothing to ask.
+    setWages(hoh, 27320);
+    expect(unhandled(hoh)).toEqual([MARRIED_HOH]);
+    expect(spouseAsked(hoh)).toEqual([]);
+    // Three children and $62,950 of wages: a federal credit of $2 (the EIC Table's footnoted cell), whose 20% is $0, so
+    // the spouse's claims change nothing; $10 a row before, 20% is $2.
+    const three = caseInput("va-low-income-hoh-spouse-family-none.json");
+    delete three.answers.p1!.vaSpouseClaims;
+    three.family.dependants.push({ ...structuredClone(three.family.dependants[0]!), id: "d3", name: "Tess Moreno", birthDate: "2020-06-06" });
+    setWages(three, 62950);
+    const credit = (input: EngineInput) => ["F1040.27a", "VAADJ.16b"].map((id) => new Evaluation(rules, input).line("p1", id).value?.toString());
+    expect(credit(three)).toEqual(["2", "0"]);
+    expect(spouseAsked(three)).not.toContain("vaSpouseClaims");
+    setWages(three, 62900);
+    expect(credit(three)).toEqual(["10", "2"]);
+    expect(spouseAsked(three)).toContain("vaSpouseClaims");
+    // A joint return reads both spouses' claims.
+    expect(spouseAsked(caseInput("va-joint-eic-one-earner.json"))).toEqual([]);
+    // Filing separately with the spouse's Virginia return in this year: asked only when their subtractions aren't worked
+    // out (va-eic-separate-couple-spouse-subtractions), as their age and blindness are read.
+    const couple = caseInput("va-eic-separate-couple-spouse-subtractions.json");
+    delete couple.answers.p1!.vaSpouseClaims;
+    expect(spouseAsked(couple)).toEqual(["vaSpouseClaims"]);
+    couple.answers.p2!.vaSubtractions = false;
+    expect(spouseAsked(couple)).toEqual([]);
+    expect(unhandled(couple, "p2")).toEqual([]);
+    // A spouse in this year who isn't a Virginia resident (North Carolina, working there) may still file a Virginia
+    // part-year or nonresident return, which Taxi doesn't prepare: asked.
+    couple.people.find((person) => person.id === "p2")!.province = "NC";
+    Object.assign(couple.slips.find((slip) => slip.person === "p2" && slip.type === "W2")!.boxes, { "15": "NC" });
+    expect(new Evaluation(rules, couple).line("p2", "VA.files").value?.toString()).toBe("0");
+    expect(spouseAsked(couple)).toEqual(["vaSpouseClaims"]);
+    couple.answers.p1!.vaSpouseClaims = true;
+    expect(["VA.barred", "VAADJ.16b"].map((id) => new Evaluation(rules, couple).line("p1", id).value?.toString())).toEqual(["1", "0"]);
+    expect(unhandled(couple)).toEqual([]);
+  });
+
+  it("names, of a spouse's subtractions, only those that bar the earned income credit, and counts each dependant on the spouse's return, a child of both too (SUG-10729)", () => {
+    // Only Schedule ADJ codes 28, 38 and 39 bar the credits (Va. Code 58.1-339.8(D)); combat zone pay and military
+    // retirement don't. Line 10 of a separate return counts every dependant the spouse claims (58.1-339.8(A)).
+    const claims = rules.questions.get("vaSpouseClaims")!;
+    expect(claims.ask).toContain("the subtraction for Virginia National Guard pay, military basic pay or a federal or state employee's salary (Schedule ADJ code 28, 38 or 39)");
+    expect(claims.help).toContain("or for the salary of a federal or state employee whose total salary from all employment is $15,000 or less (Schedule ADJ codes 28, 38 and 39)");
+    // "Any of them" means the list, so the subtractions that don't count come after the sentence that bars the credit.
+    expect(claims.help).toContain("or the credit for low-income individuals. If your spouse claims any of them, you can't claim Virginia's earned income credit. Other subtractions, such as for combat zone pay or military retirement, don't count.");
+    const family = rules.questions.get("vaSpouseFamily")!;
+    expect(family.ask).toBe("Your spouse had a loss for 2026 as Virginia counts income, or claims any dependants on their own return");
+    expect(family.help).toContain("the dependants your spouse claims on their own return, a child of you both included, with their income");
+  });
+
+  it("asks about a spouse's loss or dependants of their own only where the low-income credit could beat the earned income credit (SUG-10581, P23)", () => {
+    // va-eic-hoh-spouse-claims-nothing at $32,800: the Virginia earned income credit is $600 (20% of $2,999), the credit
+    // for low-income individuals at most min(2 x $300, $1,018 of tax), the same: line 17 takes $600 whatever the
+    // family's VAGI. At $32,850 it is $598, and the low-income credit could beat it.
+    const input = caseInput("va-eic-hoh-spouse-claims-nothing.json");
+    setWages(input, 32800);
+    const lines = (ids: string[]) => ids.map((id) => new Evaluation(rules, input).line("p1", id).value?.toString());
+    expect(lines(["VA.exemptionCount", "VA.tax", "VAADJ.16b"])).toEqual(["2", "1018", "600"]);
+    expect(spouseAsked(input)).toEqual(["vaSpouseClaims"]);
+    setWages(input, 32850);
+    expect(lines(["VAADJ.16b"])).toEqual(["598"]);
+    expect(spouseAsked(input)).toEqual(["vaSpouseClaims", "vaSpouseFamily"]);
+    // When the spouse's claims bar the credits, nothing about the family can change them.
+    input.answers.p1!.vaSpouseClaims = true;
+    expect(spouseAsked(input)).toEqual(["vaSpouseClaims"]);
+    // Filing separately without the spouse, with no earned income credit and tax (va-low-income-separate-spouse-family).
+    const separate = caseInput("va-low-income-separate-spouse-family.json");
+    expect(spouseAsked(separate)).toEqual(["vaSpouseFamily"]);
+    expect(unhandled(separate)).toEqual([SPOUSE_FAMILY]);
+    separate.answers.p1!.vaSpouseFamily = false;
+    expect(unhandled(separate)).toEqual([]);
+  });
+
+  it("asks whether the spouse claims a credit where a full age deduction or an exemption for 65 or older or blind changes the tax (SUG-10581, P1r)", () => {
+    // va-age-full-separate-spouse-credit (89, VAGI $28,000), itemizing a $39,046 mortgage's interest: taxable income
+    // without the $12,000 age deduction and the $800 exemption is $24, whose 2% rounds to $0, so neither benefit
+    // changes the tax. With $39,045 it is $25, whose tax is $1.
+    const input = caseInput("va-age-full-separate-spouse-credit.json");
+    delete input.answers.p1!.vaSpouseCredit;
+    Object.assign(input.answers.p1!, {
+      hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0",
+      mortgageQualifies: "yes", itemCashGifts: "0", itemNoncashGifts: "0",
+    });
+    input.slips.push({ id: "p1-1098-0", person: "p1", type: "F1098", issuer: "Valley Mortgage", boxes: { "1": "39046", "2": "300000" } });
+    const lines = (ids: string[]) => ids.map((id) => new Evaluation(rules, input).line("p1", id).value?.toString());
+    expect(lines(["F760.9", "F760.4", "VA.exemptionsB", "F760.10", "F760.15"])).toEqual(["28000", "12000", "800", "39046", "-12776"]);
+    expect(spouseAsked(input)).toEqual([]);
+    input.slips.find((slip) => slip.type === "F1098")!.boxes["1"] = "39045";
+    expect(lines(["F760.15"])).toEqual(["-12775"]);
+    expect(spouseAsked(input)).toEqual(["vaSpouseCredit"]);
+    // A blind filer under 65, over the guideline for two ($21,640), with tax: the $800 exemption alone. It saves $46
+    // ($1,486 less $1,440), less than the $300 credit a spouse's loss could bring, so the family is asked about too.
+    const blind = caseInput("va-age-full-separate-spouse-credit.json");
+    blind.people[0]!.birthDate = "1980-06-15";
+    blind.answers.p1!.isBlind = true;
+    expect(spouseAsked(blind)).toEqual(["vaSpouseFamily", "vaSpouseCredit"]);
+    expect(unhandled(blind)).toEqual([SPOUSE_CREDIT]);
+    blind.answers.p1!.vaSpouseCredit = false;
+    expect(unhandled(blind)).toEqual([]);
+    // With a federal earned income credit, R3(a) already refuses a blind filer: nothing more to ask.
+    const hoh = caseInput("va-eic-hoh-spouse-claims-nothing.json");
+    delete hoh.answers.p1!.vaSpouseClaims;
+    hoh.answers.p1!.isBlind = true;
+    expect(unhandled(hoh)).toEqual([SENIOR]);
+    expect(spouseAsked(hoh)).toEqual([]);
+    // An income-based age deduction (66) needs the spouse's income: already refused, nothing asked.
+    const senior = caseInput("va-age-full-separate-spouse-credit.json");
+    delete senior.answers.p1!.vaSpouseCredit;
+    senior.people[0]!.birthDate = "1960-06-15";
+    expect(unhandled(senior)).toEqual([SPOUSE_AWAY]);
+    expect(spouseAsked(senior)).toEqual([]);
+  });
+
+  it("asks a filer with the full age deduction and no tax whether a spouse in this year who isn't a Virginia resident claims a credit, where income Virginia subtracts could bring the family under the guideline (SUG-10699, F2)", () => {
+    // va-age-full-separate-nonresident-spouse-low-income without the children, and Max at $25,000: the family's VAGI of
+    // $33,000 is over the guideline for two ($21,640) and Ada's tax is $0. Taxi doesn't take income Virginia subtracts
+    // out of Max's VAGI, so only with such income could his Form 763 claim the credit for low-income individuals.
+    const input = caseInput("va-age-full-separate-nonresident-spouse-low-income.json");
+    delete input.answers.p1!.vaSpouseCredit;
+    input.family.dependants = [];
+    setWages(input, 25000, "p2");
+    const lines = (ids: string[]) => ids.map((id) => new Evaluation(rules, input).line("p1", id).value?.toString());
+    expect(lines(["VA.familyVagi", "VA.guideline", "VA.tax"])).toEqual(["33000", "21640", "0"]);
+    input.answers.p2!.vaSubtractions = true;
+    expect(spouseAsked(input)).toEqual(["vaSpouseCredit"]);
+    input.answers.p2!.vaSubtractions = false;
+    expect(spouseAsked(input)).toEqual([]);
+  });
+
+  it("changes nothing on a stale yes, once its question isn't asked (SUG-10581)", () => {
+    /** The input with the answers, and without them: neither asks them, and every line and refusal is the same. */
+    const stale = (input: EngineInput, answers: Record<string, boolean>, why: string) => {
+      const without = structuredClone(input);
+      for (const id of Object.keys(answers)) delete without.answers.p1![id];
+      Object.assign(input.answers.p1!, answers);
+      for (const id of Object.keys(answers)) expect(spouseAsked(input), why).not.toContain(id);
+      expect(everything(input), why).toEqual(everything(without));
+    };
+    // vaSpouseClaims: no federal earned income credit (living with the spouse), VAGI at or under the guideline, a joint return.
+    const together = caseInput("va-eic-separate-spouse-claims-age.json");
+    together.answers.p1!.livedApartLastSixMonths = false;
+    together.answers.p1!.vaSpouseFamily = false;
+    stale(together, { vaSpouseClaims: true }, "no earned income credit");
+    const under = caseInput("va-eic-hoh-spouse-claims-age.json");
+    setWages(under, 27000);
+    stale(under, { vaSpouseClaims: true }, "at or under the guideline");
+    stale(caseInput("va-joint-eic-one-earner.json"), { vaSpouseClaims: true }, "a joint return");
+    // vaSpouseFamily: the earned income credit beats the low-income credit, at or under the guideline, a joint return.
+    stale(caseInput("va-eic-hoh-spouse-claims-nothing.json"), { vaSpouseFamily: true }, "the earned income credit is larger");
+    const family = caseInput("va-low-income-hoh-spouse-family.json");
+    setWages(family, 32000);
+    stale(family, { vaSpouseFamily: true }, "at or under the guideline");
+    stale(caseInput("va-joint-children.json"), { vaSpouseFamily: true }, "a joint return");
+    // vaSpouseCredit: no age deduction or exemption for 65 or older or blind, at or under the guideline, a joint return.
+    const young = caseInput("va-age-full-separate-spouse-credit.json");
+    delete young.answers.p1!.vaSpouseCredit;
+    young.people[0]!.birthDate = "1980-06-15";
+    young.answers.p1!.vaSpouseFamily = false;
+    stale(young, { vaSpouseCredit: true }, "no age benefits");
+    const low = caseInput("va-age-full-separate-spouse-credit.json");
+    delete low.answers.p1!.vaSpouseCredit;
+    setWages(low, 33000);
+    stale(low, { vaSpouseCredit: true }, "at or under the guideline");
+    stale(caseInput("va-retirees-joint.json"), { vaSpouseCredit: true }, "a joint return");
+    // ... and where the benefits don't change the tax ($24 of taxable income without them), or R3(a) already refuses.
+    const itemizing = caseInput("va-age-full-separate-spouse-credit.json");
+    delete itemizing.answers.p1!.vaSpouseCredit;
+    Object.assign(itemizing.answers.p1!, {
+      hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0",
+      mortgageQualifies: "yes", itemCashGifts: "0", itemNoncashGifts: "0",
+    });
+    itemizing.slips.push({ id: "p1-1098-0", person: "p1", type: "F1098", issuer: "Valley Mortgage", boxes: { "1": "39046", "2": "300000" } });
+    stale(itemizing, { vaSpouseCredit: true }, "no change in the tax");
+    const blindHoh = caseInput("va-eic-hoh-spouse-claims-nothing.json");
+    delete blindHoh.answers.p1!.vaSpouseClaims;
+    blindHoh.answers.p1!.isBlind = true;
+    stale(blindHoh, { vaSpouseCredit: true }, "R3(a) refuses");
   });
 
   it("refuses a federal earned income credit with Schedule 3-A's benefit taken back (R4), and nothing when either is 0", () => {

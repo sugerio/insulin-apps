@@ -1,13 +1,14 @@
 import { DocLink, InApp, type DocTopic } from "./parts.tsx";
 
-// Docs › US tax basics: the background a person needs to prepare a US federal return, and California's and New York's.
+// Docs › US tax basics: the background a person needs to prepare a US federal return, and California's, New York's and
+// Ohio's.
 // General information.
 
 export const usTaxBasics: DocTopic = {
   slug: "us-tax-basics",
   title: "US tax basics",
   summary:
-    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201, Virginia's Form 760 (2026), Washington's capital gains excise tax and Pennsylvania's PA-40, in plain words.",
+    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201, Virginia's Form 760 (2026), Ohio's Form IT 1040 (2026), Washington's capital gains excise tax and Pennsylvania's PA-40, in plain words.",
   group: "tax",
   generalInformation: "us",
   sections: [
@@ -1066,6 +1067,49 @@ export const usTaxBasics: DocTopic = {
             come out after its rules: <b>Finish</b> then names it as not out yet, by the agency that publishes it, and the download holds the forms
             that are out and the worksheet. From 2026, box 20 of a W-2, the locality, is kept as printed for any place (a Pennsylvania municipality or school
             district, say); Taxi works out New York City's and Yonkers' tax only.
+          </InApp>
+        </>
+      ),
+    },
+    {
+      id: "ohio",
+      title: "Ohio's Form IT 1040",
+      body: (
+        <>
+          <p>
+            A full-year resident of Ohio generally files Form IT 1040 with the Ohio Department of Taxation, by the same April 15 deadline.
+            It starts from the federal AGI. Ohio adds interest on other states' bonds, and deducts what it doesn't tax, such as social
+            security benefits, interest on U.S. bonds, military pay earned while stationed outside Ohio and military retirement pay,
+            contributions to a 529 college savings plan (up to $4,000 a year for each beneficiary) and medical and health care expenses it
+            allows. Business income, such as a Schedule C profit, is deducted up to $250,000 ($125,000 married filing separately), and what
+            is left over the deduction is taxed at 3%.
+          </p>
+          <p>
+            Each filer (unless someone else can claim them as a dependent), a spouse on a joint return and each dependent has an exemption
+            ($2,400, $2,150 or $1,900 for 2026, the more the income the less, and none at a modified AGI of $500,000 or more). For 2026 the
+            tax on the rest is $332 plus 2.75% of the amount over $26,050, and none up to $26,050. Ohio's credits include the retirement
+            income, senior citizen, child and dependent care, exemption, joint filing and earned income credits; they lower the tax but
+            aren't paid out beyond it. A couple who file a joint federal return file a joint IT 1040.
+          </p>
+          <p>
+            Many Ohio school districts tax the income of the people who live there, on a separate return, Form SD 100, filed with the
+            department. Many Ohio cities and villages tax wages and business profits too, on a return filed with the city or village, or
+            with the agency that collects its tax, such as the Regional Income Tax Agency (RITA) or the Central Collection Agency (CCA).
+          </p>
+          <InApp>
+            Ohio's 2026 return comes when Taxi offers 2026 for the United States: its rules are ready. For a full-year Ohio resident, Taxi
+            then prepares Form IT 1040 with the Schedules of Adjustments, Business Income, Credits, Dependents and Ohio Withholding. It
+            works out the tax from your federal AGI, with Ohio's deductions for social security, U.S. bond interest, military pay and
+            retirement, 529 contributions and medical expenses, and the retirement income, senior citizen, child care, exemption, joint
+            filing and earned income credits. It asks, on Income, Deductions and Credits, what your Ohio return needs and what it can't
+            handle. It doesn't prepare a part-year or nonresident return, the resident credit for tax paid to another state (Form IT RC),
+            the business income of a business you own through a partnership or corporation, or credits claimed with a certificate, and it
+            stops if you took a lump sum credit on an earlier return, or if a pension from a nonqualified deferred compensation plan or a
+            nongovernmental 457 plan on a W-2 could change the retirement income credit: the return says so, and isn't printed. Nor does it
+            make this year's lump sum retirement or lump sum distribution election, or work out the interest penalty for underpaid estimated
+            tax (Form IT/SD 2210): the worksheet names both once the return's forms print. It tells you about, but doesn't prepare, the school district income tax return
+            (Form SD 100) and your city's or village's income tax return. Ohio's 2026 forms aren't out yet: <b>Finish</b> names Form IT 1040 as not
+            out yet, by the Ohio Department of Taxation, and the worksheet holds its lines.
           </InApp>
         </>
       ),

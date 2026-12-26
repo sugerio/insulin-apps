@@ -98,7 +98,8 @@ When you start a year, you choose Canada or the United States, and you can start
 U.S. citizen living in Canada files both. A US year prepares the federal Form 1040 of a U.S. citizen or resident alien
 for the whole year, and Personal info asks each person's state on December 31, or Outside the United States. For a California resident, Taxi also prepares the California return (Form 540), and for a New York
 resident the New York return (Form IT-201). Virginia's return (Form 760) comes with the 2026 US year, when Returns
-offers it. For another state, Taxi prepares the federal return only, and says to file the state return with other software. A state with no income tax
+offers it. Ohio's 2026 return (Form IT 1040) comes when Taxi offers 2026 for the United States: its rules are ready.
+For another state, Taxi prepares the federal return only, and says to file the state return with other software. A state with no income tax
 return (such as Texas or Florida) needs none.
 
 Pennsylvania's 2026 return (the PA-40) comes when 2026 US returns open: for a full-year Pennsylvania resident, Taxi will

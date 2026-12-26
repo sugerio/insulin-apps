@@ -435,6 +435,19 @@ describe("Virginia's 2026 return", () => {
     expect(unhandled(couple)).toEqual([]);
   });
 
+  it("names, of a spouse's subtractions, only those that bar the earned income credit, and counts each dependant on the spouse's return, a child of both too (SUG-10729)", () => {
+    // Only Schedule ADJ codes 28, 38 and 39 bar the credits (Va. Code 58.1-339.8(D)); combat zone pay and military
+    // retirement don't. Line 10 of a separate return counts every dependant the spouse claims (58.1-339.8(A)).
+    const claims = rules.questions.get("vaSpouseClaims")!;
+    expect(claims.ask).toContain("the subtraction for Virginia National Guard pay, military basic pay or a federal or state employee's salary (Schedule ADJ code 28, 38 or 39)");
+    expect(claims.help).toContain("or for the salary of a federal or state employee whose total salary from all employment is $15,000 or less (Schedule ADJ codes 28, 38 and 39)");
+    // "Any of them" means the list, so the subtractions that don't count come after the sentence that bars the credit.
+    expect(claims.help).toContain("or the credit for low-income individuals. If your spouse claims any of them, you can't claim Virginia's earned income credit. Other subtractions, such as for combat zone pay or military retirement, don't count.");
+    const family = rules.questions.get("vaSpouseFamily")!;
+    expect(family.ask).toBe("Your spouse had a loss for 2026 as Virginia counts income, or claims any dependants on their own return");
+    expect(family.help).toContain("the dependants your spouse claims on their own return, a child of you both included, with their income");
+  });
+
   it("asks about a spouse's loss or dependants of their own only where the low-income credit could beat the earned income credit (SUG-10581, P23)", () => {
     // va-eic-hoh-spouse-claims-nothing at $32,800: the Virginia earned income credit is $600 (20% of $2,999), the credit
     // for low-income individuals at most min(2 x $300, $1,018 of tax), the same: line 17 takes $600 whatever the

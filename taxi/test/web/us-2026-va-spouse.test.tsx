@@ -10,8 +10,8 @@ import { renderApp } from "./support.tsx";
 
 const KEY = "2026-us";
 const CLAIMS =
-  "Your spouse claims Virginia's age deduction, an exemption for 65 or older or blind, a National Guard, military pay or government salary subtraction, or the credit for low-income individuals on their own 2026 return";
-const FAMILY = "Your spouse had a loss for 2026 as Virginia counts income, or claims dependants of their own";
+  "Your spouse claims Virginia's age deduction, an exemption for 65 or older or blind, the subtraction for Virginia National Guard pay, military basic pay or a federal or state employee's salary (Schedule ADJ code 28, 38 or 39), or the credit for low-income individuals on their own 2026 return";
+const FAMILY = "Your spouse had a loss for 2026 as Virginia counts income, or claims any dependants on their own return";
 const CREDIT = "Your spouse claims Virginia's credit for low-income individuals or its earned income credit on their own 2026 return";
 const CREDIT_REFUSED =
   "Your spouse claims Virginia's credit for low-income individuals or its earned income credit, which your family can't claim with your age deduction or your exemption for 65 or older or blind; Virginia lets your family take whichever is better, and Taxi doesn't compare the two yet";

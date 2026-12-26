@@ -289,26 +289,28 @@ questions:
     type: boolean
     module: credits
     ask: >-
-      Your spouse claims Virginia's age deduction, an exemption for 65 or older or blind, a National Guard, military pay
-      or government salary subtraction, or the credit for low-income individuals on their own {year} return
+      Your spouse claims Virginia's age deduction, an exemption for 65 or older or blind, the subtraction for Virginia
+      National Guard pay, military basic pay or a federal or state employee's salary (Schedule ADJ code 28, 38 or 39),
+      or the credit for low-income individuals on their own {year} return
     help: >-
       On their own Virginia return (Form 760, 760PY or 763): the age deduction; the exemption for 65 or older or for the
-      blind; the subtraction for Virginia National Guard pay, military basic pay, or a federal or Virginia state salary
-      of $15,000 or less (Schedule ADJ codes 28, 38 and 39); or the credit for low-income individuals. If your spouse
-      claims any of them, you can't claim Virginia's earned income credit. Your spouse's own Virginia earned income
-      credit doesn't stop yours. Your family may choose which to claim (Virginia lets you take whichever is better, and
-      Taxi doesn't compare them): answer for the returns as you both file them. Answer No if your spouse files no
-      Virginia return.
+      blind; the subtraction for Virginia National Guard pay, for military basic pay, or for the salary of a federal or
+      state employee whose total salary from all employment is $15,000 or less (Schedule ADJ codes 28, 38 and 39); or the
+      credit for low-income individuals. If your spouse claims any of them, you can't claim Virginia's earned income
+      credit. Other subtractions, such as for combat zone pay or military retirement, don't count. Your spouse's own
+      Virginia earned income credit doesn't stop yours. Your family may choose which to claim (Virginia lets you take
+      whichever is better, and Taxi doesn't compare them): answer for the returns as you both file them. Answer No if
+      your spouse files no Virginia return.
     default: false
   vaSpouseFamily:
     type: boolean
     module: credits
-    ask: Your spouse had a loss for {year} as Virginia counts income, or claims dependants of their own
+    ask: Your spouse had a loss for {year} as Virginia counts income, or claims any dependants on their own return
     help: >-
       Virginia's credit for low-income individuals counts your whole family, whatever your filing status: your spouse's
       Virginia adjusted gross income (Form 760, line 9, or worked out as if they filed Form 760 as a resident), which can
-      be a loss, and the dependants your spouse claims on their own return, with their income. Taxi doesn't add these to
-      your return yet. Answer Yes if you aren't sure.
+      be a loss, and the dependants your spouse claims on their own return, a child of you both included, with their
+      income. Taxi doesn't add these to your return yet. Answer Yes if you aren't sure.
     default: false
   vaSpouseCredit:
     type: boolean

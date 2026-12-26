@@ -43,7 +43,8 @@
 "hasRothContribution":false,
 "coveredByPlan":false,
 "wantsPublicBenefit":"yes",
-"publicBenefitEligibleJoint":"yes"
+"publicBenefitEligibleJoint":"yes",
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":true,
@@ -73,7 +74,8 @@
 "died":"no",
 "iraContribution":"6000",
 "hasRothContribution":false,
-"coveredByPlan":false
+"coveredByPlan":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

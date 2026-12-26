@@ -51,7 +51,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "registeredPartnerInCommunityState":false,
-"cashGiftsNot12f":"no"
+"cashGiftsNot12f":"no",
+"medicaidWaiverPayments":false
 },
 "p2":{
 "hasWages":true,
@@ -92,7 +93,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"registeredPartnerInCommunityState":false
+"registeredPartnerInCommunityState":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

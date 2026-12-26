@@ -18,7 +18,8 @@
 "paidOwnSupport":false,
 "filedJointReturn":false,
 "citizenOrResident":true,
-"releasedToOther":false
+"releasedToOther":false,
+"placedInYear":"no"
 }
 }
 ]
@@ -57,7 +58,8 @@
 "registeredPartnerInCommunityState":false,
 "digitalAssets":false,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

@@ -5,6 +5,35 @@ import { assertConfirmation, assertNotSelfDealing, currentState, holderOfTarget,
 
 export type MarkExecutedFields = Omit<api.MarkExecuted, "expectedLedgerSeq" | "expectedDiffSha256">;
 
+/** An agreement completed in Esign: who had boxes, and who of them had none to sign. */
+interface Completed { parties: readonly ("holder" | "company")[]; unsigned: readonly ("holder" | "company")[] }
+
+/** Who completed an agreement in Esign when only one party had boxes: what `completedAttestation` starts with then. */
+const ONLY: Record<"holder" | "company", string> = {
+  holder: "Every box placed was completed in Esign, by the holder; the company signatory had none",
+  company: "Every box placed was completed in Esign, by the company signatory; the holder had none",
+};
+
+/**
+ * What the ledger keeps for a grant executed because every box placed was completed in Esign. It never says the agreement
+ * bears a signature it doesn't: not of a party who had no box, nor of one whose boxes held no signature (`unsigned`), nor
+ * of one the grant no longer waited for, whose signature is on another document (`parties` are those who completed it).
+ */
+export function completedAttestation(signed: api.MarkExecutedSigned, { parties, unsigned }: Completed, usual: string): string {
+  if (signed === "both" && parties.length === 1) {
+    const [by, other] = parties[0] === "holder" ? ["the holder", "the company signatory"] : ["the company signatory", "the holder"];
+    return `Every box placed was completed in Esign, by ${by}; the grant wasn't waiting for ${other}${unsigned.length ? "; no signature box was placed" : ""}`;
+  }
+  if (signed !== "both") return `${ONLY[signed]}${unsigned.includes(signed) ? "; no signature box was placed" : ""}`;
+  if (unsigned.length === 0) return usual;
+  return `Every box placed was completed in Esign; ${unsigned.length > 1 ? "no signature box was placed" : `${unsigned[0] === "holder" ? "the holder" : "the company signatory"} had no signature box`}`;
+}
+
+/** Whose boxes an attestation says were completed. */
+export function attestedBy(attestation: string | null): api.MarkExecutedSigned {
+  return attestation?.startsWith(ONLY.holder) ? "holder" : attestation?.startsWith(ONLY.company) ? "company" : "both";
+}
+
 const PARTY: Record<"holder" | "company", string> = { holder: "the holder's", company: "the company signatory's" };
 
 /**
@@ -30,8 +59,11 @@ function nextStatus(security: engine.SecurityState, signed: api.MarkExecutedSign
  * reverse it; the payload keeps the document's hash, the signature dates and the attestation. It takes effect on the
  * later signature date (or today when none is given), never before the grant's issue date nor before its current
  * execution status, so an exercise on or after that date sees the new status.
+ *
+ * `completed` is the system's, for an agreement completed in Esign in every box placed: that executes the grant, whatever
+ * it still waited for, kept with who had boxes and who of them had none to sign.
  */
-export async function planMarkExecuted(ctx: CommandContext, body: MarkExecutedFields, options: { confirm: boolean }): Promise<{ plan: CommandPlan; documents: CommandDocuments }> {
+export async function planMarkExecuted(ctx: CommandContext, body: MarkExecutedFields, options: { confirm: boolean; completed?: Completed }): Promise<{ plan: CommandPlan; documents: CommandDocuments }> {
   const state = currentState(ctx);
   const security = securityOr404(state, body.securityId);
   await assertNotSelfDealing(ctx, [security.identity.stakeholderId]);
@@ -47,7 +79,7 @@ export async function planMarkExecuted(ctx: CommandContext, body: MarkExecutedFi
   let status: engine.ExecutionStatus = "executed";
   if (!security.executionStatus.startsWith("pending")) {
     plan.violations.push(violation("NOT_EXECUTION_PENDING", `${displayId} is not execution pending`, { securityId: security.identity.id }));
-  } else {
+  } else if (options.completed === undefined) {
     const next = nextStatus(security, body.signed);
     if ("status" in next) status = next.status;
     else plan.violations.push(violation(next.code, next.message, { securityId: security.identity.id }));
@@ -72,16 +104,16 @@ export async function planMarkExecuted(ctx: CommandContext, body: MarkExecutedFi
         ...(body.signatureDates.company !== undefined ? { company: body.signatureDates.company } : {}),
         ...(body.signatureDates.holder !== undefined ? { holder: body.signatureDates.holder } : {}),
       },
-      attestation: body.attestation,
+      attestation: options.completed === undefined ? body.attestation : completedAttestation(body.signed, options.completed, body.attestation),
       document: documents.ref(body.executedAgreementDocumentId),
     },
   });
   // Only the fully signed agreement is the grant's agreement; one signed so far is evidence.
-  plan.documents.push({ documentId: body.executedAgreementDocumentId, role: body.signed === "both" ? "AGREEMENT" : "EVIDENCE", target: { type: "security", id: security.identity.id } });
+  plan.documents.push({ documentId: body.executedAgreementDocumentId, role: status === "executed" ? "AGREEMENT" : "EVIDENCE", target: { type: "security", id: security.identity.id } });
   for (const documentId of body.documentIds) plan.documents.push({ documentId, role: "EVIDENCE", target: { type: "transaction_index", index: 0 } });
   plan.violations.push(...await documents.check(plan.documents, holderOfTarget(state, [])));
   plan.audit = {
-    summary: body.signed === "both" ? `${displayId} marked executed` : `${displayId}: ${PARTY[body.signed]} signature recorded`,
+    summary: body.signed === "both" || status === "executed" ? `${displayId} marked executed` : `${displayId}: ${PARTY[body.signed]} signature recorded`,
     targetType: "security",
     targetId: security.identity.id,
     details: { securityId: security.identity.id, signed: body.signed, executionStatus: status },

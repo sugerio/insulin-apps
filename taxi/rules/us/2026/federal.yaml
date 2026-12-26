@@ -114,11 +114,13 @@ lines:
   # 2025's, with a source that quotes 2026's figures (its formula unchanged).
   S1A.36a:
     label: Enhanced deduction for seniors, for you
-    formula: "if(person.ageDayBefore >= 65, if(answer.hasValidSSN, if(line.US.separate == 1, 0, line.S1A.35), 0), 0)"
+    formula: "if(person.ageDayBefore >= 65, if(answer.hasValidSSN, if(line.US.marriedNotJoint == 1, 0, line.S1A.35), 0), 0)"
     source: >-
       Schedule 1-A (2026), line 42a: you have a valid social security number and were born before January 2, 1962 ("a
-      person is considered to reach age 65 on the day before the person's 65th birthday"). Married filing separately, no
-      deduction: "you must file a joint return with your spouse to claim this deduction"
+      person is considered to reach age 65 on the day before the person's 65th birthday"). Married and not filing a
+      joint return, no deduction: "If you are married, you must file a joint return with your spouse to claim this
+      deduction" (draft 2026 Instructions, Schedule 1-A Part V; IRC 151(d)(5)(C)(v), a married individual within 7703:
+      US.marriedNotJoint)
   S1A.36b:
     label: Enhanced deduction for seniors, for your spouse
     formula: "if(line.US.joint == 1, if(spouse.person.ageDayBefore >= 65, if(spouse.answer.hasValidSSN, line.S1A.35, 0), 0), 0)"

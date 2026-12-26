@@ -1,6 +1,7 @@
 import { api, compareDisplayIds, engine } from "#shared";
 import { notFound } from "../http.ts";
 import { loadEdges, REVERSIBLE_COMMAND_TYPES } from "../ledger/commands/reverse.ts";
+import { lotCertificates, type LotCertificate } from "../certificates/certificates.ts";
 import { dec, echo, ratio, type ReadContext } from "./context.ts";
 
 /**
@@ -10,7 +11,7 @@ import { dec, echo, ratio, type ReadContext } from "./context.ts";
 
 export interface SecurityLookups {
   names: Map<string, string>;
-  certificates: Map<string, { id: string; number: string; status: "ISSUED" | "CANCELLED" | "VOID"; documentId: string | null }>;
+  certificates: Map<string, LotCertificate>;
   txById: Map<string, engine.LedgerTransaction>;
   /** Terms later facts set, per security: one pass over the applied transactions instead of one per security. */
   laterTerms: Map<string, Record<string, unknown>>;
@@ -33,20 +34,13 @@ function laterTerms(state: engine.LedgerState): Map<string, Record<string, unkno
 }
 
 export async function securityLookups(ctx: ReadContext, state: engine.LedgerState): Promise<SecurityLookups> {
-  const [stakeholders, certificates] = await ctx.db.batch([
-    ctx.db.prepare("SELECT id, display_name FROM stakeholders WHERE org_id = ?").bind(ctx.org.id),
-    ctx.db.prepare("SELECT id, security_id, certificate_number, status, document_id, created_at FROM certificates WHERE org_id = ? ORDER BY created_at, id").bind(ctx.org.id),
+  const [{ results: stakeholders }, certificates] = await Promise.all([
+    ctx.db.prepare("SELECT id, display_name FROM stakeholders WHERE org_id = ?").bind(ctx.org.id).all<{ id: string; display_name: string }>(),
+    // The issued certificate wins, otherwise the latest stays as history; a lot no longer outstanding reads VOID.
+    lotCertificates(ctx.db, ctx.org.id, state),
   ]);
-  const names = new Map(((stakeholders?.results ?? []) as { id: string; display_name: string }[]).map((row) => [row.id, row.display_name]));
-  const certificateMap: SecurityLookups["certificates"] = new Map();
-  for (const row of (certificates?.results ?? []) as { id: string; security_id: string; certificate_number: string; status: "ISSUED" | "CANCELLED" | "VOID"; document_id: string | null }[]) {
-    const existing = certificateMap.get(row.security_id);
-    // The issued certificate wins; otherwise the latest one stays as history.
-    if (!existing || existing.status !== "ISSUED") {
-      certificateMap.set(row.security_id, { id: row.id, number: row.certificate_number, status: row.status, documentId: row.document_id });
-    }
-  }
-  return { names, certificates: certificateMap, txById: new Map(ctx.ledger.transactions.map((tx) => [tx.id, tx])), laterTerms: laterTerms(state) };
+  const names = new Map(stakeholders.map((row) => [row.id, row.display_name]));
+  return { names, certificates, txById: new Map(ctx.ledger.transactions.map((tx) => [tx.id, tx])), laterTerms: laterTerms(state) };
 }
 
 /** The issuance payload, merged with what later facts set: a conversion's price, a repricing, an extension. */
@@ -95,14 +89,14 @@ export function boardApprovalOf(ctx: ReadContext, state: engine.LedgerState, sec
  * The legends on a lot: migrated snapshots, then those a new lot names by id in its payload (`x_legend_ids`); a
  * balance lot with none shows its balance source's.
  */
-export async function legendsOf(ctx: ReadContext, state: engine.LedgerState, security: engine.SecurityState, terms: Record<string, unknown>): Promise<{ id: string; name: string }[]> {
+export async function legendsOf(ctx: ReadContext, state: engine.LedgerState, security: engine.SecurityState, terms: Record<string, unknown>): Promise<{ id: string; name: string; text: string }[]> {
   const idsOf = (lot: engine.SecurityState) => ((lot === security ? terms : securityTermsOf(ctx, state, lot)).x_legend_ids as string[] | undefined) ?? [];
   const source = balanceSource(ctx, state, security, (lot) => lot.legends.length > 0 || idsOf(lot).length > 0);
-  const legends: { id: string; name: string }[] = source.legends.map((legend) => ({ id: legend.legendId, name: legend.name }));
+  const legends: { id: string; name: string; text: string }[] = source.legends.map((legend) => ({ id: legend.legendId, name: legend.name, text: legend.text }));
   const legendIds = idsOf(source);
   if (legendIds.length > 0) {
-    const { results } = await ctx.db.prepare("SELECT id, name FROM legends WHERE org_id = ? AND id IN (SELECT value FROM json_each(?))")
-      .bind(ctx.org.id, JSON.stringify(legendIds)).all<{ id: string; name: string }>();
+    const { results } = await ctx.db.prepare("SELECT id, name, text FROM legends WHERE org_id = ? AND id IN (SELECT value FROM json_each(?))")
+      .bind(ctx.org.id, JSON.stringify(legendIds)).all<{ id: string; name: string; text: string }>();
     legends.push(...results);
   }
   return legends;

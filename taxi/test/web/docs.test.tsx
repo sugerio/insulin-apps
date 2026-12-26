@@ -93,6 +93,16 @@ describe("the in-app Docs", () => {
     );
   });
 
+  it("tell someone who printed a 2025 US return with Form 1116 or Form 2555 that it had no AMT or Form 6251, and to fill one in if it is now refused", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const section = screen.getByRole("heading", { level: 2, name: "Living in Canada: both returns" }).closest("section")!.textContent;
+    // A return with an AMT to pay was already refused with either form, and Form 6251 prints only with an AMT to pay
+    // (line 11): a printed return had no Form 6251 to check.
+    expect(section).toMatch(/could leave out an AMT that was due \(Taxi printed such returns only with no AMT, and without Form 6251\)/);
+    expect(section).toMatch(/If it now says it isn't worked out, fill in Form 6251 by the IRS's instructions for lines 7 and 8 to see whether an AMT is due/);
+  });
+
   it("tell someone who printed a 2025 US return with an IRA contribution or student loan interest to check it, and how to correct one filed", async () => {
     await renderApp("/docs/us-tax-basics");
     await screen.findByRole("heading", { level: 1, name: "US tax basics" });
@@ -170,6 +180,14 @@ describe("the in-app Docs", () => {
     expect(text).toMatch(/A grandparent or stepparent who lived with you until they died makes you head of household only when their months say so/);
     expect(text).toMatch(/A grandparent or stepparent qualifies you only by living with you more than half the year, or, if they died during it, more than half of the part of it they were alive/);
     expect(text).toMatch(/proof that you or your spouse paid at least \$600 of the child's support/);
+  });
+
+  it("say where a 1099-INT's bond premium goes: taxable interest on Schedule B, a tax-exempt bond's on line 2a", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = screen.getByRole("article").textContent;
+    expect(text).toMatch(/boxes 11 and 12 lower the taxable interest on Schedule B, and box 13, on a tax-exempt bond, the tax-exempt interest on Form 1040, line 2a/);
+    expect(text).not.toMatch(/boxes 11 to 13\) lowers the interest on Schedule B/);
   });
 
   it("say on Personal info how to count the months of someone who died in the tax year", async () => {

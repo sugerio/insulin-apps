@@ -37,10 +37,12 @@
 "hsaDistributions":"2400",
 "hsaNonMedical":"no",
 "hsaOtherCases":"no",
+"hsaArcherMsa":"no",
 "registeredPartnerInCommunityState":false,
 "digitalAssets":false,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

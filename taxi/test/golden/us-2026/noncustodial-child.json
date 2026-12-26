@@ -23,7 +23,8 @@
 "fullTimeStudent":false,
 "disabled":false,
 "releasedToYou":"no",
-"livedWithOther":"taxpayer"
+"livedWithOther":"taxpayer",
+"placedInYear":"no"
 }
 }
 ]
@@ -59,7 +60,8 @@
 "registeredPartnerInCommunityState":false,
 "digitalAssets":false,
 "died":"no",
-"hasMarketplace":false
+"hasMarketplace":false,
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

@@ -107,7 +107,8 @@ describe('holder security detail', () => {
     harness = await readHarness({ emails: { S24: 'former@example.test', S04: 'employee@example.test' } })
     // Early-exercised shares that vest: no 83(b) on record is "not recorded", never "not required".
     expect((await detail('CS-4', 'former@example.test')).detail).toEqual({
-      family: 'STOCK', pricePerShare: '0.31', form: 'uncertificated', legends: [], holdingStartDate: null,
+      // Outstanding shares: their stock certificate is current (Cap Table generates it at the first download).
+      family: 'STOCK', pricePerShare: '0.31', form: 'certificate', certificate: { number: 'CS-4', current: true }, legends: [], holdingStartDate: null,
       election83b: { status: 'NOT_RECORDED', filedOn: null },
       repurchase: { price: '0.31', window: { period: '90', unit: 'DAYS' }, lastDate: '2026-12-14', status: 'open' },
       origin: { kind: 'exercise', from: 'OPT-17' },
@@ -116,7 +117,7 @@ describe('holder security detail', () => {
       harness, harness.owner, `/stakeholders/${harness.id('S04')}/preview/securities/${harness.id('CS-7')}`,
     )).detail).toMatchObject({
       // Exercise shares never vested over time: no 83(b) applies.
-      family: 'STOCK', form: 'uncertificated', election83b: null, origin: { kind: 'exercise', from: 'OPT-1' },
+      family: 'STOCK', form: 'certificate', certificate: { number: 'CS-7', current: true }, election83b: null, origin: { kind: 'exercise', from: 'OPT-1' },
     })
   })
 
@@ -128,7 +129,7 @@ describe('holder security detail', () => {
     })
     // Restricted stock of a holder still with the company: the right is described, not dated, and no 83(b) is on record.
     expect((await detail('RSA-1', 'holder@example.test')).detail).toMatchObject({
-      family: 'STOCK', form: 'uncertificated', origin: null, election83b: { status: 'NOT_RECORDED', filedOn: null },
+      family: 'STOCK', form: 'certificate', origin: null, election83b: { status: 'NOT_RECORDED', filedOn: null },
       repurchase: { price: '0.01', window: { period: '30', unit: 'DAYS' }, lastDate: null, status: null },
     })
     // An imported grant whose source had no board approval date, with acceleration terms in the agreement's words.

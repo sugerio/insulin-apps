@@ -39,7 +39,8 @@
 "caEstimatedPayments":"0",
 "registeredPartnerInCommunityState":false,
 "digitalAssets":false,
-"died":"no"
+"died":"no",
+"medicaidWaiverPayments":false
 }
 },
 "slips":[

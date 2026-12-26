@@ -217,6 +217,23 @@ describe("the in-app Docs", () => {
     expect(us2026).not.toMatch(/For now, Taxi doesn't work out a 2026 care credit/);
   });
 
+  it("say what Virginia's return asks about a spouse whose return Taxi doesn't read, and what it refuses, in the app and in the public docs (SUG-10595)", async () => {
+    const said = [
+      /it asks whether the spouse claims, on their own return, the age deduction, an exemption for 65 or older or blind, the subtraction for Virginia National Guard pay, military basic pay or a federal or state employee's salary, or the low-income credit, when your return would get the Virginia earned income credit: a yes means no Virginia earned income credit/,
+      /when the spouse had a loss or claims dependants on their own return, and the low-income credit could then be larger than the Virginia earned income credit, or than what the married person's own age deduction or 65 or older or blind exemption saves/,
+      /or of someone filing separately whose spouse in Taxi isn't a Virginia resident, who claims the age deduction or the 65 or older or blind exemption, when it changes their tax, while the spouse claims the low-income credit or the Virginia earned income credit/,
+      /a spouse filing separately in Taxi who isn't a Virginia resident, or whose subtractions it doesn't work out/,
+      /a married couple gets the Virginia earned income credit or the low-income credit, not one of each/,
+      /the subtractions for Virginia National Guard pay, military basic pay or the salary of a federal or state employee whose total salary from all employment is \$15,000 or less, a spouse's separate return included/,
+    ];
+    await renderApp("/docs/us-tax-basics");
+    const section = ((await screen.findByRole("heading", { level: 2, name: "Virginia's Form 760 (2026)" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    for (const each of said) expect(section).toMatch(each);
+    const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8");
+    const virginia = markdown.slice(markdown.indexOf("## Virginia's Form 760 (2026)"), markdown.indexOf("\n## ", markdown.indexOf("## Virginia's Form 760 (2026)") + 1)).replace(/\s+/g, " ");
+    for (const each of said) expect(virginia).toMatch(each);
+  });
+
   // California's and New York's agencies haven't confirmed whether a return printed on their own forms needs their
   // approval, and the Docs say so where they say Taxi prints on them (SUG-8457).
   const CAUTION = "California's Franchise Tax Board and New York's Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs their approval: Finish and the worksheet say so.";

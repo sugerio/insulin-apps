@@ -157,14 +157,14 @@ brings nothing over and says why.
 This part is about the United States. A U.S. citizen or resident files Form 1040 for each calendar year with the IRS
 (the Internal Revenue Service). It reports income, takes deductions and credits, and works out the federal tax. Each
 state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York (for
-2026, of Virginia, Ohio or Pennsylvania too), and prints them on the IRS's and the state's own forms. California's
+2026, of Virginia, Ohio, Pennsylvania or Colorado too), and prints them on the IRS's and the state's own forms. California's
 Franchise Tax Board and New York's Department of Taxation and Finance haven't confirmed whether a return printed this
 way (their own forms, filled in by Taxi) needs their approval: Finish and the worksheet say so. The Virginia Department
-of Taxation, the Ohio Department of Taxation and the Pennsylvania Department of Revenue haven't confirmed whether a
-return printed this way needs their approval either: Finish and the worksheet say so once every 2026 form of the
-return, the state's and the IRS's, is out and Taxi prints them. Each of the five agencies approves returns or forms that
-software prints for it (Ohio's, paper returns with a 2D barcode, which Taxi doesn't add), and none says whether its own
-form, filled in by software, needs that approval.
+of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue and the Colorado Department of
+Revenue haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say
+so once every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the six agencies
+approves returns or forms that software prints for it (Ohio's, paper returns with a 2D barcode, which Taxi doesn't add),
+and none says whether its own form, filled in by software, needs that approval.
 
 - **The deadline.** The return and any tax you owe are due on April 15 of the year after the tax year, the regular due
   date. When a deadline falls on a Saturday, a Sunday or a legal holiday in the District of Columbia (Emancipation Day,
@@ -563,6 +563,28 @@ form, filled in by software, needs that approval.
   restricted tax credits, and says so. It only estimates the Working Pennsylvanians Tax Credit. Taxi tells you about,
   but doesn't prepare, the local earned income tax return and Philadelphia's Wage, School Income and Net Profits Taxes.
   Until the 2026 PA-40 is out (expected from late January 2027), Finish names it as not out yet.
+- **Colorado's Form DR 0104 (2026).**
+  A full-year Colorado resident files Form DR 0104 with the Colorado Department of Revenue when they must file a federal
+  return or owe Colorado tax, by the same April 15 deadline. Colorado starts from federal taxable income, entered as a
+  negative amount if it is one, adds back what it doesn't allow, subtracts what it exempts, and taxes the rest at one
+  rate (4.4% for 2026). For 2026 it adds back the federal overtime deduction (not the tips deduction), the state income
+  tax someone who itemizes deducted, and, at federal AGI over $300,000, all but $1,000 ($2,000 filing jointly) of the
+  standard or itemized deduction. It subtracts interest on U.S. obligations, contributions to a CollegeInvest 529
+  account, charitable gifts for someone who doesn't itemize, and from 55 social security and pensions: at 65 or older
+  all taxable social security and up to $24,000 of pensions and IRA distributions less it; from 55 to 64, up to $20,000
+  of both (all taxable social security at AGI of $75,000 or less, $95,000 filing jointly). Its child tax credit (up to
+  $1,200 for each child under 6), child care credit (70% of the federal credit before its tax limit, at AGI of $60,000
+  or less) and earned income credit (25% of the federal credit, also for ITIN filers and some workers under 25) are
+  paid out beyond the tax. Denver, Glendale, Greenwood Village and Sheridan charge an occupational privilege tax for each month someone
+  works in the city, withheld from an employee's pay and paid to the city by the self-employed: it isn't part of the
+  Colorado return.
+  In Taxi, for 2026, a full-year Colorado resident gets Form DR 0104 with its subtractions schedule (DR 0104AD), its
+  credit schedule (DR 0104CR) and the child tax credit (DR 0104CN), child care credit (DR 0347) and ITIN earned income
+  credit (DR 0104TN) forms. It doesn't prepare a part-year or nonresident return (DR 0104PN), the credit for tax paid
+  to another state, other Colorado additions, subtractions or credits, Colorado's alternative minimum tax, or a return
+  Colorado requires to be filed electronically (more than five dependants, or CollegeInvest contributions for more than
+  one beneficiary), and says so. Taxi tells you about, but doesn't prepare, the cities' occupational privilege taxes
+  when you're self-employed. Until the 2026 DR 0104 is out (from January 2027), Finish names it as not out yet.
 - **Community property.**
   In Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington and Wisconsin, income a married
   couple, or registered domestic partners with a home in California, Nevada or Washington, has while their permanent
@@ -715,11 +737,11 @@ an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave lin
 can bill you.
 
 In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's
-Form IT-201, Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's PA-40 for their residents, worked out with the
-2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out yet, and Taxi prints on none of
+Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40 and Colorado's Form DR 0104 for their
+residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out yet, and Taxi prints on none of
 them yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
 California's Franchise Tax Board, New York's Department of Taxation and Finance, the Virginia and Ohio Departments of
-Taxation, the Pennsylvania Department of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
+Taxation, the Pennsylvania and Colorado Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
 1040, line 27a, 28 or 29), and New York's Form IT-225 when it subtracts qualified tips (Form IT-201, line 31). The download is the worksheet alone until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says

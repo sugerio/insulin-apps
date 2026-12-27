@@ -49,9 +49,9 @@ export const gettingStarted: DocTopic = {
             (New York's amounts with a minus sign for a loss and no commas, as New York asks). California's Franchise Tax Board and New York's
             Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs
             their approval: Finish and the worksheet say so.
-            For 2026, it also prepares Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's PA-40 for their full-year residents.
-            The Virginia Department of Taxation, the Ohio Department of Taxation and the Pennsylvania Department of Revenue haven't confirmed
-            whether a return printed this way needs their approval either: Finish and the worksheet say so once every 2026 form of the return,
+            For 2026, it also prepares Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40 and Colorado's Form DR 0104 for their
+            full-year residents. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue
+            and the Colorado Department of Revenue haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say so once every 2026 form of the return,
             the state's and the IRS's, is out and Taxi prints them.
             For another state, it prepares the federal return only. A state's return is a full-year resident's: it says so, and isn't printed,
             for a part-year resident or nonresident, state tax withheld for another state, or a couple filing jointly who lived in two states. For a
@@ -78,8 +78,8 @@ export const gettingStarted: DocTopic = {
           <p>
             <b>Tax years:</b> Taxi prepares 2025 and 2026 returns, for Canada and for the United States. For 2026, that is the T1 with every
             province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return (Form 1040), with California's
-            Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's PA-40 for their residents, worked out
-            with the 2026 rules. A new tax year opens one country at a time,
+            Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40 and Colorado's Form DR 0104 for
+            their residents, worked out with the 2026 rules. A new tax year opens one country at a time,
             once all of its rules for that country are in: until then <b>Returns</b> doesn't offer it there. Each year prints only on its own
             year's forms, never on an earlier year's. The agencies put out a year's forms from December to February, so while some of the forms
             your return needs aren't out yet, <b>Finish</b> says it isn't ready to file and names each one by agency (the IRS, California's

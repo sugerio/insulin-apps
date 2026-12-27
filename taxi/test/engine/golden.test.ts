@@ -130,6 +130,19 @@ const ALWAYS_ZERO: Record<string, string> = {
   // (test/engine/ohio.test.ts checks each says so and stops the printing).
   "OH.scope": "situations Ohio's return doesn't handle (ST.scope, Ohio's refusals and the spouse's): zero, or says so",
   "OH.ownScope": "the Ohio refusals of the person's own facts: zero, or says so",
+  // Colorado (2026, rules/us/2026/states/co/scope.yaml): each COSCOPE line is zero, or says what the DR 0104 doesn't
+  // handle (test/engine/colorado.test.ts checks each says so and stops the printing).
+  "COSCOPE.return": "situations Taxi's Colorado return doesn't handle: zero, or says so",
+  "COSCOPE.retirement": "retirement income Colorado subtracts on its own terms (DR 0104AD lines 3 to 8, 14 and 15): zero, or says so",
+  "COSCOPE.additions": "other Colorado additions (DR 0104 lines 6, 7 and 9): zero, or says so",
+  "COSCOPE.subtractions": "other Colorado subtractions (DR 0104AD): zero, or says so",
+  "COSCOPE.collegeInvest": "CollegeInvest contributions for more than one beneficiary: zero, or says so",
+  "COSCOPE.credits": "other Colorado credits (DR 0104CR): zero, or says so",
+  "COSCOPE.amt": "Colorado alternative minimum tax (DR 0104AMT): zero, or says so",
+  "COSCOPE.dependants": "more than five dependants, which Colorado requires to be filed electronically: zero, or says so",
+  // Colorado's QBI deduction addback (SUG-9739 §3, §10): AGI over $500,000 ($1,000,000 jointly) with Form 8995, the only
+  // QBI form Taxi prepares, which needs taxable income before the deduction of $201,775 or less ($403,550 jointly).
+  "CO104.3": "the qualified business income deduction added back on the DR 0104 at AGI over $500,000: zero in Taxi's scope (test/engine/colorado.test.ts)",
 };
 
 /** A pattern that matches exactly these line ids. */

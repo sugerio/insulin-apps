@@ -91,6 +91,30 @@ describe("the Sharing page", () => {
     expect(screen.getByRole("button", { name: "Cancel" }).parentElement!.className).toMatch(/\bflex-wrap\b/);
   });
 
+  it("lays out the page and the share form by the room each has, which Settings' column takes from", async () => {
+    // jsdom lays nothing out, so this checks the classes that do. On a computer Settings' column sits beside the
+    // navigation, so a screen width (a viewport breakpoint such as lg: or sm:) says little about the page's: at 1024px
+    // lg: left People with access a 160px column, and at 768px sm: squeezed the e-mail field to nothing and pushed Share
+    // out of its card. Each grid's own container decides (a container query).
+    await renderApp("/sharing", { seed });
+    const people = await screen.findByRole("heading", { name: "People with access" });
+    const roles = screen.getByRole("heading", { name: "What each role can do" });
+    let columns = people.parentElement!;
+    while (!columns.contains(roles)) columns = columns.parentElement!;
+    const form = screen.getByLabelText("E-mail address").closest("form")!;
+    const classes = (element: Element) => element.className.split(/\s+/);
+    const switches = (element: Element) => classes(element).filter((name) => name.includes("grid-cols-"));
+    // Two columns only from a 768px page, so People with access keeps at least 448px beside the roles' 300px.
+    expect(classes(columns)).toContain("grid");
+    expect(switches(columns)).toEqual(["@3xl:grid-cols-[minmax(0,1fr)_300px]"]);
+    expect(columns.parentElement!.closest("[class~='@container']")).toBeTruthy();
+    // Three columns only from a 448px form, so the e-mail field keeps about 180px beside the role and Share.
+    expect(classes(form)).toContain("grid");
+    expect(switches(form)).toEqual(["@md:grid-cols-[minmax(0,1fr)_180px_auto]"]);
+    const container = form.parentElement!.closest("[class~='@container']");
+    expect(container !== null && form.closest("[data-slot=card]")!.contains(container)).toBe(true);
+  });
+
   it("lists the profiles shared with you, to open", async () => {
     const assign = vi.spyOn(browser, "assign").mockImplementation(() => {});
     const { server } = await renderApp("/sharing", {

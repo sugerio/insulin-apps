@@ -82,6 +82,13 @@ const ALWAYS_ZERO: Record<string, string> = {
   "CALSCOPE.coverage": "the health coverage penalty (FTB 3853): zero, or says so",
   "CALSCOPE.youngChild": "the Young Child Tax Credit with no earned income: zero, or says so",
   "CALSCOPE.hsa": "medical expenses paid from an HSA that Schedule CA, Part II, line 4, column C doesn't take (some not counted under IRC 213, or the limitation's two readings): zero, or says so (us-2026 ca-hsa-medical-*-refused.json)",
+  // 2026 (rules/us/2026/states/ca/schedule-ca.yaml): Schedule CA items asked as a yes/no and refused on a Yes (SUG-9214).
+  "CALSCOPE.scheduleCa": "Schedule CA (540) items this app doesn't ask about: zero, or says so",
+  "CALSCOPE.onlyItemized": "itemized deductions California allows that this app doesn't work out: zero, or says so (us-2026 ca-only-itemized-deductions-refused.json)",
+  "CALSCOPE.movingOrAlimony": "moving expenses for a new job, and alimony paid or received, that California counts: zero, or says so (us-2026 ca-moving-expenses-refused.json)",
+  "CALSCOPE.usObligations": "dividends and interest from U.S. obligations California doesn't tax: zero, or says so (us-2026 ca-us-obligation-fund-dividends-refused.json)",
+  "CALSCOPE.wageDifferences": "wage, business and treaty items California taxes differently: zero, or says so (us-2026 ca-ihss-wages-refused.json)",
+  "CALSCOPE.basisDifferences": "a California basis or carryover that differs from the federal one: zero, or says so (us-2026 ca-ira-basis-difference-refused.json)",
   "CALSCOPE.kiddie": "a child's unearned income taxable by California over $2,700 (form FTB 3800), from 2026: zero, or says so (us-2026 ca-ftb3800-other-state-bonds.json)",
   "CALSCOPE.credits": "Form 540 line 43's Joint Custody and Senior Head of Household credits and the prior year AMT credit (FTB 3510), from 2026: zero, or says so (us-2026 ca-joint-custody-hoh-credit.json, ca-senior-hoh-credit.json, ca-prior-year-amt-credit.json)",
   // New York: each NYSCOPE line is zero, or says what the New York return doesn't handle (test/engine/new-york.test.ts).

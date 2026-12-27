@@ -57,10 +57,14 @@
 "hasOtherInterest":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
+"caOnlyItemized":false,
+"caMovingOrAlimony":false,
+"caWageDifferences":false,
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
 "caJointCustody":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"caBasisDifferences":false
 }
 },
 "slips":[

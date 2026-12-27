@@ -84,7 +84,7 @@ Run from `taxi/` unless noted.
 | `src/app/server/lib/` | `identity.ts` (the platform's headers, the only reader of them, and the profile a request opens), `sharing.ts` (profiles, shares and the e-mail through the platform's mail relay), `people.ts` (D1 reads and writes of the people and years, the issues of a year), `returns.ts` (answers and slips), `workspace.ts` (a year's answers and slips, the engine input, each step's state), `estimate.ts`, `documents.ts` (uploads, reading again and deleting: checks, D1 chunks, duplicates, matching slips to people), `reader.ts` (the Claude call: prompt from slips.yaml and the reading notes in year.yaml, structured output; tests inject a reader with recorded answers), `ai.ts` (the reader with the app's secret `TAXI_ANTHROPIC_API_KEY`, at most 100 files a day per profile: each read first claims a row in `ai_reads`, in one statement that counts the day), `usage-metrics.ts` (the hourly report), `test-years.ts` (`TAXI_TEST_OPEN_YEARS`, the years a local or test stack opens besides `OPEN`, and `onLocalStack`, the dev server or a local gateway, which production never is), `http.ts` (errors, JSON bodies) |
 | `src/app/db/` | `schema.ts`, `client.ts`, `migrations/` (generated) |
 | `src/app/router.tsx`, `src/app/pages/`, `src/app/components/` | The React app: Returns (`/returns`, with Start a year), Profile (`/profile`, the people), Sharing (`/sharing`), one person's return (`/returns/:year/:personId/:step`, by the year's key, framed by `YearFrame.tsx`: the year, its estimate and slips, the open return and the switcher; an old `/returns/:year/:step` link, or a bare year, opens at the year's key), Docs; `PeopleEditor.tsx` holds the people list and the picker of who is in a year |
-| `src/app/components/AppLayout.tsx`, `src/app/lib/navigation.ts`, `lib/platform.ts`, `lib/profile.ts` | The shell: the navigation and Docs (no Settings: a personal app has none), the profile switcher in the organization switcher's place, and the person; `lib/profile.ts` keeps the profile chosen in this browser and adds `?profile=` to API calls |
+| `src/app/components/AppLayout.tsx`, `src/app/lib/navigation.ts`, `lib/platform.ts`, `lib/profile.ts` | The shell: the navigation, Docs and Settings (its level 2: Sharing, then the settings pages `/__insulin/me` gives, `settingsPages`), the profile switcher in the organization switcher's place, and the person; `lib/navigation.ts` parses the manifest (`NAVIGATION`) and splits it into level 1 and Settings' items; `lib/profile.ts` keeps the profile chosen in this browser and adds `?profile=` to API calls |
 | `src/app/pages/docs/`, `components/Docs.tsx` | The in-app Docs: one static TSX file per topic |
 | `docs/public/` | The public docs at `insulinapps.com/docs/taxi/` |
 | `test/server/stored-size.test.ts` | Taxi's size budget: the files the platform stores, counted as `check-insulin-app.mjs` counts them, stay within 24 MiB and 2,900 files, under Taxi's allowance of 25 MiB and 3,000 files (`insulin.storage` in `package.json`). A change that crosses it makes the stored files smaller first, or brings a new measured forecast |
@@ -151,8 +151,9 @@ the Insulin template and stay byte-identical to it (`test/server/framework-templ
   `x-suger-organization-id`, and no organization role, member lookup or app permissions. Taxi ignores the app role:
   the person is known by `x-suger-user-email` (trimmed, lower case; without one, 401), and their role comes from the
   profile they open (`openProfile` in `identity.ts`). There is no `insulin.permissions` (no custom roles), no
-  integration, API client or Settings page, and AI agents can't connect yet (the gateway refuses MCP for a personal
-  app).
+  integration or API client, none of the platform's settings pages (Settings in the navigation holds only Taxi's own
+  Sharing page, until `/__insulin/me` gives Taxi another), and AI agents can't connect yet (the gateway refuses MCP
+  for a personal app).
 - **The profile's owner is the tenant.** Every row's `org_id` holds the owner's lower-case e-mail address (the column
   kept its name; the TypeScript property is `owner`), and every statement names it, from the profile the request opens:
   the caller's own, or `?profile=<id>` naming one shared with them (`profile_shares`). An id that isn't theirs or
@@ -215,10 +216,18 @@ in `src/app/components/ui/` (add one by copying it from shadcn/ui), `cn()` from 
 Every Insulin app has the two-level, collapsible navigation of
 [DESIGN.md §3.2](../.github/hosting/DESIGN.md): the organization switcher, its sections from `insulin.navigation` in
 `package.json`, then Docs and Settings (People, Integrations, API access, Connect AI, which link to the gateway's
-pages), and the person at the bottom; each level collapses to icons. Taxi, a personal app (DESIGN.md §2.6), puts the
-profile switcher (your returns, and the profiles shared with you) in the organization switcher's place and has no
-Settings, so no second level: its sections are Returns, Profile and Sharing, then Docs. Docs is added by the shell and
-never in the manifest. A manifest icon must be one `lib/navigation.ts` (`NAV_ICONS`) and `components/Icon.tsx` draw.
+pages), and the person at the bottom; each level collapses to icons. A manifest item with `"section": "settings"` is
+one of the app's own settings items instead (no children or group, at most 4, never under `/settings/*`): it is listed
+first in Settings' level 2, before those four, in the app and on the gateway's settings pages. A personal app has no
+People, and links only the settings pages `/__insulin/me` gives it. Taxi, a personal app (DESIGN.md §2.6), puts the
+profile switcher (your returns, and the profiles shared with you) in the organization switcher's place. Its level 1 is
+Returns and Profile, then Docs and Settings; Settings' level 2 is Sharing (`/sharing`, a settings item), then
+Integrations, API access and Connect AI only as `/__insulin/me` gives them (none yet). Settings is drawn only when its
+level 2 has an entry for the person's role, links to the first, and is never a page of the app's. Pages are matched
+against every item the role sees (`visibleNavigation`), so `/sharing` reads Settings › Sharing. Docs and Settings are
+added by the shell and never in the manifest. `lib/navigation.ts`'s schema accepts no manifest that
+`.github/scripts/list-apps.mjs` refuses (`test/shared/navigation.test.ts`). A manifest icon must be one
+`lib/navigation.ts` (`NAV_ICONS`) and `components/Icon.tsx` draw.
 
 ## Public repository
 

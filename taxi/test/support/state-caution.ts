@@ -3,7 +3,9 @@
 // approval. California and New York (SUG-8457): FTB Pub 1345, New York's Pub 75. Virginia, Ohio and Pennsylvania
 // (SUG-10745's verdicts): Virginia's 2026 Tax Software Provider Letter of Intent, Ohio's Approved Software Products and
 // Pennsylvania's Approved Forms Software Vendors. Georgia (SUG-8434, SUG-7137): its 2026 Print and Electronic Returns
-// Letter of Intent. Illinois gets none: its substitute forms rule exempts a copy of its public form (SUG-7133).
+// Letter of Intent. New Jersey (SUG-10763 §2.1; Chengjun Yuan's card c2f39cee on SUG-10770): the Division of Taxation
+// approves software "to produce the paper 2025 Income Tax Forms, NJ-1040" after testing it. Illinois gets none: its
+// substitute forms rule exempts a copy of its public form (SUG-7133).
 export const CAUTIONS = {
   CA: "The Franchise Tax Board hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
   NY: "The New York State Department of Taxation and Finance hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
@@ -11,12 +13,13 @@ export const CAUTIONS = {
   OH: "The Ohio Department of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
   PA: "The Pennsylvania Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
   GA: "The Georgia Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
+  NJ: "The New Jersey Division of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
 } as const;
 
 /**
  * The years whose rules have each state's entry: California's and New York's in 2025 (rules/us/2025/states.yaml) and
- * 2026 (their own folders), Virginia's, Ohio's, Pennsylvania's and Georgia's in 2026 only (rules/us/2026/states/va/,
- * oh/, pa/, ga/).
+ * 2026 (their own folders), Virginia's, Ohio's, Pennsylvania's, Georgia's and New Jersey's in 2026 only
+ * (rules/us/2026/states/va/, oh/, pa/, ga/, nj/).
  */
 export const CAUTION_YEARS: Record<keyof typeof CAUTIONS, readonly number[]> = {
   CA: [2025, 2026],
@@ -25,6 +28,7 @@ export const CAUTION_YEARS: Record<keyof typeof CAUTIONS, readonly number[]> = {
   OH: [2026],
   PA: [2026],
   GA: [2026],
+  NJ: [2026],
 };
 
 /** What every caution says, whichever the agency. */

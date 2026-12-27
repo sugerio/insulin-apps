@@ -105,6 +105,92 @@ const names = (field: string): Record<string, IrsPlace> => ({ names: { field, la
  * the other boxes Taxi doesn't know stay for the person to fill in.
  */
 const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
+  // New Jersey's NJ-1040 (nj.gov): its fields' names don't say their line, so its amounts are read as rows of
+  // one-character boxes by the line number printed beside them (digitRows), but for lines 37a to 37c, printed as "37a"
+  // with no point and no number beside 37b and 37c, named by their first box. Lines 1 to 12 are its filing status ovals,
+  // the exemptions' ovals and the number of each, and each exemption's amount; line 14's table, the dependents' names
+  // and birth years (their SSNs, and the oval for one without health insurance, stay for the person).
+  NJ1040: {
+    single: { field: "Group1#1", label: "Group1" },
+    joint: { field: "Group1#2", label: "Group1" },
+    separate: { field: "Group1#3", label: "Group1" },
+    hoh: { field: "Group1#4", label: "Group1" },
+    qss: { field: "Group1#5", label: "Group1" },
+    regularYou: { field: "Check Box39", label: "Check Box39" },
+    regularSpouse: { field: "Check Box40", label: "Check Box40" },
+    seniorYou: { field: "Check Box41", label: "Check Box41" },
+    seniorSpouse: { field: "Check Box42", label: "Check Box42" },
+    blindYou: { field: "Check Box43", label: "Check Box43" },
+    blindSpouse: { field: "Check Box44", label: "Check Box44" },
+    veteranYou: { field: "Check Box45", label: "Check Box45" },
+    veteranSpouse: { field: "Check Box46", label: "Check Box46" },
+    regularCount: { field: "Domestic", label: "Domestic", count: true },
+    seniorCount: { field: "undefined_9", label: "undefined_9", count: true },
+    blindCount: { field: "undefined_10", label: "undefined_10", count: true },
+    veteranCount: { field: "undefined_11", label: "undefined_11", count: true },
+    // Lines 10 to 12 give each number two boxes: a count ends in the second, as line 6's in its one box.
+    childrenCount: { field: "undefined_12", label: "undefined_12", count: true },
+    otherCount: { field: "undefined_13", label: "undefined_13", count: true },
+    collegeCount: { field: "undefined_14", label: "undefined_14", count: true },
+    "6": { field: "x  1000", label: "x  1000", count: true },
+    "7": { field: "x  1000_2", label: "x  1000_2", count: true },
+    "8": { field: "x  1000_3", label: "x  1000_3", count: true },
+    "9": { field: "x  6000", label: "x  6000", count: true },
+    "10": { field: "x  1500", label: "x  1500", count: true },
+    "11": { field: "x  1500_2", label: "x  1500_2", count: true },
+    "12": { field: "x  1000_4", label: "x  1000_4", count: true },
+    ...Object.fromEntries([1, 2, 3, 4].map((row) => [`name@${row}`, { field: `Last Name First Name Middle Initial ${row}`, label: "Last Name First Name Middle Initial" }])),
+    "birthYear@1": { field: "Birth Year", label: "Birth Year", cells: ["Text60", "Text61", "Text62"] },
+    "birthYear@2": { field: "Text70", label: "Text70", cells: ["Text71", "Text72", "Text73"] },
+    "birthYear@3": { field: "Text80", label: "Text80", cells: ["Text81", "Text82", "Text83"] },
+    "birthYear@4": { field: "Text90", label: "Text90", cells: ["Text91", "Text92", "Text93"] },
+    "37a": { field: "38b Block", label: "38b Block", digits: true },
+    "37b": { field: "264", label: "264", digits: true },
+    "37c": { field: "271", label: "271", digits: true },
+    // Line 40b's ovals: homeowner, tenant or both, with line 40a.
+    homeowner: { field: "Group182#1", label: "Group182" },
+    tenant: { field: "Group182#2", label: "Group182" },
+    both: { field: "Group182#3", label: "Group182" },
+    // Page 1's digital-asset question (Yes, No); line 53c's oval for Schedule NJ-HCC enclosed; and the number of
+    // dependents 5 or younger, in the box before line 65's amount (a field named 64).
+    digitalAssetsYes: { field: "Groupda#1", label: "Groupda" },
+    digitalAssetsNo: { field: "Groupda#2", label: "Groupda" },
+    hccEnclosed: { field: "Check Box147", label: "Check Box147" },
+    ctcCount: { field: "64", label: "64", count: true },
+  },
+  // New Jersey's schedules (nj.gov): each amount's dollars in a wide box and its cents in a small one to its right
+  // (`cents`; Taxi Lead's answer Q1 on SUG-9752), by the fields' names, which don't say their line. NJ-BUS-1's line 4,
+  // the businesses netted (the rows of each business stay for the person); NJ-BUS-2's lines for a business and a loss
+  // carried forward (its partnership, S corporation and rent lines aren't in Taxi's scope), the percentage on line 10
+  // and again in line 11's text; NJ-DOP's lines 2 and 4 (line 1's transactions stay for the person); NJ-HCC's Part I.
+  NJBUS1: {
+    names: { field: "Names as shown on Form NJ1040", label: "Names as shown" },
+    "4": { field: "4_2", label: "4_2", cents: "Paty111ada44" },
+  },
+  NJBUS2: {
+    names: { field: "Name of Estate or Trust as shown on Form NJ1040", label: "as shown on Form NJ1040" },
+    "1a": { field: "4a", label: "4a", cents: "6b_2116446" },
+    "1b": { field: "1b", label: "1b", cents: "6b_2ewfSDFvzfqwajkg;8" },
+    "5b": { field: "5b", label: "5b", cents: "6b_2ewfSDFvz" },
+    "6a": { field: "5a", label: "5a", cents: "6b_2aa11ss12s1aa" },
+    "6b": { field: "6b", label: "6b", cents: "6b_2" },
+    "7": { field: "7", label: "7", cents: "6b_2aa11ss12s1" },
+    "8": { field: "8", label: "8", cents: "6b_2aa11ss12" },
+    "9": { field: "9", label: "9", cents: "6b_2aa11ss" },
+    "10": { field: "percentage", label: "percentage", count: true },
+    "11": { field: "Adjustment Percentage", label: "Adjustment Percentage", cents: "6b_2aa11" },
+    "11%": { field: "line 10", label: "line 10", count: true },
+    "12": { field: "fill_20", label: "fill_20", cents: "6b_2aa" },
+  },
+  NJDOP: {
+    names: { field: "Names as shown on Form NJ1040", label: "Names as shown" },
+    "2": { field: "Capital Gains Distributions_2", label: "Capital Gains Distributions_2", cents: "f7a" },
+    "4": { field: "Net Gains Add lines 1 2 and 3 Enter here and on line 19 If loss enter ZERO here and make no entry on line 19", label: "Net Gains", cents: "f9a" },
+  },
+  NJHCC: {
+    names: { field: "Names as shown on Form NJ1040", label: "Names as shown" },
+    covered: { field: "Group1#1", label: "Group1" },
+  },
   F1040: {
     firstName: { field: "f1_14[0]", label: "Your first name" },
     lastName: { field: "f1_15[0]", label: "Last name" },
@@ -779,9 +865,11 @@ for (const spec of specs) {
       ? measureIrsForm(await readFtbFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: ftbLineOf, pagePrefix: true, skipAmbiguous: true, exempt: IRS_EXEMPT[form], ...asked })
       : publishedOn(form, "tax.ny.gov")
         ? measureIrsForm(await readNyFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: nyLineOf, exempt: IRS_EXEMPT[form], ...asked })
-        : publishedOn(form, "tax.virginia.gov")
-          ? measureIrsForm(await readFtbFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: vaLineOf, exempt: IRS_EXEMPT[form], ...asked })
-          : (publishedOn(form, "revenuquebec.ca") ? measureRqForm : measureForm)(items, shapes, placesOf(form));
+        : publishedOn(form, "nj.gov")
+          ? measureIrsForm(await readNyFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: () => null, exempt: IRS_EXEMPT[form], ...asked })
+          : publishedOn(form, "tax.virginia.gov")
+            ? measureIrsForm(await readFtbFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: vaLineOf, exempt: IRS_EXEMPT[form], ...asked })
+            : (publishedOn(form, "revenuquebec.ca") ? measureRqForm : measureForm)(items, shapes, placesOf(form));
   layoutsIn(targetOf(form).file)[form] = { sha256: createHash("sha256").update(bytes).digest("hex"), pages: doc.numPages, ...measured };
   console.log(`form-layout: ${form}: ${doc.numPages} pages, ${Object.keys(measured.rows).length} rows, ${Object.keys(measured.columns ?? {}).length} rows with columns`);
 }

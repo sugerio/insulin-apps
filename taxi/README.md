@@ -21,9 +21,9 @@ uploaded slips read by AI (or typed in), income, deductions, credits, the result
 
 - **Tax years.** Start a year: 2025 or 2026, for Canada or the United States. For 2026, the T1, TP-1 and provincial
   forms aren't out yet, nor are all of the IRS's, California's and New York's, and of the 2026 forms Taxi prints only
-  Virginia's and New York's that are out (all but Form IT-201) yet: a 2026 return is worked out with the 2026 rules,
-  Finish names those forms, and it downloads the worksheet alone, with the forms of Virginia's or New York's that are
-  out for a resident of either, until they are. California's 2026 AGI limitation
+  Virginia's, New Jersey's and New York's that are out (all but Form IT-201) yet: a 2026 return is worked out with the
+  2026 rules, Finish names those forms, and it downloads the worksheet alone, with Virginia's forms for a Virginia return,
+  New Jersey's for a New Jersey return and New York's that are out for a New York return, until they are. California's 2026 AGI limitation
   amounts aren't published yet: a California return they could change is refused until they are, and their source says
   so. You
   and your spouse or partner each have a return; the app shows one person at a time, with a switcher to the other (on a
@@ -132,8 +132,9 @@ New York City tax and credits, the Yonkers surcharge and the MCTMT, printed with
 the nine 2026 forms New York has put out (Forms IT-196, IT-225, IT-213, IT-215, IT-216, IT-270, IT-272, IT-2 and
 IT-1099-R, `states/ny/forms.yaml`), with Form IT-201 named as not out yet until it is. For 2026 it also prepares Virginia's Form 760 (`rules/us/2026/states/va/`, printed on Virginia's own
 2026 Form 760, Schedule ADJ and Schedule A: whole dollars one digit to a box, a loss with its LOSS box filled, filled
-ovals), Ohio's Form IT 1040 (`states/oh/`), Pennsylvania's PA-40 (`states/pa/`), Georgia's Form 500 (`states/ga/`)
-and Illinois's Form IL-1040 (`states/il/`) for a full-year resident. Another state's return isn't prepared. A U.S. citizen living in Canada (the state "Outside the United States", `rules/us/2025/foreign.yaml`) enters
+ovals), Ohio's Form IT 1040 (`states/oh/`), Pennsylvania's PA-40 (`states/pa/`), Georgia's Form 500 (`states/ga/`),
+Illinois's Form IL-1040 (`states/il/`) and New Jersey's NJ-1040, printed on the Division of Taxation's own forms
+(`states/nj/`), for a full-year resident. Another state's return isn't prepared. A U.S. citizen living in Canada (the state "Outside the United States", `rules/us/2025/foreign.yaml`) enters
 Canadian wages, interest and dividends in US dollars, and gets the foreign tax credit for the Canadian tax on Form 1116
 (`ftc.yaml`: general and passive categories, the high-tax kickout, printed) or the foreign earned income exclusion on
 Form 2555 (`feie.yaml`, with the Foreign Earned Income Tax Worksheet and info hints comparing the two); a spouse who is a

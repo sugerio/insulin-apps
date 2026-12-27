@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ftbLineOf, lineOf, measureIrsForm, nyLineOf, vaLineOf, xfaLabels, type IrsField } from "../../scripts/form-irs.ts";
+import { digitRows, ftbLineOf, lineOf, measureIrsForm, nyLineOf, vaLineOf, xfaLabels, type IrsField } from "../../scripts/form-irs.ts";
+import type { TextItem } from "../../scripts/form-measure.ts";
 
 // The layout script's IRS mode (scripts/form-irs.ts): an IRS fill-in form is placed by its fields' boxes and the labels
 // its XFA part gives them, not measured from the drawing. The real forms are placed by npm run form-layout; these pin
@@ -293,6 +294,96 @@ describe("an IRS form's layout", () => {
     expect(
       ["Your Social Security Number", "enter 1 if you are older than 65", "00", "12b. 1) Enter the total amount from Virginia Schedule A Lines 4, 5a, 5b", "12b. 3) Subtract Line 2 from Line 1", "8.c Amount", "Check for loss"].map(vaLineOf),
     ).toEqual([null, null, null, null, null, null, null]);
+  });
+
+  describe("a fill-in form with a box of one character for each digit (SUG-10776)", () => {
+    // Like New Jersey's NJ-1040: each digit of an amount is a field of one character, the line's number, its commas and
+    // its decimal point printed beside and between the boxes, a little below them; the fields' names don't say their
+    // line. A social security number's boxes have dashes printed between them, a name's nothing.
+    const box = (name: string, x: number, y: number, place: Partial<IrsField> = {}) => field(name, "", { right: false, maxLength: 1, x, y, width: 16.4, height: 14, ...place });
+    /** A row of boxes from `xs`, the first named `first`. */
+    const row = (first: string, xs: number[], y: number, place: Partial<IrsField> = {}) => xs.map((x, index) => box(index === 0 ? first : `${first}_${index}`, x, y, place));
+    const text = (text: string, x: number, y: number, width = 2.2): TextItem => ({ page: 1, x, y, width, height: 9, text });
+    // Line 15: eight dollar boxes, then two for cents, with a comma after the second and fifth and the point after the
+    // eighth; the gaps around them are wider.
+    const LINE = [374, 392, 412.1, 430, 447.3, 467.5, 485.2, 502.7, 523.2, 540.6];
+    const punctuation = (y: number) => [text(",", 408.9, y), text(",", 464.6, y), text(".", 520.2, y)];
+    // Line 15's boxes, its first named "15"; line 52's, its first named "51" (the form names it a line too early).
+    const fields = [
+      ...row("15", LINE, 678.8),
+      ...row("51", LINE.slice(2), 471.4),
+      // A social security number: nine boxes, dashes printed after the third and fifth.
+      ...row("ssn", [56, 73.2, 92.3, 112.6, 129.1, 150.6, 168.7, 186.8, 203.7], 637.4, { width: 15.7 }),
+      // A name or a code: boxes with nothing printed between them.
+      ...row("code", [95.1, 115.2, 134.9, 154.5], 567.3, { width: 15.7 }),
+    ];
+    const printed = [
+      text("15.", 342.1, 677.2, 11.1),
+      ...punctuation(677.2),
+      text("52.", 384.1, 468.8, 11.1),
+      ...punctuation(468.8).slice(1),
+      text("-", 108, 635.5),
+      text("-", 145.5, 635.5),
+    ];
+
+    it("reads a row of one-character boxes with a decimal point printed between them as its line's dollars and cents", () => {
+      expect(digitRows(fields, printed)).toEqual({
+        "15": [1, 682.6, [382.2, 400.2, 420.3, 438.2, 455.5, 475.7, 493.4, 510.9], [531.4, 548.8]],
+        // By the line number the form prints beside it, not the field's name.
+        "52": [1, 475.2, [420.3, 438.2, 455.5, 475.7, 493.4, 510.9], [531.4, 548.8]],
+      });
+    });
+
+    it("leaves alone a social security number's, a name's or a code's boxes, and a row whose point isn't before its last two", () => {
+      const others = fields.filter((each) => !/^(15|51)/.test(each.name));
+      expect(digitRows(others, printed)).toEqual({});
+      // A date written MM.DD has its point before its last two boxes, but no line number beside it.
+      const date = row("date", [64.8, 82.5, 104.5, 122.2], 511.8, { width: 14.7 });
+      expect(digitRows(date, [text(".", 99.8, 510)])).toEqual({});
+      // A point with three boxes after it, or a comma among the cents, or something else printed between them.
+      expect(digitRows(row("15", LINE, 678.8), [text("15.", 342.1, 677.2, 11.1), text(".", 464.6, 677.2)])).toEqual({});
+      expect(digitRows(row("15", LINE, 678.8), [text("15.", 342.1, 677.2, 11.1), ...punctuation(677.2), text(",", 538.2, 677.2)])).toEqual({});
+      expect(digitRows(row("15", LINE, 678.8), [text("15.", 342.1, 677.2, 11.1), ...punctuation(677.2), text("/", 445, 677.2)])).toEqual({});
+      // A box that isn't one character wide breaks the row, and so does any other field between two boxes, however
+      // narrow the gap it is in: a tick box, or a box a place of its own names.
+      expect(digitRows([...row("15", LINE.slice(0, 4), 678.8), box("wide", 447.3, 678.8, { width: 60 })], printed)).toEqual({});
+      const touching = row("15", LINE, 678.8, { width: 18 });
+      expect(Object.keys(digitRows(touching, printed))).toEqual(["15"]);
+      expect(digitRows([...touching, box("tick", 464, 682, { kind: "tick", width: 3, height: 3 })], printed)).toEqual({});
+      expect(digitRows(touching, printed, {}, new Set(["15_4"]))).toEqual({});
+    });
+
+    it("reads a row its line number isn't printed beside when a place names its first box, and refuses a place that isn't one", () => {
+      const unlabelled = printed.filter((each) => each.text !== "15.");
+      expect(digitRows(fields, unlabelled)).not.toHaveProperty("15");
+      expect(digitRows(fields, unlabelled, { "15": { field: "15", label: "", digits: true } })["15"]).toEqual([1, 682.6, [382.2, 400.2, 420.3, 438.2, 455.5, 475.7, 493.4, 510.9], [531.4, 548.8]]);
+      expect(() => digitRows(fields, printed, { ssn: { field: "ssn", label: "", digits: true } })).toThrow(
+        "ssn: ssn doesn't start a row of one-character boxes with a decimal point printed before its last two",
+      );
+    });
+
+    it("refuses two rows that are the same line", () => {
+      const twice = [...fields, ...row("again", LINE, 300)];
+      expect(() => digitRows(twice, [...printed, text("15.", 342.1, 298.4, 11.1), ...punctuation(298.4)])).toThrow(
+        "Line 15 has two rows of one-character boxes (from 10 and 10 boxes): name the one meant with digits",
+      );
+    });
+
+    it("measures them only when the form's entry asks, and a line they share with another place is refused", () => {
+      const withRow = [...fields, field("Line9", "9. Total.", { x: 480, y: 300, width: 72 })];
+      expect(measureIrsForm(withRow, {}, { amountCombs: true, digitRows: printed })).toEqual({
+        rows: { "9": [1, 551.5, 302.8] },
+        plain: ["9"],
+        digitCells: digitRows(fields, printed),
+      });
+      expect(measureIrsForm(withRow)).toEqual({ rows: { "9": [1, 551.5, 302.8] }, plain: ["9"] });
+      expect(() => measureIrsForm([...fields, field("Line15", "15. Wages.")], {}, { digitRows: printed })).toThrow(
+        "Line 15 is a row of one-character boxes and another place too: name the one meant",
+      );
+      expect(() => measureIrsForm(fields, { "15": { field: "15", label: "", digits: true } })).toThrow(
+        "15: 15 is named as a row of one-character boxes, but the form isn't read for them (its entry has no negative: marked)",
+      );
+    });
   });
 
   it("finds the line a New York field's name names", () => {

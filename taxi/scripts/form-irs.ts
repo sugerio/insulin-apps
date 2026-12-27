@@ -1,5 +1,5 @@
 import { PDFArray, PDFCheckBox, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRadioGroup, PDFRawStream, PDFString, PDFHexString, PDFTextField, decodePDFRawStream } from "pdf-lib";
-import type { Measured, Point } from "./form-measure.ts";
+import type { Measured, Point, TextItem } from "./form-measure.ts";
 
 // How the layout script places things on an IRS form. The IRS publishes its forms as fill-in PDFs: each box is a form
 // field with its own rectangle, and the form's XFA part gives each field a spoken label that starts with its line
@@ -18,6 +18,11 @@ import type { Measured, Point } from "./form-measure.ts";
 // Virginia Tax's fill-in PDFs (Form 760, Schedule ADJ, Virginia Schedule A) are read as FTB's are, by their tooltips,
 // which start with the line ("1. Federal Adjusted Gross Income", "13 Total Deductions", "19a Your Virginia
 // Witholding"): vaLineOf finds it. Each amount is a comb of one-digit cells (nine before a printed ".00").
+//
+// New Jersey's Division of Taxation publishes the NJ-1040 with each digit of an amount in a box of its own, a field of
+// one character, and the commas and decimal point printed between the boxes. Its fields' names don't say their line
+// (the field "51" is line 52's first box), so such a row is read by where its boxes are and what the form prints
+// around them (digitRows).
 
 /** A field's box on the form, with its label. */
 export interface IrsField {
@@ -54,6 +59,11 @@ export interface IrsPlace {
   cells?: string[];
   comb?: true;
   text?: true;
+  /**
+   * The first box of a row of one-character boxes that is an amount (digitRows), named because the form prints no
+   * line number just left of it.
+   */
+  digits?: true;
 }
 
 /** Each field of an IRS fill-in PDF, with its label from the form's XFA part. */
@@ -285,7 +295,16 @@ const round = (value: number) => Math.round(value * 10) / 10;
 export function measureIrsForm(
   fields: IrsField[],
   places: Record<string, IrsPlace> = {},
-  options: { lineOf?: (label: string) => string | null; pagePrefix?: boolean; skipAmbiguous?: boolean; exempt?: Record<string, string>; sizes?: boolean; amountCombs?: boolean } = {},
+  options: {
+    lineOf?: (label: string) => string | null;
+    pagePrefix?: boolean;
+    skipAmbiguous?: boolean;
+    exempt?: Record<string, string>;
+    sizes?: boolean;
+    amountCombs?: boolean;
+    /** The form's printed text, for its rows of one-character boxes (digitRows). */
+    digitRows?: TextItem[];
+  } = {},
 ): Measured {
   const lineFor = options.lineOf ?? lineOf;
   const byName = new Map(fields.map((field) => [field.name, field]));
@@ -302,6 +321,11 @@ export function measureIrsForm(
   for (const [key, place] of Object.entries(places)) {
     const field = fieldOf(key, place.field);
     if (!field.label.toLowerCase().includes(place.label.toLowerCase())) fail(`${key}: ${place.field} is "${field.label}", not "${place.label}"`);
+    // A row of one-character boxes is read with the others (digitRows, below).
+    if (place.digits) {
+      if (!options.digitRows) fail(`${key}: ${place.field} is named as a row of one-character boxes, but the form isn't read for them (its entry has no negative: marked)`);
+      continue;
+    }
     named.add(place.field);
     // A comb is named as one (`comb`), so its cells are kept, or as the first of a row of boxes (`cells`), or as a text
     // box on purpose (`text`, for text that never has more characters than its cells): any other way, a value of more
@@ -405,12 +429,108 @@ export function measureIrsForm(
   for (const name of Object.keys(exempt)) {
     if (!exempted.has(name)) fail(`IRS_EXEMPT names ${name}, which isn't a field left out of the rows whose line number a later page's row takes: remove it`);
   }
+  const digitCells = options.digitRows ? digitRows(fields, options.digitRows, places, named) : {};
+  for (const key of Object.keys(digitCells)) if (key in rows || key in combs || key in text) fail(`Line ${key} is a row of one-character boxes and another place too: name the one meant`);
   const sorted = <T>(record: Record<string, T>) => Object.fromEntries(Object.entries(record).sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true })));
   return {
     rows: sorted(rows),
     plain: Object.keys(sorted(rows)).filter((key) => !counts.has(key)),
     ...(Object.keys(text).length > 0 ? { text: sorted(text) } : {}),
     ...(Object.keys(combs).length > 0 ? { combs: sorted(combs) } : {}),
+    ...(Object.keys(digitCells).length > 0 ? { digitCells: sorted(digitCells) } : {}),
     ...(Object.keys(ticks).length > 0 ? { ticks: sorted(ticks) } : {}),
   };
+}
+
+/** How far a box's text may be from a printed text's baseline, in points: the NJ-1040 prints its commas 1.6 to 2.6 below its boxes. */
+const PRINTED_BELOW = 4;
+/** The farthest a line's printed number ends left of its row's first box: 21 points on the NJ-1040. */
+const LINE_REACH = 40;
+
+/**
+ * A fill-in form's amounts written one digit per box, each box a field of one character (New Jersey's NJ-1040), by the
+ * line each is (`digitCells`): page, the baseline, each dollar box's centre and each cents box's centre.
+ *
+ * The boxes are grouped by their places, never their names, which don't say their line: a field no wider than half
+ * again its height is a box of one character (unless a place of its own names it, `placed`), and the boxes side by side
+ * on one page and line, none farther from the next than a box's width and no other field between them, are a row. A row is an amount when the form prints, between its boxes, exactly one decimal
+ * point, with two boxes after it for the cents and nothing but commas between the boxes before it, the dollars'. Such a
+ * row is the line whose number the form prints just left of it ("15.", "16a."), or the place that names its first box
+ * (`digits`). Every other row is left alone: a social security number, a name, a code or a date has no decimal point
+ * printed in it, and a row with one but no line number beside it isn't read unless a place names it.
+ */
+export function digitRows(
+  fields: IrsField[],
+  printed: TextItem[],
+  places: Record<string, IrsPlace> = {},
+  placed: ReadonlySet<string> = new Set(),
+): Record<string, [number, number, number[], number[]]> {
+  const fail = (message: string): never => {
+    throw new Error(message);
+  };
+  const centre = (field: IrsField) => field.y + field.height / 2;
+  const isBox = (field: IrsField) => field.kind === "text" && field.width <= 1.5 * field.height && !placed.has(field.name);
+  const boxes = fields.filter(isBox).sort((a, b) => a.page - b.page || centre(b) - centre(a) || a.x - b.x);
+  // Any other field between two boxes, on their line, ends a row: a tick box, a wider box, a place of its own.
+  const between = (left: IrsField, right: IrsField) =>
+    fields.some(
+      (other) =>
+        !isBox(other) &&
+        other.page === left.page &&
+        other.x < right.x &&
+        other.x + other.width > left.x + left.width &&
+        other.y < left.y + left.height &&
+        other.y + other.height > left.y,
+    );
+  const grouped = new Set<string>();
+  const runs: IrsField[][] = [];
+  for (const box of boxes) {
+    if (grouped.has(box.name)) continue;
+    const line = boxes.filter((each) => !grouped.has(each.name) && each.page === box.page && Math.abs(centre(each) - centre(box)) <= 1.5).sort((a, b) => a.x - b.x);
+    let run: IrsField[] = [];
+    for (const each of line) {
+      const last = run.at(-1);
+      if (last && (each.x - (last.x + last.width) > Math.min(last.width, each.width) || between(last, each))) {
+        runs.push(run);
+        run = [];
+      }
+      run.push(each);
+      grouped.add(each.name);
+    }
+    runs.push(run);
+  }
+  const namedBy = new Map(Object.entries(places).flatMap(([key, place]) => (place.digits ? [[place.field, key] as const] : [])));
+  const found: Record<string, [number, number, number[], number[]]> = {};
+  const read = new Set<string>();
+  for (const run of runs) {
+    const first = run[0]!;
+    const last = run.at(-1)!;
+    const near = (item: TextItem) => item.page === first.page && item.y >= Math.min(...run.map((box) => box.y)) - PRINTED_BELOW && item.y <= centre(first);
+    // What the form prints between the boxes: each text's place, after the box it follows.
+    const marks = printed
+      .filter((item) => near(item) && item.x + item.width / 2 > first.x && item.x + item.width / 2 < last.x + last.width)
+      .map((item) => {
+        const middle = item.x + item.width / 2;
+        return { text: item.text, after: run.findIndex((box, index) => index + 1 < run.length && middle >= box.x + box.width - 1 && middle <= run[index + 1]!.x + 1) };
+      });
+    const point = run.length - 3;
+    const amount =
+      run.length >= 3 &&
+      marks.filter((item) => item.text === ".").length === 1 &&
+      marks.every((item) => item.after >= 0 && ((item.text === "." && item.after === point) || (item.text === "," && item.after < point)));
+    const name = namedBy.get(first.name);
+    if (name !== undefined && !amount) fail(`${name}: ${first.name} doesn't start a row of one-character boxes with a decimal point printed before its last two`);
+    if (!amount) continue;
+    const label = printed
+      .filter((item) => near(item) && item.x + item.width <= first.x + 1 && first.x - (item.x + item.width) < LINE_REACH)
+      .sort((a, b) => b.x - a.x)[0];
+    const key = name ?? /^(\d{1,3}[a-z]?)\.$/.exec(label?.text ?? "")?.[1];
+    if (key === undefined) continue;
+    if (key in found) fail(`Line ${key} has two rows of one-character boxes (from ${found[key]![2].length + found[key]![3].length} and ${run.length} boxes): name the one meant with digits`);
+    read.add(first.name);
+    const middles = run.map((box) => round(box.x + box.width / 2));
+    found[key] = [first.page, BASELINE(first), middles.slice(0, -2), middles.slice(-2)];
+  }
+  for (const [field, key] of namedBy) if (!read.has(field)) fail(`${key}: ${field} doesn't start a row of one-character boxes with a decimal point printed before its last two`);
+  return found;
 }

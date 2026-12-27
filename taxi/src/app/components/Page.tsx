@@ -7,6 +7,7 @@ import { useDocumentTitle } from "../lib/useDocumentTitle.ts";
 
 // The frame every page shares: the breadcrumb (in the shell's header, through CrumbSlotContext), then the page.
 
+/** A crumb: its label and where it links. The last is the page; an earlier one with no link is a section with no page (Settings). */
 export type Crumb = readonly [label: string, to?: string];
 
 /** Where a page's breadcrumb goes: the shell's header; null keeps it in the page (no shell around it). */
@@ -34,12 +35,14 @@ export function Breadcrumbs({ items }: { items: readonly Crumb[] }) {
               {index > 0 ? <BreadcrumbSeparator /> : null}
               {/* A crumb can be a long name: it wraps rather than widening the page. */}
               <BreadcrumbItem className="min-w-0 wrap-anywhere">
-                {to && !last ? (
+                {last ? (
+                  <BreadcrumbPage>{label}</BreadcrumbPage>
+                ) : to ? (
                   <BreadcrumbLink asChild>
                     <Link to={to}>{label}</Link>
                   </BreadcrumbLink>
                 ) : (
-                  <BreadcrumbPage>{label}</BreadcrumbPage>
+                  <span>{label}</span>
                 )}
               </BreadcrumbItem>
             </Fragment>

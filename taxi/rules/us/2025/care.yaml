@@ -163,6 +163,27 @@ questions:
       net earnings from self-employment that are part of their U.S. gross income. A nonresident alien's pay for work
       outside the United States isn't: count it as 0. Your dependent care benefits are excluded up to it (Form 2441,
       line 19).
+  # A spouse who was a full-time student or disabled, on Form 2441, line 19 (the audit's cared-G11, SUG-8913): filing
+  # separately or as a married head of household, not treated as unmarried, with dependent care benefits, line 19 is the
+  # spouse's earned income, and for a full-time student or a spouse who couldn't care for themselves the instructions
+  # for lines 4 and 5 treat them as earning $250 or $500 a month, which this app doesn't work out there. Asked as a yes or
+  # no, not their months (careStudentMonths and careDisabledMonths are a joint return's), of the person with the
+  # benefits, where F2441.19 reads the spouse's earned income; Yes is refused. Stored only as this answer: never copied to
+  # another field, a document or a table, never logged, and never in the usage report.
+  careSpouseStudentOrDisabled:
+    type: boolean
+    module: credits
+    ask: >-
+      Your spouse was a full-time student in {param.careStudentMonthsMin} or more months of {year}, or wasn't able to care
+      for themselves in some month of {year}
+    help: >-
+      Count a month as a student if your spouse was enrolled full time at a school, as the school counts full time, for
+      any part of it: a high school, college, university, or technical, trade or mechanical school, but not on-the-job
+      training, a correspondence school or a school with courses only online. Not able to care for themselves: they
+      couldn't dress, clean or feed themselves because of a physical or mental condition, or needed constant attention to
+      stay safe. Form 2441, line 19 then counts at least ${param.careDeemedOne} a month of earned income for your spouse
+      (${param.careDeemedTwo} with two or more people in care) for those months.
+    default: false
   careBenefitsCarriedOver:
     type: money
     module: credits
@@ -473,12 +494,24 @@ lines:
     formula: >-
       if(line.US.joint == 1, line.US.careEarnedSpouse,
       if(line.US.separate == 1 or line.US.marriedHoh == 1, if(line.US.careUnmarried == 1, line.F2441.18,
-      if(family.partnerInYear and spouse.person.residentAllYear, spouse.line.US.ownEarned, answer.careSpouseEarned)), line.F2441.18))
+      if(line.US.careSpouseActualEarned < min(line.F2441.17, line.F2441.18, line.F2441.21), if(answer.careSpouseStudentOrDisabled,
+      unsupported("Filing separately or as a married head of household, your spouse was a full-time student or wasn't able to care for themselves in {year}: Form 2441, line 19 then counts at least ${param.careDeemedOne} or ${param.careDeemedTwo} of earned income for them in each of those months, which this app doesn't work out yet"),
+      line.US.careSpouseActualEarned), line.US.careSpouseActualEarned)), line.F2441.18))
     source: >-
       2441 instructions, line 19: filing separately (or as a married head of household: 26 USC §129(b)(1)(B), with
       §129(a)(2)(C)) and not treated as unmarried, your spouse's earned income. Only pay in their U.S. gross income counts
       (§129(e)(2) with §32(c)(2)(A), §872(a); Pub. 503, Earned Income), so for a spouse who wasn't a U.S. citizen or
-      resident alien all year, whose own return this app doesn't prepare, it is asked (careSpouseEarned)
+      resident alien all year, whose own return this app doesn't prepare, it is asked (careSpouseEarned). A spouse who was
+      a full-time student or disabled is treated as earning income (2441 instructions, line 19: "If you or your spouse was
+      a full-time student or disabled in {year}, see the instructions for lines 4 and 5"), which is refused
+      (careSpouseStudentOrDisabled; the audit's cared-G11, SUG-8913)
+  # The spouse's earned income line 19 takes on a separate return not treated as unmarried. A full-time student or a
+  # spouse who couldn't care for themselves counts at least $250 or $500 a month (careSpouseStudentOrDisabled), which can
+  # only raise it, so that is asked only while this is less than the other limits of line 25 (lines 17, 18 and 21).
+  US.careSpouseActualEarned:
+    label: Your spouse's earned income for Form 2441, line 19, filing separately
+    formula: "if(family.partnerInYear and spouse.person.residentAllYear, spouse.line.US.ownEarned, answer.careSpouseEarned)"
+    source: "2441 instructions, line 19: your spouse's earned income; Pub. 503, Earned Income"
   F2441.20:
     label: The smallest of lines 17, 18 and 19
     formula: "max(0, min(line.F2441.17, line.F2441.18, line.F2441.19))"

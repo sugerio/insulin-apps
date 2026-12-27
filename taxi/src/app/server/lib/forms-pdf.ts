@@ -1,6 +1,6 @@
-import { PDFArray, PDFDict, PDFDocument, PDFName, StandardFonts, degrees, rgb, type PDFFont, type PDFPage } from "pdf-lib";
-import { amountStyleOf, formAmount, formNumber, styleOf, type FilledForm, type PlacedAmount, type PlacedMark } from "../../shared/engine/forms.ts";
-import { isRevenuQuebec, type FormSpec } from "../../shared/engine/rules.ts";
+import { PDFArray, PDFDict, PDFDocument, PDFName, PrintScaling, StandardFonts, degrees, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { amountStyleOf, formAmount, formNumber, printedPages, styleOf, type FilledForm, type PlacedAmount, type PlacedMark } from "../../shared/engine/forms.ts";
+import { isRevenuQuebec, type DigitCells, type FormSpec } from "../../shared/engine/rules.ts";
 import type { ByHandSheet } from "../../shared/engine/by-hand.ts";
 import { decryptPdf } from "./pdf-decrypt.ts";
 
@@ -13,10 +13,14 @@ import { decryptPdf } from "./pdf-decrypt.ts";
 // when it doesn't fit, but never below 8 points: one that still doesn't fit is left for the worksheet), a date and the
 // digits after FTB 3506's printed decimal point have one digit per cell, and a tick is an X. A form's own settings
 // (forms.yaml) change that for the forms that ask: a tick is an oval filled to its box, an amount in a comb has one
-// digit per cell, the last in the last cell (right-aligned to Virginia's printed ".00"), and an amount written unsigned
-// has its line's LOSS box or oval filled, or a "-" in its sign box (Ohio's), when it is negative. Everything is in black
-// ink: New York asks for black only (IT-201-I, "How to fill in the forms") and the IRS for black on a substitute form
-// (Pub 1167 §3.2.3); the CRA, Revenu Québec and California take it.
+// digit per cell, the last in the last cell (right-aligned to Virginia's printed ".00"), and in cells measured one by
+// one (New Jersey's) its cents in the cents cells, and an amount written unsigned has its line's LOSS box or oval
+// filled, or a "-" in its sign box (Ohio's), when it is negative. A form may leave out pages of its PDF (printPages:
+// Arizona's pages 3 to 6 when not completed), and the others keep their numbers. Everything is in black ink: New York
+// asks for black only (IT-201-I, "How to fill in the forms") and the IRS for black on a substitute form (Pub 1167
+// §3.2.3); the CRA, Revenu Québec and California take it. The PDF asks to be printed at actual size (PrintScaling None),
+// as Minnesota requires ("Your software must set the PDF Viewer Preference PrintScaling to None") and North Carolina
+// and Wisconsin ask: a page shrunk to fit the paper moves every box.
 
 const SIZE = 9;
 /** The smallest text drawn on a form: "Entries of taxpayer data may be no smaller than 8 points" (Pub 1167 §3.3.2). */
@@ -70,16 +74,24 @@ export async function buildReturnPdf(
     // Revenu Québec's forms are encrypted (with an empty password), which pdf-lib can't read.
     const source = await PDFDocument.load(await decryptPdf(template));
     dropFields(source);
-    const pages = await out.copyPages(source, source.getPageIndices());
-    for (const page of pages) out.addPage(page);
+    // The pages that print, each known by its number on the form: a page left out isn't copied, and nothing is placed on
+    // it (printedPages leaves out only a page nothing is placed on).
+    const printed = printedPages(filled, source.getPageCount());
+    const copied = await out.copyPages(source, printed.map((page) => page - 1));
+    for (const page of copied) out.addPage(page);
+    const pages = new Map(printed.map((page, index) => [page, copied[index]!]));
     const style = styleOf(filled.form);
     for (const amount of filled.amounts) {
-      const page = pages[amount.page - 1];
+      const page = pages.get(amount.page);
       if (!page) continue;
       // The mark is beside the line, on its own page (the compiler checks it is the line's).
-      if (amount.negative) drawNegative(pages[amount.negative.page - 1] ?? page, font, amount.negative);
+      if (amount.negative) drawNegative(pages.get(amount.negative.page) ?? page, font, amount.negative);
       if (amount.cell !== undefined && amount.cells !== undefined) {
         drawComb(page, font, amount, amount.cell, amount.cells);
+        continue;
+      }
+      if (amount.digitCells) {
+        drawDigitCells(page, font, amount, amount.digitCells);
         continue;
       }
       // A whole-dollar form (California's, New York's) prints its own cents: a whole amount is written as dollars only,
@@ -101,7 +113,7 @@ export async function buildReturnPdf(
       page.drawText(cents, { x: amount.x + 2.5, y: amount.y, size: SIZE, font, color: INK });
     }
     for (const mark of filled.marks) {
-      const page = pages[mark.page - 1];
+      const page = pages.get(mark.page);
       if (page && !drawMark(page, font, clean, mark) && mark.kind === "text") tooLong.push({ form: filled.form, page: mark.page, key: mark.key, text: mark.text });
     }
   }
@@ -111,6 +123,7 @@ export async function buildReturnPdf(
   out.setTitle(sheet.title);
   out.setProducer("Taxi");
   out.setCreator("Taxi");
+  out.catalog.getOrCreateViewerPreferences().setPrintScaling(PrintScaling.None);
   return out.save();
 }
 
@@ -138,6 +151,22 @@ function drawComb(page: PDFPage, font: PDFFont, amount: PlacedAmount, cell: numb
     const at = cells - digits.length + index;
     page.drawText(digit, { x: amount.x + cell * (at + 0.5) - font.widthOfTextAtSize(digit, SIZE) / 2, y: amount.y, size: SIZE, font, color: INK });
   });
+}
+
+/**
+ * An amount in cells measured one by one: its digits, unsigned, each centred in its cell; the dollars' last digit in the
+ * last dollar cell and the cents in the cents cells (a zero asked for is "0" and "00"), with nothing between them: the
+ * form prints its commas and decimal point.
+ */
+function drawDigitCells(page: PDFPage, font: PDFFont, amount: PlacedAmount, cells: DigitCells): void {
+  const [dollars, cents] = amount.value.abs().toFixed(2).split(".") as [string, string];
+  const write = (digits: string, centres: number[]) =>
+    [...digits].forEach((digit, index) => {
+      const centre = centres[centres.length - digits.length + index]!;
+      page.drawText(digit, { x: centre - font.widthOfTextAtSize(digit, SIZE) / 2, y: amount.y, size: SIZE, font, color: INK });
+    });
+  write(dollars, cells.dollars);
+  if (cells.cents) write(cents, cells.cents);
 }
 
 /** A negative amount's mark beside its line: its LOSS box or oval filled, or a "-" centred in its sign box. */

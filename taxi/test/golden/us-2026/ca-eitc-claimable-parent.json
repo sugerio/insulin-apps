@@ -72,7 +72,10 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "wantsPublicBenefit":"yes",
-"publicBenefitEligible":"yes"
+"publicBenefitEligible":"yes",
+"caMovingOrAlimony":false,
+"caWageDifferences":false,
+"caBasisDifferences":false
 }
 },
 "slips":[

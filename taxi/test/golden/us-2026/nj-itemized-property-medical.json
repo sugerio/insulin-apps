@@ -38,6 +38,8 @@
 "itemCashGifts":"5000",
 "itemNoncashGifts":"400",
 "mortgageQualifies":"yes",
+"mortgageSharedBorrower":"no",
+"mortgageOverValue":"no",
 "paidForCare":false,
 "partnerNotMarried":false,
 "digitalAssets":false,

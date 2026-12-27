@@ -168,6 +168,8 @@ questions:
       box 3's Collectibles or QOF, or box 7 checked, check it on that part's 1099-B too: such a sale goes on Form 8949.
       A futures account's 1099-B goes here too: enter its boxes 8 to 11 (futures and other section 1256 contracts, Form
       6781) on a 1099-B of its own, a loss without its minus sign. This app doesn't take them yet, and the return says so.
+      Living outside the United States, a sale's gain or loss can be foreign income on Form 1116, which this app doesn't
+      work out yet: the return says so too.
   # Shares from an employer plan, or a 1099-B sale that needs a correction it doesn't make (SUG-8913 schd-G6): asked of
   # someone with a 1099-B summary (US.salesScope), as only their sales go straight on Schedule D. That takes a sale
   # needing no adjustment to its basis, its type of gain or its gain, and no code in Form 8949's column (f): a wrong cost,

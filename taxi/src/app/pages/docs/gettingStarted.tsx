@@ -189,7 +189,8 @@ export const gettingStarted: DocTopic = {
               partnership, a partner who isn't a spouse or an earlier marriage.
               Each answer or amount is on the right of its question, or under it when it is too long to fit beside it. A name too long for its
               box, even written smaller (never below 8 points), is left blank and listed on the worksheet under{" "}
-              <b>Still to do by hand</b>, for you to write in. The
+              <b>Still to do by hand</b>, for you to write in. The PDF asks to be printed at actual size, not shrunk to fit the paper, so each
+              box stays where the agency drew it: keep that setting when you print. The
               first time, Taxi downloads each official form, so it says it is preparing them; if they can't be printed (canada.ca doesn't answer,
               say), it says why, and you can try again. Add
               your social insurance number, address and the other Step 1 answers by hand, sign the T1 and mail it, or copy the amounts into

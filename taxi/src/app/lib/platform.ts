@@ -3,9 +3,9 @@ import { z } from "zod";
 
 // The Insulin Apps account around the app: on insulinapps.com the gateway answers `/__insulin/*` on the app's own host
 // (the account bar uses the same endpoints): who is signed in and the links to the platform's pages. Taxi is a personal
-// app, used outside any organization, so it reads it only for the person's Account, All apps, Sign out and the public
-// docs. Elsewhere (the Insulin console's frame, the local preview) there is no such account: the shell then shows the
-// identity from /api/me, with nothing to sign out of.
+// app, used outside any organization, so it reads it only for the person's Account, All apps, Sign out, the public docs
+// and the settings pages it gives Taxi (none yet). Elsewhere (the Insulin console's frame, the local preview) there is
+// no such account: the shell then shows the identity from /api/me, with nothing to sign out of.
 
 const link = z.string().nullable().optional();
 const platformAccountSchema = z.object({
@@ -104,6 +104,26 @@ export function apexOrigin(account: PlatformAccount): string | null {
 export function publicDocsLink(account: PlatformAccount | null | undefined): string | null {
   const apex = account ? apexOrigin(account) : null;
   return apex ? `${apex}/docs/taxi/` : null;
+}
+
+/** The platform's settings pages a personal app can have, in Settings' level 2 order. Never People: it has none. */
+const SETTINGS_PAGES = [
+  { key: "integrations", label: "Integrations", setting: "integrations" },
+  { key: "api", label: "API access", setting: "api" },
+  { key: "connect-ai", label: "Connect AI", setting: "connectAi" },
+] as const;
+export type SettingsPage = (typeof SETTINGS_PAGES)[number]["key"];
+
+/**
+ * The settings pages `/__insulin/me` gives Taxi in `settings` (from the person alone, DESIGN.md §2.6), in level 2's
+ * order: only those, each an http(s) address, so Taxi never links a page that doesn't serve it. None without the
+ * platform's account.
+ */
+export function settingsPages(account: PlatformAccount | null | undefined): { key: SettingsPage; label: string; href: string }[] {
+  return SETTINGS_PAGES.flatMap(({ key, label, setting }) => {
+    const href = httpUrl(account?.settings?.[setting]);
+    return href ? [{ key, label, href }] : [];
+  });
 }
 
 /** Up to two initials: the first letters of the first two words of the name, else of the address. */

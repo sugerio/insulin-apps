@@ -249,7 +249,9 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   benefits used in the grace period with no box 10 on either W-2 and partly taxed aren't worked out: Taxi says so.
   Married and filing separately, or married as head of household, without living apart from your spouse all of the last
   6 months of the year, there is no credit, and the benefits are excluded only up to your spouse's earned income (pay in
-  their U.S. gross income) and $2,500; Taxi then doesn't prepare a New York return with care or benefits for a married
+  their U.S. gross income) and $2,500 (a spouse who was a full-time student or couldn't care for themselves counts as
+  earning at least $250 or $500 a month there, which Taxi doesn't work out yet: Credits asks where that could raise
+  what is excluded, and a Yes is said on the return); Taxi then doesn't prepare a New York return with care or benefits for a married
   head of household, as New York's instructions let a head of household claim its credit and which rule applies isn't
   settled.
   A child is 13 from their 13th birthday, so one born on January 1 thirteen years before the year is 13 all of it and
@@ -362,7 +364,13 @@ frozen deposits (named in the interest help, not taken), notary public fees in a
 nontaxable Medicaid waiver payments in W-2 wages or a business's income (Schedule 1, line 8s), wages earned as an
 inmate in a penal institution (Schedule 1, line 8u), a plan's disability pension (Form 1099-R, code 3) received before
 the employer's minimum retirement age (earned income on line 1h), Forms RRB-1099 and RRB-1099-R from the Railroad
-Retirement Board, another tax you owe on Schedule 2 (asked on Credits), a business loss, a
+Retirement Board, another tax you owe on Schedule 2 (asked on Credits), a qualified charitable distribution from an IRA
+(asked of someone 70½ or older with a taxed IRA distribution), mortgage interest on a loan someone else (not a spouse
+you file jointly with) was also liable for and paid, or on mortgages over the home's fair market value (both asked
+with a Form 1098), a spouse who was a full-time student or disabled on Form 2441's line 19 when you file separately
+with dependent care benefits (asked on Credits), a Canadian employer's wages for days worked in the United States
+(asked where Form 1116 or Form 2555 takes the Canadian wages), sales on a 1099-B of someone living outside the United
+States, a business loss, a
 household employee (Schedule H), other income (unemployment,
 rent, alimony and the like: asked on Income), sales that need Form 8949 (among them a 1099-B with box 2's Ordinary,
 box 3's Collectibles or QOF, or box 7 checked, and shares from an employer plan or a sale on a 1099-B that needs a

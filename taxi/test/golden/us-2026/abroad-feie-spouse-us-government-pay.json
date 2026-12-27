@@ -63,7 +63,8 @@
 "usGovernmentPay":false,
 "hasOtherInterest":false,
 "foreignTrust":false,
-"otherSchedule2Tax":false
+"otherSchedule2Tax":false,
+"canadianWagesWorkInUs":"no"
 },
 "p2":{
 "hasWages":true,

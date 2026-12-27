@@ -16,7 +16,7 @@ questions:
     type: money
     module: income
     default: 0
-    ask: Of your W-2 wages, the pay from the U.S. Armed Forces or the National Guard
+    ask: Of your W-2 wages, the pay from the U.S. Armed Forces or the National Guard, or as a dual status military technician
     help: >-
       Illinois doesn't tax military pay included in your wages (Schedule M, line 21). Combat pay already left out of box
       1 of your W-2 doesn't count again. Enter 0 if none.
@@ -35,8 +35,8 @@ questions:
     default: 0
     ask: K-12 tuition, book fees and lab fees you paid in {year} for your children at Illinois schools
     help: >-
-      For a full-time pupil under 21 at an Illinois public or nonpublic elementary or secondary school, as their parent
-      or legal guardian. The credit is 25% of these fees over ${param.ilK12Floor}, up to ${param.ilK12Max} a family and
+      For a full-time pupil under 21 in kindergarten to grade 12 at a public, nonpublic or home school in Illinois, as
+      their parent or legal guardian. The credit is 25% of these fees over ${param.ilK12Floor}, up to ${param.ilK12Max} a family and
       your Illinois tax (Schedule ICR, Section B). Filing separately, only one of you enters them.
   ilVolunteerEmergencyWorker:
     type: boolean

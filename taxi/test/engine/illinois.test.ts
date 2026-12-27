@@ -124,7 +124,7 @@ describe("Illinois's 2026 IL-1040", () => {
     expect(line(changed("il-joint-children-k12", { answers: { p2: { canBeClaimed: true } } }), "IL1040.10a")).toBe("2925");
   });
 
-  it("gives the Illinois earned income credit without a child from 18 by the birthday itself, never to a head of household", () => {
+  it("gives the Illinois earned income credit without a child from 18 by the birthday itself, to an unmarried head of household too, never to a married person filing separately", () => {
     const born = (birthDate: string) => {
       const input = golden("il-eitc-age-66");
       input.people[0]!.birthDate = birthDate;
@@ -134,18 +134,24 @@ describe("Illinois's 2026 IL-1040", () => {
     expect(born("2008-12-31")).toEqual(["0", "133"]);
     expect(born("2009-01-01")).toEqual(["0", "0"]);
     expect(born("1990-06-06")).toEqual(["664", "133"]);
-    // A head of household without a qualifying child for the credit (here through a mother, a qualifying relative), too
-    // young for the federal credit, takes none on the worksheet either (Schedule IL-E/EITC instructions, Step 4,
-    // question 1); filing single, the same 20-year-old would get $133.
+    // An unmarried head of household without a qualifying child for the credit (here through a mother, a qualifying
+    // relative), too young for the federal credit, takes it on the worksheet as filing single would: Step 4, question 1
+    // stops only a married person filing separately or as head of household (Schedule IL-E/EITC instructions, p. 5).
     const head = golden("hoh-parent-elsewhere");
     head.people[0] = { ...head.people[0]!, province: "IL", birthDate: "2006-06-06" };
     head.answers.p1 = { ...head.answers.p1, livedInStateAllYear: true, qualifyingChildOfOther: "no" };
     head.slips = [{ id: "p1-w2-0", person: "p1", type: "W2", issuer: "Example Works", boxes: { "1": "9000", "5": "9000", "15": "IL", "16": "9000", "17": "0" } }];
     const evaluation = new Evaluation(rules, head);
     expect([evaluation.line("p1", "US.hoh").value?.toString(), evaluation.line("p1", "F1040.27a").value?.toString()]).toEqual(["1", "0"]);
-    expect(evaluation.line("p1", "IL1040.29").value?.toString()).toBe("0");
+    expect(["ILEW.18", "ILEW.23", "ILE.6", "IL1040.29", "IL1040.30"].map((id) => evaluation.line("p1", id).value?.toString())).toEqual(["664", "664", "664", "133", "0"]);
     head.family.dependants = [];
     expect(line(head, "IL1040.29")).toBe("133");
+    // Married and filing separately, the same 20-year-old takes none.
+    const separate = golden("il-married-filing-separately");
+    separate.people[0]!.birthDate = "2006-06-06";
+    separate.answers.p1 = { ...separate.answers.p1, qualifyingChildOfOther: "no" };
+    separate.slips = separate.slips.map((slip) => (slip.person === "p1" && slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": "9000", "5": "9000", "16": "9000", "17": "0" } } : slip));
+    expect(line(separate, "IL1040.29")).toBe("0");
   });
 
   it("gives the Illinois child tax credit for a child under 12 on December 31 by the birthday itself", () => {
@@ -158,7 +164,7 @@ describe("Illinois's 2026 IL-1040", () => {
     expect(child("2015-01-01")).toEqual(["686", "274"]);
   });
 
-  it("counts a child for the Illinois earned income and child tax credits only with an SSN or an ITIN", () => {
+  it("counts a child for the Illinois earned income credit's EIC Table only with an SSN or an ITIN", () => {
     const child = (answers: Record<string, string | boolean>) => {
       const input = golden("il-eitc-itin-filer");
       const dependant = input.family.dependants[0]!;
@@ -168,8 +174,36 @@ describe("Illinois's 2026 IL-1040", () => {
     };
     expect(child({})).toEqual(["686", "274"]);
     for (const tin of ["ssn", "itin", "renewing"]) expect(child({ hasSSN: false, dependantTin: tin }), tin).toEqual(["686", "274"]);
-    // Still a qualifying child, so no credit without one (AGI $30,100 is over the limit without a child).
+    // Without one the filer has no qualifying child for the credit (AGI $30,100 is over the limit without a child).
     for (const tin of ["applying", "atin", "none"]) expect(child({ hasSSN: false, dependantTin: tin }), tin).toEqual(["0", "0"]);
+  });
+
+  it("works out a filer whose only child has no SSN or ITIN as one without a qualifying child, and gives the child tax credit for such a child under 12", () => {
+    // The ITIN filer with $9,000 of wages and a child of 4 with an ATIN: Step 4's credit without a child, $664 on the
+    // worksheet, so $133; the child tax credit's child is a qualifying child as IRC 152 says, with no number test
+    // (ILCS 244(d)), so 40% of it, $53.
+    const filer = (birthDate: string) => {
+      const input = golden("il-eitc-itin-filer");
+      input.people[0]!.birthDate = birthDate;
+      input.family.dependants[0]!.birthDate = "2022-04-04";
+      input.family.dependants[0]!.answers = { ...input.family.dependants[0]!.answers, hasSSN: false, dependantTin: "atin" };
+      input.slips = input.slips.filter((slip) => slip.type === "W2").map((slip) => ({ ...slip, boxes: { ...slip.boxes, "1": "9000", "5": "9000", "16": "9000", "17": "0" } }));
+      return [line(input, "ILEW.23"), line(input, "IL1040.29"), line(input, "IL1040.30")];
+    };
+    expect(filer("1987-06-06")).toEqual(["664", "133", "53"]);
+    // Step 4 asks for 18: at 17 there is no credit, though the federal credit's child path has no age test.
+    expect(filer("2009-06-06")).toEqual(["0", "0", "0"]);
+    // With an SSN and 20, the same filer checks line 5's box for no qualifying child and 18 to 24, so line 6 is the
+    // worksheet's: $999.60 of wages is $1,000 on its line 17, the EIC Table's row of $1,000 to $1,050 ($78), where Form
+    // 1040's cents stay in the row of $950 to $1,000 ($75).
+    const young = golden("il-eitc-itin-filer");
+    young.people[0]!.birthDate = "2006-06-06";
+    young.answers.p1 = { ...young.answers.p1, hasValidSSN: true };
+    young.family.dependants[0]!.birthDate = "2022-04-04";
+    young.family.dependants[0]!.answers = { ...young.family.dependants[0]!.answers, hasSSN: false, dependantTin: "atin" };
+    young.slips = young.slips.filter((slip) => slip.type === "W2").map((slip) => ({ ...slip, boxes: { ...slip.boxes, "1": "999.60", "5": "999.60", "16": "999.60", "17": "0" } }));
+    const evaluation = new Evaluation(rules, young);
+    expect(["F1040.27a", "ILEW.23", "ILE.6", "IL1040.29", "IL1040.30"].map((id) => evaluation.line("p1", id).value?.toString())).toEqual(["75", "78", "78", "16", "6"]);
   });
 
   it("gives the Illinois earned income credit only with an SSN or an ITIN", () => {
@@ -232,6 +266,11 @@ describe("Illinois's 2026 IL-1040", () => {
     const question = rules.questions.get("ilRetirementNotQualified")!;
     for (const each of [/an annuity you bought/, /deferred compensation or disability plan of a private employer/, /government retirement or disability pay on a W-2/]) expect(question.ask).toMatch(each);
     for (const each of [/third-party sick pay/, /Form 4972/, /group-term life insurance paid by a retirement plan/, /net unrealized appreciation/, /U\.S\. retirement bonds/]) expect(question.help).toMatch(each);
+  });
+
+  it("asks about K-12 fees at a home school, and military pay as a dual status military technician", () => {
+    expect(rules.questions.get("ilK12Expenses")!.help).toMatch(/a public, nonpublic or home school in Illinois/);
+    expect(rules.questions.get("ilMilitaryPay")!.ask).toMatch(/or as a dual status military technician/);
   });
 
   it("pays use tax up to $600 ($1,200 filing jointly) on the IL-1040, and refuses more", () => {

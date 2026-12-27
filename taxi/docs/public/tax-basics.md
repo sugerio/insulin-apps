@@ -838,8 +838,8 @@ $1,000 more for each of you who is 65 or older and each who is blind, and none a
 filing jointly). The rest is taxed at 4.95%. The property
 tax credit (5% of the property tax on your home) and the K-12 education expense credit (25% of school fees over $250, up
 to $750) lower the tax, with the same AGI limit. The Illinois earned income credit (20% of the federal one, also with an
-ITIN, and from age 18 without a qualifying child, unless filing as head of household or separately) and the Illinois
-child tax credit (40% of it, with a child under 12) are paid out beyond the tax. A couple who file a joint federal
+ITIN, and from age 18 without a qualifying child, unless married and filing separately or as head of household) and
+the Illinois child tax credit (40% of it, with a child under 12) are paid out beyond the tax. A couple who file a joint federal
 return file a joint IL-1040.
 
 In Taxi, for 2026, for a full-year Illinois resident, Taxi prepares Form IL-1040 with Schedules M, IL-E/EITC, ICR and

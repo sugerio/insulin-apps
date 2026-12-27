@@ -266,7 +266,7 @@ describe("the in-app Docs", () => {
       /Finish names Form IL-1040 as not out yet, by the Illinois Department of Revenue, and the worksheet holds its lines/,
       // The exemption a filer someone else can claim gets (the line 10a chart), and who the credit without a child skips.
       /a filer someone else can claim as a dependent gets theirs only with a base income of \$2,925 or less, or \$5,850 for a couple who both can be claimed/,
-      /from age 18 without a qualifying child, unless filing as head of household or separately\)/,
+      /from age 18 without a qualifying child, unless married and filing separately or as head of household\)/,
     ];
     await renderApp("/docs/us-tax-basics");
     const section = ((await screen.findByRole("heading", { level: 2, name: "Illinois's Form IL-1040" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");

@@ -254,17 +254,19 @@ lines:
     source: "IL-1040-I, p. 12, line 26: Forms IL-1040-ES and IL-505-I, and a {lastYear} overpayment applied"
 
   # Schedule IL-E/EITC, Step 4: 20% of the federal earned income credit, or of the Illinois Expanded EITC Worksheet's,
-  # with Illinois's eligibility (SUG-7125 §6): an ITIN does where the federal credit needs an SSN, for you, your spouse
-  # and your children, and without a qualifying child you may be 18 or older, with no top age, unless you file as head
-  # of household or separately. The rest is the federal credit's: its tests (eic.yaml) and its EIC Table, worked out on
-  # the children Illinois counts. Line 6 is the larger where a box of line 5 sends you to the worksheet, which prints
-  # only where it gives more; otherwise it is the federal credit.
-  # The numbers Illinois takes, as California's FTB 3514 takes them (CAL.ownEitcNumber, DEP.calEitcNumber): any SSN, or
-  # an ITIN, one renewed with this return included; not one only applied for, an ATIN or none.
+  # with Illinois's eligibility (SUG-7125 §6, corrected by the tax check of SUG-11074): an ITIN does where the federal
+  # credit needs an SSN, for you, your spouse and your children, and without a qualifying child you may be 18 or older,
+  # with no top age, unless you are married and file separately or as head of household. The rest is the federal
+  # credit's: its tests (eic.yaml) and its EIC Table, worked out on the children Illinois counts. Line 6 is the larger
+  # where a box of line 5 sends you to the worksheet, which prints only where it gives more; otherwise it is the federal
+  # credit.
+  # The numbers Illinois takes: an SSN or an IRS-issued ITIN, one renewed with this return included; not an ITIN only
+  # applied for with Form W-7, an ATIN or none, as Taxi reads California's same words (CAL.ownEitcNumber,
+  # DEP.calEitcNumber; SUG-9158).
   IL.ownEitcNumber:
     label: This person has an SSN or an ITIN for the Illinois earned income credit (1 for yes)
     formula: 'if(answer.hasValidSSN, 1, if(answer.tin == "ssn" or answer.tin == "itin" or answer.tin == "renewing", 1, 0))'
-    source: "Schedule IL-E/EITC instructions, p. 1 Note: an ITIN does where the federal credit needs an SSN; ILCS 212(b-15)"
+    source: "Schedule IL-E/EITC instructions, p. 1 Note: an IRS-issued ITIN does where the federal credit needs an SSN; ILCS 212(b-15)"
   IL.eitcNumbers:
     label: You, and your spouse filing jointly, each have an SSN or an ITIN (1 for yes)
     formula: "if(line.IL.ownEitcNumber == 0, 0, if(line.US.joint == 1, spouse.line.IL.ownEitcNumber, 1))"
@@ -274,7 +276,7 @@ lines:
     formula: >-
       if(line.DEP.eicQualifyingChild == 1, if(dependant.answer.hasSSN, 1, if(dependant.answer.dependantTin == "ssn"
       or dependant.answer.dependantTin == "itin" or dependant.answer.dependantTin == "renewing", 1, 0)), 0)
-    source: "Schedule IL-E/EITC instructions, p. 1 Note, and the Expanded EITC Worksheet: a qualifying child with an SSN or an ITIN; ILCS 212(b-15)"
+    source: "Schedule IL-E/EITC instructions, p. 2: a qualifying child \"must have a valid SSN or ITIN\"; Steps 2 and 3: an IRS-issued ITIN; ILCS 212(b-15)"
   IL.eitcKids:
     label: Qualifying children for the Illinois earned income credit, with an SSN or an ITIN (three or more count as three)
     formula: "min(3, sum(dependants.DEP.ilEitcChild))"
@@ -321,17 +323,17 @@ lines:
       if(line.US.feie == 1, 0, if(line.US.joint == 1 and line.US.claimable == 1, 0, if(line.US.earnedIncome < 1, 0,
       if(line.US.eicInvestment > param.eicInvestmentLimit, 0, if(line.IL.eitcNumbers == 0, 0,
       if(line.F1040.11a >= line.IL.eitcLimit or line.US.earnedIncome >= line.IL.eitcLimit, 0,
-      if(line.US.eicHasQualifyingChild == 1,
+      if(line.IL.eitcKids > 0,
       if(line.US.joint == 1, 1, if(line.US.eicMarriedNotJoint == 1, if(line.US.eicSeparated == 0, 0, if(line.US.eicNraSpouse == 1, 0,
       if(answer.qualifyingChildOfOther == "taxpayer", 0, 1))), if(answer.qualifyingChildOfOther == "taxpayer", 0, 1))),
-      if(line.US.eicMarriedNotJoint == 1 or line.US.hoh == 1, 0, if(line.IL.eitcAge == 0, 0, if(line.US.usHome == 0, 0,
+      if(line.US.eicMarriedNotJoint == 1, 0, if(line.IL.eitcAge == 0, 0, if(line.US.usHome == 0, 0,
       if(line.US.joint == 1, 1, if(answer.qualifyingChildOfOther == "taxpayer", 0,
       if(line.US.claimable == 1, if(answer.claimerRefundOnly, 1, 0), 1)))))))))))))))
     source: >-
       Schedule IL-E/EITC instructions, pp. 1 to 5 and the Expanded EITC Worksheet's questionnaire: the federal tests
-      (Form 1040 instructions, line 27a) with an SSN or an ITIN in place of the SSN test (ILCS 212(b-15)) and with Step 4's age test
-      of 18 or older (ILCS 212(b-5)); Step 4, question 1: not head of household or married filing separately without a
-      qualifying child
+      (Form 1040 instructions, line 27a) with an SSN or an ITIN in place of the SSN test, for you, your spouse and your
+      children (ILCS 212(b-15)), and with Step 4's age test of 18 or older (ILCS 212(b-5)); Step 4, question 1: without a
+      qualifying child, not a married person filing separately or as head of household
   # The worksheet's lines are whole dollars (IL-1040-I, p. 4): its EIC Table rows are looked up on lines 17 and 19.
   IL.eitcEarned:
     label: Earned income on the Expanded EITC Worksheet, in whole dollars (line 17)
@@ -383,11 +385,11 @@ lines:
   IL.box5:
     label: A box of Schedule IL-E/EITC line 5 applies (1 for yes)
     formula: >-
-      if(line.US.eicSSN == 0, 1, if(line.US.eicHasQualifyingChild == 0 and line.US.eicAge == 0, 1,
+      if(line.US.eicSSN == 0, 1, if(line.IL.eitcKids == 0 and line.US.eicAge == 0, 1,
       if(line.IL.eitcKids > line.US.eicKids, 1, 0)))
     source: >-
       Schedule IL-E/EITC, line 5, and its instructions, p. 1: you or your spouse have an ITIN; you have no qualifying child
-      and are 18 to 24 or 65 or older; a qualifying child has an ITIN
+      (Illinois's, with an SSN or an ITIN) and are 18 to 24 or 65 or older; a qualifying child has an ITIN
   IL.expanded:
     label: The Expanded EITC Worksheet gives more than the federal earned income credit (1 for yes)
     formula: "if(line.IL.eitcWorksheet > line.F1040.27a, line.IL.box5, 0)"
@@ -424,7 +426,7 @@ lines:
   DEP.ilCtcChild:
     each: dependant
     label: A child for the Illinois child tax credit (1 for yes)
-    formula: "if(dependant.age < param.ilCtcAge, if(line.DEP.ilEitcChild == 1, line.DEP.qcTests, 0), 0)"
+    formula: "if(dependant.age < param.ilCtcAge, if(line.DEP.eicQualifyingChild == 1, line.DEP.qcTests, 0), 0)"
     source: "Schedule IL-E/EITC, line 10: younger than 12 on December 31, {year}, by the birthday itself; ILCS 244(d)"
   IL.ctcChildren:
     label: Children for the Illinois child tax credit

@@ -67,20 +67,39 @@ code in lower case (`states/il/`), in any `.yaml` files there:
 `src/app/shared/engine/forms.ts`: brackets and commas, or New York's minus sign and no commas) unless its entry in
 `forms` says otherwise, as Virginia's, Ohio's and Pennsylvania's forms ask (SUG-10745 §5):
 
+- `sign: minus` or `sign: brackets`, and `separators: false` or `true`: the form's own amount style, over its
+  host's (`styleOf`), drawn or listed: Wisconsin's Form 1 and North Carolina's forms, a minus sign and no commas
+  (`-3750`, `41250`). A form that sets neither keeps its host's;
+
 - `capitals: true`: every name and word Taxi writes on it in capitals;
 - `ticks: oval`: a tick is an oval filled to its box, so every tick box the form fills needs its width and height in
   the layout (`ticks: { single: [page, x, y, width, height] }`);
 - `negative: marked`: its amounts are written unsigned, and each line that can be negative names the tick box that
   marks it, `negative: { fill: <box> }` (a LOSS box or oval, filled) or `negative: { minus: <box> }` (Ohio's sign box,
-  a "-" written in it). A negative amount on a line with none refuses printing (409), so a loss is never written as a
-  gain;
+  a "-" written in it), or on a listed form only, `negative: { cross: <box> }` (an X in it: Massachusetts's "IF A LOSS,
+  MARK AN X IN BOX", which Taxi doesn't draw yet). A negative amount on a line with none refuses printing (409), so a
+  loss is never written as a gain. Such a form sets no `sign`;
 - an amount whose place is a comb of the layout, `combs: { "1": [page, x, y, cell, cells] }`, is written one digit
   per cell, right-aligned to its last cell, with no comma, on a form in whole dollars that writes its amounts
   unsigned; an amount with more digits than cells, or with cents, refuses printing.
 
 Where `npm run form-layout` places a form by its fill-in fields (`scripts/form-irs.ts`), it reads what the entry needs
 from them: each tick box's size, and each comb its label numbers as that line's amount comb, with its cells. A form with
-a French version, or copied by hand, has none of these settings.
+a French version, or copied by hand (Revenu Québec's), has none of these settings.
+
+**The forms Taxi lists.** Taxi never draws on the forms of the agencies in `LISTED_AGENCIES`
+(`src/app/shared/engine/rules.ts`): Revenu Québec's, and until each answers, the North Carolina, Massachusetts and
+Minnesota Departments of Revenue's (Chengjun Yuan's decision of 2026-12-26 on SUG-10770). For each of their forms the
+return needs, the PDF lists what goes where (`src/app/shared/engine/by-hand.ts`), for the person to copy by hand onto
+Revenu Québec's form, or to type into the state agency's own fill-in form. A US agency's forms are those of its state's
+folder (`states/nc/`) on its site (`ncdor.gov`): the compiler refuses one of them without `byHand`, a form of that
+folder on another site, and `byHand` on any other form (a `www.mass.gov` form outside `states/ma/` too); a form not
+out yet has no layout and isn't checked. `byHand` gives the words the list needs: `boxes`, what each box named in words
+asks for (a field's, or the box a loss is marked in); `columns`, each column's heading; in English and in French
+(`{ en, fr }`) on a form with a French version, a text on another; and on a listed US form, `notes`, what its list says
+of it besides (North Carolina's: leave out page 1). A listed US form may have the settings above (`sign`,
+`separators`, `capitals`, `ticks: oval`, `negative: marked` with `fill`, `minus` or `cross`, `wholeDollars`
+and a field's `zero`), and its list writes each entry as they say.
 
 From 2026, a state's return shares the machinery of `rules/us/2026/state-returns.yaml`: the state tax withheld on the
 person's own forms for the state they lived in on December 31 (`ST.ownWithheld`, `ST.ownWages`: `sumWhere` takes

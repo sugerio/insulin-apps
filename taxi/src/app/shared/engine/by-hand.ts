@@ -1,27 +1,33 @@
-import { REVENU_QUEBEC_STYLE, formAmount, formNumber, type FilledForm, type PlacedAmount, type PlacedMark } from "./forms.ts";
-import type { FormLanguage, FormSpec } from "./rules.ts";
+import { REVENU_QUEBEC_STYLE, formAmount, formNumber, styleOf, type FilledForm, type PlacedAmount, type PlacedMark } from "./forms.ts";
+import { agencyOnSite, isRevenuQuebec, type ByHandWords, type FormLanguage, type FormSpec, type ListedAgency } from "./rules.ts";
 
-// Revenu Québec's forms are never drawn on (Chengjun Yuan's decision of 2026-12-22 on SUG-4203, until Revenu Québec says
-// whether software may fill in a TP-1 that is mailed): its guide (TP-1.G (2025-12), p. 8) asks a return filled in with
-// software and mailed for authorized software, the barcode page TPF-1.U, form TPF-1.W and an authorization number, which
-// Taxi has none of. So the return lists what fillForms places on each of them, in any year, for the person to copy by
-// hand onto Revenu Québec's own form: where it goes (the page, the line as the form prints it, the column, or what a box
-// named in words asks) and what to write there (an amount in Revenu Québec's style, a text in full, a number, or a tick).
+// The forms of the agencies Taxi never draws on (rules.ts LISTED_AGENCIES) are listed instead, in any year: what
+// fillForms places on each of them, for the person to write onto the agency's own form, where it goes (the page, the line
+// as the form prints it, the column, or what a box named in words asks) and what to write there (an amount in the form's
+// own style, a text in full, a number, or a tick).
+// - Revenu Québec's (Chengjun Yuan's decision of 2026-12-22 on SUG-4203, until Revenu Québec says whether software may
+//   fill in a TP-1 that is mailed): its guide (TP-1.G (2025-12), p. 8) asks a return filled in with software and mailed
+//   for authorized software, the barcode page TPF-1.U, form TPF-1.W and an authorization number, which Taxi has none of.
+//   The person copies each entry by hand onto its blank form.
+// - The North Carolina, Massachusetts and Minnesota Departments of Revenue's (his decision of 2026-12-26 on SUG-10770,
+//   until each answers Taxi's letter): the person types each entry into the agency's own fill-in form, as that form asks
+//   for it: its amounts' sign and separators, the zeros it asks for, its capitals, its circles and the box marked for a
+//   loss, each as the form's own settings say (forms.yaml).
 
 /**
- * A field's key as its list names it: a line as the form prints it (`199`, `377.1`), carried to another page
+ * A field's key as its list names it: a line as the form prints it (`199`, `377.1`, `6a`), carried to another page
  * (`p3:199`) or printed again on it (`p2:64`, `64#2`); or a box named in words (`lastName`, `spouseYes`); with its
  * column in a table (`1@2`, `firstName@1`). Null for a key that is neither.
  */
 export function byHandKey(key: string): { line?: string; box?: string; column?: string } | null {
-  const line = /^(?:p\d+:)?(\d+(?:\.\d+)?)(?:#\d+)?(?:@(\w+))?$/.exec(key);
+  const line = /^(?:p\d+:)?(\d+[a-z]?(?:\.\d+)?)(?:#\d+)?(?:@(\w+))?$/.exec(key);
   if (line) return { line: line[1]!, ...(line[2] === undefined ? {} : { column: line[2] }) };
   const box = /^([A-Za-z][A-Za-z0-9]*)(?:@(\w+))?$/.exec(key);
   if (box) return { box: box[1]!, ...(box[2] === undefined ? {} : { column: box[2] }) };
   return null;
 }
 
-/** One entry to copy onto a form by hand: where it goes, and what to write. */
+/** One entry to write onto a form: where it goes, and what to write. */
 export interface ByHandRow {
   /** The field's key (forms.yaml). */
   key: string;
@@ -36,23 +42,32 @@ export interface ByHandRow {
   /** For a box named in words: what the form asks there. */
   box?: string;
   kind: "amount" | "count" | "text" | "tick";
-  /** What to write: an amount in Revenu Québec's style, the whole text, a number; null for a tick. */
+  /** What to write: an amount in its form's style, the whole text, a number; null for a tick. */
   write: string | null;
+  /** A tick on a form whose ticks are ovals: a circle to fill in. */
+  oval?: true;
+  /** A loss on a form that writes its amounts unsigned: how the box beside its line is marked, and that box in the form's words. */
+  loss?: { mark: "fill" | "minus" | "cross"; box: string };
 }
 
-/** A form to fill in by hand: its version (in French when asked for), and its entries in the form's order. */
+/** A form to fill in from the list: its version (in French when asked for), and its entries in the form's order. */
 export interface ByHandForm {
   form: FormSpec;
   language: FormLanguage;
   rows: ByHandRow[];
 }
 
+/** A word of a listed form in a language: in English on a form with no French version. */
+const wordsIn = (words: ByHandWords, language: FormLanguage) => words[language] ?? words.en;
+
 /**
- * An amount as Revenu Québec asks for it (a negative one with a minus sign), written whole: dollars, then the cents after
- * a point (a comma in French). Only Revenu Québec's forms are copied by hand (compile.ts).
+ * An amount as its form asks for it (styleOf: Revenu Québec's with a minus sign; a listed US form's in its own style, or
+ * unsigned when it marks a loss beside its line), written whole: dollars, then the cents after a point (a comma in
+ * French); or in whole dollars on a form that prints its own cents, or asks for whole dollars.
  */
 export function byHandAmount(form: FormSpec, language: FormLanguage, amount: Pick<PlacedAmount, "value" | "decimals" | "fixed">): string {
-  const style = REVENU_QUEBEC_STYLE;
+  // Revenu Québec's in its style, whichever version's address the form is known by (it sets none of its own).
+  const style = isRevenuQuebec(form) ? REVENU_QUEBEC_STYLE : styleOf(form);
   // A ratio, or a whole amount on a form that prints its own cents, is written as one number, as it is drawn.
   if ((form.wholeDollars && amount.value.isInteger()) || amount.decimals !== undefined) return formNumber(amount.value, style, language, amount.fixed ? amount.decimals : 0);
   const { dollars, cents } = formAmount(amount.value, style, language);
@@ -60,9 +75,10 @@ export function byHandAmount(form: FormSpec, language: FormLanguage, amount: Pic
 }
 
 /**
- * The forms copied by hand (`byHand`, Revenu Québec's), in the rules' order, each with one row per entry fillForms placed
- * on it: its amounts, its ticks, texts and numbers, its tables' entries; in the form's order, page by page from the top
- * and from the left. A text is listed whole: with no box to fit, none is too long.
+ * The forms listed (`byHand`, the listed agencies'), in the rules' order, each with one row per entry fillForms placed
+ * on it: its amounts (a loss's with the box to mark beside it), its ticks, texts and numbers, its tables' entries; in
+ * the form's order, page by page from the top and from the left. A text is listed whole: with no box to fit, none is
+ * too long.
  */
 export function byHandList(filled: FilledForm[]): ByHandForm[] {
   return filled.filter((each) => each.form.byHand).map(({ form, language, amounts, marks }) => {
@@ -78,7 +94,7 @@ export function byHandList(filled: FilledForm[]): ByHandForm[] {
       if (!ys.some((y) => Math.abs(y - field.y) < 1)) ys.push(field.y);
       tops.set(at, ys.sort((a, b) => b - a));
     }
-    const rowOf = (entry: PlacedAmount | PlacedMark, kind: ByHandRow["kind"], write: string | null): ByHandRow & { x: number; y: number } => {
+    const rowOf = (entry: PlacedAmount | PlacedMark, kind: ByHandRow["kind"], write: string | null, more: Pick<ByHandRow, "oval" | "loss"> = {}): ByHandRow & { x: number; y: number } => {
       const parts = byHandKey(entry.key) ?? {};
       const ys = parts.line === undefined ? [] : (tops.get(`${entry.page}:${parts.line}`) ?? []);
       const occurrence = ys.length > 1 ? ys.findIndex((y) => Math.abs(y - entry.y) < 1) + 1 : 0;
@@ -87,19 +103,22 @@ export function byHandList(filled: FilledForm[]): ByHandForm[] {
         page: entry.page,
         line: parts.line ?? null,
         ...(occurrence > 0 ? { occurrence } : {}),
-        ...(parts.column === undefined ? {} : { column: labels.columns[parts.column]![language] }),
-        ...(parts.box === undefined ? {} : { box: labels.boxes[parts.box]![language] }),
+        ...(parts.column === undefined ? {} : { column: wordsIn(labels.columns[parts.column]!, language) }),
+        ...(parts.box === undefined ? {} : { box: wordsIn(labels.boxes[parts.box]!, language) }),
         kind,
         write,
+        ...more,
         x: entry.x,
         y: entry.y,
       };
     };
     const dates = new Set(form.fields.flatMap((field) => (field.kind === "text" && field.cell !== undefined && (field.fact === "birthDate" || field.fact === "spouseBirthDate") ? [field.key] : [])));
     const rows = [
-      ...amounts.map((amount) => rowOf(amount, "amount", byHandAmount(form, language, amount))),
+      ...amounts.map((amount) =>
+        rowOf(amount, "amount", byHandAmount(form, language, amount), amount.negative ? { loss: { mark: amount.negative.mark, box: wordsIn(labels.boxes[amount.negative.box!]!, language) } } : {}),
+      ),
       ...marks.map((mark) => {
-        if (mark.kind === "tick") return rowOf(mark, "tick", null);
+        if (mark.kind === "tick") return rowOf(mark, "tick", null, form.ticks === "oval" ? { oval: true } : {});
         // A date in boxes is written as its boxes take it: the year, the month and the day.
         const write = dates.has(mark.key) && /^\d{8}$/.test(mark.text) ? `${mark.text.slice(0, 4)} ${mark.text.slice(4, 6)} ${mark.text.slice(6)}` : mark.text;
         return rowOf(mark, mark.kind, write);
@@ -135,13 +154,48 @@ export function byHandWhere(row: ByHandRow, language: FormLanguage): string {
   return `Page ${row.page}, ${where}${column}`;
 }
 
-/** What to write for an entry, in words: the amount, text or number, or that its box is ticked. */
+/** What to write for an entry, in words: the amount, text or number, or that its box is ticked (its circle filled in). */
 export function byHandWrite(row: ByHandRow, language: FormLanguage): string {
-  return row.write ?? (language === "fr" ? "Cochez la case" : "Tick the box");
+  return row.write ?? (language === "fr" ? "Cochez la case" : row.oval ? "Fill in the circle" : "Tick the box");
 }
 
-/** The list's pages: what it is and how to use it, then each form with its blank PDF's address and its entries. */
+/**
+ * What a loss's row says besides its amount, written unsigned (a listed US form's, in English): to mark the box beside
+ * its line, named as the form's `byHand` words name it, and how. Undefined for any other row.
+ */
+export function byHandLoss(row: ByHandRow): string | undefined {
+  if (!row.loss) return undefined;
+  const { mark, box } = row.loss;
+  const how = mark === "cross" ? `mark an X in ${box}` : mark === "minus" ? `type "-" in ${box}` : `fill in ${box}`;
+  return `A loss: type it without a sign, and ${how}`;
+}
+
+/** The listed agency whose form a listed form is: its site's (compile.ts checks a listed form is its agency's). */
+export function listedBy(form: Pick<FormSpec, "id" | "url" | "french">): ListedAgency {
+  const agency = agencyOnSite(form);
+  if (!agency) throw new Error(`${form.id} is on no listed agency's site`);
+  return agency;
+}
+
+/** The list's pages for each agency whose forms are listed, in the order of its first form: one list per agency. */
+export function byHandSheets(forms: ByHandForm[], about: { name: string; year: number; language: FormLanguage }): ByHandSheet[] {
+  const byAgency = new Map<ListedAgency, ByHandForm[]>();
+  for (const each of forms) {
+    const agency = listedBy(each.form);
+    byAgency.set(agency, [...(byAgency.get(agency) ?? []), each]);
+  }
+  return [...byAgency.values()].map((each) => byHandSheet(each, about));
+}
+
+/**
+ * One agency's list's pages: what it is and how to use it, then each form with its PDF's address and its entries. For
+ * Revenu Québec, to copy by hand onto its blank forms, in English or in French; for a US agency, to type into its own
+ * fill-in forms, in English, with each form's own notes (`byHand.notes`) under its address.
+ */
 export function byHandSheet(forms: ByHandForm[], { name, year, language }: { name: string; year: number; language: FormLanguage }): ByHandSheet {
+  const agency = listedBy(forms[0]!.form);
+  if (forms.some(({ form }) => listedBy(form) !== agency)) throw new Error(`A list is one agency's: ${forms.map(({ form }) => form.id).join(", ")} aren't all the ${agency.name}'s`);
+  if (agency.entry === "typed") return typedSheet(forms, agency, { name, year });
   const fr = language === "fr";
   const sections = forms.map(({ form, rows }) => ({
     heading: form.title,
@@ -169,4 +223,30 @@ export function byHandSheet(forms: ByHandForm[], { name, year, language }: { nam
         ],
         sections,
       };
+}
+
+/**
+ * A US agency's list (Chengjun Yuan's decision of 2026-12-26 on SUG-10770): to type into its own fill-in forms, which the
+ * person then prints, signs and mails, until the agency says whether its rules for tax software let Taxi fill them in.
+ */
+function typedSheet(forms: ByHandForm[], agency: ListedAgency, { name, year }: { name: string; year: number }): ByHandSheet {
+  return {
+    title: `${name}: your ${year} ${agency.name} forms, to type into its fill-in forms`,
+    intro: [
+      `Taxi doesn't fill in the ${agency.name}'s forms until it says whether its rules for tax software let Taxi do so. This list gives, form by form, what to type into each line and box of its own fill-in forms: open each fill-in form from the address under its title, and type into it each entry listed.`,
+      "Each entry is written as its form asks for it: its amounts' sign and punctuation, the zeros it asks for, and its capitals. A line that isn't in the list stays blank.",
+      "Also type in what the list doesn't have: the social security numbers, your address and the other entries the worksheet names. Some of these forms say not to write anything on them by hand.",
+      `Then print the forms as the ${agency.name}'s printing instructions say, sign them and mail them as the worksheet says. Don't mail this list.`,
+    ],
+    sections: forms.map(({ form, rows }) => ({
+      heading: form.title,
+      rows: [
+        { text: `Fill-in form to open: ${form.url}`, ...(form.byHand?.notes ? { notes: form.byHand.notes } : {}) },
+        ...rows.map((row) => {
+          const loss = byHandLoss(row);
+          return { text: byHandWhere(row, "en"), amount: byHandWrite(row, "en"), ...(loss ? { notes: [loss] } : {}) };
+        }),
+      ],
+    })),
+  };
 }

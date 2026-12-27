@@ -1,11 +1,12 @@
 import { PDFArray, PDFDict, PDFDocument, PDFName, StandardFonts, degrees, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { amountStyleOf, formAmount, formNumber, styleOf, type FilledForm, type PlacedAmount, type PlacedMark } from "../../shared/engine/forms.ts";
-import { isRevenuQuebec, type FormSpec } from "../../shared/engine/rules.ts";
+import { agencyOnSite, isRevenuQuebec, type FormSpec } from "../../shared/engine/rules.ts";
 import type { ByHandSheet } from "../../shared/engine/by-hand.ts";
 import { decryptPdf } from "./pdf-decrypt.ts";
 
-// Builds one return's PDF: each form (the CRA's, or the IRS's and a state's) with its amounts written in; for a resident
-// of Quebec, the list of what to copy by hand onto Revenu Québec's forms, which are never drawn on (engine/by-hand.ts);
+// Builds one return's PDF: each form (the CRA's, or the IRS's and a state's) with its amounts written in; then, for the
+// agencies whose forms are never drawn on (engine/by-hand.ts), each one's list of what goes on its forms: for a resident
+// of Quebec, to copy by hand onto Revenu Québec's; for a resident of a listed state, to type into its own fill-in forms;
 // then a worksheet that says how every number was worked out. Each amount is drawn at its place on
 // the form's own page (the IRS's fill-in forms lose their empty fields first, so a reader shows only what is drawn): dollars ending just left of the line between dollars and
 // cents, cents just right of it (in a box with no such line, the amount with its decimal point ends at the box's end),
@@ -51,16 +52,24 @@ export interface TooLong {
 }
 
 /**
- * The forms, then the list of what to copy by hand onto Revenu Québec's forms when there is one, then the worksheet, which
- * is told the texts left off the forms. A Revenu Québec form is refused: it is listed, never drawn on.
+ * The forms, then each listed agency's list of what goes on its forms (Revenu Québec's, to copy by hand; a US agency's,
+ * to type into its fill-in forms), then the worksheet, which is told the texts left off the forms. A listed agency's form
+ * is refused: it is listed, never drawn on.
  */
 export async function buildReturnPdf(
   forms: { filled: FilledForm; template: Uint8Array }[],
   worksheet: (tooLong: TooLong[]) => Worksheet,
-  byHand?: ByHandSheet,
+  lists: ByHandSheet[] = [],
 ): Promise<Uint8Array> {
   const drawn = forms.find(({ filled }) => filled.form.byHand || isRevenuQuebec(filled.form));
-  if (drawn) throw new Error(`${drawn.filled.form.id} is Revenu Québec's: it is listed for the person to copy by hand, never drawn on`);
+  if (drawn) {
+    const agency = agencyOnSite(drawn.filled.form);
+    throw new Error(
+      agency?.entry === "typed"
+        ? `${drawn.filled.form.id} is the ${agency.name}'s: it is listed for the person to type into its own fill-in form, never drawn on`
+        : `${drawn.filled.form.id} is Revenu Québec's: it is listed for the person to copy by hand, never drawn on`,
+    );
+  }
   const out = await PDFDocument.create();
   const font = await out.embedFont(StandardFonts.Helvetica);
   const bold = await out.embedFont(StandardFonts.HelveticaBold);
@@ -105,7 +114,7 @@ export async function buildReturnPdf(
       if (page && !drawMark(page, font, clean, mark) && mark.kind === "text") tooLong.push({ form: filled.form, page: mark.page, key: mark.key, text: mark.text });
     }
   }
-  if (byHand) writeWorksheet(out, font, bold, byHand);
+  for (const list of lists) writeWorksheet(out, font, bold, list);
   const sheet = worksheet(tooLong);
   writeWorksheet(out, font, bold, sheet);
   out.setTitle(sheet.title);
@@ -142,6 +151,8 @@ function drawComb(page: PDFPage, font: PDFFont, amount: PlacedAmount, cell: numb
 
 /** A negative amount's mark beside its line: its LOSS box or oval filled, or a "-" centred in its sign box. */
 function drawNegative(page: PDFPage, font: PDFFont, mark: NonNullable<PlacedAmount["negative"]>): void {
+  // An X for a loss is only ever listed (compile.ts): drawing it waits for the Massachusetts Department of Revenue's answer.
+  if (mark.mark === "cross") throw new Error("A loss marked with an X is listed for the person, never drawn");
   if (mark.mark === "fill") {
     fillOval(page, mark.x, mark.y, mark.width, mark.height);
     return;
@@ -188,7 +199,7 @@ function drawMark(page: PDFPage, font: PDFFont, clean: (text: string) => string,
 }
 
 /**
- * The worksheet's pages, and those of the list to copy by hand onto Revenu Québec's forms: text wrapped to the page, a
+ * The worksheet's pages, and those of each listed agency's list: text wrapped to the page, a
  * row's answer or amount at the right. The answer goes beside the first line of its row's text when it leaves ANSWER_GAP points between them; one too wide for that goes under the
  * whole text, on lines of its own wrapped to the page, so it is never drawn over the text. A row's text and answer stay
  * on one page when they fit on one.

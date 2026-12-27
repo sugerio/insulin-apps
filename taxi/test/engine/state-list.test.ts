@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import { LISTED_AGENCIES } from "../../src/app/shared/engine/rules.ts";
+import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { ANY_LISTED, LISTED, LISTED_YEARS, listed } from "../support/state-list.ts";
+
+// The sentence on the return of a state whose forms Taxi lists (test/support/state-list.ts): each listed state's entry
+// says it as the last sentence of Finish's text (`finish`) and once on the worksheet (`mail`), in every year that
+// prepares it; no other state's text, and no other text of these states, says it. No state is listed yet: North
+// Carolina's, Massachusetts's and Minnesota's builds add theirs.
+
+const count = (text: string | undefined, part: string) => (text ?? "").split(part).length - 1;
+
+describe("the sentence on a listed state's return", () => {
+  it("is the same for each agency but for its name and site", () => {
+    expect(listed("the North Carolina Department of Revenue", "ncdor.gov")).toBe(
+      "Until the North Carolina Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from ncdor.gov, then print, sign and mail those forms, not Taxi's list.",
+    );
+    expect(listed("the Minnesota Department of Revenue", "revenue.state.mn.us")).toContain(ANY_LISTED);
+  });
+
+  it("is said only of a state whose agency's forms Taxi lists (engine/rules.ts LISTED_AGENCIES)", () => {
+    const states = LISTED_AGENCIES.flatMap((agency) => (agency.state ? [agency.state] : []));
+    for (const code of Object.keys(LISTED)) {
+      expect(states, code).toContain(code);
+      expect(LISTED_YEARS[code]?.length, code).toBeGreaterThan(0);
+    }
+  });
+
+  for (const year of [2025, 2026]) {
+    const rules = rulesFor("us", year)!;
+    for (const [code, sentence] of Object.entries(LISTED)) {
+      if (!LISTED_YEARS[code]!.includes(year)) continue;
+      it(`is in ${code}'s ${year} entry once on Finish and once on the worksheet`, () => {
+        const state = rules.states.find((each) => each.code === code);
+        expect(state, `${code} ${year}`).toBeDefined();
+        expect(count(state!.finish, sentence)).toBe(1);
+        expect(count(state!.mail, sentence)).toBe(1);
+        expect(state!.finish.trimEnd().endsWith(sentence), `${code} finish`).toBe(true);
+        for (const text of [state!.toDo.alone, state!.toDo.joint, state!.disclosures, ...state!.notes.map((note) => note.text)]) expect(count(text, ANY_LISTED)).toBe(0);
+      });
+    }
+
+    it(`is in no other state's ${year} entry, and in nothing else of the year`, () => {
+      const others = rules.states.filter((each) => !LISTED_YEARS[each.code]?.includes(year));
+      for (const state of others) {
+        for (const text of [state.finish, state.mail, state.toDo.alone, state.toDo.joint, state.disclosures, ...state.notes.map((note) => note.text)]) {
+          expect(count(text, ANY_LISTED), state.code).toBe(0);
+        }
+      }
+      for (const note of rules.notes) expect(count(note.text, ANY_LISTED), note.id).toBe(0);
+    });
+  }
+});

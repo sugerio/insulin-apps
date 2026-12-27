@@ -36,7 +36,10 @@ export function decide(rules: RuleSet, input: EngineInput): Evaluation {
     return { ...from, answers };
   };
   let best: { combination: { id: string; value: string | boolean }[]; evaluation: Evaluation; outcome: Dec } | null = null;
-  for (const combination of combinations([...reached.keys()].map((id) => otherOptions(rules.questions.get(id)!).map((value) => ({ id, value }))))) {
+  // Every option of each decision, its default included, so a mixed choice (one changed, another kept) is tried too; all
+  // defaults together is the year as it is (before).
+  for (const combination of combinations([...reached.keys()].map((id) => optionsOf(rules.questions.get(id)!).map((value) => ({ id, value }))))) {
+    if (combination.every(({ id, value }) => value === rules.questions.get(id)!.default)) continue;
     const candidate = new Evaluation(rules, withChoices(counted, combination));
     const outcome = combinedOutcome(rules, candidate);
     if (outcome !== null && outcome.gt(best?.outcome ?? before)) best = { combination, evaluation: candidate, outcome };
@@ -102,10 +105,9 @@ function outcomeLines(rules: RuleSet, evaluation: Evaluation, personId: string):
   return lines;
 }
 
-/** A decision's options other than its default: yes and no, or a choice's options. */
-function otherOptions(question: Question): (string | boolean)[] {
-  const options: (string | boolean)[] = question.type === "boolean" ? [true, false] : (question.options ?? []);
-  return options.filter((option) => option !== question.default);
+/** A decision's options: yes and no, or a choice's options. */
+function optionsOf(question: Question): (string | boolean)[] {
+  return question.type === "boolean" ? [true, false] : (question.options ?? []);
 }
 
 /** Every way to pick one item from each list. */

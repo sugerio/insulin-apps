@@ -310,18 +310,31 @@ lines:
   WI.ownLongCarryover:
     label: This person's Wisconsin long-term capital loss carryover from {lastYear}
     formula: "if(line.WI.files == 1 and answer.hasLossCarryover, answer.wiLongCarryover, 0)"
+  WIWD.1a:
+    label: "Schedule WD, line 1a: short-term gain or loss from federal Schedule D, line 1a"
+    formula: "if(line.WI.return == 1, round(line.SD.1ah, 0), 0)"
+  WIWD.7:
+    label: "Schedule WD, line 7: Wisconsin short-term capital loss carryover from {lastYear}"
+    formula: >-
+      if(line.WI.return == 1, 0 - round(line.WI.ownShortCarryover + if(line.WI.joint == 1, spouse.line.WI.ownShortCarryover, 0), 0), 0)
+    source: "[WD] line 7; [WD-I] p. 1: line 34 of the {lastYear} Schedule WD, as a negative amount"
   WIWD.8:
     label: "Schedule WD, line 8: net short-term capital gain or loss"
+    formula: "line.WIWD.1a + line.WIWD.7"
+  WIWD.9a:
+    label: "Schedule WD, line 9a: long-term gain or loss from federal Schedule D, line 8a"
+    formula: "if(line.WI.return == 1, round(line.SD.8ah, 0), 0)"
+  WIWD.14:
+    label: "Schedule WD, line 14: capital gain distributions"
+    formula: "if(line.WI.return == 1, round(line.SD.13, 0), 0)"
+  WIWD.16:
+    label: "Schedule WD, line 16: Wisconsin long-term capital loss carryover from {lastYear}"
     formula: >-
-      if(line.WI.return == 1, round(line.SD.1ah, 0)
-      - round(line.WI.ownShortCarryover + if(line.WI.joint == 1, spouse.line.WI.ownShortCarryover, 0), 0), 0)
-    source: "[WD] lines 1a and 7; [WD-I] p. 1: the carryover from line 34 of the {lastYear} Schedule WD"
+      if(line.WI.return == 1, 0 - round(line.WI.ownLongCarryover + if(line.WI.joint == 1, spouse.line.WI.ownLongCarryover, 0), 0), 0)
+    source: "[WD] line 16; [WD-I] pp. 1-2: line 39 of the {lastYear} Schedule WD, as a negative amount"
   WIWD.17:
     label: "Schedule WD, line 17: net long-term capital gain or loss"
-    formula: >-
-      if(line.WI.return == 1, round(line.SD.8ah, 0) + round(line.SD.13, 0)
-      - round(line.WI.ownLongCarryover + if(line.WI.joint == 1, spouse.line.WI.ownLongCarryover, 0), 0), 0)
-    source: "[WD] lines 9a, 14 and 16; [WD-I] pp. 1-2: capital gain distributions, and the carryover from line 39 of the {lastYear} Schedule WD"
+    formula: "line.WIWD.9a + line.WIWD.14 + line.WIWD.16"
   WIWD.18:
     label: "Schedule WD, line 18: net capital gain or loss"
     formula: "line.WIWD.8 + line.WIWD.17"
@@ -331,9 +344,12 @@ lines:
   WIWD.20:
     label: "Schedule WD, line 20: 30% of line 19"
     formula: "round(line.WIWD.19 * param.wiCapitalGainExclusion, 0)"
+  WIWD.26:
+    label: "Schedule WD, line 26: capital gain excluded (line 20; no farm assets in Taxi)"
+    formula: "line.WIWD.20"
   WIWD.27:
     label: "Schedule WD, line 27: net capital gain for Wisconsin"
-    formula: "if(line.WIWD.18 > 0, line.WIWD.18 - line.WIWD.20, 0)"
+    formula: "if(line.WIWD.18 > 0, line.WIWD.18 - line.WIWD.26, 0)"
   WI.lossLimit:
     label: Largest net capital loss Wisconsin deducts on this return
     formula: "if(line.US.separate == 1, param.wiCapitalLossLimitSeparate, param.wiCapitalLossLimit)"
@@ -754,7 +770,7 @@ lines:
   WI1.34:
     label: Homestead credit (your own Schedule H, line 19, or H-EZ, line 14)
     formula: >-
-      if(line.WI.return == 1 and line.WI.credits == 1, if(answer.wiHomesteadFiledAlone, 0,
+      if(line.WI.return == 1 and line.WI.credits == 1, if(line.WI.risAvailable > 0 and answer.wiHomesteadFiledAlone, 0,
       max(0, round(answer.wiHomesteadCredit, 0))), 0)
     source: >-
       [F1-I] p. 27, line 34; [H] line 19 (which names line 33): taken as the person enters it (Taxi Lead, SUG-9741 §12.1

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { digitRows, ftbLineOf, lineOf, measureIrsForm, nyLineOf, vaLineOf, xfaLabels, type IrsField, type IrsPlace } from "../../scripts/form-irs.ts";
+import { digitRows, ftbLineOf, lineOf, measureIrsForm, nyLineOf, vaLineOf, wiLineOf, xfaLabels, type IrsField, type IrsPlace } from "../../scripts/form-irs.ts";
 import type { TextItem } from "../../scripts/form-measure.ts";
 
 // The layout script's IRS mode (scripts/form-irs.ts): an IRS fill-in form is placed by its fields' boxes and the labels
@@ -293,6 +293,42 @@ describe("an IRS form's layout", () => {
     // part-year steps, "12b. 1)"), and a tooltip that misprints its line ("8.c Amount", named in the layout script).
     expect(
       ["Your Social Security Number", "enter 1 if you are older than 65", "00", "12b. 1) Enter the total amount from Virginia Schedule A Lines 4, 5a, 5b", "12b. 3) Subtract Line 2 from Line 1", "8.c Amount", "Check for loss"].map(vaLineOf),
+    ).toEqual([null, null, null, null, null, null, null]);
+  });
+
+  it("finds the line a Wisconsin field's tooltip names, on Form 1, its schedules, and Schedules I, AD, SB and WD", () => {
+    expect(
+      [
+        "Line 4; Total additions to income from Schedule AD, line 33",
+        "Line 10a amount - number of exemptions times $700",
+        "Schedule 2, line 1, column A; Your taxable wages",
+        "Schedule 1, line 9; Multiply line 7 by line 8",
+        "Schedule 1, line 4, Casualty losses",
+        "Line 1a; Donations for endangered resources",
+        "Part 1, Line 2; Total Donations (add lines 1a through 1h)",
+        "Line 25; Donations. Complete Part 1 of Schedule 3 on page 5",
+        "Additons to Income - Line 22 - Manufacturing and agricultural credit",
+        "Subtractions from Income - Line 50 - Add lines 45, 46d, 47d, 48d, and 49d",
+        "Part I, line 1h1 - Additions (enter all amounts as positive numbers). List amount.",
+        "Part 1, line 2j - Subtractions (enter all amounts as positive numbers). Total subtractions",
+        "Part I, line 1a, column (d) [Proceeds (sales price)]. Amount from line 1a of Schedule D",
+        "Part II, line 9a, column (h) [Gain or (loss)]. Amount from line 8a of Schedule D",
+        "Part III, line 18. Combine lines 8 and 17",
+        "Part IV, line 29h. If line 29f is less than line 29e",
+      ].map(wiLineOf),
+    ).toEqual(["4", "10a", "S2-1A", "S1-9", "S1-4", "S3-1a", "S3-2", "25", "22", "50", "1h", "2j", "1ad", "9a", "18", "29h"]);
+    // Not a line: a name, a lower-case reference to another line, a "Line 17aa" box (named in the layout script), and
+    // Schedule I's Parts II and III, which number their lines from 1 again in columns "Col.".
+    expect(
+      [
+        "Your legal last name",
+        "Form W-2 wages included in line 3",
+        "Line 17aa; Rent paid in 2026 - heat not included",
+        "Additons to Income - line 28a - Tax-option (S) corporation adjustments",
+        "Part II, line 1b - Adjustments. Interest. Col. II; Amount determined under IRC in effect for Wisconsin.",
+        "Part III, line 1b - Adjustments. Other (explain). Col I; Amount per 2026 federal return.",
+        "Part III, line 1ai -Amount of credit on federal return.",
+      ].map(wiLineOf),
     ).toEqual([null, null, null, null, null, null, null]);
   });
 

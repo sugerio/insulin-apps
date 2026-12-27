@@ -216,6 +216,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "WI.ownNonqualified": "retirement income not from a qualified plan or an IRA, which the retirement income subtraction leaves out: no golden case has one (test/engine/wisconsin.test.ts)",
   "DEP.wiTuition": "a dependent child's tuition on Schedule SB, line 8: no golden case has one (test/engine/wisconsin.test.ts)",
   "WI.ownLongCarryover": "a Wisconsin long-term capital loss carryover: no golden case has one (test/engine/wisconsin.test.ts)",
+  "WIWD.16": "Schedule WD, line 16, a Wisconsin long-term capital loss carryover: no golden case has one (test/engine/wisconsin.test.ts)",
 };
 
 /** A pattern that matches exactly these line ids. */

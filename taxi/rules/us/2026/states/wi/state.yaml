@@ -26,7 +26,8 @@ states:
     files: WI.files
     form: Form 1
     partYearForm: Form 1NPR
-    credit: Schedule OS (Form 1, line 21)
+    # The credit for tax paid to another state is claimed on Schedule OS, carried to Form 1 line 21 ([F1-I] p. 23).
+    credit: Schedule OS
     agency: Wisconsin Department of Revenue
     site: revenue.wi.gov
     joint: WI.joint
@@ -67,17 +68,19 @@ states:
       alone: >-
         Wisconsin: Form 1 (all five pages) and its schedules come after the federal forms. Still to do by hand: your
         Social Security number (or ITIN) and address, your school district number and the city, village or town and
-        county you lived in, and your dependents' Social Security numbers where Form 1 asks for them; on line 24, the box
-        if you owe no use tax; your bank account for a direct deposit, if you want one; then sign Form 1 and attach a copy
-        of your federal return and its schedules (with Schedule EIC if you claim the earned income credit), your W-2s and
-        any 1099 that shows Wisconsin tax withheld.
+        county you lived in, and your dependents' Social Security numbers where Form 1 asks for them; on line 24, the
+        box if you owe no use tax; on Schedule WI-2441, your care providers and qualifying persons (lines 1 and 2); on
+        Schedule WD, Part V, a capital loss to carry to {nextYear}; then sign Form 1 and attach a copy of your federal
+        return and its schedules (with Schedule EIC if you claim the earned income credit), your W-2s and any 1099 that
+        shows Wisconsin tax withheld.
       joint: >-
         Wisconsin: Form 1 (all five pages) and its schedules come after the federal forms. Still to do by hand: your
         Social Security numbers (or ITINs) and address, your school district number and the city, village or town and
-        county you lived in, and your dependents' Social Security numbers where Form 1 asks for them; on line 24, the box
-        if you owe no use tax; your bank account for a direct deposit, if you want one; then sign Form 1 (both of you)
-        and attach a copy of your federal return and its schedules (with Schedule EIC if you claim the earned income
-        credit), your W-2s and any 1099 that shows Wisconsin tax withheld.
+        county you lived in, and your dependents' Social Security numbers where Form 1 asks for them; on line 24, the
+        box if you owe no use tax; on Schedule WI-2441, your care providers and qualifying persons (lines 1 and 2); on
+        Schedule WD, Part V, a capital loss to carry to {nextYear}; then sign Form 1 (both of you) and attach a copy of
+        your federal return and its schedules (with Schedule EIC if you claim the earned income credit), your W-2s and
+        any 1099 that shows Wisconsin tax withheld.
     # What only some returns have left, said on the worksheet after toDo: the app's choice of the retirement income
     # subtraction (SUG-9741 §13, Taxi Lead's answer §12.1 Q1.3 and Q1.4), the schedules the person attaches (§9) and
     # Schedule U's note (§7).

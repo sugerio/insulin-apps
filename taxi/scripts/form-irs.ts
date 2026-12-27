@@ -23,6 +23,10 @@ import type { Measured, Point, TextItem } from "./form-measure.ts";
 // one character, and the commas and decimal point printed between the boxes. Its fields' names don't say their line
 // (the field "51" is line 52's first box), so such a row is read by where its boxes are and what the form prints
 // around them (digitRows).
+//
+// The Wisconsin Department of Revenue's fill-in PDFs (Form 1 and its Schedules I, AD, SB and WD) are read as New
+// York's are, each field's tooltip its label, which names its line in one of a few ways ("Line 4; …", "Schedule 2,
+// line 1, column A; …", "Additions to Income - Line 4 - …", "Part III, line 18. …"): wiLineOf finds it.
 
 /** A field's box on the form, with its label. */
 export interface IrsField {
@@ -201,6 +205,26 @@ export function nyLineOf(label: string): string | null {
   if (worksheet) return `${worksheet[1]}${worksheet[2]}`;
   const match = /^line ?(\d{1,2}[a-e]?)$/i.exec(name) ?? /^(?:line )?(\d{1,2}[a-z]?) dollars\d*$/i.exec(name);
   return match ? match[1]! : null;
+}
+
+/**
+ * The line a Wisconsin field's tooltip names: Form 1's "Line 4; …" and "Line 10a amount - …"; the schedules on its
+ * pages 4 and 5, "Schedule 2, line 1, column A; …" as S2-1A, and Schedule 3's donations ("Line 1a; Donations …", "Part
+ * 1, Line 2; Total Donations …") as S3-1a and S3-2; Schedules AD's and SB's "Additions to Income - Line 4 - …"; and
+ * Schedule I's and Schedule WD's "Part I, line 1j - …" and "Part III, line 18. …". On Schedule WD a line's column (h),
+ * the gain or loss, is the line itself, and its columns (d), (e) and (g) follow it ("1ad"); on Schedule I, a line's
+ * "List amount" box ("Part I, line 1h1") is that line's. Schedule I's Parts II and III, whose tooltips name their
+ * columns "Col", number their lines from 1 again: they name no line (Taxi never fills them).
+ */
+export function wiLineOf(label: string): string | null {
+  const schedule = /^Schedule ([12]), line (\d)(?:, column ([AB]))?[;,]/.exec(label);
+  if (schedule) return `S${schedule[1]}-${schedule[2]}${schedule[3] ?? ""}`;
+  const donation = /^(?:Part 1, )?Line (1[a-h]|2); (?:Total )?Donations/.exec(label);
+  if (donation) return `S3-${donation[1]}`;
+  if (/\bCol\b/.test(label)) return null;
+  const part = /^Part (?:[IV]+|1), line (\d{1,2}[a-j]?)1?(?:, column \(([a-h])\))?(?=[ ,.;-])/.exec(label);
+  if (part) return part[2] === undefined || part[2] === "h" ? part[1]! : `${part[1]}${part[2]}`;
+  return /^(?:Line |(?:Additi?ons to|Subtractions from) Income - Line )(\d{1,2}[a-z]?)(?=[ ;])/.exec(label)?.[1] ?? null;
 }
 
 /**

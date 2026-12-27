@@ -917,7 +917,8 @@ the federal return's, credits claimed with a certificate (Schedule 1299-C), use 
 which is paid on Form ST-44, or K-12 expenses on both spouses' separate returns: the return says so, and isn't printed.
 The same goes for K-12 expenses another parent or legal guardian of the same pupils also claims on their own return, for
 a filer someone can claim as a dependent but doesn't, whose exemption Form IL-1040 and Illinois law treat differently,
-and for a spouse with no income, whose exemptions Illinois law may give to a return that isn't joint.
+and for a spouse with no gross income who isn't anyone's dependent, whose exemptions Illinois law may give to a return
+that isn't joint.
 Nor does it work out the underpayment penalty (Form IL-2210), which the Illinois Department of Revenue works out and
 bills, or add voluntary donations (Schedule G); and a couple filing jointly gets a joint Illinois return: the separate
 returns an injured spouse may choose aren't offered. Illinois's final 2026 forms aren't out yet (expected in January

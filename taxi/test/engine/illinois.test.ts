@@ -37,7 +37,7 @@ function withoutSpouse(name: string, answers: Record<string, string | boolean> =
 }
 
 const SPOUSE_EXEMPTIONS =
-  "Your spouse had no gross income and no one can claim them as a dependent: the Illinois Income Tax Act may then give you their exemptions on your return though you don't file jointly (35 ILCS 5/204(c) and (d)), which Form IL-1040 doesn't carry and Taxi doesn't work out";
+  "Your spouse had no gross income and no one can claim them as a dependent: the Illinois Income Tax Act may then give you their exemptions on your return though you don't file jointly (35 ILCS 5/204(c) and (d)), which the Form IL-1040 instructions don't give and Taxi doesn't work out";
 
 const unhandled = (input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.unhandled;
 const line = (input: EngineInput, id: string, personId = "p1") => new Evaluation(rules, input).line(personId, id).value?.toString();
@@ -294,6 +294,9 @@ describe("Illinois's 2026 IL-1040", () => {
 
   it("asks about K-12 fees at a home school, and military pay as a dual status military technician", () => {
     expect(rules.questions.get("ilK12Expenses")!.help).toMatch(/a public, nonpublic or home school in Illinois/);
+    // Each spouse may claim only what they paid (86 Ill. Adm. Code 100.2165(b)(2)(C)): one return can't take the other's fees.
+    expect(rules.questions.get("ilK12Expenses")!.help).toMatch(/only one of you enters fees, and only the fees that spouse paid; the other enters none/);
+    expect(rules.questions.get("ilSpouseNoIncome")!.help).toMatch(/and the Form IL-1040 instructions don't give them/);
     expect(rules.questions.get("ilMilitaryPay")!.ask).toMatch(/or as a dual status military technician/);
   });
 
@@ -351,12 +354,12 @@ describe("Illinois's 2026 IL-1040", () => {
       [
         "K-12 education expenses on both spouses' separate returns",
         changed("il-married-filing-separately", { answers: { p1: { ilK12Expenses: "1000" }, p2: { ilK12Expenses: "500" } } }),
-        "Filing separately, you and your spouse share one $750 K-12 education expense credit (Schedule ICR), which Taxi doesn't split between your returns: enter the expenses on one return",
+        "Not filing jointly, you and your spouse share one K-12 education expense credit of at most $750 (Schedule ICR), which Taxi doesn't split between your returns: claim it on one return, with only the expenses that spouse paid, and enter none on the other",
       ],
       [
         "K-12 education expenses another parent or legal guardian of the pupils also claims, on a return Taxi doesn't prepare",
         changed("il-joint-children-k12", { answers: { p1: { ilK12OtherCustodian: true } } }),
-        "Another parent or legal guardian of your pupils claims the K-12 education expense credit for them on their own Illinois return: you share one $750 credit (Schedule ICR), which Taxi doesn't split with a return it doesn't prepare with yours",
+        "Another parent or legal guardian of your pupils claims the K-12 education expense credit for them on their own Illinois return: you share one credit of at most $750 (Schedule ICR), which Taxi doesn't split with a return it doesn't prepare with yours",
       ],
       [
         "someone who can be claimed as a dependent and isn't, with base income over $2,925",
@@ -366,7 +369,7 @@ describe("Illinois's 2026 IL-1040", () => {
       [
         "a spouse filing jointly who can be claimed and isn't",
         changed("il-joint-children-k12", { answers: { p2: { canBeClaimed: true, claimedAsDependent: false } } }),
-        "Someone can claim you or your spouse as a dependent but doesn't: Form IL-1040's exemption (line 10a) counts each of you who can be claimed, but the Illinois Income Tax Act counts only someone who is claimed (35 ILCS 5/204(b)), and here they give different amounts, which Taxi doesn't work out",
+        "Someone can claim you or your spouse as a dependent but doesn't: Form IL-1040's exemption (line 10a) counts each of you who can be claimed, but the Illinois Income Tax Act counts only someone who is claimed (35 ILCS 5/204(b)), and here they can give different amounts, which Taxi doesn't work out",
       ],
       [
         "filing separately, a spouse with no gross income whose return Taxi doesn't read",
@@ -409,7 +412,7 @@ describe("Illinois's 2026 IL-1040", () => {
         return input;
       };
       const jointClaimable =
-        "Someone can claim you or your spouse as a dependent but doesn't: Form IL-1040's exemption (line 10a) counts each of you who can be claimed, but the Illinois Income Tax Act counts only someone who is claimed (35 ILCS 5/204(b)), and here they give different amounts, which Taxi doesn't work out";
+        "Someone can claim you or your spouse as a dependent but doesn't: Form IL-1040's exemption (line 10a) counts each of you who can be claimed, but the Illinois Income Tax Act counts only someone who is claimed (35 ILCS 5/204(b)), and here they can give different amounts, which Taxi doesn't work out";
       expect(line(couple({ claimedAsDependent: false }, "4000"), "IL1040.10a")).toBe("5850");
       expect(unhandled(couple({ claimedAsDependent: false }, "4000"))).toContain(jointClaimable);
       expect(unhandled(couple({ claimedAsDependent: true }, "4000"))).not.toContain(jointClaimable);

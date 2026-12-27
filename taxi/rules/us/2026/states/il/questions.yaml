@@ -38,7 +38,8 @@ questions:
     help: >-
       For a full-time pupil under 21 in kindergarten to grade 12 at a public, nonpublic or home school in Illinois, as
       their parent or legal guardian. The credit is 25% of these fees over ${param.ilK12Floor}, up to ${param.ilK12Max} a family and
-      your Illinois tax (Schedule ICR, Section B). Married and not filing jointly, only one of you enters them.
+      your Illinois tax (Schedule ICR, Section B). Married and not filing jointly, you and your spouse share one credit:
+      only one of you enters fees, and only the fees that spouse paid; the other enters none.
   ilK12OtherCustodian:
     type: boolean
     module: credits
@@ -125,5 +126,5 @@ questions:
       Gross income is all the income U.S. tax counts, before any deduction or loss, even an amount too small to file for:
       wages, interest, a business's income. A spouse who was a nonresident alien counts only what U.S. tax reaches (income
       from U.S. sources, or connected with a U.S. business). Then Illinois law may give you your spouse's exemptions though
-      you don't file jointly (35 ILCS 5/204(c) and (d)), and Form IL-1040 doesn't carry them. Taxi doesn't work them out:
-      answer Yes and it says so.
+      you don't file jointly (35 ILCS 5/204(c) and (d)), and the Form IL-1040 instructions don't give them. Taxi doesn't
+      work them out: answer Yes and it says so.

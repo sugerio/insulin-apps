@@ -204,6 +204,56 @@ describe("Colorado's 2026 return (Form DR 0104)", () => {
     }
   });
 
+  it("asks a joint return's estimated payments and prior-year overpayment once, of the person preparing, for both", () => {
+    // A couple's one line 41 of their joint 2025 DR 0104, entered by each of them, would count twice.
+    const joint = golden("co-joint-children", { p1: { coEstimatedPayments: "600", coOverpaymentApplied: "500" }, p2: { coEstimatedPayments: "600", coOverpaymentApplied: "500" } });
+    for (const id of ["coEstimatedPayments", "coOverpaymentApplied"]) {
+      expect(asked(joint), id).toContain(id);
+      expect(asked(joint, "p2"), id).not.toContain(id);
+      expect(rules.questions.get(id)!.help).toContain("On a joint return, both of yours");
+    }
+    const evaluation = new Evaluation(rules, joint);
+    expect(evaluation.line("p1", "CO104.25").value?.toString()).toBe("500");
+    expect(evaluation.line("p1", "CO104.26").value?.toString()).toBe("600");
+  });
+
+  it("counts the federal filing requirement's other tests: an HSA distribution and a tax on Schedule 2", () => {
+    // Under Chart A's gross income, with no Colorado tax, but the federal return is required (Chart C).
+    const hsa = golden("co-eitc-young-worker", {
+      p1: { hasHsa: true, hsaContributions: "0", hsaCoverage: "self", hsaAllYear: "yes", hsaDistributed: "yes", hsaDistributions: "1500", hsaNonMedical: "no", hsaOtherCases: "no", hsaArcherMsa: "no" },
+    });
+    expect(new Evaluation(rules, hsa).line("p1", "F8889.14a").value?.toString()).toBe("1500");
+    expect(new Evaluation(rules, hsa).line("p1", "CO.required").value?.toString()).toBe("1");
+    // A $1,000 early IRA distribution alone: $16,100 of gross income isn't reached, but its 10% tax is owed.
+    const early = golden("co-single-wages-interest", { p1: { hasWages: false, hasInterest: false, hasIraDistribution: true, indirectRollover: false, iraBasis: false, earlyException: false } });
+    early.slips = [{ id: "p1-r-0", person: "p1", type: "RIRA", issuer: "Big IRA", boxes: { "1": "1000", "7A": "1", "2A": "1000" } }];
+    const evaluation = new Evaluation(rules, early);
+    expect(evaluation.line("p1", "F1040.23").value?.toString()).toBe("100");
+    expect(evaluation.line("p1", "CO104.23").value?.toString()).toBe("0");
+    expect(evaluation.line("p1", "CO.required").value?.toString()).toBe("1");
+    expect(notesOf(rules, evaluation, "p1", "finish").join("\n")).not.toContain("Colorado's filing requirement doesn't ask you to file");
+  });
+
+  it("counts a child released to the noncustodial parent (Form 8332) for the child tax credit, as the federal credit does", () => {
+    // A parent the daughter lived with for 3 months, who has her Form 8332, in Colorado, with the daughter 4.
+    const released = golden("noncustodial-child-form-8332-low-income", {
+      p1: { livedInStateAllYear: true, coCollegeInvest: "0", coOtherAdditions: false, coOtherSubtractions: false, coOtherCredits: false, coEstimatedPayments: "0", coOverpaymentApplied: "0" },
+    });
+    released.people = released.people.map((each) => ({ ...each, province: "CO" }));
+    released.family = { ...released.family, dependants: released.family.dependants.map((each) => ({ ...each, birthDate: "2022-08-08" })) };
+    const evaluation = new Evaluation(rules, released);
+    expect(evaluation.line("d1", "DEP.ctcChild").value?.toString()).toBe("1");
+    expect(evaluation.line("p1", "COCN.2").value?.toString()).toBe("1");
+    expect(evaluation.line("p1", "COCN.11").value?.toString()).toBe("1200");
+    // The parent who released a child doesn't count them.
+    const custodial = golden("custodial-parent-released", { p1: { livedInStateAllYear: true, coCollegeInvest: "0", coOtherAdditions: false, coOtherSubtractions: false, coOtherCredits: false, coEstimatedPayments: "0", coOverpaymentApplied: "0" } });
+    custodial.people = custodial.people.map((each) => ({ ...each, province: "CO" }));
+    custodial.family = { ...custodial.family, dependants: custodial.family.dependants.map((each) => ({ ...each, birthDate: "2022-08-08" })) };
+    const theirs = new Evaluation(rules, custodial);
+    expect(custodial.family.dependants.map((each) => theirs.line(each.id, "DEP.releasedAway").value?.toString())).toContain("1");
+    expect(custodial.family.dependants.map((each) => theirs.line(each.id, "DEP.releasedAway").value?.toString() === "1" ? theirs.line(each.id, "DEP.coCtcChild").value?.toString() : "0")).not.toContain("1");
+  });
+
   it("names Form DR 0104 by the Colorado Department of Revenue while it isn't out", () => {
     const evaluation = new Evaluation(rules, golden("co-single-wages-interest"));
     expect(formsNotOut(rules, evaluation, "p1")).toContainEqual({ agency: "Colorado Department of Revenue", forms: ["Form DR 0104"] });

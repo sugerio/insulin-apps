@@ -29,12 +29,14 @@ lines:
   # return without either is filed for the tax withheld or a refundable credit, as print.ts's note says. The federal
   # test is Chart A's gross income ([I1040d] p. 12, SUG-7125 §1): Taxi reads it only where it is clear, so the note is
   # never said where it might be wrong. Someone who can be claimed (Chart B), a separate return ($5), business income
-  # (Chart C) and a loss on line 7 or 8 (gross income counts no loss) count as required.
+  # (Chart C), a loss on line 7 or 8 (gross income counts no loss), and Chart C's other tests the federal return can
+  # meet (a tax on Schedule 2 or the alternative minimum tax, an HSA distribution) count as required.
   CO.required:
     label: Colorado requires this DR 0104 (1 for yes)
     formula: >-
       if(line.CO.return == 0, 0, if(line.CO104.23 > 0, 1,
-      if(line.US.claimable == 1 or line.US.separate == 1 or line.S1.3 != 0 or line.F1040.7a < 0 or line.F1040.8 < 0, 1,
+      if(line.US.claimable == 1 or line.US.separate == 1 or line.S1.3 != 0 or line.F1040.7a < 0 or line.F1040.8 < 0
+      or line.F1040.17 > 0 or line.F1040.23 > 0 or line.F8889.14a + if(line.CO.joint == 1, spouse.line.F8889.14a, 0) > 0, 1,
       if(line.CO.grossIncome >= line.CO.filingThreshold, 1, 0))))
     source: >-
       [B104] p. 4: "Colorado residents must file a Colorado return if they are required to file an income tax return
@@ -277,10 +279,12 @@ lines:
     label: A child for the Colorado child tax credit (1 for yes)
     formula: >-
       if(dependant.age < param.coCtcAge, if(return.line.US.claimsDependants == 1,
-      if(line.DEP.qualifyingChild == 1, if(line.DEP.releasedAway == 1, 0, 1), 0), 0), 0)
+      if(line.DEP.qualifyingChild == 1 or line.DEP.releasedToYou == 1, if(line.DEP.releasedAway == 1, 0, 1), 0), 0), 0)
     source: >-
       C.R.S. 39-22-129(2)(a)(II); [CTC] p. 2: under six at the end of the year, a qualifying child (IRC 152(c)) claimed as
-      a dependent on this return; no social security number needed. [B104] p. 7: a child you don't claim doesn't count
+      a dependent on this return, who "generally must meet the requirements for the federal child tax credit", so one
+      released to you by the custodial parent counts (the residency test's exception for "children of divorced or
+      separated parents"); no social security number needed. [B104] p. 7: a child you don't claim doesn't count
   COCN.1:
     label: "DR 0104CN, line 1: federal adjusted gross income"
     formula: "if(line.CO.return == 1, round(line.F1040.11a, 0), 0)"
@@ -483,13 +487,15 @@ lines:
     label: "DR 0104, line 24: Colorado income tax withheld"
     formula: "if(line.CO.return == 1, round(line.ST.ownWithheld + if(line.CO.joint == 1, spouse.line.ST.ownWithheld, 0), 0), 0)"
     source: "[B104] p. 12, line 24: from Forms W-2, W-2G and 1099, Colorado's only"
+  # Lines 25 and 26 take the return's filer's answers, for both spouses on a joint return: a couple's joint {lastYear}
+  # DR 0104 has one line 41, which each spouse's own answer would count twice.
   CO104.25:
     label: "DR 0104, line 25: prior-year estimated tax carried forward"
-    formula: "if(line.CO.return == 1, round(answer.coOverpaymentApplied + if(line.CO.joint == 1, spouse.answer.coOverpaymentApplied, 0), 0), 0)"
+    formula: "if(line.CO.return == 1, round(answer.coOverpaymentApplied, 0), 0)"
     source: "[B104] p. 12, line 25: the {lastYear} DR 0104's line 41"
   CO104.26:
     label: "DR 0104, line 26: estimated tax payments"
-    formula: "if(line.CO.return == 1, round(answer.coEstimatedPayments + if(line.CO.joint == 1, spouse.answer.coEstimatedPayments, 0), 0), 0)"
+    formula: "if(line.CO.return == 1, round(answer.coEstimatedPayments, 0), 0)"
     source: "[B104] p. 12, line 26: DR 0104EP payments for {year}"
   CO104.31:
     label: Colorado refundable credits

@@ -291,6 +291,18 @@ describe("the in-app Docs", () => {
     for (const each of said) expect(virginia).toMatch(each);
   });
 
+  it("say what Colorado's 2026 return doesn't prepare, each refusal named, in the app and in the public docs", async () => {
+    const said =
+      /It doesn't prepare a part-year or nonresident return \(DR 0104PN\), the credit for tax paid to another state, retirement income Colorado subtracts on its own terms \(military retirement pay before 55, railroad retirement, a PERA or DPS pension from 1984 to 1986 contributions, disability pay, or a pension or social security received as a survivor before 55\), other Colorado additions, subtractions or credits, Colorado's alternative minimum tax, or a return Colorado requires to be filed electronically \(more than five dependants, or CollegeInvest contributions for more than one beneficiary\), and says so/;
+    await renderApp("/docs/us-tax-basics");
+    const section = ((await screen.findByRole("heading", { level: 2, name: "Colorado's Form DR 0104 (2026)" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    expect(section).toMatch(said);
+    const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8");
+    const start = markdown.indexOf("- **Colorado's Form DR 0104 (2026).**");
+    expect(start).toBeGreaterThan(0);
+    expect(markdown.slice(start, markdown.indexOf("\n- **", start + 1)).replace(/\s+/g, " ")).toMatch(said);
+  });
+
   it("say what Illinois's 2026 return covers and what it refuses, with no word of approval, in the app and in the public docs (SUG-7133)", async () => {
     const said = [
       /Taxi prepares Form IL-1040 with Schedules M, IL-E\/EITC, ICR and IL-WIT/,

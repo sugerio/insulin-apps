@@ -640,7 +640,9 @@ Massachusetts's Form 1 too, without filling in the North Carolina and Massachuse
   In Taxi, for 2026, a full-year Colorado resident gets Form DR 0104 with its subtractions schedule (DR 0104AD), its
   credit schedule (DR 0104CR) and the child tax credit (DR 0104CN), child care credit (DR 0347) and ITIN earned income
   credit (DR 0104TN) forms. It doesn't prepare a part-year or nonresident return (DR 0104PN), the credit for tax paid
-  to another state, other Colorado additions, subtractions or credits, Colorado's alternative minimum tax, or a return
+  to another state, retirement income Colorado subtracts on its own terms (military retirement pay before 55, railroad
+  retirement, a PERA or DPS pension from 1984 to 1986 contributions, disability pay, or a pension or social security
+  received as a survivor before 55), other Colorado additions, subtractions or credits, Colorado's alternative minimum tax, or a return
   Colorado requires to be filed electronically (more than five dependants, or CollegeInvest contributions for more than
   one beneficiary), and says so. Taxi tells you about, but doesn't prepare, the cities' occupational privilege taxes
   when you're self-employed. Until the 2026 DR 0104 is out (from January 2027), Finish names it as not out yet.

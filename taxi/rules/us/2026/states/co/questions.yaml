@@ -1,6 +1,7 @@
 # What Colorado's return asks a full-year resident, beyond the federal return's questions (Figures, SUG-9739, "Questions").
 # Each is asked only when a line reads it, so only of a Colorado resident, and most only when it matters. Each is the
-# person's own: on a joint DR 0104 each spouse answers theirs, and either spouse's Yes to a refusal refuses the return.
+# person's own: on a joint DR 0104 each spouse answers theirs, and either spouse's Yes to a refusal refuses the return;
+# but coCollegeInvestMore, coEstimatedPayments and coOverpaymentApplied, which the person preparing answers for both.
 questions:
   coBondInterest:
     type: money
@@ -55,13 +56,17 @@ questions:
     module: credits
     default: 0
     ask: Colorado estimated tax payments for {year}
-    help: The payments you made with Form DR 0104EP for {year}, including one made in January {nextYear} (DR 0104, line 26).
+    help: >-
+      The payments you made with Form DR 0104EP for {year}, including one made in January {nextYear} (DR 0104, line 26).
+      On a joint return, both of yours.
   coOverpaymentApplied:
     type: money
     module: credits
     default: 0
     ask: Your {lastYear} Colorado overpayment applied to {year}
-    help: Line 41 of your {lastYear} DR 0104, the overpayment you asked to apply to {year}'s estimated tax (DR 0104, line 25).
+    help: >-
+      Line 41 of your {lastYear} DR 0104, the overpayment you asked to apply to {year}'s estimated tax (DR 0104, line 25).
+      On a joint return, both of yours.
   coOtherAdditions:
     type: boolean
     module: income

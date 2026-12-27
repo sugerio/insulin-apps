@@ -23,7 +23,8 @@
 "careExpenses":"4000",
 "cantCareForSelf":true,
 "releasedToOther":false,
-"childMarried":false
+"childMarried":false,
+"careSpecialRule":"no"
 }
 },
 {
@@ -40,7 +41,8 @@
 "careExpenses":"2000",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"childMarried":false
+"childMarried":false,
+"careSpecialRule":"no"
 }
 }
 ]

@@ -389,9 +389,22 @@ describe("Pennsylvania's 2026 PA-40", () => {
       const notRequired = "Pennsylvania's filing requirement doesn't ask you to file PA-40 for 2026: Taxi prepared it all the same. File it to get back Pennsylvania tax withheld, or a refundable Pennsylvania credit, on it";
       const low = changed("pa-single", { slips: golden("pa-single").slips.filter((slip) => slip.type !== "W2"), answers: { p1: { hasWages: false } } });
       expect(new Evaluation(rules, low).line("p1", "PA40.9").value?.toString()).toBe("120");
-      const tiny = changed("pa-single", { slips: [{ id: "i1", person: "p1", type: "INT", issuer: "Example Bank", boxes: { "1": "30" } }], answers: { p1: { hasWages: false } } });
+      // $30 of interest with $5 of Pennsylvania tax withheld on it, and no use tax: a $5 refund, which filing it gets back.
+      const tiny = changed("pa-single", {
+        slips: [{ id: "i1", person: "p1", type: "INT", issuer: "Example Bank", boxes: { "1": "30", "15": "PA", "17": "5" } }],
+        answers: { p1: { hasWages: false, paUseTax: "0" } },
+      });
+      expect(["PA.required", "PA40.28", "PA40.30"].map((id) => new Evaluation(rules, tiny).line("p1", id).value?.toString())).toEqual(["0", "0", "5"]);
       expect(notesOf(rules, new Evaluation(rules, tiny), "p1", "finish")).toContain(notRequired);
       expect(notesOf(rules, new Evaluation(rules, low), "p1", "finish")).not.toContain(notRequired);
+      // With nothing withheld and the case's $23 of use tax (line 25), $23 is due: owed all the same, so the return is
+      // filed and paid (SUG-11124).
+      const owing = changed("pa-single", { slips: [{ id: "i1", person: "p1", type: "INT", issuer: "Example Bank", boxes: { "1": "30" } }], answers: { p1: { hasWages: false } } });
+      expect(["PA.required", "PA40.28"].map((id) => new Evaluation(rules, owing).line("p1", id).value?.toString())).toEqual(["0", "23"]);
+      expect(notesOf(rules, new Evaluation(rules, owing), "p1", "finish")).toContain(
+        "Pennsylvania's filing requirement doesn't ask you to file PA-40 for 2026, but your return shows $23.00 of Pennsylvania tax due (line 28), which you owe all the same: file PA-40 and pay it by its due date, as filing alone doesn't pay it",
+      );
+      expect(notesOf(rules, new Evaluation(rules, owing), "p1", "finish")).not.toContain(notRequired);
     });
   });
 });

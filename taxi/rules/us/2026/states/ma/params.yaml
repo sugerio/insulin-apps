@@ -1,0 +1,178 @@
+# Massachusetts's 2026 figures (SUG-9737), each with its source (state.yaml names the documents). The rates, the
+# exemptions and the deductions' caps are the statute's; the surtax threshold and the circuit breaker's figures are the
+# Department of Revenue's for 2026; the rest are the draft 2026 instructions'.
+params:
+  maRate:
+    label: Massachusetts tax rate on Part B income and on Part A interest and dividends
+    source: "M.G.L. c. 62 §4(a)(2), (b); Form 1 (draft 2026), line 22: 5%"
+    value: 5%
+  maShortTermRate:
+    label: Massachusetts tax rate on short-term capital gains
+    source: "M.G.L. c. 62 §4(a)(1), as amended by St. 2023, c. 50, §8; Form 1 (draft 2026), line 23a: 8.5%"
+    value: 8.5%
+  maLongTermRate:
+    label: Massachusetts tax rate on Part C long-term capital gains
+    source: "M.G.L. c. 62 §4(c); Schedule D (draft 2026), line 22: 5%"
+    value: 5%
+  maTableTop:
+    label: The most Form 1 line 21 the tax table gives the tax of
+    source: "Form 1 (draft 2026), line 22: \"If line 21 is more than $24,000, multiply by .05\"; Instructions (draft 2026), p. 38, the tax table: of not more than $24,000"
+    value: 24000
+  maSurtaxThreshold:
+    label: Taxable income above which the 4% surtax applies, on every return
+    source: >-
+      M.G.L. c. 62 §4(d), adjusted by IRC 1(f)'s cost-of-living adjustment; the Department of Revenue's surtax page:
+      "Tax year 2026 is $1,107,750"; Schedule 4% Surtax (draft 2026), line 5
+    value: 1107750
+  maSurtaxRate:
+    label: The surtax rate
+    source: "M.G.L. c. 62 §4(d) (St. 2023, c. 28, §§107, 115); Schedule 4% Surtax (draft 2026), line 7"
+    value: 4%
+  maExemptionSingle:
+    label: Personal exemption, single or married filing separately
+    source: "M.G.L. c. 62 §3(B)(b)(1); Form 1 (draft 2026), line 2a; Instructions (draft 2026), p. 9"
+    value: 4400
+  maExemptionHoh:
+    label: Personal exemption, head of household
+    source: "M.G.L. c. 62 §3(B)(b)(1A); Form 1 (draft 2026), line 2a"
+    value: 6800
+  maExemptionJoint:
+    label: Personal exemption, married filing jointly
+    source: "M.G.L. c. 62 §3(B)(b)(2); Form 1 (draft 2026), line 2a"
+    value: 8800
+  maDependentExemption:
+    label: Exemption for each dependent claimed on the federal return
+    source: "M.G.L. c. 62 §3(B)(b)(3); Form 1 (draft 2026), line 2b; Instructions (draft 2026), p. 9"
+    value: 1000
+  # The draft form prints "× $1,700" on line 2c; the statute and the instructions say $700 (Taxi Lead on SUG-9737 Q2:
+  # $700, rechecked on the final form).
+  maAge65Exemption:
+    label: Exemption for the filer, and the spouse on a joint return, 65 or over before January 1 of the next year
+    source: >-
+      M.G.L. c. 62 §3(B)(b)(1)(C), (1A)(C), (2)(C): "seven hundred dollars"; Instructions (draft 2026), p. 9, line 2c:
+      "an additional $700 exemption"
+    value: 700
+  maBlindExemption:
+    label: Exemption for blindness, for the filer and the spouse on a joint return
+    source: "M.G.L. c. 62 §3(B)(b)(1)(B); Instructions (draft 2026), p. 9, line 2d"
+    value: 2200
+  maFicaCap:
+    label: Most each person deducts for social security, Medicare and U.S. or Massachusetts retirement contributions
+    source: "M.G.L. c. 62 §3(B)(a)(3), (4); Instructions (draft 2026), p. 11, line 11: not more than $2,000"
+    value: 2000
+  maRentCap:
+    label: Most a return deducts of half the rent for a Massachusetts principal residence
+    source: "M.G.L. c. 62 §3(B)(a)(9); Instructions (draft 2026), p. 11, line 14: $4,000"
+    value: 4000
+  maRentCapSeparate:
+    label: Most a married person filing separately deducts of half the rent
+    source: "M.G.L. c. 62 §3(B)(a)(9); Instructions (draft 2026), p. 11, line 14: $2,000 filing separately"
+    value: 2000
+  maCommuterFloor:
+    label: Commuter costs each person pays before the commuter deduction starts
+    source: "M.G.L. c. 62 §3(B)(a)(15); Instructions (draft 2026), p. 23, Schedule Y line 15: the amount over $150"
+    value: 150
+  maCommuterCap:
+    label: Most each person deducts for commuting costs
+    source: "M.G.L. c. 62 §3(B)(a)(15); Instructions (draft 2026), p. 23, Schedule Y line 15: not more than $750"
+    value: 750
+  ma529Cap:
+    label: Most a return deducts for contributions to the Massachusetts college savings plans
+    source: "M.G.L. c. 62 §3(B)(a)(19); Instructions (draft 2026), p. 23, Schedule Y line 18a: $1,000"
+    value: 1000
+  ma529CapJoint:
+    label: Most a joint return deducts for contributions to the Massachusetts college savings plans
+    source: "M.G.L. c. 62 §3(B)(a)(19); Instructions (draft 2026), p. 23, Schedule Y line 18a: $2,000 on a joint return"
+    value: 2000
+  maStudentLoanCap:
+    label: Most a return deducts for student loan interest (Schedule Y line 10)
+    source: "Instructions (draft 2026), p. 22, Schedule Y line 10: the federal deduction, not more than $2,500"
+    value: 2500
+  # IRC 170(b)(1)(A) and (B)(ii) as amended on January 1, 2024 (c. 62 §1(c), §3(B)(a)(13)): (G)(i)'s 60% for cash gifts
+  # covers only years beginning before January 1, 2026 (Taxi Lead on SUG-9737 Q1).
+  maGiftLimit:
+    label: Share of federal AGI that gifts to charity may reach for Massachusetts's deduction (Schedule Y line 9c)
+    source: >-
+      M.G.L. c. 62 §3(B)(a)(13) and §1(c); 26 U.S.C. 170(b)(1)(A), (B), (G)(i) (2023 edition, the Code as amended on
+      January 1, 2024): 50 percent of the contribution base, the 60% limit covering only years before 2026
+    value: 50%
+  maLossAgainstInterest:
+    label: Most of a capital loss deducted against interest and dividends
+    source: "Schedule B (draft 2026), lines 20 and 32, and Instructions (draft 2026), pp. 25 and 26: $2,000"
+    value: 2000
+  maNtsSingle:
+    label: No Tax Status, the most Massachusetts AGI of a single filer
+    source: "Instructions (draft 2026), p. 13, line 27: $8,000"
+    value: 8000
+  maNtsHoh:
+    label: No Tax Status, the most Massachusetts AGI of a head of household, before $1,000 for each dependent
+    source: "Instructions (draft 2026), p. 13, line 27: $14,400 plus $1,000 for each dependent"
+    value: 14400
+  maNtsJoint:
+    label: No Tax Status, the most Massachusetts AGI of a joint return, before $1,000 for each dependent
+    source: "Instructions (draft 2026), p. 13, line 27: $16,400 plus $1,000 for each dependent"
+    value: 16400
+  maNtsPerDependent:
+    label: No Tax Status, added for each dependent
+    source: "Instructions (draft 2026), p. 13, line 27"
+    value: 1000
+  maLicSingle:
+    label: Limited Income Credit, the most Massachusetts AGI of a single filer
+    source: "Instructions (draft 2026), pp. 13 and 14, line 29 worksheet: $14,000"
+    value: 14000
+  maLicHoh:
+    label: Limited Income Credit, the most Massachusetts AGI of a head of household, before $1,750 for each dependent
+    source: "Instructions (draft 2026), pp. 13 and 14, line 29 worksheet: $25,200 plus $1,750 for each dependent"
+    value: 25200
+  maLicJoint:
+    label: Limited Income Credit, the most Massachusetts AGI of a joint return, before $1,750 for each dependent
+    source: "Instructions (draft 2026), pp. 13 and 14, line 29 worksheet: $28,700 plus $1,750 for each dependent"
+    value: 28700
+  maLicPerDependent:
+    label: Limited Income Credit, added for each dependent
+    source: "Instructions (draft 2026), p. 14, line 29 worksheet"
+    value: 1750
+  maLicRate:
+    label: Limited Income Credit, the share of Massachusetts AGI over the No Tax Status amount that reduces it
+    source: "Instructions (draft 2026), p. 14, line 29 worksheet: 10%"
+    value: 10%
+  maEicRate:
+    label: Massachusetts earned income credit, share of the federal credit
+    source: "M.G.L. c. 62 §6(h); Instructions (draft 2026), pp. 16 and 17, line 43: 40%"
+    value: 40%
+  maChildFamilyCredit:
+    label: Child and Family Tax Credit, for each qualifying household member
+    source: "M.G.L. c. 62 §6(x); Instructions (draft 2026), p. 17, line 46: $440"
+    value: 440
+  maCbMax:
+    label: The most senior circuit breaker credit
+    source: "M.G.L. c. 62 §6(k); TIR 26-6 (November 17, 2026); Schedule CB (draft 2026), lines 17 and 21: $2,890"
+    value: 2890
+  maCbIncomeSingle:
+    label: Senior circuit breaker, the most total income of a single filer
+    source: "TIR 26-6; Schedule CB (draft 2026), line 9: $77,000"
+    value: 77000
+  maCbIncomeHoh:
+    label: Senior circuit breaker, the most total income of a head of household
+    source: "TIR 26-6; Schedule CB (draft 2026), line 9: $96,000"
+    value: 96000
+  maCbIncomeJoint:
+    label: Senior circuit breaker, the most total income of a joint return
+    source: "TIR 26-6; Schedule CB (draft 2026), line 9: $115,000"
+    value: 115000
+  maCbAssessedValue:
+    label: Senior circuit breaker, the most assessed value of the home
+    source: "TIR 26-6; Schedule CB (draft 2026), line 2: $1,371,000"
+    value: 1371000
+  maCbIncomeShare:
+    label: Senior circuit breaker, the share of total income the tax or rent must be over
+    source: "M.G.L. c. 62 §6(k); Schedule CB (draft 2026), lines 15 and 19: 10%"
+    value: 10%
+  maCbRentShare:
+    label: Senior circuit breaker, the share of the rent counted as real estate tax
+    source: "M.G.L. c. 62 §6(k); Schedule CB (draft 2026), line 18: 25% of the rent"
+    value: 25%
+  maFilingThreshold:
+    label: Massachusetts gross income above which a resident must file
+    source: "M.G.L. c. 62C §6(a); Instructions (draft 2026), p. 5: more than $8,000"
+    value: 8000

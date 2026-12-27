@@ -1,0 +1,65 @@
+# What Taxi's 2026 Form D-400 refuses (SUG-7128 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
+# North Carolina's own, R-NC1 to R-NC6. Each says which form or schedule Taxi doesn't work out, and stops the printing:
+# the D-400's tax (line 15) adds them. On a joint return either spouse's Yes refuses. Hints and the golden cases leave
+# them at 0 (test/engine/golden.test.ts, ALWAYS_ZERO).
+lines:
+  NCSCOPE.return:
+    label: Situations Taxi's North Carolina return doesn't handle
+    formula: >-
+      if(line.NC.return == 0, 0, line.ST.scope + line.NCSCOPE.additions + line.NCSCOPE.deductions + line.NCSCOPE.credits
+      + line.NCSCOPE.limit + line.NCSCOPE.retirement)
+  NCSCOPE.additions:
+    label: Another North Carolina addition (Schedule S, Part A; R-NC1)
+    formula: >-
+      if(answer.ncOtherAdditions or (line.NC.joint == 1 and spouse.answer.ncOtherAdditions),
+      unsupported("Other North Carolina additions (Form D-400 Schedule S, Part A), such as a withdrawal of 529 plan contributions deducted before 2014, a gain put off in an Opportunity Fund, or an added-back federal deduction, aren't worked out by Taxi"), 0)
+    source: "Schedule S (2025), lines 2 to 15"
+  NCSCOPE.deductions:
+    label: Another North Carolina deduction (Schedule S, Part B; R-NC2)
+    formula: >-
+      if(answer.ncOtherDeductions or (line.NC.joint == 1 and spouse.answer.ncOtherDeductions),
+      unsupported("Other North Carolina deductions (Form D-400 Schedule S, Part B), such as mutual fund dividends from U.S. government obligations, railroad retirement benefits, or income an enrolled tribal member earns on a reservation, aren't worked out by Taxi"), 0)
+    source: "Schedule S (2025), lines 22 to 40; line 18's fund dividends and line 19's railroad benefits aren't on the forms Taxi reads"
+  NCSCOPE.credits:
+    label: A North Carolina tax credit (Form D-400TC; R-NC3)
+    formula: >-
+      if(answer.ncOtherCredits or (line.NC.joint == 1 and spouse.answer.ncOtherCredits),
+      unsupported("North Carolina tax credits (Form D-400TC), such as historic rehabilitation credits, credits carried over, or business credits on Form NC-478, aren't worked out by Taxi"), 0)
+    source: "D-400TC (2025); D-401 (2025), pp. 22-23"
+  # R-NC4 and R-NC5: the $20,000 limit of Schedule A line 4 that spouses filing separately share.
+  NCSCOPE.limit:
+    label: The $20,000 limit spouses filing separately share, which Taxi can't divide, or may share with a head of household (R-NC4, R-NC5)
+    # Both returns here, one a head of household's (NC.headPair): whether they share the limit is open (SUG-11075), so a
+    # return that itemizes is refused when both paid and they paid over $20,000 together (tax check SUG-11041, 1(a)).
+    # The spouse's return not prepared here (or not a North Carolina one): refused once this return itemizes, worked out
+    # with the whole $20,000, and has mortgage interest or real estate taxes. Both here, filing separately, with what
+    # they paid together over the limit: what was paid from a joint account is divided by income, which Taxi doesn't do
+    # (asked of the person preparing, for both of you).
+    formula: >-
+      if(line.NC.headPair == 1,
+      if(line.NC.itemizes == 1 and line.NC.paid > 0 and spouse.line.NC.paid > 0 and line.NC.paid + spouse.line.NC.paid > param.ncMortgageTaxLimit,
+      unsupported("Married and not filing jointly, with one or both of you filing as head of household: whether you and your spouse share one $20,000 limit on the mortgage interest and real estate taxes you both paid (Form D-400 Schedule A, line 4), or each have your own, isn't settled, so Taxi doesn't work it out"), 0),
+      if(line.US.separate == 0, 0, if(line.NC.couple == 0,
+      if(line.NC.itemizes == 1 and line.NCA.3 > 0,
+      unsupported("Filing separately, you and your spouse share one $20,000 limit on mortgage interest and real estate taxes (Form D-400 Schedule A, line 4); with your spouse's return not prepared here, Taxi can't divide it"), 0),
+      if(line.NC.paid + spouse.line.NC.paid > param.ncMortgageTaxLimit,
+      if(if(person.role == "self", answer.ncJointAccountHome, spouse.answer.ncJointAccountHome),
+      unsupported("Filing separately, mortgage interest and real estate taxes paid from a joint account are divided by each spouse's income (Form D-400 Schedule A, line 4), which Taxi doesn't work out"), 0), 0))))
+    source: "GS 105-153.5(a)(2)b; D-401 (2025), p. 20, line 4 (the rule doesn't say which income, nor whether it reaches a married head of household)"
+  # R-NC6: what the person says can't be more than the forms show. A refusal, not a silent cap: a benefit reported on a
+  # W-2 would be hidden (SUG-7128 §8, Codex's point).
+  NCSCOPE.retirement:
+    label: Bailey or uniformed services benefits over the pensions, or North Carolina bond interest over the tax-exempt interest (R-NC6)
+    formula: >-
+      if(line.NC.ownBailey + line.NC.ownUniformed > line.US.ownPensionTaxable,
+      unsupported("Bailey or uniformed services retirement benefits are deducted only as they're included in your pensions on Forms 1099-R (Schedule S, lines 20 and 21): check the amounts. Benefits shown on a W-2 aren't worked out by Taxi"), 0)
+      + if(line.NC.ownTaxExemptInterest > 0, if(answer.ncBondInterest > line.NC.ownTaxExemptInterest,
+      unsupported("Your North Carolina and territory bond interest can't be more than your tax-exempt interest on Forms 1099-INT and 1099-DIV"), 0), 0)
+      + if(line.NC.joint == 1, if(spouse.line.NC.ownBailey + spouse.line.NC.ownUniformed > spouse.line.US.ownPensionTaxable,
+      unsupported("Your spouse's Bailey or uniformed services retirement benefits are deducted only as they're included in their pensions on Forms 1099-R (Schedule S, lines 20 and 21): check the amounts. Benefits shown on a W-2 aren't worked out by Taxi"), 0)
+      + if(spouse.line.NC.ownTaxExemptInterest > 0, if(spouse.answer.ncBondInterest > spouse.line.NC.ownTaxExemptInterest,
+      unsupported("Your spouse's North Carolina and territory bond interest can't be more than their tax-exempt interest on Forms 1099-INT and 1099-DIV"), 0), 0), 0)
+    source: >-
+      GS 105-153.5(b)(5), (5a); D-401 (2025), p. 18: "A copy of Form 1099-R or Form W-2 ... must be attached"; Schedule S
+      (2025), line 1: the North Carolina part of the tax-exempt interest is left out of it

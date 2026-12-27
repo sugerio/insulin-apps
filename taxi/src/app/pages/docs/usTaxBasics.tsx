@@ -962,10 +962,29 @@ export const usTaxBasics: DocTopic = {
             baby born and died in the year who never got a number still counts, but Taxi can't count them yet. Part III of form FTB 3514 lists
             up to three qualifying children, the youngest first, as a child under 6 must be listed there; three give the most credit.
           </p>
+          <p>
+            As for the federal credit, a brother, sister or other relative is a qualifying child only when younger than you (or your spouse,
+            filing jointly), unless permanently and totally disabled, and someone who can be claimed as a dependent gets the California earned
+            income tax credit with a qualifying child, and the Young Child Tax Credit with one under 6. Without a qualifying child they get none
+            of the three credits, even when the person who can claim them files only to get back tax withheld, which the federal credit allows;
+            filing jointly, a couple someone can claim isn't stopped, though the federal credit stops them. If you could be someone else's
+            qualifying child (your parent's, say), you get none of the three, with a child of your own or without, unless that person needn't
+            file a return and files none, or one only to get back tax withheld. On a California return, Personal info asks it wherever
+            California's credits depend on it, from 18 without a child too, and never filing jointly.
+          </p>
           <InApp>
             If you printed a 2025 California return with a child who has an ATIN or no number (or one applied for), or where you or your spouse
             filing jointly have no social security number or ITIN (or one applied for), open it and print it again: Taxi used to count such a
             child, and give the three credits without those numbers, so lines 20, 28 and 39 of form FTB 3514, and Form 540's refund, could be
+            too high, or the amount you owe too low. A return already mailed is corrected with Form 540 and Schedule X, which Taxi doesn't
+            prepare.
+          </InApp>
+          <InApp>
+            If you printed a 2025 California return where someone can claim you (or your spouse, filing jointly) and you have a qualifying
+            child or file jointly, where you could be someone else's qualifying child, or with a brother, sister or other relative who isn't
+            younger than you as a qualifying child, open it and print it again. Taxi used to give no California earned income tax credit,
+            Young Child Tax Credit or Foster Youth Tax Credit to someone who can be claimed, so lines 20, 28 and 39 of form FTB 3514, and Form
+            540's refund, could be too low; and to give them to someone else's qualifying child, and count such a relative, so they could be
             too high, or the amount you owe too low. A return already mailed is corrected with Form 540 and Schedule X, which Taxi doesn't
             prepare.
           </InApp>

@@ -19,7 +19,7 @@ questions:
       In {year}, you had alimony paid or received, gambling or lottery winnings, a qualified conservation contribution, a
       Health Enterprise Zone or organ or bone marrow donation deduction, a sheltered workshop, Gold Star family or organ
       donor employer credit, the Wounded Warrior Caregivers credit, meals, lodging, business expense or moving
-      reimbursements left out of your W-2 wages, or a sale of U.S. or New Jersey bonds; or you will never receive social
+      reimbursements left out of your W-2 wages, or a sale of U.S., New Jersey or U.S. territory bonds; or you will never receive social
       security or railroad retirement benefits
     help: >-
       New Jersey's return treats these its own way (NJ-1040 lines 24, 25, 28b's Special Exclusion, 33 to 36, 46 to 48 and
@@ -52,10 +52,12 @@ questions:
     type: money
     module: income
     default: 0
-    ask: Of your tax-exempt interest (Form 1099-INT, box 8), the part from bonds of New Jersey or its towns, counties, school districts and authorities
+    ask: Of your tax-exempt interest (Form 1099-INT, box 8), the part New Jersey doesn't tax
     help: >-
-      New Jersey taxes interest from other states' bonds, and doesn't tax interest from its own (NJ-1040 line 16a). Enter 0
-      if none of it is.
+      The part from bonds of New Jersey or its towns, counties, school districts and authorities, or of Puerto Rico, Guam,
+      the U.S. Virgin Islands, the Northern Mariana Islands or American Samoa (its bonds issued after October 16, 2004, and
+      its industrial development bonds): federal law bars every state from taxing the territories' bonds. New Jersey taxes
+      the rest, including interest from other states' bonds (NJ-1040 line 16a). Enter 0 if none of it is.
   njExemptDividends:
     type: money
     module: income

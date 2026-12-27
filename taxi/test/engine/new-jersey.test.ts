@@ -233,6 +233,22 @@ describe("New Jersey's 2026 NJ-1040", () => {
     expect([line(over, "NJ.ownJointInterestDividends"), line(over, "NJ.own27"), line(over, "NJ1040.28b")]).toEqual(["6000", "43000", "3000"]);
   });
 
+  it("takes the interest from the U.S. territories' bonds off line 16a, as New Jersey's own, taxes other states', and refuses a sale of them", () => {
+    // nj-territory-bond-interest: of box 8's $1,500, $1,000 is from Puerto Rico bonds, which no state may tax (48 USC 745;
+    // GIT-5), and $500 from New York City bonds. The question asks for both kinds New Jersey doesn't tax (incident SUG-10842).
+    const question = rules.questions.get("njExemptInterestNJ")!;
+    expect(question.ask).toContain("the part New Jersey doesn't tax");
+    for (const issuer of ["New Jersey or its towns", "Puerto Rico", "Guam", "the U.S. Virgin Islands", "the Northern Mariana Islands", "American Samoa (its bonds issued after October 16, 2004"]) {
+      expect(question.help, issuer).toContain(issuer);
+    }
+    const input = golden("nj-territory-bond-interest");
+    expect([line(input, "NJ.ownExemptInterest"), line(input, "NJ1040.16a"), line(input, "NJ1040.16b")]).toEqual(["1000", "620", "1000"]);
+    // Their gains are exempt too (GIT-5 pp. 2, 6-7): a sale of them is refused, as one of U.S. or New Jersey bonds, and
+    // left off Schedule NJ-DOP's line 1.
+    expect(rules.questions.get("njOtherItems")!.ask).toContain("a sale of U.S., New Jersey or U.S. territory bonds");
+    expect(rules.states.find((state) => state.code === "NJ")!.notes.find((note) => note.line === "NJ.saleRows")!.text).toContain("Leave out sales of U.S., New Jersey or U.S. territory bonds.");
+  });
+
   describe("refuses, and stops the printing,", () => {
     const cases: [string, EngineInput, string][] = [
       [
@@ -243,7 +259,7 @@ describe("New Jersey's 2026 NJ-1040", () => {
       [
         "the items its NJ-1040 doesn't cover",
         changed("nj-single", { answers: { p1: { njOtherItems: true } } }),
-        "Taxi's New Jersey return doesn't cover the items you said apply: the Special Exclusion for people who will never receive social security (line 28b), alimony paid or received, gambling or lottery winnings, a qualified conservation contribution, the Health Enterprise Zone deduction, the organ or bone marrow donation deduction, the sheltered workshop, Gold Star or organ donor employer credits, the Wounded Warrior Caregivers credit, meals, lodging, business expense or moving reimbursements excluded from your W-2 wages, or a sale of U.S. or New Jersey bonds",
+        "Taxi's New Jersey return doesn't cover the items you said apply: the Special Exclusion for people who will never receive social security (line 28b), alimony paid or received, gambling or lottery winnings, a qualified conservation contribution, the Health Enterprise Zone deduction, the organ or bone marrow donation deduction, the sheltered workshop, Gold Star or organ donor employer credits, the Wounded Warrior Caregivers credit, meals, lodging, business expense or moving reimbursements excluded from your W-2 wages, or a sale of U.S., New Jersey or U.S. territory bonds",
       ],
       [
         "an HSA that earned anything",

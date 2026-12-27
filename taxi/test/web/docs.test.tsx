@@ -155,6 +155,16 @@ describe("the in-app Docs", () => {
     expect(section).toMatch(/on FTB 3506, line 2's five columns for each qualifying person \(their name, number, date of birth, your custody and the care's cost\)/);
   });
 
+  it("say New Jersey taxes other states' bond interest, but not the U.S. territories'", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const section = screen.getByRole("heading", { level: 2, name: "New Jersey's NJ-1040" }).closest("section")!.textContent!.replace(/\s+/g, " ");
+    const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ");
+    for (const text of [section, markdown]) {
+      expect(text).toMatch(/interest \(other states' bond interest too, but not U\.S\. bonds' or those of the U\.S\. territories that federal law exempts, such as Puerto Rico's and Guam's\)/);
+    }
+  });
+
   it("say that someone eligible for an HSA in no month of 2025 can't deduct any", async () => {
     await renderApp("/docs/us-tax-basics");
     await screen.findByRole("heading", { level: 1, name: "US tax basics" });

@@ -20,8 +20,8 @@ lines:
     label: New Jersey items Taxi's NJ-1040 doesn't cover
     formula: >-
       if(answer.njOtherItems,
-      unsupported("Taxi's New Jersey return doesn't cover the items you said apply: the Special Exclusion for people who will never receive social security (line 28b), alimony paid or received, gambling or lottery winnings, a qualified conservation contribution, the Health Enterprise Zone deduction, the organ or bone marrow donation deduction, the sheltered workshop, Gold Star or organ donor employer credits, the Wounded Warrior Caregivers credit, meals, lodging, business expense or moving reimbursements excluded from your W-2 wages, or a sale of U.S. or New Jersey bonds"), 0)
-    source: "[I-26] p.21 (the Special Exclusion), pp.17-19 (lines 24 and 25), p.24 (lines 32 to 36), p.35 (lines 46 to 48), p.43 (line 62), p.9 (line 15)"
+      unsupported("Taxi's New Jersey return doesn't cover the items you said apply: the Special Exclusion for people who will never receive social security (line 28b), alimony paid or received, gambling or lottery winnings, a qualified conservation contribution, the Health Enterprise Zone deduction, the organ or bone marrow donation deduction, the sheltered workshop, Gold Star or organ donor employer credits, the Wounded Warrior Caregivers credit, meals, lodging, business expense or moving reimbursements excluded from your W-2 wages, or a sale of U.S., New Jersey or U.S. territory bonds"), 0)
+    source: "[I-26] p.21 (the Special Exclusion), pp.17-19 (lines 24 and 25), p.24 (lines 32 to 36), p.35 (lines 46 to 48), p.43 (line 62), p.9 (line 15); [GIT-5] p.2 and pp.6-7: no gain or loss on a sale of exempt bonds, the U.S. territories' included"
   # Taxi Lead's answer Q2 on SUG-9736: New Jersey gives an HSA none of the federal tax advantages, and its instructions
   # don't say how its earnings are reported.
   NJSCOPE.hsa:

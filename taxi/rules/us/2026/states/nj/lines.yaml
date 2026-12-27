@@ -118,9 +118,14 @@ lines:
 
   # A person's own income, by category (SUG-9736 §3.1, A.1). Asked only on a New Jersey return.
   NJ.ownExemptInterest:
-    label: This person's tax-exempt interest (Form 1099-INT, box 8) from New Jersey obligations
+    label: This person's tax-exempt interest (Form 1099-INT, box 8) from New Jersey or U.S. territory obligations
     formula: "if(line.NJ.files == 1 and sum(INT.box8) > 0, min(answer.njExemptInterestNJ, sum(INT.box8)), 0)"
-    source: "[I-26] p.10, line 16a: interest on obligations of states and their political subdivisions, other than New Jersey, is taxable"
+    source: >-
+      [I-26] p.10, line 16a: interest on obligations of states and their political subdivisions, other than New Jersey, is
+      taxable; [GIT-5] pp.6-7, Federal Securities: Guam, Puerto Rico and the Virgin Islands exempt (E); 48 USC 745 (Puerto
+      Rico), 1423a (Guam), 1403 (the U.S. Virgin Islands), 1670(b) (American Samoa: its bonds issued after October 16, 2004,
+      Pub. L. 108-326; before then, its industrial development bonds) and the Covenant with the Northern Mariana Islands
+      607(a): exempt from taxation by any State
   NJ.ownExemptDividends:
     label: This person's dividends (Form 1099-DIV, boxes 1a and 12) New Jersey doesn't tax
     formula: >-
@@ -130,11 +135,11 @@ lines:
       [GIT-5] p.3, Mutual Funds: distributions of a New Jersey qualified investment fund from its exempt obligations, and
       those attributed to interest on federal obligations, are not taxable
   NJ.own16a:
-    label: This person's taxable interest (Forms 1099-INT, boxes 1 and 8, less New Jersey's own obligations)
+    label: This person's taxable interest (Forms 1099-INT, boxes 1 and 8, less New Jersey's and the U.S. territories' obligations)
     formula: "sum(INT.box1) + line.US.ownCanadianInterest + sum(INT.box8) - line.NJ.ownExemptInterest"
     source: >-
       [I-26] p.10, line 16a: other states' obligations are taxable; p.8, exempt: interest from direct federal obligations
-      (Form 1099-INT, box 3)
+      (Form 1099-INT, box 3); the territories' obligations, as NJ.ownExemptInterest
   NJ.own16b:
     label: This person's interest and dividends New Jersey doesn't tax (line 16b)
     formula: "sum(INT.box3) + line.NJ.ownExemptInterest + line.NJ.ownExemptDividends"

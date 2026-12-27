@@ -16,6 +16,10 @@
 #   [GIT-1&2]: GIT-1 & 2, Retirement Income (January 2026), https://www.nj.gov/treasury/taxation/pdf/pubs/tgi-ee/git1&2.pdf
 #   P.L.2026, c.26 (the Child Tax Credit for 2026 to 2028), https://pub.njleg.state.nj.us/Bills/2026/PL26/26_.PDF;
 #   P.L.2021, c.308 (the Child and Dependent Care Credit), https://pub.njleg.state.nj.us/Bills/2020/PL21/308_.PDF
+#   48 USC 745, 1423a, 1403 and 1670, and the Covenant with the Northern Mariana Islands 607(a) (48 USC 1801 note): no
+#     State may tax the interest on Puerto Rico's, Guam's, the U.S. Virgin Islands' or the Northern Mariana Islands'
+#     obligations, or on American Samoa's issued after October 16, 2004 or its industrial development bonds (incident
+#     SUG-10842, Figures SUG-10843 §1.1), https://www.law.cornell.edu/uscode/text/48/745
 states:
   NJ:
     name: New Jersey
@@ -78,7 +82,7 @@ states:
       - line: NJ.saleRows
         text: >-
           New Jersey: on Schedule NJ-DOP, line 1, list each sale from your federal Schedule D (Form 8949), with its gain
-          or loss in column f; Taxi printed lines 2 and 4. Leave out sales of U.S. or New Jersey bonds.
+          or loss in column f; Taxi printed lines 2 and 4. Leave out sales of U.S., New Jersey or U.S. territory bonds.
       # Line 5's ovals ask which of the two years before the spouse died; the federal answers say only that it was one of
       # them (spouseDiedIn2023Or2024, which 2026 asks as 2024 or 2025).
       - line: US.qss

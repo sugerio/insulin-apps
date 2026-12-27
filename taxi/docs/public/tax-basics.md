@@ -569,7 +569,8 @@ D-400 and Massachusetts's Form 1, below).
 - **New Jersey's NJ-1040.**
   New Jersey doesn't start from the federal return either. Its NJ-1040 taxes the categories of income its law defines,
   from everywhere: wages (box 16 of a W-2, with tips, overtime and contributions to retirement plans other than a
-  401(k)), interest (other states' bond interest too, not U.S. bonds'), dividends, business profits, gains on sales with
+  401(k)), interest (other states' bond interest too, but not U.S. bonds' or those of the U.S. territories that federal
+  law exempts, such as Puerto Rico's and Guam's), dividends, business profits, gains on sales with
   capital gain distributions, and pensions and IRA withdrawals, less the contributions New Jersey already taxed. A loss
   in one category reduces no other, and none carries over but a business loss, on Schedule NJ-BUS-2. Social security isn't taxed. There is no standard
   deduction or itemizing: New Jersey has exemptions ($1,000 each, more for veterans and dependents), its own medical

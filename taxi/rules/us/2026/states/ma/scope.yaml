@@ -47,11 +47,13 @@ lines:
     label: A return with the 4% surtax, which the Department of Revenue requires to be filed electronically
     # Taxi Lead on SUG-9737 Q3: refused, its figures still shown.
     formula: >-
-      if(line.MAS.7 > 0,
-      unsupported("Your Massachusetts taxable income is over ${param.maSurtaxThreshold}, so you owe the {param.maSurtaxRate%} surtax (Schedule 4% Surtax), and the Department of Revenue requires a return with the surtax to be filed, and its tax paid, electronically. Taxi prints returns to mail, so it doesn't prepare this one"), 0)
+      if(line.MAS.6 > 0,
+      unsupported("Your Massachusetts taxable income is over ${param.maSurtaxThreshold}, so the {param.maSurtaxRate%} surtax applies (Schedule 4% Surtax), and the Department of Revenue requires a return with the surtax to be filed, and its tax paid, electronically. Taxi prints returns to mail, so it doesn't prepare this one"), 0)
+    # Line 6, not line 7: taxable income $1 to $12 over the threshold is subject to the surtax though line 7 rounds to $0.
     source: >-
-      The Department of Revenue's surtax page, "Forms & Electronic Filing Requirements": "All taxpayers subject to the 4%
-      surtax must file their returns and make all payments electronically"
+      M.G.L. c. 62 §4(d): taxable income that "exceeds" the threshold; the Department of Revenue's surtax page, "Forms &
+      Electronic Filing Requirements": "All taxpayers subject to the 4% surtax must file their returns and make all
+      payments electronically"
   MASCOPE.spouse:
     label: A separate return whose spouse's federal income Form 1 needs, when the spouse's return isn't prepared here
     # Form 1 lines a and b, and Schedule HC line 2, add the spouse's federal income and AGI on a separate return of

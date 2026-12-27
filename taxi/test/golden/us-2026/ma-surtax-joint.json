@@ -55,7 +55,8 @@
 "maPriorOverpayment":"0",
 "maEstimatedPayments":"0",
 "maExtensionPayment":"0",
-"maUseTax":"0"
+"maUseTax":"0",
+"maLossCarryover":false
 },
 "p2":{
 "hasWages":true,
@@ -186,7 +187,7 @@
 },
 "refused":{
 "p1":[
-"Your Massachusetts taxable income is over $1,107,750, so you owe the 4% surtax (Schedule 4% Surtax), and the Department of Revenue requires a return with the surtax to be filed, and its tax paid, electronically. Taxi prints returns to mail, so it doesn't prepare this one"
+"Your Massachusetts taxable income is over $1,107,750, so the 4% surtax applies (Schedule 4% Surtax), and the Department of Revenue requires a return with the surtax to be filed, and its tax paid, electronically. Taxi prints returns to mail, so it doesn't prepare this one"
 ]
 }
 }

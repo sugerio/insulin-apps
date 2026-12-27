@@ -37,6 +37,7 @@
 "hasMarketplace":false,
 "livedInStateAllYear":true,
 "maExemptDividends":"0",
+"maLossCarryover":true,
 "maShortLossCarryover":"0",
 "maLongLossCarryover":"1000",
 "maCoverage":"private",

@@ -114,6 +114,19 @@ formsToAdd:
       line.MA.files == 1 and (person.role == "self" or line.MA.joint == 0)
       and sum(W2.box10) + if(line.MA.joint == 1, sum(spouse.W2.box10), 0) > if(line.MA.separate == 1, 2500, 5000)
 
+  # TIR 24-4, §II.A: a noncustodial parent claiming the Child and Family Tax Credit for a child released to them "shall
+  # attach the written declaration required under Code § 152(e)(2)" (tax check SUG-11152, L3).
+  MA8332:
+    form: >-
+      If Form 1 line 46 counts a child whose other parent released the claim to you: a copy of Form 8332 (or of the pages
+      of the decree or agreement that release the child), enclosed with Form 1
+    why: >-
+      because the Department of Revenue asks for the release with Form 1 when a noncustodial parent claims the Child and
+      Family Tax Credit for the child, as the IRS does with the federal return
+    applies: >-
+      line.MA.files == 1 and (person.role == "self" or line.MA.joint == 0) and line.MA1.46a > 0
+      and sum(dependants.DEP.releasedToYou) > 0
+
 params:
   maPfmlWageBase:
     label: Wages on which Massachusetts Paid Family and Medical Leave contributions are withheld, at most

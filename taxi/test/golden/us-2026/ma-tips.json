@@ -54,7 +54,8 @@
 "maEstimatedPayments":"0",
 "maExtensionPayment":"0",
 "maUseTax":"0",
-"unreportedTips":"no"
+"unreportedTips":"no",
+"maLossCarryover":false
 }
 },
 "slips":[

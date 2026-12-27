@@ -140,6 +140,37 @@ describe("Massachusetts's 2026 Form 1", () => {
     expect(person.questions.filter((id) => id === "maHome" || id.startsWith("maCb"))).toEqual([]);
   });
 
+  it("counts a taxable code G distribution in the circuit breaker's income once, as Form 1 line 4 takes it", () => {
+    // Schedule CB line 5 is the pensions and IRA distributions Form 1 doesn't tax: their gross amounts less lines 4 and 9.
+    // An in-plan Roth rollover (code G) has its taxable amount in box 2a, which line 4 takes; a direct rollover (box 2a
+    // 0) is no income. The senior homeowner at the cap, retired: a pension of $50,000 ($10,000 taxable) and a $20,000
+    // in-plan Roth rollover make total income $70,800, whose 10% is more than the $6,000 of real estate tax.
+    const pension = (id: string, boxes: Record<string, string>): InputSlip => ({ id, person: "p1", type: "R", issuer: "Example Retirement Plan", boxes });
+    const retired = (add: InputSlip[]) => changed("ma-senior-homeowner-cap", {
+      answers: { p1: { hasWages: false, hasPension: true, indirectRollover: false, maExemptPension: "0", maPensionOther: false, maPropertyTax: "6000" } },
+      slips: [...golden("ma-senior-homeowner-cap").slips.filter((slip) => slip.type !== "W2"), pension("r1", { "1": "50000", "2A": "10000", "7A": "7" }), ...add],
+    });
+    const inPlan = retired([pension("r2", { "1": "20000", "2A": "20000", "7A": "G" })]);
+    expect(["MA1.4", "MACB.5", "MACB.7", "MA1.44"].map((id) => value(inPlan, id))).toEqual(["30000", "40000", "70800", "0"]);
+    const direct = retired([pension("r2", { "1": "20000", "2A": "0", "7A": "G" })]);
+    expect(["MA1.4", "MACB.5", "MACB.7"].map((id) => value(direct, id))).toEqual(["10000", "40000", "50800"]);
+  });
+
+  it("takes off Schedule B and Schedule Y no more of an amount than the forms show of it", () => {
+    // Massachusetts bond interest is part of the tax-exempt interest (Forms 1099-INT box 8, 1099-DIV box 12), a fund's
+    // U.S. and Massachusetts obligations part of its dividends (box 1a), and household goods part of the gifts other than
+    // by cash or check (federal Schedule A line 12): an answer over its whole takes nothing more off.
+    const dividends = (answers: Record<string, string>) => changed("ma-dividends-excess-exemptions", {
+      answers: { p1: { hasInterest: true, ...answers } },
+      add: [{ id: "i1", person: "p1", type: "INT", issuer: "Example Municipal Fund", boxes: { "8": "1000" } }],
+    });
+    expect(["MAB.6a", "MAB.7", "MA1.28"].map((id) => value(dividends({ maExemptInterest: "1000" }), id))).toEqual(["1000", "100000", "4745"]);
+    expect(["MAB.6a", "MAB.7", "MA1.28"].map((id) => value(dividends({ maExemptInterest: "101000" }), id))).toEqual(["1000", "100000", "4745"]);
+    expect(["MAB.6a", "MAB.7"].map((id) => value(dividends({ maExemptDividends: "150000" }), id))).toEqual(["100000", "1000"]);
+    const goods = changed("ma-itemized-joint", { answers: { p1: { maHouseholdGoods: "5000" } } });
+    expect([value(goods, "SA.12"), value(goods, "MAY.9c")]).toEqual(["400", "5000"]);
+  });
+
   it("counts the age 65 exemption from December 31, not the federal day before the birthday", () => {
     // Born January 1, 1962: 65 federally for 2026, but not 65 before January 1, 2027 for Massachusetts.
     const input = golden("ma-born-january-1-1962");
@@ -207,7 +238,7 @@ describe("Massachusetts's 2026 Form 1", () => {
       [
         "the 4% surtax",
         golden("ma-surtax-single"),
-        "Your Massachusetts taxable income is over $1,107,750, so you owe the 4% surtax (Schedule 4% Surtax), and the Department of Revenue requires a return with the surtax to be filed, and its tax paid, electronically. Taxi prints returns to mail, so it doesn't prepare this one",
+        "Your Massachusetts taxable income is over $1,107,750, so the 4% surtax applies (Schedule 4% Surtax), and the Department of Revenue requires a return with the surtax to be filed, and its tax paid, electronically. Taxi prints returns to mail, so it doesn't prepare this one",
         "MA1.28",
       ],
       [
@@ -289,6 +320,27 @@ describe("Massachusetts's 2026 Form 1", () => {
       });
       expect(toAdd(input).map((each) => each.form)).toContain(care);
       expect(toAdd(golden("ma-single")).map((each) => each.form)).not.toContain(care);
+    });
+
+    it("a copy of Form 8332 with Form 1, when line 46 counts a child released to you", () => {
+      // TIR 24-4, §II.A: a noncustodial parent claiming the Child and Family Tax Credit attaches the release (Code §152(e)(2)).
+      const form8332 = "If Form 1 line 46 counts a child whose other parent released the claim to you: a copy of Form 8332 (or of the pages of the decree or agreement that release the child), enclosed with Form 1";
+      const child = (releasedToYou: string) => {
+        const input = golden("ma-single");
+        input.family.dependants = [{
+          id: "d1", name: "Mia Ito", birthDate: "2018-04-04",
+          answers: {
+            relationship: "child", monthsWithYou: "3", grossIncome: "0", supportedByYou: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true,
+            hasSSN: true, fullTimeStudent: false, disabled: false, releasedToYou, parentsApart: true, parentsCustody: true, livedWithOther: "taxpayer", placedInYear: "no",
+          },
+        }];
+        return input;
+      };
+      expect(value(child("form8332"), "MA1.46a")).toBe("1");
+      expect(toAdd(child("form8332")).map((each) => each.form)).toContain(form8332);
+      expect(value(child("no"), "MA1.46a")).toBe("0");
+      expect(toAdd(child("no")).map((each) => each.form)).not.toContain(form8332);
+      expect(toAdd(golden("ma-hoh-two-children")).map((each) => each.form)).not.toContain(form8332);
     });
 
     it("that Form 1 isn't required at $8,000 of Massachusetts gross income or less, though Taxi prepared it", () => {

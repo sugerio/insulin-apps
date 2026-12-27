@@ -60,7 +60,8 @@
 "maEstimatedPayments":"0",
 "maExtensionPayment":"0",
 "maUseTax":"0",
-"hsaArcherMsa":"no"
+"hsaArcherMsa":"no",
+"maLossCarryover":false
 }
 },
 "slips":[

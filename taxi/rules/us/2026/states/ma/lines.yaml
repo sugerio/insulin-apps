@@ -81,9 +81,10 @@ lines:
     source: "M.G.L. c. 62 §3(B)(a)(15); Instructions (draft 2026), p. 23, Schedule Y line 15"
   MA.ownExemptInterest:
     label: "This person's interest and dividends Massachusetts doesn't tax (Schedule B line 6a)"
+    # Each answer is part of an amount on the forms, so it takes off no more than that amount.
     formula: >-
-      sum(INT.box3) + if(line.US.ownExemptInterest > 0, answer.maExemptInterest, 0)
-      + if(sum(DIV.box1A) > 0, answer.maExemptDividends, 0)
+      sum(INT.box3) + if(line.US.ownExemptInterest > 0, min(answer.maExemptInterest, line.US.ownExemptInterest), 0)
+      + if(sum(DIV.box1A) > 0, min(answer.maExemptDividends, sum(DIV.box1A)), 0)
     source: >-
       Instructions (draft 2026), p. 24, line 6a: interest on U.S. obligations (Form 1099-INT, box 3), and on obligations
       of Massachusetts and its cities and towns
@@ -95,8 +96,10 @@ lines:
     formula: "line.ST.ownWithheld - line.MA.ownW2Withheld"
     source: "Instructions (draft 2026), pp. 16, 32 and 33, line 38b and Schedule 62-WH"
   MA.ownGrossDistributions:
-    label: "This person's pensions and IRA distributions before tax (Forms 1099-R, box 1, codes 1, 2, 3, 4 and 7)"
-    formula: 'sumWhere(R.box1, R.box7A, "1", "2", "3", "4", "7") + line.MA.ownIraDistributions'
+    label: "This person's pensions and IRA distributions before tax (Forms 1099-R, box 1, codes 1, 2, 3, 4 and 7, and box 2a, code G)"
+    # A code G distribution's taxable amount (box 2a, an in-plan Roth rollover's) is on Form 1 line 4, which Schedule CB
+    # line 5 takes off; the rest of a rollover is no income.
+    formula: 'sumWhere(R.box1, R.box7A, "1", "2", "3", "4", "7") + sumWhere(R.box2A, R.box7A, "G") + line.MA.ownIraDistributions'
     source: "Schedule CB (draft 2026), line 5: pensions and IRA distributions not taxed on Form 1"
 
   # Form 1, page 1: the federal return's total income and AGI (lines a and b). A separate return of spouses who lived
@@ -192,7 +195,7 @@ lines:
     # and used clothing (Taxi Lead on SUG-9737 Q1): federal Schedule A line 14 while the gifts aren't over 50% of federal
     # AGI, which that Code's limits then never reach; over it, MASCOPE.gifts says it isn't worked out.
     formula: >-
-      line.MASCOPE.gifts + max(0, round(line.SA.14 - if(line.SA.12 > 0, answer.maHouseholdGoods, 0), 0))
+      line.MASCOPE.gifts + max(0, round(line.SA.14 - if(line.SA.12 > 0, min(answer.maHouseholdGoods, line.SA.12), 0), 0))
     source: >-
       M.G.L. c. 62 §3(B)(a)(13), §1(c); Instructions (draft 2026), p. 22, line 9c: the federal charitable deduction,
       except household goods or used clothing, itemizing or not; TIR 26-4, sec. 70425 (the 0.5% floor): "No"
@@ -262,10 +265,11 @@ lines:
     formula: "if(line.MA.lossCarryovers == 1, round(answer.maShortLossCarryover, 0), 0)"
     source: "Instructions (draft 2026), p. 26, line 18: the {lastYear} Massachusetts Schedule B, line 40"
   MA.lossCarryovers:
-    label: The return has sales, capital gain distributions or a loss carried over (1 for yes)
-    formula: >-
-      if(answer.hasBrokerSales or answer.hasLossCarryover or line.US.capitalGainDistributions > 0
-      or (line.MA.joint == 1 and (spouse.answer.hasBrokerSales or spouse.answer.hasLossCarryover)), 1, 0)
+    label: A Massachusetts capital loss was carried over from {lastYear} (1 for yes)
+    # Asked of every resident, sales or not: a short-term carryover offsets interest and dividends (Schedule B line 20),
+    # and a long-term one too (the line 32 worksheet), and Massachusetts's can remain when the federal one is used up.
+    formula: "if(answer.maLossCarryover, 1, 0)"
+    source: "Schedule B (draft 2026), Part 2 and line 20; Instructions (draft 2026), pp. 26 to 28, lines 18 and 32, Schedule D line 8"
   MAB.19:
     label: "Schedule B, line 19: short-term gain or loss"
     formula: "line.MAB.15 - line.MAB.16 - line.MAB.18"
@@ -537,7 +541,18 @@ lines:
       - line.MA1.4 - line.MAX.2), 0)
   MACB.6:
     label: "Schedule CB, line 6: other income"
-    formula: "if(line.MA.cb == 1, round(answer.maCbOtherIncome, 0), 0)"
+    formula: "if(line.MA.cb == 1, round(answer.maCbOtherIncome, 0) + line.MA.cbReturnOfCapital, 0)"
+    source: "Instructions (draft 2026), p. 32, line 6: food stamps and welfare payments, disability income, gifts, sick pay, worker's compensation and return of capital"
+  MA.cbReturnOfCapital:
+    label: "Schedule CB, line 6: the cost returned on sales, and nondividend distributions (return of capital)"
+    # The proceeds of the sales less the gains the line 3 worksheet already counts (Schedule D lines 1a and 8a, the
+    # return's), and Forms 1099-DIV box 3: so the sales add their proceeds to total income, as the DOR counts each sale.
+    formula: >-
+      if(line.MA.cb == 1, round(line.SD.1ad - max(0, round(line.SD.1ah, 0)) + line.SD.8ad - max(0, round(line.SD.8ah, 0))
+      + sum(DIV.box3) + if(line.MA.joint == 1, sum(spouse.DIV.box3), 0), 0), 0)
+    source: >-
+      Instructions (draft 2026), p. 32, line 6, and the DOR's circuit breaker page: "Return of capital (Schedule CB, Line 6)
+      - e.g. sale of stock: cost = $100, Selling Price = $500, gain = $400 … return of capital of $100 is added back in Line 6"
   MACB.7:
     label: "Schedule CB, line 7: total income"
     formula: "line.MACB.3 + line.MACB.4 + line.MACB.5 + line.MACB.6"

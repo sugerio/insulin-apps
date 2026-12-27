@@ -37,6 +37,7 @@
 "hasMarketplace":false,
 "livedInStateAllYear":true,
 "maBankInterest":"0",
+"maLossCarryover":true,
 "maShortLossCarryover":"500",
 "maLongLossCarryover":"0",
 "maCoverage":"private",

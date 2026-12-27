@@ -42,6 +42,14 @@ questions:
     default: 0
     ask: Of your dividends (Form 1099-DIV, box 1a), how much did a fund pay from U.S. government or Massachusetts obligations?
     help: The fund's year-end statement gives the share, which Massachusetts doesn't tax (Schedule B, line 6a). Usually 0.
+  maLossCarryover:
+    type: boolean
+    module: income
+    ask: Your {lastYear} Massachusetts Schedule B or Schedule D carried a capital loss over to {year}
+    help: >-
+      Massachusetts keeps its own capital loss carryovers, which can differ from the federal ones: it takes a loss against
+      interest and dividends only, up to $2,000 a year, so one can remain after the federal carryover is used up, and it
+      counts even in a year without sales. On a joint return, answer for both of you.
   maShortLossCarryover:
     type: money
     module: income
@@ -190,12 +198,19 @@ questions:
     module: credits
     ask: You got a federal or state rent subsidy, or rented from a landlord exempt from real estate tax
     help: The circuit breaker credit isn't allowed then.
+  # Instructions (draft 2026), p. 32, line 6, and the DOR's circuit breaker page name food stamps; M.G.L. c. 62 §6(k)(1)
+  # says "cash, but not in-kind, public assistance". The instructions are followed (tax check SUG-11152, M1).
   maCbOtherIncome:
     type: money
     module: credits
     default: 0
-    ask: Other money you received in {year}, such as cash public assistance or gifts
-    help: The circuit breaker counts it in your total income (Schedule CB, line 6).
+    ask: >-
+      Other money you received in {year} that isn't on your tax forms, such as cash public assistance, SNAP (food stamps),
+      gifts, workers' compensation, or disability income or sick pay not in your wages
+    help: >-
+      The circuit breaker counts it in your total income (Schedule CB, line 6), and a gain on selling your home that the
+      federal return leaves out. Don't include what you got back from selling stocks or funds, or a fund's nondividend
+      distributions (Form 1099-DIV, box 3): Taxi counts those itself. On a joint return, enter what you both received.
   maCbComplex:
     type: boolean
     module: credits

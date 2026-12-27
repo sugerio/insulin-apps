@@ -39,6 +39,7 @@
 "earlierMarriageInCommunityState":false,
 "livedInStateAllYear":true,
 "maExemptDividends":"0",
+"maLossCarryover":false,
 "maShortLossCarryover":"0",
 "maLongLossCarryover":"0",
 "maCoverage":"private",

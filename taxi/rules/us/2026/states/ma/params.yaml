@@ -16,7 +16,7 @@ params:
     value: 5%
   maTableTop:
     label: The most Form 1 line 21 the tax table gives the tax of
-    source: "Instructions (draft 2026), p. 12, line 22, and the tax table, p. 38: \"If line 21 is not more than $24,000, use the tax table\""
+    source: "Form 1 (draft 2026), line 22: \"If line 21 is more than $24,000, multiply by .05\"; Instructions (draft 2026), p. 38, the tax table: of not more than $24,000"
     value: 24000
   maSurtaxThreshold:
     label: Taxable income above which the 4% surtax applies, on every return

@@ -14,6 +14,10 @@ import type { Measured, Point } from "./form-measure.ts";
 // New York's Department of Taxation and Finance publishes fill-in PDFs mostly without tooltips: a field's name is then
 // its label ("Line33" on Form IT-201, "6 dollars15" on IT-215, "line 3 dollars27" on IT-272). readNyFields reads them,
 // and nyLineOf finds the line in the name.
+//
+// Virginia Tax's fill-in PDFs (Form 760, Schedule ADJ, Virginia Schedule A) are read as FTB's are, by their tooltips,
+// which start with the line ("1. Federal Adjusted Gross Income", "13 Total Deductions", "19a Your Virginia
+// Witholding"): vaLineOf finds it. Each amount is a comb of one-digit cells (nine before a printed ".00").
 
 /** A field's box on the form, with its label. */
 export interface IrsField {
@@ -45,6 +49,8 @@ export interface IrsPlace {
   field: string;
   label: string;
   count?: true;
+  /** A text box not set to the right that holds an amount (Form 760's exemptions in dollars): a row at its right end. */
+  amount?: true;
   cells?: string[];
   comb?: true;
   text?: true;
@@ -177,6 +183,16 @@ export function nyLineOf(label: string): string | null {
 }
 
 /**
+ * The line a Virginia field's tooltip starts with: "1. Federal Adjusted Gross Income" is 1, "13 Total Deductions" 13,
+ * "19a Your Virginia Witholding" 19a. A step of a line ("12b. 1) Enter …", Schedule A's part-year steps) isn't the
+ * line's own box, and any other tooltip (a name, "enter 1 if …", the "00" of a box's cents) names no line.
+ */
+export function vaLineOf(label: string): string | null {
+  if (/^\d{1,2}[a-z]?\.?\s+\d\)/.test(label)) return null;
+  return /^(\d{1,2}[a-z]?)\.?\s/.exec(label)?.[1] ?? null;
+}
+
+/**
  * Each field's label in an XFA template, by its path below the page (`Table_Dependents[0].Row1[0].f1_31[0]`), and
  * whether its text is set right. A name's index counts the earlier nodes of the same name under the same parent, as
  * the PDF's field names do.
@@ -294,6 +310,7 @@ export function measureIrsForm(
       fail(`${key}: ${place.field} is a comb of ${field.maxLength ?? "unknown"} one-character cells: name it with comb: true (or text: true, for text that always fits its cells)`);
     }
     if (place.text && (!field.comb || place.comb || place.cells || place.count)) fail(`${key}: text is only for a comb named as a text box`);
+    if (place.amount && (field.kind !== "text" || field.comb || place.count)) fail(`${key}: amount is only for a text box that holds an amount`);
     if (place.text) {
       text[key] = [field.page, round(field.x + 2), BASELINE(field), round(field.width - 4)];
     } else if (place.cells) {
@@ -310,7 +327,7 @@ export function measureIrsForm(
     } else if (field.kind === "tick") {
       const centre: Point = [field.page, round(field.x + field.width / 2), round(field.y + field.height / 2)];
       ticks[key] = options.sizes ? [...centre, round(field.width), round(field.height)] : centre;
-    } else if (field.right || place.count) {
+    } else if (field.right || place.count || place.amount) {
       rows[key] = [field.page, round(field.x + field.width - 0.5), BASELINE(field)];
       if (place.count) counts.add(key);
     } else {

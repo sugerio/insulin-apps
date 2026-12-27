@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ftbLineOf, lineOf, measureIrsForm, nyLineOf, xfaLabels, type IrsField } from "../../scripts/form-irs.ts";
+import { ftbLineOf, lineOf, measureIrsForm, nyLineOf, vaLineOf, xfaLabels, type IrsField } from "../../scripts/form-irs.ts";
 
 // The layout script's IRS mode (scripts/form-irs.ts): an IRS fill-in form is placed by its fields' boxes and the labels
 // its XFA part gives them, not measured from the drawing. The real forms are placed by npm run form-layout; these pin
@@ -270,6 +270,29 @@ describe("an IRS form's layout", () => {
       const broken = [field("Line1", "1. Federal Adjusted Gross Income", { right: false, comb: true, x: 423.7, width: 130.5 })];
       expect(() => measureIrsForm(broken, {}, { amountCombs: true })).toThrow("1: Line1 is a comb with no number of cells, so its amount can't be placed in it");
     });
+  });
+
+  it("places a named box that isn't set to the right as an amount row ending at its box's right end (`amount`)", () => {
+    // Virginia's exemptions in dollars on Form 760 ("X $930 ="): a plain box, with no alignment of its own.
+    const dollars = [field("Dollars", "Total Exemptions Dollar Amount Section A", { right: false, x: 534.8, y: 474.1, width: 39.6, height: 16.5 })];
+    expect(measureIrsForm(dollars, { dollarsA: { field: "Dollars", label: "Dollar Amount Section A", amount: true } })).toEqual({ rows: { dollarsA: [1, 573.9, 479.1] }, plain: ["dollarsA"] });
+    // Unnamed, or named without it, the box is text, as before.
+    expect(measureIrsForm(dollars, { dollarsA: { field: "Dollars", label: "Dollar Amount Section A" } })).toEqual({ rows: {}, plain: [], text: { dollarsA: [1, 536.8, 479.1, 35.6] } });
+    // Only a text box holds an amount: a tick box, or a box named as a count too, is refused.
+    const tick = [field("Box", "Check for loss", { kind: "tick", right: false })];
+    expect(() => measureIrsForm(tick, { loss: { field: "Box", label: "loss", amount: true } })).toThrow("loss: amount is only for a text box that holds an amount");
+    expect(() => measureIrsForm(dollars, { dollarsA: { field: "Dollars", label: "Section A", amount: true, count: true } })).toThrow("dollarsA: amount is only for a text box that holds an amount");
+  });
+
+  it("finds the line a Virginia field's tooltip starts with", () => {
+    expect(
+      ["1. Federal Adjusted Gross Income", "13 Total Deductions", "19a Your Virginia Witholding", "16b Multiply Line 14 by 15% (.15)", "21. 2022 Overpayment applied to 2023", "6 6. Enter Amount of Itemized Deduction Threshold"].map(vaLineOf),
+    ).toEqual(["1", "13", "19a", "16b", "21", "6"]);
+    // Not a line: a name or a number to write in, the cents after a box ("00"), a step of a line (Schedule A's
+    // part-year steps, "12b. 1)"), and a tooltip that misprints its line ("8.c Amount", named in the layout script).
+    expect(
+      ["Your Social Security Number", "enter 1 if you are older than 65", "00", "12b. 1) Enter the total amount from Virginia Schedule A Lines 4, 5a, 5b", "12b. 3) Subtract Line 2 from Line 1", "8.c Amount", "Check for loss"].map(vaLineOf),
+    ).toEqual([null, null, null, null, null, null, null]);
   });
 
   it("finds the line a New York field's name names", () => {

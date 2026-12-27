@@ -1511,9 +1511,14 @@ export const usTaxBasics: DocTopic = {
             means neither credit. It doesn't claim some of Virginia's deductions (such as foster care, long-term health care premiums,
             ABLEnow contributions or the $500 eligible educator deduction) or subtract a fund's dividends from Treasury securities, and it
             prepares a joint Virginia return for a joint federal one, though separate Virginia returns can cost less: <b>Finish</b> and the
-            worksheet say so, before Virginia's 2026 forms are out too. With an ITIN instead of a Social Security Number, write it where the
-            Virginia forms ask for that number. Until Taxi prints Virginia's 2026 forms, <b>Finish</b> names Form 760 by the Virginia Department
-            of Taxation and doesn't yet say how to file it, and the worksheet holds every amount and these notes.
+            worksheet say so, even while a form of the return isn't out. With an ITIN instead of a Social Security Number, write it where the
+            Virginia forms ask for that number. Taxi prints Virginia's own 2026 forms, Form 760, and Schedule ADJ and Virginia Schedule A when
+            your return has them, as Virginia asks: in whole dollars, each amount one digit to a box with no comma, a negative amount with its
+            LOSS box filled rather than a sign, ovals filled, and the first four letters of your last name (and your spouse's, filing jointly)
+            in capitals beside the Social Security number. You write in your Social Security number, address, locality code and date of birth,
+            and, when Schedule ADJ claims a credit, the table of your family above its line 10; enclose your W-2s and 1099s without staples.
+            Until every form of the return is out, the IRS's 2026 forms too, <b>Finish</b> doesn't yet say how to file it, and the worksheet
+            holds every amount and these notes.
           </InApp>
         </>
       ),
@@ -1663,12 +1668,12 @@ export const usTaxBasics: DocTopic = {
             <b>Returns</b> offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT
             1040 and Pennsylvania's PA-40 for their residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these
             states' 2026 forms are out yet,
-            and Taxi prints on none of them yet: <b>Finish</b> says the return isn't ready to file and names each form that isn't out by agency
-            (the IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the Virginia and Ohio Departments of
-            Taxation, the Pennsylvania Department of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the
+            and Taxi prints only Virginia's yet: <b>Finish</b> says the return isn't ready to file and names each form that isn't out by agency
+            (the IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the
+            Pennsylvania Department of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the
             earned income credit, the additional child tax credit or the refundable American opportunity credit (Form 1040, line 27a, 28 or
             29), and New York's Form IT-225 when it subtracts qualified tips (Form IT-201, line 31). The
-            download is the worksheet alone
+            download is the worksheet alone, with Virginia's forms for a Virginia return,
             until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published
             yet: a California return they could change isn't worked out until they are, and their source, shown in why a line is what it is
             and on the worksheet, says so. Taxi asks

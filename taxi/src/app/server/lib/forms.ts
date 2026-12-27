@@ -44,6 +44,7 @@ function publisherOf(url: string): { name: string; site: string } {
   if (host.endsWith("irs.gov")) return { name: "the IRS", site: "irs.gov" };
   if (host.endsWith("ftb.ca.gov")) return { name: "the Franchise Tax Board", site: "ftb.ca.gov" };
   if (host.endsWith("tax.ny.gov")) return { name: "the New York State Department of Taxation and Finance", site: "tax.ny.gov" };
+  if (host.endsWith("tax.virginia.gov")) return { name: "the Virginia Department of Taxation", site: "tax.virginia.gov" };
   return { name: "the CRA", site: "canada.ca" };
 }
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -457,6 +458,8 @@ const FACT_BOXES: Record<PersonalFact, string> = {
   spouseName: "spouse's name",
   returnNames: "names on the return",
   name: "name",
+  lastNameLetters: "first four letters of last name",
+  spouseLastNameLetters: "first four letters of spouse's last name",
 };
 
 /**

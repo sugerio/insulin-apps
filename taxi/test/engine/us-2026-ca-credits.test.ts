@@ -205,6 +205,16 @@ describe("the notes on W-2s FTB 3514 doesn't count as California wages (Finish o
   const notes = (input: EngineInput, where: "finish" | "worksheet" = "finish") => notesOf(rules, new Evaluation(rules, input), "p1", where);
   const has = (input: EngineInput, start: string, where: "finish" | "worksheet" = "finish") => notes(input, where).some((note) => note.startsWith(start));
 
+  // The W-2 is tested first: FTB 3514 asks from 18 whether you could be someone else's qualifying child (Step 4 e,
+  // CAL.eitcStep4), so testing the EITC first would ask it of every Californian before any income is entered.
+  it("asks nothing for them on a return without such a W-2, not whether you could be someone else's qualifying child", () => {
+    const unasked = structuredClone(base);
+    delete unasked.answers.p1!.qualifyingChildOfOther;
+    expect(asked({ ...unasked, slips: [] })).not.toContain("qualifyingChildOfOther");
+    expect(asked({ ...unasked, slips: [w2("a", { 1: "8000", 2: "0", 5: "8000", 6: "116", 15: "CA", 16: "8000", 17: "0" })] })).toContain("qualifyingChildOfOther");
+    expect(asked({ ...unasked, slips: [w2("a", { 1: "8000", 2: "0", 5: "8000", 6: "116" })] })).toContain("qualifyingChildOfOther");
+  });
+
   it("names $8,000 of wages on a W-2 without California's boxes, where the California EITC would otherwise be worked out", () => {
     const blank = { ...base, slips: [w2("a", { 1: "8000", 2: "0", 5: "8000", 6: "116" })] };
     expect(value(blank, "F3514.13")).toBe("0");

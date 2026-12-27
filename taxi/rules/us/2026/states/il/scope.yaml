@@ -1,0 +1,56 @@
+# What Taxi's 2026 IL-1040 refuses (SUG-7125 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
+# Illinois's own. Each says which form or credit Taxi doesn't prepare, and stops the printing: the IL-1040's tax (line 12)
+# adds them. Each question is per person; on a joint return either spouse's Yes refuses. Hints and the golden cases
+# leave them at 0 (test/engine/golden.test.ts, ALWAYS_ZERO).
+lines:
+  ILSCOPE.return:
+    label: Situations Taxi's Illinois return doesn't handle
+    formula: >-
+      if(line.IL.return == 1, line.ST.scope + line.ILSCOPE.retirement + line.ILSCOPE.additions + line.ILSCOPE.subtractions
+      + line.ILSCOPE.credits + line.ILSCOPE.useTax + line.ILSCOPE.k12, 0)
+  ILSCOPE.retirement:
+    label: Retirement income Illinois treats apart from Form 1040's lines 4b, 5b and 6b
+    formula: >-
+      if(answer.ilRetirementNotQualified,
+      unsupported("Retirement income Illinois treats apart from Form 1040 lines 4b, 5b and 6b (such as an annuity you bought, a private employer's deferred compensation or disability plan, or government retirement pay on a W-2) is figured on Form IL-1040 line 5 with Publication 120, which Taxi doesn't work out"), 0)
+      + if(line.IL.joint == 1, if(spouse.answer.ilRetirementNotQualified,
+      unsupported("Your spouse's retirement income Illinois treats apart from Form 1040 lines 4b, 5b and 6b (such as an annuity they bought, a private employer's deferred compensation or disability plan, or government retirement pay on a W-2) is figured on Form IL-1040 line 5 with Publication 120, which Taxi doesn't work out"), 0), 0)
+    source: "IL-1040-I, p. 7, line 5; Pub 120, pp. 2 and 3: only qualified plans, IRAs and some government plans are subtracted, some of them reported on a W-2"
+  ILSCOPE.additions:
+    label: Other Illinois additions (Schedule M, Step 2)
+    formula: >-
+      if(answer.ilOtherAdditions,
+      unsupported("Other Illinois additions (Schedule M, Step 2), such as a withdrawal from an Illinois 529 or ABLE account not used for qualified expenses, aren't worked out by Taxi"), 0)
+      + if(line.IL.joint == 1, if(spouse.answer.ilOtherAdditions,
+      unsupported("Your spouse's other Illinois additions (Schedule M, Step 2), such as a withdrawal from an Illinois 529 or ABLE account not used for qualified expenses, aren't worked out by Taxi"), 0), 0)
+    source: "Schedule M, lines 1 to 11"
+  ILSCOPE.subtractions:
+    label: Other Illinois subtractions (Schedule M, Step 3)
+    formula: >-
+      if(answer.ilOtherSubtractions,
+      unsupported("Other Illinois subtractions (Schedule M, Step 3), such as contributions to an Illinois ABLE account, interest on Illinois bonds that Illinois exempts, or mutual fund dividends from U.S. government obligations, aren't worked out by Taxi"), 0)
+      + if(line.IL.joint == 1, if(spouse.answer.ilOtherSubtractions,
+      unsupported("Your spouse's other Illinois subtractions (Schedule M, Step 3), such as contributions to an Illinois ABLE account, interest on Illinois bonds that Illinois exempts, or mutual fund dividends from U.S. government obligations, aren't worked out by Taxi"), 0), 0)
+    source: "Schedule M, lines 14 to 20, 22 (a fund's dividends) and 23 to 42"
+  ILSCOPE.credits:
+    label: Illinois credits claimed with a certificate (Schedule 1299-C)
+    formula: >-
+      if(answer.ilOtherCredits,
+      unsupported("Illinois credits claimed with a certificate on Schedule 1299-C, such as the Illinois Gives credit, aren't worked out by Taxi"), 0)
+      + if(line.IL.joint == 1, if(spouse.answer.ilOtherCredits,
+      unsupported("Your spouse's Illinois credits claimed with a certificate on Schedule 1299-C, such as the Illinois Gives credit, aren't worked out by Taxi"), 0), 0)
+    source: "IL-1040, line 17; IL-1040-I, p. 9; ILCS 243"
+  ILSCOPE.useTax:
+    label: Illinois use tax paid on Form ST-44 instead
+    formula: >-
+      if(answer.ilUseTax > if(line.IL.joint == 1, param.ilUseTaxLimitJoint, param.ilUseTaxLimit),
+      unsupported("Illinois use tax over ${param.ilUseTaxLimit} (${param.ilUseTaxLimitJoint} filing jointly) is paid on Form ST-44, Illinois Use Tax Return, not on Form IL-1040, and Taxi doesn't prepare Form ST-44: enter 0 here and file Form ST-44"), 0)
+    # The answer itself, before line 21 rounds it: $600.49 is more than $600.
+    source: "IL-1040-I, p. 9 Note and p. 10, line 21"
+  ILSCOPE.k12:
+    label: K-12 education expenses on both spouses' separate returns
+    formula: >-
+      if(line.IL.joint == 0 and family.partnerInYear, if(line.IL.ownK12 > 0 and spouse.line.IL.ownK12 > 0,
+      unsupported("Filing separately, you and your spouse share one ${param.ilK12Max} K-12 education expense credit (Schedule ICR), which Taxi doesn't split between your returns: enter the expenses on one return"), 0), 0)
+    source: "Schedule ICR instructions, p. 1: married filing separately, the credit of both returns together is at most $750"

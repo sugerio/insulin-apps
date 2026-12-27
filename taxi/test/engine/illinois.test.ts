@@ -1,0 +1,255 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import type { RuleSet } from "../../src/app/shared/engine/rules.ts";
+import { balancesOf } from "../../src/app/shared/estimate.ts";
+import { formsNotOut, printBlockers } from "../../src/app/shared/print.ts";
+import type { Slip } from "../../src/app/shared/returns.ts";
+import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { APP_ROOT } from "../../scripts/rules-source.ts";
+
+// Illinois's 2026 IL-1040 (rules/us/2026/states/il/, SUG-7133; figures SUG-7125): what it refuses, each refusal
+// stopping the printing; the Form IL-1040 named by its agency while it isn't out; which questions it asks of whom; and
+// the boundaries the golden cases don't sit on (the exemption's 65 by the day before the birthday, the Illinois earned
+// income credit's 18 and the child tax credit's 12 by the birthday itself, the use tax's limit). The amounts are the
+// golden cases' (test/golden/us-2026/il-*.json); these start from them.
+
+const rules = rulesFor("us", 2026)!;
+const golden = (name: string): EngineInput => (JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput }).input;
+type InputSlip = EngineInput["slips"][number];
+
+/** A golden case's input with some answers changed (by person) and its slips replaced or added to. */
+function changed(name: string, { answers = {}, slips, add = [] }: { answers?: Record<string, Record<string, string | boolean>>; slips?: InputSlip[]; add?: InputSlip[] } = {}): EngineInput {
+  const input = golden(name);
+  for (const [personId, changes] of Object.entries(answers)) input.answers[personId] = { ...input.answers[personId], ...changes };
+  input.slips = [...(slips ?? input.slips), ...add];
+  return input;
+}
+
+const unhandled = (input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.unhandled;
+const line = (input: EngineInput, id: string, personId = "p1") => new Evaluation(rules, input).line(personId, id).value?.toString();
+const illinoisQuestions = (ids: readonly string[]) => ids.filter((id) => /^il[A-Z0-9]/.test(id));
+
+/** What stands between each adult's return and its printing (Finish's "Before you file"), by person. */
+function blockers(input: EngineInput): Record<string, string[]> {
+  const result = new Evaluation(rules, input).result();
+  const slips: Slip[] = input.slips.map((slip) => ({
+    id: slip.id, personId: slip.person, type: slip.type, issuer: slip.issuer, boxes: slip.boxes, status: "confirmed", source: "manual",
+    documentId: null, unsure: [], confirmedAt: 1, updatedAt: 1,
+  }));
+  const year = { rules: rules as RuleSet, issues: [], answers: input.answers, slips };
+  const couple = input.family.filingStatus === "joint";
+  return Object.fromEntries(
+    result.people.map((person) => {
+      const other = result.people.find((each) => each.personId !== person.personId);
+      return [person.personId, printBlockers(year, person, other ? { name: "Spouse", result: other, joint: couple } : undefined).map((blocker) => blocker.text)];
+    }),
+  );
+}
+
+describe("Illinois's 2026 IL-1040", () => {
+  it("is prepared for a full-year resident beside the federal return, with its own balance, and names Form IL-1040 by its agency until it is out", () => {
+    const evaluation = new Evaluation(rules, golden("il-single-wages-interest"));
+    const person = evaluation.result().people[0]!;
+    expect(balancesOf(rules, person.lines).map((balance) => [balance.name, balance.refund.value, balance.owing.value])).toEqual([
+      ["Federal", expect.any(String), expect.any(String)],
+      ["Illinois", "0", "64"],
+    ]);
+    expect(formsNotOut(rules, evaluation, "p1")).toContainEqual({ agency: "Illinois Department of Revenue", forms: ["Form IL-1040"] });
+    expect(blockers(golden("il-single-wages-interest")).p1).toEqual([]);
+    // No caution: IDOR lets software print its own public forms unaltered without review (IL-8633-SF, step 3; SUG-10745).
+    const illinois = rules.states.find((state) => state.code === "IL")!;
+    for (const text of [illinois.finish, illinois.mail, illinois.disclosures ?? ""]) expect(text).not.toMatch(/hasn't confirmed|approval/);
+    // A Florida resident with the same W-2 gets no IL-1040, and isn't asked Illinois's questions.
+    const florida = golden("il-single-wages-interest");
+    florida.people[0]!.province = "FL";
+    for (const id of Object.keys(florida.answers.p1!)) if (/^il[A-Z0-9]/.test(id)) delete florida.answers.p1![id];
+    const elsewhere = new Evaluation(rules, florida).result().people[0]!;
+    expect(balancesOf(rules, elsewhere.lines).map((balance) => balance.name)).toEqual(["Federal"]);
+    expect(illinoisQuestions(elsewhere.questions)).toEqual([]);
+  });
+
+  it("shows the joint IL-1040 on the person preparing's return, and asks the spouse only about their own money", () => {
+    const evaluation = new Evaluation(rules, golden("il-joint-children-k12"));
+    const [self, spouse] = evaluation.result().people;
+    expect(self!.lines.filter((each) => each.id.startsWith("IL1040.")).map((each) => each.id)).toEqual([
+      "IL1040.1", "IL1040.9", "IL1040.10", "IL1040.11", "IL1040.14", "IL1040.18", "IL1040.23", "IL1040.31", "IL1040.38", "IL1040.41",
+    ]);
+    expect(spouse!.lines.filter((each) => each.id.startsWith("IL"))).toEqual([]);
+    expect(illinoisQuestions(spouse!.questions).sort()).toEqual([
+      "il529", "ilEstimatedPayments", "ilK12Expenses", "ilMilitaryPay", "ilOtherAdditions", "ilOtherCredits", "ilOtherSubtractions",
+      "ilPropertyTax", "ilRetirementNotQualified", "ilVolunteerEmergencyWorker",
+    ]);
+    expect(self!.questions).toContain("ilUseTax");
+  });
+
+  it("asks none of its questions before the state someone lived in is given", () => {
+    for (const name of ["il-single-wages-interest", "il-joint-children-k12"]) {
+      const input = golden(name);
+      for (const person of input.people) person.province = null;
+      for (const answers of Object.values(input.answers)) for (const id of Object.keys(answers)) if (/^il[A-Z0-9]/.test(id)) delete answers[id];
+      for (const person of new Evaluation(rules, input).result().people) {
+        expect([name, person.personId, illinoisQuestions(person.questions)]).toEqual([name, person.personId, []]);
+      }
+    }
+  });
+
+  it("asks about military pay only of someone with W-2 wages, and about the property tax and K-12 credits only under the AGI limit", () => {
+    expect(new Evaluation(rules, golden("il-freelancer-single")).result().people[0]!.questions).not.toContain("ilMilitaryPay");
+    const over = new Evaluation(rules, golden("il-over-250000")).result().people[0]!.questions;
+    expect(over).not.toContain("ilPropertyTax");
+    expect(over).not.toContain("ilK12Expenses");
+    expect(over).toContain("ilVolunteerEmergencyWorker");
+  });
+
+  it("gives $1,000 for 65 or older to someone born on January 1, 65 years before, and not a day later", () => {
+    const born = (birthDate: string) => {
+      const input = golden("il-eitc-age-66");
+      input.people[0]!.birthDate = birthDate;
+      return line(input, "IL1040.10b");
+    };
+    expect(born("1962-01-01")).toBe("1000");
+    expect(born("1962-01-02")).toBe("0");
+  });
+
+  it("limits the exemption of someone who can be claimed by base income, and of a couple by the line 10a chart", () => {
+    // Line C checked: $2,925 only with base income of at most $2,925.
+    const student = golden("il-dependent-over-2925");
+    student.slips = student.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": "2925", "5": "2925", "16": "2925" } } : slip));
+    expect(line(student, "IL1040.10a")).toBe("2925");
+    // A couple with one spouse claimable: $5,850 up to $2,925 of base income, then $2,925.
+    expect(line(changed("il-joint-children-k12", { answers: { p2: { canBeClaimed: true } } }), "IL1040.10a")).toBe("2925");
+  });
+
+  it("gives the Illinois earned income credit without a child from 18 by the birthday itself, never to a head of household", () => {
+    const born = (birthDate: string) => {
+      const input = golden("il-eitc-age-66");
+      input.people[0]!.birthDate = birthDate;
+      return [line(input, "F1040.27a"), line(input, "IL1040.29")];
+    };
+    // $9,000 of wages: the federal credit needs 25; Illinois's worksheet gives $664 from 18, so $133.
+    expect(born("2008-12-31")).toEqual(["0", "133"]);
+    expect(born("2009-01-01")).toEqual(["0", "0"]);
+    expect(born("1990-06-06")).toEqual(["664", "133"]);
+    // A head of household without a qualifying child for the credit (here through a mother, a qualifying relative), too
+    // young for the federal credit, takes none on the worksheet either (Schedule IL-E/EITC instructions, Step 4,
+    // question 1); filing single, the same 20-year-old would get $133.
+    const head = golden("hoh-parent-elsewhere");
+    head.people[0] = { ...head.people[0]!, province: "IL", birthDate: "2006-06-06" };
+    head.answers.p1 = { ...head.answers.p1, livedInStateAllYear: true, qualifyingChildOfOther: "no" };
+    head.slips = [{ id: "p1-w2-0", person: "p1", type: "W2", issuer: "Example Works", boxes: { "1": "9000", "5": "9000", "15": "IL", "16": "9000", "17": "0" } }];
+    const evaluation = new Evaluation(rules, head);
+    expect([evaluation.line("p1", "US.hoh").value?.toString(), evaluation.line("p1", "F1040.27a").value?.toString()]).toEqual(["1", "0"]);
+    expect(evaluation.line("p1", "IL1040.29").value?.toString()).toBe("0");
+    head.family.dependants = [];
+    expect(line(head, "IL1040.29")).toBe("133");
+  });
+
+  it("gives the Illinois child tax credit for a child under 12 on December 31 by the birthday itself", () => {
+    const child = (birthDate: string) => {
+      const input = golden("il-eitc-itin-filer");
+      input.family.dependants[0]!.birthDate = birthDate;
+      return [line(input, "IL1040.29"), line(input, "IL1040.30")];
+    };
+    expect(child("2014-12-31")).toEqual(["686", "0"]);
+    expect(child("2015-01-01")).toEqual(["686", "274"]);
+  });
+
+  it("works the Expanded EITC Worksheet out on its whole-dollar lines 17 and 19", () => {
+    // $99.50 of interest: AGI $30,099.50 is $30,100 on line 19, whose EIC Table row ($30,100 to $30,150) gives $3,431,
+    // not the row of $30,050 to $30,100 ($3,439).
+    const input = golden("il-eitc-itin-filer");
+    input.slips = input.slips.map((slip) => (slip.type === "INT" ? { ...slip, boxes: { ...slip.boxes, "1": "99.50" } } : slip));
+    const evaluation = new Evaluation(rules, input);
+    expect(["ILEW.19", "ILEW.22", "ILEW.23", "IL1040.29"].map((id) => evaluation.line("p1", id).value?.toString())).toEqual(["30100", "3431", "3431", "686"]);
+  });
+
+  it("asks about every retirement income Illinois treats apart from lines 4b, 5b and 6b", () => {
+    const question = rules.questions.get("ilRetirementNotQualified")!;
+    for (const each of [/an annuity you bought/, /deferred compensation or disability plan of a private employer/, /government retirement or disability pay on a W-2/]) expect(question.ask).toMatch(each);
+    for (const each of [/third-party sick pay/, /Form 4972/, /group-term life insurance paid by a retirement plan/, /net unrealized appreciation/, /U\.S\. retirement bonds/]) expect(question.help).toMatch(each);
+  });
+
+  it("pays use tax up to $600 ($1,200 filing jointly) on the IL-1040, and refuses more", () => {
+    expect(line(changed("il-single-wages-interest", { answers: { p1: { ilUseTax: "600" } } }), "IL1040.21")).toBe("600");
+    expect(unhandled(changed("il-single-wages-interest", { answers: { p1: { ilUseTax: "600" } } }))).toEqual([]);
+    // More than $600 before rounding: $600.49 is paid on Form ST-44 too.
+    expect(unhandled(changed("il-single-wages-interest", { answers: { p1: { ilUseTax: "600.49" } } }))).toHaveLength(1);
+    expect(unhandled(changed("il-joint-children-k12", { answers: { p1: { ilUseTax: "1200" } } }))).toEqual([]);
+    expect(unhandled(changed("il-joint-children-k12", { answers: { p1: { ilUseTax: "1201" } } }))).toHaveLength(1);
+  });
+
+  describe("refuses what it doesn't prepare, and stops the printing", () => {
+    const cases: [string, EngineInput, string][] = [
+      [
+        "a part-year resident (the shared refusal, in Illinois's words)",
+        changed("il-single-wages-interest", { answers: { p1: { livedInStateAllYear: false } } }),
+        "You didn't live in Illinois all of 2026: you file Form IL-1040 with Schedule NR, which Taxi doesn't prepare",
+      ],
+      [
+        "a W-2 for another state, in the shared words with Illinois's reciprocity agreements",
+        changed("il-single-wages-interest", { slips: golden("il-single-wages-interest").slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "WI" } } : slip)) }),
+        "A form shows wages, or state tax withheld, for a state other than Illinois, or doesn't say for which state: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Taxi doesn't work out the credit for tax paid to another state (Schedule CR) on your Illinois return, or what Illinois's reciprocity agreements with other states change",
+      ],
+      [
+        "retirement income Illinois treats apart from lines 4b, 5b and 6b",
+        changed("il-retirees-joint", { answers: { p1: { ilRetirementNotQualified: true } } }),
+        "Retirement income Illinois treats apart from Form 1040 lines 4b, 5b and 6b (such as an annuity you bought, a private employer's deferred compensation or disability plan, or government retirement pay on a W-2) is figured on Form IL-1040 line 5 with Publication 120, which Taxi doesn't work out",
+      ],
+      [
+        "a spouse's retirement income Illinois treats apart",
+        changed("il-retirees-joint", { answers: { p2: { ilRetirementNotQualified: true } } }),
+        "Your spouse's retirement income Illinois treats apart from Form 1040 lines 4b, 5b and 6b (such as an annuity they bought, a private employer's deferred compensation or disability plan, or government retirement pay on a W-2) is figured on Form IL-1040 line 5 with Publication 120, which Taxi doesn't work out",
+      ],
+      [
+        "another Illinois addition",
+        changed("il-single-wages-interest", { answers: { p1: { ilOtherAdditions: true } } }),
+        "Other Illinois additions (Schedule M, Step 2), such as a withdrawal from an Illinois 529 or ABLE account not used for qualified expenses, aren't worked out by Taxi",
+      ],
+      [
+        "a spouse's other Illinois subtraction",
+        changed("il-joint-children-k12", { answers: { p2: { ilOtherSubtractions: true } } }),
+        "Your spouse's other Illinois subtractions (Schedule M, Step 3), such as contributions to an Illinois ABLE account, interest on Illinois bonds that Illinois exempts, or mutual fund dividends from U.S. government obligations, aren't worked out by Taxi",
+      ],
+      [
+        "use tax over $600",
+        changed("il-single-wages-interest", { answers: { p1: { ilUseTax: "601" } } }),
+        "Illinois use tax over $600 ($1,200 filing jointly) is paid on Form ST-44, Illinois Use Tax Return, not on Form IL-1040, and Taxi doesn't prepare Form ST-44: enter 0 here and file Form ST-44",
+      ],
+      [
+        "a certificate credit on Schedule 1299-C",
+        changed("il-single-wages-interest", { answers: { p1: { ilOtherCredits: true } } }),
+        "Illinois credits claimed with a certificate on Schedule 1299-C, such as the Illinois Gives credit, aren't worked out by Taxi",
+      ],
+      [
+        "K-12 education expenses on both spouses' separate returns",
+        changed("il-married-filing-separately", { answers: { p1: { ilK12Expenses: "1000" }, p2: { ilK12Expenses: "500" } } }),
+        "Filing separately, you and your spouse share one $750 K-12 education expense credit (Schedule ICR), which Taxi doesn't split between your returns: enter the expenses on one return",
+      ],
+    ];
+    for (const [name, input, message] of cases) {
+      it(name, () => {
+        expect(unhandled(input)).toContain(message);
+        expect(blockers(input).p1).toContain(message);
+        expect(new Evaluation(rules, input).result().people[0]!.lines.find((each) => each.id === "IL1040.41")!.value).toBeNull();
+      });
+    }
+
+    it("K-12 expenses on one of two separate returns, which is the form's way", () => {
+      const input = changed("il-married-filing-separately", { answers: { p1: { ilK12Expenses: "1000" } } });
+      expect(unhandled(input)).toEqual([]);
+      expect(line(input, "ICR.8")).toBe("188");
+    });
+
+    it("a spouse living in another state, once, in the shared words", () => {
+      for (const away of [1, 0]) {
+        const indiana = golden("il-joint-itemized");
+        indiana.people[away]!.province = "IN";
+        expect(unhandled(indiana), `p${away + 1} in Indiana`).toEqual([
+          "One of you lived in another state on December 31: with a joint federal return, your Illinois return is then Form IL-1040 with Schedule NR, or a return apart from your spouse's, which Taxi doesn't prepare",
+        ]);
+      }
+    });
+  });
+});

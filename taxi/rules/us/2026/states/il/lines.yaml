@@ -1,0 +1,434 @@
+# Illinois's 2026 Form IL-1040 and its schedules (SUG-7125 §3 to §7), on the R-12/26 drafts' line numbers: Schedule M
+# (ILM), Schedule IL-E/EITC (ILE) and its Illinois Expanded EITC Worksheet (ILEW), Schedule ICR (ICR) and Schedule IL-WIT
+# (ILWIT). Lines that are always 0 in Taxi's scope aren't defined (SUG-7125 §10): lines 3 and 6 (the other additions
+# and the Illinois refund), 13, 15, 17, 20 and 22 (recapture, Schedule CR, Schedule 1299-C, household employment tax and
+# the surcharges), 27 and 28 (pass-through entities), 34 to 36 (the penalty and donations) and 40 (a credit forward).
+#
+# Who holds which line: the IL-1040 and its schedules are on the return's filer (IL.return): the person preparing's on a
+# joint return, each spouse's own on separate ones. Each spouse's own answers and forms are read from their own record
+# (IL.own…), and a joint return adds the spouse's.
+#
+# Whole dollars on every line (IL-1040-I, p. 4, Should I round?): amounts under 50 cents are dropped and 50 to 99 cents
+# raised to the next dollar, the cents kept while one line's amounts are added, and only its total rounded.
+lines:
+  # The hooks the shared machinery reads (states.IL, state.yaml).
+  IL.files:
+    label: An Illinois return is filed with this one (1 for yes)
+    formula: 'if(person.province == "IL" or (line.US.joint == 1 and spouse.person.province == "IL"), 1, 0)'
+  IL.joint:
+    label: The IL-1040 is a joint one (1 for yes)
+    formula: "line.US.joint"
+    source: "IL-1040-I, pp. 4 and 6: a joint IL-1040 for a joint federal return of two full-year residents; separate federal returns, separate IL-1040s"
+  IL.return:
+    label: This return holds the IL-1040 (1 for yes)
+    formula: 'if(line.IL.files == 1 and (person.role == "self" or line.IL.joint == 0), 1, 0)'
+  IL.net:
+    label: Illinois refund less the amount owed
+    formula: "line.IL1040.38 - line.IL1040.41"
+
+  # Each person's own answers and forms, read from their own record: on a joint IL-1040 the spouse's are added.
+  IL.own529:
+    label: This person's contributions to Bright Start, Bright Directions and College Illinois accounts
+    formula: "if(line.IL.files == 1, answer.il529, 0)"
+  IL.ownMilitaryPay:
+    label: This person's U.S. Armed Forces and National Guard pay in their W-2 wages
+    formula: "if(line.IL.files == 1 and sum(W2.box1) > 0, min(answer.ilMilitaryPay, sum(W2.box1)), 0)"
+    source: "Schedule M instructions, p. 3, line 21: military pay included in your federal AGI (at most this person's W-2 wages)"
+  IL.ownPropertyTax:
+    label: Illinois property tax this person paid on their principal residence
+    formula: "if(line.IL.files == 1, answer.ilPropertyTax, 0)"
+  IL.ownK12:
+    label: K-12 tuition, book and lab fees this person paid for a pupil at an Illinois school
+    formula: "if(line.IL.files == 1, answer.ilK12Expenses, 0)"
+  IL.ownVolunteer:
+    label: This person holds a Volunteer Emergency Worker Credit Certificate for {year} (1 for yes)
+    formula: "if(line.IL.files == 1, if(answer.ilVolunteerEmergencyWorker, 1, 0), 0)"
+  IL.ownEstimated:
+    label: Illinois estimated payments this person made for {year}
+    formula: "if(line.IL.files == 1, answer.ilEstimatedPayments, 0)"
+  IL.ownWithheld:
+    label: Illinois income tax withheld on this person's forms, each in whole dollars
+    formula: >-
+      sumRoundedWhere(W2.box17, W2.box15, "IL") + sumRoundedWhere(INT.box17, INT.box15, "IL")
+      + sumRoundedWhere(DIV.box16, DIV.box14, "IL") + sumRoundedWhere(NEC.box5, NEC.box6, "IL")
+      + sumRoundedWhere(RIRA.box14, RIRA.box15, "IL") + sumRoundedWhere(R.box14, R.box15, "IL")
+    source: >-
+      Schedule IL-WIT, lines 1 to 10 (whole dollars on each row) and its instructions, p. 2: W-2 box 17, 1099-INT box
+      17, 1099-DIV box 16, 1099-NEC box 5 and 1099-R box 14, where the form's state is IL
+
+  # Base income (IL-1040, Step 4): federal AGI with Illinois's additions, less its subtractions, never below 0.
+  IL1040.1:
+    label: Federal adjusted gross income
+    formula: "if(line.IL.return == 1, round(line.F1040.11a, 0), 0)"
+    source: "IL-1040, line 1: Form 1040, line 11a; ILCS 203(a)(1)"
+  IL1040.2:
+    label: Federally tax-exempt interest and dividend income
+    formula: "if(line.IL.return == 1, round(line.F1040.2a, 0), 0)"
+    source: "IL-1040, line 2: Form 1040, line 2a; IL-1040-I, p. 7; ILCS 203(a)(2)(A)"
+  IL1040.4:
+    label: Total income
+    formula: "line.IL1040.1 + line.IL1040.2"
+  IL1040.5:
+    label: Social security benefits and retirement income
+    formula: "if(line.IL.return == 1, round(line.F1040.4b + line.F1040.5b + line.F1040.6b, 0), 0)"
+    source: >-
+      IL-1040-I, p. 7, line 5, and Pub 120, pp. 2 and 3: the taxable IRA and qualified plan distributions and social
+      security in federal AGI (Form 1040, lines 4b, 5b and 6b), early distributions included; ILCS 203(a)(2)(F)
+
+  # Schedule M, Step 3: the subtractions Taxi works out (SUG-7125 §3). Lines 14 to 20 and 23 to 42 are 0 here: the
+  # questions in scope.yaml refuse what would fill them.
+  ILM.13a:
+    label: "Schedule M, line 13a: Bright Start, Bright Directions and College Illinois contributions"
+    formula: "if(line.IL.return == 1, round(line.IL.own529 + if(line.IL.joint == 1, spouse.line.IL.own529, 0), 0), 0)"
+    source: "Schedule M, line 13, and its instructions, p. 2: contributions in {year}, to your own account or another's, employers' included, rollovers not"
+  ILM.13:
+    label: "Schedule M, line 13: the subtraction for them"
+    formula: "min(line.ILM.13a, if(line.IL.joint == 1, param.il529MaxJoint, param.il529Max))"
+  ILM.21:
+    label: "Schedule M, line 21: U.S. Armed Forces and National Guard pay"
+    formula: "if(line.IL.return == 1, round(line.IL.ownMilitaryPay + if(line.IL.joint == 1, spouse.line.IL.ownMilitaryPay, 0), 0), 0)"
+    source: "Schedule M, line 21, and its instructions, p. 3: combat pay already excluded federally doesn't count"
+  ILM.22:
+    label: "Schedule M, line 22: interest on U.S. Treasury bonds, bills, notes and savings bonds (Form 1099-INT, box 3)"
+    formula: "if(line.IL.return == 1, round(sum(INT.box3) + if(line.IL.joint == 1, sum(spouse.INT.box3), 0), 0), 0)"
+    source: "Schedule M, line 22, and its instructions, p. 3: U.S. obligations' interest included in line 1"
+  ILM.33:
+    label: "Schedule M, line 33: total subtractions"
+    formula: "line.ILM.13 + line.ILM.21 + line.ILM.22"
+  ILM.43:
+    label: "Schedule M, line 43: total subtractions, to IL-1040 line 7"
+    formula: "line.ILM.33"
+  IL1040.7:
+    label: Other subtractions (Schedule M, line 43)
+    formula: "line.ILM.43"
+  IL1040.8:
+    label: Total subtractions
+    formula: "line.IL1040.5 + line.IL1040.7"
+  IL1040.9:
+    label: Illinois base income
+    formula: "max(0, line.IL1040.4 - line.IL1040.8)"
+    source: "IL-1040-I, p. 7, line 9; ILCS 203(a)"
+
+  # The exemption allowance (IL-1040, Step 5): none above the AGI limit, a cliff (ILCS 204(g)).
+  IL.overLimit:
+    label: Federal AGI over Illinois's limit for the exemptions and the property tax and K-12 education expense credits (1 for yes)
+    formula: "if(line.IL.return == 1 and line.F1040.11a > if(line.US.joint == 1, param.ilAgiLimitJoint, param.ilAgiLimit), 1, 0)"
+    source: "IL-1040-I, p. 8, Income Exceptions: federal AGI over $250,000, or $500,000 if your federal filing status is married filing jointly"
+  IL1040.10a:
+    label: Exemption amount for you (and your spouse filing jointly)
+    # The line 10a chart: with line C checked (someone can claim you), the exemption depends on base income.
+    formula: >-
+      if(line.IL.return == 0 or line.IL.overLimit == 1, 0, if(line.IL.joint == 1,
+      if(answer.canBeClaimed and spouse.answer.canBeClaimed, if(line.IL1040.9 <= 2 * param.ilExemption, 2 * param.ilExemption, 0),
+      if(answer.canBeClaimed or spouse.answer.canBeClaimed, if(line.IL1040.9 <= param.ilExemption, 2 * param.ilExemption, param.ilExemption),
+      2 * param.ilExemption)),
+      if(answer.canBeClaimed, if(line.IL1040.9 <= param.ilExemption, param.ilExemption, 0), param.ilExemption)))
+    source: >-
+      IL-1040-I, p. 8, the line 10a chart: $2,925 each (single, head of household, married filing separately and widowed
+      in its Single column); line C checked, $2,925 only with line 9 at most $2,925, or on a joint return $5,850 with
+      line 9 at most $2,925 (one of you claimable) or $5,850 (both); ILCS 204(b)
+  IL1040.10b:
+    label: Exemption for 65 or older
+    formula: >-
+      if(line.IL.return == 0 or line.IL.overLimit == 1, 0, param.ilSeniorExemption * (if(person.ageDayBefore >= 65, 1, 0)
+      + if(line.IL.joint == 1, if(spouse.person.ageDayBefore >= 65, 1, 0), 0)))
+    source: >-
+      IL-1040, line 10b; ILCS 204(d)(1)(A): 65 before the end of {year}, an age reached the day before the birthday (ILCS
+      102, the federal meaning), so born on or before January 1, {year-65}
+  IL1040.10c:
+    label: Exemption for being legally blind
+    formula: >-
+      if(line.IL.return == 0 or line.IL.overLimit == 1, 0, param.ilBlindExemption * (if(answer.isBlind, 1, 0)
+      + if(line.IL.joint == 1, if(spouse.answer.isBlind, 1, 0), 0)))
+    source: "IL-1040, line 10c; ILCS 204(d)(2)"
+  IL.dependants:
+    label: Dependents claimed on this return, for the Illinois exemption
+    formula: "if(line.US.claimsDependants == 1, sum(dependants.DEP.listed), 0)"
+    source: "Schedule IL-E/EITC, Step 2: the dependents you claim on your federal return"
+  ILE.1:
+    label: "Schedule IL-E/EITC, line 1: dependent exemption amount"
+    formula: "if(line.IL.return == 0 or line.IL.overLimit == 1, 0, param.ilExemption * line.IL.dependants)"
+  IL1040.10d:
+    label: Dependent exemption amount (Schedule IL-E/EITC, line 1)
+    formula: "line.ILE.1"
+  IL1040.10:
+    label: Exemption allowance
+    formula: "line.IL1040.10a + line.IL1040.10b + line.IL1040.10c + line.IL1040.10d"
+  IL1040.11:
+    label: Net income
+    formula: "max(0, line.IL1040.9 - line.IL1040.10)"
+  IL1040.12:
+    label: Income tax
+    # The refusals (scope.yaml) stop the tax, and with it the printing.
+    formula: "if(line.IL.return == 1, round(line.IL1040.11 * param.ilRate, 0) + line.ILSCOPE.return, 0)"
+    source: "IL-1040, line 12: line 11 times 4.95%; ILCS 201(b)(5.4)"
+  IL1040.14:
+    label: Total income tax
+    formula: "line.IL1040.12"
+
+  # Schedule ICR, Illinois Credits: worked out on every return, carrying the tax down (SUG-7125, The build); its credits
+  # are limited to the tax. No credit for tax paid to other states (line 2): Schedule CR is refused (ST.scope).
+  ICR.1:
+    label: "Schedule ICR, line 1: income tax (IL-1040, line 14)"
+    formula: "line.IL1040.14"
+  ICR.3:
+    label: "Schedule ICR, line 3: tax after the credit for tax paid to other states"
+    formula: "line.ICR.1"
+  ICR.4a:
+    label: "Schedule ICR, line 4a: Illinois property tax paid on your principal residence"
+    formula: >-
+      if(line.IL.return == 0 or line.IL.overLimit == 1, 0,
+      round(line.IL.ownPropertyTax + if(line.IL.joint == 1, spouse.line.IL.ownPropertyTax, 0), 0))
+    source: "Schedule ICR, line 4a, and its instructions, pp. 1 and 3: property tax paid in {year} on the home you owned and lived in; ILCS 208"
+  ICR.4f:
+    label: "Schedule ICR, line 4f: property tax on the residence (no business use, line 4e)"
+    formula: "line.ICR.4a"
+  ICR.4g:
+    label: "Schedule ICR, line 4g: 5% of line 4f"
+    formula: "round(line.ICR.4f * param.ilPropertyTaxRate, 0)"
+  ICR.5:
+    label: "Schedule ICR, line 5: property tax credit"
+    formula: "min(line.ICR.3, line.ICR.4g)"
+  ICR.6:
+    label: "Schedule ICR, line 6: tax after the property tax credit"
+    formula: "line.ICR.3 - line.ICR.5"
+  ICR.7a:
+    label: "Schedule ICR, line 7a: K-12 education expenses"
+    formula: >-
+      if(line.IL.return == 0 or line.IL.overLimit == 1, 0,
+      round(line.IL.ownK12 + if(line.IL.joint == 1, spouse.line.IL.ownK12, 0), 0))
+    source: "Schedule ICR, line 7a, and its instructions, pp. 1 and 2: tuition, book and lab fees for a full-time pupil under 21 at an Illinois K-12 school; ILCS 201(m)"
+  ICR.7c:
+    label: "Schedule ICR, line 7c: expenses over $250"
+    formula: "max(0, line.ICR.7a - param.ilK12Floor)"
+  ICR.7d:
+    label: "Schedule ICR, line 7d: 25% of line 7c, at most $750"
+    formula: "min(round(line.ICR.7c * param.ilK12Rate, 0), param.ilK12Max)"
+  ICR.8:
+    label: "Schedule ICR, line 8: K-12 education expense credit"
+    formula: "min(line.ICR.6, line.ICR.7d)"
+  ICR.9:
+    label: "Schedule ICR, line 9: tax after the K-12 education expense credit"
+    formula: "line.ICR.6 - line.ICR.8"
+  ICR.10c:
+    label: "Schedule ICR, line 10c: volunteer emergency worker credit, $500 for each certificate"
+    formula: >-
+      if(line.IL.return == 1, param.ilVolunteerCredit * (line.IL.ownVolunteer + if(line.IL.joint == 1, spouse.line.IL.ownVolunteer, 0)), 0)
+    source: "Schedule ICR, lines 10a to 10c, and its instructions, pp. 2 and 3; ILCS 234: no AGI limit"
+  ICR.11:
+    label: "Schedule ICR, line 11: volunteer emergency worker credit allowed"
+    formula: "min(line.ICR.9, line.ICR.10c)"
+  ICR.12:
+    label: "Schedule ICR, line 12: tax after the credits"
+    formula: "line.ICR.9 - line.ICR.11"
+  ICR.13:
+    label: "Schedule ICR, line 13: total credits"
+    formula: "line.ICR.5 + line.ICR.8 + line.ICR.11"
+  IL1040.16:
+    label: Property tax and K-12 education expense credits (Schedule ICR)
+    formula: "line.ICR.13"
+  IL1040.18:
+    label: Total credits
+    formula: "min(line.IL1040.14, line.IL1040.16)"
+  IL1040.19:
+    label: Tax after the nonrefundable credits
+    formula: "line.IL1040.14 - line.IL1040.18"
+  IL1040.21:
+    label: Use tax on internet, mail order or other out-of-state purchases
+    formula: "if(line.IL.return == 1, round(answer.ilUseTax, 0), 0)"
+    source: "IL-1040, line 21: \"Do not leave blank\"; IL-1040-I, pp. 9 and 10"
+  IL1040.23:
+    label: Total tax
+    formula: "line.IL1040.19 + line.IL1040.21"
+
+  # Payments and refundable credits (IL-1040, Step 9).
+  ILWIT.11:
+    label: "Schedule IL-WIT, line 11: Illinois income tax withheld"
+    formula: "if(line.IL.return == 1, line.IL.ownWithheld + if(line.IL.joint == 1, spouse.line.IL.ownWithheld, 0), 0)"
+  IL1040.25:
+    label: Illinois income tax withheld (Schedule IL-WIT, line 11)
+    formula: "line.ILWIT.11"
+  IL1040.26:
+    label: Estimated payments
+    formula: "if(line.IL.return == 1, round(line.IL.ownEstimated + if(line.IL.joint == 1, spouse.line.IL.ownEstimated, 0), 0), 0)"
+    source: "IL-1040-I, p. 12, line 26: Forms IL-1040-ES and IL-505-I, and a {lastYear} overpayment applied"
+
+  # Schedule IL-E/EITC, Step 4: 20% of the federal earned income credit, or of the Illinois Expanded EITC Worksheet's,
+  # with Illinois's eligibility (SUG-7125 §6): an ITIN does where the federal credit needs an SSN, for you, your spouse
+  # and your children, and without a qualifying child you may be 18 or older, with no top age, unless you file as head
+  # of household or separately. The rest is the federal credit's: its tests (eic.yaml) and its EIC Table, worked out on
+  # the children Illinois counts. Line 6 is the larger: the worksheet prints only where it gives more.
+  IL.eitcKids:
+    label: Qualifying children for the Illinois earned income credit, with an SSN or an ITIN (three or more count as three)
+    formula: "min(3, line.US.eicQualifyingChildren)"
+    source: "Schedule IL-E/EITC instructions, p. 1 Note, and the Expanded EITC Worksheet: a qualifying child with an ITIN counts; ILCS 212(b-15)"
+  IL.eitcAge:
+    label: People on the return 18 or older at the end of {year}, for the Illinois earned income credit without a qualifying child
+    formula: "if(person.age >= param.ilEitcAge, 1, 0) + if(line.US.joint == 1, if(spouse.person.age >= param.ilEitcAge, 1, 0), 0)"
+    source: "Schedule IL-E/EITC instructions, p. 5, Step 4, question 2: born on or before December 31, {year-18} (the birthday itself), with no top age"
+  IL.eitcRateIn:
+    label: Earned income credit rate as it rises, for the children Illinois counts
+    formula: "if(line.IL.eitcKids == 0, param.eicRateInNoChild, if(line.IL.eitcKids == 1, param.eicRateInOneChild, if(line.IL.eitcKids == 2, param.eicRateInTwoChildren, param.eicRateInThreeChildren)))"
+  IL.eitcMax:
+    label: Largest earned income credit, for the children Illinois counts
+    formula: "if(line.IL.eitcKids == 0, param.eicMaxNoChild, if(line.IL.eitcKids == 1, param.eicMaxOneChild, if(line.IL.eitcKids == 2, param.eicMaxTwoChildren, param.eicMaxThreeChildren)))"
+  IL.eitcEarnedAmount:
+    label: Earned income at which the credit is largest, for the children Illinois counts
+    formula: "if(line.IL.eitcKids == 0, param.eicEarnedAmountNoChild, if(line.IL.eitcKids == 1, param.eicEarnedAmountOneChild, if(line.IL.eitcKids == 2, param.eicEarnedAmountTwoChildren, param.eicEarnedAmountThreeChildren)))"
+  IL.eitcRateOut:
+    label: Earned income credit phase-out rate, for the children Illinois counts
+    formula: "if(line.IL.eitcKids == 0, param.eicRateOutNoChild, if(line.IL.eitcKids == 1, param.eicRateOutOneChild, if(line.IL.eitcKids == 2, param.eicRateOutTwoChildren, param.eicRateOutThreeChildren)))"
+  IL.eitcStart:
+    label: Income from which the earned income credit goes down, for the children Illinois counts
+    formula: >-
+      if(line.IL.eitcKids == 0, if(line.US.joint == 1, param.eicStartNoChildJoint, param.eicStartNoChild),
+      if(line.IL.eitcKids == 1, if(line.US.joint == 1, param.eicStartOneChildJoint, param.eicStartOneChild),
+      if(line.IL.eitcKids == 2, if(line.US.joint == 1, param.eicStartTwoChildrenJoint, param.eicStartTwoChildren),
+      if(line.US.joint == 1, param.eicStartThreeChildrenJoint, param.eicStartThreeChildren))))
+    source: "Schedule IL-E/EITC instructions, Expanded EITC Worksheet, line 21: the federal phase-out starts"
+  IL.eitcLimit:
+    label: Income from which there is no earned income credit, for the children Illinois counts
+    formula: >-
+      if(line.IL.eitcKids == 0, if(line.US.joint == 1, param.eicLimitNoChildJoint, param.eicLimitNoChild),
+      if(line.IL.eitcKids == 1, if(line.US.joint == 1, param.eicLimitOneChildJoint, param.eicLimitOneChild),
+      if(line.IL.eitcKids == 2, if(line.US.joint == 1, param.eicLimitTwoChildrenJoint, param.eicLimitTwoChildren),
+      if(line.US.joint == 1, param.eicLimitThreeChildrenJoint, param.eicLimitThreeChildren))))
+    source: "Schedule IL-E/EITC instructions, p. 4, Table 1: the federal limits"
+  # The federal credit's tests in its order (US.eicEligible), with Illinois's changes; the AGI above every limit is
+  # tested first, so a return that can't have the credit asks nothing about the children.
+  IL.eitcEligible:
+    label: Can take the Illinois earned income credit on the Expanded EITC Worksheet (1 for yes)
+    formula: >-
+      if(line.IL.return == 0, 0,
+      if(line.F1040.11a >= if(line.US.joint == 1, param.eicLimitThreeChildrenJoint, param.eicLimitThreeChildren), 0,
+      if(line.US.feie == 1, 0, if(line.US.joint == 1 and line.US.claimable == 1, 0, if(line.US.earnedIncome < 1, 0,
+      if(line.US.eicInvestment > param.eicInvestmentLimit, 0,
+      if(line.F1040.11a >= line.IL.eitcLimit or line.US.earnedIncome >= line.IL.eitcLimit, 0,
+      if(line.US.eicHasQualifyingChild == 1,
+      if(line.US.joint == 1, 1, if(line.US.eicMarriedNotJoint == 1, if(line.US.eicSeparated == 0, 0, if(line.US.eicNraSpouse == 1, 0,
+      if(answer.qualifyingChildOfOther == "taxpayer", 0, 1))), if(answer.qualifyingChildOfOther == "taxpayer", 0, 1))),
+      if(line.US.eicMarriedNotJoint == 1 or line.US.hoh == 1, 0, if(line.IL.eitcAge == 0, 0, if(line.US.usHome == 0, 0,
+      if(line.US.joint == 1, 1, if(answer.qualifyingChildOfOther == "taxpayer", 0,
+      if(line.US.claimable == 1, if(answer.claimerRefundOnly, 1, 0), 1))))))))))))))
+    source: >-
+      Schedule IL-E/EITC instructions, pp. 1 to 5 and the Expanded EITC Worksheet's questionnaire: the federal tests
+      (Form 1040 instructions, line 27a) without the SSN test (an ITIN does, ILCS 212(b-15)) and with Step 4's age test
+      of 18 or older (ILCS 212(b-5)); Step 4, question 1: not head of household or married filing separately without a
+      qualifying child
+  # The worksheet's lines are whole dollars (IL-1040-I, p. 4): its EIC Table rows are looked up on lines 17 and 19.
+  IL.eitcEarned:
+    label: Earned income on the Expanded EITC Worksheet, in whole dollars (line 17)
+    formula: "round(line.US.earnedIncome, 0)"
+  IL.eitcAgi:
+    label: Federal adjusted gross income on the Expanded EITC Worksheet, in whole dollars (line 19)
+    formula: "round(line.F1040.11a, 0)"
+  IL.eitcRowEarned:
+    label: Start of the EIC Table's row for earned income
+    formula: "if(line.IL.eitcEarned < 50, 1, floor(line.IL.eitcEarned, 50))"
+  IL.eitcRowEndEarned:
+    label: End of the EIC Table's row for earned income, for the children Illinois counts
+    formula: "if(line.IL.eitcEarned < 50, 50, min(line.IL.eitcRowEarned + 50, line.IL.eitcLimit))"
+  IL.eitcMiddleEarned:
+    label: Middle of the EIC Table's row for earned income
+    formula: "(line.IL.eitcRowEarned + line.IL.eitcRowEndEarned) / 2"
+  IL.eitcTableEarned:
+    label: Earned income credit from the EIC Table for earned income, for the children Illinois counts
+    formula: >-
+      if(line.IL.eitcEarned < 1 or line.IL.eitcEarned >= line.IL.eitcLimit, 0, round(max(0,
+      if(line.IL.eitcRowEndEarned > line.IL.eitcEarnedAmount, line.IL.eitcMax, min(line.IL.eitcRateIn * line.IL.eitcMiddleEarned, line.IL.eitcMax))
+      - if(line.IL.eitcRowEarned >= line.IL.eitcStart, line.IL.eitcRateOut * (line.IL.eitcMiddleEarned - line.IL.eitcStart), 0)), 0))
+    source: "The draft 2026 EIC Table (US.eicTableEarned's rows), in the column of the children Illinois counts"
+  IL.eitcRowAGI:
+    label: Start of the EIC Table's row for adjusted gross income
+    formula: "if(line.IL.eitcAgi < 50, 1, floor(line.IL.eitcAgi, 50))"
+  IL.eitcRowEndAGI:
+    label: End of the EIC Table's row for adjusted gross income, for the children Illinois counts
+    formula: "if(line.IL.eitcAgi < 50, 50, min(line.IL.eitcRowAGI + 50, line.IL.eitcLimit))"
+  IL.eitcMiddleAGI:
+    label: Middle of the EIC Table's row for adjusted gross income
+    formula: "(line.IL.eitcRowAGI + line.IL.eitcRowEndAGI) / 2"
+  IL.eitcTableAGI:
+    label: Earned income credit from the EIC Table for adjusted gross income, for the children Illinois counts
+    formula: >-
+      if(line.IL.eitcAgi < 1 or line.IL.eitcAgi >= line.IL.eitcLimit, 0, round(max(0,
+      if(line.IL.eitcRowEndAGI > line.IL.eitcEarnedAmount, line.IL.eitcMax, min(line.IL.eitcRateIn * line.IL.eitcMiddleAGI, line.IL.eitcMax))
+      - if(line.IL.eitcRowAGI >= line.IL.eitcStart, line.IL.eitcRateOut * (line.IL.eitcMiddleAGI - line.IL.eitcStart), 0)), 0))
+    source: "The draft 2026 EIC Table (US.eicTableAGI's rows), in the column of the children Illinois counts"
+  IL.eitcOnAgi:
+    label: The worksheet also looks up adjusted gross income (1 for yes)
+    formula: "if(line.IL.eitcAgi != line.IL.eitcEarned and line.IL.eitcAgi >= line.IL.eitcStart, 1, 0)"
+    source: "Expanded EITC Worksheet, lines 20 and 21: when line 19 isn't line 17, and is at least the phase-out start"
+  IL.eitcWorksheet:
+    label: Earned income credit on the Illinois Expanded EITC Worksheet
+    formula: "if(line.IL.eitcEligible == 0, 0, if(line.IL.eitcOnAgi == 1, min(line.IL.eitcTableEarned, line.IL.eitcTableAGI), line.IL.eitcTableEarned))"
+  IL.expanded:
+    label: The Expanded EITC Worksheet gives more than the federal earned income credit (1 for yes)
+    formula: "if(line.IL.eitcWorksheet > line.F1040.27a, 1, 0)"
+    source: "Schedule IL-E/EITC, line 5: the worksheet for those the federal credit leaves out (an ITIN, the age without a child, a child with an ITIN)"
+  ILEW.15:
+    label: "Expanded EITC Worksheet, line 15: earned income"
+    formula: "if(line.IL.expanded == 1, line.IL.eitcEarned, 0)"
+  ILEW.17:
+    label: "Expanded EITC Worksheet, line 17: earned income"
+    formula: "line.ILEW.15"
+  ILEW.18:
+    label: "Expanded EITC Worksheet, line 18: credit from the EIC Table for line 17"
+    formula: "if(line.IL.expanded == 1, line.IL.eitcTableEarned, 0)"
+  ILEW.19:
+    label: "Expanded EITC Worksheet, line 19: federal adjusted gross income"
+    formula: "if(line.IL.expanded == 1, line.IL.eitcAgi, 0)"
+  ILEW.22:
+    label: "Expanded EITC Worksheet, line 22: credit from the EIC Table for line 19"
+    formula: "if(line.IL.expanded == 1 and line.IL.eitcOnAgi == 1, line.IL.eitcTableAGI, 0)"
+  ILEW.23:
+    label: "Expanded EITC Worksheet, line 23: earned income credit"
+    formula: "if(line.IL.expanded == 1, line.IL.eitcWorksheet, 0)"
+  ILE.6:
+    label: "Schedule IL-E/EITC, line 6: federal earned income credit, or the Expanded EITC Worksheet's"
+    formula: "if(line.IL.return == 1, max(round(line.F1040.27a, 0), line.ILEW.23), 0)"
+  ILE.7:
+    label: "Schedule IL-E/EITC, line 7: 20% of line 6"
+    formula: "round(line.ILE.6 * param.ilEitcRate, 0)"
+  ILE.9:
+    label: "Schedule IL-E/EITC, line 9: Illinois earned income credit (line 7 times line 8, 1.0 for a full-year resident)"
+    formula: "line.ILE.7"
+  # Schedule IL-E/EITC, Step 5: 40% of the Illinois earned income credit, with a qualifying child under 12 who is also a
+  # qualifying child under IRC 152 (ILCS 244(d)): relationship, months, age, own support and joint return.
+  DEP.ilCtcChild:
+    each: dependant
+    label: A child for the Illinois child tax credit (1 for yes)
+    formula: "if(dependant.age < param.ilCtcAge, if(line.DEP.eicQualifyingChild == 1, line.DEP.qcTests, 0), 0)"
+    source: "Schedule IL-E/EITC, line 10: younger than 12 on December 31, {year}, by the birthday itself; ILCS 244(d)"
+  IL.ctcChildren:
+    label: Children for the Illinois child tax credit
+    formula: "sum(dependants.DEP.ilCtcChild)"
+  ILE.11:
+    label: "Schedule IL-E/EITC, line 11: Illinois earned income credit, with a child under 12"
+    formula: "if(line.ILE.9 > 0, if(line.IL.ctcChildren > 0, line.ILE.9, 0), 0)"
+  ILE.12:
+    label: "Schedule IL-E/EITC, line 12: Illinois child tax credit"
+    formula: "round(line.ILE.11 * param.ilCtcRate, 0)"
+  IL1040.29:
+    label: Illinois earned income credit (Schedule IL-E/EITC, line 9)
+    formula: "line.ILE.9"
+  IL1040.30:
+    label: Illinois child tax credit (Schedule IL-E/EITC, line 12)
+    formula: "line.ILE.12"
+  IL1040.31:
+    label: Total payments and refundable credits
+    formula: "line.IL1040.25 + line.IL1040.26 + line.IL1040.29 + line.IL1040.30"
+  IL1040.32:
+    label: Overpayment before penalty and donations
+    formula: "max(0, line.IL1040.31 - line.IL1040.23)"
+  IL1040.33:
+    label: Underpayment before penalty and donations
+    formula: "max(0, line.IL1040.23 - line.IL1040.31)"
+  IL1040.37:
+    label: Overpayment
+    formula: "line.IL1040.32"
+  IL1040.38:
+    label: Refund
+    formula: "line.IL1040.37"
+  IL1040.41:
+    label: Amount you owe
+    formula: "line.IL1040.33"

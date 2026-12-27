@@ -112,6 +112,15 @@ const ALWAYS_ZERO: Record<string, string> = {
   "PASCOPE.separate": "spouses who must file separate PA-40s with a joint federal return: zero, or says so",
   "PASCOPE.other": "Pennsylvania items the PA-40 doesn't cover (Schedules UE and OC, military pay and the rest): zero, or says so",
   "PASCOPE.forgiveness": "tax forgiveness on both spouses' income on separate returns (Schedule SP, Columns B and C): zero, or says so",
+  // Illinois (2026, rules/us/2026/states/il/scope.yaml): each ILSCOPE line is zero, or says what the IL-1040 doesn't
+  // handle (test/engine/illinois.test.ts checks each says so and stops the printing).
+  "ILSCOPE.return": "situations Taxi's Illinois return doesn't handle: zero, or says so",
+  "ILSCOPE.retirement": "retirement income Illinois treats apart from Form 1040 lines 4b, 5b and 6b (Publication 120): zero, or says so",
+  "ILSCOPE.additions": "other Illinois additions (Schedule M, Step 2): zero, or says so",
+  "ILSCOPE.subtractions": "other Illinois subtractions (Schedule M, Step 3): zero, or says so",
+  "ILSCOPE.credits": "Illinois credits claimed with a certificate (Schedule 1299-C): zero, or says so",
+  "ILSCOPE.useTax": "Illinois use tax over the limit, paid on Form ST-44: zero, or says so",
+  "ILSCOPE.k12": "K-12 education expenses on both spouses' separate returns (one shared $750 credit): zero, or says so",
   // Virginia (2026): each VA.scope line is zero, or says what Virginia's return doesn't handle (test/engine/us-2026-va.test.ts).
   "VA.scope": "situations Virginia's return doesn't handle: zero, or says so",
   "VA.scopeCredits": "a Virginia credit on Schedule CR: zero, or says so",

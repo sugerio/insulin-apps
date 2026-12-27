@@ -38,6 +38,9 @@ function reasons(formula: Formula): string[] {
   }
 }
 
+/** Schedule CA's items the 2026 California return asks as a yes/no (rules/us/2026/states/ca/schedule-ca.yaml, SUG-9214). */
+const SCHEDULE_CA = { caOnlyItemized: false, caMovingOrAlimony: false, caUsObligations: false, caWageDifferences: false, caBasisDifferences: false };
+
 const NO = { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasValidSSN: true };
 
 /** One adult with one W-2 in 2026; `taxable` is reached through wages less the 2026 standard deduction. */
@@ -552,6 +555,8 @@ describe("community property in 2026", () => {
           .replaceAll('"livedInCaliforniaAllYear"', '"livedInStateAllYear"'),
       ) as EngineInput;
       later.year = 2026;
+      // A California return asks Schedule CA's items too from 2026 (schedule-ca.yaml, SUG-9214): each answered No.
+      for (const answers of Object.values(later.answers)) Object.assign(answers, SCHEDULE_CA);
       const before = new Evaluation(rules2025, input).result();
       const after = new Evaluation(rules, later).result();
       for (const person of after.people) {
@@ -564,8 +569,9 @@ describe("community property in 2026", () => {
         const asked = before.people.find((each) => each.personId === person.personId)!.questions;
         expect(asked.length, person.personId).toBeGreaterThan(0);
         const asked2026 = asked.map((id) => (id === "livedInCaliforniaAllYear" ? "livedInStateAllYear" : id));
-        const credits = person.questions.filter((id) => ["caJointCustody", "caSeniorHeadOfHousehold", "caPriorYearAmt"].includes(id));
-        expect([...person.questions].sort(), person.personId).toEqual([...new Set([...asked2026, "hasTipsOrOvertime", ...credits])].sort());
+        const own2026 = person.questions.filter((id) => !(id in SCHEDULE_CA));
+        const credits = own2026.filter((id) => ["caJointCustody", "caSeniorHeadOfHousehold", "caPriorYearAmt"].includes(id));
+        expect(own2026.sort(), person.personId).toEqual([...new Set([...asked2026, "hasTipsOrOvertime", ...credits])].sort());
       }
     });
   }
@@ -2315,7 +2321,7 @@ describe("The Code's married amounts for a married head of household through a n
       "lines US.saltSeparate": "state and local taxes",
       "lines SD.21": "capital losses",
       "lines US.mortgageDebtSeparate": "mortgage debt",
-      "lines SA.8d": "from 2026, mortgage insurance",
+      "lines US.mortgageInsuranceLeft": "from 2026, mortgage insurance",
       "lines US.amtBandSeparate": "the AMT's 26% band",
     };
     /** Each entry of a rule set, as `<section> <id>`, with a formula that reads US.marriedNotJoint. */
@@ -2333,13 +2339,13 @@ describe("The Code's married amounts for a married head of household through a n
       walk(ruleSet, "");
       return [...found].sort();
     };
-    expect(readers(rules2025)).toEqual(Object.keys(named).filter((key) => key !== "lines SA.8d" && key !== "notes OVERTIMECAP").sort());
+    expect(readers(rules2025)).toEqual(Object.keys(named).filter((key) => key !== "lines US.mortgageInsuranceLeft" && key !== "notes OVERTIMECAP").sort());
     expect(readers(rules)).toEqual(Object.keys(named).sort());
     for (const ruleSet of [rules2025, rules]) {
       const help = ruleSet.questions.get("livedApartLastSixMonths")!.help ?? "";
       expect(help).not.toMatch(/education/);
       expect(help).toContain(
-        "Filing separately, it can make you considered unmarried, so head of household with a child of yours who lived with you; it also decides the earned income credit and the credit for child care. As head of household, it decides the deductions for seniors, tips and overtime, which a married person takes only on a joint return, and whether married filing separately's limits apply to you: on state and local taxes, capital losses, mortgage debt and, from 2026, mortgage insurance, and on the AMT's 26% band.",
+        "Filing separately, it can make you considered unmarried, so head of household with a child of yours who lived with you; it also decides the earned income credit and the credit for child care. As head of household, it decides the deductions for seniors, tips and overtime, which a married person takes only on a joint return, and whether married filing separately's limits apply to you: on state and local taxes, capital losses, mortgage debt and, from 2026, mortgage insurance, and on the AMT's 26% band; in New York, whether you may itemize without your spouse.",
       );
       for (const [reader, words] of Object.entries(named)) expect(help, reader).toContain(words);
     }

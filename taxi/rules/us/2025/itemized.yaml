@@ -162,6 +162,40 @@ questions:
       Each loan was taken out to buy, build or improve the home it is secured by (your main home or a second home), and
       all of them together are $750,000 or less ($375,000 filing separately, or as head of household only because your
       spouse was a nonresident alien; $1,000,000 for loans before December 16, 2017).
+  # Two conditions on the loans that a Form 1098 doesn't show (the audit's sa6251-G8, SUG-8913): another borrower who
+  # was liable for and paid the interest (Schedule A instructions, line 8a), and loans over the home's fair market value
+  # (line 8, and Pub. 936). Each is a part asked with mortgage interest (SA.10, as 2026 asks mortgageQualifies), the person
+  # preparing's on a joint return, as mortgageQualifies is; a Yes is refused (SA.8a, and 2026's SA.8d). Stored only as
+  # these answers: never copied to another field, a document or a table, never logged, and never in the usage report.
+  mortgageSharedBorrower:
+    type: choice
+    module: deductions
+    parent: hasItemized
+    askedWhen: { line: SA.10 }
+    ask: Someone else was also liable for one of these mortgages and paid interest on it (not a spouse you file jointly with)
+    help: >-
+      Such as a co-owner you aren't married to, a parent who signed the loan with you, or, filing separately, your spouse.
+      Each of you can then deduct only your own share of the interest, whoever the Form 1098 names (Schedule A
+      instructions, line 8a).
+    options: [no, yes]
+    optionLabels:
+      no: "No"
+      yes: "Yes"
+    default: "no"
+  mortgageOverValue:
+    type: choice
+    module: deductions
+    parent: hasItemized
+    askedWhen: { line: SA.10 }
+    ask: The mortgages on a home add up to more than the home's fair market value
+    help: >-
+      Fair market value is what the home would sell for. When all the mortgages on it are more, the interest you can
+      deduct is figured with IRS Publication 936 (Schedule A instructions, line 8).
+    options: [no, yes]
+    optionLabels:
+      no: "No"
+      yes: "Yes"
+    default: "no"
   itemCashGifts:
     type: money
     module: deductions
@@ -294,8 +328,18 @@ lines:
       if(line.US.ownMortgageDebt + if(line.US.joint == 1, spouse.line.US.ownMortgageDebt, 0) > if(line.US.mortgageDebtSeparate == 1, param.mortgageDebtLimitSeparate, param.mortgageDebtLimit)
       or answer.mortgageQualifies == "no",
       unsupported("Mortgage interest on more than $750,000 of debt ($375,000 married filing separately, or as head of household only through a nonresident-alien spouse), or on a loan not used to buy, build or improve the home, is limited with Pub. 936, which this app doesn't work out"),
-      line.US.ownMortgage + if(line.US.joint == 1, spouse.line.US.ownMortgage, 0)))
-    source: "Schedule A, line 8a: Form 1098, boxes 1 and 6; debt over the limit (US.mortgageDebtSeparate) is refused"
+      line.US.ownMortgage + if(line.US.joint == 1, spouse.line.US.ownMortgage, 0))
+      + if(answer.mortgageSharedBorrower == "yes",
+      unsupported("Mortgage interest on a loan someone else was also liable for and paid (not a spouse you file jointly with) is deducted only for your share, on Schedule A, line 8a, or line 8b with a statement when the Form 1098 is in the other person's name, which this app doesn't work out yet"), 0)
+      + if(answer.mortgageOverValue == "yes",
+      unsupported("Mortgage interest on loans that add up to more than the home's fair market value is figured with Pub. 936 for Schedule A, line 8a, which this app doesn't work out yet"), 0))
+    source: >-
+      Schedule A, line 8a: Form 1098, boxes 1 and 6; debt over the limit (US.mortgageDebtSeparate) is refused. Schedule A
+      instructions, line 8a: "If you and at least one other person (other than your spouse if you file a joint return)
+      were liable for and paid interest on a mortgage that was for your home, you can only deduct your share of the
+      interest" (line 8b, with a statement, when the Form 1098 is the other person's); line 8: "If the total amount of all
+      mortgages is more than the fair market value of the home, see Pub. 936 to figure your deduction" (the audit's
+      sa6251-G8, SUG-8913): each refused
   SA.8b:
     label: Mortgage interest not on Form 1098
     formula: >-

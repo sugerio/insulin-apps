@@ -81,11 +81,31 @@ code in lower case (`states/il/`), in any `.yaml` files there:
   loss is never written as a gain. Such a form sets no `sign`;
 - an amount whose place is a comb of the layout, `combs: { "1": [page, x, y, cell, cells] }`, is written one digit
   per cell, right-aligned to its last cell, with no comma, on a form in whole dollars that writes its amounts
-  unsigned; an amount with more digits than cells, or with cents, refuses printing.
+  unsigned; an amount with more digits than cells, or with cents, refuses printing;
+- an amount whose place is a row of cells measured one by one (SUG-10763's NJ-1), `digitCells: { "15": [page, y,
+  [dollar cells' centres], [the two cents cells' centres]] }`, is written one digit per cell, the dollars right-aligned
+  to the last dollar cell and the cents in the cents cells, with nothing the form prints (no comma, no point), on a
+  form that writes its amounts unsigned (`negative: marked`, with no box on a line where it can't take a negative,
+  as New Jersey's "Do not report a loss on Form NJ-1040"). A zero the form asks for (`zero: true`) is "0" in the last
+  dollar cell and "00" in the cents. Without cents cells, the form is in whole dollars and an amount with cents refuses
+  printing, as with a comb; so does an amount with more digits of dollars than cells;
+- `printPages` (SUG-10763's AZ-2): the pages of the form's PDF it never prints, `never: [7]`, and those it prints only
+  when completed, `ifCompleted: [[3, 4], 5, 6]`, in groups that print together (Arizona's Form 140: "page 3 and 4 (if
+  completed)" and "pages 5 and/or 6 (if completed)"). A page is completed when Taxi places anything on it, a zero the
+  form asks for included; the layout's page numbers stay the PDF's, and the pages print in its order. The compiler
+  refuses a page the PDF doesn't have or named twice, anything placed on a page never printed, and a form left with no
+  page that always prints. Wisconsin's Form 1 sets none: "Be sure to file all five pages of Form 1".
+
+Every return's PDF asks to be printed at actual size, whatever its forms (SUG-10763's G-1): its viewer preference
+`PrintScaling` is `None`, as Minnesota requires and North Carolina and Wisconsin ask.
 
 Where `npm run form-layout` places a form by its fill-in fields (`scripts/form-irs.ts`), it reads what the entry needs
-from them: each tick box's size, and each comb its label numbers as that line's amount comb, with its cells. A form with
-a French version, or copied by hand (Revenu Québec's), has none of these settings.
+from them: each tick box's size, each comb its label numbers as that line's amount comb, with its cells, and each row
+of one-character boxes the form prints a decimal point between, two boxes before its end, as the amount of the line
+whose number is printed just left of it (`digitRows`: by the boxes' places and the form's printed text, never their
+names, which on the NJ-1040 don't say their line). A row with no such point (a social security number, a name, a code,
+a date) is left alone, and one whose line number isn't printed beside it is read when `IRS_PLACES` names its first box
+with `digits: true`. A form with a French version, or copied by hand (Revenu Québec's), has none of these settings.
 
 **The forms Taxi lists.** Taxi never draws on the forms of the agencies in `LISTED_AGENCIES`
 (`src/app/shared/engine/rules.ts`): Revenu Québec's, and until each answers, the North Carolina, Massachusetts and
@@ -99,7 +119,7 @@ asks for (a field's, or the box a loss is marked in); `columns`, each column's h
 (`{ en, fr }`) on a form with a French version, a text on another; and on a listed US form, `notes`, what its list says
 of it besides (North Carolina's: leave out page 1). A listed US form may have the settings above (`sign`,
 `separators`, `capitals`, `ticks: oval`, `negative: marked` with `fill`, `minus` or `cross`, `wholeDollars`
-and a field's `zero`), and its list writes each entry as they say.
+and a field's `zero`), and its list writes each entry as they say; it is never printed, so it has no `printPages`.
 
 From 2026, a state's return shares the machinery of `rules/us/2026/state-returns.yaml`: the state tax withheld on the
 person's own forms for the state they lived in on December 31 (`ST.ownWithheld`, `ST.ownWages`: `sumWhere` takes

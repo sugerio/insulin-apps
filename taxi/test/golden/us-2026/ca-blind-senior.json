@@ -48,9 +48,14 @@
 "foreignTrust":false,
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
+"caOnlyItemized":false,
+"caMovingOrAlimony":false,
+"caUsObligations":false,
+"caBasisDifferences":false,
 "caJointCustody":false,
 "caSeniorHeadOfHousehold":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"caWageDifferences":false
 }
 },
 "slips":[

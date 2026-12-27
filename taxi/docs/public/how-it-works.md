@@ -115,7 +115,7 @@ computes is stored: each time a year is read, it computes again from what was en
 
 Some choices are the app's, not questions: on a US return filed separately with both spouses' returns here, whether
 both of you itemize or both take the standard deduction (federally, and on California's and New York's returns, each
-apart from the others). The engine works the
+apart from the others; on New York's, only when neither spouse is considered unmarried under IRC 7703(b)). The engine works the
 year out each way and keeps the one where the two of you pay less in all (refunds less amounts owed, state returns
 included). Until both returns can be worked out, it takes whichever deducts more together.
 
@@ -222,6 +222,8 @@ left under Before you file, and the download is refused.
   zero is left blank. A negative amount is in brackets on the CRA's, the IRS's and California's forms, and has a minus
   sign on New York's, and in the list for Revenu Québec's; New York's amounts have no commas either, as its instructions ask. The tax
   bracket tables are filled in the column of your bracket. A number of children or months is written as a whole number.
+- The PDF asks to be printed at actual size (its print scaling is set to none), not shrunk to fit the paper, so each box
+  stays where the agency drew it: keep that setting when you print.
 - A name or employer too long for its box is written smaller, but never below 8 points, the smallest the IRS allows on
   a form. One that still doesn't fit is left blank, and the worksheet lists it under "Still to do by hand", with its
   form, page and box, for you to write in.

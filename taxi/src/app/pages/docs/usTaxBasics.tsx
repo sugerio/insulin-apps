@@ -1467,12 +1467,14 @@ export const usTaxBasics: DocTopic = {
             or the Illinois earned income credit. Illinois starts from the federal AGI, adds interest the federal return doesn't tax, and
             subtracts social security and the taxable IRA and qualified plan distributions, contributions to Bright Start, Bright Directions
             and College Illinois accounts (up to $10,000, or $20,000 filing jointly), military pay and interest on U.S. bonds. It has no
-            standard or itemized deduction: each filer, a spouse filing jointly and each dependent has an exemption of $2,925 for 2026, with
-            $1,000 more for 65 or older and for blindness, and none at a federal AGI over $250,000 ($500,000 filing jointly). The rest is
-            taxed at 4.95%. The property tax credit (5% of the property tax on your home) and the K-12 education expense credit (25% of
-            school fees over $250, up to $750) lower the tax, with the same AGI limit. The Illinois earned income credit (20% of the federal
-            one, also with an ITIN and from age 18 without a qualifying child) and the Illinois child tax credit (40% of it, with a child
-            under 12) are paid out beyond the tax. A couple who file a joint federal return file a joint IL-1040.
+            standard or itemized deduction: each filer, a spouse filing jointly and each dependent has an exemption of $2,925 for 2026 (a
+            filer someone else can claim as a dependent gets theirs only with a base income of $2,925 or less, or $5,850 for a couple who
+            both can be claimed), with $1,000 more for each of you who is 65 or older and each who is blind, and none at a federal AGI over
+            $250,000 ($500,000 filing jointly). The rest is taxed at 4.95%. The property tax credit (5% of the property tax on your home)
+            and the K-12 education expense credit (25% of school fees over $250, up to $750) lower the tax, with the same AGI limit. The
+            Illinois earned income credit (20% of the federal one, also with an ITIN, and from age 18 without a qualifying child, unless
+            filing as head of household or separately) and the Illinois child tax credit (40% of it, with a child under 12) are paid out
+            beyond the tax. A couple who file a joint federal return file a joint IL-1040.
           </p>
           <InApp>
             For 2026, for a full-year Illinois resident, Taxi prepares Form IL-1040 with Schedules M, IL-E/EITC, ICR and IL-WIT. It works

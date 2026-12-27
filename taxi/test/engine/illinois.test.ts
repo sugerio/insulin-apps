@@ -111,6 +111,8 @@ describe("Illinois's 2026 IL-1040", () => {
     };
     expect(born("1962-01-01")).toBe("1000");
     expect(born("1962-01-02")).toBe("0");
+    // The line's explanation names the same day.
+    expect(rules.lines.get("IL1040.10b")!.source).toContain("born on or before January 1, 1962");
   });
 
   it("limits the exemption of someone who can be claimed by base income, and of a couple by the line 10a chart", () => {
@@ -154,6 +156,67 @@ describe("Illinois's 2026 IL-1040", () => {
     };
     expect(child("2014-12-31")).toEqual(["686", "0"]);
     expect(child("2015-01-01")).toEqual(["686", "274"]);
+  });
+
+  it("counts a child for the Illinois earned income and child tax credits only with an SSN or an ITIN", () => {
+    const child = (answers: Record<string, string | boolean>) => {
+      const input = golden("il-eitc-itin-filer");
+      const dependant = input.family.dependants[0]!;
+      dependant.birthDate = "2015-01-01";
+      dependant.answers = { ...dependant.answers, ...answers };
+      return [line(input, "IL1040.29"), line(input, "IL1040.30")];
+    };
+    expect(child({})).toEqual(["686", "274"]);
+    for (const tin of ["ssn", "itin", "renewing"]) expect(child({ hasSSN: false, dependantTin: tin }), tin).toEqual(["686", "274"]);
+    // Still a qualifying child, so no credit without one (AGI $30,100 is over the limit without a child).
+    for (const tin of ["applying", "atin", "none"]) expect(child({ hasSSN: false, dependantTin: tin }), tin).toEqual(["0", "0"]);
+  });
+
+  it("gives the Illinois earned income credit only with an SSN or an ITIN", () => {
+    const filer = (tin: string) => line(changed("il-eitc-itin-filer", { answers: { p1: { tin } } }), "IL1040.29");
+    for (const tin of ["ssn", "itin", "renewing"]) expect(filer(tin), tin).toBe("686");
+    for (const tin of ["applying", "none"]) expect(filer(tin), tin).toBe("0");
+    // Filing jointly, the spouse's number counts too: a couple with $20,000 of wages and two children.
+    const couple = (tin: string | null) => {
+      const input = changed("il-joint-children-k12", { answers: { p2: tin === null ? {} : { hasValidSSN: false, tin } } });
+      input.family.dependants = input.family.dependants.slice(0, 2);
+      input.slips = input.slips.filter((slip) => slip.person === "p1" && slip.type === "W2").map((slip) => ({ ...slip, boxes: { ...slip.boxes, "1": "20000", "5": "20000", "16": "20000", "17": "0" } }));
+      for (const id of ["p1", "p2"]) input.answers[id] = { ...input.answers[id], il529: "0", ilPropertyTax: "0", ilK12Expenses: "0", qualifyingChildOfOther: "no" };
+      return [line(input, "F1040.27a"), line(input, "IL1040.29")];
+    };
+    const [federal, illinois] = couple(null);
+    expect(Number(illinois)).toBe(Math.round(Number(federal) * 0.2));
+    expect(couple("itin")).toEqual(["0", illinois]);
+    expect(couple("none")).toEqual(["0", "0"]);
+  });
+
+  it("works a child with an ITIN in on the worksheet for a parent with an SSN, where the federal credit is the self-only one", () => {
+    // The federal case of a 22-year-old with a daughter of 4 who has an ITIN, and $9,000 of wages, living in Illinois: the
+    // federal credit is the self-only $664; the worksheet counts the daughter (line 5's box for such a child), $3,069 (34% of
+    // $9,025, the EIC Table's one-child row of $9,000 to $9,050), so $614, and the child tax credit 40% of it, $246.
+    const input = golden("eic-self-only-itin-child");
+    input.people[0]!.province = "IL";
+    input.answers.p1 = { ...input.answers.p1, livedInStateAllYear: true };
+    input.slips = input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "IL", "16": "9000" } } : slip));
+    const evaluation = new Evaluation(rules, input);
+    expect(["F1040.27a", "ILEW.23", "ILE.6", "IL1040.29", "IL1040.30"].map((id) => evaluation.line("p1", id).value?.toString())).toEqual(["664", "3069", "3069", "614", "246"]);
+  });
+
+  it("names every credit of Schedule ICR on line 16, the volunteer emergency worker credit included", () => {
+    const input = changed("il-single-wages-interest", { answers: { p1: { ilVolunteerEmergencyWorker: true } } });
+    expect([line(input, "ICR.11"), line(input, "IL1040.16")]).toEqual(["500", "500"]);
+    expect(rules.lines.get("IL1040.16")!.label).toBe("Property tax, K-12 education expense and volunteer emergency worker credits (Schedule ICR)");
+  });
+
+  it("takes the federal earned income credit on line 6 when no box of line 5 applies, though the worksheet's whole dollars would give more", () => {
+    // A head of household with an SSN and one child with an SSN, and $12,049.60 of wages: the federal credit's EIC Table
+    // row is $12,000 to $12,050 ($4,089); the worksheet's whole-dollar line 17, $12,050, would be in the next row.
+    const input = golden("il-hoh-two-children");
+    input.family.dependants = input.family.dependants.slice(0, 1);
+    input.answers.p1 = { ...input.answers.p1, qualifyingChildOfOther: "no" };
+    input.slips = input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": "12049.60", "5": "12049.60", "16": "12049.60", "17": "0" } } : slip));
+    const evaluation = new Evaluation(rules, input);
+    expect(["F1040.27a", "ILEW.23", "ILE.6", "IL1040.29", "IL1040.30"].map((id) => evaluation.line("p1", id).value?.toString())).toEqual(["4089", "0", "4089", "818", "327"]);
   });
 
   it("works the Expanded EITC Worksheet out on its whole-dollar lines 17 and 19", () => {
@@ -240,6 +303,15 @@ describe("Illinois's 2026 IL-1040", () => {
       const input = changed("il-married-filing-separately", { answers: { p1: { ilK12Expenses: "1000" } } });
       expect(unhandled(input)).toEqual([]);
       expect(line(input, "ICR.8")).toBe("188");
+    });
+
+    it("K-12 expenses on both separate returns when one spouse is over the AGI limit, whose return gets no credit", () => {
+      const input = changed("il-married-filing-separately", { answers: { p1: { ilK12Expenses: "1000" }, p2: { ilK12Expenses: "500" } } });
+      input.slips = input.slips.map((slip) => (slip.person === "p1" && slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": "300000", "5": "300000", "16": "300000" } } : slip));
+      const evaluation = new Evaluation(rules, input);
+      expect(evaluation.result().people.map((person) => person.unhandled)).toEqual([[], []]);
+      expect(evaluation.result().people.find((person) => person.personId === "p1")!.questions).not.toContain("ilK12Expenses");
+      expect(["p1", "p2"].map((id) => evaluation.line(id, "ICR.8").value?.toString())).toEqual(["0", "63"]);
     });
 
     it("a spouse living in another state, once, in the shared words", () => {

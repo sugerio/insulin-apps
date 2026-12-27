@@ -50,7 +50,9 @@ lines:
     source: "IL-1040-I, p. 9 Note and p. 10, line 21"
   ILSCOPE.k12:
     label: K-12 education expenses on both spouses' separate returns
+    # A spouse over the AGI limit gets no K-12 credit (ICR.7a), so is neither asked nor has anything to share.
     formula: >-
-      if(line.IL.joint == 0 and family.partnerInYear, if(line.IL.ownK12 > 0 and spouse.line.IL.ownK12 > 0,
-      unsupported("Filing separately, you and your spouse share one ${param.ilK12Max} K-12 education expense credit (Schedule ICR), which Taxi doesn't split between your returns: enter the expenses on one return"), 0), 0)
+      if(line.IL.joint == 0 and family.partnerInYear, if(line.IL.overLimit == 0 and spouse.line.IL.overLimit == 0,
+      if(line.IL.ownK12 > 0 and spouse.line.IL.ownK12 > 0,
+      unsupported("Filing separately, you and your spouse share one ${param.ilK12Max} K-12 education expense credit (Schedule ICR), which Taxi doesn't split between your returns: enter the expenses on one return"), 0), 0), 0)
     source: "Schedule ICR instructions, p. 1: married filing separately, the credit of both returns together is at most $750"

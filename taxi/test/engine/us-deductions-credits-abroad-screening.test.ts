@@ -76,6 +76,8 @@ describe("a qualified charitable distribution (sch1-G10)", () => {
     // December 30, 2026; born on July 1, on January 1, 2027.
     expect(asked(bornOn(qcd, "1956-06-30"))).toContain("qualifiedCharitableDistribution");
     expect(asked(bornOn(qcd, "1956-07-01"))).not.toContain("qualifiedCharitableDistribution");
+    // 71 on December 31, whatever the month: born on December 31, 1955, 70½ on June 30, 2026.
+    expect(asked(bornOn(qcd, "1955-12-31"))).toContain("qualifiedCharitableDistribution");
     expect(asked(bornOn(qcd, "1957-01-15"))).not.toContain("qualifiedCharitableDistribution");
     // Nothing taxed on line 4b: a direct rollover (code G, box 2a 0), or a plan's Form 1099-R, which isn't an IRA.
     expect(asked(withBoxes(qcd, { "7A": "G", "2A": "0" }))).not.toContain("qualifiedCharitableDistribution");
@@ -96,6 +98,10 @@ describe("a qualified charitable distribution (sch1-G10)", () => {
   it("refuses a Yes in the person's own words or the spouse's, and a No leaves the lines as they were", () => {
     expect(unhandled(golden("ira-qcd-refused"))).toEqual([expect.stringMatching(QCD)]);
     expect(unhandled(golden("joint-spouse-qcd-refused"))).toEqual([expect.stringMatching(QCD_SPOUSE)]);
+    // The joint return reads the spouse's age the same way: 71 on December 31, or 70 and born by June 30.
+    for (const [birthDate, refused] of [["1955-12-31", true], ["1956-06-30", true], ["1956-07-01", false]] as const) {
+      expect(unhandled(bornOn(golden("joint-spouse-qcd-refused"), birthDate, "p2")), birthDate).toEqual(refused ? [expect.stringMatching(QCD_SPOUSE)] : []);
+    }
     expect(unhandled(golden("ira-qcd-no"))).toEqual([]);
     expect(value(golden("ira-qcd-no"), "F1040.4b")).toBe("10000");
   });
@@ -140,6 +146,16 @@ describe("a mortgage's other borrower, and loans over the home's value (sa6251-G
     expect(unhandled(withAnswers(premiums, { mortgageInsurancePrepaid: "no" }))).toEqual([
       expect.stringMatching(SHARED),
       "Mortgage insurance premiums on a loan someone else was also liable for and paid (not a spouse you file jointly with) are deducted only for your share, on Schedule A, line 8d, which this app doesn't work out yet",
+    ]);
+    // Premiums with no interest on the Form 1098 (mortgage-insurance-premiums.json, box 1 left 0): line 8a is 0, so
+    // line 8d alone refuses each Yes.
+    const premiumsOnly = withBoxes(golden("mortgage-insurance-premiums"), { 1: "0" }, 1);
+    expect([unhandled(premiumsOnly), value(premiumsOnly, "SA.8a"), value(premiumsOnly, "SA.8d")]).toEqual([[], "0", "600"]);
+    expect(unhandled(withAnswers(premiumsOnly, { mortgageSharedBorrower: "yes" }))).toEqual([
+      "Mortgage insurance premiums on a loan someone else was also liable for and paid (not a spouse you file jointly with) are deducted only for your share, on Schedule A, line 8d, which this app doesn't work out yet",
+    ]);
+    expect(unhandled(withAnswers(premiumsOnly, { mortgageOverValue: "yes" }))).toEqual([
+      "Mortgage insurance premiums on loans that add up to more than the home's fair market value are figured with Pub. 936 for Schedule A, line 8d, which this app doesn't work out yet",
     ]);
   });
 

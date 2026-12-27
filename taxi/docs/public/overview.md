@@ -37,7 +37,10 @@ Each return has seven steps:
    When the return is finished, download its forms: the CRA's T1 and provincial form with your amounts filled in, and
    a worksheet that shows how each amount was worked out. For a resident of Quebec, Taxi doesn't fill in Revenu
    Québec's forms: the download lists what to write on each line of the TP-1 and its schedules, to copy by hand onto
-   Revenu Québec's own forms, or you file the TP-1 with software Revenu Québec has authorized.
+   Revenu Québec's own forms, or you file the TP-1 with software Revenu Québec has authorized. Taxi does the same for
+   North Carolina's and Massachusetts's 2026 returns, and will for Minnesota's when it prepares it: once the agency's
+   forms are out, a list of each entry, to type into the agency's own fill-in forms, until each agency says whether its
+   rules for tax software let Taxi fill in its forms. You then print, sign and mail the agency's forms, not the list.
 
 A step that isn't done says at its top what is left. In Income, Deductions and Credits, add what you have; what you
 don't add counts as none. Some items are groups: add self-employment, for example, and its card asks the kind of
@@ -57,13 +60,14 @@ you enter it, 0 included.
 **Tax years.** Taxi prepares 2025 and 2026 returns, for Canada and the United States. For 2026, that is the T1 with
 every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return (Form
 1040), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's
-PA-40 and Georgia's Form 500 for their residents, worked out with the 2026 rules. A
+PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1 and Illinois's Form IL-1040 for their
+residents, worked out with the 2026 rules. A
 new tax year opens one country at a time, once all of its rules for that country are in. Each year prints only on its
 own year's forms: while some of them aren't out yet, Finish names them by agency, and the download holds the forms
 that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms)
-aren't out yet, nor are all of the IRS's, California's and New York's 2026 forms, and Taxi prints on none of them
-yet: a 2026 return is worked out, but Finish names its forms as not out yet and the download is the worksheet alone
-until they are; once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by hand, as for
+aren't out yet, nor are all of the IRS's, California's and New York's 2026 forms, and of the 2026 forms Taxi prints
+only Virginia's yet: a 2026 return is worked out, but Finish names its forms as not out yet and the download is the
+worksheet alone, with Virginia's forms for a Virginia return, until they are; once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by hand, as for
 2025. California's 2026 AGI limitation amounts aren't published yet either, so a California return they could change
 (a federal AGI over 2025's amounts, $252,203 filing single) isn't worked out until they are. A 2026 California return
 also asks with a yes or no about the Schedule CA (540) items Taxi doesn't work out (California-only itemized
@@ -113,8 +117,8 @@ with a paper return: a cover letter and a certified copy of a proof of identity 
 When you start a year, you choose Canada or the United States, and you can start the same year for the other too: a
 U.S. citizen living in Canada files both. A US year prepares the federal Form 1040 of a U.S. citizen or resident alien
 for the whole year, and Personal info asks each person's state on December 31, or Outside the United States. For a California resident, Taxi also prepares the California return (Form 540), and for a New York
-resident the New York return (Form IT-201). For 2026, it also prepares Virginia's return (Form 760) and Ohio's (Form IT
-1040) for their full-year residents.
+resident the New York return (Form IT-201). For 2026, it also prepares Virginia's return (Form 760, printed on Virginia's
+own 2026 forms), Ohio's (Form IT 1040) and Pennsylvania's (PA-40) for their full-year residents.
 For another state, Taxi prepares the federal return only, and says to file the state return with other software. A state with no income tax
 return (such as Texas or Florida) needs none.
 
@@ -133,9 +137,32 @@ itemizer, child and dependent care, and qualifying child credits. It doesn't pre
 IND-CR credits, or the underpayment penalty (Form 500 UET), which the Department of Revenue may bill. See
 [Tax basics](/docs/taxi/tax-basics#georgias-form-500-2026).
 
+For 2026, Taxi prepares North Carolina's return (Form D-400, with Schedule S and, when you itemize, Schedule A) for a
+full-year North Carolina resident, from the federal adjusted gross income, with North Carolina's deductions, the child
+deduction and its flat 3.99% tax. It doesn't fill in the North Carolina Department of Revenue's forms, as the
+Department's rules require its approval before tax software uses them (17 NCAC 01C .0601, and its page for software
+developers). Until the North Carolina Department of Revenue says whether its rules for tax software let Taxi fill in
+its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from ncdor.gov, then print,
+sign and mail those forms, not Taxi's list. Finish and the worksheet say so once its 2026 forms are out; until then
+Finish names them as not out yet, in their web-fill versions, by the North Carolina Department of Revenue. See
+[Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
+
+For 2026, Taxi prepares Massachusetts's return (Form 1) for a full-year Massachusetts resident, with the federal return,
+with its own income parts, deductions, exemptions and credits, the senior circuit breaker and Schedule HC, but doesn't
+fill in the Massachusetts Department of Revenue's forms. Until the Massachusetts Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from mass.gov, then print, sign and mail those forms, not Taxi's list. Until the Department's final 2026 forms are out, Finish
+names Form 1 as not out yet.
+
+For 2026, Taxi prepares Illinois's return (Form IL-1040, with Schedules M, IL-E/EITC, ICR and IL-WIT) for a full-year
+Illinois resident, with the federal return: the 4.95% tax on the federal AGI after Illinois's additions, subtractions
+and exemptions, with the retirement income subtraction, the Illinois earned income credit and child tax credit (with an
+ITIN too), and the property tax, K-12 education expense and volunteer emergency worker credits. It doesn't prepare
+Schedule NR, Schedule CR, Schedule 1299-C or the underpayment penalty (Form IL-2210), which the Illinois Department of
+Revenue works out and bills. A joint federal return gets a joint Illinois return: the separate returns an injured
+spouse may choose aren't offered. See [Tax basics](/docs/taxi/tax-basics#illinoiss-form-il-1040-2026).
+
 **State returns.** A state's return is prepared beside the federal one for a full-year resident of a state whose rules
 Taxi has for the year: its result and refund or amount owed are on the summary and on Finish, and its forms print after
-the federal ones, with where to mail them. The state tax withheld on W-2s (boxes 15 to 17) and in the state boxes of
+the federal ones (North Carolina's and Massachusetts's are listed instead, above), with where to mail them. The state tax withheld on W-2s (boxes 15 to 17) and in the state boxes of
 1099s goes to the state you lived in on December 31, except New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC:
 no New York form takes it, so the New York return says so instead, and isn't printed (check with the payer whether it
 was paid to New York). Taxi asks whether you lived in that state all year, and says what
@@ -149,8 +176,9 @@ it doesn't prepare, and doesn't print the return, when:
 From 2026, a state's return (California's and New York's included, each with its own 2026 rules) also stops at a W-2
 with wages for another state, or for no state named, and names any reciprocity agreement between the two states; and
 for a state whose rules in Taxi say when its filing requirement asks for your return, Finish says so when it doesn't:
-you file it only to get back tax withheld. A state's form for the year can come out after its rules: Finish then names
-it as not out yet, by the agency that publishes it, and the download holds the forms that are out and the worksheet.
+you file it to get back tax withheld, or, when it shows tax due, to pay that tax, which you owe all the same. A state's
+form for the year can come out after its rules: Finish then names it as not out yet, by the agency that publishes it,
+and the download holds the forms that are out and the worksheet.
 Until every form is out, Finish and the worksheet don't say how to file the state's return or where to mail it. Finish
 still says what Taxi leaves out of the return that can change its amounts, and the worksheet still gives the state's
 notes on your return, with any steps they name. From 2026, box 20 of a W-2, the locality, is kept as printed for any

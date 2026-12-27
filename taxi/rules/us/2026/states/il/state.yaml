@@ -1,0 +1,91 @@
+# Illinois's 2026 full-year resident return, Form IL-1040 (Figures: Illinois 2026 resident return (IL-1040), SUG-7125;
+# Build SUG-7133). Illinois starts from federal adjusted gross income and taxes it at a flat 4.95% after its additions,
+# subtractions and exemptions; it has no standard or itemized deduction. Its 2026 forms are out as vendor drafts only
+# (R-12/26), and the finals are expected in January 2027: every line below follows the drafts' numbering, and Finish
+# names Form IL-1040 as not out yet by the Illinois Department of Revenue until a layout build adds the final PDFs,
+# pinned at IDOR's `currentyear` addresses (Taxi Lead's decision of 2026-12-21; SUG-7691 moves them to the archive).
+#
+# The shape North Carolina and Georgia follow (the same "from federal AGI" pattern): state.yaml (this entry),
+# params.yaml, lines.yaml (the return, from line 1, federal AGI, to the balance), questions.yaml and scope.yaml (what it
+# refuses). No file is shared with another state.
+#
+# The short names in a source are these documents (read 2026-12-20, SUG-7125 §Sources; [DRAFT] is
+# https://tax.illinois.gov/content/dam/soi/en/web/tax/taxprofessionals/draft-forms/documents/iit-draft-forms/2026-iit-vendor-forms-and-instructions/):
+#   IL-1040: Form IL-1040 (R-12/26), [DRAFT]2026-il-1040-vendor.pdf
+#   IL-1040-I: 2026 Form IL-1040 Instructions (R-12/26), [DRAFT]2026-il-1040-instr-vendor.pdf (pages as printed)
+#   Schedule M, IL-E/EITC, ICR, IL-WIT, CR (R-12/26), and their instructions: [DRAFT]2026-sch-m-vendor.pdf,
+#     -sch-il-e-eitc-, -sch-icr-, -sch-il-wit-, -sch-cr-, each with its -instr-vendor.pdf
+#   FY26-15: IDOR Informational Bulletin FY 2026-15, What's New for Illinois Income Taxes (N-12/25),
+#     https://tax.illinois.gov/content/dam/soi/en/web/tax/research/publications/bulletins/documents/2026/fy-2026-15.pdf
+#   Pub 120: IDOR Publication 120, Retirement Income (R-12/25),
+#     https://tax.illinois.gov/content/dam/soi/en/web/tax/research/publications/pubs/documents/pub-120.pdf
+#   ILCS: Illinois Income Tax Act, 35 ILCS 5/, https://ilga.gov/legislation/ILCS/details?ActID=577&ChapterID=8
+states:
+  IL:
+    name: Illinois
+    files: IL.files
+    form: Form IL-1040
+    partYearForm: Form IL-1040 with Schedule NR
+    credit: Schedule CR
+    agency: Illinois Department of Revenue
+    site: tax.illinois.gov
+    joint: IL.joint
+    # No `required`: Illinois asks for the return of everyone who must file a federal one, or whose base income is more
+    # than their exemption allowance (IL-1040-I, p. 3), and Taxi has no line yet for the federal filing requirement, so
+    # it never says the IL-1040 isn't required.
+    # Federal AGI, base income, the exemptions, net income, the tax, the credits, total tax, total payments and the
+    # balance, on the return of an Illinois resident (the person preparing's on a joint return).
+    result: [IL1040.1, IL1040.9, IL1040.10, IL1040.11, IL1040.14, IL1040.18, IL1040.23, IL1040.31, IL1040.38, IL1040.41]
+    resultWhen:
+      IL1040.1: &ilReturn "line.IL.return == 1"
+      IL1040.9: *ilReturn
+      IL1040.10: *ilReturn
+      IL1040.11: *ilReturn
+      IL1040.14: *ilReturn
+      IL1040.18: *ilReturn
+      IL1040.23: *ilReturn
+      IL1040.31: *ilReturn
+      IL1040.38: *ilReturn
+      IL1040.41: *ilReturn
+    balance: { refund: IL1040.38, owing: IL1040.41 }
+    outcome: IL.net
+    worksheet: [IL1040.9, IL1040.10, IL1040.11, IL1040.14, IL1040.18, IL1040.23, IL1040.31]
+    # No caution sentence (SUG-4203's): IDOR's substitute-forms rules let software print its own public forms unaltered,
+    # with no scan line or 2-D barcode, without review (IL-8633-SF (R-08/26), step 3; SUG-10745 §4.3, handed over on
+    # SUG-10753). The layout build keeps to them: the final PDFs only, never a draft; no scan line or 2-D barcode drawn
+    # or filled, the IL-1040-V's `scanline` field included; nothing on a page but the entries.
+    finish: >-
+      After them comes Illinois's Form IL-1040 with its schedules: sign it and mail it to the Illinois Department of
+      Revenue (the worksheet gives the address).
+    # What Taxi leaves out that can change the Illinois amounts (SUG-7125 §2, §7 and §11): said on Finish while the
+    # forms aren't out too.
+    disclosures: >-
+      Your Illinois return leaves out the underpayment penalty (Form IL-2210), which the Illinois Department of Revenue
+      works out and bills, and voluntary donations (Schedule G), which you can add on the form. A joint federal return
+      gets a joint Illinois return: Taxi doesn't prepare the separate Illinois returns an injured spouse may choose.
+    # What the person writes by hand (SUG-7125 §9): Taxi stores no SSN, ITIN, address, property index number, account
+    # number, school or employer identification number.
+    toDo:
+      alone: >-
+        Illinois: Form IL-1040 and its schedules come after the federal forms. Still to do by hand: your SSN or ITIN and
+        address, and your county (line A); your dependents' SSNs or ITINs on Schedule IL-E/EITC; where they apply, the
+        account numbers of your Bright Start, Bright Directions or College Illinois contributions (Schedule M, line 13),
+        the property index number and county of your home (Schedule ICR, line 4b), your children's schools (the K-12
+        worksheet of Schedule ICR), your Volunteer Emergency Worker Credit Certificate number (Schedule ICR, line 10a),
+        and each payer's employer identification number on Schedule IL-WIT; your bank account for a direct deposit (line
+        39), if you want one; then sign the IL-1040.
+      joint: >-
+        Illinois: Form IL-1040 and its schedules come after the federal forms. Still to do by hand: your SSNs or ITINs
+        and address, and your county (line A); your dependents' SSNs or ITINs on Schedule IL-E/EITC; where they apply,
+        the account numbers of your Bright Start, Bright Directions or College Illinois contributions (Schedule M, line
+        13), the property index number and county of your home (Schedule ICR, line 4b), your children's schools (the K-12
+        worksheet of Schedule ICR), your Volunteer Emergency Worker Credit Certificate numbers (Schedule ICR, lines 10a
+        and 10b), and each payer's employer identification number on Schedule IL-WIT; your bank account for a direct
+        deposit (line 39), if you want one; then sign the IL-1040 (both of you).
+    # IL-1040-I, pp. 1, 4, 15 and 16: the addresses, the due date and the automatic extension.
+    mail: >-
+      Mail Form IL-1040 by April 15, {nextYear}: with a payment (an amount on line 41, with Form IL-1040-V and a check or
+      money order to "Illinois Department of Revenue") to ILLINOIS DEPARTMENT OF REVENUE, PO BOX 19027, SPRINGFIELD IL
+      62794-9027; for a refund or with nothing owed, to ILLINOIS DEPARTMENT OF REVENUE, PO BOX 19041, SPRINGFIELD IL
+      62794-9041. An extension to October 15, {nextYear} is automatic for filing, not for paying: tax owed is paid by April
+      15 with Form IL-505-I.

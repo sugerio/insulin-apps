@@ -1354,7 +1354,8 @@ export const usTaxBasics: DocTopic = {
             state, or for no state named (the credit for tax paid to another state); or when a couple filing jointly lived in two states on
             December 31. From 2026, a state's return (California's and New York's included, each with its own 2026 rules) also stops at a W-2
             with wages for another state, or for no state named (and names any reciprocity agreement), and for a state whose rules in Taxi say
-            when its filing requirement asks for your return, Finish says so when it doesn't: you file it only to get back tax withheld. A state's form for the year can
+            when its filing requirement asks for your return, Finish says so when it doesn't: you file it to get back tax withheld, or, when it
+            shows tax due, to pay that tax, which you owe all the same. A state's form for the year can
             come out after its rules: <b>Finish</b> then names it as not out yet, by the agency that publishes it, and the download holds the forms
             that are out and the worksheet. Until every form is out, Finish and the worksheet don't say how to file the state's return or where to
             mail it. Finish still says what Taxi leaves out of the return that can change its amounts, and the worksheet still gives the state's

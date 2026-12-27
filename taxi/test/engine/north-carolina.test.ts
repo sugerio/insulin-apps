@@ -173,6 +173,41 @@ describe("North Carolina's 2026 Form D-400", () => {
     expect(line(carried, "F1040.9")).toBe("7000");
     expect(line(carried, "NC.required")).toBe("1");
   });
+
+  it("says a D-400 its filing requirement doesn't ask for is filed, and its tax paid, when it shows tax due; and only to get money back when it doesn't", () => {
+    // The tax check's case (SUG-11041 point 3): $12,000 of wages and $8,000 of exempt-interest dividends from another
+    // state's bonds (Form 1099-DIV, box 12). Gross income is the $12,000 of wages, not over $12,750, so the return isn't
+    // required; but North Carolina taxes the dividends (Schedule S, line 1): $7,250 at 3.99% is $289, owed all the same
+    // (G.S. 105-153.7(a)).
+    const notes = (input: EngineInput) => notesOf(rules, new Evaluation(rules, input), "p1", "finish");
+    const worksheet = (input: EngineInput) => notesOf(rules, new Evaluation(rules, input), "p1", "worksheet");
+    const w2 = golden("nc-dependent-full-standard").slips[0]!;
+    const withheld = (amount: string) =>
+      changed("nc-dependent-full-standard", {
+        answers: { p1: { hasDividends: true, ncBondInterest: "0" } },
+        slips: [
+          { ...w2, boxes: { ...w2.boxes, "1": "12000", "3": "12000", "5": "12000", "16": "12000", "17": amount } },
+          { id: "p1-div-0", person: "p1", type: "DIV", issuer: "Example Municipal Bond Fund", boxes: { "1A": "0", "12": "8000" } },
+        ],
+      });
+    const owing = withheld("0");
+    expect(["NC.required", "NCS.1", "D400.15", "D400.27", "D400.34"].map((id) => line(owing, id))).toEqual(["0", "8000", "289", "289", "0"]);
+    const OWED =
+      "North Carolina's filing requirement doesn't ask you to file Form D-400 for 2026, but your return shows $289.00 of North Carolina tax due (line 27), which you owe all the same: file Form D-400 and pay it by its due date, as filing alone doesn't pay it";
+    const REFUND = "North Carolina's filing requirement doesn't ask you to file Form D-400 for 2026: Taxi prepared it all the same. File it to get back North Carolina tax withheld, or a refundable North Carolina credit, on it";
+    expect(notes(owing)).toContain(OWED);
+    expect(worksheet(owing)).toContain(OWED);
+    expect(notes(owing).join(" ")).not.toContain("File it to get back");
+    // $400 withheld: a $111 refund; $289 withheld: nothing to pay or get back. Both keep the words of a refund.
+    const refund = withheld("400");
+    expect(["NC.required", "D400.27", "D400.34"].map((id) => line(refund, id))).toEqual(["0", "0", "111"]);
+    expect(notes(refund)).toContain(REFUND);
+    expect(notes(refund).join(" ")).not.toContain("tax due");
+    const even = withheld("289");
+    expect(["NC.required", "D400.27", "D400.34"].map((id) => line(even, id))).toEqual(["0", "0", "0"]);
+    expect(notes(even)).toContain(REFUND);
+    expect(notes(even).join(" ")).not.toContain("tax due");
+  });
 });
 
 describe("what North Carolina's 2026 return refuses", () => {

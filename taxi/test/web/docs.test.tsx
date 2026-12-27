@@ -387,6 +387,15 @@ describe("the in-app Docs", () => {
     expect(page).toContain(`${PRINTS} "Still to do by hand", ${SHOWN}`);
   });
 
+  // A state return its filing requirement doesn't ask for is still filed, and its tax paid, when it shows tax due (SUG-11124).
+  it("say a state return that isn't required is filed to pay the tax it shows due, as well as to get back tax withheld", async () => {
+    const SAID = "Finish says so when it doesn't: you file it to get back tax withheld, or, when it shows tax due, to pay that tax, which you owe all the same.";
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1 });
+    expect((screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ")).toContain(SAID);
+    expect(readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ")).toContain(SAID);
+  });
+
   it("give the glossary's yearly US amounts for each year Returns offers, not 2025's alone", async () => {
     await renderApp("/docs/glossary");
     await screen.findByRole("heading", { level: 1, name: "Glossary" });

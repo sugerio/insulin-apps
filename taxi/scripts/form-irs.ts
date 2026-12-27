@@ -64,7 +64,18 @@ export interface IrsPlace {
    * line number just left of it.
    */
   digits?: true;
+  /**
+   * The field of an amount's cents, a box of its own just right of its dollars' box (New Jersey's schedules: NJ-BUS-1's
+   * `Text1` and `Paty111ada`): the amount is written with its dollars ending in the dollars' box and its cents in this
+   * one, as a box with a line between dollars and cents is (the row isn't `plain`).
+   */
+  cents?: string;
 }
+
+/** The widest cents written, "00" in Helvetica at 9 points (forms-pdf.ts): a digit is 556/1000 em. */
+const CENTS_WIDTH = 2 * 0.556 * 9;
+/** forms-pdf.ts ends an amount's dollars this far left of its row's x, and starts its cents this far right of it. */
+const CENTS_GAP = 2.5;
 
 /** Each field of an IRS fill-in PDF, with its label from the form's XFA part. */
 export async function readIrsFields(bytes: Uint8Array): Promise<IrsField[]> {
@@ -278,8 +289,8 @@ const BASELINE = (field: IrsField) => Math.round((field.y + (field.height - 6.5)
 const round = (value: number) => Math.round(value * 10) / 10;
 
 /**
- * An IRS form's layout: each amount row by its line number (`rows`, all `plain`: the IRS's boxes have no cents line),
- * and each named place (`places`) by its field. Two amount fields with the same line number are refused unless one is named; a named field whose label doesn't
+ * An IRS form's layout: each amount row by its line number (`rows`, all `plain`: the IRS's boxes have no cents line,
+ * but for a place whose cents have a box of their own, `cents`), and each named place (`places`) by its field. Two amount fields with the same line number are refused unless one is named; a named field whose label doesn't
  * hold the piece given is refused.
  *
  * Only an unnamed text field set to the right is an amount row. The other unnamed text fields (a comb, a description)
@@ -313,6 +324,8 @@ export function measureIrsForm(
   };
   const named = new Set<string>();
   const counts = new Set<string>();
+  // The rows written as dollars and cents in boxes of their own (`cents`).
+  const split = new Set<string>();
   const rows: Record<string, Point> = {};
   const text: Record<string, [number, number, number, number]> = {};
   const combs: NonNullable<Measured["combs"]> = {};
@@ -321,6 +334,32 @@ export function measureIrsForm(
   for (const [key, place] of Object.entries(places)) {
     const field = fieldOf(key, place.field);
     if (!field.label.toLowerCase().includes(place.label.toLowerCase())) fail(`${key}: ${place.field} is "${field.label}", not "${place.label}"`);
+    if (place.cents !== undefined) {
+      if (place.count || place.cells || place.comb || place.text || place.digits) fail(`${key}: cents is for a dollars box alone, not with count, cells, comb, text or digits`);
+      const cents = fieldOf(key, place.cents);
+      // Each box upright (a rectangle drawn from its top has a negative height), then the cents' box must be a text
+      // field on the dollars' page and row, to its right.
+      const box = (each: IrsField) => ({ ...each, y: Math.min(each.y, each.y + each.height), height: Math.abs(each.height), width: Math.abs(each.width) });
+      const dollars = box(field);
+      const right = box(cents);
+      const middle = (each: IrsField) => each.y + each.height / 2;
+      if (field.kind !== "text" || cents.kind !== "text") fail(`${key}: ${place.field} and its cents ${place.cents} must both be text fields`);
+      if (cents.page !== field.page || Math.abs(middle(right) - middle(dollars)) > Math.min(right.height, dollars.height) / 2) {
+        fail(`${key}: its cents ${place.cents} isn't on the row of ${place.field}`);
+      }
+      const end = dollars.x + dollars.width;
+      if (right.x < end) fail(`${key}: its cents ${place.cents} isn't right of ${place.field}`);
+      // The row's x is the middle of the gap between the boxes (NJ-BUS-2's line 4a has 3.1 points): the dollars end
+      // inside theirs, and "00" fits inside the cents' box.
+      const x = (end + right.x) / 2;
+      if (x - CENTS_GAP <= dollars.x || x - CENTS_GAP > end) fail(`${key}: the dollars would end outside ${place.field}`);
+      if (x + CENTS_GAP < right.x || x + CENTS_GAP + CENTS_WIDTH > right.x + right.width) fail(`${key}: the cents wouldn't fit in ${place.cents}`);
+      named.add(place.field);
+      named.add(place.cents);
+      rows[key] = [field.page, round(x), BASELINE(dollars)];
+      split.add(key);
+      continue;
+    }
     // A row of one-character boxes is read with the others (digitRows, below).
     if (place.digits) {
       if (!options.digitRows) fail(`${key}: ${place.field} is named as a row of one-character boxes, but the form isn't read for them (its entry has no negative: marked)`);
@@ -434,7 +473,7 @@ export function measureIrsForm(
   const sorted = <T>(record: Record<string, T>) => Object.fromEntries(Object.entries(record).sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true })));
   return {
     rows: sorted(rows),
-    plain: Object.keys(sorted(rows)).filter((key) => !counts.has(key)),
+    plain: Object.keys(sorted(rows)).filter((key) => !counts.has(key) && !split.has(key)),
     ...(Object.keys(text).length > 0 ? { text: sorted(text) } : {}),
     ...(Object.keys(combs).length > 0 ? { combs: sorted(combs) } : {}),
     ...(Object.keys(digitCells).length > 0 ? { digitCells: sorted(digitCells) } : {}),

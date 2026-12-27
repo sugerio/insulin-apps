@@ -1,13 +1,13 @@
 import { COUNTRY_ADJECTIVES, NO_INCOME_TAX_STATES, OUTSIDE_US, PROVINCE_NAMES, US_STATE_NAMES, abroadDeadline, filesJointly, filingDeadline, formatDate, formsNotOut, formsToAdd, isAdult, mailOf, notesOf, otherStateWages, printBlockers, returnsOf, stateJoint, type Province, type Slip, type TaxYear, type UsState } from "#shared";
 import { Dec } from "../../shared/engine/decimal.ts";
-import { AUTHORIZED_SOFTWARE, byHandList, byHandSheet } from "../../shared/engine/by-hand.ts";
+import { AUTHORIZED_SOFTWARE, byHandList, byHandSheets, listedBy } from "../../shared/engine/by-hand.ts";
 import { decide } from "../../shared/engine/decide.ts";
 import { EngineError } from "../../shared/engine/errors.ts";
 import type { Evaluation } from "../../shared/engine/evaluate.ts";
-import { fillForms, formAmount, formNumber, personalFacts, type FilledForm, type LeftOut, type PersonalFacts } from "../../shared/engine/forms.ts";
-import { documentName, isRevenuQuebec, type FormLanguage, type FormSpec, type PersonalFact, type Question, type RuleSet, type StateReturn } from "../../shared/engine/rules.ts";
+import { fillForms, formAmount, formNumber, personalFacts, signedStyleOf, type FilledForm, type LeftOut, type PersonalFacts } from "../../shared/engine/forms.ts";
+import { documentName, isRevenuQuebec, type FormLanguage, type FormSpec, type ListedAgency, type PersonalFact, type Question, type RuleSet, type StateReturn } from "../../shared/engine/rules.ts";
 import { rulesFor } from "../../shared/rules/index.ts";
-import { amountStyleOf, buildReturnPdf, type TooLong, type Worksheet, type WorksheetRow } from "./forms-pdf.ts";
+import { buildReturnPdf, type TooLong, type Worksheet, type WorksheetRow } from "./forms-pdf.ts";
 import { hintsOf, stillApplied } from "./hints.ts";
 import { ApiError, conflict, logError, notFound } from "./http.ts";
 import type { YearRef } from "./people.ts";
@@ -15,10 +15,11 @@ import { openYear } from "./returns.ts";
 import { engineInputOf, loadWorkspace, printYear, spouseResult } from "./workspace.ts";
 
 // A return printed on the official forms (the CRA's; or the IRS's Form 1040 and its schedules, and a state's), with a
-// worksheet: built on request from what is stored, only once the return is finished (shared/print.ts). Revenu Québec's
-// TP-1 and schedules are never drawn on, in any year: for a resident of Quebec, the PDF lists what goes on each of them
-// after the CRA's forms, for the person to copy by hand onto Revenu Québec's own form (engine/by-hand.ts), and nothing
-// is downloaded from revenuquebec.ca. The PDFs are downloaded from canada.ca, irs.gov or a state's site the first time
+// worksheet: built on request from what is stored, only once the return is finished (shared/print.ts). The listed
+// agencies' forms are never drawn on (engine/rules.ts LISTED_AGENCIES): Revenu Québec's TP-1 and schedules in any year,
+// and until each answers, the North Carolina, Massachusetts and Minnesota Departments of Revenue's. The PDF lists what
+// goes on each of them after the forms Taxi draws (engine/by-hand.ts), for the person to copy by hand onto Revenu
+// Québec's own form, or to type into the state agency's own fill-in form, and none of them is downloaded. The PDFs are downloaded from canada.ca, irs.gov or a state's site the first time
 // anyone prints on them and kept in D1 (form_files) once for everyone, as they are the same public forms for
 // all; a file whose SHA-256 isn't the one the layout was measured on is refused, so a form its publisher changed is
 // never filled in the wrong places. A year prints only on its own forms (compile.ts): while some of a later year's
@@ -37,7 +38,7 @@ const MAX_FORM_BYTES = 4 * 1024 * 1024;
 /**
  * Who publishes a form, for the messages: the CRA on canada.ca, Revenu Québec on revenuquebec.ca, the IRS on irs.gov,
  * California's Franchise Tax Board on ftb.ca.gov, New York's Department of Taxation and Finance on tax.ny.gov, the
- * Virginia Department of Taxation on tax.virginia.gov.
+ * Virginia Department of Taxation on tax.virginia.gov, the New Jersey Division of Taxation on nj.gov.
  */
 function publisherOf(url: string): { name: string; site: string } {
   const host = new URL(url).hostname;
@@ -46,6 +47,7 @@ function publisherOf(url: string): { name: string; site: string } {
   if (host.endsWith("ftb.ca.gov")) return { name: "the Franchise Tax Board", site: "ftb.ca.gov" };
   if (host.endsWith("tax.ny.gov")) return { name: "the New York State Department of Taxation and Finance", site: "tax.ny.gov" };
   if (host.endsWith("tax.virginia.gov")) return { name: "the Virginia Department of Taxation", site: "tax.virginia.gov" };
+  if (host === "nj.gov" || host.endsWith(".nj.gov")) return { name: "the New Jersey Division of Taxation", site: "nj.gov" };
   return { name: "the CRA", site: "canada.ca" };
 }
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -100,9 +102,9 @@ export function officialForms(send: typeof fetch = fetch, timeoutMs = DOWNLOAD_T
 export const craForms = officialForms();
 
 /**
- * A person's return on the forms, then the list of what to copy by hand onto Revenu Québec's forms (none of which is
- * loaded, from form_files or revenuquebec.ca), then the worksheet. In French (`language` fr), the list is in French, for
- * Revenu Québec's French forms; the CRA's forms and the worksheet stay in English.
+ * A person's return on the forms, then each listed agency's list of what goes on its forms (none of which is loaded,
+ * from form_files or its site), then the worksheet (returnPdf). In French (`language` fr), Revenu Québec's list is in
+ * French, for its French forms; the other forms, lists and the worksheet stay in English.
  */
 export async function printReturn(
   db: Db,
@@ -165,12 +167,22 @@ export async function printReturn(
     hints: applied.map(({ hint, effect }) => ({ hint, effect })),
     now,
   });
-  // Revenu Québec's forms are set aside before any form is loaded: they are listed, never drawn on.
+  const bytes = await returnPdf(printed, (form) => formTemplate(db, form, source, now), { name: person.name, year: year.year, language });
+  return { bytes: new Uint8Array(bytes), name: `Taxi ${year.year} ${COUNTRY_ADJECTIVES[view.country]} return - ${person.name}.pdf` };
+}
+
+/**
+ * A printed return's PDF: the forms Taxi draws on, each loaded by `template`; then each listed agency's list of what goes
+ * on its forms, which are set aside before any form is loaded, as they are listed, never drawn on; then the worksheet.
+ */
+export async function returnPdf(
+  printed: { filled: FilledForm[]; worksheet: (tooLong: TooLong[]) => Worksheet },
+  template: (form: FormSpec) => Promise<Uint8Array>,
+  about: { name: string; year: number; language: FormLanguage },
+): Promise<Uint8Array> {
   const forms = [];
-  for (const each of printed.filled) if (!each.form.byHand && !isRevenuQuebec(each.form)) forms.push({ filled: each, template: await formTemplate(db, each.form, source, now) });
-  const listed = byHandList(printed.filled);
-  const byHand = listed.length > 0 ? byHandSheet(listed, { name: person.name, year: year.year, language }) : undefined;
-  return { bytes: new Uint8Array(await buildReturnPdf(forms, printed.worksheet, byHand)), name: `Taxi ${year.year} ${COUNTRY_ADJECTIVES[view.country]} return - ${person.name}.pdf` };
+  for (const each of printed.filled) if (!each.form.byHand && !isRevenuQuebec(each.form)) forms.push({ filled: each, template: await template(each.form) });
+  return buildReturnPdf(forms, printed.worksheet, byHandSheets(byHandList(printed.filled), about));
 }
 
 /** What a return prints besides the year's evaluation: whose it is, and what the worksheet lists of the year as stored. */
@@ -276,7 +288,7 @@ interface WorksheetInput {
   hints: { hint: string; effect: string | null }[];
   /** The forms drawn on, before the worksheet. */
   forms: FormSpec[];
-  /** Revenu Québec's forms, listed before the worksheet for the person to copy by hand. */
+  /** The listed agencies' forms, listed before the worksheet for the person to copy by hand or type in (by-hand.ts). */
   listed: FormSpec[];
   /** The forms the return needs that aren't out yet for its year, by agency: they aren't printed. */
   notOut: { agency: string; forms: string[] }[];
@@ -302,7 +314,8 @@ function detailText(form: FormSpec, detail: LeftOut["details"][number]): string 
   if (detail.text !== undefined) return detail.text || "leave blank";
   if (detail.amount === undefined) return "fill in yourself";
   if (detail.amount === null) return "leave blank";
-  const style = amountStyleOf(form.url);
+  // As the form writes its amounts, but signed: a statement has no box to mark a loss in.
+  const style = signedStyleOf(form);
   if (form.wholeDollars && detail.amount.isInteger()) return formNumber(detail.amount, style);
   const { dollars, cents } = formAmount(detail.amount, style);
   return `${dollars}.${cents}`;
@@ -331,6 +344,8 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, input: WorksheetInp
   const prepared = new Date(input.now).toISOString().slice(0, 10);
   const formNames = input.forms.map((form) => form.title).join("; ");
   const listedNames = input.listed.map((form) => form.title).join("; ");
+  // Each listed agency's list before the worksheet, with the forms it lists.
+  const lists = [...new Set(input.listed.map(listedBy))].map((agency) => ({ agency, titles: input.listed.filter((form) => listedBy(form) === agency).map((form) => form.title).join("; ") }));
   // A table of dependants with no room for some: the instructions ask for them on a statement attached to the form, or on
   // a separate sheet. With the table's statement, what it says, and each one's details to copy, as the form writes them.
   const statements: WorksheetRow[] = input.left.map(({ form, people }) => {
@@ -374,6 +389,7 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, input: WorksheetInp
           spouseState: input.joint ? (evaluation.input.people.find((each) => each.id !== input.personId)?.province ?? null) : null,
           replaced: otherStateWages(rules, evaluation, input.personId).replaced.map((id) => (id === input.personId ? "self" : "spouse")),
           mail: mailOf(rules, evaluation, input.personId),
+          lists,
         })
       : canadaWorksheet(rules, evaluation, line, input.personId, { prepared, formNames, otherForms, tooLong }, listedNames);
   // Some forms not out yet: the worksheet says so first, instead of naming the forms before it as the whole return, and
@@ -383,8 +399,17 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, input: WorksheetInp
   if (input.notOut.length > 0) {
     intro.splice(0, intro.length - 1, [
       `Prepared with Taxi on ${prepared}. Taxi doesn't file returns. Not ready to file yet: these ${input.year.year} forms aren't out yet, so Taxi doesn't print them: they are listed under "Forms not out yet", below.`,
-      formNames ? `Before this worksheet are the forms that are out, filled in with what Taxi knows: ${formNames}.` : "None of this return's forms is out yet, so none comes before this worksheet.",
-      ...(listedNames ? [`Before this worksheet too is the list of what to copy by hand onto Revenu Québec's forms that are out, which Taxi doesn't fill in: ${listedNames}.`] : []),
+      // A form Taxi lists that is out comes before the worksheet too, even when none of those it fills in is out.
+      formNames
+        ? `Before this worksheet are the forms that are out, filled in with what Taxi knows: ${formNames}.`
+        : lists.length > 0
+          ? "None of the forms Taxi fills in for this return is out yet."
+          : "None of this return's forms is out yet, so none comes before this worksheet.",
+      ...lists.map(({ agency, titles }) =>
+        agency.entry === "hand"
+          ? `Before this worksheet${formNames ? " too" : ""} is the list of what to copy by hand onto Revenu Québec's forms that are out, which Taxi doesn't fill in: ${titles}.`
+          : `Before this worksheet${formNames ? " too" : ""} is the list of what to type into the ${agency.name}'s fill-in forms that are out, which Taxi doesn't fill in: ${titles}.`,
+      ),
       input.notOut.some(({ agency }) => agency === "Revenu Québec")
         ? `Don't file until every form is out: once its agency puts out its ${input.year.year} version, Taxi adds each of the CRA's forms, and for each of Revenu Québec's the list of what to copy onto it by hand (Taxi doesn't fill them in); this worksheet shows every amount until then.`
         : `Don't file until every form is out: Taxi adds each one once its agency puts out its ${input.year.year} version, and this worksheet shows every amount until then.`,
@@ -586,8 +611,9 @@ export function stateToDo(state: StateReturn, joint: boolean, line: (id: string)
 /**
  * A US return's worksheet text: what Taxi filled in, what is left to fill in by hand, and how to file (by mail to the
  * IRS, at the address irs.gov gives for the state, or by e-file); for a state return Taxi prepares (the rules' `states`),
- * the same for it, filed apart with the state; for another state, that its return is filed elsewhere; and the result,
- * from the rules' result lines. `stateSections` are each state's notes on this return under its name, which the
+ * the same for it, filed apart with the state, and the list of what to type into its agency's fill-in forms for a state
+ * whose forms Taxi lists (`lists`); for another state, that its return is filed elsewhere; and the result, from the
+ * rules' result lines. `stateSections` are each state's notes on this return under its name, which the
  * worksheet shows instead of the intro's filing steps while a form isn't out.
  */
 function usWorksheet(
@@ -603,7 +629,16 @@ function usWorksheet(
     spouseState,
     replaced,
     mail,
-  }: WorksheetText & { joint: boolean; state: string | null; spouseState: string | null; replaced: ("self" | "spouse")[]; mail: string | null },
+    lists,
+  }: WorksheetText & {
+    joint: boolean;
+    state: string | null;
+    spouseState: string | null;
+    replaced: ("self" | "spouse")[];
+    mail: string | null;
+    /** A listed state's forms, which Taxi lists for the person to type into its agency's fill-in forms. */
+    lists: { agency: ListedAgency; titles: string }[];
+  },
 ): { intro: string[]; result: WorksheetRow[]; stateSections: Worksheet["sections"] } {
   const named = (id: string) => `${rules.lines.get(id)!.label} (line ${id.split(".")[1]})`;
   const carLoan = line("S1A.30")?.gt(Dec.ZERO) ?? false;
@@ -654,7 +689,9 @@ function usWorksheet(
   ];
   return {
     intro: [
-      `Prepared with Taxi on ${prepared}. Taxi doesn't file returns. Before this worksheet are the IRS's own forms, filled in with what Taxi knows: ${formNames}.`,
+      `Prepared with Taxi on ${prepared}. Taxi doesn't file returns. Before this worksheet are the IRS's own forms, filled in with what Taxi knows: ${formNames}.${lists
+        .map(({ agency, titles }) => ` After them comes the list of what to type into the ${agency.name}'s own fill-in forms, which Taxi doesn't fill in: ${titles}.`)
+        .join("")}`,
       `Filled in for you: on Form 1040, ${joint ? "your names" : "your name"}, your filing status, each dependent's name and relationship with the boxes that apply, and every line Taxi works out; on each schedule and form above, the names on the return and every row Taxi works out. A row left blank is one Taxi doesn't know or that doesn't apply to you.`,
       `Still to do by hand before you file on paper: ${tooLong}${NUMBERS_BY_HAND} (${joint ? "yours, your spouse's" : "yours"} and each dependent's or child's) on Form 1040 and at the top of each schedule and form; your address; the questions Taxi doesn't ask (the presidential election campaign fund, whether your main home was in the U.S., and "And in the U.S." for each dependent); your bank details if you want the refund deposited; on Form 2441, each care provider's name, address and identifying number (Part I);${carLoan ? " on Schedule 1-A, line 22, the vehicle identification number (VIN) of each car whose loan interest you deduct;" : ""}${business ? " on Schedule C, the business's description, code, name, address and accounting method, the questions at the top, Part IV about your vehicle if you deduct car expenses, and what your other expenses are in Part V; on Form 8995, each business's name;" : ""}${education ? " on page 2 of Form 8863, the student's social security number, each school's name, address and EIN with the Form 1098-T questions (line 22), and lines 23 to 26 for a student with the lifetime learning credit;" : ""}${foreignCredit ? " on each Form 1116, the Canadian tax in Canadian dollars (Part II, column p);" : ""}${exclusion ? " on Form 2555, Parts I to III: your foreign address and occupation, your employer, your tax home, and the dates of your bona fide residence in Canada (or of your days abroad);" : ""} and ${otherForms}. Then sign and date Form 1040${joint ? " (both of you)" : ""}, and attach Copy B of each Form W-2. Keep your forms and records; the IRS may ask for them.`,
       // A return mailed with Form W-7 goes to the ITIN Operation, not to the usual address, and only on paper.

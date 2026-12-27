@@ -425,11 +425,12 @@ lines:
       unsupported("Filing separately, Virginia's age deduction and its credit for low-income individuals count your spouse's income too, and your spouse isn't in this year in Taxi"), 0), 0)
       + if(line.US.marriedHoh == 1, if(line.VA.ownAgeIncome == 1 or line.F760.9 <= line.VA.guideline,
       unsupported("Married, Virginia's age deduction and its credit for low-income individuals count your spouse's income too, whatever your filing status, and Taxi doesn't add your spouse's income to a head of household return yet"), 0), 0)
-      + if(line.VA.spouseAway == 1 and line.F760.9 > line.VA.guideline and line.US.claimable == 0
+      + if(line.VA.spouseAway == 1 and line.F760.9 > line.VA.guideline
       and ((line.VA.barred == 0 and min(line.VA.exemptionCount * param.vaLowIncomeCredit, line.VA.tax) > line.VAADJ.16b)
       or (line.VA.ownAgeIncome == 0 and line.VA.ageOrBlind > 0 and line.F1040.27a == 0
       and min(line.VA.exemptionCount * param.vaLowIncomeCredit, round(bracket(param.vaRates, max(0, line.F760.15 + line.F760.4 + line.VA.exemptionsB)), 0))
-      > round(bracket(param.vaRates, max(0, line.F760.15 + line.F760.4 + line.VA.exemptionsB)), 0) - line.VA.tax)), if(answer.vaSpouseFamily,
+      > round(bracket(param.vaRates, max(0, line.F760.15 + line.F760.4 + line.VA.exemptionsB)), 0) - line.VA.tax))
+      and line.US.claimedOnAnother == 0, if(answer.vaSpouseFamily,
       unsupported("Virginia's credit for low-income individuals counts your spouse's income, which can be a loss, and the dependants your spouse claims, whatever your filing status, and Taxi doesn't add them to your return yet"), 0), 0)
       + if((line.VA.ageOrBlind > 0 or line.F760.4 > 0) and line.F1040.27a == 0
       and line.F760.9 + line.F760.4 >= line.VA.threshold and line.F760.15 + line.F760.4 + line.VA.exemptionsB >= 25
@@ -438,10 +439,10 @@ lines:
       and ((round(round(spouse.line.F1040.27a, 0) * param.vaEicRate, 0) > 0 and line.VA.familyVagi + line.F760.4 > line.VA.guideline)
       or (line.VA.tax - line.F760.17 <= 0 and (line.VA.familyVagi + line.F760.4 <= line.VA.guideline or spouse.answer.vaSubtractions))))), if(answer.vaSpouseCredit,
       unsupported("Your spouse claims Virginia's credit for low-income individuals or its earned income credit, which your family can't claim with your age deduction or your exemption for 65 or older or blind; Virginia lets your family take whichever is better, and Taxi doesn't compare the two yet"), 0), 0)
-      + if(line.VA.separateCouple == 1 and spouse.line.VA.files == 0 and line.US.claimable == 0
+      + if(line.VA.separateCouple == 1 and spouse.line.VA.files == 0
       and ((line.VA.familyAgeOrBlind == 0 and line.VA.familyVagi > line.VA.guideline)
       or (line.VA.familyAgeOrBlind > 0 and line.F1040.27a == 0 and line.VA.familyVagi + line.F760.4 > line.VA.guideline and line.VA.tax - line.F760.17 > 0))
-      and spouse.answer.vaSubtractions,
+      and spouse.answer.vaSubtractions and line.US.claimedOnAnother == 0,
       unsupported("Filing separately, Virginia's credit for low-income individuals counts your spouse's income as Virginia would tax it, after the income Virginia subtracts (military pay or retirement, disability income and the like), which Taxi doesn't work out yet for a spouse who doesn't file a Virginia return"), 0))
     source: >-
       Instructions, p.10 (who can't claim the age deduction) and pp.25-26 (who can't claim the credits, and line 10's
@@ -473,15 +474,22 @@ lines:
       asked (vaSpouseCredit) where the benefit changes the tax and R3(a) doesn't already refuse the return, with the
       spouse away, and filing separately with a spouse in this year who isn't a Virginia resident, whose Form 763 or
       760PY Taxi doesn't read (Form 763 Instructions pp.12, 15; SUG-10699, F2), and refused on yes (SUG-10581; Taxi
-      Lead, SUG-10590)
+      Lead, SUG-10590). Filing separately, R3(b) and the spouse's subtractions refuse only a filer who isn't claimed as a
+      dependant on another's return (US.claimedOnAnother; Instructions, p.26, "You are claimed"): one who is claimed
+      can't claim either credit, so there's no choice to make on their return and nothing the spouse's subtractions could
+      change. It is read last, where it decides the refusal, and without VA.claimedAsked: the refusal can hang on it on a
+      return with no credit of its own. vaSpouseFamily is asked only of a filer who isn't claimed, read last the same way:
+      someone who only can be claimed may still get the low-income credit, which the spouse's loss or dependants can
+      bring in, and someone who is claimed has neither credit, nor R3(a)'s choice (SUG-10619; Taxi Lead, SUG-10620)
   VA.separateCouple:
     label: Filing separately, with the spouse's return in this year too (1 for yes)
     formula: "if(line.VA.return == 1 and line.US.separate == 1 and family.partnerInYear, 1, 0)"
   VA.separateChoice:
     label: Filing separately at or under the guideline, with Virginia tax for the credit for low-income individuals to take (R3(b), 1 for yes)
     formula: >-
-      if(line.VA.separateCouple == 1 and line.VA.familyAgeOrBlind == 0 and line.US.claimable == 0 and line.VA.familyVagi <= line.VA.guideline
-      and (line.VA.tax > 0 or if(spouse.line.VA.files == 1 and spouse.answer.livedInStateAllYear, spouse.line.VA.tax, line.F1040.27a) > 0), 1, 0)
+      if(line.VA.separateCouple == 1 and line.VA.familyAgeOrBlind == 0 and line.VA.familyVagi <= line.VA.guideline
+      and (line.VA.tax > 0 or if(spouse.line.VA.files == 1 and spouse.answer.livedInStateAllYear, spouse.line.VA.tax, line.F1040.27a) > 0)
+      and line.US.claimedOnAnother == 0, 1, 0)
     source: >-
       Va. Code 58.1-339.8(B)(1): filing separately, the credit for low-income individuals "shall be allowed against the
       tax for only one of such two tax returns", and it is nonrefundable (Instructions, p.27, line 17: up to Form 760
@@ -491,7 +499,9 @@ lines:
       A spouse in this year who files no Virginia return in Taxi may still file Form 763 and claim it there, and one who
       moved into or out of Virginia files Form 760PY, whose tax isn't their Form 760 tax here (it prorates the deductions
       and exemptions), so then this return's tax, or its federal earned income credit (its Virginia credit would rule out
-      the spouse's low-income credit), is enough (SUG-10103, F13). VA.tax, not line 16, which adds VA.scope (SUG-10104)
+      the spouse's low-income credit), is enough (SUG-10103, F13). VA.tax, not line 16, which adds VA.scope (SUG-10104).
+      Not for a filer claimed as a dependant on another's return, who can't claim it (Instructions, p.26), read last
+      (US.claimedOnAnother asks claimedAsDependent only of someone who can be claimed; SUG-10619)
   VA.spouseAway:
     label: Married, not filing jointly, without the spouse's Virginia return worked out with this one (1 for yes)
     formula: "if(line.VA.return == 1 and (line.US.marriedHoh == 1 or (line.US.separate == 1 and family.partnerInYear == false)), 1, 0)"
@@ -535,6 +545,25 @@ lines:
       for the low-income credit at or under it (R3(b), VA.separateChoice), or over it with a spouse without a Virginia
       return whose subtractions Taxi doesn't work out (R3's fifth), whose answer it reads last, behind an if, so it isn't
       asked while a line before it is missing. It reads no refusal line, so no cycle (SUG-10596; SUG-10104)
+  VA.claimedAsked:
+    label: Being claimed as a dependant on another's return could bar a credit this return would give (1 for yes)
+    formula: >-
+      if(line.VA.return == 0, 0, if(line.US.claimable == 0, 0,
+      if(line.VA.spouseAway == 1, if(line.F760.9 > line.VA.guideline and (round(round(line.F1040.27a, 0) * param.vaEicRate, 0) > 0
+      or min(line.VA.exemptionCount * param.vaLowIncomeCredit, line.VA.tax) > 0), 1, 0),
+      if(round(round(line.F1040.27a, 0) * param.vaEicRate, 0) > 0
+      or (line.VAADJ.10 <= line.VA.guideline and min(line.VA.exemptionCount * param.vaLowIncomeCredit, line.VA.tax - line.F760.17) > 0), 1, 0))))
+    source: >-
+      Instructions, p.26, Eligibility Requirements: neither credit may be claimed if "You are claimed as a dependent on
+      another taxpayer's return" (Va. Code 58.1-339.8(B)(1): not "against such tax of a dependent"), which someone who
+      only can be claimed isn't. Someone who can be claimed (canBeClaimed) is asked whether they are (claimedAsDependent,
+      US.claimedOnAnother) where it could change a credit this return would give: a Virginia earned income credit of $1
+      or more before the bar (line 16b), or the credit for low-income individuals with tax for it to take (lines 10 to 13,
+      Form 760 line 18 before VA.scope). With the spouse away (VA.spouseAway), only over the guideline, where the spouse's
+      loss or dependants can still bring the credit in (vaSpouseFamily): at or under it VA.scopeChoice refuses the return
+      anyway. A joint return someone can claim never gets here: it has no earned income credit, and its VAGI is under the
+      guideline for two only where its tax is $0 (p.4). It reads no refusal line, so no cycle; a separate couple's
+      refusals read the answer themselves (VA.separateChoice, VA.scopeChoice) (SUG-10619)
   VA.familyAgeOrBlind:
     label: The family's Section B exemptions, the spouse's too filing separately
     formula: >-
@@ -934,7 +963,8 @@ lines:
   VA.ownBarred:
     label: This return's own facts and answers bar the family from the credit for low-income individuals or the Virginia earned income credit (1 for yes)
     formula: >-
-      if(line.US.claimable == 1, 1, if(line.VA.familyAgeOrBlind > 0, 1, if(line.F760.4 > 0, 1,
+      if(line.VA.familyAgeOrBlind > 0, 1, if(line.F760.4 > 0, 1,
+      if(line.US.claimable == 1 and (line.VA.claimedAsked == 0 or line.US.claimedOnAnother == 1), 1,
       if(line.VA.spouseClaimsAsked == 1 and round(round(line.F1040.27a, 0) * param.vaEicRate, 0) > 0
       and ((line.VA.spouseAway == 1 and line.F760.9 > line.VA.guideline) or (line.VA.spouseAway == 0 and line.VA.separateChoice == 0)),
       if(answer.vaSpouseClaims, 1, if(line.VA.dependantClaimsAsked == 1, if(answer.vaDependantClaims, 1, 0), 0)),
@@ -942,6 +972,11 @@ lines:
     source: >-
       Instructions, p.26, Eligibility Requirements: not someone claimed as a dependant, nor anyone in a family that
       claims the age deduction or the 65 or blind exemptions, on this return or the spouse's (Va. Code 58.1-339.8(D)).
+      Someone claimed as a dependant on another's return, not someone who only can be ("You are claimed", p.26; Va. Code
+      58.1-339.8(B)(1); Form 760's oval and line 11's limit are "can be claimed", F760.11), is asked about it where the
+      answer could change the return (VA.claimedAsked), after the two bars that ask nothing (the 65 or blind exemptions
+      and the age deduction) and before the spouse's and the dependants' own claims; where it can't, someone who can be
+      claimed is counted as barred, which changes no credit (line 17) (SUG-10619).
       A spouse 65 or older or blind claims that exemption, and an age deduction is only theirs; a spouse whose claims
       Taxi doesn't read (VA.spouseClaimsAsked) is asked about them where the return would give a Virginia earned income
       credit of $1 or more (vaSpouseClaims; with their credit for low-income individuals, 58.1-339.8(B)(3)(c): "In no

@@ -339,8 +339,11 @@ describe("every question of every compiled rules file", () => {
   it("prints with no answer over its question: each option's label, a large amount, a long free text", async () => {
     expect(files).toEqual(expect.arrayContaining(["ca-2025.json", "us-2025.json"]));
     let labels = 0;
-    const sections = files.map((file) => {
-      const [country, year] = file.replace(/\.json$/, "").split("-") as [Country, string];
+    // A state's file (us-2026-nj.json) is read into its year's rules, so each country's year is printed once, with every
+    // state's questions in it.
+    const years = [...new Set(files.map((file) => file.replace(/\.json$/, "").split("-").slice(0, 2).join("-")))];
+    const sections = years.map((key) => {
+      const [country, year] = key.split("-") as [Country, string];
       const rules = rulesFor(country, Number(year))!;
       const rows = [...rules.questions.values()].flatMap((question): WorksheetRow[] => {
         if (question.optionLabels) {
@@ -352,7 +355,7 @@ describe("every question of every compiled rules file", () => {
         if (question.type === "count") return [answerRow(rules, question, "12")];
         return [answerRow(rules, question, question.type === "boolean" ? true : "Some words")];
       });
-      return { heading: file, rows };
+      return { heading: key, rows };
     });
     expect(labels).toBeGreaterThanOrEqual(70);
     // An answer the worksheet shows as it is (a choice's value without a label): a long free text.

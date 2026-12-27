@@ -1,0 +1,324 @@
+# North Carolina's 2026 Form D-400, Schedule S and Schedule A (SUG-7128 §3 to §7), on the 2025 forms' line numbers.
+#
+# Whose lines: the D-400 and its schedules are on the return's filer (NC.return): the person preparing on a joint D-400,
+# which adds the spouse's amounts, and each spouse on separate ones. The spouse of a joint return has them at 0.
+#
+# Whole dollars on the D-400 and every schedule (D-401 (2025), p. 4, Rounding Off to Whole Dollars: under 50 cents
+# dropped, 50 to 99 cents up): federal AGI is rounded once on line 6, and each line that totals slips or answers is
+# rounded once.
+lines:
+  # The hooks the shared machinery reads (states.NC, state.yaml), and which return a line is on.
+  NC.files:
+    label: A North Carolina return is filed with this one (1 for yes)
+    formula: 'if(person.province == "NC" or (line.US.joint == 1 and spouse.person.province == "NC"), 1, 0)'
+    source: "D-401 (2025), p. 5: Form D-400 is for a full-year resident (ST.scope refuses the rest)"
+  NC.joint:
+    label: North Carolina's return is a joint one (1 for yes)
+    formula: "line.US.joint"
+    source: "D-401 (2025), p. 12, lines 1 to 5: the filing status is the federal return's; GS 105-153.8(e)"
+  NC.return:
+    label: This person's North Carolina return, theirs alone or the joint one (1 for yes)
+    formula: 'if(line.NC.files == 1 and (person.role == "self" or line.NC.joint == 0), 1, 0)'
+  # Married filing separately with the spouse's North Carolina return prepared here too, also filing separately: the two
+  # share the $20,000 limit of Schedule A line 4 and itemize together or not at all.
+  NC.couple:
+    label: Married filing separately, with your spouse's North Carolina return prepared here, filing separately too (1 for yes)
+    formula: "if(line.US.separate == 0, 0, if(family.partnerInYear, if(spouse.line.NC.files == 1 and spouse.line.US.separate == 1, 1, 0), 0))"
+  # Married filing separately with the spouse in this year as head of household (unmarried under IRC 7703(b)): no choice
+  # to itemize together, but no standard deduction once the spouse itemizes, federally or in North Carolina
+  # (NC.ineligible); the spouse's deduction doesn't depend on this return (tax check SUG-11041, 1(b)).
+  NC.spouseHead:
+    label: Married filing separately, with your spouse in this year filing as head of household (1 for yes)
+    formula: "if(line.US.separate == 0, 0, if(family.partnerInYear, if(spouse.line.US.hoh == 1, 1, 0), 0))"
+  # Married, both North Carolina returns here and one of them (or both) a head of household's: whether the two share the
+  # $20,000 limit is open in the sources (SUG-11075). Each has their own $20,000 here, which every reading gives unless
+  # both paid and they paid over $20,000 together: NCSCOPE.limit refuses that.
+  NC.headPair:
+    label: Married, with your spouse's North Carolina return prepared here and one of you filing as head of household (1 for yes)
+    formula: "if(line.NC.return == 0, 0, if(family.partnerInYear, if(line.US.joint == 0 and line.NC.couple == 0 and spouse.line.NC.files == 1, 1, 0), 0))"
+  # The filing requirement (SUG-7128 §1): federal gross income more than the standard deduction for the filing status
+  # ($0 married filing separately when the spouse itemizes). Taxi has no federal gross income line: federal total income
+  # (Form 1040 line 9) stands in for it, which is never less than gross income but with a business, sales or a capital
+  # loss carried over, where gross income counts receipts or gains before the expenses and losses; a return with any of
+  # them is taken as required.
+  NC.required:
+    label: North Carolina requires this return (1 for yes)
+    formula: >-
+      if(line.NC.return == 0, 0, if(line.F1040.9 > if(line.NC.itemizes == 1 and line.NC.couple == 1, 0, line.NC.standard)
+      or answer.hasSelfEmployment or line.F1040.7a < 0 or count(B.box1D) > 0 or line.SD.6 + line.SD.14 > 0
+      or (line.NC.joint == 1 and (spouse.answer.hasSelfEmployment or count(spouse.B.box1D) > 0)), 1, 0))
+    source: >-
+      GS 105-153.8(a)(1); D-401 (2025), p. 6, Filing Requirements Chart: federal gross income more than $12,750 single,
+      $25,500 married filing jointly or qualifying surviving spouse, $12,750 married filing separately ($0 if the spouse
+      claims itemized deductions), $19,125 head of household; under it, a return is filed to get back tax withheld
+      (D-401 (2025), p. 5)
+  NC.qssReturn:
+    label: This North Carolina return is a qualifying surviving spouse's, filing status 5 (1 for yes)
+    formula: "if(line.NC.return == 1, line.US.qss, 0)"
+  NC.retirementReturn:
+    label: This North Carolina return deducts Bailey or uniformed services retirement benefits (1 for yes)
+    formula: "if(line.NCS.20 + line.NCS.21 > 0, 1, 0)"
+  NC.net:
+    label: North Carolina refund less the amount owed
+    formula: "line.D400.34 - line.D400.27"
+
+  # Schedule S, Part A, additions: other states' bond interest (line 1). Lines 2 to 15 are refused (ncOtherAdditions,
+  # NCSCOPE.additions) or don't arise from what Taxi takes (SUG-7128 §3).
+  NC.ownTaxExemptInterest:
+    label: This person's tax-exempt interest and exempt-interest dividends (Form 1099-INT box 8, Form 1099-DIV box 12)
+    formula: "sum(INT.box8) + sum(DIV.box12)"
+  NC.ownOtherStateInterest:
+    label: This person's interest from obligations of states other than North Carolina
+    formula: "if(line.NC.files == 1 and line.NC.ownTaxExemptInterest > 0, max(0, line.NC.ownTaxExemptInterest - answer.ncBondInterest), 0)"
+    source: >-
+      GS 105-153.5(c)(1); Schedule S (2025), line 1; D-401 (2025), p. 17: interest on other states' obligations not in
+      federal AGI, exempt-interest dividends included, except the part from North Carolina obligations; the part from
+      U.S. territories' bonds, which federal law exempts from state tax, is the person's to leave out too (SUG-7128 §3)
+  NCS.1:
+    label: "Schedule S, line 1: interest from obligations of states other than North Carolina"
+    formula: "if(line.NC.return == 0, 0, round(line.NC.ownOtherStateInterest + if(line.NC.joint == 1, spouse.line.NC.ownOtherStateInterest, 0), 0))"
+  NCS.16:
+    label: "Schedule S, line 16: total additions"
+    formula: "line.NCS.1"
+    source: "Schedule S (2025), line 16: lines 1 to 15"
+
+  # Schedule S, Part B, deductions (lines 18 to 21). Line 17, a state income tax refund, is 0: the federal return refuses
+  # a taxable state refund; the other lines are refused (ncOtherDeductions, NCSCOPE.deductions).
+  NCS.18:
+    label: "Schedule S, line 18: interest from obligations of the United States (Form 1099-INT, box 3)"
+    formula: "if(line.NC.return == 0, 0, round(sum(INT.box3) + if(line.NC.joint == 1, sum(spouse.INT.box3), 0), 0))"
+    source: "GS 105-153.5(b)(1)a; Schedule S (2025), line 18; D-401 (2025), p. 18"
+  NCS.19:
+    label: "Schedule S, line 19: taxable social security and railroad retirement benefits in federal AGI"
+    formula: "if(line.NC.return == 0, 0, round(line.F1040.6b, 0))"
+    source: "GS 105-153.5(b)(3); Schedule S (2025), line 19: Form 1040, line 6b"
+  NC.ownBailey:
+    label: This person's Bailey retirement benefits (asked with a pension)
+    formula: "if(line.NC.files == 1 and answer.hasPension, answer.ncBaileyRetirement, 0)"
+  NC.ownUniformed:
+    label: This person's uniformed services retired pay (asked with a pension)
+    formula: "if(line.NC.files == 1 and answer.hasPension, answer.ncUniformedRetirement, 0)"
+  NCS.20:
+    label: "Schedule S, line 20: Bailey retirement benefits"
+    formula: "if(line.NC.return == 0, 0, round(line.NC.ownBailey + if(line.NC.joint == 1, spouse.line.NC.ownBailey, 0), 0))"
+    source: >-
+      GS 105-153.5(b)(5); D-401 (2025), p. 18, line 20: benefits from North Carolina state and local, and federal,
+      retirement systems the retiree was vested in (5 years) by August 12, 1989, and from the State's 401(k) and 457 plans
+      if contributions began by then; never more than the pensions they're in (NCSCOPE.retirement)
+  NCS.21:
+    label: "Schedule S, line 21: retirement benefits received by retired members of the uniformed services"
+    formula: "if(line.NC.return == 0, 0, round(line.NC.ownUniformed + if(line.NC.joint == 1, spouse.line.NC.ownUniformed, 0), 0))"
+    source: >-
+      GS 105-153.5(b)(5a); D-401 (2025), pp. 18-19, line 21: retired pay after at least 20 years or a medical retirement,
+      and Survivor Benefit Plan payments, not deducted on line 20
+  NCS.41:
+    label: "Schedule S, line 41: total deductions"
+    formula: "line.NCS.18 + line.NCS.19 + line.NCS.20 + line.NCS.21"
+    source: "Schedule S (2025), line 41: lines 17 to 22, 23f, 24f, 25 to 37, 38c, 39 and 40"
+
+  # Schedule A, N.C. Itemized Deductions, worked always and printed only when the return itemizes (D-401 (2025), p. 14).
+  # On a joint return the federal Schedule A lines are the couple's; on separate returns, each spouse's own.
+  NCA.1:
+    label: "Schedule A, line 1: home mortgage interest"
+    formula: "if(line.NC.return == 0, 0, round(line.SA.10, 0))"
+    source: >-
+      GS 105-153.5(a)(2)b; Schedule A (2025), line 1: the amount allowed under IRC 163(h) on a qualified residence,
+      mortgage insurance premiums included for 2026 (federal Schedule A, lines 8a, 8b and 8d)
+  NCA.2:
+    label: "Schedule A, line 2: real estate property taxes"
+    formula: "if(line.NC.return == 0, 0, round(min(line.SA.5b, line.SA.saltLimit), 0))"
+    source: >-
+      GS 105-153.5(a)(2)b; FAQ Q16: "the real estate property tax deduction was increased to the amount allowed under IRC
+      section 164 (post OBBBA)": the real estate taxes up to the federal limit of IRC 164(b)(6) and (7), applied to them
+      alone, as North Carolina allows no state income tax (SUG-7128 §4, Open point 2)
+  NCA.3:
+    label: "Schedule A, line 3: add lines 1 and 2"
+    formula: "line.NCA.1 + line.NCA.2"
+  # What was paid: line 1, and the real estate taxes before the federal limit (federal Schedule A, line 5b), which can cut
+  # line 2 below what was paid (tax check SUG-11041, E1).
+  NC.paid:
+    label: Mortgage interest and real estate taxes paid
+    formula: "if(line.NC.return == 0, 0, line.NCA.1 + round(line.SA.5b, 0))"
+    source: "GS 105-153.5(a)(2)b: \"If the amount of the mortgage interest and real estate taxes paid by both spouses exceeds $20,000, these deductions must be prorated based on the percentage paid by each spouse\""
+  # The $20,000 limit, the couple's: filing separately with both returns here and what the two paid over it, prorated by
+  # what each paid, the person preparing's share rounded and the spouse's the rest, so the two add up to $20,000.
+  NCA.4:
+    label: "Schedule A, line 4: limit on mortgage interest and real estate taxes"
+    formula: >-
+      if(line.NC.return == 0, 0, if(line.NC.couple == 1, if(line.NC.paid + spouse.line.NC.paid > param.ncMortgageTaxLimit,
+      if(person.role == "self", round(param.ncMortgageTaxLimit * line.NC.paid / (line.NC.paid + spouse.line.NC.paid), 0),
+      param.ncMortgageTaxLimit - round(param.ncMortgageTaxLimit * spouse.line.NC.paid / (line.NC.paid + spouse.line.NC.paid), 0)),
+      param.ncMortgageTaxLimit), param.ncMortgageTaxLimit))
+    source: >-
+      GS 105-153.5(a)(2)b; D-401 (2025), p. 20, line 4: $20,000 for a married couple, on a joint return or on separate
+      returns; on separate returns, when the two exceed it, prorated by the percentage each paid
+  NCA.5:
+    label: "Schedule A, line 5: the smaller of line 3 and line 4"
+    formula: "min(line.NCA.3, line.NCA.4)"
+  NCA.6:
+    label: "Schedule A, line 6: charitable contributions"
+    formula: "if(line.NC.return == 0, 0, round(line.SA.15, 0))"
+    source: >-
+      GS 105-153.5(a)(2)a; Schedule A (2025), line 6: the amount allowed under IRC 170, for 2026 the gifts over 0.5% of
+      AGI (federal Schedule A, line 15), worked out whether or not the federal return itemizes
+  NCA.7a:
+    label: "Schedule A, line 7a: medical and dental expenses"
+    formula: "if(line.NC.return == 0, 0, round(line.SA.1, 0))"
+    source: "Schedule A (2025), line 7a: the expenses under IRC 213 (federal Schedule A, line 1)"
+  NCA.7b:
+    label: "Schedule A, line 7b: Form D-400, line 6"
+    formula: "line.D400.6"
+  NCA.7c:
+    label: "Schedule A, line 7c: line 7b multiplied by 7.5%"
+    formula: "max(0, round(line.NCA.7b * param.ncMedicalFloor, 0))"
+    source: "Schedule A (2025), line 7c: if zero or less, enter zero"
+  NCA.7d:
+    label: "Schedule A, line 7d: line 7a less line 7c"
+    formula: "max(0, line.NCA.7a - line.NCA.7c)"
+  NCA.10:
+    label: "Schedule A, line 10: N.C. itemized deductions"
+    formula: "line.NCA.5 + line.NCA.6 + line.NCA.7d"
+    source: "Schedule A (2025), line 10: lines 5, 6, 7d, 8 and 9 (no claim of right repayments or gambling losses, lines 8 and 9)"
+
+  # The standard or itemized deduction (D-400 line 11; SUG-7128 §4).
+  NC.ineligible:
+    label: Married filing separately, with no North Carolina standard deduction as your spouse itemizes (1 for yes)
+    # On separate returns both here, the federal returns itemize together or neither does (US.itemizes), and the two
+    # North Carolina returns too (NC.itemizes). With the spouse in this year as head of household, theirs is the choice
+    # that counts: their federal one, then their D-400's, asked about when it isn't prepared here (NC.spouseHead). A
+    # spouse with no North Carolina return here (not in this year, or living in another state) is asked about:
+    # federally (the federal question, or US.itemizes with the spouse in this year), then on a North Carolina return of
+    # their own, such as a nonresident's.
+    formula: >-
+      if(line.US.separate == 0, 0, if(family.partnerInYear, if(line.NC.spouseHead == 1,
+      if(spouse.line.US.itemizes == 1, 1, if(spouse.line.NC.files == 1, spouse.line.NC.headItemizes, if(answer.ncSpouseItemizes, 1, 0))),
+      if(line.US.itemizes == 1, 1, if(line.NC.couple == 1, 0, if(answer.ncSpouseItemizes, 1, 0)))),
+      if(line.US.considerUnmarried == 0 and answer.spouseItemizes, 1, if(answer.ncSpouseItemizes, 1, 0))))
+    source: >-
+      GS 105-153.5(a)(1): no standard deduction for someone not eligible for the federal one, as a married person filing
+      separately whose spouse itemizes (IRC 63(c)(6)(A)); NCDOR's chart (Schedule A (2025); D-401 (2025), p. 14; PTB
+      (2025), p. 33): nor when the spouse claims North Carolina itemized deductions
+  NC.standard:
+    label: North Carolina standard deduction for the filing status
+    formula: >-
+      if(line.NC.return == 0, 0, if(line.NC.ineligible == 1, 0, if(line.US.jointRates == 1, param.ncStandardJoint,
+      if(line.US.hoh == 1, param.ncStandardHead, param.ncStandardSingle))))
+    source: "GS 105-153.5(a)(1); D-401 (2025), p. 14, line 11: the amount for the filing status, none more for age or blindness"
+  # Married filing separately with both returns here, the two itemize or neither does (NCDOR's chart): Taxi takes
+  # whichever gives the lower North Carolina tax together, as it chooses for the federal returns (SUG-7128 §4).
+  NC.itemizedTax:
+    label: North Carolina tax (line 15) with the itemized deductions
+    formula: "if(line.D400.8 - line.D400.9 - line.D400.10b - line.NCA.10 > 0, round((line.D400.8 - line.D400.9 - line.D400.10b - line.NCA.10) * param.ncRate, 0), 0)"
+  NC.standardTax:
+    label: North Carolina tax (line 15) with the standard deduction
+    formula: "if(line.D400.8 - line.D400.9 - line.D400.10b - line.NC.standard > 0, round((line.D400.8 - line.D400.9 - line.D400.10b - line.NC.standard) * param.ncRate, 0), 0)"
+  # A head of household's choice on their own (NC.itemizes, as their standard deduction is always $19,125), which the
+  # spouse filing separately reads (NC.ineligible).
+  NC.headItemizes:
+    label: As head of household, this North Carolina return claims N.C. itemized deductions (1 for yes)
+    formula: "if(line.NC.return == 0, 0, if(line.US.hoh == 1, if(line.NCA.10 > param.ncStandardHead, 1, 0), 0))"
+  NC.itemizes:
+    label: This North Carolina return claims N.C. itemized deductions (1 for yes)
+    formula: >-
+      if(line.NC.return == 0, 0, if(line.NC.couple == 1, if(line.NC.standard == 0, 1,
+      if(line.NC.itemizedTax + spouse.line.NC.itemizedTax < line.NC.standardTax + spouse.line.NC.standardTax, 1, 0)),
+      if(line.NC.spouseHead == 1 and line.NC.standard == 0, 1, if(line.NCA.10 > line.NC.standard, 1, 0))))
+    source: "D-401 (2025), p. 14, line 11: the larger of the NC standard deduction and NC itemized deductions"
+
+  # The child deduction (D-400 line 10; D-401 (2025), p. 13, Child Deduction Worksheet).
+  NC.childPerChild:
+    label: North Carolina child deduction for each qualifying child, by federal AGI and filing status
+    formula: >-
+      if(line.NC.return == 0, 0, if(line.US.jointRates == 1, step(param.ncChildJoint, line.D400.6),
+      if(line.US.hoh == 1, step(param.ncChildHead, line.D400.6), step(param.ncChildSingle, line.D400.6))))
+    source: "GS 105-153.5(a1); D-401 (2025), p. 13, worksheet line 2: federal AGI as entered on Form D-400, line 6"
+  D400.10a:
+    label: Qualifying children for the child deduction
+    formula: "if(line.NC.return == 0, 0, line.S8812.4)"
+    source: >-
+      GS 105-153.5(a1); D-401 (2025), p. 13, line 10a: each child the federal child tax credit is allowed for (Schedule
+      8812, line 4), for 2026 with the filer's own SSN (IRC 24(h)(7), which North Carolina follows by its IRC date)
+  D400.10b:
+    label: Child deduction
+    formula: "line.D400.10a * line.NC.childPerChild"
+
+  # Form D-400.
+  D400.6:
+    label: Federal adjusted gross income
+    formula: "if(line.NC.return == 0, 0, round(line.F1040.11a, 0))"
+    source: "D-401 (2025), pp. 12-13, line 6: Form 1040, line 11a; a negative amount entered as negative"
+  D400.7:
+    label: Additions to federal adjusted gross income (Schedule S)
+    formula: "line.NCS.16"
+  D400.8:
+    label: Federal adjusted gross income with the additions
+    formula: "line.D400.6 + line.D400.7"
+  D400.9:
+    label: Deductions from federal adjusted gross income (Schedule S)
+    formula: "line.NCS.41"
+  D400.11:
+    label: N.C. standard deduction or N.C. itemized deductions
+    formula: "if(line.NC.itemizes == 1, line.NCA.10, line.NC.standard)"
+  D400.12a:
+    label: Deductions, child deduction and N.C. standard or itemized deductions together
+    formula: "line.D400.9 + line.D400.10b + line.D400.11"
+  D400.12b:
+    label: Income after the deductions
+    formula: "line.D400.8 - line.D400.12a"
+    source: "D-401 (2025), p. 14: it can be negative"
+  D400.14:
+    label: North Carolina taxable income
+    formula: "line.D400.12b"
+    source: "D-401 (2025), p. 14, line 14: line 12b for a full-year resident (line 13 is a part-year or nonresident's)"
+  # What the return doesn't handle stops the printing here (NCSCOPE.return, scope.yaml), as Pennsylvania's line 12.
+  D400.15:
+    label: North Carolina income tax
+    formula: "if(line.D400.14 > 0, round(line.D400.14 * param.ncRate, 0), 0) + line.NCSCOPE.return"
+    source: "GS 105-153.7(a); D-400 (2025), line 15: line 14 multiplied by the rate; if zero or less, a zero"
+  D400.17:
+    label: Tax after credits
+    formula: "line.D400.15"
+    source: "D-400 (2025), lines 16 and 17: no North Carolina credit is worked out (Form D-400TC is refused, NCSCOPE.credits)"
+  D400.18:
+    label: Consumer use tax
+    formula: "if(line.NC.return == 0, 0, round(answer.ncUseTax, 0))"
+    source: "D-400 (2025), line 18; D-401 (2025), pp. 14 and 26"
+  D400.19:
+    label: Tax and use tax
+    formula: "line.D400.17 + line.D400.18"
+  D400.20a:
+    label: North Carolina income tax withheld, yours
+    formula: "if(line.NC.return == 0, 0, round(line.ST.ownWithheld, 0))"
+    source: "D-401 (2025), p. 14, line 20: North Carolina tax withheld on your Forms W-2 and 1099 (state-returns.yaml)"
+  D400.20b:
+    label: North Carolina income tax withheld, your spouse's (joint return)
+    formula: "if(line.NC.return == 0, 0, if(line.NC.joint == 1, round(spouse.line.ST.ownWithheld, 0), 0))"
+  NC.ownEstimated:
+    label: This person's North Carolina estimated tax payments
+    formula: "if(line.NC.files == 1, answer.ncEstimatedPayments, 0)"
+  D400.21a:
+    label: North Carolina estimated tax paid
+    formula: "if(line.NC.return == 0, 0, round(line.NC.ownEstimated + if(line.NC.joint == 1, spouse.line.NC.ownEstimated, 0), 0))"
+    source: "D-401 (2025), p. 15, line 21a: Form NC-40 payments for the year, and an overpayment applied from the year before"
+  D400.23:
+    label: Total payments
+    formula: "line.D400.20a + line.D400.20b + line.D400.21a"
+    source: "D-400 (2025), line 23: lines 20a to 22 (no extension, partnership or S corporation payments, or amended return's tax paid)"
+  D400.25:
+    label: Payments less earlier refunds
+    formula: "line.D400.23"
+    source: "D-400 (2025), line 25: line 24 is an amended return's previous refunds"
+  D400.26a:
+    label: Tax due
+    formula: "max(0, line.D400.19 - line.D400.25)"
+  D400.27:
+    label: Amount due
+    formula: "line.D400.26a"
+    source: "D-400 (2025), line 27: lines 26a to 26e (no penalties, or interest on underpaid estimated tax: Form D-422 is named on Finish)"
+  D400.28:
+    label: Overpayment
+    formula: "max(0, line.D400.25 - line.D400.19)"
+  D400.34:
+    label: Refund
+    formula: "line.D400.28"
+    source: "D-400 (2025), line 34: line 28 less line 33 (lines 29 to 32 are optional, and not asked)"

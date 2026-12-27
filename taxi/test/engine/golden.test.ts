@@ -51,6 +51,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.w2Form": "railroad retirement in box 14 (14a from 2026), and Trump account contributions over $2,500 (2026): zero, or says so (us-2026 w2-rrta-refused.json, w2-trump-account-*.json)",
   "SCOPE.selfEmployment": "notary public fees in a business: zero, or says so (us-2026 sbiz-notary-refused.json, joint-spouse-notary-refused.json)",
   "SCOPE.medicaidWaiver": "Medicaid waiver payments in W-2 wages or a business: zero, or says so (us-2026 medicaid-waiver-w2-refused.json, joint-spouse-medicaid-waiver-refused.json)",
+  "SCOPE.qcd": "a qualified charitable distribution from an IRA: zero, or says so (us-2026 ira-qcd-refused.json, joint-spouse-qcd-refused.json)",
   "SCOPE.separateSpouse": "a separate return whose spouse has boxes on line 12d (no income, no return, not anyone's dependent): zero, or says so (us-2026 separate-spouse-boxes-refused.json)",
   "SCOPE.multipleSupport": "a dependant claimed under a multiple support agreement (Form 2120): zero, or says so (us-2026 multiple-support-refused.json)",
   "DEP.multipleSupport": "a dependant claimed under a multiple support agreement: 1 only where SCOPE.multipleSupport says so (us-2026 multiple-support-refused.json), and zero in every 2025 case",
@@ -160,6 +161,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // code-g-answers.test.ts.
     // Medical expenses paid with HSA money on Schedule CA line 4, column C (SUG-9149, incident SUG-9142 CA2): non-zero in
     // us-2026's ca-hsa-medical-*.json.
+    // The 1099-B sales of someone living outside the United States (the audit's foreign-G6, SUG-9846): non-zero in
+    // us-2026's abroad-1099b-gain-refused.json.
     lines: only(
       "F8960.9b",
       "F8960.9d",
@@ -188,6 +191,7 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "US.careDeemedMonths",
       "DEP.nyCareAtin",
       "CAL.careNightSchool",
+      "US.ownAbroadSales",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are us-2026's",
   },

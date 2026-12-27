@@ -265,6 +265,21 @@ describe("the in-app Docs", () => {
     for (const each of said) expect(virginia).toMatch(each);
   });
 
+  it("say that Virginia's credits are barred for someone claimed as a dependent, not someone who only can be, and that Taxi asks, in the app and in the public docs (SUG-10620)", async () => {
+    const said = [
+      /or to someone claimed as a dependent on another taxpayer's return \(someone another taxpayer could claim but doesn't can still get them\), and a married couple gets the Virginia earned income credit or the low-income credit, not one of each/,
+      /Where someone can claim you as a dependent, (Taxi|it) asks whether they do, when the answer changes your credit or whether it can prepare your separate return: a yes means neither credit/,
+    ];
+    await renderApp("/docs/us-tax-basics");
+    const section = ((await screen.findByRole("heading", { level: 2, name: "Virginia's Form 760 (2026)" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    for (const each of said) expect(section).toMatch(each);
+    expect(section).not.toContain("or to someone another taxpayer can claim");
+    const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8");
+    const virginia = markdown.slice(markdown.indexOf("## Virginia's Form 760 (2026)"), markdown.indexOf("\n## ", markdown.indexOf("## Virginia's Form 760 (2026)") + 1)).replace(/\s+/g, " ");
+    for (const each of said) expect(virginia).toMatch(each);
+    expect(virginia).not.toContain("or to someone another taxpayer can claim");
+  });
+
   // California's, New York's, and for 2026 Virginia's, Ohio's and Pennsylvania's agencies haven't confirmed whether a
   // return printed on their own forms needs their approval, and the Docs say so where they say Taxi prints on them
   // (SUG-8457, SUG-10757): the last three once every 2026 form of the return is out and Taxi prints them, as Finish and
@@ -390,6 +405,22 @@ describe("the in-app Docs", () => {
     expect(page("tax-basics.md")).toMatch(/or alimony paid or received under an agreement made after 2018 and by the end of 2025, on every return;/);
     expect(page("tax-basics.md")).toMatch(/or income a tax treaty excludes from the federal return\), on every return, and a California basis or carryover different from the federal one \([^)]*\), on every return\./);
     expect(page("overview.md")).toMatch(/A 2026 California return also asks with a yes or no about the Schedule CA \(540\) items Taxi doesn't work out/);
+  });
+
+  it("say what the US return can't take yet of a deduction, a credit or someone living abroad, in the app and in the public docs (SUG-9846)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(text).toMatch(/A qualified charitable distribution, paid by an IRA's trustee directly to a charity once its owner is 70½ or older, isn't taxable/);
+    expect(text).toMatch(/whether someone else \(not a spouse you file jointly with\) was also liable for the loan and paid interest on it/);
+    expect(text).toMatch(/whether the mortgages on a home add up to more than its fair market value, as Pub\. 936 then figures the deduction/);
+    expect(text).toMatch(/A spouse who was a full-time student or couldn't care for themselves counts there as earning at least \$250 or \$500 a month \(Form 2441, line 19\)/);
+    expect(text).toMatch(/a Canadian employer's wages for days you worked in the United States are U\.S\. income, which Form 1116 and Form 2555 count apart from your foreign wages/);
+    expect(text).toMatch(/sales on a 1099-B aren't worked out yet for someone living outside the United States/);
+    const publicDocs = ["overview.md", "tax-basics.md"].map((page) => readFileSync(resolve(import.meta.dirname, "../../docs/public", page), "utf8").replace(/\s+/g, " ")).join(" ");
+    expect(publicDocs).toMatch(/a qualified charitable distribution from an IRA \(asked of someone 70½ or older with a taxed IRA distribution\)/);
+    expect(publicDocs).toMatch(/a Canadian employer's wages for days you worked in the United States are U\.S\. income/);
+    expect(publicDocs).toMatch(/whether the mortgages on a home add up to more than its fair market value \(Pub\. 936\)/);
   });
 
   it("say on Personal info how to count the months of someone who died in the tax year", async () => {

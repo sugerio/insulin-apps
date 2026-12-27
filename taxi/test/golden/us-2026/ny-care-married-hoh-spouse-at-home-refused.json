@@ -80,7 +80,8 @@
 "foreignTrust":false,
 "hasOtherInterest":false,
 "otherSchedule2Tax":false,
-"inmateWages":false
+"inmateWages":false,
+"nySpouseTuition":"0"
 }
 },
 "slips":[

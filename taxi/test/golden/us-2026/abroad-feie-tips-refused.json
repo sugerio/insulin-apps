@@ -64,7 +64,8 @@
 "hasOtherInterest":false,
 "foreignTrust":false,
 "otherSchedule2Tax":false,
-"inmateWages":false
+"inmateWages":false,
+"canadianWagesWorkInUs":"no"
 }
 },
 "slips":[

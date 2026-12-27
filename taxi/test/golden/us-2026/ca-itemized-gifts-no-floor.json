@@ -59,6 +59,8 @@
 "caOnlyItemized":false,
 "caMovingOrAlimony":false,
 "caWageDifferences":false,
+"mortgageSharedBorrower":"no",
+"mortgageOverValue":"no",
 "caJointCustody":false,
 "caPriorYearAmt":false,
 "caBasisDifferences":false

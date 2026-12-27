@@ -193,4 +193,14 @@ describe("a 2026 Form 140 through the API", () => {
     expect(refused.error.code).toBe("conflict");
     expect(refused.error.message).toContain("Other Arizona subtractions");
   });
+
+  it("isn't printed on a Form 140 that isn't the PDF its layout was measured on, naming the Arizona Department of Revenue and azdor.gov", async () => {
+    server.close();
+    // The stand-ins, checked against the SHA-256 that pins ADOR's own PDFs.
+    server = await startServer({ now: () => 1_798_761_600_000, forms: { ...arizonaForms, checkHash: true } });
+    const { ids } = await enter(goldenOf("az-joint-children-529"));
+    const refused = await json<{ error: { code: string; message: string } }>(server.call("GET", `/api/years/2026-us/returns/${ids.p1}/forms`), 503);
+    expect(refused.error.code).toBe("unavailable");
+    expect(refused.error.message).toMatch(/^The Arizona Department of Revenue has changed Form 140, Arizona Resident Personal Income Tax Return on azdor\.gov since this app measured it/);
+  });
 });

@@ -18,6 +18,22 @@ lines:
     source: >-
       [I-26] p.6, Lines 1-5, Filing Status: "If you are married and file a joint federal return, you must also file a
       joint New Jersey return. If you file separate federal returns, you must also file separate State returns"
+  # Married and not filing a joint return: married filing separately, or a married head of household. A married head of
+  # household files New Jersey's status 4 (head of household) with its rates, threshold and limits; the booklet's
+  # "you and your spouse file separate returns" (the college deductions, lines 37a to 37c) may include one, so Taxi
+  # holds them to the limits together (scope.yaml; Taxi Lead's checklist, SUG-11002).
+  NJ.apart:
+    label: Married, filing apart from the spouse (married filing separately, or a married head of household; 1 for yes)
+    formula: 'if(family.maritalStatus == "married", if(family.filingStatus == "separate", 1, 0), 0)'
+  # Someone another can claim as a dependent owes no shared responsibility payment, and on a joint return the other spouse
+  # still may ([I-26] p.38, Dependent on Another Person's Return).
+  NJ.claimable:
+    label: Someone can claim you, and your spouse on a joint return, as a dependent (1 for yes)
+    formula: "if(answer.canBeClaimed, if(line.NJ.joint == 1, if(spouse.answer.canBeClaimed, 1, 0), 1), 0)"
+    source: >-
+      [I-26] p.38, Dependent on Another Person's Return: "If someone can claim you as a dependent on their return, you do
+      not owe a shared responsibility payment... If you are filing a joint return but one of you can be claimed as a
+      dependent on another person's return, do not include information for that spouse on schedule NJ-HCC"
   NJ.tableB:
     label: The NJ-1040's filing status is 2, 4 or 5 (joint, head of household, qualifying widow(er)), with Table B's rates and the $20,000 threshold (1 for yes)
     formula: "if(line.US.jointRates == 1 or line.US.hoh == 1, 1, 0)"
@@ -485,7 +501,10 @@ lines:
     formula: "round(answer.njEstimatedPayments, 0)"
     source: "[I-26] pp.41-42, Line 57"
   # The NJEITC for a worker without a qualifying child outside the federal ages (SUG-9736 §6): every other federal test of
-  # the credit without a child met, as US.eicEligible reads them, and nobody can claim them.
+  # the credit without a child met, as US.eicEligible reads them (Step 4: not someone else's qualifying child, asked last
+  # and never on a joint return, as there), and nobody can claim them. The federal exception for someone whose claimer
+  # files only for a refund isn't taken: the figures say `canBeClaimed` false, and line 58 adds "You are not listed as a
+  # dependent on another tax return".
   NJ.eitcAgeRule:
     label: Gets the New Jersey Earned Income Tax Credit by its age rule, without a qualifying child outside the federal ages (1 for yes)
     formula: >-
@@ -494,10 +513,12 @@ lines:
       if(line.US.eicInvestment > param.eicInvestmentLimit, 0, if(line.US.eicSSN == 0, 0,
       if(line.F1040.11a >= line.US.eicLimitNoChild or line.US.earnedIncome >= line.US.eicLimitNoChild, 0,
       if(line.US.usHome == 0, 0, if(line.US.eicAge > 0, 0,
-      if(person.age >= param.njEitcAgeMin or (line.NJ.joint == 1 and spouse.person.age >= param.njEitcAgeMin), 1, 0))))))))))))
+      if(line.NJ.joint == 1, if(person.age >= param.njEitcAgeMin or spouse.person.age >= param.njEitcAgeMin, 1, 0),
+      if(person.age >= param.njEitcAgeMin, if(answer.qualifyingChildOfOther == "taxpayer", 0, 1), 0)))))))))))))
     source: >-
       [I-26] p.42, Line 58, and [EITC-page]: no qualifying child, at least 18, under 25 or 65 or older, meeting every
-      other federal requirement, not a dependent on another return
+      other federal requirement, not a dependent on another return; federal Instructions, line 27a, Step 4, question 5:
+      not someone else's qualifying child
   NJ1040.58:
     label: "New Jersey Earned Income Tax Credit"
     formula: "if(line.F1040.27a > 0, round(line.F1040.27a * param.njEitcRate, 0), if(line.NJ.eitcAgeRule == 1, param.njEitcAgeAmount, 0))"

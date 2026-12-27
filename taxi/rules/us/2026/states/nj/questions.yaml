@@ -180,7 +180,10 @@ questions:
     type: boolean
     module: deductions
     ask: You and your spouse kept the same main home
-    help: Filing separately, each of you then counts half of its property taxes or rent, and half the deduction's limit (NJ-1040 Worksheet H).
+    help: >-
+      Filing separately, each of you then counts half of its property taxes or rent, and half the deduction's limit
+      (NJ-1040 Worksheet H). As a married head of household, answer Yes if your spouse shared this home with you in
+      {year}: New Jersey's instructions don't say whether you count half then, so Taxi doesn't prepare that return.
   njSeniorFreeze:
     type: boolean
     module: deductions
@@ -196,6 +199,19 @@ questions:
     help: >-
       New Jersey deducts up to $10,000 when your New Jersey gross income is $200,000 or less (NJ-1040 line 37a). On a
       joint return, both of yours.
+  # Asked of a married person not filing jointly whose spouse's return Taxi doesn't read, when this return deducts any
+  # of lines 37a to 37c (scope.yaml, NJSCOPE.collegeSeparate).
+  njSpouseCollege:
+    type: boolean
+    module: deductions
+    ask: >-
+      With your spouse's own {year} New Jersey return, your two returns' deductions for NJBEST contributions, NJCLASS
+      loan payments or tuition together pass that deduction's limit ($10,000, $2,500 or $10,000)
+    help: >-
+      Spouses who don't file a joint return share New Jersey's limit on each of these deductions (NJ-1040 lines 37a to
+      37c): $10,000 for NJBEST contributions, $2,500 for NJCLASS loan payments and $10,000 for tuition, between your two
+      returns. Taxi doesn't prepare your spouse's return, so it can't add theirs to yours. Answer No if your spouse
+      deducts none of them, or if for each of the three your two returns together stay within its limit.
   njClass:
     type: money
     module: deductions

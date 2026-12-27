@@ -8,7 +8,8 @@ lines:
     label: Situations Taxi's New Jersey return doesn't handle
     formula: >-
       if(line.NJ.files == 1, line.ST.scope + line.NJSCOPE.partner + line.NJSCOPE.other + line.NJSCOPE.hsa
-      + line.NJSCOPE.hcc + line.NJSCOPE.seniorFreeze + line.NJSCOPE.collegeSeparate + line.NJSCOPE.publicBenefit, 0)
+      + line.NJSCOPE.hcc + line.NJSCOPE.seniorFreeze + line.NJSCOPE.collegeSeparate + line.NJSCOPE.publicBenefit
+      + line.NJSCOPE.eitcSeparated + line.NJSCOPE.hohSameHome, 0)
   NJSCOPE.partner:
     label: A civil union couple, or a registered domestic partner claimed
     formula: >-
@@ -35,9 +36,9 @@ lines:
   NJSCOPE.hcc:
     label: Someone in the tax household without health coverage, over the filing threshold
     formula: >-
-      if(line.NJ.required == 1 and line.US.claimable == 0, if(answer.njHealthCoverage, 0,
+      if(line.NJ.required == 1 and line.NJ.claimable == 0, if(answer.njHealthCoverage, 0,
       unsupported("Someone in your tax household went without health coverage in {year}: you may owe New Jersey's shared responsibility payment (Schedule NJ-HCC and Worksheet L), which Taxi doesn't work out yet")), 0)
-    source: "[I-26] pp.37-41, Line 53c, Schedule NJ-HCC and Worksheet L; p.38, Dependent on Another Person's Return"
+    source: "[I-26] pp.37-41, Line 53c, Schedule NJ-HCC and Worksheet L; p.38, Dependent on Another Person's Return (NJ.claimable)"
   NJSCOPE.seniorFreeze:
     label: A Senior Freeze (PAS-1) applicant's property tax deduction or credit
     formula: >-
@@ -45,14 +46,43 @@ lines:
       and line.NJ1040.7 + line.NJ1040.8 > 0, if(answer.njSeniorFreeze,
       unsupported("As a Senior Freeze (PAS-1) applicant, your property tax deduction or credit uses your base year's property taxes (NJ-1040 Worksheet H, line 1), which Taxi doesn't work out yet"), 0), 0)
     source: "[I-26] p.29, Worksheet H, line 1: a Senior Freeze applicant enters the base year amount"
+  # Spouses not filing jointly (NJ.apart: a married head of household too, as the booklet's "If you and your spouse file
+  # separate returns" may include one). With both returns prepared here, their deductions (each line is 0 above the
+  # $200,000 gross income test); with the spouse's return not read here (not prepared here, or not a New Jersey
+  # resident's), a question, asked only when this return deducts any (Taxi Lead's checklist, SUG-11002).
   NJSCOPE.collegeSeparate:
-    label: Spouses filing separately whose college deductions together pass the limits
+    label: Spouses not filing jointly whose college deductions together pass the limits
     formula: >-
-      if(line.US.separate == 1 and family.partnerInYear and spouse.line.NJ.files == 1,
-      if(answer.njBest + spouse.answer.njBest > param.njBestLimit or answer.njClass + spouse.answer.njClass > param.njClassLimit
-      or answer.njTuition + spouse.answer.njTuition > param.njTuitionLimit,
-      unsupported("Filing separately, your and your spouse's New Jersey college deductions (lines 37a to 37c) together can't pass $10,000 for NJBEST, $2,500 for NJCLASS or $10,000 for tuition: split them between your returns at Deductions"), 0), 0)
+      if(line.NJ.apart == 1, if(family.partnerInYear and spouse.line.NJ.files == 1,
+      if(line.NJ1040.37a + spouse.line.NJ1040.37a > param.njBestLimit or line.NJ1040.37b + spouse.line.NJ1040.37b > param.njClassLimit
+      or line.NJ1040.37c + spouse.line.NJ1040.37c > param.njTuitionLimit,
+      unsupported("Filing separately, your and your spouse's New Jersey college deductions (lines 37a to 37c) together can't pass $10,000 for NJBEST, $2,500 for NJCLASS or $10,000 for tuition: split them between your returns at Deductions"), 0),
+      if(line.NJ1040.37a + line.NJ1040.37b + line.NJ1040.37c > 0, if(answer.njSpouseCollege,
+      unsupported("Filing apart from your spouse, your and your spouse's New Jersey college deductions (lines 37a to 37c) together can't pass $10,000 for NJBEST, $2,500 for NJCLASS or $10,000 for tuition: lower yours at Deductions, or have your spouse lower theirs, until each fits, then answer No there"), 0), 0)), 0)
     source: "[I-26] p.25, Lines 37a to 37c: for spouses filing separately, \"the combined deduction amounts cannot exceed the amounts shown\""
+  # Line 58 for a married person not filing jointly ([I-26] p.42): "only if you had a qualifying child who lived with you
+  # for more than half of 2026, and you lived apart from your spouse for the last six months of 2026". The federal credit
+  # also allows one legally separated under a written agreement or decree who lived apart only at the year's end (IRC
+  # 32(d)(2)(B)(ii), US.eicSeparated); line 58 doesn't name it, and N.J.S.A. 54A:4-7 gives the credit to one eligible
+  # for the federal credit, so the answer isn't settled (Taxi Lead's checklist, SUG-11002). A married head of household
+  # with the federal credit lived apart the last six months (US.livingApart), or had a nonresident alien spouse and no
+  # federal credit (US.eicNraSpouse).
+  NJSCOPE.eitcSeparated:
+    label: The NJEITC of a married person not filing jointly who didn't live apart from their spouse for the last six months
+    formula: >-
+      if(line.F1040.27a > 0 and line.US.eicMarriedNotJoint == 1, if(answer.livedApartLastSixMonths, 0,
+      unsupported("You take the federal earned income credit as a married person not filing jointly who didn't live apart from their spouse for all of the last 6 months of {year}. New Jersey's instructions allow its earned income tax credit (NJ-1040 line 58) to a married person not filing jointly only when they lived apart from their spouse for the last six months, so Taxi doesn't prepare this return")), 0)
+    source: "[I-26] p.42, Line 58, Married, Filing Separately"
+  # A married head of household who kept the same main home as their spouse (possible with a nonresident alien spouse,
+  # or before the last six months): the booklet halves the property taxes and the limits for "you and your spouse file
+  # separate returns but maintained the same main home", and doesn't say whether that includes head of household.
+  # Asked only where the deduction or credit could apply (Taxi Lead's checklist, SUG-11002).
+  NJSCOPE.hohSameHome:
+    label: A married head of household who kept the same main home as their spouse, with a property tax deduction or credit
+    formula: >-
+      if(line.US.marriedHoh == 1 and (line.NJ.worksheetH == 1 or line.NJ.propertyTaxCreditOnly == 1), if(answer.njSameHomeSeparate,
+      unsupported("As a married head of household who kept the same main home as your spouse, New Jersey's instructions don't say whether you enter half of its property taxes or rent, with half the deduction's limit, as spouses filing separately do, so Taxi doesn't prepare this return"), 0), 0)
+    source: "[I-26] p.26, Line 40a, Married, Filing Separately; p.27, Line 41; p.30, Worksheet H, lines 2 and 8"
   # Taxi Lead's answer Q3 on SUG-9736: whether line 58 is 40% of the federal credit before or after Schedule 3-A takes
   # part of it back isn't settled.
   NJSCOPE.publicBenefit:

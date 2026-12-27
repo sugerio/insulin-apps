@@ -178,8 +178,12 @@ describe("New Jersey's 2026 NJ-1040", () => {
     it("each spouse filing separately, for their college deductions together", () => {
       const input = changed("nj-separate", { answers: { p1: { njClass: "2000" }, p2: { njClass: "1000" } } });
       for (const personId of ["p1", "p2"]) expect(unhandled(input, personId).some((text) => text.startsWith("Filing separately, your and your spouse's New Jersey college deductions")), personId).toBe(true);
-      // Within the limits together, nothing is refused.
+      // Within the limits together, nothing is refused; nor where one spouse can't deduct (line 29 over $200,000).
       expect(unhandled(changed("nj-separate", { answers: { p1: { njClass: "1500" }, p2: { njClass: "1000" } } }))).toEqual([]);
+      const over = changed("nj-separate", { answers: { p1: { njBest: "8000" }, p2: { njBest: "4000" } } });
+      over.slips = over.slips.map((slip) => (slip.person === "p1" && slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": "210000", "16": "210000" } } : slip));
+      expect([line(over, "NJ1040.29"), line(over, "NJ1040.37a"), line(over, "NJ1040.37a", "p2")]).toEqual(["210000", "0", "4000"]);
+      expect(unhandled(over)).toEqual([]);
     });
 
     it("no month without coverage at or under the filing threshold, nor for someone another can claim", () => {
@@ -188,6 +192,106 @@ describe("New Jersey's 2026 NJ-1040", () => {
       expect(line(claimable, "NJ.required")).toBe("1");
       expect(unhandled(claimable).filter((text) => text.includes("shared responsibility payment"))).toEqual([]);
       expect(questions(claimable)).not.toContain("njHealthCoverage");
+    });
+  });
+
+  // Taxi Lead's checklist on SUG-9752 (SUG-11002): how the NJ-1040 treats a married person who doesn't file jointly, a
+  // spouse whose return Taxi doesn't read, and someone another can claim as a dependent. Each answer is the 2026 booklet's
+  // ([I-26]); where it leaves a married person's return open, Taxi refuses it.
+  describe("a married person not filing jointly, and dependency", () => {
+    /** A golden case's single filer, married and filing apart from a spouse whose return Taxi doesn't prepare. */
+    function apart(name: string, answers: Record<string, string | boolean> = {}): EngineInput {
+      const input = golden(name);
+      input.family = { ...input.family, maritalStatus: "married", filingStatus: "separate" };
+      input.answers.p1 = {
+        ...input.answers.p1, spouseNonresidentAlien: false, partnerNotMarried: false, livedInCommunityState: false, spouseLivedInCommunityState: false,
+        heldCommunityProperty: false, spouseItemizes: false, separateSpouseBoxes: false, ...answers,
+      };
+      return input;
+    }
+    const separated =
+      "You take the federal earned income credit as a married person not filing jointly who didn't live apart from their spouse for all of the last 6 months of 2026. New Jersey's instructions allow its earned income tax credit (NJ-1040 line 58) to a married person not filing jointly only when they lived apart from their spouse for the last six months, so Taxi doesn't prepare this return";
+    const collegeApart =
+      "Filing apart from your spouse, your and your spouse's New Jersey college deductions (lines 37a to 37c) together can't pass $10,000 for NJBEST, $2,500 for NJCLASS or $10,000 for tuition: lower yours at Deductions, or have your spouse lower theirs, until each fits, then answer No there";
+    const sameHome =
+      "As a married head of household who kept the same main home as your spouse, New Jersey's instructions don't say whether you enter half of its property taxes or rent, with half the deduction's limit, as spouses filing separately do, so Taxi doesn't prepare this return";
+
+    it("a married head of household is head of household throughout: Table B, the $20,000 threshold, the Child Tax Credit", () => {
+      const hoh = apart("nj-hoh-two-children", { livedApartLastSixMonths: true, paidHalfOfHome: true, njSameHomeSeparate: false });
+      expect([line(hoh, "US.marriedHoh"), line(hoh, "NJ.tableB"), line(hoh, "NJ.threshold"), line(hoh, "NJ1040.65")]).toEqual(["1", "1", "20000", "500"]);
+      expect(line(hoh, "NJ1040.42")).toBe(line(golden("nj-hoh-two-children"), "NJ1040.42"));
+      expect(unhandled(hoh)).toEqual([]);
+    });
+
+    it("gives the NJEITC to a married person not filing jointly who lived apart the last six months, and refuses it after a separation agreement alone", () => {
+      // Married head of household, apart all of the last six months: 40% of the federal $6,024.
+      const hoh = apart("nj-eitc-two-children", { livedApartLastSixMonths: true });
+      expect([line(hoh, "US.marriedHoh"), line(hoh, "F1040.27a"), line(hoh, "NJ1040.58")]).toEqual(["1", "6024", "2410"]);
+      expect(unhandled(hoh)).toEqual([]);
+      // Filing separately under a written separation agreement, without six months apart: the federal credit is allowed
+      // (IRC 32(d)(2)(B)(ii)); the booklet's line 58 names only the six months apart, so the return is refused.
+      const agreement = apart("nj-eitc-two-children", { livedApartLastSixMonths: false, legalSeparationApart: true });
+      expect([line(agreement, "US.separate"), line(agreement, "F1040.27a")]).toEqual(["1", "6024"]);
+      expect(unhandled(agreement)).toContain(separated);
+      expect(blockers(agreement).p1).toContain(separated);
+      expect(line(agreement, "NJ1040.79")).toBeNull();
+    });
+
+    it("filing separately at a low income: the $10,000 threshold, no NJEITC without a child, and the $25 property tax credit in the same home", () => {
+      expect([line(apart("nj-threshold-single-at"), "NJ.required"), line(apart("nj-threshold-single-at"), "NJ1040.43")]).toEqual(["0", "0"]);
+      const over = apart("nj-threshold-single-over");
+      expect([line(over, "NJ.required"), line(over, "NJ1040.43"), line(over, "NJ1040.58")]).toEqual(["1", "126", "0"]);
+      // Seniors under the threshold, each filing separately in the home they keep together: half its taxes and $25 each.
+      const seniors = golden("nj-retirees-joint");
+      seniors.family.filingStatus = "separate";
+      for (const id of ["p1", "p2"]) {
+        Object.assign(seniors.answers[id]!, { njHomeStatus: "homeowner", njPropertyTax: "8000", njSameHomeSeparate: true, njSeniorFreeze: false, livedApartAllYear: false, livedInCommunityState: false });
+      }
+      for (const id of ["p1", "p2"]) expect([line(seniors, "NJ.required", id), line(seniors, "NJ1040.40a", id), line(seniors, "NJ1040.56", id)]).toEqual(["0", "4000", "25"]);
+      seniors.answers.p2!.njSameHomeSeparate = false;
+      expect(line(seniors, "NJ1040.56", "p2")).toBe("50");
+    });
+
+    it("the $266 age rule meets every other federal test: not for someone else's qualifying child", () => {
+      const asChild = (answer: string) => line(changed("nj-eitc-age-under-25", { answers: { p1: { qualifyingChildOfOther: answer } } }), "NJ1040.58");
+      expect([asChild("taxpayer"), asChild("refundOnly"), asChild("no")]).toEqual(["0", "266", "266"]);
+      // Filing separately without a child, no NJEITC at all.
+      expect(line(apart("nj-eitc-age-under-25", { qualifyingChildOfOther: "no" }), "NJ1040.58")).toBe("0");
+    });
+
+    it("gives the regular exemption to someone another claims, and refuses a joint return's months without coverage unless both can be claimed", () => {
+      const claimed = changed("nj-single", { answers: { p1: { canBeClaimed: true, claimedAsDependent: true } } });
+      expect(line(claimed, "NJ1040.6")).toBe("1000");
+      // [I-26] p.38: on a joint return where one spouse can be claimed, the other still owes for their household.
+      const oneClaimable = changed("nj-joint-children", { answers: { p1: { njHealthCoverage: false }, p2: { canBeClaimed: true } } });
+      expect(unhandled(oneClaimable)).toContain(
+        "Someone in your tax household went without health coverage in 2026: you may owe New Jersey's shared responsibility payment (Schedule NJ-HCC and Worksheet L), which Taxi doesn't work out yet",
+      );
+    });
+
+    it("asks whether a spouse whose return Taxi doesn't read claims the college deductions too, and refuses a Yes", () => {
+      expect(questions(apart("nj-single", { livedApartLastSixMonths: false }))).not.toContain("njSpouseCollege");
+      const best = apart("nj-single", { livedApartLastSixMonths: false, njBest: "4000" });
+      expect(questions(best)).toContain("njSpouseCollege");
+      expect(unhandled({ ...best, answers: { ...best.answers, p1: { ...best.answers.p1, njSpouseCollege: false } } })).toEqual([]);
+      const both = { ...best, answers: { ...best.answers, p1: { ...best.answers.p1, njSpouseCollege: true } } };
+      expect(unhandled(both)).toContain(collegeApart);
+      expect(blockers(both).p1).toContain(collegeApart);
+      // Spouses whose separate returns are both prepared here are checked by their amounts, and not asked.
+      expect(questions(changed("nj-separate", { answers: { p1: { njClass: "1500" }, p2: { njClass: "1000" } } }))).not.toContain("njSpouseCollege");
+    });
+
+    it("asks a married head of household whether they kept the same main home as their spouse, and refuses a Yes", () => {
+      const hoh = apart("nj-hoh-two-children", { livedApartLastSixMonths: true, paidHalfOfHome: true });
+      expect(questions(hoh)).toContain("njSameHomeSeparate");
+      const shared = changed("nj-hoh-two-children");
+      shared.family = hoh.family;
+      shared.answers.p1 = { ...hoh.answers.p1, njSameHomeSeparate: true };
+      expect(unhandled(shared)).toContain(sameHome);
+      expect(blockers(shared).p1).toContain(sameHome);
+      // Not kept together: the whole of the home's taxes or rent, as a head of household.
+      const own = { ...shared, answers: { ...shared.answers, p1: { ...shared.answers.p1, njSameHomeSeparate: false } } };
+      expect(line(own, "NJ1040.40a")).toBe(line(golden("nj-hoh-two-children"), "NJ1040.40a"));
     });
   });
 

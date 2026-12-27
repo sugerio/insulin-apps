@@ -57,7 +57,8 @@
 "hasOtherInterest":false,
 "medicaidWaiverPayments":false,
 "otherSchedule2Tax":false,
-"inmateWages":false
+"inmateWages":false,
+"qualifyingChildOfOther":"no"
 }
 },
 "slips":[

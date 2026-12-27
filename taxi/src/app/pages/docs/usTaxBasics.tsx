@@ -1424,8 +1424,12 @@ export const usTaxBasics: DocTopic = {
             doesn't take. It doesn't prepare part-year or nonresident returns, the credit for tax paid to another state (such as New York),
             the shared responsibility payment for months without health coverage, or New Jersey's rarer deductions and credits, and says
             so. Two returns wait for New Jersey to say how it treats them: one whose HSA earned interest, dividends or gains, and one whose
-            federal Schedule 3-A pays back part of the earned income credit; Taxi doesn't prepare either yet. Taxi tells you about, but
-            doesn't prepare, the ANCHOR and Stay NJ property tax relief applications, which are filed separately.
+            federal Schedule 3-A pays back part of the earned income credit; Taxi doesn't prepare either yet. Nor does it prepare two returns
+            of a married person filing apart from their spouse that New Jersey's instructions leave open: one whose federal earned income
+            credit comes from a separation agreement without six months apart, and a married head of household's property tax deduction or
+            credit for a home kept with the spouse. Spouses filing apart share the college deductions' limits, so Taxi asks whether a spouse
+            whose return it doesn't prepare takes them too. Taxi tells you about, but doesn't prepare, the ANCHOR and Stay NJ property tax
+            relief applications, which are filed separately.
           </InApp>
         </>
       ),

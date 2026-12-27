@@ -2315,7 +2315,7 @@ describe("The Code's married amounts for a married head of household through a n
       "lines US.saltSeparate": "state and local taxes",
       "lines SD.21": "capital losses",
       "lines US.mortgageDebtSeparate": "mortgage debt",
-      "lines SA.8d": "from 2026, mortgage insurance",
+      "lines US.mortgageInsuranceLeft": "from 2026, mortgage insurance",
       "lines US.amtBandSeparate": "the AMT's 26% band",
     };
     /** Each entry of a rule set, as `<section> <id>`, with a formula that reads US.marriedNotJoint. */
@@ -2333,7 +2333,7 @@ describe("The Code's married amounts for a married head of household through a n
       walk(ruleSet, "");
       return [...found].sort();
     };
-    expect(readers(rules2025)).toEqual(Object.keys(named).filter((key) => key !== "lines SA.8d" && key !== "notes OVERTIMECAP").sort());
+    expect(readers(rules2025)).toEqual(Object.keys(named).filter((key) => key !== "lines US.mortgageInsuranceLeft" && key !== "notes OVERTIMECAP").sort());
     expect(readers(rules)).toEqual(Object.keys(named).sort());
     for (const ruleSet of [rules2025, rules]) {
       const help = ruleSet.questions.get("livedApartLastSixMonths")!.help ?? "";

@@ -7,6 +7,7 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
+"qualifyingChildOfOther":"no",
 "hasWages":true,
 "hasInterest":false,
 "hasTipsOrOvertime":false,
@@ -47,7 +48,11 @@
 "fosterYouth":false,
 "hasForeignAccounts":false,
 "foreignTrust":false,
-"hasOtherInterest":false
+"hasOtherInterest":false,
+"caOnlyItemized":false,
+"caMovingOrAlimony":false,
+"caWageDifferences":false,
+"caBasisDifferences":false
 }
 },
 "slips":[

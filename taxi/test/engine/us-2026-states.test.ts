@@ -26,11 +26,14 @@ const blockersOf = (input: EngineInput, personId = "p1"): string[] => {
   return printBlockers({ rules, issues: [], answers: input.answers as Record<string, Record<string, string | boolean>>, slips }, person, spouse).map((each) => each.text);
 };
 
+/** Schedule CA's items the 2026 return asks as a yes/no (schedule-ca.yaml, SUG-9214), each answered No. */
+const SCHEDULE_CA = { caOnlyItemized: false, caMovingOrAlimony: false, caUsObligations: false, caWageDifferences: false, caBasisDifferences: false };
+
 /** A return of another state as a California resident's for the whole year, its W-2 wages California's. */
 const inCalifornia = (input: EngineInput): EngineInput => ({
   ...input,
   people: input.people.map((person) => ({ ...person, province: "CA" })),
-  answers: Object.fromEntries(Object.entries(input.answers).map(([id, answers]) => [id, { ...answers, livedInStateAllYear: true, caFullYearCoverage: true, caUseTax: "0", caPaidRent: false, caEstimatedPayments: "0" }])),
+  answers: Object.fromEntries(Object.entries(input.answers).map(([id, answers]) => [id, { ...answers, livedInStateAllYear: true, caFullYearCoverage: true, caUseTax: "0", caPaidRent: false, caEstimatedPayments: "0", ...SCHEDULE_CA }])),
   slips: input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, 15: "CA", 16: slip.boxes["1"]!, 17: "2000" } } : slip)),
 });
 

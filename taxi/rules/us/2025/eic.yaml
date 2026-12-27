@@ -150,7 +150,7 @@ questions:
       the earned income credit and the credit for child care. As head of household, it decides the deductions for
       seniors, tips and overtime, which a married person takes only on a joint return, and whether married filing
       separately's limits apply to you: on state and local taxes, capital losses, mortgage debt and, from 2026,
-      mortgage insurance, and on the AMT's 26% band.
+      mortgage insurance, and on the AMT's 26% band; in New York, whether you may itemize without your spouse.
   # Step 3, question 5 (figures, SUG-8925 §B3.4): asked of a married person not filing jointly, with a qualifying child
   # for the credit, who didn't live apart from their spouse all of the last 6 months, where the credit depends on it.
   # Legally separated by a decree is already unmarried (federal.yaml), so it is a written separation agreement.
@@ -167,7 +167,10 @@ questions:
       separated as your marital status: you aren't married for {year}.
   # Step 3, question 6 and Step 4, question 5 (figures, SUG-8925 §B2.3): Pub. 596 Rule 10's tests, with no support test.
   # Never asked on a joint return, and asked last, once the credit's other conditions are met. Its options mirror
-  # livedWithOther's (dependants.yaml).
+  # livedWithOther's (dependants.yaml). California's EITC reads it too, as FTB 3514's Step 3 f and Step 4 e
+  # (california.yaml, CAL.eitcStep3 and CAL.eitcStep4; figures, SUG-9158 §2.3), so a California return asks it where the
+  # federal credit doesn't, such as at 18 to 24 without a child. For California the home shared is in California (R&TC
+  # 17052(c)(5)), which it is for everyone Taxi prepares Form 540 for: they lived in California all year.
   qualifyingChildOfOther:
     type: choice
     module: about
@@ -181,8 +184,10 @@ questions:
       school, in hospital or on vacation counts as time there); and you don't file a joint return other than to get back
       tax withheld. It doesn't matter whether they claim you, or who paid for your support. Then you can't take the
       earned income credit, unless the second answer applies; a person who files to claim a credit such as the earned
-      income credit isn't filing only to get back tax withheld. If more than one person fits, choose the first answer if
-      it is true of any of them.
+      income credit isn't filing only to get back tax withheld. On a California return, the same answer also decides
+      California's earned income tax credit and its Young Child and Foster Youth Tax Credits (form FTB 3514), with a
+      qualifying child of your own or without one; there the home you shared is in California. If more than one person
+      fits, choose the first answer if it is true of any of them.
     options: [taxpayer, refundOnly, no]
     optionLabels:
       taxpayer: Yes, and that person must file a U.S. return for {year}, or files one for more than getting back tax withheld or estimated tax paid

@@ -7,6 +7,7 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
+"qualifyingChildOfOther":"no",
 "hasWages":true,
 "hasInterest":false,
 "hasTipsOrOvertime":false,
@@ -48,8 +49,12 @@
 "hasOtherInterest":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
+"caOnlyItemized":false,
+"caMovingOrAlimony":false,
+"caWageDifferences":false,
 "caJointCustody":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"caBasisDifferences":false
 }
 },
 "slips":[

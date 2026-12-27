@@ -1,5 +1,5 @@
 {
-"about":"Route (iv): a U.S. citizen living in Canada, a U.S. government employee (W-2 $80,000, no exclusion), married to a Canadian nonresident alien he lives with, head of household through his mother in her own home: married and filing a separate return, so the capital loss deducted is at most $1,500 (IRC 1211(b)(1); Schedule D (2026), line 21). A $4,000 long-term loss (1099-B, box D): AGI 78,500, taxable income 54,350, tax 6,171, less 500. The carryover to 2027: long-term 2,500. Before the Fix: line 21 (3,000), tax 5,991: 180 too low. SUG-10254 C6",
+"about":"Route (iv): a U.S. citizen living in Canada, a U.S. government employee (W-2 $80,000, no exclusion), married to a Canadian nonresident alien he lives with, head of household through his mother in her own home: married and filing a separate return, so the capital loss deducted is at most $1,500 (IRC 1211(b)(1); Schedule D (2026), line 21). A $4,000 long-term loss (1099-B, box D): AGI 78,500, taxable income 54,350, tax 6,171, less 500. The carryover to 2027: long-term 2,500. Before the Fix: line 21 (3,000), tax 5,991: 180 too low. SUG-10254 C6. Living outside the United States, the 1099-B's loss can be foreign source on Form 1116, so from SUG-9846 (the audit's foreign-G6) the return is refused; the loss limit's lines are still worked out",
 "input":{
 "country":"us",
 "year":2026,
@@ -119,10 +119,15 @@
 "F1040.16":"6171",
 "F1040.19":"500",
 "F1040.22":"5671",
-"F1040.24":"5671",
+"F1040.24":null,
 "F1040.33":"8000",
-"F1040.34":"2329",
-"F1040.37":"0"
+"F1040.34":null,
+"F1040.37":null
 }
+},
+"refused":{
+"p1":[
+"Living outside the United States, the sales on your 1099-B can be foreign income on Form 1116: a gain is when you sold while your tax home was outside the United States and paid foreign tax of at least 10% of it, and a loss can be too. Canada's tax on gains can't be entered in this app, so it doesn't work out these sales yet"
+]
 }
 }

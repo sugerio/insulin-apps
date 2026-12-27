@@ -55,7 +55,13 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"caJointCustody":false
+"mortgageSharedBorrower":"no",
+"mortgageOverValue":"no",
+"caOnlyItemized":false,
+"caMovingOrAlimony":false,
+"caWageDifferences":false,
+"caJointCustody":false,
+"caBasisDifferences":false
 }
 },
 "slips":[

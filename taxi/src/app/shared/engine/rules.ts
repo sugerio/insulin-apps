@@ -271,6 +271,8 @@ export interface Hint {
  * is split at its last space (first name, last name). The TP-1 asks for the spouse's last name and date of birth too.
  * The IRS's forms ask for the spouse's whole name (filing separately), each schedule for the names on the return
  * (`returnNames`: both spouses' on a joint return), and a person's own schedule for their whole name (`name`).
+ * Virginia's Form 760 asks for the first four letters of each last name, in capitals (`lastNameLetters`,
+ * `spouseLastNameLetters`).
  */
 export const PERSONAL_FACTS = [
   "firstName",
@@ -283,8 +285,15 @@ export const PERSONAL_FACTS = [
   "spouseName",
   "returnNames",
   "name",
+  "lastNameLetters",
+  "spouseLastNameLetters",
 ] as const;
 export type PersonalFact = (typeof PERSONAL_FACTS)[number];
+/**
+ * The facts never longer than a number of characters: each is written one per cell of a comb with at least as many
+ * cells (Form 760's four boxes); any other text isn't written in a comb that has a number of cells.
+ */
+export const FACT_LENGTHS: Partial<Record<PersonalFact, number>> = { lastNameLetters: 4, spouseLastNameLetters: 4 };
 /**
  * What a dependant's text box can hold: their name split at its last space, their whole name, and their year of birth.
  * A field can also write a dependant's answer to a choice question in the form's own words (`labels`).

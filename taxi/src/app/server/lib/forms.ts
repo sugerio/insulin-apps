@@ -37,7 +37,8 @@ const MAX_FORM_BYTES = 4 * 1024 * 1024;
 
 /**
  * Who publishes a form, for the messages: the CRA on canada.ca, Revenu Québec on revenuquebec.ca, the IRS on irs.gov,
- * California's Franchise Tax Board on ftb.ca.gov, New York's Department of Taxation and Finance on tax.ny.gov.
+ * California's Franchise Tax Board on ftb.ca.gov, New York's Department of Taxation and Finance on tax.ny.gov, the
+ * Virginia Department of Taxation on tax.virginia.gov.
  */
 function publisherOf(url: string): { name: string; site: string } {
   const host = new URL(url).hostname;
@@ -45,6 +46,7 @@ function publisherOf(url: string): { name: string; site: string } {
   if (host.endsWith("irs.gov")) return { name: "the IRS", site: "irs.gov" };
   if (host.endsWith("ftb.ca.gov")) return { name: "the Franchise Tax Board", site: "ftb.ca.gov" };
   if (host.endsWith("tax.ny.gov")) return { name: "the New York State Department of Taxation and Finance", site: "tax.ny.gov" };
+  if (host.endsWith("tax.virginia.gov")) return { name: "the Virginia Department of Taxation", site: "tax.virginia.gov" };
   return { name: "the CRA", site: "canada.ca" };
 }
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -489,6 +491,8 @@ const FACT_BOXES: Record<PersonalFact, string> = {
   spouseName: "spouse's name",
   returnNames: "names on the return",
   name: "name",
+  lastNameLetters: "first four letters of last name",
+  spouseLastNameLetters: "first four letters of spouse's last name",
 };
 
 /**

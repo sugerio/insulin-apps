@@ -381,7 +381,8 @@ describe("2026's forms new in the year", () => {
         hash,
       ),
     );
-    expect([...printed.forms.keys()]).toEqual(["S3A", "IT225"]);
+    // Beside the forms 2026 already prints (Virginia's, SUG-10759), the two it lists here.
+    expect([...printed.forms.keys()].filter((id) => !rules.forms.has(id))).toEqual(["S3A", "IT225"]);
     expect(printed.formsNotOut.map((each) => each.id)).not.toContain("S3A");
     expect(printed.formsNotOut.map((each) => each.id)).not.toContain("IT225");
     expect(named(printed, golden("eic-one-child-phase-in")).IRS).not.toContain(SCHEDULE_3A);

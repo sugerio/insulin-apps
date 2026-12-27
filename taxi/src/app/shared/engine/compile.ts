@@ -212,6 +212,18 @@ const sourceForm = z.strictObject({
   ticks: z.literal("oval").optional(),
   negative: z.literal("marked").optional(),
   /**
+   * The pages of the form's PDF Taxi prints, when not every one (Arizona's Form 140: "pages 1 and 2", then "page 3 and
+   * 4 (if completed)" and "pages 5 and/or 6 (if completed)"), by the PDF's own page numbers: `never`, the pages it never
+   * prints, and `ifCompleted`, the pages it prints only when it places something on them, in groups that print
+   * together (a page alone, or a list of pages: [3, 4]). Every other page prints, all in the PDF's order.
+   */
+  printPages: z
+    .strictObject({
+      never: z.array(z.number().int().min(1)).min(1).optional(),
+      ifCompleted: z.array(z.union([z.number().int().min(1), z.array(z.number().int().min(1)).min(1)])).min(1).optional(),
+    })
+    .optional(),
+  /**
    * Revenu Québec's forms, which Taxi lists for the person to copy by hand and never draws on (by-hand.ts): what each box
    * named in words asks for (`boxes`, by the field's name) and each column's heading (`columns`, by the n of
    * `<row>@<n>`), as the form words them, in English and in French. A Revenu Québec form needs it, and a label for each.
@@ -283,6 +295,12 @@ const sourceLayout = z.strictObject({
   text: z.record(z.string(), z.tuple([z.number().int().min(1), z.number(), z.number(), z.number()])).optional(),
   /** One character per cell: page, x, y, the cell width, and a fill-in form's comb's number of cells (its MaxLen). */
   combs: z.record(z.string(), z.tuple([z.number().int().min(1), z.number(), z.number(), z.number(), z.number().int().min(1).optional()])).optional(),
+  /**
+   * An amount one digit per cell, each cell at its own measured place (New Jersey's boxes, spaced unevenly around the
+   * commas and the decimal point the form prints): page, the baseline, each dollar cell's centre and each cents cell's
+   * centre, left to right (no cents cells for a comb of whole dollars).
+   */
+  digitCells: z.record(z.string(), z.tuple([z.number().int().min(1), z.number(), z.array(z.number()).min(1), z.array(z.number()).min(1).optional()])).optional(),
   /** A tick box's centre: page, x, y, and its width and height when measured (a fill-in form's checkbox). */
   ticks: z
     .record(z.string(), z.union([z.tuple([z.number().int().min(1), z.number(), z.number()]), z.tuple([z.number().int().min(1), z.number(), z.number(), z.number().positive(), z.number().positive()])]))
@@ -825,8 +843,12 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
     if (form.french) fail("A form with a French version has no print settings (capitals, ticks, negative)");
     if (form.byHand) fail("A form copied by hand has no print settings (capitals, ticks, negative)");
   }
+  if (form.printPages) {
+    if (form.french) fail("A form with a French version prints every page: it has no printPages");
+    if (form.byHand) fail("A form copied by hand is never printed: it has no printPages");
+  }
   const ticks = placeTicks(form, layout!, fail);
-  return {
+  const placed: CompiledRules["forms"][string] = {
     title: form.title,
     url: form.url,
     sha256: layout!.sha256,
@@ -857,9 +879,13 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
       if ("tick" in spec) return { key, kind: "tick", ...ticks.tick(key), value: spec.tick };
       const name = key.split("@")[0]!;
       if (layout!.printed?.includes(name)) fail(`Row ${key} already has an amount printed on the form`);
-      // A count or an amount whose place is a comb (one-character cells, not a row) is written in its cells.
+      // A count or an amount whose place is a comb (one-character cells, not a row) is written in its cells; an amount
+      // may also be placed in cells measured one by one (New Jersey's), which are its place alone.
       const comb = !(key in layout!.rows) ? layout!.combs?.[key] : undefined;
-      const [page, x, y] = comb ?? box(key);
+      const cellsAt = layout!.digitCells?.[key];
+      if (cellsAt && (key in layout!.rows || layout!.combs?.[key])) fail(`Row ${key} has cells measured one by one and another place too (form-layout.yaml)`);
+      const [page, x, y] = comb ?? (cellsAt ? [cellsAt[0], cellsAt[2][0]!, cellsAt[1]] : box(key));
+      if (cellsAt && "count" in spec) fail(`Row ${key}'s cells measured one by one are for an amount's dollars and cents: a count goes in a row or a comb`);
       if ("count" in spec) {
         // In a row of one-character boxes (FTB 3506's decimals), one digit per box, and never more digits than the
         // comb has cells (its MaxLen, when the layout measured one): the fill refuses a value that has more.
@@ -891,6 +917,20 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
         if (form.negative !== "marked") fail(`Row ${key} is a comb of ${cells} cells, so its amount is written unsigned: give the form negative: marked`);
         if (decimals !== undefined) fail(`Row ${key} is a comb of ${cells} cells, for whole dollars: a ratio with ${decimals} decimals goes in a plain box`);
       }
+      // Cells measured one by one hold the digits of dollars and, when the form has them, of cents (New Jersey's: two),
+      // unsigned, and nothing else: the form prints its commas and decimal point between them.
+      const digitCells = cellsAt && { dollars: cellsAt[2], ...(cellsAt[3] ? { cents: cellsAt[3] } : {}) };
+      if (digitCells) {
+        const { cents } = digitCells;
+        if (form.french) fail(`Row ${key} has cells measured one by one, which a form with a French version doesn't have`);
+        if (cents && cents.length !== 2) fail(`Row ${key} has ${cents.length} cells for cents: a row of cells has two, or none for whole dollars`);
+        if (!cents && !form.wholeDollars) fail(`Row ${key}'s cells have none for cents: the form must be in whole dollars (wholeDollars)`);
+        if (cents && form.wholeDollars) fail(`Row ${key} has cells for cents, but the form is in whole dollars (wholeDollars), its cents printed on it`);
+        if (form.negative !== "marked") fail(`Row ${key}'s cells hold digits only, so its amount is written unsigned: give the form negative: marked`);
+        if (decimals !== undefined) fail(`Row ${key}'s cells hold dollars and cents: a ratio with ${decimals} decimals goes in a plain box`);
+        const centres = [...digitCells.dollars, ...(cents ?? [])];
+        if (centres.some((centre, index) => index > 0 && centre <= centres[index - 1]!)) fail(`Row ${key}'s cells aren't listed from left to right (form-layout.yaml)`);
+      }
       if (fixed && decimals === undefined) fail(`Row ${key} is written with all its decimals (fixed), but has no decimals`);
       if (decimals !== undefined && !plain) fail(`Row ${key} has a cents line: a ratio with ${decimals} decimals goes in a plain box`);
       const negative = "negative" in spec && spec.negative ? ticks.negative(key, spec.negative, page) : undefined;
@@ -907,6 +947,7 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
         ...(decimals === undefined ? {} : { decimals }),
         ...(fixed ? { fixed } : {}),
         ...(comb ? { cell: comb[3], cells: comb[4]! } : {}),
+        ...(digitCells ? { digitCells } : {}),
         ...(negative ? { negative } : {}),
       };
     }),
@@ -927,6 +968,40 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
       }),
     })),
   };
+  return form.printPages ? { ...placed, printPages: pagesPrinted(form.printPages, layout!.pages, placed, fail) } : placed;
+}
+
+/**
+ * A form's pages that don't always print (printPages), checked against its layout: each page one of the PDF's, named
+ * once; nothing placed on a page it never prints; and at least one page that always prints, so the form is never left
+ * out whole. Each group of pages printed when completed is in the PDF's order.
+ */
+function pagesPrinted(
+  pages: NonNullable<z.infer<typeof sourceForm>["printPages"]>,
+  count: number,
+  placed: CompiledRules["forms"][string],
+  fail: (message: string) => never,
+): NonNullable<CompiledRules["forms"][string]["printPages"]> {
+  const never = [...(pages.never ?? [])].sort((a, b) => a - b);
+  const ifCompleted = (pages.ifCompleted ?? []).map((group) => (typeof group === "number" ? [group] : [...group].sort((a, b) => a - b)));
+  const named = new Set<number>();
+  for (const page of [...never, ...ifCompleted.flat()]) {
+    if (page > count) fail(`printPages names page ${page}, but the form has ${count} pages`);
+    if (named.has(page)) fail(`printPages names page ${page} twice`);
+    named.add(page);
+  }
+  if (named.size === count) fail(`printPages leaves out every page of the form, or prints it only when completed: at least one page always prints`);
+  // Everything a page holds, by where it is placed: a field and a negative amount's box, a table's fields and its
+  // "more" box, and a bracket table's part.
+  const places: [string, number][] = [
+    ...placed.fields.flatMap((field): [string, number][] => [[`Row ${field.key}`, field.page], ...(field.negative ? [[`Row ${field.key}'s box for a negative amount`, field.negative.page] as [string, number]] : [])]),
+    ...(placed.dependants?.fields ?? []).map((field): [string, number] => [`The table of dependants' ${field.key}`, field.page]),
+    ...(placed.dependants?.more ? [["The table of dependants' box for more", placed.dependants.more[0]] as [string, number]] : []),
+    ...(placed.slips?.fields ?? []).map((field): [string, number] => [`The table of slips' ${field.key}`, field.page]),
+    ...placed.tables.flatMap((table) => table.parts.map((part): [string, number] => [`The bracket table of ${table.brackets}`, part.page])),
+  ];
+  for (const [what, page] of places) if (never.includes(page)) fail(`${what} is on page ${page}, which the form never prints (printPages)`);
+  return { never, ifCompleted };
 }
 
 type CompiledField = CompiledRules["forms"][string]["fields"][number];

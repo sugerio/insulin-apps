@@ -333,6 +333,15 @@ describe("the in-app Docs", () => {
     expect(page("overview")).toContain("So once every 2026 form of the return is out, the state's and the IRS's, and Taxi prints them, Finish and the worksheet say so, once:");
   });
 
+  it("say the PDF asks to be printed at actual size, in the app and in the public docs (SUG-10776)", async () => {
+    await renderApp("/docs/getting-started");
+    await screen.findByRole("heading", { level: 1, name: "Getting started" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(text).toContain("The PDF asks to be printed at actual size, not shrunk to fit the paper, so each box stays where the agency drew it: keep that setting when you print.");
+    const page = readFileSync(resolve(import.meta.dirname, "../../docs/public/how-it-works.md"), "utf8").replace(/\s+/g, " ");
+    expect(page).toContain("The PDF asks to be printed at actual size (its print scaling is set to none), not shrunk to fit the paper, so each box stays where the agency drew it: keep that setting when you print.");
+  });
+
   it("give the glossary's yearly US amounts for each year Returns offers, not 2025's alone", async () => {
     await renderApp("/docs/glossary");
     await screen.findByRole("heading", { level: 1, name: "Glossary" });

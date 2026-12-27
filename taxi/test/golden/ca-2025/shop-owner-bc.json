@@ -19,6 +19,7 @@
 "hasEiBenefits":false,
 "hasForeignIncome":true,
 "soldProperty":true,
+"loggingTax":false,
 "hasChildCare":false,
 "hasWorkFromHome":false,
 "hasMovingExpenses":false,

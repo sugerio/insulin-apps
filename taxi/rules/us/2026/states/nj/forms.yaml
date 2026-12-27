@@ -1,0 +1,148 @@
+# What goes where on New Jersey's 2026 forms (SUG-9736 §9; SUG-10763 §2.5 and §6, printing): form-layout.yaml says
+# where, measured by npm run form-layout from the Division of Taxation's fill-in PDFs (never committed). The NJ-1040
+# writes each amount one digit to a box, its cents in the cents boxes and nothing the form prints (no comma or point:
+# J1, digitCells); it takes no loss ("Do not report a loss on Form NJ-1040"), so it is negative: marked with no box on
+# any line, and a negative amount stops the printing (J2); line 51 says "If no Use Tax, enter 0.00" (J3). An X in its
+# ovals, as the Division's fill-in draws one.
+forms:
+  NJ1040:
+    title: Form NJ-1040, New Jersey Resident Income Tax Return
+    url: https://www.nj.gov/treasury/taxation/pdf/current/1040.pdf
+    applies: 'line.NJ.files == 1 and (person.role == "self" or line.NJ.joint == 0)'
+    negative: marked
+    fields:
+      single: { tick: "line.US.single == 1" }
+      joint: { tick: "line.US.joint == 1" }
+      separate: { tick: "line.US.separate == 1" }
+      hoh: { tick: "line.US.hoh == 1" }
+      qss: { tick: "line.US.qss == 1" }
+      regularYou: { tick: "true" }
+      regularSpouse: { tick: "line.NJ.joint == 1" }
+      regularCount: { count: "line.NJ1040.6 / param.njExemption" }
+      seniorYou: { tick: "person.age >= param.njSeniorAge" }
+      seniorSpouse: { tick: "line.NJ.joint == 1 and spouse.person.age >= param.njSeniorAge" }
+      seniorCount: { count: "line.NJ1040.7 / param.njExemption" }
+      blindYou: { tick: "answer.isBlind or answer.njDisabled" }
+      blindSpouse: { tick: "line.NJ.joint == 1 and (spouse.answer.isBlind or spouse.answer.njDisabled)" }
+      blindCount: { count: "line.NJ1040.8 / param.njExemption" }
+      veteranYou: { tick: "answer.njVeteran" }
+      veteranSpouse: { tick: "line.NJ.joint == 1 and spouse.answer.njVeteran" }
+      veteranCount: { count: "line.NJ1040.9 / param.njExemptionVeteran" }
+      childrenCount: { count: "line.NJ1040.10 / param.njExemptionDependent" }
+      otherCount: { count: "line.NJ1040.11 / param.njExemptionDependent" }
+      collegeCount: { count: "line.NJ1040.12 / param.njExemptionCollege" }
+      "6": { count: line.NJ1040.6 }
+      "7": { count: line.NJ1040.7 }
+      "8": { count: line.NJ1040.8 }
+      "9": { count: line.NJ1040.9 }
+      "10": { count: line.NJ1040.10 }
+      "11": { count: line.NJ1040.11 }
+      "12": { count: line.NJ1040.12 }
+      "13": line.NJ1040.13
+      "15": line.NJ1040.15
+      "16a": line.NJ1040.16a
+      "16b": line.NJ1040.16b
+      "17": line.NJ1040.17
+      "18": line.NJ1040.18
+      "19": line.NJ1040.19
+      "20a": line.NJ1040.20a
+      "20b": line.NJ1040.20b
+      "27": line.NJ1040.27
+      "28a": line.NJ1040.28a
+      "28b": line.NJ1040.28b
+      "28c": line.NJ1040.28c
+      "29": line.NJ1040.29
+      "30": line.NJ1040.30
+      "31": line.NJ1040.31
+      "35": line.NJ1040.35
+      "37a": line.NJ1040.37a
+      "37b": line.NJ1040.37b
+      "37c": line.NJ1040.37c
+      "38": line.NJ1040.38
+      "39": line.NJ1040.39
+      "40a": line.NJ1040.40a
+      "41": line.NJ1040.41
+      "42": line.NJ1040.42
+      "43": line.NJ1040.43
+      "45": line.NJ1040.45
+      "50": line.NJ1040.50
+      "54": line.NJ1040.54
+      "55": line.NJ1040.55
+      "56": line.NJ1040.56
+      "57": line.NJ1040.57
+      "58": line.NJ1040.58
+      "64": line.NJ1040.64
+      "65": line.NJ1040.65
+      "66": line.NJ1040.66
+      "67": line.NJ1040.67
+      "68": line.NJ1040.68
+      "79": line.NJ1040.79
+      "80": line.NJ1040.80
+      "51": { value: line.NJ1040.51, zero: true }
+    # Line 14: each dependent on lines 10 and 11, by name and birth year (the SSN and the health insurance oval stay for
+    # the person); more than four on a statement ([I-26] p.7, Line 14).
+    dependants:
+      when: "line.US.claimsDependants == 1"
+      which: "line.NJ.depChild + line.NJ.depOther == 1"
+      columns: 4
+      fields:
+        name: { text: name }
+        birthYear: { text: birthYear }
+      statement:
+        title: A statement with your other dependents, enclosed with your NJ-1040
+        note: >-
+          The NJ-1040's line 14 has room for four dependents: Taxi listed four. On a statement enclosed with your return,
+          give the same information for each of the others, below, with each one's social security number (or ITIN or
+          ATIN) and whether they have health insurance, and put your name and social security number on it. The
+          exemptions Taxi worked out already count them.
+        columns:
+          - { heading: "Name", field: name }
+          - { heading: "Birth year", field: birthYear }
+  # Schedule NJ-BUS-1 (resbus1.pdf): line 4, the businesses netted, its dollars and cents in their boxes (Taxi Lead's
+  # answer Q1); each business's row (name, EIN, amount) stays for the person, as Finish says.
+  NJBUS1:
+    title: Schedule NJ-BUS-1, Business Income Summary Schedule
+    url: https://www.nj.gov/treasury/taxation/pdf/current/resbus1.pdf
+    applies: '(person.role == "self" or line.NJ.joint == 0) and line.NJ.businessRows == 1'
+    fields:
+      names: { text: returnNames }
+      "4": line.NJBUS1.4
+  # Schedule NJ-BUS-2 (resbus2.pdf), when a loss is carried from 2025 or a business loss makes one (NJ.business2): its
+  # lines 5b and 12 are losses in the parentheses the form prints, so they are written unsigned; line 8 says "If loss,
+  # enter zero".
+  NJBUS2:
+    title: Schedule NJ-BUS-2, Alternative Business Calculation Adjustment
+    url: https://www.nj.gov/treasury/taxation/pdf/current/resbus2.pdf
+    applies: 'line.NJ.files == 1 and (person.role == "self" or line.NJ.joint == 0) and line.NJ.business2 == 1'
+    fields:
+      names: { text: returnNames }
+      "1a": line.NJ1040.18
+      "1b": line.NJBUS1.4
+      "5b": 0 - line.NJBUS2.5b
+      "6a": line.NJBUS2.6a
+      "6b": line.NJBUS2.6b
+      "7": line.NJBUS2.7
+      "8": { value: line.NJBUS2.8, zero: true }
+      "9": line.NJBUS2.9
+      "10": { count: line.NJBUS2.10 * 100 }
+      "11": line.NJBUS2.11
+      "11%": { count: line.NJBUS2.10 * 100 }
+      "12": max(0, 0 - line.NJBUS2.6b)
+  # Schedule NJ-DOP (schedulenjdop-wcc.pdf): lines 2 and 4; line 1's transactions stay for the person.
+  NJDOP:
+    title: Schedule NJ-DOP, Disposition of Property
+    url: https://www.nj.gov/treasury/taxation/pdf/current/schedulenjdop-wcc.pdf
+    applies: 'line.NJ.files == 1 and (person.role == "self" or line.NJ.joint == 0) and (line.NJ.saleRows == 1 or line.NJDOP.2 != 0)'
+    fields:
+      names: { text: returnNames }
+      "2": line.NJDOP.2
+      "4": { value: line.NJDOP.4, zero: true }
+  # Schedule NJ-HCC (schedule-njhcc.pdf), required over the filing threshold: Part I's Yes, as everyone in the tax
+  # household was covered (a No is refused, NJSCOPE.hcc), or the filer can be claimed as a dependent ([I-26] p.38).
+  NJHCC:
+    title: Schedule NJ-HCC, Health Care Coverage
+    url: https://www.nj.gov/treasury/taxation/pdf/current/schedule-njhcc.pdf
+    applies: 'line.NJ.files == 1 and (person.role == "self" or line.NJ.joint == 0) and line.NJ.required == 1'
+    fields:
+      names: { text: returnNames }
+      covered: { tick: "true" }

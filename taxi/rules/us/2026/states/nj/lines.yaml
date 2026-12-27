@@ -568,6 +568,18 @@ lines:
     label: Refund
     formula: "line.NJ1040.68"
     source: "NJ-1040 (2026), line 80: line 68 less line 78"
+  # The schedules' rows Taxi leaves for the person: a business or a sale on the return, even where they net to 0 (Schedule
+  # NJ-BUS-1's line 4, Schedule NJ-DOP's line 1), lists each.
+  NJ.ownSales:
+    label: This person's Forms 1099-B, for the sales on Schedule NJ-DOP, line 1
+    formula: "if(answer.hasBrokerSales, count(B.box1D), 0)"
+  NJ.businessRows:
+    label: Schedule NJ-BUS-1 is printed, with its businesses' rows left for the person (1 for yes)
+    formula: >-
+      if(line.NJ.files == 1 and (answer.hasSelfEmployment or (line.NJ.joint == 1 and spouse.answer.hasSelfEmployment)), 1, 0)
+  NJ.saleRows:
+    label: Schedule NJ-DOP is printed with sales on line 1, its rows left for the person (1 for yes)
+    formula: "if(line.NJ.files == 1 and line.NJ.ownSales + if(line.NJ.joint == 1, spouse.line.NJ.ownSales, 0) > 0, 1, 0)"
   NJ.hsa:
     label: The NJ-1040 has an HSA on it, which New Jersey doesn't treat as tax-free (1 for yes)
     formula: "if(line.US.hasHsa == 1 or (line.NJ.joint == 1 and spouse.line.US.hasHsa == 1), 1, 0)"

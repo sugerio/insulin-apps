@@ -1,11 +1,16 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { PDFDocument } from "pdf-lib";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
-import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { buildReturnPdf } from "../../src/app/server/lib/forms-pdf.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
+import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
+import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { APP_ROOT } from "../../scripts/rules-source.ts";
+import { textsOf, type PageText } from "../support/pdf.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 
 // New Jersey's 2026 NJ-1040 through the API (SUG-9752): a couple filing jointly in New Jersey with three children, from
@@ -111,5 +116,36 @@ describe("a 2026 NJ-1040 through the API", () => {
     const refused = await json<{ error: { code: string; message: string } }>(server.call("GET", `/api/years/2026-us/returns/${ids.p1}/forms`), 409);
     expect(refused.error.code).toBe("conflict");
     expect(refused.error.message).toContain("Taxi doesn't prepare a New Jersey return for a civil union couple");
+  });
+});
+
+// The schedules' amounts as Taxi draws them on the layout npm run form-layout measured (Taxi Lead's answer Q1 on
+// SUG-9752), on blank pages: each amount's dollars end in its dollars box and its cents fit the cents box, the boxes
+// being those of the Division's fill-in fields (resbus1.pdf: 4_2 and Paty111ada44; resbus2.pdf: 5b and 6b_2ewfSDFvz,
+// percentage).
+describe("New Jersey's schedules as drawn", () => {
+  it("write each amount's dollars in its dollars box and its cents in the cents box, and NJ-BUS-2's 5b inside its parentheses", async () => {
+    const rules = rulesFor("us", 2026)!;
+    const input = (JSON.parse(readFileSync(join(APP_ROOT, "test/golden/us-2026/nj-self-employed.json"), "utf8")) as { input: EngineInput }).input;
+    const filled = fillForms(rules, new Evaluation(rules, input), "p1", personalFacts(input, "p1")).filter((each) => each.form.id === "NJBUS1" || each.form.id === "NJBUS2");
+    const blank = async () => {
+      const doc = await PDFDocument.create();
+      doc.addPage([612, 792]);
+      return doc.save();
+    };
+    const bytes = await buildReturnPdf(await Promise.all(filled.map(async (each) => ({ filled: each, template: await blank() }))), () => ({ title: "Test", intro: [], sections: [] }));
+    const [bus1, bus2] = await textsOf(bytes);
+    const within = (page: PageText[], text: string, y: number, [from, to]: [number, number]) => {
+      const drawn = page.find((each) => each.text === text && Math.abs(each.y - y) < 1);
+      expect(drawn, `${text} at ${y}`).toBeDefined();
+      expect([drawn!.x >= from, drawn!.x + drawn!.width <= to], `${text} at ${y}`).toEqual([true, true]);
+    };
+    within(bus1!, "52,000", 564.2, [378.0, 539.9]);
+    within(bus1!, "00", 564.2, [539.9, 558.2]);
+    // Line 5b's loss carried from 2025, between the "(" printed at 428 and the ")" at 551.
+    within(bus2!, "2,000", 519, [431.4, 535.7]);
+    within(bus2!, "00", 519, [538.6, 551]);
+    // Line 10's 50%, before the "%" printed at 390.
+    within(bus2!, "50", 391.2, [268.5, 390]);
   });
 });

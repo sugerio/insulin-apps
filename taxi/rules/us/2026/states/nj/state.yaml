@@ -66,6 +66,16 @@ states:
         your W-2s and the 1099s that show New Jersey tax withheld.
     # Taxi Lead's answer Q2 on SUG-9736: an HSA that earned nothing gets no New Jersey deduction.
     notes:
+      # The rows Taxi leaves for the person on the schedules it prints: each business on NJ-BUS-1, each sale on NJ-DOP's
+      # line 1 (Taxi prints their totals: NJ-BUS-1's line 4, NJ-DOP's lines 2 and 4).
+      - line: NJ.businessRows
+        text: >-
+          New Jersey: on Schedule NJ-BUS-1, Part I, write each business's name, its social security number or federal
+          EIN, and its profit or loss, from your federal Schedule C; Taxi printed their total on line 4.
+      - line: NJ.saleRows
+        text: >-
+          New Jersey: on Schedule NJ-DOP, line 1, list each sale from your federal Schedule D (Form 8949), with its gain
+          or loss in column f; Taxi printed lines 2 and 4. Leave out sales of U.S. or New Jersey bonds.
       - line: NJ.hsa
         text: >-
           New Jersey: the NJ-1040 has no deduction for HSA contributions. Your federal HSA deduction doesn't carry to

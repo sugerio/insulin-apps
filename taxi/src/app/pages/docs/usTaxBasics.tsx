@@ -1480,7 +1480,8 @@ export const usTaxBasics: DocTopic = {
             categories, the pension and retirement income exclusions, the exemptions, medical expenses, the property tax deduction or credit,
             the college deductions, and the earned income tax credit, the child and dependent care credit and the Child Tax Credit. It prints
             it on the Division of Taxation's own forms, one digit to a box with the cents in theirs, and never a loss, which the NJ-1040
-            doesn't take. It doesn't prepare part-year or nonresident returns, the credit for tax paid to another state (such as New York),
+            doesn't take; on its schedules it prints the totals, and leaves each business's row on NJ-BUS-1 and each sale on NJ-DOP's
+            line 1 for you to write. It doesn't prepare part-year or nonresident returns, the credit for tax paid to another state (such as New York),
             the shared responsibility payment for months without health coverage, or New Jersey's rarer deductions and credits, and says
             so. Two returns wait for New Jersey to say how it treats them: one whose HSA earned interest, dividends or gains, and one whose
             federal Schedule 3-A pays back part of the earned income credit; Taxi doesn't prepare either yet. Nor does it prepare two returns

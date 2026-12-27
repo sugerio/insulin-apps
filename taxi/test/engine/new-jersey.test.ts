@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { RuleSet } from "../../src/app/shared/engine/rules.ts";
 import { balancesOf } from "../../src/app/shared/estimate.ts";
+import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { formsToAdd, printBlockers } from "../../src/app/shared/print.ts";
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
@@ -292,6 +293,65 @@ describe("New Jersey's 2026 NJ-1040", () => {
       // Not kept together: the whole of the home's taxes or rent, as a head of household.
       const own = { ...shared, answers: { ...shared.answers, p1: { ...shared.answers.p1, njSameHomeSeparate: false } } };
       expect(line(own, "NJ1040.40a")).toBe(line(golden("nj-hoh-two-children"), "NJ1040.40a"));
+    });
+  });
+
+  // The Division's forms (SUG-10763 §2.5 and §6; Taxi Lead's answer Q1 on SUG-9752), as npm run form-layout measured
+  // them: the NJ-1040 one digit to a box with its cents in theirs (J1), never a loss (J2), line 51's "0" and "00" (J3);
+  // the schedules' dollars and cents each in their own box.
+  describe("prints on the Division's forms", () => {
+    const filled = (input: EngineInput, personId = "p1") =>
+      fillForms(rules, new Evaluation(rules, input), personId, personalFacts(input, personId, { joint: input.family.filingStatus === "joint" }));
+    const form = (input: EngineInput, id: string) => filled(input).find((each) => each.form.id === id)!;
+
+    it("the NJ-1040 one digit to a box, line 51's zero, and each count in its box", () => {
+      const nj = form(golden("nj-joint-children"), "NJ1040");
+      const amount = (key: string) => nj.amounts.find((each) => each.key === key)!;
+      expect([amount("15").value.toString(), amount("15").digitCells !== undefined]).toEqual(["120000", true]);
+      expect([amount("51").value.toString(), amount("51").digitCells !== undefined]).toEqual(["0", true]);
+      expect(nj.amounts.every((each) => each.digitCells !== undefined || ["6", "7", "8", "9", "10", "11", "12"].includes(each.key))).toBe(true);
+      expect(nj.marks.filter((each) => each.kind === "count").map((each) => [each.key, "text" in each ? each.text : ""])).toEqual(
+        expect.arrayContaining([["regularCount", "2"], ["veteranCount", "1"], ["childrenCount", "3"]]),
+      );
+      expect(filled(golden("nj-joint-children"), "p2").filter((each) => each.form.id.startsWith("NJ"))).toEqual([]);
+    });
+
+    it("refuses to print a negative amount on the NJ-1040, which takes no loss (J2)", () => {
+      expect(() => filled(changed("nj-single", { answers: { p1: { njEstimatedPayments: "-100" } } }))).toThrow("its line 57");
+    });
+
+    it("the schedules' dollars and cents in their own boxes, and NJ-BUS-2's losses in the parentheses it prints", () => {
+      const self = golden("nj-self-employed");
+      expect(filled(self).map((each) => each.form.id).filter((id) => id.startsWith("NJ"))).toEqual(["NJ1040", "NJBUS1", "NJBUS2", "NJHCC"]);
+      const bus1 = form(self, "NJBUS1").amounts.find((each) => each.key === "4")!;
+      expect([bus1.value.toString(), bus1.plain ?? false]).toEqual(["52000", false]);
+      expect(form(self, "NJBUS2").amounts.map((each) => [each.key, each.value.toString()])).toEqual(
+        expect.arrayContaining([["5b", "2000"], ["6b", "50000"], ["9", "2000"], ["11", "1000"]]),
+      );
+      expect(form(golden("nj-gains-netting-joint"), "NJDOP").amounts.map((each) => [each.key, each.value.toString()])).toEqual([["2", "1000"], ["4", "22000"]]);
+      // What it leaves for the person, said on the worksheet: each business's row, and each sale on NJ-DOP's line 1.
+      const notes = rules.states.find((each) => each.code === "NJ")!.notes ?? [];
+      expect(notes.find((each) => each.line === "NJ.businessRows")!.text).toMatch(/^New Jersey: on Schedule NJ-BUS-1, Part I, write each business's name/);
+      expect(notes.find((each) => each.line === "NJ.saleRows")!.text).toMatch(/^New Jersey: on Schedule NJ-DOP, line 1, list each sale/);
+      expect([line(self, "NJ.businessRows"), line(self, "NJ.saleRows")]).toEqual(["1", "0"]);
+      expect([line(golden("nj-gains-netting-joint"), "NJ.businessRows"), line(golden("nj-gains-netting-joint"), "NJ.saleRows")]).toEqual(["0", "1"]);
+      expect(filled(golden("nj-single")).map((each) => each.form.id).filter((id) => id.startsWith("NJ"))).toEqual(["NJ1040", "NJHCC"]);
+    });
+
+    it("NJ-BUS-2's percentage on line 10 and in line 11's text, and a loss carried past the business's income on 6b and 12", () => {
+      const self = golden("nj-self-employed");
+      expect(form(self, "NJBUS2").marks.filter((each) => each.kind === "count").map((each) => [each.key, "text" in each ? each.text : ""])).toEqual([["10", "50"], ["11%", "50"]]);
+      // A $60,000 loss carried from 2025 against $52,000 of business income: 6b is a loss of $8,000 (in brackets, as the
+      // column takes one), line 8 is 0, and line 12 carries the $8,000 to 2027, unsigned in its printed parentheses.
+      const amounts = Object.fromEntries(form(changed("nj-self-employed", { answers: { p1: { njBusLossCarryforward: "60000" } } }), "NJBUS2").amounts.map((each) => [each.key, each.value.toString()]));
+      expect([amounts["5b"], amounts["6b"], amounts["8"], amounts["12"]]).toEqual(["60000", "-8000", "0", "8000"]);
+    });
+
+    it("the schedules of a business or a sale that nets to 0, with what's left to write", () => {
+      const sale = changed("nj-single", { answers: { p1: { hasBrokerSales: true } }, add: [{ id: "p1-b-1", person: "p1", type: "B", issuer: "Example Brokerage", boxes: { CAT: "A", "1D": "1000", "1E": "1000" } }] });
+      expect([line(sale, "NJDOP.1"), line(sale, "NJ.saleRows")]).toEqual(["0", "1"]);
+      expect(new Evaluation(rules, sale).evaluate("p1", rules.forms.get("NJDOP")!.applies).value).toBe(true);
+      expect(new Evaluation(rules, golden("nj-single")).evaluate("p1", rules.forms.get("NJDOP")!.applies).value).toBe(false);
     });
   });
 

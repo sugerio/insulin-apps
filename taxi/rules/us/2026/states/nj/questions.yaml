@@ -1,0 +1,275 @@
+# What New Jersey's return asks a full-year resident, beyond the federal return's questions (SUG-9736, Appendix A.3).
+# Each is asked only when a line or a form to add reads it, so only of a New Jersey resident, and most only when they
+# matter. On a joint NJ-1040, the questions about the return as a whole (the home, the household's coverage, the
+# deductions and payments) are asked of the person preparing, for both of you; those about one person (their age,
+# service, disability, own forms and accounts), of each.
+questions:
+  njPartner:
+    type: boolean
+    module: about
+    ask: You were in a civil union in {year}, or you have a registered New Jersey domestic partner
+    help: >-
+      New Jersey taxes a civil union couple as spouses, and lets you claim a registered domestic partner who files no New
+      Jersey return; either can change your New Jersey filing status from your federal one, which Taxi doesn't work out.
+      On a joint return, answer for both of you.
+  njOtherItems:
+    type: boolean
+    module: income
+    ask: >-
+      In {year}, you had alimony paid or received, gambling or lottery winnings, a qualified conservation contribution, a
+      Health Enterprise Zone or organ or bone marrow donation deduction, a sheltered workshop, Gold Star family or organ
+      donor employer credit, the Wounded Warrior Caregivers credit, meals, lodging, business expense or moving
+      reimbursements left out of your W-2 wages, a sale of U.S., New Jersey or U.S. territory bonds or of shares of a New
+      Jersey qualified investment fund, or capital gain distributions (Form 1099-DIV, box 2a) a fund says New Jersey doesn't
+      tax; or you will never receive social security or railroad retirement benefits
+    help: >-
+      New Jersey's return treats these its own way (NJ-1040 lines 24, 25, 28b's Special Exclusion, 33 to 36, 46 to 48 and
+      62, and Schedule NJ-DOP lines 1 and 2), which Taxi's New Jersey return doesn't cover yet. On a joint return, answer
+      for both of you.
+  njVeteran:
+    type: boolean
+    module: about
+    ask: A veteran honorably discharged or released from active duty in the U.S. Armed Forces before the end of {year}
+    help: >-
+      New Jersey gives a $6,000 exemption for each veteran on the return (NJ-1040 line 9). The first year you claim it,
+      send the Division of Taxation a copy of your discharge papers (Form DD-214) with the return.
+  njDisabled:
+    type: boolean
+    module: about
+    ask: Totally and permanently disabled at the end of {year}
+    help: >-
+      As Social Security defines it: unable to work because of a physical or mental condition expected to last at least
+      12 months or end in death. New Jersey gives a $1,000 exemption (NJ-1040 line 8), and lets you take its pension
+      exclusion before 62. The first year, send a doctor's certificate or the Social Security Administration's award
+      letter with the return.
+  njCollegeStudent:
+    type: boolean
+    module: about
+    dependant: true
+    ask: >-
+      A full-time student at a college or post-secondary school for some part of each of five months of {year}, with at
+      least half of the tuition and upkeep paid by you
+    help: New Jersey gives a $1,000 exemption for each such dependent under 22 at the end of {year} (NJ-1040 line 12).
+  njExemptInterestNJ:
+    type: money
+    module: income
+    default: 0
+    ask: Of your tax-exempt interest (Form 1099-INT, box 8), the part New Jersey doesn't tax
+    help: >-
+      The part from bonds of New Jersey or its towns, counties, school districts and authorities, or of Puerto Rico, Guam,
+      the U.S. Virgin Islands, the Northern Mariana Islands or American Samoa (its bonds issued after October 16, 2004, and
+      its industrial development bonds): federal law bars every state from taxing the interest on the territories' bonds.
+      New Jersey taxes the rest, including interest from other states' bonds (NJ-1040 line 16a). Enter 0 if none of it is.
+  njExemptDividends:
+    type: money
+    module: income
+    default: 0
+    ask: Of your dividends (Form 1099-DIV, boxes 1a and 12), the part New Jersey doesn't tax
+    help: >-
+      A New Jersey qualified investment fund's dividends from bonds of New Jersey or the U.S. government, or of Puerto
+      Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands or American Samoa (its bonds issued after October
+      16, 2004, and its industrial development bonds): the fund tells you the share by February 15. Or another fund's
+      dividends from U.S. government obligations, which its year-end statement gives (NJ-1040 lines 16b and 17). Usually 0.
+  njIraContributions:
+    type: boolean
+    module: income
+    ask: You ever put your own money into these IRAs (not counting rollovers)
+    help: >-
+      New Jersey taxed what you put into an IRA, so that part comes back tax-free; it taxes the earnings (NJ-1040
+      Worksheet C). Answer No if all of it came from rollovers or from contributions you never put in yourself.
+  njIraValue:
+    type: money
+    module: income
+    parent: njIraContributions
+    ask: The value of all your IRAs on December 31, {year}, with any contributions for {year} made by April 15, {nextYear}
+    help: From your IRAs' year-end statements (NJ-1040 Worksheet C, line 1).
+  njIraUnrecovered:
+    type: money
+    module: income
+    parent: njIraContributions
+    ask: Your IRA contributions New Jersey already taxed that you haven't yet taken back
+    help: >-
+      Line 4 of last year's Worksheet C, less what it recovered (line 8), or all your contributions if this is your first
+      withdrawal (NJ-1040 Worksheet C, line 4).
+  njPensionContributory:
+    type: boolean
+    module: income
+    ask: You paid into this pension or annuity plan from your own taxed pay (not a 401(k))
+    help: >-
+      New Jersey taxed what you put into a pension plan other than a 401(k), such as a public employees' or teachers'
+      plan, so that part comes back tax-free (NJ-1040 line 20b).
+  njPensionExcludable:
+    type: money
+    module: income
+    parent: njPensionContributory
+    ask: The part of these payments that returns your own contributions, which New Jersey doesn't tax
+    help: >-
+      From Worksheet B, line 5, which you worked out in your first year and keep using, or the whole payment while the
+      Three-Year Rule recovers your contributions (NJ-1040 instructions, Worksheets A and B, and GIT-1 & 2). This isn't
+      the retirement exclusion of lines 28a and 28b, which Taxi works out.
+  njMilitaryPension:
+    type: money
+    module: income
+    default: 0
+    ask: Of these pension payments, the U.S. military pension or survivor benefit
+    help: New Jersey doesn't tax a U.S. military pension or a military survivor's benefit. Usually 0.
+  njHsaEarned:
+    type: boolean
+    module: income
+    ask: Your HSA earned any interest, dividends or gains in {year}
+    help: >-
+      Your HSA's statement shows them. New Jersey doesn't treat an HSA as tax-free: its NJ-1040 has no deduction for HSA
+      contributions, and its instructions don't say how to report the account's earnings.
+  njJointInterestDividends:
+    type: money
+    module: income
+    default: 0
+    ask: Of the interest and dividends New Jersey taxes on your forms (NJ-1040 lines 16a and 17), the part from accounts you and your spouse hold jointly
+    help: >-
+      Leave out U.S. Treasury interest (Form 1099-INT, box 3) and any part New Jersey doesn't tax. Only the income of the
+      spouse who is 62 or older can be excluded on NJ-1040 line 28b, and a joint account's income is half each.
+  njJointGains:
+    type: money
+    module: income
+    default: 0
+    ask: Of the net gain on your Forms 1099-B and capital gain distributions, the part from accounts you and your spouse hold jointly
+    help: >-
+      Only the income of the spouse who is 62 or older can be excluded on NJ-1040 line 28b, and a joint account's income
+      is half each. Enter 0 if those accounts lost money overall: Taxi asks for the loss on its own.
+  njJointLoss:
+    type: money
+    module: income
+    default: 0
+    ask: Of a net loss on your Forms 1099-B and capital gain distributions, the part from accounts you and your spouse hold jointly
+    help: >-
+      Enter the loss without a minus sign, or 0 if those accounts gained overall. A joint account's loss is half each:
+      half of it counts against your spouse's own income for NJ-1040 line 28b, not yours.
+  njBusLossCarryforward:
+    type: money
+    module: income
+    default: 0
+    ask: The loss carried forward on line 12 of your {lastYear} Schedule NJ-BUS-2
+    help: >-
+      New Jersey's alternative business calculation carries a business loss forward (Schedule NJ-BUS-2). Usually 0. On a
+      joint return, both of yours.
+  njMedicalExpenses:
+    type: money
+    module: deductions
+    default: 0
+    ask: Medical and dental expenses you paid in {year} that weren't reimbursed
+    help: >-
+      As federal Schedule A counts them, for you, your spouse and your dependents; a child's health insurance only if the
+      child is your dependent. New Jersey deducts the part over 2% of your New Jersey gross income (NJ-1040 line 31). On
+      a joint return, both of yours.
+  njHomeStatus:
+    type: choice
+    module: deductions
+    ask: Your main home in New Jersey in {year}
+    options: [homeowner, tenant, both, neither]
+    optionLabels:
+      homeowner: You owned it and paid its property taxes
+      tenant: You rented it
+      both: Both, for different parts of the year
+      neither: Neither (for example, you lived with family and paid no rent)
+    help: >-
+      New Jersey deducts property taxes, or 18% of the rent, on your main home, or gives a $50 credit (NJ-1040 lines 40a,
+      41 and 56). Not a vacation or second home, or a home exempt from property taxes. On a joint return, answer for both
+      of you.
+  # The property taxes and the rent are asked as figures (required): a blank one is never saved as 0, which would take
+  # the deduction or the credit away without a word (PR #176's e2e, B2; Chengjun Yuan, 2026-12-25: a blank amount must
+  # not become 0). Each is asked only with the home it is for (njHomeStatus).
+  njPropertyTax:
+    type: money
+    module: deductions
+    required: true
+    ask: Property taxes due and paid on your main home for {year} (your share)
+    help: >-
+      If you share ownership with someone other than your spouse, or the property has more than one unit, enter only
+      your share, as Worksheet G works it out. Don't subtract ANCHOR or Stay NJ benefits. Filing separately from a spouse
+      in the same home, enter the home's whole tax: Taxi counts half.
+  njRent:
+    type: money
+    module: deductions
+    required: true
+    ask: Rent you paid for your main home for {year} (your share)
+    help: >-
+      Taxi counts 18% of it as property taxes. If you shared the rent with someone other than your spouse, enter your
+      share. Filing separately from a spouse in the same home, enter the whole rent: Taxi counts half.
+  njSameHomeSeparate:
+    type: boolean
+    module: deductions
+    ask: You and your spouse kept the same main home
+    help: >-
+      Filing separately, each of you then counts half of its property taxes or rent, and half the deduction's limit
+      (NJ-1040 Worksheet H). As a married head of household, answer Yes if your spouse shared this home with you in
+      {year}: New Jersey's instructions don't say whether you count half then, so Taxi doesn't prepare that return.
+  njSeniorFreeze:
+    type: boolean
+    module: deductions
+    ask: You applied for New Jersey's Senior Freeze (property tax reimbursement, Form PAS-1) for {year}
+    help: >-
+      A Senior Freeze applicant's property tax deduction or credit uses the base year's property taxes (NJ-1040
+      Worksheet H), which Taxi doesn't work out yet.
+  njBest:
+    type: money
+    module: deductions
+    default: 0
+    ask: Your contributions in {year} to NJBEST accounts
+    help: >-
+      New Jersey deducts up to $10,000 when your New Jersey gross income is $200,000 or less (NJ-1040 line 37a). On a
+      joint return, both of yours.
+  # Asked of a married person not filing jointly whose spouse's return Taxi doesn't read, when this return deducts any
+  # of lines 37a to 37c (scope.yaml, NJSCOPE.collegeSeparate).
+  njSpouseCollege:
+    type: boolean
+    module: deductions
+    ask: >-
+      With your spouse's own {year} New Jersey return, your two returns' deductions for NJBEST contributions, NJCLASS
+      loan payments or tuition together pass that deduction's limit ($10,000, $2,500 or $10,000)
+    help: >-
+      Spouses who don't file a joint return share New Jersey's limit on each of these deductions (NJ-1040 lines 37a to
+      37c): $10,000 for NJBEST contributions, $2,500 for NJCLASS loan payments and $10,000 for tuition, between your two
+      returns. Taxi doesn't prepare your spouse's return, so it can't add theirs to yours. Answer No if your spouse
+      deducts none of them, or if for each of the three your two returns together stay within its limit.
+  njClass:
+    type: money
+    module: deductions
+    default: 0
+    ask: Principal and interest you paid in {year} on NJCLASS loans
+    help: New Jersey deducts up to $2,500 when your New Jersey gross income is $200,000 or less (NJ-1040 line 37b).
+  njTuition:
+    type: money
+    module: deductions
+    default: 0
+    ask: Tuition you paid in {year} to a New Jersey college for you, your spouse or a dependent
+    help: >-
+      New Jersey deducts up to $10,000 when your New Jersey gross income is $200,000 or less (NJ-1040 line 37c). Leave out
+      what scholarships or grants paid.
+  njUseTax:
+    type: money
+    module: credits
+    default: 0
+    ask: New Jersey use tax you owe on {year} purchases
+    help: >-
+      Use tax is due on things bought online, by mail or out of state without New Jersey sales tax. The NJ-1040 booklet's
+      Worksheet K, or its Estimated Use Tax Chart by income, works it out (NJ-1040 line 51, where 0.00 is written if you
+      owe none).
+  njEstimatedPayments:
+    type: money
+    module: credits
+    default: 0
+    ask: New Jersey estimated tax you paid for {year}, with an extension, or credited from your {lastYear} return
+    help: NJ-1040 line 57. On a joint return, both of yours.
+  njHealthCoverage:
+    type: boolean
+    module: about
+    ask: You and everyone in your tax household had health coverage, or an exemption, for every month of {year}
+    help: >-
+      Your tax household is you, your spouse on a joint return, and everyone you claim or could claim as a dependent. A
+      day of coverage covers the month. Over the filing threshold, a month without it may mean New Jersey's shared
+      responsibility payment (Schedule NJ-HCC), which Taxi doesn't work out yet.
+  njUninsuredNow:
+    type: boolean
+    module: about
+    ask: Someone in your tax household is without health coverage now
+    help: Taxi then says on Finish what to fill in on line 53a and which form to enclose for Get Covered New Jersey.

@@ -58,7 +58,10 @@
 "hasOtherInterest":false,
 "foreignTrust":false,
 "hasForeignAccounts":false,
-"otherSchedule2Tax":false
+"otherSchedule2Tax":false,
+"caMovingOrAlimony":false,
+"caBasisDifferences":false,
+"caWageDifferences":false
 }
 },
 "slips":[]

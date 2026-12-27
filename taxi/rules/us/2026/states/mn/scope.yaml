@@ -1,0 +1,113 @@
+# What Taxi's 2026 Form M1 refuses (SUG-9743 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
+# Minnesota's own, R-MN1 to R-MN11. Each says which form or credit Taxi doesn't prepare, and stops the list: Form M1's
+# tax (line 10) adds them. Each question is per person; on a joint return either spouse's Yes refuses. Hints and the
+# golden cases leave them at 0 (test/engine/golden.test.ts, ALWAYS_ZERO).
+lines:
+  MNSCOPE.return:
+    label: Situations Taxi's Minnesota return doesn't handle
+    formula: >-
+      if(line.MN.return == 1, line.ST.scope + line.MNSCOPE.additions + line.MNSCOPE.subtractions + line.MNSCOPE.credits
+      + line.MNSCOPE.deductions + line.MNSCOPE.advance + line.MNSCOPE.canada + line.MNSCOPE.rent + line.MNSCOPE.rentMarried + line.MNSCOPE.disabled
+      + line.MNSCOPE.amt + line.MNSCOPE.military + line.MNSCOPE.niit, 0)
+  MNSCOPE.additions:
+    label: Other Minnesota additions (R-MN1)
+    formula: >-
+      if(answer.mnOtherAdditions,
+      unsupported("You have a Minnesota addition to income Taxi doesn't work out (on Schedule M1M, lines 3 to 9, or Schedule M1MB), so Taxi doesn't prepare your Minnesota Form M1"), 0)
+      + if(line.MN.joint == 1, if(spouse.answer.mnOtherAdditions,
+      unsupported("Your spouse has a Minnesota addition to income Taxi doesn't work out (on Schedule M1M, lines 3 to 9, or Schedule M1MB), so Taxi doesn't prepare your Minnesota Form M1"), 0), 0)
+    source: "[M1M] lines 3 to 9 and 11; [M1MB]; [M1529] lines 7 to 15 (the recapture); [M1-I] p. 16 (M1HOME and M1LS on line 14a)"
+  MNSCOPE.subtractions:
+    label: Other Minnesota subtractions (R-MN2)
+    formula: >-
+      if(answer.mnOtherSubtractions,
+      unsupported("You have a Minnesota subtraction from income Taxi doesn't work out (on Schedule M1M or Schedule M1MB), so Taxi doesn't prepare your Minnesota Form M1"), 0)
+      + if(line.MN.joint == 1, if(spouse.answer.mnOtherSubtractions,
+      unsupported("Your spouse has a Minnesota subtraction from income Taxi doesn't work out (on Schedule M1M or Schedule M1MB), so Taxi doesn't prepare your Minnesota Form M1"), 0), 0)
+    source: "[M1M] lines 19 to 21, 24 to 26, 28 to 30 and 32 to 42"
+  MNSCOPE.credits:
+    label: Other Minnesota credits (R-MN3)
+    formula: >-
+      if(answer.mnOtherCredits,
+      unsupported("You claim a Minnesota credit Taxi doesn't work out (on Schedule M1C lines 5 to 18, or Schedule M1REF lines 6 to 13), so Taxi doesn't prepare your Minnesota Form M1"), 0)
+      + if(line.MN.joint == 1, if(spouse.answer.mnOtherCredits,
+      unsupported("Your spouse claims a Minnesota credit Taxi doesn't work out (on Schedule M1C lines 5 to 18, or Schedule M1REF lines 6 to 13), so Taxi doesn't prepare your Minnesota Form M1"), 0), 0)
+    source: "[M1C]; [M1REF]; [M1MTC]"
+  MNSCOPE.deductions:
+    label: Minnesota itemized deductions Taxi doesn't work out (R-MN4)
+    # Asked of someone who has itemized deductions (hasItemized).
+    formula: >-
+      if(answer.hasItemized, if(answer.mnOtherDeductions,
+      unsupported("You have a Minnesota itemized deduction Taxi doesn't work out (investment interest, a gift carryover, casualty losses on Schedule M1CAT, employee expenses on Schedule M1UE, or other miscellaneous deductions), so Taxi doesn't prepare your Minnesota Form M1"), 0), 0)
+      + if(line.MN.joint == 1, if(spouse.answer.hasItemized, if(spouse.answer.mnOtherDeductions,
+      unsupported("Your spouse has a Minnesota itemized deduction Taxi doesn't work out (investment interest, a gift carryover, casualty losses on Schedule M1CAT, employee expenses on Schedule M1UE, or other miscellaneous deductions), so Taxi doesn't prepare your Minnesota Form M1"), 0), 0), 0)
+    source: "[M1SA] lines 13, 17 and 22 to 26"
+  MNSCOPE.advance:
+    label: Advance payments of the Minnesota child tax credit (R-MN5)
+    formula: >-
+      if(answer.mnAdvanceCtc,
+      unsupported("You received advance payments of your {year} Minnesota child tax credit: Taxi doesn't reconcile them on Schedule M1CWFC (lines A to C and 17 to 27), so Taxi doesn't prepare your Minnesota Form M1"), 0)
+      + if(line.MN.joint == 1, if(spouse.answer.mnAdvanceCtc,
+      unsupported("Your spouse received advance payments of the {year} Minnesota child tax credit: Taxi doesn't reconcile them on Schedule M1CWFC (lines A to C and 17 to 27), so Taxi doesn't prepare your Minnesota Form M1"), 0), 0)
+    source: "[M1CWFC] pp. 1-2 and 4-6; [M1] line 14b"
+  MNSCOPE.canada:
+    label: Income a Canadian province or territory taxed (R-MN6)
+    # Asked of someone with Canadian income.
+    formula: >-
+      if(line.US.ownCanadianWages + line.US.ownCanadianInterest + line.US.ownCanadianDividends > 0, if(answer.mnCanadaProvinceTax,
+      unsupported("A Canadian province or territory taxed some of your income: Minnesota gives a credit for it on Schedule M1CR, which Taxi doesn't prepare"), 0), 0)
+      + if(line.MN.joint == 1, if(spouse.line.US.ownCanadianWages + spouse.line.US.ownCanadianInterest + spouse.line.US.ownCanadianDividends > 0,
+      if(spouse.answer.mnCanadaProvinceTax,
+      unsupported("A Canadian province or territory taxed some of your spouse's income: Minnesota gives a credit for it on Schedule M1CR, which Taxi doesn't prepare"), 0), 0), 0)
+    source: "[M1C] p. 2, line 3: \"A Canadian province or territory and the District of Columbia are considered states\""
+  MNSCOPE.rent:
+    label: A renter's credit Taxi doesn't work out (R-MN7)
+    formula: >-
+      if(line.MN.renter == 1, if(answer.mnRentSpecial,
+      unsupported("Your renter's credit needs a part of Schedule M1RENT Taxi doesn't work out (rent paid by Medical Assistance on line A of your CRP, a care facility, or spouses who didn't share one rental unit), so Taxi doesn't prepare your Minnesota Form M1"), 0), 0)
+    source: "[M1RENT] pp. 2-4, lines 14 to 17"
+  # A married person's renter's credit on a return that isn't joint: the household income of spouses who lived together
+  # counts both incomes on one claim (SUG-9743 §2), and Taxi has neither the spouse's income nor whether they lived apart.
+  MNSCOPE.rentMarried:
+    label: A married person's renter's credit on a return that isn't joint
+    formula: >-
+      if(line.MN.renter == 1 and line.MN.joint == 0 and family.maritalStatus == "married",
+      unsupported("Married and not filing jointly, your renter's credit (Schedule M1RENT) may have to count your spouse's income in your household income, which Taxi doesn't work out, so Taxi doesn't prepare your Minnesota Form M1"), 0)
+    source: "[M1RENT] and [M1-I] p. 19: spouses who lived together all year make one claim, with both incomes (SUG-9743 §2)"
+  # Schedule M1R's limit: where its lines reach 0, twice line 1 plus line 10 ($33,700 single, $38,500 joint with one
+  # qualifying, $42,000 with both, $21,000 separate). Asked of someone under 65 under that AGI.
+  MN.m1rLimit:
+    label: AGI from which Schedule M1R gives no subtraction, for the filing status
+    formula: >-
+      if(line.MN.joint == 1, 2 * param.mnM1rJoint + if(line.MN.seniors + if(answer.mnDisabled, 1, 0) + if(spouse.answer.mnDisabled, 1, 0) >= 2,
+      param.mnM1rFloorBoth, param.mnM1rFloor), if(line.US.separate == 1, 2 * param.mnM1rSeparate + param.mnM1rFloorSeparate,
+      2 * param.mnM1rSingle + param.mnM1rFloor))
+    source: "[M1R] p. 1: AGI under $33,700 single, head of household and qualifying surviving spouse, $42,000 joint with both qualifying, $38,500 with one, $21,000 separate"
+  MNSCOPE.disabled:
+    label: Schedule M1R's subtraction for someone under 65 who is disabled (R-MN8)
+    formula: >-
+      if(line.MN.return == 1 and line.MN.senior == 0 and line.MN1.1 < line.MN.m1rLimit, if(answer.mnDisabled,
+      unsupported("Schedule M1R may give a subtraction to someone under 65 who is permanently and totally disabled and receives federally taxable disability income, which Taxi doesn't work out"), 0), 0)
+      + if(line.MN.joint == 1, if(spouse.line.MN.senior == 0 and line.MN1.1 < line.MN.m1rLimit, if(spouse.answer.mnDisabled,
+      unsupported("Schedule M1R may give a subtraction to your spouse, under 65 and permanently and totally disabled with federally taxable disability income, which Taxi doesn't work out"), 0), 0), 0)
+    source: "[M1R] lines 2 and 3, p. 2"
+  MNSCOPE.amt:
+    label: Private activity bond interest with other states' bond interest (R-MN9)
+    formula: >-
+      if(line.MNMT.2 > 0 and line.MNM.1 + line.MNM.2 > 0,
+      unsupported("You have private activity bond interest and other states' bond interest: Taxi doesn't split them for Minnesota's alternative minimum tax (Schedule M1MT, line 5)"), 0)
+    source: "[M1MT] p. 2, Worksheet for Line 5"
+  MNSCOPE.military:
+    label: The military retirement subtraction or the credit for past military service (R-MN10)
+    formula: >-
+      if(line.MNM.27 > 0 and line.MN1.1 < param.mnPastMilitaryLimit,
+      if(answer.mnPastMilitary or (line.MN.joint == 1 and spouse.answer.mnPastMilitary),
+      unsupported("You can claim Minnesota's subtraction for military retirement pay or the credit for past military service, not both: Taxi doesn't compare them"), 0), 0)
+    source: "[M1C] p. 2, line 4; [M1M] p. 8, line 27"
+  MNSCOPE.niit:
+    label: Minnesota's net investment income tax (R-MN11)
+    formula: >-
+      if(line.F8960.12 > param.mnNiitLimit,
+      unsupported("Your net investment income is over ${param.mnNiitLimit}: Minnesota's net investment income tax (Schedule NIIT) isn't worked out by Taxi"), 0)
+    source: "[M1-I] pp. 16-17, line 14a"

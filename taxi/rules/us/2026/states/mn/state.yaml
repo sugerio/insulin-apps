@@ -1,0 +1,136 @@
+# Minnesota's 2026 full-year resident return, Form M1 and its schedules (Figures: Minnesota 2026 resident return (Form
+# M1), SUG-9743; Build SUG-6875). Form M1 starts from federal adjusted gross income (Form 1040 line 11a), adds and
+# subtracts Schedule M1M's items, takes Minnesota's standard deduction or Schedule M1SA's itemized deductions and the
+# dependent exemptions, and taxes the rest at four graduated rates, with Minnesota's alternative minimum tax (Schedule
+# M1MT); then the nonrefundable credits (Schedule M1C) and the refundable ones (Schedule M1REF). Illinois's and
+# Wisconsin's "from federal AGI, then additions and subtractions" shape. Minnesota follows the Internal Revenue Code as
+# amended through May 1, 2026 ([M1-I] p. 4); in Taxi's scope, Schedule M1NC (later federal law) is always empty (SUG-9743
+# §3.6).
+#
+# The federal lines it reads: Form 1040 lines 1z, 2a, 2b, 3b, 4b, 5b, 6a, 6b, 7a, 9, 11a and 15; Schedule 1 lines 21 and
+# 26; Schedule A lines 1, 5b, 5c, 8a, 11 and 12; Schedule C line 31 and Schedule SE line 13; Form 6251 line 2g; Form 2441
+# lines 3 to 5; Form 8960 line 12; whether someone can be claimed (US.claimable), earned income (US.earnedIncome,
+# US.dependentEarned), each person's wages and taxable IRA and pension amounts, and the person's own Forms 1099-INT (boxes
+# 3 and 8), 1099-DIV (box 12) and SSA-1099 (box 5), with the state tax withheld for Minnesota (ST.ownWithheld).
+#
+# Taxi doesn't fill in Minnesota's forms (Taxi Lead on SUG-6875, 2026-12-26: Chengjun Yuan's decision on SUG-10770, card
+# c2f39cee, from SUG-10763 §11.1). DOR's Software Providers page says "If you provide tax preparation software for …
+# Individual Income Tax, you must submit a Letter of Intent to register your software". Chengjun Yuan's rule: where an
+# agency's rule reaches any software, Taxi doesn't draw on its form until the agency answers (Taxi's letter, SUG-10856).
+# Until then Taxi lists each entry for the person to type into DOR's own fill-in forms, as for Revenu Québec; Finish's
+# text (finish) and the worksheet's (mail, said once, joint or not) end with the sentence that says so
+# (test/support/state-list.ts). The list writes Form M1's amounts in whole dollars, with a minus sign and no commas, and
+# names in capitals (forms.yaml; SUG-10763 §11.5).
+#
+# The short names in a source are these documents (read 2026-12-25 by Taxi Tax Analyst, the December 2026 editions, from
+# DOR's 2026 forms index, https://www.revenue.state.mn.us/form-search?search_text=&field_tax_type=106&field_tax_year=12936;
+# each under https://www.revenue.state.mn.us/sites/default/files/2026-12/):
+#   M1: 2026 Form M1, Individual Income Tax, m1-26_1.pdf
+#   M1-I: 2026 Minnesota Individual Income Tax Forms and Instructions, m1-inst-26_1.pdf ("last updated on 12/1/2026"),
+#     pages as printed
+#   M1M, M1SA (Rev. 12/26), M1MT, M1C, M1MA, M1LTI, M1SLC, M1529, M1REF, M1CD, M1CWFC, M1DQC, M1ED, M1RENT, M1PSC, M1R,
+#     M1QPEN, M1W, M1NC: each 2026 schedule with its instructions (m1m-26_0.pdf, m1sa-26_0.pdf, m1mt-26.pdf, m1c-26_0.pdf,
+#     m1ma-26.pdf, m1lti-26.pdf, m1slc-26.pdf, m1529-26.pdf, m1ref-26.pdf, m1cd-26.pdf, m1cwfc-26_1.pdf, m1dqc-26.pdf,
+#     m1ed-26.pdf, m1rent-26.pdf, m1psc-26.pdf, m1r-26.pdf, m1qpen-26.pdf, m1w-26.pdf, m1nc-26_2.pdf)
+#   PR: DOR press release, "Minnesota income tax brackets, standard deduction and dependent exemption amounts for tax year
+#     2026", December 16, 2025
+states:
+  MN:
+    name: Minnesota
+    files: MN.files
+    form: Form M1
+    partYearForm: Form M1 with Schedule M1NR
+    credit: Schedule M1CR (Schedule M1C, line 3), or Schedule M1RCR for Wisconsin
+    agency: Minnesota Department of Revenue
+    site: revenue.state.mn.us
+    joint: MN.joint
+    required: MN.required
+    # Federal AGI, the additions, the deduction, the exemptions, the subtractions, Minnesota taxable income, the tax, the
+    # alternative minimum tax, the credits, total payments and the balance (SUG-9743 §13), on the return of a Minnesota
+    # resident (the person preparing's on a joint return).
+    result: [MN1.1, MN1.2, MN1.4, MN1.5, MN1.7, MN1.9, MN1.10, MN1.11, MN1.16, MN1.22, MN1.23, MN1.24, MN1.26]
+    resultWhen:
+      MN1.1: &minnesotaReturn "line.MN.return == 1"
+      MN1.2: *minnesotaReturn
+      MN1.4: *minnesotaReturn
+      MN1.5: *minnesotaReturn
+      MN1.7: *minnesotaReturn
+      MN1.9: *minnesotaReturn
+      MN1.10: *minnesotaReturn
+      MN1.11: *minnesotaReturn
+      MN1.16: *minnesotaReturn
+      MN1.22: *minnesotaReturn
+      MN1.23: *minnesotaReturn
+      MN1.24: *minnesotaReturn
+      MN1.26: *minnesotaReturn
+    balance: { refund: MN1.24, owing: MN1.26 }
+    outcome: MN.outcome
+    worksheet: [MN1.3, MN1.4, MN1.5, MN1.7, MN1.9, MN1.10, MN1.11, MN1.15, MN1.16, MN1.22, MN1.23]
+    # How to file it (finish) is said once every form is out; what Taxi doesn't ask about or work out (disclosures) after
+    # it, and alone while a form isn't out (SUG-10200).
+    finish: >-
+      After them comes Minnesota's Form M1, with the schedules your return uses, filed with the Minnesota Department of
+      Revenue apart from the federal return (the worksheet gives the address). Until the Minnesota Department of Revenue
+      says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into
+      the Department's own fill-in forms from revenue.state.mn.us, then print, sign and mail those forms, not Taxi's list.
+    # SUG-9743 §7 and §8: what Taxi doesn't ask about or work out.
+    disclosures: >-
+      Taxi doesn't ask about a donation to the Nongame Wildlife Fund (Form M1, line 18) or about applying a refund to
+      {nextYear}'s estimated tax (line 30): you can add them on the form yourself. It doesn't work out Schedule M15's
+      penalty for underpaying estimated tax, or make the election for advance payments of your {nextYear} child tax
+      credit. Homeowners may claim a property tax refund on Form M1PR, which Taxi doesn't prepare.
+    # What the person types in that Taxi doesn't store (SUG-9743 §9; SUG-10763 §11.5): the fill-in forms need the name,
+    # SSN and address, and Schedule M1W each employer's Minnesota tax ID (W-2 box 15), which Taxi keeps only as the state.
+    toDo:
+      alone: >-
+        Minnesota: Form M1 and its schedules come after the federal forms, as a list of what to type into the Minnesota
+        Department of Revenue's fill-in forms. Also type in what Taxi doesn't have: your name, Social Security number (or
+        ITIN) and address, your dependents' Social Security numbers on Schedule M1DQC, each employer's or payer's
+        Minnesota tax ID on Schedule M1W (box 15 of each W-2), and your bank account for a direct deposit, if you want
+        one; then print the forms in black ink and sign Form M1. Include a complete copy of your federal return, and the
+        W-2s and 1099s that show Minnesota tax withheld.
+      joint: >-
+        Minnesota: Form M1 and its schedules come after the federal forms, as a list of what to type into the Minnesota
+        Department of Revenue's fill-in forms. Also type in what Taxi doesn't have: your names, Social Security numbers
+        (or ITINs) and address, your dependents' Social Security numbers on Schedule M1DQC, each employer's or payer's
+        Minnesota tax ID on Schedule M1W (box 15 of each W-2), and your bank account for a direct deposit, if you want
+        one; then print the forms in black ink and sign Form M1 (both of you). Include a complete copy of your federal
+        return, and the W-2s and 1099s that show Minnesota tax withheld.
+    notes:
+      # [M1RENT] p. 1: "You must include your CRP(s) with your return" ([M1-I] p. 19).
+      - line: MN.rentNote
+        text: >-
+          Include each Certificate of Rent Paid (CRP) your landlord gave you with Schedule M1RENT.
+      # [M1PSC] lines 5 and 6; [M1-I] p. 19.
+      - line: MN.stillbirthNote
+        text: >-
+          On Schedule M1PSC, type each Certificate of Birth Resulting in Stillbirth's state file number and document
+          control number, which Taxi doesn't ask for.
+      # [M1MT] p. 2: "Include a copy of federal Form 6251, Part I" with Schedule M1MT.
+      - line: MN.amtNote
+        text: Include a copy of Part I of your federal Form 6251 with Schedule M1MT.
+      # SUG-9743 §1: the filing requirement.
+      - line: MN.notRequired
+        text: >-
+          You may not have to file a Minnesota return, but you get your Minnesota withholding back, and Minnesota's
+          refundable credits, only by filing one.
+    # [M1] p. 2; [M1-I] pp. 10, 21 and 22: the one address, a payment sent apart, the due date and the paperclip.
+    mail: >-
+      Mail Form M1 and its schedules by April 15, {nextYear}, whether you have a refund, a payment or neither, to
+      Minnesota Individual Income Tax, Mail Station 0010, 600 N. Robert St., St. Paul, MN 55146-0010. Do not staple or
+      tape anything to your return. Use a paperclip. To pay the amount on line 26, pay online at www.revenue.state.mn.us
+      or send a check with a voucher from the Department's Payment Voucher System, apart from the return, by April 15,
+      {nextYear}. An extension to October 15, {nextYear} is automatic for filing, not for paying. Type into the fill-in
+      forms what the list doesn't have, and print them in black ink. Until the Minnesota Department of Revenue says
+      whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the
+      Department's own fill-in forms from revenue.state.mn.us, then print, sign and mail those forms, not Taxi's list.
+
+# What a Minnesota return may need that Taxi doesn't prepare, on Finish and the worksheet.
+formsToAdd:
+  # [M1-I] p. 21, line 27, and p. 22: a penalty for underpaying estimated tax when line 26 is $500 or more (SUG-9743 §7).
+  M15:
+    form: Schedule M15, Underpayment of Estimated Income Tax
+    why: >-
+      because you owe ${param.mnPenaltyNotice} or more of Minnesota tax, so you may owe a penalty for underpaying
+      Minnesota estimated tax: figure it on Schedule M15 and add it to Form M1, line 27. Taxi doesn't prepare Schedule M15
+    applies: "line.MN.return == 1 and line.MN1.26 >= param.mnPenaltyNotice"

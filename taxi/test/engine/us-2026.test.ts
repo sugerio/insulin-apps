@@ -2339,7 +2339,7 @@ describe("The Code's married amounts for a married head of household through a n
       const help = ruleSet.questions.get("livedApartLastSixMonths")!.help ?? "";
       expect(help).not.toMatch(/education/);
       expect(help).toContain(
-        "Filing separately, it can make you considered unmarried, so head of household with a child of yours who lived with you; it also decides the earned income credit and the credit for child care. As head of household, it decides the deductions for seniors, tips and overtime, which a married person takes only on a joint return, and whether married filing separately's limits apply to you: on state and local taxes, capital losses, mortgage debt and, from 2026, mortgage insurance, and on the AMT's 26% band.",
+        "Filing separately, it can make you considered unmarried, so head of household with a child of yours who lived with you; it also decides the earned income credit and the credit for child care. As head of household, it decides the deductions for seniors, tips and overtime, which a married person takes only on a joint return, and whether married filing separately's limits apply to you: on state and local taxes, capital losses, mortgage debt and, from 2026, mortgage insurance, and on the AMT's 26% band; in New York, whether you may itemize without your spouse.",
       );
       for (const [reader, words] of Object.entries(named)) expect(help, reader).toContain(words);
     }

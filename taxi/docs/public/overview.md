@@ -887,8 +887,15 @@ where in New York you lived.
   as 0). Counting an in-plan Roth rollover in such a plan there, and keeping such a plan's employer contributions made
   Roth taxed, is Taxi's reading: New York hasn't ruled on either.
 - The New York standard deduction ($8,000, $16,050 jointly, $11,200 as head of household, $3,100 for someone another
-  person can claim), or Form IT-196 itemized deductions when they are larger, whatever the federal return does (filing
-  separately with both New York returns here, both of you itemize or neither does, whichever costs the two of you less). Form
+  person can claim), or Form IT-196 itemized deductions when they are larger, whatever the federal return does. A
+  husband and wife both required to file New York returns may itemize only if both do, unless one of them is a head of
+  household considered unmarried under IRC 7703(b) (they lived apart from the other for the last 6 months of the year
+  and paid over half the cost of the home their child lived in): then each takes the larger. Otherwise, filing
+  separately with both New York returns here, both of you itemize or neither does, whichever costs the two of you less;
+  a head of household married to a nonresident alien whose spouse's return isn't here and whose Form IT-196 is larger is
+  asked on Deductions whether the spouse is required to file a New York return, and whether they itemize on it, and
+  takes the New York standard deduction only when the spouse is required to file and takes it there; filing separately
+  with only your return here, the New York return itemizes when your federal return does. Form
   IT-196 has no limit on property taxes, leaves out income taxes, uses a floor of 10% of federal AGI for medical expenses
   (0 at an AGI of zero or less), and is limited at a high income. Taxi doesn't work out gifts to charity over 50% of
   federal AGI: it says so (at an AGI of zero or less, for any gift). Each dependent gives a $1,000 exemption.
@@ -902,7 +909,8 @@ where in New York you lived.
   number for you or your spouse, when it says to claim the credit on an amended return once you have one; not worked out
   for a qualifying person with an ATIN); the college tuition credit (Form IT-272, on
   undergraduate tuition at an approved college, university or occupational school, less financial aid, an employer's
-  reimbursement and refunds); the
+  reimbursement and refunds, up to $10,000 for each student: you, your spouse and each dependent you claim; married and
+  not filing jointly, Credits asks what you paid for your spouse's courses, and the return counts only what you paid); the
   New York City school tax credits; and the New York City income tax elimination credit (Form IT-270).
 - The MCTMT for net earnings from self-employment over $50,000 in New York City or the seven counties near it (over
   $150,000 in each zone from 2026).
@@ -937,6 +945,14 @@ York return with a W-2 or 1099-R that has cents before this changed, print it ag
 
 If you already mailed it and lines 72 to 80 of the new print differ from the return you mailed, New York corrects a
 return already filed with Form IT-201-X, the amended resident return, which Taxi doesn't prepare.
+
+**A New York return of a married person not filing jointly, printed earlier.** Taxi used to leave out of the college
+tuition credit what a married person filing separately, or as a head of household, paid for the spouse's courses, and a
+married head of household's New York return itemized whatever the spouse did. If you printed such a 2025 or 2026 New
+York return before this changed, answer the new questions (Credits, and Deductions when you itemize) and print it again:
+line 68 and the refund can be higher, or line 34 the standard deduction, with the tax and the refund or amount owed after
+it. If you already mailed it and they differ, a return already filed is corrected with Form IT-201-X, which Taxi doesn't
+prepare.
 
 Taxi also used to add New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC to line 72, whether or not any amount
 had cents. It no longer does, and such a return isn't printed: Taxi says so instead. If a 2025 New York return you

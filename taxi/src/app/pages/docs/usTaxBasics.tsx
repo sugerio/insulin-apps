@@ -1060,6 +1060,30 @@ export const usTaxBasics: DocTopic = {
             even with no tax to pay.
           </p>
           <p>
+            Instead of the standard deduction, a New York return can itemize on Form IT-196 when that is more, whatever the federal return does.
+            But a husband and wife who are both required to file New York returns, filing them separately or as a head of household, may itemize
+            only if both of them do, unless one of them is a head of household considered unmarried under IRC 7703(b) (they lived apart from the
+            other for the last 6 months of the year and paid over half the cost of the home their child lived in): then each takes the larger. The
+            college tuition credit (Form IT-272) is 4% of the undergraduate tuition paid for each student (you, your spouse and each dependent you
+            claim), up to $10,000 a student, or the tuition up to $200 when the total is under $5,000; it is paid even with no tax to pay. On a
+            separate return, it counts only the tuition you paid, for yourself, your spouse or a dependent you claim.
+          </p>
+          <InApp>
+            Married and not filing jointly, Credits asks the tuition you paid for your spouse's courses (0 until you answer it). A head of
+            household married to a nonresident alien, not considered unmarried under IRC 7703(b), whose New York itemized deductions are more
+            than the standard deduction, and whose spouse's return isn't prepared here, is asked on Deductions whether the spouse is required to
+            file a New York return, and whether they itemize on it: if they take the standard deduction, so does your New York return. Filing
+            separately with both returns prepared here and both of you in New York, unless either of you is considered unmarried under IRC
+            7703(b), both itemize or neither does, whichever costs the two of you less.
+          </InApp>
+          <InApp>
+            Taxi used to leave out of the college tuition credit what a married person not filing jointly paid for the spouse's courses, and a
+            married head of household's New York return itemized whatever the spouse did. If you printed such a 2025 or 2026 New York return
+            before this changed, answer the new questions and print it again: line 68 and the refund can be higher, or line 34 the standard
+            deduction, with the tax and the refund or amount owed after it. If you already mailed it and they differ, New York corrects a return
+            already filed with Form IT-201-X, the amended resident return, which Taxi doesn't prepare.
+          </InApp>
+          <p>
             Each W-2 goes on Form IT-2 with the return, instead of the W-2 itself, and each 1099-R with New York tax withheld on Form IT-1099-R,
             every amount in whole dollars: cents under 50 left out, 50 cents or more rounded up. The New York State, New York City and Yonkers tax
             withheld (lines 72 to 74) are the totals of those entries, and of the tax withheld on any Forms 1099-G and W-2G, which Taxi doesn't

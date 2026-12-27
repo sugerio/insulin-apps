@@ -8,8 +8,8 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 // The care credit's shared rules after incident SUG-8918 (C1, C4 and C6; SUG-8922): the number each qualifying person
 // needs, a student spouse's 5 months and the under-13 test at the year's end, in what the golden cases don't show: the
 // notes on Finish, New York's number to come, an answer from before to the question the month counts replace, and the
-// January 1 birthday in 2025 too. The amounts are the golden cases' (test/golden/us-2026/care-*.json, ny-care-*.json and
-// ca-care-*.json, from SUG-9236 and SUG-9806).
+// January 1 birthday in 2025 too. The amounts are the golden cases' (test/golden/us-2026/care-*.json, ny-care-*.json,
+// ny-nyc-hoh-care-*.json and ca-care-*.json, from SUG-9236, SUG-9806 and SUG-10862).
 
 const rules2025 = rulesFor("us", 2025)!;
 const rules = rulesFor("us", 2026)!;
@@ -74,30 +74,72 @@ describe("the care credit's numbers, months and ages (incident SUG-8918)", () =>
     expect(line(child, "F1040.34")).toBe("212");
   });
 
-  it("give no New York credit, and say why, while an ITIN is to come, and none without the filers' numbers", () => {
+  it("give New York's 2026 credit whatever your and your spouse's numbers, and none, saying why, while a qualifying individual's ITIN is to come", () => {
+    const newYork = (notes: string[]) => care(notes).filter((note) => note.startsWith("New York's"));
+    const PENDING =
+      "New York's credit for child and dependent care needs the social security number or ITIN of each qualifying individual on Form IT-216, and an ITIN applied for with this return isn't issued yet, so Taxi leaves Form IT-216 out. If it won't come by the due date, file this New York return without it and claim the credit on an amended return once the number comes, or extend the New York return with Form IT-370 and, once it comes, answer that you have it and print the return again (Tax Law 606(c-2)(4); Form IT-216, line 1, column E)";
     // ny-care-child-atin's household, with the child's ITIN: New York counts it.
     const itin = withTin(golden("ny-care-child-atin"), "itin");
+    expect(line(itin, "IT216.14")).not.toBeNull();
     expect(line(itin, "IT216.14")).not.toBe("0");
+    expect(unhandled(itin)).toEqual([]);
     // Renewed with the return: issued, so the same.
-    expect(line(withTin(golden("ny-care-child-atin"), "renewing"), "IT216.14")).toBe(line(itin, "IT216.14"));
+    const renewing = withTin(golden("ny-care-child-atin"), "renewing");
+    expect(line(renewing, "IT216.14")).toBe(line(itin, "IT216.14"));
+    expect(unhandled(renewing)).toEqual([]);
     // Applied for with the return: on federal line 2, but no New York credit and no IT-216 (Tax Law 606(c-2)(4)).
     const applying = withTin(golden("ny-care-child-atin"), "applying");
     expect([line(applying, "F2441.2"), line(applying, "S3.2"), line(applying, "IT216.14"), line(applying, "IT201.64")]).toEqual(["1", "1110", "0", "0"]);
     expect(unhandled(applying)).toEqual([]);
     expect(care(finish(applying))).toEqual([
       "The credit for child and dependent care expenses on this return counts Ivo Quill once the IRS issues the ITIN and enters it on the return",
-      "New York's credit for child and dependent care needs the social security number or ITIN of you, your spouse on a joint return and each qualifying individual on Form IT-216, and an ITIN applied for with this return isn't issued yet, so Taxi leaves Form IT-216 out. If it won't come by the due date, file this New York return without it and claim the credit on an amended return once the number comes, or extend the New York return with Form IT-370 and, once it comes, answer that you have it and print the return again (Tax Law 606(c-2)(4); Form IT-216, line 1, column E)",
+      PENDING,
     ]);
-    // The filer with no number, nor one applied for: no New York credit; the federal one has no such condition.
-    const filer = { ...itin, answers: { ...itin.answers, p1: { ...itin.answers.p1, hasValidSSN: false, tin: "none" } } };
-    expect([line(filer, "S3.2"), line(filer, "IT216.14")]).toEqual(["1110", "0"]);
-    expect(care(finish(filer))).toContain(
-      "New York's credit for child and dependent care needs your social security number or ITIN, and your spouse's on a joint return: without one, Taxi leaves the credit out of your New York return. Once you have it, you can claim the credit on an amended New York return",
-    );
-    // The filer's ITIN applied for: the note on the number to come.
-    const filerApplying = { ...itin, answers: { ...itin.answers, p1: { ...itin.answers.p1, hasValidSSN: false, tin: "applying" } } };
-    expect(line(filerApplying, "IT216.14")).toBe("0");
-    expect(care(finish(filerApplying)).some((note) => note.startsWith("New York's credit for child and dependent care needs the social security number or ITIN of you"))).toBe(true);
+    // An ATIN: refused, with no note on a number to come.
+    expect(line(golden("ny-care-child-atin"), "IT216.14")).toBeNull();
+    expect(newYork(finish(golden("ny-care-child-atin")))).toEqual([]);
+    // From 2026 the filer's and the joint spouse's own numbers don't change the credit, and no New York note names them
+    // (Chengjun Yuan's answer on SUG-10487): the golden cases' amounts, with or without a number.
+    for (const [name, base] of [
+      ["ny-nyc-hoh-care-filer-itin-applying", "ny-nyc-hoh-care"],
+      ["ny-nyc-hoh-care-filer-no-tin", "ny-nyc-hoh-care"],
+      ["ny-care-credit-2026-joint-spouse-itin-applying", "ny-care-credit-2026-joint"],
+      ["ny-care-credit-2026-joint-spouse-no-tin", "ny-care-credit-2026-joint"],
+    ] as const) {
+      expect(["IT216.14", "IT216.24", "IT201.64"].map((id) => line(golden(name), id)), name).toEqual(["IT216.14", "IT216.24", "IT201.64"].map((id) => line(golden(base), id)));
+      expect(newYork(finish(golden(name))), name).toEqual([]);
+      expect(unhandled(golden(name)), name).toEqual([]);
+    }
+    // A child's ITIN applied for still gives 0, with the note, beside a filer with no number too.
+    const both = golden("ny-nyc-hoh-care-filer-no-tin-child-itin-applying");
+    expect([line(both, "IT216.14"), line(both, "IT216.24"), line(both, "IT201.64")]).toEqual(["0", "0", "0"]);
+    expect(newYork(finish(both))).toEqual([PENDING]);
+    // Line 1 lists each qualifying individual, care paid or not: a child with no care and an ITIN applied for still gives 0.
+    const noCare = golden("ny-care-credit-2026-joint");
+    noCare.family.dependants[1]!.answers = { ...noCare.family.dependants[1]!.answers, hasSSN: false, dependantTin: "applying", careExpenses: "0", careAccountPaid: "0" };
+    expect([line(noCare, "IT216.1"), line(noCare, "IT216.14")]).toEqual(["2", "0"]);
+    expect(newYork(finish(noCare))).toEqual([PENDING]);
+    // Only where the number is all the credit waits for (SUG-10540's L2, SUG-10862): with it, the credit would be $80 here...
+    expect(newYork(finish(golden("ny-care-credit-over-750000-child-itin-applying")))).toEqual([PENDING]);
+    // ...but not where it would be 0 with the number too: line 15's reduction takes all of line 11's $120 at $756,000,
+    const reduced = withTin(golden("ny-care-credit-reduced-to-zero"), "applying");
+    expect([line(reduced, "NYS.careWithNumbers"), line(reduced, "IT216.14")]).toEqual(["0", "0"]);
+    expect(newYork(finish(reduced))).toEqual([]);
+    // a spouse who earned nothing leaves line 5 at 0 ("stop", IT-216-I (2026), Line 5),
+    const student = withTin(golden("ny-care-student-spouse-3-months"), "applying");
+    expect([line(student, "NYS.careEarned"), line(student, "IT216.14")]).toEqual(["0", "0"]);
+    expect(newYork(finish(student))).toEqual([]);
+    // beside an ATIN's refusal, where nothing of New York's prints,
+    const atin = withTin(golden("ny-care-credit-2026-joint"), "atin");
+    atin.family.dependants[1]!.answers = { ...atin.family.dependants[1]!.answers, hasSSN: false, dependantTin: "applying" };
+    expect(unhandled(atin)).toHaveLength(1);
+    expect(newYork(finish(atin))).toEqual([]);
+    // nor where something else stops the New York return (NYSCOPE.return): here a qualifying relative under 13.
+    const refused = golden("ny-care-qualifying-relative-under-13-refused");
+    refused.family.dependants.push({ ...golden("ny-care-credit-over-750000").family.dependants[0]!, id: "d2" });
+    refused.family.dependants[1]!.answers = { ...refused.family.dependants[1]!.answers, hasSSN: false, dependantTin: "applying" };
+    expect(unhandled(refused)).toHaveLength(1);
+    expect(newYork(finish(refused))).toEqual([]);
   });
 
   it("give no New York credit for 2025 either while an ITIN is to come, nor without the filers' numbers, on 2025's IT-216", () => {

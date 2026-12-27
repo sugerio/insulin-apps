@@ -86,7 +86,7 @@ lines:
     source: "[M1M] p. 7, line 22: federal active-duty military pay of a Minnesota resident, as federally taxable (at most the person's W-2 wages)"
   MN.ownGuardPay:
     label: This person's National Guard and reserve pay in their W-2 wages
-    formula: "if(line.MN.files == 1 and sum(W2.box1) > 0, min(answer.mnGuardPay, sum(W2.box1) - line.MN.ownMilitaryPay), 0)"
+    formula: "if(line.MN.files == 1 and sum(W2.box1) - line.MN.ownMilitaryPay > 0, min(answer.mnGuardPay, sum(W2.box1) - line.MN.ownMilitaryPay), 0)"
     source: "[M1M] p. 7, line 23: training, drills, state active service, ADOS and AGR pay not on line 22"
   MN.ownRetirementPay:
     label: This person's taxable IRA and pension amounts
@@ -98,7 +98,7 @@ lines:
   MN.ownPublicPension:
     label: This person's taxable qualified public pension for service without social security
     formula: >-
-      if(line.MN.files == 1 and line.MN.ownRetirementPay > 0,
+      if(line.MN.files == 1 and line.MN.ownRetirementPay - line.MN.ownMilitaryRetirement > 0,
       min(answer.mnQualifiedPublicPension, line.MN.ownRetirementPay - line.MN.ownMilitaryRetirement), 0)
     source: "[M1QPEN] line 1 and its Worksheet for Line 1; any part on Schedule M1M line 27 is left out"
   MN.ownEarned:
@@ -996,10 +996,11 @@ lines:
     label: The return can take the child tax credit and working family credit (1 for yes)
     formula: >-
       if(line.MN.return == 0 or line.US.claimable == 1, 0, if(line.US.eicInvestment > param.mnCwfcInvestment, 0,
+      if(answer.qualifyingChildOfOther == "taxpayer", 0,
       if(line.MN.cwfcChildren + line.MN.cwfcOlder == 0 and line.MN.cwfcAge == 0, 0,
-      if(line.US.separate == 1, if(line.MN.cwfcChildren + line.MN.cwfcOlder > 0, line.US.eicSeparated, 0), 1))))
+      if(line.US.separate == 1, if(line.MN.cwfcChildren + line.MN.cwfcOlder > 0, line.US.eicSeparated, 0), 1)))))
     source: >-
-      [M1CWFC] p. 3: not someone else's dependent; investment income of $12,200 or less (the federal earned income
+      [M1CWFC] p. 3: not someone else's dependent or qualifying child (the federal earned income credit's question); investment income of $12,200 or less (the federal earned income
       credit's Step 2); with no qualifying child or older child, you or your spouse 19 to 64 (a full-year resident has a
       main home in the United States); married filing separately, only with a qualifying child who lived with you and
       no shared home for the last six months of {year}, or a legal separation

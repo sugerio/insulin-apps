@@ -81,8 +81,8 @@ lines:
   MN.m1rLimit:
     label: AGI from which Schedule M1R gives no subtraction, for the filing status
     formula: >-
-      if(line.MN.joint == 1, 2 * param.mnM1rJoint + if(line.MN.seniors + if(answer.mnDisabled, 1, 0) + if(spouse.answer.mnDisabled, 1, 0) >= 2,
-      param.mnM1rFloorBoth, param.mnM1rFloor), if(line.US.separate == 1, 2 * param.mnM1rSeparate + param.mnM1rFloorSeparate,
+      if(line.MN.joint == 1, 2 * param.mnM1rJoint + if(if(line.MN.senior == 1, 1, if(answer.mnDisabled, 1, 0))
+      + if(spouse.line.MN.senior == 1, 1, if(spouse.answer.mnDisabled, 1, 0)) >= 2, param.mnM1rFloorBoth, param.mnM1rFloor), if(line.US.separate == 1, 2 * param.mnM1rSeparate + param.mnM1rFloorSeparate,
       2 * param.mnM1rSingle + param.mnM1rFloor))
     source: "[M1R] p. 1: AGI under $33,700 single, head of household and qualifying surviving spouse, $42,000 joint with both qualifying, $38,500 with one, $21,000 separate"
   MNSCOPE.disabled:

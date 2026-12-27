@@ -84,15 +84,17 @@ states:
     toDo:
       alone: >-
         Minnesota: Form M1 and its schedules come after the federal forms, as a list of what to type into the Minnesota
-        Department of Revenue's fill-in forms. Also type in what Taxi doesn't have: your name, Social Security number (or
-        ITIN) and address, your dependents' Social Security numbers on Schedule M1DQC, each employer's or payer's
+        Department of Revenue's fill-in forms. Also type in what Taxi doesn't have: your Social Security number (or ITIN)
+        and address, your name at the top of each schedule, your dependents' Social Security numbers, dates of birth and
+        relationships on Schedule M1DQC, each employer's or payer's
         Minnesota tax ID on Schedule M1W (box 15 of each W-2), and your bank account for a direct deposit, if you want
         one; then print the forms in black ink and sign Form M1. Include a complete copy of your federal return, and the
         W-2s and 1099s that show Minnesota tax withheld.
       joint: >-
         Minnesota: Form M1 and its schedules come after the federal forms, as a list of what to type into the Minnesota
-        Department of Revenue's fill-in forms. Also type in what Taxi doesn't have: your names, Social Security numbers
-        (or ITINs) and address, your dependents' Social Security numbers on Schedule M1DQC, each employer's or payer's
+        Department of Revenue's fill-in forms. Also type in what Taxi doesn't have: your Social Security numbers (or ITINs)
+        and address, your names at the top of each schedule, your dependents' Social Security numbers, dates of birth and
+        relationships on Schedule M1DQC, each employer's or payer's
         Minnesota tax ID on Schedule M1W (box 15 of each W-2), and your bank account for a direct deposit, if you want
         one; then print the forms in black ink and sign Form M1 (both of you). Include a complete copy of your federal
         return, and the W-2s and 1099s that show Minnesota tax withheld.

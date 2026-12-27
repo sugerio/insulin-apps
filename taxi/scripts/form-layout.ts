@@ -180,6 +180,12 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
     line6A: { field: "M1SLCline6a", label: "M1SLCline6a" },
     line10A: { field: "M1SLCline10a", label: "M1SLCline10a" },
     line13A: { field: "M1SLCline13a", label: "M1SLCline13a" },
+    line1B: { field: "M1SLCline1b", label: "M1SLCline1b" },
+    line2B: { field: "M1SLCline2b", label: "M1SLCline2b" },
+    line5B: { field: "M1SLCline5b", label: "M1SLCline5b" },
+    line6B: { field: "M1SLCline6b", label: "M1SLCline6b" },
+    line10B: { field: "M1SLCline10b", label: "M1SLCline10b" },
+    line13B: { field: "M1SLCline13b", label: "M1SLCline13b" },
     "15": { field: "M1SLCline15b", label: "M1SLCline15b" },
   },
   // Schedules M1CWFC and M1QPEN: their lines' boxes aren't set to the right, so each is named as an amount (a count).
@@ -208,6 +214,8 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
     "5": { field: "5", label: "5", amount: true },
     "6": { field: "6", label: "6", amount: true },
     "7": { field: "7", label: "7", count: true },
+    "8": { field: "8b", label: "8b", amount: true },
+    "9": { field: "9", label: "9", amount: true },
     "10": { field: "10", label: "10", amount: true },
   },
   MNED: {

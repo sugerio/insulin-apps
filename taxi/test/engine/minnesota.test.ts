@@ -202,8 +202,10 @@ describe("Minnesota's 2026 Form M1", () => {
 
     it("is the app's: never asked, and an answer given to it is set aside", () => {
       expect(asked(without("mn-joint-children-k12-529"))).not.toContain("mn529Credit");
-      const answered = changed("mn-joint-high-earners-marriage-part2", { answers: { p1: { mn529Credit: true } } });
-      expect(decide(rules, answered).line("p1", "MN529.5").value?.toString()).toBe("0");
+      // Answered "the subtraction" where the credit saves more: the app still claims the credit.
+      const answered = changed("mn-joint-children-k12-529", { answers: { p1: { mn529Credit: false } } });
+      expect(decide(rules, answered).input.answers.p1!.mn529Credit).toBe(true);
+      expect(decide(rules, answered).line("p1", "MN529.5").value?.toString()).toBe("284");
       // No 529 credit for someone who can be claimed as a dependent: the choice isn't read.
       const claimable = changed("mn-dependent-student", { answers: { p1: { mn529Contributions: "1000" } } });
       expect(new Evaluation(rules, claimable).answersRead("p1", "MN.outcome").map((read) => read.question)).not.toContain("mn529Credit");
@@ -304,7 +306,7 @@ describe("Minnesota's 2026 Form M1", () => {
       expect(rowsOf(input, "MNW")).toContainEqual(["Page 1, Line 1, column C, State Wages, column \"first row\"", expect.stringMatching(/^\d+$/)]);
       const dqc = rowsOf(input, "MNDQC");
       expect(dqc).toContainEqual(["Page 1, First name and middle initial, column \"A, Child 1\"", expect.stringMatching(/^[A-Z]+$/)]);
-      expect(dqc.filter(([where]) => where.startsWith("Page 1, Check the box if they are a qualifying child"))).toHaveLength(3);
+      expect(dqc.filter(([where]) => where!.startsWith("Page 1, Check the box if they are a qualifying child"))).toHaveLength(3);
       // The list's page: the US agency's title and intro, and each form's fill-in PDF to open.
       const [sheet, ...others] = byHandSheets(listed, { name: input.people[0]!.name, year: 2026, language: "en" });
       expect(others).toEqual([]);
@@ -314,6 +316,15 @@ describe("Minnesota's 2026 Form M1", () => {
         listed.map((each) => `Fill-in form to open: ${each.form.url}`),
       );
       for (const each of listed) expect(new URL(each.form.url).hostname).toBe("www.revenue.state.mn.us");
+    });
+
+    it("lists Schedule M1MA's Part 2 step by step where the smaller income is $125,000 or more", () => {
+      const rows = rowsOf(golden("mn-joint-high-earners-marriage-part2"), "MNMA");
+      const lines = Object.fromEntries(rows.filter(([where]) => /^Page 1, line \d+$/.test(where!)).map(([where, write]) => [where!.replace("Page 1, line ", ""), write]));
+      expect(Object.keys(lines)).toEqual(expect.arrayContaining(["6", "7", "9", "11", "12", "13", "14", "15", "16", "17", "18", "19"]));
+      expect(lines["19"]).toBe("1096");
+      expect(Number(lines["17"]) - Number(lines["18"])).toBe(1096);
+      expect(lines["11"]).toBe(String(Number(lines["9"]) - 15300));
     });
 
     it("writes amounts in whole dollars, with a minus sign and no commas (SUG-10763 §11.5)", () => {

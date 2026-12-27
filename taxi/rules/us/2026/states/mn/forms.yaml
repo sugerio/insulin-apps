@@ -140,7 +140,8 @@ forms:
       boxes: {}
       columns: {}
   # Schedule M1W, line 1: each Form W-2 with Minnesota tax withheld (box 15 MN), its state wages (column C) and tax
-  # (column D), five to a form; each employer's Minnesota tax ID (column B) and whose W-2 it is (column A) stay for the
+  # (column D), two to a list (the form has five rows; a W-2 the table has no room for goes on another copy, as Finish
+  # says); each employer's Minnesota tax ID (column B) and whose W-2 it is (column A) stay for the
   # person, as the to-do list says.
   MNW:
     title: Schedule M1W, Minnesota Income Tax Withheld
@@ -158,7 +159,7 @@ forms:
       type: W2
       which: { box: "15", is: [MN] }
       spouse: "line.MN.joint == 1"
-      columns: 5
+      columns: 2
       fields:
         wages: { box: "16" }
         withheld: { box: "17" }
@@ -169,9 +170,6 @@ forms:
       columns:
         "1": "first row"
         "2": "second row"
-        "3": "third row"
-        "4": "fourth row"
-        "5": "fifth row"
       notes:
         - "On each row of line 1, also type column A (1 for you, 2 for your spouse) and column B, the employer's Minnesota tax ID from box 15 of the W-2."
   MNC:
@@ -214,6 +212,17 @@ forms:
       "6": line.MNMA.6
       "7": line.MNMA.7
       "8": line.MNMA.8
+      # Part 2 (line 6 of $125,000 or more): the steps MNMA.19 works out, as the form numbers them (line 10, $15,300, is
+      # printed).
+      "9": "if(line.MN.marriageQualifies == 1 and line.MNMA.6 >= param.mnMarriageTable, line.MNMA.6, 0)"
+      "11": &mnmaLine11 "if(line.MN.marriageQualifies == 1 and line.MNMA.6 >= param.mnMarriageTable, line.MNMA.6 - param.mnMarriageStandard, 0)"
+      "12": "if(line.MN.marriageQualifies == 1 and line.MNMA.6 >= param.mnMarriageTable, round(bracket(param.mnRatesSingle, line.MNMA.6 - param.mnMarriageStandard), 0), 0)"
+      "13": "if(line.MN.marriageQualifies == 1 and line.MNMA.6 >= param.mnMarriageTable, line.MNMA.7, 0)"
+      "14": *mnmaLine11
+      "15": "if(line.MN.marriageQualifies == 1 and line.MNMA.6 >= param.mnMarriageTable, max(0, line.MNMA.7 - (line.MNMA.6 - param.mnMarriageStandard)), 0)"
+      "16": "if(line.MN.marriageQualifies == 1 and line.MNMA.6 >= param.mnMarriageTable and line.MNMA.7 - (line.MNMA.6 - param.mnMarriageStandard) > 0, round(bracket(param.mnRatesSingle, line.MNMA.7 - (line.MNMA.6 - param.mnMarriageStandard)), 0), 0)"
+      "17": "if(line.MN.marriageQualifies == 1 and line.MNMA.6 >= param.mnMarriageTable, line.MN1.10, 0)"
+      "18": "if(line.MN.marriageQualifies == 1 and line.MNMA.6 >= param.mnMarriageTable, round(bracket(param.mnRatesSingle, line.MNMA.6 - param.mnMarriageStandard), 0) + if(line.MNMA.7 - (line.MNMA.6 - param.mnMarriageStandard) > 0, round(bracket(param.mnRatesSingle, line.MNMA.7 - (line.MNMA.6 - param.mnMarriageStandard)), 0), 0), 0)"
       "19": line.MNMA.19
     byHand:
       boxes:
@@ -228,8 +237,6 @@ forms:
         line5A: "Line 5, column A, You (add lines 1 through 4)"
         line5B: "Line 5, column B, Spouse (add lines 1 through 4)"
       columns: {}
-      notes:
-        - "With line 6 of $125,000 or more, Taxi lists line 19 of Part 2; type lines 9 to 18 from the worksheet's amounts, or leave them to the Department's form."
   MNMT:
     title: Schedule M1MT, Alternative Minimum Tax
     url: https://www.revenue.state.mn.us/sites/default/files/2026-12/m1mt-26.pdf
@@ -291,6 +298,13 @@ forms:
       line6A: line.MNSLC.6A
       line10A: line.MNSLC.10A
       line13A: line.MNSLC.13A
+      # Column B, your spouse's own loans on a joint return, as MNSLC.15 works it out.
+      line1B: "if(line.MN.return == 1 and line.MN.joint == 1 and spouse.answer.mnStudentLoanPaid > 0, round(spouse.answer.mnStudentLoanPaid, 0), 0)"
+      line2B: "if(line.MN.return == 1 and line.MN.joint == 1 and spouse.answer.mnStudentLoanPaid > 0, round(line.MN1.1 * (1 - line.MN.slcEarnedShare), 0), 0)"
+      line5B: "if(line.MN.return == 1 and line.MN.joint == 1 and spouse.answer.mnStudentLoanPaid > 0, round(spouse.answer.mnStudentLoanPaid, 0) - round(max(0, round(line.MN1.1 * (1 - line.MN.slcEarnedShare), 0) - param.mnSlcFloor) * param.mnSlcRate, 0), 0)"
+      line6B: "if(line.MN.return == 1 and line.MN.joint == 1 and spouse.answer.mnStudentLoanPaid > 0, spouse.line.MN.ownEarned, 0)"
+      line10B: "if(line.MN.return == 1 and line.MN.joint == 1 and spouse.answer.mnStudentLoanPaid > 0, round(min(param.mnSlcLoanMax, spouse.answer.mnStudentLoanOriginal) * param.mnSlcLoanRate, 0) + round(spouse.answer.mnStudentLoanInterest, 0), 0)"
+      line13B: "line.MNSLC.15 - line.MNSLC.13A"
       "15": line.MNSLC.15
     byHand:
       boxes:
@@ -300,9 +314,13 @@ forms:
         line6A: "Line 6, column A, You (earned income)"
         line10A: "Line 10, column A, You (add lines 8 and 9)"
         line13A: "Line 13, column A, You (student loan credit)"
+        line1B: "Line 1, column B, Spouse (payments made on your qualified education loans)"
+        line2B: "Line 2, column B, Spouse (your adjusted gross income)"
+        line5B: "Line 5, column B, Spouse (line 1 less line 4)"
+        line6B: "Line 6, column B, Spouse (earned income)"
+        line10B: "Line 10, column B, Spouse (add lines 8 and 9)"
+        line13B: "Line 13, column B, Spouse (student loan credit)"
       columns: {}
-      notes:
-        - "Taxi lists your column; filing jointly with a spouse who paid on their own loans, also type column B from the worksheet."
   MN529:
     title: Schedule M1529, Education Savings Account Contribution Credit or Subtraction
     url: https://www.revenue.state.mn.us/sites/default/files/2026-12/m1529-26.pdf
@@ -487,6 +505,8 @@ forms:
       "5": line.MNQ.5
       "6": line.MNQ.6
       "7": { count: line.MNQ.7 }
+      "8": { value: "min(1, line.MNQ.7 * param.mnQpenStepRate)", decimals: 3 }
+      "9": "round(line.MNQ.3 * min(1, line.MNQ.7 * param.mnQpenStepRate), 0)"
       "10": line.MNQ.10
     byHand:
       boxes: {}

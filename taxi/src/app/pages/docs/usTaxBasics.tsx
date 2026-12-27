@@ -912,8 +912,8 @@ export const usTaxBasics: DocTopic = {
             Schedule CA also takes in items the federal return treats differently: itemized deductions California still allows (job expenses
             your employer didn't pay back, tax preparation fees and investment expenses over 2% of federal AGI, a casualty, theft or disaster
             loss of personal property, one in a declared disaster included, and interest on a loan from your utility for energy-efficient
-            equipment); moving expenses for a new job (form FTB 3913) and alimony paid under an agreement made after 2018 and by the end of
-            2025; dividends paid from U.S. obligations by a fund with at least half its assets in U.S., California or U.S. territory obligations,
+            equipment); moving expenses for a new job (form FTB 3913) and alimony paid or received under an agreement made after 2018 and by
+            the end of 2025; dividends paid from U.S. obligations by a fund with at least half its assets in U.S., California or U.S. territory obligations,
             and interest on U.S. obligations not in box 3 of a 1099-INT, which California doesn't tax; wage and business items it taxes
             differently, such as IHSS supplementary payments, sick pay under FICA or the Railroad Retirement Act, a California qualified stock
             option and student loan payments your employer made, and income a tax treaty excludes from the federal return; and a California

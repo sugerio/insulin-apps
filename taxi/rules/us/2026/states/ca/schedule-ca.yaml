@@ -24,22 +24,24 @@ questions:
       make itemizing in California better than the standard deduction, even when you don't itemize on your federal
       return. A loss in a declared disaster counts too: it may be deductible on the federal return as well, but this app
       doesn't work it out on either return. On a joint return, answer for both of you.
-  # sca-G7: line 14, column C (form FTB 3913, which California allows everyone, not only the Armed Forces), and line 19a,
-  # column C (alimony paid under the agreements California still deducts; FTB states the cutoff, which the codified
-  # R&TC doesn't hold: SUG-9209 §3).
+  # sca-G7: line 14, column C (form FTB 3913, which California allows everyone, not only the Armed Forces), line 19a,
+  # column C (alimony paid under the agreements California still deducts) and line 2a, column C (alimony received under
+  # them, which California still taxes: SUG-10915 F7); FTB states the cutoff, which the codified R&TC doesn't hold
+  # (SUG-9209 §3).
   caMovingOrAlimony:
     type: boolean
     module: deductions
     ask: >-
       In {year} you moved for a new job or business location at least 50 miles farther from your old home than your old
-      workplace was (or at least 50 miles from your old home, if you had no old workplace), or you paid alimony or
-      separate maintenance under a divorce or separation agreement made after December 31, 2018 and on or before
-      December 31, 2025
+      workplace was (or at least 50 miles from your old home, if you had no old workplace), or you paid or received
+      alimony or separate maintenance under a divorce or separation agreement made after December 31, 2018 and on or
+      before December 31, 2025
     help: >-
       California deducts moving expenses for a new job for everyone, not only the Armed Forces (form FTB 3913; Schedule
-      CA (540), line 14, column C), and alimony paid under such an agreement (line 19a, column C), which the federal
-      return doesn't deduct. An older agreement changed by then to follow the federal rules counts too. On a joint
-      return, answer for both of you.
+      CA (540), line 14, column C). Under such an agreement it deducts alimony paid (line 19a, column C), which the
+      federal return doesn't deduct, and taxes alimony received (line 2a, column C), which the federal return doesn't
+      tax. An older agreement changed by then to follow the federal rules counts too. On a joint return, answer for both
+      of you.
   # sca-G8: line 2, column B. Working the amount out needs an amount question, the owner's decision (a roadmap candidate
   # on SUG-9131), so a Yes is refused.
   caUsObligations:
@@ -110,14 +112,16 @@ lines:
       deductible federally "only to the extent it is attributable to a Federally declared disaster ... or a State
       declared disaster"
   CALSCOPE.movingOrAlimony:
-    label: Moving expenses for a new job, and alimony paid, that California deducts
+    label: Moving expenses for a new job, and alimony paid or received, that California counts
     formula: >-
       if(answer.caMovingOrAlimony,
-      unsupported("Moving expenses for a new job (form FTB 3913) and alimony paid that California deducts (Schedule CA (540), lines 14 and 19a, column C) aren't worked out by this app"), 0)
+      unsupported("Moving expenses for a new job (form FTB 3913), and alimony paid or received under an agreement California still counts (Schedule CA (540), lines 2a, 14 and 19a, column C), aren't worked out by this app"), 0)
     source: >-
       Schedule CA (540) instructions (2025): line 14, "Non-military and military taxpayers, prepare form FTB 3913"; line
       19a and General Information, Alimony: alimony paid under an agreement "executed after December 31, 2018, and on or
-      before December 31, 2025", or modified by then to follow the federal rules, goes in column C; FTB 3913
+      before December 31, 2025", or modified by then to follow the federal rules, goes in column C; Section B, line 2a:
+      "If you received alimony not included in your federal income and the divorce or separation agreement was executed
+      after December 31, 2018, and on or before December 31, 2025, ... enter the alimony received in column C"; FTB 3913
       instructions (2025), Distance Test: 50 miles, and "If you did not have an old workplace, your new workplace must be
       at least 50 miles from your old home."
   # Asked with a 1099-DIV's box 1a or a 1099-INT's box 1 on the return.

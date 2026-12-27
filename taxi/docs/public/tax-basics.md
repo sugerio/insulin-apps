@@ -656,7 +656,7 @@ the return, and the person preparing a joint return answers for both of you: on 
 California allows that Taxi doesn't work out (job expenses, tax preparation fees and investment expenses over 2% of
 federal AGI, a personal casualty, theft or disaster loss, one in a declared disaster included, a utility-financed energy
 loan's interest), whenever its taxable income is above 0, and moving expenses for a new job (form FTB 3913) or alimony
-paid under an agreement made after 2018 and by the end of 2025, on every return; on Income, dividends from U.S.
+paid or received under an agreement made after 2018 and by the end of 2025, on every return; on Income, dividends from U.S.
 obligations paid by a fund with at least half its assets in U.S., California or U.S. territory obligations, and interest
 on U.S. obligations not in box 3 of a 1099-INT, which California doesn't tax, with a 1099-DIV's box 1a or a 1099-INT's
 box 1, wage, business and treaty items it taxes differently (such as IHSS supplementary payments, FICA or railroad sick

@@ -373,7 +373,7 @@ describe("the in-app Docs", () => {
     await screen.findByRole("heading", { level: 1, name: "US tax basics" });
     const section = (screen.getByRole("heading", { level: 2, name: "California's Form 540" }).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
     expect(section).toMatch(/Schedule CA also takes in items the federal return treats differently: itemized deductions California still allows/);
-    expect(section).toMatch(/moving expenses for a new job \(form FTB 3913\) and alimony paid under an agreement made after 2018 and by the end of 2025/);
+    expect(section).toMatch(/moving expenses for a new job \(form FTB 3913\) and alimony paid or received under an agreement made after 2018 and by the end of 2025/);
     expect(section).toMatch(/On a 2026 California return, Income and Deductions ask about these with a yes or no, each only where it can change the return, and the person preparing a joint return answers for both of you/);
     expect(section).toMatch(/A yes isn't worked out yet: the California return says so instead of giving a wrong amount, and doesn't print\. A 2025 return doesn't ask\./);
     // The words PR #161's tax check corrected (SUG-10915): the 50% test's territories, a declared disaster, treaty
@@ -387,6 +387,7 @@ describe("the in-app Docs", () => {
     expect(page("tax-basics.md")).toMatch(/A 2026 California return also asks with a yes or no about the Schedule CA \(540\) items Taxi doesn't work out, each only where it can change the return/);
     expect(page("tax-basics.md")).toMatch(/a fund with at least half its assets in U\.S\., California or U\.S\. territory obligations/);
     expect(page("tax-basics.md")).toMatch(/a personal casualty, theft or disaster loss, one in a declared disaster included/);
+    expect(page("tax-basics.md")).toMatch(/or alimony paid or received under an agreement made after 2018 and by the end of 2025, on every return;/);
     expect(page("tax-basics.md")).toMatch(/or income a tax treaty excludes from the federal return\), on every return, and a California basis or carryover different from the federal one \([^)]*\), on every return\./);
     expect(page("overview.md")).toMatch(/A 2026 California return also asks with a yes or no about the Schedule CA \(540\) items Taxi doesn't work out/);
   });

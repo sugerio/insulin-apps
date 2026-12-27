@@ -440,7 +440,8 @@ lines:
       or (line.VA.tax - line.F760.17 <= 0 and (line.VA.familyVagi + line.F760.4 <= line.VA.guideline or spouse.answer.vaSubtractions))))), if(answer.vaSpouseCredit,
       unsupported("Your spouse claims Virginia's credit for low-income individuals or its earned income credit, which your family can't claim with your age deduction or your exemption for 65 or older or blind; Virginia lets your family take whichever is better, and Taxi doesn't compare the two yet"), 0), 0)
       + if(line.VA.separateCouple == 1 and spouse.line.VA.files == 0
-      and ((line.VA.familyAgeOrBlind == 0 and line.VA.familyVagi > line.VA.guideline)
+      and ((line.VA.familyAgeOrBlind == 0 and line.VA.familyVagi > line.VA.guideline
+      and (line.US.claimable == 0 or line.VA.tax > 0 or line.F1040.27a > 0))
       or (line.VA.familyAgeOrBlind > 0 and line.F1040.27a == 0 and line.VA.familyVagi + line.F760.4 > line.VA.guideline and line.VA.tax - line.F760.17 > 0))
       and spouse.answer.vaSubtractions and line.US.claimedOnAnother == 0,
       unsupported("Filing separately, Virginia's credit for low-income individuals counts your spouse's income as Virginia would tax it, after the income Virginia subtracts (military pay or retirement, disability income and the like), which Taxi doesn't work out yet for a spouse who doesn't file a Virginia return"), 0))
@@ -480,7 +481,10 @@ lines:
       change. It is read last, where it decides the refusal, and without VA.claimedAsked: the refusal can hang on it on a
       return with no credit of its own. vaSpouseFamily is asked only of a filer who isn't claimed, read last the same way:
       someone who only can be claimed may still get the low-income credit, which the spouse's loss or dependants can
-      bring in, and someone who is claimed has neither credit, nor R3(a)'s choice (SUG-10619; Taxi Lead, SUG-10620)
+      bring in, and someone who is claimed has neither credit, nor R3(a)'s choice (SUG-10619; Taxi Lead, SUG-10620). With
+      no one 65 or older or blind, someone who can be claimed is refused for the spouse's subtractions only with tax or a
+      federal earned income credit for a credit to take, as R3(b) asks of a spouse without a Virginia return: without
+      either, whether they are claimed changes nothing on their return, which is prepared as before (SUG-10959, review)
   VA.separateCouple:
     label: Filing separately, with the spouse's return in this year too (1 for yes)
     formula: "if(line.VA.return == 1 and line.US.separate == 1 and family.partnerInYear, 1, 0)"
@@ -991,7 +995,8 @@ lines:
     label: The family can't claim the credit for low-income individuals or the Virginia earned income credit (1 for yes)
     formula: >-
       if(line.VA.ownBarred == 1, 1, if(line.VA.separateCouple == 1 or (line.VA.spouseAway == 1 and family.partnerInYear),
-      if(spouse.line.US.claimable == 0 and (line.VA.separateCouple == 1 or spouse.line.VA.familyAgeOrBlind == 0), spouse.line.VA.ownBarred, 0), 0))
+      if((line.VA.separateCouple == 1 or spouse.line.VA.familyAgeOrBlind == 0)
+      and (spouse.line.US.claimable == 0 or (spouse.line.VA.claimedAsked == 1 and spouse.line.US.claimedOnAnother == 0)), spouse.line.VA.ownBarred, 0), 0))
     source: >-
       The bar is the household's ("you, your spouse, or any dependents claimed on your return or on your spouse's
       return", Instructions, p.26; Va. Code 58.1-339.8(A) and (D)), so with both spouses' returns in this year and not
@@ -1003,7 +1008,9 @@ lines:
       vaSpouseClaims, about this filer's own claims, counts too: it is asked only where this return is refused (R2) or
       opposite a head of household, where a low-income credit with tax is refused (R3(b), or a head of household's own
       refusal at or under the guideline). Being claimed as a dependant is the filer's own ("You are claimed as a
-      dependent"), so a spouse who can be claimed doesn't bar this return (SUG-10104, review; SUG-10792)
+      dependent"), so a spouse who can be claimed doesn't bar this return (SUG-10104, review; SUG-10792), but a spouse
+      who can be claimed, is asked whether they are (VA.claimedAsked) and isn't claimed is asked the household's questions
+      as anyone else is, and their yes counts here too (SUG-10959, review)
   VAADJ.10:
     label: Family Virginia adjusted gross income
     formula: "if(line.VA.return == 0, 0, line.VA.familyVagi)"

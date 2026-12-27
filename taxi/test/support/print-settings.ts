@@ -32,6 +32,31 @@ export const PENNSYLVANIA = { negative: "marked", ticks: "oval", capitals: true 
 // Ohio's IT 1040: whole dollars one digit per box, a "-" in a line's sign box, capitals, ticks as today.
 export const OHIO = { wholeDollars: true, negative: "marked", capitals: true } as const;
 
+// The pages a form prints and an amount's boxes measured one by one (SUG-10763 §6, AZ-2 and NJ-1), on the same
+// fictional form. Arizona's Form 140: pages 1 and 2, then pages 3 and 4 together if completed, and pages 5 and 6 each
+// if completed; here a seventh page, of instructions, is never printed.
+export const ARIZONA = { printPages: { never: [7], ifCompleted: [[3, 4], 5, 6] } } as const;
+/** Seven pages, a row on each, and a tick box on page 5. */
+export const PAGES = {
+  pages: 7,
+  rows: Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((page) => [String(page), [page, 552, 700]])),
+  ticks: { ...LAYOUT.ticks, t5: [5, 435, 587] },
+};
+// New Jersey's NJ-1040: dollars and cents, a box for each digit, and no negative amount anywhere ("Do not report a
+// loss on Form NJ-1040"): its amounts are written unsigned, with no box for a loss on any line.
+export const NEW_JERSEY = { negative: "marked" } as const;
+/**
+ * Amounts in boxes measured one by one, each box's centre, spaced unevenly around the commas and the point the form
+ * prints: line 15's eight dollar boxes and two for cents, line 51's six and two, and line 20's six whole dollars.
+ */
+export const CELLS = {
+  digitCells: {
+    "15": [1, 682.5, [380.5, 398.5, 418.6, 436.5, 453.8, 474, 491.7, 509.2], [529.8, 547.1]],
+    "51": [1, 494.5, [420.7, 438, 456.1, 475.9, 494.8, 512.5], [532.1, 550.2]],
+    "20": [1, 640.5, [401, 419.5, 438, 462, 480.5, 499]],
+  },
+};
+
 /** The fictional year's rules with Form 1, its entry the settings and fields given, placed by LAYOUT and the layout given. */
 export const compileForm = (form: Record<string, unknown>, layout: Record<string, unknown> = {}) =>
   compileRules(

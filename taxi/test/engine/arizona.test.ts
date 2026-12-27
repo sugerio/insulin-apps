@@ -248,6 +248,17 @@ describe("Arizona's 2026 Form 140", () => {
     });
   });
 
+  it("leaves the SSNs for the person wherever Form 140 and Arizona's Schedule A ask for them", () => {
+    // ADOR's 2026 Form 140 asks "Your Social Security Number" at the top of every page, not only on page 1, and its
+    // Schedule A asks for both spouses' numbers; Taxi prints none of them.
+    const arizona = rules.states.find((state) => state.code === "AZ")!;
+    const [alone, joint] = [arizona.toDo.alone, arizona.toDo.joint].map((each) => each.replace(/\s+/g, " "));
+    expect(alone).toContain("your SSN again at the top of each page of Form 140 Taxi prints after it");
+    expect(alone).toContain("On Arizona's Schedule A, when Taxi prints it, write your SSN too.");
+    expect(joint).toContain("the SSN of the first of you named there at the top of each page of Form 140 Taxi prints after it");
+    expect(joint).toContain("On Arizona's Schedule A, when Taxi prints it, write both your SSNs too.");
+  });
+
   it("says when Arizona doesn't require the return", () => {
     expect(line(golden("az-single-wages-interest"), "AZ.required")).toBe("1");
     // $9,000 of wages, under the $16,100 a single filer may have without filing.

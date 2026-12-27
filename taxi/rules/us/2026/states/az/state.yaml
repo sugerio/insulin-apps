@@ -61,18 +61,23 @@ states:
       you can add on the form. Taxi files Arizona as your federal return is filed, so a joint federal return gets a joint
       Form 140: it doesn't prepare the separate Arizona returns you may choose with a joint federal return, the injured
       spouse's Form 203, or Form 140-SBI's election to tax small business income on its own.
-    # What the person writes by hand (SUG-9738 §9): Taxi stores no SSN, address, phone or bank details.
+    # What the person writes by hand (SUG-9738 §9): Taxi stores no SSN, address, phone or bank details. Every page of
+    # Form 140 asks "Your Social Security Number" at its top (the first person named on page 1, filing jointly), and
+    # Arizona's Schedule A asks for both spouses' numbers.
     toDo:
       alone: >-
-        Arizona: Form 140 comes after the federal forms. Still to do by hand: your SSN, address and phone on page 1, each
-        dependent's SSN, and as head of household the name of your qualifying child or dependent (box 5); then sign it. Enclose the W-2s and 1099s that show Arizona income tax withheld and, when
+        Arizona: Form 140 comes after the federal forms. Still to do by hand: your SSN, address and phone on page 1, your
+        SSN again at the top of each page of Form 140 Taxi prints after it, each dependent's SSN, and as head of
+        household the name of your qualifying child or dependent (box 5); then sign it. On Arizona's Schedule A, when
+        Taxi prints it, write your SSN too. Enclose the W-2s and 1099s that show Arizona income tax withheld and, when
         you itemize on Form 140, a copy of your federal Schedule A (Arizona's Schedule A, which Taxi prints when it
         changes the amount, too).
       joint: >-
         Arizona: Form 140 comes after the federal forms. Still to do by hand: your SSNs, address and phone on page 1,
-        and each dependent's SSN; then sign it (both of you). Enclose the W-2s and 1099s that show Arizona income tax
-        withheld and, when you itemize on Form 140, a copy of your federal Schedule A (Arizona's Schedule A, which Taxi
-        prints when it changes the amount, too).
+        the SSN of the first of you named there at the top of each page of Form 140 Taxi prints after it, and each
+        dependent's SSN; then sign it (both of you). On Arizona's Schedule A, when Taxi prints it, write both your SSNs
+        too. Enclose the W-2s and 1099s that show Arizona income tax withheld and, when you itemize on Form 140, a copy
+        of your federal Schedule A (Arizona's Schedule A, which Taxi prints when it changes the amount, too).
     # I140, pp. 3, 29, 30 and 33: the due date, the extension, the payment, the addresses and the assembly.
     mail: >-
       Mail Form 140 by April 15, {nextYear}, to the Arizona Department of Revenue, PO Box 52016, Phoenix, AZ 85072-2016 if

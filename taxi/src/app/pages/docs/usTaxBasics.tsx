@@ -1195,7 +1195,17 @@ export const usTaxBasics: DocTopic = {
             about their own, and Taxi doesn't split them yet, so a Yes is said on the return. Living outside the United States, a sale's gain
             is foreign income on Form 1116 if you sold while your tax home was outside the United States and paid foreign tax of at least
             10% of it, a loss can be too, and Taxi doesn't take Canada's tax on gains: sales on a 1099-B aren't worked out yet for someone
-            living outside the United States, and the return says so.
+            living outside the United States, and the return says so. With Form 1116, Credits asks each adult whether they have an overall
+            foreign loss, separate limitation loss or overall domestic loss account from an earlier year: part of the year's income is then
+            treated as from the other source on line 16, which Taxi doesn't work out, nor a net loss from U.S. sources, which line 16 allocates
+            among the categories; the return says so. Finish names Form 1116's statements: the deductions on lines 3a and 3b, and how the
+            Canadian amounts were converted into US dollars. Canada's tax on U.S. interest and dividends isn't credited, and the additional
+            credit the treaty can give a U.S. citizen living in Canada for it (the worksheet in Pub. 514) isn't worked out; dividends on a
+            1099-DIV from a corporation outside the United States are counted as U.S. income, which can leave the credit smaller. Form 2555's
+            tests both need a tax home outside the United States (none while your abode is in the United States), and only a U.S. citizen,
+            or a resident alien who is a citizen or national of a treaty country, can use the bona fide residence test. The exclusion stays
+            chosen until revoked: someone with wages from work abroad who claimed it for an earlier year and doesn't claim it now is asked,
+            and Finish names the statement that revokes it.
           </InApp>
           <InApp>
             pay you received as an employee of the U.S. Government (a federal agency, an embassy or consulate, the armed forces, or a military

@@ -516,6 +516,8 @@ describe("printing a US return", () => {
             canadianWages: "60000",
             canadianWagesTax: "9000",
             canadianWagesWorkInUs: "no",
+            foreignLossAccount: false,
+            exclusionEarlierYear: false,
             canadianInterest: "2000",
             canadianDividends: "0",
             canadianQualifiedDividends: "0",
@@ -553,6 +555,9 @@ describe("printing a US return", () => {
     expect(worksheet).toContain("someone living in a foreign country");
     expect(worksheet).toContain("FinCEN Form 114");
     expect(worksheet).toContain("on each Form 1116, the Canadian tax in Canadian dollars (Part II, column p)");
+    // Form 1116's statements (SUG-8971, foreign-G4), named once.
+    expect(worksheet.split("A statement of the deductions on Form 1116, lines 3a and 3b").length - 1).toBe(1);
+    expect(worksheet.split("A statement of how the Canadian amounts on Form 1116 were converted into US dollars").length - 1).toBe(1);
   });
 
   it("prints a California resident's Form 540 after Form 1040, from ftb.ca.gov, in whole dollars, with where to mail it", async () => {
@@ -961,7 +966,7 @@ describe("printing a US return", () => {
     year = await json<TaxYear>(
       server.call("PUT", "/api/years/2025/personal-info", { body: { revision: year.revision, maritalStatus: "single", adults: [{ personId: jordan.id, province: "ABROAD", residentAllYear: true }] } }),
     );
-    const canadian = { hasCanadianIncome: true, canadianWages: "60000", canadianWagesTax: "9000", canadianWagesWorkInUs: "no", canadianInterest: "20000", canadianDividends: "0", canadianQualifiedDividends: "0", canadianInvestmentTax: "3000" };
+    const canadian = { hasCanadianIncome: true, canadianWages: "60000", canadianWagesTax: "9000", canadianWagesWorkInUs: "no", canadianInterest: "20000", canadianDividends: "0", canadianQualifiedDividends: "0", canadianInvestmentTax: "3000", foreignLossAccount: false, exclusionEarlierYear: false };
     const abroad = { usHomeHalfYear: false, hasOtherForeignIncome: false, hasCanadianFunds: false, hasCanadianPension: false, hasForeignAccounts: false, hasForeignAssets8938: false, claimForeignExclusion: false };
     year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: jordan.id, answers: { ...ANSWERS, hasWages: false, ...canadian, ...abroad } } }));
     expect(year.returns[0]!.steps.finish).toBe("done");

@@ -82,7 +82,8 @@
 "registeredPartnerInCommunityState":false,
 "hasOtherInterest":false,
 "foreignTrust":false,
-"otherSchedule2Tax":false
+"otherSchedule2Tax":false,
+"exclusionEarlierYear":false
 }
 },
 "slips":[]

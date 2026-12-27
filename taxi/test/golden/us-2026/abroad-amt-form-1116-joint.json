@@ -62,7 +62,9 @@
 "hasOtherInterest":false,
 "foreignTrust":false,
 "otherSchedule2Tax":false,
-"canadianWagesWorkInUs":"no"
+"canadianWagesWorkInUs":"no",
+"foreignLossAccount":false,
+"exclusionEarlierYear":false
 },
 "p2":{
 "hasWages":false,
@@ -111,7 +113,9 @@
 "hasOtherInterest":false,
 "foreignTrust":false,
 "otherSchedule2Tax":false,
-"canadianWagesWorkInUs":"no"
+"canadianWagesWorkInUs":"no",
+"foreignLossAccount":false,
+"exclusionEarlierYear":false
 }
 },
 "slips":[]

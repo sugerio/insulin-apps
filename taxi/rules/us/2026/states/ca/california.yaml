@@ -725,12 +725,13 @@ lines:
 
   # What the California return doesn't work out. From 2026 the shared machinery refuses a part-year resident or
   # nonresident, spouses in two states, and wages or state tax for another state (line.ST.scope, state-returns.yaml), in
-  # place of California's own residency and withholding refusals.
+  # place of California's own residency and withholding refusals; and Schedule CA's items Taxi doesn't ask about are
+  # refused on a Yes (CALSCOPE.scheduleCa, schedule-ca.yaml).
   CALSCOPE.return:
     label: California situations this app doesn't handle yet
     formula: >-
       line.ST.scope + line.CALSCOPE.coverage + line.CALSCOPE.youngChild + line.CALSCOPE.hsa + line.CALSCOPE.agiLimitation
-      + line.CALSCOPE.kiddie + line.CALSCOPE.credits
+      + line.CALSCOPE.kiddie + line.CALSCOPE.credits + line.CALSCOPE.scheduleCa
   # Form FTB 3800 (f540-G13), from what Taxi knows: a child's unearned income taxable by California, FTB 3800's own
   # measure (line 1's worksheet: Form 540, line 17, less earned income), so the federal unearned income with Schedule CA's
   # additions and subtractions, such as another state's bond interest (SCA.2C). Where the federal one is over its own

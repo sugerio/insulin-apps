@@ -1,6 +1,7 @@
 import { gettingStarted } from "./gettingStarted.tsx";
 import { glossary } from "./glossary.tsx";
 import { profile } from "./profile.tsx";
+import { settings } from "./settings.tsx";
 import { sharing } from "./sharing.tsx";
 import { TOPIC_SLUGS, type DocTopic, type TopicSlug } from "./parts.tsx";
 import { taxBasics } from "./taxBasics.tsx";
@@ -12,6 +13,7 @@ const BY_SLUG: Record<TopicSlug, DocTopic> = {
   "getting-started": gettingStarted,
   profile,
   sharing,
+  settings,
   "tax-basics": taxBasics,
   "us-tax-basics": usTaxBasics,
   glossary,

@@ -173,8 +173,8 @@ country, starting it is refused, and every path that names it is refused: while 
 country, saying Taxi doesn't prepare that year's returns there yet, and while it is open in neither, naming the years
 Taxi prepares. Today 2025 and 2026 are open for Canada and the United States. For 2026, that is Canada's federal
 return, every province and territory, and Quebec's TP-1; and the United States' federal return, with California's
-Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's PA-40 for their
-residents.
+Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40 and Georgia's Form
+500 for their residents.
 
 A year's rules extend the year before's and list only what changed, except its forms: a year prints only the forms it
 lists itself, each checked against its own year's PDF by its SHA-256, and never on an earlier year's PDF. The agencies
@@ -197,7 +197,7 @@ a 2026 US return is worked out with the 2026 rules, every result line explained,
 forms not out yet by agency (the IRS's Form 1040 and the schedules and forms the return uses, with Schedule 3-A, new
 for 2026, for the refundable credits; California's Franchise Tax Board's Form 540 and its schedules; New York's
 Department of Taxation and Finance's Form IT-201 and its forms, with Form IT-225 for the tips subtraction of line 31;
-Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's PA-40, by their own agencies). A form new in a year, which
+Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40 and Georgia's Form 500, by their own agencies). A form new in a year, which
 no earlier year has, is named the same way, by the agency that publishes it, until Taxi prints it.
 A finished 2026 US return downloads the worksheet alone, with no form, until Taxi adds them. California's 2026 AGI
 limitation amounts aren't published yet: a California return they could change (a federal AGI over 2025's amounts) isn't
@@ -222,6 +222,8 @@ left under Before you file, and the download is refused.
   zero is left blank. A negative amount is in brackets on the CRA's, the IRS's and California's forms, and has a minus
   sign on New York's, and in the list for Revenu Québec's; New York's amounts have no commas either, as its instructions ask. The tax
   bracket tables are filled in the column of your bracket. A number of children or months is written as a whole number.
+- The PDF asks to be printed at actual size (its print scaling is set to none), not shrunk to fit the paper, so each box
+  stays where the agency drew it: keep that setting when you print.
 - A name or employer too long for its box is written smaller, but never below 8 points, the smallest the IRS allows on
   a form. One that still doesn't fit is left blank, and the worksheet lists it under "Still to do by hand", with its
   form, page and box, for you to write in.
@@ -316,7 +318,7 @@ left under Before you file, and the download is refused.
   Department of Taxation and Finance hasn't confirmed whether a return printed this way (its own forms, filled in by
   Taxi) needs its approval: software vendors need its approval for the substitute forms they produce (its Publication
   75), which doesn't say whether its own form, filled in by software, is one.
-- A 2026 Virginia, Ohio or Pennsylvania return isn't printed on the state's own forms until its 2026 forms are out and
+- A 2026 Virginia, Ohio, Pennsylvania or Georgia return isn't printed on the state's own forms until its 2026 forms are out and
   Taxi adds them: until then Finish and the worksheet name them as not out yet. Until every 2026 form of the return is
   out, the IRS's too, Finish and the worksheet don't say how to file the state's return or where to mail it. Once they
   are and Taxi prints them, Finish and the worksheet also say, once, what the state's agency hasn't confirmed:
@@ -328,9 +330,12 @@ left under Before you file, and the download is refused.
     Software Products list, with each product's paper forms approval), and Taxi adds none;
   - the Pennsylvania Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in
     by Taxi) needs its approval: it approves the forms software prints, vendor by vendor and form by form, the PA-40
-    included (its Approved Forms Software Vendors lists).
+    included (its Approved Forms Software Vendors lists);
+  - the Georgia Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by
+    Taxi) needs its approval: software that prints Form 500 must be approved and print a 2D barcode (its 2026 Print and
+    Electronic Returns Letter of Intent), and Taxi adds none.
 
-  None of the three says whether its own form, filled in by software, needs that approval.
+  None of the four says whether its own form, filled in by software, needs that approval.
 - A form the return needs that Taxi doesn't print is named under "Forms to fill in yourself", on Finish and on the
   worksheet: for a US return, Schedule B when the taxable interest or the ordinary dividends are more than $1,500, or when
   you, or your spouse on a joint return, had a financial account outside the United States; Revenu Québec's Schedule D (the solidarity tax credit) for a resident of Quebec; Schedule 6 for residents

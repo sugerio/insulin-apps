@@ -139,6 +139,8 @@ const ALWAYS_ZERO: Record<string, string> = {
   "GASCOPE.capitalLoss": "a joint return's capital loss limited or carried over, shared for the retirement income exclusion: zero, or says so",
   "GASCOPE.unborn": "an unborn dependent claimed on both separate returns: zero, or says so",
   "GA.ownCapitalOpen": "a capital loss limit or carryover that could change the retirement income exclusion: 1 only where GASCOPE.capitalLoss says so (test/engine/georgia.test.ts)",
+  "GA.splitChanges": "splitting income from property spouses own together could change the retirement income exclusion: 1 only where GASCOPE.jointlyOwned asks (test/engine/georgia.test.ts)",
+  "GA.spouseRetDisabled": "the spouse's disability note on a joint return: no golden case has a disabled spouse under 62 (test/engine/georgia.test.ts)",
 };
 
 /** A pattern that matches exactly these line ids. */

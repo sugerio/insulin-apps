@@ -79,7 +79,12 @@ states:
       - line: GA.retDisabled
         text: >-
           You take Georgia's retirement income exclusion as permanently and totally disabled: write the date and type of
-          the disability on Schedule 1, line 6c (your spouse's, line 6f).
+          the disability on Schedule 1, line 6c.
+      # A joint return prints from the person preparing's: the spouse's is said there too.
+      - line: GA.spouseRetDisabled
+        text: >-
+          Your spouse takes Georgia's retirement income exclusion as permanently and totally disabled: write the date and
+          type of their disability on Schedule 1, line 6f.
     # IT-511 (2025), p. 7, and Form 500 (2025), p. 5 (to check on the 2026 booklet).
     mail: >-
       Mail Form 500 by April 15, {nextYear}: with a payment (Form 525-TV and a check payable to the Georgia Department of

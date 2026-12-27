@@ -7,6 +7,7 @@ import { balancesOf } from "../../src/app/shared/estimate.ts";
 import { formsNotOut, printBlockers } from "../../src/app/shared/print.ts";
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { stateNotes } from "../../src/app/server/lib/forms.ts";
 import { APP_ROOT } from "../../scripts/rules-source.ts";
 
 // Georgia's 2026 Form 500 (rules/us/2026/states/ga/, SUG-7137; figures SUG-7129): what it refuses, each refusal stopping
@@ -14,6 +15,7 @@ import { APP_ROOT } from "../../scripts/rules-source.ts";
 // amounts are the golden cases' (test/golden/us-2026/ga-*.json); these start from them.
 
 const rules = rulesFor("us", 2026)!;
+const georgia = rules.states.find((state) => state.code === "GA")!;
 const golden = (name: string): EngineInput => (JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput }).input;
 type InputSlip = EngineInput["slips"][number];
 
@@ -107,6 +109,50 @@ describe("Georgia's 2026 Form 500", () => {
     expect(line(golden("ga-tips-server"), "GARIE.17")).toBe("0");
   });
 
+  it("counts a nonqualified plan's pension on a W-2 as retirement income, not as wages", () => {
+    // At 65, $40,000 from a former employer's nonqualified deferred compensation plan, all of W-2 box 1 (code NQ), which
+    // the federal return reports on Schedule 1, line 8t: all of it excluded, as a pension (line 12), not $5,000 of wages.
+    const input = changed("ga-retiree-65-cap", {
+      answers: { p1: { hasDividends: false, hasWages: true } },
+      slips: [{ id: "p1-w2", person: "p1", type: "W2", issuer: "Former Employer", boxes: { "1": "40000", "2": "0", "11": "40000", "15": "GA", "16": "40000", "17": "0", NQ: "40000" } }],
+    });
+    const evaluation = new Evaluation(rules, input);
+    const line = (id: string) => evaluation.line("p1", id).value?.toString();
+    expect([line("GARIE.1"), line("GARIE.12"), line("GARIE.17"), line("GA500.10"), line("GA500.16")]).toEqual(["0", "40000", "40000", "0", "0"]);
+    // At 41, with $24,000 of military retirement pay and his only W-2 a $20,000 nonqualified plan's pension: no Georgia
+    // earned income, so his military exclusion is $17,500, not all $24,000.
+    const military = changed("ga-military-retirees-joint", {
+      slips: golden("ga-military-retirees-joint").slips.map((slip) => (slip.id === "p1-w2-0" ? { ...slip, boxes: { ...slip.boxes, "1": "20000", "5": "20000", "11": "20000", "16": "20000", NQ: "20000" } } : slip)),
+    });
+    const officer = new Evaluation(rules, military);
+    expect([officer.line("p1", "GAMIL.6").value?.toString(), officer.line("p1", "GAMIL.8").value?.toString()]).toEqual(["0", "17500"]);
+  });
+
+  it("tells the person preparing a joint return where to write each spouse's disability", () => {
+    const notes = (input: EngineInput) => {
+      const evaluation = new Evaluation(rules, input);
+      return stateNotes(georgia, (id) => evaluation.line("p1", id).value);
+    };
+    const own = "You take Georgia's retirement income exclusion as permanently and totally disabled: write the date and type of the disability on Schedule 1, line 6c.";
+    const spouse = "Your spouse takes Georgia's retirement income exclusion as permanently and totally disabled: write the date and type of their disability on Schedule 1, line 6f.";
+    // They are 40 and 38, with wages: the exclusion takes up to $5,000 of the disabled spouse's.
+    expect(notes(changed("ga-joint-children-unborn", { answers: { p1: { gaPermanentlyDisabled: true } } }))).toEqual([own]);
+    expect(notes(changed("ga-joint-children-unborn", { answers: { p2: { gaPermanentlyDisabled: true } } }))).toEqual([spouse]);
+    expect(notes(changed("ga-joint-children-unborn", { answers: { p1: { gaPermanentlyDisabled: true }, p2: { gaPermanentlyDisabled: true } } }))).toEqual([own, spouse]);
+    expect(notes(golden("ga-joint-children-unborn"))).toEqual([]);
+  });
+
+  it("gives the qualifying child credit for a child under 6 on December 31, one born on January 1 included", () => {
+    const credit = (birthDate: string) => {
+      const input = golden("ga-joint-children-unborn");
+      input.family.dependants![0]!.birthDate = birthDate;
+      return new Evaluation(rules, input).line("p1", "GACR.215").value?.toString();
+    };
+    // Born on January 1, 2021, she turns 6 on January 1, 2027 (IRC 24(c), as the federal child tax credit counts it).
+    expect(credit("2021-01-01")).toBe("250");
+    expect(credit("2020-12-31")).toBe("0");
+  });
+
   it("subtracts each spouse's overtime up to $1,750 only for a full-time hourly employee", () => {
     const line = (input: EngineInput, id: string) => new Evaluation(rules, input).line("p1", id).value?.toString();
     expect(line(golden("ga-airline-overtime-joint"), "GAS1.7")).toBe("2950");
@@ -182,6 +228,81 @@ describe("Georgia's 2026 Form 500", () => {
       expect(blockers(input).p1).toContain(message);
     });
 
+    it("income from property spouses own together, also where splitting it would lower an exclusion", () => {
+      const message = "Georgia splits income from property you and your spouse own together equally between you for the retirement income exclusion (Schedule 1, page 2), which Taxi doesn't do";
+      const base = golden("ga-retirees-joint");
+      const dividends: InputSlip = { id: "p1-div-0", person: "p1", type: "DIV", issuer: "Example Brokerage", boxes: { "1A": "80000" } };
+      const wages: InputSlip = { id: "p2-w2-0", person: "p2", type: "W2", issuer: "Example Employer", boxes: { "1": "60000", "2": "0", "15": "GA", "16": "60000", "17": "0" } };
+      const working = { hasIraDistribution: false, hasSocialSecurity: false, hasWages: true };
+      // He is 70 with $80,000 of dividends and no pension, she is 56 and works: split, his exclusion would be $40,000, not
+      // $65,000, and she has none to take the other half.
+      const younger = changed("ga-retirees-joint", {
+        answers: { p1: { hasDividends: true }, p2: working },
+        slips: base.slips.filter((slip) => slip.person === "p1" && slip.id !== "p1-r-0").concat(dividends, wages),
+      });
+      younger.people[1]!.birthDate = "1970-03-03";
+      expect(georgiaQuestions(younger)).toContain("gaJointlyOwned");
+      expect(unhandled(younger)).toEqual([]);
+      younger.answers.p1 = { ...younger.answers.p1, gaJointlyOwned: true };
+      expect(unhandled(younger)).toContain(message);
+      expect(blockers(younger).p1).toContain(message);
+      // Both over their limits (his $80,000 of dividends, her $70,000 IRA distribution): split, his would be $40,000.
+      const bothOver = changed("ga-retirees-joint", {
+        answers: { p1: { hasDividends: true, gaJointlyOwned: true } },
+        slips: base.slips
+          .filter((slip) => slip.id !== "p1-r-0")
+          .map((slip) => (slip.id === "p2-r-0" ? { ...slip, boxes: { "1": "70000", "7A": "7", "2A": "70000" } } : slip))
+          .concat(dividends),
+      });
+      expect(unhandled(bothOver)).toContain(message);
+      // She is 56 with a $2,000 capital loss and wages, he is 70 with his $30,000 pension: half of her loss on his line 9
+      // would lower his exclusion.
+      const loss = changed("ga-retirees-joint", {
+        answers: { p2: { ...working, hasBrokerSales: true, gaJointlyOwned: true } },
+        slips: base.slips.filter((slip) => slip.person === "p1").concat(wages, { id: "p2-b-loss", person: "p2", type: "B", issuer: "Example Brokerage", boxes: { CAT: "A", "1D": "5000", "1E": "7000" } }),
+      });
+      loss.people[1]!.birthDate = "1970-03-03";
+      expect(unhandled(loss)).toContain(message);
+      // His joint account's 1099-B shows a $100,000 gain and his own account's a $100,000 loss: his line 9 is 0, but split,
+      // it would be a $50,000 loss.
+      const netted = changed("ga-retirees-joint", {
+        answers: { p1: { hasBrokerSales: true, gaJointlyOwned: true }, p2: working },
+        slips: base.slips.filter((slip) => slip.person === "p1").concat(
+          wages,
+          { id: "p1-b-0", person: "p1", type: "B", issuer: "Example Joint Brokerage", boxes: { CAT: "A", "1D": "200000", "1E": "100000" } },
+          { id: "p1-b-1", person: "p1", type: "B", issuer: "Example Brokerage", boxes: { CAT: "A", "1D": "50000", "1E": "150000" } },
+        ),
+      });
+      netted.people[1]!.birthDate = "1970-03-03";
+      expect(unhandled(netted)).toContain(message);
+      // Both under their limits, with room for what a split could move (his $30,000 pension and $10,000 of interest, her
+      // $20,000 IRA distribution; or a $1,000 loss on his 1099-B instead): what one loses, the other gains, so it isn't asked.
+      const interest = changed("ga-retirees-joint", {
+        answers: { p1: { hasInterest: true, gaJointlyOwned: true } },
+        add: [{ id: "p1-int-0", person: "p1", type: "INT", issuer: "Example Bank", boxes: { "1": "10000" } }],
+      });
+      expect(georgiaQuestions(interest)).not.toContain("gaJointlyOwned");
+      expect(unhandled(interest)).not.toContain(message);
+      const smallLoss = changed("ga-retirees-joint", {
+        answers: { p1: { hasBrokerSales: true, gaJointlyOwned: true } },
+        add: [{ id: "p1-b-0", person: "p1", type: "B", issuer: "Example Brokerage", boxes: { CAT: "A", "1D": "5000", "1E": "6000" } }],
+      });
+      expect(unhandled(smallLoss)).not.toContain(message);
+      // Both far over their limits, with no sales ($100,000 pensions, and his $1,000 of dividends): nor here.
+      const pensions = changed("ga-retirees-joint", {
+        answers: { p1: { hasDividends: true, gaJointlyOwned: true } },
+        slips: base.slips
+          .map((slip) => (slip.id === "p1-r-0" ? { ...slip, boxes: { ...slip.boxes, "1": "100000", "2A": "100000" } } : slip))
+          .map((slip) => (slip.id === "p2-r-0" ? { ...slip, boxes: { "1": "100000", "7A": "7", "2A": "100000" } } : slip))
+          .concat({ ...dividends, boxes: { "1A": "1000" } }),
+      });
+      expect(georgiaQuestions(pensions)).not.toContain("gaJointlyOwned");
+      expect(unhandled(pensions)).not.toContain(message);
+      // One account's 1099-B with gains, his: half of them moved to her (wages only) fits her room exactly as it leaves his
+      // (the golden case), so it isn't asked.
+      expect(georgiaQuestions(golden("ga-capital-gains-joint-62-64"))).not.toContain("gaJointlyOwned");
+    });
+
     it("the low income credit filing separately, under $20,000 together, and none at $20,000 or more", () => {
       const w2 = (id: string, personId: string, wages: string): InputSlip => ({
         id, person: personId, type: "W2", issuer: "Example Shop", boxes: { "1": wages, "2": "0", "15": "GA", "16": wages, "17": "50" },
@@ -250,6 +371,11 @@ describe("Georgia's 2026 Form 500", () => {
       expect(blockers(input).p1).toContain(message);
       const once = changed("ga-married-filing-separately", { answers: { p1: { gaUnbornDependents: "1" } } });
       expect(unhandled(once, "p1")).not.toContain(message);
+      // A spouse who lives in Florida files no Form 500: they aren't asked, and nothing is refused.
+      const florida = changed("ga-married-filing-separately", { answers: { p1: { gaUnbornDependents: "1" }, p2: { gaUnbornDependents: "1" } } });
+      florida.people[1]!.province = "FL";
+      expect(unhandled(florida, "p1")).not.toContain(message);
+      expect(georgiaQuestions(florida, "p2")).not.toContain("gaUnbornDependents");
     });
   });
 

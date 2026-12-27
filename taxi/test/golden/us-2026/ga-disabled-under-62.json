@@ -67,7 +67,7 @@
 "id":"p1-rira-0",
 "person":"p1",
 "type":"RIRA",
-"issuer":"Peach State Bank",
+"issuer":"Example Bank",
 "boxes":{"1":"50000","4":"5000","14":"1500","15":"GA","7A":"3","2A":"50000"}
 },
 {"id":"p1-int-0","person":"p1","type":"INT","issuer":"First Bank","boxes":{"1":"1000"}}

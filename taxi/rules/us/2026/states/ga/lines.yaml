@@ -32,8 +32,12 @@ lines:
 
   # This person's own amounts, which the worksheets and the joint return add.
   GA.ownWages:
-    label: This person's wages (Forms W-2, box 1)
-    formula: "round(sum(W2.box1), 0)"
+    label: This person's wages (Forms W-2, box 1, less a pension from a nonqualified plan)
+    formula: "round(sum(W2.box1) - line.US.ownNqdcPension, 0)"
+  GA.ownNqdcPension:
+    label: This person's pension from a nonqualified deferred compensation or nongovernmental 457 plan, in Forms W-2, box 1
+    formula: "round(line.US.ownNqdcPension, 0)"
+    source: "Form 1040 instructions, line 1a: not wages but a pension, on Schedule 1, line 8t; so on the retirement income exclusion's line 12, taxable pensions (Schedule 1 (2026), page 2)"
   GA.ownBusiness:
     label: This person's net profit or loss from a business (Schedule C, line 31)
     formula: "round(line.SC.31, 0)"
@@ -68,7 +72,7 @@ lines:
     label: This person's unearned income for the retirement income exclusion (Schedule 1, page 2, lines 6 to 13), before its age test
     formula: >-
       round(sum(INT.box1) + line.GA.ownNonGeorgiaInterest, 0) + round(sum(DIV.box1A), 0) + round(line.GA.ownNetCapital, 0)
-      + round(line.GA.ownIra, 0) + round(line.GA.ownPension - line.GA.ownMilitary, 0)
+      + round(line.GA.ownIra, 0) + round(line.GA.ownPension - line.GA.ownMilitary, 0) + line.GA.ownNqdcPension
 
   # Schedule 1, page 2: the retirement income exclusion, for each person 62 or older (the age reached by December 31,
   # an age attained on the day before the birthday: O.C.G.A. 48-7-27(a)(5)(D), "during any part of the taxable year"), or
@@ -83,6 +87,10 @@ lines:
     label: This person takes the retirement income exclusion as permanently and totally disabled (Schedule 1, line 6c or 6f; 1 for yes)
     formula: "if(person.ageDayBefore < 62 and line.GARIE.16 > 0, 1, 0)"
     source: "Schedule 1 (2026), page 1, lines 6c and 6f, with the date and type of disability"
+  GA.spouseRetDisabled:
+    label: On a joint return, the spouse takes the retirement income exclusion as permanently and totally disabled (Schedule 1, line 6f; 1 for yes)
+    formula: "if(line.GA.joint == 1, spouse.line.GA.retDisabled, 0)"
+    source: "Schedule 1 (2026), page 1, line 6f, with the date and type of disability"
   GARIE.1:
     label: "Retirement income exclusion, line 1: salary and wages"
     formula: "if(line.GARIE.16 > 0, line.GA.ownWages, 0)"
@@ -112,8 +120,8 @@ lines:
     label: "Retirement income exclusion, line 11: taxable IRA distributions"
     formula: "if(line.GARIE.16 > 0, round(line.GA.ownIra, 0), 0)"
   GARIE.12:
-    label: "Retirement income exclusion, line 12: taxable pensions, less the military retirement excluded"
-    formula: "if(line.GARIE.16 > 0, round(line.GA.ownPension - line.GA.ownMilitary, 0), 0)"
+    label: "Retirement income exclusion, line 12: taxable pensions (a nonqualified plan's on a W-2 included), less the military retirement excluded"
+    formula: "if(line.GARIE.16 > 0, round(line.GA.ownPension - line.GA.ownMilitary, 0) + line.GA.ownNqdcPension, 0)"
   GARIE.14:
     label: "Retirement income exclusion, line 14: lines 6 to 13, not below 0"
     formula: "max(0, line.GARIE.6 + line.GARIE.7 + line.GARIE.9 + line.GARIE.11 + line.GARIE.12)"
@@ -308,7 +316,7 @@ lines:
   GA.youngChild:
     each: dependant
     label: A qualifying child under 6 for the qualifying child credit (1 for yes)
-    formula: "if(line.DEP.dependent == 1 and line.DEP.qualifyingChild == 1 and dependant.age + dependant.bornJanuary1 < param.gaChildAge, 1, 0)"
+    formula: "if(line.DEP.dependent == 1 and line.DEP.qualifyingChild == 1 and dependant.age < param.gaChildAge, 1, 0)"
     source: "O.C.G.A. 48-7-29.27 (HB 136): a qualifying child (IRC 24(c)) who hasn't attained the age of six by the end of the year"
   GACR.215:
     label: "IND-CR 215: qualifying child credit"

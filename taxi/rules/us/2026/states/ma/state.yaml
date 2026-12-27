@@ -1,0 +1,125 @@
+# Massachusetts's 2026 full-year resident return, Form 1 (Figures: Massachusetts 2026 resident return (Form 1), with the
+# 4% surtax, SUG-9737; Build SUG-9753). Massachusetts doesn't start from federal AGI: it taxes Parts A, B and C of income
+# it defines itself (lines.yaml), at 5%, short-term capital gains at 8.5%, with a 4% surtax on taxable income over the
+# year's threshold, which Taxi refuses (scope.yaml). No local income tax. Its forms for 2026 aren't out yet (drafts only;
+# the final ones are expected in mid to late January 2027): every line follows the draft 2026 forms' numbering, and
+# Finish names Form 1 as not out yet by the Department of Revenue until a build lists the final 2026 forms.
+#
+# Taxi doesn't draw on the Department's forms (Chengjun Yuan's decision on SUG-10770, card c2f39cee, from SUG-10763
+# §3.1): TIR 21-9 says "All Massachusetts tax preparation software developed for commercial or individual use must be
+# approved by the Department", and that a paper Form 1 produced by tax preparation software without its 2D barcode "may
+# be rejected"; the Handbook for Reproduction of DOR Forms, §3, covers any form "reproduced by a practitioner via
+# computer software". Where an agency's rule reaches any software, or says it may reject a return produced by software,
+# Taxi doesn't draw on its form until the agency answers Taxi's letter (SUG-10856). It lists each entry instead, for the
+# person to type into the Department's own fill-in forms, as for Revenu Québec.
+#
+# The short names in a source are these documents (read 2026-12-25; [DOC] is https://www.mass.gov/doc/, each address
+# ending in /download):
+#   Form 1 (draft 2026): Draft 2026 Form 1, Massachusetts Resident Income Tax Return (November 18, 2026),
+#     [DOC]draft-2026-form-1-massachusetts-resident-income-tax-return
+#   Instructions (draft 2026): Draft 2026 Form 1 instructions (December 3, 2026), pages as printed,
+#     [DOC]draft-2026-form-1-instructions
+#   Schedule B, D, X, Y, HC, CB, 62-WH, 4% Surtax (draft 2026): the draft 2026 schedules (September 25 to December 14,
+#     2026), [DOC]draft-2026-schedule-<name>
+#   Schedule HC instructions (2025): [DOC]2025-schedule-hc-instructions
+#   M.G.L.: the General Laws of Massachusetts, https://malegislature.gov/Laws/GeneralLaws/PartI/TitleIX/Chapter62
+#   TIR 26-4: Massachusetts Conformity to Certain Provisions in Public Law No. 119-21 (June 23, 2026); TIR 26-6: Annual
+#     Update of Real Estate Tax Credit for Certain Persons Age 65 and Older (November 17, 2026), mass.gov
+#   The surtax page: "Massachusetts 4% Surtax on Taxable Income", mass.gov (updated June 1, 2026)
+states:
+  MA:
+    name: Massachusetts
+    files: MA.files
+    form: Form 1
+    partYearForm: Form 1-NR/PY
+    credit: Schedule OJC
+    agency: Massachusetts Department of Revenue
+    site: mass.gov
+    joint: MA.joint
+    required: MA.required
+    # Taxable 5.0% income, the tax, payments and refundable credits, and the balance, on the return of a Massachusetts
+    # resident (the person preparing's on a joint return).
+    result: [MA1.21, MA1.28, MA1.51, MA1.54, MA1.55]
+    resultWhen:
+      MA1.21: &maReturn 'line.MA.files == 1 and (person.role == "self" or line.MA.joint == 0)'
+      MA1.28: *maReturn
+      MA1.51: *maReturn
+      MA1.54: *maReturn
+      MA1.55: *maReturn
+    balance: { refund: MA1.54, owing: MA1.55 }
+    outcome: MA.net
+    worksheet: [MA1.10, MA1.21, MA1.28, MA1.51]
+    # Finish's text (finish) and the worksheet's (mail, said once, joint or not) end with the list's sentence (Chengjun
+    # Yuan's decision on SUG-10770, from SUG-10763 §3.1; the header above). Both show only once Massachusetts's 2026 forms
+    # are listed.
+    finish: >-
+      After them comes the list of Massachusetts's Form 1 and its schedules, entry by entry, Schedule HC among them:
+      mail the Form 1 you fill in to the Massachusetts Department of Revenue (the worksheet gives the address). Until the
+      Massachusetts Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists
+      each entry instead: type them into the Department's own fill-in forms from mass.gov, then print, sign and mail
+      those forms, not Taxi's list.
+    # What the person types by hand into the Department's fill-in forms (SUG-9737 §9): Taxi stores no name, address,
+    # SSN or account.
+    toDo:
+      alone: >-
+        Massachusetts: Form 1 and its schedules are listed after the federal forms. Type what Taxi doesn't have into the
+        Department's fill-in forms: your name, your SSN (or ITIN) and your address on Form 1, your insurer's name and
+        your subscriber number on Schedule HC, each dependent's SSN on Schedule DI, your address and your landlord's name
+        and address on Schedule CB, and each payer's identification number on Schedule 62-WH; then print the forms in
+        black ink, sign Form 1, and enclose Schedule HC, each schedule you file, and your Forms W-2 and the other forms
+        that show Massachusetts tax withheld.
+      joint: >-
+        Massachusetts: Form 1 and its schedules are listed after the federal forms. Type what Taxi doesn't have into the
+        Department's fill-in forms: your names, your SSNs (or ITINs) and your address on Form 1, your insurers' names and
+        subscriber numbers on Schedule HC, each dependent's SSN on Schedule DI, your address and your landlord's name and
+        address on Schedule CB, and each payer's identification number on Schedule 62-WH; then print the forms in black
+        ink, sign Form 1 (both of you), and enclose Schedule HC, each schedule you file, and your Forms W-2 and the other
+        forms that show Massachusetts tax withheld.
+    # Form 1 (draft 2026), lines 54 and 55; Instructions (draft 2026), p. 19 (to check on the final 2026 instructions).
+    mail: >-
+      Mail the Form 1 you filled in on the Department's fill-in form by April 15, {nextYear}, typing your names, SSNs and
+      address into it first and printing it in black ink: with a payment (an amount on line 55) to Massachusetts
+      Department of Revenue, PO Box 7003, Boston, MA 02204-7003, with a check payable to "Commonwealth of
+      Massachusetts", your SSN in its memo, or pay at mass.gov/masstaxconnect; with a refund or no tax due to
+      Massachusetts Department of Revenue, PO Box 7000, Boston, MA 02204-7000. Until the Massachusetts Department of
+      Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type
+      them into the Department's own fill-in forms from mass.gov, then print, sign and mail those forms, not Taxi's list.
+
+# What a Massachusetts resident's return can need that Taxi doesn't work out, on Finish and the worksheet (SUG-9737 §8,
+# "Not refusals, on purpose"), on the return of the person preparing (a joint Form 1 is theirs), shown whether its forms
+# are out or not.
+formsToAdd:
+  # Instructions (draft 2026), pp. 17 and 18, line 49: contributions withheld by two or more employers over the year's
+  # maximum come back on Form 1 line 49, which Taxi doesn't work out.
+  MAPFML:
+    form: The worksheet for Form 1 line 49, excess Paid Family and Medical Leave contributions
+    why: >-
+      because you may have paid more Massachusetts Paid Family and Medical Leave contributions than the {year} maximum
+      (${param.maPfmlMaximum}) across your employers. Form 1 line 49 and its worksheet give the excess back; Taxi leaves it
+      blank: work it out from the Form 1 instructions and add it
+    applies: >-
+      line.MA.files == 1 and (person.role == "self" or line.MA.joint == 0)
+      and ((countWhere(W2.box16, W2.box15, "MA") >= 2 and sumWhere(W2.box16, W2.box15, "MA") > param.maPfmlWageBase)
+      or (line.MA.joint == 1 and countWhere(spouse.W2.box16, spouse.W2.box15, "MA") >= 2
+      and sumWhere(spouse.W2.box16, spouse.W2.box15, "MA") > param.maPfmlWageBase))
+  # TIR 26-4, sec. 70404 ("No"): Massachusetts keeps the $5,000 exclusion ($2,500 filing separately) for dependent care
+  # benefits, which an employer applying Massachusetts law includes in box 16 above it.
+  MADEPENDENTCARE:
+    form: A corrected Form W-2 from your employer, if its box 16 leaves out dependent care benefits over $5,000
+    why: >-
+      because Massachusetts taxes dependent care benefits (box 10) over $5,000 ($2,500 filing separately), and an
+      employer applying Massachusetts law includes the part over it in box 16, which Form 1 line 3 takes: check that
+      box 16 of your Form W-2 includes it
+    applies: >-
+      line.MA.files == 1 and (person.role == "self" or line.MA.joint == 0)
+      and sum(W2.box10) + if(line.MA.joint == 1, sum(spouse.W2.box10), 0) > if(line.MA.separate == 1, 2500, 5000)
+
+params:
+  maPfmlWageBase:
+    label: Wages on which Massachusetts Paid Family and Medical Leave contributions are withheld, at most
+    source: "Instructions (draft 2026), pp. 17 and 18, line 49: the {year} maximum on wages of $184,500"
+    value: 184500
+  maPfmlMaximum:
+    label: The most Massachusetts Paid Family and Medical Leave contributions withheld from one person in the year
+    source: "Instructions (draft 2026), pp. 17 and 18, line 49: $848.70"
+    value: 848.70

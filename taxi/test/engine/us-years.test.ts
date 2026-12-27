@@ -97,6 +97,7 @@ describe("the year in the US rule texts", () => {
     const later = loadRuleSet({ ...compiledRulesFor("us", 2026)!, year: 2126 });
     const written = personTexts(later).filter(([, text]) => /\b202[345]\b/.test(text));
     expect(written.map(([where]) => where).sort()).toEqual([
+      "lines.MASCOPE.gifts", // Massachusetts deducts gifts under the Code as of January 1, 2024, whose 60% limit ends with 2025
       "questions.dependantTin", // an ITIN not used for 2023, 2024 or 2025 has expired
       "questions.hasCarLoan", // a loan taken out after 2024 (Schedule 1-A, Part IV): the law's date
       "questions.spouseDiedIn2023Or2024", // Your spouse died in 2024 or 2025

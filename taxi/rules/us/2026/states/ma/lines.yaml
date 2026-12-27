@@ -1,0 +1,631 @@
+# Massachusetts's 2026 Form 1 and its schedules (SUG-9737 §1 to §7 and Appendix A), on the draft 2026 forms' line
+# numbers. Massachusetts doesn't start from federal AGI: it taxes three parts of income it defines itself (M.G.L. c. 62
+# §2(b)), Part A (interest, dividends and short-term gains, Schedule B), Part B (wages, pensions, Massachusetts bank
+# interest, a business, Form 1 lines 3 to 10) and Part C (long-term gains, Schedule D), each at its own rate.
+#
+# Who holds which line: the return's lines are on its filer, the person preparing on a joint Form 1 (each spouse on
+# separate ones); a joint return adds the spouse's own amounts (MA.own…) to the person preparing's. The federal lines it
+# reads are the return's (Form 1040 lines 2a, 2b, 3b, 9, 11a and 27a, Schedule 1 lines 13 and 21, Schedule A lines 4 and
+# 14, Schedule D's summaries) or each person's own (Schedule C line 31, Schedule SE line 12).
+#
+# Whole dollars on every line (Instructions (draft 2026), p. 9, "Whole Dollar Method Required"): each line that totals
+# slips or answers is rounded, half a dollar up and a loss on its size, and the rounded lines are added.
+lines:
+  # The hooks the shared machinery reads (states.MA, state.yaml).
+  MA.files:
+    label: A Massachusetts return is filed with this one (1 for yes)
+    formula: 'if(person.province == "MA" or (line.US.joint == 1 and spouse.person.province == "MA"), 1, 0)'
+  MA.joint:
+    label: The Form 1 is a joint one (1 for yes)
+    formula: "line.US.joint"
+    source: >-
+      Instructions (draft 2026), p. 9, line 1: "a consistent filing requirement exists which requires married couples to
+      file a joint Massachusetts return in any year in which they file a joint federal return"
+  MA.separate:
+    label: The Form 1 is a married person's filing separately (1 for yes)
+    formula: "line.US.separate"
+    source: "Form 1 (draft 2026), line 1; Instructions (draft 2026), p. 9: married filing separately follows the federal return"
+  MA.hoh:
+    label: The Form 1 is a head of household's (1 for yes)
+    formula: "if(line.US.joint == 0 and line.US.separate == 0 and line.US.hoh == 1, 1, 0)"
+    source: >-
+      Instructions (draft 2026), p. 9, line 1: head of household "if you qualify to file this status federally"; a
+      qualifying surviving spouse files single
+  MA.required:
+    label: Massachusetts requires this Form 1 (1 for yes)
+    formula: >-
+      if(line.MA1.3 + line.MA1.4 + line.MA1.5 + round(line.SC.1 + if(line.MA.joint == 1, spouse.line.SC.1, 0), 0)
+      + line.MAX.2 + line.MAB.7 + line.MAB.10 + max(0, line.MAD.1) + max(0, line.MAD.6) > param.maFilingThreshold, 1, 0)
+    source: "M.G.L. c. 62C §6(a); Instructions (draft 2026), p. 5: Massachusetts gross income of more than $8,000"
+
+  # This person's own amounts, which their return adds (both spouses' on a joint Form 1).
+  MA.ownWages:
+    label: This person's Massachusetts wages (Forms W-2, box 16, where box 15 is MA)
+    formula: 'sumWhere(W2.box16, W2.box15, "MA")'
+    source: "Instructions (draft 2026), p. 10, line 3: the total state wages, box 16 of the Forms W-2"
+  MA.ownPension:
+    label: This person's pensions Massachusetts taxes (Forms 1099-R, box 2a, less exempt government pensions)
+    formula: "if(line.US.ownPensionTaxable > 0, max(0, line.US.ownPensionTaxable - answer.maExemptPension), 0)"
+    source: >-
+      Instructions (draft 2026), p. 10, line 4: the federal taxable amount, but not contributory pensions of the U.S.
+      government, Massachusetts and its cities, towns and counties, or U.S. uniformed services pensions
+  MA.ownBankInterest:
+    label: This person's interest from Massachusetts banks
+    formula: "if(sum(INT.box1) > 0, min(answer.maBankInterest, sum(INT.box1)), 0)"
+    source: "Instructions (draft 2026), p. 10, line 5: interest from deposits in Massachusetts banks"
+  MA.ownIraDistributions:
+    label: "This person's IRA distributions (Forms 1099-R for an IRA, box 1, codes 1, 2, 3, 4 and 7)"
+    formula: 'sumWhere(RIRA.box1, RIRA.box7A, "1", "2", "3", "4", "7")'
+    source: "Instructions (draft 2026), p. 20, Schedule X line 2 worksheet, line 1"
+  MA.ownIra:
+    label: "This person's IRA distributions Massachusetts taxes (Schedule X line 2 worksheet, line 5)"
+    formula: >-
+      if(line.MA.ownIraDistributions > 0, max(0, line.MA.ownIraDistributions
+      - max(0, answer.maIraContributions - answer.maIraPriorDistributions)), 0)
+    source: >-
+      Instructions (draft 2026), p. 20, Schedule X line 2 worksheet: the distributions less the contributions
+      Massachusetts already taxed, less what came back in earlier years
+  MA.ownFica:
+    label: This person's social security, Medicare and government retirement contributions, up to $2,000 (Form 1 line 11)
+    # Asked about the government retirement contributions only when a Massachusetts W-2's box 16 is more than its box 1,
+    # as a state or town employee's is (SUG-9737 §4).
+    formula: >-
+      min(param.maFicaCap, round(sum(W2.box4) + sum(W2.box6) + line.SE.12
+      + if(sumMinWhere(W2.box16, W2.box1, W2.box15, "MA") < sumWhere(W2.box16, W2.box15, "MA"), answer.maRetirementContributions, 0), 0))
+    source: >-
+      M.G.L. c. 62 §3(B)(a)(3), (4); Instructions (draft 2026), p. 11, line 11: social security, Medicare, railroad, U.S. or
+      Massachusetts retirement, and the self-employment tax, not more than $2,000 each
+  MA.ownCommuter:
+    label: This person's commuter deduction (the part over $150, up to $750)
+    formula: "min(param.maCommuterCap, max(0, round(answer.maCommuterCosts, 0) - param.maCommuterFloor))"
+    source: "M.G.L. c. 62 §3(B)(a)(15); Instructions (draft 2026), p. 23, Schedule Y line 15"
+  MA.ownExemptInterest:
+    label: "This person's interest and dividends Massachusetts doesn't tax (Schedule B line 6a)"
+    formula: >-
+      sum(INT.box3) + if(line.US.ownExemptInterest > 0, answer.maExemptInterest, 0)
+      + if(sum(DIV.box1A) > 0, answer.maExemptDividends, 0)
+    source: >-
+      Instructions (draft 2026), p. 24, line 6a: interest on U.S. obligations (Form 1099-INT, box 3), and on obligations
+      of Massachusetts and its cities and towns
+  MA.ownW2Withheld:
+    label: Massachusetts tax withheld on this person's Forms W-2 (box 17, where box 15 is MA)
+    formula: 'sumWhere(W2.box17, W2.box15, "MA")'
+  MA.own1099Withheld:
+    label: Massachusetts tax withheld on this person's Forms 1099 (Schedule 62-WH)
+    formula: "line.ST.ownWithheld - line.MA.ownW2Withheld"
+    source: "Instructions (draft 2026), pp. 16, 32 and 33, line 38b and Schedule 62-WH"
+  MA.ownGrossDistributions:
+    label: "This person's pensions and IRA distributions before tax (Forms 1099-R, box 1, codes 1, 2, 3, 4 and 7)"
+    formula: 'sumWhere(R.box1, R.box7A, "1", "2", "3", "4", "7") + line.MA.ownIraDistributions'
+    source: "Schedule CB (draft 2026), line 5: pensions and IRA distributions not taxed on Form 1"
+
+  # Form 1, page 1: the federal return's total income and AGI (lines a and b). A separate return of spouses who lived
+  # together in the last 6 months of the year adds the spouse's (Instructions (draft 2026), pp. 8 and 9).
+  MA1.a:
+    label: "Form 1, line a: federal total income (Form 1040, line 9)"
+    formula: "round(line.F1040.9 + if(line.MA.separate == 1, if(answer.livedApartAllYear or answer.livedApartLastSixMonths, 0, line.MA.spouseTotalIncome), 0), 0)"
+  MA1.b:
+    label: "Form 1, line b: federal AGI (Form 1040, line 11a)"
+    formula: "round(line.F1040.11a + if(line.MA.separate == 1, if(answer.livedApartAllYear or answer.livedApartLastSixMonths, 0, line.MA.spouseAgi), 0), 0)"
+  MA.spouseTotalIncome:
+    label: The spouse's federal total income, on a separate return, when both returns are prepared together
+    formula: "if(family.partnerInYear, spouse.line.F1040.9, 0)"
+  MA.spouseAgi:
+    label: The spouse's federal AGI, on a separate return, when both returns are prepared together
+    formula: "if(family.partnerInYear, spouse.line.F1040.11a, 0)"
+
+  # Line 2, exemptions (M.G.L. c. 62 §3(B)(b); Instructions (draft 2026), p. 9).
+  MA1.2a:
+    label: "Form 1, line 2a: personal exemption"
+    formula: "if(line.MA.joint == 1, param.maExemptionJoint, if(line.MA.hoh == 1, param.maExemptionHoh, param.maExemptionSingle))"
+  MA1.2bn:
+    label: "Form 1, line 2b: dependents claimed on the federal return"
+    formula: "if(line.US.claimsDependants == 1, sum(dependants.DEP.dependent), 0)"
+  MA1.2b:
+    label: "Form 1, line 2b: exemption for dependents"
+    formula: "line.MA1.2bn * param.maDependentExemption"
+  # 65 or over before January 1 of the next year: born on or before December 31, 65 years before (not the federal
+  # day-before rule; the Department's exemptions page: "on or before December 31 (not January 1 as per federal rule)").
+  MA1.2cn:
+    label: "Form 1, line 2c: 65 or over before January 1, {nextYear} (you, and your spouse on a joint return)"
+    formula: "if(person.age >= 65, 1, 0) + if(line.MA.joint == 1, if(spouse.person.age >= 65, 1, 0), 0)"
+  MA1.2c:
+    label: "Form 1, line 2c: age 65 or over exemption"
+    formula: "line.MA1.2cn * param.maAge65Exemption"
+  MA1.2dn:
+    label: "Form 1, line 2d: blind (you, and your spouse on a joint return)"
+    formula: "if(answer.isBlind, 1, 0) + if(line.MA.joint == 1, if(spouse.answer.isBlind, 1, 0), 0)"
+  MA1.2d:
+    label: "Form 1, line 2d: blindness exemption"
+    formula: "line.MA1.2dn * param.maBlindExemption"
+  MA1.2e:
+    label: "Form 1, line 2e: medical and dental expenses (federal Schedule A, line 4)"
+    formula: "if(line.US.itemizes == 1, round(line.SA.4, 0), 0)"
+    source: "M.G.L. c. 62 §3(B)(b)(4); Instructions (draft 2026), p. 9, line 2e: only if itemized on the federal return"
+  MA1.2g:
+    label: "Form 1, line 2g: total exemptions"
+    formula: "line.MA1.2a + line.MA1.2b + line.MA1.2c + line.MA1.2d + line.MA1.2e"
+
+  # Part B income (lines 3 to 10).
+  MA1.3:
+    label: "Form 1, line 3: wages, salaries, tips (Forms W-2, box 16)"
+    formula: "round(line.MA.ownWages + if(line.MA.joint == 1, spouse.line.MA.ownWages, 0), 0)"
+  MA1.4:
+    label: "Form 1, line 4: taxable pensions and annuities"
+    formula: "round(line.MA.ownPension + if(line.MA.joint == 1, spouse.line.MA.ownPension, 0), 0)"
+  MA1.5:
+    label: "Form 1, line 5: Massachusetts bank interest"
+    formula: "round(line.MA.ownBankInterest + if(line.MA.joint == 1, spouse.line.MA.ownBankInterest, 0), 0)"
+  MA1.6a:
+    label: "Form 1, line 6a: business income (Massachusetts Schedule C)"
+    formula: "round(line.SC.31 + if(line.MA.joint == 1, spouse.line.SC.31, 0), 0)"
+    source: >-
+      Instructions (draft 2026), pp. 10 and 29 to 31: Massachusetts conforms to the current Code for business expenses,
+      travel and meals, so its Schedule C follows the federal one line by line in Taxi's scope
+  MAX.2:
+    label: "Schedule X, line 2: IRA distributions Massachusetts taxes (Form 1, line 9)"
+    formula: "round(line.MA.ownIra + if(line.MA.joint == 1, spouse.line.MA.ownIra, 0), 0)"
+  MA1.10:
+    label: "Form 1, line 10: total 5.0% income"
+    formula: "line.MA1.3 + line.MA1.4 + line.MA1.5 + line.MA1.6a + line.MAX.2"
+  MA1.11a:
+    label: "Form 1, line 11a: your social security, Medicare and retirement contributions"
+    formula: "line.MA.ownFica"
+  MA1.11b:
+    label: "Form 1, line 11b: your spouse's, on a joint return"
+    formula: "if(line.MA.joint == 1, spouse.line.MA.ownFica, 0)"
+  MA1.14a:
+    label: "Form 1, line 14a: rent paid for your Massachusetts principal residence"
+    formula: "round(answer.maRentPaid, 0)"
+  MA1.14:
+    label: "Form 1, line 14: rental deduction (half the rent)"
+    formula: "min(round(line.MA1.14a / 2, 0), if(line.MA.separate == 1, param.maRentCapSeparate, param.maRentCap))"
+    source: "M.G.L. c. 62 §3(B)(a)(9); Instructions (draft 2026), p. 11, line 14"
+
+  # Schedule Y, other deductions (Instructions (draft 2026), pp. 21 to 23): Massachusetts allows only its own.
+  MAY.8:
+    label: "Schedule Y, line 8: health savings account deduction (federal Schedule 1, line 13)"
+    formula: "round(line.S1.13, 0)"
+  MAY.9c:
+    label: "Schedule Y, line 9c: charitable contribution deduction"
+    # The section 170 deduction under the Code as of January 1, 2024, before the 2026 0.5% floor, less household goods
+    # and used clothing (Taxi Lead on SUG-9737 Q1): federal Schedule A line 14 while the gifts aren't over 50% of federal
+    # AGI, which that Code's limits then never reach; over it, MASCOPE.gifts says it isn't worked out.
+    formula: >-
+      line.MASCOPE.gifts + max(0, round(line.SA.14 - if(line.SA.12 > 0, answer.maHouseholdGoods, 0), 0))
+    source: >-
+      M.G.L. c. 62 §3(B)(a)(13), §1(c); Instructions (draft 2026), p. 22, line 9c: the federal charitable deduction,
+      except household goods or used clothing, itemizing or not; TIR 26-4, sec. 70425 (the 0.5% floor): "No"
+  MAY.10:
+    label: "Schedule Y, line 10: student loan interest deduction (federal Schedule 1, line 21)"
+    formula: "min(param.maStudentLoanCap, round(line.S1.21, 0))"
+  MAY.15:
+    label: "Schedule Y, line 15: commuter deduction"
+    formula: "line.MA.ownCommuter + if(line.MA.joint == 1, spouse.line.MA.ownCommuter, 0)"
+  MAY.18a:
+    label: "Schedule Y, line 18a: Massachusetts college savings plan contributions (U.Fund, U.Plan)"
+    formula: "min(round(answer.ma529, 0), if(line.MA.joint == 1, param.ma529CapJoint, param.ma529Cap))"
+  MAY.19:
+    label: "Schedule Y, line 19: total deductions"
+    formula: "line.MAY.8 + line.MAY.9c + line.MAY.10 + line.MAY.15 + line.MAY.18a"
+  MA1.15:
+    label: "Form 1, line 15: other deductions (Schedule Y, line 19)"
+    formula: "line.MAY.19"
+  MA1.16:
+    label: "Form 1, line 16: total deductions"
+    formula: "line.MA1.11a + line.MA1.11b + line.MA1.14 + line.MA1.15"
+  MA1.17:
+    label: "Form 1, line 17: 5.0% income after deductions"
+    formula: "max(0, line.MA1.10 - line.MA1.16)"
+  MA1.18:
+    label: "Form 1, line 18: total exemptions (line 2g)"
+    formula: "line.MA1.2g"
+  MA1.19:
+    label: "Form 1, line 19: 5.0% income after exemptions"
+    formula: "max(0, line.MA1.17 - line.MA1.18)"
+
+  # Schedule B, Part A income: interest, dividends and short-term gains (draft 2026 Schedule B; Instructions (draft
+  # 2026), pp. 24 to 26). Interest on other states' bonds is taxed (line 1 includes Form 1040 line 2a).
+  MAB.1:
+    label: "Schedule B, line 1: total interest (Form 1040, lines 2a and 2b)"
+    formula: "round(line.F1040.2a + line.F1040.2b, 0)"
+  MAB.2:
+    label: "Schedule B, line 2: total ordinary dividends (Form 1040, line 3b)"
+    formula: "round(line.F1040.3b, 0)"
+  MAB.4:
+    label: "Schedule B, line 4: total interest and dividends"
+    formula: "line.MAB.1 + line.MAB.2"
+  MAB.5:
+    label: "Schedule B, line 5: Massachusetts bank interest (Form 1, line 5)"
+    formula: "line.MA1.5"
+  MAB.6a:
+    label: "Schedule B, line 6a: interest on U.S. and Massachusetts obligations"
+    formula: "round(line.MA.ownExemptInterest + if(line.MA.joint == 1, spouse.line.MA.ownExemptInterest, 0), 0)"
+  MAB.7:
+    label: "Schedule B, line 7: interest and dividends Massachusetts taxes"
+    formula: "max(0, line.MAB.4 - line.MAB.5 - line.MAB.6a)"
+  MAB.9:
+    label: "Schedule B, line 9: total interest and dividends income"
+    formula: "line.MAB.7"
+  MAB.10:
+    label: "Schedule B, line 10: short-term capital gains (federal Schedule D, line 1a)"
+    formula: "max(0, round(line.SD.1ah, 0))"
+    source: "Instructions (draft 2026), p. 25, line 10: short-term gains, taxed at 8.5%"
+  MAB.15:
+    label: "Schedule B, line 15: total short-term gains"
+    formula: "line.MAB.10"
+  MAB.16:
+    label: "Schedule B, line 16: short-term losses"
+    formula: "max(0, -round(line.SD.1ah, 0))"
+  MAB.18:
+    label: "Schedule B, line 18: short-term loss carryover from {lastYear}"
+    formula: "if(line.MA.lossCarryovers == 1, round(answer.maShortLossCarryover, 0), 0)"
+    source: "Instructions (draft 2026), p. 26, line 18: the {lastYear} Massachusetts Schedule B, line 40"
+  MA.lossCarryovers:
+    label: The return has sales, capital gain distributions or a loss carried over (1 for yes)
+    formula: >-
+      if(answer.hasBrokerSales or answer.hasLossCarryover or line.US.capitalGainDistributions > 0
+      or (line.MA.joint == 1 and (spouse.answer.hasBrokerSales or spouse.answer.hasLossCarryover)), 1, 0)
+  MAB.19:
+    label: "Schedule B, line 19: short-term gain or loss"
+    formula: "line.MAB.15 - line.MAB.16 - line.MAB.18"
+  MAB.20:
+    label: "Schedule B, line 20: short-term loss against interest and dividends, up to $2,000"
+    formula: "if(line.MAB.19 < 0, min(line.MAB.9, -line.MAB.19, param.maLossAgainstInterest), 0)"
+  MAB.21:
+    label: "Schedule B, line 21: short-term loss left"
+    formula: "if(line.MAB.19 < 0, line.MAB.19 + line.MAB.20, 0)"
+  MAB.22:
+    label: "Schedule B, line 22: short-term loss against long-term gains (Schedule D, line 14)"
+    formula: "if(line.MAB.21 < 0 and line.MAD.13 > 0, min(-line.MAB.21, line.MAD.13), 0)"
+  MAB.23:
+    label: "Schedule B, line 23: short-term loss carried over to {nextYear}"
+    formula: "line.MAB.21 + line.MAB.22"
+  MAB.24:
+    label: "Schedule B, line 24: short-term gain"
+    formula: "max(0, line.MAB.19)"
+  MAB.25:
+    label: "Schedule B, line 25: long-term loss against short-term gains (Schedule D, line 14)"
+    formula: "if(line.MAB.24 > 0 and line.MAD.13 < 0, min(line.MAB.24, -line.MAD.13), 0)"
+  MAB.26:
+    label: "Schedule B, line 26: short-term gain after long-term losses"
+    formula: "line.MAB.24 - line.MAB.25"
+  MAB.28:
+    label: "Schedule B, line 28: short-term gains and long-term gains on collectibles"
+    formula: "line.MAB.26"
+  MAB.29:
+    label: "Schedule B, line 29: interest and dividends (line 9)"
+    formula: "line.MAB.9"
+  MAB.30:
+    label: "Schedule B, line 30: short-term loss against them (line 20)"
+    formula: "line.MAB.20"
+  MAB.31:
+    label: "Schedule B, line 31: interest and dividends left"
+    formula: "line.MAB.29 - line.MAB.30"
+  MAB.32:
+    label: "Schedule B, line 32: long-term loss against interest and dividends (Schedule D, line 16)"
+    # The worksheet for Schedule B line 32 and Schedule D line 16: the smaller of the long-term loss and $2,000 less what
+    # the short-term loss already took, when no short-term loss is left over.
+    formula: >-
+      if(line.MAD.15 < 0 and line.MAB.31 > 0 and not (line.MAB.19 < 0 and line.MAB.21 < 0),
+      max(0, min(min(line.MAB.29, param.maLossAgainstInterest) - line.MAB.30, -line.MAD.15)), 0)
+    source: "Instructions (draft 2026), pp. 26 and 28, the worksheet for Schedule B, line 32, and Schedule D, line 16"
+  MAB.33:
+    label: "Schedule B, line 33: interest and dividends after losses"
+    formula: "line.MAB.31 - line.MAB.32"
+  MAB.34:
+    label: "Schedule B, line 34: short-term gains (line 28)"
+    formula: "line.MAB.28"
+  MAB.35:
+    label: "Schedule B, line 35: Part A income"
+    formula: "line.MAB.33 + line.MAB.34"
+  MA.excessExemptions:
+    label: Exemptions more than 5.0% income after deductions (line 18 less line 17), not filing separately
+    formula: "if(line.MA.separate == 0 and line.MA1.18 > line.MA1.17, line.MA1.18 - line.MA1.17, 0)"
+    source: "M.G.L. c. 62 §3(A)(b), §3(C)(b); Instructions (draft 2026), pp. 11 and 12, the excess exemptions worksheet"
+  MAB.36:
+    label: "Schedule B, line 36: excess exemptions"
+    formula: "min(max(0, line.MAB.35), line.MA.excessExemptions)"
+  MAB.37:
+    label: "Schedule B, line 37: Part A income after exemptions"
+    formula: "max(0, line.MAB.35 - line.MAB.36)"
+  MAB.38:
+    label: "Schedule B, line 38: Part A interest and dividends taxed at 5.0% (Form 1, line 20)"
+    formula: "min(line.MAB.37, line.MAB.9)"
+  MAB.39:
+    label: "Schedule B, line 39: Part A short-term gains taxed at 8.5% (Form 1, line 23a)"
+    formula: "max(0, line.MAB.37 - line.MAB.38)"
+  MAB.40:
+    label: "Schedule B, line 40: short-term loss carried over to {nextYear}"
+    formula: "line.MAB.23"
+
+  # Schedule D, Part C income: long-term gains (draft 2026 Schedule D; Instructions (draft 2026), pp. 27 and 28).
+  MAD.1:
+    label: "Schedule D, line 1: long-term gains and losses (federal Schedule D, line 8a)"
+    formula: "round(line.SD.8ah, 0)"
+  MAD.6:
+    label: "Schedule D, line 6: capital gain distributions (Forms 1099-DIV, box 2a)"
+    formula: "round(line.US.capitalGainDistributions, 0)"
+  MAD.8:
+    label: "Schedule D, line 8: long-term loss carryover from {lastYear}"
+    formula: "if(line.MA.lossCarryovers == 1, -round(answer.maLongLossCarryover, 0), 0)"
+    source: "Instructions (draft 2026), pp. 27 and 28, line 8: the {lastYear} Massachusetts Schedule D, line 23"
+  MAD.9:
+    label: "Schedule D, line 9: long-term gain or loss"
+    formula: "line.MAD.1 + line.MAD.6 + line.MAD.8"
+  MAD.13:
+    label: "Schedule D, line 13: long-term gain or loss before the other parts"
+    formula: "line.MAD.9"
+  MAD.14:
+    label: "Schedule D, line 14: short-term loss against the gain, or the loss against short-term gains"
+    formula: "line.MAB.22 + line.MAB.25"
+  MAD.15:
+    label: "Schedule D, line 15: long-term gain or loss after line 14"
+    formula: "if(line.MAD.13 > 0, line.MAD.13 - line.MAD.14, if(line.MAD.13 < 0, line.MAD.13 + line.MAD.14, 0))"
+  MAD.16:
+    label: "Schedule D, line 16: long-term loss against interest and dividends (Schedule B, line 32)"
+    formula: "line.MAB.32"
+  MAD.17:
+    label: "Schedule D, line 17: long-term gain or loss after the other parts"
+    formula: "line.MAD.15 + line.MAD.16"
+  MAD.19:
+    label: "Schedule D, line 19: long-term gain"
+    formula: "max(0, line.MAD.17)"
+  MAD.20:
+    label: "Schedule D, line 20: excess exemptions"
+    formula: "min(line.MA.excessExemptions - line.MAB.36, line.MAD.19)"
+  MAD.21:
+    label: "Schedule D, line 21: Part C income after exemptions"
+    formula: "max(0, line.MAD.19 - line.MAD.20)"
+  MAD.22:
+    label: "Schedule D, line 22: tax on long-term gains (Form 1, line 24)"
+    formula: "round(line.MAD.21 * param.maLongTermRate, 0)"
+  MAD.23:
+    label: "Schedule D, line 23: long-term loss carried over to {nextYear}"
+    formula: "min(0, line.MAD.17)"
+
+  # The tax (Form 1, lines 20 to 28).
+  MA1.20:
+    label: "Form 1, line 20: interest and dividends (Schedule B, line 38)"
+    formula: "line.MAB.38"
+  MA1.21:
+    label: "Form 1, line 21: total taxable 5.0% income"
+    formula: "line.MA1.19 + line.MA1.20"
+  MA1.22:
+    label: "Form 1, line 22: 5.0% tax"
+    # Up to $24,000, the tax table: rows of $50 ("More than", "But not more than"), each row's tax 5% of its midpoint,
+    # rounded; under $10, no tax; $10 to $50, $1. Over $24,000, 5% of the amount.
+    formula: >-
+      if(line.MA1.21 > param.maTableTop, round(line.MA1.21 * param.maRate, 0),
+      if(line.MA1.21 < 10, 0, if(line.MA1.21 <= 50, 1, round((0 - floor(0 - line.MA1.21, 50) - 25) * param.maRate, 0))))
+    source: "Instructions (draft 2026), p. 12, line 22, and the tax table, p. 38"
+  MA1.23a:
+    label: "Form 1, line 23a: short-term capital gains (Schedule B, line 39)"
+    formula: "line.MAB.39"
+  MA1.23:
+    label: "Form 1, line 23: tax on short-term gains at 8.5%"
+    formula: "round(line.MAB.39 * param.maShortTermRate, 0)"
+  MA1.24:
+    label: "Form 1, line 24: tax on long-term gains (Schedule D, line 22)"
+    formula: "line.MAD.22"
+  MAS.4:
+    label: "Schedule 4% Surtax, line 4: taxable income (Parts A, B and C, each not less than 0)"
+    formula: "line.MA1.19 + max(0, line.MAB.37) + max(0, line.MAD.21)"
+  MAS.6:
+    label: "Schedule 4% Surtax, line 6: taxable income over the threshold"
+    formula: "max(0, line.MAS.4 - param.maSurtaxThreshold)"
+  MAS.7:
+    label: "Schedule 4% Surtax, line 7: the 4% surtax (Form 1, line 28b)"
+    formula: "round(line.MAS.6 * param.maSurtaxRate, 0)"
+  # The line 27 worksheet: Massachusetts AGI, which No Tax Status and the Limited Income Credit compare (Instructions
+  # (draft 2026), p. 13): Schedule Y's deductions but the gifts (line 9c), and Parts A and C.
+  MAW.agi:
+    label: Massachusetts AGI (the Form 1 line 27 worksheet)
+    formula: "max(0, max(0, line.MA1.10) - line.MAY.8 - line.MAY.10) + line.MAB.35 + line.MAD.19"
+  MA.ntsLimit:
+    label: No Tax Status, the most Massachusetts AGI of this return
+    formula: >-
+      if(line.MA.joint == 1, param.maNtsJoint + param.maNtsPerDependent * line.MA1.2bn,
+      if(line.MA.hoh == 1, param.maNtsHoh + param.maNtsPerDependent * line.MA1.2bn, param.maNtsSingle))
+  MA1.27:
+    label: "Form 1, line 27: No Tax Status (1 for yes)"
+    formula: "if(line.MA.separate == 0 and line.MAW.agi <= line.MA.ntsLimit, 1, 0)"
+    source: "Instructions (draft 2026), p. 13, line 27: not filing separately"
+  MA1.28a:
+    label: "Form 1, line 28a: total income tax (lines 22 to 24)"
+    formula: "if(line.MA1.27 == 1, 0, line.MA1.22 + line.MA1.23 + line.MA1.24)"
+  MA1.28b:
+    label: "Form 1, line 28b: 4% surtax (Schedule 4% Surtax, line 7)"
+    formula: "if(line.MA1.27 == 1, 0, line.MAS.7)"
+  MA1.28:
+    label: "Form 1, line 28: total tax"
+    formula: "if(line.MA.files == 1, line.MA1.28a + line.MA1.28b + line.MASCOPE.return, 0)"
+  MA.licLimit:
+    label: Limited Income Credit, the most Massachusetts AGI of this return
+    formula: >-
+      if(line.MA.joint == 1, param.maLicJoint + param.maLicPerDependent * line.MA1.2bn,
+      if(line.MA.hoh == 1, param.maLicHoh + param.maLicPerDependent * line.MA1.2bn, param.maLicSingle))
+  MA1.29:
+    label: "Form 1, line 29: Limited Income Credit"
+    formula: >-
+      if(line.MA.separate == 0 and line.MA1.27 == 0 and line.MAW.agi <= line.MA.licLimit,
+      max(0, line.MA1.28 - round((line.MAW.agi - line.MA.ntsLimit) * param.maLicRate, 0)), 0)
+    source: "Instructions (draft 2026), pp. 13 and 14, the line 29 worksheet"
+  MA1.32:
+    label: "Form 1, line 32: income tax after credits"
+    formula: "max(0, line.MA1.28 - line.MA1.29)"
+  MA1.34:
+    label: "Form 1, line 34: use tax"
+    formula: "round(answer.maUseTax, 0)"
+    source: "Instructions (draft 2026), pp. 15 and 16, line 34"
+  MA1.37:
+    label: "Form 1, line 37: income tax after credits, with the use tax"
+    formula: "line.MA1.32 + line.MA1.34"
+
+  # Payments and refundable credits (Form 1, lines 38 to 48).
+  MA1.38a:
+    label: "Form 1, line 38a: Massachusetts income tax withheld on Forms W-2"
+    formula: "round(line.MA.ownW2Withheld + if(line.MA.joint == 1, spouse.line.MA.ownW2Withheld, 0), 0)"
+  MA1.38b:
+    label: "Form 1, line 38b: Massachusetts income tax withheld on Forms 1099 (Schedule 62-WH)"
+    formula: "round(line.MA.own1099Withheld + if(line.MA.joint == 1, spouse.line.MA.own1099Withheld, 0), 0)"
+  MA1.38:
+    label: "Form 1, line 38: Massachusetts income tax withheld"
+    formula: "line.MA1.38a + line.MA1.38b"
+  MA1.39:
+    label: "Form 1, line 39: {lastYear} overpayment applied to {year}"
+    formula: "round(answer.maPriorOverpayment, 0)"
+  MA1.40:
+    label: "Form 1, line 40: {year} Massachusetts estimated tax payments"
+    formula: "round(answer.maEstimatedPayments, 0)"
+  MA1.41:
+    label: "Form 1, line 41: payments made with an extension"
+    formula: "round(answer.maExtensionPayment, 0)"
+  MA1.43b:
+    label: "Form 1, line 43: the federal earned income credit (Form 1040, line 27a)"
+    formula: "round(line.F1040.27a, 0)"
+  MA1.43a:
+    label: "Form 1, line 43: qualifying children for the earned income credit"
+    formula: "if(line.MA1.43b > 0, line.US.eicChildren, 0)"
+  MA1.43:
+    label: "Form 1, line 43: earned income credit"
+    formula: "round(line.MA1.43b * param.maEicRate, 0)"
+    source: "M.G.L. c. 62 §6(h); Instructions (draft 2026), pp. 16 and 17, line 43: 40% of the federal credit"
+  # Schedule CB, the senior circuit breaker credit (M.G.L. c. 62 §6(k); TIR 26-6; Instructions (draft 2026), pp. 31
+  # and 32), for one Massachusetts principal residence, owned or rented (Taxi Lead on SUG-9737 Q4).
+  MA.cb:
+    label: The senior circuit breaker credit could apply (1 for yes)
+    formula: >-
+      if(line.MA.files == 1 and line.MA1.2cn > 0 and line.MA.separate == 0 and line.US.claimable == 0,
+      if(answer.maHome == "own" or answer.maHome == "rent", 1, 0), 0)
+    source: >-
+      Instructions (draft 2026), p. 31: 65 or older before January 1, {nextYear}, not married filing separately, not a
+      dependent, owning or renting a Massachusetts principal residence
+  MA.cbOwn:
+    label: The circuit breaker is a homeowner's (1 for yes)
+    formula: 'if(line.MA.cb == 1, if(answer.maHome == "own", 1, 0), 0)'
+  MA.cbRent:
+    label: The circuit breaker is a renter's (1 for yes)
+    formula: 'if(line.MA.cb == 1, if(answer.maHome == "rent", 1, 0), 0)'
+  MACBW.6:
+    label: "Schedule CB, line 3 worksheet, line 6: 5.0% income less Schedule Y's deductions"
+    formula: "if(line.MA.cb == 1, max(0, max(0, line.MA1.10) - line.MAY.8 - line.MAY.10), 0)"
+  MACBW.11:
+    label: "Schedule CB, line 3 worksheet, line 11: interest, dividends and short-term gains, with the exempt interest"
+    formula: "if(line.MA.cb == 1, line.MAB.9 + line.MAB.6a + line.MAB.15, 0)"
+  MACBW.18:
+    label: "Schedule CB, line 3 worksheet, line 18: long-term gains and capital gain distributions"
+    formula: "if(line.MA.cb == 1, max(0, line.MAD.1) + max(0, line.MAD.6), 0)"
+  MACB.2:
+    label: "Schedule CB, line 2: the home's assessed value"
+    formula: "if(line.MA.cbOwn == 1, round(answer.maAssessedValue, 0), 0)"
+  MACB.3:
+    label: "Schedule CB, line 3: Massachusetts income (the line 3 worksheet)"
+    formula: "line.MACBW.6 + line.MACBW.11 + line.MACBW.18"
+  MACB.4:
+    label: "Schedule CB, line 4: social security benefits (Forms SSA-1099, box 5)"
+    formula: "if(line.MA.cb == 1, round(sum(SSA.box5) + if(line.MA.joint == 1, sum(spouse.SSA.box5), 0), 0), 0)"
+  MACB.5:
+    label: "Schedule CB, line 5: pensions and IRA distributions not taxed on Form 1"
+    formula: >-
+      if(line.MA.cb == 1, max(0, round(line.MA.ownGrossDistributions + if(line.MA.joint == 1, spouse.line.MA.ownGrossDistributions, 0), 0)
+      - line.MA1.4 - line.MAX.2), 0)
+  MACB.6:
+    label: "Schedule CB, line 6: other income"
+    formula: "if(line.MA.cb == 1, round(answer.maCbOtherIncome, 0), 0)"
+  MACB.7:
+    label: "Schedule CB, line 7: total income"
+    formula: "line.MACB.3 + line.MACB.4 + line.MACB.5 + line.MACB.6"
+  MACB.8:
+    label: "Schedule CB, line 8: exemptions (Form 1, lines 2b, 2c and 2d)"
+    formula: "if(line.MA.cb == 1, line.MA1.2b + line.MA1.2c + line.MA1.2d, 0)"
+  MACB.9:
+    label: "Schedule CB, line 9: total income less exemptions"
+    formula: "line.MACB.7 - line.MACB.8"
+  MA.cbQualifies:
+    label: The circuit breaker's income, value and rent tests are met (1 for yes)
+    formula: >-
+      if(line.MA.cb == 1 and line.MACB.9 <= if(line.MA.joint == 1, param.maCbIncomeJoint, if(line.MA.hoh == 1, param.maCbIncomeHoh, param.maCbIncomeSingle))
+      and if(line.MA.cbOwn == 1, line.MACB.2 <= param.maCbAssessedValue, not answer.maRentSubsidy), 1, 0)
+    source: >-
+      TIR 26-6; Schedule CB (draft 2026): total income at most $77,000 single, $96,000 head of household, $115,000 joint;
+      an assessed value at most $1,371,000; no rent subsidy or tax-exempt landlord
+  MACB.10:
+    label: "Schedule CB, line 10: real estate tax paid"
+    formula: "if(line.MA.cbOwn == 1, round(answer.maPropertyTax, 0), 0)"
+  MACB.13:
+    label: "Schedule CB, line 13: half the water and sewer charges"
+    formula: "if(line.MA.cbOwn == 1, round(answer.maWaterSewer / 2, 0), 0)"
+  MACB.14:
+    label: "Schedule CB, line 14: real estate tax with the water and sewer charges"
+    formula: "line.MACB.10 + line.MACB.13"
+  MACB.15:
+    label: "Schedule CB, line 15: 10% of total income"
+    formula: "if(line.MA.cbOwn == 1, round(line.MACB.9 * param.maCbIncomeShare, 0), 0)"
+  MACB.16:
+    label: "Schedule CB, line 16: real estate tax over 10% of total income"
+    formula: "max(0, line.MACB.14 - line.MACB.15)"
+  MACB.17:
+    label: "Schedule CB, line 17: homeowner's circuit breaker credit"
+    formula: "if(line.MA.cbOwn == 1, line.MASCOPE.circuitBreaker + if(line.MA.cbQualifies == 1, min(line.MACB.16, param.maCbMax), 0), 0)"
+  MACB.18a:
+    label: "Schedule CB, line 18a: rent paid (Form 1, line 14a)"
+    formula: "if(line.MA.cbRent == 1, line.MA1.14a, 0)"
+  MACB.18:
+    label: "Schedule CB, line 18: 25% of the rent"
+    formula: "round(line.MACB.18a * param.maCbRentShare, 0)"
+  MACB.19:
+    label: "Schedule CB, line 19: 10% of total income"
+    formula: "if(line.MA.cbRent == 1, round(line.MACB.9 * param.maCbIncomeShare, 0), 0)"
+  MACB.20:
+    label: "Schedule CB, line 20: rent counted over 10% of total income"
+    formula: "max(0, line.MACB.18 - line.MACB.19)"
+  MACB.21:
+    label: "Schedule CB, line 21: renter's circuit breaker credit"
+    formula: "if(line.MA.cbRent == 1, line.MASCOPE.circuitBreaker + if(line.MA.cbQualifies == 1, min(line.MACB.20, param.maCbMax), 0), 0)"
+  MA1.44:
+    label: "Form 1, line 44: senior circuit breaker credit (Schedule CB)"
+    formula: "line.MACB.17 + line.MACB.21"
+  # Line 46, the Child and Family Tax Credit (M.G.L. c. 62 §6(x); Instructions (draft 2026), pp. 6 and 17): each dependent
+  # who lived with you (or whom a parent released to you) and is under 13, 65 or older, or disabled. Not filing separately.
+  MA.childFamily:
+    each: dependant
+    label: A member of the household for the Child and Family Tax Credit (1 for yes)
+    formula: >-
+      if(line.DEP.dependent == 1 and (line.DEP.monthsWithYou >= 7 or line.DEP.releasedToYou == 1)
+      and (dependant.age < 13 or dependant.age >= 65 or dependant.answer.disabled), 1, 0)
+  MA1.46a:
+    label: "Form 1, line 46: qualifying dependents for the Child and Family Tax Credit"
+    formula: "if(line.MA.separate == 0 and line.US.claimsDependants == 1, sum(dependants.MA.childFamily), 0)"
+  MA1.46:
+    label: "Form 1, line 46: Child and Family Tax Credit"
+    formula: "line.MA1.46a * param.maChildFamilyCredit"
+  MA1.48:
+    label: "Form 1, line 48: total refundable credits"
+    formula: "line.MA1.43 + line.MA1.44 + line.MA1.46"
+  MA1.51:
+    label: "Form 1, line 51: total payments and refundable credits"
+    formula: "line.MA1.38 + line.MA1.39 + line.MA1.40 + line.MA1.41 + line.MA1.48"
+  MA1.52:
+    label: "Form 1, line 52: overpayment"
+    formula: "max(0, line.MA1.51 - line.MA1.37)"
+  MA1.54:
+    label: "Form 1, line 54: refund"
+    formula: "line.MA1.52"
+  MA1.55:
+    label: "Form 1, line 55: tax due"
+    formula: "max(0, line.MA1.37 - line.MA1.51)"
+  MA.net:
+    label: Massachusetts refund less the tax due
+    formula: "line.MA1.54 - line.MA1.55"
+
+  # Schedule HC, lines 1c and 2 (Instructions (draft 2026), p. 19; Schedule HC instructions (2025)): the family's size,
+  # with the spouse when living together at any time in the year, and the federal AGI, both spouses' then.
+  MAHC.1c:
+    label: "Schedule HC, line 1c: family size"
+    formula: >-
+      1 + if(line.MA.joint == 1, 1, if(line.MA.separate == 1, if(answer.livedApartAllYear, 0, 1), 0)) + line.MA1.2bn
+      + if(line.MA.separate == 1 and family.partnerInYear, if(answer.livedApartAllYear, 0, spouse.line.MA1.2bn), 0)
+  MAHC.2:
+    label: "Schedule HC, line 2: federal AGI"
+    formula: "round(line.F1040.11a + if(line.MA.separate == 1, if(answer.livedApartAllYear, 0, line.MA.spouseAgi), 0), 0)"

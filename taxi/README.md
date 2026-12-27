@@ -101,7 +101,9 @@ farming and fishing), rental and foreign income, the sale of real estate, the us
 splitting, child care, moving, home office, support) and the federal, provincial and territorial credits a family
 claims. Not handled, and said so when it applies: property treated as sold when you leave Canada, business and
 investment tax credits, a business with a permanent establishment outside the province or territory, or outside Canada
-(Form T2203; asked of every return with self-employment), and a few Quebec cases (a Quebec return for the year of a move to or from Canada; a T-slip
+(Form T2203; asked of every return with self-employment), the logging tax credits (the federal one, BC428 line 81 and
+Quebec's Schedule E line 17; asked of a resident of British Columbia or Quebec with self-employment or a property sale),
+and a few Quebec cases (a Quebec return for the year of a move to or from Canada; a T-slip
 without the RL slip issued with it, such as a T4 for work outside Quebec or a T2202 from a school outside Quebec;
 on the TP-1, rental and foreign income, scholarships, RDSP income, taxable FHSA withdrawals and workers'
 compensation).

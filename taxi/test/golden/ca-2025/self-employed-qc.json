@@ -23,6 +23,7 @@
 "hasForeignIncome":false,
 "hasForeignProperty":false,
 "soldProperty":false,
+"loggingTax":false,
 "rrspDeduction":"0",
 "fhsaDeduction":"0",
 "hasWorkFromHome":false,

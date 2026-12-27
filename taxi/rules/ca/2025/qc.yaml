@@ -25,8 +25,9 @@
 # and C, Schedule B line 21, Schedule H, the adapted work premium (Schedule P column 2) and the supplement to the work
 # premium (Part D).
 # Refused rather than left out, when the person says one applies (QC.scope): income averaging for forest producers
-# (line 276, point 8, and line 297, point 21, form TP-726.30-V) and the property tax refund for forest producers
-# (line 462, point 05, Schedule E, Part C).
+# (line 276, point 8, and line 297, point 21, form TP-726.30-V), the property tax refund for forest producers
+# (line 462, point 05, Schedule E, Part C), and the deduction for logging tax (Schedule E line 17, carried to line 432),
+# when a person with self-employment or a property sale answers Yes to the logging tax question (loggingTax).
 
 params:
   qcTaxBrackets:
@@ -278,9 +279,12 @@ lines:
   # property tax refund for forest producers (line 462, point 05). A yes to qcForestProducer is refused; the question is
   # asked on every Quebec return no branch above refuses, and has no default, so an unanswered one leaves the TP-1 not
   # worked out (figures for SUG-8352, sections 2 and 3, and SUG-8384, section 2e).
-  # A business with a permanent establishment outside Quebec, or outside Canada, last: Quebec's tax on form TP-22-V
+  # A business with a permanent establishment outside Quebec, or outside Canada: Quebec's tax on form TP-22-V
   # (figures for SUG-8384, section 3). The federal return refuses it first (federal.yaml SCOPE.establishment), with the
   # same words, and asks the question on every return with self-employment; read only with self-employment here too.
+  # The deduction for logging tax, last (Schedule E line 17, carried to line 432; figures for SUG-8384, section 1e).
+  # The federal return refuses it first (federal.yaml SCOPE.logging), with the same words, and asks the question of a
+  # resident of Quebec with self-employment or a property sale; read only with one of them here too.
   QC.scope:
     label: Quebec return cases this app doesn't handle
     formula: >-
@@ -345,7 +349,9 @@ lines:
       unsupported("Quebec's measures for forest producers aren't handled on the Quebec return by this app yet: income averaging for forest producers (form TP-726.30-V: the deduction from taxable income on line 297, point 21, the amounts deducted in earlier years that must be added back on line 276, point 8, and their effect on the health services fund contribution, Schedule F) and the property tax refund for forest producers (line 462, point 05, Schedule E, Part C)"),
       if(answer.hasSelfEmployment and answer.businessOutsideProvince,
       unsupported("A business with a permanent establishment outside the province or territory where you lived at the end of {year} (or when you left Canada), or outside Canada, isn't handled by this app yet. Its income may have to be allocated on Form T2203, Provincial and Territorial Taxes for Multiple Jurisdictions, which replaces Form 428 and can add a federal surtax on income earned outside Canada or change the Quebec abatement. If you lived in Quebec and the establishment was elsewhere in Canada, Quebec's tax is worked out on form TP-22-V; if you lived elsewhere and it was in Quebec, you may also have to file a Quebec return, with form TP-25-V"),
-      0))))))))))))))))))))))))))))))))
+      if((answer.hasSelfEmployment or answer.soldProperty) and answer.loggingTax,
+      unsupported("The logging tax credits aren't handled by this app yet: the federal logging tax credit (Step 5, Part C of your return), for logging tax paid to Quebec or British Columbia, and Quebec's deduction for logging tax (line 17 of Schedule E of the TP-1, carried to line 432)"),
+      0)))))))))))))))))))))))))))))))))
 
   # Page 2 – contributions (not added into income)
   TP1.97:

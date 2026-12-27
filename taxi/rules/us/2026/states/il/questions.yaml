@@ -1,0 +1,130 @@
+# What Illinois's return asks a full-year resident, beyond the federal return's questions (SUG-7125, The build:
+# Questions). Each is asked only when a line reads it, so only of an Illinois resident. The amounts and the yes/no
+# questions about a person's own money are asked of each spouse on a joint IL-1040, and added; the use tax, and whether
+# another parent or legal guardian claims the K-12 credit, of the return's filer only; the spouse's income, only of a
+# married filer not filing jointly.
+questions:
+  il529:
+    type: money
+    module: deductions
+    default: 0
+    ask: Your contributions in {year} to Bright Start, Bright Directions or College Illinois accounts
+    help: >-
+      What you put into these Illinois college savings accounts in {year}, yours or someone else's, not rollovers.
+      Illinois subtracts up to ${param.il529Max} (${param.il529MaxJoint} filing jointly) on Schedule M, line 13. You write
+      each account number on the form.
+  ilMilitaryPay:
+    type: money
+    module: income
+    default: 0
+    ask: Of your W-2 wages, the pay from the U.S. Armed Forces or the National Guard, or as a dual status military technician
+    help: >-
+      Illinois doesn't tax military pay included in your wages (Schedule M, line 21). Combat pay already left out of box
+      1 of your W-2 doesn't count again. Enter 0 if none.
+  ilPropertyTax:
+    type: money
+    module: credits
+    default: 0
+    ask: Illinois property tax you paid in {year} on the home you own and live in
+    help: >-
+      Usually your {lastYear} tax bill, paid in {year}. Not for a vacation home, a rental, a vacant lot or farmland, nor
+      the part used for a business. 5% of it is a credit, up to your Illinois tax (Schedule ICR, Section A). Married and
+      not filing jointly, each of you enters only the tax you paid. You write the property index number on the form.
+  ilK12Expenses:
+    type: money
+    module: credits
+    default: 0
+    ask: K-12 tuition, book fees and lab fees you paid in {year} for your children at Illinois schools
+    help: >-
+      For a full-time pupil under 21 in kindergarten to grade 12 at a public, nonpublic or home school in Illinois, as
+      their parent or legal guardian. The credit is 25% of these fees over ${param.ilK12Floor}, up to ${param.ilK12Max} a family and
+      your Illinois tax (Schedule ICR, Section B). Married and not filing jointly, you and your spouse share one credit:
+      only one of you enters fees, and only the fees that spouse paid; the other enters none.
+  ilK12OtherCustodian:
+    type: boolean
+    module: credits
+    ask: >-
+      Another parent or legal guardian of these pupils, whose return Taxi isn't preparing with yours, claims the K-12
+      education expense credit for them on their own {year} Illinois return
+    help: >-
+      Parents or legal guardians of the same pupils who file separate Illinois returns, married or not, share one credit of
+      at most ${param.ilK12Max}, and can't both claim the same fees (Schedule ICR instructions). Taxi doesn't split it with
+      a return it doesn't prepare: answer Yes and it says so. Your spouse's separate return prepared here with yours
+      doesn't count: Taxi reads it.
+  ilVolunteerEmergencyWorker:
+    type: boolean
+    module: credits
+    ask: The Illinois Department of Revenue awarded you a {year} Volunteer Emergency Worker Credit Certificate
+    help: >-
+      A ${param.ilVolunteerCredit} credit, up to your Illinois tax (Schedule ICR, Section C). You write the certificate
+      number on the form.
+  ilEstimatedPayments:
+    type: money
+    module: credits
+    default: 0
+    ask: Illinois estimated tax you paid for {year}
+    help: >-
+      Paid with Forms IL-1040-ES or IL-505-I, and your {lastYear} overpayment applied to {year} (IL-1040, line 26). Enter
+      0 if none.
+  ilUseTax:
+    type: money
+    module: credits
+    default: 0
+    ask: Illinois use tax you owe on {year} purchases
+    help: >-
+      Use tax is due on things bought online, by mail or out of state without Illinois sales tax (6.25%, or 1% for drugs
+      and medical items), less sales tax paid to another state. Without your receipts, the IL-1040 booklet's table gives
+      it by federal AGI: up to $10,000, $3; $10,001 to $20,000, $8; $20,001 to $30,000, $13; $30,001 to $40,000, $18;
+      $40,001 to $50,000, $23; $50,001 to $75,000, $31; $75,001 to $100,000, $44; above, 0.05% of your AGI. Enter 0 if
+      you owe none: line 21 is never left blank. Over ${param.ilUseTaxLimit} (${param.ilUseTaxLimitJoint} filing
+      jointly), it's paid on Form ST-44 instead.
+  ilRetirementNotQualified:
+    type: boolean
+    module: income
+    ask: >-
+      You had retirement income Illinois treats its own way: an annuity you bought, payments from a deferred compensation
+      or disability plan of a private employer, or government retirement or disability pay on a W-2
+    help: >-
+      Illinois subtracts the taxable IRA, qualified plan and social security amounts of your Form 1040 (lines 4b, 5b and
+      6b), but not those annuities or plans, and it also subtracts retirement income reported elsewhere. Answer Yes too
+      for third-party sick pay or a distribution taxed on Form 4972 in those lines, or for group-term life insurance paid
+      by a retirement plan, the net unrealized appreciation of your employer's securities, or interest on U.S. retirement
+      bonds. Taxi doesn't work these out (Publication 120): answer Yes and it says so. On a joint return, answer for
+      yourself.
+  ilOtherAdditions:
+    type: boolean
+    module: income
+    ask: >-
+      You have another Illinois addition, such as a withdrawal from an Illinois 529 or ABLE account not used for qualified
+      expenses
+    help: >-
+      The additions of Schedule M, Step 2, which Taxi doesn't work out: answer Yes and it says so. Tax-exempt interest is
+      added already. On a joint return, answer for yourself.
+  ilOtherSubtractions:
+    type: boolean
+    module: deductions
+    ask: >-
+      You have another Illinois subtraction, such as contributions to an Illinois ABLE account, interest on Illinois bonds
+      that Illinois exempts, or fund dividends from U.S. government obligations
+    help: >-
+      The subtractions of Schedule M, Step 3, besides Bright Start contributions, military pay and the interest on your
+      Forms 1099-INT, box 3, which Taxi works out. Taxi doesn't work out the others: answer Yes and it says so. On a joint
+      return, answer for yourself.
+  ilOtherCredits:
+    type: boolean
+    module: credits
+    ask: You have an Illinois tax credit certificate to claim on Schedule 1299-C, such as for the Illinois Gives credit
+    help: >-
+      Credits awarded with a certificate, such as Illinois Gives (an endowment gift to a community foundation),
+      affordable housing donations, angel investment or apprenticeship (IL-1040, line 17). Taxi doesn't work them out:
+      answer Yes and it says so. On a joint return, answer for yourself.
+  ilSpouseNoIncome:
+    type: boolean
+    module: about
+    ask: Your spouse had no gross income in {year}, and no one can claim them as a dependent
+    help: >-
+      Gross income is all the income U.S. tax counts, before any deduction or loss, even an amount too small to file for:
+      wages, interest, a business's income. A spouse who was a nonresident alien counts only what U.S. tax reaches (income
+      from U.S. sources, or connected with a U.S. business). Then Illinois law may give you your spouse's exemptions though
+      you don't file jointly (35 ILCS 5/204(c) and (d)), and the Form IL-1040 instructions don't give them. Taxi doesn't
+      work them out: answer Yes and it says so.

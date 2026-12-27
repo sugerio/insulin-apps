@@ -1,7 +1,7 @@
 import "./setup.ts";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { DOC_TOPICS } from "../../src/app/pages/docs/topics.ts";
 import { OTHER, OWNER, VIEWER } from "../support/server.ts";
@@ -44,6 +44,29 @@ describe("the in-app Docs", () => {
     const notice = (await screen.findByText("General information, not advice")).closest<HTMLElement>("[role=status]")!;
     expect(notice.textContent).toMatch(names);
     if (notNamed) expect(notice.textContent).not.toMatch(notNamed);
+  });
+
+  it("say Sharing is under Settings, and that Insulin Apps' settings pages appear there only once Taxi offers them, in the app and in the public docs", async () => {
+    await renderApp("/docs/settings");
+    await screen.findByRole("heading", { level: 1, name: "Settings" });
+    const settings = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(settings).toMatch(/Settings is at the foot of the navigation, after Docs\. Select it to open its first page, Sharing/);
+    expect(settings).toMatch(/Settings isn't a page of its own/);
+    expect(settings).toMatch(/Taxi doesn't offer them yet\. When it does, each appears under Settings after Sharing, for you alone/);
+    expect(settings).toMatch(/Taxi has no People page/);
+    cleanup();
+
+    await renderApp("/docs/sharing");
+    await screen.findByRole("heading", { level: 1, name: "Sharing and access" });
+    const sharing = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(sharing).toMatch(/Select Settings in the navigation: it opens Sharing/);
+    expect(sharing).toMatch(/on the Sharing page under Settings/);
+    expect(sharing).not.toMatch(/Taxi has no Settings/);
+
+    const page = (name: string) => readFileSync(resolve(import.meta.dirname, `../../docs/public/${name}.md`), "utf8").replace(/\s+/g, " ");
+    expect(page("roles-and-access")).toMatch(/1\. Select \*\*Settings\*\* in Taxi's navigation: it opens \*\*Sharing\*\*/);
+    expect(page("roles-and-access")).not.toMatch(/Taxi has no settings pages on Insulin Apps/);
+    expect(page("overview")).toMatch(/Taxi's navigation has \*\*Returns\*\* and \*\*Profile\*\*, then \*\*Docs\*\* and \*\*Settings\*\*\. Settings opens \*\*Sharing\*\*/);
   });
 
   it("describe a US year's personal info, not only a Canadian one's", async () => {
@@ -390,6 +413,30 @@ describe("the in-app Docs", () => {
     expect(text).toMatch(/Wages for work you did as an inmate in a penal institution go on Schedule 1, line 8u, instead of line 1a/);
     expect(text).toMatch(/A Form RRB-1099-R from the Railroad Retirement Board isn't a Form 1099-R/);
     expect(text).toMatch(/A Form RRB-1099 from the Railroad Retirement Board, for railroad retirement benefits that stand in for social security, isn't entered as a Form SSA-1099/);
+  });
+
+  it("say what a 2026 California return asks about Schedule CA's items Taxi doesn't work out, in the app and in the public docs (SUG-9214)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const section = (screen.getByRole("heading", { level: 2, name: "California's Form 540" }).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    expect(section).toMatch(/Schedule CA also takes in items the federal return treats differently: itemized deductions California still allows/);
+    expect(section).toMatch(/moving expenses for a new job \(form FTB 3913\) and alimony paid or received under an agreement made after 2018 and by the end of 2025/);
+    expect(section).toMatch(/On a 2026 California return, Income and Deductions ask about these with a yes or no, each only where it can change the return, and the person preparing a joint return answers for both of you/);
+    expect(section).toMatch(/A yes isn't worked out yet: the California return says so instead of giving a wrong amount, and doesn't print\. A 2025 return doesn't ask\./);
+    // The words PR #161's tax check corrected (SUG-10915): the 50% test's territories, a declared disaster, treaty
+    // income, an IRA basis California gives, and the two questions asked on every return.
+    expect(section).toMatch(/a fund with at least half its assets in U\.S\., California or U\.S\. territory obligations/);
+    expect(section).toMatch(/a casualty, theft or disaster loss of personal property, one in a declared disaster included/);
+    expect(section).toMatch(/and income a tax treaty excludes from the federal return/);
+    expect(section).toMatch(/an IRA's basis from contributions California didn't let you deduct \(some made before 1987, for example\)/);
+    expect(section).toMatch(/Moving expenses or alimony, the wage, business and treaty items, and a different basis or carryover are asked on every California return\./);
+    const page = (name: string) => readFileSync(resolve(import.meta.dirname, "../../docs/public", name), "utf8").replace(/\s+/g, " ");
+    expect(page("tax-basics.md")).toMatch(/A 2026 California return also asks with a yes or no about the Schedule CA \(540\) items Taxi doesn't work out, each only where it can change the return/);
+    expect(page("tax-basics.md")).toMatch(/a fund with at least half its assets in U\.S\., California or U\.S\. territory obligations/);
+    expect(page("tax-basics.md")).toMatch(/a personal casualty, theft or disaster loss, one in a declared disaster included/);
+    expect(page("tax-basics.md")).toMatch(/or alimony paid or received under an agreement made after 2018 and by the end of 2025, on every return;/);
+    expect(page("tax-basics.md")).toMatch(/or income a tax treaty excludes from the federal return\), on every return, and a California basis or carryover different from the federal one \([^)]*\), on every return\./);
+    expect(page("overview.md")).toMatch(/A 2026 California return also asks with a yes or no about the Schedule CA \(540\) items Taxi doesn't work out/);
   });
 
   it("say what the US return can't take yet of a deduction, a credit or someone living abroad, in the app and in the public docs (SUG-9846)", async () => {

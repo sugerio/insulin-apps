@@ -161,7 +161,8 @@ Inside an app, the same navigation runs down the left: the organization menu at 
 back here), the app's own pages, then **Docs** and **Settings**, whose pages are the app's **People**,
 **Integrations**, **API access** and **Connect AI**, and you at the bottom, with **Account** and **Sign out**. An app
 without this navigation shows a small account bar from Insulin Apps instead, with the same links. A personal app has
-no organization menu or **Settings**: Taxi's menu at the top says whose returns are open instead.
+no organization menu (Taxi's menu at the top says whose returns are open instead) and no **People**: its **Settings**,
+when it has one, lists only your own pages in that app, never an organization's.
 
 The first time you open an app, it may ask you to set it up for your organization. For example, Cap Table asks how to
 start your company's records. The app's own docs explain this: [Cap Table](/docs/captable/overview),

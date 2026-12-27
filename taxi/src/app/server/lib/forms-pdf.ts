@@ -503,9 +503,11 @@ function drawRuns(page: PDFPage, fonts: Fonts, text: string, options: { x: numbe
 function drawPlaced(page: PDFPage, font: PDFFont, grapheme: string, options: { x: number; y: number; size: number; font: PDFFont; color?: ReturnType<typeof rgb> }): void {
   const glyphs = fallbackFont().font;
   const chars = [...grapheme];
-  const { positions } = glyphs.layout(grapheme, MARKS);
-  // MARKS substitutes no glyph, so there is a position for each character; if ever not, the grapheme is drawn whole.
-  if (positions.length !== chars.length) {
+  const run = glyphs.layout(grapheme, MARKS);
+  const { positions } = run;
+  // MARKS substitutes no glyph, so each character has its own glyph (its character map's) and position; if ever not,
+  // the grapheme is drawn whole.
+  if (run.glyphs.length !== chars.length || run.glyphs.some((glyph, index) => glyph.id !== glyphs.glyphForCodePoint(chars[index]!.codePointAt(0)!).id)) {
     page.drawText(grapheme, options);
     return;
   }

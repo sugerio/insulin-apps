@@ -843,7 +843,8 @@ In Taxi, for 2026, a full-year Georgia resident gets Form 500 with Schedule 1 an
 and 215), from your federal return, with the adjustments, deductions and credits above. Taxi asks, on Income,
 Deductions and Credits, what your Georgia return needs. It doesn't prepare a part-year or nonresident return (Schedule
 3), the credit for tax paid to another state, Georgia's other additions and subtractions, the credits that can only be
-filed electronically (Schedule 2), other IND-CR credits, or the low income credit on a separate return, and says so; it
+filed electronically (Schedule 2), other IND-CR credits, the low income credit of a married person who doesn't file
+jointly where it could lower the tax, or an unborn dependent for someone another taxpayer can claim, and says so; it
 doesn't work out the penalty for underpaid estimated tax (Form 500 UET), which the Department may bill. Until Taxi
 prints Georgia's 2026 forms, Finish names Form 500 by the Georgia Department of Revenue, and the worksheet holds its
 lines.

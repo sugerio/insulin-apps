@@ -271,12 +271,16 @@ lines:
     formula: "line.GA500.15a"
   GA500.16:
     label: "Tax"
-    formula: "if(line.GA.files == 1, round(max(0, line.GA500.15c) * param.gaRate, 0) + line.GASCOPE.return, 0)"
+    formula: "if(line.GA.files == 1, line.GA.taxBeforeCredits + line.GASCOPE.return, 0)"
+  GA.taxBeforeCredits:
+    label: Georgia tax on line 16, before credits
+    formula: "round(max(0, line.GA500.15c) * param.gaRate, 0)"
     source: "O.C.G.A. 48-7-20(a.1)(1) (HB 463): 4.99% of Georgia taxable income; Form 500, line 16: \"Round to nearest dollar\""
 
   # Line 17, the low income credit (O.C.G.A. 48-7A-3): federal AGI under $20,000, nobody on the return claimable as
-  # a dependent, no food stamps and not in jail or prison. Filing separately, it is limited to what a joint return would
-  # get, which GASCOPE.lowIncome refuses: none when the couple's AGI together is $20,000 or more.
+  # a dependent ("not claimed or is not otherwise eligible to be claimed"), no food stamps and not in jail or prison.
+  # Filing separately, it is limited to what a joint return would get: none when the couple's AGI together is $20,000 or
+  # more, and otherwise a share Taxi doesn't work out (GA.lowIncomeOpen).
   GA.lowIncome:
     label: The low income credit applies to this return (1 for yes)
     formula: >-
@@ -285,6 +289,19 @@ lines:
       if(answer.gaLowIncomeBarred or (line.GA.joint == 1 and spouse.answer.gaLowIncomeBarred), 0,
       if(line.US.separate == 1 and family.partnerInYear, if(spouse.line.US.claimable == 1 or spouse.answer.gaLowIncomeBarred, 0, 1), 1))))
     source: "O.C.G.A. 48-7A-3(a) and (c); IT-511 (2025), p. 17, Line 17: filing separately, a joint return's credit, none when either spouse is claimable or barred"
+  # 48-7A-3(a)(2) limits "a husband and wife filing separate returns for a taxable year for which a joint return could
+  # have been filed by them" to the credit a joint return would get, and gives no split. That's a separate return, and may
+  # be a married head of household's too, whom the figures don't settle (Taxi Lead's checklist, SUG-11002): either way,
+  # Taxi doesn't know this return's share. Where the credit could lower the tax left after the other credits,
+  # GASCOPE.lowIncome refuses the return; where it can't, the return claims none (lines 17a and 17b are 0), which leaves
+  # line 22 and the balance as they are.
+  GA.lowIncomeOpen:
+    label: Married and not filing jointly, so this return's share of a joint return's low income credit is open (1 for yes)
+    formula: "if(line.GA.lowIncome == 1 and (line.US.separate == 1 or line.US.marriedHoh == 1), 1, 0)"
+    source: "O.C.G.A. 48-7A-3(a)(2): separate returns get no more than a joint return would"
+  GA.lowIncomeAtStake:
+    label: The low income credit could lower the tax left after the other credits (1 for yes)
+    formula: "if(line.GA.taxBeforeCredits > line.GA500.19 + line.GACR.202 + line.GACR.215, 1, 0)"
   GA.lowIncomeChild:
     each: dependant
     label: A child of yours (not a stepchild) counted for the low income credit (1 for yes)
@@ -293,12 +310,12 @@ lines:
   GA500.17a:
     label: "Low income credit: number of exemptions"
     formula: >-
-      if(line.GA.lowIncome == 1, 1 + line.GA.joint + if(line.US.claimsDependants == 1, sum(dependants.GA.lowIncomeChild), 0)
+      if(line.GA.lowIncome == 1 and line.GA.lowIncomeOpen == 0, 1 + line.GA.joint + if(line.US.claimsDependants == 1, sum(dependants.GA.lowIncomeChild), 0)
       + if(person.ageDayBefore >= 65, 1, 0) + if(line.GA.joint == 1 and spouse.person.ageDayBefore >= 65, 1, 0), 0)
     source: "O.C.G.A. 48-7A-3(a): you, your spouse on a joint return, your natural or adopted children, and one more for each of you 65 or older"
   GA500.17b:
     label: "Low income credit for each exemption"
-    formula: "if(line.GA.lowIncome == 1, step(param.gaLowIncomeTable, line.GA500.8), 0)"
+    formula: "if(line.GA.lowIncome == 1 and line.GA.lowIncomeOpen == 0, step(param.gaLowIncomeTable, line.GA500.8), 0)"
   GA500.17c:
     label: "Low income credit"
     formula: "line.GA500.17a * line.GA500.17b"

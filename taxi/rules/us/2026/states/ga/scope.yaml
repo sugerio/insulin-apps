@@ -8,7 +8,7 @@ lines:
     label: Situations Taxi's Georgia return doesn't handle
     formula: >-
       if(line.GA.files == 1, line.ST.scope + line.GASCOPE.own + if(line.GA.joint == 1, spouse.line.GASCOPE.own, 0)
-      + line.GASCOPE.jointlyOwned + line.GASCOPE.lowIncome + line.GASCOPE.capitalLoss + line.GASCOPE.unborn, 0)
+      + line.GASCOPE.jointlyOwned + line.GASCOPE.lowIncome + line.GASCOPE.capitalLoss + line.GASCOPE.unborn + line.GASCOPE.unbornClaimable, 0)
   GASCOPE.own:
     label: Georgia items of this person's that Taxi's Form 500 doesn't cover
     formula: >-
@@ -79,11 +79,17 @@ lines:
       unsupported("Georgia splits income from property you and your spouse own together equally between you for the retirement income exclusion (Schedule 1, page 2), which Taxi doesn't do"), 0), 0)
     source: "IT-511 (2025), p. 24: income from jointly owned property goes to each taxpayer at 50%"
   GASCOPE.lowIncome:
-    label: The low income credit on a separate return
+    label: The low income credit of a married person not filing jointly, where it could lower the tax
     formula: >-
-      if(line.US.separate == 1 and line.GA.lowIncome == 1,
-      unsupported("Filing separately, the Georgia low income credit is limited to what a joint return would get (O.C.G.A. 48-7A-3), which Taxi doesn't work out: file jointly, or work out Form 500 Line 17 yourself"), 0)
-    source: "O.C.G.A. 48-7A-3(a): on separate returns, no more than a joint return would get; the statute gives no split"
+      if(line.GA.lowIncomeOpen == 1 and line.GA.lowIncomeAtStake == 1, if(line.US.separate == 1,
+      unsupported("Filing separately, the Georgia low income credit is limited to what a joint return would get (O.C.G.A. 48-7A-3), which Taxi doesn't work out: file jointly, or work out Form 500 Line 17 yourself"),
+      unsupported("Married, the Georgia low income credit may be limited to what a joint return would get even filing as head of household (O.C.G.A. 48-7A-3), which Taxi doesn't work out: work out Form 500 Line 17 yourself")), 0)
+    source: >-
+      O.C.G.A. 48-7A-3(a)(2): "a husband and wife filing separate returns for a taxable year for which a joint return could
+      have been filed by them" get no more than a joint return would, and the statute gives no split. A married head of
+      household files a separate return too, which the figures don't settle: refused, not guessed (Taxi Lead, SUG-11002).
+      Only where the credit could lower the tax left after the other credits (GA.lowIncomeAtStake); elsewhere the return
+      claims none
   # Line 9 of the worksheet is the person's own capital gains and losses (GA.ownNetCapital), while Form 1040, line 7a
   # is the return's after each person's own carryover and the $3,000 loss limit. Georgia's worksheet doesn't say how
   # either counts: line 9 could be as low as the person's own net after their own carryover, and as high as the larger of
@@ -117,6 +123,18 @@ lines:
   GASCOPE.unborn:
     label: An unborn dependent claimed on both separate returns
     formula: >-
-      if(line.US.separate == 1 and family.partnerInYear and answer.gaUnbornDependents > 0,
+      if((line.US.separate == 1 or line.US.marriedHoh == 1) and family.partnerInYear and answer.gaUnbornDependents > 0,
       if(spouse.line.GA.files == 1 and spouse.answer.gaUnbornDependents > 0, unsupported("Filing separately, only one of you claims an unborn dependent (Form 500, Line 7b): enter it on one return"), 0), 0)
-    source: "IT-511 (2025), p. 16, Line 7a: only one spouse may claim the dependent"
+    source: >-
+      IT-511 (2025), p. 16, Line 7a: only one spouse may claim the dependent. A married head of household's return is a
+      separate return too, beside a spouse's separate or head of household one (Codex, SUG-7137)
+  GASCOPE.unbornClaimable:
+    label: An unborn dependent on the return of someone another taxpayer can claim as a dependent
+    formula: >-
+      if(line.US.claimable == 1 and line.GA500.7b > 0,
+      unsupported("Someone can claim you (or your spouse) as a dependent, and Taxi doesn't work out whether you can then claim an unborn dependent's exemption (Form 500, Line 7b)"), 0)
+    source: >-
+      O.C.G.A. 48-7-26(a) gives "dependent" the Internal Revenue Code's meaning, unborn children included, and IRC
+      152(b)(1) gives a dependent no dependents, as line 7a reads it (US.claimsDependants); DOR doesn't say whether that
+      reaches line 7b. The figures don't settle it: refused until Taxi Lead answers the tax check's Q5 (SUG-11078; Taxi
+      Lead's checklist, SUG-11002)

@@ -74,8 +74,8 @@ questions:
     ask: Unborn children (with a detectable human heartbeat) you were expecting on December 31, {year}
     default: 0
     help: >-
-      Each adds a $5,000 dependent exemption (Form 500, line 7b). Not a child born in {year}: add them as a dependant. Filing
-      separately, only one of you claims each.
+      Each adds a $5,000 dependent exemption (Form 500, line 7b). Not a child born in {year}: add them as a dependant. If
+      you're married and don't file jointly, only one of you claims each.
   gaOtherStateIncomeTax:
     type: money
     module: deductions

@@ -303,23 +303,87 @@ describe("Georgia's 2026 Form 500", () => {
       expect(georgiaQuestions(golden("ga-capital-gains-joint-62-64"))).not.toContain("gaJointlyOwned");
     });
 
-    it("the low income credit filing separately, under $20,000 together, and none at $20,000 or more", () => {
+    it("the low income credit filing separately, under $20,000 together, where it could lower the tax, and none at $20,000 or more", () => {
       const w2 = (id: string, personId: string, wages: string): InputSlip => ({
         id, person: personId, type: "W2", issuer: "Example Shop", boxes: { "1": wages, "2": "0", "15": "GA", "16": wages, "17": "50" },
       });
-      const low = changed("ga-married-filing-separately", { slips: [w2("a", "p1", "9000"), w2("b", "p2", "6000")] });
       const message = "Filing separately, the Georgia low income credit is limited to what a joint return would get (O.C.G.A. 48-7A-3), which Taxi doesn't work out: file jointly, or work out Form 500 Line 17 yourself";
+      const line = (input: EngineInput, id: string, personId = "p1") => new Evaluation(rules, input).line(personId, id).value?.toString();
+      // $17,000 and $2,000: his $100 of tax could take a credit, hers is 0, so only his return is refused, and hers claims none.
+      const low = changed("ga-married-filing-separately", { slips: [w2("a", "p1", "17000"), w2("b", "p2", "2000")] });
       expect(unhandled(low, "p1")).toContain(message);
       expect(blockers(low).p1).toContain(message);
-      expect(blockers(low).p2).toContain(message);
+      expect(unhandled(low, "p2")).not.toContain(message);
+      expect(line(low, "GA500.17c", "p2")).toBe("0");
+      // $9,000 and $6,000: neither has tax for the credit to take, so nothing is refused and neither claims it.
+      const untaxed = changed("ga-married-filing-separately", { slips: [w2("a", "p1", "9000"), w2("b", "p2", "6000")] });
+      expect(unhandled(untaxed, "p1")).not.toContain(message);
+      expect(blockers(untaxed).p1).not.toContain(message);
+      expect([line(untaxed, "GA500.17c"), line(untaxed, "GA500.16")]).toEqual(["0", "0"]);
       // Together $20,000: no credit on either return, and nothing refused.
-      const enough = changed("ga-married-filing-separately", { slips: [w2("a", "p1", "9000"), w2("b", "p2", "11000")] });
+      const enough = changed("ga-married-filing-separately", { slips: [w2("a", "p1", "17000"), w2("b", "p2", "3000")] });
       expect(unhandled(enough, "p1")).not.toContain(message);
-      expect(new Evaluation(rules, enough).line("p1", "GA500.17c").value?.toString()).toBe("0");
+      expect(line(enough, "GA500.17c")).toBe("0");
       // A spouse who received food stamps bars a joint return's credit: none on the other's separate return, nothing refused.
-      const barred = changed("ga-married-filing-separately", { slips: [w2("a", "p1", "9000"), w2("b", "p2", "6000")], answers: { p2: { gaLowIncomeBarred: true } } });
+      const barred = changed("ga-married-filing-separately", { slips: [w2("a", "p1", "17000"), w2("b", "p2", "2000")], answers: { p2: { gaLowIncomeBarred: true } } });
       expect(unhandled(barred, "p1")).not.toContain(message);
-      expect(new Evaluation(rules, barred).line("p1", "GA500.17c").value?.toString()).toBe("0");
+      expect(line(barred, "GA500.17c")).toBe("0");
+      // A spouse whose return Taxi doesn't read (not in this year): their income can't be added, so the same.
+      const alone = (wages: string) => {
+        const input = changed("ga-married-filing-separately", { slips: [w2("a", "p1", wages)] });
+        input.people = input.people.filter((each) => each.id !== "p2");
+        delete input.answers.p2;
+        return input;
+      };
+      expect(unhandled(alone("17000"))).toContain(message);
+      expect(blockers(alone("17000")).p1).toContain(message);
+      expect(unhandled(alone("9000"))).not.toContain(message);
+      expect(line(alone("9000"), "GA500.17c")).toBe("0");
+    });
+
+    it("the low income credit of a married head of household, where it could lower the tax", () => {
+      const message = "Married, the Georgia low income credit may be limited to what a joint return would get even filing as head of household (O.C.G.A. 48-7A-3), which Taxi doesn't work out: work out Form 500 Line 17 yourself";
+      const line = (input: EngineInput, id: string) => new Evaluation(rules, input).line("p1", id).value?.toString();
+      // The golden case's head of household, married and living apart from her spouse: Georgia limits "a husband and wife
+      // filing separate returns" to a joint return's credit, and the figures don't say whether that reaches her return.
+      const married = (birthDate = "2021-03-03", add: InputSlip[] = []) => {
+        const input = changed("ga-low-income-family", {
+          answers: { p1: { livedApartLastSixMonths: true, spouseItemizes: false, spouseNonresidentAlien: false, partnerNotMarried: false, livedInCommunityState: false, spouseLivedInCommunityState: false, hasDividends: add.length > 0, nomineeAmounts: false } },
+          add,
+        });
+        input.family = { ...input.family, maritalStatus: "married", filingStatus: "separate" };
+        input.family.dependants[0]!.birthDate = birthDate;
+        return input;
+      };
+      // $10,000 of other states' bond dividends: $100 of Georgia tax, and her 8-year-old gets no qualifying child credit.
+      const muni: InputSlip = { id: "p1-div-0", person: "p1", type: "DIV", issuer: "Example Fund", boxes: { "12": "10000" } };
+      const taxed = married("2018-03-03", [muni]);
+      expect([line(taxed, "US.marriedHoh"), line(taxed, "GA.taxBeforeCredits")]).toEqual(["1", "100"]);
+      expect(unhandled(taxed)).toContain(message);
+      expect(blockers(taxed).p1).toContain(message);
+      // Unmarried, the same return takes the credit: $8 for each of 2 exemptions.
+      const single = changed("ga-low-income-family", { answers: { p1: { hasDividends: true, nomineeAmounts: false } }, add: [muni] });
+      single.family.dependants[0]!.birthDate = "2018-03-03";
+      expect(unhandled(single)).toEqual([]);
+      expect(line(single, "GA500.17c")).toBe("16");
+      // Her 5-year-old's $250 credit takes the whole $100: the low income credit can't change the tax, so she claims none.
+      const covered = married("2021-03-03", [muni]);
+      expect(unhandled(covered)).not.toContain(message);
+      expect([line(covered, "GA500.17c"), line(covered, "GA500.22"), line(covered, "GA500.23")]).toEqual(["0", "100", "0"]);
+      // No Georgia tax at all (the golden case, married): nothing refused, no credit.
+      expect(unhandled(married())).not.toContain(message);
+      expect(line(married(), "GA500.17c")).toBe("0");
+      expect(line(golden("ga-low-income-family"), "GA500.17c")).toBe("16");
+    });
+
+    it("an unborn dependent for someone another taxpayer can claim as a dependent", () => {
+      const message = "Someone can claim you (or your spouse) as a dependent, and Taxi doesn't work out whether you can then claim an unborn dependent's exemption (Form 500, Line 7b)";
+      const input = changed("ga-dependent-claimable", { answers: { p1: { gaUnbornDependents: "1" } } });
+      expect(unhandled(input)).toContain(message);
+      expect(blockers(input).p1).toContain(message);
+      // Without one, or for someone no one can claim (the joint golden case's unborn child), nothing is refused.
+      expect(unhandled(golden("ga-dependent-claimable"))).toEqual([]);
+      expect(unhandled(golden("ga-joint-children-unborn"))).not.toContain(message);
     });
 
     it("a capital loss limited on the federal return, only where it could change someone's retirement income exclusion", () => {
@@ -376,6 +440,24 @@ describe("Georgia's 2026 Form 500", () => {
       florida.people[1]!.province = "FL";
       expect(unhandled(florida, "p1")).not.toContain(message);
       expect(georgiaQuestions(florida, "p2")).not.toContain("gaUnbornDependents");
+    });
+
+    it("an unborn dependent on both returns of a married head of household and their spouse filing separately", () => {
+      const message = "Filing separately, only one of you claims an unborn dependent (Form 500, Line 7b): enter it on one return";
+      // care-separate-living-apart in Georgia: Tom files as head of household (married, living apart, with Ann), Liz
+      // separately; each enters the same unborn child.
+      const input = golden("care-separate-living-apart");
+      for (const each of input.people) each.province = "GA";
+      for (const slip of input.slips) Object.assign(slip.boxes, { "15": "GA", "16": slip.boxes["1"], "17": "100" });
+      for (const personId of ["p1", "p2"]) Object.assign(input.answers[personId]!, { livedInStateAllYear: true, gaUnbornDependents: "1" });
+      const line = (id: string, personId: string) => new Evaluation(rules, input).line(personId, id).value?.toString();
+      expect([line("US.marriedHoh", "p1"), line("US.separate", "p2")]).toEqual(["1", "1"]);
+      expect(unhandled(input, "p1")).toContain(message);
+      expect(unhandled(input, "p2")).toContain(message);
+      expect(blockers(input).p1).toContain(message);
+      // Entered on one return only: nothing refused.
+      input.answers.p2!.gaUnbornDependents = "0";
+      expect(unhandled(input, "p1")).not.toContain(message);
     });
   });
 

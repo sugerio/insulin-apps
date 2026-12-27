@@ -509,24 +509,26 @@ lines:
     formula: "round(answer.njEstimatedPayments, 0)"
     source: "[I-26] pp.41-42, Line 57"
   # The NJEITC for a worker without a qualifying child outside the federal ages (SUG-9736 §6): every other federal test of
-  # the credit without a child met, as US.eicEligible reads them (Step 4: not someone else's qualifying child, asked last
-  # and never on a joint return, as there), and nobody can claim them. The federal exception for someone whose claimer
-  # files only for a refund isn't taken: the figures say `canBeClaimed` false, and line 58 adds "You are not listed as a
-  # dependent on another tax return".
+  # the credit without a child met, as US.eicEligible reads them (N.J.S.A. 54A:4-7(a)(4): "all qualifications, except for
+  # the minimum or maximum age"), Step 4's last two asked last and never on a joint return, as there: not someone else's
+  # qualifying child, and nobody can claim them but someone who files only for a refund. Line 58 adds "You are not listed
+  # as a dependent on another tax return" (claimedAsDependent; the tax check of PR #176, SUG-11191).
   NJ.eitcAgeRule:
     label: Gets the New Jersey Earned Income Tax Credit by its age rule, without a qualifying child outside the federal ages (1 for yes)
     formula: >-
-      if(line.F1040.27a > 0, 0, if(line.US.eicHasQualifyingChild == 1, 0, if(line.US.claimable == 1, 0,
+      if(line.F1040.27a > 0, 0, if(line.US.eicHasQualifyingChild == 1, 0, if(line.US.joint == 1 and line.US.claimable == 1, 0,
       if(line.US.eicMarriedNotJoint == 1, 0, if(line.US.feie == 1, 0, if(line.US.earnedIncome < 1, 0,
       if(line.US.eicInvestment > param.eicInvestmentLimit, 0, if(line.US.eicSSN == 0, 0,
       if(line.F1040.11a >= line.US.eicLimitNoChild or line.US.earnedIncome >= line.US.eicLimitNoChild, 0,
       if(line.US.usHome == 0, 0, if(line.US.eicAge > 0, 0,
       if(line.NJ.joint == 1, if(person.age >= param.njEitcAgeMin or spouse.person.age >= param.njEitcAgeMin, 1, 0),
-      if(person.age >= param.njEitcAgeMin, if(answer.qualifyingChildOfOther == "taxpayer", 0, 1), 0)))))))))))))
+      if(person.age >= param.njEitcAgeMin, if(answer.qualifyingChildOfOther == "taxpayer", 0,
+      if(line.US.claimable == 1, if(answer.claimerRefundOnly, if(answer.claimedAsDependent, 0, 1), 0), 1)), 0)))))))))))))
     source: >-
       [I-26] p.42, Line 58, and [EITC-page]: no qualifying child, at least 18, under 25 or 65 or older, meeting every
-      other federal requirement, not a dependent on another return; federal Instructions, line 27a, Step 4, question 5:
-      not someone else's qualifying child
+      other federal requirement, not listed as a dependent on another return; N.J.S.A. 54A:4-7(a)(4); federal
+      Instructions, line 27a, Step 4, questions 4 and 5: not claimable but by someone who files only for a refund, not
+      someone else's qualifying child
   NJ1040.58:
     label: "New Jersey Earned Income Tax Credit"
     formula: "if(line.F1040.27a > 0, round(line.F1040.27a * param.njEitcRate, 0), if(line.NJ.eitcAgeRule == 1, param.njEitcAgeAmount, 0))"
@@ -544,12 +546,12 @@ lines:
     source: "[I-26] p.43, Worksheet J, line 4; p.44, Line 64"
   NJ.depYoung:
     each: dependant
-    label: A child 5 or younger with an SSN or an ITIN, for the New Jersey Child Tax Credit (1 for yes)
-    formula: >-
-      if(line.NJ.depChild + line.NJ.depOther == 1 and dependant.age < param.njChildTaxCreditAge,
-      if(dependant.answer.hasSSN, 1, if(dependant.answer.dependantTin == "ssn" or dependant.answer.dependantTin == "itin"
-      or dependant.answer.dependantTin == "renewing" or dependant.answer.dependantTin == "applying", 1, 0)), 0)
-    source: "[I-26] p.44, Line 65: each dependent on line 10 or 11 who is 5 years old or younger, with an SSN or an ITIN"
+    label: A dependent 5 or younger on line 10 or 11, for the New Jersey Child Tax Credit (1 for yes)
+    formula: "if(line.NJ.depChild + line.NJ.depOther == 1 and dependant.age < param.njChildTaxCreditAge, 1, 0)"
+    source: >-
+      [I-26] p.44, Line 65: "the number of dependents claimed on lines 10 and 11, NJ-1040 who were age 5 or younger" (an
+      SSN, an ITIN or an ATIN, line 14); N.J.S.A. 54A:4-17.1(a), each child "for which the taxpayer is allowed a
+      deduction under N.J.S.54A:3-1"; its SSN-or-ITIN rule, (b), is the taxpayer's
   NJ.childTaxCredit:
     label: The New Jersey Child Tax Credit for each child, by taxable income (line 42)
     formula: "if(line.US.separate == 1, 0, step(param.njChildTaxCredit, line.NJ1040.42))"

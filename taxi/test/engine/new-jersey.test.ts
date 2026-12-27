@@ -105,18 +105,21 @@ describe("New Jersey's 2026 NJ-1040", () => {
     expect([line(input, "NJ1040.42"), line(input, "NJ1040.43")]).toEqual(["70100", "1299"]);
   });
 
-  it("gives the Child Tax Credit for a child with an SSN or an ITIN, not an ATIN, and none filing separately", () => {
+  it("gives the Child Tax Credit for each dependent 5 or younger on lines 10 and 11, one with an ATIN too, and none filing separately", () => {
     // Married filing separately, no Child Tax Credit for a child; filing jointly, $250 at nj-care-joint-ctc-80000's $80,000.
     expect(line(golden("nj-separate"), "NJ.childTaxCredit")).toBe("0");
     expect(line(golden("nj-care-joint-ctc-80000"), "NJ.childTaxCredit")).toBe("250");
-    // nj-low-income-eitc-ctc: a child of 5, line 42 blank, so $1,250; the exemption needs an SSN, an ITIN or an ATIN.
+    // nj-low-income-eitc-ctc: a child of 5, line 42 blank, so $1,250; the exemption needs an SSN, an ITIN or an ATIN, and
+    // the credit goes with it (N.J.S.A. 54A:4-17.1(a): a child "for which the taxpayer is allowed a deduction").
     const withNumber = (tin: string) => {
       const input = golden("nj-low-income-eitc-ctc");
       input.family.dependants[0]!.answers = { ...input.family.dependants[0]!.answers, hasSSN: false, dependantTin: tin };
       return input;
     };
     expect([line(withNumber("itin"), "NJ1040.10"), line(withNumber("itin"), "NJ1040.65")]).toEqual(["1500", "1250"]);
-    expect([line(withNumber("atin"), "NJ1040.10"), line(withNumber("atin"), "NJ1040.65")]).toEqual(["1500", "0"]);
+    expect([line(withNumber("atin"), "NJ1040.10"), line(withNumber("atin"), "NJ1040.65")]).toEqual(["1500", "1250"]);
+    // With the ATIN, the child isn't the federal credit's qualifying child: line 58 is 40% of its $575 without one.
+    expect(["NJ1040.13", "NJ1040.58", "NJ1040.66", "NJ1040.80"].map((id) => line(withNumber("atin"), id))).toEqual(["2500", "230", "1480", "1480"]);
     expect([line(withNumber("none"), "NJ1040.10"), line(withNumber("none"), "NJ1040.65")]).toEqual(["0", "0"]);
   });
 
@@ -305,6 +308,15 @@ describe("New Jersey's 2026 NJ-1040", () => {
     it("the $266 age rule meets every other federal test: not for someone else's qualifying child", () => {
       const asChild = (answer: string) => line(changed("nj-eitc-age-under-25", { answers: { p1: { qualifyingChildOfOther: answer } } }), "NJ1040.58");
       expect([asChild("taxpayer"), asChild("refundOnly"), asChild("no")]).toEqual(["0", "266", "266"]);
+      // Someone who can be claimed, whose claimer files only for a refund, meets the federal test as the federal credit
+      // takes it (N.J.S.A. 54A:4-7(a)(4)), unless they are listed as a dependent on that return (line 58).
+      const claimable = (refundOnly: boolean, listed: boolean) =>
+        changed("nj-eitc-age-under-25", { answers: { p1: { canBeClaimed: true, claimerRefundOnly: refundOnly, claimedAsDependent: listed } } });
+      expect([line(claimable(true, false), "NJ1040.58"), line(claimable(true, true), "NJ1040.58"), line(claimable(false, false), "NJ1040.58")]).toEqual(["266", "0", "0"]);
+      expect(["NJ1040.29", "NJ1040.43", "NJ1040.66", "NJ1040.80"].map((id) => line(claimable(true, false), id))).toEqual(["9000", "0", "266", "266"]);
+      const unanswered = changed("nj-eitc-age-under-25", { answers: { p1: { canBeClaimed: true } } });
+      delete unanswered.answers.p1!.claimerRefundOnly;
+      expect(new Evaluation(rules, unanswered).result().people[0]!.missing.map((each) => each.question)).toContain("claimerRefundOnly");
       // Filing separately without a child, no NJEITC at all.
       expect(line(apart("nj-eitc-age-under-25", { qualifyingChildOfOther: "no" }), "NJ1040.58")).toBe("0");
     });

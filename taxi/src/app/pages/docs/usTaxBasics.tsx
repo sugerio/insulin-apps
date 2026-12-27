@@ -1712,7 +1712,7 @@ export const usTaxBasics: DocTopic = {
             disability pay, or a pension or social security received as a survivor before 55), other Colorado additions, subtractions or
             credits, Colorado's alternative minimum tax, or a return Colorado requires to be filed electronically (more than five dependants,
             or CollegeInvest contributions for more than one beneficiary), and says so. It tells you about, but doesn't prepare, the cities'
-            occupational privilege taxes when you're self-employed. Until the Department publishes the 2026 DR 0104 (from January 2027),
+            occupational privilege taxes when you're self-employed. Until the Department publishes the 2026 DR 0104 (from January 2027),{" "}
             <b>Finish</b> names it as not out yet, and the worksheet holds its lines.
           </InApp>
         </>

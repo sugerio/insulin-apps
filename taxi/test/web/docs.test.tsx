@@ -297,6 +297,7 @@ describe("the in-app Docs", () => {
     await renderApp("/docs/us-tax-basics");
     const section = ((await screen.findByRole("heading", { level: 2, name: "Colorado's Form DR 0104 (2026)" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
     expect(section).toMatch(said);
+    expect(section).toMatch(/Until the Department publishes the 2026 DR 0104 \(from January 2027\), Finish names it as not out yet/);
     const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8");
     const start = markdown.indexOf("- **Colorado's Form DR 0104 (2026).**");
     expect(start).toBeGreaterThan(0);

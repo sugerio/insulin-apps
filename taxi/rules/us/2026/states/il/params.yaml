@@ -1,0 +1,80 @@
+# Illinois's 2026 figures (SUG-7125 §4 to §7 and "The build: what it needs"), from IDOR's R-12/26 drafts, each checked
+# against the Illinois Income Tax Act (state.yaml names the documents). The tax check of SUG-7133's PR compares them with
+# the final forms, expected in January 2027. The earned income credit's table is the federal one (eic.yaml).
+params:
+  ilRate:
+    label: Illinois income tax rate
+    value: 0.0495
+    source: "ILCS 201(b)(5.4); IL-1040, line 12; IL-1040-I, p. 1, Income Tax Rate: 4.95%"
+  ilExemption:
+    label: Illinois exemption allowance for you, your spouse and each dependent
+    value: 2925
+    source: "IL-1040-I, p. 1 and p. 8 (the line 10a chart); FY26-15, p. 6; Schedule IL-E/EITC, line 1: $2,925 for 2026 (ILCS 204(b)(7))"
+  ilSeniorExemption:
+    label: Illinois additional exemption for 65 or older
+    value: 1000
+    source: "IL-1040, line 10b; ILCS 204(d)(1)"
+  ilBlindExemption:
+    label: Illinois additional exemption for being legally blind
+    value: 1000
+    source: "IL-1040, line 10c; ILCS 204(d)(2)"
+  ilAgiLimit:
+    label: Federal AGI above which there is no Illinois exemption, property tax credit or K-12 education expense credit
+    value: 250000
+    source: "ILCS 204(g), 208 and 201(m); IL-1040-I, p. 8, Income Exceptions, and p. 9; FY26-15, p. 3"
+  ilAgiLimitJoint:
+    label: Federal AGI above which there is no Illinois exemption, property tax credit or K-12 education expense credit, married filing jointly
+    value: 500000
+    source: "ILCS 204(g), 208 and 201(m); IL-1040-I, p. 8, Income Exceptions: $500,000 if your federal filing status is married filing jointly"
+  ilEitcRate:
+    label: Illinois earned income credit, as a share of the federal one
+    value: 0.20
+    source: "ILCS 212(a)(vi); Schedule IL-E/EITC, line 7"
+  ilEitcAge:
+    label: Youngest age at the end of {year} for the Illinois earned income credit without a qualifying child
+    value: 18
+    source: "Schedule IL-E/EITC instructions, p. 5, Step 4, question 2 (born on or before December 31, {year-18}); ILCS 212(b-5)"
+  ilCtcRate:
+    label: Illinois child tax credit, as a share of the Illinois earned income credit
+    value: 0.40
+    source: "ILCS 244(a); Schedule IL-E/EITC, line 12"
+  ilCtcAge:
+    label: Age at the end of {year} the Illinois child tax credit's child must be under
+    value: 12
+    source: "ILCS 244; Schedule IL-E/EITC, line 10: a qualifying child younger than 12 on December 31, {year}"
+  ilPropertyTaxRate:
+    label: Illinois property tax credit rate
+    value: 0.05
+    source: "ILCS 208; Schedule ICR, line 4g"
+  ilK12Floor:
+    label: K-12 education expenses that give no Illinois credit
+    value: 250
+    source: "ILCS 201(m); Schedule ICR, line 7b"
+  ilK12Rate:
+    label: Illinois K-12 education expense credit rate
+    value: 0.25
+    source: "ILCS 201(m); Schedule ICR, line 7d"
+  ilK12Max:
+    label: Largest Illinois K-12 education expense credit for a family
+    value: 750
+    source: "ILCS 201(m); Schedule ICR, line 7d, and its instructions, p. 1"
+  ilVolunteerCredit:
+    label: Illinois volunteer emergency worker credit, for each certificate
+    value: 500
+    source: "ILCS 234(a); Schedule ICR, line 10c"
+  il529Max:
+    label: Largest Illinois subtraction for Bright Start, Bright Directions and College Illinois contributions
+    value: 10000
+    source: "Schedule M, line 13, and its instructions, p. 2"
+  il529MaxJoint:
+    label: Largest Illinois subtraction for Bright Start, Bright Directions and College Illinois contributions, married filing jointly
+    value: 20000
+    source: "Schedule M, line 13, and its instructions, p. 2"
+  ilUseTaxLimit:
+    label: Most Illinois use tax paid on Form IL-1040
+    value: 600
+    source: "IL-1040-I, pp. 9 and 10, line 21: more than $600 is paid on Form ST-44"
+  ilUseTaxLimitJoint:
+    label: Most Illinois use tax paid on Form IL-1040, married filing jointly
+    value: 1200
+    source: "IL-1040-I, pp. 9 and 10, line 21: more than $1,200 if married filing jointly is paid on Form ST-44"

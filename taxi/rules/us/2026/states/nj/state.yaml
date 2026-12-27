@@ -1,0 +1,148 @@
+# New Jersey's 2026 full-year resident return, the NJ-1040 (Figures: New Jersey 2026 resident return (NJ-1040),
+# SUG-9736; Build SUG-9752). New Jersey doesn't start from federal income: it taxes the categories of income its Gross
+# Income Tax Act defines (N.J.S.A. 54A:5-1), from everywhere, a loss in one category never reducing another, at the
+# graduated rates of Tables A and B (params.yaml). It has no local income tax for individuals (Newark's payroll tax is
+# the employer's). The Division of Taxation posted the 2026 NJ-1040, its instructions and schedules on December 7, 2026.
+#
+# The short names in a source are these documents (read 2026-12-25; [CUR] is
+# https://www.nj.gov/treasury/taxation/pdf/current/):
+#   NJ-1040 (2026): 2026 NJ-1040, New Jersey Resident Income Tax Return, [CUR]1040.pdf
+#   [I-26]: 2026 NJ-1040 instructions booklet, [CUR]1040i.pdf (pages as printed)
+#   Schedule NJ-BUS-1, NJ-BUS-2, NJ-DOP and NJ-HCC (2026): [CUR]resbus1.pdf, resbus2.pdf, schedulenjdop-wcc.pdf,
+#     schedule-njhcc.pdf
+#   [Changes-26]: Important Income Tax Changes, https://www.nj.gov/treasury/taxation/individuals/incometaxchanges.shtml
+#   [EITC-page]: NJEITC, Eligibility (Tax Year 2026), https://www.nj.gov/treasury/taxation/eitc/knoweitc.shtml
+#   [GIT-5]: GIT-5, Nontaxable Investment Income (January 2026), https://www.nj.gov/treasury/taxation/pdf/pubs/tgi-ee/git5.pdf
+#   [GIT-1&2]: GIT-1 & 2, Retirement Income (January 2026), https://www.nj.gov/treasury/taxation/pdf/pubs/tgi-ee/git1&2.pdf
+#   P.L.2026, c.26 (the Child Tax Credit for 2026 to 2028), https://pub.njleg.state.nj.us/Bills/2026/PL26/26_.PDF;
+#   P.L.2021, c.308 (the Child and Dependent Care Credit), https://pub.njleg.state.nj.us/Bills/2020/PL21/308_.PDF
+states:
+  NJ:
+    name: New Jersey
+    files: NJ.files
+    form: NJ-1040
+    partYearForm: the NJ-1040 for the part of the year you were a resident, with the NJ-1040NR for the rest
+    credit: Schedule NJ-COJ
+    agency: New Jersey Division of Taxation
+    site: nj.gov
+    joint: NJ.joint
+    required: NJ.required
+    # Total income, New Jersey gross income, taxable income, the tax, payments and credits, and the balance, on the return
+    # of a New Jersey resident (the person preparing's on a joint return).
+    result: [NJ1040.27, NJ1040.29, NJ1040.42, NJ1040.43, NJ1040.66, NJ1040.80, NJ1040.79]
+    resultWhen:
+      NJ1040.27: &njReturn 'line.NJ.files == 1 and (person.role == "self" or line.NJ.joint == 0)'
+      NJ1040.29: *njReturn
+      NJ1040.42: *njReturn
+      NJ1040.43: *njReturn
+      NJ1040.66: *njReturn
+      NJ1040.80: *njReturn
+      NJ1040.79: *njReturn
+    balance: { refund: NJ1040.80, owing: NJ1040.79 }
+    outcome: NJ.net
+    worksheet: [NJ1040.27, NJ1040.29, NJ1040.42, NJ1040.43, NJ1040.66]
+    # Finish's text (finish) and the worksheet's (mail, said once, joint or not) end with the caution Chengjun Yuan
+    # decided on SUG-4203 (2026-12-22), for New Jersey by SUG-10763 §2.1 (Taxi Lead, SUG-10770; Chengjun Yuan's card
+    # c2f39cee, 2026-12-26: Taxi writes to the Division, SUG-10856, and the return prints with the caution meanwhile):
+    # the Division approves software "to produce the paper 2025 Income Tax Forms, NJ-1040" after testing it, and no
+    # published rule says whether its own form, filled in by software, needs that approval.
+    finish: >-
+      After them comes New Jersey's NJ-1040 with its schedules: sign it and mail it to the New Jersey Division of
+      Taxation (the worksheet gives the address). The New Jersey Division of Taxation hasn't confirmed whether a return
+      printed this way (its own forms, filled in by Taxi) needs its approval.
+    # What the person writes by hand (SUG-9736 §9; [I-26] pp.4-7 and 52-53): Taxi stores no address or SSN.
+    toDo:
+      alone: >-
+        New Jersey: the NJ-1040 and its schedules come after the federal forms. Still to do by hand: your name, address
+        and SSN, your county/municipality code (in the NJ-1040 booklet), your driver's license number if you wish, each
+        dependent's SSN on line 14 and its oval for a dependent without health insurance, the Gubernatorial Elections
+        Fund oval and any contributions (lines 70 to 77) if you wish; then sign the NJ-1040, and enclose your W-2s and
+        the 1099s that show New Jersey tax withheld.
+      joint: >-
+        New Jersey: the NJ-1040 and its schedules come after the federal forms. Still to do by hand: your names, address
+        and SSNs, your county/municipality code (in the NJ-1040 booklet), your driver's license numbers if you wish, each
+        dependent's SSN on line 14 and its oval for a dependent without health insurance, the Gubernatorial Elections
+        Fund ovals and any contributions (lines 70 to 77) if you wish; then sign the NJ-1040 (both of you), and enclose
+        your W-2s and the 1099s that show New Jersey tax withheld.
+    # Taxi Lead's answer Q2 on SUG-9736: an HSA that earned nothing gets no New Jersey deduction.
+    notes:
+      - line: NJ.hsa
+        text: >-
+          New Jersey: the NJ-1040 has no deduction for HSA contributions. Your federal HSA deduction doesn't carry to
+          it, and your W-2's state wages (box 16) already include what you put in through payroll.
+    # [I-26] p.47, Where to Mail Your Return; NJ-1040 (2026), page 4; due April 15, {nextYear} ([I-26] p.4).
+    mail: >-
+      Mail the NJ-1040 by April 15, {nextYear}, without staples: with a payment (an amount on line 79, with the NJ-1040-V
+      voucher and a check payable to "State of New Jersey - TGI") to State of New Jersey, Division of Taxation, Revenue
+      Processing Center - Payments, PO Box 111, Trenton NJ 08645-0111; for a refund or with no tax due to State of New
+      Jersey, Division of Taxation, Revenue Processing Center - Refunds, PO Box 555, Trenton NJ 08647-0555. The New Jersey
+      Division of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs
+      its approval.
+
+# What a New Jersey resident's return needs that Taxi doesn't prepare or print, on Finish and the worksheet, on the
+# return of its filer (a joint NJ-1040 is the person preparing's). SUG-9736 §7, §9 and §10.
+formsToAdd:
+  # [I-26] p.42, Lines 59 to 61: excess UI/WF/SWF, DI or FLI withheld by two or more employers, claimed on Form NJ-2450
+  # (2026 maximums $190.40, $325.09 and $393.53). Taxi doesn't read W-2 box 14.
+  NJ2450:
+    form: Form NJ-2450, Claim for Excess UI/WF/SWF, Disability and Family Leave Insurance Withheld, if it applies
+    why: >-
+      because you had New Jersey wages from more than one employer. If the unemployment, disability or family leave
+      insurance withheld (W-2 box 14: UI/WF/SWF, DI, FLI) came to more than $190.40, $325.09 or $393.53, claim the excess
+      with Form NJ-2450 on lines 59 to 61. Taxi doesn't prepare it
+    applies: >-
+      line.NJ.files == 1 and (person.role == "self" or line.NJ.joint == 0)
+      and (countWhere(W2.box16, W2.box15, "NJ") > 1 or (line.NJ.joint == 1 and countWhere(spouse.W2.box16, spouse.W2.box15, "NJ") > 1))
+  # [I-26] p.37, Lines 53a and 53b: anyone in the tax household without coverage when the return is filed.
+  NJEZENROLL:
+    form: The NJ-EZ Enroll form, with your NJ-1040
+    why: >-
+      because someone in your tax household is without health coverage now: fill in line 53a by hand, and 53b if you
+      want Get Covered New Jersey to help you get coverage
+    applies: 'line.NJ.files == 1 and (person.role == "self" or line.NJ.joint == 0) and answer.njUninsuredNow'
+  # [I-26] p.25, ANCHOR and Stay NJ Recipients; [ANCHOR-page], [StayNJ-page]: claimed on their own application (PAS-1).
+  NJPAS1:
+    form: The ANCHOR and Stay NJ property tax relief application (Form PAS-1), if you qualify
+    why: >-
+      because New Jersey's property tax relief programs, ANCHOR (homeowners and renters) and Stay NJ (homeowners 65 or
+      older), are claimed on their own application, not on the NJ-1040, and Taxi doesn't prepare it. The Division of
+      Taxation announces each year's application and deadline at nj.gov/taxation. Don't subtract any benefit from the
+      property taxes or rent on your NJ-1040
+    applies: 'line.NJ.files == 1 and (person.role == "self" or line.NJ.joint == 0) and answer.njHomeStatus != "neither"'
+  # [I-26] p.44, Line 64: a copy of federal Form 2441 with the return for the Child and Dependent Care Credit.
+  NJ2441:
+    form: A copy of your federal Form 2441, with your NJ-1040
+    why: because New Jersey's Child and Dependent Care Credit (line 64) is a share of the federal credit, and the Division asks for it
+    applies: 'line.NJ.files == 1 and (person.role == "self" or line.NJ.joint == 0) and line.NJ1040.64 > 0'
+  # [I-26] p.16, Schedule NJ-BUS-1: a copy of the federal Schedule C for each business.
+  NJSCHEDULEC:
+    form: A copy of your federal Schedule C, with your NJ-1040
+    why: because New Jersey's business income (Schedule NJ-BUS-1, line 18) starts from it, and the Division asks for it with the schedule
+    applies: >-
+      line.NJ.files == 1 and (person.role == "self" or line.NJ.joint == 0)
+      and (answer.hasSelfEmployment or (line.NJ.joint == 1 and spouse.answer.hasSelfEmployment))
+  # [I-26] p.10, line 16a: a copy of federal Schedule B when taxable interest is over $1,500.
+  NJSCHEDULEB:
+    form: A copy of your federal Schedule B, with your NJ-1040
+    why: because your taxable interest (line 16a) is more than $1,500, and the Division asks for it then
+    applies: 'line.NJ.files == 1 and (person.role == "self" or line.NJ.joint == 0) and line.NJ1040.16a > 1500'
+  # [I-26] p.6, Lines 7 to 9: proof the first year an exemption is claimed.
+  NJEXEMPTIONPROOF:
+    form: Proof of age, disability or veteran status, the first year you claim its exemption
+    why: >-
+      because New Jersey asks for it with the return the first year: a copy of a birth certificate or driver's license
+      for the senior exemption, a doctor's certificate or the Social Security award letter for the blind or disabled
+      one, and Form DD-214 for the veteran one
+    applies: >-
+      line.NJ.files == 1 and (person.role == "self" or line.NJ.joint == 0)
+      and line.NJ1040.7 + line.NJ1040.8 + line.NJ1040.9 > 0
+  # [I-26] p.47: a payment goes with the NJ-1040-V voucher, or is paid online.
+  NJ1040V:
+    form: Form NJ-1040-V, the payment voucher, with your check
+    why: because you owe New Jersey tax (line 79). You can pay online instead, at nj.gov/taxation
+    applies: 'line.NJ.files == 1 and (person.role == "self" or line.NJ.joint == 0) and line.NJ1040.79 > 0'
+  # Schedule NJ-BUS-2 (2026), line 12: a loss on line 6b carries to next year's line 5b (SUG-9736 §4.5).
+  NJBUS2KEEP:
+    form: Your {year} Schedule NJ-BUS-2, kept with your records
+    why: because its line 12 carries your New Jersey business loss to line 5b of your {nextYear} Schedule NJ-BUS-2
+    applies: 'line.NJ.files == 1 and (person.role == "self" or line.NJ.joint == 0) and line.NJBUS2.6b < 0'

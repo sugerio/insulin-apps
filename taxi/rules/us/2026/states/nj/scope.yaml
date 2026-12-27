@@ -1,0 +1,63 @@
+# What Taxi's 2026 NJ-1040 refuses (SUG-9736 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
+# New Jersey's own. Each says which form or credit Taxi doesn't prepare, and stops the printing; line 54 (total tax due)
+# adds them, as every return works it out. Hints and the golden cases leave them at 0 (test/engine/golden.test.ts,
+# ALWAYS_ZERO).
+lines:
+  NJ.scope:
+    label: Situations Taxi's New Jersey return doesn't handle
+    formula: >-
+      if(line.NJ.files == 1, line.ST.scope + line.NJSCOPE.partner + line.NJSCOPE.other + line.NJSCOPE.hsa
+      + line.NJSCOPE.hcc + line.NJSCOPE.seniorFreeze + line.NJSCOPE.collegeSeparate + line.NJSCOPE.publicBenefit, 0)
+  NJSCOPE.partner:
+    label: A civil union couple, or a registered domestic partner claimed
+    formula: >-
+      if(answer.njPartner,
+      unsupported("Taxi doesn't prepare a New Jersey return for a civil union couple, or one that claims a registered domestic partner: New Jersey taxes them as spouses, with a filing status that may differ from your federal one"), 0)
+    source: "[I-26] p.6, Civil Unions and Line 6 (a registered New Jersey domestic partner)"
+  NJSCOPE.other:
+    label: New Jersey items Taxi's NJ-1040 doesn't cover
+    formula: >-
+      if(answer.njOtherItems,
+      unsupported("Taxi's New Jersey return doesn't cover the items you said apply: the Special Exclusion for people who will never receive social security (line 28b), alimony paid or received, gambling or lottery winnings, a qualified conservation contribution, the Health Enterprise Zone deduction, the organ or bone marrow donation deduction, the sheltered workshop, Gold Star or organ donor employer credits, the Wounded Warrior Caregivers credit, meals, lodging, business expense or moving reimbursements excluded from your W-2 wages, or a sale of U.S. or New Jersey bonds"), 0)
+    source: "[I-26] p.21 (the Special Exclusion), pp.17-19 (lines 24 and 25), p.24 (lines 32 to 36), p.35 (lines 46 to 48), p.43 (line 62), p.9 (line 15)"
+  # Taxi Lead's answer Q2 on SUG-9736: New Jersey gives an HSA none of the federal tax advantages, and its instructions
+  # don't say how its earnings are reported.
+  NJSCOPE.hsa:
+    label: An HSA that earned interest, dividends or gains in {year}
+    formula: >-
+      if(line.US.hasHsa == 1, if(answer.njHsaEarned,
+      unsupported("New Jersey doesn't treat an HSA as tax-free, and its NJ-1040 instructions don't say how to report the HSA's earnings, so Taxi doesn't prepare this return when your HSA earned anything in {year}"), 0), 0)
+      + if(line.NJ.joint == 1, if(spouse.line.US.hasHsa == 1, if(spouse.answer.njHsaEarned,
+      unsupported("New Jersey doesn't treat an HSA as tax-free, and its NJ-1040 instructions don't say how to report the HSA's earnings, so Taxi doesn't prepare this return when your spouse's HSA earned anything in {year}"), 0), 0), 0)
+    source: "[I-26] p.8: only Archer MSAs are exempt; p.23, Worksheet F, line 4"
+  # Taxi Lead's answer Q4 on SUG-9736, as California's CALSCOPE.coverage refuses FTB 3853.
+  NJSCOPE.hcc:
+    label: Someone in the tax household without health coverage, over the filing threshold
+    formula: >-
+      if(line.NJ.required == 1 and line.US.claimable == 0, if(answer.njHealthCoverage, 0,
+      unsupported("Someone in your tax household went without health coverage in {year}: you may owe New Jersey's shared responsibility payment (Schedule NJ-HCC and Worksheet L), which Taxi doesn't work out yet")), 0)
+    source: "[I-26] pp.37-41, Line 53c, Schedule NJ-HCC and Worksheet L; p.38, Dependent on Another Person's Return"
+  NJSCOPE.seniorFreeze:
+    label: A Senior Freeze (PAS-1) applicant's property tax deduction or credit
+    formula: >-
+      if((answer.njHomeStatus == "homeowner" or answer.njHomeStatus == "both") and line.NJ1040.40a > 0
+      and line.NJ1040.7 + line.NJ1040.8 > 0, if(answer.njSeniorFreeze,
+      unsupported("As a Senior Freeze (PAS-1) applicant, your property tax deduction or credit uses your base year's property taxes (NJ-1040 Worksheet H, line 1), which Taxi doesn't work out yet"), 0), 0)
+    source: "[I-26] p.29, Worksheet H, line 1: a Senior Freeze applicant enters the base year amount"
+  NJSCOPE.collegeSeparate:
+    label: Spouses filing separately whose college deductions together pass the limits
+    formula: >-
+      if(line.US.separate == 1 and family.partnerInYear and spouse.line.NJ.files == 1,
+      if(answer.njBest + spouse.answer.njBest > param.njBestLimit or answer.njClass + spouse.answer.njClass > param.njClassLimit
+      or answer.njTuition + spouse.answer.njTuition > param.njTuitionLimit,
+      unsupported("Filing separately, your and your spouse's New Jersey college deductions (lines 37a to 37c) together can't pass $10,000 for NJBEST, $2,500 for NJCLASS or $10,000 for tuition: split them between your returns at Deductions"), 0), 0)
+    source: "[I-26] p.25, Lines 37a to 37c: for spouses filing separately, \"the combined deduction amounts cannot exceed the amounts shown\""
+  # Taxi Lead's answer Q3 on SUG-9736: whether line 58 is 40% of the federal credit before or after Schedule 3-A takes
+  # part of it back isn't settled.
+  NJSCOPE.publicBenefit:
+    label: A federal public benefit paid back (Schedule 3-A) where the New Jersey Earned Income Tax Credit could apply
+    formula: >-
+      if(line.F1040.32b > 0 and (line.F1040.27a > 0 or line.NJ.eitcAgeRule == 1),
+      unsupported("Your federal return pays back part of your refundable credits as a federal public benefit (Schedule 3-A). New Jersey's instructions don't say whether its earned income tax credit (NJ-1040 line 58) is 40% of the federal credit before or after that payback, so Taxi doesn't prepare this return: you may still be owed the New Jersey credit"), 0)
+    source: "[I-26] p.42, Line 58: \"If you claimed and were allowed a federal earned income credit (EIC), enter 40% of your federal EIC amount\""

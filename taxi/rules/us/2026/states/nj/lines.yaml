@@ -1,0 +1,556 @@
+# New Jersey's 2026 NJ-1040, its schedules and worksheets (SUG-9736 §1 to §7 and Appendix A), on the 2026 form's lines.
+#
+# Who holds which line: a person's own amounts (`NJ.own…`, Worksheet C) are on their own record; the NJ-1040 and the
+# schedules and worksheets of the return are on its filer: the person preparing on a joint NJ-1040, each spouse on
+# separate ones. A joint NJ-1040 adds both spouses' income of a category, so a loss nets within the category, a couple's
+# together, and never reduces another category ([I-26] p.7, Reporting Losses).
+#
+# Whole dollars on the NJ-1040 and every schedule and worksheet ([I-26] p.4, Rounding): each line that totals slips or
+# answers is rounded, half a dollar up, and the rounded lines are added.
+lines:
+  # The hooks the shared machinery reads (states.NJ, state.yaml).
+  NJ.files:
+    label: A New Jersey return is filed with this one (1 for yes)
+    formula: 'if(person.province == "NJ" or (line.US.joint == 1 and spouse.person.province == "NJ"), 1, 0)'
+  NJ.joint:
+    label: The NJ-1040 is a joint one (1 for yes)
+    formula: "line.US.joint"
+    source: >-
+      [I-26] p.6, Lines 1-5, Filing Status: "If you are married and file a joint federal return, you must also file a
+      joint New Jersey return. If you file separate federal returns, you must also file separate State returns"
+  NJ.tableB:
+    label: The NJ-1040's filing status is 2, 4 or 5 (joint, head of household, qualifying widow(er)), with Table B's rates and the $20,000 threshold (1 for yes)
+    formula: "if(line.US.jointRates == 1 or line.US.hoh == 1, 1, 0)"
+    source: "[I-26] p.6, Lines 1-5: the federal filing status; p.63, Tax Rate Schedules, Tables A and B; p.3, the filing thresholds"
+  NJ.threshold:
+    label: New Jersey's filing threshold for this return
+    formula: "if(line.NJ.tableB == 1, param.njThresholdJoint, param.njThresholdSingle)"
+  NJ.required:
+    label: New Jersey requires this NJ-1040, and taxes it (line 29 over the filing threshold; 1 for yes)
+    formula: "if(line.NJ1040.29 > line.NJ.threshold, 1, 0)"
+    source: >-
+      [I-26] p.20, Line 29: "You are required to file a return if your income on line 29 is more than the filing
+      threshold"; at or under it, "Do not complete lines 30 through 50. Continue completing the return with line 51"
+
+  # Exemptions (lines 6 to 13). A dependent needs an SSN, an ITIN or an ATIN on the return ([I-26] p.7, line 14: "the
+  # exemption will be denied"), and is one only on a return that can claim dependents.
+  NJ.depChild:
+    each: dependant
+    label: A qualified dependent child on line 10 (1 for yes)
+    formula: "if(line.DEP.dependent == 1 and line.DEP.hasTin == 1, line.DEP.qualifyingChild, 0)"
+    source: "[I-26] p.7, Line 10: each child who qualifies as your dependent for federal income tax purposes"
+  NJ.depOther:
+    each: dependant
+    label: Another dependent on line 11 (1 for yes)
+    formula: "if(line.DEP.dependent == 1 and line.DEP.hasTin == 1, if(line.DEP.qualifyingChild == 1, 0, 1), 0)"
+    source: "[I-26] p.7, Line 11: each other dependent who qualifies as your dependent for federal income tax purposes"
+  # Asked of a dependent of 18 to 21: line 12 is for those under 22, and full-time college starts at 18.
+  NJ.depCollege:
+    each: dependant
+    label: A dependent attending college, on line 12 (1 for yes)
+    formula: >-
+      if(line.NJ.depChild + line.NJ.depOther == 1 and dependant.age >= 18 and dependant.age < param.njCollegeAge,
+      if(dependant.answer.njCollegeStudent, 1, 0), 0)
+    source: >-
+      [I-26] p.7, Line 12: a dependent on line 10 or 11, under 22 on the last day of the tax year, a full-time student at
+      an accredited college or post-secondary school for some part of each of five months, at least half of whose
+      tuition and maintenance you paid
+  NJ1040.6:
+    label: "Regular exemption (you, and your spouse on a joint return)"
+    formula: "if(line.NJ.joint == 1, 2, 1) * param.njExemption"
+  NJ1040.7:
+    label: "Senior 65+ exemption"
+    formula: >-
+      (if(person.age >= param.njSeniorAge, 1, 0) + if(line.NJ.joint == 1, if(spouse.person.age >= param.njSeniorAge, 1, 0), 0))
+      * param.njExemption
+  NJ1040.8:
+    label: "Blind or disabled exemption"
+    formula: >-
+      (if(answer.isBlind or answer.njDisabled, 1, 0) + if(line.NJ.joint == 1, if(spouse.answer.isBlind or spouse.answer.njDisabled, 1, 0), 0))
+      * param.njExemption
+  NJ1040.9:
+    label: "Veteran exemption"
+    formula: "(if(answer.njVeteran, 1, 0) + if(line.NJ.joint == 1, if(spouse.answer.njVeteran, 1, 0), 0)) * param.njExemptionVeteran"
+  NJ1040.10:
+    label: "Qualified dependent children"
+    formula: "if(line.US.claimsDependants == 1, sum(dependants.NJ.depChild), 0) * param.njExemptionDependent"
+  NJ1040.11:
+    label: "Other dependents"
+    formula: "if(line.US.claimsDependants == 1, sum(dependants.NJ.depOther), 0) * param.njExemptionDependent"
+  NJ1040.12:
+    label: "Dependents attending colleges"
+    formula: "if(line.US.claimsDependants == 1, sum(dependants.NJ.depCollege), 0) * param.njExemptionCollege"
+  NJ1040.13:
+    label: "Total exemption amount"
+    formula: "line.NJ1040.6 + line.NJ1040.7 + line.NJ1040.8 + line.NJ1040.9 + line.NJ1040.10 + line.NJ1040.11 + line.NJ1040.12"
+
+  # A person's own income, by category (SUG-9736 §3.1, A.1). Asked only on a New Jersey return.
+  NJ.ownExemptInterest:
+    label: This person's tax-exempt interest (Form 1099-INT, box 8) from New Jersey obligations
+    formula: "if(line.NJ.files == 1 and sum(INT.box8) > 0, min(answer.njExemptInterestNJ, sum(INT.box8)), 0)"
+    source: "[I-26] p.10, line 16a: interest on obligations of states and their political subdivisions, other than New Jersey, is taxable"
+  NJ.ownExemptDividends:
+    label: This person's dividends (Form 1099-DIV, boxes 1a and 12) New Jersey doesn't tax
+    formula: >-
+      if(line.NJ.files == 1 and sum(DIV.box1A) + sum(DIV.box12) > 0,
+      min(answer.njExemptDividends, sum(DIV.box1A) + sum(DIV.box12)), 0)
+    source: >-
+      [GIT-5] p.3, Mutual Funds: distributions of a New Jersey qualified investment fund from its exempt obligations, and
+      those attributed to interest on federal obligations, are not taxable
+  NJ.own16a:
+    label: This person's taxable interest (Forms 1099-INT, boxes 1 and 8, less New Jersey's own obligations)
+    formula: "sum(INT.box1) + line.US.ownCanadianInterest + sum(INT.box8) - line.NJ.ownExemptInterest"
+    source: >-
+      [I-26] p.10, line 16a: other states' obligations are taxable; p.8, exempt: interest from direct federal obligations
+      (Form 1099-INT, box 3)
+  NJ.own16b:
+    label: This person's interest and dividends New Jersey doesn't tax (line 16b)
+    formula: "sum(INT.box3) + line.NJ.ownExemptInterest + line.NJ.ownExemptDividends"
+    source: "[I-26] p.11, line 16b"
+  NJ.own17:
+    label: This person's dividends (Forms 1099-DIV, boxes 1a and 12, less what New Jersey doesn't tax)
+    formula: "line.US.ownOrdinaryDividends + sum(DIV.box12) - line.NJ.ownExemptDividends"
+    source: >-
+      [I-26] p.11, line 17: exempt-interest dividends are taxed but for a qualified investment fund's exempt part;
+      capital gain distributions go to Schedule NJ-DOP, line 2
+  # Schedule NJ-BUS-1, Part I: the federal Schedule C's net profit, with all of the business meals deducted.
+  NJ.ownBusiness:
+    label: This person's net profit from business (Schedule NJ-BUS-1, Part I, a row)
+    formula: "if(answer.hasSelfEmployment, round(line.SC.31 - (answer.businessMeals - line.SC.24b), 0), 0)"
+    source: >-
+      [I-26] p.16, Schedule NJ-BUS-1, Part I, adjustment 4: deduct meal expenses that are ordinary business expenses
+      but were not allowed on the federal return
+  NJ.ownGains:
+    label: This person's net gain or loss on Forms 1099-B (proceeds less cost; Schedule NJ-DOP, line 1)
+    formula: "if(answer.hasBrokerSales, sum(B.box1D) - sum(B.box1E), 0)"
+    source: "[I-26] p.12, Schedule NJ-DOP, line 1: no short-term and long-term split, no $3,000 limit and no carryover"
+
+  # Lines 20a and 20b (SUG-9736 §3.2): an IRA by Worksheet C, a plan less the contributions New Jersey taxed, never a
+  # rollover (codes G and H), and a disability pension (code 3) only from the year its person turns 65.
+  NJ.ownIraGross:
+    label: This person's IRA distributions New Jersey taxes, before Worksheet C (Forms 1099-R, codes 1, 2, 4, 7; 3 from 65)
+    formula: >-
+      sumWhere(RIRA.box1, RIRA.box7A, "1", "2", "4", "7") + if(person.age >= 65, sumWhere(RIRA.box1, RIRA.box7A, "3"), 0)
+    source: >-
+      [I-26] p.13, Lump-Sum Distributions and Rollovers: a rollover that qualifies for deferral federally isn't reported;
+      Common types of nontaxable retirement income: disability pension benefits until the year you turn 65
+  NJ.ownIraContributions:
+    label: This person put their own money into these IRAs, which New Jersey taxed (1 for yes)
+    formula: "if(line.NJ.files == 1 and line.NJ.ownIraGross > 0, if(answer.njIraContributions, 1, 0), 0)"
+    source: "[I-26] p.14, IRAs: \"your contributions were taxed when they were made and are not taxable when you make a withdrawal\""
+  NJWSC.1:
+    label: "Worksheet C, line 1: value of the IRAs on December 31, with contributions for {year} made by April 15, {nextYear}"
+    formula: "if(line.NJ.ownIraContributions == 1, round(answer.njIraValue, 0), 0)"
+    source: "[I-26] p.15, Worksheet C, line 1"
+  NJWSC.2:
+    label: "Worksheet C, line 2: IRA distributions this year, rollovers left out"
+    formula: "if(line.NJ.ownIraContributions == 1, round(line.NJ.ownIraGross, 0), 0)"
+  NJWSC.3:
+    label: "Worksheet C, line 3: line 1 plus line 2"
+    formula: "line.NJWSC.1 + line.NJWSC.2"
+  NJWSC.4:
+    label: "Worksheet C, line 4: contributions already taxed and not yet recovered"
+    formula: "if(line.NJ.ownIraContributions == 1, round(answer.njIraUnrecovered, 0), 0)"
+    source: "[I-26] p.15, Worksheet C, lines 4a and 4b"
+  NJWSC.5:
+    label: "Worksheet C, line 5: line 3 less line 4"
+    formula: "line.NJWSC.3 - line.NJWSC.4"
+  NJWSC.6:
+    label: "Worksheet C, line 6: line 5 divided by line 3"
+    formula: "if(line.NJWSC.3 > 0, line.NJWSC.5 / line.NJWSC.3, 0)"
+  NJWSC.7:
+    label: "Worksheet C, line 7: the taxable part of this year's distributions (to line 20a)"
+    formula: "round(line.NJWSC.2 * line.NJWSC.6, 0)"
+  NJWSC.8:
+    label: "Worksheet C, line 8: the contributions recovered this year (to line 20b)"
+    formula: "line.NJWSC.2 - line.NJWSC.7"
+  NJ.ownPlanGross:
+    label: This person's pension and annuity payments New Jersey taxes, before what it excludes (Forms 1099-R, codes 1, 2, 4, 7; 3 from 65)
+    formula: "sumWhere(R.box1, R.box7A, \"1\", \"2\", \"4\", \"7\") + if(person.age >= 65, sumWhere(R.box1, R.box7A, \"3\"), 0)"
+    source: "[I-26] pp.13-14, Pensions and Annuities: noncontributory plans and 401(k)s are fully taxable"
+  NJ.ownPlanExcludable:
+    label: The part of this person's pension or annuity payments that returns contributions New Jersey taxed (to line 20b)
+    # Taxi Lead's answer Q1 on SUG-9736: asked after a Yes to njPensionContributory, never more than the payments.
+    formula: >-
+      if(line.NJ.files == 1 and line.NJ.ownPlanGross > 0, if(answer.njPensionContributory,
+      min(answer.njPensionExcludable, line.NJ.ownPlanGross), 0), 0)
+    source: >-
+      [I-26] pp.13-14, Contributory plans, the Three-Year Rule and the General Rule (Worksheets A and B); [GIT-1&2]
+      pp.4-7
+  NJ.own20a:
+    label: This person's taxable pensions, annuities and IRA withdrawals (line 20a)
+    # A U.S. military pension or survivor benefit is exempt ([I-26] p.8 and p.13), at most what is left of the payments.
+    formula: >-
+      if(line.NJ.ownIraContributions == 1, line.NJWSC.7, line.NJ.ownIraGross) + line.NJ.ownPlanGross - line.NJ.ownPlanExcludable
+      - if(line.NJ.files == 1 and line.NJ.ownPlanGross > 0, min(line.NJ.ownPlanGross - line.NJ.ownPlanExcludable, answer.njMilitaryPension), 0)
+  NJ.own20b:
+    label: This person's excludable pensions, annuities and IRA withdrawals (line 20b)
+    formula: "line.NJWSC.8 + line.NJ.ownPlanExcludable"
+
+  # The NJ-1040's income (lines 15 to 27).
+  NJ1040.15:
+    label: "Wages, salaries, tips and other employee compensation (Forms W-2, box 16, where box 15 is NJ)"
+    formula: "round(line.ST.ownWages + if(line.NJ.joint == 1, spouse.line.ST.ownWages, 0), 0)"
+    source: "[I-26] p.9, line 15: \"Take the amount from box 16 of your W-2\"; p.4: State wages from box 16, not federal wages (box 1)"
+  NJ1040.16a:
+    label: "Taxable interest income"
+    formula: "round(line.NJ.own16a + if(line.NJ.joint == 1, spouse.line.NJ.own16a, 0), 0)"
+  NJ1040.16b:
+    label: "Tax-exempt interest income (not added to line 27)"
+    formula: "round(line.NJ.own16b + if(line.NJ.joint == 1, spouse.line.NJ.own16b, 0), 0)"
+  NJ1040.17:
+    label: "Dividends"
+    formula: "round(line.NJ.own17 + if(line.NJ.joint == 1, spouse.line.NJ.own17, 0), 0)"
+  NJBUS1.4:
+    label: "Schedule NJ-BUS-1, Part I, line 4: net profits from business, the rows netted"
+    formula: "line.NJ.ownBusiness + if(line.NJ.joint == 1, spouse.line.NJ.ownBusiness, 0)"
+    source: "[I-26] p.16, Schedule NJ-BUS-1, Line 4: \"If the netted amount is a loss, make no entry on line 18\""
+  NJ1040.18:
+    label: "Net profits from business (Schedule NJ-BUS-1)"
+    formula: "max(0, line.NJBUS1.4)"
+  NJDOP.1:
+    label: "Schedule NJ-DOP, line 1: net gain or loss on the sales of property"
+    formula: "round(line.NJ.ownGains + if(line.NJ.joint == 1, spouse.line.NJ.ownGains, 0), 0)"
+  NJDOP.2:
+    label: "Schedule NJ-DOP, line 2: capital gain distributions (Forms 1099-DIV, box 2a)"
+    formula: "round(sum(DIV.box2A) + if(line.NJ.joint == 1, sum(spouse.DIV.box2A), 0), 0)"
+    source: "[I-26] p.11, line 17: \"Capital Gains Distributions. Do not report ... on this line. Report this income on line 2, Schedule NJ-DOP\""
+  NJDOP.4:
+    label: "Schedule NJ-DOP, line 4: net gains (lines 1 to 3; a loss is no entry)"
+    formula: "max(0, line.NJDOP.1 + line.NJDOP.2)"
+    source: "[I-26] p.12, Schedule NJ-DOP, line 4: \"If the netted amount is a loss, enter zero here and make no entry on line 19\""
+  NJ1040.19:
+    label: "Net gains or income from disposition of property (Schedule NJ-DOP)"
+    formula: "line.NJDOP.4"
+  NJ1040.20a:
+    label: "Taxable pensions, annuities and IRA withdrawals"
+    formula: "round(line.NJ.own20a + if(line.NJ.joint == 1, spouse.line.NJ.own20a, 0), 0)"
+  NJ1040.20b:
+    label: "Excludable pensions, annuities and IRA withdrawals (not added to line 27)"
+    formula: "round(line.NJ.own20b + if(line.NJ.joint == 1, spouse.line.NJ.own20b, 0), 0)"
+  NJ1040.27:
+    label: "Total income"
+    formula: "line.NJ1040.15 + line.NJ1040.16a + line.NJ1040.17 + line.NJ1040.18 + line.NJ1040.19 + line.NJ1040.20a"
+    source: "[I-26] p.7, Income Lines 15-26; NJ-1040 (2026), line 27: lines 15, 16a, 17 to 20a and 21 to 26"
+
+  # The retirement exclusions (lines 28a to 28c; SUG-9736 §4.1, Taxi Lead's answer Q5).
+  NJ.ownRetirementAge:
+    label: This person is 62 or older at the end of {year} (1 for yes)
+    formula: "if(person.age >= param.njRetirementAge, 1, 0)"
+  NJ.retirementMax:
+    label: The most of the pension exclusion and of Worksheet D's line 1, for the filing status
+    formula: "if(line.NJ.joint == 1, param.njRetirementJoint, if(line.US.separate == 1, param.njRetirementSeparate, param.njRetirementSingle))"
+  NJ.retirementShare:
+    label: The share excluded over $100,000 of line 27, for the filing status
+    formula: >-
+      if(line.NJ.joint == 1, step(param.njRetirementSharesJoint, line.NJ1040.27), if(line.US.separate == 1,
+      step(param.njRetirementSharesSeparate, line.NJ1040.27), step(param.njRetirementSharesSingle, line.NJ1040.27)))
+  NJ.pensionA:
+    label: "Line 28a, line A: the pension income on line 20a of those 62 or older, blind or disabled"
+    formula: >-
+      if(line.NJ.ownRetirementAge == 1 or answer.isBlind or answer.njDisabled, round(line.NJ.own20a, 0), 0)
+      + if(line.NJ.joint == 1, if(spouse.line.NJ.ownRetirementAge == 1 or spouse.answer.isBlind or spouse.answer.njDisabled,
+      round(spouse.line.NJ.own20a, 0), 0), 0)
+    source: "[I-26] p.20, Line 28a: on a joint return, only the pension income of a spouse who qualifies"
+  NJ.pensionB:
+    label: "Line 28a, line B: the most excluded, by filing status and line 27"
+    formula: >-
+      if(line.NJ1040.27 <= param.njRetirementFullLimit, line.NJ.retirementMax, round(line.NJ.retirementShare * line.NJ1040.20a, 0))
+    source: "[I-26] p.20, Line 28a, the chart \"Income on line 27\""
+  NJ1040.28a:
+    label: "Pension exclusion"
+    formula: "if(line.NJ1040.27 <= param.njRetirementIncomeLimit, min(line.NJ.pensionA, line.NJ.pensionB), 0)"
+    source: "[I-26] p.20, Line 28a: line 27 of $150,000 or less; the smaller of line A and line B"
+  NJWSD.1:
+    label: "Worksheet D, line 1: the most of the other retirement income exclusion"
+    formula: >-
+      if((line.NJ.ownRetirementAge == 1 or (line.NJ.joint == 1 and spouse.line.NJ.ownRetirementAge == 1))
+      and line.NJ1040.27 <= param.njRetirementIncomeLimit, if(line.NJ1040.27 <= param.njRetirementFullLimit,
+      line.NJ.retirementMax, round(line.NJ.retirementShare * line.NJ1040.27, 0)), 0)
+    source: "[I-26] p.21, Worksheet D, line 1 and its Maximum Exclusion chart: 62 or older, line 27 of $150,000 or less"
+  NJWSD.3:
+    label: "Worksheet D, line 3: line 1 less the pension exclusion (line 28a)"
+    formula: "max(0, line.NJWSD.1 - line.NJ1040.28a)"
+  NJWSD.8:
+    label: "Worksheet D, lines 4 to 8: wages and net profits from business (lines 15 and 18)"
+    formula: "line.NJ1040.15 + line.NJ1040.18"
+    source: "[I-26] p.21, Worksheet D, lines 4 to 8: lines 15, 18, 21 and 22; more than $3,000, no exclusion"
+  NJ.oneSpouse62:
+    label: A joint NJ-1040 where only one spouse is 62 or older (1 for yes)
+    formula: "if(line.NJ.joint == 1, if(line.NJ.ownRetirementAge + spouse.line.NJ.ownRetirementAge == 1, 1, 0), 0)"
+  # Only the income of the spouse who is 62 or older is excluded on line 28b ([I-26] p.20; Worksheet D, line 9; [GIT-1&2]
+  # p.25): each spouse's own income on line 27, with an account held jointly half each, a category's own net not below 0
+  # and never more than its line (§4.1).
+  NJ.ownJointInterestDividends:
+    label: This person's interest and dividends from accounts held jointly with their spouse
+    formula: "if(line.NJ.own16a + line.NJ.own17 != 0, answer.njJointInterestDividends, 0)"
+    source: "[GIT-1&2] pp.25-26: the interest from a joint savings account belongs half to each spouse"
+  NJ.own27:
+    label: This person's own income on line 27, for the other retirement income exclusion of a joint return where only one spouse is 62 or older
+    formula: >-
+      if(line.NJ.oneSpouse62 == 1 and line.NJWSD.3 > 0 and line.NJWSD.8 <= param.njRetirementEarnedLimit,
+      round(line.ST.ownWages + line.NJ.own16a + line.NJ.own17 - line.NJ.ownJointInterestDividends / 2
+      + spouse.line.NJ.ownJointInterestDividends / 2 + min(max(0, line.NJ.ownBusiness), line.NJ1040.18)
+      + min(max(0, line.NJ.ownGains + sum(DIV.box2A)
+      - if(line.NJ.ownGains != 0 or sum(DIV.box2A) != 0, answer.njJointGains, 0) / 2
+      + if(spouse.line.NJ.ownGains != 0 or sum(spouse.DIV.box2A) != 0, spouse.answer.njJointGains, 0) / 2), line.NJ1040.19)
+      + line.NJ.own20a, 0), 0)
+    source: >-
+      [I-26] p.20, Line 28b: "If you are filing jointly and only one spouse is 62 or older, only the income of that
+      spouse can be excluded"; [GIT-1&2] pp.25-26
+  NJWSD.limit:
+    label: "Worksheet D: the income of the spouse who is 62 or older left after the pension exclusion, the most excluded on line 28b"
+    formula: >-
+      if(line.NJ.oneSpouse62 == 0, 0, if(line.NJ.ownRetirementAge == 1,
+      max(0, line.NJ.own27 - min(round(line.NJ.own20a, 0), line.NJ1040.28a)),
+      max(0, spouse.line.NJ.own27 - min(round(spouse.line.NJ.own20a, 0), line.NJ1040.28a))))
+    source: "[I-26] p.21, Worksheet D, line 9; [GIT-1&2] p.25, condition 3: \"The exclusion is applied only to the income of the qualified (age 62 or older) spouse\""
+  NJ1040.28b:
+    label: "Other retirement income exclusion (Worksheet D)"
+    formula: >-
+      if(line.NJWSD.3 > 0 and line.NJWSD.8 <= param.njRetirementEarnedLimit,
+      if(line.NJ.oneSpouse62 == 1, min(line.NJWSD.3, line.NJWSD.limit), line.NJWSD.3), 0)
+    source: >-
+      [I-26] p.21, Worksheet D, line 9: "Enter the amount from line 3. Also include this amount on line 28b" (Taxi Lead's
+      answer Q5 on SUG-9736: as it stands, but for the one-spouse rule)
+  NJ1040.28c:
+    label: "Total retirement income exclusion"
+    formula: "line.NJ1040.28a + line.NJ1040.28b"
+  NJ1040.29:
+    label: "New Jersey gross income"
+    formula: "max(0, line.NJ1040.27 - line.NJ1040.28c)"
+    source: "[I-26] p.20, Line 29: \"If zero or less, make no entry\""
+
+  # Deductions and taxable income (lines 30 to 42), only when line 29 is over the filing threshold.
+  NJ1040.30:
+    label: "Total exemption amount"
+    formula: "if(line.NJ.required == 1, line.NJ1040.13, 0)"
+  NJWSF.2:
+    label: "Worksheet F, line 2: 2% of line 29"
+    formula: "if(line.NJ.required == 1, round(line.NJ1040.29 * param.njMedicalFloor, 0), 0)"
+  NJ1040.31:
+    label: "Medical expenses (Worksheet F)"
+    formula: "if(line.NJ.required == 1, max(0, round(answer.njMedicalExpenses, 0) - line.NJWSF.2), 0)"
+    source: "[I-26] p.23, Line 31 and Worksheet F: expenses allowed for federal tax purposes, over 2% of line 29"
+  # Schedule NJ-BUS-2 (SUG-9736 §4.5): a loss carried from {lastYear}, or a business loss, makes a business increment.
+  NJBUS2.5b:
+    label: "Schedule NJ-BUS-2, line 5b: the loss carried forward from line 12 of the {lastYear} Schedule NJ-BUS-2"
+    formula: >-
+      if(line.NJ.required == 1 and (answer.hasSelfEmployment or (line.NJ.joint == 1 and spouse.answer.hasSelfEmployment)),
+      0 - round(answer.njBusLossCarryforward, 0), 0)
+    source: "Schedule NJ-BUS-2 (2026), line 5b"
+  NJ.business2:
+    label: The return completes Schedule NJ-BUS-2 (1 for yes)
+    formula: "if(line.NJ.required == 1 and (line.NJBUS2.5b < 0 or line.NJBUS1.4 < 0), 1, 0)"
+  NJBUS2.6a:
+    label: "Schedule NJ-BUS-2, line 6a: the income column (NJ-1040, line 18)"
+    formula: "if(line.NJ.business2 == 1, line.NJ1040.18, 0)"
+  NJBUS2.6b:
+    label: "Schedule NJ-BUS-2, line 6b: the netted column (Schedule NJ-BUS-1, line 4, and the loss carried forward)"
+    formula: "if(line.NJ.business2 == 1, line.NJBUS1.4 + line.NJBUS2.5b, 0)"
+  NJBUS2.7:
+    label: "Schedule NJ-BUS-2, line 7: line 6a"
+    formula: "line.NJBUS2.6a"
+  NJBUS2.8:
+    label: "Schedule NJ-BUS-2, line 8: line 6b, 0 if a loss"
+    formula: "max(0, line.NJBUS2.6b)"
+  NJBUS2.9:
+    label: "Schedule NJ-BUS-2, line 9: the business increment (line 7 less line 8)"
+    formula: "line.NJBUS2.7 - line.NJBUS2.8"
+  NJBUS2.10:
+    label: "Schedule NJ-BUS-2, line 10: the share deducted, by NJ-1040 line 29"
+    formula: "if(line.NJ.business2 == 1, step(param.njBusinessShares, line.NJ1040.29), 0)"
+  NJBUS2.11:
+    label: "Schedule NJ-BUS-2, line 11: alternative business calculation adjustment"
+    formula: "round(line.NJBUS2.9 * line.NJBUS2.10, 0)"
+  NJ1040.35:
+    label: "Alternative business calculation adjustment (Schedule NJ-BUS-2)"
+    formula: "line.NJBUS2.11"
+  NJ.collegeDeductions:
+    label: The college affordability deductions apply (line 29 of $200,000 or less; 1 for yes)
+    formula: "if(line.NJ.required == 1 and line.NJ1040.29 <= param.njCollegeIncomeLimit, 1, 0)"
+  NJ1040.37a:
+    label: "NJBEST deduction"
+    formula: "if(line.NJ.collegeDeductions == 1, min(round(answer.njBest, 0), param.njBestLimit), 0)"
+  NJ1040.37b:
+    label: "NJCLASS deduction"
+    formula: "if(line.NJ.collegeDeductions == 1, min(round(answer.njClass, 0), param.njClassLimit), 0)"
+  NJ1040.37c:
+    label: "NJ higher education tuition deduction"
+    formula: "if(line.NJ.collegeDeductions == 1, min(round(answer.njTuition, 0), param.njTuitionLimit), 0)"
+  NJ1040.38:
+    label: "Total exemptions and deductions"
+    formula: "line.NJ1040.30 + line.NJ1040.31 + line.NJ1040.35 + line.NJ1040.37a + line.NJ1040.37b + line.NJ1040.37c"
+  NJ1040.39:
+    label: "Taxable income"
+    formula: "if(line.NJ.required == 1, max(0, line.NJ1040.29 - line.NJ1040.38), 0)"
+
+  # The property tax deduction or credit (lines 40a, 41 and 56; SUG-9736 §4.6).
+  NJ.sameHome:
+    label: Spouses filing separately who keep the same main home (1 for yes)
+    formula: "if(line.US.separate == 1 and answer.njHomeStatus != \"neither\", if(answer.njSameHomeSeparate, 1, 0), 0)"
+    source: "[I-26] p.26: spouses filing separately who maintain the same main home each enter half of the property taxes"
+  NJ1040.40a:
+    label: "Total property taxes (18% of rent) paid"
+    formula: >-
+      round((if(answer.njHomeStatus == "homeowner" or answer.njHomeStatus == "both", answer.njPropertyTax, 0)
+      + if(answer.njHomeStatus == "tenant" or answer.njHomeStatus == "both", answer.njRent * param.njRentShare, 0))
+      * if(line.NJ.sameHome == 1, 0.5, 1), 0)
+    source: >-
+      [I-26] pp.25-28, Line 40a: a homeowner's property taxes due and paid on the main home, a tenant's 18% of the rent;
+      spouses filing separately who maintain the same main home each enter half; don't subtract ANCHOR or Stay NJ
+      benefits
+  NJ.propertyTaxCredit:
+    label: The property tax credit, and the least saving for the deduction, for this return
+    formula: "if(line.NJ.sameHome == 1, param.njPropertyTaxCreditSeparate, param.njPropertyTaxCredit)"
+  NJ.worksheetH:
+    label: The return completes Worksheet H (1 for yes)
+    formula: "if(line.NJ.required == 1 and line.NJ1040.40a > 0, 1, 0)"
+  NJWSH.1:
+    label: "Worksheet H, line 1: property taxes (line 40a)"
+    formula: "if(line.NJ.worksheetH == 1, line.NJ1040.40a, 0)"
+  NJWSH.2:
+    label: "Worksheet H, line 2: the property tax deduction, at most $15,000 ($7,500)"
+    formula: "min(line.NJWSH.1, if(line.NJ.sameHome == 1, param.njPropertyTaxLimitSeparate, param.njPropertyTaxLimit))"
+  NJWSH.5A:
+    label: "Worksheet H, line 5, column A: taxable income less the property tax deduction"
+    formula: "if(line.NJ.worksheetH == 1, line.NJ1040.39 - line.NJWSH.2, 0)"
+  NJWSH.6A:
+    label: "Worksheet H, line 6, column A: the tax on line 5"
+    formula: >-
+      if(line.NJWSH.5A <= 0, 0, round(if(line.NJ.tableB == 1,
+      bracket(param.njRatesB, if(line.NJWSH.5A < param.njTaxTableLimit, floor(line.NJWSH.5A, 50) + 25, line.NJWSH.5A)),
+      bracket(param.njRatesA, if(line.NJWSH.5A < param.njTaxTableLimit, floor(line.NJWSH.5A, 50) + 25, line.NJWSH.5A))), 0))
+  NJWSH.6B:
+    label: "Worksheet H, line 6, column B: the tax on line 39"
+    formula: >-
+      if(line.NJ.worksheetH == 0 or line.NJ1040.39 <= 0, 0, round(if(line.NJ.tableB == 1,
+      bracket(param.njRatesB, if(line.NJ1040.39 < param.njTaxTableLimit, floor(line.NJ1040.39, 50) + 25, line.NJ1040.39)),
+      bracket(param.njRatesA, if(line.NJ1040.39 < param.njTaxTableLimit, floor(line.NJ1040.39, 50) + 25, line.NJ1040.39))), 0))
+  NJWSH.7:
+    label: "Worksheet H, line 7: the tax saved by the deduction (column B less column A)"
+    formula: "line.NJWSH.6B - line.NJWSH.6A"
+    source: "[I-26] p.30, Worksheet H, line 7: $50 or more ($25 for spouses filing separately with the same main home), the deduction; otherwise the credit"
+  NJ.propertyTaxDeduction:
+    label: The property tax deduction is the better one (1 for yes)
+    formula: "if(line.NJ.worksheetH == 1 and line.NJWSH.7 >= line.NJ.propertyTaxCredit, 1, 0)"
+  NJ1040.41:
+    label: "Property tax deduction"
+    formula: "if(line.NJ.propertyTaxDeduction == 1, line.NJWSH.2, 0)"
+  NJ1040.42:
+    label: "New Jersey taxable income"
+    formula: "line.NJ1040.39 - line.NJ1040.41"
+  # The Tax Table under $100,000 ([I-26] pp.54-62: rows $50 wide, each row's tax the schedule's at the row's middle, to the
+  # dollar, SUG-9736 §5), the Tax Rate Schedules from it. Worksheet H's tax (lines 6A and 6B) is worked out the same way.
+  NJ1040.43:
+    label: "Tax on the amount on line 42"
+    formula: >-
+      if(line.NJ.required == 0 or line.NJ1040.42 <= 0, 0, round(if(line.NJ.tableB == 1,
+      bracket(param.njRatesB, if(line.NJ1040.42 < param.njTaxTableLimit, floor(line.NJ1040.42, 50) + 25, line.NJ1040.42)),
+      bracket(param.njRatesA, if(line.NJ1040.42 < param.njTaxTableLimit, floor(line.NJ1040.42, 50) + 25, line.NJ1040.42))), 0))
+    source: "[I-26] p.31, Line 43; pp.54-62, the Tax Table; p.63, the Tax Rate Schedules"
+  NJ1040.45:
+    label: "Balance of tax (no credit for taxes paid to other jurisdictions, line 44)"
+    formula: "line.NJ1040.43"
+  NJ1040.50:
+    label: "Balance of tax after credits (lines 46 to 49 are 0)"
+    formula: "line.NJ1040.45"
+  NJ1040.51:
+    label: "Use tax due on internet, mail-order or other out-of-state purchases"
+    formula: "round(answer.njUseTax, 0)"
+    source: "[I-26] pp.35-37, Line 51 and Worksheet K: \"If no Use Tax, enter 0.00\""
+  # What Taxi's NJ-1040 refuses (scope.yaml) stops the return here, as no tax due is worked out then.
+  NJ1040.54:
+    label: "Total tax due"
+    formula: "line.NJ1040.50 + line.NJ1040.51 + line.NJ.scope"
+    source: "NJ-1040 (2026), line 54: lines 50 to 53c (interest on underpayment, line 52, isn't worked out; a shared responsibility payment is refused)"
+
+  # Payments and credits (lines 55 to 66; SUG-9736 §6 and §7).
+  NJ1040.55:
+    label: "Total New Jersey income tax withheld"
+    formula: "if(line.NJ.files == 1, round(line.ST.ownWithheld + if(line.NJ.joint == 1, spouse.line.ST.ownWithheld, 0), 0), 0)"
+    source: "[I-26] p.41, Line 55: the New Jersey tax withheld on all of your W-2s, W-2Gs and 1099s; not W-2 box 14 (UI, DI, FLI)"
+  NJ.propertyTaxCreditOnly:
+    label: The $50 property tax credit of someone 65 or older, blind or disabled, at or under the filing threshold (1 for yes)
+    formula: "if(line.NJ.required == 0 and line.NJ1040.40a > 0 and line.NJ1040.7 + line.NJ1040.8 > 0, 1, 0)"
+    source: "[I-26] p.25, Seniors or Blind/Disabled Persons Not Required to File Form NJ-1040"
+  NJ1040.56:
+    label: "Property tax credit"
+    formula: >-
+      if(line.NJ.worksheetH == 1, if(line.NJ.propertyTaxDeduction == 1, 0, line.NJ.propertyTaxCredit),
+      if(line.NJ.propertyTaxCreditOnly == 1, line.NJ.propertyTaxCredit, 0))
+    source: "[I-26] p.41, Line 56; p.30, Worksheet H"
+  NJ1040.57:
+    label: "New Jersey estimated payments, extension payment and credit from {lastYear}"
+    formula: "round(answer.njEstimatedPayments, 0)"
+    source: "[I-26] pp.41-42, Line 57"
+  # The NJEITC for a worker without a qualifying child outside the federal ages (SUG-9736 §6): every other federal test of
+  # the credit without a child met, as US.eicEligible reads them, and nobody can claim them.
+  NJ.eitcAgeRule:
+    label: Gets the New Jersey Earned Income Tax Credit by its age rule, without a qualifying child outside the federal ages (1 for yes)
+    formula: >-
+      if(line.F1040.27a > 0, 0, if(line.US.eicHasQualifyingChild == 1, 0, if(line.US.claimable == 1, 0,
+      if(line.US.eicMarriedNotJoint == 1, 0, if(line.US.feie == 1, 0, if(line.US.earnedIncome < 1, 0,
+      if(line.US.eicInvestment > param.eicInvestmentLimit, 0, if(line.US.eicSSN == 0, 0,
+      if(line.F1040.11a >= line.US.eicLimitNoChild or line.US.earnedIncome >= line.US.eicLimitNoChild, 0,
+      if(line.US.usHome == 0, 0, if(line.US.eicAge > 0, 0,
+      if(person.age >= param.njEitcAgeMin or (line.NJ.joint == 1 and spouse.person.age >= param.njEitcAgeMin), 1, 0))))))))))))
+    source: >-
+      [I-26] p.42, Line 58, and [EITC-page]: no qualifying child, at least 18, under 25 or 65 or older, meeting every
+      other federal requirement, not a dependent on another return
+  NJ1040.58:
+    label: "New Jersey Earned Income Tax Credit"
+    formula: "if(line.F1040.27a > 0, round(line.F1040.27a * param.njEitcRate, 0), if(line.NJ.eitcAgeRule == 1, param.njEitcAgeAmount, 0))"
+    source: "[I-26] p.42, Line 58: 40% of the federal earned income credit"
+  NJWSJ.1:
+    label: "Worksheet J, line 1: the federal credit for child and dependent care expenses allowed (Form 2441, line 11)"
+    formula: "line.F2441.11"
+    source: "N.J.S.A. 54A:4-17 (P.L.2021, c.308): \"a percentage of the credit allowed the taxpayer for federal income tax purposes\""
+  NJWSJ.3:
+    label: "Worksheet J, line 3: the share by New Jersey taxable income (line 42)"
+    formula: "if(line.NJWSJ.1 > 0, step(param.njCareShares, line.NJ1040.42), 0)"
+  NJ1040.64:
+    label: "Child and Dependent Care Credit"
+    formula: "round(line.NJWSJ.1 * line.NJWSJ.3, 0)"
+    source: "[I-26] p.43, Worksheet J, line 4; p.44, Line 64"
+  NJ.depYoung:
+    each: dependant
+    label: A child 5 or younger with an SSN or an ITIN, for the New Jersey Child Tax Credit (1 for yes)
+    formula: >-
+      if(line.NJ.depChild + line.NJ.depOther == 1 and dependant.age < param.njChildTaxCreditAge,
+      if(dependant.answer.hasSSN, 1, if(dependant.answer.dependantTin == "ssn" or dependant.answer.dependantTin == "itin"
+      or dependant.answer.dependantTin == "renewing" or dependant.answer.dependantTin == "applying", 1, 0)), 0)
+    source: "[I-26] p.44, Line 65: each dependent on line 10 or 11 who is 5 years old or younger, with an SSN or an ITIN"
+  NJ.childTaxCredit:
+    label: The New Jersey Child Tax Credit for each child, by taxable income (line 42)
+    formula: "if(line.US.separate == 1, 0, step(param.njChildTaxCredit, line.NJ1040.42))"
+    source: "[I-26] p.44, Line 65: not for married/CU partners filing separately"
+  NJ1040.65:
+    label: "New Jersey Child Tax Credit"
+    formula: "if(line.US.claimsDependants == 1, sum(dependants.NJ.depYoung), 0) * line.NJ.childTaxCredit"
+  NJ1040.66:
+    label: "Total withholdings, credits and payments"
+    formula: >-
+      line.NJ1040.55 + line.NJ1040.56 + line.NJ1040.57 + line.NJ1040.58 + line.NJ1040.64 + line.NJ1040.65
+    source: "NJ-1040 (2026), line 66: lines 55 to 65 (lines 59 to 63 aren't worked out)"
+  NJ1040.67:
+    label: "Amount you owe"
+    formula: "max(0, line.NJ1040.54 - line.NJ1040.66)"
+  NJ1040.68:
+    label: "Overpayment"
+    formula: "max(0, line.NJ1040.66 - line.NJ1040.54)"
+  NJ1040.79:
+    label: Balance due
+    formula: "line.NJ1040.67"
+    source: "NJ-1040 (2026), line 79: line 67 plus line 78 (no contributions or credit to {nextYear})"
+  NJ1040.80:
+    label: Refund
+    formula: "line.NJ1040.68"
+    source: "NJ-1040 (2026), line 80: line 68 less line 78"
+  NJ.hsa:
+    label: The NJ-1040 has an HSA on it, which New Jersey doesn't treat as tax-free (1 for yes)
+    formula: "if(line.US.hasHsa == 1 or (line.NJ.joint == 1 and spouse.line.US.hasHsa == 1), 1, 0)"
+    source: "[I-26] p.8: only Archer MSAs are exempt; pp.23-24, lines 30 to 37: no deduction for HSA contributions"
+  NJ.net:
+    label: New Jersey refund less the amount owed
+    formula: "line.NJ1040.80 - line.NJ1040.79"

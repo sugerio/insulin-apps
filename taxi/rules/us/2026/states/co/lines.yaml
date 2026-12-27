@@ -300,11 +300,18 @@ lines:
     source: "[DR0104CN] line 11; the family affordability tax credit (Section C) isn't available for {year} ([LCS] p. 29)"
 
   # DR 0347, the child and dependent care expenses credit: 70% of the federal credit before its tax limit (Form 2441 line
-  # 9a), at AGI of $60,000 or less, whatever the filing status (Taxi Lead's answer Q1 on SUG-9739).
+  # 9a), at AGI of $60,000 or less, whatever the filing status (Taxi Lead's answer Q1 on SUG-9739). Only when the federal
+  # credit is allowed, as Form 2441 line 11 tests it (care.yaml), since line 9a isn't 0 when it isn't, as for spouses
+  # filing separately who share a home (SUG-11091 §4); line 10's tax limit alone doesn't take it away.
   CO.care:
     label: The Colorado child care credit is allowed (1 for yes)
-    formula: "if(line.CO.return == 1 and line.F2441.9a > 0, if(line.F1040.11a <= param.coCareAgi, 1, 0), 0)"
-    source: "C.R.S. 39-22-119(1.7)(b) (HB24-1134 sec. 1): the federal credit allowed under IRC 21, at federal AGI of $60,000 or less; [CDCC] pp. 1-2"
+    formula: >-
+      if(line.CO.return == 1 and line.F2441.9a > 0 and line.US.careExpenses > 0 and line.F2441.2 > 0
+      and line.US.careUnmarried == 1, if(line.F1040.11a <= param.coCareAgi, 1, 0), 0)
+    source: >-
+      C.R.S. 39-22-119(1.7)(b) (HB24-1134 sec. 1): "seventy percent of the federal credit allowed pursuant to section 21
+      ... calculated without regard to the limitation imposed by section 26", at federal AGI of $60,000 or less; the
+      federal credit is allowed under IRC 21(e)(2) and (4) as Form 2441 line 11 tests it; [CDCC] pp. 1-2
   CO347.4:
     label: "DR 0347, line 4: federal adjusted gross income"
     formula: "if(line.CO.care == 1, round(line.F1040.11a, 0), 0)"

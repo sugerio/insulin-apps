@@ -1,0 +1,132 @@
+# What goes where on Arizona's 2026 forms (SUG-9738 §9; SUG-10763 §4.5 and §6, printing): form-layout.yaml says where,
+# measured by npm run form-layout from ADOR's fill-in PDFs (never committed). Form 140 is in whole dollars, its "00"
+# printed (A2, wholeDollars: every amount is rounded on its line); lines 20 to 23 ask for a zero ("enter zero", A1);
+# boxes 8 to 10b take the number claimed ("Do not put a check mark", A3); its boxes take an X, as ADOR's fill-in draws
+# one. Pages 1 and 2 always print, pages 3 and 4 together if completed, page 6 if completed (A4: "page 3 and 4 (if
+# completed)", "pages 5 and/or 6 (if completed)", I140, p. 33); page 5's additions are refused (scope.yaml), so it never
+# prints. A negative amount keeps the brackets its line labels print ("gain or (loss)"; Taxi Lead, SUG-10763).
+forms:
+  AZ140:
+    title: Form 140, Arizona Resident Personal Income Tax Return
+    url: https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_f.pdf
+    applies: "line.AZ.return == 1"
+    wholeDollars: true
+    printPages: { never: [5], ifCompleted: [[3, 4], 6] }
+    fields:
+      firstName: { text: firstName }
+      lastName: { text: lastName }
+      spouseFirstName: { text: spouseFirstName, when: "line.AZ.joint == 1" }
+      spouseLastName: { text: spouseLastName, when: "line.AZ.joint == 1" }
+      # Each page's "Your Name (as shown on page 1)", only on a page that prints for something else.
+      names2: { text: returnNames }
+      names3: { text: returnNames, when: "line.AZ140.44 > 0" }
+      names4: { text: returnNames, when: "line.AZ140.10a + line.AZ140.10b > 3" }
+      names6: { text: returnNames, when: "line.AZ140.36 > 0" }
+      joint: { tick: "line.AZ.joint == 1" }
+      hoh: { tick: "line.AZ.head == 1" }
+      single: { tick: "line.AZ.joint == 0 and line.AZ.head == 0" }
+      "8": { count: line.AZ140.8 }
+      "9": { count: line.AZ140.9 }
+      "10a": { count: line.AZ140.10a }
+      "10b": { count: line.AZ140.10b }
+      more: { tick: "line.AZ140.10a + line.AZ140.10b > 3" }
+      "12": line.AZ140.12
+      "14": line.AZ140.14
+      "15": line.AZ140.15
+      "19": line.AZ140.19
+      "20": { value: line.AZ140.20, zero: true }
+      "21": { value: line.AZ140.21, zero: true }
+      "22": { value: line.AZ140.22, zero: true }
+      "23": { value: line.AZ140.23, zero: true }
+      "24": line.AZ140.24
+      "28": line.AZ140.28
+      "29a": line.AZ140.29a
+      "29b": line.AZ140.29b
+      "30": line.AZ140.30
+      "32": line.AZ140.32
+      "34a": line.AZ140.34a
+      "34b": line.AZ140.34b
+      "34c": line.AZ140.34c
+      "35": line.AZ140.35
+      "36": line.AZ140.36
+      "37": line.AZ140.37
+      "38": line.AZ140.38
+      "39": line.AZ140.39
+      "42": line.AZ140.42
+      itemized: { tick: "line.AZ.itemizes == 1" }
+      standard: { tick: "line.AZ.itemizes == 0" }
+      "43": line.AZ140.43
+      charitable: { tick: "line.AZ140.44 > 0" }
+      "44": line.AZ140.44
+      "45": line.AZ140.45
+      "46": line.AZ140.46
+      "48": line.AZ140.48
+      "49": line.AZ140.49
+      "50": line.AZ140.50
+      "52": line.AZ140.52
+      "53": line.AZ140.53
+      "54a": line.AZ140.54a
+      "54c": line.AZ140.54c
+      "55": line.AZ140.55
+      "56": line.AZ140.56
+      "59": line.AZ140.59
+      "60": line.AZ140.60
+      "61": line.AZ140.61
+      "63": line.AZ140.63
+      "79": line.AZ140.79
+      "80": line.AZ140.80
+      # Page 3, with the standard deduction's increase only (line 44): "If you do not include the completed worksheet,
+      # your standard deduction will not be increased".
+      "1C": { value: line.AZC.1C, when: "line.AZ140.44 > 0" }
+      "2C": { value: line.AZC.2C, when: "line.AZ140.44 > 0" }
+      "4C": { value: line.AZC.4C, when: "line.AZ140.44 > 0" }
+      "6C": { value: line.AZC.6C, when: "line.AZ140.44 > 0" }
+      "7C": { value: line.AZC.7C, when: "line.AZ140.44 > 0" }
+      "8C": { value: line.AZC.8C, when: "line.AZ140.44 > 0" }
+      # Page 6's lines Taxi works out, and its total.
+      T: line.AZOS.T
+      U: line.AZOS.U
+      V: line.AZOS.V
+      X: line.AZOS.X
+      Z: line.AZOS.Z
+    # Boxes 10a and 10b's dependents: three on page 1 (lines 10c to 10e), the others on page 4, Part 1 (lines 10f to
+    # 10p), with "For more space, check the box". Each one's SSN stays for the person, as Finish says; column (f), for
+    # someone not claimed federally because of the education credits (ITR 05-2), is never Taxi's.
+    dependants:
+      when: "line.US.claimsDependants == 1"
+      which: "line.DEP.azDependent == 1"
+      columns: 14
+      fields:
+        firstName: { text: firstName }
+        lastName: { text: lastName }
+        relationship:
+          choice: relationship
+          labels: { child: Child, foster: Foster child, sibling: Sibling, descendant: Relative, parent: Parent, relative: Relative, none: Not related }
+        months: { count: line.DEP.monthsWithYou }
+        under17: { tick: "line.DEP.azUnder17 == 1" }
+        over17: { tick: "line.DEP.azUnder17 == 0" }
+  # Arizona Schedule A, when Arizona itemizes and it changes the federal amount ("Complete Form 140 Schedule A only if you
+  # are making changes"): lines 1 to 7 and 12 to 18 (lines 8 to 11 are 0 in Taxi's scope; its page 2, for state income
+  # taxes behind an Arizona credit, is refused with Form 301).
+  AZSCHA:
+    title: Arizona Schedule A, Itemized Deduction Adjustments
+    url: https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140SCHA_f.pdf
+    applies: "line.AZ.return == 1 and line.AZ.itemizes == 1 and (line.AZSA.3 > 0 or line.AZSA.6 > 0)"
+    wholeDollars: true
+    printPages: { never: [2] }
+    fields:
+      name: { text: name }
+      spouseName: { text: spouseName, when: "line.AZ.joint == 1" }
+      "1": line.AZSA.1
+      "2": param.azSaltLimit
+      "3": { value: line.AZSA.3, zero: true }
+      "4": line.AZSA.4
+      "5": line.AZSA.5
+      "6": line.AZSA.6
+      "12": line.AZSA.6
+      "13": line.AZSA.3
+      "14": line.AZSA.14
+      "15": line.AZSA.6
+      "16": line.AZSA.16
+      "17": line.AZSA.3
+      "18": line.AZSA.18

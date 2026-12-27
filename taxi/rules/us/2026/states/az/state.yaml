@@ -1,0 +1,82 @@
+# Arizona's 2026 full-year resident return, Form 140 (Figures: Arizona 2026 resident return (Form 140), SUG-9738; Build
+# SUG-6859). Arizona starts from federal adjusted gross income, adds and subtracts what its law says, takes its
+# exemptions and its own standard deduction (or itemized deductions on its Schedule A), and taxes the rest at a flat 2.5%
+# (lines.yaml). Every line follows the 2026 Form 140's numbering (ADOR 10413 (26), posted 2026-12-15).
+#
+# The short names in a source are these documents:
+#   Form 140 (2026): Arizona Form 140, Resident Personal Income Tax Return, ADOR 10413 (26),
+#     https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_f.pdf
+#   I140: the 2026 Form 140 instructions, https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140_i.pdf
+#     (pages as printed; SHA-256 147f97617caf3a5e8b7c68efdba7f9a64489ba365af89562d11cadf6dbb953bd)
+#   Arizona Schedule A (2026): Itemized Deduction Adjustments, ADOR 10571 (26), and its instructions,
+#     https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140SCHA_f.pdf and …_140SCHA_i.pdf
+#   Form 140PTC instructions (2026): https://azdor.gov/sites/default/files/document/FORMS_INDIVIDUAL_2026_140PTC_i.pdf
+#   ITR 06-1: Arizona Individual Income Tax Ruling ITR 06-1 (U.S. government, agency and territory obligations)
+#   A.R.S.: Arizona Revised Statutes, title 43, as Laws 2026, ch. 140 (HB 4168) amends it, https://www.azleg.gov/ars/43/
+states:
+  AZ:
+    name: Arizona
+    files: AZ.files
+    form: Form 140
+    partYearForm: Form 140PY (a part-year resident) or Form 140NR (a nonresident)
+    credit: Form 309
+    # Arizona has no reciprocal agreements, so the shared refusal of income another state taxes adds nothing to its words
+    # ({stateAgreements} comes from other-states.yaml). Its Form 309 instructions (2026), p. 2, send its residents' credit
+    # for California, Indiana, Oregon and Virginia to their nonresident returns (SUG-9738 §8): Taxi refuses that income
+    # either way.
+    agency: Arizona Department of Revenue
+    site: azdor.gov
+    joint: AZ.joint
+    required: AZ.required
+    # Federal and Arizona adjusted gross income, the deduction, taxable income, the tax, the credits, the balance of tax,
+    # payments and the result, on the return of an Arizona resident (the person preparing's on a joint return).
+    result: [AZ140.12, AZ140.42, AZ140.43, AZ140.45, AZ140.46, AZ140.49, AZ140.52, AZ140.59, AZ140.79, AZ140.80]
+    resultWhen:
+      AZ140.12: &azReturn "line.AZ.return == 1"
+      AZ140.42: *azReturn
+      AZ140.43: *azReturn
+      AZ140.45: *azReturn
+      AZ140.46: *azReturn
+      AZ140.49: *azReturn
+      AZ140.52: *azReturn
+      AZ140.59: *azReturn
+      AZ140.79: *azReturn
+      AZ140.80: *azReturn
+    balance: { refund: AZ140.79, owing: AZ140.80 }
+    outcome: AZ.net
+    worksheet: [AZ140.12, AZ140.37, AZ140.42, AZ140.43, AZ140.45, AZ140.46, AZ140.52, AZ140.59]
+    # Finish's text (finish) and the worksheet's (mail, said once, joint or not) end with the caution Chengjun Yuan
+    # decided on SUG-10770 (card c2f39cee, 2026-12-26), from SUG-10763 §4.1: GTP 96-2 §2 says "Advance approval of
+    # locally-produced or computer-generated forms must be received", and no published rule says whether ADOR's own
+    # fillable Form 140, filled in by software, is such a form. Taxi has written to ADOR (SUG-10856).
+    finish: >-
+      After them comes Arizona's Form 140, with Arizona's Schedule A when it changes your itemized deductions: sign it and
+      mail it to the Arizona Department of Revenue (the worksheet gives the address). The Arizona Department of Revenue hasn't confirmed whether
+      a return printed this way (its own forms, filled in by Taxi) needs its approval.
+    # What Taxi leaves out that can change the Arizona amounts (SUG-9738 §8, Not refusals, and §11): said on Finish
+    # while the forms aren't out too.
+    disclosures: >-
+      Your Arizona return leaves out the estimated payment penalty (Form 221), which the Arizona Department of Revenue
+      works out and bills, the voluntary gifts (lines 64 to 75) and an overpayment applied to {nextYear} (line 62), which
+      you can add on the form. Taxi files Arizona as your federal return is filed, so a joint federal return gets a joint
+      Form 140: it doesn't prepare the separate Arizona returns you may choose with a joint federal return, the injured
+      spouse's Form 203, or Form 140-SBI's election to tax small business income on its own.
+    # What the person writes by hand (SUG-9738 §9): Taxi stores no SSN, address, phone or bank details.
+    toDo:
+      alone: >-
+        Arizona: Form 140 comes after the federal forms. Still to do by hand: your SSN, address and phone on page 1, and
+        each dependent's SSN; then sign it. Enclose the W-2s and 1099s that show Arizona income tax withheld and, when
+        you itemize on Form 140, a copy of your federal Schedule A (Arizona's Schedule A, which Taxi prints when it
+        changes the amount, too).
+      joint: >-
+        Arizona: Form 140 comes after the federal forms. Still to do by hand: your SSNs, address and phone on page 1,
+        and each dependent's SSN; then sign it (both of you). Enclose the W-2s and 1099s that show Arizona income tax
+        withheld and, when you itemize on Form 140, a copy of your federal Schedule A (Arizona's Schedule A, which Taxi
+        prints when it changes the amount, too).
+    # I140, pp. 3, 29, 30 and 33: the due date, the extension, the payment, the addresses and the assembly.
+    mail: >-
+      Mail Form 140 by April 15, {nextYear}, to the Arizona Department of Revenue, PO Box 52016, Phoenix, AZ 85072-2016 if
+      you enclose a payment (a check or money order to "Arizona Department of Revenue", with your SSN, "Form 140" and the
+      tax year on it, not stapled), or PO Box 52138, Phoenix, AZ 85072-2138 otherwise. Don't staple it. An extension
+      (Arizona Form 204 or federal Form 4868) gives six more months to file, not to pay. The Arizona Department of Revenue
+      hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.

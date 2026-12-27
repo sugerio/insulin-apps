@@ -3,7 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { OPS, getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { Document, parse, visit } from "yaml";
-import { ftbLineOf, measureIrsForm, nyLineOf, readFtbFields, readIrsFields, readNyFields, type IrsPlace } from "./form-irs.ts";
+import { azLineOf, ftbLineOf, measureIrsForm, nyLineOf, readAzFields, readFtbFields, readIrsFields, readNyFields, type IrsPlace } from "./form-irs.ts";
 import { measureForm, measureRqForm, type LabelPlace, type PlaceSpec, type Shape, type TextItem } from "./form-measure.ts";
 import { RULES_ROOT, formLayoutTarget } from "./rules-source.ts";
 
@@ -18,7 +18,7 @@ import { RULES_ROOT, formLayoutTarget } from "./rules-source.ts";
 // so a form whose url in forms.yaml is on revenuquebec.ca is measured Revenu Québec's way. An IRS form isn't measured
 // from its drawing: its fields' boxes and labels place it (scripts/form-irs.ts), with the places in IRS_PLACES. A
 // California form (its url on ftb.ca.gov) is placed the same way, from its fields' tooltips, and a New York form (its
-// url on tax.ny.gov) from its fields' names.
+// url on tax.ny.gov) or an Arizona form (azdor.gov) from its fields' names.
 //
 // The layout records the SHA-256 of the PDF it measured: the app refuses to fill a different file. The PDFs themselves
 // are never committed (the CRA's are Crown copyright; the repository holds no binary files).
@@ -105,6 +105,62 @@ const names = (field: string): Record<string, IrsPlace> => ({ names: { field, la
  * the other boxes Taxi doesn't know stay for the person to fill in.
  */
 const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
+  // Arizona's Form 140 (azdor.gov): its fields are named by their line, so its amount rows are found by name (azLineOf),
+  // but page 6's ("6A" … "6W" in order, not by the letters printed beside them) and the lines with no field: page 3's
+  // 8C and page 6's X and Z, at the line code printed in another field's column (`printed`). Line 1's names, the filing
+  // status (box 4 joint, 5 head of household, 7 single; box 6 is refused), boxes 8 to 10b's numbers, the dependents of
+  // boxes 10a and 10b (lines 10c to 10e on page 1, 10f to 10p on page 4, Part 1; their SSNs stay for the person) and
+  // "For more space, check the box", the deduction's boxes 43I and 43S and box 44C, and each later page's "Your Name".
+  AZ140: {
+    firstName: { field: "1a", label: "1a" },
+    lastName: { field: "1b#1", label: "1b" },
+    spouseFirstName: { field: "1d", label: "1d" },
+    spouseLastName: { field: "1e", label: "1e" },
+    names2: { field: "1b#2", label: "1b" },
+    names3: { field: "1b#3", label: "1b" },
+    names4: { field: "1b#4", label: "1b" },
+    names6: { field: "1b#6", label: "1b" },
+    joint: { field: "Filing Status#1", label: "Filing Status" },
+    hoh: { field: "Filing Status#2", label: "Filing Status" },
+    single: { field: "Filing Status#4", label: "Filing Status" },
+    "8": { field: "8", label: "8", count: true },
+    "9": { field: "9", label: "9", count: true },
+    "10a": { field: "10a", label: "10a", count: true },
+    "10b": { field: "10b", label: "10b", count: true },
+    more: { field: "10a_10b check box", label: "10a_10b check box" },
+    ...Object.fromEntries(
+      ["c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p"].flatMap((row, index) => {
+        // Line 10o's name and relationship boxes are each two fields in one place: the first is placed.
+        const twice = row === "o" ? "#1" : "";
+        return [
+          [`firstName@${index + 1}`, { field: `10${row} First${twice}`, label: `10${row} First` }],
+          [`lastName@${index + 1}`, { field: `10${row} Last${twice}`, label: `10${row} Last` }],
+          [`relationship@${index + 1}`, { field: `10${row} Relationship${twice}`, label: `10${row} Relationship` }],
+          [`months@${index + 1}`, { field: `10${row} Mo in Home`, label: `10${row} Mo in Home`, count: true }],
+          [`under17@${index + 1}`, { field: `10${row}_10a check box`, label: `10${row}_10a check box` }],
+          [`over17@${index + 1}`, { field: `10${row}_10b check box`, label: `10${row}_10b check box` }],
+        ];
+      }),
+    ),
+    itemized: { field: "Itemized/Standard#1", label: "Itemized/Standard" },
+    standard: { field: "Itemized/Standard#2", label: "Itemized/Standard" },
+    charitable: { field: "44C", label: "44C" },
+    "8C": { field: "3_7c", label: "3_7c", printed: "8C" },
+    T: { field: "6T", label: "6T" },
+    U: { field: "6U", label: "6U" },
+    V: { field: "6V", label: "6V" },
+    X: { field: "6W", label: "6W", printed: "X" },
+    Z: { field: "6W", label: "6W", printed: "Z" },
+  },
+  // Arizona Schedule A (azdor.gov): lines 1 to 15 by their fields' names; lines 16 to 18, whose fields aren't set to the
+  // right, at the line codes printed in lines 15's and 11's columns. The names and the spouse's name.
+  AZSCHA: {
+    name: { field: "Name_TP.1", label: "Name_TP.1" },
+    spouseName: { field: "Name2", label: "Name2" },
+    "16": { field: "15", label: "15", printed: "16" },
+    "17": { field: "15", label: "15", printed: "17" },
+    "18": { field: "11", label: "11", printed: "18" },
+  },
   F1040: {
     firstName: { field: "f1_14[0]", label: "Your first name" },
     lastName: { field: "f1_15[0]", label: "Last name" },
@@ -586,7 +642,9 @@ for (const spec of specs) {
       ? measureIrsForm(await readFtbFields(new Uint8Array(bytes)), IRS_PLACES[form], { lineOf: ftbLineOf, pagePrefix: true, skipAmbiguous: true, exempt: IRS_EXEMPT[form], ...asked })
       : publishedOn(form, "tax.ny.gov")
         ? measureIrsForm(await readNyFields(new Uint8Array(bytes)), IRS_PLACES[form], { lineOf: nyLineOf, exempt: IRS_EXEMPT[form], ...asked })
-        : (publishedOn(form, "revenuquebec.ca") ? measureRqForm : measureForm)(items, shapes, placesOf(form));
+        : publishedOn(form, "azdor.gov")
+          ? measureIrsForm(await readAzFields(new Uint8Array(bytes)), IRS_PLACES[form], { lineOf: azLineOf, exempt: IRS_EXEMPT[form], printed: items, ...asked })
+          : (publishedOn(form, "revenuquebec.ca") ? measureRqForm : measureForm)(items, shapes, placesOf(form));
   layoutsIn(targetOf(form).file)[form] = { sha256: createHash("sha256").update(bytes).digest("hex"), pages: doc.numPages, ...measured };
   console.log(`form-layout: ${form}: ${doc.numPages} pages, ${Object.keys(measured.rows).length} rows, ${Object.keys(measured.columns ?? {}).length} rows with columns`);
 }

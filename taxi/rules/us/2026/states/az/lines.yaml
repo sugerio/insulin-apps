@@ -1,0 +1,414 @@
+# Arizona's 2026 Form 140 (SUG-9738 §§3 to 7), on the 2026 form's line numbers: page 3, the standard deduction's increase
+# for charitable contributions (AZC), page 6, the other subtractions (AZOS), and Arizona Schedule A, the itemized
+# deduction adjustments (AZSA). Lines that are always 0 in Taxi's scope aren't defined (SUG-9738 §10): lines 13 (the
+# small business income election, Form 140-SBI), 16 to 18 and page 5 (the additions: refused, scope.yaml), 25 to 27, 31
+# and 33 (refused with the other subtractions), 40 and 41 (refused with the other exemptions), 47 and 51 (Form 301:
+# refused), 54b (claim of right), 57 and 58 (Form 140PTC: refused; business credits), 62 and 64 to 78 (an overpayment
+# applied to {nextYear}, the voluntary gifts and the penalty, which ADOR bills), page 6's line W (no Trump account can pay
+# out in {year}), and Schedule A's lines 7 to 11 and page 3's 3C and 5C.
+#
+# Who holds which line: Form 140 is on the return's filer (AZ.return): the person preparing's on a joint return. Each
+# spouse's own answers and forms are read from their own record (AZ.own…), and a joint return adds the spouse's.
+#
+# Whole dollars on every line (I140, p. 4: "You must round dollar amounts to the nearest whole dollar. If 50 cents or
+# more, round up"): the cents kept while one line's amounts are added, and only its total rounded.
+lines:
+  # The hooks the shared machinery reads (states.AZ, state.yaml).
+  AZ.files:
+    label: An Arizona return is filed with this one (1 for yes)
+    formula: 'if(person.province == "AZ" or (line.US.joint == 1 and spouse.person.province == "AZ"), 1, 0)'
+  AZ.joint:
+    label: Form 140 is a joint one (1 for yes)
+    formula: "line.US.joint"
+    source: "I140, p. 5, Box 4: a joint Form 140 for a joint federal return of two full-year residents (Taxi files Arizona as the federal return is filed, SUG-9738 §2)"
+  AZ.return:
+    label: This return holds Form 140 (1 for yes)
+    formula: 'if(line.AZ.files == 1 and (person.role == "self" or line.AZ.joint == 0), 1, 0)'
+  AZ.head:
+    label: Arizona filing status is head of household (box 5; 1 for yes)
+    formula: "if(line.US.hoh == 1 or line.US.qss == 1, 1, 0)"
+    source: "I140, p. 5, Box 5: a federal head of household or qualifying surviving spouse files as head of household; Arizona has no surviving spouse status"
+  AZ.net:
+    label: Arizona refund less the amount owed
+    formula: "line.AZ140.79 - line.AZ140.80"
+  AZ.required:
+    label: Arizona requires this Form 140 (1 for yes)
+    # Arizona gross income, measured as SUG-9738 §1 says: Form 1040's total income with Schedule C's expenses added back
+    # (gross income counts a business's gross profit), less what Arizona doesn't tax (lines 28, 29b, 30 and 32).
+    formula: >-
+      if(line.AZ.return == 1, if(line.F1040.9 + line.SC.28 + if(line.AZ.joint == 1, spouse.line.SC.28, 0)
+      - line.AZ140.28 - line.AZ140.29b - line.AZ140.30 - line.AZ140.32
+      > if(line.AZ.joint == 1, param.azFilingThresholdJoint, if(line.AZ.head == 1, param.azFilingThresholdHead, param.azFilingThreshold)), 1, 0), 0)
+    source: >-
+      I140, p. 1, Arizona Filing Requirements: gross income more than $16,100 single or separate, $32,200 joint, $24,150
+      head of household, figured as for the federal return, less U.S. obligation interest, social security, active duty,
+      reserve and National Guard pay, and uniformed services retired pay
+
+  # Each person's own answers and forms, read from their own record: on a joint Form 140 the spouse's are added.
+  AZ.ownExemptArizona:
+    label: Of this person's tax-exempt interest and exempt-interest dividends, the part Arizona doesn't tax
+    formula: "if(line.AZ.files == 1 and sum(INT.box8) + sum(DIV.box12) > 0, answer.azExemptInterestArizona, 0)"
+    source: "I140, p. 8, line 15: Arizona's and its political subdivisions' bonds, and the territories' (ITR 06-1, Appendix, Part I.B); A.R.S. 43-1021(3)"
+  AZ.ownGovernmentPension:
+    label: This person's U.S. or Arizona government pension Arizona subtracts, at most $2,500 and their taxable pensions
+    formula: "if(line.AZ.files == 1 and line.US.ownPensionTaxable > 0, min(param.azGovernmentPensionMax, answer.azGovernmentPension, line.US.ownPensionTaxable), 0)"
+    source: "I140, pp. 14-15, line 29a: up to $2,500 per taxpayer of the pensions included in federal AGI; A.R.S. 43-1022(2)"
+  # At most the taxable pensions the government pension above leaves, so no pension is subtracted twice.
+  AZ.ownUniformedRetirement:
+    label: This person's uniformed services retired pay Arizona subtracts, at most their taxable pensions
+    formula: "if(line.AZ.files == 1 and line.US.ownPensionTaxable > 0, min(answer.azUniformedRetirement, line.US.ownPensionTaxable - line.AZ.ownGovernmentPension), 0)"
+    source: "I140, p. 15, line 29b: all of the retired or retainer pay of the uniformed services included in federal AGI; A.R.S. 43-1022(26)(c)"
+  AZ.ownMilitaryPay:
+    label: This person's active duty, reserve and National Guard pay in their W-2 wages
+    formula: "if(line.AZ.files == 1 and sum(W2.box1) > 0, min(answer.azMilitaryPay, sum(W2.box1)), 0)"
+    source: "I140, p. 15, line 32: pay included in federal AGI (at most this person's W-2 wages); A.R.S. 43-1022(11)"
+  AZ.ownLtcgAfter2011:
+    label: This person's net long-term capital gain on assets acquired after 2011
+    formula: "if(line.AZ.files == 1 and (answer.hasBrokerSales or sum(DIV.box2A) > 0), max(0, answer.azLtcgAfter2011), 0)"
+    source: "I140, p. 13, line 23, and the worksheet, p. 32; A.R.S. 43-1022(22)"
+  AZ.ownEstimated:
+    label: Arizona estimated payments this person made for {year}
+    formula: "if(line.AZ.files == 1, answer.azEstimatedPayments, 0)"
+  AZ.ownAge:
+    label: This person counts in box 8, 65 or older and not claimed as someone else's dependent (1 for yes)
+    formula: "if(line.AZ.files == 1 and person.ageDayBefore >= 65, if(line.US.ownClaimedOnAnother == 1, 0, 1), 0)"
+    source: >-
+      I140, p. 6, Box 8: 65 or older at the end of {year} (born on January 1, {year-64}, too) and not claimed as a
+      dependent by another taxpayer, you and on a joint return your spouse, each on their own (Taxi Lead, SUG-6859:
+      claimed, not can be claimed); A.R.S. 43-1023(E)
+  AZ.ownBlind:
+    label: This person counts in box 9, blind at the end of {year} (1 for yes)
+    formula: "if(line.AZ.files == 1 and answer.isBlind, 1, 0)"
+    source: "I140, p. 6, Box 9: totally or partially blind; A.R.S. 43-1023(A)"
+
+  # Lines 12 to 19: federal AGI and the additions Taxi works out.
+  AZ140.12:
+    label: Federal adjusted gross income
+    formula: "if(line.AZ.return == 1, round(line.F1040.11a, 0), 0)"
+    source: "Form 140 (2026), line 12: Form 1040, line 11a; I140, p. 8"
+  AZ140.14:
+    label: Federal adjusted gross income less small business income (line 13, 0)
+    formula: "line.AZ140.12"
+  AZ140.15:
+    label: Interest on obligations of other states, less the part Arizona doesn't tax
+    formula: >-
+      if(line.AZ.return == 1, round(max(0, line.F1040.2a - line.AZ.ownExemptArizona
+      - if(line.AZ.joint == 1, spouse.line.AZ.ownExemptArizona, 0)), 0), 0)
+    source: "I140, p. 8, line 15: interest on another state's or its subdivisions' obligations that federal AGI leaves out (Form 1040, line 2a, less Arizona's); A.R.S. 43-1021(3)"
+  AZ140.19:
+    label: Subtotal
+    formula: "line.AZ140.14 + line.AZ140.15"
+
+  # Lines 20 to 35: the subtractions Taxi works out (SUG-9738 §3).
+  AZ140.20:
+    label: Net capital gain or loss (Form 1040, line 7)
+    formula: "if(line.AZ.return == 1, round(line.F1040.7a, 0), 0)"
+    source: "I140, p. 13, line 20"
+  AZ140.21:
+    label: Net short-term capital gain or loss (Schedule D, line 7)
+    formula: "if(line.AZ.return == 1, round(line.SD.7, 0), 0)"
+    source: "I140, p. 13, line 21"
+  AZ140.22:
+    label: Net long-term capital gain or loss (Schedule D, line 15)
+    formula: "if(line.AZ.return == 1, round(line.SD.15, 0), 0)"
+    source: "I140, p. 13, line 22: Schedule D line 15, or the capital gain distributions without a Schedule D"
+  # The worksheet's line 1 counts only the assets acquired after 2011, whatever the others' gains or losses (line 22).
+  AZ140.23:
+    label: Net long-term capital gain from assets acquired after December 31, 2011
+    formula: >-
+      if(line.AZ.return == 1, round(line.AZ.ownLtcgAfter2011 + if(line.AZ.joint == 1, spouse.line.AZ.ownLtcgAfter2011, 0), 0), 0)
+    source: >-
+      I140, p. 13, line 23, and the worksheet, p. 32: line 1, the net long-term gain or loss from assets acquired after
+      December 31, 2011 included in federal AGI (its lines 2 to 4 are 0 in Taxi's scope; line 5 not positive, 0); A.R.S.
+      43-1022(22)
+  AZ140.24:
+    label: 25% of line 23
+    formula: "round(line.AZ140.23 * param.azLtcgRate, 0)"
+    source: "Form 140 (2026), line 24; A.R.S. 43-1022(22)(c)"
+  AZ140.28:
+    label: Interest on U.S. obligations (Form 1099-INT, box 3)
+    formula: "if(line.AZ.return == 1, round(sum(INT.box3) + if(line.AZ.joint == 1, sum(spouse.INT.box3), 0), 0), 0)"
+    source: "I140, p. 14, line 28: U.S. savings bonds, Treasury bills, notes and bonds included in federal AGI; ITR 06-1; A.R.S. 43-1022(4)"
+  AZ140.29a:
+    label: Arizona state, local and federal government pensions (up to $2,500 per taxpayer)
+    formula: >-
+      if(line.AZ.return == 1, round(line.AZ.ownGovernmentPension + if(line.AZ.joint == 1, spouse.line.AZ.ownGovernmentPension, 0), 0), 0)
+    source: "I140, pp. 14-15, line 29a; A.R.S. 43-1022(2)"
+  AZ140.29b:
+    label: Retired or retainer pay of the uniformed services
+    formula: >-
+      if(line.AZ.return == 1, round(line.AZ.ownUniformedRetirement + if(line.AZ.joint == 1, spouse.line.AZ.ownUniformedRetirement, 0), 0), 0)
+    source: "I140, p. 15, line 29b; A.R.S. 43-1022(26)(c)"
+  AZ140.30:
+    label: Social security and railroad retirement benefits included in federal AGI
+    formula: "if(line.AZ.return == 1, round(line.F1040.6b, 0), 0)"
+    source: "I140, p. 15, line 30: the taxable amount (Form 1040, line 6b); A.R.S. 43-1022(10)"
+  AZ140.32:
+    label: Pay for active duty, the reserves or the National Guard
+    formula: "if(line.AZ.return == 1, round(line.AZ.ownMilitaryPay + if(line.AZ.joint == 1, spouse.line.AZ.ownMilitaryPay, 0), 0), 0)"
+    source: "I140, p. 15, line 32; A.R.S. 43-1022(11)"
+  AZ140.34a:
+    label: Contributions to 529 plans
+    formula: "if(line.AZ.return == 1, round(answer.az529, 0), 0)"
+    source: "I140, p. 16, line 34a: at most $2,000 per beneficiary ($4,000 joint), not deducted federally, not rollovers (the help says so); A.R.S. 43-1022(19)"
+  AZ140.34b:
+    label: Contributions to ABLE (529A) accounts
+    formula: "if(line.AZ.return == 1, round(answer.azAble, 0), 0)"
+    source: "I140, p. 16, line 34b: at most $2,000 per beneficiary ($4,000 joint); A.R.S. 43-1022(27)"
+  AZ140.34c:
+    label: Total contributions to 529 plans and ABLE accounts
+    formula: "line.AZ140.34a + line.AZ140.34b"
+  AZ140.35:
+    label: Subtotal after the subtractions
+    formula: >-
+      line.AZ140.19 - (line.AZ140.24 + line.AZ140.28 + line.AZ140.29a + line.AZ140.29b + line.AZ140.30 + line.AZ140.32
+      + line.AZ140.34c)
+    source: "Form 140 (2026), line 35: it can be below zero"
+
+  # Page 6, the other subtractions Taxi works out (line Z, to line 36). Its other lines are refused (scope.yaml).
+  AZOS.T:
+    label: "Page 6, line T: qualified tips deduction (Schedule 1-A)"
+    formula: "if(line.AZ.return == 1, round(line.S1A.13, 0), 0)"
+    source: "I140, p. 20, line T: the amount from Schedule 1-A; A.R.S. 43-1022(31)"
+  AZOS.U:
+    label: "Page 6, line U: qualified overtime compensation deduction (Schedule 1-A)"
+    formula: "if(line.AZ.return == 1, round(line.S1A.21, 0), 0)"
+    source: "I140, p. 20, line U; A.R.S. 43-1022(32)"
+  AZOS.V:
+    label: "Page 6, line V: enhanced deduction for seniors (Schedule 1-A)"
+    formula: "if(line.AZ.return == 1, round(line.S1A.37, 0), 0)"
+    source: "I140, p. 20, line V; A.R.S. 43-1022(35)"
+  AZOS.X:
+    label: "Page 6, line X: child and dependent care expenses over the federal credit"
+    formula: "if(line.AZ.return == 1, max(0, round(line.F2441.30 - line.F2441.11, 0)), 0)"
+    source: >-
+      Taxi's reading of A.R.S. 43-1022(34) (Chengjun Yuan, SUG-9738, reading A): all the care for the qualifying persons
+      (Form 2441, line 30, after the benefits excluded), less the credit allowed (line 11), not capped at $3,000 or
+      $6,000 or at earned income; ADOR gives no worksheet (I140, p. 20, line X)
+  AZOS.Z:
+    label: "Page 6, line Z: total other subtractions"
+    formula: "line.AZOS.T + line.AZOS.U + line.AZOS.V + line.AZOS.X"
+  AZ140.36:
+    label: Other subtractions from Arizona gross income (page 6, line Z)
+    formula: "line.AZOS.Z"
+  AZ140.37:
+    label: Arizona gross income
+    formula: "line.AZ140.35 - line.AZ140.36"
+    source: "Form 140 (2026), line 37: it can be below zero"
+
+  # Lines 38 to 42: the exemptions Taxi works out (boxes 8 and 9).
+  AZ140.8:
+    label: "Box 8: you, and your spouse on a joint return, 65 or older and not claimed as a dependent"
+    formula: "if(line.AZ.return == 1, line.AZ.ownAge + if(line.AZ.joint == 1, spouse.line.AZ.ownAge, 0), 0)"
+  AZ140.9:
+    label: "Box 9: you, and your spouse on a joint return, blind"
+    formula: "if(line.AZ.return == 1, line.AZ.ownBlind + if(line.AZ.joint == 1, spouse.line.AZ.ownBlind, 0), 0)"
+  AZ140.38:
+    label: Age 65 or over exemption
+    formula: "line.AZ140.8 * param.azAgeExemption"
+  AZ140.39:
+    label: Blind exemption
+    formula: "line.AZ140.9 * param.azBlindExemption"
+  AZ140.42:
+    label: Arizona adjusted gross income
+    formula: "max(0, line.AZ140.37 - line.AZ140.38 - line.AZ140.39)"
+    source: "I140, p. 21, line 42: if less than zero, enter zero"
+
+  # Page 3: the standard deduction's increase for charitable contributions, before the federal 0.5% floor (SUG-9738 §4).
+  AZC.1C:
+    label: "Page 3, line 1C: gifts by cash or check (federal Schedule A, line 11)"
+    formula: "if(line.AZ.return == 1, round(line.SA.11, 0), 0)"
+    source: "Form 140 (2026), page 3: the gifts federal Schedule A would allow had you itemized; A.R.S. 43-1041(I)(2)"
+  AZC.2C:
+    label: "Page 3, line 2C: gifts other than by cash or check (federal Schedule A, line 12)"
+    formula: "if(line.AZ.return == 1, round(line.SA.12, 0), 0)"
+  AZC.4C:
+    label: "Page 3, line 4C: total charitable contributions"
+    formula: "line.AZC.1C + line.AZC.2C"
+  AZC.6C:
+    label: "Page 3, line 6C: contributions with no Arizona credit claimed for them"
+    formula: "line.AZC.4C"
+  AZC.7C:
+    label: "Page 3, line 7C: the most of the increase"
+    formula: "if(line.AZ.return == 1, if(line.AZ.joint == 1, param.azCharityMaxJoint, param.azCharityMax), 0)"
+  AZC.8C:
+    label: "Page 3, line 8C: increased standard deduction for charitable contributions"
+    formula: "min(line.AZC.6C, line.AZC.7C)"
+
+  # Arizona Schedule A: federal Schedule A's total with Arizona's $10,000 limit on state and local taxes and all the
+  # medical expenses, worked out whether or not the federal return itemizes (SUG-9738 §4).
+  AZSA.1:
+    label: "Arizona Schedule A, line 1: state and local taxes on federal Schedule A (line 5e)"
+    formula: "if(line.AZ.return == 1, round(line.SA.5e, 0), 0)"
+  AZSA.3:
+    label: "Arizona Schedule A, line 3: state and local taxes over Arizona's limit"
+    formula: "max(0, line.AZSA.1 - param.azSaltLimit)"
+    source: "Arizona Schedule A (2026), lines 2 and 3: $10,000; A.R.S. 43-1042(D)"
+  AZSA.4:
+    label: "Arizona Schedule A, line 4: medical and dental expenses (federal Schedule A, line 1)"
+    formula: "if(line.AZ.return == 1, round(line.SA.1, 0), 0)"
+  AZSA.5:
+    label: "Arizona Schedule A, line 5: medical and dental expenses deducted federally (federal Schedule A, line 4)"
+    formula: "if(line.AZ.return == 1, round(line.SA.4, 0), 0)"
+  AZSA.6:
+    label: "Arizona Schedule A, line 6: medical and dental expenses not deducted federally"
+    formula: "max(0, line.AZSA.4 - line.AZSA.5)"
+    source: "Arizona Schedule A (2026), line 6; A.R.S. 43-1042(B): the full medical expenses, with no 7.5% floor"
+  AZSA.14:
+    label: "Arizona Schedule A, line 14: total federal itemized deductions (federal Schedule A, line 18)"
+    formula: "if(line.AZ.return == 1, round(line.SA.17, 0), 0)"
+  AZSA.16:
+    label: "Arizona Schedule A, line 16: federal itemized deductions with Arizona's increases"
+    formula: "line.AZSA.14 + line.AZSA.6"
+  AZSA.18:
+    label: "Arizona Schedule A, line 18: Arizona itemized deductions"
+    formula: "max(0, line.AZSA.16 - line.AZSA.3)"
+
+  # Lines 43 to 48: the deduction and the tax.
+  AZ.standard:
+    label: Arizona standard deduction for the filing status
+    formula: "if(line.AZ.joint == 1, param.azStandardJoint, if(line.AZ.head == 1, param.azStandardHead, param.azStandard))"
+    source: "I140, p. 21, line 43: $16,100 single or separate, $32,200 joint, $24,150 head of household"
+  AZ.itemizes:
+    label: Arizona itemizes, its itemized deductions more than the standard deduction with its increase (1 for yes)
+    formula: "if(line.AZ.return == 1 and line.AZSA.18 > line.AZ.standard + line.AZC.8C, 1, 0)"
+    source: "I140, p. 21, line 43: \"Your Arizona income tax will be less if you take the larger\"; you may itemize on Form 140 with a federal standard deduction"
+  AZ140.43:
+    label: Deductions (itemized, box 43I, or standard, box 43S)
+    formula: "if(line.AZ.return == 1, if(line.AZ.itemizes == 1, line.AZSA.18, line.AZ.standard), 0)"
+  AZ140.44:
+    label: Increased standard deduction for charitable contributions (page 3, line 8C)
+    formula: "if(line.AZ.return == 1 and line.AZ.itemizes == 0, line.AZC.8C, 0)"
+    source: "I140, p. 21, line 44: only with the standard deduction"
+  AZ140.45:
+    label: Arizona taxable income
+    formula: "max(0, line.AZ140.42 - line.AZ140.43 - line.AZ140.44)"
+  AZ140.46:
+    label: Tax amount
+    # The refusals (scope.yaml) stop the tax, and with it the printing.
+    formula: "if(line.AZ.return == 1, round(line.AZ140.45 * param.azRate, 0) + line.AZSCOPE.return, 0)"
+    source: "Form 140 (2026), line 46: line 45 times 2.5%; I140, p. 21"
+  AZ140.48:
+    label: Subtotal of tax (no recapture of credits, line 47)
+    formula: "line.AZ140.46"
+
+  # Lines 10a and 10b, and the credits on lines 49 and 50 (SUG-9738 §6). A dependent is one for federal purposes, on a
+  # return that claims dependents.
+  DEP.azDependent:
+    each: dependant
+    label: Your dependent on Form 140 (1 for yes)
+    formula: "if(return.line.AZ.return == 1 and return.line.US.claimsDependants == 1, line.DEP.dependent, 0)"
+    source: "I140, p. 7: \"You may claim only those individuals that qualify as your dependent for federal purposes\""
+  DEP.azUnder17:
+    each: dependant
+    label: Your dependent under 17 at the end of {year}, in box 10a (1 for yes)
+    formula: "if(line.DEP.azDependent == 1 and dependant.age < 17, 1, 0)"
+  AZ140.10a:
+    label: "Box 10a: dependents under 17"
+    formula: "if(line.AZ.return == 1, sum(dependants.DEP.azUnder17), 0)"
+  AZ140.10b:
+    label: "Box 10b: dependents 17 or older"
+    formula: "if(line.AZ.return == 1, sum(dependants.DEP.azDependent) - line.AZ140.10a, 0)"
+  AZDTC.1:
+    label: "Dependent tax credit, Table I, line 3: the credit before the reduction"
+    formula: "line.AZ140.10a * param.azDependentCredit + line.AZ140.10b * param.azDependentCreditOlder"
+  AZDTC.share:
+    label: Share of the dependent tax credit left (Table V)
+    formula: >-
+      if(line.AZ.return == 1, step(param.azDependentCreditTable, line.AZ140.12
+      - if(line.AZ.joint == 1, param.azDependentCreditStartJoint, param.azDependentCreditStart)), 0)
+    source: "I140, p. 22, Tables III to V: no reduction at the threshold itself, 5% for each $1,000 or part of it over"
+  AZ140.49:
+    label: Dependent tax credit
+    formula: "round(line.AZDTC.1 * line.AZDTC.share, 0)"
+    source: "I140, p. 22, line 49; A.R.S. 43-1073.01"
+  AZFITC.8:
+    label: "Family income tax credit, Worksheet I, line 8: Arizona adjusted gross income with the exemptions added back"
+    formula: "line.AZ140.42 + line.AZ140.38 + line.AZ140.39"
+    source: "I140, p. 23, Worksheet I"
+  AZFITC.limit:
+    label: Most income for the family income tax credit, for the filing status and the number of dependents
+    formula: >-
+      if(line.AZ.joint == 1, step(param.azFamilyCreditIncomeJoint, line.AZ140.10a + line.AZ140.10b),
+      if(line.AZ.head == 1, step(param.azFamilyCreditIncomeHead, line.AZ140.10a + line.AZ140.10b), param.azFamilyCreditIncomeSingle))
+    source: "I140, p. 23, Tables I to III"
+  AZ140.50:
+    label: Family income tax credit
+    formula: >-
+      if(line.AZ.return == 1 and line.AZFITC.8 <= line.AZFITC.limit,
+      min(if(line.AZ.joint == 1 or line.AZ.head == 1, param.azFamilyCreditMax, param.azFamilyCreditMaxSingle),
+      param.azFamilyCredit * (line.AZ140.10a + line.AZ140.10b + if(line.AZ.joint == 1, 2, 1))), 0)
+    source: >-
+      I140, p. 23, Worksheet II, line 6, entered on line 50 as the form says (line 52 then stops at 0); A.R.S. 43-1073
+  AZ140.52:
+    label: Balance of tax
+    formula: "max(0, line.AZ140.48 - line.AZ140.49 - line.AZ140.50)"
+
+  # Lines 53 to 59: payments and the refundable credit.
+  AZ140.53:
+    label: Arizona income tax withheld
+    formula: "if(line.AZ.return == 1, round(line.ST.ownWithheld + if(line.AZ.joint == 1, spouse.line.ST.ownWithheld, 0), 0), 0)"
+    source: "I140, p. 25, line 53: Forms W-2, W-2G and 1099 that show Arizona income tax withheld"
+  AZ140.54a:
+    label: Arizona estimated tax payments
+    formula: "if(line.AZ.return == 1, round(line.AZ.ownEstimated + if(line.AZ.joint == 1, spouse.line.AZ.ownEstimated, 0), 0), 0)"
+    source: "I140, p. 25, line 54a: Form 140ES payments and a {lastYear} overpayment applied to {year}"
+  AZ140.54c:
+    label: Total estimated payments and claim of right (line 54b, 0)
+    formula: "line.AZ140.54a"
+  AZ140.55:
+    label: Arizona extension payment (Form 204)
+    formula: "if(line.AZ.return == 1, round(answer.azExtensionPayment, 0), 0)"
+  # The credit for increased excise taxes (I140, pp. 25-26, and its worksheet; A.R.S. 43-1072.01): $25 for you, your
+  # spouse on a joint return and each dependent, at most $100, at federal AGI up to $12,500 (single) or $25,000 (joint or
+  # head of household); only with a social security number valid for employment, not sentenced to 60 days or more, and
+  # not claimed as someone else's dependent. A spouse needs an SSN or an ITIN, each dependent too, and a dependent must
+  # live in Arizona. AZ.excise leaves out the bar on someone claimed, which line 56 adds (Taxi Lead, SUG-6859).
+  AZ.spouseExcise:
+    label: Your spouse counts for the credit for increased excise taxes (1 for yes)
+    formula: >-
+      if(line.AZ.joint == 1, if(spouse.answer.azIncarcerated, 0, if(spouse.answer.hasValidSSN, 1,
+      if(spouse.answer.tin == "ssn" or spouse.answer.tin == "itin" or spouse.answer.tin == "renewing", 1, 0))), 0)
+    source: "I140, p. 26, the worksheet: a spouse who was sentenced isn't counted; your spouse needs an SSN or an ITIN"
+  DEP.azExcise:
+    each: dependant
+    label: This dependent counts for the credit for increased excise taxes (1 for yes)
+    formula: >-
+      if(line.DEP.azDependent == 1 and line.DEP.hasTin == 1, if(line.DEP.monthsWithYou < 12,
+      if(dependant.answer.azDependantInArizona, 1, 0), 1), 0)
+    source: "I140, p. 26, the worksheet, line 1: dependents in boxes 10a and 10b who are Arizona residents, each with an SSN or an ITIN"
+  AZ.excise:
+    label: The credit for increased excise taxes, before the bar on someone claimed as a dependent
+    formula: >-
+      if(line.AZ.return == 1 and line.AZ140.12 <= if(line.AZ.joint == 1 or line.AZ.head == 1, param.azExciseIncome, param.azExciseIncomeSingle),
+      if(answer.hasValidSSN, if(answer.azIncarcerated, 0, min(param.azExciseCreditMax,
+      param.azExciseCredit * (1 + line.AZ.spouseExcise + sum(dependants.DEP.azExcise)))), 0), 0)
+    source: "I140, pp. 25-26, line 56, and the worksheet, lines 1 to 6; A.R.S. 43-1072.01(A), (C)"
+  AZ140.56:
+    label: Credit for increased excise taxes
+    # Someone claimed as a dependent can't take it. A joint return where either spouse is claimed is refused where the
+    # credit would apply (AZSCOPE.exciseJoint): the sources don't say whether the other spouse and the dependents count.
+    formula: "if(line.US.claimedOnAnother == 1, 0, line.AZ.excise)"
+    source: >-
+      I140, p. 25, line 56: "You are not claimed as a dependent by any other taxpayer"; A.R.S. 43-1072.01(A) (Taxi Lead,
+      SUG-6859: claimed, not can be claimed)
+  AZ140.59:
+    label: Total payments and refundable credits
+    formula: "line.AZ140.53 + line.AZ140.54c + line.AZ140.55 + line.AZ140.56"
+  AZ140.60:
+    label: Tax due
+    formula: "max(0, line.AZ140.52 - line.AZ140.59)"
+  AZ140.61:
+    label: Overpayment
+    formula: "max(0, line.AZ140.59 - line.AZ140.52)"
+  AZ140.63:
+    label: Balance of overpayment (no part applied to {nextYear}'s estimated tax, line 62)
+    formula: "line.AZ140.61"
+  AZ140.79:
+    label: Refund
+    formula: "line.AZ140.63"
+    source: "Form 140 (2026), line 79: line 63 less line 78 (no gifts or penalty: 0)"
+  AZ140.80:
+    label: Amount owed
+    formula: "line.AZ140.60"
+    source: "Form 140 (2026), line 80: line 60 plus line 78 (0)"

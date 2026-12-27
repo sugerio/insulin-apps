@@ -3,7 +3,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { ANY_CAUTION, CAUTION_YEARS, CAUTIONS } from "../support/state-caution.ts";
 
 // The caution on a state's return (test/support/state-caution.ts): California's and New York's (SUG-8457), and
-// Virginia's, Ohio's and Pennsylvania's (SUG-10757), and Georgia's (SUG-7137). Each state's entry says it once in
+// Virginia's, Ohio's and Pennsylvania's (SUG-10757), Georgia's (SUG-7137) and Arizona's (SUG-6859). Each state's entry says it once in
 // Finish's text (`finish`) and once on the worksheet (`mail`, said once for a return alone or joint), in every year
 // that prepares it: California's and New York's in 2025's entries (rules/us/2025/states.yaml) and in 2026's own folders
 // (rules/us/2026/states/ca/, states/ny/), which replace them; Virginia's, Ohio's, Pennsylvania's and Georgia's in their

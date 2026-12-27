@@ -157,12 +157,13 @@ brings nothing over and says why.
 This part is about the United States. A U.S. citizen or resident files Form 1040 for each calendar year with the IRS
 (the Internal Revenue Service). It reports income, takes deductions and credits, and works out the federal tax. Each
 state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York (for
-2026, of Virginia, Ohio, Pennsylvania or Georgia too), and prints them on the IRS's and the state's own forms. California's
+2026, of Virginia, Ohio, Pennsylvania, Georgia or Arizona too), and prints them on the IRS's and the state's own forms. California's
 Franchise Tax Board and New York's Department of Taxation and Finance haven't confirmed whether a return printed this
 way (their own forms, filled in by Taxi) needs their approval: Finish and the worksheet say so. The Virginia Department
-of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue and the Georgia Department of
-Revenue haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say
-so once every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the six agencies
+of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue
+and the Arizona Department of Revenue haven't confirmed whether a return printed this way needs their approval either:
+Finish and the worksheet say so once every 2026 form of the return, the state's and the IRS's, is out and Taxi prints
+them. Each of the seven agencies
 approves returns or forms that software prints for it (Ohio's and Georgia's, paper returns with a 2D barcode, which
 Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval.
 
@@ -718,13 +719,13 @@ an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave lin
 can bill you.
 
 In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's
-Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40 and Georgia's Form 500 for their residents,
-worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out yet, and Taxi prints on none of
-them yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
+Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500 and Arizona's Form 140 for
+their residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out yet,
+and of them Taxi prints only Arizona's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
 California's Franchise Tax Board, New York's Department of Taxation and Finance, the Virginia and Ohio Departments of
 Taxation, the Pennsylvania and Georgia Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
-1040, line 27a, 28 or 29), and New York's Form IT-225 when it subtracts qualified tips (Form IT-201, line 31). The download is the worksheet alone until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
+1040, line 27a, 28 or 29), and New York's Form IT-225 when it subtracts qualified tips (Form IT-201, line 31). The download is the worksheet alone, with Arizona's Form 140 for an Arizona return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says
 so. Taxi asks Schedule 3-A's two questions in the IRS's words on **Credits**, only when line 6 is more than 0: "Do
 you want to receive your federal public benefit?" and, after a Yes, "Are you or your spouse a U.S. citizen, U.S.
@@ -854,6 +855,41 @@ benefits Taxi can't give to one spouse when either takes a retirement exclusion,
 Railway Labor Act, and says so; it doesn't work out the penalty for underpaid estimated tax (Form 500 UET), which the
 Department may bill. Until Taxi prints Georgia's 2026 forms, Finish names Form 500 by the Georgia Department of Revenue,
 and the worksheet holds its lines.
+
+## Arizona's Form 140 (2026)
+
+A full-year Arizona resident files Form 140 with the Arizona Department of Revenue, by the same April 15 deadline, when
+their gross income is more than $16,100 ($32,200 filing jointly, $24,150 as head of household), or to get back Arizona
+tax withheld. Arizona starts from the federal AGI. It adds interest on other states' bonds, and subtracts 25% of the net
+long-term capital gain on assets acquired after 2011, interest on U.S. obligations, up to $2,500 of a U.S. or Arizona
+government pension for each person, military retired pay, social security, pay for active duty or the reserves or
+National Guard, contributions to 529 plans and ABLE accounts, the federal deductions for tips, overtime and seniors, and,
+new for 2026, child and dependent care expenses over the federal care credit. It then takes $2,100 for each person 65 or
+older and $1,500 for each who is blind, its standard deduction ($16,100, $32,200 filing jointly, $24,150 as head of
+household), raised by charitable gifts up to $1,000 ($2,000 filing jointly), or its own itemized deductions (the federal
+ones, with all your medical expenses and at most $10,000 of state and local taxes), and taxes the rest at 2.5%. Its
+credits include the dependent tax credit ($125 for each dependent under 17, $25 for each other one, less above $200,000
+of federal AGI, or $400,000 filing jointly), the family income tax credit for a low income, and the credit for increased
+excise taxes ($25 a person, at most $100, at a federal AGI up to $12,500, or $25,000 filing jointly or as head of
+household), the only one paid out beyond the tax. Arizona is a community property state, and has no earned income
+credit.
+
+In Taxi, for 2026, a full-year Arizona resident gets Form 140, with Arizona's Schedule A when it changes their itemized deductions, from their
+federal return, printed on the Arizona Department of Revenue's own forms. Taxi asks, on Income, Deductions and Credits,
+what your Arizona return needs. Its subtraction for child and dependent care (page 6, line X) is all the care you paid
+for the people the federal credit counts, given and paid in the year, less what your employer's dependent care benefits
+paid and less the federal credit, with no $3,000 or $6,000 limit and no earned income limit: that is Taxi's reading of
+the new Arizona law, as the Department of Revenue hasn't published a worksheet for the line, and Taxi will follow it if
+it does. Someone claimed as a dependent on another person's return doesn't get the exemption for age 65 or the credit for
+increased excise taxes; being someone who could be claimed, without being claimed, doesn't rule out either by itself. It doesn't prepare a part-year or nonresident return
+(Form 140PY or 140NR), separate returns for a married couple, or the return of a married person filing as head of
+household (Arizona is a community property state), the credits for taxes paid to another state (Form 309), for donations
+and school fees (Form 301) or for property tax (Form 140PTC), Arizona's other additions, subtractions and exemptions,
+care paid in one year for care in another, a household's excise credit shared with someone else, or a joint return's
+excise credit when someone claims one of you as a dependent, and says so. A joint federal return gets a joint Form 140:
+Taxi doesn't prepare the separate Arizona returns you may choose instead, the injured spouse's Form 203, or Form
+140-SBI. It leaves out the estimated payment penalty (Form 221), which the Department bills, and the voluntary gifts.
+The Arizona Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.
 
 ## Living in Canada: both returns
 

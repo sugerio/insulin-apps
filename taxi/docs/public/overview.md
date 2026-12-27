@@ -57,13 +57,13 @@ you enter it, 0 included.
 **Tax years.** Taxi prepares 2025 and 2026 returns, for Canada and the United States. For 2026, that is the T1 with
 every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return (Form
 1040), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's
-PA-40 and Georgia's Form 500 for their residents, worked out with the 2026 rules. A
+PA-40, Georgia's Form 500 and Arizona's Form 140 for their residents, worked out with the 2026 rules. A
 new tax year opens one country at a time, once all of its rules for that country are in. Each year prints only on its
 own year's forms: while some of them aren't out yet, Finish names them by agency, and the download holds the forms
 that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms)
-aren't out yet, nor are all of the IRS's, California's and New York's 2026 forms, and Taxi prints on none of them
-yet: a 2026 return is worked out, but Finish names its forms as not out yet and the download is the worksheet alone
-until they are; once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by hand, as for
+aren't out yet, nor are all of the IRS's, California's and New York's 2026 forms, and of the 2026 forms Taxi prints
+only Arizona's yet: a 2026 return is worked out, but Finish names its forms as not out yet and the download is the
+worksheet alone, with Arizona's Form 140 for an Arizona return, until they are; once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by hand, as for
 2025. California's 2026 AGI limitation amounts aren't published yet either, so a California return they could change
 (a federal AGI over 2025's amounts, $252,203 filing single) isn't worked out until they are. A 2026 California return
 also asks with a yes or no about the Schedule CA (540) items Taxi doesn't work out (California-only itemized
@@ -133,6 +133,18 @@ itemizer, child and dependent care, and qualifying child credits. It doesn't pre
 IND-CR credits, or the underpayment penalty (Form 500 UET), which the Department of Revenue may bill. See
 [Tax basics](/docs/taxi/tax-basics#georgias-form-500-2026).
 
+For a full-year Arizona resident, Taxi prepares Arizona Form 140, with Arizona's Schedule A when it changes your itemized
+deductions. It works out the
+2.5% tax on your federal adjusted gross income after Arizona's additions, subtractions and exemptions, and the dependent tax
+credit, the family income tax credit and the credit for increased excise taxes. It prints them on the Arizona Department of Revenue's own forms. Its subtraction for
+child and dependent care (page 6, line X) is all the care you paid for the people the federal credit counts, less what
+your employer's dependent care benefits paid and less the federal credit, with no $3,000 or $6,000 limit and no earned
+income limit: that is Taxi's reading of the new Arizona law, as the Department of Revenue hasn't published a worksheet
+for the line. It doesn't prepare a part-year or nonresident return (Form 140PY or 140NR), separate returns for a married
+couple (Arizona is a community property state), or the credits for taxes paid to another state (Form 309), for
+donations and school fees (Form 301) or for property tax (Form 140PTC). See
+[Tax basics](/docs/taxi/tax-basics#arizonas-form-140-2026).
+
 **State returns.** A state's return is prepared beside the federal one for a full-year resident of a state whose rules
 Taxi has for the year: its result and refund or amount owed are on the summary and on Finish, and its forms print after
 the federal ones, with where to mail them. The state tax withheld on W-2s (boxes 15 to 17) and in the state boxes of
@@ -156,7 +168,7 @@ still says what Taxi leaves out of the return that can change its amounts, and t
 notes on your return, with any steps they name. From 2026, box 20 of a W-2, the locality, is kept as printed for any
 place (a Pennsylvania municipality or school district, say); Taxi works out the tax of New York City and Yonkers only.
 
-Virginia, Ohio, Pennsylvania and Georgia, like California and New York (below), approve returns or forms that software
+Virginia, Ohio, Pennsylvania, Georgia and Arizona, like California and New York (below), approve returns or forms that software
 prints for them, and none says whether its own form, filled in by software, needs that approval. So once every 2026 form of the
 return is out, the state's and the IRS's, and Taxi prints them, Finish and the worksheet say so, once:
 
@@ -171,7 +183,10 @@ return is out, the state's and the IRS's, and Taxi prints them, Finish and the w
   Software Vendors lists);
 - the Georgia Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by
   Taxi) needs its approval: software that prints Form 500 must be approved and print a 2D barcode (its 2026 Print and
-  Electronic Returns Letter of Intent), and Taxi adds none.
+  Electronic Returns Letter of Intent), and Taxi adds none;
+- the Arizona Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by
+  Taxi) needs its approval: it asks that locally-produced or computer-generated forms be approved in advance (its GTP
+  96-2), and Taxi has written to ask whether its own fill-in Form 140, filled in by software, is one.
 
 **Washington.** Washington has no income tax return for wages and interest, but taxes long-term capital gains over a
 yearly deduction on a return of its own, the capital gains excise tax return, which Taxi doesn't prepare. For a

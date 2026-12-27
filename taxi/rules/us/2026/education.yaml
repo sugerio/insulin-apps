@@ -24,8 +24,9 @@ params:
     value: 175000
 
 questions:
-  # 2025's, naming Virginia's credits too, which 2026 prepares and which bar only someone who is claimed (SUG-10619),
-  # and not saying that someone no one claims always gets the education credits.
+  # 2025's, naming Arizona's exemption for age 65 and credit for increased excise taxes (Taxi Lead, SUG-6859) and
+  # Virginia's credits too, which 2026 prepares and which bar only someone who is claimed (SUG-10619), and not saying
+  # that someone no one claims always gets the education credits.
   claimedAsDependent:
     type: boolean
     module: about
@@ -33,9 +34,10 @@ questions:
     help: >-
       They list you as a dependent on their return; that they could isn't enough. Then you can't take the education
       credits or deduct student loan interest (Form 8863; Schedule 1, line 21), though the person who claims you may take
-      the education credits for your expenses. On a Virginia return, you can't claim the credit for low-income
-      individuals or the earned income credit either (Schedule ADJ, lines 13 and 16b). If no one claims you, being
-      someone who could be claimed doesn't stop any of these by itself: their other rules still apply.
+      the education credits for your expenses. On an Arizona return, you can't take the exemption for age 65 or the
+      credit for increased excise taxes either (Form 140, box 8 and line 56). On a Virginia return, you can't claim the
+      credit for low-income individuals or the earned income credit either (Schedule ADJ, lines 13 and 16b). If no one
+      claims you, being someone who could be claimed doesn't stop any of these by itself: their other rules still apply.
 
 lines:
   # 2025's, with 2026's birth dates, which no placeholder writes.

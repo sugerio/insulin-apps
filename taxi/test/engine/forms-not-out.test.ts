@@ -381,7 +381,8 @@ describe("2026's forms new in the year", () => {
         hash,
       ),
     );
-    expect([...printed.forms.keys()]).toEqual(["S3A", "IT225"]);
+    // 2026 lists a state's forms of its own (rules/us/2026/states/<code>/forms.yaml): the stand-ins join them.
+    expect([...printed.forms.keys()].sort()).toEqual([...rules.forms.keys(), "S3A", "IT225"].sort());
     expect(printed.formsNotOut.map((each) => each.id)).not.toContain("S3A");
     expect(printed.formsNotOut.map((each) => each.id)).not.toContain("IT225");
     expect(named(printed, golden("eic-one-child-phase-in")).IRS).not.toContain(SCHEDULE_3A);

@@ -11,19 +11,29 @@ lines:
       if(line.MA.files == 1, line.ST.scope + line.MASCOPE.w2 + line.MASCOPE.pension + line.MASCOPE.coverage
       + line.MASCOPE.surtax + line.MASCOPE.spouse + line.MASCOPE.other, 0)
   MASCOPE.w2:
-    label: A Form W-2 without Massachusetts wages (box 16)
+    label: A Form W-2 without Massachusetts wages (box 16), or with less in box 16 than in box 1
     # A W-2 with no box 16, or wages with box 16 at 0 on every W-2; or wages on a W-2 for no state, or for a state
     # without an income tax. Another state's wages or tax are ST.scopeOtherState's, and spouses filing jointly from two
-    # states ST.scopeSpouse's (this line is 0 then), which say so alone.
+    # states ST.scopeSpouse's (this line is 0 then), which say so alone. Then, W-2 by W-2 (each Massachusetts W-2's box 1
+    # over the smaller of its boxes 1 and 16), a box 16 below box 1, whether entered so by mistake, which would drop
+    # wages from line 3, or printed so for a reimbursement Massachusetts doesn't tax in 2026 (tax check SUG-11160, Q4).
     formula: >-
       if(line.US.joint == 1 and spouse.person.province != person.province, 0,
       if(count(W2.box1) > count(W2.box16) or (sum(W2.box1) > 0 and sum(W2.box16) == 0)
       or (sum(W2.box1) > sumWhere(W2.box1, W2.box15, "MA") and line.ST.ownOtherStateWages + line.ST.ownOtherStateTax == 0),
-      unsupported("A Form W-2 shows wages in box 1 but no Massachusetts wages in box 16. Form 1 line 3 takes the wages Massachusetts taxes from box 16, which can differ from box 1: enter box 16 at Confirm, or ask your employer for it"), 0)
+      unsupported("A Form W-2 shows wages in box 1 but no Massachusetts wages in box 16. Form 1 line 3 takes the wages Massachusetts taxes from box 16, which can differ from box 1: enter box 16 at Confirm, or ask your employer for it"),
+      if(sumMinWhere(W2.box1, W2.box16, W2.box15, "MA") < sumWhere(W2.box1, W2.box15, "MA"),
+      unsupported("A Massachusetts Form W-2 shows less in box 16 (Massachusetts wages) than in box 1. Form 1 line 3 takes the wages Massachusetts taxes from box 16: check box 16 against the form at Confirm. If it is right as printed, because your employer left a bicycle commuting or moving expense reimbursement out of your Massachusetts wages, Taxi doesn't prepare this return yet"), 0))
       + if(line.MA.joint == 1, if(count(spouse.W2.box1) > count(spouse.W2.box16) or (sum(spouse.W2.box1) > 0 and sum(spouse.W2.box16) == 0)
       or (sum(spouse.W2.box1) > sumWhere(spouse.W2.box1, spouse.W2.box15, "MA") and spouse.line.ST.ownOtherStateWages + spouse.line.ST.ownOtherStateTax == 0),
-      unsupported("A Form W-2 of your spouse's shows wages in box 1 but no Massachusetts wages in box 16. Form 1 line 3 takes the wages Massachusetts taxes from box 16, which can differ from box 1: enter box 16 at Confirm, or ask the employer for it"), 0), 0))
-    source: "Instructions (draft 2026), p. 10, line 3, and p. 8, Frequent Errors: the total state wages, box 16"
+      unsupported("A Form W-2 of your spouse's shows wages in box 1 but no Massachusetts wages in box 16. Form 1 line 3 takes the wages Massachusetts taxes from box 16, which can differ from box 1: enter box 16 at Confirm, or ask the employer for it"),
+      if(sumMinWhere(spouse.W2.box1, spouse.W2.box16, spouse.W2.box15, "MA") < sumWhere(spouse.W2.box1, spouse.W2.box15, "MA"),
+      unsupported("A Massachusetts Form W-2 of your spouse's shows less in box 16 (Massachusetts wages) than in box 1. Form 1 line 3 takes the wages Massachusetts taxes from box 16: check box 16 against the form at Confirm. If it is right as printed, because the employer left a bicycle commuting or moving expense reimbursement out of your spouse's Massachusetts wages, Taxi doesn't prepare this return yet"), 0)), 0))
+    source: >-
+      Instructions (draft 2026), p. 10, line 3, and p. 8, Frequent Errors: the total state wages, box 16; M.G.L. c. 62
+      §1(c) (the Code of January 1, 2024) and TIR 26-4: Massachusetts doesn't follow P.L. 119-21 secs. 70112 and 70113,
+      so a qualified bicycle commuting or moving expense reimbursement is out of its wages in 2026 (TIR 25-9; the
+      Department of Revenue's Employee Fringe Benefits page)
   MASCOPE.pension:
     label: A pension from another state's retirement system, or from a plan paid into with contributions Massachusetts taxed
     formula: >-

@@ -218,6 +218,19 @@ describe("Massachusetts's 2026 Form 1", () => {
         "MA1.28",
       ],
       [
+        // W-2 by W-2 (tax check SUG-11160, Q4): box 16 entered as 0 beside a W-2 whose box 16 is right would drop wages.
+        "a W-2 whose box 16 is below its box 1, beside one whose isn't",
+        changed("ma-single", { add: [{ id: "w9", person: "p1", type: "W2", issuer: "Example Works", boxes: { "1": "1000", "5": "1000", "15": "MA", "16": "0" } }] }),
+        "A Massachusetts Form W-2 shows less in box 16 (Massachusetts wages) than in box 1. Form 1 line 3 takes the wages Massachusetts taxes from box 16: check box 16 against the form at Confirm. If it is right as printed, because your employer left a bicycle commuting or moving expense reimbursement out of your Massachusetts wages, Taxi doesn't prepare this return yet",
+        "MA1.28",
+      ],
+      [
+        "a spouse's W-2 whose box 16 is below its box 1",
+        changed("ma-joint", { add: [{ id: "w9", person: "p2", type: "W2", issuer: "Example Works", boxes: { "1": "1000", "5": "1000", "15": "MA", "16": "760" } }] }),
+        "A Massachusetts Form W-2 of your spouse's shows less in box 16 (Massachusetts wages) than in box 1. Form 1 line 3 takes the wages Massachusetts taxes from box 16: check box 16 against the form at Confirm. If it is right as printed, because the employer left a bicycle commuting or moving expense reimbursement out of your spouse's Massachusetts wages, Taxi doesn't prepare this return yet",
+        "MA1.28",
+      ],
+      [
         "another state's government pension",
         changed("ma-retirees-joint", { answers: { p1: { maPensionOther: true } } }),
         "A pension from another state's or its cities' or towns' retirement system, or a plan you paid into with contributions Massachusetts taxed, changes the amount Massachusetts taxes (Form 1 line 4, Schedule Y line 13), which Taxi doesn't work out yet",
@@ -286,6 +299,12 @@ describe("Massachusetts's 2026 Form 1", () => {
         expect(value(input, "MA1.54")).toBeNull();
       });
     }
+
+    it("a W-2 whose box 16 is above its box 1 isn't refused, as Massachusetts wages can be more than federal ones", () => {
+      const more = changed("ma-single", { add: [{ id: "w9", person: "p1", type: "W2", issuer: "Example Works", boxes: { "1": "1000", "5": "1000", "15": "MA", "16": "1200" } }] });
+      expect(unhandled(more)).toEqual([]);
+      expect(Number(value(more, "MA1.3")) - Number(value(golden("ma-single"), "MA1.3"))).toBe(1200);
+    });
 
     it("the circuit breaker's refusal leaves the tax worked out, and a renter in an apartment building isn't asked about the building", () => {
       const moved = golden("ma-senior-moved-refused");

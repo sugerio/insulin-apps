@@ -27,10 +27,21 @@ lines:
     source: "Form 1 (draft 2026), line 1; Instructions (draft 2026), p. 9: married filing separately follows the federal return"
   MA.hoh:
     label: The Form 1 is a head of household's (1 for yes)
-    formula: "if(line.US.joint == 0 and line.US.separate == 0 and line.US.hoh == 1, 1, 0)"
+    # A qualifying surviving spouse federally files head of household when they meet its household tests, US.hoh's
+    # without its surviving-spouse guard (a qualifying surviving spouse paid over half the cost of the home), and single
+    # otherwise, as when the child isn't their dependent (tax check SUG-11160, Q2). Recorded and not followed: M.G.L.
+    # c. 62 §3(B)(b)(1A) takes the head of household of IRC 2(b), which leaves out a surviving spouse of 2(a); the
+    # Department's guidance, written for this case, says otherwise.
+    formula: >-
+      if(line.US.joint == 1 or line.US.separate == 1, 0, if(line.US.hoh == 1, 1, if(line.US.qss == 0, 0,
+      if(sum(dependants.DEP.hohQualifying) > 0, if(answer.paidHalfOfHome, 1, if(sum(dependants.DEP.hohParent) > 0, 1, 0)),
+      if(sum(dependants.DEP.hohParent) > 0, 1, 0)))))
     source: >-
-      Instructions (draft 2026), p. 9, line 1: head of household "if you qualify to file this status federally"; a
-      qualifying surviving spouse files single
+      Instructions (draft 2026), p. 9, line 1: head of household "if you qualify to file this status federally"; the
+      Department of Revenue's Filing Status page (2026-10-28): "Since Massachusetts doesn't have a filing status
+      equivalent to the federal qualifying widow(er) with dependent child, you can file as head of household for 2 years
+      after the year your spouse died. If you don't meet the head of household requirements in the 2 subsequent years,
+      you would file as single", and its Differences Between MA and Federal Tax Law page (2026-10-22)
   MA.required:
     label: Massachusetts requires this Form 1 (1 for yes)
     formula: >-
@@ -561,6 +572,9 @@ lines:
     formula: "if(line.MA.cb == 1, line.MA1.2b + line.MA1.2c + line.MA1.2d, 0)"
   MACB.9:
     label: "Schedule CB, line 9: total income less exemptions"
+    # No floor at 0, deliberately: Schedule CB (draft 2026), its instructions (pp. 31 and 32), M.G.L. c. 62 §6(k) and
+    # TIR 01-19 subtract line 8 from line 7 and take 10% of it with none, so exemptions over the income add to the
+    # credit, up to its cap (tax check SUG-11160, Q1; to check again on the final 2026 Schedule CB).
     formula: "line.MACB.7 - line.MACB.8"
   MA.cbQualifies:
     label: The circuit breaker's income, value and rent tests are met (1 for yes)
@@ -640,12 +654,15 @@ lines:
     formula: "line.MA1.54 - line.MA1.55"
 
   # Schedule HC, lines 1c and 2 (Instructions (draft 2026), p. 19; Schedule HC instructions (2025)): the family's size,
-  # with the spouse when living together at any time in the year, and the federal AGI, both spouses' then.
+  # with the spouse when living together at any time in the year, and the federal AGI, both spouses' then. Line 1c's
+  # spouse is every filer's, a married head of household's too; the spouse's dependents and the spouse's AGI only a
+  # separate return's (tax check SUG-11160, Q3).
   MAHC.1c:
     label: "Schedule HC, line 1c: family size"
     formula: >-
       1 + if(line.MA.joint == 1, 1, if(line.MA.separate == 1, if(answer.livedApartAllYear, 0, 1), 0)) + line.MA1.2bn
       + if(line.MA.separate == 1 and family.partnerInYear, if(answer.livedApartAllYear, 0, spouse.line.MA1.2bn), 0)
+      + if(line.MA.hoh == 1 and line.US.marriedHoh == 1, if(answer.livedApartAllYear, 0, 1), 0)
   MAHC.2:
     label: "Schedule HC, line 2: federal AGI"
     formula: "round(line.F1040.11a + if(line.MA.separate == 1, if(answer.livedApartAllYear, 0, line.MA.spouseAgi), 0), 0)"

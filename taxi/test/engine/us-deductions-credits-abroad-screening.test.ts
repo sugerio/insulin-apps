@@ -141,12 +141,14 @@ describe("a mortgage's other borrower, and loans over the home's value (sa6251-G
     expect(unhandled(both)).toEqual([expect.stringMatching(SHARED), expect.stringMatching(OVER)]);
     const no = withAnswers(golden("mortgage-shared-borrower-refused"), { mortgageSharedBorrower: "no" });
     expect([unhandled(no), value(no, "SA.8a")]).toEqual([[], "20000"]);
-    // With premiums in box 5 (2026's line 8d), the premiums are refused too, in their own words.
-    const premiums = withBoxes(golden("mortgage-shared-borrower-refused"), { 5: "900" }, 1);
-    expect(unhandled(withAnswers(premiums, { mortgageInsurancePrepaid: "no" }))).toEqual([
+    // With premiums in box 5 (2026's line 8d) that the phase-out leaves some of (AGI $104,500: half), the premiums are
+    // refused too, in their own words. At the case's $150,000 none is left, so only the interest is refused.
+    const premiums = withAnswers(withBoxes(golden("mortgage-shared-borrower-refused"), { 5: "900" }, 1), { mortgageInsurancePrepaid: "no" });
+    expect(unhandled(withBoxes(premiums, { 1: "104500", 5: "104500" }))).toEqual([
       expect.stringMatching(SHARED),
       "Mortgage insurance premiums on a loan someone else was also liable for and paid (not a spouse you file jointly with) are deducted only for your share, on Schedule A, line 8d, which this app doesn't work out yet",
     ]);
+    expect(unhandled(premiums)).toEqual([expect.stringMatching(SHARED)]);
     // Premiums with no interest on the Form 1098 (mortgage-insurance-premiums.json, box 1 left 0): line 8a is 0, so
     // line 8d alone refuses each Yes.
     const premiumsOnly = withBoxes(golden("mortgage-insurance-premiums"), { 1: "0" }, 1);
@@ -157,6 +159,25 @@ describe("a mortgage's other borrower, and loans over the home's value (sa6251-G
     expect(unhandled(withAnswers(premiumsOnly, { mortgageOverValue: "yes" }))).toEqual([
       "Mortgage insurance premiums on loans that add up to more than the home's fair market value are figured with Pub. 936 for Schedule A, line 8d, which this app doesn't work out yet",
     ]);
+  });
+
+  it("doesn't ask either with only mortgage insurance premiums that phase out to nothing", () => {
+    // Premiums with no interest (box 1 left 0) at an AGI over $109,000: line 8d is 0 whatever the answers, so line 10 is 0
+    // and the card doesn't show the parts. Line 8d mustn't read them then, or Finish waits on parts no screen shows (PR
+    // #159's e2e, T07). Short of the phase-out's end some premiums are left, and both are asked.
+    const premiumsOnly = withBoxes(golden("mortgage-insurance-premiums"), { 1: "0" }, 1);
+    for (const id of ["mortgageSharedBorrower", "mortgageOverValue"]) delete premiumsOnly.answers.p1![id];
+    for (const [wages, applies] of [["120000", false], ["108000", true]] as const) {
+      const input = withBoxes(premiumsOnly, { 1: wages, 5: wages });
+      for (const id of ["mortgageSharedBorrower", "mortgageOverValue"]) {
+        const question = rules2026.questions.get(id)!;
+        expect(partApplies(rules2026, question, () => "", (line) => value(input, line) !== "0"), `${id} ${wages}`).toBe(applies);
+        expect(asked(input).includes(id), `${id} ${wages}`).toBe(applies);
+      }
+    }
+    const phasedOut = withBoxes(premiumsOnly, { 1: "120000", 5: "120000" });
+    expect([value(phasedOut, "SA.8d"), value(phasedOut, "SA.10"), unhandled(phasedOut)]).toEqual(["0", "0", []]);
+    expect(shown(withAnswers(phasedOut, { mortgageSharedBorrower: "yes", mortgageOverValue: "yes" }))).toEqual(shown(phasedOut));
   });
 
   it("reads the person preparing's answers on a joint return, as for whether the mortgages qualify", () => {

@@ -133,8 +133,11 @@ the nine 2026 forms New York has put out (Forms IT-196, IT-225, IT-213, IT-215, 
 IT-1099-R, `states/ny/forms.yaml`), with Form IT-201 named as not out yet until it is. For 2026 it also prepares Virginia's Form 760 (`rules/us/2026/states/va/`, printed on Virginia's own
 2026 Form 760, Schedule ADJ and Schedule A: whole dollars one digit to a box, a loss with its LOSS box filled, filled
 ovals), Ohio's Form IT 1040 (`states/oh/`), Pennsylvania's PA-40 (`states/pa/`), Georgia's Form 500 (`states/ga/`),
-Illinois's Form IL-1040 (`states/il/`) and New Jersey's NJ-1040, printed on the Division of Taxation's own forms
-(`states/nj/`), for a full-year resident. Another state's return isn't prepared. A U.S. citizen living in Canada (the state "Outside the United States", `rules/us/2025/foreign.yaml`) enters
+Illinois's Form IL-1040 (`states/il/`), New Jersey's NJ-1040, printed on the Division of Taxation's own forms
+(`states/nj/`), and Colorado's Form DR 0104 (`states/co/`) for a full-year resident, and North Carolina's Form D-400
+(`states/nc/`) and Massachusetts's Form 1 (`states/ma/`), their entries listed for each agency's own fill-in forms, not
+printed.
+Another state's return isn't prepared. A U.S. citizen living in Canada (the state "Outside the United States", `rules/us/2025/foreign.yaml`) enters
 Canadian wages, interest and dividends in US dollars, and gets the foreign tax credit for the Canadian tax on Form 1116
 (`ftc.yaml`: general and passive categories, the high-tax kickout, printed) or the foreign earned income exclusion on
 Form 2555 (`feie.yaml`, with the Foreign Earned Income Tax Worksheet and info hints comparing the two); a spouse who is a

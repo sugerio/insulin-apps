@@ -1,0 +1,533 @@
+# Colorado's 2026 DR 0104 and its schedules (Figures, SUG-9739 §3 to §7), on the 2025 forms' line numbers: the 2026 forms
+# aren't out yet. The return starts from federal taxable income before its floor at 0 (line 1), adds back what Colorado
+# doesn't allow, subtracts what it exempts (DR 0104AD), and taxes the rest at a flat rate (params.yaml), with refundable
+# credits (DR 0104CR). It reads these federal lines: F1040.11a, F1040.12e and F1040.14 (line 1, the AGI tests and
+# line 4), F1040.13a (line 3), SA.5e, SA.5b, SA.5c, SA.17, US.standard, US.itemizes and W-2 box 19 (line 2), SC.24b
+# (line 5), S1A.21 (line 8), F1040.2a and 1099-INT box 9 (line 9 and the AMT check), 1099-INT box 3 (AD line 2),
+# F1040.6b, US.ownBenefits, US.ownIraTaxable, US.ownPensionTaxable and US.ownEarlyDistribution (AD lines 3 to 6), SA.15
+# and US.claimable (AD line 12), F1040.27a and the earned income credit's lines and params (DR 0104CR, DR 0104TN),
+# F2441.9a (DR 0347), F6251.4 and F6251.5 (the AMT check), and ST.ownWithheld (line 24).
+#
+# Who holds which line: the DR 0104 and its schedules are on the return's filer, the person preparing on a joint return
+# (CO.return), and each line that totals the couple's own amounts adds the spouse's there. Every line is in whole
+# dollars ([DR0104] p. 3, "Round To The Nearest Dollar"; [DR0104CR] p. 1): each one that takes a federal amount or sums
+# slips or answers is rounded, half a dollar up and a loss on its size.
+lines:
+  # The hooks the shared machinery reads (states.CO, state.yaml).
+  CO.files:
+    label: A Colorado return is filed with this one (1 for yes)
+    formula: 'if(person.province == "CO" or (line.US.joint == 1 and spouse.person.province == "CO"), 1, 0)'
+    source: "[B104] p. 4, Who Must File: Form DR 0104 is a full-year resident's (ST.scope refuses the rest)"
+  CO.joint:
+    label: The DR 0104 is a joint one (1 for yes)
+    formula: "line.US.joint"
+    source: "[B104] p. 5, Filing Status: \"Any two individuals who legally file a joint federal income tax return must also file a joint Colorado income tax return\""
+  CO.return:
+    label: This person's DR 0104, theirs alone or the joint one (1 for yes)
+    formula: 'if(line.CO.files == 1 and (person.role == "self" or line.CO.joint == 0), 1, 0)'
+  # Colorado asks for the return when the federal return is required, or when there is Colorado tax ([B104] p. 4); a
+  # return without either is filed for the tax withheld or a refundable credit, as print.ts's note says. The federal
+  # test is Chart A's gross income ([I1040d] p. 12, SUG-7125 §1): Taxi reads it only where it is clear, so the note is
+  # never said where it might be wrong. Someone who can be claimed (Chart B), a separate return ($5), business income
+  # (Chart C), a loss on line 7 or 8 (gross income counts no loss), any Form 1099-B or capital loss carryover (gross
+  # income counts each gain, which a loss nets on line 7: North Carolina's NC.required does the same), the foreign earned
+  # income exclusion (gross income counts what it excludes), and Chart C's other tests the federal return can meet (a
+  # tax on Schedule 2 or the alternative minimum tax, an HSA distribution) count as required (tax check SUG-11232, M2).
+  CO.required:
+    label: Colorado requires this DR 0104 (1 for yes)
+    formula: >-
+      if(line.CO.return == 0, 0, if(line.CO104.23 > 0, 1,
+      if(line.US.claimable == 1 or line.US.separate == 1 or line.S1.3 != 0 or line.F1040.7a < 0 or line.F1040.8 < 0
+      or line.F1040.17 > 0 or line.F1040.23 > 0 or line.US.feie == 1 or line.SD.6 + line.SD.14 > 0
+      or line.F8889.14a + if(line.CO.joint == 1, spouse.line.F8889.14a, 0) > 0
+      or count(B.box1D) + if(line.CO.joint == 1, count(spouse.B.box1D), 0) > 0, 1,
+      if(line.CO.grossIncome >= line.CO.filingThreshold, 1, 0))))
+    source: >-
+      [B104] p. 4: "Colorado residents must file a Colorado return if they are required to file an income tax return
+      with the IRS, even if they do not have a Colorado tax liability"
+  CO.grossIncome:
+    label: Gross income for the federal filing requirement (Chart A), with only the taxable part of social security
+    formula: "if(line.CO.return == 0, 0, line.F1040.9)"
+    source: >-
+      [I1040d] p. 12, Chart A: gross income, without social security benefits unless half of them with your other gross
+      income is more than the base amount, and then only "the taxable part of social security benefits you must include
+      in gross income", which Form 1040 line 9 holds
+  CO.filingThreshold:
+    label: The federal filing requirement's gross income for the filing status and age (Chart A)
+    formula: >-
+      if(line.CO.return == 0, 0, line.US.basicStandard
+      + (if(person.ageDayBefore >= 65, 1, 0) + if(line.US.joint == 1, if(spouse.person.ageDayBefore >= 65, 1, 0), 0))
+      * if(line.US.single == 1 or line.US.hoh == 1, param.additionalUnmarried, param.additionalMarried))
+    source: >-
+      [I1040d] p. 12, Chart A (2026): the basic standard deduction, with the additional amount for each spouse 65 or older
+      (single $16,100 or $18,150; joint $32,200, $33,850 or $35,500; head of household $24,150 or $26,200; qualifying
+      surviving spouse $32,200 or $33,850)
+  CO.net:
+    label: Colorado refund, less the amount owed
+    formula: "line.CO104.42 - line.CO104.47"
+  # Finish and the worksheet name the cities' occupational privilege taxes on a Colorado return with a business (Figures
+  # §7: an employee's is withheld).
+  CO.selfEmployed:
+    label: A Colorado return with self-employment income (1 for yes)
+    formula: "if(line.CO.return == 0, 0, if(answer.hasSelfEmployment or (line.CO.joint == 1 and spouse.answer.hasSelfEmployment), 1, 0))"
+
+  # DR 0104, lines 1 to 12: Colorado taxable income. A result line (states.CO's result) has a plain label: the worksheet
+  # adds the form and the line (server/lib/forms.ts).
+  CO104.1:
+    label: Federal taxable income, negative if it is
+    formula: "if(line.CO.return == 1, round(line.F1040.11a - line.F1040.14, 0), 0)"
+    source: >-
+      [B104] p. 8, line 1: Form 1040 line 15, "If your federal taxable income is a negative amount, enter the amount as
+      negative"; C.R.S. 39-22-104(1.7)(c): "federal taxable income, as determined pursuant to section 63". Form 1040 line
+      15 is at least 0, so it is line 11a less line 14
+  # [SIT] p. 2, the worksheet of the state income tax addback, for a return that itemizes.
+  COSIT.5:
+    label: "State income tax addback worksheet, line 5: state income tax in the state and local taxes deducted"
+    formula: >-
+      if(line.CO.return == 1 and line.US.itemizes == 1, max(0, round(line.SA.5e - sum(W2.box19)
+      - if(line.CO.joint == 1, sum(spouse.W2.box19), 0) - line.SA.5b - line.SA.5c, 0)), 0)
+    source: >-
+      [SIT] p. 2, lines 1 to 5: Schedule A line 5e, less the local income tax in line 5a (W-2 box 19), the real estate tax
+      (line 5b) and the personal property tax (line 5c)
+  COSIT.8:
+    label: "State income tax addback worksheet, line 8: itemized deductions over the standard deduction"
+    formula: >-
+      if(line.CO.return == 1 and line.US.itemizes == 1, max(0, round(line.SA.17 - if(line.US.separate == 1, 0, line.US.standard), 0)), 0)
+    source: >-
+      [SIT] pp. 1-2, lines 6 to 8: Schedule A line 17 less the standard deduction you could have claimed, 0 when filing
+      separately and either spouse itemizes
+  CO104.2:
+    label: "DR 0104, line 2: state income tax addback"
+    formula: "min(line.COSIT.5, line.COSIT.8)"
+    source: "[B104] p. 8, line 2; [SIT] p. 2, line 9: the smaller of lines 5 and 8"
+  CO104.3:
+    label: "DR 0104, line 3: qualified business income deduction addback"
+    formula: >-
+      if(line.CO.return == 1, if(line.F1040.11a > if(line.CO.joint == 1, param.coQbiAgiJoint, param.coQbiAgi),
+      round(line.F1040.13a, 0), 0), 0)
+    source: "[B104] p. 8, line 3: the federal deduction under IRC 199A when AGI is over $500,000 ($1,000,000 filing jointly); C.R.S. 39-22-104(3)(o)"
+  CO104.4:
+    label: "DR 0104, line 4: standard or itemized deduction addback"
+    formula: >-
+      if(line.CO.return == 1, if(line.F1040.11a > param.coDeductionAddbackAgi, max(0, round(line.F1040.12e, 0)
+      - if(line.CO.joint == 1, param.coDeductionLimitJoint, param.coDeductionLimit) - line.CO104.2), 0), 0)
+    source: >-
+      C.R.S. 39-22-104(3)(p.7)(I) (HB25-1274 sec. 18); [Guide] p. 7; [B104] p. 9, line 4: at AGI over $300,000, the
+      standard or itemized deduction (Form 1040 line 12e) over $1,000 ($2,000 filing jointly), less line 2
+  CO104.5:
+    label: "DR 0104, line 5: business meals deducted on Schedule C"
+    formula: "if(line.CO.return == 1, round(line.SC.24b + if(line.CO.joint == 1, spouse.line.SC.24b, 0), 0), 0)"
+    source: "[B104] p. 9, line 5; [Guide] p. 9: the federal deduction for business meals, 2024 to 2030"
+  CO104.8:
+    label: "DR 0104, line 8: overtime deduction addback"
+    formula: "if(line.CO.return == 1, round(line.S1A.21, 0), 0)"
+    source: >-
+      C.R.S. 39-22-104(3)(u) (HB25-1296 sec. 6, HB26-1289 sec. 4): "the amount of any overtime compensation excluded or
+      deducted from federal gross income", from 2026; [Guide] p. 6 (no addback for tips). Line 8 is reserved on the 2025
+      form
+  # Less the part of each spouse's tax-exempt interest that is Colorado's (coBondInterest), asked of each who has some.
+  CO104.9:
+    label: "DR 0104, line 9: interest from other states' bonds"
+    formula: >-
+      if(line.CO.return == 1, round(max(0, line.F1040.2a
+      - if(line.US.ownExemptInterest > 0, min(answer.coBondInterest, line.US.ownExemptInterest), 0)
+      - if(line.CO.joint == 1, if(spouse.line.US.ownExemptInterest > 0,
+      min(spouse.answer.coBondInterest, spouse.line.US.ownExemptInterest), 0), 0)), 0), 0)
+    source: >-
+      [B104] p. 10, line 9; [Guide] p. 6: interest on bonds of any state or its political subdivisions, except Colorado's;
+      not the bonds of Puerto Rico, Guam, the U.S. Virgin Islands or the Northern Mariana Islands (48 USC 745, 1423a,
+      1403; Covenant 607(a)), nor American Samoa's issued after October 16, 2004, or its industrial development bonds
+      (48 USC 1670(b); Pub. L. 108-326, sec. 2)
+  CO104.10:
+    label: Federal taxable income with Colorado's additions
+    formula: "line.CO104.1 + line.CO104.2 + line.CO104.3 + line.CO104.4 + line.CO104.5 + line.CO104.8 + line.CO104.9"
+    source: "[B104] p. 10, line 10"
+  CO104.11:
+    label: Colorado subtractions
+    formula: "line.COAD.22"
+  CO104.12:
+    label: Colorado taxable income, negative if it is
+    formula: "line.CO104.10 - line.CO104.11"
+    source: "[B104] p. 10, line 12: line 10 less line 11"
+
+  # DR 0104AD, the subtractions ([DR0104AD]: "Do not enter negative amounts").
+  COAD.2:
+    label: "DR 0104AD, line 2: interest from U.S. government obligations (Form 1099-INT, box 3)"
+    formula: "if(line.CO.return == 1, round(sum(INT.box3) + if(line.CO.joint == 1, sum(spouse.INT.box3), 0), 0), 0)"
+    source: "[B104] p. 18, line 2; [Guide] p. 11"
+  # The social security each spouse subtracts: on a joint return, the taxable benefits split by each spouse's own ([SSP]
+  # p. 3, the joint worksheet).
+  COSS.share1:
+    label: Taxable social security benefits that are yours
+    formula: >-
+      if(line.CO.return == 0 or line.F1040.6b == 0, 0, if(line.CO.joint == 1,
+      round(line.F1040.6b * line.US.ownBenefits / line.SSW.1, 0), round(line.F1040.6b, 0)))
+    source: "[SSP] p. 3: on a joint return, each spouse's share of the taxable benefits is in proportion to their own benefits (Form SSA-1099, box 5)"
+  COSS.share2:
+    label: Taxable social security benefits that are your spouse's, filing jointly
+    formula: >-
+      if(line.CO.return == 0 or line.F1040.6b == 0, 0, if(line.CO.joint == 1,
+      round(line.F1040.6b * spouse.line.US.ownBenefits / line.SSW.1, 0), 0))
+    source: "[SSP] p. 3"
+  CO.socialSecurityAgi:
+    label: Federal adjusted gross income up to which someone 55 to 64 subtracts all their taxable social security
+    formula: "if(line.CO.joint == 1, param.coSocialSecurityAgiJoint, param.coSocialSecurityAgi)"
+  COAD.3:
+    label: "DR 0104AD, line 3: your taxable social security subtracted"
+    formula: >-
+      if(person.age >= param.coPensionAge65, line.COSS.share1, if(person.age >= param.coPensionAge,
+      if(round(line.F1040.11a, 0) <= line.CO.socialSecurityAgi, line.COSS.share1, min(line.COSS.share1, param.coPensionLimit)), 0))
+    source: >-
+      C.R.S. 39-22-104(4)(f)(III)(A), (B) ([HB24-1142]); [B104] pp. 18-19: 65 or older at the end of the year, all of it;
+      55 to 64, all of it at AGI of $75,000 or less ($95,000 filing jointly), otherwise up to $20,000
+  CO.ownPension:
+    label: This person's pensions, annuities and IRA distributions Colorado subtracts (not early distributions)
+    formula: >-
+      round(line.US.ownIraTaxable + line.US.ownPensionTaxable
+      - if(line.US.ownEarlyDistribution > 0, if(answer.earlyException, 0, line.US.ownEarlyDistribution), 0), 0)
+    source: "[SSP] pp. 2, 4-5: a premature distribution, subject to the additional tax on early distributions, doesn't qualify"
+  COAD.4:
+    label: "DR 0104AD, line 4: your pensions, annuities and IRA distributions subtracted"
+    formula: >-
+      if(line.CO.return == 0 or person.age < param.coPensionAge, 0, min(line.CO.ownPension,
+      max(0, if(person.age >= param.coPensionAge65, param.coPensionLimit65, param.coPensionLimit) - line.COAD.3)))
+    source: >-
+      C.R.S. 39-22-104(4)(f)(III); [B104] pp. 18-19: up to $24,000 at 65 or older, $20,000 from 55 to 64, less the
+      social security subtracted on line 3
+  COAD.5:
+    label: "DR 0104AD, line 5: your spouse's taxable social security subtracted"
+    formula: >-
+      if(line.CO.joint == 0, 0, if(spouse.person.age >= param.coPensionAge65, line.COSS.share2, if(spouse.person.age >= param.coPensionAge,
+      if(round(line.F1040.11a, 0) <= line.CO.socialSecurityAgi, line.COSS.share2, min(line.COSS.share2, param.coPensionLimit)), 0)))
+    source: "C.R.S. 39-22-104(4)(f)(III)(A), (B); [B104] pp. 18-19, as line 3"
+  COAD.6:
+    label: "DR 0104AD, line 6: your spouse's pensions, annuities and IRA distributions subtracted"
+    formula: >-
+      if(line.CO.return == 0 or line.CO.joint == 0, 0, if(spouse.person.age < param.coPensionAge, 0, min(spouse.line.CO.ownPension,
+      max(0, if(spouse.person.age >= param.coPensionAge65, param.coPensionLimit65, param.coPensionLimit) - line.COAD.5))))
+    source: "C.R.S. 39-22-104(4)(f)(III); [B104] pp. 18-19, as line 4"
+  COAD.10:
+    label: "DR 0104AD, line 10: CollegeInvest contributions"
+    formula: >-
+      if(line.CO.return == 1, min(round(answer.coCollegeInvest + if(line.CO.joint == 1, spouse.answer.coCollegeInvest, 0), 0),
+      if(line.CO.joint == 1, param.coCollegeInvestLimitJoint, param.coCollegeInvestLimit)), 0)
+    source: "[B104] pp. 20-21, line 10; [CI]: up to the limit for each beneficiary (more than one is refused)"
+  COAD.12:
+    label: "DR 0104AD, line 12: charitable contributions, for someone who doesn't itemize"
+    formula: "if(line.CO.return == 1 and line.US.itemizes == 0 and line.US.claimable == 0, max(0, round(line.SA.15, 0) - param.coCharityFloor), 0)"
+    source: >-
+      [Charity] pp. 1, 3-4; [B104] p. 21: the gifts over 0.5% of AGI (Schedule A line 15, worked out without itemizing),
+      less $500, for someone who takes the standard deduction and can't be claimed; allowed with Form 1040 line 12f
+  COAD.22:
+    label: "DR 0104AD, line 22: total subtractions"
+    formula: "line.COAD.2 + line.COAD.3 + line.COAD.4 + line.COAD.5 + line.COAD.6 + line.COAD.10 + line.COAD.12"
+
+  # DR 0104, lines 13 to 23: the tax. Up to $50,000 it is the tax table's, whose rows read "over A, but not over B": $0 to
+  # $10, $10 to $30, $30 to $50, $50 to $75, $75 to $100, then $100 rows to $50,000, each the rate on the row's middle,
+  # rounded (checked against all 504 rows of [B104] pp. 34-35); over $50,000, the rate on line 12, rounded.
+  CO.tableMiddle:
+    label: Middle of the tax table's row for Colorado taxable income
+    formula: >-
+      if(line.CO104.12 <= 0, 0, if(line.CO104.12 <= 10, 5, if(line.CO104.12 <= 30, 20, if(line.CO104.12 <= 50, 40,
+      if(line.CO104.12 <= 75, 62.5, if(line.CO104.12 <= 100, 87.5, floor(line.CO104.12 - 1, 100) + 50))))))
+    source: "[B104] pp. 34-35, the 2025 tax table: its rows"
+  CO.tax:
+    label: Colorado tax on Colorado taxable income
+    formula: >-
+      if(line.CO104.12 <= 0, 0, if(line.CO104.12 > param.coTableLimit, round(line.CO104.12 * param.coRate, 0),
+      round(line.CO.tableMiddle * param.coRate, 0)))
+    source: "[B104] p. 10, line 13, and pp. 34-35: the tax table up to $50,000, \"X .044\" over it; 0 when line 12 is 0 or less"
+  CO104.13:
+    label: Colorado tax
+    formula: "if(line.CO.return == 1, line.CO.tax + line.COSCOPE.return, 0)"
+  CO104.16:
+    label: "DR 0104, line 16: tax with alternative minimum tax and recapture"
+    formula: "line.CO104.13"
+    source: "[B104] p. 11, lines 14 to 16: lines 14 and 15 are 0 (Colorado alternative minimum tax is refused, COSCOPE.amt)"
+  CO104.21:
+    label: "DR 0104, line 21: net income tax"
+    formula: "max(0, line.CO104.16)"
+    source: "[B104] pp. 11-12, lines 17 to 21: the nonrefundable credits on lines 17 to 20 are refused (COSCOPE.credits)"
+  CO104.23:
+    label: "DR 0104, line 23: net Colorado tax"
+    formula: "line.CO104.21"
+    source: "[B104] p. 12, lines 22 and 23: no credit recapture (DR 0619)"
+
+  # DR 0104AMT, worked out only to refuse a return that owes it (COSCOPE.amt; [DR0104AMT], the 2025 form's lines).
+  COAMT.1:
+    label: "DR 0104AMT, line 1: federal alternative minimum taxable income less the exemption, negative if it is"
+    formula: "if(line.CO.return == 1, round(line.F6251.4 - line.F6251.5, 0), 0)"
+    source: "[DR0104AMT] line 1: Form 6251 line 4 less line 5, \"If Form 6251 line 5 exceeds line 4, enter the negative difference\""
+  COAMT.2:
+    label: "DR 0104AMT, line 2: Colorado additions not in federal alternative minimum taxable income"
+    formula: >-
+      if(line.CO.return == 1, line.CO104.3 + line.CO104.4 - min(line.CO104.4, max(0, round(line.F6251.2a, 0) - line.CO104.2
+      - if(line.CO.joint == 1, param.coDeductionLimitJoint, param.coDeductionLimit))) + line.CO104.5 + line.CO104.8 + line.CO104.9
+      - min(line.CO104.9, round(sum(INT.box9) + if(line.CO.joint == 1, sum(spouse.INT.box9), 0), 0)), 0)
+    source: >-
+      [DR0104AMT] line 2: DR 0104 lines 3 to 9 without line 2, less the interest on line 9 that is already in federal
+      alternative minimum taxable income as private activity bond interest (Form 1099-INT, box 9), and less the part of
+      line 4 that Form 6251 line 2a already adds back: "do not enter any amount on line 2 or line 4 that duplicates any
+      income or adjustment made in arriving at federal alternative minimum taxable income" (tax check SUG-11232, M4)
+  COAMT.3:
+    label: "DR 0104AMT, line 3: line 1 plus line 2"
+    formula: "line.COAMT.1 + line.COAMT.2"
+  COAMT.4:
+    label: "DR 0104AMT, line 4: Colorado subtractions (DR 0104AD line 22, less its line 1)"
+    formula: "line.COAD.22"
+    source: "[DR0104AMT] line 4; DR 0104AD line 1 (a state income tax refund) is 0, as the federal return refuses one"
+  COAMT.5:
+    label: "DR 0104AMT, line 5: Colorado alternative minimum taxable income"
+    formula: "line.COAMT.3 - line.COAMT.4"
+  COAMT.6:
+    label: "DR 0104AMT, line 6: tentative Colorado alternative minimum tax"
+    formula: "max(0, round(line.COAMT.5 * param.coAmtRate, 0))"
+    source: "[DR0104AMT] line 6: line 5 times 3.47%"
+
+  # DR 0104CN, the child tax credit ([CTC]; [B104] p. 7): for each qualifying child under 6 claimed on this return, with
+  # or without a social security number, by federal adjusted gross income.
+  DEP.coCtcChild:
+    each: dependant
+    label: A child for the Colorado child tax credit (1 for yes)
+    formula: >-
+      if(dependant.age < param.coCtcAge, if(return.line.US.claimsDependants == 1,
+      if(line.DEP.qualifyingChild == 1 or line.DEP.releasedToYou == 1, if(line.DEP.releasedAway == 1, 0, 1), 0), 0), 0)
+    source: >-
+      C.R.S. 39-22-129(2)(a)(II); [CTC] p. 2: under six at the end of the year, a qualifying child (IRC 152(c)) claimed as
+      a dependent on this return, who "generally must meet the requirements for the federal child tax credit", so one
+      released to you by the custodial parent counts (the residency test's exception for "children of divorced or
+      separated parents"); no social security number needed. [B104] p. 7: a child you don't claim doesn't count
+  COCN.1:
+    label: "DR 0104CN, line 1: federal adjusted gross income"
+    formula: "if(line.CO.return == 1, round(line.F1040.11a, 0), 0)"
+  COCN.2:
+    label: "DR 0104CN, line 2: children under 6 for the credit"
+    formula: "if(line.CO.return == 1, sum(dependants.DEP.coCtcChild), 0)"
+  COCN.3:
+    label: "DR 0104CN, line 3: credit for each child"
+    formula: "if(line.COCN.2 == 0, 0, if(line.CO.joint == 1, step(param.coCtcJoint, line.COCN.1), step(param.coCtc, line.COCN.1)))"
+    source: "[CTC] p. 3: by AGI, $1,200, $600 or $200, the joint figures filing jointly only"
+  COCN.4:
+    label: "DR 0104CN, line 4: Colorado child tax credit"
+    formula: "line.COCN.2 * line.COCN.3"
+  COCN.11:
+    label: "DR 0104CN, line 11: Colorado child tax credit (to DR 0104CR, line 1)"
+    formula: "line.COCN.4"
+    source: "[DR0104CN] line 11; the family affordability tax credit (Section C) isn't available for {year} ([LCS] p. 29)"
+
+  # DR 0347, the child and dependent care expenses credit: 70% of the federal credit before its tax limit (Form 2441 line
+  # 9a), at AGI of $60,000 or less, whatever the filing status (Taxi Lead's answer Q1 on SUG-9739). Only when the federal
+  # credit is allowed, as Form 2441 line 11 tests it (care.yaml), since line 9a isn't 0 when it isn't, as for spouses
+  # filing separately who share a home (SUG-11091 §4); line 10's tax limit alone doesn't take it away.
+  CO.care:
+    label: The Colorado child care credit is allowed (1 for yes)
+    formula: >-
+      if(line.CO.return == 1 and line.F2441.9a > 0 and line.US.careExpenses > 0 and line.F2441.2 > 0
+      and line.US.careUnmarried == 1, if(line.F1040.11a <= param.coCareAgi, 1, 0), 0)
+    source: >-
+      C.R.S. 39-22-119(1.7)(b) (HB24-1134 sec. 1): "seventy percent of the federal credit allowed pursuant to section 21
+      ... calculated without regard to the limitation imposed by section 26", at federal AGI of $60,000 or less; the
+      federal credit is allowed under IRC 21(e)(2) and (4) as Form 2441 line 11 tests it; [CDCC] pp. 1-2
+  CO347.4:
+    label: "DR 0347, line 4: federal adjusted gross income"
+    formula: "if(line.CO.care == 1, round(line.F1040.11a, 0), 0)"
+  CO347.8:
+    label: "DR 0347, line 8: federal credit before its tax limit (Form 2441, line 9a)"
+    formula: "if(line.CO.care == 1, round(line.F2441.9a, 0), 0)"
+  CO347.9:
+    label: "DR 0347, line 9: Colorado child care credit"
+    formula: "round(line.CO347.8 * param.coCareRate, 0)"
+
+  # DR 0104TN, the earned income credit for those the federal credit leaves out (Figures §6): (a) the filer, the joint
+  # spouse or a qualifying child has no social security number valid for work, or (b) a worker under 25 with one and no
+  # qualifying child (coYoungWorker). The federal credit's other tests (eic.yaml) and its EIC Table, worked out on the
+  # qualifying children with or without a number. The AGI above every limit is tested first, so a return that can't have
+  # the credit asks nothing about the children.
+  CO.eitcKids:
+    label: Qualifying children for the Colorado earned income credit, with or without an SSN (three or more count as three)
+    formula: "min(3, line.US.eicQualifyingChildren)"
+    source: "[DR0104TN] pp. 1-7: a qualifying child with an ITIN counts"
+  CO.eitcRateIn:
+    label: Earned income credit rate as it rises, for the children Colorado counts
+    formula: "if(line.CO.eitcKids == 0, param.eicRateInNoChild, if(line.CO.eitcKids == 1, param.eicRateInOneChild, if(line.CO.eitcKids == 2, param.eicRateInTwoChildren, param.eicRateInThreeChildren)))"
+  CO.eitcMax:
+    label: Largest earned income credit, for the children Colorado counts
+    formula: "if(line.CO.eitcKids == 0, param.eicMaxNoChild, if(line.CO.eitcKids == 1, param.eicMaxOneChild, if(line.CO.eitcKids == 2, param.eicMaxTwoChildren, param.eicMaxThreeChildren)))"
+  CO.eitcEarnedAmount:
+    label: Earned income at which the credit is largest, for the children Colorado counts
+    formula: "if(line.CO.eitcKids == 0, param.eicEarnedAmountNoChild, if(line.CO.eitcKids == 1, param.eicEarnedAmountOneChild, if(line.CO.eitcKids == 2, param.eicEarnedAmountTwoChildren, param.eicEarnedAmountThreeChildren)))"
+  CO.eitcRateOut:
+    label: Earned income credit phase-out rate, for the children Colorado counts
+    formula: "if(line.CO.eitcKids == 0, param.eicRateOutNoChild, if(line.CO.eitcKids == 1, param.eicRateOutOneChild, if(line.CO.eitcKids == 2, param.eicRateOutTwoChildren, param.eicRateOutThreeChildren)))"
+  CO.eitcStart:
+    label: Income from which the earned income credit goes down, for the children Colorado counts
+    formula: >-
+      if(line.CO.eitcKids == 0, if(line.US.joint == 1, param.eicStartNoChildJoint, param.eicStartNoChild),
+      if(line.CO.eitcKids == 1, if(line.US.joint == 1, param.eicStartOneChildJoint, param.eicStartOneChild),
+      if(line.CO.eitcKids == 2, if(line.US.joint == 1, param.eicStartTwoChildrenJoint, param.eicStartTwoChildren),
+      if(line.US.joint == 1, param.eicStartThreeChildrenJoint, param.eicStartThreeChildren))))
+  CO.eitcLimit:
+    label: Income from which there is no earned income credit, for the children Colorado counts
+    formula: >-
+      if(line.CO.eitcKids == 0, if(line.US.joint == 1, param.eicLimitNoChildJoint, param.eicLimitNoChild),
+      if(line.CO.eitcKids == 1, if(line.US.joint == 1, param.eicLimitOneChildJoint, param.eicLimitOneChild),
+      if(line.CO.eitcKids == 2, if(line.US.joint == 1, param.eicLimitTwoChildrenJoint, param.eicLimitTwoChildren),
+      if(line.US.joint == 1, param.eicLimitThreeChildrenJoint, param.eicLimitThreeChildren))))
+  # (b): a person under 25 at the end of the year (an age reached on the day before the birthday, as the federal credit's)
+  # who qualifies by Section D's tests, asked only of someone that young.
+  CO.ownYoungWorker:
+    label: This person qualifies for the Colorado earned income credit as a worker under 25 (1 for yes)
+    formula: >-
+      if(person.ageDayBefore >= param.coYoungFosterFrom and person.ageDayBefore < param.coYoungWorkerAge,
+      if(answer.coYoungWorker == "fosterOrHomeless", 1, if(answer.coYoungWorker == "student",
+      if(person.ageDayBefore >= param.coYoungStudentFrom, 1, 0), if(person.ageDayBefore >= param.coYoungWorkerFrom, 1, 0))), 0)
+    source: >-
+      C.R.S. 39-22-123.5(2.7)(c); [DR0104TN] Section D: from 19 to 24 and not a specified student, 24 and a specified
+      student, or from 18 to 24 and a qualified former foster youth or homeless youth
+  CO.tnRest:
+    label: The federal credit's last tests without a qualifying child, or with one (1 for yes)
+    formula: >-
+      if(line.US.joint == 1, 1, if(answer.qualifyingChildOfOther == "taxpayer", 0,
+      if(line.US.eicHasQualifyingChild == 1, 1, if(line.US.claimable == 1, if(answer.claimerRefundOnly, 1, 0), 1))))
+  CO.tnEligible:
+    label: Can take the Colorado earned income credit on DR 0104TN (1 for yes)
+    formula: >-
+      if(line.CO.return == 0, 0,
+      if(line.F1040.11a >= if(line.US.joint == 1, param.eicLimitThreeChildrenJoint, param.eicLimitThreeChildren), 0,
+      if(line.US.feie == 1, 0, if(line.US.joint == 1 and line.US.claimable == 1, 0, if(line.US.earnedIncome < 1, 0,
+      if(line.US.eicInvestment > param.eicInvestmentLimit, 0,
+      if(line.F1040.11a >= line.CO.eitcLimit or line.US.earnedIncome >= line.CO.eitcLimit, 0,
+      if(line.US.eicHasQualifyingChild == 1,
+      if(line.US.eicSSN == 1 and line.US.eicQualifyingChildren == line.US.eicChildren, 0,
+      if(line.US.joint == 1, 1, if(line.US.eicMarriedNotJoint == 1, if(line.US.eicSeparated == 0, 0, if(line.US.eicNraSpouse == 1, 0,
+      line.CO.tnRest)), line.CO.tnRest))),
+      if(line.US.eicMarriedNotJoint == 1, 0, if(line.US.usHome == 0, 0,
+      if(line.US.eicSSN == 0, if(line.US.eicAge == 0, 0, line.CO.tnRest),
+      if(line.US.eicAge > 0, 0, if(line.CO.tnRest == 0, 0,
+      if(line.CO.ownYoungWorker + if(line.US.joint == 1, spouse.line.CO.ownYoungWorker, 0) == 0, 0, 1))))))))))))))
+    source: >-
+      C.R.S. 39-22-123.5(2.5)(e), (2.7)(c); [DR0104TN] pp. 1-7: the federal credit's tests (Form 1040 instructions, line
+      27a) but the social security number's, for a filer, joint spouse or qualifying child without one valid for work
+      (without a qualifying child, 25 to 64, Part 4(c)); or, with one, a worker under 25 without a qualifying child who
+      meets Section D, asked only of someone the federal credit's other tests would allow. Taxi's federal credit already
+      covers everyone else
+  CO.tnEarnedWhole:
+    label: Earned income on DR 0104TN, in whole dollars
+    formula: "if(line.CO.tnEligible == 1, round(line.US.earnedIncome, 0), 0)"
+  CO.tnRowEarned:
+    label: Start of the EIC Table's row for earned income
+    formula: "if(line.CO.tnEarnedWhole < 50, 1, floor(line.CO.tnEarnedWhole, 50))"
+  CO.tnRowEndEarned:
+    label: End of the EIC Table's row for earned income, for the children Colorado counts
+    formula: "if(line.CO.tnEarnedWhole < 50, 50, min(line.CO.tnRowEarned + 50, line.CO.eitcLimit))"
+  CO.tnMiddleEarned:
+    label: Middle of the EIC Table's row for earned income
+    formula: "(line.CO.tnRowEarned + line.CO.tnRowEndEarned) / 2"
+  CO.tnAgiWhole:
+    label: Federal adjusted gross income on DR 0104TN, in whole dollars
+    formula: "if(line.CO.tnEligible == 1, round(line.F1040.11a, 0), 0)"
+  CO.tnRowAGI:
+    label: Start of the EIC Table's row for adjusted gross income
+    formula: "if(line.CO.tnAgiWhole < 50, 1, floor(line.CO.tnAgiWhole, 50))"
+  CO.tnRowEndAGI:
+    label: End of the EIC Table's row for adjusted gross income, for the children Colorado counts
+    formula: "if(line.CO.tnAgiWhole < 50, 50, min(line.CO.tnRowAGI + 50, line.CO.eitcLimit))"
+  CO.tnMiddleAGI:
+    label: Middle of the EIC Table's row for adjusted gross income
+    formula: "(line.CO.tnRowAGI + line.CO.tnRowEndAGI) / 2"
+  COTN.earned:
+    label: "DR 0104TN: earned income"
+    formula: "line.CO.tnEarnedWhole"
+  COTN.eicEarned:
+    label: "DR 0104TN: earned income credit from the EIC Table for earned income"
+    formula: >-
+      if(line.COTN.earned < 1 or line.COTN.earned >= line.CO.eitcLimit, 0, round(max(0,
+      if(line.CO.tnRowEndEarned > line.CO.eitcEarnedAmount, line.CO.eitcMax, min(line.CO.eitcRateIn * line.CO.tnMiddleEarned, line.CO.eitcMax))
+      - if(line.CO.tnRowEarned >= line.CO.eitcStart, line.CO.eitcRateOut * (line.CO.tnMiddleEarned - line.CO.eitcStart), 0)), 0))
+    source: "The draft 2026 EIC Table (US.eicTableEarned's rows), in the column of the children Colorado counts and the filing status"
+  COTN.agi:
+    label: "DR 0104TN: federal adjusted gross income"
+    formula: "line.CO.tnAgiWhole"
+  CO.tnOnAgi:
+    label: DR 0104TN also looks up adjusted gross income (1 for yes)
+    formula: "if(line.CO.tnEligible == 1, if(line.COTN.agi != line.COTN.earned and line.COTN.agi >= line.CO.eitcStart, 1, 0), 0)"
+    source: "The federal EIC Worksheet A, lines 4 to 6: when AGI isn't earned income, and is at least the phase-out start"
+  COTN.eicAgi:
+    label: "DR 0104TN: earned income credit from the EIC Table for adjusted gross income"
+    formula: >-
+      if(line.CO.tnOnAgi == 0 or line.COTN.agi >= line.CO.eitcLimit, 0, round(max(0,
+      if(line.CO.tnRowEndAGI > line.CO.eitcEarnedAmount, line.CO.eitcMax, min(line.CO.eitcRateIn * line.CO.tnMiddleAGI, line.CO.eitcMax))
+      - if(line.CO.tnRowAGI >= line.CO.eitcStart, line.CO.eitcRateOut * (line.CO.tnMiddleAGI - line.CO.eitcStart), 0)), 0))
+    source: "The draft 2026 EIC Table (US.eicTableAGI's rows), in the column of the children Colorado counts and the filing status"
+  COTN.eic:
+    label: "DR 0104TN: the earned income credit as if allowed"
+    formula: "if(line.CO.tnEligible == 0, 0, if(line.CO.tnOnAgi == 1, min(line.COTN.eicEarned, line.COTN.eicAgi), line.COTN.eicEarned))"
+  COTN.coeitc:
+    label: "DR 0104TN: Colorado earned income credit (25% of the credit as if allowed)"
+    formula: "round(line.COTN.eic * param.coEitcRate, 0)"
+    source: "C.R.S. 39-22-123.5(2.5)(e), (2.7)(c); [DR0104TN]: 25% of the federal credit the person would have been allowed"
+
+  # DR 0104CR, Part I: the credits Taxi works out, all refundable ([CTC] p. 3; [CDCC] p. 2; [EITC]). Line 9's credit, from
+  # DR 0104TN, takes the place of lines 3 to 5's when it is larger than the federal credit (as Illinois's line 6 does).
+  COCR.1:
+    label: "DR 0104CR, line 1: child tax credit (DR 0104CN)"
+    formula: "line.COCN.11"
+  COCR.2:
+    label: "DR 0104CR, line 2: child care credit (DR 0347)"
+    formula: "line.CO347.9"
+  COCR.9:
+    label: "DR 0104CR, line 9: earned income credit from DR 0104TN"
+    formula: "if(line.COTN.eic > round(line.F1040.27a, 0), line.COTN.coeitc, 0)"
+    source: "[DR0104TN] p. 1: \"you may be able to claim a higher COEITC with this form\""
+  COCR.4:
+    label: "DR 0104CR, line 4: federal earned income credit"
+    formula: "if(line.CO.return == 1 and line.COCR.9 == 0, round(line.F1040.27a, 0), 0)"
+  COCR.3:
+    label: "DR 0104CR, line 3: earned income"
+    formula: "if(line.COCR.4 > 0, round(line.US.earnedIncome, 0), 0)"
+  COCR.5:
+    label: "DR 0104CR, line 5: Colorado earned income credit"
+    formula: "round(line.COCR.4 * param.coEitcRate, 0)"
+    source: "C.R.S. 39-22-123.5(2)(d)(II)(C) (HB24-1134); [EITC] p. 2: 25% of the federal credit for 2026 and later"
+  COCR.26:
+    label: "DR 0104CR, line 26: refundable credits"
+    formula: "line.COCR.1 + line.COCR.2 + line.COCR.5 + line.COCR.9"
+
+  # DR 0104, lines 24 to 47: payments, refundable credits and the balance ([B104] pp. 12-15). Lines 27 to 30, 32, 34 to
+  # 38 (no TABOR refund for {year}), 41 and 44 to 46 are 0, or left to the person (Figures §7).
+  CO104.24:
+    label: "DR 0104, line 24: Colorado income tax withheld"
+    formula: "if(line.CO.return == 1, round(line.ST.ownWithheld + if(line.CO.joint == 1, spouse.line.ST.ownWithheld, 0), 0), 0)"
+    source: "[B104] p. 12, line 24: from Forms W-2, W-2G and 1099, Colorado's only"
+  # Lines 25 and 26 take the return's filer's answers, for both spouses on a joint return: a couple's joint {lastYear}
+  # DR 0104 has one line 41, which each spouse's own answer would count twice.
+  CO104.25:
+    label: "DR 0104, line 25: prior-year estimated tax carried forward"
+    formula: "if(line.CO.return == 1, round(answer.coOverpaymentApplied, 0), 0)"
+    source: "[B104] p. 12, line 25: the {lastYear} DR 0104's line 41"
+  CO104.26:
+    label: "DR 0104, line 26: estimated tax payments"
+    formula: "if(line.CO.return == 1, round(answer.coEstimatedPayments, 0), 0)"
+    source: "[B104] p. 12, line 26: DR 0104EP payments for {year}"
+  CO104.31:
+    label: Colorado refundable credits
+    formula: "line.COCR.26"
+  CO104.33:
+    label: Colorado payments and refundable credits
+    formula: "line.CO104.24 + line.CO104.25 + line.CO104.26 + line.CO104.31"
+  CO104.39:
+    label: "DR 0104, line 39: total payments and credits, with the sales tax refund (none for {year})"
+    formula: "line.CO104.33"
+  CO104.40:
+    label: "DR 0104, line 40: overpayment"
+    formula: "max(0, line.CO104.39 - line.CO104.23)"
+  CO104.42:
+    label: Refund
+    formula: "line.CO104.40"
+  CO104.43:
+    label: "DR 0104, line 43: net tax due"
+    formula: "max(0, line.CO104.23 - line.CO104.39)"
+  CO104.47:
+    label: Amount you owe
+    formula: "line.CO104.43"
+    source: "[B104] p. 15, lines 43 to 47: penalties and interest (lines 44 to 46) are 0; DOR bills them"

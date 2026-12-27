@@ -1,10 +1,12 @@
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { describe, expect, it, vi } from "vitest";
 import { answerRow } from "../../src/app/server/lib/forms.ts";
 import { NOTO_SANS_REGULAR } from "../../src/app/server/fonts/noto-sans-regular.ts";
 import { buildReturnPdf, type Worksheet, type WorksheetRow } from "../../src/app/server/lib/forms-pdf.ts";
+import type { Question, RuleSet } from "../../src/app/shared/engine/rules.ts";
+import { readStatePart, statePartOf } from "../../src/app/shared/engine/stored.ts";
 import type { Country } from "../../src/app/shared/people.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { PLACEHOLDER, PLACEHOLDER_MEANS, byHandSheet } from "../../src/app/shared/engine/by-hand.ts";
@@ -153,6 +155,26 @@ describe("a worksheet row", () => {
       expect(new Set(after.map((text) => text.page)).size, `${count} rows before`).toBe(1);
       if (after[0]!.page > last.page) moved += 1;
       for (const page of pages) expect(overlapsOf(page)).toEqual([]);
+    }
+    expect(moved).toBeGreaterThan(0);
+  });
+
+  it("keeps a section's heading on the page of its first row, wherever the section before it ends, inside the margins", async () => {
+    let moved = 0;
+    // Rows of one line in the section before, as many as bring the heading to each place at the foot of the first page.
+    for (let count = 38; count <= 52; count += 1) {
+      const fillers = Array.from({ length: count }, (_, index) => ({ text: `Filler ${index + 1}`, amount: "$1.00" }));
+      const pages = await print({ title: TITLE, intro: [], sections: [{ heading: "Answers", rows: fillers }, { heading: "Slips", rows: [{ text: "Taxable interest", amount: "$2.00" }] }] });
+      const placed = pages.flatMap((page, index) => page.map((text) => ({ ...text, page: index })));
+      const heading = placed.find((text) => text.text === "Slips")!;
+      const first = placed.find((text) => text.text === "Taxable interest")!;
+      expect(first.page, `${count} rows before`).toBe(heading.page);
+      expect(first.y, `${count} rows before`).toBeLessThan(heading.y);
+      if (heading.page > placed.find((text) => text.text === `Filler ${count}`)!.page) moved += 1;
+      for (const page of pages) {
+        expect(overlapsOf(page)).toEqual([]);
+        expect(page.filter((text) => !inMargins(text)).map((text) => text.text)).toEqual([]);
+      }
     }
     expect(moved).toBeGreaterThan(0);
   });
@@ -334,48 +356,98 @@ describe("a name on the worksheet", () => {
   });
 });
 
+// Every question of every compiled rules file, printed with its answers in the test of the file that adds it, so that no
+// test grows with the number of states: a state's file (us-2026-il.json) adds its folder's questions to its year, and the
+// year's file (us-2026.json) has the others. Each is printed as its year asks it, with every state's folder.
 describe("every question of every compiled rules file", () => {
   const folder = new URL("../../src/app/shared/rules/", import.meta.url);
   const files = readdirSync(folder).filter((file) => file.endsWith(".json")).sort();
+  const nameOf = (file: string) => file.replace(/\.json$/, "");
+  /** The questions a state's file adds to its year or replaces there; none for a year's own file. */
+  const addedBy = (file: string): string[] => {
+    if (!statePartOf(nameOf(file))) return [];
+    const part = readStatePart(JSON.parse(readFileSync(new URL(file, folder), "utf8")));
+    return Object.keys(part.questions).filter((id) => part.questions[id] !== null);
+  };
+  /**
+   * A file's own questions, with its year's rules, worked out once: a state's those it adds, a year's those none of its
+   * states add.
+   */
+  const owned = new Map<string, { rules: RuleSet; questions: Question[] }>();
+  const questionsOf = (file: string): { rules: RuleSet; questions: Question[] } => {
+    const known = owned.get(file);
+    if (known) return known;
+    const name = nameOf(file);
+    const [country, year] = name.split("-") as [Country, string];
+    const rules = rulesFor(country, Number(year))!;
+    const state = statePartOf(name) !== undefined;
+    const added = new Set(state ? addedBy(file) : files.filter((each) => statePartOf(nameOf(each))?.year === name).flatMap(addedBy));
+    const own = { rules, questions: [...rules.questions.values()].filter((question) => added.has(question.id) === state) };
+    owned.set(file, own);
+    return own;
+  };
+  /** A question's rows: one for each option's label, a large amount, a percentage, a count, Yes, or a few words. */
+  const rowsFor = (rules: RuleSet, question: Question): WorksheetRow[] => {
+    if (question.optionLabels) return Object.keys(question.optionLabels).map((option) => answerRow(rules, question, option));
+    if (question.type === "money") return [answerRow(rules, question, "123456789012.34")];
+    if (question.type === "percent") return [answerRow(rules, question, "100")];
+    if (question.type === "count") return [answerRow(rules, question, "12")];
+    return [answerRow(rules, question, question.type === "boolean" ? true : "Some words")];
+  };
+  /**
+   * The most rows a page holds: each takes a line of 12 points at least, and 2 after it but the last, of the 684 between
+   * the margins.
+   */
+  const ROWS_A_PAGE = Math.floor((TOP - BOTTOM - 12) / 14) + 1;
 
-  it("prints with no answer over its question: each option's label, a large amount, a long free text", async () => {
+  it("has Canada's and the United States' 2025 files, and gives each question of a year to its file or a state's", () => {
     expect(files).toEqual(expect.arrayContaining(["ca-2025.json", "us-2025.json"]));
-    let labels = 0;
-    // A state's file (us-2026-nj.json) is read into its year's rules, so each country's year is printed once, with every
-    // state's questions in it.
-    const years = [...new Set(files.map((file) => file.replace(/\.json$/, "").split("-").slice(0, 2).join("-")))];
-    const sections = years.map((key) => {
-      const [country, year] = key.split("-") as [Country, string];
-      const rules = rulesFor(country, Number(year))!;
-      const rows = [...rules.questions.values()].flatMap((question): WorksheetRow[] => {
-        if (question.optionLabels) {
-          labels += Object.keys(question.optionLabels).length;
-          return Object.keys(question.optionLabels).map((option) => answerRow(rules, question, option));
-        }
-        if (question.type === "money") return [answerRow(rules, question, "123456789012.34")];
-        if (question.type === "percent") return [answerRow(rules, question, "100")];
-        if (question.type === "count") return [answerRow(rules, question, "12")];
-        return [answerRow(rules, question, question.type === "boolean" ? true : "Some words")];
-      });
-      return { heading: key, rows };
-    });
+    for (const file of files.filter((each) => !statePartOf(nameOf(each)))) {
+      const [country, year] = nameOf(file).split("-") as [Country, string];
+      const given = files
+        .filter((each) => each === file || statePartOf(nameOf(each))?.year === nameOf(file))
+        .flatMap((each) => questionsOf(each).questions.map((question) => question.id));
+      expect(new Set(given), file).toEqual(new Set(rulesFor(country, Number(year))!.questions.keys()));
+    }
+  });
+
+  it("has 70 options or more, each printed with its label", () => {
+    const labels = files.flatMap((file) => questionsOf(file).questions).reduce((sum, question) => sum + Object.keys(question.optionLabels ?? {}).length, 0);
     expect(labels).toBeGreaterThanOrEqual(70);
-    // An answer the worksheet shows as it is (a choice's value without a label): a long free text.
-    const free = "An answer in words long enough that it can't go beside its question and takes more than one line of the worksheet, as a free text might. ".repeat(2).trim();
-    const freeText = answerRow(us, us.questions.get("hsaCoverage")!, free);
-    expect(freeText.amount).toBe(free);
-    const pages = await print({ title: TITLE, intro: [], sections: [...sections, { heading: "Free text", rows: [freeText] }] });
-    expect(pages.length).toBeGreaterThan(10);
+  });
+
+  it.each(files)("prints the questions of %s with no answer over its question: each option's label, a large amount", async (file) => {
+    const { rules, questions } = questionsOf(file);
+    const rows = questions.flatMap((question) => rowsFor(rules, question));
+    const pages = await print(sheet(rows, file));
+    expect(pages.length).toBeGreaterThanOrEqual(Math.ceil(rows.length / ROWS_A_PAGE));
     pages.forEach((page, index) => {
       expect(overlapsOf(page), `page ${index + 1}`).toEqual([]);
-      for (const text of page) expect(inMargins(text), text.text).toBe(true);
+      expect(page.filter((text) => !inMargins(text)).map((text) => text.text), `page ${index + 1}`).toEqual([]);
     });
-    // Each answer of one line is read back as a text of its own, not joined to its question: so the check above saw
-    // it. (Only the free text takes more than one.)
+    // Each answer takes one line, read back as a text of its own, not joined to its question: so the check above saw it.
     const drawn = new Map<string, number>();
     for (const text of pages.flat()) drawn.set(text.text, (drawn.get(text.text) ?? 0) + 1);
     const wanted = new Map<string, number>();
-    for (const row of sections.flatMap((section) => section.rows)) wanted.set(row.amount!, (wanted.get(row.amount!) ?? 0) + 1);
+    for (const row of rows) wanted.set(row.amount!, (wanted.get(row.amount!) ?? 0) + 1);
     for (const [answer, times] of wanted) expect(drawn.get(answer) ?? 0, answer).toBeGreaterThanOrEqual(times);
+  });
+
+  it("prints a long free text under its question, on lines of its own inside the margins", async () => {
+    // An answer the worksheet shows as it is (a choice's value without a label): a long free text.
+    const free = "An answer in words long enough that it can't go beside its question and takes more than one line of the worksheet, as a free text might. ".repeat(2).trim();
+    const row = answerRow(us, us.questions.get("hsaCoverage")!, free);
+    expect(row.amount).toBe(free);
+    const [page, ...more] = await print(sheet([row], "Free text"));
+    expect(more).toEqual([]);
+    expect(overlapsOf(page!)).toEqual([]);
+    expect(page!.filter((text) => !inMargins(text)).map((text) => text.text)).toEqual([]);
+    const texts = rowsOf(page!, "Free text");
+    const question = texts.filter((text) => text.x === LEFT);
+    const lines = texts.filter((text) => text.x > LEFT);
+    expect(question.map((text) => text.text).join(" ")).toBe(row.text);
+    expect(lines.length).toBeGreaterThanOrEqual(2);
+    expect(lines.map((text) => text.text).join(" ")).toBe(free);
+    for (const line of lines) expect(line.y).toBeLessThan(Math.min(...question.map((text) => text.y)));
   });
 });

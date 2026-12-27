@@ -102,7 +102,7 @@ describe("Massachusetts's 2026 Form 1", () => {
     }
   });
 
-  it("asks the circuit breaker's questions only of a senior who isn't filing separately, and the home's only of an owner", () => {
+  it("asks the circuit breaker's questions only of a senior who can't be claimed as a dependent and isn't married without a joint return, and the home's only of an owner", () => {
     const owner = new Evaluation(rules, golden("ma-senior-homeowner-cap")).result().people[0]!;
     expect(owner.questions).toEqual(expect.arrayContaining(["maHome", "maAssessedValue", "maPropertyTax", "maWaterSewer", "maCbComplex", "maCbMoved", "maCbOtherIncome"]));
     expect(owner.questions).not.toContain("maRentSubsidy");
@@ -111,6 +111,33 @@ describe("Massachusetts's 2026 Form 1", () => {
     expect(renters.questions.filter((id) => ["maAssessedValue", "maPropertyTax", "maCbComplex"].includes(id))).toEqual([]);
     const younger = new Evaluation(rules, golden("ma-single")).result().people[0]!;
     expect(younger.questions.filter((id) => id === "maHome" || id.startsWith("maCb"))).toEqual([]);
+    // M.G.L. c. 62 §6(k)(2)'s "not a dependent of another taxpayer", read as a dependant's status under the Code: someone
+    // who can be claimed, whether or not they are.
+    const claimable = changed("ma-senior-homeowner-cap", { answers: { p1: { canBeClaimed: true } } });
+    expect(value(claimable, "MA1.44")).toBe("0");
+    expect(new Evaluation(rules, claimable).result().people[0]!.questions.filter((id) => id === "maHome" || id.startsWith("maCb"))).toEqual([]);
+  });
+
+  it("gives a married person filing as head of household the head of household's exemption, but no circuit breaker without a joint return", () => {
+    // M.G.L. c. 62 §6(k)(5): "No credit shall be allowed for a married individual unless a joint return is filed"; living
+    // apart doesn't end a marriage under §1(g), where a decree of divorce or separate maintenance does. The senior
+    // homeowner at the cap, married, living apart from the spouse for the last 6 months with their son of 16:
+    // considered unmarried federally, so head of household in Massachusetts too (Instructions, p. 9).
+    const input = changed("ma-senior-homeowner-cap", {
+      answers: { p1: { livedApartLastSixMonths: true, paidHalfOfHome: true, spouseNonresidentAlien: false, spouseItemizes: false, qualifyingChildOfOther: "no" } },
+    });
+    input.family = {
+      maritalStatus: "married",
+      filingStatus: "separate",
+      dependants: [{
+        id: "d1", name: "Kim Moreno", birthDate: "2010-03-03",
+        answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false },
+      }],
+    };
+    expect(["US.marriedHoh", "MA.hoh", "MA.separate", "MA1.2a"].map((id) => value(input, id))).toEqual(["1", "1", "0", "6800"]);
+    expect(["MA.cb", "MACB.17", "MA1.44"].map((id) => value(input, id))).toEqual(["0", "0", "0"]);
+    const person = new Evaluation(rules, input).result().people[0]!;
+    expect(person.questions.filter((id) => id === "maHome" || id.startsWith("maCb"))).toEqual([]);
   });
 
   it("counts the age 65 exemption from December 31, not the federal day before the birthday", () => {

@@ -1474,7 +1474,7 @@ export const usTaxBasics: DocTopic = {
             A 4% surtax applies to taxable income over $1,107,750 for 2026, on any return. No Tax Status and the Limited Income Credit lower
             the tax at low incomes; the earned income credit (40% of the federal one), the Child and Family Tax Credit ($440 for each
             dependent under 13, 65 or older, or disabled who lives with you, not filing separately) and the senior circuit breaker credit (up to $2,890, for real estate tax or rent at
-            65 or older) are refundable. Every resident files Schedule HC about their health coverage.
+            65 or older, and for a married person only on a joint return) are refundable. Every resident files Schedule HC about their health coverage.
           </p>
           <InApp>
             For 2026, for a full-year Massachusetts resident, Taxi prepares Form 1 with the federal return: wages, pensions, IRA

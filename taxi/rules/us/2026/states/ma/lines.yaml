@@ -492,15 +492,20 @@ lines:
     formula: "round(line.MA1.43b * param.maEicRate, 0)"
     source: "M.G.L. c. 62 §6(h); Instructions (draft 2026), pp. 16 and 17, line 43: 40% of the federal credit"
   # Schedule CB, the senior circuit breaker credit (M.G.L. c. 62 §6(k); TIR 26-6; Instructions (draft 2026), pp. 31
-  # and 32), for one Massachusetts principal residence, owned or rented (Taxi Lead on SUG-9737 Q4).
+  # and 32), for one Massachusetts principal residence, owned or rented (Taxi Lead on SUG-9737 Q4). A married person
+  # gets it only on a joint return (§6(k)(5)), so not as head of household either: living apart, which makes someone
+  # unmarried for the federal head of household status, doesn't end a marriage under §1(g), where a decree of divorce or
+  # separate maintenance does (Taxi Lead's checklist on SUG-11002, item 1). The Child and Family Tax Credit (§6(x)) and
+  # No Tax Status (§5) allow that head of household.
   MA.cb:
     label: The senior circuit breaker credit could apply (1 for yes)
     formula: >-
-      if(line.MA.files == 1 and line.MA1.2cn > 0 and line.MA.separate == 0 and line.US.claimable == 0,
-      if(answer.maHome == "own" or answer.maHome == "rent", 1, 0), 0)
+      if(line.MA.files == 1 and line.MA1.2cn > 0 and line.MA.separate == 0 and line.US.marriedHoh == 0
+      and line.US.claimable == 0, if(answer.maHome == "own" or answer.maHome == "rent", 1, 0), 0)
     source: >-
-      Instructions (draft 2026), p. 31: 65 or older before January 1, {nextYear}, not married filing separately, not a
-      dependent, owning or renting a Massachusetts principal residence
+      Instructions (draft 2026), p. 31: 65 or older before January 1, {nextYear}, not a dependent, owning or renting a
+      Massachusetts principal residence; "No credit is allowed for a married taxpayer unless a joint return is filed"
+      (M.G.L. c. 62 §6(k)(5))
   MA.cbOwn:
     label: The circuit breaker is a homeowner's (1 for yes)
     formula: 'if(line.MA.cb == 1, if(answer.maHome == "own", 1, 0), 0)'

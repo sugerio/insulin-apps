@@ -575,7 +575,7 @@ form, filled in by software, needs that approval.
   joint, $1,000 for each dependent, $700 at 65 or older, $2,200 for blindness). A 4% surtax applies to taxable income
   over $1,107,750 for 2026, on any return. No Tax Status and the Limited Income Credit lower the tax at low incomes; the
   earned income credit (40% of the federal one), the Child and Family Tax Credit ($440 for each dependent under 13, 65
-  or older, or disabled who lives with you, not filing separately) and the senior circuit breaker credit (up to $2,890) are refundable. Every resident files
+  or older, or disabled who lives with you, not filing separately) and the senior circuit breaker credit (up to $2,890, and for a married person only on a joint return) are refundable. Every resident files
   Schedule HC about their health coverage.
   In Taxi, for 2026, a full-year resident gets Form 1 with the federal return: wages, pensions, IRA distributions,
   interest, dividends, short- and long-term capital gains and a business, the rental, commuter, 529, HSA, student loan

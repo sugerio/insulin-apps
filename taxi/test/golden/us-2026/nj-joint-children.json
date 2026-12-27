@@ -49,7 +49,8 @@
 "paidOwnSupport":false,
 "filedJointReturn":false,
 "citizenOrResident":true,
-"releasedToOther":false
+"releasedToOther":false,
+"njCollegeStudent":false
 }
 }
 ],

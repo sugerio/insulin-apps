@@ -1408,7 +1408,7 @@ export const usTaxBasics: DocTopic = {
             everywhere: wages (box 16 of a W-2, with tips, overtime and contributions to retirement plans other than a 401(k)), interest
             (other states' bond interest too, not U.S. bonds'), dividends, business profits, gains on sales with capital gain distributions,
             and pensions and IRA withdrawals, less the contributions New Jersey already taxed. A loss in one category reduces no other, and
-            nothing carries over. Social security isn't taxed. There is no standard deduction or itemizing: New Jersey has exemptions ($1,000
+            none carries over but a business loss, on Schedule NJ-BUS-2. Social security isn't taxed. There is no standard deduction or itemizing: New Jersey has exemptions ($1,000
             each, more for veterans and dependents), its own medical expense deduction, a property tax deduction or credit for homeowners and
             tenants, and college deductions, and people 62 or older can exclude pensions and other retirement income while their income is
             $150,000 or less. The tax is graduated, from 1.4% to 10.75%, and none is due at or under the filing threshold ($10,000, or

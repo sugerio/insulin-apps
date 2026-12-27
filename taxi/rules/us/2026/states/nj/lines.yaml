@@ -44,12 +44,12 @@ lines:
     label: Another dependent on line 11 (1 for yes)
     formula: "if(line.DEP.dependent == 1 and line.DEP.hasTin == 1, if(line.DEP.qualifyingChild == 1, 0, 1), 0)"
     source: "[I-26] p.7, Line 11: each other dependent who qualifies as your dependent for federal income tax purposes"
-  # Asked of a dependent of 18 to 21: line 12 is for those under 22, and full-time college starts at 18.
+  # Asked of a dependent under 22 who is 14 or older, as Taxi asks a dependent's college expenses federally.
   NJ.depCollege:
     each: dependant
     label: A dependent attending college, on line 12 (1 for yes)
     formula: >-
-      if(line.NJ.depChild + line.NJ.depOther == 1 and dependant.age >= 18 and dependant.age < param.njCollegeAge,
+      if(line.NJ.depChild + line.NJ.depOther == 1 and dependant.age >= 14 and dependant.age < param.njCollegeAge,
       if(dependant.answer.njCollegeStudent, 1, 0), 0)
     source: >-
       [I-26] p.7, Line 12: a dependent on line 10 or 11, under 22 on the last day of the tax year, a full-time student at

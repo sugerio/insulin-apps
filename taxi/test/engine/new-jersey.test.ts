@@ -83,13 +83,14 @@ describe("New Jersey's 2026 NJ-1040", () => {
     );
   });
 
-  it("counts college only for a dependent 18 to 21, and asks the exempt part of dividends only with dividends", () => {
-    // The 19-year-old full-time student of nj-college-student counts on line 12; the 17-year-old of nj-joint-children
-    // doesn't, whatever the answer.
+  it("asks about college of a dependent 14 to 21, and the exempt part of dividends only with dividends", () => {
+    // The 19-year-old full-time student of nj-college-student counts on line 12; so would the 17-year-old of
+    // nj-joint-children, at college, but not the 12-year-old, who isn't asked.
     expect(line(golden("nj-college-student"), "NJ1040.12")).toBe("1000");
-    const younger = golden("nj-joint-children");
-    for (const dependant of younger.family.dependants) dependant.answers = { ...dependant.answers, njCollegeStudent: true };
-    expect(line(younger, "NJ1040.12")).toBe("0");
+    const family = golden("nj-joint-children");
+    expect(new Evaluation(rules, family).result().people[0]!.missing.map((each) => each.question)).toEqual([]);
+    for (const dependant of family.family.dependants) dependant.answers = { ...dependant.answers, njCollegeStudent: true };
+    expect(line(family, "NJ1040.12")).toBe("1000");
     const asked = (input: EngineInput) => new Evaluation(rules, input).result().people[0]!.questions;
     expect(asked(golden("nj-single"))).not.toContain("njExemptDividends");
     expect(asked(golden("nj-dividends-distributions"))).toContain("njExemptDividends");
@@ -104,6 +105,9 @@ describe("New Jersey's 2026 NJ-1040", () => {
   });
 
   it("gives the Child Tax Credit for a child with an SSN or an ITIN, not an ATIN, and none filing separately", () => {
+    // Married filing separately, no Child Tax Credit for a child; filing jointly, $250 at nj-care-joint-ctc-80000's $80,000.
+    expect(line(golden("nj-separate"), "NJ.childTaxCredit")).toBe("0");
+    expect(line(golden("nj-care-joint-ctc-80000"), "NJ.childTaxCredit")).toBe("250");
     // nj-low-income-eitc-ctc: a child of 5, line 42 blank, so $1,250; the exemption needs an SSN, an ITIN or an ATIN.
     const withNumber = (tin: string) => {
       const input = golden("nj-low-income-eitc-ctc");
@@ -180,6 +184,10 @@ describe("New Jersey's 2026 NJ-1040", () => {
 
     it("no month without coverage at or under the filing threshold, nor for someone another can claim", () => {
       expect(unhandled(changed("nj-threshold-single-at", { answers: { p1: { njHealthCoverage: false } } }))).toEqual([]);
+      const claimable = changed("nj-single", { answers: { p1: { canBeClaimed: true, njHealthCoverage: false } } });
+      expect(line(claimable, "NJ.required")).toBe("1");
+      expect(unhandled(claimable).filter((text) => text.includes("shared responsibility payment"))).toEqual([]);
+      expect(questions(claimable)).not.toContain("njHealthCoverage");
     });
   });
 

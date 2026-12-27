@@ -740,11 +740,17 @@ questions:
     decision: true
     best: true
   # A husband and wife both required to file New York returns itemize only if both elect (Tax Law 615(b)(1)), filing
-  # status aside: a head of household married to a nonresident alien too. A head of household considered unmarried
-  # under IRC 7703(b) (US.livingApart), and their spouse, are outside it: each takes the larger (Chengjun Yuan,
-  # SUG-10883). Asked of a married head of household whose spouse's return isn't in this year and who isn't considered
-  # unmarried under 7703(b), only when IT-196 is more than the standard deduction (NYS.itemizes), with no default: the
-  # New York lines it changes wait for it. Only the choice is stored about the spouse.
+  # status aside: a head of household married to a nonresident alien too, and whatever the federal returns do (615(a)).
+  # A head of household considered unmarried under IRC 7703(b) (US.livingApart), and their spouse, are outside it: each
+  # takes the larger (Chengjun Yuan, SUG-10883). Asked of a married filer not filing jointly whose spouse's New York
+  # return isn't prepared here: the spouse's return isn't in this year (filing separately, or a married head of
+  # household), or it is but the spouse doesn't live in New York (this app prepares no Form IT-203, which 651(a)(3)
+  # requires of some nonresidents and part-year residents), and neither of them is considered unmarried under 7703(b)
+  # (Chengjun Yuan's answer on SUG-10583, card 6628f1ef). Only when IT-196 is more than the standard deduction
+  # (NYS.itemizes), with no default: the New York lines it changes wait for it. Its last answer is a spouse whose own
+  # return, not here, is a head of household's considered unmarried under 7703(b), which this app can't see; it counts
+  # for New York only, and changes no federal answer or line. No option can be offered on one branch only, so it is
+  # offered wherever the question is asked, with help saying when it applies. Only the choice is stored about the spouse.
   nySpouseNyReturn:
     type: choice
     module: deductions
@@ -761,14 +767,22 @@ questions:
       income from New York sources and a New York adjusted gross income more than their New York standard deduction, or
       owe that separate tax (the Instructions for Form IT-203, "Who must file"). Living outside the United States or
       being a nonresident alien doesn't settle it by itself. Asked only when your New York itemized deductions are more
-      than the New York standard deduction and your spouse's return isn't prepared here, and not of a head of household
+      than the New York standard deduction and your spouse's New York return isn't prepared here: this app doesn't
+      prepare Form IT-203, the return of a spouse who was a nonresident or a part-year resident. A head of household
       considered unmarried under IRC 7703(b) (they lived apart from their spouse for the last 6 months of {year} and
-      paid over half the cost of the home their child lived in): neither of you is bound by the rule then.
-    options: [no, itemizes, standard]
+      paid over half the cost of the home their child lived in for more than half of it) and their spouse aren't bound
+      by the rule: this isn't asked when your answers, or your spouse's return here, already show that one of you is.
+      Choose the last answer when your spouse, whose return isn't prepared here, files as such a head of household; a
+      head of household only because their spouse was a nonresident alien doesn't count. Your answer is for New York
+      only: it changes nothing on your federal return.
+    options: [no, itemizes, standard, headOfHousehold]
     optionLabels:
       no: "No"
       itemizes: Yes, and they itemize on it
       standard: Yes, and they take the New York standard deduction
+      headOfHousehold: >-
+        My spouse files as head of household, considered unmarried under IRC 7703(b) (we lived apart for the last 6
+        months of {year})
   livedInNewYorkAllYear:
     type: boolean
     module: about
@@ -930,15 +944,19 @@ questions:
     ask: Care expenses you paid for children under 4 (no longer used)
     help: >-
       Taxi no longer asks this: Form IT-216, line 23 is the total of line 3's amounts for the children under 4.
+  # Who paid (SUG-10883, found in passing): filing jointly the two of you are one taxpayer, so what either spouse paid
+  # for your courses counts (Tax Law 606(t)(2)(A)); filing separately, only what you paid (IT-272-I, Spouses filing
+  # separately), and what you paid for your spouse's courses is nySpouseTuition.
   nyTuition:
     type: money
     module: credits
-    ask: Undergraduate tuition you paid for your own courses in {year}
+    ask: Undergraduate tuition paid for your own courses in {year}, by you or, on a joint return, by your spouse
     help: >-
       Tuition only (not fees, books, room or board) for undergraduate courses at a college or university, or a business,
       trade, technical or other occupational school, in or outside New York, approved by New York's Board of Regents or
       an accrediting agency they accept, that offers a course of study leading to a post-secondary degree, certificate
-      or diploma. Subtract scholarships, grants and other financial aid, what an employer reimbursed, and refunds of
+      or diploma. On a joint return, count what either of you paid for your courses; filing separately, only what you
+      paid. Subtract scholarships, grants and other financial aid, what an employer reimbursed, and refunds of
       tuition, with any of these you know you'll get after you file. Student and other loans, and grants that must be
       repaid, aren't financial aid: tuition paid with them counts. It gives the New York college tuition credit (Form
       IT-272). Enter 0 for graduate courses.
@@ -1190,23 +1208,25 @@ lines:
     label: The New York return itemizes (1 for yes)
     formula: >-
       if(line.US.separate == 0 and line.US.marriedHoh == 0, if(line.IT196.49 > line.NYS.standard, 1, 0),
-      if(family.partnerInYear,
-      if(spouse.person.province == "NY" and line.US.livingApart == 0 and spouse.line.US.livingApart == 0,
+      if(family.partnerInYear and spouse.person.province == "NY" and line.US.livingApart == 0
+      and spouse.line.US.livingApart == 0,
       if(answer.nyItemizeTogether == "itemize", 1, if(answer.nyItemizeTogether == "standard", 0,
       if(line.IT196.49 + spouse.line.IT196.49 > line.NYS.standard + spouse.line.NYS.standard, 1, 0))),
-      if(line.IT196.49 > line.NYS.standard, 1, 0)),
-      if(line.US.separate == 1, line.US.itemizes, if(line.IT196.49 > line.NYS.standard,
-      if(line.US.livingApart == 1, 1, if(answer.nySpouseNyReturn == "standard", 0, 1)), 0))))
+      if(line.IT196.49 > line.NYS.standard,
+      if(line.US.livingApart == 1 or (family.partnerInYear and spouse.line.US.livingApart == 1), 1,
+      if(answer.nySpouseNyReturn == "standard", 0, 1)), 0)))
     source: >-
-      Instructions, line 34: the larger of the standard deduction and Form IT-196, whatever the federal return does;
-      married and not filing jointly (filing separately, or as a married head of household), a husband and wife both
-      required to file New York returns may itemize only if both elect (Tax Law 615(b)(1); IT-196-I, page 1): with both
-      returns here, both itemize or neither does, whichever costs the two of you less (nyItemizeTogether, the app's
-      choice; until that can be worked out, whichever deducts more together); a spouse with no New York return doesn't
-      count; with only yours here, a separate return takes the federal return's choice, and a head of household whose
-      IT-196 is larger itemizes unless the spouse is required to file a New York return and takes its standard
-      deduction (nySpouseNyReturn). A head of household considered unmarried under IRC 7703(b) (US.livingApart), and
-      their spouse, are outside 615(b)(1): each takes the larger (Chengjun Yuan's answer, SUG-10883)
+      Instructions, line 34: the larger of the standard deduction and Form IT-196, whatever the federal return does
+      (Tax Law 615(a); IT-196-I, page 1); married and not filing jointly (filing separately, or as a married head of
+      household), a husband and wife both required to file New York returns may itemize only if both elect (615(b)(1)),
+      651(a)(3) making a nonresident's or a part-year resident's Form IT-203 such a return: with both returns here and
+      both in New York, both itemize or neither does, whichever costs the two of you less (nyItemizeTogether, the app's
+      choice; until that can be worked out, whichever deducts more together); with the spouse's New York return not
+      prepared here (their return not in this year, or the spouse not living in New York), a return whose IT-196 is
+      larger itemizes unless the spouse is required to file a New York return and takes its standard deduction
+      (nySpouseNyReturn). A head of household considered unmarried under IRC 7703(b) (US.livingApart, or the answer
+      that the spouse whose return isn't here is one), and their spouse, are outside 615(b)(1): each takes the larger
+      (Chengjun Yuan's answers, SUG-10883 and SUG-10583, card 6628f1ef)
   IT201.34:
     label: Standard or itemized deduction
     formula: "if(line.NYS.itemizes == 1, line.IT196.49, line.NYS.standard)"

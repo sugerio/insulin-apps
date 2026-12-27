@@ -539,10 +539,12 @@ describe("the 2025 New York return", () => {
     // IT-196: both itemize in New York.
     const propertyTax = newYorker({ wages: "100000", married: true, spouseWages: "60000", answers: { ...items, itemRealEstateTax: "25000" }, spouseAnswers: items });
     expect(deductions(propertyTax)).toEqual([["15750", "25000"], ["15750", "0"]]);
-    // A spouse living in New Jersey files no New York return: the larger of your own.
-    const apart = newYorker({ wages: "100000", married: true, spouseWages: "60000", spouseState: "NJ", answers: { ...items, itemRealEstateTax: "25000" }, spouseAnswers: items });
+    // A spouse living in New Jersey: Taxi prepares no New York return for them, so it asks whether they are required to
+    // file one (Form IT-203, Tax Law 651(a)(3); SUG-11053). Not required: the larger of your own.
+    const apart = newYorker({ wages: "100000", married: true, spouseWages: "60000", spouseState: "NJ", answers: { ...items, itemRealEstateTax: "25000", nySpouseNyReturn: "no" }, spouseAnswers: items });
     const evaluation = new Evaluation(rules, apart);
     expect(evaluation.line("p1", "IT201.34").value?.toString()).toBe("25000");
+    expect(evaluation.result().people[0]!.questions).toContain("nySpouseNyReturn");
     expect(evaluation.result().people[1]!.questions).not.toContain("nyLocality");
   });
 

@@ -110,6 +110,9 @@ describe("North Carolina's 2026 Form D-400", () => {
     expect(asked(golden("nc-senior-blind"))).toContain("ncBondInterest");
     // The spouse with an IRA and no pension isn't asked about pensions.
     expect(asked(golden("nc-retirees-joint"), "p2")).not.toContain("ncBaileyRetirement");
+    // Only what federal AGI holds is deducted: each asks for the taxable amount (box 2a), never box 1's gross, which is
+    // more with after-tax contributions and which R-NC6 can't catch beside another taxable pension.
+    for (const id of ["ncBaileyRetirement", "ncUniformedRetirement"]) expect(rules.questions.get(id)!.help).toContain("taxable amount (box 2a");
   });
 
   it("gives no standard deduction to a spouse filing separately whose spouse, not in this year, itemizes, federally or in North Carolina", () => {
@@ -147,7 +150,7 @@ describe("North Carolina's 2026 Form D-400", () => {
     expect(toAdd(golden("nc-single-wages-interest"))).not.toContain(D422);
   });
 
-  it("says the D-400 isn't required at or under the standard deduction, with no business and no sales", () => {
+  it("says the D-400 isn't required at or under the standard deduction, with no business, no sales and no capital loss carried over", () => {
     const NOT_REQUIRED = "North Carolina's filing requirement doesn't ask you to file Form D-400 for 2026: Taxi prepared it all the same. File it to get back North Carolina tax withheld, or a refundable North Carolina credit, on it";
     const notes = (input: EngineInput) => notesOf(rules, new Evaluation(rules, input), "p1", "finish");
     // $14,000 of wages is over the $12,750 standard deduction a dependant gets in full.
@@ -161,6 +164,14 @@ describe("North Carolina's 2026 Form D-400", () => {
     const business = changed("nc-freelancer-single", { slips: [{ ...nec[0]!, boxes: { "1A": "9000", "4": "0", "5": "100", "6": "NC", "7": "9000" } }], answers: { p1: { ncEstimatedPayments: "0" } } });
     expect(Number(line(business, "F1040.9"))).toBeLessThan(12750);
     expect(line(business, "NC.required")).toBe("1");
+    // So is a capital loss carried over, with no 1099-B: gross income counts the gains before it ($2,000 of dividends and
+    // $15,000 of capital gain distributions), total income after it ($17,000 less a $10,000 carryover).
+    const carried = changed("nc-single-wages-interest", {
+      answers: { p1: { hasWages: false, hasInterest: false, hasDividends: true, hasLossCarryover: true, shortLossCarryover: "0", longLossCarryover: "10000" } },
+      slips: [{ id: "p1-div-0", person: "p1", type: "DIV", issuer: "Example Fund Co", boxes: { "1A": "2000", "2A": "15000" } }],
+    });
+    expect(line(carried, "F1040.9")).toBe("7000");
+    expect(line(carried, "NC.required")).toBe("1");
   });
 });
 

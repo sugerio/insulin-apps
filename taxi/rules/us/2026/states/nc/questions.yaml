@@ -23,8 +23,8 @@ questions:
       Benefits from the North Carolina Teachers' and State Employees', Local Governmental Employees', Consolidated
       Judicial or Legislative Retirement System, the State's 401(k) or 457 plan if you contributed before August 12,
       1989, or a federal retirement system, with 5 years of service by August 12, 1989. Not a local government's 457 or
-      403(b) plan, nor another state's system. North Carolina doesn't tax them (Schedule S, line 20). Enter the amount on
-      your Forms 1099-R, or 0.
+      403(b) plan, nor another state's system. North Carolina doesn't tax them (Schedule S, line 20). Enter the taxable
+      amount (box 2a) of those Forms 1099-R, not box 1, or 0.
   ncUniformedRetirement:
     type: money
     module: income
@@ -34,7 +34,7 @@ questions:
       Retired pay after 20 years or more in the Army, Navy, Air Force, Marine Corps, Space Force, Coast Guard, the
       commissioned corps of the Public Health Service or NOAA, or after a medical retirement, and Survivor Benefit Plan
       payments as such a retiree's beneficiary; not severance pay. North Carolina doesn't tax it (Schedule S, line 21).
-      Enter 0 if none.
+      Enter the taxable amount (box 2a) of its Form 1099-R, not box 1, or 0 if none.
   ncEstimatedPayments:
     type: money
     module: credits

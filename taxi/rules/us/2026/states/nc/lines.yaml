@@ -26,13 +26,14 @@ lines:
     formula: "if(line.US.separate == 0, 0, if(family.partnerInYear, if(spouse.line.NC.files == 1, 1, 0), 0))"
   # The filing requirement (SUG-7128 §1): federal gross income more than the standard deduction for the filing status
   # ($0 married filing separately when the spouse itemizes). Taxi has no federal gross income line: federal total income
-  # (Form 1040 line 9) stands in for it, which is never less than gross income but with a business or sales, where gross
-  # income counts receipts or gains before the expenses and losses; a return with either is taken as required.
+  # (Form 1040 line 9) stands in for it, which is never less than gross income but with a business, sales or a capital
+  # loss carried over, where gross income counts receipts or gains before the expenses and losses; a return with any of
+  # them is taken as required.
   NC.required:
     label: North Carolina requires this return (1 for yes)
     formula: >-
       if(line.NC.return == 0, 0, if(line.F1040.9 > if(line.NC.itemizes == 1 and line.NC.couple == 1, 0, line.NC.standard)
-      or answer.hasSelfEmployment or line.F1040.7a < 0 or count(B.box1D) > 0
+      or answer.hasSelfEmployment or line.F1040.7a < 0 or count(B.box1D) > 0 or line.SD.6 + line.SD.14 > 0
       or (line.NC.joint == 1 and (spouse.answer.hasSelfEmployment or count(spouse.B.box1D) > 0)), 1, 0))
     source: >-
       GS 105-153.8(a)(1); D-401 (2025), p. 6, Filing Requirements Chart: federal gross income more than $12,750 single,

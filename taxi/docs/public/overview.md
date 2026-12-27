@@ -37,10 +37,10 @@ Each return has seven steps:
    When the return is finished, download its forms: the CRA's T1 and provincial form with your amounts filled in, and
    a worksheet that shows how each amount was worked out. For a resident of Quebec, Taxi doesn't fill in Revenu
    Québec's forms: the download lists what to write on each line of the TP-1 and its schedules, to copy by hand onto
-   Revenu Québec's own forms, or you file the TP-1 with software Revenu Québec has authorized. Taxi will do the same
-   for North Carolina's, Massachusetts's and Minnesota's 2026 returns when it prepares them: a list of each entry, to
-   type into the agency's own fill-in forms, until each agency says whether its rules for tax software let Taxi fill in
-   its forms. You then print, sign and mail the agency's forms, not the list.
+   Revenu Québec's own forms, or you file the TP-1 with software Revenu Québec has authorized. Taxi does the same for
+   North Carolina's and Massachusetts's 2026 returns, and will for Minnesota's when it prepares it: once the agency's
+   forms are out, a list of each entry, to type into the agency's own fill-in forms, until each agency says whether its
+   rules for tax software let Taxi fill in its forms. You then print, sign and mail the agency's forms, not the list.
 
 A step that isn't done says at its top what is left. In Income, Deductions and Credits, add what you have; what you
 don't add counts as none. Some items are groups: add self-employment, for example, and its card asks the kind of

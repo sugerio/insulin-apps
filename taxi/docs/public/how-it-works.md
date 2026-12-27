@@ -391,8 +391,8 @@ Finish and the worksheet name them as not out, and the download has no list for 
 
 ## North Carolina's, Massachusetts's and Minnesota's forms: a list to type in
 
-Taxi will do the same for North Carolina's, Massachusetts's and Minnesota's 2026 returns when it prepares them. The
-North Carolina, Massachusetts and Minnesota Departments of Revenue each have rules for tax software that may reach
+Taxi does the same for North Carolina's and Massachusetts's 2026 returns, and will for Minnesota's when it prepares
+it. The North Carolina, Massachusetts and Minnesota Departments of Revenue each have rules for tax software that may reach
 Taxi, or say they may reject a return that software produced, and none has said yet whether its own fill-in forms,
 filled in by Taxi, are allowed. Until each says so, Taxi doesn't fill in that agency's forms: the download holds, after
 the IRS's forms and before the worksheet, a list of what goes on each of them, to type into the agency's own fill-in
@@ -407,7 +407,9 @@ forms:
 
 Type each row into the agency's fill-in form, and the entries the list doesn't have (the social security numbers, your
 address and the others the worksheet names): some of these forms say not to write anything on them by hand. Then print
-the forms as the agency's printing instructions say, sign them and mail them to the agency, not the list.
+the forms as the agency's printing instructions say, sign them and mail them to the agency, not the list. North
+Carolina's and Massachusetts's 2026 forms aren't out yet: until they are, Finish and the worksheet name them as not
+out, and the download has no list for them.
 
 ## How saves stay consistent
 

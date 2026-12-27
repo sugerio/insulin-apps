@@ -157,15 +157,16 @@ brings nothing over and says why.
 This part is about the United States. A U.S. citizen or resident files Form 1040 for each calendar year with the IRS
 (the Internal Revenue Service). It reports income, takes deductions and credits, and works out the federal tax. Each
 state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York (for
-2026, of Virginia, Ohio, Pennsylvania, Georgia or Illinois too), and prints them on the IRS's and the state's own forms. California's
-Franchise Tax Board and New York's Department of Taxation and Finance haven't confirmed whether a return printed this
-way (their own forms, filled in by Taxi) needs their approval: Finish and the worksheet say so. The Virginia Department
-of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue and the Georgia Department of
-Revenue haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say
-so once every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the six agencies
-approves returns or forms that software prints for it (Ohio's and Georgia's, paper returns with a 2D barcode, which
-Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For 2026 Taxi
-prepares North Carolina's Form D-400 and Massachusetts's Form 1 too, without filling in the North Carolina and
+2026, of Virginia, Ohio, Pennsylvania, Georgia, Illinois, New Jersey or Colorado too), and prints them on the IRS's and
+the state's own forms. California's Franchise Tax Board and New York's Department of Taxation and Finance haven't
+confirmed whether a return printed this way (their own forms, filled in by Taxi) needs their approval: Finish and the
+worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of
+Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation and the Colorado Department of Revenue
+haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say so once
+every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the eight agencies
+approves returns or forms that software prints for it (Ohio's, Georgia's and Colorado's, paper returns with a 2D
+barcode, which Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For
+2026 Taxi prepares North Carolina's Form D-400 and Massachusetts's Form 1 too, without filling in the North Carolina and
 Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Massachusetts's Form 1, below).
 
 - **The deadline.** The return and any tax you owe are due on April 15 of the year after the tax year, the regular due
@@ -572,6 +573,32 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   about the territories' bonds has that question left to answer on Income, and Finish waits for it. Taxi tells you
   about, but doesn't prepare, the local earned income tax return and Philadelphia's Wage, School Income and Net Profits
   Taxes. Until the 2026 PA-40 is out (expected from late January 2027), Finish names it as not out yet.
+- **New Jersey's NJ-1040.**
+  New Jersey doesn't start from the federal return either. Its NJ-1040 taxes the categories of income its law defines,
+  from everywhere: wages (box 16 of a W-2, with tips, overtime and contributions to retirement plans other than a
+  401(k)), interest (other states' bond interest too, but not U.S. bonds' or those of the U.S. territories that federal
+  law exempts, such as Puerto Rico's and Guam's), dividends, business profits, gains on sales with
+  capital gain distributions, and pensions and IRA withdrawals, less the contributions New Jersey already taxed. A loss
+  in one category reduces no other, and none carries over but a business loss, on Schedule NJ-BUS-2. Social security isn't taxed. There is no standard
+  deduction or itemizing: New Jersey has exemptions ($1,000 each, more for veterans and dependents), its own medical
+  expense deduction, a property tax deduction or credit for homeowners and tenants, and college deductions, and people
+  62 or older can exclude pensions and other retirement income while their income is $150,000 or less. The tax is
+  graduated, from 1.4% to 10.75%, and none is due at or under the filing threshold ($10,000, or $20,000 filing jointly or
+  as head of household). Its earned income tax credit is 40% of the federal credit, its child and dependent care credit
+  a share of the federal credit, and its Child Tax Credit, for each child 5 or younger, $250 to $1,250 for 2026.
+  In Taxi, for 2026, a full-year resident gets the NJ-1040 with the federal return: New Jersey's own income categories,
+  the pension and retirement income exclusions, the exemptions, medical expenses, the property tax deduction or credit,
+  the college deductions, and the earned income tax credit, the child and dependent care credit and the Child Tax
+  Credit, printed on the Division of Taxation's own forms. It doesn't prepare part-year or nonresident returns, the
+  credit for tax paid to another state (such as New York), the shared responsibility payment for months without health
+  coverage, or New Jersey's rarer deductions and credits, and says so. Two returns wait for New Jersey to say how it
+  treats them: one whose HSA earned interest, dividends or gains, and one whose federal Schedule 3-A pays back part of
+  the earned income credit; Taxi doesn't prepare either yet. Nor does it prepare two returns of a married person filing
+  apart from their spouse that New Jersey's instructions leave open: one whose federal earned income credit comes from a
+  separation agreement without six months apart, and a married head of household's property tax deduction or credit
+  for a home kept with the spouse. Spouses filing apart share the college deductions' limits, so Taxi asks whether a
+  spouse whose return it doesn't prepare takes them too. Taxi tells you about, but doesn't prepare, the ANCHOR and
+  Stay NJ property tax relief applications, which are filed separately.
 - **North Carolina's Form D-400.**
   A full-year North Carolina resident files Form D-400 with the North Carolina Department of Revenue by April 15 when
   their federal gross income is more than North Carolina's standard deduction ($12,750 single or married filing
@@ -628,6 +655,30 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   separate return when you lived with your spouse and prepare only yours. Taxi doesn't fill in the Department's forms.
   Until the Massachusetts Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from mass.gov, then print, sign and mail those forms, not Taxi's list. Until the Department publishes its final 2026 forms (expected in mid to late January 2027), Finish names Form 1
   as not out yet.
+- **Colorado's Form DR 0104 (2026).**
+  A full-year Colorado resident files Form DR 0104 with the Colorado Department of Revenue when they must file a federal
+  return or owe Colorado tax, by the same April 15 deadline. Colorado starts from federal taxable income, entered as a
+  negative amount if it is one, adds back what it doesn't allow, subtracts what it exempts, and taxes the rest at one
+  rate (4.4% for 2026). For 2026 it adds back the federal overtime deduction (not the tips deduction), the state income
+  tax someone who itemizes deducted, and, at federal AGI over $300,000, all but $1,000 ($2,000 filing jointly) of the
+  standard or itemized deduction. It subtracts interest on U.S. obligations, contributions to a CollegeInvest 529
+  account, charitable gifts for someone who doesn't itemize, and from 55 social security and pensions: at 65 or older
+  all taxable social security and up to $24,000 of pensions and IRA distributions less it; from 55 to 64, up to $20,000
+  of both (all taxable social security at AGI of $75,000 or less, $95,000 filing jointly). Its child tax credit (up to
+  $1,200 for each child under 6), child care credit (70% of the federal credit before its tax limit, at AGI of $60,000
+  or less) and earned income credit (25% of the federal credit, also for ITIN filers and some workers under 25) are
+  paid out beyond the tax. Denver, Glendale, Greenwood Village and Sheridan charge an occupational privilege tax for each month someone
+  works in the city, withheld from an employee's pay and paid to the city by the self-employed: it isn't part of the
+  Colorado return.
+  In Taxi, for 2026, a full-year Colorado resident gets Form DR 0104 with its subtractions schedule (DR 0104AD), its
+  credit schedule (DR 0104CR) and the child tax credit (DR 0104CN), child care credit (DR 0347) and ITIN earned income
+  credit (DR 0104TN) forms. It doesn't prepare a part-year or nonresident return (DR 0104PN), the credit for tax paid
+  to another state, retirement income Colorado subtracts on its own terms (military retirement pay before 55, railroad
+  retirement, a PERA or DPS pension from 1984 to 1986 contributions, disability pay, or a pension or social security
+  received as a survivor before 55), other Colorado additions, subtractions or credits, Colorado's alternative minimum tax, or a return
+  Colorado requires to be filed electronically (more than five dependants, or CollegeInvest contributions for more than
+  one beneficiary), and says so. Taxi tells you about, but doesn't prepare, the cities' occupational privilege taxes
+  when you're self-employed. Until the 2026 DR 0104 is out (from January 2027), Finish names it as not out yet.
 - **Community property.**
   In Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington and Wisconsin, income a married
   couple, or registered domestic partners with a home in California, Nevada or Washington, has while their permanent
@@ -784,12 +835,13 @@ can bill you.
 
 In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's
 Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form
-D-400, Massachusetts's Form 1 and Illinois's Form IL-1040 for their residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out yet, and Taxi prints only
-Virginia's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
+D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040 and Colorado's Form DR 0104 for their
+residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
+yet, and Taxi prints only Virginia's and New Jersey's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
 California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the
-Pennsylvania, Georgia, North Carolina, Massachusetts and Illinois Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
+Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois and Colorado Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
-1040, line 27a, 28 or 29), and New York's Form IT-225 when it subtracts qualified tips (Form IT-201, line 31). The download is the worksheet alone, with Virginia's forms for a Virginia return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
+1040, line 27a, 28 or 29), and New York's Form IT-225 when it subtracts qualified tips (Form IT-201, line 31). The download is the worksheet alone, with Virginia's forms for a Virginia return and New Jersey's for a New Jersey return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says
 so. Taxi asks Schedule 3-A's two questions in the IRS's words on **Credits**, only when line 6 is more than 0: "Do
 you want to receive your federal public benefit?" and, after a Yes, "Are you or your spouse a U.S. citizen, U.S.

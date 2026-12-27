@@ -753,7 +753,16 @@ For a person who lived in California all year, Taxi also prepares Form 540, from
   October 15 of the next year (an amended Form 540 with Schedule X), or to wait to file. An expired ITIN renewed with
   the return counts, which is Taxi's reading of FTB's instructions, and Finish says by when the IRS must renew it. A baby
   born and died in the year who never got a number still counts, but Taxi can't count them yet. Part III of FTB 3514
-  lists up to three qualifying children, the youngest first, as a child under 6 must be listed there.
+  lists up to three qualifying children, the youngest first, as a child under 6 must be listed there. As for the federal
+  credit, a brother, sister or other relative is a qualifying child only when younger than you (or your spouse, filing
+  jointly), unless permanently and totally disabled, and someone who can be claimed as a dependent gets the California
+  earned income tax credit with a qualifying child (and the Young Child Tax Credit with one under 6). Without a
+  qualifying child they get none of the three credits, even when the person who can claim them files only to get back
+  tax withheld, which the federal credit allows; filing jointly, a couple someone can claim isn't stopped, though the
+  federal credit stops them. Someone else's qualifying
+  child (a parent's, say) gets none of the three, with a child of their own or without, unless that person needn't file
+  and files none, or one only to get back tax withheld: Personal info asks it wherever California's credits depend on
+  it, from 18 without a child too, and never filing jointly.
 - The renter's credit: $60, or $120 jointly or as head of household, under an income limit, for rent on your main home
   in California, or on the land under a mobile home you own there, for at least half the year. There is none if you or
   your spouse had the homeowner's property tax exemption at any time in the year, with one exception: you lived apart
@@ -834,6 +843,14 @@ Tax Credit, and to give the three credits of FTB 3514 to someone with no social 
 for), or whose spouse filing jointly had none. If you printed such a return, open it and print it again: lines 20, 28
 and 39 of form FTB 3514, and the refund, could be too high, or the amount you owe too low. A return already mailed is
 corrected with Form 540 and Schedule X, which Taxi doesn't prepare.
+
+**A 2025 California return of someone who can be claimed, or of someone else's qualifying child.** Taxi used to give
+none of the three credits of FTB 3514 to someone who can be claimed as a dependent, a parent with a qualifying child
+and a couple filing jointly included, and to give them to someone who could be another person's qualifying child, or
+with a brother, sister or other relative who wasn't younger than them as a qualifying child. If you printed such a
+return, open it and print it again: lines 20, 28 and 39 of form FTB 3514, and the refund, could be too low for someone
+who can be claimed, or too high for the others (or the amount you owe too low). A return already mailed is corrected
+with Form 540 and Schedule X, which Taxi doesn't prepare.
 
 **A 2025 joint California return where both spouses claim the Foster Youth Tax Credit.** Taxi used to work out line 38
 of form FTB 3514 as twice one spouse's reduction, each cut to the cent, instead of line 37 times $43.42 cut once. With

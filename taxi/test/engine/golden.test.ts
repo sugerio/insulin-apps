@@ -189,9 +189,6 @@ const ALWAYS_ZERO: Record<string, string> = {
   "COSCOPE.credits": "other Colorado credits (DR 0104CR): zero, or says so",
   "COSCOPE.amt": "Colorado alternative minimum tax (DR 0104AMT): zero, or says so",
   "COSCOPE.dependants": "more than five dependants, which Colorado requires to be filed electronically: zero, or says so",
-  // Colorado's QBI deduction addback (SUG-9739 §3, §10): AGI over $500,000 ($1,000,000 jointly) with Form 8995, the only
-  // QBI form Taxi prepares, which needs taxable income before the deduction of $201,775 or less ($403,550 jointly).
-  "CO104.3": "the qualified business income deduction added back on the DR 0104 at AGI over $500,000: zero in Taxi's scope (test/engine/colorado.test.ts)",
 };
 
 /** A pattern that matches exactly these line ids. */

@@ -50,7 +50,8 @@ questions:
     help: >-
       Colorado's earned income credit is open to some workers under 25 without a qualifying child, whom the federal
       credit leaves out: from 19 if you weren't a student, at 24 if you were, and from 18 for a former foster youth or a
-      homeless youth (DR 0104TN, Section D).
+      homeless youth (DR 0104TN, Section D). If you were a student and also a former foster youth or a homeless youth,
+      choose former foster youth or homeless youth.
   coEstimatedPayments:
     type: money
     module: credits

@@ -29,24 +29,29 @@ lines:
   # return without either is filed for the tax withheld or a refundable credit, as print.ts's note says. The federal
   # test is Chart A's gross income ([I1040d] p. 12, SUG-7125 §1): Taxi reads it only where it is clear, so the note is
   # never said where it might be wrong. Someone who can be claimed (Chart B), a separate return ($5), business income
-  # (Chart C), a loss on line 7 or 8 (gross income counts no loss), and Chart C's other tests the federal return can
-  # meet (a tax on Schedule 2 or the alternative minimum tax, an HSA distribution) count as required.
+  # (Chart C), a loss on line 7 or 8 (gross income counts no loss), any Form 1099-B or capital loss carryover (gross
+  # income counts each gain, which a loss nets on line 7: North Carolina's NC.required does the same), the foreign earned
+  # income exclusion (gross income counts what it excludes), and Chart C's other tests the federal return can meet (a
+  # tax on Schedule 2 or the alternative minimum tax, an HSA distribution) count as required (tax check SUG-11232, M2).
   CO.required:
     label: Colorado requires this DR 0104 (1 for yes)
     formula: >-
       if(line.CO.return == 0, 0, if(line.CO104.23 > 0, 1,
       if(line.US.claimable == 1 or line.US.separate == 1 or line.S1.3 != 0 or line.F1040.7a < 0 or line.F1040.8 < 0
-      or line.F1040.17 > 0 or line.F1040.23 > 0 or line.F8889.14a + if(line.CO.joint == 1, spouse.line.F8889.14a, 0) > 0, 1,
+      or line.F1040.17 > 0 or line.F1040.23 > 0 or line.US.feie == 1 or line.SD.6 + line.SD.14 > 0
+      or line.F8889.14a + if(line.CO.joint == 1, spouse.line.F8889.14a, 0) > 0
+      or count(B.box1D) + if(line.CO.joint == 1, count(spouse.B.box1D), 0) > 0, 1,
       if(line.CO.grossIncome >= line.CO.filingThreshold, 1, 0))))
     source: >-
       [B104] p. 4: "Colorado residents must file a Colorado return if they are required to file an income tax return
       with the IRS, even if they do not have a Colorado tax liability"
   CO.grossIncome:
-    label: Gross income for the federal filing requirement (Chart A), social security counted only when some is taxed
-    formula: "if(line.CO.return == 0, 0, line.F1040.9 - line.F1040.6b + if(line.F1040.6b > 0, line.SSW.1, 0))"
+    label: Gross income for the federal filing requirement (Chart A), with only the taxable part of social security
+    formula: "if(line.CO.return == 0, 0, line.F1040.9)"
     source: >-
       [I1040d] p. 12, Chart A: gross income, without social security benefits unless half of them with your other gross
-      income is more than the base amount, as when some of them are taxable
+      income is more than the base amount, and then only "the taxable part of social security benefits you must include
+      in gross income", which Form 1040 line 9 holds
   CO.filingThreshold:
     label: The federal filing requirement's gross income for the filing status and age (Chart A)
     formula: >-
@@ -252,11 +257,14 @@ lines:
   COAMT.2:
     label: "DR 0104AMT, line 2: Colorado additions not in federal alternative minimum taxable income"
     formula: >-
-      if(line.CO.return == 1, line.CO104.3 + line.CO104.4 + line.CO104.5 + line.CO104.8 + line.CO104.9
+      if(line.CO.return == 1, line.CO104.3 + line.CO104.4 - min(line.CO104.4, max(0, round(line.F6251.2a, 0) - line.CO104.2
+      - if(line.CO.joint == 1, param.coDeductionLimitJoint, param.coDeductionLimit))) + line.CO104.5 + line.CO104.8 + line.CO104.9
       - min(line.CO104.9, round(sum(INT.box9) + if(line.CO.joint == 1, sum(spouse.INT.box9), 0), 0)), 0)
     source: >-
       [DR0104AMT] line 2: DR 0104 lines 3 to 9 without line 2, less the interest on line 9 that is already in federal
-      alternative minimum taxable income as private activity bond interest (Form 1099-INT, box 9)
+      alternative minimum taxable income as private activity bond interest (Form 1099-INT, box 9), and less the part of
+      line 4 that Form 6251 line 2a already adds back: "do not enter any amount on line 2 or line 4 that duplicates any
+      income or adjustment made in arriving at federal alternative minimum taxable income" (tax check SUG-11232, M4)
   COAMT.3:
     label: "DR 0104AMT, line 3: line 1 plus line 2"
     formula: "line.COAMT.1 + line.COAMT.2"

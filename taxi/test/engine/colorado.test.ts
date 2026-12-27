@@ -97,6 +97,8 @@ describe("Colorado's 2026 return (Form DR 0104)", () => {
     // A worker of 22 without a child is asked Section D's question; one of 30 isn't.
     expect(asked(golden("co-eitc-young-worker"))).toContain("coYoungWorker");
     expect(asked(golden("co-eitc-care-child"))).not.toContain("coYoungWorker");
+    // Section D lets a former foster youth or homeless youth qualify from 18, student or not.
+    expect(rules.questions.get("coYoungWorker")!.help).toContain("If you were a student and also a former foster youth or a homeless youth, choose former foster youth or homeless youth");
   });
 
   // Figures §8, R-CO1 to R-CO5: each stops the printing, the person's own and, filing jointly, the spouse's.
@@ -217,7 +219,7 @@ describe("Colorado's 2026 return (Form DR 0104)", () => {
     expect(evaluation.line("p1", "CO104.26").value?.toString()).toBe("600");
   });
 
-  it("counts the federal filing requirement's other tests: an HSA distribution and a tax on Schedule 2", () => {
+  it("follows the federal filing requirement's tests: an HSA distribution, a tax on Schedule 2, a gain a loss nets, taxable social security only", () => {
     // Under Chart A's gross income, with no Colorado tax, but the federal return is required (Chart C).
     const hsa = golden("co-eitc-young-worker", {
       p1: { hasHsa: true, hsaContributions: "0", hsaCoverage: "self", hsaAllYear: "yes", hsaDistributed: "yes", hsaDistributions: "1500", hsaNonMedical: "no", hsaOtherCases: "no", hsaArcherMsa: "no" },
@@ -232,6 +234,30 @@ describe("Colorado's 2026 return (Form DR 0104)", () => {
     expect(evaluation.line("p1", "CO104.23").value?.toString()).toBe("0");
     expect(evaluation.line("p1", "CO.required").value?.toString()).toBe("1");
     expect(notesOf(rules, evaluation, "p1", "finish").join("\n")).not.toContain("Colorado's filing requirement doesn't ask you to file");
+    // A $10,000 gain netted by an $8,000 loss: line 9 is $12,000, but Chart A's gross income counts the gain, $20,000.
+    const netted = golden("co-single-wages-interest", { p1: { hasInterest: false, hasBrokerSales: true, brokerBasisCorrection: false, qualifyingChildOfOther: "no" } });
+    netted.slips = [
+      { id: "p1-w2-0", person: "p1", type: "W2", issuer: "Example Co", boxes: { "1": "10000", "2": "500", "3": "10000", "4": "620", "5": "10000", "6": "145", "15": "CO", "16": "10000", "17": "300" } },
+      { id: "p1-b-0", person: "p1", type: "B", issuer: "Broker One", boxes: { CAT: "D", "1D": "30000", "1E": "20000" } },
+      { id: "p1-b-1", person: "p1", type: "B", issuer: "Broker Two", boxes: { CAT: "D", "1D": "2000", "1E": "10000" } },
+    ];
+    const sales = new Evaluation(rules, netted);
+    expect(sales.line("p1", "F1040.9").value?.toString()).toBe("12000");
+    expect(sales.line("p1", "CO.grossIncome").value?.toString()).toBe("12000");
+    expect(sales.line("p1", "CO.required").value?.toString()).toBe("1");
+    // Chart A's gross income holds only the taxable part of social security: at 70, $30,000 of benefits and a $12,000
+    // pension tax $1,000 of the benefits, so line 9 is $13,000, under $18,150, and Colorado tax is 0.
+    const retiree = golden("co-social-security-63-under-75000");
+    retiree.people = retiree.people.map((each) => ({ ...each, birthDate: "1956-08-08" }));
+    retiree.slips = [
+      { id: "p1-ssa-0", person: "p1", type: "SSA", issuer: "Social Security Administration", boxes: { "5": "30000" } },
+      { id: "p1-r-0", person: "p1", type: "R", issuer: "Mesa Utilities Pension Plan", boxes: { "1": "12000", "2A": "12000", "7A": "7" } },
+    ];
+    const older = new Evaluation(rules, retiree);
+    expect(older.line("p1", "F1040.6b").value?.toString()).toBe("1000");
+    expect(older.line("p1", "CO.grossIncome").value?.toString()).toBe("13000");
+    expect(older.line("p1", "CO104.23").value?.toString()).toBe("0");
+    expect(older.line("p1", "CO.required").value?.toString()).toBe("0");
   });
 
   it("counts a child released to the noncustodial parent (Form 8332) for the child tax credit, as the federal credit does", () => {

@@ -266,6 +266,21 @@ describe("the in-app Docs", () => {
     for (const each of said) expect(virginia).toMatch(each);
   });
 
+  it("say that Virginia's credits are barred for someone claimed as a dependent, not someone who only can be, and that Taxi asks, in the app and in the public docs (SUG-10620)", async () => {
+    const said = [
+      /or to someone claimed as a dependent on another taxpayer's return \(someone another taxpayer could claim but doesn't can still get them\), and a married couple gets the Virginia earned income credit or the low-income credit, not one of each/,
+      /Where someone can claim you as a dependent, (Taxi|it) asks whether they do, when the answer changes your credit or whether it can prepare your separate return: a yes means neither credit/,
+    ];
+    await renderApp("/docs/us-tax-basics");
+    const section = ((await screen.findByRole("heading", { level: 2, name: "Virginia's Form 760 (2026)" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    for (const each of said) expect(section).toMatch(each);
+    expect(section).not.toContain("or to someone another taxpayer can claim");
+    const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8");
+    const virginia = markdown.slice(markdown.indexOf("## Virginia's Form 760 (2026)"), markdown.indexOf("\n## ", markdown.indexOf("## Virginia's Form 760 (2026)") + 1)).replace(/\s+/g, " ");
+    for (const each of said) expect(virginia).toMatch(each);
+    expect(virginia).not.toContain("or to someone another taxpayer can claim");
+  });
+
   // California's, New York's, and for 2026 Virginia's, Ohio's and Pennsylvania's agencies haven't confirmed whether a
   // return printed on their own forms needs their approval, and the Docs say so where they say Taxi prints on them
   // (SUG-8457, SUG-10757): the last three once every 2026 form of the return is out and Taxi prints them, as Finish and

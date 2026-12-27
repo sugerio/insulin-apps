@@ -784,8 +784,9 @@ federal earned income credit the refundable Virginia earned income credit, 20% o
 it takes whichever is larger. Neither goes to a family in which anyone claims the age deduction, the 65 or older or
 blind exemptions or the subtractions for Virginia National Guard pay, military basic pay or the salary of a federal or
 state employee whose total salary from all employment is $15,000 or less, on a spouse's separate return or a
-dependant's own return too, or to someone another taxpayer can claim, and a married couple gets the Virginia earned
-income credit or the low-income credit, not one of each. A married person's income-based age deduction counts both spouses' income, and their family has the spouse
+dependant's own return too, or to someone claimed as a dependent on another taxpayer's return (someone another
+taxpayer could claim but doesn't can still get them), and a married couple gets the Virginia earned income credit or the
+low-income credit, not one of each. A married person's income-based age deduction counts both spouses' income, and their family has the spouse
 in it, whatever their filing status: the spouse's VAGI, which can be a loss, and the dependants the spouse claims.
 Virginia's return is due May 1.
 
@@ -822,7 +823,9 @@ Virginia National Guard pay, military basic pay or a federal or state employee's
 your return would get the Virginia earned income credit: a yes means no Virginia earned income credit. Where your
 return would get either credit, Taxi also asks whether someone claimed as a dependant on your return, or your spouse's,
 claims on their own Virginia return the age deduction, an exemption for 65 or older or blind, or one of those three
-subtractions: a yes means neither credit, on your spouse's separate return too. Taxi doesn't claim some of Virginia's deductions (such as foster care, long-term
+subtractions: a yes means neither credit, on your spouse's separate return too. Where someone can claim you as a
+dependent, Taxi asks whether they do, when the answer changes your credit or whether it can prepare your separate
+return: a yes means neither credit. Taxi doesn't claim some of Virginia's deductions (such as foster care, long-term
 health care premiums, ABLEnow contributions or the $500 eligible educator deduction) or subtract a fund's dividends from
 Treasury securities, and it prepares a joint Virginia return for a joint federal one, though separate Virginia returns
 can cost less: Finish and the worksheet say so, before Virginia's 2026 forms are out too. With an ITIN instead of a

@@ -962,10 +962,29 @@ export const usTaxBasics: DocTopic = {
             baby born and died in the year who never got a number still counts, but Taxi can't count them yet. Part III of form FTB 3514 lists
             up to three qualifying children, the youngest first, as a child under 6 must be listed there; three give the most credit.
           </p>
+          <p>
+            As for the federal credit, a brother, sister or other relative is a qualifying child only when younger than you (or your spouse,
+            filing jointly), unless permanently and totally disabled, and someone who can be claimed as a dependent gets the California earned
+            income tax credit with a qualifying child, and the Young Child Tax Credit with one under 6. Without a qualifying child they get none
+            of the three credits, even when the person who can claim them files only to get back tax withheld, which the federal credit allows;
+            filing jointly, a couple someone can claim isn't stopped, though the federal credit stops them. If you could be someone else's
+            qualifying child (your parent's, say), you get none of the three, with a child of your own or without, unless that person needn't
+            file a return and files none, or one only to get back tax withheld. On a California return, Personal info asks it wherever
+            California's credits depend on it, from 18 without a child too, and never filing jointly.
+          </p>
           <InApp>
             If you printed a 2025 California return with a child who has an ATIN or no number (or one applied for), or where you or your spouse
             filing jointly have no social security number or ITIN (or one applied for), open it and print it again: Taxi used to count such a
             child, and give the three credits without those numbers, so lines 20, 28 and 39 of form FTB 3514, and Form 540's refund, could be
+            too high, or the amount you owe too low. A return already mailed is corrected with Form 540 and Schedule X, which Taxi doesn't
+            prepare.
+          </InApp>
+          <InApp>
+            If you printed a 2025 California return where someone can claim you (or your spouse, filing jointly) and you have a qualifying
+            child or file jointly, where you could be someone else's qualifying child, or with a brother, sister or other relative who isn't
+            younger than you as a qualifying child, open it and print it again. Taxi used to give no California earned income tax credit,
+            Young Child Tax Credit or Foster Youth Tax Credit to someone who can be claimed, so lines 20, 28 and 39 of form FTB 3514, and Form
+            540's refund, could be too low; and to give them to someone else's qualifying child, and count such a relative, so they could be
             too high, or the amount you owe too low. A return already mailed is corrected with Form 540 and Schedule X, which Taxi doesn't
             prepare.
           </InApp>
@@ -1033,6 +1052,30 @@ export const usTaxBasics: DocTopic = {
             the Empire State child credit, and a worker with a low income the New York State and New York City earned income credits; they are paid
             even with no tax to pay.
           </p>
+          <p>
+            Instead of the standard deduction, a New York return can itemize on Form IT-196 when that is more, whatever the federal return does.
+            But a husband and wife who are both required to file New York returns, filing them separately or as a head of household, may itemize
+            only if both of them do, unless one of them is a head of household considered unmarried under IRC 7703(b) (they lived apart from the
+            other for the last 6 months of the year and paid over half the cost of the home their child lived in): then each takes the larger. The
+            college tuition credit (Form IT-272) is 4% of the undergraduate tuition paid for each student (you, your spouse and each dependent you
+            claim), up to $10,000 a student, or the tuition up to $200 when the total is under $5,000; it is paid even with no tax to pay. On a
+            separate return, it counts only the tuition you paid, for yourself, your spouse or a dependent you claim.
+          </p>
+          <InApp>
+            Married and not filing jointly, Credits asks the tuition you paid for your spouse's courses (0 until you answer it). A head of
+            household married to a nonresident alien, not considered unmarried under IRC 7703(b), whose New York itemized deductions are more
+            than the standard deduction, and whose spouse's return isn't prepared here, is asked on Deductions whether the spouse is required to
+            file a New York return, and whether they itemize on it: if they take the standard deduction, so does your New York return. Filing
+            separately with both returns prepared here and both of you in New York, unless either of you is considered unmarried under IRC
+            7703(b), both itemize or neither does, whichever costs the two of you less.
+          </InApp>
+          <InApp>
+            Taxi used to leave out of the college tuition credit what a married person not filing jointly paid for the spouse's courses, and a
+            married head of household's New York return itemized whatever the spouse did. If you printed such a 2025 or 2026 New York return
+            before this changed, answer the new questions and print it again: line 68 and the refund can be higher, or line 34 the standard
+            deduction, with the tax and the refund or amount owed after it. If you already mailed it and they differ, New York corrects a return
+            already filed with Form IT-201-X, the amended resident return, which Taxi doesn't prepare.
+          </InApp>
           <p>
             Each W-2 goes on Form IT-2 with the return, instead of the W-2 itself, and each 1099-R with New York tax withheld on Form IT-1099-R,
             every amount in whole dollars: cents under 50 left out, 50 cents or more rounded up. The New York State, New York City and Yonkers tax
@@ -1434,8 +1477,9 @@ export const usTaxBasics: DocTopic = {
             income credit, 20% of the federal one, whatever its income: it takes whichever is larger. Neither goes to a family in which anyone
             claims the age deduction, the 65 or older or blind exemptions or the subtractions for Virginia National Guard pay, military basic
             pay or the salary of a federal or state employee whose total salary from all employment is $15,000 or less, on a spouse's separate
-            return or a dependant's own return too, or to someone another taxpayer can claim, and a married couple gets the Virginia earned income credit or the low-income
-            credit, not one of each. A married person's income-based age deduction counts both spouses' income, and their family has the
+            return or a dependant's own return too, or to someone claimed as a dependent on another taxpayer's return (someone another
+            taxpayer could claim but doesn't can still get them), and a married couple gets the Virginia earned income credit or the
+            low-income credit, not one of each. A married person's income-based age deduction counts both spouses' income, and their family has the
             spouse in it, whatever their filing status: the spouse's VAGI, which can be a loss, and the dependants the spouse claims.
             Virginia's return is due May 1.
           </p>
@@ -1466,7 +1510,9 @@ export const usTaxBasics: DocTopic = {
             low-income credit, when your return would get the Virginia earned income credit: a yes means no Virginia
             earned income credit. Where your return would get either credit, it also asks whether someone claimed as a dependant on your
             return, or your spouse's, claims on their own Virginia return the age deduction, an exemption for 65 or older or blind, or one of
-            those three subtractions: a yes means neither credit, on your spouse's separate return too. It doesn't claim some of Virginia's deductions (such as foster care, long-term health care premiums,
+            those three subtractions: a yes means neither credit, on your spouse's separate return too. Where someone can claim you as a
+            dependent, it asks whether they do, when the answer changes your credit or whether it can prepare your separate return: a yes
+            means neither credit. It doesn't claim some of Virginia's deductions (such as foster care, long-term health care premiums,
             ABLEnow contributions or the $500 eligible educator deduction) or subtract a fund's dividends from Treasury securities, and it
             prepares a joint Virginia return for a joint federal one, though separate Virginia returns can cost less: <b>Finish</b> and the
             worksheet say so, before Virginia's 2026 forms are out too. With an ITIN instead of a Social Security Number, write it where the

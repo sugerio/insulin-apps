@@ -59,15 +59,16 @@ async function seedFinished(server: TestServer): Promise<void> {
   const key = year.key;
   year = await call<TaxYear>("PUT", `/api/years/${key}/personal-info`, { revision: year.revision, maritalStatus: "single", adults: [{ personId: dana.id, province: "CA", residentAllYear: true }] });
   year = await call<TaxYear>("POST", `/api/years/${key}/slips`, { revision: year.revision, personId: dana.id, type: "W2", issuer: "Juniper Ridge Bakery", boxes: W2 });
-  // Every question answered as the engine would assume it, and no to those it can't, but yes to having lived in the
-  // state all year (whichever question asks it), to health coverage all year and to a social security number valid for
-  // work.
+  // Every question answered as the engine would assume it, and no to those it can't (the use tax 0, and not someone
+  // else's qualifying child, which California's EITC asks), but yes to having lived in the state all year (whichever
+  // question asks it), to health coverage all year and to a social security number valid for work.
   const yes = ["livedInStateAllYear", "livedInCaliforniaAllYear", "caFullYearCoverage", "hasValidSSN"];
+  const given: Record<string, string> = { caUseTax: "0", qualifyingChildOfOther: "no" };
   for (let round = 0; round < 4; round += 1) {
     const person = (await call<Estimate>("GET", `/api/years/${key}/estimate`)).result.people[0]!;
     const answers = Object.fromEntries([
       ...person.estimates.map((each) => [each.question, each.assumed]),
-      ...person.missing.map((each) => [each.question, each.question === "caUseTax" ? "0" : yes.includes(each.question)]),
+      ...person.missing.map((each) => [each.question, given[each.question] ?? yes.includes(each.question)]),
     ]);
     if (Object.keys(answers).length === 0) break;
     year = await call<TaxYear>("PUT", `/api/years/${key}/answers`, { revision: year.revision, personId: dana.id, answers });

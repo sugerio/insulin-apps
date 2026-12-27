@@ -121,6 +121,59 @@ describe("a business with a permanent establishment outside Quebec on the 2026 T
   });
 });
 
+describe("the logging tax credits on the 2026 TP-1 (SUG-8384 L2)", () => {
+  // Inherited from 2025's QC.scope and SCOPE.logging: test/engine/ca-logging.test.ts has every case.
+  const ASK = "Logging tax to British Columbia or Quebec";
+  const MESSAGE = "The logging tax credits aren't handled by this app yet: the federal logging tax credit (Step 5, Part C of your return), for logging tax paid to Quebec or British Columbia, and Quebec's deduction for logging tax (line 17 of Schedule E of the TP-1, carried to line 432)";
+  const withAnswer = (logging: boolean | null) => {
+    const input = golden("self-employed-qc");
+    if (logging === null) delete input.answers.p1!.loggingTax;
+    else input.answers.p1!.loggingTax = logging;
+    return input;
+  };
+
+  it("is asked on a 2026 Quebec return with self-employment, with no default, and says 2026 throughout its help", () => {
+    const question = rules.questions.get("loggingTax")!;
+    expect(question.default).toBeUndefined();
+    expect(question.help).not.toContain("2025");
+    expect(question.help).toContain("is payable by you for 2026");
+    const person = new Evaluation(rules, withAnswer(null)).result().people[0]!;
+    expect(person.questions).toContain("loggingTax");
+    expect(person.missing).toEqual([{ question: "loggingTax", ask: ASK }]);
+  });
+
+  it("refuses a yes on the federal return and the TP-1, with Quebec's words, apart from the forms not being out yet", () => {
+    const input = withAnswer(true);
+    const evaluation = new Evaluation(rules, input);
+    expect(evaluation.line("p1", "T1.15000").value).toBeNull();
+    expect(evaluation.line("p1", "TP1.199").value).toBeNull();
+    expect(evaluation.line("p1", "TP1.478").value).toBeNull();
+    expect(evaluation.result().people[0]!.unhandled).toEqual([MESSAGE]);
+    expect(blockers(evaluation, input, "p1")).toContain(MESSAGE);
+    expect(formsNotOut(rules, evaluation, "p1").map((group) => group.agency)).toEqual(expect.arrayContaining(["CRA", "Revenu Québec"]));
+  });
+
+  it("leaves a return with it unanswered waiting on it, and the forms still named as not out", () => {
+    const input = withAnswer(null);
+    const evaluation = new Evaluation(rules, input);
+    expect(evaluation.line("p1", "TP1.199").status).toBe("missing");
+    expect(blockers(evaluation, input, "p1")).toContain(`Needed: ${ASK}.`);
+    expect(blockers(evaluation, input, "p1").join(" ")).not.toContain(MESSAGE);
+    expect(formsNotOut(rules, evaluation, "p1").map((group) => group.agency)).toEqual(expect.arrayContaining(["CRA", "Revenu Québec"]));
+    // Answered No, the TP-1 is worked out, as its golden case expects.
+    expect(new Evaluation(rules, withAnswer(false)).line("p1", "TP1.479").status).toBe("complete");
+  });
+
+  it("is still refused with farming or fishing, which QC.newMeasures refuses too", () => {
+    for (const kind of ["farming", "fishing"]) {
+      const input = withAnswer(true);
+      input.answers.p1!.selfEmploymentKind = kind;
+      const unhandled = new Evaluation(rules, input).result().people[0]!.unhandled;
+      expect(unhandled, kind).toEqual(expect.arrayContaining([MESSAGE, expect.stringContaining(FARMING)]));
+    }
+  });
+});
+
 describe("the TP-1 of the three Quebec scenarios the 2026 CWB guard refuses", () => {
   // Their federal return waits for the 2026 Schedule 5005-S6 (ca-2026.test.ts); their TP-1 is worked out all the same,
   // to the cent (SUG-4233's golden cases).

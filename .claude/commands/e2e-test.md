@@ -327,12 +327,16 @@ ledger's.
 marker carries a hash of the text as posted; once a tester ticks a box or writes a note, the text no longer
 matches, and a run posts a new comment instead, leaving theirs alone. The run's own comments are those of the
 account `gh` is signed in as: a person's login from `gh api user`, or, for a GitHub App's installation token, which
-can't read `/user`, the App's bot login from GraphQL's `viewer`. If GitHub refuses the update, the run posts a new
-comment:
+can't read `/user`, the App's bot login from GraphQL's `viewer`. If neither names it, the run says so on stderr and
+posts a new comment. If the update fails, the run reads the comment again: when it already holds the new text,
+GitHub applied the update and only its answer was lost, so the run posts nothing; otherwise it posts a new comment.
+On success it prints only the comment's URL, which the description links below; GitHub's error bodies are dropped,
+and gh's messages stay on stderr:
 
 ```bash
 n=<PR number>; M='<!-- e2e-test-manual-checks'
 me=$(gh api user --jq .login 2>/dev/null) || me=$(gh api graphql -f query='{viewer{login}}' --jq '.data.viewer.login // empty' 2>/dev/null) || me=
+[ -n "$me" ] || echo "gh's account is unknown, so this run can't find its earlier checks comment and posts a new one" >&2
 digest() { python3 -c 'import sys, hashlib; print(hashlib.sha256(sys.stdin.read().replace("\r", "").strip().encode()).hexdigest())'; }
 { echo "$M $(digest < "$D/manual-checks.md") -->"; cat "$D/manual-checks.md"; } > "$D/comment.md"
 id=$(gh api "repos/sugerio/insulin-apps/issues/$n/comments" --paginate \
@@ -342,8 +346,15 @@ if [ -n "$id" ]; then
   posted=$(head -1 "$D/comment-now.md" | sed -n 's/.* \([0-9a-f]\{64\}\) -->.*/\1/p')
   [ -n "$posted" ] && [ "$(tail -n +2 "$D/comment-now.md" | digest)" = "$posted" ] || id=
 fi
-{ [ -n "$id" ] && gh api -X PATCH "repos/sugerio/insulin-apps/issues/comments/$id" -F body=@"$D/comment.md" --jq .html_url; } ||
-  gh api "repos/sugerio/insulin-apps/issues/$n/comments" -F body=@"$D/comment.md" --jq .html_url
+url=
+if [ -n "$id" ] && ! url=$(gh api -X PATCH "repos/sugerio/insulin-apps/issues/comments/$id" -F body=@"$D/comment.md" --jq .html_url); then
+  url=   # it held GitHub's error; did the update land before its answer was lost?
+  gh api "repos/sugerio/insulin-apps/issues/comments/$id" --jq '.html_url, .body' > "$D/comment-after.md" &&
+    sent=$(digest < "$D/comment.md") && [ -n "$sent" ] && [ "$(tail -n +2 "$D/comment-after.md" | digest)" = "$sent" ] &&
+    url=$(head -1 "$D/comment-after.md")
+fi
+[ -n "$url" ] || url=$(gh api "repos/sugerio/insulin-apps/issues/$n/comments" -F body=@"$D/comment.md" --jq .html_url) || exit 1
+echo "$url"
 ```
 
 Then write the evidence into the PR's description, in a section of its own, keeping the verdict line outside

@@ -1748,7 +1748,7 @@ export const usTaxBasics: DocTopic = {
             Taxation, the Pennsylvania and Georgia Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the
             earned income credit, the additional child tax credit or the refundable American opportunity credit (Form 1040, line 27a, 28 or
             29), and New York's Form IT-225 when it subtracts qualified tips (Form IT-201, line 31). The
-            download is the worksheet alone
+            download is the worksheet alone, with New Jersey's forms for a New Jersey return,
             until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published
             yet: a California return they could change isn't worked out until they are, and their source, shown in why a line is what it is
             and on the worksheet, says so. Taxi asks

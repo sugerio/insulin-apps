@@ -51,15 +51,18 @@ export function SharingPage() {
         sub={`Who can open ${whose}, and what each of them may do. Taxi is yours alone: no organization's owners or admins can see or manage it.`}
       />
       {notice ? <Banner kind={notice.kind}>{notice.text}</Banner> : null}
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="flex min-w-0 flex-col gap-5">
-          <ResourceView resource={shares}>
-            {(data) => <PeopleWithAccess me={me} data={data} onChanged={refresh} onNotice={setNotice} />}
-          </ResourceView>
-          {canShare(me) ? <ShareForm me={me} onShared={refresh} onNotice={setNotice} /> : null}
-          <ResourceView resource={profiles}>{(data) => <SharedWithYou me={me} profiles={data.profiles.filter((profile) => !profile.own)} />}</ResourceView>
+      {/* The roles go beside the people when the page has the room, not the screen: Settings' column takes from it. */}
+      <div className="@container">
+        <div className="grid items-start gap-5 @3xl:grid-cols-[minmax(0,1fr)_300px]">
+          <div className="flex min-w-0 flex-col gap-5">
+            <ResourceView resource={shares}>
+              {(data) => <PeopleWithAccess me={me} data={data} onChanged={refresh} onNotice={setNotice} />}
+            </ResourceView>
+            {canShare(me) ? <ShareForm me={me} onShared={refresh} onNotice={setNotice} /> : null}
+            <ResourceView resource={profiles}>{(data) => <SharedWithYou me={me} profiles={data.profiles.filter((profile) => !profile.own)} />}</ResourceView>
+          </div>
+          <RolesCard />
         </div>
-        <RolesCard />
       </div>
     </Page>
   );
@@ -229,8 +232,9 @@ function ShareForm({ me, onShared, onNotice }: { me: Me; onShared: () => Promise
           the address you enter, and find the profile under Shared with you.
         </CardDescription>
       </CardHeader>
-      <CardContent>
-        <form className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_180px_auto] sm:items-end" onSubmit={(event) => void submit(event)}>
+      {/* The form's columns follow the room the card has, not the screen, for the same reason as the page's. */}
+      <CardContent className="@container">
+        <form className="grid gap-4 @md:grid-cols-[minmax(0,1fr)_180px_auto] @md:items-end" onSubmit={(event) => void submit(event)}>
           <div className="grid gap-2">
             <Label htmlFor={emailId}>E-mail address</Label>
             {/* Text, not type="email": the browser's rule refuses addresses Insulin Apps signs people in with (josé@…). */}
@@ -244,7 +248,7 @@ function ShareForm({ me, onShared, onNotice }: { me: Me; onShared: () => Promise
             </NativeSelect>
           </div>
           <Button type="submit" disabled={busy}>{busy ? "Sharing…" : "Share"}</Button>
-          <p id={roleHelp} className="text-sm text-muted-foreground sm:col-span-3">{SHARE_ROLE_LABELS[role]}: {SHARE_ROLE_DESCRIPTIONS[role]}</p>
+          <p id={roleHelp} className="text-sm text-muted-foreground @md:col-span-3">{SHARE_ROLE_LABELS[role]}: {SHARE_ROLE_DESCRIPTIONS[role]}</p>
         </form>
       </CardContent>
     </Card>

@@ -64,8 +64,8 @@ states:
     # What the person writes by hand (SUG-9738 §9): Taxi stores no SSN, address, phone or bank details.
     toDo:
       alone: >-
-        Arizona: Form 140 comes after the federal forms. Still to do by hand: your SSN, address and phone on page 1, and
-        each dependent's SSN; then sign it. Enclose the W-2s and 1099s that show Arizona income tax withheld and, when
+        Arizona: Form 140 comes after the federal forms. Still to do by hand: your SSN, address and phone on page 1, each
+        dependent's SSN, and as head of household the name of your qualifying child or dependent (box 5); then sign it. Enclose the W-2s and 1099s that show Arizona income tax withheld and, when
         you itemize on Form 140, a copy of your federal Schedule A (Arizona's Schedule A, which Taxi prints when it
         changes the amount, too).
       joint: >-

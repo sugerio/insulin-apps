@@ -867,7 +867,8 @@ where in New York you lived.
   household with both New York returns here, both of you itemize or neither does, whichever costs the two of you less; a
   married head of household whose spouse's return isn't here and whose Form IT-196 is larger is asked on Deductions
   whether the spouse is required to file a New York return, and whether they itemize on it, and takes the standard
-  deduction when they don't. Form
+  deduction only when the spouse is required to file and takes theirs; filing separately with only your return here, the
+  New York return itemizes when your federal return does. Form
   IT-196 has no limit on property taxes, leaves out income taxes, uses a floor of 10% of federal AGI for medical expenses
   (0 at an AGI of zero or less), and is limited at a high income. Taxi doesn't work out gifts to charity over 50% of
   federal AGI: it says so (at an AGI of zero or less, for any gift). Each dependent gives a $1,000 exemption.

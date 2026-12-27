@@ -140,13 +140,13 @@ questions:
       their stepparent) were divorced or legally separated, separated under a written agreement, or lived apart all of
       the last 6 months of {year}; their parents together paid over half of their support; and one or both of them had
       the right to their physical custody for more than half of {year}. Their custodial parent is the one they lived
-      with more nights of {year} (with equal nights, the one with the higher AGI; if their parents separated during
-      {year}, count only the nights after it; a parent who works at night is the custodial parent if, because of that
-      work, the child lives more days, but not nights, with them). The custodial parent counts them even if they can't
+      with more nights of {year} (with equal nights, the one with the higher AGI; if their parents divorced or separated
+      during {year} and they had lived with both of them before, count only the nights after it; a parent who works at
+      night is the custodial parent if, because of that work, the child lives more days, but not nights, with them). The custodial parent counts them even if they can't
       claim them as a dependent; the other parent never does, even if the child lived with them more than half the year.
     options: [no, you, other]
     optionLabels:
-      no: "Doesn't apply: their parents lived together, or not all its conditions are met"
+      no: "Doesn't apply: not all of its conditions are met"
       you: Applies, and you (or your spouse filing jointly) are their custodial parent
       other: Applies, and their other parent is their custodial parent
   # What counts is the 2441 instructions' Qualified Expenses (p. 2) and Pub. 503's Care of a Qualifying Person (pp. 6
@@ -253,8 +253,9 @@ lines:
   # (fix 2). -1 when it takes them away: their other parent released them to you (DEP.releasedToYou, whose conditions
   # are the rule's: their other parent is their custodial parent; Taxi Lead, SUG-6859), or you answered that their other
   # parent is. 0 otherwise: the qualifying person's tests decide. Asked only where its answer can change them: a child
-  # with you all of {year}, on a return that can claim dependants, already counts, and their other parent can't be their
-  # custodial parent by nights, so nothing here waits on their answers. A return that can't claim dependants reads no
+  # with you all of {year} (a child born in it every month since), on a return that can claim dependants, already
+  # counts, and their other parent can't be their custodial parent by nights, so nothing here waits on their answers. Not
+  # DEP.monthsWithYou, which counts a child born in {year} as with you all year once they were more than half their life. A return that can't claim dependants reads no
   # release (it claims no one, so releases nothing): it is asked instead, as releasedToOther's yes means "you".
   DEP.careSpecialRule:
     each: dependant
@@ -262,7 +263,8 @@ lines:
     formula: >-
       if(return.line.US.paidForCare == 0, 0, if(dependant.answer.relationship == "child",
       if(dependant.age <= 12 or (dependant.age == 13 and dependant.bornJanuary1 == 0) or dependant.answer.cantCareForSelf,
-      if(return.line.US.claimsDependants == 1 and line.DEP.monthsWithYou >= 12, 0,
+      if(return.line.US.claimsDependants == 1 and (dependant.answer.monthsWithYou >= 12 or (dependant.age == 0
+      and dependant.answer.monthsWithYou >= 13 - dependant.birthMonth)), 0,
       if(return.line.US.claimsDependants == 1 and line.DEP.releasedAway == 1, 1,
       if(return.line.US.claimsDependants == 1 and line.DEP.releasedToYou == 1, -1, if(line.DEP.citizenTest == 0, 0,
       if(dependant.answer.careSpecialRule == "you", 1, if(dependant.answer.careSpecialRule == "other", -1, 0)))))), 0), 0))

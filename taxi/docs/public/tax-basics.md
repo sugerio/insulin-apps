@@ -210,7 +210,8 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   custody of them more than half the year, counts only for their custodial parent, released or not: even if they lived
   with the custodial parent half the year or less, or the custodial parent can be claimed as someone else's dependent.
   They never count for the other parent, even one they lived with more than half the year (in the year their parents
-  separate, the custodial parent is the one they lived with more nights after it). In
+  divorce or separate, if they lived with both before, the custodial parent is the one they lived with more nights after
+  it). In
   Taxi, Personal info asks about a parent who lived with you half the year or less whether they are your father or
   mother, and whether you paid over half the cost of their home; about your child who lived with you half the year or
   less, whether their other parent released them to you, and the release's conditions; whether a dependant lived more

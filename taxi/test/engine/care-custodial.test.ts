@@ -56,6 +56,18 @@ describe("the custodial parent's rule for the care credit (IRC 21(e)(5))", () =>
     expect(asked(noncustodial)).toContain("careSpecialRule");
     expect(asked(noncustodial)).not.toContain("releasedToYou");
     expect(lines(noncustodial)).toEqual(NOT_COUNTED);
+    // Born in March, with you 7 months and then with their other parent after their parents divorced: more than half
+    // their life with you counts as all year for the qualifying child's tests, but not here, as they weren't with you
+    // every month since their birth (Codex's review).
+    const newborn = child({ monthsWithYou: "7", careSpecialRule: "other" });
+    newborn.family.dependants[0]!.birthDate = "2026-03-03";
+    expect(asked(newborn)).toContain("careSpecialRule");
+    expect(lines(newborn)).toEqual(NOT_COUNTED);
+    // With you every month since their birth, they count, unasked.
+    const withYouSinceBirth = child({ monthsWithYou: "10" });
+    withYouSinceBirth.family.dependants[0]!.birthDate = "2026-03-03";
+    expect(asked(withYouSinceBirth)).not.toContain("careSpecialRule");
+    expect(lines(withYouSinceBirth)).toEqual(COUNTED);
     // Until it is answered, the return waits for it: no default.
     const unanswered = child({ monthsWithYou: "5" });
     expect(evaluate(unanswered).result().dependants[0]!.missing.map((item) => item.question)).toContain("careSpecialRule");

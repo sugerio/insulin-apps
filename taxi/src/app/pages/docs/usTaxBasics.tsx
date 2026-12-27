@@ -136,7 +136,7 @@ export const usTaxBasics: DocTopic = {
             over half of their support and had custody of them more than half the year, counts only for their custodial parent, released or not:
             even if they lived with the custodial parent half the year or less, or the custodial parent can be claimed as someone else's
             dependent. They never count for the other parent, even one they lived with more than half the year (in the year their parents
-            separate, the custodial parent is the one they lived with more nights after it).
+            divorce or separate, if they lived with both before, the custodial parent is the one they lived with more nights after it).
           </p>
           <InApp>
             Personal info asks about a parent who lived with you half the year or less whether they are your father or mother, and whether you paid
@@ -168,12 +168,12 @@ export const usTaxBasics: DocTopic = {
             IT-201-X, or California's Form 540 with Schedule X), which Taxi doesn't prepare.
           </InApp>
           <InApp>
-            Taxi used to leave out of the credit for child care the child of a custodial parent they lived with half the year or less, and every
-            child of a parent who can be claimed as a dependent, and to count a child who lived with you more than half the year when their other
-            parent was their custodial parent. If you printed a 2025 or 2026 US return before this changed with the credit for child care, or
-            without it, for such a child, answer the new question on their card and print it again: Form 2441, Schedule 3 and the refund or amount
-            owed can change, and so can the New York, California and Arizona returns, whose care credits or subtraction start from Form 2441. A
-            return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
+            Taxi used to leave out of the credit for child care the child of a custodial parent they lived with half the year or less, and the
+            child under 13 of a parent who can be claimed as a dependent, and to count a child who lived with you more than half the year when
+            their other parent was their custodial parent. If you printed a 2025 or 2026 US return before this changed with the credit for child
+            care, or without it, for such a child, answer the new question on their card and print it again: Form 2441, Schedule 3 and the refund
+            or amount owed can change, and so can the New York, California and Arizona returns, whose care credits or subtraction start from Form
+            2441. A return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
           </InApp>
           <p>
             A dependent must be a U.S. citizen, U.S. national or U.S. resident alien, or a resident of Canada or Mexico (a child adopted by a

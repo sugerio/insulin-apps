@@ -143,9 +143,10 @@ describe("the custodial parent's rule for the care credit (IRC 21(e)(5))", () =>
 // taxpayer"; Taxi Lead's answer on SUG-6859): a grandchild, niece or nephew, brother or sister, or foster child whose
 // parents live apart counts only for their custodial parent. Taxi refuses it rather than leave them off line 2, whose
 // amounts no figures work out yet (follow-up: exclusion).
+const REFUSAL =
+  "Someone you entered as your grandchild, niece or nephew, brother or sister, or foster child, or as your stepchild while you don't file jointly with their parent, whose parents live apart, counts for the credit for child care only for their custodial parent (the special rule for children of divorced or separated parents, Form 2441): Taxi doesn't work out the credit without them yet";
+
 describe("a grandchild, brother or sister, or foster child the custodial parent's rule applies to", () => {
-  const REFUSAL =
-    "Someone you entered as your grandchild, niece or nephew, brother or sister, or foster child, whose parents live apart, counts for the credit for child care only for their custodial parent (the special rule for children of divorced or separated parents, Form 2441): Taxi doesn't work out the credit without them yet";
   /** The child of 6 with you all year, as this relationship, with these answers. */
   const relative = (relationship: string, answers: Record<string, unknown> = {}) => child({ relationship, monthsWithYou: "12", ...answers });
 
@@ -211,3 +212,37 @@ describe("a grandchild, brother or sister, or foster child the custodial parent'
     }
   });
 });
+
+// A stepparent who doesn't file jointly with their stepchild's parent is "any other taxpayer" too (IRC 21(e)(5)): filing
+// separately or as a married head of household, treated as unmarried for the care credit, they count a stepchild
+// (relationship child) today whichever of no and you they answer. careSpecialRule's fourth answer refuses it (Taxi
+// Lead, SUG-6859). A stepchild with them all year isn't asked, as for any child on a return that can claim dependants.
+describe("a stepparent not filing jointly with their stepchild's parent", () => {
+  /** Filing separately, apart from their spouse the last 6 months: their child of 6 (2026 care-separate-living-apart). */
+  const separate = (answers: Record<string, unknown>) => {
+    const input = golden("care-separate-living-apart");
+    const dependant = input.family.dependants[0]!;
+    dependant.answers = { ...dependant.answers, ...answers } as typeof dependant.answers;
+    return input;
+  };
+  const line2 = (input: EngineInput) => evaluate(input).line("p1", "F2441.2").value?.toString();
+
+  it("refuses a stepchild with them less than all year when the rule applies, stopping the printing", () => {
+    const stepchild = separate({ monthsWithYou: "8", careSpecialRule: "stepparent" });
+    expect(asked(stepchild)).toContain("careSpecialRule");
+    expect(refused(stepchild).unhandled).toContain(REFUSAL);
+    expect(refused(stepchild).blockers).toContain(REFUSAL);
+    // Their parent, the custodial parent, counts them as before.
+    const parent = separate({ monthsWithYou: "8", careSpecialRule: "you" });
+    expect(refused(parent).unhandled).not.toContain(REFUSAL);
+    expect(line2(parent)).toBe("1");
+  });
+
+  it("doesn't refuse a stepchild who wouldn't count anyway", () => {
+    // With them 5 months, not their qualifying child.
+    const stepchild = separate({ monthsWithYou: "5", careSpecialRule: "stepparent", releasedToYou: "no", livedWithOther: "no", placedInYear: "no" });
+    expect(refused(stepchild).unhandled).not.toContain(REFUSAL);
+    expect(line2(stepchild)).toBe("0");
+  });
+});
+

@@ -485,6 +485,11 @@ describe("the in-app Docs", () => {
     expect(readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ")).toContain(SAID);
   });
 
+  it("say in the public overview that Taxi prepares New Jersey's 2026 return, before the states it prepares only the federal return for", () => {
+    const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
+    expect(overview).toMatch(/For 2026, it also prepares Virginia's return \(Form 760, printed on Virginia's own 2026 forms\), Ohio's \(Form IT 1040\), Pennsylvania's \(PA-40\) and New Jersey's \(Form NJ-1040, printed on the Division of Taxation's own 2026 forms\) for their full-year residents\. For another state, Taxi prepares the federal return only/);
+  });
+
   it("give the glossary's yearly US amounts for each year Returns offers, not 2025's alone", async () => {
     await renderApp("/docs/glossary");
     await screen.findByRole("heading", { level: 1, name: "Glossary" });

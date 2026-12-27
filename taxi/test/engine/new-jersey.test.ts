@@ -140,13 +140,39 @@ describe("New Jersey's 2026 NJ-1040", () => {
       input.family.dependants[0]!.answers = { ...input.family.dependants[0]!.answers, hasSSN: false, dependantTin: tin };
       return input;
     };
-    expect(notes(withNumber("applying"))).toEqual([expect.stringMatching(/^New Jersey: a dependent whose ITIN you apply for with this return isn't on the NJ-1040's lines 10, 11 and 14/)]);
+    expect(notes(withNumber("applying"))).toEqual([expect.stringMatching(/^New Jersey: a dependent whose ITIN you apply for with this return isn't on the NJ-1040's lines 10 to 12 and 14/)]);
     for (const tin of ["itin", "renewing", "atin"]) expect(notes(withNumber(tin)), tin).toEqual([]);
     expect(notes(golden("nj-low-income-eitc-ctc"))).toEqual([]);
     // Only on a New Jersey return: a Florida resident's child applying for an ITIN gets no New Jersey note.
     const florida = withNumber("applying");
     florida.people[0]!.province = "FL";
     expect(notes(florida)).toEqual([]);
+    // Nor on a return that claims no dependants: the child would be on no line with a number either.
+    const claimed = withNumber("applying");
+    claimed.answers.p1 = { ...claimed.answers.p1, canBeClaimed: true };
+    expect(line(claimed, "US.claimsDependants")).toBe("0");
+    expect(notes(claimed)).toEqual([]);
+  });
+
+  it("asks a rent or property taxes under the filing threshold only of someone 65 or older, blind or disabled, whose $50 credit it changes", () => {
+    // nj-threshold-single-at: 30, $10,000 of wages, at the threshold. The rent and property taxes are asked as figures
+    // (required): asked of this tenant or homeowner, they would hold the return for an amount that changes nothing.
+    const asked = (input: EngineInput) => new Evaluation(rules, input).result().people[0]!.missing.map((each) => each.question);
+    for (const home of ["tenant", "homeowner", "both"]) {
+      const under = changed("nj-threshold-single-at", { answers: { p1: { njHomeStatus: home } } });
+      expect(asked(under), home).toEqual([]);
+      expect(blockers(under).p1, home).toEqual([]);
+    }
+    // 65 or older, the same tenant is asked the rent, which gives the $50 credit (line 56).
+    const senior = changed("nj-threshold-single-at", { answers: { p1: { njHomeStatus: "tenant" } } });
+    senior.people[0]!.birthDate = "1955-03-03";
+    expect(asked(senior)).toEqual(["njRent"]);
+    senior.answers.p1 = { ...senior.answers.p1, njRent: "10000" };
+    expect([line(senior, "NJ.required"), line(senior, "NJ1040.56")]).toEqual(["0", "50"]);
+    // Over the threshold, every tenant is asked it (nj-tenant-credit, without its rent).
+    const over = golden("nj-tenant-credit");
+    delete over.answers.p1!.njRent;
+    expect(asked(over)).toEqual(["njRent"]);
   });
 
   it("prints on the Division's 2026 forms, which Finish and the worksheet don't name as not out, while the IRS's 2026 forms still are", () => {

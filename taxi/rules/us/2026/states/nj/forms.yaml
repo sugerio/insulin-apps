@@ -67,9 +67,9 @@ forms:
       # At or under the filing threshold lines 30 to 50 stay blank ([I-26] p.20, line 29), but for the property taxes of
       # a senior, blind or disabled person who takes the $50 credit (line 56); line 40b's oval goes with line 40a.
       "40a": "if(line.NJ.required == 1 or line.NJ.propertyTaxCreditOnly == 1, line.NJ1040.40a, 0)"
-      homeowner: { tick: 'line.NJ1040.40a > 0 and (line.NJ.required == 1 or line.NJ.propertyTaxCreditOnly == 1) and answer.njHomeStatus == "homeowner"' }
-      tenant: { tick: 'line.NJ1040.40a > 0 and (line.NJ.required == 1 or line.NJ.propertyTaxCreditOnly == 1) and answer.njHomeStatus == "tenant"' }
-      both: { tick: 'line.NJ1040.40a > 0 and (line.NJ.required == 1 or line.NJ.propertyTaxCreditOnly == 1) and answer.njHomeStatus == "both"' }
+      homeowner: { tick: '(line.NJ.required == 1 or line.NJ.propertyTaxCreditOnly == 1) and line.NJ1040.40a > 0 and answer.njHomeStatus == "homeowner"' }
+      tenant: { tick: '(line.NJ.required == 1 or line.NJ.propertyTaxCreditOnly == 1) and line.NJ1040.40a > 0 and answer.njHomeStatus == "tenant"' }
+      both: { tick: '(line.NJ.required == 1 or line.NJ.propertyTaxCreditOnly == 1) and line.NJ1040.40a > 0 and answer.njHomeStatus == "both"' }
       "41": line.NJ1040.41
       "42": line.NJ1040.42
       "43": line.NJ1040.43

@@ -65,7 +65,7 @@ lines:
     formula: "if(line.DEP.dependent == 1 and line.DEP.hasTin == 1 and line.NJ.depNumber == 0, 1, 0)"
   NJ.itinPending:
     label: A dependent left off lines 10 and 11 for an ITIN applied for with this return, for the worksheet's note (1 for yes)
-    formula: "if(line.NJ.files == 1 and sum(dependants.NJ.depPending) > 0, 1, 0)"
+    formula: "if(line.NJ.files == 1 and line.US.claimsDependants == 1 and sum(dependants.NJ.depPending) > 0, 1, 0)"
   NJ.depChild:
     each: dependant
     label: A qualified dependent child on line 10 (1 for yes)
@@ -515,7 +515,9 @@ lines:
     source: "[I-26] p.41, Line 55: the New Jersey tax withheld on all of your W-2s, W-2Gs and 1099s; not W-2 box 14 (UI, DI, FLI)"
   NJ.propertyTaxCreditOnly:
     label: The $50 property tax credit of someone 65 or older, blind or disabled, at or under the filing threshold (1 for yes)
-    formula: "if(line.NJ.required == 0 and line.NJ1040.40a > 0 and line.NJ1040.7 + line.NJ1040.8 > 0, 1, 0)"
+    # The exemptions first: under the threshold, line 40a (the rent or the property taxes, asked as figures) changes
+    # only the return of someone 65 or older, blind or disabled, so it isn't asked of anyone else.
+    formula: "if(line.NJ.required == 0 and line.NJ1040.7 + line.NJ1040.8 > 0 and line.NJ1040.40a > 0, 1, 0)"
     source: "[I-26] p.25, Seniors or Blind/Disabled Persons Not Required to File Form NJ-1040"
   NJ1040.56:
     label: "Property tax credit"

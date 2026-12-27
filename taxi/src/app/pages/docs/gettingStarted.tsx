@@ -51,7 +51,8 @@ export const gettingStarted: DocTopic = {
             their approval: Finish and the worksheet say so.
             For 2026, it also prepares Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, Illinois's
             Form IL-1040 and New Jersey's NJ-1040 for their full-year residents, Virginia's printed on its own 2026 forms as Virginia asks (in
-            whole dollars, one digit to a box, a loss with its LOSS box filled). The Virginia Department of Taxation, the Ohio Department of
+            whole dollars, one digit to a box, a loss with its LOSS box filled) and New Jersey's on the Division of Taxation's own 2026 forms
+            (one digit to a box, with the cents in theirs). The Virginia Department of Taxation, the Ohio Department of
             Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue and the New Jersey Division of Taxation haven't confirmed
             whether a return printed this way needs their approval either: Finish and the worksheet say so once every 2026 form of the return,
             the state's and the IRS's, is out and Taxi prints them.

@@ -42,8 +42,8 @@ lines:
   NJSCOPE.seniorFreeze:
     label: A Senior Freeze (PAS-1) applicant's property tax deduction or credit
     formula: >-
-      if((answer.njHomeStatus == "homeowner" or answer.njHomeStatus == "both") and line.NJ1040.40a > 0
-      and line.NJ1040.7 + line.NJ1040.8 > 0, if(answer.njSeniorFreeze,
+      if((answer.njHomeStatus == "homeowner" or answer.njHomeStatus == "both") and line.NJ1040.7 + line.NJ1040.8 > 0
+      and line.NJ1040.40a > 0, if(answer.njSeniorFreeze,
       unsupported("As a Senior Freeze (PAS-1) applicant, your property tax deduction or credit uses your base year's property taxes (NJ-1040 Worksheet H, line 1), which Taxi doesn't work out yet"), 0), 0)
     source: "[I-26] p.29, Worksheet H, line 1: a Senior Freeze applicant enters the base year amount"
   # Spouses not filing jointly (NJ.apart: a married head of household too, as the booklet's "If you and your spouse file

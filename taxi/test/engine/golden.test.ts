@@ -192,6 +192,16 @@ const ALWAYS_ZERO: Record<string, string> = {
   "MASCOPE.other": "Massachusetts items Form 1 doesn't cover (Schedule CMS credits and the rest): zero, or says so",
   "MASCOPE.gifts": "gifts to charity over 50% of federal AGI (Schedule Y line 9c): zero, or says so (ma-gifts-over-half-of-agi-refused.json)",
   "MASCOPE.circuitBreaker": "a circuit breaker for part of a building or more than an acre, or more than one home: zero, or says so (ma-senior-moved-refused.json)",
+  // Colorado (2026, rules/us/2026/states/co/scope.yaml): each COSCOPE line is zero, or says what the DR 0104 doesn't
+  // handle (test/engine/colorado.test.ts checks each says so and stops the printing).
+  "COSCOPE.return": "situations Taxi's Colorado return doesn't handle: zero, or says so",
+  "COSCOPE.retirement": "retirement income Colorado subtracts on its own terms (DR 0104AD lines 3 to 8, 14 and 15): zero, or says so",
+  "COSCOPE.additions": "other Colorado additions (DR 0104 lines 6, 7 and 9): zero, or says so",
+  "COSCOPE.subtractions": "other Colorado subtractions (DR 0104AD): zero, or says so",
+  "COSCOPE.collegeInvest": "CollegeInvest contributions for more than one beneficiary: zero, or says so",
+  "COSCOPE.credits": "other Colorado credits (DR 0104CR): zero, or says so",
+  "COSCOPE.amt": "Colorado alternative minimum tax (DR 0104AMT): zero, or says so",
+  "COSCOPE.dependants": "more than five dependants, which Colorado requires to be filed electronically: zero, or says so",
 };
 
 /** A pattern that matches exactly these line ids. */

@@ -117,6 +117,27 @@ describe("a 2026 NJ-1040 through the API", () => {
     expect(refused.error.code).toBe("conflict");
     expect(refused.error.message).toContain("Taxi doesn't prepare a New Jersey return for a civil union couple");
   });
+
+  it("refuses a New Jersey form that isn't the PDF its layout was measured on, naming the Division and nj.gov (PR #176's e2e, B3)", async () => {
+    server.close();
+    // A blank page in place of each of the Division's forms: not the PDF its SHA-256 pins.
+    server = await startServer({
+      now: () => 1_798_761_600_000,
+      forms: {
+        checkHash: true,
+        async fetch(url) {
+          if (!new URL(url).hostname.endsWith("nj.gov")) throw new Error(`${url} was asked for`);
+          const doc = await PDFDocument.create();
+          doc.addPage([612, 792]);
+          return doc.save();
+        },
+      },
+    });
+    const { ids } = await enter();
+    const refused = await json<{ error: { code: string; message: string } }>(server.call("GET", `/api/years/2026-us/returns/${ids.p1}/forms`), 503);
+    expect(refused.error.code).toBe("unavailable");
+    expect(refused.error.message).toMatch(/^The New Jersey Division of Taxation has changed Form NJ-1040, New Jersey Resident Income Tax Return on nj\.gov since this app measured it/);
+  });
 });
 
 // The schedules' amounts as Taxi draws them on the layout npm run form-layout measured (Taxi Lead's answer Q1 on

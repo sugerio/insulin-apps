@@ -49,16 +49,32 @@ lines:
       threshold"; at or under it, "Do not complete lines 30 through 50. Continue completing the return with line 51"
 
   # Exemptions (lines 6 to 13). A dependent needs an SSN, an ITIN or an ATIN on the return ([I-26] p.7, line 14: "the
-  # exemption will be denied"), and is one only on a return that can claim dependents.
+  # exemption will be denied"), and is one only on a return that can claim dependents. An ITIN applied for with this
+  # return isn't issued when the NJ-1040 is filed with it, and [I-26] p.5's allowance for a Form W-7 is the filer's and
+  # the spouse's only: such a dependent is on neither line, nor on lines 14 and 65, and the worksheet says why
+  # (NJ.itinPending; SUG-11226, M4, as New York's IT-216 takes it, SUG-10862). A renewed ITIN is a number the person
+  # writes, so it counts (SUG-11226, L5).
+  NJ.depNumber:
+    each: dependant
+    label: A dependent with an SSN, an ITIN or an ATIN to write on line 14 (1 for yes)
+    formula: 'if(line.DEP.hasTin == 0, 0, if(dependant.answer.hasSSN, 1, if(dependant.answer.dependantTin == "applying", 0, 1)))'
+    source: '[I-26] p.7, Line 14: "If you do not provide a valid Social Security number, ITIN, or ATIN for a dependent, the exemption will be denied"; p.5'
+  NJ.depPending:
+    each: dependant
+    label: A dependent left off lines 10 and 11 for an ITIN applied for with this return (1 for yes)
+    formula: "if(line.DEP.dependent == 1 and line.DEP.hasTin == 1 and line.NJ.depNumber == 0, 1, 0)"
+  NJ.itinPending:
+    label: A dependent left off lines 10 and 11 for an ITIN applied for with this return, for the worksheet's note (1 for yes)
+    formula: "if(line.NJ.files == 1 and sum(dependants.NJ.depPending) > 0, 1, 0)"
   NJ.depChild:
     each: dependant
     label: A qualified dependent child on line 10 (1 for yes)
-    formula: "if(line.DEP.dependent == 1 and line.DEP.hasTin == 1, line.DEP.qualifyingChild, 0)"
+    formula: "if(line.DEP.dependent == 1 and line.NJ.depNumber == 1, line.DEP.qualifyingChild, 0)"
     source: "[I-26] p.7, Line 10: each child who qualifies as your dependent for federal income tax purposes"
   NJ.depOther:
     each: dependant
     label: Another dependent on line 11 (1 for yes)
-    formula: "if(line.DEP.dependent == 1 and line.DEP.hasTin == 1, if(line.DEP.qualifyingChild == 1, 0, 1), 0)"
+    formula: "if(line.DEP.dependent == 1 and line.NJ.depNumber == 1, if(line.DEP.qualifyingChild == 1, 0, 1), 0)"
     source: "[I-26] p.7, Line 11: each other dependent who qualifies as your dependent for federal income tax purposes"
   # Asked of a dependent under 22 who is 14 or older, as Taxi asks a dependent's college expenses federally.
   NJ.depCollege:
@@ -273,8 +289,11 @@ lines:
   NJ.pensionB:
     label: "Line 28a, line B: the most excluded, by filing status and line 27"
     formula: >-
-      if(line.NJ1040.27 <= param.njRetirementFullLimit, line.NJ.retirementMax, round(line.NJ.retirementShare * line.NJ1040.20a, 0))
-    source: "[I-26] p.20, Line 28a, the chart \"Income on line 27\""
+      if(line.NJ1040.27 <= param.njRetirementFullLimit, line.NJ.retirementMax, round(line.NJ.retirementShare * line.NJ.pensionA, 0))
+    source: >-
+      [I-26] p.20, Line 28a, the chart "Income on line 27", its percentage of line A: N.J.S.A. 54A:6-10(b)(1) takes it of
+      the payments received by the person 62 or older or disabled, and [GIT-1&2] pp.21-22 (Only One Spouse Qualifies for
+      Exclusion) excludes 25% of the qualifying spouse's $10,000 pension, $2,500, on a joint line 27 of $127,000 (SUG-11226, M3)
   NJ1040.28a:
     label: "Pension exclusion"
     formula: "if(line.NJ1040.27 <= param.njRetirementIncomeLimit, min(line.NJ.pensionA, line.NJ.pensionB), 0)"

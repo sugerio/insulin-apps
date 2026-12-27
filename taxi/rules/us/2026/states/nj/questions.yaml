@@ -169,9 +169,13 @@ questions:
       New Jersey deducts property taxes, or 18% of the rent, on your main home, or gives a $50 credit (NJ-1040 lines 40a,
       41 and 56). Not a vacation or second home, or a home exempt from property taxes. On a joint return, answer for both
       of you.
+  # The property taxes and the rent are asked as figures (required): a blank one is never saved as 0, which would take
+  # the deduction or the credit away without a word (PR #176's e2e, B2; Chengjun Yuan, 2026-12-25: a blank amount must
+  # not become 0). Each is asked only with the home it is for (njHomeStatus).
   njPropertyTax:
     type: money
     module: deductions
+    required: true
     ask: Property taxes due and paid on your main home for {year} (your share)
     help: >-
       If you share ownership with someone other than your spouse, or the property has more than one unit, enter only
@@ -180,6 +184,7 @@ questions:
   njRent:
     type: money
     module: deductions
+    required: true
     ask: Rent you paid for your main home for {year} (your share)
     help: >-
       Taxi counts 18% of it as property taxes. If you shared the rent with someone other than your spouse, enter your

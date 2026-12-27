@@ -5,7 +5,8 @@ import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evalua
 import type { RuleSet } from "../../src/app/shared/engine/rules.ts";
 import { balancesOf } from "../../src/app/shared/estimate.ts";
 import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
-import { formsToAdd, printBlockers } from "../../src/app/shared/print.ts";
+import { stateNotes } from "../../src/app/server/lib/forms.ts";
+import { formsNotOut, formsToAdd, printBlockers } from "../../src/app/shared/print.ts";
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { APP_ROOT } from "../../scripts/rules-source.ts";
@@ -121,6 +122,40 @@ describe("New Jersey's 2026 NJ-1040", () => {
     // With the ATIN, the child isn't the federal credit's qualifying child: line 58 is 40% of its $575 without one.
     expect(["NJ1040.13", "NJ1040.58", "NJ1040.66", "NJ1040.80"].map((id) => line(withNumber("atin"), id))).toEqual(["2500", "230", "1480", "1480"]);
     expect([line(withNumber("none"), "NJ1040.10"), line(withNumber("none"), "NJ1040.65")]).toEqual(["0", "0"]);
+    // An ITIN applied for with this return isn't a number to write on line 14 ([I-26] p.7; p.5's Form W-7 allowance is the
+    // filer's and the spouse's): the child is on neither line 10 nor line 14, and line 65 doesn't count them (SUG-11226,
+    // M4, case E: nj-ctc-itin-applied-for.json). A renewed ITIN is a number, so the child counts (L5).
+    expect(["NJ1040.10", "NJ1040.13", "NJ1040.65", "NJ1040.80"].map((id) => line(withNumber("applying"), id))).toEqual(["0", "1000", "0", "230"]);
+    expect([line(withNumber("renewing"), "NJ1040.10"), line(withNumber("renewing"), "NJ1040.65")]).toEqual(["1500", "1250"]);
+  });
+
+  it("says on the worksheet why a dependent whose ITIN is applied for isn't on the NJ-1040, and only then", () => {
+    const newJersey = rules.states.find((state) => state.code === "NJ")!;
+    const notes = (input: EngineInput) => {
+      const evaluation = new Evaluation(rules, input);
+      return stateNotes(newJersey, (id) => evaluation.line("p1", id).value).filter((text) => text.includes("ITIN"));
+    };
+    const withNumber = (tin: string) => {
+      const input = golden("nj-low-income-eitc-ctc");
+      input.family.dependants[0]!.answers = { ...input.family.dependants[0]!.answers, hasSSN: false, dependantTin: tin };
+      return input;
+    };
+    expect(notes(withNumber("applying"))).toEqual([expect.stringMatching(/^New Jersey: a dependent whose ITIN you apply for with this return isn't on the NJ-1040's lines 10, 11 and 14/)]);
+    for (const tin of ["itin", "renewing", "atin"]) expect(notes(withNumber(tin)), tin).toEqual([]);
+    expect(notes(golden("nj-low-income-eitc-ctc"))).toEqual([]);
+    // Only on a New Jersey return: a Florida resident's child applying for an ITIN gets no New Jersey note.
+    const florida = withNumber("applying");
+    florida.people[0]!.province = "FL";
+    expect(notes(florida)).toEqual([]);
+  });
+
+  it("prints on the Division's 2026 forms, which Finish and the worksheet don't name as not out, while the IRS's 2026 forms still are", () => {
+    // State.yaml names its form as forms.yaml's title starts, "Form NJ-1040" (PR #176's e2e, B1).
+    for (const name of ["nj-single", "nj-joint-children", "nj-self-employed", "nj-low-income-eitc-ctc"]) {
+      const notOut = formsNotOut(rules, new Evaluation(rules, golden(name)), "p1");
+      expect(notOut.map((each) => each.agency), name).not.toContain("New Jersey Division of Taxation");
+      expect(notOut.find((each) => each.agency === "IRS")?.forms, name).toContain("Form 1040, U.S. Individual Income Tax Return");
+    }
   });
 
   it("takes back no more than an IRA's withdrawals on Worksheet C when the contributions not yet recovered pass its value", () => {

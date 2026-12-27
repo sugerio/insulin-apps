@@ -20,7 +20,9 @@ states:
   NJ:
     name: New Jersey
     files: NJ.files
-    form: NJ-1040
+    # As forms.yaml's title starts ("Form NJ-1040, New Jersey Resident Income Tax Return"): a state's form named
+    # otherwise is listed among the forms not out yet (print.ts, formsNotOut), though Taxi prints it.
+    form: Form NJ-1040
     partYearForm: the NJ-1040 for the part of the year you were a resident, with the NJ-1040NR for the rest
     credit: Schedule NJ-COJ
     agency: New Jersey Division of Taxation
@@ -84,6 +86,13 @@ states:
       # Line 3 asks a spouse's number of a married person filing separately; toDo names only the filer's own.
       - line: US.separate
         text: "New Jersey: on the NJ-1040's line 3, write your spouse's social security number."
+      # A dependent whose ITIN is applied for with this return (NJ.depNumber; SUG-11226, M4).
+      - line: NJ.itinPending
+        text: >-
+          New Jersey: a dependent whose ITIN you apply for with this return isn't on the NJ-1040's lines 10, 11 and 14, nor
+          counted for the Child Tax Credit (line 65): their exemption needs the ITIN written on line 14, so Taxi left them
+          off. If the IRS issues the ITIN before you mail the NJ-1040, answer that they have an ITIN and print it again;
+          otherwise you can claim them later on an amended NJ-1040.
       - line: NJ.hsa
         text: >-
           New Jersey: the NJ-1040 has no deduction for HSA contributions. Your federal HSA deduction doesn't carry to

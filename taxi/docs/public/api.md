@@ -154,4 +154,4 @@ and `false` on the other. These answers are ordinary answers: the estimate expla
 Every error is JSON: `{"error": {"code", "message", "issues"?}}`. The codes are `validation_failed` (400, with each
 field's issue), `unauthenticated` (401), `forbidden` (403), `not_found` (404, also for a profile not shared with you and its records),
 `conflict` (409), `payload_too_large` (413), `internal` (500) and `unavailable` (503, when canada.ca,
-irs.gov, ftb.ca.gov, tax.ny.gov or tax.virginia.gov doesn't answer or a form changed).
+irs.gov, ftb.ca.gov, tax.ny.gov, tax.virginia.gov or nj.gov doesn't answer or a form changed).

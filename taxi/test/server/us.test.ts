@@ -10,7 +10,8 @@ import type { ReadSlip } from "../../src/app/server/lib/reader.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
-import { inkOf, overlap, overlapsOf, textsOf } from "../support/pdf.ts";
+import { PLACEHOLDER, PLACEHOLDER_MEANS } from "../../src/app/shared/engine/by-hand.ts";
+import { fontsOf, inkOf, linesOf, overlap, overlapsOf, textsOf } from "../support/pdf.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 
 // A United States year on the real server: started for the US, federal only (no state), with its own marital
@@ -868,6 +869,36 @@ describe("printing a US return", () => {
     expect(text).toContain('each entry under "Still to do by hand", below');
     // Everything Taxi writes on a form is in black ink.
     expect([...new Set(ink.slice(0, forms).flatMap((page) => page.colours))]).toEqual(["#000000"]);
+  });
+
+  it("leaves a name with a character no font of the PDF has off its box for the worksheet to list, with a placeholder, never \"?\" (SUG-11124)", async () => {
+    server.close();
+    const source = standIn();
+    server = await startServer({ now: () => 1_767_225_600_000, forms: source });
+    // Synthetic: a first name in Chinese characters, which no font Taxi embeds has (a Chinese, Japanese or Korean font is
+    // larger than a stored file may be), and a last name Helvetica writes. 2026 prints no agency form yet: Form 1040 of 2025.
+    const { alex } = await finished(false, "FL", { name: "小明 Rivera" });
+    const response = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`);
+    expect(response.status, await response.clone().text()).toBe(200);
+    const bytes = await response.arrayBuffer();
+    const pages = await linesOf(bytes);
+    const printed = source.fetched.map((url) => [...rules.forms.values()].find((each) => each.url === url)!);
+    expect(printed.map((form) => form.id)).toContain("F1040");
+    const forms = printed.reduce((sum, form) => sum + form.pages, 0);
+    const written = pages.slice(0, forms).flat();
+    // The first-name box is left empty, and the last name, which Helvetica writes, is written.
+    expect(written.map((item) => item.text)).toContain("Rivera");
+    expect(written.filter((item) => /[?\u25CC小明]/u.test(item.text))).toEqual([]);
+    // The worksheet lists it to write by hand, says why, and what its placeholder stands for, once.
+    const text = pages.slice(forms).flat().map((item) => item.text).join(" ");
+    expect(text).toContain(`Form 1040, page 1, first name ${PLACEHOLDER.repeat(2)}`);
+    expect(text).toContain('each entry under "Still to do by hand", below, with a character Taxi can\'t print; ');
+    expect(text.split(PLACEHOLDER_MEANS.en).length - 1).toBe(1);
+    // No "?" stands for a character: each one there ends a question the worksheet repeats ("…a digital asset)? No").
+    expect(text).not.toMatch(/[小明]/u);
+    expect(text.match(/.\?./gu)?.filter((each) => !/^[a-z)]\? $/.test(each)) ?? []).toEqual([]);
+    // The placeholder is written in the fallback font, embedded once.
+    expect((await fontsOf(bytes)).filter((font) => font.startsWith("NotoSans-Regular"))).toHaveLength(1);
   });
 
   it("measures a text as it is drawn, without the font's kerning: a name that fits only kerned is left for the worksheet", async () => {

@@ -1,0 +1,92 @@
+# Georgia's 2026 figures (SUG-7129), each with its source (state.yaml names the documents). HB 463 (Act 465) sets the rate,
+# the standard deduction, the dependent exemption and the overtime and tips subtractions for tax years beginning on or
+# after January 1, 2026; the rest are the Code's figures as 2025's booklet prints them, which no 2026 Act changed.
+params:
+  gaRate:
+    label: Georgia income tax rate
+    source: "HB 463 (Act 465), lines 39-43 (O.C.G.A. 48-7-20(a.1)(1)): 4.99% for {year}; ETG 2026, p. 3"
+    value: 4.99%
+  gaStandard:
+    label: Georgia standard deduction, single, married filing separately, head of household or qualifying surviving spouse
+    source: "HB 463 (Act 465), lines 86-96 (O.C.G.A. 48-7-27(a)(1)(B)): $15,000; ETG 2026, p. 3; IT-511 (2025), p. 16, Line 11"
+    value: 15000
+  gaStandardJoint:
+    label: Georgia standard deduction, married filing jointly
+    source: "HB 463 (Act 465), lines 86-96 (O.C.G.A. 48-7-27(a)(1)(B)): $30,000"
+    value: 30000
+  gaDependent:
+    label: Georgia exemption for each dependent (Form 500, line 14)
+    source: "HB 463 (Act 465), lines 69-75 (O.C.G.A. 48-7-26(b)): $5,000 for each dependent; IT-511 (2025), p. 16, Line 14"
+    value: 5000
+  gaRetirement62:
+    label: Most of the retirement income exclusion at 62 to 64, or under 62 and permanently and totally disabled
+    source: "O.C.G.A. 48-7-27(a)(5)(D)(i); HB 463 (Act 465), lines 117-130 ($70,000 only from 2027 at 65 or older); IT-511 (2025), p. 21, and Schedule 1, page 2, line 16"
+    value: 35000
+  gaRetirement65:
+    label: Most of the retirement income exclusion at 65 or older
+    source: "O.C.G.A. 48-7-27(a)(5)(D)(iii); HB 463 (Act 465), lines 117-130 (2026 keeps $65,000); Schedule 1 (2025), page 2, line 16"
+    value: 65000
+  gaRetirementEarnedMax:
+    label: Most earned income the retirement income exclusion counts
+    source: "IT-511 (2025), p. 21, Subtractions 1; Schedule 1 (2025), page 2, line 4: $5,000"
+    value: 5000
+  gaMilitaryBase:
+    label: Military retirement income exclusion, under 62
+    source: "O.C.G.A. 48-7-27(a)(5)(A); IT-511 (2025), p. 21, Subtractions 2; Schedule 1 (2025), page 3, line 2: $17,500"
+    value: 17500
+  gaMilitaryTotal:
+    label: Military retirement income exclusion with Georgia earned income over $17,500, under 62
+    source: "O.C.G.A. 48-7-27(a)(5)(A); Schedule 1 (2025), page 3, line 7: $35,000"
+    value: 35000
+  gaMilitaryThreshold:
+    label: Military retirement pay and Georgia earned income from which the larger military exclusion applies
+    source: "Schedule 1 (2025), page 3, lines 3 and 6: \"If ... less than 17,501 STOP HERE\""
+    value: 17501
+  gaOvertimeMax:
+    label: Most qualified overtime Georgia subtracts for each person (2026 to 2028)
+    source: "HB 463 (Act 465), lines 136-155 (O.C.G.A. 48-7-27(a)(16)): up to $1,750 received by a full-time employee paid by an hourly wage; per spouse on a joint return (Chengjun Yuan, SUG-7129 Q3); ETG 2026, p. 21"
+    value: 1750
+  gaTipsMax:
+    label: Most cash tips Georgia subtracts for each person (2026 to 2028)
+    source: "HB 463 (Act 465), lines 156-180 (O.C.G.A. 48-7-27(a)(17)): any amount up to $1,750 received in cash tips; per spouse on a joint return (Chengjun Yuan, SUG-7129 Q3); ETG 2026, pp. 5, 21-22"
+    value: 1750
+  gaLowIncomeLimit:
+    label: Federal adjusted gross income from which the low income credit isn't allowed
+    source: "O.C.G.A. 48-7A-3(b): federal adjusted gross income under $20,000; IT-511 (2025), p. 17, Line 17"
+    value: 20000
+  # The table of O.C.G.A. 48-7A-3(b), by federal adjusted gross income in whole dollars (Form 500, line 8): each row is
+  # "not more than upTo".
+  gaLowIncomeTable:
+    label: Low income credit for each exemption, by federal adjusted gross income
+    source: "O.C.G.A. 48-7A-3(b); IT-511 (2024), p. 35, the low income credit worksheet's table: under $6,000, $26; $6,000 to $7,999, $20; $8,000 to $9,999, $14; $10,000 to $14,999, $8; $15,000 to $19,999, $5"
+    value:
+      - { upTo: 5999, rate: 26 }
+      - { upTo: 7999, rate: 20 }
+      - { upTo: 9999, rate: 14 }
+      - { upTo: 14999, rate: 8 }
+      - { upTo: 19999, rate: 5 }
+      - { rate: 0 }
+  gaItemizerCredit:
+    label: Georgia eligible itemizer credit for each taxpayer
+    source: "SB 56 (2023), section 2-5 (O.C.G.A. 48-7-27.1): $300 per taxpayer; $600 on a joint return (Chengjun Yuan, SUG-7129 Q1); IT-511 (2025), p. 18, Line 19"
+    value: 300
+  gaCareRate:
+    label: Georgia child and dependent care expense credit, share of the federal credit (IND-CR 202)
+    source: "HB 136 (2025), lines 17-38 (O.C.G.A. 48-7-29.10): 50% of the federal credit claimed and allowed; IT-511 (2025), pp. 9, 57"
+    value: 50%
+  gaChildCredit:
+    label: Georgia qualifying child credit for each child under 6 (IND-CR 215)
+    source: "HB 136 (2025), lines 41-72 (O.C.G.A. 48-7-29.27): $250 for each qualifying child (IRC 24(c)) who hasn't attained age 6, from 2026"
+    value: 250
+  gaChildAge:
+    label: Age a child must not have attained for the qualifying child credit
+    source: "HB 136 (2025), lines 41-47 (O.C.G.A. 48-7-29.27): a qualifying child who hasn't attained the age of six by the end of the year"
+    value: 6
+  gaSaltLimit:
+    label: Georgia's limit on the state and local taxes deducted, single, head of household or married filing jointly
+    source: "O.C.G.A. 48-7-27(b)(3)(A) (HB 1437 (2022), from 2024): the section 164 deduction over $10,000 is added back; IT-511 (2026), p. 17, Line 12b"
+    value: 10000
+  gaSaltLimitSeparate:
+    label: Georgia's limit on the state and local taxes deducted, married filing separately
+    source: "O.C.G.A. 48-7-27(b)(3)(B): $5,000 for a married taxpayer filing separately; IT-511 (2026), p. 17, Line 12b"
+    value: 5000

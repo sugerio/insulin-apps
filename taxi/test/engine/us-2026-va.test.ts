@@ -82,10 +82,10 @@ describe("Virginia's 2026 return", () => {
     expect(blockers(input)).toEqual([]);
   });
 
-  it("names Form 760 on Finish as not out yet, by Virginia Tax, until a layout build places its 2026 PDF", () => {
-    // Taxi Lead, 2026-12-25: the 2026 Form 760, Schedule ADJ and Schedule A are out, and placing them is a follow-up build.
+  it("prints on Virginia's 2026 forms, which Finish no longer names as not out (test/engine/us-2026-va-forms.test.ts)", () => {
+    // Taxi Lead, 2026-12-25: the 2026 Form 760, Schedule ADJ and Schedule A are out; SUG-10759 placed them.
     for (const file of ["va-joint-children.json", "va-single.json"]) {
-      expect(formsNotOut(rules, new Evaluation(rules, caseInput(file)), "p1"), file).toContainEqual({ agency: "Virginia Department of Taxation", forms: ["Form 760"] });
+      expect(formsNotOut(rules, new Evaluation(rules, caseInput(file)), "p1").map((each) => each.agency), file).not.toContain("Virginia Department of Taxation");
     }
   });
 

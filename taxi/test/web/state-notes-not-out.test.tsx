@@ -13,9 +13,10 @@ import { renderApp } from "./support.tsx";
 // Finish for a 2026 Virginia return while a form of its year isn't out yet (SUG-10200): it says what Taxi leaves out of
 // Virginia's return, which can make its amounts too high, and none of its filing steps; once every form is out, it says
 // both, as before, its filing steps ending with the caution (SUG-10757). Nor does Finish say the caution on a 2026
-// Virginia, Ohio or Pennsylvania return while the state's forms aren't out (test/support/state-caution.ts). The United
-// States' 2026 is opened for this test only; with `formsOut.all`, no form is listed as not out, and 2025's Form 1040 and
-// a blank Form 760 stand in for the forms that are.
+// Virginia, Ohio or Pennsylvania return while a form of the return isn't out (test/support/state-caution.ts). Virginia's
+// 2026 forms are out and printed (SUG-10759), so a Virginia return waits only for the IRS's. The United States' 2026 is
+// opened for this test only; with `formsOut.all`, no form is listed as not out, and 2025's Form 1040 stands in for the
+// IRS's 2026 forms beside Virginia's own.
 
 const formsOut = vi.hoisted(() => ({ all: false }));
 
@@ -23,8 +24,7 @@ vi.mock("../../src/app/shared/rules/index.ts", async (importActual) => {
   const actual = await importActual<typeof import("../../src/app/shared/rules/index.ts")>();
   const openYears = (country: "ca" | "us") => [...new Set([...actual.openYears(country), ...(country === "us" ? [2026] : [])])].sort();
   const f1040 = actual.rulesFor("us", 2025)!.forms.get("F1040")!;
-  const f760 = { ...f1040, id: "F760", title: "Form 760, Virginia Resident Income Tax Return", url: "https://forms.example.test/760-2026.pdf", pages: 1, fields: [], dependants: undefined, slips: undefined };
-  const allOut = { ...actual.rulesFor("us", 2026)!, formsNotOut: [], forms: new Map([["F1040", f1040], ["F760", f760]]) };
+  const allOut = { ...actual.rulesFor("us", 2026)!, formsNotOut: [], forms: new Map([["F1040", f1040], ...actual.rulesFor("us", 2026)!.forms]) };
   return {
     ...actual,
     openYears,
@@ -83,7 +83,10 @@ describe("Finish for a 2026 Virginia return", () => {
   it("says what Taxi leaves out of Virginia's return while a form isn't out, and none of its filing steps", async () => {
     await renderApp("/returns/2026-us/finish", { seed });
     const forms = await screen.findByRole("region", { name: "Your forms" });
-    expect(within(within(forms).getByRole("list", { name: "Forms not out yet" })).getByText(/^Virginia Department of Taxation:/).textContent).toContain("Form 760");
+    // The IRS's forms aren't out; Virginia's are, and are printed.
+    const notOut = within(forms).getByRole("list", { name: "Forms not out yet" });
+    expect(within(notOut).getByText(/^IRS:/).textContent).toContain("Form 1040");
+    expect(within(notOut).queryByText(/^Virginia Department of Taxation:/)).toBeNull();
     expect(within(forms).getByText(DISCLOSURES)).toBeTruthy();
     expect(forms.textContent).not.toContain(FILING);
     expect(forms.textContent).not.toMatch(/mail it to|sign Form 1040/);
@@ -124,18 +127,26 @@ function seedGolden(name: string): (server: TestServer) => Promise<void> {
   };
 }
 
-describe("Finish for a 2026 Virginia, Ohio or Pennsylvania return while its forms aren't out", () => {
-  // Virginia's is the couple's joint return above; Ohio's and Pennsylvania's a single resident's golden case.
+describe("Finish for a 2026 Virginia, Ohio, Pennsylvania or Georgia return while a form of it isn't out", () => {
+  // Ohio's, Pennsylvania's and Georgia's are a single resident's golden case.
   it.each([
-    { state: "VA" as const, agency: "Virginia Department of Taxation", form: "Form 760", seed },
     { state: "OH" as const, agency: "Ohio Department of Taxation", form: "Form IT 1040", seed: seedGolden("oh-single-wages") },
     { state: "PA" as const, agency: "Pennsylvania Department of Revenue", form: "PA-40", seed: seedGolden("pa-single") },
+    { state: "GA" as const, agency: "Georgia Department of Revenue", form: "Form 500", seed: seedGolden("ga-single-wages-interest") },
   ])("names the $state form by its agency as not out, and doesn't say the caution", async ({ state, agency, form, seed }) => {
     await renderApp("/returns/2026-us/finish", { seed });
     const forms = await screen.findByRole("region", { name: "Your forms" });
     const notOut = within(forms).getByRole("list", { name: "Forms not out yet" });
     expect(within(notOut).getByText(new RegExp(`^${agency}:`)).textContent).toContain(form);
     expect(document.body.textContent).not.toContain(CAUTIONS[state]);
+    expect(document.body.textContent).not.toContain(ANY_CAUTION);
+  });
+
+  it("doesn't name Virginia's forms, which are out, nor say its caution while the IRS's aren't", async () => {
+    await renderApp("/returns/2026-us/finish", { seed });
+    const forms = await screen.findByRole("region", { name: "Your forms" });
+    expect(within(within(forms).getByRole("list", { name: "Forms not out yet" })).queryByText(/^Virginia Department of Taxation:/)).toBeNull();
+    expect(document.body.textContent).not.toContain(CAUTIONS.VA);
     expect(document.body.textContent).not.toContain(ANY_CAUTION);
   });
 });

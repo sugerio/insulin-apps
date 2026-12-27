@@ -1,0 +1,234 @@
+# What Massachusetts's return asks a full-year resident, beyond the federal return's questions (SUG-9737, Appendix A.3).
+# Each is asked only when a line reads it, so only of a Massachusetts resident, and most only when they matter. On a
+# joint Form 1, the questions about the return as a whole (the rent, the payments, the home, the gifts, the carryovers)
+# are asked of the person preparing, for both of you; those about one person's own forms, coverage or costs, of each.
+questions:
+  maCoverage:
+    type: choice
+    module: about
+    ask: What health coverage did you have in {year}?
+    options: [private, massHealth, medicare, military, otherGovernment, partYear, none]
+    optionLabels:
+      private: An employer's plan or a Health Connector plan (ConnectorCare too), all year
+      massHealth: MassHealth
+      medicare: Medicare, at any time in {year}
+      military: TRICARE or VA coverage, at any time in {year}
+      otherGovernment: Another government plan, such as a federal employees' plan or the Peace Corps'
+      partYear: Coverage for only part of the year
+      none: No coverage
+    help: >-
+      Massachusetts requires adults to have health coverage that meets its minimum creditable coverage, as Form MA
+      1099-HC from your insurer shows, and Schedule HC reports it. Write your insurer's name and your subscriber number
+      on Schedule HC yourself: Taxi doesn't keep them.
+  maBankInterest:
+    type: money
+    module: income
+    default: 0
+    ask: Of your interest (Form 1099-INT, box 1), how much is from deposit accounts at banks in Massachusetts?
+    help: >-
+      Savings, checking and certificates of deposit at a bank or credit union located in Massachusetts go on Form 1 line
+      5, taxed with your wages. Other interest, an online bank's elsewhere included, is Part A income on Schedule B.
+  maExemptInterest:
+    type: money
+    module: income
+    default: 0
+    ask: Of your tax-exempt interest (Form 1099-INT, box 8, and Form 1099-DIV, box 12), how much came from bonds of Massachusetts or its cities and towns?
+    help: >-
+      Massachusetts doesn't tax interest from its own bonds, or from U.S. obligations, but taxes interest from other
+      states' bonds (Schedule B, line 6a). Enter 0 if none of it is from Massachusetts bonds.
+  maExemptDividends:
+    type: money
+    module: income
+    default: 0
+    ask: Of your dividends (Form 1099-DIV, box 1a), how much did a fund pay from U.S. government or Massachusetts obligations?
+    help: The fund's year-end statement gives the share, which Massachusetts doesn't tax (Schedule B, line 6a). Usually 0.
+  maLossCarryover:
+    type: boolean
+    module: income
+    ask: Your {lastYear} Massachusetts Schedule B or Schedule D carried a capital loss over to {year}
+    help: >-
+      Massachusetts keeps its own capital loss carryovers, which can differ from the federal ones: it takes a loss against
+      interest and dividends only, up to $2,000 a year, so one can remain after the federal carryover is used up, and it
+      counts even in a year without sales. On a joint return, answer for both of you.
+  maShortLossCarryover:
+    type: money
+    module: income
+    default: 0
+    ask: Short-term losses carried over from your {lastYear} Massachusetts Schedule B (line 40)
+    help: >-
+      Massachusetts keeps its own capital loss carryovers, which can differ from the federal ones. Enter 0 if your
+      {lastYear} Massachusetts Schedule B had none.
+  maLongLossCarryover:
+    type: money
+    module: income
+    default: 0
+    ask: Long-term losses carried over from your {lastYear} Massachusetts Schedule D (line 23)
+    help: >-
+      Massachusetts keeps its own capital loss carryovers, which can differ from the federal ones. Enter 0 if your
+      {lastYear} Massachusetts Schedule D had none.
+  maExemptPension:
+    type: money
+    module: income
+    default: 0
+    ask: >-
+      Of your pensions (Form 1099-R, box 2a), how much is from a U.S. government, Massachusetts, or Massachusetts city,
+      town or county retirement system you paid into, or is U.S. military retired pay?
+    help: >-
+      Massachusetts doesn't tax those pensions (Form 1 line 4). It taxes other pensions as the federal return does. Enter
+      0 if none of it is.
+  maPensionOther:
+    type: boolean
+    module: income
+    ask: >-
+      Some of your pension is from another state's (or its cities' or towns') retirement system, or from a plan you paid
+      into with contributions Massachusetts taxed when you made them
+    help: >-
+      Massachusetts then taxes a different amount of it (Form 1 line 4, Schedule Y line 13), which Taxi's Massachusetts
+      return doesn't work out yet.
+  maIraContributions:
+    type: money
+    module: income
+    default: 0
+    ask: Contributions you made to your traditional IRAs over the years, not counting rollovers from an employer's plan
+    help: >-
+      Massachusetts never allowed a deduction for IRA contributions, so they come back tax free first (Schedule X, line
+      2). Amounts rolled over from a 401(k) or another employer's plan don't count.
+  maIraPriorDistributions:
+    type: money
+    module: income
+    default: 0
+    ask: IRA distributions you received before {year}
+    help: What came back tax free in earlier years is taken off your contributions (Schedule X, line 2 worksheet).
+  maRetirementContributions:
+    type: money
+    module: deductions
+    default: 0
+    ask: Contributions withheld from your pay in {year} for a U.S. or Massachusetts government retirement system
+    help: >-
+      A state, city, town or county employee's contributions, from the pay stub or box 14 of the Form W-2. With social
+      security and Medicare, they're deducted up to $2,000 (Form 1 line 11).
+  maRentPaid:
+    type: money
+    module: deductions
+    default: 0
+    ask: Rent you paid in {year} for your main home in Massachusetts
+    help: >-
+      Rent paid to a landlord, not utilities, parking or deposits; rent someone else paid for you doesn't count. Half of
+      it is deducted, up to $4,000 ($2,000 filing separately: enter the rent you paid yourself). On a joint return, enter
+      what you both paid.
+  maCommuterCosts:
+    type: money
+    module: deductions
+    default: 0
+    ask: E-ZPass tolls, MBTA and regional transit fares, bikeshare and bicycle costs you paid in {year}, not reimbursed
+    help: Each person deducts the part over $150, up to $750 (Schedule Y, line 15).
+  ma529:
+    type: money
+    module: deductions
+    default: 0
+    ask: Contributions in {year} to the Massachusetts U.Fund or U.Plan
+    help: >-
+      Massachusetts deducts them up to $1,000, $2,000 on a joint return (Schedule Y, line 18a). On a joint return, enter
+      what you both contributed.
+  maHouseholdGoods:
+    type: money
+    module: deductions
+    default: 0
+    ask: Of your gifts to charity other than by cash or check, how much was household goods or used clothing?
+    help: Massachusetts deducts gifts to charity as the federal return does, but not household goods and used clothing (Schedule Y, line 9c).
+  maUseTax:
+    type: money
+    module: credits
+    default: 0
+    ask: Massachusetts use tax you owe on {year} purchases
+    help: >-
+      6.25% of what you bought without Massachusetts sales tax, online or out of state (Form 1 line 34). Or the safe
+      harbor by your Massachusetts AGI: up to $25,000, $0; up to $40,000, $20; up to $60,000, $31; up to $80,000, $44;
+      up to $100,000, $56; over $100,000, 0.0625% of it. Items over $1,000 each always count at 6.25%.
+  maEstimatedPayments:
+    type: money
+    module: credits
+    default: 0
+    ask: Massachusetts estimated tax you paid for {year}
+    help: Including a payment made by January 15, {nextYear} (Form 1 line 40). On a joint return, both of yours.
+  maPriorOverpayment:
+    type: money
+    module: credits
+    default: 0
+    ask: Your {lastYear} Massachusetts overpayment applied to {year}
+    help: The part of your {lastYear} Form 1 refund you asked to be credited to {year} (Form 1 line 39).
+  maExtensionPayment:
+    type: money
+    module: credits
+    default: 0
+    ask: Massachusetts tax paid with a {year} extension request
+    help: Form 1 line 41.
+  maHome:
+    type: choice
+    module: credits
+    ask: Did you own or rent your main home in Massachusetts in {year}?
+    options: [own, rent, neither]
+    optionLabels:
+      own: I owned it
+      rent: I rented it
+      neither: Neither
+    help: >-
+      At 65 or older, the senior circuit breaker credit (Schedule CB) gives back part of the real estate tax, or of the
+      rent, that is more than 10% of your income. It is refundable.
+  maAssessedValue:
+    type: money
+    module: credits
+    default: 0
+    ask: Your home's assessed value on January 1, {year}
+    help: From the real estate tax bill. Over $1,371,000, no circuit breaker credit is allowed.
+  maPropertyTax:
+    type: money
+    module: credits
+    default: 0
+    ask: Real estate tax you paid on your home in {year}, less any abatement or exemption
+    help: From the real estate tax bills, what you paid in {year}.
+  maWaterSewer:
+    type: money
+    module: credits
+    default: 0
+    ask: Water and sewer charges you paid in {year}, if your town doesn't include them in the real estate tax
+    help: Half of them count with the real estate tax (Schedule CB, line 13).
+  maRentSubsidy:
+    type: boolean
+    module: credits
+    ask: You got a federal or state rent subsidy, or rented from a landlord exempt from real estate tax
+    help: The circuit breaker credit isn't allowed then.
+  # Instructions (draft 2026), p. 32, line 6, and the DOR's circuit breaker page name food stamps; M.G.L. c. 62 §6(k)(1)
+  # says "cash, but not in-kind, public assistance". The instructions are followed (tax check SUG-11152, M1).
+  maCbOtherIncome:
+    type: money
+    module: credits
+    default: 0
+    ask: >-
+      Other money you received in {year} that isn't on your tax forms, such as cash public assistance, SNAP (food stamps),
+      gifts, workers' compensation, or disability income or sick pay not in your wages
+    help: >-
+      The circuit breaker counts it in your total income (Schedule CB, line 6), and a gain on selling your home that the
+      federal return leaves out. Don't include what you got back from selling stocks or funds, or a fund's nondividend
+      distributions (Form 1099-DIV, box 3): Taxi counts those itself. On a joint return, enter what you both received.
+  maCbComplex:
+    type: boolean
+    module: credits
+    ask: Your home is in a multi-family or mixed-use building, or on more than an acre
+    help: >-
+      A two- or three-family house you own and live in, or a building with a store and your apartment: only your own part
+      counts, which Taxi doesn't work out yet. A condominium unit with its own tax bill doesn't count here.
+  maCbMoved:
+    type: boolean
+    module: credits
+    ask: You lived in more than one home in {year}, for example because you moved within Massachusetts
+    help: Schedule CB then needs a computation for each home, which Taxi doesn't work out yet.
+  maOtherItems:
+    type: boolean
+    module: credits
+    ask: >-
+      In {year}, any of these applied: Massachusetts credits on Schedule CMS (lead paint, septic system, solar or wind,
+      and others), a spouse who can't care for themselves, college tuition or undergraduate student loan interest you want
+      to deduct in Massachusetts, adoption agency fees, an organ donation, or income excluded for a disabled firefighter
+      or police officer or under a tax treaty
+    help: Taxi's Massachusetts return doesn't cover these yet. On a joint return, answer for both of you.

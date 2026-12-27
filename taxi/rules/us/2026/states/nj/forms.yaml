@@ -16,6 +16,10 @@ forms:
       separate: { tick: "line.US.separate == 1" }
       hoh: { tick: "line.US.hoh == 1" }
       qss: { tick: "line.US.qss == 1" }
+      # The digital-asset question, as the federal Form 1040 asks it (screening.yaml digitalAssets): Yes on a joint return
+      # when either spouse answered Yes.
+      digitalAssetsYes: { tick: "answer.digitalAssets or (line.NJ.joint == 1 and spouse.answer.digitalAssets)" }
+      digitalAssetsNo: { tick: "not answer.digitalAssets and (line.NJ.joint == 0 or not spouse.answer.digitalAssets)" }
       regularYou: { tick: "true" }
       regularSpouse: { tick: "line.NJ.joint == 1" }
       regularCount: { count: "line.NJ1040.6 / param.njExemption" }
@@ -60,7 +64,12 @@ forms:
       "37c": line.NJ1040.37c
       "38": line.NJ1040.38
       "39": line.NJ1040.39
-      "40a": line.NJ1040.40a
+      # At or under the filing threshold lines 30 to 50 stay blank ([I-26] p.20, line 29), but for the property taxes of
+      # a senior, blind or disabled person who takes the $50 credit (line 56); line 40b's oval goes with line 40a.
+      "40a": "if(line.NJ.required == 1 or line.NJ.propertyTaxCreditOnly == 1, line.NJ1040.40a, 0)"
+      homeowner: { tick: 'line.NJ1040.40a > 0 and (line.NJ.required == 1 or line.NJ.propertyTaxCreditOnly == 1) and answer.njHomeStatus == "homeowner"' }
+      tenant: { tick: 'line.NJ1040.40a > 0 and (line.NJ.required == 1 or line.NJ.propertyTaxCreditOnly == 1) and answer.njHomeStatus == "tenant"' }
+      both: { tick: 'line.NJ1040.40a > 0 and (line.NJ.required == 1 or line.NJ.propertyTaxCreditOnly == 1) and answer.njHomeStatus == "both"' }
       "41": line.NJ1040.41
       "42": line.NJ1040.42
       "43": line.NJ1040.43
@@ -79,6 +88,10 @@ forms:
       "79": line.NJ1040.79
       "80": line.NJ1040.80
       "51": { value: line.NJ1040.51, zero: true }
+      # Line 53c's "REQUIRED Enclose Schedule NJ-HCC and fill in": with Schedule NJ-HCC (below).
+      hccEnclosed: { tick: "line.NJ.required == 1" }
+      # Line 65's number of dependents 5 or younger, those its credit counts (NJ.depYoung).
+      ctcCount: { count: "if(line.NJ1040.65 > 0, sum(dependants.NJ.depYoung), 0)" }
     # Line 14: each dependent on lines 10 and 11, by name and birth year (the SSN and the health insurance oval stay for
     # the person); more than four on a statement ([I-26] p.7, Line 14).
     dependants:

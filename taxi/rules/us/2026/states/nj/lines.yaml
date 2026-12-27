@@ -168,9 +168,11 @@ lines:
     label: "Worksheet C, line 4: contributions already taxed and not yet recovered"
     formula: "if(line.NJ.ownIraContributions == 1, round(answer.njIraUnrecovered, 0), 0)"
     source: "[I-26] p.15, Worksheet C, lines 4a and 4b"
+  # Contributions not yet recovered can pass the IRAs' value with this year's withdrawals (an IRA that lost value): then
+  # every withdrawal is a return of them, and none is taxed, rather than a negative taxable amount on line 20a.
   NJWSC.5:
-    label: "Worksheet C, line 5: line 3 less line 4"
-    formula: "line.NJWSC.3 - line.NJWSC.4"
+    label: "Worksheet C, line 5: line 3 less line 4, at least 0"
+    formula: "max(0, line.NJWSC.3 - line.NJWSC.4)"
   NJWSC.6:
     label: "Worksheet C, line 6: line 5 divided by line 3"
     formula: "if(line.NJWSC.3 > 0, line.NJWSC.5 / line.NJWSC.3, 0)"
@@ -299,7 +301,7 @@ lines:
   # and never more than its line (§4.1).
   NJ.ownJointInterestDividends:
     label: This person's interest and dividends from accounts held jointly with their spouse
-    formula: "if(line.NJ.own16a + line.NJ.own17 != 0, answer.njJointInterestDividends, 0)"
+    formula: "if(line.NJ.own16a + line.NJ.own17 > 0, min(answer.njJointInterestDividends, line.NJ.own16a + line.NJ.own17), 0)"
     source: "[GIT-1&2] pp.25-26: the interest from a joint savings account belongs half to each spouse"
   NJ.own27:
     label: This person's own income on line 27, for the other retirement income exclusion of a joint return where only one spouse is 62 or older
@@ -308,8 +310,10 @@ lines:
       round(line.ST.ownWages + line.NJ.own16a + line.NJ.own17 - line.NJ.ownJointInterestDividends / 2
       + spouse.line.NJ.ownJointInterestDividends / 2 + min(max(0, line.NJ.ownBusiness), line.NJ1040.18)
       + min(max(0, line.NJ.ownGains + sum(DIV.box2A)
-      - if(line.NJ.ownGains != 0 or sum(DIV.box2A) != 0, answer.njJointGains, 0) / 2
-      + if(spouse.line.NJ.ownGains != 0 or sum(spouse.DIV.box2A) != 0, spouse.answer.njJointGains, 0) / 2), line.NJ1040.19)
+      - if(line.NJ.ownSales > 0 or sum(DIV.box2A) != 0, answer.njJointGains, 0) / 2
+      + if(line.NJ.ownSales > 0, answer.njJointLoss, 0) / 2
+      + if(spouse.line.NJ.ownSales > 0 or sum(spouse.DIV.box2A) != 0, spouse.answer.njJointGains, 0) / 2
+      - if(spouse.line.NJ.ownSales > 0, spouse.answer.njJointLoss, 0) / 2), line.NJ1040.19)
       + line.NJ.own20a, 0), 0)
     source: >-
       [I-26] p.20, Line 28b: "If you are filing jointly and only one spouse is 62 or older, only the income of that
@@ -338,9 +342,11 @@ lines:
     source: "[I-26] p.20, Line 29: \"If zero or less, make no entry\""
 
   # Deductions and taxable income (lines 30 to 42), only when line 29 is over the filing threshold.
+  # Lines 30 and 39 read line 13 whether or not this return is over the threshold (0 at or under it, as before): the
+  # NJ-1040 prints line 13 either way, so the question it reads (a dependent's college, line 12) is asked there too.
   NJ1040.30:
     label: "Total exemption amount"
-    formula: "if(line.NJ.required == 1, line.NJ1040.13, 0)"
+    formula: "line.NJ1040.13 * line.NJ.required"
   NJWSF.2:
     label: "Worksheet F, line 2: 2% of line 29"
     formula: "if(line.NJ.required == 1, round(line.NJ1040.29 * param.njMedicalFloor, 0), 0)"
@@ -399,7 +405,7 @@ lines:
     formula: "line.NJ1040.30 + line.NJ1040.31 + line.NJ1040.35 + line.NJ1040.37a + line.NJ1040.37b + line.NJ1040.37c"
   NJ1040.39:
     label: "Taxable income"
-    formula: "if(line.NJ.required == 1, max(0, line.NJ1040.29 - line.NJ1040.38), 0)"
+    formula: "max(0, line.NJ1040.29 - line.NJ1040.38) * line.NJ.required"
 
   # The property tax deduction or credit (lines 40a, 41 and 56; SUG-9736 §4.6).
   NJ.sameHome:
@@ -453,9 +459,11 @@ lines:
   NJ1040.41:
     label: "Property tax deduction"
     formula: "if(line.NJ.propertyTaxDeduction == 1, line.NJWSH.2, 0)"
+  # The property tax deduction (Worksheet H's line 2, which line 39 doesn't cap) can pass line 39: the NJ-1040 takes no
+  # loss, so line 42 is then 0.
   NJ1040.42:
     label: "New Jersey taxable income"
-    formula: "line.NJ1040.39 - line.NJ1040.41"
+    formula: "max(0, line.NJ1040.39 - line.NJ1040.41)"
   # The Tax Table under $100,000 ([I-26] pp.54-62: rows $50 wide, each row's tax the schedule's at the row's middle, to the
   # dollar, SUG-9736 §5), the Tax Rate Schedules from it. Worksheet H's tax (lines 6A and 6B) is worked out the same way.
   NJ1040.43:

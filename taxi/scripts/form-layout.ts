@@ -147,6 +147,16 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
     "37a": { field: "38b Block", label: "38b Block", digits: true },
     "37b": { field: "264", label: "264", digits: true },
     "37c": { field: "271", label: "271", digits: true },
+    // Line 40b's ovals: homeowner, tenant or both, with line 40a.
+    homeowner: { field: "Group182#1", label: "Group182" },
+    tenant: { field: "Group182#2", label: "Group182" },
+    both: { field: "Group182#3", label: "Group182" },
+    // Page 1's digital-asset question (Yes, No); line 53c's oval for Schedule NJ-HCC enclosed; and the number of
+    // dependents 5 or younger, in the box before line 65's amount (a field named 64).
+    digitalAssetsYes: { field: "Groupda#1", label: "Groupda" },
+    digitalAssetsNo: { field: "Groupda#2", label: "Groupda" },
+    hccEnclosed: { field: "Check Box147", label: "Check Box147" },
+    ctcCount: { field: "64", label: "64", count: true },
   },
   // New Jersey's schedules (nj.gov): each amount's dollars in a wide box and its cents in a small one to its right
   // (`cents`; Taxi Lead's answer Q1 on SUG-9752), by the fields' names, which don't say their line. NJ-BUS-1's line 4,

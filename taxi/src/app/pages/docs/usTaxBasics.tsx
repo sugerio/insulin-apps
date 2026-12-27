@@ -29,7 +29,6 @@ export const usTaxBasics: DocTopic = {
             Pennsylvania's PA-40, Georgia's Form 500 and New Jersey's NJ-1040 for their residents. The Virginia Department of Taxation, the Ohio
             Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue and the New Jersey Division of
             Taxation haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say
-            so once every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. For another state, file the state
             so once every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. For 2026 it prepares North Carolina's
             Form D-400 too, without filling in the North Carolina Department of Revenue's forms: see{" "}
             <DocLink to="us-tax-basics" section="north-carolina">North Carolina's Form D-400</DocLink>. For another state, file the state
@@ -1490,7 +1489,8 @@ export const usTaxBasics: DocTopic = {
             the college deductions, and the earned income tax credit, the child and dependent care credit and the Child Tax Credit. It prints
             it on the Division of Taxation's own forms, one digit to a box with the cents in theirs, and never a loss, which the NJ-1040
             doesn't take; on its schedules it prints the totals, and leaves each business's row on NJ-BUS-1 and each sale on NJ-DOP's
-            line 1 for you to write. It doesn't prepare part-year or nonresident returns, the credit for tax paid to another state (such as New York),
+            line 1 for you to write, as it does on the NJ-1040 a qualifying widow(er)'s year of their spouse's death (line 5) and, filing
+            separately, your spouse's social security number (line 3). It doesn't prepare part-year or nonresident returns, the credit for tax paid to another state (such as New York),
             the shared responsibility payment for months without health coverage, or New Jersey's rarer deductions and credits, and says
             so. Two returns wait for New Jersey to say how it treats them: one whose HSA earned interest, dividends or gains, and one whose
             federal Schedule 3-A pays back part of the earned income credit; Taxi doesn't prepare either yet. Nor does it prepare two returns

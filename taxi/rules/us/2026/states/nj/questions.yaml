@@ -118,18 +118,26 @@ questions:
     type: money
     module: income
     default: 0
-    ask: Of the interest and dividends on your forms, the part from accounts you and your spouse hold jointly
+    ask: Of the interest and dividends New Jersey taxes on your forms (NJ-1040 lines 16a and 17), the part from accounts you and your spouse hold jointly
     help: >-
-      Only the income of the spouse who is 62 or older can be excluded on NJ-1040 line 28b, and a joint account's income
-      is half each.
+      Leave out U.S. Treasury interest (Form 1099-INT, box 3) and any part New Jersey doesn't tax. Only the income of the
+      spouse who is 62 or older can be excluded on NJ-1040 line 28b, and a joint account's income is half each.
   njJointGains:
     type: money
     module: income
     default: 0
-    ask: Of the net gain or loss on your Forms 1099-B and capital gain distributions, the part from accounts you and your spouse hold jointly
+    ask: Of the net gain on your Forms 1099-B and capital gain distributions, the part from accounts you and your spouse hold jointly
     help: >-
       Only the income of the spouse who is 62 or older can be excluded on NJ-1040 line 28b, and a joint account's income
-      is half each. Enter a loss as a negative amount.
+      is half each. Enter 0 if those accounts lost money overall: Taxi asks for the loss on its own.
+  njJointLoss:
+    type: money
+    module: income
+    default: 0
+    ask: Of a net loss on your Forms 1099-B and capital gain distributions, the part from accounts you and your spouse hold jointly
+    help: >-
+      Enter the loss without a minus sign, or 0 if those accounts gained overall. A joint account's loss is half each:
+      half of it counts against your spouse's own income for NJ-1040 line 28b, not yours.
   njBusLossCarryforward:
     type: money
     module: income

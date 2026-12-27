@@ -17,6 +17,7 @@ formLayout:
       blindCount: [ 1, 427.7, 281.7 ]
       childrenCount: [ 1, 427.7, 242.8 ]
       collegeCount: [ 1, 427.7, 203.1 ]
+      ctcCount: [ 3, 370.1, 116.3 ]
       otherCount: [ 1, 427.7, 222.6 ]
       regularCount: [ 1, 427.7, 322.1 ]
       seniorCount: [ 1, 427.7, 303.1 ]
@@ -109,7 +110,12 @@ formLayout:
     ticks:
       blindSpouse: [ 1, 229.1, 279.4, 23, 10.3 ]
       blindYou: [ 1, 152.5, 279.4, 23, 10.3 ]
+      both: [ 2, 507.7, 87.9, 23, 10.3 ]
+      digitalAssetsNo: [ 1, 544.8, 484.2, 21.3, 13.4 ]
+      digitalAssetsYes: [ 1, 488.4, 484.2, 21.3, 13.4 ]
+      hccEnclosed: [ 3, 264.1, 377.1, 21.8, 11.1 ]
       hoh: [ 1, 70.6, 394.3, 22.2, 10.7 ]
+      homeowner: [ 2, 330, 87.7, 22.6, 11.5 ]
       joint: [ 1, 70.6, 425, 22.2, 10.7 ]
       qss: [ 1, 70.6, 381.3, 22.2, 10.7 ]
       regularSpouse: [ 1, 327.6, 324.6, 23, 10.3 ]
@@ -118,6 +124,7 @@ formLayout:
       seniorYou: [ 1, 152.5, 301.7, 23, 10.3 ]
       separate: [ 1, 70.6, 409, 22.2, 10.7 ]
       single: [ 1, 70.6, 437.7, 22.2, 10.7 ]
+      tenant: [ 2, 422.7, 87.7, 22.2, 11.5 ]
       veteranSpouse: [ 1, 229.1, 261.7, 23, 10.3 ]
       veteranYou: [ 1, 152.5, 261.7, 23, 10.3 ]
   NJBUS1:

@@ -324,6 +324,8 @@ describe("the in-app Docs", () => {
     const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
     expect(count(text, CAUTION)).toBe(1);
     expect(count(text, CAUTION_2026)).toBe(1);
+    // Its condition is said once, in the caution, not again in a sentence of its own.
+    expect(count(text, "so once every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them.")).toBe(1);
   });
 
   it("say in the public docs that each of the seven agencies hasn't confirmed whether a return printed this way needs its approval", () => {

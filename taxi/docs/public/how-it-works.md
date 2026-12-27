@@ -331,7 +331,9 @@ left under Before you file, and the download is refused.
   cents in the cents boxes, with nothing the form prints (no comma or point), "0" and "00" on line 51 when no use tax is
   due, and never a loss: the NJ-1040 takes none, so a negative amount on it stops the printing. Its schedules
   (NJ-BUS-1, NJ-BUS-2, NJ-DOP and NJ-HCC) have each amount's dollars and cents in boxes of their own; Taxi prints their
-  totals, and the worksheet says what's left to write: each business's row on NJ-BUS-1, each sale on NJ-DOP's line 1.
+  totals, and the worksheet says what's left to write: each business's row on NJ-BUS-1, each sale on NJ-DOP's line 1,
+  and on the NJ-1040 a qualifying widow(er)'s year of the spouse's death (line 5), or the spouse's social security number
+  of someone filing separately (line 3).
   Until every 2026 form of the return is
   out, the IRS's too, Finish and the worksheet don't say how to file the state's return or where to mail it. Once they
   are and Taxi prints them, Finish and the worksheet also say, once, what the state's agency hasn't confirmed:

@@ -120,6 +120,55 @@ describe("New Jersey's 2026 NJ-1040", () => {
     expect([line(withNumber("none"), "NJ1040.10"), line(withNumber("none"), "NJ1040.65")]).toEqual(["0", "0"]);
   });
 
+  it("takes back no more than an IRA's withdrawals on Worksheet C when the contributions not yet recovered pass its value", () => {
+    // nj-retirees-joint's spouse, with $20,000 withdrawn, an IRA worth nothing at the end of the year and $30,000 of
+    // contributions not yet recovered: all of the $20,000 comes back (line 8) and none of it is taxed (line 7), so the
+    // husband's $30,000 pension stays on line 20a.
+    const lost = changed("nj-retirees-joint", { answers: { p2: { njIraValue: "0", njIraUnrecovered: "30000" } } });
+    expect(["NJWSC.5", "NJWSC.7", "NJWSC.8"].map((id) => line(lost, id, "p2"))).toEqual(["0", "0", "20000"]);
+    expect([line(lost, "NJ1040.20a"), line(lost, "NJ1040.20b")]).toEqual(["30000", "20000"]);
+  });
+
+  it("counts half of a joint account's net loss as the other spouse's, for the other retirement income exclusion of the spouse 62 or older", () => {
+    // nj-one-spouse-62 with sales: Gus, 62 or older, gained $10,000 on sales of his own and lost $4,000 in an account he
+    // holds with May, both on his 1099-B; May gained $4,000 on her own. Half of the joint loss is May's, so Gus's own
+    // income is his $40,000 pension, half of the $6,000 joint interest and $8,000 of gains: line 28b is $11,000.
+    const sales = { hasBrokerSales: true, hasLossCarryover: false, brokerBasisCorrection: false, hasOtherSales: false };
+    const input = changed("nj-one-spouse-62", {
+      answers: { p1: { ...sales, njJointGains: "0", njJointLoss: "4000" }, p2: { ...sales, njJointGains: "0", njJointLoss: "0" } },
+      add: [
+        { id: "p1-b-0", person: "p1", type: "B", issuer: "Example Brokerage", boxes: { CAT: "D", "1D": "30000", "1E": "20000" } },
+        { id: "p1-b-1", person: "p1", type: "B", issuer: "Example Brokerage", boxes: { CAT: "D", "1D": "6000", "1E": "10000" } },
+        { id: "p2-b-0", person: "p2", type: "B", issuer: "Example Brokerage", boxes: { CAT: "D", "1D": "9000", "1E": "5000" } },
+      ],
+    });
+    expect(questions(input)).toEqual(expect.arrayContaining(["njJointGains", "njJointLoss"]));
+    // The two answers cover the same income, so a joint account's distributions net against its sales' loss.
+    expect([rules.questions.get("njJointGains")!.ask, rules.questions.get("njJointLoss")!.ask].map((ask) => ask.includes("Forms 1099-B and capital gain distributions"))).toEqual([true, true]);
+    expect([line(input, "NJ1040.19"), line(input, "NJ.own27"), line(input, "NJ1040.28b")]).toEqual(["10000", "51000", "11000"]);
+    // Gus's own $4,000 gain and the joint $4,000 loss net to 0 on his forms: he is still asked, and $2,000 of the
+    // couple's $4,000 of gains is his, so line 28b is $5,000.
+    const netted = changed("nj-one-spouse-62", {
+      answers: { p1: { ...sales, njJointGains: "0", njJointLoss: "4000" }, p2: { ...sales, njJointGains: "0", njJointLoss: "0" } },
+      add: [
+        { id: "p1-b-0", person: "p1", type: "B", issuer: "Example Brokerage", boxes: { CAT: "D", "1D": "14000", "1E": "10000" } },
+        { id: "p1-b-1", person: "p1", type: "B", issuer: "Example Brokerage", boxes: { CAT: "D", "1D": "6000", "1E": "10000" } },
+        { id: "p2-b-0", person: "p2", type: "B", issuer: "Example Brokerage", boxes: { CAT: "D", "1D": "9000", "1E": "5000" } },
+      ],
+    });
+    expect([line(netted, "NJ.ownGains"), line(netted, "NJ1040.19")]).toEqual(["0", "4000"]);
+    expect(questions(netted)).toEqual(expect.arrayContaining(["njJointGains", "njJointLoss"]));
+    expect([line(netted, "NJ.own27"), line(netted, "NJ1040.28b")]).toEqual(["45000", "5000"]);
+  });
+
+  it("asks only for the joint accounts' interest and dividends New Jersey taxes, never more than this person's", () => {
+    // nj-one-spouse-62: Gus's $6,000 of interest is all from a joint account. An answer over it (one that counted interest
+    // New Jersey doesn't tax, line 16b) takes no more than the $6,000, so half of it is May's as before.
+    expect(rules.questions.get("njJointInterestDividends")!.ask).toContain("New Jersey taxes");
+    const over = changed("nj-one-spouse-62", { answers: { p1: { njJointInterestDividends: "60000" } } });
+    expect([line(over, "NJ.ownJointInterestDividends"), line(over, "NJ.own27"), line(over, "NJ1040.28b")]).toEqual(["6000", "43000", "3000"]);
+  });
+
   describe("refuses, and stops the printing,", () => {
     const cases: [string, EngineInput, string][] = [
       [
@@ -316,8 +365,60 @@ describe("New Jersey's 2026 NJ-1040", () => {
       expect(filled(golden("nj-joint-children"), "p2").filter((each) => each.form.id.startsWith("NJ"))).toEqual([]);
     });
 
+    it("fills in line 65's number of children, line 53c's oval for Schedule NJ-HCC and page 1's digital-asset question", () => {
+      const ticks = (input: EngineInput) => form(input, "NJ1040").marks.filter((each) => each.kind === "tick").map((each) => each.key);
+      const counted = (input: EngineInput) => form(input, "NJ1040").marks.find((each) => each.key === "ctcCount");
+      // nj-low-income-eitc-ctc: one child of 5 gets $1,250 on line 65, and the box beside it says how many.
+      const young = counted(golden("nj-low-income-eitc-ctc"));
+      expect([line(golden("nj-low-income-eitc-ctc"), "NJ1040.65"), young && "text" in young ? young.text : null]).toEqual(["1250", "1"]);
+      expect(counted(golden("nj-single"))).toBeUndefined();
+      // Over the threshold Schedule NJ-HCC is enclosed, and line 53c says so; the digital-asset answer is the federal one.
+      expect(ticks(golden("nj-joint-children"))).toEqual(expect.arrayContaining(["hccEnclosed", "digitalAssetsNo"]));
+      expect(ticks(golden("nj-joint-children"))).not.toContain("digitalAssetsYes");
+      expect(ticks(changed("nj-joint-children", { answers: { p2: { digitalAssets: true } } })).filter((key) => key.startsWith("digitalAssets"))).toEqual(["digitalAssetsYes"]);
+      expect(ticks(golden("nj-threshold-single-at"))).not.toContain("hccEnclosed");
+    });
+
     it("refuses to print a negative amount on the NJ-1040, which takes no loss (J2)", () => {
       expect(() => filled(changed("nj-single", { answers: { p1: { njEstimatedPayments: "-100" } } }))).toThrow("its line 57");
+    });
+
+    it("leaves line 42 at 0 when the property tax deduction passes taxable income, and prints the return", () => {
+      // nj-threshold-single-over at $10,500 of New Jersey wages, a homeowner whose $12,000 of property taxes save $133 of
+      // tax: the deduction (line 41) is the better one, and line 42 is 0, not a loss.
+      const input = changed("nj-threshold-single-over", { answers: { p1: { njHomeStatus: "homeowner", njPropertyTax: "12000" } } });
+      input.slips = input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "16": "10500" } } : slip));
+      expect(["NJ1040.39", "NJ1040.41", "NJ1040.42", "NJ1040.43"].map((id) => line(input, id))).toEqual(["9500", "12000", "0", "0"]);
+      expect(form(input, "NJ1040").amounts.find((each) => each.key === "41")!.value.toString()).toBe("12000");
+    });
+
+    it("at or under the filing threshold, lines 12 and 13 with a college student asked about, and lines 30 to 50 blank but for a senior's property taxes", () => {
+      // nj-college-student at $15,000 of New Jersey wages, under its $20,000 threshold: line 13 is printed, so its
+      // 19-year-old is still asked about college.
+      const student = golden("nj-college-student");
+      student.slips = student.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "16": "15000" } } : slip));
+      expect(line(student, "NJ.required")).toBe("0");
+      const unasked = structuredClone(student);
+      delete unasked.family.dependants[0]!.answers!.njCollegeStudent;
+      expect(new Evaluation(rules, unasked).result().dependants[0]!.missing.map((each) => each.question)).toEqual(["njCollegeStudent"]);
+      const printed = form(student, "NJ1040");
+      const count12 = printed.marks.find((each) => each.key === "12");
+      expect([count12 && "text" in count12 ? count12.text : null, printed.amounts.find((each) => each.key === "13")!.value.toString()]).toEqual(["1000", "3500"]);
+      // A tenant under the threshold: no line 40a, nor its oval on line 40b ([I-26] p.20: lines 30 to 50 stay blank).
+      const ticks = (input: EngineInput) => form(input, "NJ1040").marks.filter((each) => each.kind === "tick").map((each) => each.key);
+      const tenant = changed("nj-threshold-single-at", { answers: { p1: { njHomeStatus: "tenant", njRent: "10000" } } });
+      expect([line(tenant, "NJ.required"), line(tenant, "NJ1040.40a")]).toEqual(["0", "1800"]);
+      expect(form(tenant, "NJ1040").amounts.map((each) => each.key)).not.toContain("40a");
+      expect(ticks(tenant)).not.toContain("tenant");
+      // Over it, line 40a with its oval; and a senior under it, for the $50 credit (line 56), too.
+      expect(form(golden("nj-tenant-credit"), "NJ1040").amounts.find((each) => each.key === "40a")!.value.toString()).toBe("1800");
+      expect(ticks(golden("nj-tenant-credit"))).toEqual(expect.arrayContaining(["tenant"]));
+      const senior = changed("nj-threshold-single-at", { answers: { p1: { njHomeStatus: "homeowner", njPropertyTax: "3000", njSeniorFreeze: false } } });
+      senior.people[0]!.birthDate = "1955-03-03";
+      expect([line(senior, "NJ.required"), line(senior, "NJ1040.56")]).toEqual(["0", "50"]);
+      expect(form(senior, "NJ1040").amounts.find((each) => each.key === "40a")!.value.toString()).toBe("3000");
+      expect(ticks(senior)).toEqual(expect.arrayContaining(["homeowner"]));
+      expect(ticks(senior)).not.toContain("tenant");
     });
 
     it("the schedules' dollars and cents in their own boxes, and NJ-BUS-2's losses in the parentheses it prints", () => {
@@ -352,6 +453,15 @@ describe("New Jersey's 2026 NJ-1040", () => {
       expect([line(sale, "NJDOP.1"), line(sale, "NJ.saleRows")]).toEqual(["0", "1"]);
       expect(new Evaluation(rules, sale).evaluate("p1", rules.forms.get("NJDOP")!.applies).value).toBe(true);
       expect(new Evaluation(rules, golden("nj-single")).evaluate("p1", rules.forms.get("NJDOP")!.applies).value).toBe(false);
+    });
+
+    it("says what the person writes by hand that Taxi can't: each business's New Jersey profit, and a qualifying widow(er)'s year", () => {
+      const notes = rules.states.find((each) => each.code === "NJ")!.notes ?? [];
+      // NJ-BUS-1's line 4 deducts all of a business's meals (NJ.ownBusiness), so each row it adds up does too.
+      expect(notes.find((each) => each.line === "NJ.businessRows")!.text).toContain("less the business meals your federal return didn't deduct");
+      // Line 5's ovals ask which of the two years before the spouse died; the federal answer says only that it was one of them.
+      expect(notes.find((each) => each.line === "US.qss")!.text).toBe("New Jersey: on the NJ-1040's line 5, fill in the oval of the year your spouse died, 2024 or 2025.");
+      expect(notes.find((each) => each.line === "US.separate")!.text).toBe("New Jersey: on the NJ-1040's line 3, write your spouse's social security number.");
     });
   });
 

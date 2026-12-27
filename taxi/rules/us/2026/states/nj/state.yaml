@@ -71,11 +71,19 @@ states:
       - line: NJ.businessRows
         text: >-
           New Jersey: on Schedule NJ-BUS-1, Part I, write each business's name, its social security number or federal
-          EIN, and its profit or loss, from your federal Schedule C; Taxi printed their total on line 4.
+          EIN, and its profit or loss, from your federal Schedule C less the business meals your federal return didn't
+          deduct (New Jersey deducts them all); Taxi printed their total on line 4.
       - line: NJ.saleRows
         text: >-
           New Jersey: on Schedule NJ-DOP, line 1, list each sale from your federal Schedule D (Form 8949), with its gain
           or loss in column f; Taxi printed lines 2 and 4. Leave out sales of U.S. or New Jersey bonds.
+      # Line 5's ovals ask which of the two years before the spouse died; the federal answers say only that it was one of
+      # them (spouseDiedIn2023Or2024, which 2026 asks as 2024 or 2025).
+      - line: US.qss
+        text: "New Jersey: on the NJ-1040's line 5, fill in the oval of the year your spouse died, {year-2} or {lastYear}."
+      # Line 3 asks a spouse's number of a married person filing separately; toDo names only the filer's own.
+      - line: US.separate
+        text: "New Jersey: on the NJ-1040's line 3, write your spouse's social security number."
       - line: NJ.hsa
         text: >-
           New Jersey: the NJ-1040 has no deduction for HSA contributions. Your federal HSA deduction doesn't carry to

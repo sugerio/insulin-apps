@@ -241,7 +241,7 @@ lines:
   NS428.35:
     label: Tuition and education amounts transferred from a child or grandchild
     formula: "round(line.CHILD.provincialTuition * line.RES.factor, 2)"
-    source: "NS428 line 35 (58600): the provincial amount they designate on their T2202, taken as the federal one. Prorated for a part-year resident (RC4018, Appendix K)"
+    source: "NS428 line 35 (58600): the provincial amount they designate on their T2202 (line (2) of the designation), whether or not they designate a federal amount (line 32400). Prorated for a part-year resident (RC4018, Appendix K)"
   NS428.36:
     label: Nova Scotia amounts transferred from your spouse or common-law partner
     formula: "if(line.HH.partner == 1 and family.partnerInYear and line.NSS2.5 > 0, round(line.NSS2.12 * line.RES.factor, 2), 0)"
@@ -377,8 +377,15 @@ lines:
     source: "NS(S11) lines 17 to 19: this year's amounts up to $5,000, less what you used"
   NSS11.20:
     label: Nova Scotia tuition and education amounts transferred to your spouse or common-law partner
-    formula: "if(line.HH.partner == 1 and family.partnerInYear and line.NSS11.5 > 0, min(answer.tuitionTransfer, line.NSS11.19), 0)"
-    source: "NS(S11) line 20: the amount you designate on your T2202 (the same as federally), up to line 19"
+    formula: >-
+      if(line.HH.partner == 1 and family.partnerInYear and line.NSS11.5 > 0 and line.NSS11.19 > 0,
+      if(answer.provincialTuitionTransfer == "most", if(spouse.person.province == person.province, line.NSS11.19,
+      unsupported("Transferring the most your Schedule NS(S11) allows to a spouse or partner who lived in another province or territory on December 31 isn't handled by this app: the T2202 says special rules may apply. Choose the federal amount or none, or prepare both returns yourself")),
+      if(answer.provincialTuitionTransfer == "federal", min(answer.tuitionTransfer, line.NSS11.19),
+      if(answer.provincialTuitionTransfer == "none", 0, unsupported("Another amount of provincial or territorial tuition to transfer to your spouse or partner isn't handled by this app: designate it on your T2202 and prepare both returns yourself")))), 0)
+    source: >-
+      NS(S11) line 20: the provincial amount you designate on your T2202 (line (2) of the designation), up to
+      line 19: the most line 19 allows, the federal amount up to it, or none, as you answer
 
   # Schedule NS(S2) – Nova Scotia amounts transferred from your spouse (read from their NS428, as if they lived here)
   NSS2.5:

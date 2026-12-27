@@ -138,7 +138,8 @@ are kept, so **Undo** puts them back. If you later change one of the answers it 
 If it still saves something, it shows as a hint again, which you can apply or dismiss. Your newer answers stay. A dismissed hint can be shown again.
 
 The Canadian hints: claim both spouses' donations on one return; claim the family's medical expenses on one return (usually
-the lower income); transfer this year's tuition the student doesn't need to their spouse; deduct RRSP contributions in a
+the lower income); transfer this year's tuition the student doesn't need to their spouse, and the most of the provincial or
+territorial tuition the student's Schedule (S11) allows; deduct RRSP contributions in a
 later year when this year's income is in the lowest bracket; RRSP contributions over the limit; and interest without a
 T5. Moving claims between the returns works only when both spouses' returns are prepared here.
 

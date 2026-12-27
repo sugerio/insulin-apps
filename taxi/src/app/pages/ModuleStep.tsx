@@ -342,6 +342,16 @@ function ModuleForm({
     const value = evaluation.line(person.id, question.suggest).value;
     return value && !value.isZero() ? value.toString() : null;
   };
+  /** What each option of a choice comes to on this return, where the rules say (the tuition a student can transfer). */
+  const optionAmountsOf = (question: Question): Record<string, string> => {
+    if (!question.optionAmounts || !result) return {};
+    return Object.fromEntries(
+      Object.entries(question.optionAmounts).flatMap(([option, formula]) => {
+        const { value } = evaluation.evaluate(person.id, formula);
+        return value instanceof Dec ? [[option, formatMoney(value.toString())]] : [];
+      }),
+    );
+  };
   const receiptsOf = (question: Question) => (question.receipts ? slipsOf(question.receipts) : []);
   const partsOf = (question: Question) => [...rules.questions.values()].filter((part) => part.parent === question.id);
   /**
@@ -762,6 +772,7 @@ function ModuleForm({
               <CardContent>
                 <ChoiceField
                   question={question}
+                  amounts={optionAmountsOf(question)}
                   value={amounts[question.id] ?? ""}
                   disabled={!editable || busy}
                   issue={issueFor(`answers.${question.id}`) ?? markOf(question)}
@@ -819,6 +830,7 @@ function ModuleForm({
                       <ChoiceField
                         key={part.id}
                         question={part}
+                        amounts={optionAmountsOf(part)}
                         value={amounts[part.id] ?? ""}
                         disabled={!editable || busy}
                         issue={issueFor(`answers.${part.id}`) ?? markOf(part)}
@@ -1387,8 +1399,22 @@ function GoToList({ items, onGo }: { items: { id: string; text: string }[]; onGo
   ));
 }
 
-/** A choice among a question's options, by their words on screen. */
-function ChoiceField({ question, value, disabled, issue, onChange }: { question: Question; value: string; disabled: boolean; issue?: string; onChange: (value: string) => void }) {
+/** A choice among a question's options, by their words on screen, each with the amount it comes to where there is one. */
+function ChoiceField({
+  question,
+  amounts = {},
+  value,
+  disabled,
+  issue,
+  onChange,
+}: {
+  question: Question;
+  amounts?: Record<string, string>;
+  value: string;
+  disabled: boolean;
+  issue?: string;
+  onChange: (value: string) => void;
+}) {
   const id = fieldId(question.id);
   return (
     <div className="flex flex-col gap-1">
@@ -1398,7 +1424,7 @@ function ChoiceField({ question, value, disabled, issue, onChange }: { question:
         <NativeSelectOption value="">Choose…</NativeSelectOption>
         {question.options!.map((option) => (
           <NativeSelectOption key={option} value={option}>
-            {question.optionLabels?.[option] ?? option}
+            {`${question.optionLabels?.[option] ?? option}${amounts[option] ? `: ${amounts[option]}` : ""}`}
           </NativeSelectOption>
         ))}
       </NativeSelect>

@@ -165,7 +165,7 @@ lines:
   YT428.32:
     label: Yukon tuition amount transferred from a child or grandchild
     formula: "round(line.CHILD.provincialTuition * line.RES.factor, 2)"
-    source: "YT428 line 32 (58600): the territorial amount designated to you on their T2202 (the app takes the federal one, line 32400). Prorated for a part-year resident (RC4018, Appendix K)"
+    source: "YT428 line 32 (58600): the territorial amount designated to you on their T2202 (line (2) of the designation), whether or not they designate a federal amount (line 32400). Prorated for a part-year resident (RC4018, Appendix K)"
   YT428.33:
     label: Amounts transferred from your spouse or common-law partner
     formula: "if(line.HH.partner == 1 and family.partnerInYear, round(line.YTS2.13 * line.RES.factor, 2), 0)"
@@ -231,8 +231,10 @@ lines:
     source: "None for a spouse in Alberta, whose own return doesn't carry unused provincial tuition forward (Schedule YT(S2) reads this schedule for them)"
   YTS11.4:
     label: Tuition fees for {year}
-    formula: "line.S11.8"
-    source: "YT(S11) lines 2 to 4: lines 1 and 7 of your federal Schedule 11"
+    formula: "line.S11.8 + line.T1.45350"
+    source: >-
+      YT(S11) lines 2 to 4: lines 1 and 7 of your federal Schedule 11, the fees before the Canada training credit (federal
+      line 8, with its line 5, line 45350, added back)
   YTS11.8:
     label: Income the Yukon tuition amount can reduce to zero tax
     formula: "max(0, if(line.T1.26000 <= param.ytFirstBracketTop, line.T1.26000, round(line.YT428.8 / param.ytCreditRate, 2)) - line.YT428.28)"
@@ -252,8 +254,15 @@ lines:
     source: "YT(S11) lines 16 to 18: this year's tuition up to $5,000, less what you used"
   YTS11.19:
     label: Yukon tuition transferred to your spouse or common-law partner
-    formula: "if(line.HH.partner == 1 and family.partnerInYear and line.YTS11.4 > 0, min(answer.tuitionTransfer, line.YTS11.18), 0)"
-    source: "YT(S11) line 19: the amount you designate on your T2202 (the app takes the federal one), up to line 18"
+    formula: >-
+      if(line.HH.partner == 1 and family.partnerInYear and line.YTS11.4 > 0 and line.YTS11.18 > 0,
+      if(answer.provincialTuitionTransfer == "most", if(spouse.person.province == person.province, line.YTS11.18,
+      unsupported("Transferring the most your Schedule YT(S11) allows to a spouse or partner who lived in another province or territory on December 31 isn't handled by this app: the T2202 says special rules may apply. Choose the federal amount or none, or prepare both returns yourself")),
+      if(answer.provincialTuitionTransfer == "federal", min(answer.tuitionTransfer, line.YTS11.18),
+      if(answer.provincialTuitionTransfer == "none", 0, unsupported("Another amount of provincial or territorial tuition to transfer to your spouse or partner isn't handled by this app: designate it on your T2202 and prepare both returns yourself")))), 0)
+    source: >-
+      YT(S11) line 19 (59200): the territorial amount you designate on your T2202 (line (2) of the designation), up to
+      line 18: the most line 18 allows, the federal amount up to it, or none, as you answer
 
   # Schedule YT(S2) – Yukon amounts transferred from your spouse (read from their YT428, whatever their province)
   YTS2.6:

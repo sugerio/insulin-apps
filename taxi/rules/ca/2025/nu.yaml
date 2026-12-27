@@ -226,7 +226,7 @@ lines:
   NU428.35:
     label: Nunavut tuition, education and textbook amounts transferred from a child or grandchild
     formula: "round(line.CHILD.provincialTuition * line.RES.factor, 2)"
-    source: "NU428 line 35 (58600): the territorial amount designated to you on their T2202 (the app takes the federal one, line 32400). Prorated for a part-year resident (RC4018, Appendix K)"
+    source: "NU428 line 35 (58600): the territorial amount designated to you on their T2202 (line (2) of the designation), whether or not they designate a federal amount (line 32400). Prorated for a part-year resident (RC4018, Appendix K)"
   NU428.36:
     label: Amounts transferred from your spouse or common-law partner
     formula: "if(line.HH.partner == 1 and family.partnerInYear, round(line.NUS2.13 * line.RES.factor, 2), 0)"
@@ -313,8 +313,15 @@ lines:
     source: "NU(S11) lines 21 to 23: this year's amounts up to $5,000, less what you used"
   NUS11.24:
     label: Nunavut amounts transferred to your spouse or common-law partner
-    formula: "if(line.HH.partner == 1 and family.partnerInYear and line.NUS11.9 > 0, min(answer.tuitionTransfer, line.NUS11.23), 0)"
-    source: "NU(S11) line 24: the amount you designate on your T2202 (the app takes the federal one), up to line 23"
+    formula: >-
+      if(line.HH.partner == 1 and family.partnerInYear and line.NUS11.9 > 0 and line.NUS11.23 > 0,
+      if(answer.provincialTuitionTransfer == "most", if(spouse.person.province == person.province, line.NUS11.23,
+      unsupported("Transferring the most your Schedule NU(S11) allows to a spouse or partner who lived in another province or territory on December 31 isn't handled by this app: the T2202 says special rules may apply. Choose the federal amount or none, or prepare both returns yourself")),
+      if(answer.provincialTuitionTransfer == "federal", min(answer.tuitionTransfer, line.NUS11.23),
+      if(answer.provincialTuitionTransfer == "none", 0, unsupported("Another amount of provincial or territorial tuition to transfer to your spouse or partner isn't handled by this app: designate it on your T2202 and prepare both returns yourself")))), 0)
+    source: >-
+      NU(S11) line 24 (59200): the territorial amount you designate on your T2202 (line (2) of the designation), up to
+      line 23: the most line 23 allows, the federal amount up to it, or none, as you answer
 
   # Schedule NU(S2) – Nunavut amounts transferred from your spouse (read from their NU428, whatever their province)
   NUS2.6:

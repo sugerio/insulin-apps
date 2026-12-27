@@ -90,9 +90,11 @@ async function finishedUs(state: string, filing: "single" | "joint" | "separate"
     const wages = index ? "30000" : "45000";
     const boxes = { 1: wages, 2: "3500", 4: "0", 5: wages, 6: (Number(wages) * 0.0145).toFixed(2), ...stateBoxes(state, wages) };
     year = await json<TaxYear>(server.call("POST", "/api/years/2025-us/slips", { body: { revision: year.revision, personId: each.id, type: "W2", issuer: index ? "Globex" : "Acme Tools", boxes } }), 201);
-    // Filing separately, each return asks its own state's questions of its own filer.
+    // Filing separately, each return asks its own state's questions of its own filer, and New York's the tuition paid for
+    // the spouse's courses (SUG-10582).
     const first = index === 0 || filing === "separate";
-    year = await json<TaxYear>(server.call("PUT", "/api/years/2025-us/answers", { body: { revision: year.revision, personId: each.id, answers: { ...ANSWERS, ...stateAnswers(state, first) } } }));
+    const spouseTuition = state === "NY" && filing === "separate" ? { nySpouseTuition: "0" } : {};
+    year = await json<TaxYear>(server.call("PUT", "/api/years/2025-us/answers", { body: { revision: year.revision, personId: each.id, answers: { ...ANSWERS, ...stateAnswers(state, first), ...spouseTuition } } }));
   }
   year = await json<TaxYear>(server.call("POST", "/api/years/2025-us/slips/confirm", { body: { revision: year.revision } }));
   // Each return printed: a joint return is the person preparing's alone.

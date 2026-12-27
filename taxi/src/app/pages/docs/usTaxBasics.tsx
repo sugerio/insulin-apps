@@ -1,14 +1,14 @@
 import { DocLink, InApp, type DocTopic } from "./parts.tsx";
 
-// Docs › US tax basics: the background a person needs to prepare a US federal return, and California's, New York's and
-// Ohio's.
+// Docs › US tax basics: the background a person needs to prepare a US federal return, and California's, New York's,
+// Ohio's and Georgia's.
 // General information.
 
 export const usTaxBasics: DocTopic = {
   slug: "us-tax-basics",
   title: "US tax basics",
   summary:
-    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201, Virginia's Form 760 (2026), Ohio's Form IT 1040 (2026), Washington's capital gains excise tax, Pennsylvania's PA-40 and New Jersey's NJ-1040 (2026), in plain words.",
+    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201, Virginia's Form 760 (2026), Ohio's Form IT 1040 (2026), Georgia's Form 500 (2026), Washington's capital gains excise tax, Pennsylvania's PA-40 and New Jersey's NJ-1040 (2026), in plain words.",
   group: "tax",
   generalInformation: "us",
   sections: [
@@ -26,9 +26,9 @@ export const usTaxBasics: DocTopic = {
             resident, and prints them on the IRS's and the state's own forms to sign and mail. California's Franchise Tax Board and New York's
             Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs
             their approval: Finish and the worksheet say so. For 2026, it also prepares Virginia's Form 760, Ohio's Form IT 1040,
-            Pennsylvania's PA-40 and New Jersey's NJ-1040 for their residents. The Virginia Department of Taxation, the Ohio Department of
-            Taxation, the Pennsylvania Department of Revenue and the New Jersey Division of Taxation haven't confirmed whether a return
-            printed this way needs their approval either: Finish and the worksheet say
+            Pennsylvania's PA-40, Georgia's Form 500 and New Jersey's NJ-1040 for their residents. The Virginia Department of Taxation, the Ohio
+            Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue and the New Jersey Division of
+            Taxation haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say
             so once every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. For another state, file the state
             return with other software. See{" "}
             <DocLink to="us-tax-basics" section="state-returns">State returns</DocLink> for what a state return Taxi prepares covers.
@@ -821,11 +821,16 @@ export const usTaxBasics: DocTopic = {
             separately): with 2024 benefits used in the grace period, the worksheet says to use your plan's maximum if it is less.
           </p>
           <p>
-            New York's credit needs a social security number or an ITIN for you, your spouse on a joint return and each person on IT-216's line 3
-            for 2025 and its line 1 from 2026.
-            With an ITIN applied for with Form W-7, or no number for you or your spouse, the credit is 0 and Form IT-216 isn't filed. For an ITIN
-            applied for, Finish gives the instructions' two choices, to claim it on an amended return once the number comes or to extend the return
-            with Form IT-370; with no number, it says to claim it on an amended return once you have one. Taxi doesn't
+            For 2025, New York's credit needs a social security number or an ITIN for you, your spouse on a joint return and each person on
+            IT-216's line 3: with an ITIN applied for with Form W-7, or no number for you or your spouse on a joint return, the credit is 0
+            and Form IT-216 isn't filed. For an ITIN applied for, Finish gives the instructions' two choices, to claim it on an amended
+            return once the number comes or to extend the return with Form IT-370; with no number, it says to claim it on an amended return
+            once you have one. From 2026, Taxi asks the number only of each qualifying individual on IT-216's line 1, as Tax Law 606(c-2)(4)
+            names theirs: your own number and your spouse's, as the filers, don't change the credit. With an ITIN applied for for someone on
+            line 1, the credit is 0 and Form IT-216 isn't filed, and Finish gives the same two choices where the number is all the credit
+            waits for. Taxi reads Tax Law 606(c-2)(2)(B), which takes the federal definition of a dependent, as counting on line 1 a
+            qualifying individual who is a U.S. resident alien with a social security number, though the 2026 instructions and the Tax
+            Department's page on the credit name only a U.S. citizen or national or someone with an ITIN. Taxi doesn't
             work New York's credit out for a qualifying person with an ATIN, which Form IT-216 doesn't name. California's FTB 3506 counts the
             qualifying persons Form 2441 counts but a dependent whose ITIN is applied for with Form W-7, as California counts an ITIN only once it is
             issued; an ATIN, or an ITIN renewed with the return, counts. Finish says to leave them off FTB 3506's line 2 and how to claim the credit
@@ -1495,6 +1500,41 @@ export const usTaxBasics: DocTopic = {
       ),
     },
     {
+      id: "georgia",
+      title: "Georgia's Form 500 (2026)",
+      body: (
+        <>
+          <p>
+            A full-year Georgia resident files Form 500 with the Georgia Department of Revenue, by the same April 15 deadline, when they must
+            file a federal return, have income Georgia taxes that the federal return doesn't, or have more income than Georgia's standard
+            deduction, or to get back Georgia tax withheld. Georgia starts from the federal AGI. It adds interest on other states' bonds, and
+            subtracts social security benefits, interest on U.S. bonds, Path2College 529 contributions, a retirement income exclusion from age
+            62 (up to $35,000, or $65,000 from 65, counting up to $5,000 of earned income), or under 62 for someone permanently and totally
+            disabled, a military retirement exclusion under 62, and from 2026 to 2028 up to $1,750 of overtime and up to $1,750 of cash tips
+            for each person. It then takes its standard deduction ($15,000, or $30,000 filing jointly, with nothing more at 65 or for
+            blindness) or, if you itemize on your federal return, the federal itemized deductions less other states' income taxes and the
+            state and local taxes over $10,000 ($5,000 married filing separately), and $5,000 for each dependent, an unborn child with a
+            heartbeat at the end of the year included, and taxes the rest at 4.99% for 2026. Its credits include the low income credit (for a
+            federal AGI under $20,000), the $300 eligible itemizer credit for each taxpayer who itemizes, half of the federal child and
+            dependent care credit and, new for 2026, $250 for each qualifying child under 6; none is paid out beyond the tax. Georgia has no
+            earned income credit.
+          </p>
+          <InApp>
+            For 2026, for a full-year Georgia resident, Taxi prepares Form 500 with Schedule 1 and the IND-CR credit forms it needs (202 and
+            215), from your federal return, with the adjustments, deductions and credits above. It asks, on Income, Deductions and Credits,
+            what your Georgia return needs. It doesn't prepare a part-year or nonresident return (Schedule 3), the credit for tax paid to
+            another state, Georgia's other additions and subtractions, the credits that can only be filed electronically (Schedule 2), other
+            IND-CR credits, the low income credit of a married person who doesn't file jointly where it could lower the tax, other states'
+            income taxes among state and local taxes over Georgia's limit or cut by the federal limit, a qualifying surviving spouse's state
+            and local taxes over $10,000, a joint return's dependent care benefits Taxi can't give to one spouse when either takes a
+            retirement exclusion, or cash tips from a job under the Railway Labor Act, and says so; it doesn't work out the penalty for
+            underpaid estimated tax (Form 500 UET), which the Department may bill. Until Taxi prints Georgia's 2026 forms, <b>Finish</b> names
+            Form 500 by the Georgia Department of Revenue, and the worksheet holds its lines.
+          </InApp>
+        </>
+      ),
+    },
+    {
       id: "virginia-760",
       title: "Virginia's Form 760 (2026)",
       body: (
@@ -1675,9 +1715,11 @@ export const usTaxBasics: DocTopic = {
             live apart from their spouse for the last 6 months of the year, for a child under 13 who is your dependent as a qualifying
             relative, for someone who can't care for themselves and isn't your dependent, or for someone in care who isn't your dependent, such as a
             child you released to their other parent, while their ITIN is applied for or renewed. As for 2025, New York's 2026 care credit is 0,
-            and Form IT-216 isn't filed, while an ITIN is applied for with Form W-7 for someone it counts, for you or for your spouse filing
-            jointly (Finish says how to claim it once the number comes), and isn't worked out for someone with an ATIN; California's FTB 3506
-            leaves out a dependent whose ITIN is applied for.
+            and Form IT-216 isn't filed, while an ITIN is applied for with Form W-7 for a qualifying individual on its line 1 (Finish says how
+            to claim it once the number comes, where that is all the credit waits for), and isn't worked out for someone with an ATIN. Unlike 2025, your own number and your spouse's, as the filers, don't change it,
+            and Taxi reads Tax Law 606(c-2)(2)(B) and the federal definition of a dependent as counting a qualifying individual who is a
+            U.S. resident alien with a social security number, though the 2026 instructions and the Tax Department's page on the credit name
+            only a U.S. citizen or national or someone with an ITIN. California's FTB 3506 leaves out a dependent whose ITIN is applied for.
           </InApp>
           <InApp>
             On a 2026 California return, Taxi doesn't work out three credits of Form 540, line 43, and asks about each on <b>Credits</b> only
@@ -1699,11 +1741,11 @@ export const usTaxBasics: DocTopic = {
           </InApp>
           <InApp>
             <b>Returns</b> offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT
-            1040, Pennsylvania's PA-40 and New Jersey's NJ-1040 for their residents, worked out with the 2026 rules and these changes. Not all
-            of the IRS's and these states' 2026 forms are out yet,
+            1040, Pennsylvania's PA-40, Georgia's Form 500 and New Jersey's NJ-1040 for their residents, worked out with the 2026 rules and these
+            changes. Not all of the IRS's and these states' 2026 forms are out yet,
             and Taxi prints on none of them yet but New Jersey's: <b>Finish</b> says the return isn't ready to file and names each form that isn't out by agency
             (the IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the Virginia and Ohio Departments of
-            Taxation, the Pennsylvania Department of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the
+            Taxation, the Pennsylvania and Georgia Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the
             earned income credit, the additional child tax credit or the refundable American opportunity credit (Form 1040, line 27a, 28 or
             29), and New York's Form IT-225 when it subtracts qualified tips (Form IT-201, line 31). The
             download is the worksheet alone

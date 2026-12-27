@@ -509,22 +509,27 @@ lines:
       York AGI less $15,000) times 0.0000025, "round the result to the fourth decimal place", taken from 0.55, at least
       0.04
   # The numbers New York's credit needs (incident SUG-8918's Fix B, rules/us/2025/new-york.yaml), on {year}'s words: Tax
-  # Law 606(c-2)(4) allows no credit without the qualifying individual's identifying information, and IT-216-I (2026),
-  # Definitions, takes a qualifying individual who "is a citizen or national of the United States or has an individual
-  # taxpayer identification number issued by the Internal Revenue Service" (IT-216 (2026), line 1, column E: SSN or
-  # ITIN). Each qualifying individual on line 1 counts, care paid or not (IT-216-I (2026), Line 1). An SSN, an ITIN and
-  # one renewed with the return count; one applied for with Form W-7 isn't issued yet, so the credit is 0 and IT-216
-  # isn't filed, with the note to amend or extend (NYCAREPENDING, rules/us/2026/new-york.yaml), as Chengjun Yuan
-  # answered for 2025 and 2026 (SUG-9064). The ATIN isn't named, so it is refused, as for 2025 (Taxi Lead's decision on
-  # SUG-8922). One with no number at all is already off line 1, as off federal line 2 (care.yaml's DEP.careQualifies).
-  # The filer's and joint spouse's own numbers are asked as for 2025 (NYS.ownCareNumber) until Chengjun Yuan answers
-  # SUG-10487.
-  NYS.ownCareNumber:
-    label: Has the social security number or ITIN New York's care credit needs (1 for yes)
-    formula: 'if(answer.hasValidSSN, 1, if(answer.tin == "ssn" or answer.tin == "itin" or answer.tin == "renewing", 1, 0))'
-    source: >-
-      A valid SSN, or an ITIN the IRS has issued, for you and your spouse on a joint return, as for {lastYear} (Chengjun
-      Yuan's answer on SUG-9064; SUG-10487 asks whether {year} keeps it)
+  # Law 606(c-2)(4)(iii) allows no credit without "identifying information related to the qualifying individual for whom
+  # the expenses were incurred", and IT-216 (2026), line 1, column E asks each one's SSN or ITIN. From 2026 only the
+  # qualifying individuals need one: (4) names theirs and the care provider's identifying information ((ii), which Taxi
+  # doesn't record), nothing the Tax Department has published asks another number under its (iv) (SUG-9483 §4.4), and
+  # IT-216-I (2026) adds no condition on yours or your spouse's, so neither changes the credit (Chengjun Yuan's answer
+  # on SUG-10487; for 2025, the filer and the joint spouse too, SUG-9064). A spouse who can't care for themselves and
+  # lived with you more than half the year would be a qualifying individual too, whose care Taxi doesn't take
+  # (care.yaml's SCOPE.care). Each qualifying individual on line 1 counts, care paid or not (IT-216-I (2026), Line 1).
+  # An SSN, an ITIN and one renewed with the return count; one applied for with Form W-7 isn't issued yet, so the credit
+  # is 0 and IT-216 isn't filed, with the note to amend or extend (NYCAREPENDING, rules/us/2026/new-york.yaml), as
+  # Chengjun Yuan answered for 2025 and 2026 (SUG-9064). The ATIN isn't named, so it is refused, as for 2025 (Taxi
+  # Lead's decision on SUG-8922). One with no number at all is already off line 1, as off federal line 2 (care.yaml's
+  # DEP.careQualifies). A qualifying individual who is a U.S. resident alien counts as a citizen or national does:
+  # (2)(B)(iii) takes a dependent under IRC 152, whose citizenship test, (b)(3)(A), admits a resident of the United
+  # States (the Code before 2025, (c-2)(5)), as Form 2441 does (IRC 21(b)(1); dependants.yaml's citizenOrResident).
+  # IT-216-I (2026), Definitions, and the Tax Department's page "Child and dependent care credit (New York State)"
+  # (December 2, 2026) also ask that a qualifying individual "is a citizen or national of the United States or has an
+  # individual taxpayer identification number" issued by the IRS, words the statute doesn't have: Taxi follows the
+  # statute, its sourced position (Chengjun Yuan's answer on SUG-10487), rechecked on the final 2026 IT-216-I
+  # (SUG-9483).
+  NYS.ownCareNumber: null
   DEP.nyCareNumber:
     each: dependant
     label: A qualifying individual on Form IT-216, line 1, with a number New York takes (1 for yes)
@@ -532,31 +537,40 @@ lines:
       if(line.DEP.nyCareQualifies == 0, 0, if(dependant.answer.hasSSN, 1, if(dependant.answer.dependantTin == "ssn"
       or dependant.answer.dependantTin == "itin" or dependant.answer.dependantTin == "renewing" or dependant.answer.dependantTin == "atin", 1, 0)))
     source: >-
-      Tax Law 606(c-2)(4); IT-216-I (2026), Definitions, and IT-216 (2026), line 1, column E: an SSN, or an ITIN the IRS
-      has issued. An ATIN counts here, and is refused on its own (DEP.nyCareAtin)
+      Tax Law 606(c-2)(4)(iii) and IT-216 (2026), line 1, column E: an SSN, or an ITIN the IRS has issued (IT-216-I
+      (2026), Definitions), as a renewed one has been. A U.S. resident alien's SSN counts, as (2)(B)(iii) and IRC
+      152(b)(3)(A) read: Taxi's sourced position against the Definitions' "citizen or national" (Chengjun Yuan's answer
+      on SUG-10487; rechecked in SUG-9483). An ATIN counts here, and is refused on its own (DEP.nyCareAtin)
   DEP.nyCareAtin:
     each: dependant
     label: A qualifying individual on Form IT-216, line 1, with an adoption taxpayer identification number (1 for yes)
     formula: 'if(line.DEP.nyCareQualifies == 0, 0, if(dependant.answer.hasSSN, 0, if(dependant.answer.dependantTin == "atin", 1, 0)))'
   NYS.careNumbers:
-    label: Everyone Form IT-216 needs a number for has one New York takes (1 for yes)
-    formula: >-
-      if(line.NYS.ownCareNumber == 0, 0, if(line.US.joint == 1 and spouse.line.NYS.ownCareNumber == 0, 0,
-      if(sum(dependants.DEP.nyCareNumber) < sum(dependants.DEP.nyCareQualifies), 0, 1)))
+    label: Each qualifying individual on Form IT-216, line 1, has a number New York takes (1 for yes)
+    formula: "if(sum(dependants.DEP.nyCareNumber) < sum(dependants.DEP.nyCareQualifies), 0, 1)"
     source: >-
-      Tax Law 606(c-2)(4) and IT-216-I (2026), Definitions: each qualifying individual on line 1 with an SSN or an ITIN
-      the IRS has issued; you and your spouse on a joint return as for {lastYear} (NYS.ownCareNumber). With one applied
-      for, the credit waits for the number: an amended return, or an extension with Form IT-370 (SUG-9064)
+      Tax Law 606(c-2)(4)(iii) and IT-216 (2026), line 1, column E: each qualifying individual on line 1 with an SSN or
+      an ITIN the IRS has issued; from {year} not the filer's or the joint spouse's own (Chengjun Yuan's answer on
+      SUG-10487). With one applied for, the credit waits for the number: an amended return, or an extension with Form
+      IT-370 (SUG-9064)
+  # IT-216's lines 6 to 16 as they would be once every qualifying individual's number has come: NYCAREPENDING
+  # (rules/us/2026/new-york.yaml) says the credit waits for the number only where this is more than 0 (SUG-10862, L2).
+  NYS.careWithNumbers:
+    label: New York State child and dependent care credit once each qualifying individual's number has come
+    formula: >-
+      max(0, round(min(line.NYS.careExpensesPaid, line.NYS.careLimit, line.NYS.careEarned) * line.NYS.careRate
+      - if(line.IT201.33 > param.nysCareReductionStart,
+      floor(line.IT201.33 - param.nysCareReductionStart, 1000) / 1000 * param.nysCareReduction, 0), 0))
+    source: >-
+      Tax Law 606(c-2)(2)(D)(iii), (E) and (3); IT-216 (2026), lines 6 to 16: line 11 in whole dollars, less $20 for
+      each whole $1,000 of New York AGI over $750,000 (line 13 rounded down to the thousand), not below 0
   IT216.14:
     label: New York State child and dependent care credit
     formula: >-
       if(line.US.careExpenses == 0, 0, if(line.IT216.1 == 0, 0, if(line.US.careUnmarried == 0, 0, if(line.US.claimable == 1, 0,
       if(sum(dependants.DEP.nyCareAtin) > 0,
       unsupported("A qualifying person for the care credit has an adoption taxpayer identification number (ATIN). New York's Form IT-216 takes a social security number or an ITIN for each qualifying person and doesn't name the ATIN: this app doesn't prepare New York's credit then"),
-      if(line.NYS.careNumbers == 0, 0,
-      max(0, round(min(line.NYS.careExpensesPaid, line.NYS.careLimit, line.NYS.careEarned) * line.NYS.careRate
-      - if(line.IT201.33 > param.nysCareReductionStart,
-      floor(line.IT201.33 - param.nysCareReductionStart, 1000) / 1000 * param.nysCareReduction, 0), 0))))))))
+      if(line.NYS.careNumbers == 0, 0, line.NYS.careWithNumbers))))))
     source: >-
       Tax Law 606(c-2)(1) to (3): the expenses, up to the limit and the earned income, times the rate, less $20 for each
       whole $1,000 of New York AGI over $750,000 (as IT-213 counts its reduction's thousands), in whole dollars; none for
@@ -669,8 +683,10 @@ lines:
     label: Someone New York's care credit may count who isn't your dependent, with an ITIN applied for or renewed (1 for yes)
     formula: "if(line.DEP.careEligible == 0 or line.DEP.hasTin == 0 or line.DEP.careTin == 1, 0, if(dependant.age < param.nysCareAge or line.DEP.careDisabled == 1, 1, 0))"
     source: >-
-      Tax Law 606(c-2)(2)(B) and (4); IT-216-I (2026), Definitions: a qualifying individual "is a citizen or national of
-      the United States or has an individual taxpayer identification number issued by the Internal Revenue Service"
+      Tax Law 606(c-2)(2)(B) and (4)(iii); IT-216 (2026), line 1, column E, and IT-216-I (2026), Definitions: an ITIN
+      "issued by the Internal Revenue Service". The Definitions' "citizen or national" isn't the statute's, whose
+      (2)(B)(iii) also takes a U.S. resident alien (IRC 152(b)(3)(A); Taxi's sourced position, Chengjun Yuan's answer on
+      SUG-10487, rechecked in SUG-9483)
   NYSCOPE.careIndividuals:
     label: Someone New York's care credit may count differently from Form 2441
     formula: >-

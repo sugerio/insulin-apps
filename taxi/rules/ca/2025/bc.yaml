@@ -351,7 +351,7 @@ lines:
   BC428.80:
     label: British Columbia tax after the tax reduction
     formula: "max(0, line.BC428.72 - line.BC428.79)"
-    source: "BC428 line 80. The logging tax credit (line 81) isn't handled, so line 82 is line 80"
+    source: "BC428 line 80. Line 82 is line 80 less British Columbia's logging tax credit (line 81): a return that answers Yes to the logging tax question is refused (SCOPE.logging), so here line 82 is line 80"
   BC428.83:
     label: British Columbia political contributions made in {year}
     formula: "answer.provincialPoliticalContributions"

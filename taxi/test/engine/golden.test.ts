@@ -129,6 +129,9 @@ const ALWAYS_ZERO: Record<string, string> = {
   "ILSCOPE.credits": "Illinois credits claimed with a certificate (Schedule 1299-C): zero, or says so",
   "ILSCOPE.useTax": "Illinois use tax over the limit, paid on Form ST-44: zero, or says so",
   "ILSCOPE.k12": "K-12 education expenses on both spouses' separate returns (one shared $750 credit): zero, or says so",
+  "ILSCOPE.k12Shared": "K-12 education expenses another parent or legal guardian claims on a return not prepared here: zero, or says so",
+  "ILSCOPE.claimable": "line C counting someone who can be claimed as a dependent but isn't, which changes line 10a: zero, or says so",
+  "ILSCOPE.spouseExemptions": "a spouse with no gross income, whose exemptions a return that isn't joint could take: zero, or says so",
   // Virginia (2026): each VA.scope line is zero, or says what Virginia's return doesn't handle (test/engine/us-2026-va.test.ts).
   "VA.scope": "situations Virginia's return doesn't handle: zero, or says so",
   "VA.scopeCredits": "a Virginia credit on Schedule CR: zero, or says so",

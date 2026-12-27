@@ -8,7 +8,8 @@ lines:
     label: Situations Taxi's Illinois return doesn't handle
     formula: >-
       if(line.IL.return == 1, line.ST.scope + line.ILSCOPE.retirement + line.ILSCOPE.additions + line.ILSCOPE.subtractions
-      + line.ILSCOPE.credits + line.ILSCOPE.useTax + line.ILSCOPE.k12, 0)
+      + line.ILSCOPE.credits + line.ILSCOPE.useTax + line.ILSCOPE.k12 + line.ILSCOPE.k12Shared + line.ILSCOPE.claimable
+      + line.ILSCOPE.spouseExemptions, 0)
   ILSCOPE.retirement:
     label: Retirement income Illinois treats apart from Form 1040's lines 4b, 5b and 6b
     formula: >-
@@ -56,3 +57,57 @@ lines:
       if(line.IL.ownK12 > 0 and spouse.line.IL.ownK12 > 0,
       unsupported("Filing separately, you and your spouse share one ${param.ilK12Max} K-12 education expense credit (Schedule ICR), which Taxi doesn't split between your returns: enter the expenses on one return"), 0), 0), 0)
     source: "Schedule ICR instructions, p. 1: married filing separately, the credit of both returns together is at most $750"
+  ILSCOPE.k12Shared:
+    label: K-12 education expenses another parent or legal guardian of the same pupils claims on a return not prepared with this one
+    # Asked only where the return would give a K-12 credit: expenses over the floor, under the AGI limit, with tax to take
+    # it. A spouse's separate return prepared with this one is read instead (ILSCOPE.k12).
+    formula: >-
+      if(line.IL.return == 1 and line.IL.overLimit == 0 and line.IL1040.11 > 0
+      and line.IL.ownK12 + if(line.IL.joint == 1, spouse.line.IL.ownK12, 0) > param.ilK12Floor,
+      if(answer.ilK12OtherCustodian,
+      unsupported("Another parent or legal guardian of your pupils claims the K-12 education expense credit for them on their own Illinois return: you share one ${param.ilK12Max} credit (Schedule ICR), which Taxi doesn't split with a return it doesn't prepare with yours"), 0), 0)
+    source: >-
+      ILCS 201(m): at most $750 for "a family that is the custodian" (a parent, the parents, a legal guardian or the legal
+      guardians of the pupils); Schedule ICR instructions, p. 1: parents or legal guardians on separate Illinois returns
+      share it, and may not both claim the same expenses (SUG-11059, G3)
+  # The line 10a chart with line C as Illinois law words it (ILCS 204(b): "is claimed as a dependent on another person's
+  # tax return"), not as the form does ("can claim you"). US.ownClaimedOnAnother asks claimedAsDependent only of someone
+  # who can be claimed.
+  IL.claimedExemption:
+    label: Line 10a's exemption amount if line C counted only someone who is claimed as a dependent
+    formula: >-
+      if(line.IL.joint == 1,
+      if(line.US.ownClaimedOnAnother == 1 and spouse.line.US.ownClaimedOnAnother == 1, if(line.IL1040.9 <= 2 * param.ilExemption, 2 * param.ilExemption, 0),
+      if(line.US.ownClaimedOnAnother == 1 or spouse.line.US.ownClaimedOnAnother == 1, if(line.IL1040.9 <= param.ilExemption, 2 * param.ilExemption, param.ilExemption),
+      2 * param.ilExemption)),
+      if(line.US.ownClaimedOnAnother == 1, if(line.IL1040.9 <= param.ilExemption, param.ilExemption, 0), param.ilExemption))
+  ILSCOPE.claimable:
+    label: Line C counting someone who can be claimed as a dependent but isn't, which changes line 10a
+    # Either way: a couple who both can be claimed, one of them claimed, with base income between $2,925 and $5,850, get
+    # $5,850 on the chart and $2,925 under the law's words. Read only where someone on the return can be claimed and base
+    # income is over $2,925 (at or under it, every reading gives the whole exemption), so claimedAsDependent is asked only
+    # there.
+    formula: >-
+      if(line.IL.return == 1 and line.IL.overLimit == 0 and line.US.claimable == 1 and line.IL1040.9 > param.ilExemption,
+      if(line.IL.claimedExemption != line.IL1040.10a, if(line.IL.joint == 1,
+      unsupported("Someone can claim you or your spouse as a dependent but doesn't: Form IL-1040's exemption (line 10a) counts each of you who can be claimed, but the Illinois Income Tax Act counts only someone who is claimed (35 ILCS 5/204(b)), and here they give different amounts, which Taxi doesn't work out"),
+      unsupported("Someone can claim you as a dependent but doesn't: Form IL-1040 then takes away your exemption (line 10a), but the Illinois Income Tax Act takes it away only from someone who is claimed (35 ILCS 5/204(b)), and Taxi doesn't work out which one applies")), 0), 0)
+    source: >-
+      IL-1040, line C, and IL-1040-I, p. 8, the line 10a chart: "If someone can claim you"; ILCS 204(b) and 86 Ill. Adm.
+      Code 100.2055(b)(2): no basic amount for a taxpayer whose base income exceeds it "and who is claimed as a dependent
+      on another person's tax return" (SUG-11059, G1: a tax question for Taxi Tax Analyst, refused until it is answered)
+  ILSCOPE.spouseExemptions:
+    label: A spouse with no gross income, whose exemptions a return that isn't joint could take
+    # Only with tax a larger exemption would lower. A spouse whose return is prepared with this one and has income isn't
+    # asked about; any other spouse is.
+    formula: >-
+      if(line.IL.return == 1 and line.IL.joint == 0 and (line.US.separate == 1 or line.US.marriedHoh == 1)
+      and line.IL.overLimit == 0 and line.IL1040.11 > 0,
+      if(family.partnerInYear and spouse.line.F1040.9 > 0, 0, if(answer.ilSpouseNoIncome,
+      unsupported("Your spouse had no gross income and no one can claim them as a dependent: the Illinois Income Tax Act may then give you their exemptions on your return though you don't file jointly (35 ILCS 5/204(c) and (d)), which Form IL-1040 doesn't carry and Taxi doesn't work out"), 0)), 0)
+    source: >-
+      ILCS 204(c): an exemption for each one in excess of one allowable under IRC 151, whose 151(b) allows the spouse's on
+      a return that isn't joint when the spouse has no gross income and isn't another taxpayer's dependent (151(d)(5)(B):
+      still allowable at a $0 amount); 204(d)(1)(B) and (2)(B): the spouse's 65 and blind amounts. IL-1040-I, p. 8: the
+      line 10a chart's Single column, and lines 10b and 10c count a spouse only filing jointly (SUG-11059, G2: a tax
+      question for Taxi Tax Analyst, refused until it is answered)

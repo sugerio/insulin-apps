@@ -333,9 +333,9 @@ left under Before you file, and the download is refused.
     included (its Approved Forms Software Vendors lists).
 
   None of the three says whether its own form, filled in by software, needs that approval.
-- A 2026 Illinois return isn't printed on Illinois's own forms until its final 2026 forms are out (expected in January
-  2027) and Taxi adds them: until then Finish and the worksheet name Form IL-1040 as not out yet, by the Illinois
-  Department of Revenue, and don't say how to file it or where to mail it.
+- A 2026 Illinois return isn't printed on Illinois's own forms until its final 2026 forms are out (expected in
+  January 2027) and Taxi adds them: until then Finish and the worksheet name Form IL-1040 as not out yet, by the
+  Illinois Department of Revenue, and don't say how to file it or where to mail it.
 - A form the return needs that Taxi doesn't print is named under "Forms to fill in yourself", on Finish and on the
   worksheet: for a US return, Schedule B when the taxable interest or the ordinary dividends are more than $1,500, or when
   you, or your spouse on a joint return, had a financial account outside the United States; Revenu Québec's Schedule D (the solidarity tax credit) for a resident of Quebec; Schedule 6 for residents

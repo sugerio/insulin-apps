@@ -104,7 +104,8 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"livedInStateAllYear":true
+"livedInStateAllYear":true,
+"ilK12OtherCustodian":false
 },
 "p2":{
 "hasWages":true,

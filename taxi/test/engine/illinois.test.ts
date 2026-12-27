@@ -27,6 +27,18 @@ function changed(name: string, { answers = {}, slips, add = [] }: { answers?: Re
   return input;
 }
 
+/** A separate return's golden case with the spouse's return left out of Taxi: the spouse, their answers and slips. */
+function withoutSpouse(name: string, answers: Record<string, string | boolean> = {}): EngineInput {
+  const input = golden(name);
+  input.people = input.people.filter((person) => person.id === "p1");
+  input.answers = { p1: { ...input.answers.p1, ...answers } };
+  input.slips = input.slips.filter((slip) => slip.person === "p1");
+  return input;
+}
+
+const SPOUSE_EXEMPTIONS =
+  "Your spouse had no gross income and no one can claim them as a dependent: the Illinois Income Tax Act may then give you their exemptions on your return though you don't file jointly (35 ILCS 5/204(c) and (d)), which Form IL-1040 doesn't carry and Taxi doesn't work out";
+
 const unhandled = (input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.unhandled;
 const line = (input: EngineInput, id: string, personId = "p1") => new Evaluation(rules, input).line(personId, id).value?.toString();
 const illinoisQuestions = (ids: readonly string[]) => ids.filter((id) => /^il[A-Z0-9]/.test(id));
@@ -341,6 +353,26 @@ describe("Illinois's 2026 IL-1040", () => {
         changed("il-married-filing-separately", { answers: { p1: { ilK12Expenses: "1000" }, p2: { ilK12Expenses: "500" } } }),
         "Filing separately, you and your spouse share one $750 K-12 education expense credit (Schedule ICR), which Taxi doesn't split between your returns: enter the expenses on one return",
       ],
+      [
+        "K-12 education expenses another parent or legal guardian of the pupils also claims, on a return Taxi doesn't prepare",
+        changed("il-joint-children-k12", { answers: { p1: { ilK12OtherCustodian: true } } }),
+        "Another parent or legal guardian of your pupils claims the K-12 education expense credit for them on their own Illinois return: you share one $750 credit (Schedule ICR), which Taxi doesn't split with a return it doesn't prepare with yours",
+      ],
+      [
+        "someone who can be claimed as a dependent and isn't, with base income over $2,925",
+        changed("il-single-wages-interest", { answers: { p1: { canBeClaimed: true, claimedAsDependent: false } } }),
+        "Someone can claim you as a dependent but doesn't: Form IL-1040 then takes away your exemption (line 10a), but the Illinois Income Tax Act takes it away only from someone who is claimed (35 ILCS 5/204(b)), and Taxi doesn't work out which one applies",
+      ],
+      [
+        "a spouse filing jointly who can be claimed and isn't",
+        changed("il-joint-children-k12", { answers: { p2: { canBeClaimed: true, claimedAsDependent: false } } }),
+        "Someone can claim you or your spouse as a dependent but doesn't: Form IL-1040's exemption (line 10a) counts each of you who can be claimed, but the Illinois Income Tax Act counts only someone who is claimed (35 ILCS 5/204(b)), and here they give different amounts, which Taxi doesn't work out",
+      ],
+      [
+        "filing separately, a spouse with no gross income whose return Taxi doesn't read",
+        withoutSpouse("il-married-filing-separately", { ilSpouseNoIncome: true }),
+        SPOUSE_EXEMPTIONS,
+      ],
     ];
     for (const [name, input, message] of cases) {
       it(name, () => {
@@ -350,14 +382,94 @@ describe("Illinois's 2026 IL-1040", () => {
       });
     }
 
+    it("someone who can be claimed only where line C changes the exemption, either way, from what being claimed gives, asking whether they are only there", () => {
+      const claimable = (answers: Record<string, string | boolean>, wages?: string) => {
+        const input = changed("il-single-wages-interest", { answers: { p1: { canBeClaimed: true, ...answers } } });
+        if (wages) input.slips = input.slips.filter((slip) => slip.type === "W2").map((slip) => ({ ...slip, boxes: { ...slip.boxes, "1": wages, "5": wages, "16": wages } }));
+        return input;
+      };
+      // Claimed: line C is the law's too, and the exemption goes as the form says.
+      expect(unhandled(claimable({ claimedAsDependent: true }))).toEqual([]);
+      expect(line(claimable({ claimedAsDependent: true }), "IL1040.10a")).toBe("0");
+      // Base income of $2,925 or less keeps the exemption either way: not refused, and not asked for Illinois.
+      const low = claimable({ claimedAsDependent: false }, "2925");
+      expect(line(low, "IL1040.10a")).toBe("2925");
+      expect(unhandled(low)).toEqual([]);
+      // Unanswered, whether they are claimed is needed only where line C could change the exemption.
+      const status = (input: EngineInput) => new Evaluation(rules, input).line("p1", "ILSCOPE.claimable").status;
+      expect(status(claimable({}, "2925"))).toBe("complete");
+      expect(status(claimable({}))).toBe("missing");
+      // The golden case of a filer who is claimed is unchanged.
+      expect(unhandled(golden("il-dependent-over-2925"))).toEqual([]);
+      // A couple who both can be claimed, one of them claimed, with base income between $2,925 and $5,850: the chart
+      // gives more than the law's words would, which is refused too.
+      const couple = (p2: Record<string, string | boolean>, wages: string) => {
+        const input = changed("il-joint-itemized", { answers: { p1: { canBeClaimed: true, claimedAsDependent: true }, p2: { canBeClaimed: true, ...p2 } } });
+        input.slips = input.slips.filter((slip) => slip.type === "W2" && slip.person === "p1").map((slip) => ({ ...slip, boxes: { "1": wages, "2": "0", "16": wages, "17": "0", "15": "IL" } }));
+        return input;
+      };
+      const jointClaimable =
+        "Someone can claim you or your spouse as a dependent but doesn't: Form IL-1040's exemption (line 10a) counts each of you who can be claimed, but the Illinois Income Tax Act counts only someone who is claimed (35 ILCS 5/204(b)), and here they give different amounts, which Taxi doesn't work out";
+      expect(line(couple({ claimedAsDependent: false }, "4000"), "IL1040.10a")).toBe("5850");
+      expect(unhandled(couple({ claimedAsDependent: false }, "4000"))).toContain(jointClaimable);
+      expect(unhandled(couple({ claimedAsDependent: true }, "4000"))).not.toContain(jointClaimable);
+    });
+
+    it("a spouse's exemptions on a return that isn't joint only for a spouse without income, and asks about a spouse Taxi reads only when they have none", () => {
+      const spouseHere = (answers: Record<string, string | boolean>) => {
+        const input = changed("il-married-filing-separately", { answers: { p1: answers } });
+        input.slips = input.slips.filter((slip) => slip.person !== "p2");
+        return input;
+      };
+      // A spouse with income, prepared here: not asked.
+      expect(new Evaluation(rules, golden("il-married-filing-separately")).result().people[0]!.questions).not.toContain("ilSpouseNoIncome");
+      // A spouse here with no income, or one Taxi doesn't read: asked, and Yes refuses.
+      expect(new Evaluation(rules, spouseHere({})).result().people[0]!.questions).toContain("ilSpouseNoIncome");
+      expect(unhandled(spouseHere({ ilSpouseNoIncome: true }))).toEqual([SPOUSE_EXEMPTIONS]);
+      expect(unhandled(spouseHere({ ilSpouseNoIncome: false }))).toEqual([]);
+      expect(new Evaluation(rules, withoutSpouse("il-married-filing-separately")).result().people[0]!.questions).toContain("ilSpouseNoIncome");
+      expect(unhandled(withoutSpouse("il-married-filing-separately", { ilSpouseNoIncome: false }))).toEqual([]);
+      // Not over the AGI limit, which allows no exemption, nor on a joint or an unmarried filer's return.
+      const over = withoutSpouse("il-married-filing-separately");
+      over.slips = over.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": "300000", "5": "300000", "16": "300000" } } : slip));
+      expect(new Evaluation(rules, over).result().people[0]!.questions).not.toContain("ilSpouseNoIncome");
+      for (const name of ["il-joint-itemized", "il-hoh-two-children", "il-single-wages-interest"]) {
+        expect(new Evaluation(rules, golden(name)).result().people[0]!.questions, name).not.toContain("ilSpouseNoIncome");
+      }
+      // A married head of household, living apart from a spouse whose return is prepared here: asked only about a spouse
+      // without income, as on a separate return.
+      const marriedHoh = (spouseWages: boolean) => {
+        const input = golden("il-hoh-two-children");
+        const separate = golden("il-married-filing-separately");
+        input.family = { ...input.family, maritalStatus: "married", filingStatus: "separate" };
+        input.people.push(separate.people.find((person) => person.id === "p2")!);
+        input.answers = { p1: { ...input.answers.p1, livedApartLastSixMonths: true, paidHalfOfHome: true }, p2: separate.answers.p2! };
+        if (spouseWages) input.slips.push(...separate.slips.filter((slip) => slip.person === "p2"));
+        return input;
+      };
+      expect(line(marriedHoh(true), "US.marriedHoh")).toBe("1");
+      expect(new Evaluation(rules, marriedHoh(true)).result().people[0]!.questions).not.toContain("ilSpouseNoIncome");
+      expect(new Evaluation(rules, marriedHoh(false)).result().people[0]!.questions).toContain("ilSpouseNoIncome");
+    });
+
+    it("asks whether another parent or legal guardian claims the K-12 credit only where the return would give one", () => {
+      const k12 = (expenses: string) => changed("il-single-wages-interest", { answers: { p1: { ilK12Expenses: expenses } } });
+      const asked = (input: EngineInput) => new Evaluation(rules, input).result().people[0]!.questions.includes("ilK12OtherCustodian");
+      expect(asked(k12("250"))).toBe(false);
+      expect(asked(k12("1000"))).toBe(true);
+      expect(asked(golden("il-joint-children-k12"))).toBe(true);
+      expect(asked(golden("il-over-250000"))).toBe(false);
+      expect(unhandled(changed("il-single-wages-interest", { answers: { p1: { ilK12Expenses: "1000", ilK12OtherCustodian: false } } }))).toEqual([]);
+    });
+
     it("K-12 expenses on one of two separate returns, which is the form's way", () => {
-      const input = changed("il-married-filing-separately", { answers: { p1: { ilK12Expenses: "1000" } } });
+      const input = changed("il-married-filing-separately", { answers: { p1: { ilK12Expenses: "1000", ilK12OtherCustodian: false } } });
       expect(unhandled(input)).toEqual([]);
       expect(line(input, "ICR.8")).toBe("188");
     });
 
     it("K-12 expenses on both separate returns when one spouse is over the AGI limit, whose return gets no credit", () => {
-      const input = changed("il-married-filing-separately", { answers: { p1: { ilK12Expenses: "1000" }, p2: { ilK12Expenses: "500" } } });
+      const input = changed("il-married-filing-separately", { answers: { p1: { ilK12Expenses: "1000" }, p2: { ilK12Expenses: "500", ilK12OtherCustodian: false } } });
       input.slips = input.slips.map((slip) => (slip.person === "p1" && slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": "300000", "5": "300000", "16": "300000" } } : slip));
       const evaluation = new Evaluation(rules, input);
       expect(evaluation.result().people.map((person) => person.unhandled)).toEqual([[], []]);

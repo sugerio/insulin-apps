@@ -1,7 +1,8 @@
 # What Illinois's return asks a full-year resident, beyond the federal return's questions (SUG-7125, The build:
 # Questions). Each is asked only when a line reads it, so only of an Illinois resident. The amounts and the yes/no
-# questions about a person's own money are asked of each spouse on a joint IL-1040, and added; the use tax, of the
-# return's filer only.
+# questions about a person's own money are asked of each spouse on a joint IL-1040, and added; the use tax, and whether
+# another parent or legal guardian claims the K-12 credit, of the return's filer only; the spouse's income, only of a
+# married filer not filing jointly.
 questions:
   il529:
     type: money
@@ -27,8 +28,8 @@ questions:
     ask: Illinois property tax you paid in {year} on the home you own and live in
     help: >-
       Usually your {lastYear} tax bill, paid in {year}. Not for a vacation home, a rental, a vacant lot or farmland, nor
-      the part used for a business. 5% of it is a credit, up to your Illinois tax (Schedule ICR, Section A). Filing
-      separately, each of you enters only the tax you paid. You write the property index number on the form.
+      the part used for a business. 5% of it is a credit, up to your Illinois tax (Schedule ICR, Section A). Married and
+      not filing jointly, each of you enters only the tax you paid. You write the property index number on the form.
   ilK12Expenses:
     type: money
     module: credits
@@ -37,7 +38,18 @@ questions:
     help: >-
       For a full-time pupil under 21 in kindergarten to grade 12 at a public, nonpublic or home school in Illinois, as
       their parent or legal guardian. The credit is 25% of these fees over ${param.ilK12Floor}, up to ${param.ilK12Max} a family and
-      your Illinois tax (Schedule ICR, Section B). Filing separately, only one of you enters them.
+      your Illinois tax (Schedule ICR, Section B). Married and not filing jointly, only one of you enters them.
+  ilK12OtherCustodian:
+    type: boolean
+    module: credits
+    ask: >-
+      Another parent or legal guardian of these pupils, whose return Taxi isn't preparing with yours, claims the K-12
+      education expense credit for them on their own {year} Illinois return
+    help: >-
+      Parents or legal guardians of the same pupils who file separate Illinois returns, married or not, share one credit of
+      at most ${param.ilK12Max}, and can't both claim the same fees (Schedule ICR instructions). Taxi doesn't split it with
+      a return it doesn't prepare: answer Yes and it says so. Your spouse's separate return prepared here with yours
+      doesn't count: Taxi reads it.
   ilVolunteerEmergencyWorker:
     type: boolean
     module: credits
@@ -105,3 +117,13 @@ questions:
       Credits awarded with a certificate, such as Illinois Gives (an endowment gift to a community foundation),
       affordable housing donations, angel investment or apprenticeship (IL-1040, line 17). Taxi doesn't work them out:
       answer Yes and it says so. On a joint return, answer for yourself.
+  ilSpouseNoIncome:
+    type: boolean
+    module: about
+    ask: Your spouse had no gross income in {year}, and no one can claim them as a dependent
+    help: >-
+      Gross income is all the income U.S. tax counts, before any deduction or loss, even an amount too small to file for:
+      wages, interest, a business's income. A spouse who was a nonresident alien counts only what U.S. tax reaches (income
+      from U.S. sources, or connected with a U.S. business). Then Illinois law may give you your spouse's exemptions though
+      you don't file jointly (35 ILCS 5/204(c) and (d)), and Form IL-1040 doesn't carry them. Taxi doesn't work them out:
+      answer Yes and it says so.

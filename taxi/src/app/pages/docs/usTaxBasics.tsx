@@ -1485,11 +1485,14 @@ export const usTaxBasics: DocTopic = {
             For 2026, for a full-year Illinois resident, Taxi prepares Form IL-1040 with Schedules M, IL-E/EITC, ICR and IL-WIT. It works
             out the 4.95% tax on your federal AGI after Illinois's additions, subtractions and exemptions, with the retirement income
             subtraction, the Illinois earned income credit and child tax credit (with an ITIN too), and the property tax, K-12 education
-            expense and volunteer emergency worker credits. It asks, on Income, Deductions and Credits, what your Illinois return needs and
+            expense and volunteer emergency worker credits. It asks, on Personal info, Income, Deductions and Credits, what your Illinois return needs and
             what it can't handle. It doesn't prepare a part-year or nonresident return (Schedule NR), the credit for tax paid to another state
             (Schedule CR), Illinois's other additions and subtractions, retirement income Illinois treats apart from the federal return's,
             credits claimed with a certificate (Schedule 1299-C), use tax over $600 ($1,200 filing jointly), which is paid on Form ST-44, or
-            K-12 expenses on both spouses' separate returns: the return says so, and isn't printed. Nor does it work out the underpayment
+            K-12 expenses on both spouses' separate returns: the return says so, and isn't printed. The same goes for K-12 expenses another
+            parent or legal guardian of the same pupils also claims on their own return, for a filer someone can claim as a dependent but
+            doesn't, whose exemption Form IL-1040 and Illinois law treat differently, and for a spouse with no income, whose exemptions
+            Illinois law may give to a return that isn't joint. Nor does it work out the underpayment
             penalty (Form IL-2210), which the Illinois Department of Revenue works out and bills, or add voluntary donations (Schedule G);
             and a couple filing jointly gets a joint Illinois return: the separate returns an injured spouse may choose aren't offered.
             Illinois's final 2026 forms aren't out yet (expected in January 2027): <b>Finish</b> names Form IL-1040 as not out yet, by the

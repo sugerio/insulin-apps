@@ -1,5 +1,5 @@
 import "./setup.ts";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { cleanup, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
@@ -268,6 +268,8 @@ describe("the in-app Docs", () => {
       /Taxi prepares Form IL-1040 with Schedules M, IL-E\/EITC, ICR and IL-WIT/,
       /the Illinois earned income credit and child tax credit \(with an ITIN too\), and the property tax, K-12 education expense and volunteer emergency worker credits/,
       /credits claimed with a certificate \(Schedule 1299-C\), use tax over \$600 \(\$1,200 filing jointly\), which is paid on Form ST-44, or K-12 expenses on both spouses' separate returns: the return says so, and isn't printed/,
+      /The same goes for K-12 expenses another parent or legal guardian of the same pupils also claims on their own return, for a filer someone can claim as a dependent but doesn't, whose exemption Form IL-1040 and Illinois law treat differently, and for a spouse with no income, whose exemptions Illinois law may give to a return that isn't joint/,
+      /It asks, on Personal info, Income, Deductions and Credits, what your Illinois return needs and what it can't handle/,
       /the separate returns an injured spouse may choose aren't offered/,
       /Finish names Form IL-1040 as not out yet, by the Illinois Department of Revenue, and the worksheet holds its lines/,
       // The exemption a filer someone else can claim gets (the line 10a chart), and who the credit without a child skips.
@@ -285,6 +287,14 @@ describe("the in-app Docs", () => {
     const illinois = markdown.slice(start, markdown.indexOf("\n## ", start + 1)).replace(/\s+/g, " ");
     for (const each of said) expect(illinois).toMatch(each);
     expect(illinois).not.toMatch(/approval/);
+  });
+
+  it("start no wrapped line of a list item in the public docs with a year or a form number and a period or parenthesis, which the docs site shows as a numbered list (SUG-11141)", () => {
+    const folder = resolve(import.meta.dirname, "../../docs/public");
+    for (const name of readdirSync(folder).filter((each) => each.endsWith(".md"))) {
+      const lines = readFileSync(resolve(folder, name), "utf8").split("\n");
+      expect(lines.filter((each) => /^\s+\d{3,}[.)](\s|$)/.test(each)), name).toEqual([]);
+    }
   });
 
   it("say what a 2026 California return doesn't work out of Form 540's credits and FTB 3800, the Foster Youth credit's ages, and Finish's W-2 notes and penalty warning, in the app and in the public docs (SUG-9213)", async () => {

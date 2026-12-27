@@ -284,7 +284,10 @@ interface WorksheetInput {
   left: { form: FormSpec; people: LeftOut[] }[];
   /** A table of slips with no room for some (Form IT-2 has two W-2 records): they go on another copy of the form. */
   slipsLeft: { form: FormSpec; names: string[] }[];
-  /** The texts too long for their boxes even at 8 points, left off the forms: to write in by hand. */
+  /**
+   * The texts left off the forms, too long for their boxes even at 8 points or with a character the PDF can't print: to
+   * write in by hand.
+   */
   tooLong: TooLong[];
   now: number;
 }
@@ -353,7 +356,12 @@ function worksheetOf(rules: RuleSet, evaluation: Evaluation, input: WorksheetInp
   const notes: WorksheetRow[] = notesOf(rules, evaluation, input.personId, "worksheet").map((text) => ({ text }));
   const otherForms = toAdd.length > 0 ? 'the forms under "Forms to fill in yourself", below, and any other form not listed above' : "any form not listed above";
   const byHand = byHandRows(input.tooLong);
-  const tooLong = byHand.length > 0 ? 'each entry under "Still to do by hand", below, too long for its box on the form; ' : "";
+  // Why each was left off the form: too long for its box, or with a character the PDF can't print (forms-pdf.ts).
+  const why = [
+    ...(input.tooLong.some((each) => each.why === "long") ? ["too long for its box on the form"] : []),
+    ...(input.tooLong.some((each) => each.why === "characters") ? ["with a character Taxi can't print"] : []),
+  ].join(", or ");
+  const tooLong = byHand.length > 0 ? `each entry under "Still to do by hand", below, ${why}; ` : "";
   const { intro, result, stateSections = [] }: { intro: string[]; result: WorksheetRow[]; stateSections?: Worksheet["sections"] } =
     rules.country === "us"
       ? usWorksheet(rules, line, {
@@ -443,7 +451,7 @@ interface WorksheetText {
   prepared: string;
   formNames: string;
   otherForms: string;
-  /** The start of what is still to do by hand when some texts were too long for their boxes: they come first. */
+  /** The start of what is still to do by hand when some texts were left off their boxes: they come first. */
   tooLong: string;
 }
 
@@ -464,9 +472,9 @@ const FACT_BOXES: Record<PersonalFact, string> = {
 };
 
 /**
- * The texts too long for their boxes, as the worksheet lists them: the form, its page and the box (what it holds, and
- * its column in a table: "employer 2"), then the whole text, to write in by hand. The same text in the same box on
- * several pages (Form 540's names on each page) is one row.
+ * The texts left off their boxes (too long for them, or with a character the PDF can't print), as the worksheet lists
+ * them: the form, its page and the box (what it holds, and its column in a table: "employer 2"), then the whole text, to
+ * write in by hand. The same text in the same box on several pages (Form 540's names on each page) is one row.
  */
 function byHandRows(tooLong: TooLong[]): WorksheetRow[] {
   const rows = new Map<string, { form: string; box: string; text: string; pages: number[] }>();

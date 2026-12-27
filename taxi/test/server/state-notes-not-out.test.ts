@@ -164,15 +164,16 @@ async function finishedGolden(name: string): Promise<Person> {
   return person;
 }
 
-describe("a 2026 Virginia, Ohio or Pennsylvania return's worksheet while its forms aren't out", () => {
+describe("a 2026 Virginia, Ohio, Pennsylvania or Georgia return's worksheet while its forms aren't out", () => {
   beforeEach(async () => {
     server = await startServer({ now: () => 1_798_761_600_000, forms: standIn });
   });
 
-  // Ohio's and Pennsylvania's are a single resident's golden case.
+  // Ohio's, Pennsylvania's and Georgia's are a single resident's golden case.
   it.each([
     { state: "OH" as const, agency: "Ohio Department of Taxation", form: "Form IT 1040", enter: () => finishedGolden("oh-single-wages") },
     { state: "PA" as const, agency: "Pennsylvania Department of Revenue", form: "PA-40", enter: () => finishedGolden("pa-single") },
+    { state: "GA" as const, agency: "Georgia Department of Revenue", form: "Form 500", enter: () => finishedGolden("ga-single-wages-interest") },
   ])("names the $state form by its agency as not out, and doesn't say the caution", async ({ state, agency, form, enter }) => {
     const person = await enter();
     const { text } = await worksheet(person.id);

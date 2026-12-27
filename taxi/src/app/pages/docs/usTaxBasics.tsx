@@ -1,14 +1,14 @@
 import { DocLink, InApp, type DocTopic } from "./parts.tsx";
 
-// Docs › US tax basics: the background a person needs to prepare a US federal return, and California's, New York's and
-// Ohio's.
+// Docs › US tax basics: the background a person needs to prepare a US federal return, and the state returns Taxi
+// prepares: California's, New York's, Virginia's, Ohio's, Pennsylvania's, Georgia's, North Carolina's and Massachusetts's.
 // General information.
 
 export const usTaxBasics: DocTopic = {
   slug: "us-tax-basics",
   title: "US tax basics",
   summary:
-    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201, Virginia's Form 760 (2026), Ohio's Form IT 1040 (2026), Washington's capital gains excise tax and Pennsylvania's PA-40, in plain words.",
+    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201, Virginia's Form 760 (2026), Ohio's Form IT 1040 (2026), Georgia's Form 500 (2026), Washington's capital gains excise tax, Pennsylvania's PA-40, North Carolina's Form D-400 (2026) and Massachusetts's Form 1 (2026), in plain words.",
   group: "tax",
   generalInformation: "us",
   sections: [
@@ -25,10 +25,14 @@ export const usTaxBasics: DocTopic = {
             a US year prepares the federal Form 1040, with California's Form 540 for a California resident or New York's Form IT-201 for a New York
             resident, and prints them on the IRS's and the state's own forms to sign and mail. California's Franchise Tax Board and New York's
             Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs
-            their approval: Finish and the worksheet say so. For 2026, it also prepares Virginia's Form 760, Ohio's Form IT 1040 and
-            Pennsylvania's PA-40 for their residents. The Virginia Department of Taxation, the Ohio Department of Taxation and the Pennsylvania
-            Department of Revenue haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say
-            so once every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. For another state, file the state
+            their approval: Finish and the worksheet say so. For 2026, it also prepares Virginia's Form 760, Ohio's Form IT 1040,
+            Pennsylvania's PA-40 and Georgia's Form 500 for their residents. The Virginia Department of Taxation, the Ohio Department of Taxation,
+            the Pennsylvania Department of Revenue and the Georgia Department of Revenue haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say
+            so once every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. For 2026 it prepares North Carolina's
+            Form D-400 too, without filling in the North Carolina Department of Revenue's forms: see{" "}
+            <DocLink to="us-tax-basics" section="north-carolina">North Carolina's Form D-400</DocLink>. For 2026, it also prepares
+            Massachusetts's Form 1 for its residents, but lists its entries instead of filling in the Department of Revenue's forms: see{" "}
+            <DocLink to="us-tax-basics" section="massachusetts">Massachusetts's Form 1</DocLink>. For another state, file the state
             return with other software. See{" "}
             <DocLink to="us-tax-basics" section="state-returns">State returns</DocLink> for what a state return Taxi prepares covers.
           </InApp>
@@ -820,11 +824,16 @@ export const usTaxBasics: DocTopic = {
             separately): with 2024 benefits used in the grace period, the worksheet says to use your plan's maximum if it is less.
           </p>
           <p>
-            New York's credit needs a social security number or an ITIN for you, your spouse on a joint return and each person on IT-216's line 3
-            for 2025 and its line 1 from 2026.
-            With an ITIN applied for with Form W-7, or no number for you or your spouse, the credit is 0 and Form IT-216 isn't filed. For an ITIN
-            applied for, Finish gives the instructions' two choices, to claim it on an amended return once the number comes or to extend the return
-            with Form IT-370; with no number, it says to claim it on an amended return once you have one. Taxi doesn't
+            For 2025, New York's credit needs a social security number or an ITIN for you, your spouse on a joint return and each person on
+            IT-216's line 3: with an ITIN applied for with Form W-7, or no number for you or your spouse on a joint return, the credit is 0
+            and Form IT-216 isn't filed. For an ITIN applied for, Finish gives the instructions' two choices, to claim it on an amended
+            return once the number comes or to extend the return with Form IT-370; with no number, it says to claim it on an amended return
+            once you have one. From 2026, Taxi asks the number only of each qualifying individual on IT-216's line 1, as Tax Law 606(c-2)(4)
+            names theirs: your own number and your spouse's, as the filers, don't change the credit. With an ITIN applied for for someone on
+            line 1, the credit is 0 and Form IT-216 isn't filed, and Finish gives the same two choices where the number is all the credit
+            waits for. Taxi reads Tax Law 606(c-2)(2)(B), which takes the federal definition of a dependent, as counting on line 1 a
+            qualifying individual who is a U.S. resident alien with a social security number, though the 2026 instructions and the Tax
+            Department's page on the credit name only a U.S. citizen or national or someone with an ITIN. Taxi doesn't
             work New York's credit out for a qualifying person with an ATIN, which Form IT-216 doesn't name. California's FTB 3506 counts the
             qualifying persons Form 2441 counts but a dependent whose ITIN is applied for with Form W-7, as California counts an ITIN only once it is
             issued; an ATIN, or an ITIN renewed with the return, counts. Finish says to leave them off FTB 3506's line 2 and how to claim the credit
@@ -1344,15 +1353,16 @@ export const usTaxBasics: DocTopic = {
           </p>
           <InApp>
             a state's return is prepared beside the federal one for a full-year resident of a state whose rules Taxi has for the year: its result
-            and its refund or amount owed are on the summary and on <b>Finish</b>, and its forms print after the federal ones, with where to mail
-            them. The state tax withheld on your W-2s (boxes 15 to 17) and the state boxes of your 1099s goes to the state you lived in on
+            and its refund or amount owed are on the summary and on <b>Finish</b>, and its forms print after the federal ones (North Carolina's and
+            Massachusetts's are listed instead), with where to mail them. The state tax withheld on your W-2s (boxes 15 to 17) and the state boxes of your 1099s goes to the state you lived in on
             December 31, except New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC: no New York form takes it, so the New York return
             says so instead, and isn't printed (check with the payer whether it was paid to New York). Taxi asks whether you lived in that state all year, and the return says what it doesn't prepare, and isn't printed,
             when you or your spouse didn't (the state's part-year or nonresident return); when a W-2 or 1099 shows state tax withheld for another
             state, or for no state named (the credit for tax paid to another state); or when a couple filing jointly lived in two states on
             December 31. From 2026, a state's return (California's and New York's included, each with its own 2026 rules) also stops at a W-2
             with wages for another state, or for no state named (and names any reciprocity agreement), and for a state whose rules in Taxi say
-            when its filing requirement asks for your return, Finish says so when it doesn't: you file it only to get back tax withheld. A state's form for the year can
+            when its filing requirement asks for your return, Finish says so when it doesn't: you file it to get back tax withheld, or, when it
+            shows tax due, to pay that tax, which you owe all the same. A state's form for the year can
             come out after its rules: <b>Finish</b> then names it as not out yet, by the agency that publishes it, and the download holds the forms
             that are out and the worksheet. Until every form is out, Finish and the worksheet don't say how to file the state's return or where to
             mail it. Finish still says what Taxi leaves out of the return that can change its amounts, and the worksheet still gives the state's
@@ -1452,6 +1462,116 @@ export const usTaxBasics: DocTopic = {
             you file with your local tax collector, and Philadelphia's Wage, School Income and Net Profits Taxes: it asks whether you lived in
             Philadelphia. Until the Department of Revenue publishes the 2026 PA-40 (expected from late January 2027), <b>Finish</b> names it as
             not out yet.
+          </InApp>
+        </>
+      ),
+    },
+    {
+      id: "georgia",
+      title: "Georgia's Form 500 (2026)",
+      body: (
+        <>
+          <p>
+            A full-year Georgia resident files Form 500 with the Georgia Department of Revenue, by the same April 15 deadline, when they must
+            file a federal return, have income Georgia taxes that the federal return doesn't, or have more income than Georgia's standard
+            deduction, or to get back Georgia tax withheld. Georgia starts from the federal AGI. It adds interest on other states' bonds, and
+            subtracts social security benefits, interest on U.S. bonds, Path2College 529 contributions, a retirement income exclusion from age
+            62 (up to $35,000, or $65,000 from 65, counting up to $5,000 of earned income), or under 62 for someone permanently and totally
+            disabled, a military retirement exclusion under 62, and from 2026 to 2028 up to $1,750 of overtime and up to $1,750 of cash tips
+            for each person. It then takes its standard deduction ($15,000, or $30,000 filing jointly, with nothing more at 65 or for
+            blindness) or, if you itemize on your federal return, the federal itemized deductions less other states' income taxes and the
+            state and local taxes over $10,000 ($5,000 married filing separately), and $5,000 for each dependent, an unborn child with a
+            heartbeat at the end of the year included, and taxes the rest at 4.99% for 2026. Its credits include the low income credit (for a
+            federal AGI under $20,000), the $300 eligible itemizer credit for each taxpayer who itemizes, half of the federal child and
+            dependent care credit and, new for 2026, $250 for each qualifying child under 6; none is paid out beyond the tax. Georgia has no
+            earned income credit.
+          </p>
+          <InApp>
+            For 2026, for a full-year Georgia resident, Taxi prepares Form 500 with Schedule 1 and the IND-CR credit forms it needs (202 and
+            215), from your federal return, with the adjustments, deductions and credits above. It asks, on Income, Deductions and Credits,
+            what your Georgia return needs. It doesn't prepare a part-year or nonresident return (Schedule 3), the credit for tax paid to
+            another state, Georgia's other additions and subtractions, the credits that can only be filed electronically (Schedule 2), other
+            IND-CR credits, the low income credit of a married person who doesn't file jointly where it could lower the tax, other states'
+            income taxes among state and local taxes over Georgia's limit or cut by the federal limit, a qualifying surviving spouse's state
+            and local taxes over $10,000, a joint return's dependent care benefits Taxi can't give to one spouse when either takes a
+            retirement exclusion, or cash tips from a job under the Railway Labor Act, and says so; it doesn't work out the penalty for
+            underpaid estimated tax (Form 500 UET), which the Department may bill. Until Taxi prints Georgia's 2026 forms, <b>Finish</b> names
+            Form 500 by the Georgia Department of Revenue, and the worksheet holds its lines.
+          </InApp>
+        </>
+      ),
+    },
+    {
+      id: "north-carolina",
+      title: "North Carolina's Form D-400 (2026)",
+      body: (
+        <>
+          <p>
+            A full-year North Carolina resident files Form D-400 with the North Carolina Department of Revenue by April 15 when their federal
+            gross income is more than North Carolina's standard deduction ($12,750 single or married filing separately, $19,125 head of
+            household, $25,500 married filing jointly or qualifying surviving spouse, for 2026; $0 filing separately when the spouse
+            itemizes), or to get back North Carolina tax withheld.
+            The filing status is the federal return's. North Carolina starts from federal adjusted gross income, so the federal deductions
+            for tips, overtime, car loan interest and seniors (Schedule 1-A) don't lower its tax. Schedule S adds other states' bond interest,
+            and deducts taxable social security, interest on U.S. bonds, Bailey retirement benefits (from a government plan you were vested
+            in by August 12, 1989) and retired pay from the uniformed services. Then come the child deduction, up to $3,000 for each child the
+            federal child tax credit is allowed for, by federal AGI, and the larger of the standard deduction (none more for age or
+            blindness) and North Carolina's own itemized deductions: mortgage interest and real estate taxes together up to $20,000, shared
+            by a married couple, gifts to charity and medical expenses over 7.5% of AGI. The tax is 3.99% of what is left, for 2026. North
+            Carolina has no personal exemptions, earned income credit or child tax credit.
+          </p>
+          <InApp>
+            For a full-year North Carolina resident, Taxi prepares Form D-400 with Schedule S and, when you itemize, Schedule A. It works out
+            the 3.99% tax on your federal adjusted gross income after North Carolina's additions and deductions (taxable social security, U.S.
+            bond interest, Bailey retirement benefits and uniformed services retired pay are deducted), the child deduction, and the larger of
+            the North Carolina standard deduction and North Carolina itemized deductions. A couple filing separately itemizes on both returns
+            or on neither, and when both returns are in Taxi it takes whichever costs less together and divides the $20,000 limit by what
+            each of you paid. Filing separately from a spouse who files as head of household, you have no North Carolina standard deduction
+            once they itemize, federally or in North Carolina. When both your North Carolina returns are in Taxi and one or both of you file
+            as head of household, a return that itemizes isn't worked out if you both paid mortgage interest or real estate taxes, more than
+            $20,000 together: whether you share the limit isn't settled. It doesn't prepare a part-year or nonresident return
+            (Schedule PN), North Carolina tax credits (Form D-400TC,
+            including the credit for tax paid to another state), other additions or deductions of Schedule S, or the interest on underpaid
+            estimated tax (Form D-422), which Finish names when it may apply; and it doesn't ask about the voluntary contributions on lines 30
+            to 32. Taxi doesn't fill in the Department's forms, as its rules require its approval before tax software uses them. Until the
+            North Carolina Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry
+            instead: type them into the Department's own fill-in forms from ncdor.gov, then print, sign and mail those forms, not Taxi's list.
+            Its 2026 forms aren't out yet (the Department expects them in January 2027): <b>Finish</b> names Form D-400 and its schedules, the
+            web-fill versions you type into, by the North Carolina Department of Revenue, and the worksheet holds every amount.
+          </InApp>
+        </>
+      ),
+    },
+    {
+      id: "massachusetts",
+      title: "Massachusetts's Form 1",
+      body: (
+        <>
+          <p>
+            Massachusetts doesn't start from federal AGI. Its Form 1 taxes three parts of income it defines itself: Part B (wages from box
+            16 of a W-2, tips and overtime included, pensions, interest from Massachusetts banks, a business, and IRA distributions above the
+            contributions it already taxed) at 5%; Part A (other interest, other states' bond interest too, and dividends at 5%, short-term
+            capital gains at 8.5%); and Part C (long-term capital gains) at 5%. Social security isn't taxed. There is no standard deduction
+            and no itemized deductions: Massachusetts allows its own, such as social security, Medicare and government retirement contributions up to $2,000 a person, half the rent
+            of your home up to $4,000, commuting costs, its college savings plans and the federal charitable deduction, and exemptions
+            ($4,400 single, $6,800 head of household, $8,800 joint, $1,000 for each dependent, $700 at 65 or older, $2,200 for blindness).
+            A 4% surtax applies to taxable income over $1,107,750 for 2026, on any return. No Tax Status and the Limited Income Credit lower
+            the tax at low incomes; the earned income credit (40% of the federal one), the Child and Family Tax Credit ($440 for each
+            dependent under 13, 65 or older, or disabled who lives with you, not filing separately) and the senior circuit breaker credit (up to $2,890, for real estate tax or rent at
+            65 or older, and for a married person only on a joint return) are refundable. Every resident files Schedule HC about their health coverage.
+          </p>
+          <InApp>
+            For 2026, for a full-year Massachusetts resident, Taxi prepares Form 1 with the federal return: wages, pensions, IRA
+            distributions, interest, dividends, short- and long-term capital gains and a business, the rental, commuter, 529, HSA, student
+            loan and charitable deductions, No Tax Status and the Limited Income Credit, the earned income and Child and Family Tax
+            Credits, the senior circuit breaker, and Schedule HC for a year of health coverage. It doesn't prepare part-year or nonresident
+            returns, the credit for tax paid to another state, a return with the 4% surtax (which the Department of Revenue requires to be
+            filed electronically), the health care penalty, gifts to charity over half your federal AGI, the circuit breaker for a home you
+            own in a multi-family or mixed-use building or on more than an acre, or after a move within Massachusetts, credits on Schedule
+            CMS, a pension from another state's government, or a W-2 whose Massachusetts wages (box 16) are less than its box 1, and says
+            so; nor a separate return when you lived with your spouse and
+            prepare only yours. Taxi doesn't fill in the Department's forms. Until the Massachusetts Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from mass.gov, then print, sign and mail those forms, not Taxi's list. Until the Department publishes its final 2026 forms
+            (expected in mid to late January 2027), <b>Finish</b> names Form 1 as not out yet.
           </InApp>
         </>
       ),
@@ -1642,9 +1762,11 @@ export const usTaxBasics: DocTopic = {
             live apart from their spouse for the last 6 months of the year, for a child under 13 who is your dependent as a qualifying
             relative, for someone who can't care for themselves and isn't your dependent, or for someone in care who isn't your dependent, such as a
             child you released to their other parent, while their ITIN is applied for or renewed. As for 2025, New York's 2026 care credit is 0,
-            and Form IT-216 isn't filed, while an ITIN is applied for with Form W-7 for someone it counts, for you or for your spouse filing
-            jointly (Finish says how to claim it once the number comes), and isn't worked out for someone with an ATIN; California's FTB 3506
-            leaves out a dependent whose ITIN is applied for.
+            and Form IT-216 isn't filed, while an ITIN is applied for with Form W-7 for a qualifying individual on its line 1 (Finish says how
+            to claim it once the number comes, where that is all the credit waits for), and isn't worked out for someone with an ATIN. Unlike 2025, your own number and your spouse's, as the filers, don't change it,
+            and Taxi reads Tax Law 606(c-2)(2)(B) and the federal definition of a dependent as counting a qualifying individual who is a
+            U.S. resident alien with a social security number, though the 2026 instructions and the Tax Department's page on the credit name
+            only a U.S. citizen or national or someone with an ITIN. California's FTB 3506 leaves out a dependent whose ITIN is applied for.
           </InApp>
           <InApp>
             On a 2026 California return, Taxi doesn't work out three credits of Form 540, line 43, and asks about each on <b>Credits</b> only
@@ -1666,11 +1788,11 @@ export const usTaxBasics: DocTopic = {
           </InApp>
           <InApp>
             <b>Returns</b> offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT
-            1040 and Pennsylvania's PA-40 for their residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these
+            1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400 and Massachusetts's Form 1 for their residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these
             states' 2026 forms are out yet,
             and Taxi prints only Virginia's yet: <b>Finish</b> says the return isn't ready to file and names each form that isn't out by agency
             (the IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the
-            Pennsylvania Department of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the
+            Pennsylvania, Georgia, North Carolina and Massachusetts Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the
             earned income credit, the additional child tax credit or the refundable American opportunity credit (Form 1040, line 27a, 28 or
             29), and New York's Form IT-225 when it subtracts qualified tips (Form IT-201, line 31). The
             download is the worksheet alone, with Virginia's forms for a Virginia return,

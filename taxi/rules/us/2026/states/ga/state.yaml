@@ -1,0 +1,100 @@
+# Georgia's 2026 full-year resident return, Form 500 (Figures: Georgia 2026 resident return (Form 500), SUG-7129; Build
+# SUG-7137). Georgia starts from federal adjusted gross income, adjusts it on Schedule 1, and taxes the rest at a flat
+# 4.99% after its own standard deduction or the federal itemized deductions and $5,000 for each dependent (lines.yaml).
+# Every line follows the 2026 Form 500's and Schedule 1's numbering (Rev. 07/16/26, in the 2026 IT-511 booklet); Taxi
+# lists no Georgia form yet, so Finish names Form 500 as not out yet by the Department of Revenue until a layout build
+# adds the 2026 forms (as Virginia's, SUG-10759).
+#
+# The short names in a source are these documents:
+#   IT-511 (2025): the 2025 IT-511 Individual Income Tax Forms and Instructions Booklet,
+#     https://dor.georgia.gov/document/document/2025-it-511-individual-income-tax-booklet/download (pages as printed);
+#     Form 500 (2025) and Schedule 1 (2025) are its pages 41 to 49
+#   IT-511 (2026): the 2026 booklet, https://dor.georgia.gov/document/document/2026-it-511-individual-income-tax-booklet/download;
+#     Form 500 (2026) and Schedule 1 (2026) are its pages 43 to 51 (Rev. 07/16/26)
+#   IT-511 (2024): the 2024 booklet, https://dor.georgia.gov/document/document/2024-it-511-individual-income-tax-booklet/download
+#   ETG 2026: Employer's Withholding Tax Guide 2026 (updated September 2026),
+#     https://dor.georgia.gov/document/document/2026-employers-tax-guide-updated-september-2026/download
+#   HB 463 (Act 465, 2026), HB 1199 (Act 375, 2026), HB 136 (2025), SB 56 (2023), SB 556 (Act 468, 2026): the acts as
+#     signed, https://gov.georgia.gov/document/<year>-signed-legislation/<bill>/download
+#   O.C.G.A.: the Official Code of Georgia Annotated, title 48, as those acts amend it
+states:
+  GA:
+    name: Georgia
+    files: GA.files
+    form: Form 500
+    partYearForm: Form 500 with Schedule 3
+    credit: Form 500, line 18
+    agency: Georgia Department of Revenue
+    site: dor.georgia.gov
+    joint: GA.joint
+    required: GA.required
+    # Federal and Georgia AGI, taxable income, the tax, the credits, the balance, payments and the result, on the return
+    # of a Georgia resident (the person preparing's on a joint return).
+    result: [GA500.8, GA500.10, GA500.15c, GA500.16, GA500.22, GA500.23, GA500.28, GA500.46, GA500.45]
+    resultWhen:
+      GA500.8: &gaReturn 'line.GA.files == 1 and (person.role == "self" or line.GA.joint == 0)'
+      GA500.10: *gaReturn
+      GA500.15c: *gaReturn
+      GA500.16: *gaReturn
+      GA500.22: *gaReturn
+      GA500.23: *gaReturn
+      GA500.28: *gaReturn
+      GA500.46: *gaReturn
+      GA500.45: *gaReturn
+    balance: { refund: GA500.46, owing: GA500.45 }
+    outcome: GA.net
+    worksheet: [GA500.8, GA500.10, GA500.15c, GA500.16, GA500.22]
+    # Finish's text (finish) and the worksheet's (mail, said once, joint or not) end with the caution Chengjun Yuan
+    # decided on SUG-4203 (2026-12-22, SUG-8434): the Department's 2026 Print and Electronic Returns Letter of Intent (pp.
+    # 1 and 5) requires software that prints Form 500 to be approved and to print a 2D barcode, and doesn't say whether
+    # its own booklet form, filled in by software, is such a form (SUG-7129 §9, Q2).
+    finish: >-
+      After them comes Georgia's Form 500 with Schedule 1 and the IND-CR forms when you have them: sign it and mail it
+      to the Georgia Department of Revenue (the worksheet gives the address). The Georgia Department of Revenue hasn't
+      confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.
+    disclosures: >-
+      Taxi doesn't work out Georgia's penalty for underpaid estimated tax (Form 500 UET), which the Department may bill
+      you for, and leaves the donations (lines 32 to 41) and a credit to next year's estimated tax (line 31) for you to
+      add.
+    # What the person writes by hand and encloses (IT-511 (2025), pp. 8, 11 and 18; SUG-7129 §7 and §9): Taxi stores no
+    # address, identifying number or bank details.
+    toDo:
+      alone: >-
+        Georgia: Form 500 and its schedules come after the federal forms. Still to do by hand: your Social Security
+        number (or ITIN), address and driver's license, each dependant's Social Security number (line 7d), and on each
+        income statement (A to F) the payer's FEIN and Georgia withholding ID; then sign Form 500. Enclose the W-2s and
+        1099s that show Georgia tax withheld, without staples; a copy of pages 1 and 2 of your federal Form 1040 and its
+        Schedule 1 when line 8 is $40,000 or more, or your gross income is less than the wages on your W-2s; your federal
+        Schedule A when you itemize; and your federal Form 2441
+        with Form IND-CR 202.
+      joint: >-
+        Georgia: Form 500 and its schedules come after the federal forms. Still to do by hand: your Social Security
+        numbers (or ITINs), address and driver's licenses, each dependant's Social Security number (line 7d), and on each
+        income statement (A to F) the payer's FEIN and Georgia withholding ID; then sign Form 500 (both of you). Enclose
+        the W-2s and 1099s that show Georgia tax withheld, without staples; a copy of pages 1 and 2 of your federal Form
+        1040 and its Schedule 1 when line 8 is $40,000 or more, or your gross income is less than the wages on your W-2s;
+        your federal Schedule A when you itemize; and your
+        federal Form 2441 with Form IND-CR 202.
+    notes:
+      - line: GA.retDisabled
+        text: >-
+          You take Georgia's retirement income exclusion as permanently and totally disabled: write the date and type of
+          the disability on Schedule 1, line 6c.
+      # A joint return prints from the person preparing's: the spouse's is said there too.
+      - line: GA.spouseRetDisabled
+        text: >-
+          Your spouse takes Georgia's retirement income exclusion as permanently and totally disabled: write the date and
+          type of their disability on Schedule 1, line 6f.
+      # O.C.G.A. 48-7-29.27(c) and IND-CR 215 (IT-511 (2026), p. 69): the noncustodial parent attaches the assignment.
+      - line: GA.childCreditAssigned
+        text: >-
+          A child's other parent assigned you Georgia's qualifying child credit: attach their signed declaration, or the
+          court order, to Form IND-CR 215, and mark the child as non-custodial there.
+    # IT-511 (2025), p. 7, and Form 500 (2025), p. 5 (to check on the 2026 booklet).
+    mail: >-
+      Mail Form 500 by April 15, {nextYear}: with a payment (Form 525-TV and a check payable to the Georgia Department of
+      Revenue) to PROCESSING CENTER, GEORGIA DEPARTMENT OF REVENUE, PO BOX 740399, ATLANTA, GA 30374-0399; with a refund
+      or nothing to pay to PROCESSING CENTER, GEORGIA DEPARTMENT OF REVENUE, PO BOX 740392, ATLANTA, GA 30374-0392.
+      Certified mail delays the processing of your return. An extension (federal Form 4868 or Georgia Form IT-303) gives
+      more time to file, not to pay. The Georgia Department of Revenue hasn't confirmed whether a return printed this way
+      (its own forms, filled in by Taxi) needs its approval.

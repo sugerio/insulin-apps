@@ -127,11 +127,12 @@ function seedGolden(name: string): (server: TestServer) => Promise<void> {
   };
 }
 
-describe("Finish for a 2026 Virginia, Ohio or Pennsylvania return while a form of it isn't out", () => {
-  // Ohio's and Pennsylvania's are a single resident's golden case.
+describe("Finish for a 2026 Virginia, Ohio, Pennsylvania or Georgia return while a form of it isn't out", () => {
+  // Ohio's, Pennsylvania's and Georgia's are a single resident's golden case.
   it.each([
     { state: "OH" as const, agency: "Ohio Department of Taxation", form: "Form IT 1040", seed: seedGolden("oh-single-wages") },
     { state: "PA" as const, agency: "Pennsylvania Department of Revenue", form: "PA-40", seed: seedGolden("pa-single") },
+    { state: "GA" as const, agency: "Georgia Department of Revenue", form: "Form 500", seed: seedGolden("ga-single-wages-interest") },
   ])("names the $state form by its agency as not out, and doesn't say the caution", async ({ state, agency, form, seed }) => {
     await renderApp("/returns/2026-us/finish", { seed });
     const forms = await screen.findByRole("region", { name: "Your forms" });

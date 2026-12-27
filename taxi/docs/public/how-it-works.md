@@ -229,10 +229,10 @@ left under Before you file, and the download is refused.
   a form. One that still doesn't fit is left blank, and the worksheet lists it under "Still to do by hand", with its
   form, page and box, for you to write in.
 - Text prints as you typed it: in Helvetica, and the letters Helvetica lacks (Polish, Czech or Vietnamese letters,
-  Greek, Cyrillic) in Noto Sans, a font Taxi includes. Taxi can't print Chinese, Japanese or Korean writing, Arabic,
-  Hebrew, the scripts of India or emoji: a box on a form with such a character is left blank and listed under "Still
-  to do by hand", and the worksheet and the list for Revenu Québec's forms show each such character as ◌, and say so
-  under their title.
+  Greek, Cyrillic) in Noto Sans, a font Taxi includes. Taxi can't print other scripts, such as Chinese, Japanese or
+  Korean writing, Arabic, Hebrew, Armenian, Georgian, Thai or the scripts of India, or emoji: a box on a form with such
+  a character is left blank and listed under "Still to do by hand", and the worksheet and the list for Revenu Québec's
+  forms show each such character as ◌, and say so under their title.
 - Step 1 of the T1 gets the name (split at its last space into first and last name), date of birth, marital status,
   province of residence, the spouse's or partner's first name and net income, and the foreign property answer. Taxi
   never asks for a social insurance number, an address or bank details, so those boxes stay blank.

@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, StandardFonts } from "pdf-lib";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { answerRow } from "../../src/app/server/lib/forms.ts";
 import { NOTO_SANS_REGULAR } from "../../src/app/server/fonts/noto-sans-regular.ts";
 import { buildReturnPdf, type Worksheet, type WorksheetRow } from "../../src/app/server/lib/forms-pdf.ts";
@@ -282,6 +282,23 @@ describe("a name on the worksheet", () => {
     const answer = page!.find((item) => item.text === name)!;
     expect(answer.x).toBeCloseTo(RIGHT - width, 6);
     expect(answer.width).toBeCloseTo(width, 6);
+  });
+
+  it("measures and draws text all in Windows-1252 without splitting it into graphemes, as it did before the fallback font", async () => {
+    // Splitting each line into graphemes as it was wrapped and measured made a long worksheet several times slower to print.
+    const segment = vi.spyOn(Intl.Segmenter.prototype, "segment");
+    try {
+      const name = "Zoë O’Connor-Façade";
+      const bytes = await buildReturnPdf([], () => ({
+        title: `${name}: 2026 US return worksheet`,
+        intro: ["Amounts ≤ $1,000 – or “so” — are written as typed: café, naïve, Ærø, Œuvre, €5"],
+        sections: [{ heading: "Answers", rows: [{ text: "Name on the return", amount: name }, { text: "A note with no amount" }] }],
+      }));
+      expect(await fontsOf(bytes)).toEqual(HELVETICA);
+      expect(segment).not.toHaveBeenCalled();
+    } finally {
+      segment.mockRestore();
+    }
   });
 
   it("shows a character no font has as a placeholder, never \"?\", and says once under the title what it stands for", async () => {

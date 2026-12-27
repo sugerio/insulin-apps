@@ -376,6 +376,13 @@ interface Fonts {
 
 /** Characters written as their nearest plain form, as Helvetica has none of them: before any font is chosen. */
 const PLAIN: Record<string, string> = { "≤": "<=", "≥": ">=", "→": "->", "−": "-", "\u00A0": " " };
+/**
+ * Text of Windows-1252's printable characters alone, as most is: each is a grapheme of its own, unchanged by NFC, and
+ * written in Helvetica, so it is measured and drawn without the segmenter, which made a long worksheet several times
+ * slower to print.
+ */
+const WINDOWS_1252 =
+  /^[\x20-\x7E\xA0-\xFF\u0152\u0153\u0160\u0161\u0178\u017D\u017E\u0192\u02C6\u02DC\u2013\u2014\u2018-\u201A\u201C-\u201E\u2020-\u2022\u2026\u2030\u2039\u203A\u20AC\u2122]*$/;
 const SEGMENTER = new Intl.Segmenter("en", { granularity: "grapheme" });
 /**
  * The fallback font's shaping, all of it off: pdf-lib draws each glyph at its advance, without the positions shaping
@@ -417,12 +424,14 @@ function fallbackFont(): { bytes: Uint8Array; font: Font } {
  * characters replaced, a line break or tab as a space, and other control characters left out.
  */
 function printable(text: string): string {
+  // The no-break space is the only one of PLAIN's characters in Windows-1252.
+  if (WINDOWS_1252.test(text)) return text.replaceAll("\u00A0", " ");
   return [...text.normalize("NFC").replace(/[\t\n\v\f\r\u0085\u2028\u2029]/g, " ").replace(/\p{Cc}/gu, "")].map((char) => PLAIN[char] ?? char).join("");
 }
 
 /** A text's graphemes, each a letter with its accents, or one emoji. */
 function graphemes(text: string): string[] {
-  return Array.from(SEGMENTER.segment(text), ({ segment }) => segment);
+  return WINDOWS_1252.test(text) ? [...text] : Array.from(SEGMENTER.segment(text), ({ segment }) => segment);
 }
 
 /** Which font writes a grapheme: Helvetica when it encodes it, else the fallback font when it has every character of it. */
@@ -455,6 +464,7 @@ function sheetText(fonts: Fonts, text: string): string {
 
 /** A printable text in runs of one font: its graphemes in the font asked for (Helvetica), or else the fallback font. */
 function runsOf(fonts: Fonts, text: string, font: PDFFont): { text: string; font: PDFFont }[] {
+  if (WINDOWS_1252.test(text)) return text ? [{ text, font }] : [];
   const runs: { text: string; font: PDFFont }[] = [];
   for (const grapheme of graphemes(text)) {
     const using = kindOf(fonts, grapheme) === "standard" ? font : (fonts.fallback ?? font);

@@ -383,7 +383,7 @@ describe("the in-app Docs", () => {
   // Text prints as typed, and what Taxi can't print is said (SUG-11124), in the app and in the public docs.
   it("say which characters the PDF prints, and what it does with the others", async () => {
     const PRINTS =
-      "Text prints as you typed it: in Helvetica, and the letters Helvetica lacks (Polish, Czech or Vietnamese letters, Greek, Cyrillic) in Noto Sans, a font Taxi includes. Taxi can't print Chinese, Japanese or Korean writing, Arabic, Hebrew, the scripts of India or emoji: a box on a form with such a character is left blank and listed under";
+      "Text prints as you typed it: in Helvetica, and the letters Helvetica lacks (Polish, Czech or Vietnamese letters, Greek, Cyrillic) in Noto Sans, a font Taxi includes. Taxi can't print other scripts, such as Chinese, Japanese or Korean writing, Arabic, Hebrew, Armenian, Georgian, Thai or the scripts of India, or emoji: a box on a form with such a character is left blank and listed under";
     const SHOWN = "and the worksheet and the list for Revenu Québec's forms show each such character as ◌, and say so under their title.";
     await renderApp("/docs/getting-started");
     await screen.findByRole("heading", { level: 1, name: "Getting started" });

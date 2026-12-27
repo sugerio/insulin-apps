@@ -52,6 +52,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.selfEmployment": "notary public fees in a business: zero, or says so (us-2026 sbiz-notary-refused.json, joint-spouse-notary-refused.json)",
   "SCOPE.medicaidWaiver": "Medicaid waiver payments in W-2 wages or a business: zero, or says so (us-2026 medicaid-waiver-w2-refused.json, joint-spouse-medicaid-waiver-refused.json)",
   "SCOPE.qcd": "a qualified charitable distribution from an IRA: zero, or says so (us-2026 ira-qcd-refused.json, joint-spouse-qcd-refused.json)",
+  "SCOPE.itemized": "a Schedule A item the US return doesn't take (the sales tax election, points not on a Form 1098, investment interest, a carryover, a casualty or theft loss, other itemized deductions): zero, or says so (us-2026 itemized-not-taken-refused.json, joint-spouse-itemized-not-taken-refused.json, disaster-loss-standard-deduction-refused.json)",
   "SCOPE.separateSpouse": "a separate return whose spouse has boxes on line 12d (no income, no return, not anyone's dependent): zero, or says so (us-2026 separate-spouse-boxes-refused.json)",
   "SCOPE.multipleSupport": "a dependant claimed under a multiple support agreement (Form 2120): zero, or says so (us-2026 multiple-support-refused.json)",
   "DEP.multipleSupport": "a dependant claimed under a multiple support agreement: 1 only where SCOPE.multipleSupport says so (us-2026 multiple-support-refused.json), and zero in every 2025 case",

@@ -3,10 +3,14 @@
 # (a spouse filing separately who itemizes makes the other itemize too). "Schedule A instructions" is the 2025
 # Instructions for Schedule A.
 #
-# Not worked out, each said on the return: general sales taxes instead of income taxes, other taxes (line 6), mortgage
-# interest not on a Form 1098 or on more than $750,000 of debt ($375,000 for a married individual filing a separate
-# return), investment interest (Form 4952), noncash gifts over $500 (Form 8283), gifts over the percentage-of-AGI limits
-# or carried over, casualty losses and other itemized deductions.
+# Not worked out, and refused where entered: mortgage interest not on a Form 1098 or on more than $750,000 of debt
+# ($375,000 for a married individual filing a separate return), noncash gifts over $500 (Form 8283), and gifts over the
+# percentage-of-AGI limits. The items of Schedule A no question here takes (general sales taxes instead of income taxes,
+# line 5a; points not on a Form 1098, line 8c; investment interest, line 9 and Form 4952; gifts carried over from an
+# earlier year, line 13; casualty and theft losses, line 15 and Form 4684; and other itemized deductions, line 16, a net
+# qualified disaster loss added to the standard deduction included) are asked about with one yes or no in the card,
+# itemizedNotTaken, and a Yes is refused (SCOPE.itemized; the audit's sa6251-G7, SUG-8913). Other taxes (line 6) aren't
+# asked or taken.
 #
 # The Code's amounts for "a married individual filing a separate return" (the state and local tax limit, the mortgage
 # debt limit) also apply to a married head of household who isn't unmarried under 7703(b), such as one considered
@@ -88,7 +92,9 @@ questions:
     help: >-
       Mortgage interest on your home, state and local taxes (income or property), gifts to charity and medical expenses
       (Schedule A). The app takes them instead of the standard deduction when they are larger. The state and local income
-      tax withheld on the forms you enter (W-2, 1099-INT, 1099-DIV, 1099-NEC and 1099-R) is counted for you.
+      tax withheld on the forms you enter (W-2, 1099-INT, 1099-DIV, 1099-NEC and 1099-R) is counted for you. Taxi doesn't
+      take Schedule A's other items, such as investment interest or a loss in a federally declared disaster: the card asks
+      about them. Answer Yes for a net qualified disaster loss too, even if you take the standard deduction.
     default: false
   itemMedical:
     type: money
@@ -208,6 +214,28 @@ questions:
     parent: hasItemized
     ask: Gifts to charity of things, not money
     help: The fair market value of clothes, furniture or other things you gave. Over $500 in all needs Form 8283.
+  # The items of Schedule A no other question takes (the audit's sa6251-G7, SUG-8913), in one yes or no: each person's
+  # own, on a joint return too, as their amounts are. A Yes is refused (SCOPE.itemized), whether or not the return
+  # itemizes: the items can make itemizing deduct more, and a net qualified disaster loss is added to the standard
+  # deduction (Schedule A instructions, line 16). It stores the answer only (the SUG-4212 rule): never copied to another
+  # field, a document or a table, never logged, and never in the usage report.
+  itemizedNotTaken:
+    type: choice
+    module: deductions
+    parent: hasItemized
+    ask: You have another Schedule A item, listed below, that Taxi doesn't take
+    help: >-
+      General sales taxes instead of state and local income taxes (Schedule A, line 5a); points on a home loan not
+      shown on a Form 1098 (line 8c); investment interest (line 9, Form 4952); gifts to charity carried over from an
+      earlier year (line 13); a casualty or theft loss in a federally declared disaster (line 15, Form 4684); and other
+      itemized deductions (line 16), such as gambling losses, or a net qualified disaster loss, which is added to the
+      standard deduction there if you don't itemize. If you have one of them, answer Yes: Taxi can't prepare your
+      return with it yet, and the return says so.
+    options: [no, yes]
+    optionLabels:
+      no: "No"
+      yes: "Yes"
+    default: "no"
 
 lines:
   # Each person's own amounts; a joint return adds the spouse's.
@@ -366,10 +394,26 @@ lines:
     label: Gifts to charity
     formula: "line.SA.11 + line.SA.12"
     source: "Schedule A, line 14: lines 11 and 12 (no carryover, line 13)"
+  # The items of Schedule A this app doesn't take (itemizedNotTaken): each person's own, on a joint return the spouse's
+  # named. Read with the total, which decides whether the return itemizes, so a Yes stops the return whether or not it
+  # itemizes, and by SCOPE.return (federal.yaml), so it stops the return whatever line 12e reads: a separate return whose
+  # couple's choice of the standard deduction is made (itemizeTogether) doesn't take the total there, and a net qualified
+  # disaster loss still goes with that standard deduction.
+  SCOPE.itemized:
+    label: Schedule A items this app doesn't take
+    formula: >-
+      if(answer.hasItemized, if(answer.itemizedNotTaken == "yes",
+      unsupported("A Schedule A item this app doesn't work out yet: general sales taxes instead of income taxes (line 5a), points not on a Form 1098 (line 8c), investment interest (line 9, Form 4952), gifts to charity carried over from an earlier year (line 13), a casualty or theft loss (line 15, Form 4684), or another itemized deduction (line 16), a net qualified disaster loss added to the standard deduction included"), 0), 0)
+      + if(line.US.joint == 1, if(spouse.answer.hasItemized, if(spouse.answer.itemizedNotTaken == "yes",
+      unsupported("Your spouse has a Schedule A item this app doesn't work out yet: general sales taxes instead of income taxes (line 5a), points not on a Form 1098 (line 8c), investment interest (line 9, Form 4952), gifts to charity carried over from an earlier year (line 13), a casualty or theft loss (line 15, Form 4684), or another itemized deduction (line 16), a net qualified disaster loss added to the standard deduction included"), 0), 0), 0)
+    source: >-
+      Schedule A, lines 5a (the general sales tax election), 8c, 9 (Form 4952), 13, 15 (Form 4684) and 16, and the
+      Schedule A instructions, line 16: a net qualified disaster loss is also added to the standard deduction on line 16
+      by someone who doesn't itemize. None is taken: a Yes is refused (the audit's sa6251-G7, SUG-8913)
   SA.17:
     label: Total itemized deductions
-    formula: "line.SA.4 + line.SA.7 + line.SA.10 + line.SA.14"
-    source: "Schedule A, line 17: lines 4, 7, 10 and 14 (no casualty or other deductions, lines 15 and 16)"
+    formula: "line.SA.4 + line.SA.7 + line.SA.10 + line.SA.14 + line.SCOPE.itemized"
+    source: "Schedule A, line 17: lines 4, 7, 10 and 14 (no casualty or other deductions, lines 15 and 16: SCOPE.itemized refuses them)"
   US.itemizes:
     label: The return itemizes (1 for yes)
     formula: >-

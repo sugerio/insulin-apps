@@ -344,7 +344,14 @@ form, filled in by software, needs that approval.
   yourself in 2025. If one spouse filing separately itemizes, the other must too. Property tax counts only when paid
   to a U.S. state, the District of Columbia, a U.S. territory such as Puerto Rico or Guam, or a local government in one
   of them: foreign real estate and personal property taxes aren't deductible. Medical expenses leave
-  out premiums taken from your pay before tax, and count long-term care premiums only up to a limit by age.
+  out premiums taken from your pay before tax, and count long-term care premiums only up to a limit by age. Taxi
+  doesn't take Schedule A's other items: general sales taxes instead of state and local income taxes, points not on a
+  Form 1098, investment interest (Form 4952), gifts to charity carried over from an earlier year, a casualty or theft
+  loss in a declared disaster (Form 4684), and other itemized deductions, such as gambling losses. A net qualified
+  disaster loss can also be added to the standard deduction without itemizing (Schedule A, line 16 for 2025, lines 17b
+  and 17c for 2026). In Taxi, the itemized deductions card on Deductions asks whether you have one of them, so answer Yes
+  to itemizing for a disaster loss even if you take the standard deduction: a Yes isn't worked out yet, so the return
+  says so and doesn't print.
 - **Health savings accounts.** Contributions to an HSA, for someone covered by a high-deductible health plan, are
   deducted on Form 8889, up to $4,300 for self-only coverage or $8,550 for family coverage for 2025, plus $1,000 at 55
   or older, less what your employer put in. What someone else put in for you, such as a parent, counts as yours (Form
@@ -413,6 +420,16 @@ form, filled in by software, needs that approval.
   apart when it changes an amount: when they are 65 or older or have tips or overtime, or when one of those limits could
   cut a deduction. Mortgage interest on more than $375,000 of debt is then limited with Pub. 936, which Taxi doesn't
   work out: it says so. The car loan interest deduction needs no joint return.
+- **Car loan interest.** Interest on a loan taken out after 2024 for a new car, minivan, van, SUV, pickup truck or
+  motorcycle with a gross vehicle weight rating under 14,000 pounds, assembled in the United States and bought mostly for
+  personal use, is deducted on Schedule 1-A, Part IV, up to $10,000, and less from $100,000 of modified AGI ($200,000
+  jointly). It leaves out interest deducted on Schedule C, E or F, and the interest on the part of the loan for
+  liability insurance, a trailer or what was still owed on a car traded in (negative equity). Each car's vehicle
+  identification number (VIN) and interest go on a row of their own. In Taxi, Deductions asks each person for one car's
+  interest, and whether they also paid interest on a loan for another car that qualifies, while its interest could raise
+  the deduction (under $10,000 of interest, and an income the phase-out leaves some at): a Yes isn't worked out yet, so
+  the return says so and doesn't print. Finish and the worksheet remind you to write each car's VIN on Schedule 1-A (line 22 for
+  2025, line 28 for 2026), as Taxi never asks for it.
 - **Capital gains.** A gain on something you held more than a year, and qualified dividends, are taxed at 0%, 15% or
   20%, less than other income. A capital loss lowers your income by $3,000 at most in a year ($1,500 filing separately,
   or as head of household only because your spouse was a nonresident alien); the rest carries over,

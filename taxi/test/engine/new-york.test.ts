@@ -812,3 +812,45 @@ describe("the 2026 New York questions", () => {
     for (const id of HELPS) expect(help(rules2026, id), id).toBe(yearOn(help(rules2025, id)));
   });
 });
+
+describe("New York's itemizing of a married filer not filing jointly whose spouse's New York return isn't prepared here", () => {
+  const rules2026 = rulesFor("us", 2026)!;
+  const golden = (name: string) => read<{ input: EngineInput }>(`../golden/us-2026/${name}.json`).input;
+  const withAnswers = (input: EngineInput, answers: Record<string, string | boolean>): EngineInput => ({ ...input, answers: { ...input.answers, p1: { ...input.answers.p1, ...answers } } });
+  /** Married filing separately, the spouse's return not here and the spouse a nonresident alien, with a child at home but not over half its cost: not a head of household. */
+  const separateNraSpouse = (answers: Record<string, string | boolean>) => {
+    const input = golden("ny-itemize-separate-spouse-not-required");
+    const child = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false };
+    return withAnswers({ ...input, family: { ...input.family, dependants: [{ id: "d1", name: "Ivo", birthDate: "2016-07-07", answers: child }] } }, { spouseNonresidentAlien: true, paidHalfOfHome: false, paidForCare: false, ...answers });
+  };
+
+  it("doesn't wait on whether a separate filer lived apart from the spouse, which can't make them considered unmarried", () => {
+    // Considered unmarried under IRC 7703(b), a separate filer would be a head of household (US.hoh): on a separate
+    // return the lived-apart question can't change New York's deduction, so New York doesn't read it (unanswered here).
+    const evaluation = new Evaluation(rules2026, separateNraSpouse({}));
+    expect(evaluation.answersRead("p1", "NYS.itemizes").map((each) => each.question)).not.toContain("livedApartLastSixMonths");
+    expect(evaluation.line("p1", "IT201.34").status).toBe("complete");
+    expect(evaluation.line("p1", "IT201.34").value?.toString()).toBe("9000");
+  });
+
+  it("refuses the spouse's head of household answer where the spouse can't be one", () => {
+    const refusals = (input: EngineInput) => {
+      const evaluation = new Evaluation(rules2026, input);
+      expect(evaluation.line("p1", "IT201.34").status).toBe("missing");
+      return evaluation.result().people[0]!.unhandled.join(" ");
+    };
+    // Row 1: the spouse's own return here is married filing separately (not considered unmarried under IRC 7703(b)).
+    expect(refusals(withAnswers(golden("ny-itemize-separate-spouse-nj-not-required"), { nySpouseNyReturn: "headOfHousehold" }))).toContain(
+      "Your spouse's return in this year is married filing separately, so they aren't a head of household considered unmarried under IRC 7703(b)",
+    );
+    // A spouse who was a nonresident alien can't be a head of household (IRC 2(b)(3)(A)): a married head of household
+    // through such a spouse, and a separate filer whose spouse was one.
+    for (const input of [withAnswers(golden("ny-itemize-hoh-spouse-not-required"), { nySpouseNyReturn: "headOfHousehold" }), separateNraSpouse({ nySpouseNyReturn: "headOfHousehold" })]) {
+      expect(refusals(input)).toContain("Your spouse was a nonresident alien, who can't file as head of household (IRC 2(b)(3)(A))");
+    }
+    // Where it can hold (married filing separately, the spouse's return not here and not a nonresident alien): the larger.
+    const evaluation = new Evaluation(rules2026, golden("ny-itemize-separate-spouse-not-here-hoh-apart"));
+    expect(evaluation.line("p1", "IT201.34").value?.toString()).toBe("9000");
+    expect(evaluation.result().people[0]!.unhandled).toEqual([]);
+  });
+});

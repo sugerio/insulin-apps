@@ -750,7 +750,10 @@ questions:
   # (NYS.itemizes), with no default: the New York lines it changes wait for it. Its last answer is a spouse whose own
   # return, not here, is a head of household's considered unmarried under 7703(b), which this app can't see; it counts
   # for New York only, and changes no federal answer or line. No option can be offered on one branch only, so it is
-  # offered wherever the question is asked, with help saying when it applies. Only the choice is stored about the spouse.
+  # offered wherever the question is asked, with help saying when it applies, and refused where the answers show the
+  # spouse can't be such a head of household (their return here is married filing separately, or they were a nonresident
+  # alien, IRC 2(b)(3)(A)). A separate filer considered unmarried under 7703(b) would be a head of household (US.hoh),
+  # so only a married head of household's own US.livingApart is read. Only the choice is stored about the spouse.
   nySpouseNyReturn:
     type: choice
     module: deductions
@@ -773,8 +776,10 @@ questions:
       paid over half the cost of the home their child lived in for more than half of it) and their spouse aren't bound
       by the rule: this isn't asked when your answers, or your spouse's return here, already show that one of you is.
       Choose the last answer when your spouse, whose return isn't prepared here, files as such a head of household; a
-      head of household only because their spouse was a nonresident alien doesn't count. Your answer is for New York
-      only: it changes nothing on your federal return.
+      head of household only because their spouse was a nonresident alien doesn't count. When your spouse's return is
+      prepared in this year (it would show they are one), or you answered that they were a nonresident alien, who can't
+      file as head of household (IRC 2(b)(3)(A)), that answer is refused. Your answer is for New York only: it changes
+      nothing on your federal return.
     options: [no, itemizes, standard, headOfHousehold]
     optionLabels:
       no: "No"
@@ -1213,8 +1218,14 @@ lines:
       if(answer.nyItemizeTogether == "itemize", 1, if(answer.nyItemizeTogether == "standard", 0,
       if(line.IT196.49 + spouse.line.IT196.49 > line.NYS.standard + spouse.line.NYS.standard, 1, 0))),
       if(line.IT196.49 > line.NYS.standard,
-      if(line.US.livingApart == 1 or (family.partnerInYear and spouse.line.US.livingApart == 1), 1,
-      if(answer.nySpouseNyReturn == "standard", 0, 1)), 0)))
+      if((line.US.marriedHoh == 1 and line.US.livingApart == 1)
+      or (family.partnerInYear and spouse.line.US.livingApart == 1), 1,
+      if(answer.nySpouseNyReturn == "standard", 0, if(answer.nySpouseNyReturn == "headOfHousehold",
+      if(family.partnerInYear,
+      unsupported("Your spouse's return in this year is married filing separately, so they aren't a head of household considered unmarried under IRC 7703(b): choose another answer to whether your spouse is required to file a New York return, on Deductions"),
+      if(line.US.considerUnmarried == 1,
+      unsupported("Your spouse was a nonresident alien, who can't file as head of household (IRC 2(b)(3)(A)), so they aren't one considered unmarried under IRC 7703(b): choose another answer to whether your spouse is required to file a New York return, on Deductions"),
+      1)), 1))), 0)))
     source: >-
       Instructions, line 34: the larger of the standard deduction and Form IT-196, whatever the federal return does
       (Tax Law 615(a); IT-196-I, page 1); married and not filing jointly (filing separately, or as a married head of
@@ -1226,7 +1237,9 @@ lines:
       larger itemizes unless the spouse is required to file a New York return and takes its standard deduction
       (nySpouseNyReturn). A head of household considered unmarried under IRC 7703(b) (US.livingApart, or the answer
       that the spouse whose return isn't here is one), and their spouse, are outside 615(b)(1): each takes the larger
-      (Chengjun Yuan's answers, SUG-10883 and SUG-10583, card 6628f1ef)
+      (Chengjun Yuan's answers, SUG-10883 and SUG-10583, card 6628f1ef). That answer is refused where the answers
+      show the spouse can't be one: their return here is married filing separately, or they were a nonresident alien
+      (IRC 2(b)(3)(A))
   IT201.34:
     label: Standard or itemized deduction
     formula: "if(line.NYS.itemizes == 1, line.IT196.49, line.NYS.standard)"

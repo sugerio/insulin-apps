@@ -948,8 +948,9 @@ where in New York you lived.
   whether the spouse is required to file a New York return and whether they itemize on it, or files as a head of
   household considered unmarried under IRC 7703(b), and takes the New York standard deduction only when the spouse is
   required to file and takes the New York standard deduction there; a return whose Form IT-196 isn't larger takes the
-  standard deduction without being asked. Either way, the federal return's choice doesn't decide New York's, and the
-  answer changes nothing on the federal return. Form IT-196 has no limit on property taxes, leaves out income taxes,
+  standard deduction without being asked. Taxi refuses the head of household answer when your spouse's return is in the
+  year, or you answered that your spouse was a nonresident alien, who can't file as head of household. Either way, the federal return's
+  choice doesn't decide New York's, and the answer changes nothing on the federal return. Form IT-196 has no limit on property taxes, leaves out income taxes,
   uses a floor of 10% of federal AGI for medical expenses (0 at an AGI of zero or less), and is limited at a high
   income. Taxi doesn't work out gifts to charity over 50% of federal AGI: it says so (at an AGI of zero or less, for any
   gift). Each dependent gives a $1,000 exemption.

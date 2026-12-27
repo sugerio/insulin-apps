@@ -1106,7 +1106,8 @@ export const usTaxBasics: DocTopic = {
             spouse is required to file a New York return and whether they itemize on it, or files as a head of household considered unmarried
             under IRC 7703(b): if they are required to file and take the New York standard deduction, so does your New York return. It isn't
             asked when your answers, or your spouse's return here, already show that one of you is considered unmarried under IRC 7703(b),
-            when each of you takes the larger. Your federal return's choice doesn't decide New York's, and
+            when each of you takes the larger. Taxi refuses the head of household answer when your spouse's return is in the year, or you
+            answered that your spouse was a nonresident alien, who can't file as head of household. Your federal return's choice doesn't decide New York's, and
             the answer changes nothing on your federal return. Filing separately with both returns prepared here and both of you in New York,
             unless either of you is considered unmarried under IRC 7703(b), both itemize or neither does, whichever costs the two of you less.
           </InApp>

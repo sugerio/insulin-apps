@@ -1268,8 +1268,8 @@ export const usTaxBasics: DocTopic = {
           </p>
           <InApp>
             a state's return is prepared beside the federal one for a full-year resident of a state whose rules Taxi has for the year: its result
-            and its refund or amount owed are on the summary and on <b>Finish</b>, and its forms print after the federal ones, with where to mail
-            them. The state tax withheld on your W-2s (boxes 15 to 17) and the state boxes of your 1099s goes to the state you lived in on
+            and its refund or amount owed are on the summary and on <b>Finish</b>, and its forms print after the federal ones (Massachusetts's
+            are listed instead), with where to mail them. The state tax withheld on your W-2s (boxes 15 to 17) and the state boxes of your 1099s goes to the state you lived in on
             December 31, except New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC: no New York form takes it, so the New York return
             says so instead, and isn't printed (check with the payer whether it was paid to New York). Taxi asks whether you lived in that state all year, and the return says what it doesn't prepare, and isn't printed,
             when you or your spouse didn't (the state's part-year or nonresident return); when a W-2 or 1099 shows state tax withheld for another
@@ -1390,12 +1390,12 @@ export const usTaxBasics: DocTopic = {
             16 of a W-2, tips and overtime included, pensions, interest from Massachusetts banks, a business, and IRA distributions above the
             contributions it already taxed) at 5%; Part A (other interest, other states' bond interest too, and dividends at 5%, short-term
             capital gains at 8.5%); and Part C (long-term capital gains) at 5%. Social security isn't taxed. There is no standard deduction
-            and no itemized deductions: Massachusetts allows its own, such as social security and Medicare up to $2,000 each, half the rent
+            and no itemized deductions: Massachusetts allows its own, such as social security, Medicare and government retirement contributions up to $2,000 a person, half the rent
             of your home up to $4,000, commuting costs, its college savings plans and the federal charitable deduction, and exemptions
             ($4,400 single, $6,800 head of household, $8,800 joint, $1,000 for each dependent, $700 at 65 or older, $2,200 for blindness).
             A 4% surtax applies to taxable income over $1,107,750 for 2026, on any return. No Tax Status and the Limited Income Credit lower
             the tax at low incomes; the earned income credit (40% of the federal one), the Child and Family Tax Credit ($440 for each
-            dependent under 13, 65 or older, or disabled) and the senior circuit breaker credit (up to $2,890, for real estate tax or rent at
+            dependent under 13, 65 or older, or disabled who lives with you, not filing separately) and the senior circuit breaker credit (up to $2,890, for real estate tax or rent at
             65 or older) are refundable. Every resident files Schedule HC about their health coverage.
           </p>
           <InApp>

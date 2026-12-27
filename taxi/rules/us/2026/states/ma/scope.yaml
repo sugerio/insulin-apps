@@ -59,7 +59,7 @@ lines:
     # 2), which Taxi has only when both returns are prepared together.
     formula: >-
       if(line.MA.separate == 1 and not family.partnerInYear, if(answer.livedApartAllYear, 0,
-      unsupported("You file separately and lived with your spouse during {year}: Form 1 (lines a and b) and Schedule HC (line 2) add your spouse's federal income and AGI to yours, which Taxi has only when it prepares both returns together. Add your spouse to this year to prepare both")), 0)
+      unsupported("You file separately and lived with your spouse during {year}: Schedule HC (line 2) adds your spouse's federal AGI to yours, and Form 1 (lines a and b) your spouse's federal income and AGI if you lived together in the last 6 months of {year}, which Taxi has only when it prepares both returns together. Add your spouse to this year to prepare both")), 0)
     source: "Instructions (draft 2026), pp. 8 and 9, lines a and b; Schedule HC instructions (2025), line 2"
   MASCOPE.other:
     label: Massachusetts items Taxi's Form 1 doesn't cover

@@ -192,7 +192,7 @@ describe("Massachusetts's 2026 Form 1", () => {
           delete input.answers.p2;
           return input;
         })(),
-        "You file separately and lived with your spouse during 2026: Form 1 (lines a and b) and Schedule HC (line 2) add your spouse's federal income and AGI to yours, which Taxi has only when it prepares both returns together. Add your spouse to this year to prepare both",
+        "You file separately and lived with your spouse during 2026: Schedule HC (line 2) adds your spouse's federal AGI to yours, and Form 1 (lines a and b) your spouse's federal income and AGI if you lived together in the last 6 months of 2026, which Taxi has only when it prepares both returns together. Add your spouse to this year to prepare both",
         "MA1.28",
       ],
       [

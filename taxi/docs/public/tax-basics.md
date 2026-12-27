@@ -565,12 +565,12 @@ form, filled in by software, needs that approval.
   distributions above the contributions it already taxed) at 5%; Part A (other interest, other states' bond interest
   too, and dividends at 5%, short-term capital gains at 8.5%); and Part C (long-term capital gains) at 5%. Social
   security isn't taxed. There is no standard deduction and no itemized deductions: Massachusetts allows its own, such as
-  social security and Medicare up to $2,000 each, half the rent of your home up to $4,000, commuting costs, its college
+  social security, Medicare and government retirement contributions up to $2,000 a person, half the rent of your home up to $4,000, commuting costs, its college
   savings plans and the federal charitable deduction, and exemptions ($4,400 single, $6,800 head of household, $8,800
   joint, $1,000 for each dependent, $700 at 65 or older, $2,200 for blindness). A 4% surtax applies to taxable income
   over $1,107,750 for 2026, on any return. No Tax Status and the Limited Income Credit lower the tax at low incomes; the
   earned income credit (40% of the federal one), the Child and Family Tax Credit ($440 for each dependent under 13, 65
-  or older, or disabled) and the senior circuit breaker credit (up to $2,890) are refundable. Every resident files
+  or older, or disabled who lives with you, not filing separately) and the senior circuit breaker credit (up to $2,890) are refundable. Every resident files
   Schedule HC about their health coverage.
   In Taxi, for 2026, a full-year resident gets Form 1 with the federal return: wages, pensions, IRA distributions,
   interest, dividends, short- and long-term capital gains and a business, the rental, commuter, 529, HSA, student loan

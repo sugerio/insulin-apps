@@ -203,7 +203,8 @@ describe("Pennsylvania's 2026 PA-40", () => {
       separate.slips = separate.slips.map((slip) => (slip.person === "p2" && slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "NJ" } } : slip));
       for (const id of Object.keys(separate.answers.p2!)) if (/^pa[A-Z0-9]/.test(id)) delete separate.answers.p2![id];
       expect(asked(separate)).toEqual({ p1: true, p2: false });
-      expect(blockers(separate).p2!.filter((text) => /territor|Pennsylvania/.test(text))).toEqual([]);
+      // Pennsylvania's question names Puerto Rico; New Jersey's own questions may name U.S. territory bonds too.
+      expect(blockers(separate).p2!.filter((text) => /Pennsylvania|Puerto Rico/.test(text))).toEqual([]);
       // A joint PA-40: each spouse is asked about their own box 8.
       expect(asked(golden("pa-retirees-joint"))).toEqual({ p1: true, p2: false });
       expect(asked(changed("pa-retirees-joint", { add: [bond("p2", "800")], answers: { p2: { hasInterest: true, nomineeAmounts: false } } }))).toEqual({ p1: true, p2: true });

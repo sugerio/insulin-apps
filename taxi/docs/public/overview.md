@@ -879,13 +879,15 @@ where in New York you lived.
   as 0). Counting an in-plan Roth rollover in such a plan there, and keeping such a plan's employer contributions made
   Roth taxed, is Taxi's reading: New York hasn't ruled on either.
 - The New York standard deduction ($8,000, $16,050 jointly, $11,200 as head of household, $3,100 for someone another
-  person can claim), or Form IT-196 itemized deductions when they are larger, whatever the federal return does. A husband
-  and wife both required to file New York returns may itemize only if both do: filing separately or as a married head of
-  household with both New York returns here, both of you itemize or neither does, whichever costs the two of you less; a
-  married head of household whose spouse's return isn't here and whose Form IT-196 is larger is asked on Deductions
-  whether the spouse is required to file a New York return, and whether they itemize on it, and takes the standard
-  deduction only when the spouse is required to file and takes theirs; filing separately with only your return here, the
-  New York return itemizes when your federal return does. Form
+  person can claim), or Form IT-196 itemized deductions when they are larger, whatever the federal return does. A
+  husband and wife both required to file New York returns may itemize only if both do, unless one of them is a head of
+  household considered unmarried under IRC 7703(b) (they lived apart from the other for the last 6 months of the year
+  and paid over half the cost of the home their child lived in): then each takes the larger. Otherwise, filing
+  separately with both New York returns here, both of you itemize or neither does, whichever costs the two of you less;
+  a head of household married to a nonresident alien whose spouse's return isn't here and whose Form IT-196 is larger is
+  asked on Deductions whether the spouse is required to file a New York return, and whether they itemize on it, and
+  takes the New York standard deduction only when the spouse is required to file and takes it there; filing separately
+  with only your return here, the New York return itemizes when your federal return does. Form
   IT-196 has no limit on property taxes, leaves out income taxes, uses a floor of 10% of federal AGI for medical expenses
   (0 at an AGI of zero or less), and is limited at a high income. Taxi doesn't work out gifts to charity over 50% of
   federal AGI: it says so (at an AGI of zero or less, for any gift). Each dependent gives a $1,000 exemption.

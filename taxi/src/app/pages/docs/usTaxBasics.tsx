@@ -1053,16 +1053,19 @@ export const usTaxBasics: DocTopic = {
           <p>
             Instead of the standard deduction, a New York return can itemize on Form IT-196 when that is more, whatever the federal return does.
             But a husband and wife who are both required to file New York returns, filing them separately or as a head of household, may itemize
-            only if both of them do. The college tuition credit (Form IT-272) is 4% of the undergraduate tuition paid for each student (you, your
-            spouse and each dependent you claim), up to $10,000 a student, or the tuition up to $200 when the total is under $5,000; it is paid even
-            with no tax to pay. On a separate return, it counts only the tuition you paid, for yourself, your spouse or a dependent you claim.
+            only if both of them do, unless one of them is a head of household considered unmarried under IRC 7703(b) (they lived apart from the
+            other for the last 6 months of the year and paid over half the cost of the home their child lived in): then each takes the larger. The
+            college tuition credit (Form IT-272) is 4% of the undergraduate tuition paid for each student (you, your spouse and each dependent you
+            claim), up to $10,000 a student, or the tuition up to $200 when the total is under $5,000; it is paid even with no tax to pay. On a
+            separate return, it counts only the tuition you paid, for yourself, your spouse or a dependent you claim.
           </p>
           <InApp>
-            Married and not filing jointly, Credits asks the tuition you paid for your spouse's courses (0 until you answer it). A married head of
-            household whose New York itemized deductions are more than the standard deduction, and whose spouse's return isn't prepared here, is
-            asked on Deductions whether the spouse is required to file a New York return, and whether they itemize on it: if they take the
-            standard deduction, so does your New York return. With both returns prepared here and both of you in New York, both itemize or
-            neither does, whichever costs the two of you less.
+            Married and not filing jointly, Credits asks the tuition you paid for your spouse's courses (0 until you answer it). A head of
+            household married to a nonresident alien, not considered unmarried under IRC 7703(b), whose New York itemized deductions are more
+            than the standard deduction, and whose spouse's return isn't prepared here, is asked on Deductions whether the spouse is required to
+            file a New York return, and whether they itemize on it: if they take the standard deduction, so does your New York return. Filing
+            separately with both returns prepared here and both of you in New York, unless either of you is considered unmarried under IRC
+            7703(b), both itemize or neither does, whichever costs the two of you less.
           </InApp>
           <InApp>
             Taxi used to leave out of the college tuition credit what a married person not filing jointly paid for the spouse's courses, and a

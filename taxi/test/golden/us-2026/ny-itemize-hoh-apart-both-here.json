@@ -1,5 +1,5 @@
 {
-"about":"New York, married and living apart: Tess, head of household with her son of 8 (route (ii)), and Cal, married filing separately, both returns here and both in New York. Tess's IT-196 is 12,000 (3,000 of real estate tax and 9,000 of mortgage interest) over her 11,200 standard deduction, Cal's 2,000 under his 8,000. Both itemize or neither (Tax Law 615(b)(1)): together 14,000 deducts less than 19,200, so both take the standard deduction (nyItemizeTogether, whichever deducts more together). Tess: taxable 57,800, tax 2,873, refund 3,300 + 500 - 2,873 = 927; Cal: taxable 32,000, tax 1,565, refund 135. Before the Fix Tess itemized alone: taxable 57,000, tax 2,830 (SUG-10582 N1)",
+"about":"New York, married and living apart: Tess, head of household with her son of 8 (route (ii)), and Cal, married filing separately, both returns here and both in New York. Tess's IT-196 is 12,000 (3,000 of real estate tax and 9,000 of mortgage interest) over her 11,200 standard deduction, Cal's 2,000 under his 8,000. Tess is considered unmarried under IRC 7703(b), so the two of them are outside Tax Law 615(b)(1) and each takes the larger on their own, not both itemizing or neither (Chengjun Yuan, SUG-10883). Tess: taxable 70,000 - 12,000 - 1,000 = 57,000, tax 2,830 (Tax Table row 57,000-57,050, head of household), refund 3,300 + 500 - 2,830 = 970; Cal: taxable 32,000, tax 1,565, refund 135. Coordinated (nyItemizeTogether), Tess took the standard deduction: taxable 57,800, tax 2,873, refund 927 (SUG-10582 N1)",
 "input":{
 "country":"us",
 "year":2026,
@@ -166,12 +166,13 @@
 "p1":{
 "US.hoh":"1",
 "US.marriedHoh":"1",
+"US.livingApart":"1",
 "IT196.49":"12000",
-"NYS.itemizes":"0",
-"IT201.34":"11200",
-"IT201.38":"57800",
-"IT201.39":"2873",
-"IT201.78":"927"
+"NYS.itemizes":"1",
+"IT201.34":"12000",
+"IT201.38":"57000",
+"IT201.39":"2830",
+"IT201.78":"970"
 },
 "p2":{
 "US.separate":"1",

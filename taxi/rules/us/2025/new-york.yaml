@@ -740,9 +740,11 @@ questions:
     decision: true
     best: true
   # A husband and wife both required to file New York returns itemize only if both elect (Tax Law 615(b)(1)), filing
-  # status aside: a married head of household's spouse too. Asked of a married head of household whose spouse's return
-  # isn't in this year, only when IT-196 is more than the standard deduction (NYS.itemizes), with no default: the New
-  # York lines it changes wait for it. Only the choice is stored about the spouse.
+  # status aside: a head of household married to a nonresident alien too. A head of household considered unmarried
+  # under IRC 7703(b) (US.livingApart), and their spouse, are outside it: each takes the larger (Chengjun Yuan,
+  # SUG-10883). Asked of a married head of household whose spouse's return isn't in this year and who isn't considered
+  # unmarried under 7703(b), only when IT-196 is more than the standard deduction (NYS.itemizes), with no default: the
+  # New York lines it changes wait for it. Only the choice is stored about the spouse.
   nySpouseNyReturn:
     type: choice
     module: deductions
@@ -750,16 +752,18 @@ questions:
     help: >-
       When both of you are required to file New York returns, either of you may itemize deductions on New York's return
       only if both of you do (Tax Law 615(b)(1); Form IT-196): otherwise you take the New York standard deduction, even
-      though your New York itemized deductions are larger. That holds for a head of household too, and apart from what
-      you do on your federal returns. A spouse who lived in New York all year is required to file if they must file a
-      federal return, if their federal adjusted gross income plus New York additions was more than $4,000 (or their New
-      York standard deduction, if less), or if they owe New York's separate tax on a lump-sum distribution (Form
-      IT-230) (Tax Law 651(a); the Instructions for Form IT-201, "Who must file", tax.ny.gov). A spouse who was a
-      nonresident or a part-year resident is required to file Form IT-203 if they had income from New York sources and a
-      New York adjusted gross income more than their New York standard deduction, or owe that separate tax (the
-      Instructions for Form IT-203, "Who must file"). Living outside the United States or being a nonresident alien
-      doesn't settle it by itself. Asked only when your New York itemized deductions are more than the New York
-      standard deduction and your spouse's return isn't prepared here.
+      though your New York itemized deductions are larger. That holds for a head of household married to a nonresident
+      alien too, and apart from what you do on your federal returns. A spouse who lived in New York all year is required
+      to file if they must file a federal return, if their federal adjusted gross income plus New York additions was
+      more than $4,000 (or their New York standard deduction, if less), or if they owe New York's separate tax on a
+      lump-sum distribution (Form IT-230) (Tax Law 651(a); the Instructions for Form IT-201, "Who must file",
+      tax.ny.gov). A spouse who was a nonresident or a part-year resident is required to file Form IT-203 if they had
+      income from New York sources and a New York adjusted gross income more than their New York standard deduction, or
+      owe that separate tax (the Instructions for Form IT-203, "Who must file"). Living outside the United States or
+      being a nonresident alien doesn't settle it by itself. Asked only when your New York itemized deductions are more
+      than the New York standard deduction and your spouse's return isn't prepared here, and not of a head of household
+      considered unmarried under IRC 7703(b) (they lived apart from their spouse for the last 6 months of {year} and
+      paid over half the cost of the home their child lived in): neither of you is bound by the rule then.
     options: [no, itemizes, standard]
     optionLabels:
       no: "No"
@@ -1186,12 +1190,13 @@ lines:
     label: The New York return itemizes (1 for yes)
     formula: >-
       if(line.US.separate == 0 and line.US.marriedHoh == 0, if(line.IT196.49 > line.NYS.standard, 1, 0),
-      if(family.partnerInYear, if(spouse.person.province == "NY",
+      if(family.partnerInYear,
+      if(spouse.person.province == "NY" and line.US.livingApart == 0 and spouse.line.US.livingApart == 0,
       if(answer.nyItemizeTogether == "itemize", 1, if(answer.nyItemizeTogether == "standard", 0,
       if(line.IT196.49 + spouse.line.IT196.49 > line.NYS.standard + spouse.line.NYS.standard, 1, 0))),
       if(line.IT196.49 > line.NYS.standard, 1, 0)),
-      if(line.US.separate == 1, line.US.itemizes,
-      if(line.IT196.49 > line.NYS.standard, if(answer.nySpouseNyReturn == "standard", 0, 1), 0))))
+      if(line.US.separate == 1, line.US.itemizes, if(line.IT196.49 > line.NYS.standard,
+      if(line.US.livingApart == 1, 1, if(answer.nySpouseNyReturn == "standard", 0, 1)), 0))))
     source: >-
       Instructions, line 34: the larger of the standard deduction and Form IT-196, whatever the federal return does;
       married and not filing jointly (filing separately, or as a married head of household), a husband and wife both
@@ -1200,7 +1205,8 @@ lines:
       choice; until that can be worked out, whichever deducts more together); a spouse with no New York return doesn't
       count; with only yours here, a separate return takes the federal return's choice, and a head of household whose
       IT-196 is larger itemizes unless the spouse is required to file a New York return and takes its standard
-      deduction (nySpouseNyReturn)
+      deduction (nySpouseNyReturn). A head of household considered unmarried under IRC 7703(b) (US.livingApart), and
+      their spouse, are outside 615(b)(1): each takes the larger (Chengjun Yuan's answer, SUG-10883)
   IT201.34:
     label: Standard or itemized deduction
     formula: "if(line.NYS.itemizes == 1, line.IT196.49, line.NYS.standard)"

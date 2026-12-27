@@ -1,5 +1,5 @@
 {
-"about":"New York, married head of household through a nonresident-alien spouse (route (i)), IT-196 of 15,000 over the 11,200 standard deduction, and the spouse not required to file a New York return: 615(b)(1) doesn't apply, the larger, IT-196. Taxable 54,000, tax 2,668, refund 1,132 (SUG-10582 N1)",
+"about":"New York, married head of household through a nonresident-alien spouse who lived in the home (route (i) only: not considered unmarried under IRC 7703(b)), IT-196 of 15,000 over the 11,200 standard deduction, and the spouse not required to file a New York return: 615(b)(1) doesn't apply, the larger, IT-196. Taxable 54,000, tax 2,668, refund 1,132 (SUG-10582 N1)",
 "input":{
 "country":"us",
 "year":2026,
@@ -73,6 +73,7 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "partnerNotMarried":false,
+"livedApartLastSixMonths":false,
 "paidHalfOfHome":true,
 "spouseNonresidentAlien":true,
 "nySpouseTuition":"0",
@@ -110,7 +111,8 @@
 "IT201.46":"2668",
 "IT201.63":"500",
 "IT201.76":"3800",
-"IT201.78":"1132"
+"IT201.78":"1132",
+"US.livingApart":"0"
 }
 }
 }

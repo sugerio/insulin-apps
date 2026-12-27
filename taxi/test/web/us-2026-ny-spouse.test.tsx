@@ -16,10 +16,12 @@ const NY_RETURN = "Your spouse is required to file a New York return for 2026";
 
 /**
  * Who is seeded: Ines, married filing separately, her spouse living with her and not in this year, or the same return
- * single; or Kenji, head of household with his daughter, married to a nonresident alien (route (i)), who itemizes
- * $6,000 of real estate tax (IT-196 15,000, over the 11,200 standard deduction) or $2,200 (IT-196 11,200, no more).
+ * single; or Kenji, head of household with his daughter, married to a nonresident alien who lives in the home (route
+ * (i)), who itemizes $6,000 of real estate tax (IT-196 15,000, over the 11,200 standard deduction) or $2,200 (IT-196
+ * 11,200, no more); or Kenji with $6,000, married to a U.S. citizen who didn't live in his home from July through
+ * December (route (ii), considered unmarried under IRC 7703(b)).
  */
-type Who = "separate" | "single" | "hoh" | "hoh-at-standard";
+type Who = "separate" | "single" | "hoh" | "hoh-at-standard" | "hoh-apart";
 
 /** The seeded return, answered but for SUG-10582's two questions unless `answers` adds them. */
 async function seed(server: TestServer, who: Who, answers: Record<string, string> = {}): Promise<Person> {
@@ -28,7 +30,7 @@ async function seed(server: TestServer, who: Who, answers: Record<string, string
     expect(response.status, `${method} ${path}`).toBeLessThan(300);
     return (await response.json()) as T;
   };
-  const hoh = who === "hoh" || who === "hoh-at-standard";
+  const hoh = who === "hoh" || who === "hoh-at-standard" || who === "hoh-apart";
   const person = await call<Person>("POST", "/api/people", hoh ? { name: "Kenji Arai", relationship: "self", birthDate: "1985-11-02" } : { name: "Ines Ward", relationship: "self", birthDate: "1991-10-20" });
   const emi = hoh ? await call<Person>("POST", "/api/people", { name: "Emi Arai", relationship: "child", birthDate: "2016-07-07" }) : null;
   // The spouse is in the profile, not in this year: their return isn't prepared here.
@@ -46,7 +48,7 @@ async function seed(server: TestServer, who: Who, answers: Record<string, string
     const child = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false };
     year = await call<TaxYear>("PUT", `/api/years/${KEY}/answers`, { revision: year.revision, personId: emi.id, answers: child });
   }
-  const itemized = { itemMedical: "0", itemStateTax: "0", itemRealEstateTax: who === "hoh" ? "6000" : "2200", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "0", itemNoncashGifts: "0", mortgageQualifies: "yes" };
+  const itemized = { itemMedical: "0", itemStateTax: "0", itemRealEstateTax: who === "hoh-at-standard" ? "2200" : "6000", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "0", itemNoncashGifts: "0", mortgageQualifies: "yes" };
   const given = {
     ...{ hasWages: true, hasInterest: false, hasTipsOrOvertime: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", hasCarLoan: false, hasSelfEmployment: false },
     ...{ hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false },
@@ -56,7 +58,7 @@ async function seed(server: TestServer, who: Who, answers: Record<string, string
     ...{ livedInStateAllYear: true, nyLocality: "elsewhere", nyPublicRetirement: "0", nyOtherAdditions: false, nyOtherSubtractions: false, ny529: "0", nyEstimatedPayments: "0", nySalesTax: "0" },
     ...(who === "single" ? {} : { livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, partnerNotMarried: false }),
     ...(who === "separate" ? { spouseItemizes: false, separateSpouseBoxes: false } : {}),
-    ...(hoh ? { paidForCare: false, paidHalfOfHome: true, spouseNonresidentAlien: true, ...itemized } : {}),
+    ...(hoh ? { paidForCare: false, paidHalfOfHome: true, spouseNonresidentAlien: who !== "hoh-apart", livedApartLastSixMonths: who === "hoh-apart", ...itemized } : {}),
     ...answers,
   };
   year = await call<TaxYear>("PUT", `/api/years/${KEY}/answers`, { revision: year.revision, personId: person.id, answers: given });
@@ -124,6 +126,20 @@ describe("New York's questions about the spouse of a married filer not filing jo
     expect(estimate.result.people[0]!.questions).not.toContain("nySpouseNyReturn");
     expect(estimate.result.people[0]!.missing).toEqual([]);
     expect(lineOf(estimate, "IT201.38")).toBe("57800");
+    expect((await stepsOf(server)).deductions).toBe("done");
+  });
+
+  it("doesn't ask a married head of household who lived apart from the spouse, who takes the larger", async () => {
+    // Considered unmarried under IRC 7703(b), outside Tax Law 615(b)(1) with the spouse (Chengjun Yuan, SUG-10883).
+    const { server } = await open("hoh-apart", "deductions", { nySpouseTuition: "0" });
+    const onReturn = await screen.findByRole("region", { name: "On your return" });
+    expect(await within(onReturn).findByText("Gifts to charity, or expenses you can itemize")).toBeTruthy();
+    expect(screen.queryByText(NY_RETURN)).toBeNull();
+    const estimate = await estimateOf(server);
+    expect(estimate.result.people[0]!.questions).not.toContain("nySpouseNyReturn");
+    expect(estimate.result.people[0]!.missing).toEqual([]);
+    // IT-196's 15,000: 70,000 - 15,000 - 1,000.
+    expect(lineOf(estimate, "IT201.38")).toBe("54000");
     expect((await stepsOf(server)).deductions).toBe("done");
   });
 

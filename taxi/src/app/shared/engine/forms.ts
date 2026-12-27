@@ -337,6 +337,10 @@ function fillDependants(
   if (table.when && evaluation.evaluate(personId, table.when).value !== true) return [];
   const taken = evaluation.dependantsOf(personId).filter((dependant) => evaluation.evaluate(dependant.id, table.which).value === true);
   type Taken = (typeof taken)[number];
+  // The columns before `start` hold the return's own people (the form's own fields): the dependants fill the others.
+  const startAt = table.start ? evaluation.evaluate(personId, table.start).value : null;
+  const first = startAt instanceof Dec ? Math.max(1, Number(startAt.roundTo(0, "HALF_UP").toString())) : 1;
+  const room = Math.max(0, table.columns - first + 1);
   // Sorted in place of the year's order, equal ones keeping it (Array.prototype.sort is stable): the youngest first, by
   // the latest birth date; or, only when they don't all fit, the highest amount first (one not worked out as 0).
   const amountOf = (formula: Formula, dependant: Taken) => {
@@ -347,7 +351,7 @@ function fillDependants(
   const listed =
     order?.kind === "youngest"
       ? [...taken].sort((one, two) => (one.birthDate === two.birthDate ? 0 : one.birthDate < two.birthDate ? 1 : -1))
-      : order?.kind === "highest" && taken.length > table.columns
+      : order?.kind === "highest" && taken.length > room
         ? taken
             .map((dependant) => ({ dependant, amount: amountOf(order.formula, dependant) }))
             .sort((one, two) => two.amount.cmp(one.amount))
@@ -369,9 +373,9 @@ function fillDependants(
     if (field.kind !== "amount") return null;
     return value instanceof Dec && (field.zero || !value.isZero()) ? { kind: "amount", value: value.roundTo(2, "HALF_UP") } : null;
   };
-  listed.slice(0, table.columns).forEach((dependant, index) => {
+  listed.slice(0, room).forEach((dependant, index) => {
     for (const field of table.fields) {
-      if (field.column !== index + 1) continue;
+      if (field.column !== first + index) continue;
       const written = writtenBy(field, dependant);
       if (written === null) continue;
       const { key, page, x, y } = field;
@@ -387,10 +391,10 @@ function fillDependants(
       }
     }
   });
-  if (listed.length <= table.columns || (!table.more && !table.statement)) return [];
+  if (listed.length <= room || (!table.more && !table.statement)) return [];
   if (table.more) marks.push(write.tick("more", table.more));
   // Each one left out, with each column of the statement worked out as the table's first column would write it.
-  return listed.slice(table.columns).map((dependant) => ({
+  return listed.slice(room).map((dependant) => ({
     name: dependant.name,
     details: (table.statement?.columns ?? []).map(({ heading, field: key }) => {
       const field = key === undefined ? undefined : table.fields.find((each) => each.column === 1 && each.key === key);
@@ -424,14 +428,15 @@ function fillSlips(
   const held = (slip: { boxes: Record<string, string> }, condition: { box: string; is: string[]; not: boolean }) =>
     condition.is.includes(slip.boxes[condition.box] ?? "") !== condition.not;
   const listed = people.flatMap((person) =>
-    evaluation.input.slips.filter((slip) => slip.person === person && table.types.includes(slip.type) && (!table.which || held(slip, table.which))),
+    evaluation.input.slips.filter((slip) => slip.person === person && table.types.includes(slip.type) && (!table.which || table.which.some((condition) => held(slip, condition)))),
   );
   listed.slice(0, table.columns).forEach((slip, index) => {
     for (const field of table.fields) {
       if (field.column !== index + 1) continue;
       if (field.if && !held(slip, field.if)) continue;
       const { key, page, x, y } = field;
-      const written = field.issuer ? slip.issuer : slip.boxes[field.box!];
+      const words = field.write !== undefined && Dec.from(slip.boxes[field.with!] || "0").isZero() ? undefined : field.write;
+      const written = field.issuer ? slip.issuer : field.write !== undefined ? words : slip.boxes[field.box!];
       if (written === undefined || written === "") continue;
       if (field.kind === "text") {
         marks.push({ kind: "text", key, page, x, y, text: letters(written), ...(field.width === undefined ? {} : { width: field.width }) });

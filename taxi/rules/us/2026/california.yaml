@@ -7,16 +7,18 @@ notes:
   # CALSCOPE.youngChild refuses where that leaves a child under 6 without the Young Child Tax Credit). Said where the
   # California EITC's other tests pass, so that wages counted would give it, on Finish only: once the boxes are
   # entered, it goes. A W-2 of two state lines entered with the federal boxes on the other state's says it too, with
-  # CAW2NQDCOTHERSTATE when its pension is there: both send the person to the same boxes.
+  # CAW2NQDCOTHERSTATE when its pension is there: both send the person to the same boxes. The W-2 is tested before the
+  # EITC's tests, here and there, so that a return without such a W-2 isn't asked a question only those tests read
+  # (qualifyingChildOfOther, as FTB 3514 Step 4 e: from 18, with no income yet).
   CAW2NOCAWAGES:
     text: >-
       A W-2 on your return shows wages in box 1 that its state boxes don't show as California wages (box 15 CA and box
       16). California's earned income tax credit counts only the California wages of box 16 (form FTB 3514, line 13):
       if the work was in California, check the state boxes of each W-2 at Confirm
     applies: >-
-      (person.role == "self" or line.US.joint == 0) and line.CAL.files == 1 and line.CAL.eitcTestsButEarned == 1
-      and line.CALSCOPE.youngChild == 0
+      (person.role == "self" or line.US.joint == 0) and line.CAL.files == 1
       and (line.CAL.ownWagesWithoutCa == 1 or (line.US.joint == 1 and spouse.line.CAL.ownWagesWithoutCa == 1))
+      and line.CAL.eitcTestsButEarned == 1 and line.CALSCOPE.youngChild == 0
     worksheet: false
   # A W-2 with two state lines is entered as two W-2s, with the federal boxes and box NQ on the first (year.yaml, AI
   # reading's W-2 note). FTB 3514 line 15 takes the pension only from a W-2 whose box 15 is CA (CAL.ownNqdcPension, at
@@ -33,7 +35,8 @@ notes:
       Youth Tax Credits. If both are one W-2's two state lines, enter the federal boxes, box 11 and the pension amount on
       the W-2 with California's line at Confirm
     applies: >-
-      (person.role == "self" or line.US.joint == 0) and line.CAL.files == 1 and line.CAL.eitcTestsButEarned == 1
+      (person.role == "self" or line.US.joint == 0) and line.CAL.files == 1
       and ((line.CAL.ownNqdcOutsideCa > 0 and line.CAL.ownCaWages > 0)
       or (line.US.joint == 1 and spouse.line.CAL.ownNqdcOutsideCa > 0 and spouse.line.CAL.ownCaWages > 0))
+      and line.CAL.eitcTestsButEarned == 1
     worksheet: false

@@ -37,7 +37,10 @@ Each return has seven steps:
    When the return is finished, download its forms: the CRA's T1 and provincial form with your amounts filled in, and
    a worksheet that shows how each amount was worked out. For a resident of Quebec, Taxi doesn't fill in Revenu
    Québec's forms: the download lists what to write on each line of the TP-1 and its schedules, to copy by hand onto
-   Revenu Québec's own forms, or you file the TP-1 with software Revenu Québec has authorized.
+   Revenu Québec's own forms, or you file the TP-1 with software Revenu Québec has authorized. Taxi does the same for
+   North Carolina's and Massachusetts's 2026 returns, and will for Minnesota's when it prepares it: once the agency's
+   forms are out, a list of each entry, to type into the agency's own fill-in forms, until each agency says whether its
+   rules for tax software let Taxi fill in its forms. You then print, sign and mail the agency's forms, not the list.
 
 A step that isn't done says at its top what is left. In Income, Deductions and Credits, add what you have; what you
 don't add counts as none. Some items are groups: add self-employment, for example, and its card asks the kind of
@@ -102,7 +105,12 @@ handle a business with a permanent establishment (a fixed place of business, suc
 outside the province or territory where you lived at the end of the year, or outside Canada: its income may have to be
 allocated on Form T2203, which replaces Form 428, and Quebec's tax worked out on form TP-22-V or TP-25-V. Income asks
 every return with self-employment, with no answer assumed, so the return isn't worked out until it is answered; a yes
-is refused, saying so. The app says so when a case it doesn't handle applies, and doesn't print that return. For a resident of Quebec who owned, received
+is refused, saying so. Nor does it work out the logging tax credits of someone who owes British Columbia's or Quebec's
+logging tax, or has an earlier year's Quebec logging tax still to deduct: the federal logging tax credit, British
+Columbia's logging tax credit (line 81 of Form BC428) and Quebec's deduction for logging tax (line 17 of Schedule E,
+carried to line 432 of the TP-1). Income asks a resident of British
+Columbia or Quebec whose return has self-employment or a sale of real estate, with no answer assumed; a yes is refused,
+saying so. The app says so when a case it doesn't handle applies, and doesn't print that return. For a resident of Quebec who owned, received
 or used crypto-assets, Finish names Revenu Québec's Cryptoasset Return (form TP-21.4.39-V) to fill in yourself.
 
 Someone without a social insurance number can file too. Personal info asks whether you have a SIN, another number from

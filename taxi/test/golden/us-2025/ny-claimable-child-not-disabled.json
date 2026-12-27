@@ -1,5 +1,5 @@
 {
-"about":"New York outside New York City, 22, single and claimed by a parent, $18,000 of wages, a child of 10 (not disabled) with $4,000 of care: not a qualifying person, no credit. The filer is their parent's qualifying child (a full-time student), and the parent files for more than getting tax back: no earned income credit (line 27c checked)",
+"about":"New York outside New York City, 22, single and claimed by a parent, $18,000 of wages, a child of 10 (not disabled) with $4,000 of care: not a qualifying person, no credit. The filer is their parent's qualifying child (a full-time student), and the parent files for more than getting tax back: no earned income credit (line 27c checked) The child's grandparent (the filer's parent) paid over half of the child's support, so the special rule for children whose parents live apart (IRC 21(e)(5)) doesn't apply: careSpecialRule is no.",
 "input":{
 "country":"us",
 "year":2025,

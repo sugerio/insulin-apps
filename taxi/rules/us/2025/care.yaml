@@ -279,7 +279,8 @@ lines:
   # are the rule's: their other parent is their custodial parent; Taxi Lead, SUG-6859), or you answered that their other
   # parent is. 0 otherwise: the qualifying person's tests decide. Asked only where its answer can change them: a child
   # with you all of {year} (a child born in it every month since), on a return that can claim dependants, already
-  # counts, and their other parent can't be their custodial parent by nights, so nothing here waits on their answers. Not
+  # counts, as does one who can't care for themselves on any return (Qualifying Person 3c; the tax check of #177, L1,
+  # SUG-11233), and their other parent can't be their custodial parent by nights, so nothing here waits on their answers. Not
   # DEP.monthsWithYou, which counts a child born in {year} as with you all year once they were more than half their life. A return that can't claim dependants reads no
   # release (it claims no one, so releases nothing): it is asked instead, as releasedToOther's yes means "you".
   DEP.careSpecialRule:
@@ -288,7 +289,7 @@ lines:
     formula: >-
       if(return.line.US.paidForCare == 0, 0, if(dependant.answer.relationship == "child",
       if(dependant.age <= 12 or (dependant.age == 13 and dependant.bornJanuary1 == 0) or dependant.answer.cantCareForSelf,
-      if(return.line.US.claimsDependants == 1 and (dependant.answer.monthsWithYou >= 12 or (dependant.age == 0
+      if((return.line.US.claimsDependants == 1 or dependant.answer.cantCareForSelf) and (dependant.answer.monthsWithYou >= 12 or (dependant.age == 0
       and dependant.answer.monthsWithYou >= 13 - dependant.birthMonth)), 0,
       if(return.line.US.claimsDependants == 1 and line.DEP.releasedAway == 1, 1,
       if(return.line.US.claimsDependants == 1 and line.DEP.releasedToYou == 1, -1, if(line.DEP.citizenTest == 0, 0,

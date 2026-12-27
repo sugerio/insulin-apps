@@ -221,7 +221,7 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   themselves, it also asks whether the special rule for a child whose parents live apart applies, and which parent is
   their custodial parent (or that you're their stepparent, not filing jointly with their parent, which Taxi can't
   prepare yet): if they lived with you less than all year and weren't released by you or to you, or if you can
-  be claimed as a dependent. Of a grandchild, niece or nephew, brother or sister, or foster child who counts for that
+  be claimed as a dependent and they can care for themselves. Of a grandchild, niece or nephew, brother or sister, or foster child who counts for that
   credit, it asks whether the special rule applies: if it does, Taxi can't prepare your return yet. Finish names Form 8332, or the decree's pages, to attach; for a decree or agreement
   made before 1985, nothing is attached, and Finish says to keep it with proof that you or your spouse paid at least $600
   of the child's support. Taxi doesn't check the tie-breaker rules for a qualifying child someone else could also claim.

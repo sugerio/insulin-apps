@@ -39,7 +39,7 @@ lines:
   WISCOPE.gifts:
     label: Gifts to charity over half of federal AGI for Wisconsin (R-WI5)
     formula: >-
-      if(line.SA.14 > line.WI1.3 * param.wiGiftLimit,
+      if(line.SA.14 > 0 and line.SA.14 > max(0, line.WI1.3) * param.wiGiftLimit,
       unsupported("Your gifts to charity are more than half your income: Wisconsin's itemized deduction credit counts them up to 50% of income and carries the rest over, which Taxi doesn't work out"), 0)
     source: "[SCHI-I] p. 12, item 4: the 50% limit and Wisconsin's own carryovers"
   WISCOPE.eic:

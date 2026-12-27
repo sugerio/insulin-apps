@@ -98,6 +98,11 @@ params:
     value: 5000
     source: "[SCHI-I] p. 5, item 2: up to $5,000 ($2,500 married filing separately) under the code as of December 31, 2022"
 
+  wiCareBenefitsLimitSeparate:
+    label: Dependent care benefits Wisconsin excludes from wages, married filing separately
+    value: 2500
+    source: "[SCHI-I] p. 5, item 2: $2,500 married filing separately"
+
   # Schedule 1, the itemized deduction credit, and its limitation (sec. 68 as of 2022).
   wiItemizedCreditRate:
     label: Wisconsin itemized deduction credit rate

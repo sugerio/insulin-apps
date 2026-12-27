@@ -37,9 +37,13 @@ export function decide(rules: RuleSet, input: EngineInput): Evaluation {
   };
   let best: { combination: { id: string; value: string | boolean }[]; evaluation: Evaluation; outcome: Dec } | null = null;
   // Every option of each decision, its default included, so a mixed choice (one changed, another kept) is tried too; all
-  // defaults together is the year as it is (before).
-  for (const combination of combinations([...reached.keys()].map((id) => optionsOf(rules.questions.get(id)!).map((value) => ({ id, value }))))) {
-    if (combination.every(({ id, value }) => value === rules.questions.get(id)!.default)) continue;
+  // defaults together is the year as it is (before). Those that change fewer decisions come first, so on a tie the year
+  // keeps as many defaults as it can.
+  const changed = (combination: { id: string; value: string | boolean }[]) => combination.filter(({ id, value }) => value !== rules.questions.get(id)!.default).length;
+  const tried = combinations([...reached.keys()].map((id) => optionsOf(rules.questions.get(id)!).map((value) => ({ id, value }))))
+    .filter((combination) => changed(combination) > 0)
+    .sort((a, b) => changed(a) - changed(b));
+  for (const combination of tried) {
     const candidate = new Evaluation(rules, withChoices(counted, combination));
     const outcome = combinedOutcome(rules, candidate);
     if (outcome !== null && outcome.gt(best?.outcome ?? before)) best = { combination, evaluation: candidate, outcome };

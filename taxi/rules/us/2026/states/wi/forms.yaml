@@ -25,7 +25,7 @@
 
 forms:
   WI1:
-    title: Form 1, Wisconsin Income Tax
+    title: Wisconsin Form 1, Income Tax
     url: https://www.revenue.wi.gov/TaxForms2026/2026-Form1f.pdf
     # This person's Wisconsin return, theirs alone or the joint one, printed once on the person preparing's PDF.
     applies: "line.WI.return == 1"

@@ -54,6 +54,39 @@ describe("decide", () => {
     expect(decided.input.answers.a).toEqual({ choiceA: true, choiceB: false });
   });
 
+  it("keeps as many defaults as it can on a tie", () => {
+    // 6 with the first choice only, and 6 with both: the first choice alone, the second kept at its default.
+    const tie = loadRuleSet(
+      compileRules(
+        [
+          {
+            dir: "rules/xx/2025",
+            files: [
+              {
+                path: "rules/xx/2025/year.yaml",
+                data: { country: "xx", year: 2025, filingUnit: "person", extends: null, result: ["R.net"], outcome: "R.net" },
+              },
+              {
+                path: "rules/xx/2025/a.yaml",
+                data: {
+                  lines: { "R.net": { label: "Outcome", formula: "6 * if(answer.choiceA, 1, 0) + 0 * if(answer.choiceB, 1, 0)" } },
+                  questions: {
+                    choiceA: { type: "boolean", ask: "First choice", default: false, decision: true, best: true },
+                    choiceB: { type: "boolean", ask: "Second choice", default: false, decision: true, best: true },
+                  },
+                },
+              },
+            ],
+          },
+        ],
+        () => "test",
+      ),
+    );
+    const decided = decide(tie, input);
+    expect(decided.line("a", "R.net").value?.toString()).toBe("6");
+    expect(decided.input.answers.a).toEqual({ choiceA: true, choiceB: false });
+  });
+
   it("keeps every default when no combination does better", () => {
     const worse = loadRuleSet(
       compileRules(

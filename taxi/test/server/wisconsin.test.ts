@@ -154,7 +154,7 @@ describe("a 2026 Wisconsin Form 1 through the API", () => {
     const { ids } = await enter(read("wi-single-renter"));
     const refused = await json<{ error: { code: string; message: string } }>(server.call("GET", `/api/years/2026-us/returns/${ids.p1}/forms`), 503);
     expect(refused.error.code).toBe("unavailable");
-    expect(refused.error.message).toMatch(/^The Wisconsin Department of Revenue has changed Form 1, Wisconsin Income Tax on revenue\.wi\.gov since this app measured it/);
+    expect(refused.error.message).toMatch(/^The Wisconsin Department of Revenue has changed Wisconsin Form 1, Income Tax on revenue\.wi\.gov since this app measured it/);
   });
 });
 

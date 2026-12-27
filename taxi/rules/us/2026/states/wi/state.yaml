@@ -24,7 +24,9 @@ states:
   WI:
     name: Wisconsin
     files: WI.files
-    form: Form 1
+    # "Wisconsin Form 1", not "Form 1": Massachusetts's return is a Form 1 too, and Finish knows a state's form is printed by
+    # its title (print.ts formsNotOut).
+    form: Wisconsin Form 1
     partYearForm: Form 1NPR
     # The credit for tax paid to another state is claimed on Schedule OS, carried to Form 1 line 21 ([F1-I] p. 23).
     credit: Schedule OS

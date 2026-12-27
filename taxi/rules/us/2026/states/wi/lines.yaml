@@ -106,7 +106,9 @@ lines:
   DEP.wiTuition:
     each: dependant
     label: This dependant's tuition and fees counted for the Wisconsin subtraction, at most $8,030
-    formula: "if(line.DEP.dependent == 1, min(dependant.answer.wiStudentTuition, param.wiTuitionLimit), 0)"
+    formula: >-
+      if(line.DEP.dependent == 1 and (dependant.answer.relationship == "child" or dependant.answer.relationship == "foster"),
+      min(dependant.answer.wiStudentTuition, param.wiTuitionLimit), 0)
     source: "[SB-I] pp. 4-5, line 8; [STAT] 71.05(6)(b)28: a student who is the claimant or the claimant's child and dependent"
   WI.ownPrivateSchool:
     label: Private school tuition subtraction from this person's own Schedule PS, line 3
@@ -145,7 +147,9 @@ lines:
   # reaches (SUG-9741 §3.2). Its subtractions, lines 2a to 2j, are 0 here.
   WISI.1h:
     label: "Schedule I, line 1h: dependent care benefits over Wisconsin's $5,000 exclusion"
-    formula: "if(line.WI.return == 1 and line.F2441.25 > 0, round(max(0, line.F2441.25 - min(line.F2441.20, param.wiCareBenefitsLimit)), 0), 0)"
+    formula: >-
+      if(line.WI.return == 1 and line.F2441.25 > 0, round(max(0, line.F2441.25 - min(line.F2441.20,
+      if(line.US.separate == 1, param.wiCareBenefitsLimitSeparate, param.wiCareBenefitsLimit))), 0), 0)
     source: >-
       [SCHI-I] p. 5, item 2: up to $5,000 excluded; "Any amount above this limit that was used to reduce taxable wages …
       must be added back" (federal Form 2441, line 25 less the smaller of line 20 and $5,000)
@@ -225,14 +229,16 @@ lines:
       if(line.WI.risAvailable > 0, if(answer.wiHomesteadFiledAlone, 0,
       if(answer.wiClaimRetirementSubtraction, line.WI.risAvailable, 0)), 0)
     source: "[SB-I] p. 7, line 16: you may subtract it, and then claim no credit on lines 13 to 21 and 31 to 36"
-  # Line 17's worksheet, each spouse's column: line 3 (the taxable IRA and pension income) less line 4 (what lines 12
-  # to 16 subtract for that person; line 16 split between spouses in proportion to their qualifying income).
+  # Line 17's worksheet, each spouse's column: line 3 (the taxable IRA and qualified pension income) less line 4 (what
+  # lines 12 to 16 subtract for that person). On a joint return line 16 is each spouse's own subtraction, or, with both
+  # 67 or older, split between them in proportion to their qualifying income (SUG-9741 §3.4.3).
   WI.own16Share:
     label: This person's share of line 16, for line 17's worksheet
     formula: >-
-      if(line.WI.joint == 0, line.WISB.16, if(line.WI.ownRetirement + spouse.line.WI.ownRetirement == 0, 0,
+      if(line.WI.joint == 0, line.WISB.16, if(if(person.role == "self", line.WISB.16, spouse.line.WISB.16) == 0, 0,
+      if(line.WI.ownAge67 == 1 and spouse.line.WI.ownAge67 == 1, if(line.WI.ownRetirement + spouse.line.WI.ownRetirement == 0, 0,
       if(person.role == "self", line.WISB.16, spouse.line.WISB.16) * line.WI.ownRetirement
-      / (line.WI.ownRetirement + spouse.line.WI.ownRetirement)))
+      / (line.WI.ownRetirement + spouse.line.WI.ownRetirement)), line.WI.ownRis)))
   WI.smallLimit:
     label: Federal AGI for Wisconsin under which the $5,000 retirement income subtraction applies
     formula: "if(line.WI.joint == 1, param.wiSmallRetirementIncomeJoint, param.wiSmallRetirementIncome)"
@@ -240,14 +246,16 @@ lines:
     label: This person's $5,000 retirement income subtraction (line 17 worksheet, line 6)
     formula: >-
       if(line.WI.files == 1 and line.WI.ownAge65 == 1, round(max(0, min(param.wiSmallRetirement,
-      round(line.US.ownIraTaxable + line.US.ownPensionTaxable, 0) - round(line.WI.ownMilitaryRetirement, 0)
+      round(line.US.ownIraTaxable + line.US.ownPensionTaxable, 0) - round(line.WI.ownNonqualified, 0) - round(line.WI.ownMilitaryRetirement, 0)
       - line.WI.own16Share)), 0), 0)
-    source: "[SB-I] pp. 7-8, line 17 worksheet: 65 or older on December 31, {year}, at most $5,000 each"
+    source: >-
+      [SB-I] pp. 7-8, line 17 worksheet: 65 or older on December 31, {year}, at most $5,000 each, of taxable IRA
+      distributions and pensions from a qualified plan
   WI.own17N:
     label: This person's $5,000 retirement income subtraction without line 16
     formula: >-
       if(line.WI.files == 1 and line.WI.ownAge65 == 1, round(max(0, min(param.wiSmallRetirement,
-      round(line.US.ownIraTaxable + line.US.ownPensionTaxable, 0) - round(line.WI.ownMilitaryRetirement, 0))), 0), 0)
+      round(line.US.ownIraTaxable + line.US.ownPensionTaxable, 0) - round(line.WI.ownNonqualified, 0) - round(line.WI.ownMilitaryRetirement, 0))), 0), 0)
   WISB.17a:
     label: "Schedule SB, line 17 worksheet, column A (you)"
     formula: "if(line.WI.return == 1 and line.WI1.3 < line.WI.smallLimit, line.WI.own17, 0)"
@@ -666,16 +674,16 @@ lines:
   WI.rentCredit:
     label: Renter's school property tax credit from the table (heat included and heat not included added)
     formula: >-
-      if(answer.wiRentHeatIncluded > 0, min(param.wiSchoolPropertyMax, round((floor(answer.wiRentHeatIncluded, 100) + 50)
-      * param.wiRentHeatIncludedRate, 0)), 0)
-      + if(answer.wiRentHeatNotIncluded > 0, min(param.wiSchoolPropertyMax, round((floor(answer.wiRentHeatNotIncluded, 100) + 50)
-      * param.wiRentHeatNotIncludedRate, 0)), 0)
-    source: "[F1-I] pp. 18-19, line 17a, the Renter's School Property Tax Credit Table and its worksheet for both kinds of rent"
+      if(round(answer.wiRentHeatIncluded, 0) > 0, min(param.wiSchoolPropertyMax,
+      round((floor(round(answer.wiRentHeatIncluded, 0), 100) + 50) * param.wiRentHeatIncludedRate, 0)), 0)
+      + if(round(answer.wiRentHeatNotIncluded, 0) > 0, min(param.wiSchoolPropertyMax,
+      round((floor(round(answer.wiRentHeatNotIncluded, 0), 100) + 50) * param.wiRentHeatNotIncludedRate, 0)), 0)
+    source: "[F1-I] pp. 18-19, line 17a, the Renter's School Property Tax Credit Table (whole dollars) and its worksheet for both kinds of rent"
   WI.homeCredit:
     label: Homeowner's school property tax credit from the table
     formula: >-
-      if(answer.wiHomePropertyTax > 0, min(param.wiSchoolPropertyMax, round((floor(answer.wiHomePropertyTax, 25) + 12.5)
-      * param.wiHomePropertyRate, 0)), 0)
+      if(round(answer.wiHomePropertyTax, 0) > 0, min(param.wiSchoolPropertyMax,
+      round((floor(round(answer.wiHomePropertyTax, 0), 25) + 12.5) * param.wiHomePropertyRate, 0)), 0)
     source: "[F1-I] p. 20, line 17b, the Homeowner's School Property Tax Credit Table"
   WI1.17a:
     label: Renter's school property tax credit

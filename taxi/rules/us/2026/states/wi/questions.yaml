@@ -89,7 +89,7 @@ questions:
       Tuition and required fees you paid in {year} for this child's classes at a Wisconsin university, college or
       technical college (or in Minnesota under reciprocity)
     help: >-
-      For your dependent child. Not room and board, and not amounts paid by scholarships, grants or an Edvest account. At
+      For your dependent child (a son, daughter, stepchild, adopted or foster child). Not room and board, and not amounts paid by scholarships, grants or an Edvest account. At
       most ${param.wiTuitionLimit} a student counts (Schedule SB, line 8). Enter 0 if none.
   wiPrivateSchoolSubtraction:
     type: money
@@ -130,8 +130,8 @@ questions:
     ask: Of your taxable IRA and pension income, the part not from an employer's retirement plan or an IRA
     help: >-
       For example an annuity you bought yourself, a life insurance contract or a charitable gift annuity, even on a Form
-      1099-R. Wisconsin's retirement income subtraction for people 67 or older leaves it out (Schedule SB, line 16).
-      Enter 0 if none.
+      1099-R. Wisconsin's retirement income subtractions leave it out: the one for people 67 or older (Schedule SB, line
+      16) and the $5,000 one for people 65 or older (line 17). Enter 0 if none.
   wiAbleContributions:
     type: money
     module: deductions

@@ -187,6 +187,45 @@ describe("Wisconsin's 2026 return (Form 1)", () => {
     });
   });
 
+  it("gives line 16 to the spouse it is for when only one is 67 or older, for line 17's worksheet", () => {
+    // 68 and 65, pensions of $10,000 each, AGI $20,000: line 16 is the older spouse's $10,000, so their line 17 is 0,
+    // and the younger spouse's is $5,000 (SUG-9741 §3.4.3: each person's line 4 is what lines 12 to 16 subtract for them).
+    const input = golden("wi-joint-5000-both-spouses");
+    input.people = input.people.map((each) => ({ ...each, birthDate: each.id === "p1" ? "1958-04-04" : "1961-04-04" }));
+    input.slips = input.slips.map((slip) => (slip.type === "R" ? { ...slip, boxes: { ...slip.boxes, "1": "10000", "2A": "10000" } } : slip));
+    input.answers = { ...input.answers, p1: { ...input.answers.p1, wiClaimRetirementSubtraction: true } };
+    const evaluation = new Evaluation(rules, input);
+    expect([line(evaluation, "WI1.3"), line(evaluation, "WISB.16"), line(evaluation, "WISB.17a"), line(evaluation, "WISB.17b"), line(evaluation, "WI1.7")]).toEqual(["20000", "10000", "0", "5000", "5000"]);
+  });
+
+  it("leaves retirement income not from a qualified plan or an IRA out of the $5,000 subtraction too", () => {
+    // 65, a $14,999 annuity bought from an insurer: no line 17 subtraction (Schedule SB instructions, line 17).
+    const evaluation = new Evaluation(rules, golden("wi-retirement-5000-at-14999", { p1: { wiNonqualifiedRetirement: "14999" } }));
+    expect([line(evaluation, "WI.ownNonqualified"), line(evaluation, "WISB.17")]).toEqual(["14999", "0"]);
+  });
+
+  it("refuses no gifts to charity on a return with a negative AGI", () => {
+    // A $5,000 short-term carryover and nothing else: AGI -$3,000, and no gift at all.
+    const input = golden("wi-medical-zero-agi", { p1: { hasInterest: false, itemMedical: "0" } });
+    input.slips = [];
+    const evaluation = new Evaluation(rules, input);
+    expect(line(evaluation, "WI1.3")).toBe("-3000");
+    expect(unhandled(input)).toEqual([]);
+  });
+
+  it("counts only a dependent child's tuition, and reads the school property tax tables in whole dollars", () => {
+    // A head of household whose dependent is their mother, in Wisconsin: her tuition isn't asked, and counts nothing.
+    const parent = golden("hoh-parent-elsewhere");
+    parent.people = parent.people.map((each) => ({ ...each, province: "WI" }));
+    const evaluation = new Evaluation(rules, parent);
+    expect(line(evaluation, "DEP.dependent", "d1")).toBe("1");
+    expect(line(evaluation, "DEP.wiTuition", "d1")).toBe("0");
+    expect(evaluation.result().dependants.find((each) => each.dependantId === "d1")!.questions).not.toContain("wiStudentTuition");
+    // $24.50 of property tax is $25 on line 17b's box, the $25 to $50 row: $5, not the first row's $2.
+    const home = new Evaluation(rules, golden("wi-single-renter", { p1: { wiRentHeatIncluded: "0", wiHomePropertyTax: "24.50" } }));
+    expect(line(home, "WI1.17b")).toBe("5");
+  });
+
   it("asks a question of its own only where it changes the return", () => {
     const single = asked(golden("wi-single-renter"));
     expect(single).toEqual(expect.arrayContaining(["wiMedicalInsurance", "wiRentHeatIncluded", "wiHomesteadCredit", "wiUseTax", "wiOtherAdditions", "wiOtherSubtractions", "wiOtherCredits"]));
@@ -322,7 +361,7 @@ describe("Wisconsin's 2026 return (Form 1)", () => {
     const evaluation = new Evaluation(rules, low);
     expect(line(evaluation, "WI.required")).toBe("0");
     expect(notesOf(rules, evaluation, "p1", "finish")).toContain(
-      "Wisconsin's filing requirement doesn't ask you to file Form 1 for 2026: Taxi prepared it all the same. File it to get back Wisconsin tax withheld, or a refundable Wisconsin credit, on it",
+      "Wisconsin's filing requirement doesn't ask you to file Wisconsin Form 1 for 2026: Taxi prepared it all the same. File it to get back Wisconsin tax withheld, or a refundable Wisconsin credit, on it",
     );
     expect(line(new Evaluation(rules, golden("wi-retirement-5000-at-14999")), "WI.required")).toBe("1");
     expect(line(new Evaluation(rules, golden("wi-early-distribution")), "WI.required")).toBe("1");

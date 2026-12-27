@@ -60,14 +60,14 @@ you enter it, 0 included.
 **Tax years.** Taxi prepares 2025 and 2026 returns, for Canada and the United States. For 2026, that is the T1 with
 every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return (Form
 1040), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's
-PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1 and Illinois's Form IL-1040 for their
-residents, worked out with the 2026 rules. A
+PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's
+NJ-1040 and Colorado's Form DR 0104 for their residents, worked out with the 2026 rules. A
 new tax year opens one country at a time, once all of its rules for that country are in. Each year prints only on its
 own year's forms: while some of them aren't out yet, Finish names them by agency, and the download holds the forms
 that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms)
 aren't out yet, nor are all of the IRS's, California's and New York's 2026 forms, and of the 2026 forms Taxi prints
-only Virginia's yet: a 2026 return is worked out, but Finish names its forms as not out yet and the download is the
-worksheet alone, with Virginia's forms for a Virginia return, until they are; once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by hand, as for
+only Virginia's and New Jersey's yet: a 2026 return is worked out, but Finish names its forms as not out yet and the download is the
+worksheet alone, with Virginia's forms for a Virginia return and New Jersey's for a New Jersey return, until they are; once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by hand, as for
 2025. California's 2026 AGI limitation amounts aren't published yet either, so a California return they could change
 (a federal AGI over 2025's amounts, $252,203 filing single) isn't worked out until they are. A 2026 California return
 also asks with a yes or no about the Schedule CA (540) items Taxi doesn't work out (California-only itemized
@@ -104,7 +104,12 @@ handle a business with a permanent establishment (a fixed place of business, suc
 outside the province or territory where you lived at the end of the year, or outside Canada: its income may have to be
 allocated on Form T2203, which replaces Form 428, and Quebec's tax worked out on form TP-22-V or TP-25-V. Income asks
 every return with self-employment, with no answer assumed, so the return isn't worked out until it is answered; a yes
-is refused, saying so. The app says so when a case it doesn't handle applies, and doesn't print that return. For a resident of Quebec who owned, received
+is refused, saying so. Nor does it work out the logging tax credits of someone who owes British Columbia's or Quebec's
+logging tax, or has an earlier year's Quebec logging tax still to deduct: the federal logging tax credit, British
+Columbia's logging tax credit (line 81 of Form BC428) and Quebec's deduction for logging tax (line 17 of Schedule E,
+carried to line 432 of the TP-1). Income asks a resident of British
+Columbia or Quebec whose return has self-employment or a sale of real estate, with no answer assumed; a yes is refused,
+saying so. The app says so when a case it doesn't handle applies, and doesn't print that return. For a resident of Quebec who owned, received
 or used crypto-assets, Finish names Revenu Québec's Cryptoasset Return (form TP-21.4.39-V) to fill in yourself.
 
 Someone without a social insurance number can file too. Personal info asks whether you have a SIN, another number from
@@ -118,13 +123,16 @@ When you start a year, you choose Canada or the United States, and you can start
 U.S. citizen living in Canada files both. A US year prepares the federal Form 1040 of a U.S. citizen or resident alien
 for the whole year, and Personal info asks each person's state on December 31, or Outside the United States. For a California resident, Taxi also prepares the California return (Form 540), and for a New York
 resident the New York return (Form IT-201). For 2026, it also prepares Virginia's return (Form 760, printed on Virginia's
-own 2026 forms), Ohio's (Form IT 1040) and Pennsylvania's (PA-40) for their full-year residents.
+own 2026 forms), Ohio's (Form IT 1040), Pennsylvania's (PA-40) and New Jersey's (Form NJ-1040, printed on the Division of
+Taxation's own 2026 forms) for their full-year residents.
 For another state, Taxi prepares the federal return only, and says to file the state return with other software. A state with no income tax
 return (such as Texas or Florida) needs none.
 
 For 2026, Taxi prepares Pennsylvania's return (the PA-40) for a full-year Pennsylvania resident, with the federal
 return, with tax forgiveness, the care credit and Pennsylvania's deductions, and names the local earned income tax
-return and Philadelphia's taxes, which it doesn't prepare. See
+return and Philadelphia's taxes, which it doesn't prepare. For 2026, Taxi also prepares Colorado's return (Form DR
+0104) for a full-year Colorado resident, from federal taxable income, with Colorado's refundable child tax, child care
+and earned income credits, and names the cities' occupational privilege taxes, which it doesn't prepare. See
 [Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
 
 For 2026, Taxi prepares Georgia's return (Form 500, with Schedule 1 and the IND-CR credit forms it needs) for a
@@ -160,6 +168,21 @@ Schedule NR, Schedule CR, Schedule 1299-C or the underpayment penalty (Form IL-2
 Revenue works out and bills. A joint federal return gets a joint Illinois return: the separate returns an injured
 spouse may choose aren't offered. See [Tax basics](/docs/taxi/tax-basics#illinoiss-form-il-1040-2026).
 
+For 2026, Taxi prepares New Jersey's return (the NJ-1040) for a full-year New Jersey resident, with the federal return:
+New Jersey's own income categories, the pension and retirement income exclusions, the exemptions, medical expenses, the
+property tax deduction or credit, the college deductions, and the earned income tax credit, the child and dependent
+care credit and the Child Tax Credit. It doesn't prepare part-year or nonresident returns, the credit for tax paid to
+another state (such as New York), the shared responsibility payment for months without health coverage, or New
+Jersey's rarer deductions and credits. Two returns wait for New Jersey to say how it treats them: one whose HSA earned
+interest, dividends or gains (New Jersey doesn't treat an HSA as tax-free), and one whose federal Schedule 3-A pays back
+part of the earned income credit (New Jersey's instructions don't say whether its earned income tax credit counts the
+credit before or after that); Taxi doesn't prepare either yet. Nor does it prepare two returns of a married person
+filing apart from their spouse that New Jersey's instructions leave open: one whose federal earned income credit comes
+from a separation agreement without six months apart, and a married head of household's property tax deduction or
+credit for a home kept with the spouse. Spouses filing apart share the college deductions' limits, so Taxi asks whether
+a spouse whose return it doesn't prepare takes them too. Taxi tells you about, but doesn't prepare, the ANCHOR and Stay
+NJ property tax relief applications, which are filed separately.
+
 **State returns.** A state's return is prepared beside the federal one for a full-year resident of a state whose rules
 Taxi has for the year: its result and refund or amount owed are on the summary and on Finish, and its forms print after
 the federal ones (North Carolina's and Massachusetts's are listed instead, above), with where to mail them. The state tax withheld on W-2s (boxes 15 to 17) and in the state boxes of
@@ -184,8 +207,9 @@ still says what Taxi leaves out of the return that can change its amounts, and t
 notes on your return, with any steps they name. From 2026, box 20 of a W-2, the locality, is kept as printed for any
 place (a Pennsylvania municipality or school district, say); Taxi works out the tax of New York City and Yonkers only.
 
-Virginia, Ohio, Pennsylvania and Georgia, like California and New York (below), approve returns or forms that software
-prints for them, and none says whether its own form, filled in by software, needs that approval. So once every 2026 form of the
+Virginia, Ohio, Pennsylvania, Georgia, New Jersey and Colorado, like California and New York (below), approve returns or
+forms that
+software prints for them, and none says whether its own form, filled in by software, needs that approval. So once every 2026 form of the
 return is out, the state's and the IRS's, and Taxi prints them, Finish and the worksheet say so, once:
 
 - the Virginia Department of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in by
@@ -199,7 +223,12 @@ return is out, the state's and the IRS's, and Taxi prints them, Finish and the w
   Software Vendors lists);
 - the Georgia Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by
   Taxi) needs its approval: software that prints Form 500 must be approved and print a 2D barcode (its 2026 Print and
-  Electronic Returns Letter of Intent), and Taxi adds none.
+  Electronic Returns Letter of Intent), and Taxi adds none;
+- the New Jersey Division of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in by
+  Taxi) needs its approval: it approves software to produce its paper NJ-1040 after testing it;
+- the Colorado Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by
+  Taxi) needs its approval: it approves substitute tax forms that software generates (form DR 4694), and its 2026
+  handbook asks for a 2D barcode on a DR 0104 filed on paper using tax software, which Taxi doesn't add.
 
 **Washington.** Washington has no income tax return for wages and interest, but taxes long-term capital gains over a
 yearly deduction on a return of its own, the capital gains excise tax return, which Taxi doesn't prepare. For a

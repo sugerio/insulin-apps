@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { digitRows, ftbLineOf, lineOf, measureIrsForm, nyLineOf, vaLineOf, xfaLabels, type IrsField } from "../../scripts/form-irs.ts";
+import { digitRows, ftbLineOf, lineOf, measureIrsForm, nyLineOf, vaLineOf, xfaLabels, type IrsField, type IrsPlace } from "../../scripts/form-irs.ts";
 import type { TextItem } from "../../scripts/form-measure.ts";
 
 // The layout script's IRS mode (scripts/form-irs.ts): an IRS fill-in form is placed by its fields' boxes and the labels
@@ -383,6 +383,44 @@ describe("an IRS form's layout", () => {
       expect(() => measureIrsForm(fields, { "15": { field: "15", label: "", digits: true } })).toThrow(
         "15: 15 is named as a row of one-character boxes, but the form isn't read for them (its entry has no negative: marked)",
       );
+    });
+  });
+
+  // New Jersey's schedules (NJ-BUS-1, NJ-BUS-2, NJ-DOP) give an amount's dollars a wide box and its cents a small one
+  // to its right (SUG-9752; Taxi Lead's answer Q1): the row is written as the CRA's box with a line between dollars and
+  // cents is, its x the middle of the gap between the two boxes.
+  describe("a dollars box with its cents in a box of its own (SUG-9752)", () => {
+    const dollars = (place: Partial<IrsField> = {}) => field("4a", "4a", { x: 268, y: 610, width: 108, height: 19.5, ...place });
+    const cents = (place: Partial<IrsField> = {}) => field("6b_2116446", "6b_2116446", { x: 379, y: 610, width: 21, height: 19.5, ...place });
+    const place = { "1a": { field: "4a", label: "4a", cents: "6b_2116446" } };
+
+    it("places the row in the middle of the gap, on the dollars' baseline, and leaves it out of plain", () => {
+      expect(measureIrsForm([dollars(), cents()], place, { lineOf: () => null })).toEqual({ rows: { "1a": [1, 377.5, 616.5] }, plain: [] });
+      // A box drawn from its top (a negative height, NJ-BUS-2's line 2a) is the same box.
+      expect(measureIrsForm([dollars({ y: 629.5, height: -19.5 }), cents({ y: 629.5, height: -19.5 })], place, { lineOf: () => null }).rows).toEqual({ "1a": [1, 377.5, 616.5] });
+      // Beside a plain row: only the one with cents is left out.
+      const both = measureIrsForm([dollars(), cents(), field("7", "7", { x: 268, y: 450, width: 108 })], { ...place, "7": { field: "7", label: "7" } }, { lineOf: () => null });
+      expect(both.plain).toEqual(["7"]);
+    });
+
+    it("refuses cents with another kind of place, and a cents box not on the row, not to its right, or too far or too small", () => {
+      const fields = [dollars(), cents()];
+      const kinds: Partial<IrsPlace>[] = [{ count: true }, { cells: ["6b_2116446"] }, { comb: true }, { text: true }, { digits: true }];
+      for (const kind of kinds) {
+        expect(() => measureIrsForm(fields, { "1a": { ...place["1a"], ...kind } }, { lineOf: () => null })).toThrow("1a: cents is for a dollars box alone, not with count, cells, comb, text or digits");
+      }
+      const refused = (box: Partial<IrsField>) => () => measureIrsForm([dollars(), cents(box)], place, { lineOf: () => null });
+      expect(refused({ kind: "tick" })).toThrow("1a: 4a and its cents 6b_2116446 must both be text fields");
+      expect(refused({ page: 2 })).toThrow("1a: its cents 6b_2116446 isn't on the row of 4a");
+      expect(refused({ y: 586 })).toThrow("1a: its cents 6b_2116446 isn't on the row of 4a");
+      expect(refused({ x: 240 })).toThrow("1a: its cents 6b_2116446 isn't right of 4a");
+      // Touching boxes are side by side (NJ-DOP's line 4 has 0.4 points between them); overlapping ones aren't.
+      expect(measureIrsForm([dollars(), cents({ x: 376 })], place, { lineOf: () => null }).rows).toEqual({ "1a": [1, 376, 616.5] });
+      expect(refused({ x: 375.5 })).toThrow("1a: its cents 6b_2116446 isn't right of 4a");
+      // A gap of 6 points would end the dollars 0.5 points right of their box; a box of 11 points can't hold "00".
+      expect(refused({ x: 382 })).toThrow("1a: the dollars would end outside 4a");
+      expect(refused({ width: 11 })).toThrow("1a: the cents wouldn't fit in 6b_2116446");
+      expect(() => measureIrsForm([dollars()], place, { lineOf: () => null })).toThrow("1a: the form has no field 6b_2116446");
     });
   });
 

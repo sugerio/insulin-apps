@@ -15,6 +15,7 @@
 "hasForeignIncome":false,
 "hasRentalIncome":false,
 "soldProperty":false,
+"loggingTax":false,
 "hasSupportReceived":false,
 "businessCcaClass":"none",
 "rrspDeduction":"0",

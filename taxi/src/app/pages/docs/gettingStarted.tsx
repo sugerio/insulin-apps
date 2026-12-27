@@ -194,7 +194,11 @@ export const gettingStarted: DocTopic = {
               partnership, a partner who isn't a spouse or an earlier marriage.
               Each answer or amount is on the right of its question, or under it when it is too long to fit beside it. A name too long for its
               box, even written smaller (never below 8 points), is left blank and listed on the worksheet under{" "}
-              <b>Still to do by hand</b>, for you to write in. The PDF asks to be printed at actual size, not shrunk to fit the paper, so each
+              <b>Still to do by hand</b>, for you to write in. Text prints as you typed it: in Helvetica, and the letters Helvetica lacks (Polish,
+              Czech or Vietnamese letters, Greek, Cyrillic) in Noto Sans, a font Taxi includes. Taxi can't print Chinese, Japanese or Korean
+              writing, Arabic, Hebrew, the scripts of India or emoji: a box on a form with such a character is left blank and listed under{" "}
+              <b>Still to do by hand</b>, and the worksheet and the list for Revenu Québec's forms show each such character as ◌, and say so under
+              their title. The PDF asks to be printed at actual size, not shrunk to fit the paper, so each
               box stays where the agency drew it: keep that setting when you print. The
               first time, Taxi downloads each official form, so it says it is preparing them; if they can't be printed (canada.ca doesn't answer,
               say), it says why, and you can try again. Add

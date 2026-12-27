@@ -1,7 +1,9 @@
+import fontkit, { type Font, type TypeFeatures } from "@pdf-lib/fontkit";
 import { PDFArray, PDFDict, PDFDocument, PDFName, PrintScaling, StandardFonts, degrees, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { amountStyleOf, formAmount, formNumber, printedPages, styleOf, type FilledForm, type PlacedAmount, type PlacedMark } from "../../shared/engine/forms.ts";
 import { isRevenuQuebec, type DigitCells, type FormSpec } from "../../shared/engine/rules.ts";
-import type { ByHandSheet } from "../../shared/engine/by-hand.ts";
+import { PLACEHOLDER, PLACEHOLDER_MEANS, type ByHandSheet } from "../../shared/engine/by-hand.ts";
+import { NOTO_SANS_REGULAR } from "../fonts/noto-sans-regular.ts";
 import { decryptPdf } from "./pdf-decrypt.ts";
 
 // Builds one return's PDF: each form (the CRA's, or the IRS's and a state's) with its amounts written in; for a resident
@@ -20,7 +22,9 @@ import { decryptPdf } from "./pdf-decrypt.ts";
 // asks for black only (IT-201-I, "How to fill in the forms") and the IRS for black on a substitute form (Pub 1167
 // §3.2.3); the CRA, Revenu Québec and California take it. The PDF asks to be printed at actual size (PrintScaling None),
 // as Minnesota requires ("Your software must set the PDF Viewer Preference PrintScaling to None") and North Carolina
-// and Wisconsin ask: a page shrunk to fit the paper moves every box.
+// and Wisconsin ask: a page shrunk to fit the paper moves every box. Text is written as it was typed (Fonts, below): in
+// Helvetica, and a character Helvetica doesn't encode in the fallback font, Noto Sans; a character neither has leaves its
+// text off a form for the worksheet, and shows as PLACEHOLDER on a page of Taxi's own, which says what it means.
 
 const SIZE = 9;
 /** The smallest text drawn on a form: "Entries of taxpayer data may be no smaller than 8 points" (Pub 1167 §3.3.2). */
@@ -36,6 +40,8 @@ export interface Worksheet {
   /** Short paragraphs at the top: what this is and how to file it. */
   intro: string[];
   sections: { heading: string; rows: WorksheetRow[] }[];
+  /** What PLACEHOLDER (by-hand.ts) stands for, said under the title when the sheet shows it: in English unless given. */
+  placeholder?: string;
 }
 /** A line of the worksheet: a name and its amount, with notes under it (a formula, a source). */
 export interface WorksheetRow {
@@ -46,12 +52,16 @@ export interface WorksheetRow {
 
 export { amountStyleOf };
 
-/** A text too long for its box even at 8 points: its box is left empty, and the worksheet lists it. */
+/**
+ * A text left off its box, which is left empty, for the worksheet to list: too long for it even at 8 points, or with a
+ * character no font of the PDF has (Fonts).
+ */
 export interface TooLong {
   form: FormSpec;
   page: number;
   key: string;
   text: string;
+  why: "long" | "characters";
 }
 
 /**
@@ -66,9 +76,12 @@ export async function buildReturnPdf(
   const drawn = forms.find(({ filled }) => filled.form.byHand || isRevenuQuebec(filled.form));
   if (drawn) throw new Error(`${drawn.filled.form.id} is Revenu Québec's: it is listed for the person to copy by hand, never drawn on`);
   const out = await PDFDocument.create();
+  out.registerFontkit(fontkit);
   const font = await out.embedFont(StandardFonts.Helvetica);
   const bold = await out.embedFont(StandardFonts.HelveticaBold);
-  const clean = textCleaner(font);
+  const fonts: Fonts = { regular: font, bold, kinds: new Map() };
+  // The fallback font is embedded before the first text that needs it is measured: drawing doesn't wait.
+  await embedFallback(out, fonts, [...forms.flatMap(({ filled }) => filled.marks.flatMap((mark) => (mark.kind === "tick" ? [] : [mark.text]))), ...(byHand ? sheetTexts(byHand) : [])]);
   const tooLong: TooLong[] = [];
   for (const { filled, template } of forms) {
     // Revenu Québec's forms are encrypted (with an empty password), which pdf-lib can't read.
@@ -114,12 +127,14 @@ export async function buildReturnPdf(
     }
     for (const mark of filled.marks) {
       const page = pages.get(mark.page);
-      if (page && !drawMark(page, font, clean, mark) && mark.kind === "text") tooLong.push({ form: filled.form, page: mark.page, key: mark.key, text: mark.text });
+      const why = page ? drawMark(page, fonts, mark) : undefined;
+      if (why && mark.kind === "text") tooLong.push({ form: filled.form, page: mark.page, key: mark.key, text: mark.text, why });
     }
   }
-  if (byHand) writeWorksheet(out, font, bold, byHand);
+  if (byHand) writeWorksheet(out, fonts, byHand);
   const sheet = worksheet(tooLong);
-  writeWorksheet(out, font, bold, sheet);
+  await embedFallback(out, fonts, sheetTexts(sheet));
+  writeWorksheet(out, fonts, sheet);
   out.setTitle(sheet.title);
   out.setProducer("Taxi");
   out.setCreator("Taxi");
@@ -187,43 +202,51 @@ function fillOval(page: PDFPage, x: number, y: number, width: number, height: nu
   page.drawEllipse({ x, y, xScale: width / 2, yScale: height / 2, color: INK, rotate: degrees(0) });
 }
 
-/** Writes a name, a date, a whole number or a tick at its place; false for a text too long for its box, left empty. */
-function drawMark(page: PDFPage, font: PDFFont, clean: (text: string) => string, mark: PlacedMark): boolean {
+/**
+ * Writes a name, a date, a whole number or a tick at its place, as typed (Fonts); or leaves a text off, its box empty, and
+ * says why: too long for its box, or with a character no font of the PDF has.
+ */
+function drawMark(page: PDFPage, fonts: Fonts, mark: PlacedMark): TooLong["why"] | undefined {
+  const font = fonts.regular;
   if (mark.kind === "tick") {
     if (mark.oval) {
       fillOval(page, mark.x, mark.y, mark.oval.width, mark.oval.height);
-      return true;
+      return undefined;
     }
     // An X centred in the box: Helvetica's capitals are about 0.72 of the size high.
     page.drawText("X", { x: mark.x - font.widthOfTextAtSize("X", SIZE) / 2, y: mark.y - SIZE * 0.36, size: SIZE, font, color: INK });
-    return true;
+    return undefined;
   }
-  const text = clean(mark.text);
+  const text = printable(mark.text);
+  if (graphemes(text).some((grapheme) => kindOf(fonts, grapheme) === "none")) return "characters";
   if (mark.cell !== undefined) {
-    [...text].forEach((char, index) => {
-      page.drawText(char, { x: mark.x + mark.cell! * (index + 0.5) - font.widthOfTextAtSize(char, SIZE) / 2, y: mark.y, size: SIZE, font, color: INK });
+    graphemes(text).forEach((grapheme, index) => {
+      const x = mark.x + mark.cell! * (index + 0.5) - widthOf(fonts, grapheme, font, SIZE) / 2;
+      drawRuns(page, fonts, grapheme, { x, y: mark.y, size: SIZE, font, color: INK });
     });
   } else if (mark.kind === "count") {
-    page.drawText(text, { x: mark.x - 2.5 - font.widthOfTextAtSize(text, SIZE), y: mark.y, size: SIZE, font, color: INK });
+    drawRuns(page, fonts, text, { x: mark.x - 2.5 - widthOf(fonts, text, font, SIZE), y: mark.y, size: SIZE, font, color: INK });
   } else {
     // A long name gets smaller to stay in its box, down to 8 points; one that still doesn't fit isn't written at all,
     // rather than smaller, cut or past its box.
-    const width = widthOf(font, text, SIZE);
-    if (mark.width !== undefined && width > mark.width && widthOf(font, text, MIN_SIZE) > mark.width) return false;
+    const width = widthOf(fonts, text, font, SIZE);
+    if (mark.width !== undefined && width > mark.width && widthOf(fonts, text, font, MIN_SIZE) > mark.width) return "long";
     const size = mark.width !== undefined && width > mark.width ? Math.max(MIN_SIZE, (SIZE * mark.width) / width) : SIZE;
-    page.drawText(text, { x: mark.x, y: mark.y, size, font, color: INK });
+    drawRuns(page, fonts, text, { x: mark.x, y: mark.y, size, font, color: INK });
   }
-  return true;
+  return undefined;
 }
 
 /**
  * The worksheet's pages, and those of the list to copy by hand onto Revenu Québec's forms: text wrapped to the page, a
  * row's answer or amount at the right. The answer goes beside the first line of its row's text when it leaves ANSWER_GAP points between them; one too wide for that goes under the
  * whole text, on lines of its own wrapped to the page, so it is never drawn over the text. A row's text and answer stay
- * on one page when they fit on one.
+ * on one page when they fit on one. A character no font of the PDF has shows as PLACEHOLDER, and a sheet that shows it
+ * says what it stands for under its title.
  */
-function writeWorksheet(out: PDFDocument, font: PDFFont, bold: PDFFont, worksheet: Worksheet | ByHandSheet): void {
-  const clean = textCleaner(font);
+function writeWorksheet(out: PDFDocument, fonts: Fonts, worksheet: Worksheet | ByHandSheet): void {
+  const { regular: font, bold } = fonts;
+  const clean = (text: string) => sheetText(fonts, text);
   const width = PAGE[0] - 2 * MARGIN;
   const amountColumn = 110;
   const line = SIZE + 3;
@@ -238,34 +261,35 @@ function writeWorksheet(out: PDFDocument, font: PDFFont, bold: PDFFont, workshee
     const size = options.size ?? SIZE;
     const using = options.font ?? font;
     const indent = options.indent ?? 0;
-    for (const line of wrap(clean(text), using, size, (options.maxWidth ?? width) - indent)) {
+    for (const line of wrap(fonts, clean(text), using, size, (options.maxWidth ?? width) - indent)) {
       room(size + 3);
-      page.drawText(line, { x: MARGIN + indent, y: y - size, size, font: using });
+      drawRuns(page, fonts, line, { x: MARGIN + indent, y: y - size, size, font: using });
       y -= size + 3;
     }
     y -= options.gap ?? 0;
   };
 
   paragraph(worksheet.title, { font: bold, size: 14, gap: 6 });
+  if (sheetTexts(worksheet).some((text) => clean(text).includes(PLACEHOLDER))) paragraph(worksheet.placeholder ?? PLACEHOLDER_MEANS.en, { gap: 4 });
   for (const text of worksheet.intro) paragraph(text, { gap: 4 });
   for (const section of worksheet.sections) {
     y -= 8;
     room(40);
     paragraph(section.heading, { font: bold, size: 11, gap: 3 });
     for (const row of section.rows) {
-      const text = wrap(clean(row.text), font, SIZE, width - amountColumn);
+      const text = wrap(fonts, clean(row.text), font, SIZE, width - amountColumn);
       const answer = row.amount === undefined ? undefined : clean(row.amount);
-      const beside = answer !== undefined && widthOf(font, text[0]!, SIZE) + ANSWER_GAP + widthOf(font, answer, SIZE) <= width;
-      const under = answer === undefined || beside ? [] : wrap(answer, font, SIZE, width);
+      const beside = answer !== undefined && widthOf(fonts, text[0]!, font, SIZE) + ANSWER_GAP + widthOf(fonts, answer, font, SIZE) <= width;
+      const under = answer === undefined || beside ? [] : wrap(fonts, answer, font, SIZE, width);
       // The text and its answer move to the next page together when they don't fit on this one; a row longer than a
       // page starts where it is and goes on over as many as it needs.
       const block = (text.length + under.length) * line;
       room(block <= PAGE[1] - 2 * MARGIN ? block : line);
-      const right = (words: string) => page.drawText(words, { x: MARGIN + width - widthOf(font, words, SIZE), y: y - SIZE, size: SIZE, font });
+      const right = (words: string) => drawRuns(page, fonts, words, { x: MARGIN + width - widthOf(fonts, words, font, SIZE), y: y - SIZE, size: SIZE, font });
       if (beside) right(answer);
       for (const words of text) {
         room(line);
-        page.drawText(words, { x: MARGIN, y: y - SIZE, size: SIZE, font });
+        drawRuns(page, fonts, words, { x: MARGIN, y: y - SIZE, size: SIZE, font });
         y -= line;
       }
       for (const words of under) {
@@ -279,14 +303,19 @@ function writeWorksheet(out: PDFDocument, font: PDFFont, bold: PDFFont, workshee
   }
 }
 
+/** Every text a sheet prints: its title, intro, headings, and each row's text, answer and notes. */
+function sheetTexts(sheet: Worksheet | ByHandSheet): string[] {
+  return [sheet.title, ...sheet.intro, ...sheet.sections.flatMap((section) => [section.heading, ...section.rows.flatMap((row) => [row.text, row.amount ?? "", ...(row.notes ?? [])])])];
+}
+
 /** Splits text into lines that fit the width, breaking at spaces, and a word longer than a line where the line ends. */
-function wrap(text: string, font: PDFFont, size: number, width: number): string[] {
+function wrap(fonts: Fonts, text: string, font: PDFFont, size: number, width: number): string[] {
   const lines: string[] = [];
   let line = "";
-  for (const word of text.split(/\s+/).filter(Boolean)) {
-    for (const piece of widthOf(font, word, size) <= width ? [word] : pieces(word, font, size, width)) {
+  for (const word of wordsOf(text)) {
+    for (const piece of widthOf(fonts, word, font, size) <= width ? [word] : pieces(fonts, word, font, size, width)) {
       const next = line ? `${line} ${piece}` : piece;
-      if (widthOf(font, next, size) <= width || !line) {
+      if (widthOf(fonts, next, font, size) <= width || !line) {
         line = next;
         continue;
       }
@@ -298,47 +327,193 @@ function wrap(text: string, font: PDFFont, size: number, width: number): string[
   return lines.length > 0 ? lines : [""];
 }
 
-/** A word longer than a line, in pieces that each fit it. */
-function pieces(word: string, font: PDFFont, size: number, width: number): string[] {
+/** A text's words: what is between its spaces, a grapheme never split (an accent typed after a space stays with it). */
+function wordsOf(text: string): string[] {
+  const words: string[] = [];
+  let word = "";
+  for (const grapheme of graphemes(text)) {
+    if (!/^\s+$/u.test(grapheme)) word += grapheme;
+    else if (word) {
+      words.push(word);
+      word = "";
+    }
+  }
+  return word ? [...words, word] : words;
+}
+
+/** A word longer than a line, in pieces that each fit it, never splitting a grapheme (a letter and its accents). */
+function pieces(fonts: Fonts, word: string, font: PDFFont, size: number, width: number): string[] {
   const out: string[] = [];
   let piece = "";
-  for (const char of word) {
-    if (piece && widthOf(font, piece + char, size) > width) {
+  for (const grapheme of graphemes(word)) {
+    if (piece && widthOf(fonts, piece + grapheme, font, size) > width) {
       out.push(piece);
       piece = "";
     }
-    piece += char;
+    piece += grapheme;
   }
   return [...out, piece];
 }
 
 /**
- * A text's width as drawText draws it, which is without the font's kerning: pdf-lib's widthOfTextAtSize subtracts
- * Helvetica's kerning pairs (AV, TA, Yo…), so a name in capitals can measure about a tenth narrower than it is drawn.
+ * The fonts a PDF writes its text in. Helvetica (and Helvetica Bold), which every PDF reader has, writes each character
+ * it encodes (Windows-1252), so a PDF whose text it all encodes embeds no other font and is drawn as it always was. Any
+ * other character is written in the fallback font, Noto Sans (fonts/noto-sans-regular.ts: Latin Extended-A and -B, Latin
+ * Extended Additional, Greek and Cyrillic, among others), bold text in its regular weight; it is embedded in the
+ * document, as a subset of the characters drawn, only when the document has such a character. The font is chosen for
+ * each grapheme (a letter and its accents), and a text is measured as it is drawn: in runs of one font. A grapheme
+ * neither font has (Chinese, Japanese or Korean writing, Arabic, Hebrew, the scripts of India, emoji) has no font, as a
+ * Chinese, Japanese or Korean font is too large for the platform's 1 MiB a file: a form leaves its text off for the
+ * worksheet to list, and a page of Taxi's own shows PLACEHOLDER.
  */
-function widthOf(font: PDFFont, text: string, size: number): number {
+interface Fonts {
+  regular: PDFFont;
+  bold: PDFFont;
+  fallback?: PDFFont;
+  /** Each grapheme seen, and which font writes it. */
+  kinds: Map<string, "standard" | "fallback" | "none">;
+}
+
+/** Characters written as their nearest plain form, as Helvetica has none of them: before any font is chosen. */
+const PLAIN: Record<string, string> = { "≤": "<=", "≥": ">=", "→": "->", "−": "-", "\u00A0": " " };
+const SEGMENTER = new Intl.Segmenter("en", { granularity: "grapheme" });
+/**
+ * The fallback font's shaping, all of it off: pdf-lib draws each glyph at its advance, without the positions shaping
+ * gives, so a character shaping splits (Noto Sans makes ị an i and a dot below) would be drawn out of place and read
+ * back wrong. Off, each character is the one glyph the font's character map gives it, as it is measured. An accent NFC
+ * doesn't compose with its letter (q and U+0301) is placed as MARKS places it, one character at a time (drawRuns).
+ */
+const NO_SHAPING: TypeFeatures = {
+  ccmp: false,
+  locl: false,
+  rlig: false,
+  mark: false,
+  mkmk: false,
+  calt: false,
+  clig: false,
+  liga: false,
+  rclt: false,
+  curs: false,
+  kern: false,
+  ltra: false,
+  ltrm: false,
+  rvrn: false,
+};
+/** NO_SHAPING but the positioning of accents on their letters (and on each other), for drawRuns to apply. */
+const MARKS: TypeFeatures = { ...NO_SHAPING, mark: true, mkmk: true };
+
+let fallbackFile: { bytes: Uint8Array; font: Font } | undefined;
+/** The fallback font's file, decoded from its base64 once, and read by fontkit to know its characters. */
+function fallbackFont(): { bytes: Uint8Array; font: Font } {
+  if (!fallbackFile) {
+    const bytes = Uint8Array.from(atob(NOTO_SANS_REGULAR.replace(/\s/g, "")), (char) => char.charCodeAt(0));
+    fallbackFile = { bytes, font: fontkit.create(bytes) };
+  }
+  return fallbackFile;
+}
+
+/**
+ * A text as it is written: composed (NFC, so an accent typed after its letter is one character), with PLAIN's
+ * characters replaced, a line break or tab as a space, and other control characters left out.
+ */
+function printable(text: string): string {
+  return [...text.normalize("NFC").replace(/[\t\n\v\f\r\u0085\u2028\u2029]/g, " ").replace(/\p{Cc}/gu, "")].map((char) => PLAIN[char] ?? char).join("");
+}
+
+/** A text's graphemes, each a letter with its accents, or one emoji. */
+function graphemes(text: string): string[] {
+  return Array.from(SEGMENTER.segment(text), ({ segment }) => segment);
+}
+
+/** Which font writes a grapheme: Helvetica when it encodes it, else the fallback font when it has every character of it. */
+function kindOf(fonts: Fonts, grapheme: string): "standard" | "fallback" | "none" {
+  let kind = fonts.kinds.get(grapheme);
+  if (kind) return kind;
+  try {
+    fonts.regular.encodeText(grapheme);
+    kind = "standard";
+  } catch {
+    const font = fallbackFont().font;
+    kind = [...grapheme].every((char) => font.hasGlyphForCodePoint(char.codePointAt(0)!)) ? "fallback" : "none";
+  }
+  fonts.kinds.set(grapheme, kind);
+  return kind;
+}
+
+/** Embeds the fallback font, once, when one of the texts has a character Helvetica doesn't encode. */
+async function embedFallback(out: PDFDocument, fonts: Fonts, texts: string[]): Promise<void> {
+  if (fonts.fallback || !texts.some((text) => graphemes(printable(text)).some((grapheme) => kindOf(fonts, grapheme) !== "standard"))) return;
+  fonts.fallback = await out.embedFont(fallbackFont().bytes, { subset: true, features: NO_SHAPING });
+}
+
+/** A text for a page of Taxi's own: printable, with PLACEHOLDER for each grapheme no font has. */
+function sheetText(fonts: Fonts, text: string): string {
+  return graphemes(printable(text))
+    .map((grapheme) => (kindOf(fonts, grapheme) === "none" ? PLACEHOLDER : grapheme))
+    .join("");
+}
+
+/** A printable text in runs of one font: its graphemes in the font asked for (Helvetica), or else the fallback font. */
+function runsOf(fonts: Fonts, text: string, font: PDFFont): { text: string; font: PDFFont }[] {
+  const runs: { text: string; font: PDFFont }[] = [];
+  for (const grapheme of graphemes(text)) {
+    const using = kindOf(fonts, grapheme) === "standard" ? font : (fonts.fallback ?? font);
+    const last = runs.at(-1);
+    if (last?.font === using) last.text += grapheme;
+    else runs.push({ text: grapheme, font: using });
+  }
+  return runs;
+}
+
+/**
+ * A text's width as drawText draws it, run by run, which is without Helvetica's kerning: pdf-lib's widthOfTextAtSize
+ * subtracts Helvetica's kerning pairs (AV, TA, Yo…), so a name in capitals can measure about a tenth narrower than it is
+ * drawn. The fallback font's width is its glyphs' advances, as drawn.
+ */
+function widthOf(fonts: Fonts, text: string, font: PDFFont, size: number): number {
   let width = 0;
-  for (const char of text) width += font.widthOfTextAtSize(char, size);
+  for (const run of runsOf(fonts, text, font)) {
+    if (run.font === fonts.fallback) width += run.font.widthOfTextAtSize(run.text, size);
+    else for (const char of run.text) width += run.font.widthOfTextAtSize(char, size);
+  }
   return width;
 }
 
-/** The standard fonts write only Windows-1252 text: other characters become their nearest plain form, or "?". */
-function textCleaner(font: PDFFont): (text: string) => string {
-  const known = new Map<string, string>();
-  const plain: Record<string, string> = { "≤": "<=", "≥": ">=", "→": "->", "−": "-", " ": " " };
-  return (text) =>
-    [...text]
-      .map((char) => {
-        const cached = known.get(char);
-        if (cached !== undefined) return cached;
-        let written = plain[char] ?? char;
-        try {
-          font.encodeText(written);
-        } catch {
-          written = "?";
-        }
-        known.set(char, written);
-        return written;
-      })
-      .join("");
+/**
+ * Draws a printable text from x, run by run, each in its font. In the fallback font, a grapheme of a letter and accents
+ * NFC doesn't compose is drawn a character at a time, each accent where the font's positioning puts it on its letter:
+ * pdf-lib would draw it at the letter's end, as the font doesn't place every accent for that (Noto Sans's diaeresis).
+ */
+function drawRuns(page: PDFPage, fonts: Fonts, text: string, options: { x: number; y: number; size: number; font: PDFFont; color?: ReturnType<typeof rgb> }): void {
+  let x = options.x;
+  for (const run of runsOf(fonts, text, options.font)) {
+    if (run.font === fonts.fallback && graphemes(run.text).some((grapheme) => [...grapheme].length > 1)) {
+      for (const grapheme of graphemes(run.text)) {
+        drawPlaced(page, run.font, grapheme, { ...options, x, font: run.font });
+        x += widthOf(fonts, grapheme, run.font, options.size);
+      }
+      continue;
+    }
+    page.drawText(run.text, { ...options, x, font: run.font });
+    x += widthOf(fonts, run.text, run.font, options.size);
+  }
+}
+
+/** A grapheme in the fallback font, each of its characters at the advance and offset MARKS gives it (drawRuns). */
+function drawPlaced(page: PDFPage, font: PDFFont, grapheme: string, options: { x: number; y: number; size: number; font: PDFFont; color?: ReturnType<typeof rgb> }): void {
+  const glyphs = fallbackFont().font;
+  const chars = [...grapheme];
+  const { positions } = glyphs.layout(grapheme, MARKS);
+  // MARKS substitutes no glyph, so there is a position for each character; if ever not, the grapheme is drawn whole.
+  if (positions.length !== chars.length) {
+    page.drawText(grapheme, options);
+    return;
+  }
+  const scale = options.size / glyphs.unitsPerEm;
+  let x = options.x;
+  chars.forEach((char, index) => {
+    const at = positions[index]!;
+    page.drawText(char, { ...options, x: x + at.xOffset * scale, y: options.y + at.yOffset * scale, font });
+    x += at.xAdvance * scale;
+  });
 }

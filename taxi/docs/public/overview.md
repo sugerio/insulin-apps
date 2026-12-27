@@ -906,11 +906,12 @@ where in New York you lived.
   New York AGI. The New York City tax from its own table and rate schedule.
 - Credits: the household credits; the Empire State child credit ($1,000 for each child under 4, $330 for each child of 4
   to 16 for 2025 and $500 from 2026, Form IT-213); the earned income credits (30% of the federal credit for New York State, 10% to 30% for New York
-  City, Form IT-215); the child and dependent care credits (Form IT-216: none, and no IT-216, while an ITIN for you, your
-  spouse or a qualifying person on it, on its line 3 for 2025 and its line 1 from 2026, is applied for, when Finish says
-  to claim the credit on an amended return once the number comes or to extend the return with Form IT-370, or with no
-  number for you or your spouse, when it says to claim the credit on an amended return once you have one; not worked out
-  for a qualifying person with an ATIN); the college tuition credit (Form IT-272, on
+  City, Form IT-215); the child and dependent care credits (Form IT-216: none, and no IT-216, while an ITIN is applied
+  for with Form W-7 for someone it needs a number for: for 2025 you, your spouse on a joint return or a qualifying person
+  on its line 3, and from 2026 only a qualifying individual on its line 1. Finish then says to claim the credit on an amended return once the number comes or to extend
+  the return with Form IT-370 (for 2026, where the number is all the credit waits for). For 2025, with no number for you
+  or your spouse on a joint return, none either, and Finish says to claim it on an amended return once you have one. Not
+  worked out for a qualifying person with an ATIN); the college tuition credit (Form IT-272, on
   undergraduate tuition at an approved college, university or occupational school, less financial aid, an employer's
   reimbursement and refunds, up to $10,000 for each student: you, your spouse and each dependent you claim; married and
   not filing jointly, Credits asks what you paid for your spouse's courses, and the return counts only what you paid); the

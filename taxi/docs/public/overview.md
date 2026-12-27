@@ -56,8 +56,8 @@ you enter it, 0 included.
 
 **Tax years.** Taxi prepares 2025 and 2026 returns, for Canada and the United States. For 2026, that is the T1 with
 every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return (Form
-1040), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's
-PA-40 for their residents, worked out with the 2026 rules. A
+1040), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's
+PA-40 and North Carolina's Form D-400 for their residents, worked out with the 2026 rules. A
 new tax year opens one country at a time, once all of its rules for that country are in. Each year prints only on its
 own year's forms: while some of them aren't out yet, Finish names them by agency, and the download holds the forms
 that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms)
@@ -118,6 +118,16 @@ return (such as Texas or Florida) needs none.
 For 2026, Taxi prepares Pennsylvania's return (the PA-40) for a full-year Pennsylvania resident, with the federal
 return, with tax forgiveness, the care credit and Pennsylvania's deductions, and names the local earned income tax
 return and Philadelphia's taxes, which it doesn't prepare. See
+[Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
+
+For 2026, Taxi prepares North Carolina's return (Form D-400, with Schedule S and, when you itemize, Schedule A) for a
+full-year North Carolina resident, from the federal adjusted gross income, with North Carolina's deductions, the child
+deduction and its flat 3.99% tax. It doesn't fill in the North Carolina Department of Revenue's forms, as the
+Department's rules require its approval before tax software uses them (17 NCAC 01C .0601, and its page for software
+developers). Until the North Carolina Department of Revenue says whether its rules for tax software let Taxi fill in
+its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from ncdor.gov, then print,
+sign and mail those forms, not Taxi's list. Finish and the worksheet say so once its 2026 forms are out; until then
+Finish names them as not out yet, in their web-fill versions, by the North Carolina Department of Revenue. See
 [Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
 
 **State returns.** A state's return is prepared beside the federal one for a full-year resident of a state whose rules

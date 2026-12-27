@@ -164,7 +164,8 @@ of Taxation, the Ohio Department of Taxation and the Pennsylvania Department of 
 return printed this way needs their approval either: Finish and the worksheet say so once every 2026 form of the
 return, the state's and the IRS's, is out and Taxi prints them. Each of the five agencies approves returns or forms that
 software prints for it (Ohio's, paper returns with a 2D barcode, which Taxi doesn't add), and none says whether its own
-form, filled in by software, needs that approval.
+form, filled in by software, needs that approval. For 2026 Taxi prepares North Carolina's Form D-400 too, without
+filling in the North Carolina Department of Revenue's forms (North Carolina's Form D-400, below).
 
 - **The deadline.** The return and any tax you owe are due on April 15 of the year after the tax year, the regular due
   date. When a deadline falls on a Saturday, a Sunday or a legal holiday in the District of Columbia (Emancipation Day,
@@ -558,6 +559,33 @@ form, filled in by software, needs that approval.
   restricted tax credits, and says so. It only estimates the Working Pennsylvanians Tax Credit. Taxi tells you about,
   but doesn't prepare, the local earned income tax return and Philadelphia's Wage, School Income and Net Profits Taxes.
   Until the 2026 PA-40 is out (expected from late January 2027), Finish names it as not out yet.
+- **North Carolina's Form D-400.**
+  A full-year North Carolina resident files Form D-400 with the North Carolina Department of Revenue by April 15 when
+  their federal gross income is more than North Carolina's standard deduction ($12,750 single or married filing
+  separately, $19,125 head of household, $25,500 married filing jointly or qualifying surviving spouse, for 2026; $0
+  filing separately when the spouse itemizes), or to get back North Carolina tax withheld. The filing status is the federal return's. North Carolina starts from federal
+  adjusted gross income, so the federal deductions for tips, overtime, car loan interest and seniors (Schedule 1-A)
+  don't lower its tax. Schedule S adds other states' bond interest, and deducts taxable social security, interest on
+  U.S. bonds, Bailey retirement benefits (from a government plan you were vested in by August 12, 1989) and retired pay
+  from the uniformed services. Then come the child deduction, up to $3,000 for each child the federal child tax credit
+  is allowed for, by federal AGI, and the larger of the standard deduction (none more for age or blindness) and North
+  Carolina's own itemized deductions: mortgage interest and real estate taxes together up to $20,000, shared by a
+  married couple, gifts to charity and medical expenses over 7.5% of AGI. The tax is 3.99% of what is left, for 2026.
+  North Carolina has no personal exemptions, earned income credit or child tax credit.
+  In Taxi, for 2026, a full-year resident gets Form D-400 with Schedule S and, when you itemize, Schedule A: the 3.99%
+  tax on your federal adjusted gross income after North Carolina's additions and deductions (taxable social security,
+  U.S. bond interest, Bailey retirement benefits and uniformed services retired pay are deducted), the child deduction,
+  and the larger of the North Carolina standard deduction and North Carolina itemized deductions. A couple filing
+  separately itemizes on both returns or on neither, and when both returns are in Taxi it takes whichever costs less
+  together and divides the $20,000 limit by what each of you paid. It doesn't prepare a part-year or nonresident return
+  (Schedule PN), North Carolina tax credits (Form D-400TC, including the credit for tax paid to another state), other
+  additions or deductions of Schedule S, or the interest on underpaid estimated tax (Form D-422), which Finish names
+  when it may apply; and it doesn't ask about the voluntary contributions on lines 30 to 32. Taxi doesn't fill in the
+  Department's forms, as its rules require its approval before tax software uses them. Until the North Carolina
+  Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry
+  instead: type them into the Department's own fill-in forms from ncdor.gov, then print, sign and mail those forms, not
+  Taxi's list. Its 2026 forms aren't out yet (the Department expects them in January 2027): Finish names Form D-400 and
+  its schedules, the web-fill versions you type into, by the North Carolina Department of Revenue.
 - **Community property.**
   In Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington and Wisconsin, income a married
   couple, or registered domestic partners with a home in California, Nevada or Washington, has while their permanent
@@ -697,11 +725,11 @@ an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave lin
 can bill you.
 
 In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's
-Form IT-201, Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's PA-40 for their residents, worked out with the
-2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out yet, and Taxi prints on none of
+Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40 and North Carolina's Form D-400 for their
+residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out yet, and Taxi prints on none of
 them yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
 California's Franchise Tax Board, New York's Department of Taxation and Finance, the Virginia and Ohio Departments of
-Taxation, the Pennsylvania Department of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
+Taxation, the Pennsylvania and North Carolina Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
 1040, line 27a, 28 or 29), and New York's Form IT-225 when it subtracts qualified tips (Form IT-201, line 31). The download is the worksheet alone until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says

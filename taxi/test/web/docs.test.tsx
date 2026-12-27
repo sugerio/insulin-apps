@@ -208,7 +208,11 @@ describe("the in-app Docs", () => {
     expect(text).toMatch(/Its child and dependent care credit is its own from 2026, refundable: 55% of the care/);
     // Fix B's numbers, carried into California's and New York's 2026 rules (states/ca/, states/ny/).
     expect(text.replace(/\s+/g, " ")).toMatch(/each one it counts, on Form IT-216's line 1, needs a social security number or an ITIN the IRS has issued/);
-    expect(text.replace(/\s+/g, " ")).toMatch(/As for 2025, New York's 2026 care credit is 0, and Form IT-216 isn't filed, while an ITIN is applied for with Form W-7 for someone it counts, for you or for your spouse filing jointly/);
+    // From 2026 only line 1's qualifying individuals need a number, and a U.S. resident alien among them counts (Chengjun
+    // Yuan's answer on SUG-10487).
+    expect(text.replace(/\s+/g, " ")).toMatch(/As for 2025, New York's 2026 care credit is 0, and Form IT-216 isn't filed, while an ITIN is applied for with Form W-7 for a qualifying individual on its line 1 \(Finish says how to claim it once the number comes, where that is all the credit waits for\)/);
+    expect(text.replace(/\s+/g, " ")).toMatch(/Unlike 2025, your own number and your spouse's, as the filers, don't change it, and Taxi reads Tax Law 606\(c-2\)\(2\)\(B\) and the federal definition of a dependent as counting a qualifying individual who is a U\.S\. resident alien with a social security number/);
+    expect(text).not.toMatch(/for you or for your spouse filing jointly/);
     expect(text.replace(/\s+/g, " ")).toMatch(/California's FTB 3506 leaves out a dependent whose ITIN is applied for/);
     expect(text).toMatch(/Taxi gives the 2026 Empire State child credit, \$500 for a child of 4 to 16/);
     expect(text).not.toMatch(/until it has the 2026 amount/);
@@ -233,11 +237,13 @@ describe("the in-app Docs", () => {
     for (const each of [...federal, newYork]) expect(section).toMatch(each);
     expect(section).not.toMatch(/For now, Taxi doesn't work out a 2026 care credit/);
     const page = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
-    expect(page).toContain("New York's credit needs a social security number or an ITIN for you, your spouse on a joint return and each person on IT-216's line 3 for 2025 and its line 1 from 2026.");
+    expect(page).toContain("For 2025, New York's credit needs a social security number or an ITIN for you, your spouse on a joint return and each person on IT-216's line 3:");
+    expect(page).toContain("From 2026, Taxi asks the number only of each qualifying individual on IT-216's line 1, as Tax Law 606(c-2)(4) names theirs: your own number and your spouse's, as the filers, don't change the credit.");
     // The public tax basics say the same in their 2026 US section.
     const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8");
     const us2026 = markdown.slice(markdown.indexOf("## 2026 US returns"), markdown.indexOf("## Virginia's Form 760 (2026)")).replace(/\s+/g, " ");
     for (const each of [...federal, newYork]) expect(us2026).toMatch(each);
+    expect(us2026).toMatch(/Unlike 2025, your own number and your spouse's, as the filers, don't change it/);
     expect(us2026).not.toMatch(/For now, Taxi doesn't work out a 2026 care credit/);
   });
 
@@ -350,6 +356,15 @@ describe("the in-app Docs", () => {
       expect(count(page(name), LISTED.MA), name).toBe(1);
       expect(page(name), name).not.toMatch(/Massachusetts Department of Revenue hasn't confirmed/);
     }
+  });
+
+  it("say the PDF asks to be printed at actual size, in the app and in the public docs (SUG-10776)", async () => {
+    await renderApp("/docs/getting-started");
+    await screen.findByRole("heading", { level: 1, name: "Getting started" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(text).toContain("The PDF asks to be printed at actual size, not shrunk to fit the paper, so each box stays where the agency drew it: keep that setting when you print.");
+    const page = readFileSync(resolve(import.meta.dirname, "../../docs/public/how-it-works.md"), "utf8").replace(/\s+/g, " ");
+    expect(page).toContain("The PDF asks to be printed at actual size (its print scaling is set to none), not shrunk to fit the paper, so each box stays where the agency drew it: keep that setting when you print.");
   });
 
   it("give the glossary's yearly US amounts for each year Returns offers, not 2025's alone", async () => {

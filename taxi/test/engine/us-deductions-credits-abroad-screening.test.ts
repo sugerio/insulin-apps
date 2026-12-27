@@ -72,8 +72,8 @@ describe("a qualified charitable distribution (sch1-G10)", () => {
   it("asks someone 70½ or older by December 31 whose IRA distribution is taxed, and no one else", () => {
     const qcd = golden("ira-qcd-no");
     expect(asked(qcd)).toContain("qualifiedCharitableDistribution");
-    // 70½ is six calendar months after the 70th birthday (Pub. 590-B): born on June 30, 1956, Ruth reaches it on
-    // December 30, 2026; born on July 1, on January 1, 2027.
+    // 70½ is six calendar months after the 70th birthday (Treas. Reg. §1.401(a)(9)-6(g)(1)(iv)): born on June 30, 1956,
+    // Ruth reaches it on December 30, 2026; born on July 1, on January 1, 2027.
     expect(asked(bornOn(qcd, "1956-06-30"))).toContain("qualifiedCharitableDistribution");
     expect(asked(bornOn(qcd, "1956-07-01"))).not.toContain("qualifiedCharitableDistribution");
     // 71 on December 31, whatever the month: born on December 31, 1955, 70½ on June 30, 2026.

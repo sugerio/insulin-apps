@@ -355,10 +355,10 @@ lines:
       retirement plan at work, Pub. 590-A, Appendix B, Worksheet 3, line 19, worked out the same way with Worksheet 2's
       IRA deduction
   # A qualified charitable distribution (the audit's sch1-G10, SUG-8913): asked of a person who was 70½ by December 31
-  # (71 or older, or 70 and born from January to June: 70½ is six calendar months after the 70th birthday, Pub. 590-B)
-  # and whose own IRA distributions are taxed on line 4b (US.ownIraTaxable, which 2026 reads from box 7a), and only then
-  # read, so a Yes left from before changes nothing. Each person's own, and on a joint return the spouse's, read from this
-  # side so the joint return says why it is refused.
+  # (71 or older, or 70 and born from January to June: 70½ is six calendar months after the 70th birthday, Treas. Reg.
+  # §1.401(a)(9)-6(g)(1)(iv)) and whose own IRA distributions are taxed on line 4b (US.ownIraTaxable, which 2026 reads
+  # from box 7a), and only then read, so a Yes left from before changes nothing. Each person's own, and on a joint return
+  # the spouse's, read from this side so the joint return says why it is refused.
   SCOPE.qcd:
     label: A qualified charitable distribution this app doesn't work out yet
     formula: >-
@@ -371,8 +371,8 @@ lines:
       distribution (QCD), enter the total distribution on line 4a. If the total amount distributed is a QCD, enter -0- on
       line 4b ... Check box 2 on line 4c"; a QCD is paid directly by the trustee of an IRA (not an ongoing SEP or SIMPLE
       IRA) to an organization eligible to receive tax-deductible contributions, once the owner is 70½ (IRC
-      408(d)(8)(B)(ii)); Pub. 590-B, Qualified charitable distributions: age 70½ is reached six calendar months after the
-      70th birthday
+      408(d)(8)(B)(ii)); Treas. Reg. §1.401(a)(9)-6(g)(1)(iv): "An employee attains age 70 1/2 as of the date six calendar
+      months after the 70th anniversary of the employee's birth"
   # A disability pension before the employer's minimum retirement age (SUG-8970 §5, R14): a plan's 1099-R with code 3 in
   # box 7 (7a from 2026, rules/us/2026/retirement.yaml). Each person's own, and on a joint return the spouse's, read from
   # this side so the joint return says why it is refused; asked only where such a 1099-R is, so a Yes left from before

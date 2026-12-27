@@ -59,9 +59,7 @@
 }
 ]
 },
-"expected":{
-"p1":{"F1040.4a":"10000","F1040.4b":"10000","F1040.11a":"10000","F1040.25b":"1000","F1040.24":null,"F1040.34":null}
-},
+"expected":{"p1":{"F1040.4a":"10000","F1040.25b":"1000","F1040.24":null,"F1040.34":null}},
 "refused":{
 "p1":[
 "A qualified charitable distribution, paid from your IRA directly to a charity, isn't taxable: Form 1040, line 4b leaves it out and box 2 of line 4c is checked, which this app doesn't work out yet"

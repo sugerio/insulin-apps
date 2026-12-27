@@ -57,7 +57,8 @@ you enter it, 0 included.
 **Tax years.** Taxi prepares 2025 and 2026 returns, for Canada and the United States. For 2026, that is the T1 with
 every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return (Form
 1040), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's
-PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1 and Arizona's Form 140 for their
+PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040 and Arizona's
+Form 140 for their
 residents, worked out with the 2026 rules. A
 new tax year opens one country at a time, once all of its rules for that country are in. Each year prints only on its
 own year's forms: while some of them aren't out yet, Finish names them by agency, and the download holds the forms
@@ -160,6 +161,14 @@ For 2026, Taxi prepares Massachusetts's return (Form 1) for a full-year Massachu
 with its own income parts, deductions, exemptions and credits, the senior circuit breaker and Schedule HC, but doesn't
 fill in the Massachusetts Department of Revenue's forms. Until the Massachusetts Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from mass.gov, then print, sign and mail those forms, not Taxi's list. Until the Department's final 2026 forms are out, Finish
 names Form 1 as not out yet.
+
+For 2026, Taxi prepares Illinois's return (Form IL-1040, with Schedules M, IL-E/EITC, ICR and IL-WIT) for a full-year
+Illinois resident, with the federal return: the 4.95% tax on the federal AGI after Illinois's additions, subtractions
+and exemptions, with the retirement income subtraction, the Illinois earned income credit and child tax credit (with an
+ITIN too), and the property tax, K-12 education expense and volunteer emergency worker credits. It doesn't prepare
+Schedule NR, Schedule CR, Schedule 1299-C or the underpayment penalty (Form IL-2210), which the Illinois Department of
+Revenue works out and bills. A joint federal return gets a joint Illinois return: the separate returns an injured
+spouse may choose aren't offered. See [Tax basics](/docs/taxi/tax-basics#illinoiss-form-il-1040-2026).
 
 **State returns.** A state's return is prepared beside the federal one for a full-year resident of a state whose rules
 Taxi has for the year: its result and refund or amount owed are on the summary and on Finish, and its forms print after

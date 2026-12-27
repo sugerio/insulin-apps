@@ -157,7 +157,7 @@ brings nothing over and says why.
 This part is about the United States. A U.S. citizen or resident files Form 1040 for each calendar year with the IRS
 (the Internal Revenue Service). It reports income, takes deductions and credits, and works out the federal tax. Each
 state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York (for
-2026, of Virginia, Ohio, Pennsylvania, Georgia or Arizona too), and prints them on the IRS's and the state's own forms. California's
+2026, of Virginia, Ohio, Pennsylvania, Georgia, Illinois or Arizona too), and prints them on the IRS's and the state's own forms. California's
 Franchise Tax Board and New York's Department of Taxation and Finance haven't confirmed whether a return printed this
 way (their own forms, filled in by Taxi) needs their approval: Finish and the worksheet say so. The Virginia Department
 of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue
@@ -787,11 +787,11 @@ can bill you.
 
 In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's
 Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form
-D-400, Massachusetts's Form 1 and Arizona's Form 140 for their residents, worked out with the 2026 rules and these
-changes. Not all of the IRS's and these states' 2026 forms are out yet, and of them Taxi prints only Arizona's yet:
-**Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
+D-400, Massachusetts's Form 1, Illinois's Form IL-1040 and Arizona's Form 140 for their residents, worked out with the
+2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out yet, and of them Taxi prints
+only Arizona's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
 California's Franchise Tax Board, New York's Department of Taxation and Finance, the Virginia and Ohio Departments of
-Taxation, the Pennsylvania, Georgia, North Carolina and Massachusetts Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
+Taxation, the Pennsylvania, Georgia, North Carolina, Massachusetts and Illinois Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
 1040, line 27a, 28 or 29), and New York's Form IT-225 when it subtracts qualified tips (Form IT-201, line 31). The download is the worksheet alone, with Arizona's Form 140 for an Arizona return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says
@@ -958,6 +958,43 @@ excise credit when someone claims one of you as a dependent, and says so. A join
 Taxi doesn't prepare the separate Arizona returns you may choose instead, the injured spouse's Form 203, or Form
 140-SBI. It leaves out the estimated payment penalty (Form 221), which the Department bills, and the voluntary gifts.
 The Arizona Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.
+
+## Illinois's Form IL-1040 (2026)
+
+A full-year resident of Illinois files Form IL-1040 with the Illinois Department of Revenue by April 15 when they must
+file a federal return, or when their Illinois base income is more than their exemptions, and may file to get back
+Illinois tax withheld or the Illinois earned income credit. Illinois starts from the federal AGI, adds interest the
+federal return doesn't tax, and subtracts social security and the taxable IRA and qualified plan distributions,
+contributions to Bright Start, Bright Directions and College Illinois accounts (up to $10,000, or $20,000 filing
+jointly), military pay and interest on U.S. bonds. Tips, overtime and the federal seniors' deduction don't lower
+Illinois's tax: they come off below the federal AGI. Illinois has no standard or itemized deduction: each filer, a
+spouse filing jointly and each dependent has an exemption of $2,925 for 2026 (a filer someone else can claim as a
+dependent gets theirs only with a base income of $2,925 or less, or $5,850 for a couple who both can be claimed), with
+$1,000 more for each of you who is 65 or older and each who is blind, and none at a federal AGI over $250,000 ($500,000
+filing jointly). The rest is taxed at 4.95%. The property
+tax credit (5% of the property tax on your home) and the K-12 education expense credit (25% of school fees over $250, up
+to $750) lower the tax, with the same AGI limit. The Illinois earned income credit (20% of the federal one, also with an
+ITIN, and from age 18 without a qualifying child, unless married and filing separately or as head of household) and
+the Illinois child tax credit (40% of it, with a child under 12) are paid out beyond the tax. A couple who file a joint federal
+return file a joint IL-1040.
+
+In Taxi, for 2026, for a full-year Illinois resident, Taxi prepares Form IL-1040 with Schedules M, IL-E/EITC, ICR and
+IL-WIT. It works out the 4.95% tax on your federal AGI after Illinois's additions, subtractions and exemptions, with the
+retirement income subtraction, the Illinois earned income credit and child tax credit (with an ITIN too), and the
+property tax, K-12 education expense and volunteer emergency worker credits. It asks, on Personal info, Income, Deductions and Credits, what your Illinois return needs and
+what it can't handle. It doesn't prepare a part-year or nonresident return (Schedule NR), the credit for tax paid to
+another state (Schedule CR), Illinois's other additions and subtractions, retirement income Illinois treats apart from
+the federal return's, credits claimed with a certificate (Schedule 1299-C), use tax over $600 ($1,200 filing jointly),
+which is paid on Form ST-44, or K-12 expenses on both spouses' separate returns: the return says so, and isn't printed.
+The same goes for K-12 expenses another parent or legal guardian of the same pupils also claims on their own return, for
+a filer someone can claim as a dependent but doesn't, whose exemption Form IL-1040 and Illinois law treat differently,
+and for a spouse with no gross income who isn't anyone's dependent, whose exemptions Illinois law may give to a return
+that isn't joint.
+Nor does it work out the underpayment penalty (Form IL-2210), which the Illinois Department of Revenue works out and
+bills, or add voluntary donations (Schedule G); and a couple filing jointly gets a joint Illinois return: the separate
+returns an injured spouse may choose aren't offered. Illinois's final 2026 forms aren't out yet (expected in January
+2027): Finish names Form IL-1040 as not out yet, by the Illinois Department of Revenue, and the worksheet holds its
+lines.
 
 ## Living in Canada: both returns
 

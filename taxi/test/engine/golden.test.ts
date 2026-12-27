@@ -139,6 +139,18 @@ const ALWAYS_ZERO: Record<string, string> = {
   "VA.scopeSubtractions": "income Virginia subtracts that Taxi doesn't work out: zero, or says so",
   "VA.scopeChoice": "a choice between Virginia's age benefits and its low-income credits: zero, or says so",
   "VA.scopePublicBenefit": "a federal earned income credit with Schedule 3-A's public benefit taken back: zero, or says so",
+  // New Jersey (2026, rules/us/2026/states/nj/scope.yaml): each NJ scope line is zero, or says what the NJ-1040 doesn't
+  // handle (test/engine/new-jersey.test.ts checks each says so and stops the printing).
+  "NJ.scope": "situations Taxi's New Jersey return doesn't handle (ST.scope and New Jersey's own refusals): zero, or says so",
+  "NJSCOPE.partner": "a civil union couple, or a registered domestic partner claimed: zero, or says so",
+  "NJSCOPE.other": "New Jersey items the NJ-1040 doesn't cover (the Special Exclusion, alimony, gambling and the rarer deductions and credits): zero, or says so",
+  "NJSCOPE.hsa": "an HSA that earned interest, dividends or gains (nj-hsa-earnings.json): zero, or says so",
+  "NJSCOPE.hcc": "the shared responsibility payment for months without health coverage (nj-no-health-coverage.json): zero, or says so",
+  "NJSCOPE.seniorFreeze": "a Senior Freeze applicant's property tax deduction or credit: zero, or says so",
+  "NJSCOPE.collegeSeparate": "spouses filing separately whose college deductions together pass the limits: zero, or says so",
+  "NJSCOPE.publicBenefit": "the NJEITC with a federal public benefit paid back on Schedule 3-A (nj-public-benefit.json): zero, or says so",
+  "NJSCOPE.eitcSeparated": "the NJEITC of a married person not filing jointly after a separation agreement without six months apart: zero, or says so",
+  "NJSCOPE.hohSameHome": "a married head of household's property tax deduction or credit in a home kept with their spouse: zero, or says so",
   // Ohio (2026, rules/us/2026/states/oh/): each OH scope line is zero, or says what Ohio's IT 1040 doesn't handle
   // (test/engine/ohio.test.ts checks each says so and stops the printing).
   "OH.scope": "situations Ohio's return doesn't handle (ST.scope, Ohio's refusals and the spouse's): zero, or says so",

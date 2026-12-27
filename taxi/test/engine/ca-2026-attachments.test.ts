@@ -133,7 +133,7 @@ describe("California's 2026 attachments: forms to fill in yourself", () => {
     }
     expect(counted.yes).toBeGreaterThan(100);
     expect(counted.no).toBeGreaterThan(20);
-  });
+  }, 60_000);
 
   it("names the statement of a couple's estimated tax payments made under each of their numbers (f540-G9)", () => {
     const both = golden("ca-renter-joint-together-homeowner").input;

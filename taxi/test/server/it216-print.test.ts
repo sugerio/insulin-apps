@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
+import type { Slip } from "#shared";
+import { printedReturn } from "../../src/app/server/lib/forms.ts";
 import { buildReturnPdf } from "../../src/app/server/lib/forms-pdf.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
@@ -109,4 +111,68 @@ describe("printing New York's Form IT-216", () => {
       expect(text!.y + 0.718 * text!.size).toBeLessThanOrEqual(LINE_13.top);
     });
   }
+});
+
+// From 2026 New York's care credit needs a number only for each qualifying individual on IT-216's line 1 (Chengjun
+// Yuan's answer on SUG-10487): a filer whose ITIN is applied for, or a joint spouse with no number, gets it, so IT-216
+// is now in their packet. 2026 lists no form of its own yet (rules/us/2026/year.yaml), so the packet is the worksheet:
+// it names Form IT-216 among New York's forms not out yet once line 25 is over 0 (2025's forms.yaml, IT216's applies),
+// and works out its lines, as for the same household with every number. Taxi prints no one's number on any form, so
+// IT-216's heading will leave its number boxes to be written by hand, as IT-201's does.
+describe("New York's 2026 Form IT-216 in the packet, whatever the filers' own numbers (SUG-10863)", () => {
+  const rules2026 = rulesFor("us", 2026)!;
+  const NEW_YORK = "New York State Department of Taxation and Finance";
+  const IT216 = "Form IT-216, Claim for Child and Dependent Care Credit (New York State and New York City)";
+  const IT201 = "Form IT-201, Resident Income Tax Return (New York State)";
+  const golden = (name: string) => (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026", `${name}.json`), "utf8")) as { input: EngineInput }).input;
+
+  /** The person preparing's packet: the forms it prints, the worksheet's rows by heading, and the PDF's text. */
+  async function packet(input: EngineInput) {
+    const evaluation = new Evaluation(rules2026, input);
+    const joint = evaluation.line("p1", "US.joint").value?.toString() === "1";
+    const slips = input.slips.map((slip): Slip => ({ ...slip, personId: slip.person, status: "confirmed", source: "manual", documentId: null, unsure: [], confirmedAt: 0, updatedAt: 0 }));
+    const printed = printedReturn(rules2026, evaluation, {
+      year: { year: 2026, country: "us" },
+      joint,
+      personId: "p1",
+      name: input.people[0]!.name,
+      facts: personalFacts(evaluation.input, "p1", { joint }),
+      language: "en",
+      slips,
+      people: input.people.map((person) => ({ personId: person.id, name: person.name, answers: input.answers[person.id] ?? {} })),
+      hints: [],
+      now: 1_798_761_600_000,
+    });
+    const worksheet = printed.worksheet([]);
+    const rows = (heading: string) => (worksheet.sections.find((section) => section.heading === heading)?.rows ?? []).map((row) => row.text);
+    const amount = (id: string) => worksheet.sections.find((section) => section.heading === "How each line is worked out")?.rows.find((row) => row.text.startsWith(`${id}  `))?.amount;
+    const pages = await textsOf(await buildReturnPdf([], printed.worksheet));
+    return { forms: printed.filled.map((each) => each.form.id), notOut: rows("Forms not out yet"), amount, text: pages.flat().map((item) => item.text).join(" ") };
+  }
+
+  for (const [name, base, credits] of [
+    ["ny-nyc-hoh-care-filer-itin-applying", "ny-nyc-hoh-care", { "IT216.14": "$1,598.00", "IT216.24": "$1,199.00", "IT216.25": "$2,797.00", "IT201.64": "$2,797.00" }],
+    ["ny-care-credit-2026-joint-spouse-no-tin", "ny-care-credit-2026-joint", { "IT216.14": "$1,750.00", "IT216.25": "$1,750.00", "IT201.64": "$1,750.00" }],
+  ] as const) {
+    it(`names IT-216 in the packet of ${name}, with its lines, as with every number`, async () => {
+      // No 2026 form prints yet: IT-216 and IT-201 are named among New York's forms not out yet, as with the numbers (the
+      // others differ: without an SSN, no earned income credit, federal or New York's).
+      for (const each of [await packet(golden(name)), await packet(golden(base))]) {
+        expect(each.forms).toEqual([]);
+        expect(each.notOut).toEqual(expect.arrayContaining([`${NEW_YORK}: ${IT201}`, `${NEW_YORK}: ${IT216}`]));
+        // Lines 16, 21 (the city's, for a resident of the city) and 25, which files IT-216, and IT-201 line 64, worked out on
+        // the worksheet, which lists no line of 0.
+        expect(Object.fromEntries(Object.keys(credits).map((id) => [id, each.amount(id)]))).toEqual(credits);
+        // The printed packet says so.
+        expect(each.text).toContain("Form IT-216");
+      }
+    });
+  }
+
+  it("leaves IT-216 out of the packet while a qualifying individual's ITIN is applied for, beside a filer with no number, and names IT-201", async () => {
+    // The credit is 0 (the golden case), so line 25 isn't over 0 and no IT-216 is filed (SUG-9064).
+    const both = await packet(golden("ny-nyc-hoh-care-filer-no-tin-child-itin-applying"));
+    expect(both.notOut).toContain(`${NEW_YORK}: ${IT201}`);
+    expect(both.notOut).not.toContain(`${NEW_YORK}: ${IT216}`);
+  });
 });

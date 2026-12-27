@@ -1,14 +1,14 @@
 import { DocLink, InApp, type DocTopic } from "./parts.tsx";
 
-// Docs › US tax basics: the background a person needs to prepare a US federal return, and California's, New York's,
-// Ohio's and Georgia's.
+// Docs › US tax basics: the background a person needs to prepare a US federal return, and the state returns Taxi
+// prepares: California's, New York's, Virginia's, Ohio's, Pennsylvania's, Georgia's and North Carolina's.
 // General information.
 
 export const usTaxBasics: DocTopic = {
   slug: "us-tax-basics",
   title: "US tax basics",
   summary:
-    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201, Virginia's Form 760 (2026), Ohio's Form IT 1040 (2026), Georgia's Form 500 (2026), Washington's capital gains excise tax and Pennsylvania's PA-40, in plain words.",
+    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201, Virginia's Form 760 (2026), Ohio's Form IT 1040 (2026), Georgia's Form 500 (2026), Washington's capital gains excise tax, Pennsylvania's PA-40 and North Carolina's Form D-400 (2026), in plain words.",
   group: "tax",
   generalInformation: "us",
   sections: [
@@ -28,7 +28,9 @@ export const usTaxBasics: DocTopic = {
             their approval: Finish and the worksheet say so. For 2026, it also prepares Virginia's Form 760, Ohio's Form IT 1040,
             Pennsylvania's PA-40 and Georgia's Form 500 for their residents. The Virginia Department of Taxation, the Ohio Department of Taxation,
             the Pennsylvania Department of Revenue and the Georgia Department of Revenue haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say
-            so once every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. For another state, file the state
+            so once every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. For 2026 it prepares North Carolina's
+            Form D-400 too, without filling in the North Carolina Department of Revenue's forms: see{" "}
+            <DocLink to="us-tax-basics" section="north-carolina">North Carolina's Form D-400</DocLink>. For another state, file the state
             return with other software. See{" "}
             <DocLink to="us-tax-basics" section="state-returns">State returns</DocLink> for what a state return Taxi prepares covers.
           </InApp>
@@ -1357,7 +1359,8 @@ export const usTaxBasics: DocTopic = {
             state, or for no state named (the credit for tax paid to another state); or when a couple filing jointly lived in two states on
             December 31. From 2026, a state's return (California's and New York's included, each with its own 2026 rules) also stops at a W-2
             with wages for another state, or for no state named (and names any reciprocity agreement), and for a state whose rules in Taxi say
-            when its filing requirement asks for your return, Finish says so when it doesn't: you file it only to get back tax withheld. A state's form for the year can
+            when its filing requirement asks for your return, Finish says so when it doesn't: you file it to get back tax withheld, or, when it
+            shows tax due, to pay that tax, which you owe all the same. A state's form for the year can
             come out after its rules: <b>Finish</b> then names it as not out yet, by the agency that publishes it, and the download holds the forms
             that are out and the worksheet. Until every form is out, Finish and the worksheet don't say how to file the state's return or where to
             mail it. Finish still says what Taxi leaves out of the return that can change its amounts, and the worksheet still gives the state's
@@ -1492,6 +1495,47 @@ export const usTaxBasics: DocTopic = {
             retirement exclusion, or cash tips from a job under the Railway Labor Act, and says so; it doesn't work out the penalty for
             underpaid estimated tax (Form 500 UET), which the Department may bill. Until Taxi prints Georgia's 2026 forms, <b>Finish</b> names
             Form 500 by the Georgia Department of Revenue, and the worksheet holds its lines.
+          </InApp>
+        </>
+      ),
+    },
+    {
+      id: "north-carolina",
+      title: "North Carolina's Form D-400 (2026)",
+      body: (
+        <>
+          <p>
+            A full-year North Carolina resident files Form D-400 with the North Carolina Department of Revenue by April 15 when their federal
+            gross income is more than North Carolina's standard deduction ($12,750 single or married filing separately, $19,125 head of
+            household, $25,500 married filing jointly or qualifying surviving spouse, for 2026; $0 filing separately when the spouse
+            itemizes), or to get back North Carolina tax withheld.
+            The filing status is the federal return's. North Carolina starts from federal adjusted gross income, so the federal deductions
+            for tips, overtime, car loan interest and seniors (Schedule 1-A) don't lower its tax. Schedule S adds other states' bond interest,
+            and deducts taxable social security, interest on U.S. bonds, Bailey retirement benefits (from a government plan you were vested
+            in by August 12, 1989) and retired pay from the uniformed services. Then come the child deduction, up to $3,000 for each child the
+            federal child tax credit is allowed for, by federal AGI, and the larger of the standard deduction (none more for age or
+            blindness) and North Carolina's own itemized deductions: mortgage interest and real estate taxes together up to $20,000, shared
+            by a married couple, gifts to charity and medical expenses over 7.5% of AGI. The tax is 3.99% of what is left, for 2026. North
+            Carolina has no personal exemptions, earned income credit or child tax credit.
+          </p>
+          <InApp>
+            For a full-year North Carolina resident, Taxi prepares Form D-400 with Schedule S and, when you itemize, Schedule A. It works out
+            the 3.99% tax on your federal adjusted gross income after North Carolina's additions and deductions (taxable social security, U.S.
+            bond interest, Bailey retirement benefits and uniformed services retired pay are deducted), the child deduction, and the larger of
+            the North Carolina standard deduction and North Carolina itemized deductions. A couple filing separately itemizes on both returns
+            or on neither, and when both returns are in Taxi it takes whichever costs less together and divides the $20,000 limit by what
+            each of you paid. Filing separately from a spouse who files as head of household, you have no North Carolina standard deduction
+            once they itemize, federally or in North Carolina. When both your North Carolina returns are in Taxi and one or both of you file
+            as head of household, a return that itemizes isn't worked out if you both paid mortgage interest or real estate taxes, more than
+            $20,000 together: whether you share the limit isn't settled. It doesn't prepare a part-year or nonresident return
+            (Schedule PN), North Carolina tax credits (Form D-400TC,
+            including the credit for tax paid to another state), other additions or deductions of Schedule S, or the interest on underpaid
+            estimated tax (Form D-422), which Finish names when it may apply; and it doesn't ask about the voluntary contributions on lines 30
+            to 32. Taxi doesn't fill in the Department's forms, as its rules require its approval before tax software uses them. Until the
+            North Carolina Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry
+            instead: type them into the Department's own fill-in forms from ncdor.gov, then print, sign and mail those forms, not Taxi's list.
+            Its 2026 forms aren't out yet (the Department expects them in January 2027): <b>Finish</b> names Form D-400 and its schedules, the
+            web-fill versions you type into, by the North Carolina Department of Revenue, and the worksheet holds every amount.
           </InApp>
         </>
       ),
@@ -1703,11 +1747,11 @@ export const usTaxBasics: DocTopic = {
           </InApp>
           <InApp>
             <b>Returns</b> offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT
-            1040, Pennsylvania's PA-40 and Georgia's Form 500 for their residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these
+            1040, Pennsylvania's PA-40, Georgia's Form 500 and North Carolina's Form D-400 for their residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these
             states' 2026 forms are out yet,
             and Taxi prints on none of them yet: <b>Finish</b> says the return isn't ready to file and names each form that isn't out by agency
             (the IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the Virginia and Ohio Departments of
-            Taxation, the Pennsylvania and Georgia Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the
+            Taxation, the Pennsylvania, Georgia and North Carolina Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the
             earned income credit, the additional child tax credit or the refundable American opportunity credit (Form 1040, line 27a, 28 or
             29), and New York's Form IT-225 when it subtracts qualified tips (Form IT-201, line 31). The
             download is the worksheet alone

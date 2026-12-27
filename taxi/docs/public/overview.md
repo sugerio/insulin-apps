@@ -57,7 +57,7 @@ you enter it, 0 included.
 **Tax years.** Taxi prepares 2025 and 2026 returns, for Canada and the United States. For 2026, that is the T1 with
 every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return (Form
 1040), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's
-PA-40 and Georgia's Form 500 for their residents, worked out with the 2026 rules. A
+PA-40, Georgia's Form 500 and North Carolina's Form D-400 for their residents, worked out with the 2026 rules. A
 new tax year opens one country at a time, once all of its rules for that country are in. Each year prints only on its
 own year's forms: while some of them aren't out yet, Finish names them by agency, and the download holds the forms
 that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms)
@@ -133,6 +133,16 @@ itemizer, child and dependent care, and qualifying child credits. It doesn't pre
 IND-CR credits, or the underpayment penalty (Form 500 UET), which the Department of Revenue may bill. See
 [Tax basics](/docs/taxi/tax-basics#georgias-form-500-2026).
 
+For 2026, Taxi prepares North Carolina's return (Form D-400, with Schedule S and, when you itemize, Schedule A) for a
+full-year North Carolina resident, from the federal adjusted gross income, with North Carolina's deductions, the child
+deduction and its flat 3.99% tax. It doesn't fill in the North Carolina Department of Revenue's forms, as the
+Department's rules require its approval before tax software uses them (17 NCAC 01C .0601, and its page for software
+developers). Until the North Carolina Department of Revenue says whether its rules for tax software let Taxi fill in
+its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from ncdor.gov, then print,
+sign and mail those forms, not Taxi's list. Finish and the worksheet say so once its 2026 forms are out; until then
+Finish names them as not out yet, in their web-fill versions, by the North Carolina Department of Revenue. See
+[Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
+
 **State returns.** A state's return is prepared beside the federal one for a full-year resident of a state whose rules
 Taxi has for the year: its result and refund or amount owed are on the summary and on Finish, and its forms print after
 the federal ones, with where to mail them. The state tax withheld on W-2s (boxes 15 to 17) and in the state boxes of
@@ -149,8 +159,9 @@ it doesn't prepare, and doesn't print the return, when:
 From 2026, a state's return (California's and New York's included, each with its own 2026 rules) also stops at a W-2
 with wages for another state, or for no state named, and names any reciprocity agreement between the two states; and
 for a state whose rules in Taxi say when its filing requirement asks for your return, Finish says so when it doesn't:
-you file it only to get back tax withheld. A state's form for the year can come out after its rules: Finish then names
-it as not out yet, by the agency that publishes it, and the download holds the forms that are out and the worksheet.
+you file it to get back tax withheld, or, when it shows tax due, to pay that tax, which you owe all the same. A state's
+form for the year can come out after its rules: Finish then names it as not out yet, by the agency that publishes it,
+and the download holds the forms that are out and the worksheet.
 Until every form is out, Finish and the worksheet don't say how to file the state's return or where to mail it. Finish
 still says what Taxi leaves out of the return that can change its amounts, and the worksheet still gives the state's
 notes on your return, with any steps they name. From 2026, box 20 of a W-2, the locality, is kept as printed for any

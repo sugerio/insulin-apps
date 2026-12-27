@@ -1,0 +1,104 @@
+# What North Carolina's return asks a full-year resident, beyond the federal return's questions (SUG-7128, The build:
+# what it needs). Each is asked only when a line reads it, so only of a North Carolina resident, and most only when they
+# matter: the bond interest with tax-exempt interest, the retirement benefits with a pension, the spouse's itemizing on a
+# separate return. On a joint D-400 the consumer use tax is asked of the person preparing, for both of you; the rest of
+# each spouse.
+questions:
+  ncBondInterest:
+    type: money
+    module: income
+    default: 0
+    ask: Of your tax-exempt interest, the part from North Carolina or U.S. territory bonds
+    help: >-
+      Of your tax-exempt interest and exempt-interest dividends (box 8 of your 1099-INT and box 12 of your 1099-DIV),
+      the part from bonds of North Carolina and its cities and counties, or of a U.S. territory such as Puerto Rico,
+      including that share of a fund's exempt-interest dividends (your broker's or the fund's year-end statement shows
+      it by state). North Carolina taxes the rest (Schedule S, line 1). Enter 0 if none of it is.
+  ncBaileyRetirement:
+    type: money
+    module: income
+    default: 0
+    ask: Retirement benefits from a government plan you were vested in by August 12, 1989 (Bailey)
+    help: >-
+      Benefits from the North Carolina Teachers' and State Employees', Local Governmental Employees', Consolidated
+      Judicial or Legislative Retirement System, the State's 401(k) or 457 plan if you contributed before August 12,
+      1989, or a federal retirement system, with 5 years of service by August 12, 1989. Not a local government's 457 or
+      403(b) plan, nor another state's system. North Carolina doesn't tax them (Schedule S, line 20). Enter the taxable
+      amount (box 2a) of those Forms 1099-R, not box 1, or 0.
+  ncUniformedRetirement:
+    type: money
+    module: income
+    default: 0
+    ask: Retired pay from the U.S. uniformed services, not counted as Bailey benefits
+    help: >-
+      Retired pay after 20 years or more in the Army, Navy, Air Force, Marine Corps, Space Force, Coast Guard, the
+      commissioned corps of the Public Health Service or NOAA, or after a medical retirement, and Survivor Benefit Plan
+      payments as such a retiree's beneficiary; not severance pay. North Carolina doesn't tax it (Schedule S, line 21).
+      Enter the taxable amount (box 2a) of its Form 1099-R, not box 1, or 0 if none.
+  ncEstimatedPayments:
+    type: money
+    module: credits
+    default: 0
+    ask: North Carolina estimated tax payments for {year}
+    help: >-
+      Payments made for {year} with Form NC-40, including any made in January {nextYear}, and a {lastYear} North Carolina
+      overpayment you applied to {year} (Form D-400, line 21a). Enter 0 if none.
+  ncUseTax:
+    type: money
+    module: credits
+    default: 0
+    ask: North Carolina consumer use tax you owe for {year}
+    help: >-
+      The use tax due on things you bought in {year}, online or out of state, without North Carolina sales tax (Form
+      D-400, line 18). Without records, the Form D-401 instructions have a table by your North Carolina taxable income.
+      Boats, aircraft and food go on Forms E-555 and E-554 instead. Enter 0 if none is due: the form then says no use
+      tax is due, which you certify when you sign. On a joint return, answer for both of you.
+  ncSpouseItemizes:
+    type: boolean
+    module: deductions
+    default: false
+    ask: Your spouse claims North Carolina itemized deductions on their own return
+    help: >-
+      Married filing separately, if your spouse claims North Carolina itemized deductions on a North Carolina return of
+      their own (a nonresident's too), your North Carolina standard deduction is $0, so you itemize too (Form D-400
+      instructions, line 11).
+  ncJointAccountHome:
+    type: boolean
+    module: deductions
+    default: false
+    ask: Some of your mortgage interest or real estate taxes were paid from a joint account, on a home you own together
+    help: >-
+      Filing separately, the two of you share one $20,000 limit on mortgage interest and real estate taxes on Schedule
+      A. What you each paid from your own money is divided by what each paid; what was paid from a joint account is
+      divided by each spouse's income instead, which Taxi doesn't work out (Form D-400 instructions, Schedule A, line 4).
+      Answer for both of you.
+  ncOtherAdditions:
+    type: boolean
+    module: income
+    default: false
+    ask: You have another North Carolina addition to your income
+    help: >-
+      Such as a withdrawal from a 529 plan of contributions deducted on a North Carolina return before 2014, a gain put
+      off in a qualified Opportunity Fund, bonus depreciation or a federal net operating loss added back, or income from
+      a partnership, S corporation, estate or trust (Form D-400 Schedule S, Part A, lines 2 to 15). Taxi doesn't work
+      these out. Other states' bond interest isn't one: Taxi adds it.
+  ncOtherDeductions:
+    type: boolean
+    module: deductions
+    default: false
+    ask: You have another North Carolina deduction from your income
+    help: >-
+      Such as a fund's dividends from U.S. government obligations, railroad retirement benefits not on your Form SSA-1099
+      or RRB-1099, Bailey or uniformed services retirement benefits that aren't on a Form 1099-R (on a W-2, say), income
+      an enrolled member of a federally recognized tribe earned on its reservation, or another deduction on Form D-400
+      Schedule S, Part B (lines 22 to 40). Taxi doesn't work these out. U.S. Treasury interest, taxable social security,
+      and Bailey and uniformed services retirement benefits on a Form 1099-R aren't: Taxi deducts them.
+  ncOtherCredits:
+    type: boolean
+    module: credits
+    default: false
+    ask: You claim a North Carolina tax credit (Form D-400TC)
+    help: >-
+      Such as a historic rehabilitation credit, a credit carried over from an earlier year, a business credit from Form
+      NC-478, or the conservation credit for a gift of land. Taxi doesn't prepare Form D-400TC. For the credit for tax
+      paid to another state, Taxi checks the state on each of your forms.

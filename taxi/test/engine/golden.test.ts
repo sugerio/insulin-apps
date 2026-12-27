@@ -148,6 +148,14 @@ const ALWAYS_ZERO: Record<string, string> = {
   "GA.ownCapitalOpen": "a capital loss limit or carryover that could change the retirement income exclusion: 1 only where GASCOPE.capitalLoss says so (test/engine/georgia.test.ts)",
   "GA.splitChanges": "splitting income from property spouses own together could change the retirement income exclusion: 1 only where GASCOPE.jointlyOwned asks (test/engine/georgia.test.ts)",
   "GA.spouseRetDisabled": "the spouse's disability note on a joint return: no golden case has a disabled spouse under 62 (test/engine/georgia.test.ts)",
+  // North Carolina (2026, rules/us/2026/states/nc/scope.yaml): each NCSCOPE line is zero, or says what the D-400 doesn't
+  // handle (test/engine/north-carolina.test.ts checks each says so and stops the printing).
+  "NCSCOPE.return": "situations Taxi's North Carolina return doesn't handle (ST.scope and North Carolina's refusals): zero, or says so",
+  "NCSCOPE.additions": "another North Carolina addition (Schedule S, Part A): zero, or says so",
+  "NCSCOPE.deductions": "another North Carolina deduction (Schedule S, Part B): zero, or says so",
+  "NCSCOPE.credits": "a North Carolina tax credit (Form D-400TC): zero, or says so",
+  "NCSCOPE.limit": "the $20,000 limit spouses filing separately share, which Taxi can't divide: zero, or says so",
+  "NCSCOPE.retirement": "Bailey or uniformed services benefits over the pensions, or North Carolina bond interest over the tax-exempt interest: zero, or says so",
 };
 
 /** A pattern that matches exactly these line ids. */

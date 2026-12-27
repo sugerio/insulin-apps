@@ -17,10 +17,12 @@ forms:
       lastName: { text: lastName }
       spouseFirstName: { text: spouseFirstName, when: "line.AZ.joint == 1" }
       spouseLastName: { text: spouseLastName, when: "line.AZ.joint == 1" }
-      # Each page's "Your Name (as shown on page 1)", only on a page that prints for something else.
+      # Each page's "Your Name (as shown on page 1)", only on a page that prints for something else. Pages 3 and 4
+      # print together (printPages), so both carry it when either has something: the charitable increase (page 3) or
+      # a fourth dependent (page 4).
       names2: { text: returnNames }
-      names3: { text: returnNames, when: "line.AZ140.44 > 0" }
-      names4: { text: returnNames, when: "line.AZ140.10a + line.AZ140.10b > 3" }
+      names3: { text: returnNames, when: "line.AZ140.44 > 0 or line.AZ140.10a + line.AZ140.10b > 3" }
+      names4: { text: returnNames, when: "line.AZ140.44 > 0 or line.AZ140.10a + line.AZ140.10b > 3" }
       names6: { text: returnNames, when: "line.AZ140.36 > 0" }
       joint: { tick: "line.AZ.joint == 1" }
       hoh: { tick: "line.AZ.head == 1" }

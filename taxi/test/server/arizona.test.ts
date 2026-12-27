@@ -138,7 +138,11 @@ describe("a 2026 Form 140 through the API", () => {
 
   it("prints page 3 and page 4 together for the charitable increase, and page 6 for the seniors' deduction", async () => {
     const charity = await enter(goldenOf("az-charity-joint"));
-    expect(sources(await printed(charity.ids.p1!)).filter((each) => each !== "worksheet")).toEqual(["140 p1", "140 p2", "140 p3", "140 p4"]);
+    const together = await printed(charity.ids.p1!);
+    expect(sources(together).filter((each) => each !== "worksheet")).toEqual(["140 p1", "140 p2", "140 p3", "140 p4"]);
+    // Each page after the first carries "Your Name (as shown on page 1)", page 4 too, though only page 3 has the
+    // charitable increase (the e2e's T03 at 01b984e7).
+    expect(together.slice(1, 4).map((page) => page.some((text) => text.text === "Kai Moreno and Lee Moreno"))).toEqual([true, true, true]);
     server.close();
     server = await startServer({ now: () => 1_798_761_600_000, forms: arizonaForms });
     const retirees = await enter(goldenOf("az-retirees-joint"));
@@ -159,6 +163,8 @@ describe("a 2026 Form 140 through the API", () => {
     // Three dependents on page 1 (lines 10c to 10e), the fourth on page 4 (line 10f), and the box for more space.
     const names = (page: PageText[]) => ["Asha", "Dev", "Mira", "Noor"].filter((name) => page.some((text) => text.text === name));
     expect([names(pages[0]!).length, names(pages[3]!).length]).toEqual([3, 1]);
+    // Page 3 prints with page 4, so it carries the names too (the e2e's T03 at 01b984e7, its mirror case E12).
+    expect(pages.slice(1, 4).map((page) => page.some((text) => text.text === "Chris Patel and Riya Patel"))).toEqual([true, true, true]);
     // The worksheet names no Arizona form as not out: Form 140 is printed before it.
     const worksheet = pages.slice(4).map((page) => page.map((text) => text.text).join(" ")).join(" ");
     expect(worksheet).toContain("Before this worksheet are the forms that are out, filled in with what Taxi knows: Form 140, Arizona Resident Personal Income Tax Return.");

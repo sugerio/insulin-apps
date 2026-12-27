@@ -53,7 +53,8 @@
 "caMovingOrAlimony":false,
 "caWageDifferences":false,
 "caJointCustody":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"caBasisDifferences":false
 }
 },
 "slips":[
@@ -116,7 +117,7 @@
 },
 "refused":{
 "p1":[
-"Dividends a fund pays from U.S. obligations, when at least half its assets are U.S. and California obligations, and interest on U.S. obligations not in box 3 of a 1099-INT, aren't taxed by California (Schedule CA (540), line 2, column B), which this app doesn't work out"
+"Dividends a fund pays from U.S. obligations, when at least half its assets are U.S., California or U.S. territory obligations, and interest on U.S. obligations not in box 3 of a 1099-INT, aren't taxed by California (Schedule CA (540), line 2, column B), which this app doesn't work out"
 ]
 }
 }

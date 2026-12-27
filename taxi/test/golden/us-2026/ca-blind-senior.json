@@ -54,7 +54,8 @@
 "caBasisDifferences":false,
 "caJointCustody":false,
 "caSeniorHeadOfHousehold":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"caWageDifferences":false
 }
 },
 "slips":[

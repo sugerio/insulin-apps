@@ -55,7 +55,8 @@
 "caOnlyItemized":false,
 "caMovingOrAlimony":false,
 "caUsObligations":false,
-"caBasisDifferences":false
+"caBasisDifferences":false,
+"caWageDifferences":false
 },
 "p2":{
 "hasValidSSN":true,

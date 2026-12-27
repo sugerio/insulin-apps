@@ -26,6 +26,10 @@ const REFUSED = {
   caBasisDifferences: "ca-ira-basis-difference-refused",
 } as const;
 
+/** The refusals of the two questions asked on every California return. */
+const WAGE_ITEMS = "Wage, business and treaty items California taxes differently from the federal return (Schedule CA (540), lines 1a to 1h, 3, 8c and 8z) aren't worked out by this app";
+const BASIS = "A California basis or carryover that differs from the federal one (Schedule CA (540), lines 4, 5 and 7a, and Schedule D (540)) isn't worked out by this app";
+
 /** The questions of QUESTIONS a person is asked. */
 const asked = (input: EngineInput, personId = "p1") =>
   new Evaluation(rules, input).result().people.find((person) => person.personId === personId)!.questions.filter((id) => (QUESTIONS as readonly string[]).includes(id));
@@ -97,36 +101,32 @@ describe("Schedule CA's items the 2026 California return asks about", () => {
     expect(new Evaluation(rules, wages).result().people[0]!.unhandled).toEqual([]);
   });
 
-  it("ask about wage and business items with a W-2 or a business, and not on a return with neither", () => {
+  it("ask every California return about wage, business and treaty items, with a W-2, a business or neither", () => {
     expect(asked(withAnswers("ca-moving-expenses-refused", { caMovingOrAlimony: false }))).toContain("caWageDifferences");
     expect(asked(golden("ca-self-employed-parent").input)).toContain("caWageDifferences");
-    // Retirees with a pension, social security and interest: no W-2 and no business.
-    expect(asked(golden("ca-retirees-joint").input)).not.toContain("caWageDifferences");
+    // Retirees with a pension, social security and interest: no W-2 and no business. Treaty income can still come
+    // without either (a resident alien's treaty-exempt scholarship on a 1098-T, IRS Pub. 519; Schedule CA line 8z):
+    // asked, and a Yes is refused.
+    const retirees = golden("ca-retirees-joint").input;
+    expect(asked(retirees)).toContain("caWageDifferences");
+    const yes = structuredClone(retirees);
+    yes.answers.p1 = { ...yes.answers.p1, caWageDifferences: true };
+    expect(new Evaluation(rules, yes).result().people[0]!.unhandled).toEqual([WAGE_ITEMS]);
   });
 
-  it("ask about a California basis or carryover with a 1099-R, a 1099-B, a capital gain or a carryover, and not with wages alone", () => {
+  it("ask every California return about a California basis or carryover, with wages alone too", () => {
     expect(asked(withAnswers("ca-ira-basis-difference-refused", { caBasisDifferences: false }))).toContain("caBasisDifferences");
     expect(asked(golden("ca-retirees-joint").input)).toContain("caBasisDifferences");
+    // Wages alone: no 1099-R, no 1099-B, nothing on line 7a and no federal carryover. A California capital loss
+    // carryover with no federal one still deducts up to $3,000 (Schedule D (540), line 9), and nothing else shows it:
+    // asked, and a Yes is refused.
     const base = { caMovingOrAlimony: false, caOnlyItemized: false, caWageDifferences: false };
-    expect(asked(withAnswers("ca-moving-expenses-refused", base))).not.toContain("caBasisDifferences");
-    // A capital gain distribution (1099-DIV box 2a) puts a gain on line 7a without a sale.
-    const distribution = withAnswers("ca-moving-expenses-refused", { ...base, hasDividends: true, caUsObligations: false, nomineeAmounts: false }, (input) => {
-      input.slips.push({ id: "p1-div-0", person: "p1", type: "DIV", issuer: "Coast Index Fund", boxes: { "1A": "200", "2A": "300" } });
-    });
-    expect(new Evaluation(rules, distribution).line("p1", "F1040.7a").value?.toString()).toBe("300");
-    expect(asked(distribution)).toContain("caBasisDifferences");
-    expect(asked(withAnswers("ca-moving-expenses-refused", { ...base, hasLossCarryover: true, shortLossCarryover: "0", longLossCarryover: "1000" }))).toContain("caBasisDifferences");
-    // A 1099-R with nothing taxable (a direct rollover, code G), and a 1099-B with no gain or loss: still asked.
-    const rollover = withAnswers("ca-ira-basis-difference-refused", { caBasisDifferences: false }, (input) => {
-      input.slips[1]!.boxes = { 1: "12000", "2A": "0", 4: "0", "7A": "G" };
-    });
-    expect(new Evaluation(rules, rollover).line("p1", "F1040.4b").value?.toString()).toBe("0");
-    expect(asked(rollover)).toContain("caBasisDifferences");
-    const evenSale = withAnswers("ca-moving-expenses-refused", { ...base, hasBrokerSales: true }, (input) => {
-      input.slips.push({ id: "p1-b-0", person: "p1", type: "B", issuer: "Cedar Brokerage", boxes: { CAT: "A", "1D": "5000", "1E": "5000" } });
-    });
-    expect(new Evaluation(rules, evenSale).line("p1", "F1040.7a").value?.toString()).toBe("0");
-    expect(asked(evenSale)).toContain("caBasisDifferences");
+    const wages = withAnswers("ca-moving-expenses-refused", base);
+    expect(wages.slips.map((slip) => slip.type)).toEqual(["W2"]);
+    expect(wages.answers.p1!.hasLossCarryover).toBe(false);
+    expect(new Evaluation(rules, wages).line("p1", "F1040.7a").value?.toString()).toBe("0");
+    expect(asked(wages)).toContain("caBasisDifferences");
+    expect(new Evaluation(rules, withAnswers("ca-moving-expenses-refused", { ...base, caBasisDifferences: true })).result().people[0]!.unhandled).toEqual([BASIS]);
   });
 
   it("ask the person preparing a joint return, for both spouses: a spouse's own forms count, and the spouse isn't asked", () => {
@@ -137,7 +137,7 @@ describe("Schedule CA's items the 2026 California return asks about", () => {
     for (const slip of spouseInterest.slips) if (slip.type === "INT") slip.person = "p2";
     expect(asked(spouseInterest)).toContain("caUsObligations");
     expect(asked(spouseInterest, "p2")).toEqual([]);
-    // A spouse's W-2 asks the person preparing about wage items.
+    // A spouse's W-2: wage items are asked of the person preparing (as on every California return), never of the spouse.
     const spouseWages = structuredClone(joint);
     spouseWages.answers.p2 = { ...spouseWages.answers.p2, hasWages: true, inmateWages: false };
     spouseWages.slips.push({ id: "p2-w2-0", person: "p2", type: "W2", issuer: "Bay Library", boxes: { 1: "8000", 2: "0", 4: "496", 5: "8000", 6: "116", 15: "CA", 16: "8000", 17: "0" } });
@@ -147,19 +147,17 @@ describe("Schedule CA's items the 2026 California return asks about", () => {
     spouseWages.answers.p2 = { ...spouseWages.answers.p2, caWageDifferences: true, caMovingOrAlimony: true };
     expect(new Evaluation(rules, spouseWages).result().people.flatMap((person) => person.unhandled)).toEqual([]);
     spouseWages.answers.p1 = { ...spouseWages.answers.p1, caWageDifferences: true };
-    expect(new Evaluation(rules, spouseWages).result().people[0]!.unhandled).toEqual([
-      "Wage and business items California taxes differently from the federal return (Schedule CA (540), lines 1a to 1h, 3 and 8c) aren't worked out by this app",
-    ]);
+    expect(new Evaluation(rules, spouseWages).result().people[0]!.unhandled).toEqual([WAGE_ITEMS]);
   });
 
   it("ask each spouse filing separately about their own return, from their own forms only", () => {
     const separate = structuredClone(golden("ca-retirees-joint").input);
     separate.family = { ...separate.family, filingStatus: "separate" };
-    // Each California return is asked about moving expenses or alimony; only p1 has a 1099-INT and a 1099-R.
-    expect(asked(separate, "p1")).toEqual(expect.arrayContaining(["caMovingOrAlimony", "caUsObligations", "caBasisDifferences"]));
-    expect(asked(separate, "p2")).toContain("caMovingOrAlimony");
+    // Each California return is asked about moving expenses or alimony, wage items and a basis or carryover; only p1 has
+    // a 1099-INT.
+    expect(asked(separate, "p1")).toEqual(expect.arrayContaining(["caMovingOrAlimony", "caUsObligations", "caWageDifferences", "caBasisDifferences"]));
+    expect(asked(separate, "p2")).toEqual(expect.arrayContaining(["caMovingOrAlimony", "caWageDifferences", "caBasisDifferences"]));
     expect(asked(separate, "p2")).not.toContain("caUsObligations");
-    expect(asked(separate, "p2")).not.toContain("caBasisDifferences");
     // The 1099-INT moved to p2: p2 is asked about U.S. obligations, and p1 isn't.
     for (const slip of separate.slips) if (slip.type === "INT") slip.person = "p2";
     expect(asked(separate, "p2")).toContain("caUsObligations");

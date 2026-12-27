@@ -53,7 +53,8 @@
 "qualifyingChildOfOther":"no",
 "caOnlyItemized":false,
 "caMovingOrAlimony":false,
-"caWageDifferences":false
+"caWageDifferences":false,
+"caBasisDifferences":false
 }
 },
 "slips":[

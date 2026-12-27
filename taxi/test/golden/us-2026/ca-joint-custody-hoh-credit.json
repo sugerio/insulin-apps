@@ -76,7 +76,8 @@
 "caOnlyItemized":false,
 "caMovingOrAlimony":false,
 "caUsObligations":false,
-"caWageDifferences":false
+"caWageDifferences":false,
+"caBasisDifferences":false
 }
 },
 "slips":[

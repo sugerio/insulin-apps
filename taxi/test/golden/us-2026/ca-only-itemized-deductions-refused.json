@@ -1,5 +1,5 @@
 {
-"about":"California, single, $70,000 of wages, standard deduction: she also had $3,000 of unreimbursed employee expenses and $400 of tax preparation fees, which California deducts over 2% of federal AGI (Schedule CA (540), Part II, lines 19 to 25): refused",
+"about":"California, single, $70,000 of wages, standard deduction: she also had $9,000 of job expenses her employer didn't pay back and $400 of tax preparation fees, $8,000 over 2% of federal AGI, more than California's $5,900 standard deduction, so itemizing in California would be better (Schedule CA (540), Part II, lines 19 to 25): refused, whatever the amounts, as this app asks none",
 "input":{
 "country":"us",
 "year":2026,
@@ -51,7 +51,8 @@
 "caMovingOrAlimony":false,
 "caWageDifferences":false,
 "caJointCustody":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"caBasisDifferences":false
 }
 },
 "slips":[
@@ -113,7 +114,7 @@
 },
 "refused":{
 "p1":[
-"Itemized deductions California allows and the federal return doesn't (Schedule CA (540), Part II, lines 15, 19 to 22 and 27) aren't worked out by this app"
+"Casualty, theft and disaster losses, miscellaneous deductions over 2% of federal AGI, and interest on a utility's energy-efficiency loan, which California deducts (Schedule CA (540), Part II, lines 15, 19 to 22 and 27), aren't worked out by this app"
 ]
 }
 }

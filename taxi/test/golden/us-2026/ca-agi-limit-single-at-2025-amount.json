@@ -51,7 +51,8 @@
 "caMovingOrAlimony":false,
 "caWageDifferences":false,
 "caJointCustody":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"caBasisDifferences":false
 }
 },
 "slips":[

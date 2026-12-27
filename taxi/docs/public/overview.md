@@ -67,7 +67,7 @@ until they are; once Revenu Québec's 2026 forms are out, the download lists wha
 2025. California's 2026 AGI limitation amounts aren't published yet either, so a California return they could change
 (a federal AGI over 2025's amounts, $252,203 filing single) isn't worked out until they are. A 2026 California return
 also asks with a yes or no about the Schedule CA (540) items Taxi doesn't work out (California-only itemized
-deductions, moving expenses and alimony, U.S. obligations, wage and business items California taxes differently, a
+deductions, moving expenses and alimony, U.S. obligations, wage, business and treaty items California taxes differently, a
 different basis or carryover), each only where it can change the return, and a yes isn't worked out. Don't file until every form
 is out. See
 [2026 Canadian returns](/docs/taxi/tax-basics#2026-canadian-returns) for Quebec's changes for 2026, and

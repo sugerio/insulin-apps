@@ -77,7 +77,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "caMovingOrAlimony":false,
-"caWageDifferences":false
+"caWageDifferences":false,
+"caBasisDifferences":false
 }
 },
 "slips":[

@@ -51,7 +51,8 @@
 "caOnlyItemized":false,
 "caMovingOrAlimony":false,
 "caJointCustody":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"caBasisDifferences":false
 }
 },
 "slips":[
@@ -113,7 +114,7 @@
 },
 "refused":{
 "p1":[
-"Wage and business items California taxes differently from the federal return (Schedule CA (540), lines 1a to 1h, 3 and 8c) aren't worked out by this app"
+"Wage, business and treaty items California taxes differently from the federal return (Schedule CA (540), lines 1a to 1h, 3, 8c and 8z) aren't worked out by this app"
 ]
 }
 }

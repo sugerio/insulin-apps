@@ -165,8 +165,8 @@ Revenue haven't confirmed whether a return printed this way needs their approval
 so once every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the six agencies
 approves returns or forms that software prints for it (Ohio's and Georgia's, paper returns with a 2D barcode, which
 Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For 2026 Taxi
-prepares North Carolina's Form D-400 too, without filling in the North Carolina Department of Revenue's forms (North
-Carolina's Form D-400, below).
+prepares North Carolina's Form D-400 and Massachusetts's Form 1 too, without filling in the North Carolina and
+Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Massachusetts's Form 1, below).
 
 - **The deadline.** The return and any tax you owe are due on April 15 of the year after the tax year, the regular due
   date. When a deadline falls on a Saturday, a Sunday or a legal holiday in the District of Columbia (Emancipation Day,
@@ -596,6 +596,31 @@ Carolina's Form D-400, below).
   instead: type them into the Department's own fill-in forms from ncdor.gov, then print, sign and mail those forms, not
   Taxi's list. Its 2026 forms aren't out yet (the Department expects them in January 2027): Finish names Form D-400 and
   its schedules, the web-fill versions you type into, by the North Carolina Department of Revenue.
+- **Massachusetts's Form 1.**
+  Massachusetts doesn't start from federal AGI. Its Form 1 taxes three parts of income it defines itself: Part B (wages
+  from box 16 of a W-2, tips and overtime included, pensions, interest from Massachusetts banks, a business, and IRA
+  distributions above the contributions it already taxed) at 5%; Part A (other interest, other states' bond interest
+  too, and dividends at 5%, short-term capital gains at 8.5%); and Part C (long-term capital gains) at 5%. Social
+  security isn't taxed. There is no standard deduction and no itemized deductions: Massachusetts allows its own, such as
+  social security, Medicare and government retirement contributions up to $2,000 a person, half the rent of your home up to $4,000, commuting costs, its college
+  savings plans and the federal charitable deduction, and exemptions ($4,400 single, $6,800 head of household, $8,800
+  joint, $1,000 for each dependent, $700 at 65 or older, $2,200 for blindness). A 4% surtax applies to taxable income
+  over $1,107,750 for 2026, on any return. No Tax Status and the Limited Income Credit lower the tax at low incomes; the
+  earned income credit (40% of the federal one), the Child and Family Tax Credit ($440 for each dependent under 13, 65
+  or older, or disabled who lives with you, not filing separately) and the senior circuit breaker credit (up to $2,890, and for a married person only on a joint return) are refundable. Every resident files
+  Schedule HC about their health coverage.
+  In Taxi, for 2026, a full-year resident gets Form 1 with the federal return: wages, pensions, IRA distributions,
+  interest, dividends, short- and long-term capital gains and a business, the rental, commuter, 529, HSA, student loan
+  and charitable deductions, No Tax Status and the Limited Income Credit, the earned income and Child and Family Tax
+  Credits, the senior circuit breaker, and Schedule HC for a year of health coverage. It doesn't prepare part-year or
+  nonresident returns, the credit for tax paid to another state, a return with the 4% surtax (which the Department of
+  Revenue requires to be filed electronically), the health care penalty, gifts to charity over half your federal AGI,
+  the circuit breaker for a home you own in a multi-family or mixed-use building or on more than an acre, or after a
+  move within Massachusetts, credits on Schedule CMS, a pension from another state's government, or a W-2 whose
+  Massachusetts wages (box 16) are less than its box 1, and says so; nor a
+  separate return when you lived with your spouse and prepare only yours. Taxi doesn't fill in the Department's forms.
+  Until the Massachusetts Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from mass.gov, then print, sign and mail those forms, not Taxi's list. Until the Department publishes its final 2026 forms (expected in mid to late January 2027), Finish names Form 1
+  as not out yet.
 - **Community property.**
   In Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington and Wisconsin, income a married
   couple, or registered domestic partners with a home in California, Nevada or Washington, has while their permanent
@@ -752,10 +777,10 @@ can bill you.
 
 In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's
 Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form
-D-400 and Illinois's Form IL-1040 for their residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out yet, and Taxi prints on none of
+D-400, Massachusetts's Form 1 and Illinois's Form IL-1040 for their residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out yet, and Taxi prints on none of
 them yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
 California's Franchise Tax Board, New York's Department of Taxation and Finance, the Virginia and Ohio Departments of
-Taxation, the Pennsylvania, Georgia, North Carolina and Illinois Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
+Taxation, the Pennsylvania, Georgia, North Carolina, Massachusetts and Illinois Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
 1040, line 27a, 28 or 29), and New York's Form IT-225 when it subtracts qualified tips (Form IT-201, line 31). The download is the worksheet alone until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says

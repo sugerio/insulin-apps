@@ -174,7 +174,7 @@ country, saying Taxi doesn't prepare that year's returns there yet, and while it
 Taxi prepares. Today 2025 and 2026 are open for Canada and the United States. For 2026, that is Canada's federal
 return, every province and territory, and Quebec's TP-1; and the United States' federal return, with California's
 Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500,
-North Carolina's Form D-400 and Illinois's Form IL-1040 for their residents.
+North Carolina's Form D-400, Massachusetts's Form 1 and Illinois's Form IL-1040 for their residents.
 
 A year's rules extend the year before's and list only what changed, except its forms: a year prints only the forms it
 lists itself, each checked against its own year's PDF by its SHA-256, and never on an earlier year's PDF. The agencies
@@ -198,7 +198,7 @@ forms not out yet by agency (the IRS's Form 1040 and the schedules and forms the
 for 2026, for the refundable credits; California's Franchise Tax Board's Form 540 and its schedules; New York's
 Department of Taxation and Finance's Form IT-201 and its forms, with Form IT-225 for the tips subtraction of line 31;
 Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400 and its
-schedules, in their web-fill versions, and Illinois's Form IL-1040, by their own agencies). A form new in a year, which
+schedules, in their web-fill versions, Massachusetts's Form 1 and Illinois's Form IL-1040, by their own agencies). A form new in a year, which
 no earlier year has, is named the same way, by the agency that publishes it, until Taxi prints it.
 A finished 2026 US return downloads the worksheet alone, with no form, until Taxi adds them. California's 2026 AGI
 limitation amounts aren't published yet: a California return they could change (a federal AGI over 2025's amounts) isn't
@@ -350,6 +350,10 @@ left under Before you file, and the download is refused.
   sign and mail those forms, not Taxi's list. Finish and the worksheet say so, and where to mail the forms, once North
   Carolina's 2026 forms are out; until then they name Form D-400 and its schedules, the web-fill versions, as not out
   yet.
+- A 2026 Massachusetts return is never printed on the Massachusetts Department of Revenue's forms: its rules for tax
+  software reach any software that produces its forms, and say it may reject a paper Form 1 produced by software without
+  its 2D barcode, so Taxi doesn't draw on them until the Department answers. Until the Massachusetts Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from mass.gov, then print, sign and mail those forms, not Taxi's list.
+  Until the Department's final 2026 forms are out, Finish and the worksheet name Form 1 as not out yet.
 - A 2026 Illinois return isn't printed on Illinois's own forms until its final 2026 forms are out (expected in
   January 2027) and Taxi adds them: until then Finish and the worksheet name Form IL-1040 as not out yet, by the
   Illinois Department of Revenue, and don't say how to file it or where to mail it.

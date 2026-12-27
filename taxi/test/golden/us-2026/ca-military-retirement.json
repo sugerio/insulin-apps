@@ -48,7 +48,9 @@
 "hasOtherInterest":false,
 "otherSchedule2Tax":false,
 "medicaidWaiverPayments":false,
-"inmateWages":false
+"inmateWages":false,
+"caJointCustody":false,
+"caPriorYearAmt":false
 }
 },
 "slips":[

@@ -156,10 +156,15 @@ brings nothing over and says why.
 
 This part is about the United States. A U.S. citizen or resident files Form 1040 for each calendar year with the IRS
 (the Internal Revenue Service). It reports income, takes deductions and credits, and works out the federal tax. Each
-state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York, and
-prints them on the IRS's and the state's own forms. California's Franchise Tax Board and New York's Department of
-Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs their
-approval: Finish and the worksheet say so.
+state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York (for
+2026, of Virginia, Ohio or Pennsylvania too), and prints them on the IRS's and the state's own forms. California's
+Franchise Tax Board and New York's Department of Taxation and Finance haven't confirmed whether a return printed this
+way (their own forms, filled in by Taxi) needs their approval: Finish and the worksheet say so. The Virginia Department
+of Taxation, the Ohio Department of Taxation and the Pennsylvania Department of Revenue haven't confirmed whether a
+return printed this way needs their approval either: Finish and the worksheet say so once every 2026 form of the
+return, the state's and the IRS's, is out and Taxi prints them. Each of the five agencies approves returns or forms that
+software prints for it (Ohio's, paper returns with a 2D barcode, which Taxi doesn't add), and none says whether its own
+form, filled in by software, needs that approval.
 
 - **The deadline.** The return and any tax you owe are due on April 15 of the year after the tax year, the regular due
   date. When a deadline falls on a Saturday, a Sunday or a legal holiday in the District of Columbia (Emancipation Day,
@@ -682,6 +687,24 @@ the money in Part I Taxi doesn't ask about, such as child support; on FTB 3514, 
 with business income; and, when your HSA earned something, that a gain or loss from selling investments inside it
 goes on Schedule D (540) and Schedule CA's line 7a rather than line 2b.
 
+On a 2026 California return, Taxi doesn't work out three credits of Form 540, line 43, and asks about each on
+**Credits** only where it could lower your California tax: the Credit for Joint Custody Head of Household (code 170) on a
+Single return, the Credit for Senior Head of Household (code 163) at 65 or older with California AGI of $102,006 or less
+(on a joint return, of each of you who is 65), and the credit for prior year alternative minimum tax (form FTB 3510)
+with no California alternative minimum tax for 2026. A Yes to any of them stops the California return; the federal
+return is still worked out. Nor does Taxi prepare form FTB 3800: the California return of someone under 24, not filing
+jointly, whose unearned income taxable by California, with California's changes such as interest from other states'
+bonds, is over $2,700 isn't worked out (over $2,700 on the federal return already stops that one, as Form 8615 isn't
+prepared). The Foster Youth Tax Credit's ages, 18 to 25 at the end of the year, count by the day before the birthday, as
+the California EITC's 18 does: born January 1, 2009, you are 18 at the end of 2026, and born January 1, 2001, 26 (a 2025
+return still counts them by the birthday). **Finish** says, where it could change your California earned income tax
+credit, when a W-2 shows wages in box 1 that its state boxes don't show as California wages (box 15 CA and box 16), which
+the California EITC doesn't count, and when a W-2's pension from a nonqualified plan (box 11) is on another state's line
+while another W-2 has your California wages, so FTB 3514 counts it as earned income; and from $500 of California tax due
+that is at least a tenth of your tax after credits (Form 540, line 48), it warns that the Franchise Tax Board may charge
+an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
+can bill you.
+
 In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's
 Form IT-201, Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's PA-40 for their residents, worked out with the
 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out yet, and Taxi prints on none of
@@ -739,11 +762,11 @@ rises. For 2026, the standard deduction is $8,750 ($17,500 filing jointly), each
 blind box $800 more, and the tax is 2% to 5.75%. A couple filing jointly gets a spouse tax adjustment of up to $259. A
 family at or under the poverty guideline can get a credit of $300 for each exemption, up to its tax, and a family with a
 federal earned income credit the refundable Virginia earned income credit, 20% of the federal one, whatever its income:
-it takes whichever is larger. Neither goes to a family that claims the age deduction, the 65 or older or blind
-exemptions or the subtractions for Virginia National Guard pay, military basic pay or the salary of a federal or state
-employee whose total salary from all employment is $15,000 or less, a spouse's separate return included, or to someone
-another taxpayer can claim, and a married couple gets the Virginia earned income credit or the low-income credit, not
-one of each. A married person's income-based age deduction counts both spouses' income, and their family has the spouse
+it takes whichever is larger. Neither goes to a family in which anyone claims the age deduction, the 65 or older or
+blind exemptions or the subtractions for Virginia National Guard pay, military basic pay or the salary of a federal or
+state employee whose total salary from all employment is $15,000 or less, on a spouse's separate return or a
+dependant's own return too, or to someone another taxpayer can claim, and a married couple gets the Virginia earned
+income credit or the low-income credit, not one of each. A married person's income-based age deduction counts both spouses' income, and their family has the spouse
 in it, whatever their filing status: the spouse's VAGI, which can be a loss, and the dependants the spouse claims.
 Virginia's return is due May 1.
 
@@ -758,7 +781,9 @@ earned income credit. Taxi doesn't prepare:
 - Virginia's Schedule CR credits, or its subtractions for military pay or retirement, National Guard pay or disability
   income;
 - the return of someone 65 or older or blind who could take a low-income credit instead, of a couple filing separately
-  at a low income or whose spouse has income Virginia subtracts, of someone filing separately whose spouse isn't in Taxi
+  at a low income when either of them has Virginia tax (or, if the spouse in Taxi didn't live in Virginia all year, when you
+  have Virginia tax or a federal earned income credit), or whose spouse has income Virginia subtracts, of someone filing
+  separately whose spouse isn't in Taxi
   when Virginia's age deduction or its low-income credit needs the spouse's income, of a married person filing federal
   head of household when the age deduction or the low-income credit needs the spouse's income, which Taxi doesn't add to
   a head of household return yet, or of someone whose federal return gives back refundable credits on Schedule 3-A while
@@ -775,8 +800,10 @@ The return says so, and isn't printed. Where Taxi doesn't read the spouse's Virg
 filing separately in Taxi who isn't a Virginia resident, or whose subtractions it doesn't work out), it asks whether the
 spouse claims, on their own return, the age deduction, an exemption for 65 or older or blind, the subtraction for
 Virginia National Guard pay, military basic pay or a federal or state employee's salary, or the low-income credit, when
-your return would get the Virginia earned income credit: a yes means no Virginia earned income credit. Taxi doesn't
-claim some of Virginia's deductions (such as foster care, long-term
+your return would get the Virginia earned income credit: a yes means no Virginia earned income credit. Where your
+return would get either credit, Taxi also asks whether someone claimed as a dependant on your return, or your spouse's,
+claims on their own Virginia return the age deduction, an exemption for 65 or older or blind, or one of those three
+subtractions: a yes means neither credit, on your spouse's separate return too. Taxi doesn't claim some of Virginia's deductions (such as foster care, long-term
 health care premiums, ABLEnow contributions or the $500 eligible educator deduction) or subtract a fund's dividends from
 Treasury securities, and it prepares a joint Virginia return for a joint federal one, though separate Virginia returns
 can cost less: Finish and the worksheet say so, before Virginia's 2026 forms are out too. With an ITIN instead of a

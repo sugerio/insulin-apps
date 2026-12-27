@@ -139,6 +139,12 @@ const sourceHint = z.strictObject({
 
 const sourceFormula = z.string().min(1);
 /**
+ * Where a form that writes its amounts unsigned (`negative: marked`) marks a negative one beside its line: a tick box
+ * of its layout filled (`fill`: Virginia's LOSS box, Pennsylvania's LOSS oval) or with a "-" written in it (`minus`:
+ * Ohio's sign box, "Place a '-' in the box if negative").
+ */
+const sourceNegativeMark = z.union([z.strictObject({ fill: z.string().min(1) }), z.strictObject({ minus: z.string().min(1) })]);
+/**
  * A form's field, by its row (or line code, or named place): an amount (a formula, or `value` with `when` and `zero`),
  * a whole number (`count`, with `digits` for the digits of a decimal written with their zeros, such as 075 of 0.075),
  * a tick (`tick`, a yes/no formula), a personal fact as text (`text`), the form's own words (`write`, such as the
@@ -149,7 +155,8 @@ const sourceField = z.union([
   sourceFormula,
   /**
    * `decimals`: a ratio rounded to that many decimals in a plain box, written as worked out (Form 1116's lines 3f and
-   * 19); with `fixed`, written with all of them, zeros included (IT-270's line 5: 1.0000).
+   * 19); with `fixed`, written with all of them, zeros included (IT-270's line 5: 1.0000). `negative`: where the form
+   * marks the amount when it is negative (sourceNegativeMark).
    */
   z.strictObject({
     value: sourceFormula,
@@ -157,6 +164,7 @@ const sourceField = z.union([
     zero: z.boolean().optional(),
     decimals: z.number().int().min(3).max(6).optional(),
     fixed: z.literal(true).optional(),
+    negative: sourceNegativeMark.optional(),
   }),
   z.strictObject({ count: sourceFormula, when: sourceFormula.optional(), digits: z.number().int().min(1).optional() }),
   z.strictObject({ tick: sourceFormula }),
@@ -201,6 +209,17 @@ const sourceForm = z.strictObject({
   layout: z.string().min(1).optional(),
   /** A form in whole dollars, its cents printed on it (California's): a whole amount is written without cents. */
   wholeDollars: z.literal(true).optional(),
+  /**
+   * How the form asks to be written in, whatever its agency's host (forms.ts amountStyleOf) gives: text in `capitals`
+   * ("Use UPPER CASE (CAPITAL) letters", PA-40); a tick as a filled oval (`ticks: oval`: "DO NOT … Use an X or check
+   * mark in an oval"), each tick box measured with its size; and its amounts unsigned (`negative: marked`), a negative
+   * one marked in its line's own box or oval (each field's `negative`), and refused on a line that has none. An amount
+   * whose place is a comb is written one digit per cell, right-aligned to its last cell, on a form in whole dollars
+   * that writes its amounts unsigned.
+   */
+  capitals: z.literal(true).optional(),
+  ticks: z.literal("oval").optional(),
+  negative: z.literal("marked").optional(),
   /**
    * Revenu Québec's forms, which Taxi lists for the person to copy by hand and never draws on (by-hand.ts): what each box
    * named in words asks for (`boxes`, by the field's name) and each column's heading (`columns`, by the n of
@@ -273,7 +292,10 @@ const sourceLayout = z.strictObject({
   text: z.record(z.string(), z.tuple([z.number().int().min(1), z.number(), z.number(), z.number()])).optional(),
   /** One character per cell: page, x, y, the cell width, and a fill-in form's comb's number of cells (its MaxLen). */
   combs: z.record(z.string(), z.tuple([z.number().int().min(1), z.number(), z.number(), z.number(), z.number().int().min(1).optional()])).optional(),
-  ticks: z.record(z.string(), z.tuple([z.number().int().min(1), z.number(), z.number()])).optional(),
+  /** A tick box's centre: page, x, y, and its width and height when measured (a fill-in form's checkbox). */
+  ticks: z
+    .record(z.string(), z.union([z.tuple([z.number().int().min(1), z.number(), z.number()]), z.tuple([z.number().int().min(1), z.number(), z.number(), z.number().positive(), z.number().positive()])]))
+    .optional(),
 });
 
 /**
@@ -812,6 +834,13 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
     const columns = layout!.columns?.[name] ?? fail(`Row ${name} has only one box (form-layout.yaml)`);
     return [page, columns[Number(column) - 1] ?? fail(`Row ${name} has ${columns.length} boxes, not ${column}`), y];
   };
+  // Revenu Québec's forms and their French versions are listed for the person to copy by hand, never drawn on as Taxi
+  // draws the others: how a form is written in is for a form Taxi draws on.
+  if (form.capitals || form.ticks || form.negative) {
+    if (form.french) fail("A form with a French version has no print settings (capitals, ticks, negative)");
+    if (form.byHand) fail("A form copied by hand has no print settings (capitals, ticks, negative)");
+  }
+  const ticks = placeTicks(form, layout!, fail);
   return {
     title: form.title,
     url: form.url,
@@ -820,6 +849,9 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
     applies: form.applies,
     ...(form.side === undefined ? {} : { side: form.side }),
     ...(form.wholeDollars ? { wholeDollars: true as const } : {}),
+    ...(form.capitals ? { capitals: true as const } : {}),
+    ...(form.ticks ? { ticks: form.ticks } : {}),
+    ...(form.negative ? { negative: form.negative } : {}),
     ...(form.byHand === undefined ? {} : { byHand: { boxes: form.byHand.boxes ?? {}, columns: form.byHand.columns ?? {} } }),
     fields: Object.entries(form.fields).map(([key, field]): CompiledRules["forms"][string]["fields"][number] => {
       const spec = typeof field === "string" ? { value: field } : field;
@@ -837,13 +869,11 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
         const [page, x, y, width] = layout!.text?.[key] ?? fail(`The form has no text box ${key} (form-layout.yaml)`);
         return { key, kind: "names", page, x, y, value: spec.names, width, ...(spec.when === undefined ? {} : { when: spec.when }) };
       }
-      if ("tick" in spec) {
-        const [page, x, y] = layout!.ticks?.[key] ?? fail(`The form has no tick box ${key} (form-layout.yaml)`);
-        return { key, kind: "tick", page, x, y, value: spec.tick };
-      }
+      if ("tick" in spec) return { key, kind: "tick", ...ticks.tick(key), value: spec.tick };
       const name = key.split("@")[0]!;
       if (layout!.printed?.includes(name)) fail(`Row ${key} already has an amount printed on the form`);
-      const comb = "count" in spec && !(key in layout!.rows) ? layout!.combs?.[key] : undefined;
+      // A count or an amount whose place is a comb (one-character cells, not a row) is written in its cells.
+      const comb = !(key in layout!.rows) ? layout!.combs?.[key] : undefined;
       const [page, x, y] = comb ?? box(key);
       if ("count" in spec) {
         // In a row of one-character boxes (FTB 3506's decimals), one digit per box, and never more digits than the
@@ -868,8 +898,17 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
       const plain = (layout!.plain ?? []).some((each) => each === key || each === name);
       const decimals = "decimals" in spec ? spec.decimals : undefined;
       const fixed = "fixed" in spec && spec.fixed === true;
+      // An amount in a comb (Virginia's nine cells before a printed ".00", Ohio's boxes) has one digit per cell: whole
+      // dollars, unsigned, and never more digits than its cells.
+      if (comb) {
+        const cells = comb[4] ?? fail(`Row ${key}'s comb has no number of cells, so its amount can't be placed in it`);
+        if (!form.wholeDollars) fail(`Row ${key} is a comb of ${cells} cells: the form must be in whole dollars (wholeDollars)`);
+        if (form.negative !== "marked") fail(`Row ${key} is a comb of ${cells} cells, so its amount is written unsigned: give the form negative: marked`);
+        if (decimals !== undefined) fail(`Row ${key} is a comb of ${cells} cells, for whole dollars: a ratio with ${decimals} decimals goes in a plain box`);
+      }
       if (fixed && decimals === undefined) fail(`Row ${key} is written with all its decimals (fixed), but has no decimals`);
       if (decimals !== undefined && !plain) fail(`Row ${key} has a cents line: a ratio with ${decimals} decimals goes in a plain box`);
+      const negative = "negative" in spec && spec.negative ? ticks.negative(key, spec.negative, page) : undefined;
       return {
         key,
         kind: "amount",
@@ -882,9 +921,11 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
         ...(plain ? { plain } : {}),
         ...(decimals === undefined ? {} : { decimals }),
         ...(fixed ? { fixed } : {}),
+        ...(comb ? { cell: comb[3], cells: comb[4]! } : {}),
+        ...(negative ? { negative } : {}),
       };
     }),
-    ...(form.dependants === undefined ? {} : { dependants: placeDependants(form.dependants, layout!, fail) }),
+    ...(form.dependants === undefined ? {} : { dependants: placeDependants(form.dependants, layout!, ticks, fail) }),
     ...(form.slips === undefined ? {} : { slips: placeSlips(form.slips, layout!, fail) }),
     tables: (form.tables ?? []).map((table) => ({
       brackets: table.brackets,
@@ -903,10 +944,38 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
   };
 }
 
+type CompiledField = CompiledRules["forms"][string]["fields"][number];
+
+/**
+ * A form's tick boxes as its settings place them: each one's centre, with its size on a form whose ticks are filled
+ * ovals (refused when the layout didn't measure one), and the box or oval a negative amount is marked in.
+ */
+function placeTicks(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sourceLayout>, fail: (message: string) => never) {
+  const at = (key: string) => layout.ticks?.[key] ?? fail(`The form has no tick box ${key} (form-layout.yaml)`);
+  const tick = (key: string): Pick<CompiledField, "page" | "x" | "y" | "width" | "height"> => {
+    const [page, x, y, width, height] = at(key);
+    if (form.ticks !== "oval") return { page, x, y };
+    if (width === undefined || height === undefined) fail(`Tick box ${key} has no size, so its oval can't be filled: measure the form with npm run form-layout`);
+    return { page, x, y, width, height };
+  };
+  const negative = (key: string, mark: z.infer<typeof sourceNegativeMark>, line: number): NonNullable<CompiledField["negative"]> => {
+    const place = "fill" in mark ? mark.fill : mark.minus;
+    if (form.negative !== "marked") fail(`Row ${key} marks a negative amount in ${place}, but the form writes its amounts with their sign: give the form negative: marked`);
+    const [page, x, y, width, height] = at(place);
+    // The box is beside its line: one on another page is the layout's mistake, not that line's box.
+    if (page !== line) fail(`Row ${key} is on page ${line}, but its box for a negative amount, ${place}, is on page ${page}`);
+    if ("minus" in mark) return { mark: "minus", page, x, y };
+    if (width === undefined || height === undefined) fail(`Row ${key}'s box for a negative amount, ${place}, has no size to fill: measure the form with npm run form-layout`);
+    return { mark: "fill", page, x, y, width, height };
+  };
+  return { tick, negative };
+}
+
 /** A table of dependants placed: each field once per column, at `<name>@<column>`. */
 function placeDependants(
   table: NonNullable<z.infer<typeof sourceForm>["dependants"]>,
   layout: z.infer<typeof sourceLayout>,
+  ticks: ReturnType<typeof placeTicks>,
   fail: (message: string) => never,
 ): NonNullable<CompiledRules["forms"][string]["dependants"]> {
   const fields: NonNullable<CompiledRules["forms"][string]["dependants"]>["fields"] = [];
@@ -924,8 +993,7 @@ function placeDependants(
         continue;
       }
       if ("tick" in spec) {
-        const [page, x, y] = layout.ticks?.[key] ?? fail(`The form has no tick box ${key} (form-layout.yaml)`);
-        fields.push({ key, column, kind: "tick", page, x, y, value: spec.tick, ...(spec.when === undefined ? {} : { when: spec.when }) });
+        fields.push({ key, column, kind: "tick", ...ticks.tick(key), value: spec.tick, ...(spec.when === undefined ? {} : { when: spec.when }) });
         continue;
       }
       const [page, x, y] = layout.rows[key] ?? fail(`The form has no row ${key} (form-layout.yaml)`);
@@ -938,7 +1006,8 @@ function placeDependants(
       fields.push({ key, column, kind: "amount", page, x, y, value: spec.value, ...(spec.when === undefined ? {} : { when: spec.when }), ...(zero ? { zero } : {}), ...(plain ? { plain } : {}) });
     }
   }
-  const more = table.more === undefined ? undefined : (layout.ticks?.[table.more] ?? fail(`The form has no tick box ${table.more} (form-layout.yaml)`));
+  const moreAt = table.more === undefined ? undefined : ticks.tick(table.more);
+  const more = moreAt && ([moreAt.page, moreAt.x, moreAt.y, ...(moreAt.width === undefined ? [] : [moreAt.width, moreAt.height!])] as [number, number, number] | [number, number, number, number, number]);
   // A statement's column gives a field of the table, worked out as in the table's first column: by that column's key.
   const statement = table.statement && {
     ...table.statement,

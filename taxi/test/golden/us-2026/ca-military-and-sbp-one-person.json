@@ -50,7 +50,10 @@
 "hasOtherInterest":false,
 "otherSchedule2Tax":false,
 "medicaidWaiverPayments":false,
-"inmateWages":false
+"inmateWages":false,
+"caJointCustody":false,
+"caSeniorHeadOfHousehold":false,
+"caPriorYearAmt":false
 }
 },
 "slips":[

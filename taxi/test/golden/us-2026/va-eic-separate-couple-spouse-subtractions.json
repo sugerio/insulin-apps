@@ -1,5 +1,5 @@
 {
-"about":"Virginia, married filing separately (Filing Status 3), both spouses' returns in this year: they lived apart the last 6 months of 2026, Gus with his daughter of 9 (not paying over half the cost of the home, so not head of household), Rae with $36,000 of wages and income Virginia subtracts (vaSubtractions), so her Virginia return is refused (R2). Gus: $28,000 of wages, the federal earned income credit $3,766 under the special rule for separated spouses; Virginia tax $742 (taxable $17,390); the family's VAGI before Rae's subtractions, $28,000 + $36,000 = $64,000, is far over the $27,320 guideline for 3. Rae's subtractions aren't worked out, and some (National Guard pay, military basic pay, a small federal or state salary: codes 28, 38, 39) bar the credits on both returns (Instructions p.26; Va. Code 58.1-339.8(D)). Gus says Rae claims one: no Virginia earned income credit (not $753); refund $800 - $742 = $58 (SUG-10581, Point 1, item (c))",
+"about":"Virginia, married filing separately (Filing Status 3), both spouses' returns in this year: they lived apart the last 6 months of 2026, Gus with his daughter of 9 (not paying over half the cost of the home, so not head of household), Rae with $36,000 of wages and income Virginia subtracts (vaSubtractions), so her Virginia return is refused (R2). Gus: $28,000 of wages, the federal earned income credit $3,766 under the special rule for separated spouses; Virginia tax $742 (taxable $17,390); the family's VAGI before Rae's subtractions, $28,000 + $36,000 = $64,000, is far over the $27,320 guideline for 3. Rae's subtractions aren't worked out, and some (National Guard pay, military basic pay, a small federal or state salary: codes 28, 38, 39) bar the credits on both returns (Instructions p.26; Va. Code 58.1-339.8(D)). Gus says Rae claims one: no Virginia earned income credit (not $753); refund $800 - $742 = $58, and Rae's refused return is barred too (SUG-10581, Point 1, item (c); SUG-10792)",
 "input":{
 "country":"us",
 "year":2026,
@@ -206,7 +206,7 @@
 "VA.separateCouple":"1",
 "VA.spouseAway":"0",
 "VA.spouseClaimsAsked":"0",
-"VA.barred":"0",
+"VA.barred":"1",
 "F760.1":"36000",
 "F760.4":"0",
 "F760.9":"36000",

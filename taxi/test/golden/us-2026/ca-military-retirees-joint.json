@@ -51,7 +51,9 @@
 "hasForeignAccounts":false,
 "foreignTrust":false,
 "hasOtherInterest":false,
-"otherSchedule2Tax":false
+"otherSchedule2Tax":false,
+"caSeniorHeadOfHousehold":false,
+"caPriorYearAmt":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -90,7 +92,8 @@
 "otherSchedule2Tax":false,
 "medicaidWaiverPayments":false,
 "inmateWages":false,
-"caPaidRent":false
+"caPaidRent":false,
+"caPriorYearAmt":false
 }
 },
 "slips":[

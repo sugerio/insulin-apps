@@ -329,17 +329,27 @@ interface FieldPlace {
  * is rounded to `decimals`, and written with all of them, zeros included, when `fixed`), a whole number (x is
  * where its box ends; with `digits`, written with that many digits, zeros included, even when it is zero; in a row of
  * one-character boxes of `cell` width, x is where they start, and a comb's `cells` are the most digits it holds), a tick
- * (x and y are the box's centre) and a personal fact as text (x is where it starts; a date's boxes have a cell width).
+ * (x and y are the box's centre, and its `width` and `height` the oval filled on a form whose ticks are ovals) and a
+ * personal fact as text (x is where it starts; a date's boxes have a cell width). An amount in a comb of `cells` of
+ * `cell` width from x is written one digit per cell, the last digit in the last cell; on a form that writes its
+ * amounts unsigned, `negative` is the box or oval that marks it when it is negative.
  * `names` writes, as text, the names of the return's dependants for whom its formula, worked out from each one's side,
  * is yes (Form 1040's entry space for a head of household's qualifying child who isn't a dependent).
  */
 export type FormField =
-  | (FieldPlace & { kind: "amount"; formula: Formula; text: string; zero: boolean; plain: boolean; decimals?: number; fixed?: true })
+  | (FieldPlace & { kind: "amount"; formula: Formula; text: string; zero: boolean; plain: boolean; decimals?: number; fixed?: true; cell?: number; cells?: number; negative?: NegativeMark })
   | (FieldPlace & { kind: "count"; formula: Formula; text: string; digits?: number; cell?: number; cells?: number })
-  | (FieldPlace & { kind: "tick"; formula: Formula; text: string })
+  | (FieldPlace & { kind: "tick"; formula: Formula; text: string; width?: number; height?: number })
   | (FieldPlace & { kind: "text"; fact: PersonalFact; width?: number; cell?: number })
   | (FieldPlace & { kind: "write"; text: string; width?: number })
   | (FieldPlace & { kind: "names"; formula: Formula; text: string; width?: number });
+
+/**
+ * Where a form that writes its amounts unsigned marks a negative one beside its line: a box or oval filled to its
+ * `width` and `height` (Virginia's LOSS box, Pennsylvania's LOSS oval), or a "-" written in a sign box (Ohio's),
+ * centred at x and y.
+ */
+export type NegativeMark = { mark: "fill"; page: number; x: number; y: number; width: number; height: number } | { mark: "minus"; page: number; x: number; y: number };
 
 /**
  * A field of a form's table of dependants, in the column (or row) of the table it is in: worked out for the dependant
@@ -350,7 +360,8 @@ export type FormField =
  */
 export type DependantField =
   | (FieldPlace & { column: number; kind: "amount"; formula: Formula; text: string; zero: boolean; plain: boolean })
-  | (FieldPlace & { column: number; kind: "count" | "tick"; formula: Formula; text: string })
+  | (FieldPlace & { column: number; kind: "count"; formula: Formula; text: string })
+  | (FieldPlace & { column: number; kind: "tick"; formula: Formula; text: string; width?: number; height?: number })
   | (FieldPlace & { column: number; kind: "text"; fact: DependantFact; width?: number; cell?: number })
   | (FieldPlace & { column: number; kind: "choice"; question: string; labels: Record<string, string>; width?: number });
 
@@ -370,7 +381,7 @@ export interface DependantTable {
   whichText: string;
   order?: { kind: "youngest" } | { kind: "highest"; formula: Formula; text: string };
   columns: number;
-  more?: { page: number; x: number; y: number };
+  more?: { page: number; x: number; y: number; width?: number; height?: number };
   fields: DependantField[];
   statement?: DependantStatement;
 }
@@ -456,6 +467,14 @@ export interface FormSpec extends FormVersion {
   side?: "spouse";
   /** Whole dollars, with the cents printed on the form (California's): a whole amount is written without them. */
   wholeDollars?: true;
+  /**
+   * How the form asks to be written in, whatever its agency's host gives (compile.ts sourceForm): text in capitals, a
+   * tick as a filled oval, and its amounts unsigned, a negative one marked in its line's own box or oval (`negative`
+   * of each amount field) and refused on a line that has none.
+   */
+  capitals?: true;
+  ticks?: "oval";
+  negative?: "marked";
   /**
    * Revenu Québec's forms (revenuquebec.ca) are never drawn on: the return lists what goes on each, for the person to copy
    * by hand onto the form (engine/by-hand.ts). What each box with a name instead of a line number asks for, and each
@@ -796,11 +815,17 @@ const compiledFieldSchema = z.strictObject({
   zero: z.boolean().optional(),
   plain: z.boolean().optional(),
   width: z.number().optional(),
+  /** A tick box's height, with its width, on a form whose ticks are filled ovals. */
+  height: z.number().optional(),
   cell: z.number().optional(),
   /** A count written with this many digits, zeros included. */
   digits: z.number().int().min(1).optional(),
-  /** A count in a comb: its number of cells (MaxLen). A value with more digits isn't written. */
+  /** A count or an amount in a comb: its number of cells (MaxLen). A value with more digits isn't written. */
   cells: z.number().int().min(1).optional(),
+  /** An amount on a form that writes its amounts unsigned: the box or oval that marks it when it is negative. */
+  negative: z
+    .strictObject({ mark: z.enum(["fill", "minus"]), page: z.number().int().min(1), x: z.number(), y: z.number(), width: z.number().optional(), height: z.number().optional() })
+    .optional(),
   /** An amount that is a ratio, written with this many decimals. */
   decimals: z.number().int().min(1).optional(),
   /** A ratio written with all its decimals, zeros included. */
@@ -943,6 +968,9 @@ export const compiledRulesSchema = z.strictObject({
       applies: z.string(),
       side: z.literal("spouse").optional(),
       wholeDollars: z.literal(true).optional(),
+      capitals: z.literal(true).optional(),
+      ticks: z.literal("oval").optional(),
+      negative: z.literal("marked").optional(),
       byHand: z
         .strictObject({
           boxes: z.record(z.string(), z.strictObject({ en: z.string(), fr: z.string() })),
@@ -956,7 +984,7 @@ export const compiledRulesSchema = z.strictObject({
           which: z.string(),
           order: z.union([z.literal("youngest"), z.strictObject({ highest: z.string() })]).optional(),
           columns: z.number().int().min(1),
-          more: z.tuple([z.number().int().min(1), z.number(), z.number()]).optional(),
+          more: z.union([z.tuple([z.number().int().min(1), z.number(), z.number()]), z.tuple([z.number().int().min(1), z.number(), z.number(), z.number(), z.number()])]).optional(),
           fields: z.array(compiledFieldSchema),
           statement: z
             .strictObject({
@@ -1125,6 +1153,14 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
     ...(field.when === undefined ? {} : { when: { formula: parse(where, field.when), text: field.when } }),
   });
   const sizeOf = (field: z.infer<typeof compiledFieldSchema>) => ({ ...(field.width === undefined ? {} : { width: field.width }), ...(field.cell === undefined ? {} : { cell: field.cell }) });
+  /** A tick box's size, on a form whose ticks are filled ovals. */
+  const tickSize = (field: z.infer<typeof compiledFieldSchema>) => (field.width === undefined || field.height === undefined ? {} : { width: field.width, height: field.height });
+  const negativeMark = (where: string, mark: NonNullable<z.infer<typeof compiledFieldSchema>["negative"]>): NegativeMark => {
+    const { page, x, y } = mark;
+    if (mark.mark === "minus") return { mark: "minus", page, x, y };
+    if (mark.width === undefined || mark.height === undefined) fail(where, "A box filled for a negative amount has a size");
+    return { mark: "fill", page, x, y, width: mark.width!, height: mark.height! };
+  };
   const lines = new Map<string, Line>();
   for (const [id, line] of Object.entries(compiled.lines)) {
     const formula = parse(`lines.${id}`, line.formula);
@@ -1333,6 +1369,9 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
           appliesText: form.applies,
           ...(form.side === undefined ? {} : { side: form.side }),
           ...(form.wholeDollars ? { wholeDollars: true as const } : {}),
+          ...(form.capitals ? { capitals: true as const } : {}),
+          ...(form.ticks ? { ticks: form.ticks } : {}),
+          ...(form.negative ? { negative: form.negative } : {}),
           ...(form.byHand === undefined
             ? {}
             : {
@@ -1361,6 +1400,9 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
                 plain: field.plain ?? false,
                 ...(field.decimals === undefined ? {} : { decimals: field.decimals }),
                 ...(field.fixed ? { fixed: true as const } : {}),
+                ...(field.cell === undefined ? {} : { cell: field.cell }),
+                ...(field.cells === undefined ? {} : { cells: field.cells }),
+                ...(field.negative === undefined ? {} : { negative: negativeMark(where, field.negative) }),
               };
             }
             if (field.kind === "count") {
@@ -1373,7 +1415,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
                 ...(field.cells === undefined ? {} : { cells: field.cells }),
               };
             }
-            return { ...place, kind: field.kind, ...formula };
+            return { ...place, kind: field.kind, ...formula, ...tickSize(field) };
           }),
           ...(form.dependants === undefined
             ? {}
@@ -1400,7 +1442,16 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
                         },
                       }),
                   columns: form.dependants.columns,
-                  ...(form.dependants.more === undefined ? {} : { more: { page: form.dependants.more[0], x: form.dependants.more[1], y: form.dependants.more[2] } }),
+                  ...(form.dependants.more === undefined
+                    ? {}
+                    : {
+                        more: {
+                          page: form.dependants.more[0],
+                          x: form.dependants.more[1],
+                          y: form.dependants.more[2],
+                          ...(form.dependants.more[3] === undefined ? {} : { width: form.dependants.more[3], height: form.dependants.more[4]! }),
+                        },
+                      }),
                   fields: form.dependants.fields.map((field): DependantField => {
                     const where = `${entry}.dependants.${field.key}`;
                     const column = field.column ?? fail(where, "A field of a table of dependants has a column");
@@ -1415,9 +1466,8 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
                     if (field.kind === "write") return fail(where, "A table of dependants writes their facts, not the form's words");
                     if (field.kind === "names") return fail(where, "A table of dependants writes each one's name in their column");
                     const formula = { formula: parse(where, field.value), text: field.value };
-                    return field.kind === "amount"
-                      ? { ...place, kind: "amount", ...formula, zero: field.zero ?? false, plain: field.plain ?? false }
-                      : { ...place, kind: field.kind, ...formula };
+                    if (field.kind === "amount") return { ...place, kind: "amount", ...formula, zero: field.zero ?? false, plain: field.plain ?? false };
+                    return field.kind === "tick" ? { ...place, kind: "tick", ...formula, ...tickSize(field) } : { ...place, kind: field.kind, ...formula };
                   }),
                 },
               }),

@@ -1,3 +1,4 @@
+import { PDFDict, PDFDocument, PDFName } from "pdf-lib";
 import { OPS, getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 // What a printed PDF draws, as pdfjs reads it: for checks a page's text can't make, such as the colour it is in.
@@ -42,6 +43,46 @@ export async function textsOf(bytes: ArrayBuffer | Uint8Array): Promise<PageText
     pages.push(items);
   }
   return pages;
+}
+
+/**
+ * Each page's lines as drawn: pdfjs reads a text drawn in runs of two fonts (Helvetica, and the fallback font for the
+ * characters it doesn't encode: forms-pdf.ts) as a text for each run, so the texts that follow each other on one
+ * baseline with no gap between them are joined, spaces included, into one: where the first starts, its size, and the
+ * width of them all. So is an accent drawn on its letter (forms-pdf.ts drawRuns): a text of no width over the one before.
+ * A line of spaces only is left out (a copy, as inkOf).
+ */
+export async function linesOf(bytes: ArrayBuffer | Uint8Array): Promise<PageText[][]> {
+  const doc = await getDocument({ data: new Uint8Array(bytes.slice(0)) }).promise;
+  const pages = [];
+  for (let page = 1; page <= doc.numPages; page += 1) {
+    const lines: PageText[] = [];
+    for (const item of (await (await doc.getPage(page)).getTextContent()).items) {
+      if (!("str" in item) || item.str === "") continue;
+      const text = { text: item.str, x: item.transform[4] as number, y: item.transform[5] as number, size: item.transform[3] as number, width: item.width };
+      const last = lines.at(-1);
+      const touching = last && Math.abs(last.y - text.y) < 0.01 && last.size === text.size && Math.abs(last.x + last.width - text.x) < 0.05;
+      const accent = last && text.width === 0 && Math.abs(last.y - text.y) < last.size && text.x > last.x - 0.05 && text.x < last.x + last.width + 0.05;
+      if (touching) {
+        last.text += text.text;
+        last.width = text.x + text.width - last.x;
+      } else if (accent) last.text += text.text;
+      else lines.push(text);
+    }
+    pages.push(lines.filter((line) => line.text.trim()));
+  }
+  return pages;
+}
+
+/** The fonts a PDF embeds or names, by their PostScript names (a subset's has a suffix: "NotoSans-Regular-1234"). */
+export async function fontsOf(bytes: ArrayBuffer | Uint8Array): Promise<string[]> {
+  const doc = await PDFDocument.load(new Uint8Array(bytes.slice(0)));
+  const names = doc.context
+    .enumerateIndirectObjects()
+    .flatMap(([, object]) => (object instanceof PDFDict && object.get(PDFName.of("Type"))?.toString() === "/Font" ? [object.get(PDFName.of("BaseFont"))?.toString() ?? ""] : []))
+    .filter((name) => name !== "")
+    .map((name) => name.replace(/^\//, ""));
+  return [...new Set(names)].sort();
 }
 
 /**

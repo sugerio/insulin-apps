@@ -16,12 +16,13 @@ import { compileForm, fillForm } from "../support/print-settings.ts";
 // draws on (Chengjun Yuan's decision of 2026-12-26 on SUG-10770): through the whole PDF path (returnPdf, buildReturnPdf),
 // its IRS forms are drawn and the state's form is listed after them, before the worksheet, which names the list. No US
 // state's forms are listed yet, so the state here is a synthetic North Carolina folder added to 2025's real rules, whose
-// IRS forms are out; its form, Form D-400T, its address and its amounts are invented.
+// IRS forms are out, and in 2026 put in the place of the real one (rules/us/2026/states/nc/, whose forms aren't out);
+// its form, Form D-400T, its address and its amounts are invented.
 
 const NC_FORM = "https://www.ncdor.gov/test-d-400t/open";
 const NOTES = ['Leave out page 1, "Do Not Include This Page".', "Don't mix the web-fill and handwritten versions of a form."];
 
-/** A year's US rules, with a North Carolina folder whose return is Form D-400T, listed. */
+/** A year's US rules, with a North Carolina folder whose return is Form D-400T, listed, in place of the year's own. */
 function withNorthCarolina(year = 2025) {
   const chain = readChain(`us-${year}`);
   const last = chain.at(-1)!;
@@ -76,7 +77,8 @@ function withNorthCarolina(year = 2025) {
       },
     },
   };
-  return loadRuleSet(compileRules([...chain.slice(0, -1), { ...last, files: [...last.files, folder] }], () => "test"));
+  const own = `${last.dir}/states/nc/`;
+  return loadRuleSet(compileRules([...chain.slice(0, -1), { ...last, files: [...last.files.filter((file) => !file.path.startsWith(own)), folder] }], () => "test"));
 }
 
 /** A golden case's person, living in North Carolina. */

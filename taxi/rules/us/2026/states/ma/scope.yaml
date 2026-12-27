@@ -1,0 +1,100 @@
+# What Taxi's 2026 Form 1 refuses (SUG-9737 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
+# Massachusetts's own. Each says which form or credit Taxi doesn't prepare, and stops the printing. The tax (Form 1,
+# line 28) adds MASCOPE.return; two sit on the one line they are about, so the figures Taxi can work out still show:
+# MASCOPE.gifts on Schedule Y line 9c, and MASCOPE.circuitBreaker on Schedule CB lines 17 and 21. Hints and the golden
+# cases leave them at 0 (test/engine/golden.test.ts, ALWAYS_ZERO).
+lines:
+  MASCOPE.return:
+    label: Situations Taxi's Massachusetts return doesn't handle
+    formula: >-
+      if(line.MA.files == 1, line.ST.scope + line.MASCOPE.w2 + line.MASCOPE.pension + line.MASCOPE.coverage
+      + line.MASCOPE.surtax + line.MASCOPE.spouse + line.MASCOPE.other, 0)
+  MASCOPE.w2:
+    label: A Form W-2 without Massachusetts wages (box 16), or with less in box 16 than in box 1
+    # A W-2 with no box 16, or wages with box 16 at 0 on every W-2; or wages on a W-2 for no state, or for a state
+    # without an income tax. Another state's wages or tax are ST.scopeOtherState's, and spouses filing jointly from two
+    # states ST.scopeSpouse's (this line is 0 then), which say so alone. Then, W-2 by W-2 (each Massachusetts W-2's box 1
+    # over the smaller of its boxes 1 and 16), a box 16 below box 1, whether entered so by mistake, which would drop
+    # wages from line 3, or printed so for a reimbursement Massachusetts doesn't tax in 2026 (tax check SUG-11160, Q4).
+    formula: >-
+      if(line.US.joint == 1 and spouse.person.province != person.province, 0,
+      if(count(W2.box1) > count(W2.box16) or (sum(W2.box1) > 0 and sum(W2.box16) == 0)
+      or (sum(W2.box1) > sumWhere(W2.box1, W2.box15, "MA") and line.ST.ownOtherStateWages + line.ST.ownOtherStateTax == 0),
+      unsupported("A Form W-2 shows wages in box 1 but no Massachusetts wages in box 16. Form 1 line 3 takes the wages Massachusetts taxes from box 16, which can differ from box 1: enter box 16 at Confirm, or ask your employer for it"),
+      if(sumMinWhere(W2.box1, W2.box16, W2.box15, "MA") < sumWhere(W2.box1, W2.box15, "MA"),
+      unsupported("A Massachusetts Form W-2 shows less in box 16 (Massachusetts wages) than in box 1. Form 1 line 3 takes the wages Massachusetts taxes from box 16: check box 16 against the form at Confirm. If it is right as printed, because your employer left a bicycle commuting or moving expense reimbursement out of your Massachusetts wages, Taxi doesn't prepare this return yet"), 0))
+      + if(line.MA.joint == 1, if(count(spouse.W2.box1) > count(spouse.W2.box16) or (sum(spouse.W2.box1) > 0 and sum(spouse.W2.box16) == 0)
+      or (sum(spouse.W2.box1) > sumWhere(spouse.W2.box1, spouse.W2.box15, "MA") and spouse.line.ST.ownOtherStateWages + spouse.line.ST.ownOtherStateTax == 0),
+      unsupported("A Form W-2 of your spouse's shows wages in box 1 but no Massachusetts wages in box 16. Form 1 line 3 takes the wages Massachusetts taxes from box 16, which can differ from box 1: enter box 16 at Confirm, or ask the employer for it"),
+      if(sumMinWhere(spouse.W2.box1, spouse.W2.box16, spouse.W2.box15, "MA") < sumWhere(spouse.W2.box1, spouse.W2.box15, "MA"),
+      unsupported("A Massachusetts Form W-2 of your spouse's shows less in box 16 (Massachusetts wages) than in box 1. Form 1 line 3 takes the wages Massachusetts taxes from box 16: check box 16 against the form at Confirm. If it is right as printed, because the employer left a bicycle commuting or moving expense reimbursement out of your spouse's Massachusetts wages, Taxi doesn't prepare this return yet"), 0)), 0))
+    source: >-
+      Instructions (draft 2026), p. 10, line 3, and p. 8, Frequent Errors: the total state wages, box 16; M.G.L. c. 62
+      §1(c) (the Code of January 1, 2024) and TIR 26-4: Massachusetts doesn't follow P.L. 119-21 secs. 70112 and 70113,
+      so a qualified bicycle commuting or moving expense reimbursement is out of its wages in 2026 (TIR 25-9; the
+      Department of Revenue's Employee Fringe Benefits page)
+  MASCOPE.pension:
+    label: A pension from another state's retirement system, or from a plan paid into with contributions Massachusetts taxed
+    formula: >-
+      if(line.US.ownPensionTaxable > 0, if(answer.maPensionOther,
+      unsupported("A pension from another state's or its cities' or towns' retirement system, or a plan you paid into with contributions Massachusetts taxed, changes the amount Massachusetts taxes (Form 1 line 4, Schedule Y line 13), which Taxi doesn't work out yet"), 0), 0)
+      + if(line.MA.joint == 1, if(spouse.line.US.ownPensionTaxable > 0, if(spouse.answer.maPensionOther,
+      unsupported("A pension of your spouse's from another state's or its cities' or towns' retirement system, or a plan they paid into with contributions Massachusetts taxed, changes the amount Massachusetts taxes (Form 1 line 4, Schedule Y line 13), which Taxi doesn't work out yet"), 0), 0), 0)
+    source: "Instructions (draft 2026), p. 10, line 4, \"What pensions are exempt?\", and p. 22, Schedule Y line 13"
+  MASCOPE.coverage:
+    label: Health coverage that wasn't Massachusetts's minimum creditable coverage all year (the Schedule HC penalty)
+    # Asked of each adult under the mandate: it starts the third month after an 18th birthday, so of someone 19 or older
+    # at the end of the year, or 18 with a birthday before October (Schedule HC instructions (2025), p. HC-2).
+    formula: >-
+      if(person.age >= 19 or (person.age == 18 and person.birthMonth < 10), if(answer.maCoverage == "partYear" or answer.maCoverage == "none",
+      unsupported("You didn't have health insurance that met Massachusetts's minimum creditable coverage all of {year}. Whether you owe the penalty depends on Schedule HC's income, affordability and exemption tests, which Taxi doesn't work out yet"), 0), 0)
+      + if(line.MA.joint == 1, if(spouse.person.age >= 19 or (spouse.person.age == 18 and spouse.person.birthMonth < 10),
+      if(spouse.answer.maCoverage == "partYear" or spouse.answer.maCoverage == "none",
+      unsupported("Your spouse didn't have health insurance that met Massachusetts's minimum creditable coverage all of {year}. Whether you owe the penalty depends on Schedule HC's income, affordability and exemption tests, which Taxi doesn't work out yet"), 0), 0), 0)
+    source: "Instructions (draft 2026), p. 19, and Schedule HC (draft 2026), lines 3 to 12"
+  MASCOPE.surtax:
+    label: A return with the 4% surtax, which the Department of Revenue requires to be filed electronically
+    # Taxi Lead on SUG-9737 Q3: refused, its figures still shown.
+    formula: >-
+      if(line.MAS.6 > 0,
+      unsupported("Your Massachusetts taxable income is over ${param.maSurtaxThreshold}, so the {param.maSurtaxRate%} surtax applies (Schedule 4% Surtax), and the Department of Revenue requires a return with the surtax to be filed, and its tax paid, electronically. Taxi prints returns to mail, so it doesn't prepare this one"), 0)
+    # Line 6, not line 7: taxable income $1 to $12 over the threshold is subject to the surtax though line 7 rounds to $0.
+    source: >-
+      M.G.L. c. 62 §4(d): taxable income that "exceeds" the threshold; the Department of Revenue's surtax page, "Forms &
+      Electronic Filing Requirements": "All taxpayers subject to the 4% surtax must file their returns and make all
+      payments electronically"
+  MASCOPE.spouse:
+    label: A separate return whose spouse's federal income Form 1 needs, when the spouse's return isn't prepared here
+    # Form 1 lines a and b, and Schedule HC line 2, add the spouse's federal income and AGI on a separate return of
+    # spouses who lived together (Instructions (draft 2026), pp. 8 and 9; Schedule HC instructions (2025), lines 1c and
+    # 2), which Taxi has only when both returns are prepared together.
+    formula: >-
+      if(line.MA.separate == 1 and not family.partnerInYear, if(answer.livedApartAllYear, 0,
+      unsupported("You file separately and lived with your spouse during {year}: Schedule HC (line 2) adds your spouse's federal AGI to yours, and Form 1 (lines a and b) your spouse's federal income and AGI if you lived together in the last 6 months of {year}, which Taxi has only when it prepares both returns together. Add your spouse to this year to prepare both")), 0)
+    source: "Instructions (draft 2026), pp. 8 and 9, lines a and b; Schedule HC instructions (2025), line 2"
+  MASCOPE.other:
+    label: Massachusetts items Taxi's Form 1 doesn't cover
+    formula: >-
+      if(answer.maOtherItems,
+      unsupported("Taxi's Massachusetts return doesn't cover the items you said apply: credits on Schedule CMS (such as the lead paint, septic system or solar and wind credits), the Child and Family Tax Credit for a spouse who can't care for themselves, the college tuition or undergraduate student loan interest deduction, adoption agency fees, the organ donation deduction, or income excluded for a disabled firefighter or police officer or under a tax treaty"), 0)
+    source: "Instructions (draft 2026), pp. 3, 6, 9, 17 and 21 to 23, and pp. 33 to 36 (Schedule CMS)"
+  MASCOPE.gifts:
+    label: Gifts to charity over 50% of federal AGI (Schedule Y line 9c)
+    # Taxi Lead on SUG-9737 Q1: the Code of January 1, 2024 limits 2026's gifts to 50% of the contribution base (federal
+    # AGI), unrounded, and carries the rest over; up to it, every gift federal Schedule A line 14 deducts is deducted.
+    formula: >-
+      if(line.MA.files == 1 and line.SA.14 > max(0, line.F1040.11a) * param.maGiftLimit,
+      unsupported("Your gifts to charity are more than {param.maGiftLimit%} of your federal AGI. Massachusetts deducts them (Schedule Y line 9c) under the Internal Revenue Code as it was on January 1, 2024, whose 60% limit for cash gifts covers only years before 2026, so in {year} they are limited to {param.maGiftLimit%} of AGI and the rest carries over, which Taxi doesn't work out yet"), 0)
+    source: >-
+      M.G.L. c. 62 §3(B)(a)(13), §1(c); 26 U.S.C. 170(b)(1)(A), (B) and (G)(i) (2023 edition, the Code as amended on
+      January 1, 2024)
+  MASCOPE.circuitBreaker:
+    label: A circuit breaker credit for part of a building or of the land, or for more than one home in the year
+    # Taxi Lead on SUG-9737 Q4: one principal residence. A homeowner's share of a multi-family or mixed-use building or of
+    # more than an acre (Schedule CB, line 1 and the line 10 worksheet), and a move within Massachusetts (Schedule CB:
+    # "separate computations for each residence"), are refused; Schedule CB lines 17 and 21 read this line, the tax not.
+    formula: >-
+      if(line.MA.cb == 1, if((answer.maHome == "own" and answer.maCbComplex) or answer.maCbMoved,
+      unsupported("Taxi doesn't work out the senior circuit breaker credit (Schedule CB) yet when it needs your share of the real estate tax on a multi-family or mixed-use building or on more than one acre, or a separate computation for each home you lived in during {year}, as after a move within Massachusetts"), 0), 0)
+    source: "Schedule CB (draft 2026), line 1, the line 10 worksheet and p. 3; Instructions (draft 2026), pp. 31 and 32"

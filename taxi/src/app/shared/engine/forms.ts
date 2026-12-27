@@ -2,7 +2,7 @@ import { Dec } from "./decimal.ts";
 import { EngineError } from "./errors.ts";
 import type { EngineInput, Evaluation } from "./evaluate.ts";
 import type { Formula } from "./formula.ts";
-import { formIn, type DependantFact, type DependantField, type DependantTable, type DigitCells, type FormLanguage, type FormSpec, type NegativeMark, type PersonalFact, type RuleSet, type SlipTable } from "./rules.ts";
+import { FACT_LENGTHS, formIn, type DependantFact, type DependantField, type DependantTable, type DigitCells, type FormLanguage, type FormSpec, type NegativeMark, type PersonalFact, type RuleSet, type SlipTable } from "./rules.ts";
 
 // What a return puts on each official form (forms.yaml), and where: the amounts and counts worked out by the same engine
 // as the return's lines, ticks from yes/no formulas, the name, birth date and province from the person's facts, and a
@@ -88,6 +88,23 @@ export function splitName(name: string): { first: string; last: string } {
   return { first: words.slice(0, -1).join(" "), last: words.at(-1)! };
 }
 
+/** A generational suffix written after a last name ("Jr.", "III"): not part of it. */
+const SUFFIX = /^(jr|sr|ii|iii|iv)\.?$/i;
+
+/**
+ * The first four letters of a name's last name, in capitals, as Virginia's Form 760 asks for them beside each Social
+ * Security number: the last word but a suffix after it ("Sam Lee Jr." is LEE), its letters only, past a hyphen or an
+ * apostrophe ("O'Neil" is ONEI), and fewer when it has fewer; null with no last name. A last name of several words is
+ * taken by its last word, as splitName takes it.
+ */
+export function lastNameLetters(name: string): string | null {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  while (words.length > 2 && SUFFIX.test(words.at(-1)!)) words.pop();
+  if (words.length <= 1) return null;
+  const letters = [...words.at(-1)!.toLocaleUpperCase("en-US")].filter((char) => /\p{L}/u.test(char));
+  return letters.slice(0, FACT_LENGTHS.lastNameLetters).join("") || null;
+}
+
 /**
  * The personal facts for a person's forms, from the engine's input. The spouse's name and birth date come from the
  * input when their return is prepared here too; otherwise the caller gives them (the spouse in the profile), or they stay
@@ -115,6 +132,8 @@ export function personalFacts(
     // A joint return is in both spouses' names, the person preparing's first.
     returnNames: options.joint && spouse ? `${person.name.trim()} and ${spouse.trim()}` : person.name.trim() || null,
     name: person.name.trim() || null,
+    lastNameLetters: lastNameLetters(person.name),
+    spouseLastNameLetters: spouse === null ? null : lastNameLetters(spouse),
   };
 }
 
@@ -295,6 +314,7 @@ const SPOUSE_FACT: Partial<Record<PersonalFact, PersonalFact>> = {
   firstName: "spouseFirstName",
   lastName: "spouseLastName",
   birthDate: "spouseBirthDate",
+  lastNameLetters: "spouseLastNameLetters",
 };
 
 /** What a field of a table of dependants writes for one of them: text, a tick, a count or an amount, or nothing. */

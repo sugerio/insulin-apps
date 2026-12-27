@@ -3,7 +3,7 @@ import { Dec } from "./decimal.ts";
 import { RuleError } from "./errors.ts";
 import { percentToDecimal } from "./formula.ts";
 import { byHandKey } from "./by-hand.ts";
-import { DEPENDANT_FACTS, HINT_KINDS, MODULES, PERSONAL_FACTS, isRevenuQuebec, loadRuleSet, type CompiledRules } from "./rules.ts";
+import { DEPENDANT_FACTS, FACT_LENGTHS, HINT_KINDS, MODULES, PERSONAL_FACTS, isRevenuQuebec, loadRuleSet, type CompiledRules } from "./rules.ts";
 import { assembleRules, formNotOut, type StatePart } from "./stored.ts";
 
 // Compiles a year's rule files into the JSON the app imports. A year is a folder of YAML files: `year.yaml` names the
@@ -865,7 +865,12 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
       if ("text" in spec) {
         const place = layout!.text?.[key] ?? layout!.combs?.[key] ?? fail(`The form has no text box or date boxes ${key} (form-layout.yaml)`);
         const [page, x, y, size, cells] = place;
-        if (cells !== undefined) fail(`${key} is a comb of ${cells} cells, for a count's digits: text isn't written in it`);
+        // A comb with a number of cells takes only text that is never longer than them, one character per cell (the
+        // first four letters of a last name, FACT_LENGTHS).
+        if (cells !== undefined) {
+          const most = FACT_LENGTHS[spec.text] ?? fail(`${key} is a comb of ${cells} cells, for a count's digits: text isn't written in it`);
+          if (most > cells) fail(`${key} is a comb of ${cells} cells, and ${spec.text} has up to ${most} characters: it needs a comb of ${most} cells or more`);
+        }
         return { key, kind: "text", page, x, y, value: spec.text, ...(key in (layout!.text ?? {}) ? { width: size } : { cell: size }), ...(spec.when === undefined ? {} : { when: spec.when }) };
       }
       if ("write" in spec) {

@@ -10,8 +10,9 @@ questions:
     ask: Of your tax-exempt interest (Form 1099-INT, box 8, and Form 1099-DIV, box 12), the part Colorado doesn't tax
     help: >-
       The interest from bonds of Colorado or its cities, counties and districts issued after April 1980, or of Puerto
-      Rico, Guam, the U.S. Virgin Islands or the Northern Mariana Islands. Colorado taxes the rest, from other states'
-      bonds (DR 0104, line 9). Enter 0 if none of it is.
+      Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands or American Samoa (bonds issued after October 16,
+      2004, and its industrial development bonds). Colorado taxes the rest, from other states' bonds (DR 0104, line 9).
+      Enter 0 if none of it is.
   coCollegeInvest:
     type: money
     module: deductions

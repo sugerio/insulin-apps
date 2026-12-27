@@ -133,7 +133,11 @@ lines:
       - if(line.US.ownExemptInterest > 0, min(answer.coBondInterest, line.US.ownExemptInterest), 0)
       - if(line.CO.joint == 1, if(spouse.line.US.ownExemptInterest > 0,
       min(spouse.answer.coBondInterest, spouse.line.US.ownExemptInterest), 0), 0)), 0), 0)
-    source: "[B104] p. 10, line 9; [Guide] p. 6: interest on bonds of any state or its political subdivisions, except Colorado's"
+    source: >-
+      [B104] p. 10, line 9; [Guide] p. 6: interest on bonds of any state or its political subdivisions, except Colorado's;
+      not the bonds of Puerto Rico, Guam, the U.S. Virgin Islands or the Northern Mariana Islands (48 USC 745, 1423a,
+      1403; Covenant 607(a)), nor American Samoa's issued after October 16, 2004, or its industrial development bonds
+      (48 USC 1670(b); Pub. L. 108-326, sec. 2)
   CO104.10:
     label: Federal taxable income with Colorado's additions
     formula: "line.CO104.1 + line.CO104.2 + line.CO104.3 + line.CO104.4 + line.CO104.5 + line.CO104.8 + line.CO104.9"
@@ -172,7 +176,7 @@ lines:
     label: "DR 0104AD, line 3: your taxable social security subtracted"
     formula: >-
       if(person.age >= param.coPensionAge65, line.COSS.share1, if(person.age >= param.coPensionAge,
-      if(line.F1040.11a <= line.CO.socialSecurityAgi, line.COSS.share1, min(line.COSS.share1, param.coPensionLimit)), 0))
+      if(round(line.F1040.11a, 0) <= line.CO.socialSecurityAgi, line.COSS.share1, min(line.COSS.share1, param.coPensionLimit)), 0))
     source: >-
       C.R.S. 39-22-104(4)(f)(III)(A), (B) ([HB24-1142]); [B104] pp. 18-19: 65 or older at the end of the year, all of it;
       55 to 64, all of it at AGI of $75,000 or less ($95,000 filing jointly), otherwise up to $20,000
@@ -194,7 +198,7 @@ lines:
     label: "DR 0104AD, line 5: your spouse's taxable social security subtracted"
     formula: >-
       if(line.CO.joint == 0, 0, if(spouse.person.age >= param.coPensionAge65, line.COSS.share2, if(spouse.person.age >= param.coPensionAge,
-      if(line.F1040.11a <= line.CO.socialSecurityAgi, line.COSS.share2, min(line.COSS.share2, param.coPensionLimit)), 0)))
+      if(round(line.F1040.11a, 0) <= line.CO.socialSecurityAgi, line.COSS.share2, min(line.COSS.share2, param.coPensionLimit)), 0)))
     source: "C.R.S. 39-22-104(4)(f)(III)(A), (B); [B104] pp. 18-19, as line 3"
   COAD.6:
     label: "DR 0104AD, line 6: your spouse's pensions, annuities and IRA distributions subtracted"

@@ -280,6 +280,41 @@ describe("Colorado's 2026 return (Form DR 0104)", () => {
     expect(custodial.family.dependants.map((each) => theirs.line(each.id, "DEP.releasedAway").value?.toString() === "1" ? theirs.line(each.id, "DEP.coCtcChild").value?.toString() : "0")).not.toContain("1");
   });
 
+  it("tests the social security subtraction's AGI as DR 0104 line 34 enters it, in whole dollars, for each spouse", () => {
+    // 63, $40,000 of social security and a $44,540.70 pension: AGI $75,000.30, which line 34 enters as $75,000, so all
+    // $30,460 of the taxable benefits is subtracted, not $20,000 ([B104] pp. 18-19; SUG-11252 N1).
+    const retiree = golden("co-social-security-63-under-75000");
+    retiree.slips = retiree.slips.map((slip) => (slip.type === "R" ? { ...slip, boxes: { ...slip.boxes, "1": "44540.70", "2A": "44540.70", "16": "44540.70" } } : slip));
+    const older = new Evaluation(rules, retiree);
+    expect(older.line("p1", "F1040.11a").value?.toString()).toBe("75000.3");
+    expect(older.line("p1", "COAD.3").value?.toString()).toBe("30460");
+    expect(older.line("p1", "CO104.13").value?.toString()).toBe("1252");
+    // Filing jointly, a spouse of 63 with $30,000 of the couple's $54,000 of benefits: at AGI $95,000.30 all of their
+    // $21,712 share of the taxable benefits is subtracted; at $95,000.61, which line 34 enters as $95,001, $20,000.
+    const couple = (pension: string) => {
+      const input = golden("co-retirees-joint");
+      input.people = input.people.map((each) => (each.id === "p2" ? { ...each, birthDate: "1963-06-01" } : each));
+      input.slips = input.slips.map((slip) =>
+        slip.id === "p2-ssa-0" ? { ...slip, boxes: { ...slip.boxes, "5": "30000" } } : slip.id === "p1-r-0" ? { ...slip, boxes: { ...slip.boxes, "1": pension, "2A": pension, "16": pension } } : slip,
+      );
+      return new Evaluation(rules, input);
+    };
+    const under = couple("35919.08");
+    expect(under.line("p1", "F1040.11a").value?.toString()).toBe("95000.3");
+    expect(under.line("p1", "COAD.5").value?.toString()).toBe("21712");
+    const over = couple("35919.25");
+    expect(over.line("p1", "F1040.11a").value?.toString()).toBe("95000.61");
+    expect(over.line("p1", "COAD.5").value?.toString()).toBe("20000");
+  });
+
+  it("asks for American Samoa's bonds issued after October 16, 2004, and its industrial development bonds, among those Colorado doesn't tax", () => {
+    // 48 USC 1670(b), as Pub. L. 108-326 rewrote it, bars any state from taxing them (SUG-10842, SUG-10843 sec. 5).
+    expect(rules.questions.get("coBondInterest")!.help).toContain(
+      "or of Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands or American Samoa (bonds issued after October 16, 2004, and its industrial development bonds). Colorado taxes the rest",
+    );
+    expect(rules.lines.get("CO104.9")!.source).toContain("48 USC 1670(b)");
+  });
+
   it("names Form DR 0104 by the Colorado Department of Revenue while it isn't out", () => {
     const evaluation = new Evaluation(rules, golden("co-single-wages-interest"));
     expect(formsNotOut(rules, evaluation, "p1")).toContainEqual({ agency: "Colorado Department of Revenue", forms: ["Form DR 0104"] });

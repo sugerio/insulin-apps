@@ -71,6 +71,8 @@ export interface Measured {
    * edge, the baseline, and the cell width; a fill-in form's comb also has its number of cells (its MaxLen).
    */
   combs?: Record<string, [page: number, x: number, y: number, cell: number, cells?: number]>;
+  /** An amount one digit per box, each box measured: page, the baseline, each dollar box's centre and each cents box's. */
+  digitCells?: Record<string, [page: number, y: number, dollars: number[], cents: number[]]>;
   /** The centre of a tick box, and its width and height when the form's entry asks for them (an oval filled to it). */
   ticks?: Record<string, Point | [page: number, x: number, y: number, width: number, height: number]>;
 }

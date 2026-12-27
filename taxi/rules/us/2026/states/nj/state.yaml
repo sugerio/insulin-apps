@@ -82,7 +82,8 @@ states:
       - line: NJ.saleRows
         text: >-
           New Jersey: on Schedule NJ-DOP, line 1, list each sale from your federal Schedule D (Form 8949), with its gain
-          or loss in column f; Taxi printed lines 2 and 4. Leave out sales of U.S., New Jersey or U.S. territory bonds.
+          or loss in column f; Taxi printed lines 2 and 4. Leave out sales of U.S., New Jersey or U.S. territory
+          bonds, and of shares of a New Jersey qualified investment fund.
       # Line 5's ovals ask which of the two years before the spouse died; the federal answers say only that it was one of
       # them (spouseDiedIn2023Or2024, which 2026 asks as 2024 or 2025).
       - line: US.qss

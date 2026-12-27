@@ -122,10 +122,11 @@ lines:
     formula: "if(line.NJ.files == 1 and sum(INT.box8) > 0, min(answer.njExemptInterestNJ, sum(INT.box8)), 0)"
     source: >-
       [I-26] p.10, line 16a: interest on obligations of states and their political subdivisions, other than New Jersey, is
-      taxable; [GIT-5] pp.6-7, Federal Securities: Guam, Puerto Rico and the Virgin Islands exempt (E); 48 USC 745 (Puerto
-      Rico), 1423a (Guam), 1403 (the U.S. Virgin Islands), 1670(b) (American Samoa: its bonds issued after October 16, 2004,
-      Pub. L. 108-326; before then, its industrial development bonds) and the Covenant with the Northern Mariana Islands
-      607(a): exempt from taxation by any State
+      taxable; N.J.S.A. 54A:6-14(2): gross income doesn't include interest on obligations statutorily free from State
+      taxation under the laws of the United States; [GIT-5] pp.6-7, Federal Securities: Guam, Puerto Rico and the Virgin
+      Islands exempt (E); 48 USC 745 (Puerto Rico), 1423a (Guam), 1403 (the U.S. Virgin Islands), 1670(b) (American Samoa:
+      its bonds issued after October 16, 2004, Pub. L. 108-326; before then, its industrial development bonds) and the
+      Covenant with the Northern Mariana Islands 607(a): exempt from taxation by any State
   NJ.ownExemptDividends:
     label: This person's dividends (Form 1099-DIV, boxes 1a and 12) New Jersey doesn't tax
     formula: >-
@@ -133,13 +134,15 @@ lines:
       min(answer.njExemptDividends, sum(DIV.box1A) + sum(DIV.box12)), 0)
     source: >-
       [GIT-5] p.3, Mutual Funds: distributions of a New Jersey qualified investment fund from its exempt obligations, and
-      those attributed to interest on federal obligations, are not taxable
+      those attributed to interest on federal obligations, are not taxable; N.J.S.A. 54A:6-14.1 and 54A:5-1(f): a
+      qualified investment fund's distributions attributable to obligations described in 54A:6-14, the territories'
+      included
   NJ.own16a:
     label: This person's taxable interest (Forms 1099-INT, boxes 1 and 8, less New Jersey's and the U.S. territories' obligations)
     formula: "sum(INT.box1) + line.US.ownCanadianInterest + sum(INT.box8) - line.NJ.ownExemptInterest"
     source: >-
       [I-26] p.10, line 16a: other states' obligations are taxable; p.8, exempt: interest from direct federal obligations
-      (Form 1099-INT, box 3); the territories' obligations, as NJ.ownExemptInterest
+      (Form 1099-INT, box 3); the territories' obligations, as NJ.ownExemptInterest (N.J.S.A. 54A:6-14(2))
   NJ.own16b:
     label: This person's interest and dividends New Jersey doesn't tax (line 16b)
     formula: "sum(INT.box3) + line.NJ.ownExemptInterest + line.NJ.ownExemptDividends"
@@ -253,7 +256,11 @@ lines:
   NJDOP.2:
     label: "Schedule NJ-DOP, line 2: capital gain distributions (Forms 1099-DIV, box 2a)"
     formula: "round(sum(DIV.box2A) + if(line.NJ.joint == 1, sum(spouse.DIV.box2A), 0), 0)"
-    source: "[I-26] p.11, line 17: \"Capital Gains Distributions. Do not report ... on this line. Report this income on line 2, Schedule NJ-DOP\""
+    source: >-
+      [I-26] p.11, line 17: "Capital Gains Distributions. Do not report ... on this line. Report this income on line 2,
+      Schedule NJ-DOP"; p.12, Schedule NJ-DOP, line 2: "Do not include capital gains from a New Jersey Qualified Investment
+      Fund that are attributable to qualified exempt obligations or gains from mutual funds to the extent attributable to
+      federal obligations": such distributions are refused (NJSCOPE.other), so the line takes all of box 2a
   NJDOP.4:
     label: "Schedule NJ-DOP, line 4: net gains (lines 1 to 3; a loss is no entry)"
     formula: "max(0, line.NJDOP.1 + line.NJDOP.2)"

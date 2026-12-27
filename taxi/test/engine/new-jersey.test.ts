@@ -246,7 +246,23 @@ describe("New Jersey's 2026 NJ-1040", () => {
     // Their gains are exempt too (GIT-5 pp. 2, 6-7): a sale of them is refused, as one of U.S. or New Jersey bonds, and
     // left off Schedule NJ-DOP's line 1.
     expect(rules.questions.get("njOtherItems")!.ask).toContain("a sale of U.S., New Jersey or U.S. territory bonds");
-    expect(rules.states.find((state) => state.code === "NJ")!.notes.find((note) => note.line === "NJ.saleRows")!.text).toContain("Leave out sales of U.S., New Jersey or U.S. territory bonds.");
+    expect(rules.states.find((state) => state.code === "NJ")!.notes.find((note) => note.line === "NJ.saleRows")!.text).toContain("Leave out sales of U.S., New Jersey or U.S. territory bonds");
+  });
+
+  it("names the territories' bonds in a qualified investment fund's exempt dividends, and refuses a sale of its shares or exempt capital gain distributions", () => {
+    // N.J.S.A. 54A:6-14.1 leaves out a qualified investment fund's distributions attributable to interest or gain from the
+    // obligations of 54A:6-14, the territories' included; line 17 takes the answer off, as nj-dividends-distributions does.
+    const dividends = rules.questions.get("njExemptDividends")!.help;
+    for (const words of ["Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands or American Samoa", "the fund tells you the share by February 15", "another fund's dividends from U.S. government obligations"]) {
+      expect(dividends, words).toContain(words);
+    }
+    // 54A:5-1(c) leaves a gain on shares of a qualified investment fund off Schedule NJ-DOP line 1, and line 2's
+    // instructions leave out a fund's capital gain distributions New Jersey doesn't tax: both are refused, as a sale of
+    // exempt bonds is, since line 1 takes every 1099-B and line 2 all of box 2a.
+    const other = rules.questions.get("njOtherItems")!;
+    expect(other.ask).toContain("a sale of U.S., New Jersey or U.S. territory bonds or of shares of a New Jersey qualified investment fund, or capital gain distributions (Form 1099-DIV, box 2a) a fund says New Jersey doesn't tax;");
+    expect(other.help).toContain("Schedule NJ-DOP lines 1 and 2");
+    expect(rules.states.find((state) => state.code === "NJ")!.notes.find((note) => note.line === "NJ.saleRows")!.text).toContain("Leave out sales of U.S., New Jersey or U.S. territory bonds, and of shares of a New Jersey qualified investment fund.");
   });
 
   describe("refuses, and stops the printing,", () => {
@@ -259,7 +275,7 @@ describe("New Jersey's 2026 NJ-1040", () => {
       [
         "the items its NJ-1040 doesn't cover",
         changed("nj-single", { answers: { p1: { njOtherItems: true } } }),
-        "Taxi's New Jersey return doesn't cover the items you said apply: the Special Exclusion for people who will never receive social security (line 28b), alimony paid or received, gambling or lottery winnings, a qualified conservation contribution, the Health Enterprise Zone deduction, the organ or bone marrow donation deduction, the sheltered workshop, Gold Star or organ donor employer credits, the Wounded Warrior Caregivers credit, meals, lodging, business expense or moving reimbursements excluded from your W-2 wages, or a sale of U.S., New Jersey or U.S. territory bonds",
+        "Taxi's New Jersey return doesn't cover the items you said apply: the Special Exclusion for people who will never receive social security (line 28b), alimony paid or received, gambling or lottery winnings, a qualified conservation contribution, the Health Enterprise Zone deduction, the organ or bone marrow donation deduction, the sheltered workshop, Gold Star or organ donor employer credits, the Wounded Warrior Caregivers credit, meals, lodging, business expense or moving reimbursements excluded from your W-2 wages, a sale of U.S., New Jersey or U.S. territory bonds or of shares of a New Jersey qualified investment fund, or capital gain distributions New Jersey doesn't tax",
       ],
       [
         "an HSA that earned anything",

@@ -923,9 +923,29 @@ lines:
   MN1.19:
     label: Add lines 17 and 18
     formula: "line.MN1.17 + line.MN1.18"
+  # Schedule M1W (SUG-9743 §7): each form's Minnesota tax withheld in whole dollars, on its own row, added.
+  MN.ownW2Withheld:
+    label: Minnesota tax withheld on this person's Forms W-2, each in whole dollars
+    formula: 'sumRoundedWhere(W2.box17, W2.box15, "MN")'
+    source: "[M1W] line 1: each W-2 with Minnesota tax withheld (box 15 MN, box 17)"
+  MN.own1099Withheld:
+    label: Minnesota tax withheld on this person's Forms 1099, each in whole dollars
+    formula: >-
+      sumRoundedWhere(INT.box17, INT.box15, "MN") + sumRoundedWhere(DIV.box16, DIV.box14, "MN") + sumRoundedWhere(NEC.box5, NEC.box6, "MN")
+      + sumRoundedWhere(RIRA.box14, RIRA.box15, "MN") + sumRoundedWhere(R.box14, R.box15, "MN")
+    source: "[M1W] line 2: Forms 1099 with Minnesota tax withheld"
+  MNW.1:
+    label: "Schedule M1W, line 1: Minnesota tax withheld on all Forms W-2"
+    formula: "if(line.MN.return == 1, line.MN.ownW2Withheld + if(line.MN.joint == 1, spouse.line.MN.ownW2Withheld, 0), 0)"
+  MNW.2:
+    label: "Schedule M1W, line 2: Minnesota tax withheld on Forms 1099"
+    formula: "if(line.MN.return == 1, line.MN.own1099Withheld + if(line.MN.joint == 1, spouse.line.MN.own1099Withheld, 0), 0)"
+  MNW.4:
+    label: "Schedule M1W, line 4: Minnesota income tax withheld"
+    formula: "line.MNW.1 + line.MNW.2"
   MN1.20:
-    label: Minnesota income tax withheld (Schedule M1W)
-    formula: "if(line.MN.return == 1, round(line.ST.ownWithheld + if(line.MN.joint == 1, spouse.line.ST.ownWithheld, 0), 0), 0)"
+    label: Minnesota income tax withheld (Schedule M1W, line 4)
+    formula: "line.MNW.4"
     source: "[M1-I] p. 18, line 20; [M1W]: W-2 box 17 and 1099 withholding for Minnesota"
   MN1.21:
     label: Minnesota estimated tax and extension payments
@@ -1131,3 +1151,13 @@ lines:
   MN.amtNote:
     label: The return owes Minnesota's alternative minimum tax (1 for yes)
     formula: "if(line.MN1.11 > 0, 1, 0)"
+
+  # Schedule M1DQC (SUG-9743 §9): the dependents claimed, and the qualifying children and older children of the credits.
+  DEP.mnOnDqc:
+    each: dependant
+    label: Listed on Schedule M1DQC (1 for yes)
+    formula: "if(line.DEP.dependent == 1 or line.DEP.mnQualifyingChild == 1 or line.DEP.mnOlderChild == 1, 1, 0)"
+    source: "[M1DQC] p. 1: your dependents and qualifying children, for the credits and subtractions that read them"
+  MN.dqcChildren:
+    label: Dependents and qualifying children on Schedule M1DQC
+    formula: "if(line.MN.return == 1, sum(dependants.DEP.mnOnDqc), 0)"

@@ -2,14 +2,14 @@ import { DocLink, InApp, type DocTopic } from "./parts.tsx";
 
 // Docs › US tax basics: the background a person needs to prepare a US federal return, and the state returns Taxi
 // prepares: California's, New York's, Virginia's, Ohio's, Pennsylvania's, Georgia's, North Carolina's, Massachusetts's,
-// Illinois's and Colorado's.
+// Minnesota's, Illinois's and Colorado's.
 // General information.
 
 export const usTaxBasics: DocTopic = {
   slug: "us-tax-basics",
   title: "US tax basics",
   summary:
-    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201, Virginia's Form 760 (2026), Ohio's Form IT 1040 (2026), Georgia's Form 500 (2026), Washington's capital gains excise tax, Pennsylvania's PA-40, New Jersey's NJ-1040 (2026), North Carolina's Form D-400 (2026), Massachusetts's Form 1 (2026), Illinois's Form IL-1040 (2026) and Colorado's Form DR 0104 (2026), in plain words.",
+    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201, Virginia's Form 760 (2026), Ohio's Form IT 1040 (2026), Georgia's Form 500 (2026), Washington's capital gains excise tax, Pennsylvania's PA-40, New Jersey's NJ-1040 (2026), North Carolina's Form D-400 (2026), Massachusetts's Form 1 (2026), Minnesota's Form M1 (2026), Illinois's Form IL-1040 (2026) and Colorado's Form DR 0104 (2026), in plain words.",
   group: "tax",
   generalInformation: "us",
   sections: [
@@ -35,7 +35,9 @@ export const usTaxBasics: DocTopic = {
             Form D-400 too, without filling in the North Carolina Department of Revenue's forms: see{" "}
             <DocLink to="us-tax-basics" section="north-carolina">North Carolina's Form D-400</DocLink>. For 2026, it also prepares
             Massachusetts's Form 1 for its residents, but lists its entries instead of filling in the Department of Revenue's forms: see{" "}
-            <DocLink to="us-tax-basics" section="massachusetts">Massachusetts's Form 1</DocLink>. For another state, file the state
+            <DocLink to="us-tax-basics" section="massachusetts">Massachusetts's Form 1</DocLink>. For 2026, it also prepares Minnesota's
+            Form M1 for its residents, and lists its entries instead of filling in the Department of Revenue's forms: see{" "}
+            <DocLink to="us-tax-basics" section="minnesota">Minnesota's Form M1</DocLink>. For another state, file the state
             return with other software. See{" "}
             <DocLink to="us-tax-basics" section="state-returns">State returns</DocLink> for what a state return Taxi prepares covers.
           </InApp>
@@ -1356,8 +1358,8 @@ export const usTaxBasics: DocTopic = {
           </p>
           <InApp>
             a state's return is prepared beside the federal one for a full-year resident of a state whose rules Taxi has for the year: its result
-            and its refund or amount owed are on the summary and on <b>Finish</b>, and its forms print after the federal ones (North Carolina's and
-            Massachusetts's are listed instead), with where to mail them. The state tax withheld on your W-2s (boxes 15 to 17) and the state boxes of your 1099s goes to the state you lived in on
+            and its refund or amount owed are on the summary and on <b>Finish</b>, and its forms print after the federal ones (North Carolina's,
+            Massachusetts's and Minnesota's are listed instead), with where to mail them. The state tax withheld on your W-2s (boxes 15 to 17) and the state boxes of your 1099s goes to the state you lived in on
             December 31, except New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC: no New York form takes it, so the New York return
             says so instead, and isn't printed (check with the payer whether it was paid to New York). Taxi asks whether you lived in that state all year, and the return says what it doesn't prepare, and isn't printed,
             when you or your spouse didn't (the state's part-year or nonresident return); when a W-2 or 1099 shows state tax withheld for another
@@ -1615,6 +1617,41 @@ export const usTaxBasics: DocTopic = {
             so; nor a separate return when you lived with your spouse and
             prepare only yours. Taxi doesn't fill in the Department's forms. Until the Massachusetts Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from mass.gov, then print, sign and mail those forms, not Taxi's list. Until the Department publishes its final 2026 forms
             (expected in mid to late January 2027), <b>Finish</b> names Form 1 as not out yet.
+          </InApp>
+        </>
+      ),
+    },
+    {
+      id: "minnesota",
+      title: "Minnesota's Form M1 (2026)",
+      body: (
+        <>
+          <p>
+            A full-year Minnesota resident files Form M1 with the Minnesota Department of Revenue by April 15 when they must file a federal
+            return, or when their income is at least Minnesota's standard deduction for their filing status ($15,300 single, $30,600 joint,
+            $23,000 head of household, more at 65 or older; $5 married filing separately), or to get back Minnesota tax withheld or claim its
+            refundable credits. The filing status is the federal return's. Minnesota starts from federal adjusted gross income, adds other
+            states' bond interest and subtracts what it exempts (social security, U.S. bond interest, K-12 education expenses, 529
+            contributions, military pay and pensions, qualified public pensions), takes its own standard deduction ($15,300 single, $30,600
+            joint, $23,000 head of household) or its own itemized deductions (Schedule M1SA), and $5,300 for each dependent, and taxes the
+            rest at 5.35% to 9.85%. Minnesota taxes tips and overtime: the federal Schedule 1-A deductions come after AGI. It has no capital
+            gain rate.
+          </p>
+          <InApp>
+            Taxi prepares Minnesota's Form M1 for a full-year Minnesota resident, with the schedules that apply: Schedule M1M's additions and
+            subtractions (other states' bond interest, social security, U.S. bond interest, the K-12 education and 529 subtractions, the age
+            65 subtraction, military pay and pensions, public pensions), Minnesota's standard deduction or Schedule M1SA, the dependent
+            exemptions, the alternative minimum tax, and the marriage, long-term care, past military service, 529 and student loan credits.
+            It also works out the refundable credits: child and dependent care, the child tax credit and working family credit, K-12
+            education, the renter's credit from your Certificate of Rent Paid, and the credit for parents of stillborn children. It doesn't
+            prepare Schedule M1NR (part-year residents and nonresidents), the credit for tax paid to another state or a Canadian province
+            (Schedule M1CR or M1RCR), business additions and credits, or the reconciliation of advance child tax credit payments; homeowners
+            claim their property tax refund on Form M1PR, which Taxi doesn't prepare. The app chooses for you whether to itemize and whether
+            to claim the 529 credit or subtraction, whichever leaves you better off; the worksheet says which. Schedule M1W asks each
+            employer's Minnesota tax ID (box 15 of the W-2): copy it from the W-2. The Nongame Wildlife Fund donation and an amount applied
+            to 2027 estimated tax can be added on the form; Taxi doesn't make the 2027 advance child tax credit election. Taxi doesn't fill
+            in the Department's forms, as the Department asks software for its individual income tax to be registered with it. Until the Minnesota Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from revenue.state.mn.us, then print, sign and mail those forms, not Taxi's list.
+            Minnesota's 2026 forms are out: the download lists their entries in whole dollars, with a minus sign and no commas.
           </InApp>
         </>
       ),
@@ -1905,14 +1942,15 @@ export const usTaxBasics: DocTopic = {
           </InApp>
           <InApp>
             <b>Returns</b> offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT
-            1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New
-            Jersey's NJ-1040 and Colorado's Form DR 0104 for their residents, worked out with the 2026 rules and these changes. Not all of the
+            1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form
+            IL-1040, New Jersey's NJ-1040 and Colorado's Form DR 0104 for their residents, worked out with the 2026 rules and these changes. Not all of the
             IRS's and these states' 2026 forms are out yet, and Taxi prints only Virginia's and New Jersey's yet: <b>Finish</b> says the return isn't ready to file and names each form that isn't out by agency
             (the IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the
             Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois and Colorado Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the
             earned income credit, the additional child tax credit or the refundable American opportunity credit (Form 1040, line 27a, 28 or
             29), and New York's Form IT-225 when it subtracts qualified tips (Form IT-201, line 31). The
-            download is the worksheet alone, with Virginia's forms for a Virginia return and New Jersey's for a New Jersey return,
+            download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return and the list of
+            Minnesota's entries for a Minnesota return,
             until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published
             yet: a California return they could change isn't worked out until they are, and their source, shown in why a line is what it is
             and on the worksheet, says so. Taxi asks

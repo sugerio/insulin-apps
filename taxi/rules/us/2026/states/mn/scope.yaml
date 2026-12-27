@@ -67,12 +67,13 @@ lines:
       if(line.MN.renter == 1, if(answer.mnRentSpecial,
       unsupported("Your renter's credit needs a part of Schedule M1RENT Taxi doesn't work out (rent paid by Medical Assistance on line A of your CRP, a care facility, or spouses who didn't share one rental unit), so Taxi doesn't prepare your Minnesota Form M1"), 0), 0)
     source: "[M1RENT] pp. 2-4, lines 14 to 17"
-  # A married person's renter's credit on a return that isn't joint: the household income of spouses who lived together
-  # counts both incomes on one claim (SUG-9743 §2), and Taxi has neither the spouse's income nor whether they lived apart.
+  # A renter's credit on a separate return: spouses who lived together all year make one claim with both incomes (SUG-9743
+  # §2), and those who didn't share one rental unit are R-MN7's. A married head of household lived apart from their spouse
+  # the last six months of the year, so files their own claim.
   MNSCOPE.rentMarried:
-    label: A married person's renter's credit on a return that isn't joint
+    label: A renter's credit on a return of a married person filing separately
     formula: >-
-      if(line.MN.renter == 1 and line.MN.joint == 0 and family.maritalStatus == "married",
+      if(line.MN.renter == 1 and line.US.separate == 1,
       unsupported("Married and not filing jointly, your renter's credit (Schedule M1RENT) may have to count your spouse's income in your household income, which Taxi doesn't work out, so Taxi doesn't prepare your Minnesota Form M1"), 0)
     source: "[M1RENT] and [M1-I] p. 19: spouses who lived together all year make one claim, with both incomes (SUG-9743 §2)"
   # Schedule M1R's limit: where its lines reach 0, twice line 1 plus line 10 ($33,700 single, $38,500 joint with one

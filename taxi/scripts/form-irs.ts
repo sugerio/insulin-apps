@@ -214,6 +214,25 @@ export function vaLineOf(label: string): string | null {
 }
 
 /**
+ * Each field of a Minnesota Department of Revenue fill-in PDF (revenue.state.mn.us), its name as its label: their
+ * tooltips say only "Form field" (a field with more than one box is one per box, named `<field>#<n>`, as readFtbFields
+ * names them).
+ */
+export async function readMnFields(bytes: Uint8Array): Promise<IrsField[]> {
+  return (await readFtbFields(bytes)).map((field) => ({ ...field, label: field.name.replace(/#\d+$/, "") }));
+}
+
+/**
+ * The line a Minnesota field's name names: "m1line14a" (Form M1), "M1Mline21a" (Schedule M1M), "m1cdline7a" (Schedule
+ * M1CD), "M1REFline14", or a bare "12" (Schedules M1W, M1CWFC, M1RENT and M1QPEN). A schedule's columns ("M1MAline1a"
+ * and "M1SLCline1b", columns A and B; Schedule M1LTI's "1a") are named in IRS_PLACES, as is any field named otherwise
+ * (Form M1's lines A to F). Any other name (a name, an SSN, a tick, a table's cell such as "a1") isn't a line.
+ */
+export function mnLineOf(label: string): string | null {
+  return /^(?:m1[a-z0-9]*line)?(\d{1,2}[a-z]?)$/i.exec(label.trim())?.[1]?.toLowerCase() ?? null;
+}
+
+/**
  * Each field's label in an XFA template, by its path below the page (`Table_Dependents[0].Row1[0].f1_31[0]`), and
  * whether its text is set right. A name's index counts the earlier nodes of the same name under the same parent, as
  * the PDF's field names do.

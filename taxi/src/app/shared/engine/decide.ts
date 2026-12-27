@@ -36,7 +36,7 @@ export function decide(rules: RuleSet, input: EngineInput): Evaluation {
     return { ...from, answers };
   };
   let best: { combination: { id: string; value: string | boolean }[]; evaluation: Evaluation; outcome: Dec } | null = null;
-  for (const combination of combinations([...reached.keys()].map((id) => otherOptions(rules.questions.get(id)!).map((value) => ({ id, value }))))) {
+  for (const combination of decisionCombinations([...reached.keys()].map((id) => rules.questions.get(id)!))) {
     const candidate = new Evaluation(rules, withChoices(counted, combination));
     const outcome = combinedOutcome(rules, candidate);
     if (outcome !== null && outcome.gt(best?.outcome ?? before)) best = { combination, evaluation: candidate, outcome };
@@ -102,10 +102,17 @@ function outcomeLines(rules: RuleSet, evaluation: Evaluation, personId: string):
   return lines;
 }
 
-/** A decision's options other than its default: yes and no, or a choice's options. */
-function otherOptions(question: Question): (string | boolean)[] {
-  const options: (string | boolean)[] = question.type === "boolean" ? [true, false] : (question.options ?? []);
-  return options.filter((option) => option !== question.default);
+/**
+ * Every way to make the decisions, each one's default among its options, but the one that keeps every default: the year
+ * as it is, which the others are compared with. With two decisions, one of them may do best at its default while the
+ * other changes (SUG-9741 §12.1 Q1.2: Wisconsin's and Minnesota's 529 and retirement choices beside the federal
+ * itemizeTogether).
+ */
+export function decisionCombinations(questions: Question[]): { id: string; value: string | boolean }[][] {
+  const options = (question: Question): (string | boolean)[] => (question.type === "boolean" ? [true, false] : (question.options ?? []));
+  return combinations(questions.map((question) => options(question).map((value) => ({ id: question.id, value })))).filter((combination) =>
+    combination.some(({ id, value }) => value !== questions.find((question) => question.id === id)!.default),
+  );
 }
 
 /** Every way to pick one item from each list. */

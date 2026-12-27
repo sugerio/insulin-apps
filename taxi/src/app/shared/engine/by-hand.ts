@@ -114,7 +114,20 @@ export interface ByHandSheet {
   title: string;
   intro: string[];
   sections: { heading: string; rows: { text: string; amount?: string; notes?: string[] }[] }[];
+  /** What the PDF's placeholder for a character it can't print stands for, in the list's language (forms-pdf.ts). */
+  placeholder: string;
 }
+
+/**
+ * What the PDF writes for a character no font of it has (server/lib/forms-pdf.ts: Chinese, Japanese or Korean writing,
+ * Arabic, Hebrew, emoji), on the list and the worksheet: a dotted circle, which no one reads as a letter.
+ */
+export const PLACEHOLDER = "\u25CC";
+/** What PLACEHOLDER stands for, said once under the title of a page that shows it, in each language. */
+export const PLACEHOLDER_MEANS: Record<FormLanguage, string> = {
+  en: `${PLACEHOLDER} stands for a character Taxi can't print, such as Chinese, Japanese or Korean writing, Arabic, Hebrew or an emoji: where you copy that text onto a form, write it as you typed it.`,
+  fr: `${PLACEHOLDER} tient la place d’un caractère que Taxi ne peut pas imprimer, comme l’écriture chinoise, japonaise ou coréenne, l’arabe, l’hébreu ou un émoji : là où vous recopiez ce texte sur un formulaire, écrivez-le tel que vous l’avez saisi.`,
+};
 
 /** Revenu Québec's list of software it has authorized for people filing their own return. */
 export const AUTHORIZED_SOFTWARE =
@@ -159,6 +172,7 @@ export function byHandSheet(forms: ByHandForm[], { name, year, language }: { nam
           `Signez ensuite votre déclaration TP-1 et postez-la à Revenu Québec avec ces annexes. Vous pouvez aussi la produire avec un logiciel autorisé par Revenu Québec : « ${AUTHORIZED_SOFTWARE_TITLE} », ${AUTHORIZED_SOFTWARE}`,
         ],
         sections,
+        placeholder: PLACEHOLDER_MEANS.fr,
       }
     : {
         title: `${name}: your ${year} Revenu Québec forms, to fill in by hand`,
@@ -168,5 +182,6 @@ export function byHandSheet(forms: ByHandForm[], { name, year, language }: { nam
           `Then sign your TP-1 and mail it to Revenu Québec with these schedules. Or file it with software Revenu Québec has authorized: its list for people filing their own return is "${AUTHORIZED_SOFTWARE_TITLE}", ${AUTHORIZED_SOFTWARE}`,
         ],
         sections,
+        placeholder: PLACEHOLDER_MEANS.en,
       };
 }

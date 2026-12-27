@@ -1,0 +1,142 @@
+# North Carolina's 2026 full-year resident return, Form D-400 with Schedule S and, when it itemizes, Schedule A (Figures:
+# North Carolina 2026 resident return (D-400), SUG-7128; Build SUG-7136). It starts from federal adjusted gross income
+# (Form 1040 line 11a) and takes a flat 3.99% (params.yaml), Illinois's "from federal AGI, flat rate" shape. It reads these
+# federal lines: line 11a (AGI), line 6b (taxable social security), Schedule 8812 line 4 (the children the child tax
+# credit is allowed for), Schedule A lines 1, 5b, 10 and 15 with the SALT limit, whether the federal return itemizes, and
+# the person's own Forms 1099-INT (boxes 3 and 8), 1099-DIV (box 12) and taxable pensions (Form 1099-R, box 2a).
+#
+# NCDOR's 2026 forms aren't out ("NC Tax Returns for tax year 2026 will be published by the Department in January 2027",
+# FAQ A5): every line follows the 2025 D-400 family's numbering, and Finish names the forms as not out yet (formsNotOut,
+# below) until a later build lists them.
+#
+# Taxi doesn't fill in North Carolina's forms (Taxi Lead on SUG-7136, 2026-12-26: Chengjun Yuan's decision on
+# SUG-10770, card c2f39cee, from SUG-10763 §1.1). 17 NCAC 01C .0601 binds "Any person who reproduces a form of the
+# Department for use by a taxpayer", and NCDOR's Resources for Software Developers page says "North Carolina prohibits the
+# use forms in software tax products without prior approval". Chengjun Yuan's rule: where an agency's rule reaches any
+# software, or says the agency may reject a return produced by software, Taxi doesn't draw on its form until the agency
+# answers (Taxi's letter, SUG-10856). Until then Taxi lists each entry for the person to type into NCDOR's own fill-in
+# forms, as for Revenu Québec; Finish's text (finish) and the worksheet's (mail, said once, joint or not) end with the
+# sentence that says so (test/support/state-list.ts). The forms are NCDOR's web-fill versions, all of a return's
+# ("Do not mix form types", D-401 (2025), p. 4).
+#
+# The short names in a source are these documents (read 2026-12-20 by Taxi Tax Analyst):
+#   GS: N.C. General Statutes, Chapter 105, Article 4, current through S.L. 2026-59, with S.L. 2026-31 (the IRC as of July
+#     5, 2025) and S.L. 2026-41 (the 2026 rate), https://www.ncleg.gov/EnactedLegislation/Statutes/PDF/ByArticle/Chapter_105/Article_4.pdf
+#   NC-40: Form NC-40, Individual Estimated Income Tax (rev. 7-25), p. 2, "For Tax Years Beginning on or after January 1,
+#     2026", https://www.ncdor.gov/individual-estimated-income-tax/open
+#   D-400 (2025), Schedule S (2025), Schedule A (2025), D-400TC (2025): the 2025 web-fill forms (rev. 9-25),
+#     https://www.ncdor.gov/2025-d-400-web-filled-version/open and the schedules' pages beside it
+#   D-401 (2025): 2025 Form D-401, Individual Income Tax Instructions, https://www.ncdor.gov/2025-d-401-individual-income-tax-instructions/open
+#   FAQ: NCDOR, FAQs Regarding Recent Session Law Changes (updated October 9, 2026), https://www.ncdor.gov/faqs-regarding-recent-session-law-changes
+#   PTB (2025): NCDOR, 2025 Personal Taxes Bulletin
+#   Printing: NCDOR, Printing Instructions for Tax Forms, "Printing Web Fill-In Forms" (also each web-fill PDF's page 1)
+states:
+  NC:
+    name: North Carolina
+    files: NC.files
+    form: Form D-400
+    partYearForm: Form D-400 with Schedule PN (and PN-1)
+    credit: Form D-400TC, Part 1
+    agency: North Carolina Department of Revenue
+    site: ncdor.gov
+    joint: NC.joint
+    required: NC.required
+    # Federal AGI, the additions and deductions, the child deduction, the standard or itemized deduction, taxable income,
+    # the tax, payments and the balance (SUG-7128 §7), on the return of a North Carolina resident (the person preparing's
+    # on a joint return).
+    result: [D400.6, D400.8, D400.9, D400.10b, D400.11, D400.14, D400.15, D400.19, D400.23, D400.34, D400.27]
+    resultWhen:
+      D400.6: &northCarolinaReturn "line.NC.return == 1"
+      D400.8: *northCarolinaReturn
+      D400.9: *northCarolinaReturn
+      D400.10b: *northCarolinaReturn
+      D400.11: *northCarolinaReturn
+      D400.14: *northCarolinaReturn
+      D400.15: *northCarolinaReturn
+      D400.19: *northCarolinaReturn
+      D400.23: *northCarolinaReturn
+      D400.34: *northCarolinaReturn
+      D400.27: *northCarolinaReturn
+    balance: { refund: D400.34, owing: D400.27 }
+    outcome: NC.net
+    worksheet: [D400.8, D400.9, D400.10b, D400.11, D400.14, D400.15, D400.23]
+    # How to file it (finish) is said once every form is out; what Taxi doesn't ask about (disclosures) is said after it,
+    # and alone while a form isn't out (SUG-10200).
+    finish: >-
+      After them comes North Carolina's Form D-400, with Schedule S and Schedule A when you have them, filed with the
+      North Carolina Department of Revenue apart from the federal return (the worksheet gives the address). Until the
+      North Carolina Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi
+      lists each entry instead: type them into the Department's own fill-in forms from ncdor.gov, then print, sign and
+      mail those forms, not Taxi's list.
+    # D-401 (2025), p. 16, lines 29 to 32: optional, and Taxi doesn't ask (SUG-7128 §7).
+    disclosures: >-
+      Taxi doesn't ask about the North Carolina Nongame and Endangered Wildlife Fund, the Education Endowment Fund or the
+      Breast and Cervical Cancer Control Program (Form D-400, lines 30 to 32), or about applying a refund to {nextYear}'s
+      estimated tax (line 29): you can add them on the form yourself.
+    # What the person types in that Taxi doesn't store (SUG-7128 §9; SUG-10763 §1.5, "Wording, not printing"): the
+    # web-fill form says "Do not handwrite any information", and its print button needs the name, SSN and address. What
+    # goes with the D-400: D-401 (2025), p. 3.
+    toDo:
+      alone: >-
+        North Carolina: Form D-400 and its schedules come after the federal forms, as a list of what to type into the
+        North Carolina Department of Revenue's fill-in forms. Also type in what Taxi doesn't have: your Social Security
+        number (or ITIN), your address and county, and the veteran questions, as the Department's print button needs
+        some of them. Then sign Form D-400, and include the W-2s and 1099s that show North Carolina tax withheld, and a
+        copy of your federal return if it doesn't show a North Carolina address.
+      joint: >-
+        North Carolina: Form D-400 and its schedules come after the federal forms, as a list of what to type into the
+        North Carolina Department of Revenue's fill-in forms. Also type in what Taxi doesn't have: your Social Security
+        numbers (or ITINs), your address and county, and the veteran questions, as the Department's print button needs
+        some of them. Then sign Form D-400 (both of you), and include the W-2s and 1099s that show North Carolina tax
+        withheld, and a copy of your federal return if it doesn't show a North Carolina address.
+    notes:
+      # D-400 (2025), line 5: a qualifying surviving spouse enters the year the spouse died.
+      - line: NC.qssReturn
+        text: On Form D-400, also type the year your spouse died, as a qualifying surviving spouse (filing status 5).
+      # D-401 (2025), p. 18: "A copy of Form 1099-R or Form W-2 ... must be attached" to the return for lines 20 and 21.
+      - line: NC.retirementReturn
+        text: >-
+          Include the Forms 1099-R that show the Bailey or uniformed services retirement benefits you deduct (Schedule
+          S, lines 20 and 21).
+    # D-400 (2025), p. 2, and D-401 (2025), pp. 7 and 8: where to mail and pay; Printing: how to print the web-fill forms.
+    mail: >-
+      Mail the North Carolina forms by April 15, {nextYear}: with a refund on line 34, to N.C. DEPT. OF REVENUE, P.O. BOX
+      R, RALEIGH, NC 27634-0001; otherwise, with a payment or nothing to pay, to N.C. DEPT. OF REVENUE, P.O. BOX 25000,
+      RALEIGH, NC 27640-0640. To pay the amount on line 27, make a personalized Form D-400V on ncdor.gov and send it
+      with a check or money order to the North Carolina Department of Revenue, with "{year} D-400", your name, address
+      and the last four digits of your Social Security number on it, or pay online. A paper return's refund comes by
+      check. Print each fill-in form at actual size (the page scaling set to "none") and on one side of the paper,
+      leaving out each PDF's first page ("Do Not Include This Page"), and staple your W-2s at the bottom left-hand corner
+      of Form D-400. Until the North Carolina Department of Revenue says whether its rules for tax software let Taxi
+      fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from
+      ncdor.gov, then print, sign and mail those forms, not Taxi's list.
+
+# North Carolina's 2026 forms, the web-fill versions (SUG-7128 §9; SUG-10770), named as not out yet by the North Carolina
+# Department of Revenue until a year lists them in `forms`. Schedule S goes with the D-400 when it has an addition or a
+# deduction (D-401 (2025), p. 17), and Schedule A only when the return itemizes ("If you claim the NC standard deduction
+# DO NOT complete Form D-400 Schedule A", D-401 (2025), p. 14).
+formsNotOut:
+  D400:
+    title: Form D-400, Individual Income Tax Return (web-fill version)
+    site: www.ncdor.gov
+    applies: "line.NC.return == 1"
+  D400S:
+    title: Form D-400 Schedule S, N.C. Adjustments for Individuals (web-fill version)
+    site: www.ncdor.gov
+    applies: "line.NC.return == 1 and (line.D400.7 > 0 or line.D400.9 > 0)"
+  D400A:
+    title: Form D-400 Schedule A, N.C. Itemized Deductions (web-fill version)
+    site: www.ncdor.gov
+    applies: "line.NC.return == 1 and line.NC.itemizes == 1"
+
+# What a North Carolina return may need that Taxi doesn't prepare, on Finish and the worksheet.
+formsToAdd:
+  # D-401 (2025), pp. 8 and 9, and line 26e; GS 105-163.15(f) ($1,000, S.L. 2026-31 §1.11): interest is due on underpaid
+  # estimated tax when the tax less credits and withholding is $1,000 or more (SUG-7128 §7).
+  D422:
+    form: Form D-422, Underpayment of Estimated Tax by Individuals
+    why: >-
+      because your North Carolina tax less the tax withheld is ${param.ncUnderpaymentNotice} or more, so you may owe
+      interest for underpaying North Carolina estimated tax: figure it on Form D-422 and add it to Form D-400, line 26e.
+      Taxi doesn't prepare Form D-422
+    applies: "line.NC.return == 1 and line.D400.17 - line.D400.20a - line.D400.20b >= param.ncUnderpaymentNotice"

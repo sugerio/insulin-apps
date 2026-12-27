@@ -10,34 +10,27 @@ lines:
       Instructions, line 29: 59½ before January 1, 2026 (born before July 1966)
 
 notes:
-  # 2025's notes on New York's care credit lost for a number (rules/us/2025/new-york.yaml), for 2026's credit
-  # (states/ny/, NYS.careNumbers): its qualifying individuals are line 1's (DEP.nyCareQualifies), and none is worked out
-  # for someone another can claim (IT216.14). The 2026 IT-216-I says nothing of a number to come, so the words rest on
-  # Tax Law 606(c-2)(4) and IT-216's line 1, column E, and the choices are Chengjun Yuan's answer on SUG-9064. On Finish
-  # only, from the person preparing's side of a joint return (forms.yaml's care notes say why).
+  # 2025's note on New York's care credit lost for a number (rules/us/2025/new-york.yaml), for 2026's credit
+  # (states/ny/, NYS.careNumbers): from 2026 only the qualifying individuals on line 1 (DEP.nyCareQualifies) need one,
+  # as Tax Law 606(c-2)(4) and IT-216's line 1, column E say (Chengjun Yuan's answer on SUG-10487), so the filer's and
+  # the joint spouse's own numbers have no note: NYCARENONE, said only of theirs, goes. None is worked out for someone
+  # another can claim (IT216.14). The 2026 IT-216-I says nothing of a number to come, so the advice rests on Chengjun
+  # Yuan's answer on SUG-9064. Said only where the number is all the credit waits for (SUG-10862, L2): once it comes,
+  # IT-216's lines 6 to 16 give more than 0 (NYS.careWithNumbers: not with no expenses or no earned income on line 2, 4
+  # or 5, IT-216-I (2026), Line 5: "stop", nor where line 15's reduction over $750,000 of New York AGI takes it all), no
+  # ATIN is refused (IT216.14), and nothing else stops the New York return (NYSCOPE.return, which is no number when it
+  # does). On Finish only, from the person preparing's side of a joint return (forms.yaml's care notes say why).
   NYCAREPENDING:
     text: >-
-      New York's credit for child and dependent care needs the social security number or ITIN of you, your spouse on a
-      joint return and each qualifying individual on Form IT-216, and an ITIN applied for with this return isn't issued
-      yet, so Taxi leaves Form IT-216 out. If it won't come by the due date, file this New York return without it and
-      claim the credit on an amended return once the number comes, or extend the New York return with Form IT-370 and,
-      once it comes, answer that you have it and print the return again (Tax Law 606(c-2)(4); Form IT-216, line 1,
-      column E)
+      New York's credit for child and dependent care needs the social security number or ITIN of each qualifying
+      individual on Form IT-216, and an ITIN applied for with this return isn't issued yet, so Taxi leaves Form IT-216
+      out. If it won't come by the due date, file this New York return without it and claim the credit on an amended
+      return once the number comes, or extend the New York return with Form IT-370 and, once it comes, answer that you
+      have it and print the return again (Tax Law 606(c-2)(4); Form IT-216, line 1, column E)
     applies: >-
       (person.role == "self" or line.US.joint == 0) and line.NYS.files == 1 and line.US.careExpenses > 0
-      and line.IT216.1 > 0 and line.US.careUnmarried == 1 and line.US.claimable == 0 and line.NYS.careNumbers == 0
-      and (if(answer.hasValidSSN, false, answer.tin == "applying")
-      or (line.US.joint == 1 and if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "applying"))
-      or sum(dependants.DEP.nyCareNumber) < sum(dependants.DEP.nyCareQualifies))
+      and line.IT216.1 > 0 and line.US.careUnmarried == 1 and line.US.claimable == 0
+      and sum(dependants.DEP.nyCareAtin) == 0 and line.NYSCOPE.return == 0 and line.NYS.careNumbers == 0
+      and line.NYS.careWithNumbers > 0
     worksheet: false
-  NYCARENONE:
-    text: >-
-      New York's credit for child and dependent care needs your social security number or ITIN, and your spouse's on a
-      joint return: without one, Taxi leaves the credit out of your New York return. Once you have it, you can claim the
-      credit on an amended New York return
-    applies: >-
-      (person.role == "self" or line.US.joint == 0) and line.NYS.files == 1 and line.US.careExpenses > 0
-      and line.IT216.1 > 0 and line.US.careUnmarried == 1 and line.US.claimable == 0 and line.NYS.careNumbers == 0
-      and (if(answer.hasValidSSN, false, answer.tin == "none")
-      or (line.US.joint == 1 and if(spouse.answer.hasValidSSN, false, spouse.answer.tin == "none")))
-    worksheet: false
+  NYCARENONE: null

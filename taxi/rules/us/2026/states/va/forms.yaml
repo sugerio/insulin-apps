@@ -1,0 +1,195 @@
+# Virginia's 2026 forms Taxi prints (SUG-10759): Form 760, Schedule ADJ and Virginia Schedule A, Virginia Tax's own
+# fill-in PDFs ("WEB" versions), after the federal forms in the order the Instructions list them ("Assembling Your
+# Return", p.8). Their addresses and SHA-256 are SUG-7126's figures, §9, checked again by SUG-10745 (§1.2) on 2026-12-26;
+# npm run form-layout placed each from its fields (form-layout.yaml, beside this file). A row is the line number its
+# box's tooltip starts with; the other places are named in scripts/form-layout.ts. Each amount is a line of
+# virginia.yaml, or one worked out from such lines, never a figure.
+#
+# How they are written in (SUG-10745 §1.5, V1 to V4, with SUG-10758's settings):
+#   - whole dollars (V4: "All amounts entered on your return must be rounded to the nearest dollar", Instructions,
+#     p.10): every line printed here is rounded where it is worked out, and a comb refuses cents rather than round them;
+#   - one digit per cell of each amount's comb, with no comma (V2: the department's own fill-in, AFNumber_Format(0, 1, …));
+#     a plain box (Section A's and B's dollars, Schedule A's worksheets) has commas, as the department's fill-in gives it;
+#   - a negative amount unsigned, with the LOSS box beside its line filled (V1: "fill in the box marked 'LOSS'",
+#     Instructions, p.24): Form 760's lines 1, 3, 9, 13, 14 and 15 and the spouse's VAGI beside line 17, and Schedule
+#     ADJ's 8a, 8b, 9 and 10. A negative amount on a line with no LOSS box refuses printing (409);
+#   - filled ovals (V3: "Fill in any ovals that apply", Instructions, p.9).
+# Nothing else is changed on the pages: their "WEB" mark, form number and Code 39 barcode print as they are, and Taxi
+# adds no 2D barcode or scan line (SUG-10745 §1.2).
+#
+# The SSNs, the address, the dates of birth, the locality code, the driver's license details, the health coverage
+# consent (Schedule HCI), the signatures and Schedule ADJ's table of the family above its line 10 stay for the person
+# (states.VA.toDo, virginia.yaml).
+
+forms:
+  F760:
+    title: Form 760, Virginia Resident Income Tax Return
+    url: https://www.tax.virginia.gov/sites/default/files/taxforms/individual-income-tax/2026/760-2026.pdf
+    # This person's Virginia return, theirs alone or the joint one, printed once on the person preparing's PDF.
+    applies: "line.VA.return == 1"
+    wholeDollars: true
+    negative: marked
+    ticks: oval
+    fields:
+      # The names, and the first four letters of each last name in capitals ("Enter your Social Security Number and the
+      # first four letters of your last name in the boxes. If using Filing Status 2, you must also enter the Social
+      # Security Number and first four letters of your spouse's last name", Instructions, p.8; SUG-10745 §1.5).
+      firstName: { text: firstName }
+      lastName: { text: lastName }
+      lastNameLetters: { text: lastNameLetters }
+      spouseFirstName: { text: spouseFirstName, when: "line.VA.joint == 1" }
+      spouseLastName: { text: spouseLastName, when: "line.VA.joint == 1" }
+      spouseLastNameLetters: { text: spouseLastNameLetters, when: "line.VA.joint == 1" }
+      # The ovals Taxi fills (SUG-7126's figures, §7): dependent on another's return ("if you can be claimed as a
+      # dependent on someone else's return", Instructions, p.9), federal Schedule C filed (for the self-employment income
+      # said on Income, the spouse's too on a joint return, whatever its profit), and the earned income credit claimed on
+      # the federal return with its amount.
+      claimable: { tick: "line.US.claimable == 1" }
+      scheduleC: { tick: "answer.hasSelfEmployment or (line.US.joint == 1 and spouse.answer.hasSelfEmployment)" }
+      eic: { tick: "line.F1040.27a > 0" }
+      eicAmount: "round(line.F1040.27a, 0)"
+      # Filing Status: 1 single (head of household and qualifying surviving spouse too, with the head of household oval
+      # for the first), 2 joint, 3 separate, with the spouse's name beside it (Instructions, p.10; VA.joint).
+      filingStatus: { count: "if(line.VA.joint == 1, 2, if(line.US.separate == 1, 3, 1))" }
+      headOfHousehold: { tick: "line.US.hoh == 1" }
+      separateSpouseName: { text: spouseName, when: "line.US.separate == 1" }
+      # Exemptions: Section A ("You" is printed 1), the spouse on a joint return and the dependants, then Section B, 65
+      # or older on January 1, 2027 and blind, each with its dollars (Instructions, p.10; VA.exemptionCount, VA.ageOrBlind).
+      spouseExemption: { count: "line.VA.joint" }
+      dependants: { count: "line.VA.ownDependants" }
+      exemptionsA: { count: "line.VA.exemptionCount" }
+      dollarsA: line.VA.exemptionsA
+      you65: { count: "if(person.ageDayBefore >= 65, 1, 0)" }
+      spouse65: { count: "if(line.VA.joint == 1 and spouse.person.ageDayBefore >= 65, 1, 0)" }
+      youBlind: { count: "if(answer.isBlind, 1, 0)" }
+      spouseBlind: { count: "if(line.VA.joint == 1 and spouse.answer.isBlind, 1, 0)" }
+      exemptionsB: { count: "line.VA.ageOrBlind" }
+      dollarsB: line.VA.exemptionsB
+      "1": { value: line.F760.1, negative: { fill: loss1 } }
+      "2": line.F760.2
+      "3": { value: line.F760.3, negative: { fill: loss3 } }
+      # Line 4: each spouse's age deduction, and their total.
+      ageYou: line.F760.4you
+      ageSpouse: line.F760.4spouse
+      "4": line.F760.4
+      "5": line.F760.5
+      "7": line.F760.7
+      "8": line.F760.8
+      "9": { value: line.F760.9, negative: { fill: loss9 } }
+      "10": line.F760.10
+      "11": line.F760.11
+      "12": line.F760.12
+      "13": { value: line.F760.13, negative: { fill: loss13 } }
+      "14": { value: line.F760.14, negative: { fill: loss14 } }
+      "15": { value: line.F760.15, negative: { fill: loss15 } }
+      "16": line.F760.16
+      # Line 17: the spouse's VAGI in the box beside it ("Enter Spouse's VAGI in box here and STA amount on Line 17"),
+      # with its LOSS box, and the spouse tax adjustment.
+      spouseVagi: { value: line.F760.17spouseVagi, negative: { fill: loss17 } }
+      "17": line.F760.17
+      "18": line.F760.18
+      19a: line.F760.19a
+      19b: line.F760.19b
+      "20": line.F760.20
+      "21": line.F760.21
+      "22": line.F760.22
+      "23": line.F760.23
+      "26": line.F760.26
+      "27": line.F760.27
+      "28": line.F760.28
+      "33": line.F760.33
+      # "Fill in oval if no sales and use tax is due": the use tax answered as 0 (SUG-7126's figures, §7, line 33).
+      noUseTax: { tick: "line.F760.33 == 0" }
+      "34": line.F760.34
+      "35": line.F760.35
+      "36": line.F760.36
+
+  # Schedule ADJ, when the return has an addition, a subtraction, a deduction or the line 17 credit (SUG-7126's figures,
+  # §9). Its deductions are the care expenses (code 101) and Commonwealth Savers contributions (code 104), in that
+  # order on lines 8a and 8b. Page 2's lines 10 to 17 are written when line 17 claims a credit; the table of the family
+  # above line 10 (each one's name, SSN and VAGI) stays for the person: Taxi counts the dependants' income as one amount.
+  # Line 10 has five boxes: a family VAGI of more digits (a spouse's or a dependant's income, beside an earned income
+  # credit) is left for the person too, rather than the return refused.
+  VAADJ:
+    title: Virginia Schedule ADJ (Form 760-ADJ)
+    url: https://www.tax.virginia.gov/sites/default/files/taxforms/individual-income-tax/2026/schedule-adj-2026.pdf
+    applies: "line.VA.return == 1 and (line.VAADJ.3 != 0 or line.VAADJ.7 != 0 or line.VAADJ.9 != 0 or line.VAADJ.17 != 0)"
+    wholeDollars: true
+    negative: marked
+    ticks: oval
+    fields:
+      names: { text: returnNames }
+      "1": line.VAADJ.1
+      "3": line.VAADJ.3
+      "4": line.VAADJ.4
+      "7": line.VAADJ.7
+      8aCode: { count: "if(line.VAADJ.101 > 0, 101, if(line.VAADJ.104 > 0, 104, 0))" }
+      8a: { value: "if(line.VAADJ.101 > 0, line.VAADJ.101, line.VAADJ.104)", negative: { fill: loss8a } }
+      8bCode: { count: "if(line.VAADJ.101 > 0 and line.VAADJ.104 > 0, 104, 0)" }
+      8b: { value: "if(line.VAADJ.101 > 0, line.VAADJ.104, 0)", negative: { fill: loss8b } }
+      "9": { value: line.VAADJ.9, negative: { fill: loss9 } }
+      "10": { value: line.VAADJ.10, when: "line.VAADJ.17 > 0 and line.VAADJ.10 < 100000 and line.VAADJ.10 > -100000", negative: { fill: loss10 } }
+      "11": { value: line.VAADJ.11, when: "line.VAADJ.17 > 0" }
+      "12": { value: line.VAADJ.12, when: "line.VAADJ.17 > 0" }
+      "13": { value: line.VAADJ.13, when: "line.VAADJ.17 > 0" }
+      "14": { value: line.VAADJ.14, when: "line.VAADJ.17 > 0" }
+      16b: { value: line.VAADJ.16b, when: "line.VAADJ.17 > 0" }
+      "17": line.VAADJ.17
+
+  # Virginia Schedule A, when the return itemizes (VA.itemizes; SUG-7126's figures, §9), with page 2's worksheets: the
+  # conformity worksheet's federal AGI, unchanged as Taxi has no conformity adjustment (its line 5 is Schedule A's line
+  # 2), and the limited itemized deduction worksheet when the limit applies (its lines are 0 otherwise, so blank).
+  VASA:
+    title: Virginia Schedule A, Itemized Deductions
+    url: https://www.tax.virginia.gov/sites/default/files/taxforms/individual-income-tax/2026/schedule-2026.pdf
+    applies: "line.VA.itemizes == 1"
+    wholeDollars: true
+    negative: marked
+    ticks: oval
+    fields:
+      names: { text: returnNames }
+      # "Filing Status Claimed on Federal Return": 1 single, 2 joint, 3 separate, 4 head of household, 5 qualifying
+      # surviving spouse, as the schedule numbers them.
+      federalStatus:
+        count: "if(line.US.joint == 1, 2, if(line.US.separate == 1, 3, if(line.US.hoh == 1, 4, if(line.US.qss == 1, 5, 1))))"
+      "1": line.VASA.1
+      # "If negative enter 0": the schedule has no LOSS box (Form 760's line 1 marks the loss).
+      "2": "max(0, line.VASA.2)"
+      "3": line.VASA.3
+      "4": line.VASA.4
+      5a: line.VASA.5a
+      5b: line.VASA.5b
+      5c: line.VASA.5c
+      "7": line.VASA.7
+      8a: line.VASA.8a
+      # Line 8d, the mortgage insurance premiums: what line 8e adds to line 8a.
+      8d: "line.VASA.8e - line.VASA.8a"
+      8e: line.VASA.8e
+      "10": line.VASA.10
+      "11": line.VASA.11
+      "12": line.VASA.12
+      "14": line.VASA.14
+      "17": line.VASA.17
+      "18": line.VASA.18
+      "19": line.VASA.19
+      # A negative FAGI has no sign on these boxes, and line 2 is then 0 whatever line 5 says: they stay blank.
+      c1: { value: line.VASA.2, when: "line.VASA.2 >= 0" }
+      c3: { value: line.VASA.2, when: "line.VASA.2 >= 0" }
+      c5: { value: line.VASA.2, when: "line.VASA.2 >= 0" }
+      w1: line.VASAW.1
+      # Line 2 is Schedule A's line 4 (no investment interest, casualty or gambling losses in Taxi's scope).
+      w2: "line.VASAW.1 - line.VASAW.3"
+      w3: line.VASAW.3
+      w4: line.VASAW.4
+      w5: line.VASAW.5
+      w6: line.VASAW.6
+      w7: line.VASAW.7
+      w8: line.VASAW.8
+      w9: line.VASAW.9
+      w10: line.VASAW.10
+      # "Enter the result to 3 decimal places".
+      w11: { value: line.VASAW.11, decimals: 3, fixed: true }
+      w12a: line.VASAW.12a
+      w13: line.VASAW.13
+      w14: line.VASAW.14
+      w15: line.VASAW.15

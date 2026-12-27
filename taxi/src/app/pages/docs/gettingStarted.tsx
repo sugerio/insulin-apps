@@ -29,7 +29,10 @@ export const gettingStarted: DocTopic = {
             forms, filled in, to sign and mail. You can also copy the numbers into certified tax software. Taxi doesn't fill in Revenu Québec's
             forms: for a TP-1 you get a list of what to write on each line of Revenu Québec's own TP-1 and schedules, to copy onto them by hand,
             or you file with software Revenu Québec has authorized. A US return downloads on the IRS's own forms, to sign and mail to the IRS,
-            and a state's return on that state's (below).
+            and a state's return on that state's (below). For North Carolina's and Massachusetts's 2026 returns, Taxi does what it does for the
+            TP-1, and will for Minnesota's when it prepares it: it lists each entry instead of filling in the form, for you to type into the
+            agency's own fill-in forms, once those forms are out. It lists them until each agency says whether its rules for tax software let
+            Taxi fill in its forms, and you mail the agency's forms, not the list.
           </p>
           <p>
             <b>United States:</b> when you start a year, choose Canada or the United States, or start it for both (a U.S. citizen living in
@@ -49,11 +52,19 @@ export const gettingStarted: DocTopic = {
             (New York's amounts with a minus sign for a loss and no commas, as New York asks). California's Franchise Tax Board and New York's
             Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs
             their approval: Finish and the worksheet say so.
-            For 2026, it also prepares Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40 and Georgia's Form 500 for their
-            full-year residents. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue
-            and the Georgia Department of Revenue haven't confirmed
+            For 2026, it also prepares Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500 and Illinois's
+            Form IL-1040 for their full-year residents, Virginia's printed on its own 2026 forms as Virginia asks (in whole dollars, one digit
+            to a box, a loss with its LOSS box filled). The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania
+            Department of Revenue and the Georgia Department of Revenue haven't confirmed
             whether a return printed this way needs their approval either: Finish and the worksheet say so once every 2026 form of the return,
             the state's and the IRS's, is out and Taxi prints them.
+            It also prepares North Carolina's Form D-400 for 2026, without filling in the North Carolina Department of Revenue's forms, as its
+            rules require its approval before tax software uses them. Until the North Carolina Department of Revenue says whether its rules for
+            tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from
+            ncdor.gov, then print, sign and mail those forms, not Taxi's list. Finish and the worksheet say so once North Carolina's 2026 forms are
+            out.
+            For 2026, it also prepares Massachusetts's Form 1 for a full-year resident, but doesn't fill in the Massachusetts Department of
+            Revenue's forms. Until the Massachusetts Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from mass.gov, then print, sign and mail those forms, not Taxi's list. Until its final 2026 forms are out, Finish names Form 1 as not out yet.
             For another state, it prepares the federal return only. A state's return is a full-year resident's: it says so, and isn't printed,
             for a part-year resident or nonresident, state tax withheld for another state, or a couple filing jointly who lived in two states. For a
             Washington resident, Finish says when Washington's capital gains excise tax return, which Taxi doesn't prepare, is due (from
@@ -83,16 +94,17 @@ export const gettingStarted: DocTopic = {
           <p>
             <b>Tax years:</b> Taxi prepares 2025 and 2026 returns, for Canada and for the United States. For 2026, that is the T1 with every
             province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return (Form 1040), with California's
-            Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40 and Georgia's Form 500 for their
-            residents, worked out with the 2026 rules. A new tax year opens one country at a time,
+            Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North
+            Carolina's Form D-400, Massachusetts's Form 1 and Illinois's Form IL-1040 for their residents, worked out with the 2026 rules. A new tax year opens one country at a time,
             once all of its rules for that country are in: until then <b>Returns</b> doesn't offer it there. Each year prints only on its own
             year's forms, never on an earlier year's. The agencies put out a year's forms from December to February, so while some of the forms
             your return needs aren't out yet, <b>Finish</b> says it isn't ready to file and names each one by agency (the IRS, California's
             Franchise Tax Board, New York's Department of Taxation and Finance, the CRA, Revenu Québec, or a state's own agency, for a state whose
             rules come before its forms), and the download holds the forms that are out and the worksheet. The 2026 Canadian forms (the T1, the
             TP-1 and the provincial and territorial forms) aren't out yet, nor are all of the IRS's, California's and New York's 2026 forms, and
-            Taxi prints on none of them yet: a 2026 return is worked out with its year's rules, but Finish names its forms as not out yet, and the
-            download is the worksheet alone until they are. Once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by
+            of the 2026 forms Taxi prints only Virginia's yet: a 2026 return is worked out with its year's rules, but Finish names its forms as
+            not out yet, and the download is the worksheet alone, with Virginia's forms for a Virginia return, until they are. Once Revenu
+            Québec's 2026 forms are out, the download lists what to copy onto them by
             hand, as for 2025: Taxi doesn't fill them in. California's 2026 AGI limitation amounts aren't published yet either, so a
             California return they could change (a federal AGI over 2025's amounts, $252,203 filing single) isn't worked out until
             they are. Don't file until every form is out. See{" "}
@@ -196,7 +208,12 @@ export const gettingStarted: DocTopic = {
               partnership, a partner who isn't a spouse or an earlier marriage.
               Each answer or amount is on the right of its question, or under it when it is too long to fit beside it. A name too long for its
               box, even written smaller (never below 8 points), is left blank and listed on the worksheet under{" "}
-              <b>Still to do by hand</b>, for you to write in. The PDF asks to be printed at actual size, not shrunk to fit the paper, so each
+              <b>Still to do by hand</b>, for you to write in. Text prints as you typed it: in Helvetica, and the letters Helvetica lacks (Polish,
+              Czech or Vietnamese letters, Greek, Cyrillic) in Noto Sans, a font Taxi includes. Taxi can't print other scripts, such as Chinese,
+              Japanese or Korean writing, Arabic, Hebrew, Armenian, Georgian, Thai or the scripts of India, or emoji: a box on a form with such a
+              character is left blank and listed under{" "}
+              <b>Still to do by hand</b>, and the worksheet and the list for Revenu Québec's forms show each such character as ◌, and say so under
+              their title. The PDF asks to be printed at actual size, not shrunk to fit the paper, so each
               box stays where the agency drew it: keep that setting when you print. The
               first time, Taxi downloads each official form, so it says it is preparing them; if they can't be printed (canada.ca doesn't answer,
               say), it says why, and you can try again. Add

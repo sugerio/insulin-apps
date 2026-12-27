@@ -14,9 +14,9 @@ import { StepLayout } from "../components/StepLayout.tsx";
 import { STEP_LABELS, stepPath, useReturn, useYear } from "../components/YearFrame.tsx";
 import { formatMoney } from "../lib/format.ts";
 import { useEstimate, useSlips } from "../lib/useYearData.ts";
-import { AUTHORIZED_SOFTWARE } from "../shared/engine/by-hand.ts";
+import { AUTHORIZED_SOFTWARE, listedBy } from "../shared/engine/by-hand.ts";
 import { Evaluation } from "../shared/engine/evaluate.ts";
-import type { StateReturn } from "../shared/engine/rules.ts";
+import type { ListedAgency, StateReturn } from "../shared/engine/rules.ts";
 import { rulesFor } from "../shared/rules/index.ts";
 
 // Step 6, `/returns/:year/:personId/finish`: the open return's refund or balance owing, its key lines with why each is
@@ -131,7 +131,7 @@ function Results({ estimate, slips }: { estimate: Estimate; slips: SlipList }) {
           mail={mailOf(rules, evaluation, owner.id)}
           notOut={formsNotOut(rules, evaluation, owner.id)}
           printed={[...rules.forms.values()].some((form) => !form.byHand && evaluation.evaluate(owner.id, form.applies).value === true)}
-          listed={[...rules.forms.values()].some((form) => form.byHand !== undefined && evaluation.evaluate(owner.id, form.applies).value === true)}
+          listed={[...new Set([...rules.forms.values()].filter((form) => form.byHand !== undefined && evaluation.evaluate(owner.id, form.applies).value === true).map(listedBy))]}
           french={[...rules.forms.values()].some((form) => form.byHand !== undefined && form.french !== undefined && evaluation.evaluate(owner.id, form.applies).value === true)}
           href={`/api/years/${year.key}/returns/${owner.id}/forms`}
           fileName={`Taxi ${yearName(year)} return - ${owner.name}.pdf`}
@@ -165,7 +165,9 @@ function Headline({ title, refund, owing }: { title?: string; refund: string | n
  * The return on the CRA's forms, or on the IRS's (and for a resident of a state Taxi prepares a return for, the state's
  * forms after them), with its worksheet: only a finished return can be printed. For a resident of Quebec, Revenu Québec's
  * TP-1 and schedules aren't filled in: the PDF lists, after the CRA's forms, what to copy by hand onto each, in English or
- * in French, for the person to fill in Revenu Québec's own form or file with software Revenu Québec has authorized.
+ * in French, for the person to fill in Revenu Québec's own form or file with software Revenu Québec has authorized. A
+ * state whose agency Taxi lists the forms of (`listed`: the North Carolina, Massachusetts and Minnesota Departments of
+ * Revenue) has its forms listed the same way after the IRS's, to type into the agency's own fill-in forms.
  * `toAdd` are the forms the return needs that aren't printed, and `notes` what to know about filing it that names no
  * form. `notOut` are the forms of its year that aren't out yet (a year prints only on its own forms): the PDF then holds
  * the forms that are out, if any, the list for Revenu Québec's that are out, and the worksheet. The PDF is fetched here and
@@ -207,8 +209,8 @@ function Download({
   notOut: { agency: string; forms: string[] }[];
   /** Whether any of the return's forms that Taxi fills in is out. */
   printed: boolean;
-  /** Whether any of Revenu Québec's forms is out for the return: the PDF lists what to copy by hand onto it. */
-  listed: boolean;
+  /** The agencies with a form out for the return that Taxi lists and doesn't fill in (Revenu Québec, a listed state's). */
+  listed: ListedAgency[];
   /** Whether a form listed has a French version (Revenu Québec's): only then is there a language to choose, the list's. */
   french: boolean;
   href: string;
@@ -217,6 +219,11 @@ function Download({
   const [language, setLanguage] = useState<FormLanguage>("en");
   const [state, setState] = useState<{ status: "idle" | "preparing" } | { status: "error"; error: unknown }>({ status: "idle" });
   const languageLabel = useId();
+  // What the download lists of the forms Taxi doesn't fill in, by agency: "the list of what to copy by hand onto Revenu
+  // Québec's forms", "the list of what to type into the North Carolina Department of Revenue's fill-in forms".
+  const lists = listed.map((agency) =>
+    agency.entry === "hand" ? `the list of what to copy by hand onto ${agency.name}'s forms` : `the list of what to type into the ${agency.name}'s fill-in forms`,
+  );
 
   async function download() {
     const query = new URLSearchParams({ ...(french && language === "fr" ? { language } : {}), download: "1" });
@@ -236,12 +243,12 @@ function Download({
           <p>
             <span className="font-medium text-foreground">Not ready to file yet.</span> Some of your return's {year} forms aren't out yet: agencies put out
             the forms for a year from December to February, and Taxi prints a return only on its own year's forms, never on an earlier year's.{" "}
-            {printed && listed
-              ? "The download has the CRA's forms that are out, filled in, the list of what to copy by hand onto Revenu Québec's forms that are out, and a worksheet that shows every amount and how it was worked out."
+            {printed && lists.length > 0
+              ? `The download has ${country === "us" ? "the" : "the CRA's"} forms that are out, filled in, ${lists.map((list) => `${list} that are out`).join(", ")}, and a worksheet that shows every amount and how it was worked out.`
               : printed
                 ? "The download has the forms that are out, filled in, and a worksheet that shows every amount and how it was worked out."
-                : listed
-                  ? "The download has the list of what to copy by hand onto Revenu Québec's forms that are out, and a worksheet that shows every amount and how it was worked out."
+                : lists.length > 0
+                  ? `The download has ${lists.map((list) => `${list} that are out`).join(", ")}, and a worksheet that shows every amount and how it was worked out.`
                   : "The download is a worksheet that shows every amount and how it was worked out."}{" "}
             {notOut.some(({ agency }) => agency === "Revenu Québec")
               ? "Don't file until every form is out: Taxi adds each of the CRA's forms once it is out, and for Revenu Québec's forms, which Taxi doesn't fill in, the list of what to copy onto them by hand."
@@ -259,8 +266,9 @@ function Download({
         </div>
       ) : country === "us" ? (
         <p className="text-xs text-muted-foreground">
-          Form 1040 and the schedules and forms your return uses, filled in with what Taxi knows, and a worksheet that shows how each amount was worked
-          out. Add the social security numbers, your address and the other answers Taxi doesn't ask by hand.{" "}
+          Form 1040 and the schedules and forms your return uses, filled in with what Taxi knows
+          {lists.length > 0 ? `; ${lists.map((list) => `${list}, which Taxi doesn't fill in`).join("; ")};` : ","} and a worksheet that shows how each amount was
+          worked out. Add the social security numbers, your address and the other answers Taxi doesn't ask by hand.{" "}
           {mail === null
             ? "Attach Copy B of each W-2, sign Form 1040 and mail it to the IRS; or copy the amounts into IRS e-file software."
             : `Attach Copy B of each W-2 and sign Form 1040. ${mail}.`}
@@ -342,9 +350,9 @@ function Download({
           <div className="flex flex-wrap items-center gap-3">
             <Button size="sm" onClick={() => void download()} disabled={state.status === "preparing"}>
               <FileDown aria-hidden="true" />
-              {!printed && !listed
+              {!printed && listed.length === 0
                 ? "Download the worksheet (PDF)"
-                : listed
+                : listed.length > 0
                   ? notOut.length > 0
                     ? "Download the forms that are out and the list (PDF)"
                     : "Download the forms and the list (PDF)"

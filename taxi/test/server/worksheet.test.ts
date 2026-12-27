@@ -1,11 +1,15 @@
 import { readdirSync } from "node:fs";
+import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, StandardFonts } from "pdf-lib";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { answerRow } from "../../src/app/server/lib/forms.ts";
+import { NOTO_SANS_REGULAR } from "../../src/app/server/fonts/noto-sans-regular.ts";
 import { buildReturnPdf, type Worksheet, type WorksheetRow } from "../../src/app/server/lib/forms-pdf.ts";
 import type { Country } from "../../src/app/shared/people.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
-import { overlap, overlapsOf, textsOf, type PageText } from "../support/pdf.ts";
+import { PLACEHOLDER, PLACEHOLDER_MEANS, byHandSheet } from "../../src/app/shared/engine/by-hand.ts";
+import { isRevenuQuebec } from "../../src/app/shared/engine/rules.ts";
+import { fontsOf, linesOf, overlap, overlapsOf, textsOf, type PageText } from "../support/pdf.ts";
 
 // The worksheet's rows as printed, read back with pdfjs: a row's text wraps to the left of the amount column, and its
 // answer or amount goes at the right, beside the text's first line when it leaves 6 points between them, else on a
@@ -166,6 +170,167 @@ describe("a worksheet row", () => {
       expect(overlapsOf(page)).toEqual([]);
       for (const item of page) expect(inMargins(item), item.text).toBe(true);
     }
+  });
+});
+
+// Names as typed (SUG-11124): Helvetica writes Windows-1252, and the fallback font, Noto Sans, embedded only when a PDF
+// needs it, writes Latin Extended-A and -B, Latin Extended Additional (Vietnamese), Greek and Cyrillic. What neither has
+// (Chinese, Japanese or Korean writing, Arabic, Hebrew, emoji) shows as a placeholder the worksheet explains, never "?".
+// The names are fictional.
+describe("a name on the worksheet", () => {
+  const HELVETICA = ["Helvetica", "Helvetica-Bold"];
+  const NAMES = ["Zoë Łukasiewicz-Nguyễn", "Małgorzata Żółkiewska-Wójcik", "Trần Thị Hương Giang", "Ζωή Παπαδοπούλου", "Анна Сергеевна Петрова", "Đặng Quốc Việt"];
+  const joined = (pages: PageText[][]) => pages.flat().map((line) => line.text).join(" ");
+
+  it("reads back as typed in Polish, Vietnamese, Greek and Cyrillic, in the fallback font, a wrapped or right-aligned line inside the margins", async () => {
+    const long = `Names on the return: ${NAMES.join(", ")}, and again ${NAMES.join(", ")}`;
+    const rows: WorksheetRow[] = [
+      ...NAMES.map((name) => ({ text: "Name on the return", amount: name })),
+      { text: long, amount: NAMES.join("; "), notes: [`Spelled as typed: ${NAMES.join(", ")}`] },
+    ];
+    const bytes = await buildReturnPdf([], () => ({ title: `${NAMES[0]}: 2026 US return worksheet`, intro: [], sections: [{ heading: "Ζωή and Анна", rows }] }));
+    const pages = await linesOf(bytes);
+    expect(pages).toHaveLength(1);
+    const lines = pages[0]!;
+    // Each name beside its row, right-aligned at the margin, as one line read back in NFC.
+    for (const name of NAMES) {
+      const answer = lines.filter((line) => line.text === name);
+      expect(answer, name).toHaveLength(1);
+      expect(endOf(answer[0]!)).toBeCloseTo(RIGHT, 1);
+      expect(name.normalize("NFC")).toBe(name);
+    }
+    expect(lines.find((line) => line.size === 14)!.text).toBe(`${NAMES[0]}: 2026 US return worksheet`);
+    expect(lines.some((line) => line.text === "Ζωή and Анна")).toBe(true);
+    // The long row wraps within the text column, its answer under it within the margins, and nothing is lost.
+    const text = joined(pages);
+    expect(text).toContain(long.slice(0, 40));
+    // Twice in the long row, once in its answer and its note, once beside its own row; the first in the title too.
+    for (const name of NAMES) expect(text.split(name).length - 1, name).toBe(name === NAMES[0] ? 6 : 5);
+    expect(text).not.toContain("?");
+    for (const line of lines) expect(inMargins(line), line.text).toBe(true);
+    for (const line of lines.filter((each) => each.x === LEFT)) expect(endOf(line), line.text).toBeLessThanOrEqual(TEXT_RIGHT + 0.01);
+    expect(lines.filter((line) => line.x > LEFT && line.size === 9 && line.text !== NAMES.join("; ") && !NAMES.includes(line.text)).every((line) => Math.abs(endOf(line) - RIGHT) < 0.05)).toBe(true);
+    expect(overlapsOf(lines)).toEqual([]);
+    expect(PLACEHOLDER_MEANS.en).not.toBe("");
+    expect(text).not.toContain(PLACEHOLDER);
+    // One fallback font, a subset, beside Helvetica.
+    const fonts = await fontsOf(bytes);
+    expect(fonts.filter((font) => !HELVETICA.includes(font)).map((font) => font.replace(/-\d+$/, ""))).toEqual(["NotoSans-Regular"]);
+  });
+
+  it("prints an accent typed after its letter as one letter: Zoe and U+0308 is Zoë, in Helvetica", async () => {
+    const bytes = await buildReturnPdf([], () => sheet([{ text: "Name on the return", amount: "Zoe\u0308 O’Connor" }]));
+    const [page] = await textsOf(bytes);
+    const answer = page!.find((item) => item.text === "Zoë O’Connor");
+    expect(answer).toBeDefined();
+    expect(endOf(answer!)).toBeCloseTo(RIGHT, 1);
+    expect(await fontsOf(bytes)).toEqual(HELVETICA);
+  });
+
+  it("places an accent NFC doesn't compose with its letter on that letter, as the font positions it: q and U+0308, а and U+0301", async () => {
+    const name = "Maq\u0308 Ла\u0301да";
+    expect(name.normalize("NFC")).toBe(name);
+    const bytes = await buildReturnPdf([], () => sheet([{ text: "Name on the return", amount: name }]));
+    // Read back as typed, the accents with their letters, right-aligned at the margin.
+    const line = (await linesOf(bytes))[0]!.find((each) => each.text.startsWith("Ma"))!;
+    expect(line.text).toBe(name);
+    expect(endOf(line)).toBeCloseTo(RIGHT, 1);
+    // Each accent's outline is centred on its letter, within half a point: Noto Sans draws U+0308 centred on where it
+    // is drawn, and U+0301 left of it, so drawn at the letter's end (unplaced) the diaeresis would be 2.4 points off.
+    const glyphs = fontkit.create(Buffer.from(NOTO_SANS_REGULAR.replace(/\s/g, ""), "base64"));
+    const [page] = await textsOf(bytes);
+    for (const [letter, accent] of [["q", "\u0308"], ["а", "\u0301"]] as const) {
+      const at = page!.findIndex((item) => item.text === accent);
+      const base = page![at - 1]!;
+      expect(base.text).toBe(letter);
+      const box = glyphs.glyphForCodePoint(accent.codePointAt(0)!).bbox;
+      const centre = page![at]!.x + ((box.minX + box.maxX) / 2) * (9 / glyphs.unitsPerEm);
+      expect(Math.abs(centre - (base.x + base.width / 2)), letter).toBeLessThan(0.5);
+    }
+  });
+
+  it("keeps an accent typed after a space with it when a line wraps", async () => {
+    // A space and U+0301 are one grapheme: the line breaks at another space, never between them, so "A" and "B" share a
+    // line, after a first word of each length that brings "A" to the line's end (each x is 4.5 points).
+    let ended = 0;
+    for (let count = 70; count <= 86; count += 1) {
+      const text = `${"x".repeat(count)} A \u0301B`;
+      const [page] = await textsOf(await buildReturnPdf([], () => sheet([{ text }])));
+      const a = page!.find((item) => /(^|\s)A(\s|$)/.test(item.text))!;
+      const b = page!.find((item) => item.text.trim() === "B")!;
+      expect(b.y, `${count} x`).toBe(a.y);
+      expect(endOf(b), `${count} x`).toBeLessThanOrEqual(TEXT_RIGHT + 0.01);
+      if (b.y < page!.find((item) => item.text.startsWith("xxx"))!.y) ended += 1;
+    }
+    expect(ended).toBeGreaterThan(0);
+  });
+
+  it("embeds no fallback font in a PDF whose text is all Windows-1252, and draws it as before: one text a line, in Helvetica, measured without kerning", async () => {
+    // Windows-1252's accents and punctuation, with the characters written as their plain form (≤, −) and a no-break space.
+    const name = "Zoë O’Connor-Façade";
+    const bytes = await buildReturnPdf([], () => ({
+      title: `${name}: 2026 US return worksheet`,
+      intro: ["Amounts ≤ $1,000 − or “so” — are “written” as typed: café, naïve, Ærø, Œuvre, €5"],
+      sections: [{ heading: "Answers", rows: [{ text: "Name on the return", amount: name }] }],
+    }));
+    expect(await fontsOf(bytes)).toEqual(HELVETICA);
+    const [page] = await textsOf(bytes);
+    const texts = page!.map((item) => item.text);
+    expect(texts).toEqual([`${name}: 2026 US return worksheet`, "Amounts <= $1,000 - or “so” — are “written” as typed: café, naïve, Ærø, Œuvre, €5", "Answers", name, "Name on the return"]);
+    // The answer ends at the margin, measured as Helvetica draws it: its characters' widths, without kerning.
+    const font = await (await PDFDocument.create()).embedFont(StandardFonts.Helvetica);
+    const width = [...name].reduce((sum, char) => sum + font.widthOfTextAtSize(char, 9), 0);
+    const answer = page!.find((item) => item.text === name)!;
+    expect(answer.x).toBeCloseTo(RIGHT - width, 6);
+    expect(answer.width).toBeCloseTo(width, 6);
+  });
+
+  it("measures and draws text all in Windows-1252 without splitting it into graphemes, as it did before the fallback font", async () => {
+    // Splitting each line into graphemes as it was wrapped and measured made a long worksheet several times slower to print.
+    const segment = vi.spyOn(Intl.Segmenter.prototype, "segment");
+    try {
+      const name = "Zoë O’Connor-Façade";
+      const bytes = await buildReturnPdf([], () => ({
+        title: `${name}: 2026 US return worksheet`,
+        intro: ["Amounts ≤ $1,000 – or “so” — are written as typed: café, naïve, Ærø, Œuvre, €5"],
+        sections: [{ heading: "Answers", rows: [{ text: "Name on the return", amount: name }, { text: "A note with no amount" }] }],
+      }));
+      expect(await fontsOf(bytes)).toEqual(HELVETICA);
+      expect(segment).not.toHaveBeenCalled();
+    } finally {
+      segment.mockRestore();
+    }
+  });
+
+  it("shows a character no font has as a placeholder, never \"?\", and says once under the title what it stands for", async () => {
+    // Chinese, Arabic, Hebrew, Devanagari and an emoji: a placeholder for each grapheme (आशा is two, आ and शा; the family
+    // emoji's five code points are one).
+    const name = "Mei 王小明 Rivera";
+    const others = "Layla ليلى, Noa נועה, Asha आशा, a family 👨‍👩‍👧";
+    const bytes = await buildReturnPdf([], () => ({ title: `${name}: 2026 US return worksheet`, intro: ["What Taxi prepared."], sections: [{ heading: "Answers", rows: [{ text: "Name on the return", amount: name }, { text: others }] }] }));
+    const pages = await linesOf(bytes);
+    const text = joined(pages);
+    expect(text).not.toContain("?");
+    const lines = pages[0]!.map((line) => line.text);
+    expect(lines[0]).toBe(`Mei ${PLACEHOLDER.repeat(3)} Rivera: 2026 US return worksheet`);
+    expect(lines).toContain(`Mei ${PLACEHOLDER.repeat(3)} Rivera`);
+    expect(text).toContain(`Layla ${PLACEHOLDER.repeat(4)}, Noa ${PLACEHOLDER.repeat(4)}, Asha ${PLACEHOLDER.repeat(2)}, a family ${PLACEHOLDER}`);
+    // The sentence comes right under the title, before the intro, once.
+    const means = text.split(PLACEHOLDER_MEANS.en).length - 1;
+    expect(means).toBe(1);
+    expect(text.indexOf(PLACEHOLDER_MEANS.en)).toBeLessThan(text.indexOf("What Taxi prepared."));
+    expect(text.indexOf(PLACEHOLDER_MEANS.en)).toBeGreaterThan(text.indexOf("2026 US return worksheet"));
+    for (const line of pages.flat()) expect(inMargins(line), line.text).toBe(true);
+    // The list for Revenu Québec's forms says it in its own language, and only the page that shows it says it.
+    const quebec = [...rulesFor("ca", 2025)!.forms.values()].find(isRevenuQuebec)!;
+    const list = byHandSheet([{ form: quebec, language: "fr", rows: [] }], { name: "Mei 王 Tremblay", year: 2026, language: "fr" });
+    const both = await linesOf(await buildReturnPdf([], () => sheet([{ text: "Name on the return", amount: "Mei Tremblay" }]), [list]));
+    expect(both).toHaveLength(2);
+    expect(joined([both[0]!])).toMatch(new RegExp(`^Mei ${PLACEHOLDER} Tremblay : vos formulaires 2026 de Revenu Québec, à remplir à la main ${PLACEHOLDER} tient la place`));
+    expect(joined([both[0]!]).split(PLACEHOLDER_MEANS.fr).length - 1).toBe(1);
+    expect(joined([both[1]!])).not.toContain(PLACEHOLDER);
+    // A worksheet with no such character doesn't say it.
+    expect(joined(await linesOf(await buildReturnPdf([], () => sheet([{ text: "Name", amount: "Zoë Łukasiewicz" }]))))).not.toContain(PLACEHOLDER);
   });
 });
 

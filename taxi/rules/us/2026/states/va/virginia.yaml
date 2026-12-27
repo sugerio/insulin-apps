@@ -73,19 +73,26 @@ states:
       interest in box 3 of your Forms 1099-INT, so your Virginia tax may be lower; and a couple filing a joint federal
       return may file separate Virginia returns, which can cost less, though Taxi prepares a joint one. The worksheet
       says more.
+    # What the forms leave to the person (forms.yaml): Schedule ADJ's table of the family above its line 10 among it, as
+    # Taxi counts the dependants' income as one amount. The slips are enclosed, not stapled: "Do not use staples"
+    # (Instructions, p.8) and line 19's "Enclose copies of Forms W-2, W-2G, 1099, and/or VK-1" (SUG-10745 §1.5).
     toDo:
       alone: >-
         Virginia: Form 760 and its schedules come after the federal forms, filled in the same way. Still to do by hand:
         your Social Security number, your address, your locality code (the city or county you lived in on January 1 of
-        {nextYear}), your date of birth, your driver's license details if you want to give them, each dependant's
-        details, and the health coverage question; then sign Form 760. Attach Copy 2 of each W-2 and 1099 that shows
-        Virginia tax withheld.
+        {nextYear}), your date of birth, your driver's license details if you want to give them, and the health coverage
+        question; and, on Schedule ADJ when it claims a credit on its line 17, the table above its line 10 (the name,
+        Social Security number and Virginia adjusted gross income of you and of each dependant), and their total on line
+        10 when it has more digits than its five boxes; then sign Form 760. Enclose Copy 2 of each W-2 and 1099 that shows Virginia tax
+        withheld, without staples.
       joint: >-
         Virginia: Form 760 and its schedules come after the federal forms, filled in the same way. Still to do by hand:
         your Social Security numbers, your address, your locality code (the city or county you lived in on January 1 of
-        {nextYear}), your dates of birth, your driver's license details if you want to give them, each dependant's
-        details, and the health coverage question; then sign Form 760 (both of you). Attach Copy 2 of each W-2 and 1099
-        that shows Virginia tax withheld.
+        {nextYear}), your dates of birth, your driver's license details if you want to give them, and the health coverage
+        question; and, on Schedule ADJ when it claims a credit on its line 17, the table above its line 10 (the name,
+        Social Security number and Virginia adjusted gross income of each of you and of each dependant), and their total
+        on line 10 when it has more digits than its five boxes; then sign Form 760 (both of you). Enclose Copy 2 of each W-2 and 1099 that
+        shows Virginia tax withheld, without staples.
     # What Taxi doesn't claim (Figures §8, the three notes, decided by Taxi Lead on 2026-12-20), and the ITIN note (§2).
     notes:
       - line: VA.return

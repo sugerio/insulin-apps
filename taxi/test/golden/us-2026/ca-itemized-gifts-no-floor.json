@@ -55,7 +55,11 @@
 "foreignTrust":false,
 "hasOtherInterest":false,
 "otherSchedule2Tax":false,
-"inmateWages":false
+"inmateWages":false,
+"mortgageSharedBorrower":"no",
+"mortgageOverValue":"no",
+"caJointCustody":false,
+"caPriorYearAmt":false
 }
 },
 "slips":[

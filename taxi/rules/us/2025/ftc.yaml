@@ -274,3 +274,26 @@ lines:
       + if(line.QDW.applies == 1, if(line.QDW.5 > 0 and line.QDW.23 < line.US.regularTax
       and (line.QDW.5 > if(line.US.jointRates == 1, param.ftcExceptionLimitJoint, if(line.US.hoh == 1, param.ftcExceptionLimitHead, param.ftcExceptionLimit)) or line.US.canadianQualified >= param.ftcExceptionDividends),
       unsupported("Qualified dividends or capital gains outside the adjustment exception are adjusted on Form 1116 (line 16, and line 18 by the Worksheet for Line 18), which this app doesn't do"), 0), 0))
+      + if(line.US.ownAbroadSales == 1,
+      unsupported("Living outside the United States, the sales on your 1099-B can be foreign income on Form 1116: a gain is when you sold while your tax home was outside the United States and paid foreign tax of at least 10% of it, and a loss can be too. Canada's tax on gains can't be entered in this app, so it doesn't work out these sales yet"), 0)
+      + if(line.US.joint == 1, if(spouse.line.US.ownAbroadSales == 1,
+      unsupported("Living outside the United States, the sales on your spouse's 1099-B can be foreign income on Form 1116: a gain is when your spouse sold while their tax home was outside the United States and paid foreign tax of at least 10% of it, and a loss can be too. Canada's tax on gains can't be entered in this app, so it doesn't work out these sales yet"), 0), 0)
+    source: >-
+      Instructions for Form 1116, lines 3a, 4a, 4b, 16 and 18: what each condition above apportions or adjusts. For
+      someone living outside the United States, Income From Sources Outside the United States: "Gain on the sale of
+      nondepreciable personal property you sold while maintaining a tax home outside the United States", if a foreign
+      tax of at least 10% of the gain was paid; a loss on such a sale is foreign source if that tax would have been paid
+      had it been a gain (Schedule K-3, Nonresident). Canadian tax is asked only on wages, interest and dividends (canadianWagesTax,
+      canadianInvestmentTax), so a gain's tax can't be credited (the audit's foreign-G6, SUG-8913)
+  # The 1099-B sales of someone living outside the United States on December 31 (foreign-G6), every one of them, a loss
+  # too: each sale's source turns on the tax home when it was sold and on the foreign tax on its gain, which a 1099-B
+  # summary doesn't show, and a gain's or a loss's source can change Form 1116, or a credit for Canada's tax on a gain,
+  # even when the sales net to a loss (the second opinion's finding). Sales not on a 1099-B are refused anyway
+  # (US.salesScope, hasOtherSales), and a capital gain distribution (1099-DIV box 2a) isn't a sale.
+  US.ownAbroadSales:
+    label: This person's 1099-B sales while living outside the United States, which this app doesn't work out (1 for yes)
+    formula: "if(line.US.abroad == 0, 0, if(line.US.ownBrokerSummaries == 0, 0, 1))"
+    source: >-
+      i1116, Income From Sources Outside the United States (a gain on personal property sold while keeping a tax home
+      outside the United States); 1099-B summaries for Form 8949 boxes A and D (boxes B and E are refused by
+      US.ownBrokerUnsupported)

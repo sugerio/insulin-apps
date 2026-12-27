@@ -1,7 +1,7 @@
 import "./setup.ts";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { DOC_TOPICS } from "../../src/app/pages/docs/topics.ts";
 import { OTHER, OWNER, VIEWER } from "../support/server.ts";
@@ -44,6 +44,29 @@ describe("the in-app Docs", () => {
     const notice = (await screen.findByText("General information, not advice")).closest<HTMLElement>("[role=status]")!;
     expect(notice.textContent).toMatch(names);
     if (notNamed) expect(notice.textContent).not.toMatch(notNamed);
+  });
+
+  it("say Sharing is under Settings, and that Insulin Apps' settings pages appear there only once Taxi offers them, in the app and in the public docs", async () => {
+    await renderApp("/docs/settings");
+    await screen.findByRole("heading", { level: 1, name: "Settings" });
+    const settings = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(settings).toMatch(/Settings is at the foot of the navigation, after Docs\. Select it to open its first page, Sharing/);
+    expect(settings).toMatch(/Settings isn't a page of its own/);
+    expect(settings).toMatch(/Taxi doesn't offer them yet\. When it does, each appears under Settings after Sharing, for you alone/);
+    expect(settings).toMatch(/Taxi has no People page/);
+    cleanup();
+
+    await renderApp("/docs/sharing");
+    await screen.findByRole("heading", { level: 1, name: "Sharing and access" });
+    const sharing = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(sharing).toMatch(/Select Settings in the navigation: it opens Sharing/);
+    expect(sharing).toMatch(/on the Sharing page under Settings/);
+    expect(sharing).not.toMatch(/Taxi has no Settings/);
+
+    const page = (name: string) => readFileSync(resolve(import.meta.dirname, `../../docs/public/${name}.md`), "utf8").replace(/\s+/g, " ");
+    expect(page("roles-and-access")).toMatch(/1\. Select \*\*Settings\*\* in Taxi's navigation: it opens \*\*Sharing\*\*/);
+    expect(page("roles-and-access")).not.toMatch(/Taxi has no settings pages on Insulin Apps/);
+    expect(page("overview")).toMatch(/Taxi's navigation has \*\*Returns\*\* and \*\*Profile\*\*, then \*\*Docs\*\* and \*\*Settings\*\*\. Settings opens \*\*Sharing\*\*/);
   });
 
   it("describe a US year's personal info, not only a Canadian one's", async () => {
@@ -224,7 +247,7 @@ describe("the in-app Docs", () => {
       /or of someone filing separately whose spouse in Taxi isn't a Virginia resident, who claims the age deduction or the 65 or older or blind exemption, when it changes their tax, while the spouse claims the low-income credit or the Virginia earned income credit/,
       /a spouse filing separately in Taxi who isn't a Virginia resident, or whose subtractions it doesn't work out/,
       /a married couple gets the Virginia earned income credit or the low-income credit, not one of each/,
-      /the subtractions for Virginia National Guard pay, military basic pay or the salary of a federal or state employee whose total salary from all employment is \$15,000 or less, a spouse's separate return included/,
+      /the subtractions for Virginia National Guard pay, military basic pay or the salary of a federal or state employee whose total salary from all employment is \$15,000 or less, on a spouse's separate return or a dependant's own return too/,
     ];
     await renderApp("/docs/us-tax-basics");
     const section = ((await screen.findByRole("heading", { level: 2, name: "Virginia's Form 760 (2026)" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
@@ -232,6 +255,52 @@ describe("the in-app Docs", () => {
     const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8");
     const virginia = markdown.slice(markdown.indexOf("## Virginia's Form 760 (2026)"), markdown.indexOf("\n## ", markdown.indexOf("## Virginia's Form 760 (2026)") + 1)).replace(/\s+/g, " ");
     for (const each of said) expect(virginia).toMatch(each);
+  });
+
+  it("say what a 2026 California return doesn't work out of Form 540's credits and FTB 3800, the Foster Youth credit's ages, and Finish's W-2 notes and penalty warning, in the app and in the public docs (SUG-9213)", async () => {
+    const said = [
+      /On a 2026 California return, Taxi doesn't work out three credits of Form 540, line 43, and asks about each on Credits only where it could lower your California tax: the Credit for Joint Custody Head of Household \(code 170\) on a Single return, the Credit for Senior Head of Household \(code 163\) at 65 or older with California AGI of \$102,006 or less/,
+      /the credit for prior year alternative minimum tax \(form FTB 3510\) with no California alternative minimum tax for 2026\. A Yes to any of them stops the California return; the federal return is still worked out/,
+      /Nor does Taxi prepare form FTB 3800: the California return of someone under 24, not filing jointly, whose unearned income taxable by California, with California's changes such as interest from other states' bonds, is over \$2,700 isn't worked out/,
+      /born January 1, 2009, you are 18 at the end of 2026, and born January 1, 2001, 26 \(a 2025 return still counts them by the birthday\)/,
+      /Finish says, where it could change your California earned income tax credit, when a W-2 shows wages in box 1 that its state boxes don't show as California wages \(box 15 CA and box 16\), which the California EITC doesn't count/,
+      /it warns that the Franchise Tax Board may charge an estimated tax penalty \(form FTB 5805\), which Taxi doesn't work out: leave line 113 blank/,
+    ];
+    await renderApp("/docs/us-tax-basics");
+    const section = ((await screen.findByRole("heading", { level: 2, name: "2026 US returns" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    for (const each of said) expect(section).toMatch(each);
+    const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8");
+    const us2026 = markdown.slice(markdown.indexOf("## 2026 US returns"), markdown.indexOf("## Virginia's Form 760 (2026)")).replace(/\*\*/g, "").replace(/\s+/g, " ");
+    for (const each of said) expect(us2026).toMatch(each);
+  });
+
+  it("say what Virginia's return asks about a dependant's own return, and when it refuses separate returns at a low income, in the app and in the public docs (SUG-10104)", async () => {
+    const said = [
+      /Neither goes to a family in which anyone claims the age deduction/,
+      /Where your return would get either credit, (Taxi|it) also asks whether someone claimed as a dependant on your return, or your spouse's, claims on their own Virginia return the age deduction, an exemption for 65 or older or blind, or one of those three subtractions: a yes means neither credit, on your spouse's separate return too/,
+      /of a couple filing separately at a low income when either of them has Virginia tax \(or, if the spouse in Taxi didn't live in Virginia all year, when you have Virginia tax or a federal earned income credit\), or whose spouse has income Virginia subtracts/,
+    ];
+    await renderApp("/docs/us-tax-basics");
+    const section = ((await screen.findByRole("heading", { level: 2, name: "Virginia's Form 760 (2026)" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    for (const each of said) expect(section).toMatch(each);
+    const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8");
+    const virginia = markdown.slice(markdown.indexOf("## Virginia's Form 760 (2026)"), markdown.indexOf("\n## ", markdown.indexOf("## Virginia's Form 760 (2026)") + 1)).replace(/\s+/g, " ");
+    for (const each of said) expect(virginia).toMatch(each);
+  });
+
+  it("say that Virginia's credits are barred for someone claimed as a dependent, not someone who only can be, and that Taxi asks, in the app and in the public docs (SUG-10620)", async () => {
+    const said = [
+      /or to someone claimed as a dependent on another taxpayer's return \(someone another taxpayer could claim but doesn't can still get them\), and a married couple gets the Virginia earned income credit or the low-income credit, not one of each/,
+      /Where someone can claim you as a dependent, (Taxi|it) asks whether they do, when the answer changes your credit or whether it can prepare your separate return: a yes means neither credit/,
+    ];
+    await renderApp("/docs/us-tax-basics");
+    const section = ((await screen.findByRole("heading", { level: 2, name: "Virginia's Form 760 (2026)" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    for (const each of said) expect(section).toMatch(each);
+    expect(section).not.toContain("or to someone another taxpayer can claim");
+    const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8");
+    const virginia = markdown.slice(markdown.indexOf("## Virginia's Form 760 (2026)"), markdown.indexOf("\n## ", markdown.indexOf("## Virginia's Form 760 (2026)") + 1)).replace(/\s+/g, " ");
+    for (const each of said) expect(virginia).toMatch(each);
+    expect(virginia).not.toContain("or to someone another taxpayer can claim");
   });
 
   // California's, New York's, and for 2026 Virginia's, Ohio's and Pennsylvania's agencies haven't confirmed whether a
@@ -335,6 +404,22 @@ describe("the in-app Docs", () => {
     expect(text).toMatch(/Wages for work you did as an inmate in a penal institution go on Schedule 1, line 8u, instead of line 1a/);
     expect(text).toMatch(/A Form RRB-1099-R from the Railroad Retirement Board isn't a Form 1099-R/);
     expect(text).toMatch(/A Form RRB-1099 from the Railroad Retirement Board, for railroad retirement benefits that stand in for social security, isn't entered as a Form SSA-1099/);
+  });
+
+  it("say what the US return can't take yet of a deduction, a credit or someone living abroad, in the app and in the public docs (SUG-9846)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(text).toMatch(/A qualified charitable distribution, paid by an IRA's trustee directly to a charity once its owner is 70½ or older, isn't taxable/);
+    expect(text).toMatch(/whether someone else \(not a spouse you file jointly with\) was also liable for the loan and paid interest on it/);
+    expect(text).toMatch(/whether the mortgages on a home add up to more than its fair market value, as Pub\. 936 then figures the deduction/);
+    expect(text).toMatch(/A spouse who was a full-time student or couldn't care for themselves counts there as earning at least \$250 or \$500 a month \(Form 2441, line 19\)/);
+    expect(text).toMatch(/a Canadian employer's wages for days you worked in the United States are U\.S\. income, which Form 1116 and Form 2555 count apart from your foreign wages/);
+    expect(text).toMatch(/sales on a 1099-B aren't worked out yet for someone living outside the United States/);
+    const publicDocs = ["overview.md", "tax-basics.md"].map((page) => readFileSync(resolve(import.meta.dirname, "../../docs/public", page), "utf8").replace(/\s+/g, " ")).join(" ");
+    expect(publicDocs).toMatch(/a qualified charitable distribution from an IRA \(asked of someone 70½ or older with a taxed IRA distribution\)/);
+    expect(publicDocs).toMatch(/a Canadian employer's wages for days you worked in the United States are U\.S\. income/);
+    expect(publicDocs).toMatch(/whether the mortgages on a home add up to more than its fair market value \(Pub\. 936\)/);
   });
 
   it("say on Personal info how to count the months of someone who died in the tax year", async () => {

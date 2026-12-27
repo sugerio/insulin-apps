@@ -309,10 +309,15 @@ form, filled in by software, needs that approval.
   not a pension on lines 5a and 5b: Taxi asks, and a Yes isn't worked out yet. Taxi doesn't take a Form RRB-1099 or
   RRB-1099-R from the Railroad Retirement Board yet (an RRB-1099-R shows no distribution code, and its taxable part is
   figured with the Simplified Method or the General Rule): answer Yes to Other income for either, and the return says
-  so. A Form 1099-NEC from a business that
+  so. A qualified charitable distribution, paid by an IRA's trustee straight to a charity once you are 70½ or older,
+  isn't taxable, and the 1099-R doesn't show it: Taxi asks someone 70½ or older by December 31 with a taxed IRA
+  distribution, and a Yes isn't worked out yet. A Form 1099-NEC from a business that
   paid you $600 or more as a contractor; notary public fees in your business (no self-employment tax) and a loss
-  carried forward to Form 8995 from last year aren't worked out yet, so Taxi asks about them and says so. A Form 1098 for mortgage interest, a Form 1098-T from a college, and a Form
-  1098-E from a lender that received $600 or more of student loan interest.
+  carried forward to Form 8995 from last year aren't worked out yet, so Taxi asks about them and says so. A Form 1098 for
+  mortgage interest: itemizing, Taxi asks whether someone else (not a spouse you file jointly with) was also liable for
+  the loan and paid interest on it, as each of you then deducts only your share, and whether the mortgages on a home add
+  up to more than its fair market value (Pub. 936); a Yes to either isn't worked out yet. A Form 1098-T from a college,
+  and a Form 1098-E from a lender that received $600 or more of student loan interest.
 - **Other taxes and credits.** Schedule 2 adds taxes other than the income tax, and Schedule 3 takes credits other than
   those on Form 1040 itself. Taxi works out self-employment tax, the alternative minimum tax, the net investment income
   tax, Additional Medicare Tax and the 10% tax on an early distribution with code 1, and asks each person whether they
@@ -678,6 +683,24 @@ the money in Part I Taxi doesn't ask about, such as child support; on FTB 3514, 
 with business income; and, when your HSA earned something, that a gain or loss from selling investments inside it
 goes on Schedule D (540) and Schedule CA's line 7a rather than line 2b.
 
+On a 2026 California return, Taxi doesn't work out three credits of Form 540, line 43, and asks about each on
+**Credits** only where it could lower your California tax: the Credit for Joint Custody Head of Household (code 170) on a
+Single return, the Credit for Senior Head of Household (code 163) at 65 or older with California AGI of $102,006 or less
+(on a joint return, of each of you who is 65), and the credit for prior year alternative minimum tax (form FTB 3510)
+with no California alternative minimum tax for 2026. A Yes to any of them stops the California return; the federal
+return is still worked out. Nor does Taxi prepare form FTB 3800: the California return of someone under 24, not filing
+jointly, whose unearned income taxable by California, with California's changes such as interest from other states'
+bonds, is over $2,700 isn't worked out (over $2,700 on the federal return already stops that one, as Form 8615 isn't
+prepared). The Foster Youth Tax Credit's ages, 18 to 25 at the end of the year, count by the day before the birthday, as
+the California EITC's 18 does: born January 1, 2009, you are 18 at the end of 2026, and born January 1, 2001, 26 (a 2025
+return still counts them by the birthday). **Finish** says, where it could change your California earned income tax
+credit, when a W-2 shows wages in box 1 that its state boxes don't show as California wages (box 15 CA and box 16), which
+the California EITC doesn't count, and when a W-2's pension from a nonqualified plan (box 11) is on another state's line
+while another W-2 has your California wages, so FTB 3514 counts it as earned income; and from $500 of California tax due
+that is at least a tenth of your tax after credits (Form 540, line 48), it warns that the Franchise Tax Board may charge
+an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
+can bill you.
+
 In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's
 Form IT-201, Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's PA-40 for their residents, worked out with the
 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out yet, and Taxi prints on none of
@@ -735,11 +758,12 @@ rises. For 2026, the standard deduction is $8,750 ($17,500 filing jointly), each
 blind box $800 more, and the tax is 2% to 5.75%. A couple filing jointly gets a spouse tax adjustment of up to $259. A
 family at or under the poverty guideline can get a credit of $300 for each exemption, up to its tax, and a family with a
 federal earned income credit the refundable Virginia earned income credit, 20% of the federal one, whatever its income:
-it takes whichever is larger. Neither goes to a family that claims the age deduction, the 65 or older or blind
-exemptions or the subtractions for Virginia National Guard pay, military basic pay or the salary of a federal or state
-employee whose total salary from all employment is $15,000 or less, a spouse's separate return included, or to someone
-another taxpayer can claim, and a married couple gets the Virginia earned income credit or the low-income credit, not
-one of each. A married person's income-based age deduction counts both spouses' income, and their family has the spouse
+it takes whichever is larger. Neither goes to a family in which anyone claims the age deduction, the 65 or older or
+blind exemptions or the subtractions for Virginia National Guard pay, military basic pay or the salary of a federal or
+state employee whose total salary from all employment is $15,000 or less, on a spouse's separate return or a
+dependant's own return too, or to someone claimed as a dependent on another taxpayer's return (someone another
+taxpayer could claim but doesn't can still get them), and a married couple gets the Virginia earned income credit or the
+low-income credit, not one of each. A married person's income-based age deduction counts both spouses' income, and their family has the spouse
 in it, whatever their filing status: the spouse's VAGI, which can be a loss, and the dependants the spouse claims.
 Virginia's return is due May 1.
 
@@ -754,7 +778,9 @@ earned income credit. Taxi doesn't prepare:
 - Virginia's Schedule CR credits, or its subtractions for military pay or retirement, National Guard pay or disability
   income;
 - the return of someone 65 or older or blind who could take a low-income credit instead, of a couple filing separately
-  at a low income or whose spouse has income Virginia subtracts, of someone filing separately whose spouse isn't in Taxi
+  at a low income when either of them has Virginia tax (or, if the spouse in Taxi didn't live in Virginia all year, when you
+  have Virginia tax or a federal earned income credit), or whose spouse has income Virginia subtracts, of someone filing
+  separately whose spouse isn't in Taxi
   when Virginia's age deduction or its low-income credit needs the spouse's income, of a married person filing federal
   head of household when the age deduction or the low-income credit needs the spouse's income, which Taxi doesn't add to
   a head of household return yet, or of someone whose federal return gives back refundable credits on Schedule 3-A while
@@ -771,8 +797,12 @@ The return says so, and isn't printed. Where Taxi doesn't read the spouse's Virg
 filing separately in Taxi who isn't a Virginia resident, or whose subtractions it doesn't work out), it asks whether the
 spouse claims, on their own return, the age deduction, an exemption for 65 or older or blind, the subtraction for
 Virginia National Guard pay, military basic pay or a federal or state employee's salary, or the low-income credit, when
-your return would get the Virginia earned income credit: a yes means no Virginia earned income credit. Taxi doesn't
-claim some of Virginia's deductions (such as foster care, long-term
+your return would get the Virginia earned income credit: a yes means no Virginia earned income credit. Where your
+return would get either credit, Taxi also asks whether someone claimed as a dependant on your return, or your spouse's,
+claims on their own Virginia return the age deduction, an exemption for 65 or older or blind, or one of those three
+subtractions: a yes means neither credit, on your spouse's separate return too. Where someone can claim you as a
+dependent, Taxi asks whether they do, when the answer changes your credit or whether it can prepare your separate
+return: a yes means neither credit. Taxi doesn't claim some of Virginia's deductions (such as foster care, long-term
 health care premiums, ABLEnow contributions or the $500 eligible educator deduction) or subtract a fund's dividends from
 Treasury securities, and it prepares a joint Virginia return for a joint federal one, though separate Virginia returns
 can cost less: Finish and the worksheet say so, before Virginia's 2026 forms are out too. With an ITIN instead of a
@@ -807,7 +837,13 @@ Income offers each return's amounts from the other
 posts after the year ends: until it is out, the panel brings nothing over and says why. A spouse who isn't a U.S. citizen or resident lets you file as head of household with a
 qualifying person; the net investment income tax then starts at married filing separately's $125,000 of modified AGI,
 not $200,000 (Instructions for Form 8960, line 14). Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian
-funds, self-employment abroad and income from a third country aren't worked out: the return says so. A Canadian who
+funds, self-employment abroad and income from a third country aren't worked out: the return says so. Wages are from
+where the work is done, so a Canadian employer's wages for days you worked in the United States are U.S. income, which
+Form 1116 and Form 2555 count apart from your foreign wages: where your Canadian wages go on either form, Income asks
+whether part of yours were, and a Yes isn't worked out yet. A sale's gain is foreign income on Form 1116 if you sold
+while your tax home was outside the United States and paid foreign tax of at least 10% of it, a loss can be too, and
+Taxi doesn't take Canada's tax on gains: sales on a 1099-B aren't worked out yet for someone living outside the
+United States, and the return says so. A Canadian who
 isn't a U.S. citizen or resident and earns US income files Form 1040-NR, which Taxi doesn't prepare.
 
 ### U.S. Government pay, and tips or overtime, with the exclusion

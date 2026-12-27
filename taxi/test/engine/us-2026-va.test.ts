@@ -281,17 +281,59 @@ describe("Virginia's 2026 return", () => {
     expect(unhandled(input)).toEqual([SENIOR]);
   });
 
-  it("refuses separate returns whose family is at or under the poverty guideline (R3b), on both returns", () => {
-    const input = caseInput("va-separate.json");
-    for (const slip of input.slips.filter((each) => each.type === "W2")) {
-      const wages = slip.person === "p1" ? "9000" : "8000";
-      Object.assign(slip.boxes, { "1": wages, "2": "0", "4": String(Number(wages) * 0.062), "5": wages, "6": String(Number(wages) * 0.0145), "16": wages, "17": "100" });
-    }
+  it("refuses separate returns whose family is at or under the poverty guideline (R3b) where either has Virginia tax, on both returns (F13)", () => {
+    // va-separate-under-guideline-tax: Sam's $13,000 has $70 of tax for the credit for low-income individuals to take,
+    // and only one of the two returns may claim it, so both are refused.
+    const input = caseInput("va-separate-under-guideline-tax.json");
     expect(unhandled(input, "p1")).toEqual([SEPARATE]);
     expect(unhandled(input, "p2")).toEqual([SEPARATE]);
     expect(blockers(input).join(" ")).toContain(SEPARATE);
+    // Sam at $11,000, under the filing threshold: no tax on either return, so the credit is worth $0 on both and nothing
+    // is refused (SUG-10103, F13; va-separate-under-guideline-no-tax at $9,000 and $8,000).
+    setWages(input, 11000);
+    const lines = (ids: string[], person = "p1") => ids.map((id) => new Evaluation(rules, input).line(person, id).value?.toString());
+    expect(lines(["VAADJ.10", "VA.guideline", "VA.tax"])).toEqual(["19000", "21640", "0"]);
+    expect(lines(["VA.tax"], "p2")).toEqual(["0"]);
+    expect(unhandled(input, "p1")).toEqual([]);
+    expect(unhandled(input, "p2")).toEqual([]);
     // Over it: va-separate itself.
     expect(unhandled(caseInput("va-separate.json"))).toEqual([]);
+    // Sam at $8,000, with no tax, and Ana at $13,000 with income Virginia subtracts, which Taxi doesn't work out (her
+    // return is refused): her tax without it, $70, is the most it can be, so Sam's return is refused too, erring only
+    // towards refusing.
+    const upper = caseInput("va-separate-under-guideline-tax.json");
+    setWages(upper, 8000);
+    setWages(upper, 13000, "p2");
+    upper.slips = upper.slips.filter((slip) => slip.type !== "INT");
+    upper.answers.p2!.hasInterest = false;
+    upper.answers.p2!.vaSubtractions = true;
+    expect(["VA.tax", "VAADJ.10", "VA.guideline"].map((id) => new Evaluation(rules, upper).line("p1", id).value?.toString())).toEqual(["0", "21000", "21640"]);
+    expect(new Evaluation(rules, upper).line("p2", "VA.tax").value?.toString()).toBe("70");
+    expect(unhandled(upper, "p2")).toEqual([SUBTRACTIONS, SEPARATE]);
+    expect(unhandled(upper)).toEqual([SEPARATE]);
+    // A spouse with no Virginia return (Ana in North Carolina) may still claim the credit on Form 763, and the household
+    // rule binds both returns (Va. Code 58.1-339.8(B)(3)(c)), so this return's own tax is enough: Sam's $70 is refused,
+    // and under the threshold, with no earned income credit, nothing is.
+    input.people.find((person) => person.id === "p2")!.province = "NC";
+    input.slips.find((slip) => slip.person === "p2" && slip.type === "W2")!.boxes["15"] = "NC";
+    expect(unhandled(input)).toEqual([]);
+    setWages(input, 13000);
+    expect(lines(["VA.spouseVagi", "VAADJ.10", "VA.tax"])).toEqual(["8000", "21000", "70"]);
+    expect(unhandled(input)).toEqual([SEPARATE]);
+    // ... and so is this return's federal earned income credit, whose Virginia credit would rule out the spouse's
+    // low-income credit there (va-separate-under-guideline-eic-dependant-claims with Rae in North Carolina: no tax).
+    const eic = caseInput("va-separate-under-guideline-eic-dependant-claims.json");
+    eic.people.find((person) => person.id === "p2")!.province = "NC";
+    eic.slips.find((slip) => slip.person === "p2" && slip.type === "W2")!.boxes["15"] = "NC";
+    expect(["F1040.27a", "VA.tax"].map((id) => new Evaluation(rules, eic).line("p1", id).value?.toString())).toEqual(["4410", "0"]);
+    expect(unhandled(eic)).toEqual([SEPARATE]);
+    // The same for a spouse who moved into or out of Virginia during the year (Rae files Form 760PY, which prorates the
+    // deductions and exemptions, so her Form 760 tax of $0 isn't her tax there): this return's federal credit is enough.
+    const moved = caseInput("va-separate-under-guideline-eic-dependant-claims.json");
+    Object.assign(moved.answers.p1!, { vaDependantClaims: false });
+    Object.assign(moved.answers.p2!, { livedInStateAllYear: false });
+    expect(new Evaluation(rules, moved).line("p2", "VA.tax").value?.toString()).toBe("0");
+    expect(unhandled(moved)).toEqual([SEPARATE]);
   });
 
   it("asks a separate return's dependants' income when the spouse's loss brings the family under the guideline", () => {
@@ -575,6 +617,448 @@ describe("Virginia's 2026 return", () => {
     delete blindHoh.answers.p1!.vaSpouseClaims;
     blindHoh.answers.p1!.isBlind = true;
     stale(blindHoh, { vaSpouseCredit: true }, "R3(a) refuses");
+  });
+
+  it("asks whether a dependant's own Virginia return claims what bars both credits, only where a credit is at stake and the return isn't refused anyway (SUG-10596, F7)", () => {
+    const asked = (input: EngineInput, personId = "p1") =>
+      new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.questions.includes("vaDependantClaims");
+    const lines = (input: EngineInput, ids: string[], personId = "p1") => ids.map((id) => new Evaluation(rules, input).line(personId, id).value?.toString());
+    /** Not asked, a stale yes changes no line and no refusal of either return. */
+    const stale = (input: EngineInput, why: string) => {
+      const without = structuredClone(input);
+      delete without.answers.p1!.vaDependantClaims;
+      const yes = structuredClone(without);
+      yes.answers.p1!.vaDependantClaims = true;
+      expect(asked(yes), why).toBe(false);
+      expect(everything(yes), why).toEqual(everything(without));
+    };
+    // The question names the items and the returns a dependant claims them on (Instructions p.26; Va. Code 58.1-339.8(D)).
+    const question = rules.questions.get("vaDependantClaims")!;
+    expect(question.ask).toBe(
+      "Someone claimed as a dependant on your 2026 return, or on your spouse's, claims Virginia's age deduction, an exemption for 65 or older or blind, or the subtraction for Virginia National Guard pay, military basic pay or a federal or state employee's salary (subtraction code 28, 38 or 39) on their own return",
+    );
+    expect(question.help).toContain("On their own Virginia return (Form 760, 760PY or 763)");
+    expect(question.help).toContain("Answer for the returns as they are filed, and No if none of these dependants files a Virginia return.");
+    // Filing separately, a yes on either return bars both (the household's bar), and the help says so.
+    expect(question.help).toContain("Filing separately, this counts for both of your returns: a yes on either one means neither credit on both.");
+    // Code 39 is any federal or state employee's salary, not only Virginia's (p.21; Va. Code 58.1-322.02(16); SUG-10792).
+    expect(question.help).toContain("or the salary of a federal or state employee whose total salary from all employment is $15,000 or less");
+    expect(question.help).not.toContain("Virginia state salary");
+    // Asked of va-dependant-claims-joint-none, and not while its federal earned income credit is missing: the answer is
+    // read behind an if, which reads neither branch of a missing condition (`and` reads its right side then).
+    const joint = caseInput("va-dependant-claims-joint-none.json");
+    expect(asked(joint)).toBe(true);
+    delete joint.answers.p1!.hasValidSSN;
+    expect(new Evaluation(rules, joint).line("p1", "F1040.27a").status).toBe("missing");
+    expect(asked(joint)).toBe(false);
+    expect(spouseAsked(joint)).toEqual([]);
+    // No credit at stake: a joint return over the guideline with no federal earned income credit, a single filer with the
+    // low-income credit but no dependant, a federal credit of $2 (whose 20% is $0) over the guideline, and a dependant at
+    // or under it with no tax (the filer is 22: no earned income credit without a child).
+    stale(caseInput("va-joint-children.json"), "no credit at stake on a joint return");
+    stale(caseInput("va-low-income-credit.json"), "no dependant");
+    const three = caseInput("va-low-income-hoh-spouse-family-none.json");
+    three.family.dependants.push({ ...structuredClone(three.family.dependants[0]!), id: "d3", name: "Tess Moreno", birthDate: "2020-06-06" });
+    setWages(three, 62950);
+    expect(lines(three, ["F1040.27a", "VAADJ.16b"])).toEqual(["2", "0"]);
+    stale(three, "a federal credit of $2");
+    setWages(three, 62900);
+    expect(lines(three, ["F1040.27a", "VAADJ.16b"])).toEqual(["10", "2"]);
+    expect(asked(three)).toBe(true);
+    const noTax = caseInput("va-dependant-claims-parent-65.json");
+    noTax.people[0]!.birthDate = "2004-07-07";
+    setWages(noTax, 11000);
+    expect(lines(noTax, ["F1040.27a", "VAADJ.10", "VA.guideline", "VA.tax"])).toEqual(["0", "12200", "21640", "0"]);
+    stale(noTax, "no tax for the low-income credit, no earned income credit");
+    // Refused anyway: a married head of household at or under the guideline (SUG-10580), and a separate couple over it
+    // whose spouse files no Virginia return and has income Virginia subtracts (R3's fifth).
+    const hoh = caseInput("va-eic-hoh-spouse-claims-nothing.json");
+    setWages(hoh, 27320);
+    expect(unhandled(hoh)).toEqual([MARRIED_HOH]);
+    stale(hoh, "a married head of household at or under the guideline");
+    const couple = caseInput("va-eic-separate-couple-spouse-subtractions.json");
+    couple.answers.p1!.vaSpouseClaims = false;
+    couple.people.find((person) => person.id === "p2")!.province = "NC";
+    couple.slips.find((slip) => slip.person === "p2" && slip.type === "W2")!.boxes["15"] = "NC";
+    expect(unhandled(couple)).toEqual([SPOUSE_SUBTRACTIONS]);
+    stale(couple, "a spouse with no Virginia return and income Virginia subtracts");
+    // Already barred: the spouse claims one of the items (vaSpouseClaims yes).
+    stale(caseInput("va-eic-hoh-spouse-claims-age.json"), "the spouse's own claims bar the credits first");
+    // Asked: filing separately without the spouse in Taxi (va-eic-hoh-spouse-claims-nothing without the home's cost, so
+    // not a head of household), the spouse claiming nothing; and a separate couple whose only child the filer released
+    // to the other parent, who may be the spouse, with no dependant on either return.
+    const away = caseInput("va-eic-hoh-spouse-claims-nothing.json");
+    away.answers.p1!.paidHalfOfHome = false;
+    expect(lines(away, ["US.separate", "VA.spouseAway", "VAADJ.16b"])).toEqual(["1", "1", "689"]);
+    expect(asked(away)).toBe(true);
+    const released = caseInput("va-dependant-claims-separate-spouse-dependant.json");
+    released.family.dependants = [released.family.dependants[0]!];
+    released.family.dependants[0]!.answers!.releasedToOther = true;
+    delete released.answers.p1!.vaDependantClaims;
+    expect(lines(released, ["VA.ownDependants", "VAADJ.16b"])).toEqual(["0", "753"]);
+    expect(lines(released, ["VA.ownDependants"], "p2")).toEqual(["0"]);
+    expect(asked(released)).toBe(true);
+    // A yes bars both credits, so the spouse's loss or dependants can't change them: vaSpouseFamily isn't asked, and the
+    // return isn't refused (va-dependant-claims-hoh-spouse-family); on no, it is asked.
+    const family = caseInput("va-dependant-claims-hoh-spouse-family.json");
+    expect(spouseAsked(family)).toEqual(["vaSpouseClaims"]);
+    expect(unhandled(family)).toEqual([]);
+    family.answers.p1!.vaDependantClaims = false;
+    expect(spouseAsked(family)).toEqual(["vaSpouseClaims", "vaSpouseFamily"]);
+  });
+
+  it("asks about the spouse's and the dependants' own claims on a separate return R3(b) no longer refuses, with no tax on either return (F13 with SUG-10581, F7)", () => {
+    // va-separate-under-guideline-eic-dependant-claims: both returns under the filing threshold, so not refused, and
+    // Gus's Virginia earned income credit of $882 is at stake: his daughter's code 39 bars it, and on No he gets it.
+    const input = caseInput("va-separate-under-guideline-eic-dependant-claims.json");
+    const lines = (ids: string[]) => ids.map((id) => new Evaluation(rules, input).line("p1", id).value?.toString());
+    expect(lines(["VA.separateChoice", "VA.dependantClaimsAsked", "VA.barred", "VAADJ.16b", "F760.36"])).toEqual(["0", "1", "1", "0", "200"]);
+    input.answers.p1!.vaDependantClaims = false;
+    expect(lines(["VA.barred", "VAADJ.16b", "F760.36"])).toEqual(["0", "882", "1082"]);
+    // Rae's subtractions aren't worked out (her return is refused), so Gus is asked about her claims too, under the
+    // guideline now that it isn't refused.
+    input.answers.p2!.vaSubtractions = true;
+    expect(unhandled(input, "p2")).toEqual([SUBTRACTIONS]);
+    expect(unhandled(input)).toEqual([]);
+    expect(spouseAsked(input)).toEqual(["vaSpouseClaims"]);
+    input.answers.p1!.vaSpouseClaims = true;
+    expect(lines(["VA.barred", "VAADJ.16b"])).toEqual(["1", "0"]);
+    // Neither is asked while Gus's federal earned income credit is missing.
+    const missing = caseInput("va-separate-under-guideline-eic-dependant-claims.json");
+    delete missing.answers.p1!.vaDependantClaims;
+    delete missing.answers.p1!.hasValidSSN;
+    missing.answers.p2!.vaSubtractions = true;
+    expect(new Evaluation(rules, missing).line("p1", "F1040.27a").status).toBe("missing");
+    expect(spouseAsked(missing)).toEqual([]);
+    expect(new Evaluation(rules, missing).result().people.find((each) => each.personId === "p1")!.questions).not.toContain("vaDependantClaims");
+  });
+
+  it("bars the credits on both separate returns when either spouse says a dependant's own return claims what bars them (F7)", () => {
+    // va-separate-under-guideline-eic-dependant-claims with Max claimed by Rae, who then has a federal earned income
+    // credit of her own: both returns are asked, and p.26's bar is the household's ("any dependents claimed on your return
+    // or on your spouse's return"), so a yes on either return bars both.
+    const input = caseInput("va-separate-under-guideline-eic-dependant-claims.json");
+    input.family.dependants[1]!.claimedBy = "p2";
+    Object.assign(input.answers.p2!, { paidHalfOfHome: false, wantsPublicBenefit: "yes", publicBenefitEligible: "yes", qualifyingChildOfOther: "no", partnerNotMarried: false, vaDependantIncome: "0" });
+    const lines = (personId: string) => ["VA.dependantClaimsAsked", "VA.barred", "VAADJ.17"].map((id) => new Evaluation(rules, input).line(personId, id).value?.toString());
+    Object.assign(input.answers.p1!, { vaDependantClaims: false });
+    Object.assign(input.answers.p2!, { vaDependantClaims: false });
+    expect([lines("p1"), lines("p2")]).toEqual([["1", "0", "750"], ["1", "0", "614"]]);
+    for (const [gus, rae] of [[true, false], [false, true], [true, true]] as const) {
+      input.answers.p1!.vaDependantClaims = gus;
+      input.answers.p2!.vaDependantClaims = rae;
+      expect([lines("p1"), lines("p2")], `Gus ${gus}, Rae ${rae}`).toEqual([["1", "1", "0"], ["1", "1", "0"]]);
+    }
+    // The same where Gus is also asked about Rae's own claims (her subtractions aren't worked out, so her return is
+    // refused): on No to that, her yes still bars his credit.
+    Object.assign(input.answers.p1!, { vaDependantClaims: false, vaSpouseClaims: false });
+    Object.assign(input.answers.p2!, { vaDependantClaims: false, vaSubtractions: true });
+    expect(spouseAsked(input)).toEqual(["vaSpouseClaims"]);
+    expect(lines("p1")).toEqual(["1", "0", "750"]);
+    input.answers.p2!.vaDependantClaims = true;
+    expect(lines("p1")).toEqual(["1", "1", "0"]);
+    expect(unhandled(input)).toEqual([]);
+    expect(unhandled(input, "p2")).toEqual([SUBTRACTIONS]);
+    // On Yes to that, his chain stops before his own vaDependantClaims: it isn't read, so it isn't asked, and her
+    // return reads his bar, not his answer.
+    Object.assign(input.answers.p1!, { vaSpouseClaims: true });
+    Object.assign(input.answers.p2!, { vaDependantClaims: false });
+    expect(new Evaluation(rules, input).result().people.find((each) => each.personId === "p1")!.questions).not.toContain("vaDependantClaims");
+    expect(lines("p2").slice(0, 2)).toEqual(["1", "1"]);
+    // The same for a married head of household (Gus pays over half the cost of the home) whose spouse files separately:
+    // her yes bars his credits too, and his hers.
+    const hoh = structuredClone(input);
+    Object.assign(hoh.answers.p1!, { vaSpouseClaims: false, vaDependantClaims: false, paidHalfOfHome: true });
+    Object.assign(hoh.answers.p2!, { vaSubtractions: false, vaDependantClaims: false });
+    setWages(hoh, 28000);
+    const hohLines = (personId: string) => ["VA.spouseAway", "VA.dependantClaimsAsked", "VA.barred", "VAADJ.16b"].map((id) => new Evaluation(rules, hoh).line(personId, id).value?.toString());
+    expect([hohLines("p1"), hohLines("p2")]).toEqual([["1", "1", "0", "753"], ["0", "1", "0", "614"]]);
+    for (const [gus, rae] of [[true, false], [false, true]] as const) {
+      hoh.answers.p1!.vaDependantClaims = gus;
+      hoh.answers.p2!.vaDependantClaims = rae;
+      expect([hohLines("p1"), hohLines("p2")], `Gus ${gus}, Rae ${rae}`).toEqual([["1", "1", "1", "0"], ["0", "1", "1", "0"]]);
+    }
+    expect([unhandled(hoh), unhandled(hoh, "p2")]).toEqual([[], []]);
+    // A spouse 65 or older doesn't bar him by her age alone: the family may take her exemption or his credit (p.10), and
+    // he is asked which (vaSpouseClaims).
+    Object.assign(hoh.answers.p1!, { vaDependantClaims: false, vaSpouseClaims: false });
+    Object.assign(hoh.answers.p2!, { vaDependantClaims: false });
+    hoh.people.find((person) => person.id === "p2")!.birthDate = "1958-05-05";
+    expect(spouseAsked(hoh)).toEqual(["vaSpouseClaims"]);
+    expect(hohLines("p1")).toEqual(["1", "1", "0", "753"]);
+    hoh.answers.p1!.vaSpouseClaims = true;
+    expect(hohLines("p1")).toEqual(["1", "1", "1", "0"]);
+    expect(unhandled(hoh)).toEqual([]);
+    // A yes on a return that isn't asked (Rae with no credit at stake, in the case as it is) changes nothing on the other.
+    const one = caseInput("va-separate-under-guideline-eic-dependant-claims.json");
+    Object.assign(one.answers.p1!, { vaDependantClaims: false });
+    Object.assign(one.answers.p2!, { vaDependantClaims: true });
+    expect(["VA.dependantClaimsAsked", "VA.barred", "VAADJ.17"].map((id) => new Evaluation(rules, one).line("p2", id).value?.toString())).toEqual(["0", "0", "0"]);
+    expect(["VA.barred", "VAADJ.17"].map((id) => new Evaluation(rules, one).line("p1", id).value?.toString())).toEqual(["0", "882"]);
+    expect(new Evaluation(rules, one).result().people.find((each) => each.personId === "p2")!.questions).not.toContain("vaDependantClaims");
+    // The other way round, the case as it is: Gus's yes bars Rae's family too, though she isn't asked, so her line 12 is 0
+    // ("If you qualify", p.26), not 1 (SUG-10792). Being claimed is the filer's own: a Rae someone can claim leaves Gus's.
+    Object.assign(one.answers.p1!, { vaDependantClaims: true });
+    Object.assign(one.answers.p2!, { vaDependantClaims: false });
+    expect(["VA.dependantClaimsAsked", "VA.barred", "VAADJ.12", "VAADJ.13"].map((id) => new Evaluation(rules, one).line("p2", id).value?.toString())).toEqual(["0", "1", "0", "0"]);
+    Object.assign(one.answers.p1!, { vaDependantClaims: false });
+    one.answers.p2!.canBeClaimed = true;
+    expect(["VA.barred", "VAADJ.17"].map((id) => new Evaluation(rules, one).line("p2", id).value?.toString())).toEqual(["1", "0"]);
+    expect(["VA.barred", "VAADJ.17"].map((id) => new Evaluation(rules, one).line("p1", id).value?.toString())).toEqual(["0", "882"]);
+  });
+
+  it("asks someone who can be claimed whether they are, only where it could change a credit or decide a separate couple's refusal (SUG-10619)", () => {
+    const asked = (input: EngineInput, personId = "p1") =>
+      new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.questions.includes("claimedAsDependent");
+    const lines = (input: EngineInput, ids: string[], personId = "p1") => ids.map((id) => new Evaluation(rules, input).line(personId, id).value?.toString() ?? null);
+    /** Without the answer: not asked, and nothing waits for it. */
+    const notAsked = (input: EngineInput, why: string, personId = "p1") => {
+      delete input.answers[personId]!.claimedAsDependent;
+      expect(asked(input, personId), why).toBe(false);
+      expect(new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.missing, why).toEqual([]);
+    };
+    // The help says what Virginia's credits need: being claimed, not only someone who could claim you.
+    const question = rules.questions.get("claimedAsDependent")!;
+    expect(question.ask).toBe("Someone claims you as a dependent on their 2026 return");
+    expect(question.help).toContain("They list you as a dependent on their return; that they could isn't enough.");
+    expect(question.help).toContain(
+      "On a Virginia return, you can't claim the credit for low-income individuals or the earned income credit either (Schedule ADJ, lines 13 and 16b). If no one claims you, being someone who could be claimed doesn't stop any of these by itself: their other rules still apply.",
+    );
+    // No Virginia return: kids-claimable-parent, in Florida, has a federal earned income credit of $1,709 and isn't asked.
+    const florida = caseInput("kids-claimable-parent.json");
+    expect(lines(florida, ["F1040.27a"])).toEqual(["1709"]);
+    notAsked(florida, "no Virginia return");
+    // va-claimable-not-claimed's Rowan, unanswered: asked, and Virginia's lines from VA.barred on wait for the answer.
+    const rowan = caseInput("va-claimable-not-claimed.json");
+    delete rowan.answers.p1!.claimedAsDependent;
+    expect(asked(rowan)).toBe(true);
+    expect(new Evaluation(rules, rowan).result().people[0]!.missing.map((each) => each.question)).toEqual(["claimedAsDependent"]);
+    expect(["VA.claimedAsked", "VA.barred", "VAADJ.17", "F760.36"].map((id) => new Evaluation(rules, rowan).line("p1", id).status)).toEqual(["complete", "missing", "missing", "missing"]);
+    // So is va-claimable-parent-eitc's Tess, whose Virginia earned income credit is at stake.
+    const tess = caseInput("va-claimable-parent-eitc.json");
+    delete tess.answers.p1!.claimedAsDependent;
+    expect(asked(tess)).toBe(true);
+    expect(new Evaluation(rules, tess).line("p1", "VAADJ.17").status).toBe("missing");
+    // Another bar first: Rowan blind, whose 65 or blind exemption bars both credits, and R3(a) refuses, as before.
+    const blind = caseInput("va-claimable-not-claimed.json");
+    blind.answers.p1!.isBlind = true;
+    notAsked(blind, "blind");
+    expect(lines(blind, ["VA.barred"])).toEqual(["1"]);
+    expect(unhandled(blind)).toEqual([SENIOR]);
+    // Nothing at stake: no tax ($11,000 of wages), and over the guideline with no earned income credit ($17,000). Someone
+    // who can be claimed is counted as barred there, which changes no credit.
+    const noTax = caseInput("va-claimable-not-claimed.json");
+    setWages(noTax, 11000);
+    notAsked(noTax, "no tax");
+    expect(lines(noTax, ["VA.tax", "VA.claimedAsked", "VA.barred", "VAADJ.12", "VAADJ.13", "VAADJ.17", "F760.36"])).toEqual(["0", "0", "1", "0", "0", "0", "400"]);
+    const over = caseInput("va-claimable-not-claimed.json");
+    setWages(over, 17000);
+    notAsked(over, "over the guideline");
+    expect(lines(over, ["VAADJ.10", "VA.guideline", "VA.claimedAsked", "F760.36"])).toEqual(["17000", "15960", "0", "164"]);
+    // The earned income credit without a child, the person who can claim Rowan filing only for a refund: at 30, $40 of
+    // wages give a federal credit of $2, whose 20% rounds to $0, so not asked; $130 give $10, a Virginia credit of $2.
+    const refundOnly = caseInput("va-claimable-not-claimed.json");
+    refundOnly.people[0]!.birthDate = "1996-05-05";
+    Object.assign(refundOnly.answers.p1!, { claimerRefundOnly: true, qualifyingChildOfOther: "no", wantsPublicBenefit: "yes", publicBenefitEligible: "yes" });
+    setWages(refundOnly, 40);
+    notAsked(refundOnly, "a federal credit of $2");
+    expect(lines(refundOnly, ["F1040.27a"])).toEqual(["2"]);
+    setWages(refundOnly, 130);
+    expect(asked(refundOnly)).toBe(true);
+    refundOnly.answers.p1!.claimedAsDependent = false;
+    expect(lines(refundOnly, ["F1040.27a", "VA.barred", "VAADJ.16b"])).toEqual(["10", "0", "2"]);
+    // A separate couple (va-claimable-separate-couple-refused): Ines has no tax and no earned income credit, so
+    // VA.claimedAsked is 0, yet R3(b) refuses her return on her answer, as Theo has tax: asked. Theo, whom no one can claim,
+    // isn't. With Theo at $11,000, neither has tax, so R3(b) refuses neither and asks nothing.
+    const couple = caseInput("va-claimable-separate-couple-refused.json");
+    delete couple.answers.p1!.claimedAsDependent;
+    expect(lines(couple, ["VA.claimedAsked"])).toEqual(["0"]);
+    expect(asked(couple)).toBe(true);
+    expect(asked(couple, "p2")).toBe(false);
+    const noTaxCouple = caseInput("va-claimable-separate-couple-refused.json");
+    setWages(noTaxCouple, 11000, "p2");
+    notAsked(noTaxCouple, "neither spouse has tax");
+    expect([unhandled(noTaxCouple), unhandled(noTaxCouple, "p2")]).toEqual([[], []]);
+  });
+
+  it("asks whether someone who can be claimed is claimed before the spouse's and the dependants' own claims, and before the spouse's loss or dependants (SUG-10619, SUG-10620)", () => {
+    const questions = (input: EngineInput) => new Evaluation(rules, input).result().people.find((each) => each.personId === "p1")!.questions;
+    const lines = (input: EngineInput, ids: string[]) => ids.map((id) => new Evaluation(rules, input).line("p1", id).value?.toString() ?? null);
+    /** The input as someone who can be claimed, with the answers given and those after them unanswered. */
+    const claimable = (file: string, answers: Record<string, boolean>, setUp?: (input: EngineInput) => void) => {
+      const input = caseInput(file);
+      for (const id of ["claimedAsDependent", "vaSpouseClaims", "vaSpouseFamily", "vaSpouseCredit", "vaDependantClaims"]) delete input.answers.p1![id];
+      setUp?.(input);
+      Object.assign(input.answers.p1!, { canBeClaimed: true, ...answers });
+      return input;
+    };
+    // Filing separately, the spouse not in this year (va-eic-separate-spouse-claims-age, a federal earned income credit
+    // of $3,766): asked first; a yes bars both credits, so the spouse's claims aren't asked; on no they are.
+    const separate = "va-eic-separate-spouse-claims-age.json";
+    expect(questions(claimable(separate, {}))).toContain("claimedAsDependent");
+    expect(spouseAsked(claimable(separate, {}))).toEqual([]);
+    expect(spouseAsked(claimable(separate, { claimedAsDependent: true }))).toEqual([]);
+    expect(lines(claimable(separate, { claimedAsDependent: true }), ["VA.barred", "VAADJ.16b"])).toEqual(["1", "0"]);
+    expect(spouseAsked(claimable(separate, { claimedAsDependent: false }))).toEqual(["vaSpouseClaims"]);
+    // A married head of household (va-low-income-hoh-spouse-family-none, $3,918): on yes nothing else is asked; on no the
+    // spouse's and the dependants' own claims are, and with neither the Virginia earned income credit is $784.
+    const hoh = "va-low-income-hoh-spouse-family-none.json";
+    const yes = claimable(hoh, { claimedAsDependent: true });
+    expect(spouseAsked(yes)).toEqual([]);
+    expect(questions(yes)).not.toContain("vaDependantClaims");
+    const no = claimable(hoh, { claimedAsDependent: false });
+    expect(spouseAsked(no)).toEqual(["vaSpouseClaims"]);
+    expect(questions(no)).toContain("vaDependantClaims");
+    Object.assign(no.answers.p1!, { vaSpouseClaims: false, vaDependantClaims: false });
+    expect(lines(no, ["F1040.27a", "VA.barred", "VAADJ.16b"])).toEqual(["3918", "0", "784"]);
+    // At or under the guideline with the spouse away ($15,000, a federal credit of $4,427), the return is refused
+    // whatever the answer: not asked.
+    const under = claimable(separate, {}, (input) => setWages(input, 15000));
+    expect(lines(under, ["F1040.27a"])).toEqual(["4427"]);
+    expect(questions(under)).not.toContain("claimedAsDependent");
+    expect(unhandled(under)).toEqual([SPOUSE_AWAY]);
+    // With no child and $25,000, over the guideline with tax and no earned income credit: the spouse's loss or
+    // dependants could bring the low-income credit in (vaSpouseFamily), so asked; on yes vaSpouseFamily isn't asked.
+    const childless = (input: EngineInput) => {
+      input.family.dependants = [];
+      setWages(input, 25000);
+    };
+    expect(questions(claimable(separate, {}, childless))).toContain("claimedAsDependent");
+    expect(lines(claimable(separate, { claimedAsDependent: false }, childless), ["F1040.27a", "VA.tax"])).toEqual(["0", "636"]);
+    expect(spouseAsked(claimable(separate, { claimedAsDependent: true }, childless))).toEqual([]);
+    expect(spouseAsked(claimable(separate, { claimedAsDependent: false }, childless))).toContain("vaSpouseFamily");
+    // The same filer blind, a married full-time student of 22 whose parents could claim them: their exemption bars both
+    // credits before VA.barred asks, so only vaSpouseFamily's term asks it, where R3(a)'s choice is at stake: on yes
+    // there is no choice to make and vaSpouseFamily isn't asked; on no it is.
+    const student = (input: EngineInput) => {
+      childless(input);
+      input.people[0]!.birthDate = "2004-02-02";
+      input.answers.p1!.isBlind = true;
+    };
+    expect(lines(claimable(separate, {}, student), ["VA.ownBarred"])).toEqual(["1"]);
+    expect(questions(claimable(separate, {}, student))).toContain("claimedAsDependent");
+    expect(spouseAsked(claimable(separate, { claimedAsDependent: true }, student))).not.toContain("vaSpouseFamily");
+    expect(spouseAsked(claimable(separate, { claimedAsDependent: false }, student))).toContain("vaSpouseFamily");
+    // Neither: itemizing a $30,000 mortgage's interest leaves no Virginia tax, so neither credit nor R3(a)'s choice is at
+    // stake, and neither question is asked.
+    const itemizing = (input: EngineInput) => {
+      childless(input);
+      Object.assign(input.answers.p1!, {
+        hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0",
+        mortgageQualifies: "yes", itemCashGifts: "0", itemNoncashGifts: "0",
+      });
+      input.slips.push({ id: "p1-1098-0", person: "p1", type: "F1098", issuer: "Valley Mortgage", boxes: { "1": "30000", "2": "300000" } });
+    };
+    expect(lines(claimable(separate, {}, itemizing), ["VA.tax", "VA.claimedAsked"])).toEqual(["0", "0"]);
+    expect(questions(claimable(separate, {}, itemizing))).not.toContain("claimedAsDependent");
+    expect(spouseAsked(claimable(separate, {}, itemizing))).not.toContain("vaSpouseFamily");
+  });
+
+  it("bars a separate couple's credits on a yes to a dependant's own claims from a spouse who can be claimed but isn't, but not for that spouse being claimed", () => {
+    // va-claimable-separate-couple-refused's couple, living apart, each with a child: Ines (whom her parents can claim)
+    // $5,000 and her daughter, a federal earned income credit of $1,709; Theo $25,000 and his son, $4,246. Their $30,000
+    // is over the guideline, so R3(b) refuses neither. Ines isn't claimed, so she is asked about the dependants' own
+    // Virginia claims, and her yes bars Theo's Virginia earned income credit too, as a spouse's yes always does.
+    const couple = (ines: Record<string, boolean>) => {
+      const input = caseInput("va-claimable-separate-couple-refused.json");
+      const child = (id: string, name: string, birthDate: string, claimedBy: string) => ({
+        id, name, birthDate, claimedBy,
+        answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, childMarried: false, releasedToOther: false },
+      });
+      input.family.dependants = [child("d1", "Nell Okoro", "2025-02-02", "p1"), child("d2", "Kai Okoro", "2015-02-02", "p2")];
+      for (const person of ["p1", "p2"]) {
+        Object.assign(input.answers[person]!, {
+          livedApartLastSixMonths: true, paidHalfOfHome: false, qualifyingChildOfOther: "no", wantsPublicBenefit: "yes", publicBenefitEligible: "yes",
+          paidForCare: false, paidForEducation: false, vaDependantIncome: "0",
+        });
+      }
+      Object.assign(input.answers.p2!, { spouseItemizes: false, legalSeparationApart: false, vaDependantClaims: false });
+      Object.assign(input.answers.p1!, ines);
+      setWages(input, 5000);
+      setWages(input, 25000, "p2");
+      return input;
+    };
+    const lines = (input: EngineInput, ids: string[], personId: string) => ids.map((id) => new Evaluation(rules, input).line(personId, id).value?.toString() ?? null);
+    const questions = (input: EngineInput) => new Evaluation(rules, input).result().people.find((each) => each.personId === "p1")!.questions;
+    const no = couple({ claimedAsDependent: false, vaDependantClaims: false });
+    expect(lines(no, ["F1040.27a", "VA.claimedAsked", "VA.barred", "VAADJ.17"], "p1")).toEqual(["1709", "1", "0", "342"]);
+    expect(lines(no, ["F1040.27a", "VAADJ.10", "VA.guideline", "VA.barred", "VAADJ.16b"], "p2")).toEqual(["4246", "30000", "27320", "0", "849"]);
+    expect([unhandled(no), unhandled(no, "p2")]).toEqual([[], []]);
+    const yes = couple({ claimedAsDependent: false, vaDependantClaims: true });
+    expect(lines(yes, ["VA.barred", "VAADJ.17"], "p1")).toEqual(["1", "0"]);
+    expect(lines(yes, ["VA.barred", "VAADJ.16b", "VAADJ.17"], "p2")).toEqual(["1", "0", "0"]);
+    // Claimed, Ines has neither credit and isn't asked about the dependants' claims; being claimed is hers alone.
+    const claimed = couple({ claimedAsDependent: true });
+    expect(questions(claimed)).not.toContain("vaDependantClaims");
+    expect(lines(claimed, ["VA.barred", "VAADJ.17"], "p1")).toEqual(["1", "0"]);
+    expect(lines(claimed, ["VA.barred", "VAADJ.16b"], "p2")).toEqual(["0", "849"]);
+    // A married head of household (care-separate-living-apart in Virginia, Tom $30,000 with Ann): his spouse Liz, blind,
+    // whom her parents can claim, $5,000 with Bo. Her blindness's bar doesn't reach a head of household's return, so
+    // Tom's credit doesn't wait for whether she is claimed, and she isn't asked.
+    const hoh = movedToVirginia("care-separate-living-apart.json", { va529: "0", vaEstimatedPayments: "0", vaOverpaymentApplied: "0", vaExtensionPayment: "0", vaUseTax: "0" });
+    for (const slip of hoh.slips) Object.assign(slip.boxes, { "15": "VA", "16": slip.boxes["1"], "17": "100" });
+    hoh.family.dependants.push({
+      id: "d2", name: "Bo Byrd", birthDate: "2021-04-04", claimedBy: "p2",
+      answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, childMarried: false, releasedToOther: false },
+    });
+    Object.assign(hoh.answers.p2!, {
+      canBeClaimed: true, isBlind: true, livedApartLastSixMonths: true, paidHalfOfHome: false, qualifyingChildOfOther: "no", wantsPublicBenefit: "yes",
+      publicBenefitEligible: "yes", paidForCare: false,
+    });
+    Object.assign(hoh.answers.p1!, { vaSpouseClaims: false, vaDependantClaims: false });
+    setWages(hoh, 30000);
+    setWages(hoh, 5000, "p2");
+    expect(lines(hoh, ["US.marriedHoh", "VA.barred", "VAADJ.16b"], "p1")).toEqual(["1", "0", "689"]);
+    expect(lines(hoh, ["VA.familyAgeOrBlind", "VA.claimedAsked"], "p2")).toEqual(["1", "1"]);
+    expect(new Evaluation(rules, hoh).result().people.find((each) => each.personId === "p2")!.questions).not.toContain("claimedAsDependent");
+  });
+
+  it("refuses the return of someone who can be claimed for the spouse's subtractions only where it has tax or a federal earned income credit", () => {
+    // va-claimable-separate-couple-refused with Theo in Maryland, $30,000 of wages and income Virginia would subtract:
+    // over the guideline, the subtractions could bring the family under it, where the credit for low-income individuals
+    // needs tax to take and the Virginia earned income credit a federal one (R3(b), VA.separateChoice). Ines, whom her
+    // parents can claim, has neither at $4,000 of wages: her return is prepared and she isn't asked whether she is
+    // claimed, as before the bar followed being claimed. At $13,000 her Virginia tax is $70: asked, and refused unless claimed.
+    const couple = (wages: number, ines: Record<string, boolean>) => {
+      const input = caseInput("va-claimable-separate-couple-refused.json");
+      input.people.find((person) => person.id === "p2")!.province = "MD";
+      Object.assign(input.slips.find((slip) => slip.person === "p2")!.boxes, { "15": "MD" });
+      setWages(input, 30000, "p2");
+      setWages(input, wages);
+      input.answers.p2!.vaSubtractions = true;
+      delete input.answers.p1!.claimedAsDependent;
+      Object.assign(input.answers.p1!, ines);
+      return input;
+    };
+    const asked = (input: EngineInput) => new Evaluation(rules, input).result().people.find((each) => each.personId === "p1")!.questions.includes("claimedAsDependent");
+    const lines = (input: EngineInput, ids: string[]) => ids.map((id) => new Evaluation(rules, input).line("p1", id).value?.toString() ?? null);
+    const nothing = couple(4000, {});
+    expect(lines(nothing, ["VA.tax", "F1040.27a", "VAADJ.10", "VA.guideline", "VA.barred", "F760.36"])).toEqual(["0", "0", "34000", "21640", "1", "40"]);
+    expect(asked(nothing)).toBe(false);
+    expect(unhandled(nothing)).toEqual([]);
+    const tax = couple(13000, {});
+    expect(lines(tax, ["VA.tax"])).toEqual(["70"]);
+    expect(asked(tax)).toBe(true);
+    expect(unhandled(couple(13000, { claimedAsDependent: false }))).toEqual([SPOUSE_SUBTRACTIONS]);
+    expect(unhandled(couple(13000, { claimedAsDependent: true }))).toEqual([]);
+    // At $5,000 with her daughter, living apart from Theo, she has no Virginia tax but a federal earned income credit of
+    // $1,709, whose Virginia credit would rule out Theo's low-income credit: refused the same, unless claimed.
+    const withChild = (ines: Record<string, boolean>) => {
+      const input = couple(5000, ines);
+      input.family.dependants = [{
+        id: "d1", name: "Nell Okoro", birthDate: "2025-02-02", claimedBy: "p1",
+        answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, childMarried: false, releasedToOther: false },
+      }];
+      Object.assign(input.answers.p1!, {
+        livedApartLastSixMonths: true, paidHalfOfHome: false, qualifyingChildOfOther: "no", wantsPublicBenefit: "yes", publicBenefitEligible: "yes",
+        paidForCare: false, paidForEducation: false, vaDependantClaims: false,
+      });
+      return input;
+    };
+    expect(lines(withChild({ claimedAsDependent: false }), ["VA.tax", "F1040.27a"])).toEqual(["0", "1709"]);
+    expect(asked(withChild({}))).toBe(true);
+    expect(unhandled(withChild({ claimedAsDependent: false }))).toEqual([SPOUSE_SUBTRACTIONS]);
+    expect(unhandled(withChild({ claimedAsDependent: true }))).toEqual([]);
   });
 
   it("refuses a federal earned income credit with Schedule 3-A's benefit taken back (R4), and nothing when either is 0", () => {

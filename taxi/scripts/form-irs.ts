@@ -261,11 +261,15 @@ const round = (value: number) => Math.round(value * 10) / 10;
  * Side 1 lines 7 and 9, combs left out, gave their numbers to the worksheet's lines 7 and 9 on Side 2, and the decimals
  * were printed there (incident SUG-5507). Such a row is refused, unless a place names the line or `exempt` names the
  * field left out, with why (IRS_EXEMPT in form-layout.ts); an exemption nothing needs is refused too.
+ *
+ * A form whose entry asks for it (forms.yaml: `ticks: oval`, `negative: marked`) is read for more: each tick box's
+ * width and height (`sizes`), the oval filled or the LOSS box beside a line, and a comb its label numbers as that
+ * line's amount (`amountCombs`), one digit per cell, with its cells (Virginia's nine before a printed ".00").
  */
 export function measureIrsForm(
   fields: IrsField[],
   places: Record<string, IrsPlace> = {},
-  options: { lineOf?: (label: string) => string | null; pagePrefix?: boolean; skipAmbiguous?: boolean; exempt?: Record<string, string> } = {},
+  options: { lineOf?: (label: string) => string | null; pagePrefix?: boolean; skipAmbiguous?: boolean; exempt?: Record<string, string>; sizes?: boolean; amountCombs?: boolean } = {},
 ): Measured {
   const lineFor = options.lineOf ?? lineOf;
   const byName = new Map(fields.map((field) => [field.name, field]));
@@ -277,7 +281,7 @@ export function measureIrsForm(
   const rows: Record<string, Point> = {};
   const text: Record<string, [number, number, number, number]> = {};
   const combs: NonNullable<Measured["combs"]> = {};
-  const ticks: Record<string, Point> = {};
+  const ticks: NonNullable<Measured["ticks"]> = {};
   const fieldOf = (key: string, name: string) => byName.get(name) ?? fail(`${key}: the form has no field ${name}`);
   for (const [key, place] of Object.entries(places)) {
     const field = fieldOf(key, place.field);
@@ -304,7 +308,8 @@ export function measureIrsForm(
       if (!field.comb || cells === undefined || !Number.isInteger(cells) || cells < 1) fail(`${key}: ${place.field} isn't a row of one-character boxes`);
       combs[key] = [field.page, round(field.x), BASELINE(field), round(field.width / cells!), cells!];
     } else if (field.kind === "tick") {
-      ticks[key] = [field.page, round(field.x + field.width / 2), round(field.y + field.height / 2)];
+      const centre: Point = [field.page, round(field.x + field.width / 2), round(field.y + field.height / 2)];
+      ticks[key] = options.sizes ? [...centre, round(field.width), round(field.height)] : centre;
     } else if (field.right || place.count) {
       rows[key] = [field.page, round(field.x + field.width - 0.5), BASELINE(field)];
       if (place.count) counts.add(key);
@@ -319,7 +324,7 @@ export function measureIrsForm(
     if (named.has(field.name) || field.kind !== "text") continue;
     const line = lineFor(field.label);
     if (line === null) continue;
-    if (field.right && !field.comb) numbered.set(line, [...(numbered.get(line) ?? []), field]);
+    if ((field.right && !field.comb) || (options.amountCombs && field.comb)) numbered.set(line, [...(numbered.get(line) ?? []), field]);
     else leftOut.push({ field, line, why: field.comb ? `it is a comb of ${field.maxLength ?? "unknown"} one-character cells` : "its text isn't set to the right, so it isn't an amount" });
   }
   for (const [line, found] of [...numbered]) {
@@ -351,7 +356,14 @@ export function measureIrsForm(
       fail(`Line ${line} has ${found.length} amount fields (${found.map((each) => each.name).join(", ")}): name the one meant`);
     }
     const field = found[0]!;
-    rows[line] = [field.page, round(field.x + field.width - 0.5), BASELINE(field)];
+    if (field.comb) {
+      // An amount comb: one digit per cell, as many cells as its MaxLen.
+      const cells = field.maxLength;
+      if (cells === undefined || !Number.isInteger(cells) || cells < 1) fail(`${line}: ${field.name} is a comb with no number of cells, so its amount can't be placed in it`);
+      combs[line] = [field.page, round(field.x), BASELINE(field), round(field.width / cells!), cells!];
+    } else {
+      rows[line] = [field.page, round(field.x + field.width - 0.5), BASELINE(field)];
+    }
     if (!/^p\d+:/.test(line)) bare.set(line, field);
   }
   // A line's bare key (no `p<page>:`) on a later page than a field left out with that line number: the row may be that

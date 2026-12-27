@@ -242,6 +242,36 @@ describe("an IRS form's layout", () => {
     });
   });
 
+  describe("a fill-in form whose entry asks for ovals or unsigned amounts (SUG-10758)", () => {
+    // Like Virginia's Form 760: an amount is a comb of nine one-digit cells its label numbers, a LOSS checkbox sits
+    // beside the line, and a social security number is a comb with no line number.
+    const fields = [
+      field("Line1", "1. Federal Adjusted Gross Income", { right: false, comb: true, maxLength: 9, x: 423.7, y: 403.2, width: 130.5, height: 16.7 }),
+      field("Loss1", "Check for loss", { kind: "tick", right: false, x: 407.9, y: 405.1, width: 11.9, height: 5.8 }),
+      field("Line5", "5. Social security benefits", { x: 423.2, y: 303.3, width: 131.3, height: 16.7 }),
+      field("SSN", "Your social security number", { right: false, comb: true, maxLength: 9, x: 361.7, y: 660.5, width: 131.3, height: 16.7 }),
+    ];
+    const places = { loss1: { field: "Loss1", label: "loss" } };
+
+    it("measures each tick box's size, and a comb its label numbers as that line's amount, with its cells", () => {
+      expect(measureIrsForm(fields, places, { sizes: true, amountCombs: true })).toEqual({
+        rows: { "5": [1, 554, 308.4] },
+        plain: ["5"],
+        combs: { "1": [1, 423.7, 408.3, 14.5, 9] },
+        ticks: { loss1: [1, 413.9, 408, 11.9, 5.8] },
+      });
+    });
+
+    it("measures them as before without: the tick box by its centre, and the comb left out of the rows", () => {
+      expect(measureIrsForm(fields, places)).toEqual({ rows: { "5": [1, 554, 308.4] }, plain: ["5"], ticks: { loss1: [1, 413.9, 408] } });
+    });
+
+    it("refuses an amount comb whose number of cells isn't a whole number above zero", () => {
+      const broken = [field("Line1", "1. Federal Adjusted Gross Income", { right: false, comb: true, x: 423.7, width: 130.5 })];
+      expect(() => measureIrsForm(broken, {}, { amountCombs: true })).toThrow("1: Line1 is a comb with no number of cells, so its amount can't be placed in it");
+    });
+  });
+
   it("finds the line a New York field's name names", () => {
     expect(["Line33", "Line47a", "line16a", "Line 1"].map(nyLineOf)).toEqual(["33", "47a", "16a", "1"]);
     expect(["6 dollars15", "28a dollars", "5 dollars16", "line 3 dollars27", "Worksheet B 5 dollars15"].map(nyLineOf)).toEqual(["6", "28a", "5", "3", "B5"]);

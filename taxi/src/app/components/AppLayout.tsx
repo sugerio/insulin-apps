@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, Outlet, useLocation } from "react-router";
 import {
-  BookOpen, Check, ChevronsUpDown, LayoutGrid, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Send, SunMoon, UserRound, X,
+  BookOpen, Bot, Check, ChevronsUpDown, KeyRound, LayoutGrid, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plug, Send, Settings, SunMoon, UserRound,
+  X, type LucideIcon,
 } from "lucide-react";
 import { PROFILE_ROLE_LABELS, routes, type Me, type ProfileSummary } from "#shared";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar.tsx";
@@ -20,9 +21,12 @@ import { useMe } from "../auth/AuthProvider.tsx";
 import { personName, profileName, roleLabel } from "../auth/access.ts";
 import { PreviewStrip } from "../auth/guards.tsx";
 import {
-  NAVIGATION, groupNavigation, matchNavigation, navigationFor, navigationRole, readNavCollapse, writeNavCollapse, type NavCollapse,
+  NAVIGATION, groupNavigation, matchNavigation, navigationFor, navigationRole, readNavCollapse, settingsNavigation, visibleNavigation,
+  writeNavCollapse, type NavCollapse,
 } from "../lib/navigation.ts";
-import { httpUrl, initials, PlatformAccountContext, signOut, usePlatformAccount, type PlatformAccount } from "../lib/platform.ts";
+import {
+  httpUrl, initials, PlatformAccountContext, settingsPages, signOut, usePlatformAccount, type PlatformAccount, type SettingsPage,
+} from "../lib/platform.ts";
 import { openProfile } from "../lib/profile.ts";
 import { BrandMark } from "./BrandMark.tsx";
 import { NavIcon } from "./Icon.tsx";
@@ -32,13 +36,21 @@ import { CrumbSlotContext } from "./Page.tsx";
 // built from shadcn/ui's Sidebar. Taxi is a personal app (DESIGN.md §2.6), which no organization has a say in, so in
 // the organization switcher's place is the profile switcher: your own returns, or a profile shared with you. Then the
 // app's sections from the navigation manifest (`insulin.navigation` in package.json) for the person's role on the
-// open profile, then Docs, and the person at the bottom. A personal app has none of the platform's settings pages
-// (people, integrations, API access, Connect AI), so there is no Settings and no level 2: sharing is the Sharing
-// section. Level 1 collapses to its icons (a collapsed item's label is its `title` and `aria-label`), remembered in this
-// browser (`insulin-nav`). On a narrow screen it opens in a sheet from the menu button beside the breadcrumb.
+// open profile, then Docs and Settings, and the person at the bottom. Settings' level 2 lists the manifest's settings
+// items (`section: "settings"`: Sharing), then the platform's settings pages `/__insulin/me` gives this person for Taxi
+// (Integrations, API access, Connect AI; never People, which a personal app has none of). Settings is drawn only when
+// that list has an entry for this person, and links to its first; Settings is a section, never a page of the app's
+// (the gateway keeps `/settings/*`). Level 2 shows on a settings item's page. Each level collapses to its icons (a
+// collapsed item's label is its `title` and `aria-label`), remembered in this browser (`insulin-nav`). On a narrow
+// screen both levels open stacked in a sheet from the menu button beside the breadcrumb.
 
 const PANELS_ID = "insulin-nav";
 const L1_ID = "insulin-nav-primary";
+const L2_ID = "insulin-nav-section";
+const SETTINGS_ICONS: Record<SettingsPage, LucideIcon> = { integrations: Plug, api: KeyRound, "connect-ai": Bot };
+
+/** An entry of Settings' level 2: one of the app's own pages (`to`), or one of the platform's, on the apex (`href`). */
+type SettingsEntry = { key: string; label: string; icon: ReactNode } & ({ to: string } | { href: string });
 
 export function AppLayout() {
   const [collapse, setCollapse] = useState<NavCollapse>(readNavCollapse);
@@ -70,10 +82,22 @@ function Shell({ collapse, setLevel }: {
   const [crumbSlot, setCrumbSlot] = useState<HTMLElement | null>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
 
-  const items = useMemo(() => navigationFor(NAVIGATION, navigationRole(me)), [me]);
+  const role = navigationRole(me);
+  const items = useMemo(() => navigationFor(NAVIGATION, role), [role]);
+  const settings = useMemo<SettingsEntry[]>(() => [
+    ...settingsNavigation(NAVIGATION, role).map((item) => ({ key: item.key, label: item.label, icon: <NavIcon name={item.icon} />, to: item.path })),
+    ...settingsPages(platform).map(({ key, label, href }) => {
+      const Glyph = SETTINGS_ICONS[key];
+      return { key, label, icon: <Glyph aria-hidden="true" />, href };
+    }),
+  ], [role, platform]);
   const inDocs = location.pathname === "/docs" || location.pathname.startsWith("/docs/");
-  const match = inDocs ? null : matchNavigation(items, location.pathname);
+  // Pages are matched against every item the role sees, so a settings item's page selects Settings and the item.
+  const match = inDocs ? null : matchNavigation(visibleNavigation(NAVIGATION, role), location.pathname);
+  const inSettings = match?.section === "settings";
   const l1Collapsed = collapse.l1 === "collapsed" && !isMobile;
+  const l2Collapsed = collapse.l2 === "collapsed" && !isMobile;
+  const currentOf = (key: string, path: string) => (match?.key === key ? (location.pathname === path ? "page" : "true") : undefined);
 
   // A new page closes the narrow screens' sheet.
   useEffect(() => {
@@ -91,6 +115,20 @@ function Shell({ collapse, setLevel }: {
   }, [openMobile, isMobile, setOpenMobile]);
 
   const chose = () => setOpenMobile(false);
+
+  // Settings' level 2, on a settings item's page.
+  const level2 = inSettings ? (
+    <SidebarGroup className="px-0">
+      <SidebarMenu>
+        {settings.map((entry) => (
+          <SidebarMenuItem key={`${"to" in entry ? "app" : "platform"}-${entry.key}`}>
+            <NavEntry target={entry} label={entry.label} icon={entry.icon} current={"to" in entry ? currentOf(entry.key, entry.to) : undefined}
+              collapsed={l2Collapsed} onClick={chose} />
+          </SidebarMenuItem>
+        ))}
+      </SidebarMenu>
+    </SidebarGroup>
+  ) : null;
 
   return (
     <div className="flex min-h-svh w-full" data-insulin-shell="" data-l1={collapse.l1} data-l2={collapse.l2} data-menu={openMobile ? "open" : "closed"}>
@@ -113,24 +151,40 @@ function Shell({ collapse, setLevel }: {
                   <SidebarMenu aria-labelledby={group.heading ? `insulin-nav-group-${index}` : undefined}>
                     {group.items.map((item) => (
                       <SidebarMenuItem key={item.key}>
-                        <NavEntry to={item.path} label={item.label} icon={<NavIcon name={item.icon} />}
-                          current={match?.key === item.key ? (location.pathname === item.path ? "page" : "true") : undefined}
+                        <NavEntry target={{ to: item.path }} label={item.label} icon={<NavIcon name={item.icon} />} current={currentOf(item.key, item.path)}
                           collapsed={l1Collapsed} onClick={chose} />
                       </SidebarMenuItem>
                     ))}
                   </SidebarMenu>
                 </SidebarGroup>
               ))}
-              {/* The platform's item in every app: the in-app Docs. A personal app has no Settings (see above). */}
+              {/* The platform's items, in every app: the in-app Docs, and Settings when its level 2 has an entry (see above). */}
               <SidebarGroup className="mt-auto">
                 <SidebarMenu>
                   <SidebarMenuItem>
-                    <NavEntry to="/docs" label="Docs" icon={<BookOpen aria-hidden="true" />} current={inDocs ? "page" : undefined}
+                    <NavEntry target={{ to: "/docs" }} label="Docs" icon={<BookOpen aria-hidden="true" />} current={inDocs ? "page" : undefined}
                       collapsed={l1Collapsed} onClick={chose} />
                   </SidebarMenuItem>
+                  {settings[0] ? (
+                    <SidebarMenuItem>
+                      <NavEntry target={settings[0]} label="Settings" icon={<Settings aria-hidden="true" />} current={inSettings ? "true" : undefined}
+                        collapsed={l1Collapsed} onClick={chose} section={{ expanded: inSettings, controls: L2_ID }} />
+                    </SidebarMenuItem>
+                  ) : null}
                 </SidebarMenu>
               </SidebarGroup>
             </nav>
+            {/* Level 2 below level 1 in the sheet; mounted, hidden, whenever Settings is drawn, as Settings controls it. */}
+            {isMobile && settings.length ? (
+              <SidebarGroup id={L2_ID} hidden={level2 === null} className="border-t border-sidebar-border">
+                {level2 ? (
+                  <>
+                    <SidebarGroupLabel>Settings</SidebarGroupLabel>
+                    <nav aria-label="Section">{level2}</nav>
+                  </>
+                ) : null}
+              </SidebarGroup>
+            ) : null}
           </SidebarContent>
           <SidebarFooter className="border-t border-sidebar-border">
             <PersonMenu me={me} platform={platform} collapsed={l1Collapsed} />
@@ -144,6 +198,25 @@ function Shell({ collapse, setLevel }: {
             )}
           </SidebarFooter>
         </Sidebar>
+        {isMobile || !settings.length ? null : (
+          <Sidebar collapsible="none" id={L2_ID} hidden={level2 === null} data-collapsible={l2Collapsed ? "icon" : ""}
+            data-state={l2Collapsed ? "collapsed" : "expanded"}
+            className={cn("group sticky top-0 h-svh shrink-0 border-r border-sidebar-border transition-[width] duration-200 ease-linear",
+              l2Collapsed ? "w-(--sidebar-width-icon)" : "w-56")}>
+            {level2 ? (
+              <>
+                <SidebarHeader className="flex-row items-center gap-2 group-data-[collapsible=icon]:justify-center">
+                  <h2 className="min-w-0 flex-1 truncate px-2 text-sm font-semibold group-data-[collapsible=icon]:sr-only">Settings</h2>
+                  <CollapseToggle collapsed={l2Collapsed} controls={L2_ID} name="Settings"
+                    onToggle={() => setLevel("l2", l2Collapsed ? "expanded" : "collapsed")} />
+                </SidebarHeader>
+                <SidebarContent className="px-2">
+                  <nav aria-label="Section">{level2}</nav>
+                </SidebarContent>
+              </>
+            ) : null}
+          </Sidebar>
+        )}
       </div>
       <div data-slot="sidebar-inset" className="relative flex min-w-0 flex-1 flex-col bg-background">
         {me.preview ? <PreviewStrip /> : null}
@@ -168,21 +241,35 @@ function Shell({ collapse, setLevel }: {
 /** A collapsed item's label, as DESIGN.md §3.2 asks: its tooltip (`title`) and its accessible name. */
 const collapsedName = (collapsed: boolean, label: string) => (collapsed ? { title: label, "aria-label": label } : {});
 
-/** An item of either level: its icon and label, the label only as a tooltip when the level is collapsed. */
-function NavEntry({ to, label, icon, current, collapsed, onClick }: {
-  to: string;
+/**
+ * An item of either level: its icon and label, the label only as a tooltip when the level is collapsed. It goes to one
+ * of the app's pages (`to`) or to one of the platform's (`href`). A level-1 item whose level 2 holds the page (`section`)
+ * says whether that column is shown, and which it is.
+ */
+function NavEntry({ target, label, icon, current, collapsed, onClick, section }: {
+  target: { to: string } | { href: string };
   label: string;
   icon: ReactNode;
   current: "page" | "true" | undefined;
   collapsed: boolean;
   onClick: () => void;
+  section?: { expanded: boolean; controls: string };
 }) {
+  const props = {
+    "aria-current": current,
+    ...(section ? { "aria-expanded": section.expanded, "aria-controls": section.controls } : {}),
+    ...collapsedName(collapsed, label),
+    onClick,
+  };
+  const body = (
+    <>
+      {icon}
+      <span>{label}</span>
+    </>
+  );
   return (
     <SidebarMenuButton asChild isActive={current !== undefined}>
-      <Link to={to} aria-current={current} {...collapsedName(collapsed, label)} onClick={onClick}>
-        {icon}
-        <span>{label}</span>
-      </Link>
+      {"to" in target ? <Link to={target.to} {...props}>{body}</Link> : <a href={target.href} {...props}>{body}</a>}
     </SidebarMenuButton>
   );
 }

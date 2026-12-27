@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import packageJson from "../../package.json";
 import { rolePermissions } from "#shared";
-import { NAVIGATION, navigationFor } from "../../src/app/lib/navigation.ts";
+import { APP_ROLES, NAVIGATION, matchNavigation, navigationFor, settingsNavigation, visibleNavigation } from "../../src/app/lib/navigation.ts";
 
 describe("the package.json manifest", () => {
   it("is a personal app: no organization's custom roles, API clients or limits, and AI reading's own key", () => {
@@ -24,8 +24,17 @@ describe("the package.json manifest", () => {
     expect(rolePermissions("VIEWER")).toEqual(["taxi.view"]);
   });
 
-  it("has a navigation every role sees, with Returns, Profile and Sharing", () => {
+  // NAVIGATION is the real package.json's navigation, parsed at load: a manifest the parser refuses fails this file.
+  it("has a navigation every role sees: Returns and Profile in level 1, and Sharing in Settings' level 2", () => {
     expect(NAVIGATION.map((item) => item.path)).toEqual(["/returns", "/profile", "/sharing"]);
-    expect(navigationFor(NAVIGATION, "VIEWER")).toHaveLength(3);
+    expect(NAVIGATION.find((item) => item.key === "sharing")).toMatchObject({ section: "settings", path: "/sharing" });
+    // A settings item has no group (G1's rule, list-apps.mjs and the gateway's config.ts).
+    expect(NAVIGATION.find((item) => item.key === "sharing")?.group).toBeUndefined();
+    for (const role of APP_ROLES) {
+      expect(navigationFor(NAVIGATION, role).map((item) => item.key)).toEqual(["returns", "profile"]);
+      expect(settingsNavigation(NAVIGATION, role).map((item) => item.key)).toEqual(["sharing"]);
+      // A page is matched against every item the role sees, so /sharing is still Sharing's once it leaves level 1.
+      expect(matchNavigation(visibleNavigation(NAVIGATION, role), "/sharing")?.key).toBe("sharing");
+    }
   });
 });

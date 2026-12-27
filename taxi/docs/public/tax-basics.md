@@ -157,14 +157,14 @@ brings nothing over and says why.
 This part is about the United States. A U.S. citizen or resident files Form 1040 for each calendar year with the IRS
 (the Internal Revenue Service). It reports income, takes deductions and credits, and works out the federal tax. Each
 state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York (for
-2026, of Virginia, Ohio or Pennsylvania too), and prints them on the IRS's and the state's own forms. California's
+2026, of Virginia, Ohio, Pennsylvania or Georgia too), and prints them on the IRS's and the state's own forms. California's
 Franchise Tax Board and New York's Department of Taxation and Finance haven't confirmed whether a return printed this
 way (their own forms, filled in by Taxi) needs their approval: Finish and the worksheet say so. The Virginia Department
-of Taxation, the Ohio Department of Taxation and the Pennsylvania Department of Revenue haven't confirmed whether a
-return printed this way needs their approval either: Finish and the worksheet say so once every 2026 form of the
-return, the state's and the IRS's, is out and Taxi prints them. Each of the five agencies approves returns or forms that
-software prints for it (Ohio's, paper returns with a 2D barcode, which Taxi doesn't add), and none says whether its own
-form, filled in by software, needs that approval.
+of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue and the Georgia Department of
+Revenue haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say
+so once every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the six agencies
+approves returns or forms that software prints for it (Ohio's and Georgia's, paper returns with a 2D barcode, which
+Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval.
 
 - **The deadline.** The return and any tax you owe are due on April 15 of the year after the tax year, the regular due
   date. When a deadline falls on a Saturday, a Sunday or a legal holiday in the District of Columbia (Emancipation Day,
@@ -735,11 +735,11 @@ an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave lin
 can bill you.
 
 In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's
-Form IT-201, Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's PA-40 for their residents, worked out with the
-2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out yet, and Taxi prints on none of
+Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40 and Georgia's Form 500 for their residents,
+worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out yet, and Taxi prints on none of
 them yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
 California's Franchise Tax Board, New York's Department of Taxation and Finance, the Virginia and Ohio Departments of
-Taxation, the Pennsylvania Department of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
+Taxation, the Pennsylvania and Georgia Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
 1040, line 27a, 28 or 29), and New York's Form IT-225 when it subtracts qualified tips (Form IT-201, line 31). The download is the worksheet alone until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says
@@ -842,6 +842,35 @@ can cost less: Finish and the worksheet say so, before Virginia's 2026 forms are
 Social Security Number, write it where the Virginia forms ask for that number. Until Taxi prints Virginia's 2026 forms,
 Finish names Form 760 by the Virginia Department of Taxation and doesn't yet say how to file it, and the worksheet holds
 every amount and these notes.
+
+## Georgia's Form 500 (2026)
+
+A full-year Georgia resident files Form 500 with the Georgia Department of Revenue, by the same April 15 deadline, when
+they must file a federal return, have income Georgia taxes that the federal return doesn't, or have more income than
+Georgia's standard deduction, or to get back Georgia tax withheld. Georgia starts from the federal AGI. It adds interest
+on other states' bonds, and subtracts social security benefits, interest on U.S. bonds, Path2College 529 contributions,
+a retirement income exclusion from age 62 (up to $35,000, or $65,000 from 65, counting up to $5,000 of earned income),
+or under 62 for someone permanently and totally disabled, a military retirement exclusion under 62, and from 2026 to
+2028 up to $1,750 of overtime and up to $1,750 of cash tips for each person. It then takes its standard deduction
+($15,000, or $30,000 filing jointly, with nothing more at 65 or for blindness) or, if you itemize on your federal
+return, the federal itemized deductions less other states' income taxes and the state and local taxes over $10,000
+($5,000 married filing separately), and $5,000 for each dependent, an unborn child with a heartbeat at the end of the
+year included, and taxes the rest at 4.99% for 2026. Its credits include the low income credit (for a federal AGI under
+$20,000), the $300 eligible itemizer credit for each taxpayer who itemizes, half of the federal child and dependent care
+credit and, new for 2026, $250 for each qualifying child under 6; none is paid out beyond the tax. Georgia has no earned
+income credit.
+
+In Taxi, for 2026, a full-year Georgia resident gets Form 500 with Schedule 1 and the IND-CR credit forms it needs (202
+and 215), from your federal return, with the adjustments, deductions and credits above. Taxi asks, on Income, Deductions
+and Credits, what your Georgia return needs. It doesn't prepare a part-year or nonresident return (Schedule 3), the
+credit for tax paid to another state, Georgia's other additions and subtractions, the credits that can only be filed
+electronically (Schedule 2), other IND-CR credits, the low income credit of a married person who doesn't file jointly
+where it could lower the tax, other states' income taxes among state and local taxes over Georgia's limit or cut by the
+federal limit, a qualifying surviving spouse's state and local taxes over $10,000, a joint return's dependent care
+benefits Taxi can't give to one spouse when either takes a retirement exclusion, or cash tips from a job under the
+Railway Labor Act, and says so; it doesn't work out the penalty for underpaid estimated tax (Form 500 UET), which the
+Department may bill. Until Taxi prints Georgia's 2026 forms, Finish names Form 500 by the Georgia Department of Revenue,
+and the worksheet holds its lines.
 
 ## Living in Canada: both returns
 

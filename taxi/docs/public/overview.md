@@ -56,8 +56,8 @@ you enter it, 0 included.
 
 **Tax years.** Taxi prepares 2025 and 2026 returns, for Canada and the United States. For 2026, that is the T1 with
 every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return (Form
-1040), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's
-PA-40 for their residents, worked out with the 2026 rules. A
+1040), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's
+PA-40 and Georgia's Form 500 for their residents, worked out with the 2026 rules. A
 new tax year opens one country at a time, once all of its rules for that country are in. Each year prints only on its
 own year's forms: while some of them aren't out yet, Finish names them by agency, and the download holds the forms
 that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms)
@@ -123,6 +123,16 @@ return, with tax forgiveness, the care credit and Pennsylvania's deductions, and
 return and Philadelphia's taxes, which it doesn't prepare. See
 [Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
 
+For 2026, Taxi prepares Georgia's return (Form 500, with Schedule 1 and the IND-CR credit forms it needs) for a
+full-year Georgia resident. It works out the 4.99% tax on your federal adjusted gross income after Georgia's
+adjustments: the retirement income exclusion from age 62 (or when disabled), the military retirement exclusion, social
+security, U.S. bond interest, Path2College contributions, and up to $1,750 each of overtime and tips. It then takes the
+standard deduction or your itemized deductions and $5,000 for each dependent, and applies the low income, eligible
+itemizer, child and dependent care, and qualifying child credits. It doesn't prepare a part-year or nonresident return
+(Schedule 3), the credit for tax paid to another state, credits that must be filed electronically (Schedule 2), other
+IND-CR credits, or the underpayment penalty (Form 500 UET), which the Department of Revenue may bill. See
+[Tax basics](/docs/taxi/tax-basics#georgias-form-500-2026).
+
 **State returns.** A state's return is prepared beside the federal one for a full-year resident of a state whose rules
 Taxi has for the year: its result and refund or amount owed are on the summary and on Finish, and its forms print after
 the federal ones, with where to mail them. The state tax withheld on W-2s (boxes 15 to 17) and in the state boxes of
@@ -146,8 +156,8 @@ still says what Taxi leaves out of the return that can change its amounts, and t
 notes on your return, with any steps they name. From 2026, box 20 of a W-2, the locality, is kept as printed for any
 place (a Pennsylvania municipality or school district, say); Taxi works out the tax of New York City and Yonkers only.
 
-Virginia, Ohio and Pennsylvania, like California and New York (below), approve returns or forms that software prints
-for them, and none says whether its own form, filled in by software, needs that approval. So once every 2026 form of the
+Virginia, Ohio, Pennsylvania and Georgia, like California and New York (below), approve returns or forms that software
+prints for them, and none says whether its own form, filled in by software, needs that approval. So once every 2026 form of the
 return is out, the state's and the IRS's, and Taxi prints them, Finish and the worksheet say so, once:
 
 - the Virginia Department of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in by
@@ -158,7 +168,10 @@ return is out, the state's and the IRS's, and Taxi prints them, Finish and the w
   Software Products list), and Taxi adds none;
 - the Pennsylvania Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by
   Taxi) needs its approval: it approves the forms software prints, vendor by vendor and form by form (its Approved Forms
-  Software Vendors lists).
+  Software Vendors lists);
+- the Georgia Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by
+  Taxi) needs its approval: software that prints Form 500 must be approved and print a 2D barcode (its 2026 Print and
+  Electronic Returns Letter of Intent), and Taxi adds none.
 
 **Washington.** Washington has no income tax return for wages and interest, but taxes long-term capital gains over a
 yearly deduction on a return of its own, the capital gains excise tax return, which Taxi doesn't prepare. For a

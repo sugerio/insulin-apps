@@ -300,3 +300,53 @@ describe("a business with a permanent establishment outside the province or terr
     expect(new Evaluation(rules, withAnswer(false)).line("p1", "T1.48500").status).toBe("complete");
   });
 });
+
+describe("the logging tax credits, inherited from 2025 (SUG-8384)", () => {
+  // rules/ca/2026/questions.yaml overrides only the questions whose words change: this one comes through `extends`.
+  // test/engine/ca-logging.test.ts has every case for both years, and qc-2026.test.ts the 2026 TP-1.
+  const ASK = "Logging tax to British Columbia or Quebec";
+  const MESSAGE = "The logging tax credits aren't handled by this app yet: the federal logging tax credit (Step 5, Part C of your return), for logging tax paid to British Columbia or Quebec, and British Columbia's logging tax credit (line 81 of Form BC428)";
+  const withAnswer = (name: string, logging: boolean | null) => {
+    const input = structuredClone(golden(name));
+    if (logging === null) delete input.answers.p1!.loggingTax;
+    else input.answers.p1!.loggingTax = logging;
+    return input;
+  };
+
+  it("is asked on a 2026 British Columbia and Quebec return with self-employment, with no default, and says 2026 throughout its help", () => {
+    const question = rules.questions.get("loggingTax")!;
+    expect(question).toMatchObject({ type: "boolean", module: "income", ask: ASK });
+    expect(question.default).toBeUndefined();
+    expect(question.help).toContain("is payable by you for 2026");
+    expect(question.help).toContain("your logging tax return shows no tax for 2026");
+    expect(question.help).not.toContain("2025");
+    for (const name of ["shop-owner-bc", "self-employed-qc"]) {
+      const person = new Evaluation(rules, withAnswer(name, null)).result().people[0]!;
+      expect(person.questions, name).toContain("loggingTax");
+      expect(person.missing, name).toEqual([{ question: "loggingTax", ask: ASK }]);
+    }
+    // Not of a resident of Ontario with a business.
+    expect(new Evaluation(rules, golden("sales-rep-on")).result().people[0]!.questions).not.toContain("loggingTax");
+  });
+
+  it("refuses a yes with British Columbia's words, apart from the 2026 forms not being out yet", () => {
+    const input = withAnswer("shop-owner-bc", true);
+    const evaluation = new Evaluation(rules, input);
+    refused(evaluation, "p1", "T1.15000", MESSAGE);
+    expect(blockers(evaluation, input, "p1")).toContain(MESSAGE);
+    expect(formsNotOut(rules, evaluation, "p1").map((group) => group.agency)).toContain("CRA");
+    // Unanswered, the return waits on the question, and the forms are still named as not out.
+    const unanswered = new Evaluation(rules, withAnswer("shop-owner-bc", null));
+    expect(blockers(unanswered, withAnswer("shop-owner-bc", null), "p1")).toContain(`Needed: ${ASK}.`);
+    expect(blockers(unanswered, withAnswer("shop-owner-bc", null), "p1").join(" ")).not.toContain(MESSAGE);
+    expect(formsNotOut(rules, unanswered, "p1").map((group) => group.agency)).toContain("CRA");
+    // Answered No, the return is its golden case's (test/golden/ca-2026/shop-owner-bc.json).
+    expect(new Evaluation(rules, withAnswer("shop-owner-bc", false)).line("p1", "T1.48500").status).toBe("complete");
+  });
+
+  it("explains BC428 line 80 as refused on a yes, not as line 81 left out", () => {
+    const source = rules.lines.get("BC428.80")!.source!;
+    expect(source).toContain("a return that answers Yes to the logging tax question is refused (SCOPE.logging)");
+    expect(source).not.toContain("isn't handled");
+  });
+});

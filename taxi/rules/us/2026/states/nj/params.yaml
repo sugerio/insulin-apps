@@ -1,0 +1,217 @@
+# New Jersey's 2026 figures (SUG-9736), each with its source (state.yaml names the documents). The rates, thresholds and
+# exemptions are unchanged since 2020; the Child Tax Credit (P.L.2026, c.26) and the alternative business calculation
+# (P.L.2026, c.22) changed for 2026.
+params:
+  njThresholdSingle:
+    label: New Jersey gross income (line 29) above which a single filer, or a spouse filing separately, must file and pays tax
+    source: "[I-26] p.3, Do You Have to File a New Jersey Income Tax Return?: more than $10,000 (single; married/CU partner filing separate return); p.20, Line 29"
+    value: 10000
+  njThresholdJoint:
+    label: New Jersey gross income (line 29) above which a couple filing jointly, a head of household or a qualifying widow(er) must file and pays tax
+    source: "[I-26] p.3: more than $20,000 (married/CU couple filing joint return; head of household; qualifying widow(er)/surviving CU partner); p.20, Line 29"
+    value: 20000
+  # Line 43: the Tax Table under $100,000, the Tax Rate Schedules from it. Every row of the Tax Table is the schedule
+  # worked out at the middle of its $50 row and rounded to the dollar (SUG-9736 §5, checked on all 2,000 rows); the
+  # rates as brackets give the table's own tax in Table B's 3.5% band ($1,155 subtracted, where the schedule prints
+  # $1,154.50: the bands meet there, and the band ends at $80,000, under the table's limit).
+  njRatesA:
+    label: New Jersey Tax Rate Schedule A (filing status 1, single, and 3, married/CU partner filing separately)
+    source: "[I-26] p.63, Tax Rate Schedules, Table A: 1.4% to $20,000; 1.75% to $35,000; 3.5% to $40,000; 5.525% to $75,000; 6.37% to $500,000; 8.97% to $1,000,000; 10.75% over $1,000,000"
+    value:
+      - { upTo: 20000, rate: 1.4% }
+      - { upTo: 35000, rate: 1.75% }
+      - { upTo: 40000, rate: 3.5% }
+      - { upTo: 75000, rate: 5.525% }
+      - { upTo: 500000, rate: 6.37% }
+      - { upTo: 1000000, rate: 8.97% }
+      - { rate: 10.75% }
+  njRatesB:
+    label: New Jersey Tax Rate Schedule B (filing status 2, married/CU couple filing jointly, 4, head of household, and 5, qualifying widow(er))
+    source: >-
+      [I-26] p.63, Tax Rate Schedules, Table B: 1.4% to $20,000; 1.75% to $50,000; 2.45% to $70,000; 3.5% to $80,000;
+      5.525% to $150,000; 6.37% to $500,000; 8.97% to $1,000,000; 10.75% over $1,000,000. The Tax Table (pp.54-62)
+      subtracts $1,155 in the 3.5% band, as these brackets do
+    value:
+      - { upTo: 20000, rate: 1.4% }
+      - { upTo: 50000, rate: 1.75% }
+      - { upTo: 70000, rate: 2.45% }
+      - { upTo: 80000, rate: 3.5% }
+      - { upTo: 150000, rate: 5.525% }
+      - { upTo: 500000, rate: 6.37% }
+      - { upTo: 1000000, rate: 8.97% }
+      - { rate: 10.75% }
+  njTaxTableLimit:
+    label: Taxable income (line 42) from which line 43 uses the Tax Rate Schedules instead of the Tax Table
+    source: "[I-26] p.31, Line 43: \"If the income on line 42 is less than $100,000, use the Tax Table on page 54. Otherwise, calculate the tax by using the Tax Rate Schedules on page 63\""
+    value: 100000
+
+  # Exemptions (lines 6 to 12). None phases out.
+  njExemption:
+    label: Regular exemption, and the senior (65 or older) and blind or disabled exemptions, each
+    source: "[I-26] p.6, Line 6, Line 7 and Line 8: $1,000 each; NJ-1040 (2026), lines 6 to 8 \"x $1,000\""
+    value: 1000
+  njExemptionVeteran:
+    label: Veteran exemption, each
+    source: "[I-26] p.6, Line 9; NJ-1040 (2026), line 9 \"x $6,000\""
+    value: 6000
+  njExemptionDependent:
+    label: Exemption for each qualified dependent child (line 10) and other dependent (line 11)
+    source: "[I-26] p.7, Lines 10 and 11: $1,500 each"
+    value: 1500
+  njExemptionCollege:
+    label: Additional exemption for each dependent attending college (line 12)
+    source: "[I-26] p.7, Line 12: $1,000 for each dependent under age 22 on the last day of the tax year, a full-time student"
+    value: 1000
+  njSeniorAge:
+    label: Age at the end of the year from which the senior exemption (line 7) applies
+    source: "NJ-1040 (2026), line 7: \"Senior 65+ (Born in 1961 or earlier)\""
+    value: 65
+  njCollegeAge:
+    label: Age at the end of the year from which a dependent no longer gets the college exemption (line 12)
+    source: "[I-26] p.7, Line 12: under age 22 on the last day of the tax year (born in 2005 or later)"
+    value: 22
+
+  # The retirement exclusions (lines 28a and 28b, Worksheet D).
+  njRetirementAge:
+    label: Age at the end of the year from which the pension exclusion and the other retirement income exclusion apply
+    source: "[I-26] p.20, Line 28a: 62 or older (or blind or disabled) on the last day of the tax year; Line 28b and Worksheet D: 62 or older"
+    value: 62
+  njRetirementIncomeLimit:
+    label: Line 27 above which there is no pension or other retirement income exclusion
+    source: "[I-26] p.20, Line 28a: \"If your total income on line 27 is more than $150,000, you are not eligible for a pension exclusion\"; p.21, Worksheet D"
+    value: 150000
+  njRetirementFullLimit:
+    label: Line 27 up to which the full pension and other retirement income exclusion amounts apply
+    source: "[I-26] p.20, Line 28a, the chart \"Income on line 27\": $100,000 or less"
+    value: 100000
+  njRetirementJoint:
+    label: Most of the pension exclusion, and of Worksheet D's line 1, married/CU couple filing jointly
+    source: "[I-26] p.20, Line 28a, the chart: $100,000; p.21, Worksheet D, Maximum Exclusion"
+    value: 100000
+  njRetirementSingle:
+    label: Most of the pension exclusion, and of Worksheet D's line 1, single, head of household or qualifying widow(er)
+    source: "[I-26] p.20, Line 28a, the chart: $75,000; p.21, Worksheet D, Maximum Exclusion"
+    value: 75000
+  njRetirementSeparate:
+    label: Most of the pension exclusion, and of Worksheet D's line 1, married/CU partner filing separately
+    source: "[I-26] p.20, Line 28a, the chart: $50,000; p.21, Worksheet D, Maximum Exclusion"
+    value: 50000
+  njRetirementSharesJoint:
+    label: The share of line 20a (line 28a) or of line 27 (Worksheet D, line 1) excluded over $100,000 of line 27, married/CU couple filing jointly
+    source: "[I-26] p.20, Line 28a, the chart: 50% from $100,001 to $125,000, 25% from $125,001 to $150,000; p.21, Worksheet D, Maximum Exclusion"
+    value:
+      - { upTo: 125000, rate: 50% }
+      - { upTo: 150000, rate: 25% }
+      - { rate: 0 }
+  njRetirementSharesSingle:
+    label: The share of line 20a (line 28a) or of line 27 (Worksheet D, line 1) excluded over $100,000 of line 27, single, head of household or qualifying widow(er)
+    source: "[I-26] p.20, Line 28a, the chart: 37.5% from $100,001 to $125,000, 18.75% from $125,001 to $150,000; p.21, Worksheet D"
+    value:
+      - { upTo: 125000, rate: 37.5% }
+      - { upTo: 150000, rate: 18.75% }
+      - { rate: 0 }
+  njRetirementSharesSeparate:
+    label: The share of line 20a (line 28a) or of line 27 (Worksheet D, line 1) excluded over $100,000 of line 27, married/CU partner filing separately
+    source: "[I-26] p.20, Line 28a, the chart: 25% from $100,001 to $125,000, 12.5% from $125,001 to $150,000; p.21, Worksheet D"
+    value:
+      - { upTo: 125000, rate: 25% }
+      - { upTo: 150000, rate: 12.5% }
+      - { rate: 0 }
+  njRetirementEarnedLimit:
+    label: Wages, business, partnership and S corporation income (Worksheet D, lines 4 to 8) above which there is no other retirement income exclusion
+    source: "[I-26] p.21, Worksheet D, line 8: \"If line 8 is more than $3,000, you are not eligible for this exclusion\""
+    value: 3000
+
+  # Deductions (lines 31 to 37c).
+  njMedicalFloor:
+    label: Share of line 29 that medical expenses must pass (Worksheet F, line 2)
+    source: "[I-26] p.23, Line 31 and Worksheet F, line 2: 2% of line 29"
+    value: 2%
+  njCollegeIncomeLimit:
+    label: Line 29 above which there are no college affordability deductions (lines 37a to 37c)
+    source: "[I-26] p.25, Lines 37a to 37c: \"If your gross income was $200,000 or less\""
+    value: 200000
+  njBestLimit:
+    label: Most deducted for NJBEST contributions (line 37a)
+    source: "[I-26] p.25, Line 37a: up to $10,000"
+    value: 10000
+  njClassLimit:
+    label: Most deducted for NJCLASS loan payments (line 37b)
+    source: "[I-26] p.25, Line 37b: up to $2,500"
+    value: 2500
+  njTuitionLimit:
+    label: Most deducted for New Jersey higher education tuition (line 37c)
+    source: "[I-26] p.25, Line 37c: up to $10,000"
+    value: 10000
+  njBusinessShares:
+    label: The share of the business increment deducted (Schedule NJ-BUS-2, line 10), by line 29
+    source: >-
+      Schedule NJ-BUS-2 (2026), line 10, and [Changes-26] (P.L.2026, c.22): 50% when NJ-1040 line 29 is $500,000 or
+      less, 25% from $500,001 to $1,000,000, none over $1,000,000
+    value:
+      - { upTo: 500000, rate: 50% }
+      - { upTo: 1000000, rate: 25% }
+      - { rate: 0 }
+
+  # The property tax deduction or credit (lines 40a, 41 and 56; Worksheet H).
+  njRentShare:
+    label: Share of rent counted as property taxes (line 40a)
+    source: "[I-26] p.26, Line 40a, Tenants: 18% of the rent paid"
+    value: 18%
+  njPropertyTaxLimit:
+    label: Most property taxes deducted (Worksheet H, line 2)
+    source: "[I-26] p.29, Worksheet H, line 2: $15,000 ($7,500 married/CU partners filing separately who maintain the same main home)"
+    value: 15000
+  njPropertyTaxLimitSeparate:
+    label: Most property taxes deducted, spouses filing separately who keep the same main home (Worksheet H, line 2)
+    source: "[I-26] p.29, Worksheet H, line 2: $7,500"
+    value: 7500
+  njPropertyTaxCredit:
+    label: Property tax credit (line 56), and the least saving that makes the deduction the better one (Worksheet H, line 7)
+    source: "[I-26] p.30, Worksheet H, line 7: $50 or more, the deduction; otherwise the $50 credit; p.41, Line 56"
+    value: 50
+  njPropertyTaxCreditSeparate:
+    label: Property tax credit, and the least saving for the deduction, spouses filing separately who keep the same main home
+    source: "[I-26] p.30, Worksheet H, line 7: $25 for married/CU partners filing separately who maintain the same main home; p.41, Line 56"
+    value: 25
+
+  # Credits (lines 58, 64 and 65).
+  njEitcRate:
+    label: New Jersey Earned Income Tax Credit, share of the federal earned income credit
+    source: "[I-26] p.42, Line 58: \"enter 40% of your federal EIC amount\"; N.J.S.A. 54A:4-7"
+    value: 40%
+  njEitcAgeAmount:
+    label: New Jersey Earned Income Tax Credit for a worker without a qualifying child outside the federal credit's ages
+    source: "[EITC-page], Eligibility (Tax Year 2026): $266, 40% of the federal earned income credit's most without a qualifying child ($664); [I-26] p.42, Line 58"
+    value: 266
+  njEitcAgeMin:
+    label: Age at the end of the year from which a worker without a qualifying child gets the New Jersey credit outside the federal ages
+    source: "[I-26] p.42, Line 58: at least 18 years old, meeting all other federal requirements; [EITC-page]"
+    value: 18
+  njCareShares:
+    label: The share of the federal child and dependent care credit that is New Jersey's (Worksheet J, line 3), by taxable income (line 42)
+    source: "[I-26] p.43, Worksheet J: 50% to $30,000, 40% to $60,000, 30% to $90,000, 20% to $120,000, 10% to $150,000, none over $150,000; N.J.S.A. 54A:4-17 (P.L.2021, c.308)"
+    value:
+      - { upTo: 30000, rate: 50% }
+      - { upTo: 60000, rate: 40% }
+      - { upTo: 90000, rate: 30% }
+      - { upTo: 120000, rate: 20% }
+      - { upTo: 150000, rate: 10% }
+      - { rate: 0 }
+  njChildTaxCredit:
+    label: New Jersey Child Tax Credit for each child 5 or younger, by taxable income (line 42)
+    source: >-
+      [I-26] p.44, Line 65, "The New Jersey Child Tax Credit increased for Tax Year 2026"; N.J.S.A. 54A:4-17.1 as
+      amended by P.L.2026, c.26: $1,250 to $30,000, $1,000 to $40,000, $750 to $50,000, $500 to $60,000, $250 to
+      $80,000, none over $80,000
+    value:
+      - { upTo: 30000, rate: 1250 }
+      - { upTo: 40000, rate: 1000 }
+      - { upTo: 50000, rate: 750 }
+      - { upTo: 60000, rate: 500 }
+      - { upTo: 80000, rate: 250 }
+      - { rate: 0 }
+  njChildTaxCreditAge:
+    label: Age at the end of the year under which a child counts for the New Jersey Child Tax Credit
+    source: "[I-26] p.44, Line 65: each dependent 5 years old or younger on the last day of the tax year"
+    value: 6

@@ -202,15 +202,23 @@ export function statesOf(rules: RuleSet, evaluation: Evaluation, personId: strin
 
 /**
  * A state return the return has that the state's filing requirement doesn't ask for (its `required` line is 0): it is
- * prepared and printed all the same, and filed only to get back the tax withheld or a refundable credit.
+ * prepared and printed all the same, and filed to get back the tax withheld or a refundable credit. One that shows tax
+ * due (its owing line is more than 0) is filed all the same, and the tax paid: the tax is owed whether or not the
+ * filing requirement asks for the return (North Carolina: G.S. 105-153.7(a), tax check SUG-11041 point 3).
  */
 function notRequired(rules: RuleSet, evaluation: Evaluation, personId: string): string[] {
   return statesOf(rules, evaluation, personId)
     .filter((state) => state.required !== undefined && evaluation.line(personId, state.required).value?.isZero() === true)
-    .map(
-      (state) =>
-        `${state.name}'s filing requirement doesn't ask you to file ${state.form} for ${rules.year}: Taxi prepared it all the same. File it to get back ${state.name} tax withheld, or a refundable ${state.name} credit, on it`,
-    );
+    .map((state) => {
+      const owing = evaluation.line(personId, state.balance.owing).value;
+      if (!owing?.isPositive()) {
+        return `${state.name}'s filing requirement doesn't ask you to file ${state.form} for ${rules.year}: Taxi prepared it all the same. File it to get back ${state.name} tax withheld, or a refundable ${state.name} credit, on it`;
+      }
+      // The owing line's number on the form, when its id gives one (D400.27: line 27).
+      const number = state.balance.owing.split(".")[1] ?? "";
+      const line = /^\d/.test(number) ? ` (line ${number})` : "";
+      return `${state.name}'s filing requirement doesn't ask you to file ${state.form} for ${rules.year}, but your return shows ${moneyText(owing)} of ${state.name} tax due${line}, which you owe all the same: file ${state.form} and pay it by its due date, as filing alone doesn't pay it`;
+    });
 }
 
 /** Whether a state's return of this return is a joint one: its `joint` line, or as the federal return is filed. */

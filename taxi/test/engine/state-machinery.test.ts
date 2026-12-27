@@ -292,12 +292,20 @@ describe("the shared state machinery for 2026", () => {
   });
 
   it("reads the hooks its file fills in: its filing requirement, and whether a couple's return is joint", () => {
-    // Under Zephyr's $10,000 threshold: prepared all the same, and said not to be required.
-    const low = single("ZZ", { slips: [w2("w1", "p1", { "1": "8000", "2": "0", "4": "496", "5": "8000", "6": "116", "15": "ZZ", "16": "8000", "17": "300" })] });
+    // Under Zephyr's $10,000 threshold: prepared all the same, and said not to be required: $400 withheld gets back $80
+    // of the $320 of tax.
+    const low = single("ZZ", { slips: [w2("w1", "p1", { "1": "8000", "2": "0", "4": "496", "5": "8000", "6": "116", "15": "ZZ", "16": "8000", "17": "400" })] });
     const notRequired = "Zephyr's filing requirement doesn't ask you to file Form ZZ-40 for 2026: Taxi prepared it all the same. File it to get back Zephyr tax withheld, or a refundable Zephyr credit, on it";
     expect(notesOf(rules, new Evaluation(rules, low), "p1", "finish")).toContain(notRequired);
     expect(notesOf(rules, new Evaluation(rules, low), "p1", "worksheet")).toContain(notRequired);
     expect(notesOf(rules, new Evaluation(rules, single("ZZ")), "p1", "finish")).not.toContain(notRequired);
+    // With $300 withheld, $20 of its tax is due: the return is filed and the tax paid, whatever the filing requirement
+    // says (SUG-11124). Its owing line's id has no number, so no line is named.
+    const owing = single("ZZ", { slips: [w2("w1", "p1", { "1": "8000", "2": "0", "4": "496", "5": "8000", "6": "116", "15": "ZZ", "16": "8000", "17": "300" })] });
+    const due =
+      "Zephyr's filing requirement doesn't ask you to file Form ZZ-40 for 2026, but your return shows $20.00 of Zephyr tax due, which you owe all the same: file Form ZZ-40 and pay it by its due date, as filing alone doesn't pay it";
+    expect(notesOf(rules, new Evaluation(rules, owing), "p1", "finish")).toContain(due);
+    expect(notesOf(rules, new Evaluation(rules, owing), "p1", "finish")).not.toContain(notRequired);
     // Its own line says whether the couple's return is joint, and the worksheet's words follow it.
     const couple = new Evaluation(rules, joint(["ZZ", "ZZ"]));
     const line = (id: string) => couple.line("p1", id).value;

@@ -173,8 +173,8 @@ country, starting it is refused, and every path that names it is refused: while 
 country, saying Taxi doesn't prepare that year's returns there yet, and while it is open in neither, naming the years
 Taxi prepares. Today 2025 and 2026 are open for Canada and the United States. For 2026, that is Canada's federal
 return, every province and territory, and Quebec's TP-1; and the United States' federal return, with California's
-Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500
-and Arizona's Form 140 for their residents.
+Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500,
+North Carolina's Form D-400 and Arizona's Form 140 for their residents.
 
 A year's rules extend the year before's and list only what changed, except its forms: a year prints only the forms it
 lists itself, each checked against its own year's PDF by its SHA-256, and never on an earlier year's PDF. The agencies
@@ -197,7 +197,8 @@ a 2026 US return is worked out with the 2026 rules, every result line explained,
 forms not out yet by agency (the IRS's Form 1040 and the schedules and forms the return uses, with Schedule 3-A, new
 for 2026, for the refundable credits; California's Franchise Tax Board's Form 540 and its schedules; New York's
 Department of Taxation and Finance's Form IT-201 and its forms, with Form IT-225 for the tips subtraction of line 31;
-Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40 and Georgia's Form 500, by their own agencies). A form new in a year, which
+Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500 and North Carolina's Form D-400 and its
+schedules, in their web-fill versions, by their own agencies). A form new in a year, which
 no earlier year has, is named the same way, by the agency that publishes it, until Taxi prints it.
 A finished 2026 US return downloads the worksheet alone until Taxi adds them, with Arizona's forms, filled in, for an
 Arizona return. California's 2026 AGI
@@ -228,6 +229,11 @@ left under Before you file, and the download is refused.
 - A name or employer too long for its box is written smaller, but never below 8 points, the smallest the IRS allows on
   a form. One that still doesn't fit is left blank, and the worksheet lists it under "Still to do by hand", with its
   form, page and box, for you to write in.
+- Text prints as you typed it: in Helvetica, and the letters Helvetica lacks (Polish, Czech or Vietnamese letters,
+  Greek, Cyrillic) in Noto Sans, a font Taxi includes. Taxi can't print other scripts, such as Chinese, Japanese or
+  Korean writing, Arabic, Hebrew, Armenian, Georgian, Thai or the scripts of India, or emoji: a box on a form with such
+  a character is left blank and listed under "Still to do by hand", and the worksheet and the list for Revenu Québec's
+  forms show each such character as ◌, and say so under their title.
 - Step 1 of the T1 gets the name (split at its last space into first and last name), date of birth, marital status,
   province of residence, the spouse's or partner's first name and net income, and the foreign property answer. Taxi
   never asks for a social insurance number, an address or bank details, so those boxes stay blank.
@@ -345,6 +351,14 @@ left under Before you file, and the download is refused.
     96-2).
 
   None of the five says whether its own form, filled in by software, needs that approval.
+- A 2026 North Carolina return isn't printed on the North Carolina Department of Revenue's forms: the Department's
+  rules require its approval before tax software uses them ("Any person who reproduces a form of the Department for use
+  by a taxpayer", 17 NCAC 01C .0601), so Taxi doesn't fill them in until the Department answers whether they reach
+  Taxi. Until the North Carolina Department of Revenue says whether its rules for tax software let Taxi fill in its
+  forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from ncdor.gov, then print,
+  sign and mail those forms, not Taxi's list. Finish and the worksheet say so, and where to mail the forms, once North
+  Carolina's 2026 forms are out; until then they name Form D-400 and its schedules, the web-fill versions, as not out
+  yet.
 - A form the return needs that Taxi doesn't print is named under "Forms to fill in yourself", on Finish and on the
   worksheet: for a US return, Schedule B when the taxable interest or the ordinary dividends are more than $1,500, or when
   you, or your spouse on a joint return, had a financial account outside the United States; Revenu Québec's Schedule D (the solidarity tax credit) for a resident of Quebec; Schedule 6 for residents

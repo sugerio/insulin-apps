@@ -167,8 +167,10 @@ export function fillForms(rules: RuleSet, evaluation: Evaluation, personId: stri
       fixed?: true,
       placed: { cell?: number; cells?: number; digitCells?: DigitCells; negative?: NegativeMark } = {},
     ) => {
-      if (value === null || (value.isZero() && !zero)) return;
+      if (value === null) return;
       const rounded = value.roundTo(decimals ?? 2, "HALF_UP");
+      // Rounded first: one that rounds to nothing is left blank, like a zero, unless the form asks for the zero.
+      if (rounded.isZero() && !zero) return;
       const { cell, cells, digitCells, negative } = placed;
       // A comb holds whole dollars, one digit per cell: an amount with cents or with more digits than it has cells is
       // refused, never rounded or cut to fit.
@@ -366,8 +368,10 @@ function fillDependants(
     const { value, status } = evaluation.evaluate(dependant.id, field.formula);
     if (field.kind === "tick") return value === true && status === "complete" ? { kind: "tick" } : null;
     if (field.kind === "count") return value instanceof Dec && !value.isZero() ? { kind: "count", text: value.roundTo(0, "HALF_UP").toString() } : null;
-    if (field.kind !== "amount") return null;
-    return value instanceof Dec && (field.zero || !value.isZero()) ? { kind: "amount", value: value.roundTo(2, "HALF_UP") } : null;
+    if (field.kind !== "amount" || !(value instanceof Dec)) return null;
+    // Rounded first: one that rounds to nothing is left blank, like a zero, unless the form asks for the zero.
+    const rounded = value.roundTo(2, "HALF_UP");
+    return field.zero || !rounded.isZero() ? { kind: "amount", value: rounded } : null;
   };
   listed.slice(0, table.columns).forEach((dependant, index) => {
     for (const field of table.fields) {
@@ -478,13 +482,26 @@ export function amountStyleOf(url: string): AmountStyle {
 }
 
 /**
- * How a form's amounts are written: its agency's host's style (amountStyleOf), but unsigned on a form whose own entry
- * says so (`negative: marked`: Virginia's, Ohio's and Pennsylvania's), its LOSS box or oval or its sign box beside the
- * line marked instead. The host's style keeps the punctuation.
+ * How a form's amounts are written, drawn or listed: its agency's host's style (amountStyleOf), but with the sign and
+ * the separators its own entry sets (`sign`, `separators`: Wisconsin's Form 1, North Carolina's and Minnesota's forms,
+ * a minus sign and no commas), and unsigned on a form whose own entry says so (`negative: marked`: Virginia's, Ohio's
+ * and Pennsylvania's), its LOSS box or oval or its sign box beside the line marked instead. A form that sets none of
+ * them keeps its host's style.
  */
-export function styleOf(form: Pick<FormSpec, "url" | "negative">): AmountStyle {
-  const style = amountStyleOf(form.url);
+export function styleOf(form: Pick<FormSpec, "url" | "negative" | "sign" | "separators">): AmountStyle {
+  const host = amountStyleOf(form.url);
+  const style: AmountStyle = { negative: form.sign ?? host.negative, separators: form.separators ?? host.separators };
   return form.negative === "marked" ? { ...style, negative: "marked" } : style;
+}
+
+/**
+ * How a form's amounts are written somewhere that marks no box for a loss (the worksheet's statement of the dependants a
+ * form has no room for): its own style (styleOf), with a negative amount signed as its agency's host signs it on a form
+ * that writes its amounts unsigned.
+ */
+export function signedStyleOf(form: Pick<FormSpec, "url" | "negative" | "sign" | "separators">): AmountStyle {
+  const style = styleOf(form);
+  return style.negative === "marked" ? { ...style, negative: amountStyleOf(form.url).negative } : style;
 }
 
 /** A whole number's digits, with thousands separators when the style has them: a space on a French form. */

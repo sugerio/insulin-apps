@@ -349,9 +349,13 @@ export type FormField =
 /**
  * Where a form that writes its amounts unsigned marks a negative one beside its line: a box or oval filled to its
  * `width` and `height` (Virginia's LOSS box, Pennsylvania's LOSS oval), or a "-" written in a sign box (Ohio's),
- * centred at x and y.
+ * centred at x and y; or, on a form Taxi lists and doesn't draw on (`byHand`), an X in a box (`cross`: Massachusetts's
+ * "IF A LOSS, MARK AN X IN BOX"), which Taxi doesn't draw yet. On a listed form, `box` is the box's name, which its
+ * `byHand` words name for the list.
  */
-export type NegativeMark = { mark: "fill"; page: number; x: number; y: number; width: number; height: number } | { mark: "minus"; page: number; x: number; y: number };
+export type NegativeMark = ({ mark: "fill"; page: number; x: number; y: number; width: number; height: number } | { mark: "minus" | "cross"; page: number; x: number; y: number }) & {
+  box?: string;
+};
 
 /**
  * An amount's cells measured one by one (New Jersey's, spaced unevenly around the commas and the decimal point its
@@ -487,30 +491,107 @@ export interface FormSpec extends FormVersion {
   ticks?: "oval";
   negative?: "marked";
   /**
+   * The form's own amount style, over its agency's host's (forms.ts styleOf): a negative amount in brackets or with a
+   * minus sign (`sign`), and the thousands separated by commas or not (`separators`). A form with `negative: marked`
+   * sets no sign.
+   */
+  sign?: "brackets" | "minus";
+  separators?: boolean;
+  /**
    * The pages of its PDF that don't always print, by the PDF's own numbers (compile.ts sourceForm): those it never
    * prints, and those it prints only when Taxi places something on one of a group's pages (forms.ts printedPages).
    */
   printPages?: { never: number[]; ifCompleted: number[][] };
   /**
-   * Revenu Québec's forms (revenuquebec.ca) are never drawn on: the return lists what goes on each, for the person to copy
-   * by hand onto the form (engine/by-hand.ts). What each box with a name instead of a line number asks for, and each
-   * column's heading (`<row>@<n>`), as the form words them, in English and in French.
+   * The forms of an agency Taxi never draws on (LISTED_AGENCIES): the return lists what goes on each, for the person to
+   * write onto the agency's own form (engine/by-hand.ts). What each box with a name instead of a line number asks for,
+   * and each column's heading (`<row>@<n>`), as the form words them (in French too on a form with a French version,
+   * Revenu Québec's), and what the list says of the form besides (`notes`, a US agency's).
    */
   byHand?: ByHandLabels;
 }
 
-/** The words a form copied by hand needs besides its line numbers, each in English and in French. */
+/** A word of a listed form, in English, and in French on a form with a French version. */
+export type ByHandWords = { en: string; fr?: string };
+
+/** The words a listed form needs besides its line numbers, and its own notes for the list. */
 export interface ByHandLabels {
-  boxes: Record<string, Record<FormLanguage, string>>;
-  columns: Record<string, Record<FormLanguage, string>>;
+  boxes: Record<string, ByHandWords>;
+  columns: Record<string, ByHandWords>;
+  notes?: string[];
+}
+
+/**
+ * An agency whose forms Taxi never draws on: for each of its forms a return needs, Taxi lists what goes where
+ * (engine/by-hand.ts), for the person to write onto the agency's own form. A US agency's forms are those of its state's
+ * folder (rules/us/<year>/states/<code>/), with their host as a check: www.mass.gov publishes other agencies' forms
+ * too. Revenu Québec's are known by their host alone.
+ */
+export interface ListedAgency {
+  /** As the list's title names it: "your 2026 North Carolina Department of Revenue forms". */
+  name: string;
+  /** The domain its forms are published under, or on a subdomain of: revenuquebec.ca, ncdor.gov. */
+  host: string;
+  /** The US state whose folder holds its forms; none for Revenu Québec. */
+  state?: string;
+  /**
+   * How the person writes the entries in: by hand, on its blank form printed (`hand`: Revenu Québec's), or typed into
+   * its own fill-in form, which they then print (`typed`).
+   */
+  entry: "hand" | "typed";
+}
+
+/**
+ * The agencies whose forms Taxi never draws on, each with its rule and the decision that it doesn't: the compiler
+ * refuses a form of theirs without `byHand`, and `byHand` on any other form (compile.ts checkByHand). Adding one, such as
+ * Colorado's Department of Revenue if its answer says its 2D-barcode rule reaches Taxi, takes one entry.
+ */
+export const LISTED_AGENCIES: readonly ListedAgency[] = [
+  // Its guide (TP-1.G (2025-12), p. 8) asks a return filled in with software and mailed for authorized software, the
+  // barcode page TPF-1.U, form TPF-1.W and an authorization number: Chengjun Yuan's decision of 2026-12-22 on SUG-4203,
+  // in any year, until Revenu Québec says whether software may fill in a TP-1 that is mailed.
+  { name: "Revenu Québec", host: "revenuquebec.ca", entry: "hand" },
+  // The three below, until each answers Taxi's letter (SUG-10856): Chengjun Yuan's decision of 2026-12-26 on SUG-10770,
+  // "where the agency's rule reaches any software, or says it may reject a software-produced return, we don't draw on
+  // its form until it answers". Their rules are in SUG-10763's figures, §1.1, §3.1 and §11.1.
+  // 17 NCAC 01C .0601 (c): "Any person who reproduces a form of the Department for use by a taxpayer shall submit a
+  // draft of the substitute form to the Department each year for approval."
+  { name: "North Carolina Department of Revenue", host: "ncdor.gov", state: "NC", entry: "typed" },
+  // TIR 21-9, §IV: "All Massachusetts tax preparation software developed for commercial or individual use must be
+  // approved by the Department", and "Returns submitted to the Department without the required 2D bar codes may be
+  // rejected".
+  { name: "Massachusetts Department of Revenue", host: "mass.gov", state: "MA", entry: "typed" },
+  // "Software Providers": "The Minnesota Department of Revenue must certify all software used to prepare Minnesota tax
+  // forms and schedules", and a provider of software for Individual Income Tax "must submit a Letter of Intent".
+  { name: "Minnesota Department of Revenue", host: "revenue.state.mn.us", state: "MN", entry: "typed" },
+];
+
+/** Whether a URL is on a domain or on a subdomain of it: revenuquebec.ca, www.revenuquebec.ca. */
+function onHost(url: string, domain: string): boolean {
+  const host = new URL(url).hostname;
+  return host === domain || host.endsWith(`.${domain}`);
+}
+
+/**
+ * The listed agency whose site a form is on (in English or in French), whatever its folder: for a listed form
+ * (`byHand`), its agency, as the compiler checked.
+ */
+export function agencyOnSite(form: { url: string; french?: { url: string } }): ListedAgency | undefined {
+  return LISTED_AGENCIES.find((agency) => [form.url, ...(form.french ? [form.french.url] : [])].some((url) => onHost(url, agency.host)));
+}
+
+/**
+ * The listed agency a form is of: Revenu Québec, by its site; a US agency, for a form of its state's folder (`state`,
+ * the folder's code) on its site.
+ */
+export function listedAgencyOf(form: { url: string; french?: { url: string } }, state?: string): ListedAgency | undefined {
+  const agency = agencyOnSite(form);
+  return agency && (agency.state === undefined || agency.state === state) ? agency : undefined;
 }
 
 /** Whether a form is Revenu Québec's: published on revenuquebec.ca (or a subdomain of it), in English or in French. */
 export function isRevenuQuebec(form: { url: string; french?: { url: string } }): boolean {
-  return [form.url, ...(form.french ? [form.french.url] : [])].some((url) => {
-    const host = new URL(url).hostname;
-    return host === "revenuquebec.ca" || host.endsWith(".revenuquebec.ca");
-  });
+  return [form.url, ...(form.french ? [form.french.url] : [])].some((url) => onHost(url, "revenuquebec.ca"));
 }
 
 /**
@@ -840,7 +921,15 @@ const compiledFieldSchema = z.strictObject({
   cells: z.number().int().min(1).optional(),
   /** An amount on a form that writes its amounts unsigned: the box or oval that marks it when it is negative. */
   negative: z
-    .strictObject({ mark: z.enum(["fill", "minus"]), page: z.number().int().min(1), x: z.number(), y: z.number(), width: z.number().optional(), height: z.number().optional() })
+    .strictObject({
+      mark: z.enum(["fill", "minus", "cross"]),
+      page: z.number().int().min(1),
+      x: z.number(),
+      y: z.number(),
+      width: z.number().optional(),
+      height: z.number().optional(),
+      box: z.string().optional(),
+    })
     .optional(),
   /** An amount in cells measured one by one: each dollar cell's centre, and each cents cell's (none: whole dollars). */
   digitCells: z.strictObject({ dollars: z.array(z.number()).min(1), cents: z.array(z.number()).min(1).optional() }).optional(),
@@ -989,12 +1078,15 @@ export const compiledRulesSchema = z.strictObject({
       capitals: z.literal(true).optional(),
       ticks: z.literal("oval").optional(),
       negative: z.literal("marked").optional(),
+      sign: z.enum(["brackets", "minus"]).optional(),
+      separators: z.boolean().optional(),
       /** The pages it never prints, and those it prints only when completed, in groups that print together. */
       printPages: z.strictObject({ never: z.array(z.number().int().min(1)), ifCompleted: z.array(z.array(z.number().int().min(1)).min(1)) }).optional(),
       byHand: z
         .strictObject({
-          boxes: z.record(z.string(), z.strictObject({ en: z.string(), fr: z.string() })),
-          columns: z.record(z.string(), z.strictObject({ en: z.string(), fr: z.string() })),
+          boxes: z.record(z.string(), z.strictObject({ en: z.string(), fr: z.string().optional() })),
+          columns: z.record(z.string(), z.strictObject({ en: z.string(), fr: z.string().optional() })),
+          notes: z.array(z.string()).optional(),
         })
         .optional(),
       fields: z.array(compiledFieldSchema),
@@ -1166,9 +1258,10 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
   const tickSize = (field: z.infer<typeof compiledFieldSchema>) => (field.width === undefined || field.height === undefined ? {} : { width: field.width, height: field.height });
   const negativeMark = (where: string, mark: NonNullable<z.infer<typeof compiledFieldSchema>["negative"]>): NegativeMark => {
     const { page, x, y } = mark;
-    if (mark.mark === "minus") return { mark: "minus", page, x, y };
+    const box = mark.box === undefined ? {} : { box: mark.box };
+    if (mark.mark !== "fill") return { mark: mark.mark, page, x, y, ...box };
     if (mark.width === undefined || mark.height === undefined) fail(where, "A box filled for a negative amount has a size");
-    return { mark: "fill", page, x, y, width: mark.width!, height: mark.height! };
+    return { mark: "fill", page, x, y, width: mark.width!, height: mark.height!, ...box };
   };
   const lines = new Map<string, Line>();
   for (const [id, line] of Object.entries(compiled.lines)) {
@@ -1346,8 +1439,11 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
     forms: new Map(
       Object.entries(compiled.forms).map(([id, form]) => {
         const entry = `forms.${id}`;
-        // Revenu Québec's forms are never drawn on: one without the words for its list is refused here too (compile.ts).
+        // Revenu Québec's forms are never drawn on: one without the words for its list is refused here too (compile.ts);
+        // and a form listed is on a listed agency's site (which of a state's folders it is of, the compiler checked).
         if (!form.byHand && isRevenuQuebec(form)) fail(entry, "Revenu Québec's forms are never drawn on: this one has no byHand, the words for its list");
+        if (form.byHand && !agencyOnSite(form)) fail(entry, "Only a listed agency's forms are listed (byHand): this one is on no listed agency's site");
+        const words = ({ en, fr }: ByHandWords): ByHandWords => ({ en: text(`${entry}.byHand`, en), ...(fr === undefined ? {} : { fr: text(`${entry}.byHand`, fr) }) });
         const spec: FormSpec = {
           id,
           title: text(entry, form.title),
@@ -1361,13 +1457,16 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
           ...(form.capitals ? { capitals: true as const } : {}),
           ...(form.ticks ? { ticks: form.ticks } : {}),
           ...(form.negative ? { negative: form.negative } : {}),
+          ...(form.sign ? { sign: form.sign } : {}),
+          ...(form.separators === undefined ? {} : { separators: form.separators }),
           ...(form.printPages ? { printPages: form.printPages } : {}),
           ...(form.byHand === undefined
             ? {}
             : {
                 byHand: {
-                  boxes: Object.fromEntries(Object.entries(form.byHand.boxes).map(([key, { en, fr }]) => [key, { en: text(`${entry}.byHand`, en), fr: text(`${entry}.byHand`, fr) }])),
-                  columns: Object.fromEntries(Object.entries(form.byHand.columns).map(([key, { en, fr }]) => [key, { en: text(`${entry}.byHand`, en), fr: text(`${entry}.byHand`, fr) }])),
+                  boxes: Object.fromEntries(Object.entries(form.byHand.boxes).map(([key, each]) => [key, words(each)])),
+                  columns: Object.fromEntries(Object.entries(form.byHand.columns).map(([key, each]) => [key, words(each)])),
+                  ...(form.byHand.notes === undefined ? {} : { notes: form.byHand.notes.map((note) => text(`${entry}.byHand`, note)) }),
                 },
               }),
           fields: form.fields.map((field): FormField => {

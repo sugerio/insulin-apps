@@ -10,6 +10,7 @@ import { readStatePart, statePartOf } from "../../src/app/shared/engine/stored.t
 import type { Country } from "../../src/app/shared/people.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { PLACEHOLDER, PLACEHOLDER_MEANS, byHandSheet } from "../../src/app/shared/engine/by-hand.ts";
+import { isRevenuQuebec } from "../../src/app/shared/engine/rules.ts";
 import { fontsOf, linesOf, overlap, overlapsOf, textsOf, type PageText } from "../support/pdf.ts";
 
 // The worksheet's rows as printed, read back with pdfjs: a row's text wraps to the left of the amount column, and its
@@ -343,8 +344,9 @@ describe("a name on the worksheet", () => {
     expect(text.indexOf(PLACEHOLDER_MEANS.en)).toBeGreaterThan(text.indexOf("2026 US return worksheet"));
     for (const line of pages.flat()) expect(inMargins(line), line.text).toBe(true);
     // The list for Revenu Québec's forms says it in its own language, and only the page that shows it says it.
-    const list = byHandSheet([], { name: "Mei 王 Tremblay", year: 2026, language: "fr" });
-    const both = await linesOf(await buildReturnPdf([], () => sheet([{ text: "Name on the return", amount: "Mei Tremblay" }]), list));
+    const quebec = [...rulesFor("ca", 2025)!.forms.values()].find(isRevenuQuebec)!;
+    const list = byHandSheet([{ form: quebec, language: "fr", rows: [] }], { name: "Mei 王 Tremblay", year: 2026, language: "fr" });
+    const both = await linesOf(await buildReturnPdf([], () => sheet([{ text: "Name on the return", amount: "Mei Tremblay" }]), [list]));
     expect(both).toHaveLength(2);
     expect(joined([both[0]!])).toMatch(new RegExp(`^Mei ${PLACEHOLDER} Tremblay : vos formulaires 2026 de Revenu Québec, à remplir à la main ${PLACEHOLDER} tient la place`));
     expect(joined([both[0]!]).split(PLACEHOLDER_MEANS.fr).length - 1).toBe(1);

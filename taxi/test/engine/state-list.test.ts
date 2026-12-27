@@ -1,18 +1,34 @@
 import { describe, expect, it } from "vitest";
+import { LISTED_AGENCIES } from "../../src/app/shared/engine/rules.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { ANY_CAUTION } from "../support/state-caution.ts";
-import { ANY_LISTED, LISTED, LISTED_YEARS } from "../support/state-list.ts";
+import { ANY_LISTED, LISTED, LISTED_YEARS, listed } from "../support/state-list.ts";
 
-// The sentence on a state's return whose forms Taxi lists instead of filling in (test/support/state-list.ts): North
-// Carolina's (SUG-7136) and Massachusetts's (SUG-9753), Chengjun Yuan's decision on SUG-10770. Each listed state's entry
-// says it once in Finish's text (`finish`) and once on the worksheet (`mail`, said once for a return alone or joint), as
-// its last sentence, in every year that prepares it: each in its 2026 folder (rules/us/2026/states/nc/, ma/). No other state's text, and no
-// other text of these states, says it, and a listed state's entry has no caution (test/support/state-caution.ts): its
-// forms aren't filled in.
+// The sentence on the return of a state whose forms Taxi lists (test/support/state-list.ts): North Carolina's (SUG-7136)
+// and Massachusetts's (SUG-9753), Chengjun Yuan's decision on SUG-10770. Each listed state's entry says it once in
+// Finish's text (`finish`) and once on the worksheet (`mail`, said once for a return alone or joint), as its last
+// sentence, in every year that prepares it: each in its 2026 folder (rules/us/2026/states/nc/, ma/). No other state's
+// text, and no other text of these states, says it, and a listed state's entry has no caution
+// (test/support/state-caution.ts): its forms aren't filled in. Minnesota's build adds its state.
 
 const count = (text: string | undefined, part: string) => (text ?? "").split(part).length - 1;
 
 describe("the sentence on a listed state's return", () => {
+  it("is the same for each agency but for its name and site", () => {
+    expect(listed("the North Carolina Department of Revenue", "ncdor.gov")).toBe(
+      "Until the North Carolina Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from ncdor.gov, then print, sign and mail those forms, not Taxi's list.",
+    );
+    expect(listed("the Minnesota Department of Revenue", "revenue.state.mn.us")).toContain(ANY_LISTED);
+  });
+
+  it("is said only of a state whose agency's forms Taxi lists (engine/rules.ts LISTED_AGENCIES)", () => {
+    const states = LISTED_AGENCIES.flatMap((agency) => (agency.state ? [agency.state] : []));
+    for (const code of Object.keys(LISTED)) {
+      expect(states, code).toContain(code);
+      expect(LISTED_YEARS[code as keyof typeof LISTED].length, code).toBeGreaterThan(0);
+    }
+  });
+
   for (const year of [2025, 2026]) {
     const rules = rulesFor("us", year)!;
     for (const [code, sentence] of Object.entries(LISTED)) {

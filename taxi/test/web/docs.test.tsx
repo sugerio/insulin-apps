@@ -595,6 +595,22 @@ describe("the in-app Docs", () => {
     expect(publicDocs).toMatch(/whether the mortgages on a home add up to more than its fair market value \(Pub\. 936\)/);
   });
 
+  it("say what the US return asks and names about a Roth conversion, a rollover into a plan, a required minimum distribution, a scholarship and a 529 rollover, in the app and in the public docs (SUG-8977)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(text).toMatch(/A conversion of an IRA to a Roth IRA doesn't show on the 1099-R either .* a Yes names Form 8606, Part II, on Finish/);
+    expect(text).toMatch(/Money an IRA paid straight into an employer's plan \(code G on the IRA's 1099-R\) is a rollover .* Finish names it/);
+    expect(text).toMatch(/a required minimum distribution from an IRA or a plan that you took short owes a tax on Form 5329, Part IX/);
+    expect(text).toMatch(/where box 5 of a person's Forms 1098-T is more than box 1, Income asks whether some of it paid for room, board or other costs/);
+    expect(text).toMatch(/A qualified rollover from a 529 plan to a Roth IRA .* counts toward the same yearly limit, .* but the income limit doesn't reduce it/);
+    const publicDocs = ["overview.md", "tax-basics.md"].map((page) => readFileSync(resolve(import.meta.dirname, "../../docs/public", page), "utf8").replace(/\s+/g, " ")).join(" ");
+    expect(publicDocs).toMatch(/a required minimum distribution taken short \(Form 5329, Part IX: asked of someone who reached 73 by the end of the year before/);
+    expect(publicDocs).toMatch(/scholarships or grants that paid for room, board or other costs \(Schedule 1, line 8r: asked where box 5 of the Forms 1098-T is more than box 1\)/);
+    expect(publicDocs).toMatch(/A conversion of an IRA to a Roth IRA doesn't show on the 1099-R either \(code 2 or 7, as any distribution\): Taxi asks, and Finish names Form 8606, Part II/);
+    expect(publicDocs).toMatch(/A qualified rollover from a 529 plan to a Roth IRA \(a direct transfer from a 529 account open more than 15 years, up to \$35,000 in a lifetime\)/);
+  });
+
   it("say on Personal info how to count the months of someone who died in the tax year", async () => {
     await renderApp("/docs/profile");
     await screen.findByRole("heading", { level: 2, name: "About you and your dependants (a US year)" });

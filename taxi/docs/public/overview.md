@@ -376,7 +376,9 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   benefits counted in that modified AGI as Pub. 590-A, Appendix B, works them out; Deductions also asks about Roth IRA
   contributions, which share the limit (and, with a Form 1099-R with code G, how much of box 2a went into a Roth IRA
   when that can change the Roth limit: the Roth phase-out's modified AGI leaves it out, but not an in-plan Roth
-  rollover or employer contributions made Roth), and Finish names Form 8606 for contributions within the limit you can't deduct;
+  rollover or employer contributions made Roth; a qualified rollover from a 529 plan to a Roth IRA counts with the Roth
+  contributions, and the return says Taxi doesn't take it apart from them where the income limit would reduce them), and
+  Finish names Form 8606 for contributions within the limit you can't deduct;
   and contributions to a health savings account made by you, or by someone else for
   you such as a parent, but not by your employer (Form 8889, line 2), up to the year's limit less what your employer put in (box 12 of the W-2, code W, which alone puts the
   HSA on your return), with money taken out of it for qualified medical expenses on Form 8889, Part II. When both spouses can
@@ -406,7 +408,10 @@ nontaxable Medicaid waiver payments in W-2 wages or a business's income (Schedul
 inmate in a penal institution (Schedule 1, line 8u), a plan's disability pension (Form 1099-R, code 3) received before
 the employer's minimum retirement age (earned income on line 1h), Forms RRB-1099 and RRB-1099-R from the Railroad
 Retirement Board, another tax you owe on Schedule 2 (asked on Credits), a qualified charitable distribution from an IRA
-(asked of someone 70½ or older with a taxed IRA distribution), mortgage interest on a loan someone else (not a spouse
+(asked of someone 70½ or older with a taxed IRA distribution), a required minimum distribution taken short (Form 5329,
+Part IX: asked of someone who reached 73 by the end of the year before, with a Form 1099-R or traditional IRA
+contributions), scholarships or grants that paid for room, board or other costs (Schedule 1, line 8r: asked where box 5
+of the Forms 1098-T is more than box 1), mortgage interest on a loan someone else (not a spouse
 you file jointly with) was also liable for and paid, or on mortgages over the home's fair market value (both asked
 with a Form 1098), a spouse who was a full-time student or disabled on Form 2441's line 19 when you file separately
 with dependent care benefits (asked on Credits), a Canadian employer's wages for days worked in the United States
@@ -434,7 +439,9 @@ them, IRA contributions over the limit, traditional or Roth (an excess contribut
 the amount), Roth IRA contributions with a modified AGI over the start of the Roth phase-out (a reduced Roth limit,
 Pub. 590-A Worksheet 2-2), the earnings taken out with a contribution (income for the year it was made in,
 and under 59½ on Form 5329 with exception 21), a
-conversion to a Roth IRA (Form 8606, Part II), an exception to the 10% tax (Form 5329), HSA coverage for
+conversion to a Roth IRA (Form 8606, Part II: Income asks about it where an IRA's 1099-R has code 2 or 7, and Finish
+names that part to attach), the statement Form 1040's instructions ask for when an IRA paid money directly into an
+employer's plan (code G on the IRA's 1099-R: Finish names it), an exception to the 10% tax (Form 5329), HSA coverage for
 part of the year or coverage that changed between self-only and family, HSA contributions over the limit, by someone
 who wasn't eligible in any month of 2025 or by someone who can be claimed as a dependent (an excess contribution, Form
 5329), HSA money not spent on qualified medical expenses,

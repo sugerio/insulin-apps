@@ -79,7 +79,8 @@
 "foreignTrust":false,
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
-"qualifiedCharitableDistribution":true
+"qualifiedCharitableDistribution":true,
+"rothConversion":false
 }
 },
 "slips":[

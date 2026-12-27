@@ -313,13 +313,21 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   figured with the Simplified Method or the General Rule): answer Yes to Other income for either, and the return says
   so. A qualified charitable distribution, paid by an IRA's trustee straight to a charity once you are 70½ or older,
   isn't taxable, and the 1099-R doesn't show it: Taxi asks someone 70½ or older by December 31 with a taxed IRA
-  distribution, and a Yes isn't worked out yet. A Form 1099-NEC from a business that
+  distribution, and a Yes isn't worked out yet. A conversion of an IRA to a Roth IRA doesn't show on the 1099-R either
+  (code 2 or 7, as any distribution): Taxi asks, and Finish names Form 8606, Part II, to attach. Money an IRA paid
+  straight into an employer's plan (code G on the IRA's 1099-R) is a rollover, and the instructions for Form 1040 ask for
+  a statement explaining it, which Finish names. From the year after the one in which you reach 73, a required minimum
+  distribution from an IRA or a plan taken short owes a tax on Form 5329, Part IX: Taxi asks someone that age with a
+  1099-R or traditional IRA contributions, and a Yes isn't worked out yet. A Form 1099-NEC from a business that
   paid you $600 or more as a contractor; notary public fees in your business (no self-employment tax) and a loss
   carried forward to Form 8995 from last year aren't worked out yet, so Taxi asks about them and says so. A Form 1098 for
   mortgage interest: itemizing, Taxi asks whether someone else (not a spouse you file jointly with) was also liable for
   the loan and paid interest on it, as each of you then deducts only your share, and whether the mortgages on a home add
-  up to more than its fair market value (Pub. 936); a Yes to either isn't worked out yet. A Form 1098-T from a college,
-  and a Form 1098-E from a lender that received $600 or more of student loan interest.
+  up to more than its fair market value (Pub. 936); a Yes to either isn't worked out yet. A Form 1098-T from a college:
+  a scholarship or grant is tax free only for a degree candidate, and only for what paid tuition and course-related
+  expenses, so where box 5 of your Forms 1098-T is more than box 1, Taxi asks whether some of it paid for room, board or
+  other costs, and a Yes isn't worked out yet (Schedule 1, line 8r). A Form 1098-E from a lender that received $600 or
+  more of student loan interest.
 - **Other taxes and credits.** Schedule 2 adds taxes other than the income tax, and Schedule 3 takes credits other than
   those on Form 1040 itself. Taxi works out self-employment tax, the alternative minimum tax, the net investment income
   tax, Additional Medicare Tax and the 10% tax on an early distribution with code 1, and asks each person whether they
@@ -364,7 +372,9 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   20, up to $7,000 for 2025 ($8,000 at 50 or older) and never more than your compensation. Roth IRA contributions aren't
   deducted but share the limit, which is reduced for them as the modified AGI rises over $150,000 ($236,000 filing
   jointly), a modified AGI that leaves out income from converting an IRA, or rolling a plan over, to a Roth IRA (a
-  conversion goes on Form 8606, Part II). Filing jointly, the spouse with less compensation has the spousal limit: the
+  conversion goes on Form 8606, Part II). A qualified rollover from a 529 plan to a Roth IRA (a direct transfer from a
+  529 account open more than 15 years, up to $35,000 in a lifetime) counts toward the same yearly limit, with the Roth
+  contributions in box 10 of Form 5498, but the income limit doesn't reduce it. Filing jointly, the spouse with less compensation has the spousal limit: the
   dollar limit or both compensations less the other spouse's traditional and Roth contributions. Money over a limit is
   an excess contribution, taxed 6% a year on Form 5329 unless taken out with its earnings by the due date; the earnings
   taken out are income for the year the contribution was made in (Form 1040, line 4b), and under 59½ they also go on
@@ -377,8 +387,9 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   limit. With a Form 1099-R with code G, when it can change the Roth limit, Deductions asks how much of box 2a went into a
   Roth IRA and leaves that out of the Roth modified AGI (an in-plan Roth rollover and employer contributions made Roth
   stay in; the traditional IRA's phase-out keeps it all), and an amount left empty is never taken as 0. Taxi doesn't add
-  the earnings taken out with a contribution (or prepare Form 5329 for them under 59½), or leave a conversion of an IRA
-  to a Roth IRA out of the Roth modified AGI it quotes: the return says so.
+  the earnings taken out with a contribution (or prepare Form 5329 for them under 59½), leave a conversion of an IRA
+  to a Roth IRA out of the Roth modified AGI it quotes, or take a qualified rollover from a 529 plan apart from the other
+  Roth contributions: the return says so.
 - **Ages.** For 65 or older, the IRS counts an age as reached on the day before the birthday: 65 or older for 2025 means
   born before January 2, 1961, so someone born on January 1, 1961 counts as 65. The same rule sets the earned income
   credit's lowest age (25), the ages of Form 8615 (the tax on a young person's investment income, which also decide

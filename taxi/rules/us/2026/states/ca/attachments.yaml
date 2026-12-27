@@ -23,9 +23,10 @@ lines:
   # federal forms or schedules to your federal Form 1040 or 1040-SR? ... If Yes, attach a copy of your federal Form
   # 1040 or 1040-SR return and all supporting federal forms and schedules to Form 540." The forms are those forms.yaml
   # prints with Form 1040 (2025's, not out for 2026 yet), each by its `applies`, the spouse's on a joint return too, and
-  # the federal forms attached to Form 1040 that it names to fill in yourself: Forms 8606, 8938 and 8332. And Schedule
-  # 3-A, new in 2026, which 2025's forms don't have and schedule3a.yaml names as not out yet: Form 1040 (2026) attaches
-  # it "If you entered an amount on line 27a, 28, 29, or 30", its line 2; a childless earned income credit has no other.
+  # the federal forms attached to Form 1040 that it names to fill in yourself: Forms 8606 (Part I, or Part II for a
+  # conversion), 8938 and 8332. And Schedule 3-A, new in 2026, which 2025's forms don't have and schedule3a.yaml names
+  # as not out yet: Form 1040 (2026) attaches it "If you entered an amount on line 27a, 28, 29, or 30", its line 2; a
+  # childless earned income credit has no other.
   # test/engine/ca-2026-attachments.test.ts checks it says the same as those forms on every us-2026 golden case.
   CAL.federalCopy:
     label: The federal return has forms or schedules other than Schedules A and B (1 for yes)
@@ -36,10 +37,10 @@ lines:
       or line.F2441.11 > 0 or line.US.carePartIII == 1 or line.F6251.11 > 0 or line.F2555.45 > 0
       or (line.F1040.27a > 0 and line.US.eicQualifyingChildren > 0) or line.S8812.8 > 0 or line.F8863.7 + line.F8863.18 > 0
       or line.US.hsaPartI == 1 or line.F8889.14a > 0 or line.F8995.15 > 0 or line.F8959.18 > 0 or line.F8959.24 > 0
-      or line.F8960.17 > 0 or line.US.ownIraNondeductible > 0 or line.US.spouseIraNondeductible > 0
+      or line.F8960.17 > 0 or line.US.ownIraNondeductible > 0 or line.US.spouseIraNondeductible > 0 or line.US.ownRothConversion == 1
       or line.US.foreignAssets8938 > 0 or (line.US.claimsDependants == 1 and sum(dependants.DEP.form8332) > 0)
       or line.S3A.2 > 0 or (line.US.joint == 1 and (spouse.line.SC.31 > 0 or spouse.line.SE.6 > 0 or spouse.line.F2555.45 > 0
-      or spouse.line.US.hsaPartI == 1 or spouse.line.F8889.14a > 0)), 1, 0)
+      or spouse.line.US.hsaPartI == 1 or spouse.line.F8889.14a > 0 or spouse.line.US.ownRothConversion == 1)), 1, 0)
     source: >-
       Form 540 Booklet, Attachments to your tax return, and Assembling Your Tax Return: "Behind the supporting forms or
       schedules, put a copy of your federal tax return"

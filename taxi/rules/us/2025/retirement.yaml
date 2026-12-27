@@ -16,6 +16,12 @@
 # is refused (Figures SUG-8970 §5, the audit's f1040-G12 = sch1-G11 and the California audit's ftb3514-G10, SUG-8975).
 # Forms RRB-1099 and RRB-1099-R from the Railroad Retirement Board aren't taken (the audit's sch1-G14; SUG-9209 §1.2): the
 # help of the questions that add an SSA-1099 or a 1099-R sends them to Other income, which refuses.
+#
+# What else a Form 1099-R can need (the audit's sch1-G8, G9 and G12, SUG-8913; SUG-8977): a conversion of an IRA to a Roth
+# IRA, which no box of the 1099-R singles out, is asked (rothConversion) and names Form 8606, Part II (forms.yaml
+# F8606ROTH); a required minimum distribution not taken is asked of someone of that age with an IRA or a plan (missedRmd),
+# and Yes is refused (Form 5329, Part IX); and an IRA paid directly into an employer's plan (code G on an IRA's 1099-R)
+# names the statement Form 1040's instructions ask for (forms.yaml ROLLOVERPLAN).
 
 slips:
   RIRA:
@@ -75,6 +81,15 @@ params:
     label: Additional tax on an early distribution from a retirement plan
     source: "Instructions, Schedule 2, line 8: 10% of the taxable amount of a distribution with code 1 in box 7, without Form 5329 when no exception applies"
     value: 10%
+  rmdAge:
+    label: Age from which an IRA owner takes a required minimum distribution each year
+    source: >-
+      Pub. 590-B (2025), When Must You Withdraw Assets? (Required Minimum Distributions), IRA Owners: "Age 73 for tax years
+      2023 and later": you must begin receiving required minimum distributions by April 1 of the year following the year
+      you reach age 73, and each one for a later year by December 31 of that year; Instructions for Form 5329 (2026), Part
+      IX, lines 52a and 52b: an IRA (other than a Roth IRA), and a plan, from age 73 (IRC 401(a)(9)(C)(v), as SECURE 2.0
+      sec. 107 amended it)
+    value: 73
   benefitsBase:
     label: Base amount of the Social Security Benefits Worksheet
     source: "Instructions, Social Security Benefits Worksheet, line 8: $25,000 if single, head of household, qualifying surviving spouse, or married filing separately and lived apart all year"
@@ -194,6 +209,45 @@ questions:
       that you then gave, or a distribution from a SEP or SIMPLE IRA your employer contributed to for {year}. If you
       reached 70½ in {year} after the distribution was paid, answer No.
     default: false
+  # A conversion of an IRA to a Roth IRA (the audit's sch1-G8 (b), SUG-8913; tax check SUG-9911, G1): a Form 1099-R
+  # doesn't single one out, as its payer checks box 2b on every distribution from an IRA other than a Roth IRA and uses
+  # code 2 or 7 for a conversion as for any other distribution (Instructions for Forms 1099-R and 5498 (2026), IRAs other
+  # than Roth IRAs and Reporting Roth IRA conversions, p. 3). So it is asked of each person whose IRA's 1099-R has an
+  # amount in box 1 with code 2 or 7 (US.ownRothConversion), on box 1, not box 2a: Form 8606, Part II, is needed even when
+  # nothing of the conversion is taxable. Yes names that part of Form 8606 (forms.yaml F8606ROTH); line 4b doesn't
+  # change, as this app taxes code 2 or 7 in full, which is right without basis, and basis is refused (iraBasis, and
+  # this year's nondeductible contributions). Stored only as this answer: never copied to another field, a document or a
+  # table, never logged, and never in the usage report.
+  rothConversion:
+    type: boolean
+    module: income
+    ask: Some of the money from your IRA was converted to a Roth IRA in {year}
+    help: >-
+      A conversion moves money from a traditional, SEP or SIMPLE IRA into a Roth IRA, even at the same bank and even
+      straight from one trustee to the other. The Form 1099-R doesn't say it was one: it shows a conversion as a normal
+      distribution (code 2 or 7). The Roth IRA's Form 5498 shows it in box 3 (Roth IRA conversion amount). A conversion
+      is reported on Form 8606, Part II, even when none of it is taxable.
+    default: false
+  # A required minimum distribution not taken (the audit's sch1-G9, SUG-8913): the tax on the shortfall is due for the
+  # year that includes the last day by which the distribution had to be taken (Instructions for Form 5329 (2026), Part
+  # IX): April 1 of the year after the year someone reaches 73 for the first, December 31 for each later one. So a
+  # return owes it only for someone who reached 73 by the end of the year before (older than param.rmdAge on December
+  # 31), and it is asked only of such a person with an IRA or a plan this app knows of: a Form 1099-R, or traditional IRA
+  # contributions (SCOPE.rmd). Yes is refused. The excess contributions Form 5329 also takes are US.ownIraScope's.
+  # Stored only as this answer: never copied to another field, a document or a table, never logged, and never in the
+  # usage report.
+  missedRmd:
+    type: boolean
+    module: income
+    ask: You took less than a required minimum distribution from an IRA or retirement plan that was due in {year}
+    help: >-
+      From the year you reach {param.rmdAge}, you must take a minimum amount each year out of each traditional, SEP or
+      SIMPLE IRA and each employer's retirement plan, but not out of a Roth IRA of your own or a Roth account in a plan
+      while you are alive. The first one, for the year you reach
+      {param.rmdAge}, is due by April 1 of the year after; each later one by December 31. A plan may let you wait until
+      you retire if you still work for its employer and own no more than 5% of it. Your IRA's trustee or your plan can
+      tell you the amount. A distribution taken short owes an additional tax on Form 5329, Part IX.
+    default: false
   # Also California's renter's credit, filing jointly or separately (california.yaml, CAL.renterCredit): the
   # Qualification Record's question 10, "maintain separate residences for the entire year".
   livedApartAllYear:
@@ -246,6 +300,27 @@ lines:
   US.ownEarlyDistribution:
     label: Taxable early distributions (code 1) on this person's Forms 1099-R
     formula: 'sumWhere(RIRA.box2A, RIRA.box7, "1") + sumWhere(R.box2A, R.box7, "1")'
+  # A conversion of an IRA to a Roth IRA (rothConversion), read only where an IRA's 1099-R has box 1 with code 2 or 7, so
+  # a Yes left from before changes nothing. 2026 reads box 7a (rules/us/2026/retirement.yaml).
+  US.ownRothConversion:
+    label: This person converted an IRA distribution to a Roth IRA (1 for yes)
+    formula: 'if(sumWhere(RIRA.box1, RIRA.box7, "2", "7") > 0, if(answer.rothConversion, 1, 0), 0)'
+    source: >-
+      Instructions for Form 8606 (2025), Who Must File: you converted an amount from a traditional, SEP or SIMPLE IRA to a
+      Roth IRA in {year} (Part II); Instructions for Forms 1099-R and 5498 (2025), IRAs other than Roth IRAs and Reporting
+      Roth IRA conversions: box 2b on every distribution from an IRA other than a Roth IRA, and code 2 or 7 in box 7 for a
+      conversion
+  # An IRA paid directly into an employer's plan: code G on an IRA's 1099-R (Instructions for Forms 1099-R and 5498, Guide
+  # to Distribution Codes: "Also use code G for a direct payment from an IRA to an accepting employer plan"). Line 4c
+  # already checks box 1 (US.ownIraRollover); the statement is forms.yaml ROLLOVERPLAN. A rollover made in the year after
+  # is one the person made within 60 days, which indirectRollover refuses. 2026 reads box 7a.
+  US.ownIraToPlan:
+    label: This person's IRA paid a distribution directly into an employer's plan (1 for yes)
+    formula: 'if(countWhere(RIRA.box1, RIRA.box7, "G") > 0, 1, 0)'
+    source: >-
+      Instructions, lines 4a and 4b, Exception 1: "If you rolled over the distribution into a qualified plan or you made
+      the rollover in {nextYear}, include a statement explaining what you did"; Instructions for Forms 1099-R and 5498,
+      Guide to Distribution Codes, code G
   # A distribution from a traditional IRA with nondeductible contributions, earlier ones (iraBasis) or this year's as the
   # IRA deduction leaves them (adjustments.yaml US.ownIraNondeductible; incident SUG-8916 D1), is partly tax free by Form
   # 8606, Part I, which isn't worked out: refused.
@@ -388,3 +463,21 @@ lines:
       Instructions, line 1h: "Disability pensions shown on Form 1099-R if you haven't reached the minimum retirement age
       set by your employer", and lines 5a and 5b (they go on line 1h instead); Instructions for Forms 1099-R and 5498,
       Guide to Distribution Codes: code 3, Disability
+  # A required minimum distribution not taken (missedRmd, the audit's sch1-G9): asked of someone older than param.rmdAge on
+  # December 31 (who reached it by the end of the year before, so a distribution was due in {year}) with a Form 1099-R or
+  # traditional IRA contributions, and only then read, so a Yes left from before changes nothing. Each person's own, and
+  # on a joint return the spouse's, read from this side so the joint return says why it is refused (SCOPE.retirement).
+  SCOPE.rmd:
+    label: A required minimum distribution not taken
+    formula: >-
+      if(person.age > param.rmdAge and count(RIRA.box1) + count(R.box1) + line.US.ownIraContribution > 0, if(answer.missedRmd,
+      unsupported("You took less than a required minimum distribution from an IRA or retirement plan that was due in {year}: the shortfall owes an additional tax on Form 5329, Part IX, which this app doesn't prepare"), 0), 0)
+      + if(line.US.joint == 1, if(spouse.person.age > param.rmdAge and count(spouse.RIRA.box1) + count(spouse.R.box1) + spouse.line.US.ownIraContribution > 0, if(spouse.answer.missedRmd,
+      unsupported("Your spouse took less than a required minimum distribution from an IRA or retirement plan that was due in {year}: the shortfall owes an additional tax on your spouse's Form 5329, Part IX, which this app doesn't prepare"), 0), 0), 0)
+    source: >-
+      Instructions, Schedule 2, Additional Tax on Excess Contributions or Accumulations: "You didn't take the minimum
+      required distribution from your IRA or other qualified retirement plan" (line 8 in 2025, line 18 in the draft 2026
+      edition, p. 117); Instructions for Form 5329 (2026), Part IX: the tax is due for the tax year that includes the last
+      day by which the minimum required distribution must be taken, starting April 1 of the year after the year you reach
+      age 73; no minimum required distributions from a Roth IRA during the owner's lifetime, or from a designated Roth account
+      during the employee's lifetime

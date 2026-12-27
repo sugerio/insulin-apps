@@ -109,7 +109,8 @@
 "foreignTrust":false,
 "died":"no",
 "hasOtherInterest":false,
-"otherSchedule2Tax":false
+"otherSchedule2Tax":false,
+"rothConversion":false
 }
 },
 "slips":[

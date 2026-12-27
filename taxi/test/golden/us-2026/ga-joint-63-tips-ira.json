@@ -69,7 +69,8 @@
 "unreportedTips":"no",
 "iraBasis":false,
 "indirectRollover":false,
-"gaRailwayTips":false
+"gaRailwayTips":false,
+"rothConversion":false
 },
 "p2":{
 "hasWages":true,

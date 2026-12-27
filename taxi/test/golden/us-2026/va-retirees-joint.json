@@ -91,7 +91,8 @@
 "hasOtherInterest":false,
 "foreignTrust":false,
 "hasForeignAccounts":false,
-"otherSchedule2Tax":false
+"otherSchedule2Tax":false,
+"rothConversion":false
 }
 },
 "slips":[

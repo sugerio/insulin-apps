@@ -103,7 +103,8 @@
 "foreignTrust":false,
 "hasOtherInterest":false,
 "otherSchedule2Tax":false,
-"maCommuterCosts":"0"
+"maCommuterCosts":"0",
+"rothConversion":false
 }
 },
 "slips":[

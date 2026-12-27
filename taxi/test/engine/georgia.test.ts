@@ -78,12 +78,13 @@ describe("Georgia's 2026 Form 500", () => {
   });
 
   it("asks the retirement, military, low income and joint property questions only when they can matter", () => {
-    // Under 62 with wages and interest: the disability question (the exclusion would reach the interest), no military one.
+    // Under 62: the disability question, wages only too (the exclusion takes up to $5,000 of earned income); no military
+    // question without a pension. At 62 or older, no disability question.
     expect(georgiaQuestions(golden("ga-single-wages-interest"))).toContain("gaPermanentlyDisabled");
+    expect(georgiaQuestions(golden("ga-tips-server"))).toContain("gaPermanentlyDisabled");
     expect(georgiaQuestions(golden("ga-single-wages-interest"))).not.toContain("gaMilitaryRetirement");
-    // Wages only, under 62: neither; at 65 or older, no disability question either.
-    expect(georgiaQuestions(golden("ga-tips-server"))).not.toContain("gaPermanentlyDisabled");
     expect(georgiaQuestions(golden("ga-retiree-65-cap"))).not.toContain("gaPermanentlyDisabled");
+    expect(georgiaQuestions(golden("ga-age-63-ira"))).not.toContain("gaPermanentlyDisabled");
     // Under 62 with a pension: the military question.
     expect(georgiaQuestions(golden("ga-military-retirees-joint"))).toContain("gaMilitaryRetirement");
     // The low income credit's questions only under $20,000 of federal AGI, the stepchild one of a child.
@@ -98,11 +99,19 @@ describe("Georgia's 2026 Form 500", () => {
     expect(georgiaQuestions(golden("ga-retirees-joint"))).not.toContain("gaJointlyOwned");
   });
 
+  it("gives a disabled person under 62 the retirement income exclusion on wages alone, up to $5,000", () => {
+    const line = (input: EngineInput, id: string) => new Evaluation(rules, input).line("p1", id).value?.toString();
+    const disabled = changed("ga-tips-server", { answers: { p1: { gaPermanentlyDisabled: true } } });
+    expect(line(disabled, "GARIE.17")).toBe("5000");
+    expect(line(disabled, "GA.retDisabled")).toBe("1");
+    expect(line(golden("ga-tips-server"), "GARIE.17")).toBe("0");
+  });
+
   it("subtracts each spouse's overtime up to $1,750 only for a full-time hourly employee", () => {
     const line = (input: EngineInput, id: string) => new Evaluation(rules, input).line("p1", id).value?.toString();
-    expect(line(golden("ga-airline-overtime-joint"), "GAS1.overtime")).toBe("2950");
+    expect(line(golden("ga-airline-overtime-joint"), "GAS1.7")).toBe("2950");
     const salaried = changed("ga-airline-overtime-joint", { answers: { p1: { gaOvertimeFullTimeHourly: false } } });
-    expect(line(salaried, "GAS1.overtime")).toBe("1200");
+    expect(line(salaried, "GAS1.7")).toBe("1200");
   });
 
   describe("refuses what it doesn't prepare, and stops the printing", () => {
@@ -111,7 +120,7 @@ describe("Georgia's 2026 Form 500", () => {
       [
         "other Georgia additions",
         changed(single, { answers: { p1: { gaOtherAdditions: true } } }),
-        "Other Georgia additions (Form 500 Schedule 1, lines 2 to 5), such as a Path2College withdrawal not used for education, a lump-sum distribution taxed on Form 4972 or a net operating loss carryover, aren't worked out by Taxi",
+        "Other Georgia additions (Form 500 Schedule 1, lines 2 to 4), such as a Path2College withdrawal not used for education, a lump-sum distribution taxed on Form 4972 or a net operating loss carryover, aren't worked out by Taxi",
       ],
       [
         "other Georgia subtractions",
@@ -130,11 +139,8 @@ describe("Georgia's 2026 Form 500", () => {
       ],
       [
         "a disabled person's retirement exclusion with a military one",
-        // Interest of his own beside the military pension: the disability question is asked.
-        changed("ga-military-retirees-joint", {
-          answers: { p1: { gaPermanentlyDisabled: true } },
-          add: [{ id: "p1-int-0", person: "p1", type: "INT", issuer: "Example Bank", boxes: { "1": "500" } }],
-        }),
+        // His only unearned income is the military pension.
+        changed("ga-military-retirees-joint", { answers: { p1: { gaPermanentlyDisabled: true } } }),
         "Georgia's retirement income exclusion for a disabled person together with its military retirement exclusion (Schedule 1, pages 2 and 3) isn't worked out by Taxi",
       ],
       [
@@ -189,18 +195,52 @@ describe("Georgia's 2026 Form 500", () => {
       const enough = changed("ga-married-filing-separately", { slips: [w2("a", "p1", "9000"), w2("b", "p2", "11000")] });
       expect(unhandled(enough, "p1")).not.toContain(message);
       expect(new Evaluation(rules, enough).line("p1", "GA500.17c").value?.toString()).toBe("0");
+      // A spouse who received food stamps bars a joint return's credit: none on the other's separate return, nothing refused.
+      const barred = changed("ga-married-filing-separately", { slips: [w2("a", "p1", "9000"), w2("b", "p2", "6000")], answers: { p2: { gaLowIncomeBarred: true } } });
+      expect(unhandled(barred, "p1")).not.toContain(message);
+      expect(new Evaluation(rules, barred).line("p1", "GA500.17c").value?.toString()).toBe("0");
     });
 
-    it("a capital loss limited on a joint return, with a spouse taking the retirement income exclusion", () => {
-      const input = changed("ga-capital-gains-joint-62-64", {
-        slips: golden("ga-capital-gains-joint-62-64").slips.filter((slip) => slip.type !== "B").concat({
-          id: "p1-b-loss", person: "p1", type: "B", issuer: "Example Brokerage", boxes: { CAT: "A", "1D": "5000", "1E": "15000" },
-        }),
-      });
-      const message = "How a capital loss limited or carried over on your joint return is shared between you and your spouse for Georgia's retirement income exclusion (Schedule 1, page 2, line 9) isn't worked out by Taxi";
-      expect(unhandled(input)).toContain(message);
-      expect(blockers(input).p1).toContain(message);
+    it("a capital loss limited on the federal return, only where it could change someone's retirement income exclusion", () => {
+      const message = "How a capital loss limited or carried over on your federal return (Form 1040, line 7a) counts for Georgia's retirement income exclusion (Schedule 1, page 2, line 9), or is shared between you and your spouse, isn't worked out by Taxi";
+      const loss = (personId: string): InputSlip => ({ id: `${personId}-b-loss`, person: personId, type: "B", issuer: "Example Brokerage", boxes: { CAT: "A", "1D": "5000", "1E": "15000" } });
+      // He is 70 with a $30,000 pension: a $10,000 loss limited to $3,000 makes his exclusion $27,000 or $20,000.
+      const joint = changed("ga-retirees-joint", { answers: { p1: { hasBrokerSales: true } }, add: [loss("p1")] });
+      expect(unhandled(joint)).toContain(message);
+      expect(blockers(joint).p1).toContain(message);
+      expect(unhandled(golden("ga-retirees-joint"))).not.toContain(message);
       expect(unhandled(golden("ga-capital-gains-joint-62-64"))).not.toContain(message);
+      // He is 64 with $2,000 of dividends and a $9,000 net loss: his line 14 is 0 however the loss counts, so nothing is refused.
+      const deep = changed("ga-capital-gains-joint-62-64", { slips: golden("ga-capital-gains-joint-62-64").slips.filter((slip) => slip.type !== "B").concat(loss("p1")) });
+      expect(unhandled(deep)).not.toContain(message);
+      // Single at 63 with a $15,000 IRA distribution and a $10,000 loss limited to $3,000: the exclusion is $17,000 or $10,000.
+      const single = changed("ga-age-63-ira", { answers: { p1: { hasBrokerSales: true } }, add: [loss("p1")] });
+      expect(unhandled(single)).toContain(message);
+      // A carryover with no sales this year: his line 9 is 0 or the $10,000 carried over, less what the limit gives back.
+      const carried = changed("ga-age-63-ira", { answers: { p1: { hasLossCarryover: true, shortLossCarryover: "0", longLossCarryover: "10000" } } });
+      expect(unhandled(carried)).toContain(message);
+      // His own gain and carryover offset each other while his spouse's loss is limited: at $60,000 of pension, his
+      // exclusion is $65,000 or $60,000, though the return's line 7a differs from their own nets by the $3,000 limit alone.
+      const offset = golden("ga-retirees-joint");
+      offset.people[1]!.birthDate = "1980-03-03";
+      offset.answers.p1 = { ...offset.answers.p1, hasBrokerSales: true, hasLossCarryover: true, shortLossCarryover: "0", longLossCarryover: "10000" };
+      offset.answers.p2 = { ...offset.answers.p2, hasBrokerSales: true };
+      offset.slips = offset.slips.map((slip) => (slip.id === "p1-r-0" ? { ...slip, boxes: { ...slip.boxes, "1": "60000", "2A": "60000" } } : slip)).concat(
+        { id: "p1-b-gain", person: "p1", type: "B", issuer: "Example Brokerage", boxes: { CAT: "D", "1D": "20000", "1E": "10000" } },
+        loss("p2"),
+      );
+      expect(unhandled(offset)).toContain(message);
+      // At the $65,000 limit either way ($100,000 of dividends), nothing is refused.
+      const capped = changed("ga-retiree-65-cap", { answers: { p1: { hasBrokerSales: true } }, add: [loss("p1")] });
+      expect(unhandled(capped)).not.toContain(message);
+      // Both 65 with wages only, one with the loss: line 14 is 0 however the loss is counted, so nothing is refused.
+      const wagesOnly = changed("ga-capital-gains-joint-62-64", {
+        answers: { p1: { hasDividends: false } },
+        slips: golden("ga-capital-gains-joint-62-64").slips.filter((slip) => slip.type === "W2").concat(loss("p1")),
+      });
+      wagesOnly.people[0]!.birthDate = "1960-03-03";
+      wagesOnly.people[1]!.birthDate = "1960-04-04";
+      expect(unhandled(wagesOnly)).not.toContain(message);
     });
 
     it("an unborn dependent on both separate returns", () => {
@@ -217,5 +257,19 @@ describe("Georgia's 2026 Form 500", () => {
     const required = (input: EngineInput) => new Evaluation(rules, input).line("p1", "GA.required").value?.toString();
     expect(required(golden("ga-single-wages-interest"))).toBe("1");
     expect(required(golden("ga-dependent-claimable"))).toBe("0");
+    // Someone who can be claimed with $3,000 of interest must file federally (unearned income over $1,350): so Georgia too.
+    const interest = changed("ga-dependent-claimable", {
+      answers: { p1: { hasWages: false, hasInterest: true } },
+      slips: [{ id: "p1-int-0", person: "p1", type: "INT", issuer: "Example Bank", boxes: { "1": "3000" } }],
+    });
+    expect(required(interest)).toBe("1");
+    // At 63 with an IRA distribution of exactly the federal standard deduction ($16,100): a federal return is required
+    // ("at least"), though the retirement income exclusion leaves no Georgia AGI.
+    const atThreshold = changed("ga-age-63-ira", {
+      answers: { p1: { hasWages: false } },
+      slips: [{ id: "p1-r-0", person: "p1", type: "RIRA", issuer: "Fund IRA", boxes: { "1": "16100", "2A": "16100", "7A": "7" } }],
+    });
+    expect(new Evaluation(rules, atThreshold).line("p1", "GA500.10").value?.toString()).toBe("0");
+    expect(required(atThreshold)).toBe("1");
   });
 });

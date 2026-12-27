@@ -16,7 +16,7 @@ questions:
     ask: Your contributions to Path2College 529 plan accounts for {year}
     default: 0
     help: >-
-      Georgia subtracts them (Schedule 1, line 9): count no more than $4,000 for each beneficiary ($8,000 filing jointly,
+      Georgia subtracts them (Schedule 1, line 10): count no more than $4,000 for each beneficiary ($8,000 filing jointly,
       for the two of you together). Contributions made by April 15, {nextYear} can count for {year}.
   gaGeorgiaMuniInterest:
     type: money
@@ -56,7 +56,7 @@ questions:
     ask: You're permanently and totally disabled, unable to do any kind of paid work
     help: >-
       Under 62, Georgia's retirement income exclusion (up to $35,000) applies then (Schedule 1, page 2). You write the date
-      and type of the disability on Schedule 1, line 7c (your spouse's, line 7f).
+      and type of the disability on Schedule 1, line 6c (your spouse's, line 6f).
   gaLowIncomeBarred:
     type: boolean
     module: credits
@@ -95,7 +95,7 @@ questions:
     ask: >-
       You have another Georgia addition: a Path2College withdrawal not used for education, a lump-sum distribution taxed on
       Form 4972, a net operating loss carried over, or federal depreciation Georgia doesn't allow
-    help: Form 500 Schedule 1, lines 2 to 5. Taxi doesn't work these out.
+    help: Form 500 Schedule 1, lines 2 to 4. Taxi doesn't work these out.
   gaOtherSubtractions:
     type: boolean
     module: income

@@ -1,13 +1,16 @@
 # Georgia's 2026 full-year resident return, Form 500 (Figures: Georgia 2026 resident return (Form 500), SUG-7129; Build
 # SUG-7137). Georgia starts from federal adjusted gross income, adjusts it on Schedule 1, and taxes the rest at a flat
 # 4.99% after its own standard deduction or the federal itemized deductions and $5,000 for each dependent (lines.yaml).
-# Every line follows the 2025 Form 500's numbering; Taxi lists no Georgia form yet, so Finish names Form 500 as not out
-# yet by the Department of Revenue until a layout build adds the 2026 PDFs (as Virginia's, SUG-10759).
+# Every line follows the 2026 Form 500's and Schedule 1's numbering (Rev. 07/16/26, in the 2026 IT-511 booklet); Taxi
+# lists no Georgia form yet, so Finish names Form 500 as not out yet by the Department of Revenue until a layout build
+# adds the 2026 forms (as Virginia's, SUG-10759).
 #
 # The short names in a source are these documents:
 #   IT-511 (2025): the 2025 IT-511 Individual Income Tax Forms and Instructions Booklet,
 #     https://dor.georgia.gov/document/document/2025-it-511-individual-income-tax-booklet/download (pages as printed);
 #     Form 500 (2025) and Schedule 1 (2025) are its pages 41 to 49
+#   IT-511 (2026): the 2026 booklet, https://dor.georgia.gov/document/document/2026-it-511-individual-income-tax-booklet/download;
+#     Form 500 (2026) and Schedule 1 (2026) are its pages 43 to 51 (Rev. 07/16/26)
 #   IT-511 (2024): the 2024 booklet, https://dor.georgia.gov/document/document/2024-it-511-individual-income-tax-booklet/download
 #   ETG 2026: Employer's Withholding Tax Guide 2026 (updated September 2026),
 #     https://dor.georgia.gov/document/document/2026-employers-tax-guide-updated-september-2026/download
@@ -61,20 +64,22 @@ states:
         number (or ITIN), address and driver's license, each dependant's Social Security number (line 7d), and on each
         income statement (A to F) the payer's FEIN and Georgia withholding ID; then sign Form 500. Enclose the W-2s and
         1099s that show Georgia tax withheld, without staples; a copy of pages 1 and 2 of your federal Form 1040 and its
-        Schedule 1 when line 8 is $40,000 or more; your federal Schedule A when you itemize; and your federal Form 2441
+        Schedule 1 when line 8 is $40,000 or more, or your gross income is less than the wages on your W-2s; your federal
+        Schedule A when you itemize; and your federal Form 2441
         with Form IND-CR 202.
       joint: >-
         Georgia: Form 500 and its schedules come after the federal forms. Still to do by hand: your Social Security
         numbers (or ITINs), address and driver's licenses, each dependant's Social Security number (line 7d), and on each
         income statement (A to F) the payer's FEIN and Georgia withholding ID; then sign Form 500 (both of you). Enclose
         the W-2s and 1099s that show Georgia tax withheld, without staples; a copy of pages 1 and 2 of your federal Form
-        1040 and its Schedule 1 when line 8 is $40,000 or more; your federal Schedule A when you itemize; and your
+        1040 and its Schedule 1 when line 8 is $40,000 or more, or your gross income is less than the wages on your W-2s;
+        your federal Schedule A when you itemize; and your
         federal Form 2441 with Form IND-CR 202.
     notes:
       - line: GA.retDisabled
         text: >-
           You take Georgia's retirement income exclusion as permanently and totally disabled: write the date and type of
-          the disability on Schedule 1, line 7c (your spouse's, line 7f).
+          the disability on Schedule 1, line 6c (your spouse's, line 6f).
     # IT-511 (2025), p. 7, and Form 500 (2025), p. 5 (to check on the 2026 booklet).
     mail: >-
       Mail Form 500 by April 15, {nextYear}: with a payment (Form 525-TV and a check payable to the Georgia Department of

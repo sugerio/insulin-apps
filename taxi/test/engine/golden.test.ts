@@ -130,6 +130,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "GASCOPE.lowIncome": "the low income credit on a separate return: zero, or says so",
   "GASCOPE.capitalLoss": "a joint return's capital loss limited or carried over, shared for the retirement income exclusion: zero, or says so",
   "GASCOPE.unborn": "an unborn dependent claimed on both separate returns: zero, or says so",
+  "GA.ownCapitalOpen": "a capital loss limit or carryover that could change the retirement income exclusion: 1 only where GASCOPE.capitalLoss says so (test/engine/georgia.test.ts)",
 };
 
 /** A pattern that matches exactly these line ids. */

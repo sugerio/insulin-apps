@@ -12,7 +12,7 @@ lines:
   GASCOPE.own:
     label: Georgia items of this person's that Taxi's Form 500 doesn't cover
     formula: >-
-      if(answer.gaOtherAdditions, unsupported("Other Georgia additions (Form 500 Schedule 1, lines 2 to 5), such as a Path2College withdrawal not used for education, a lump-sum distribution taxed on Form 4972 or a net operating loss carryover, aren't worked out by Taxi"), 0)
+      if(answer.gaOtherAdditions, unsupported("Other Georgia additions (Form 500 Schedule 1, lines 2 to 4), such as a Path2College withdrawal not used for education, a lump-sum distribution taxed on Form 4972 or a net operating loss carryover, aren't worked out by Taxi"), 0)
       + if(answer.gaOtherSubtractions, unsupported("Other Georgia subtractions (Form 500 Schedule 1, line 12), such as contributions to another state's 529 plan, railroad retirement benefits, high-deductible health plan premiums, combat zone pay, mutual fund dividends from U.S. government obligations or a surviving family member's veterans benefits, aren't worked out by Taxi"), 0)
       + if(answer.gaSchedule2Credits, unsupported("Georgia credits claimed on Form 500 Schedule 2, such as the qualified education expense (GOAL scholarship), rural hospital, education donation or foster child donation credits, can only be claimed on a return filed electronically, which Taxi doesn't do"), 0)
       + if(answer.gaOtherCredits, unsupported("Other Georgia credits claimed on Forms IND-CR, such as the qualified caregiving expense, disaster assistance, National Guard or disabled person home credits, aren't worked out by Taxi"), 0)
@@ -41,14 +41,36 @@ lines:
       if(line.US.separate == 1 and line.GA.lowIncome == 1,
       unsupported("Filing separately, the Georgia low income credit is limited to what a joint return would get (O.C.G.A. 48-7A-3), which Taxi doesn't work out: file jointly, or work out Form 500 Line 17 yourself"), 0)
     source: "O.C.G.A. 48-7A-3(a): on separate returns, no more than a joint return would get; the statute gives no split"
-  GASCOPE.capitalLoss:
-    label: A joint return's capital loss shared between the spouses for the retirement income exclusion
-    # Line 9 of the worksheet is each spouse's own, while the $3,000 limit and a carryover are the return's.
+  # Line 9 of the worksheet is the person's own capital gains and losses (GA.ownNetCapital), while Form 1040, line 7a
+  # is the return's after each person's own carryover and the $3,000 loss limit. Georgia's worksheet doesn't say how
+  # either counts: line 9 could be as low as the person's own net after their own carryover, and as high as the larger of
+  # their own net before it and that net given back as much of the limit as their own loss (GA.ownCapitalHigh). It is
+  # refused only when the person's exclusion (line 17) would differ between the two.
+  GA.ownNetAfterCarryover:
+    label: This person's own capital gains and losses less their own capital loss carryover
+    formula: "line.GA.ownNetCapital - line.US.ownCarryoverShort - line.US.ownCarryoverLong"
+  GA.capitalLimit:
+    label: The capital loss the return can't deduct this year ($3,000 limit), as the people's own nets after carryovers less Form 1040, line 7a
+    formula: "max(0, line.F1040.7a - line.GA.ownNetAfterCarryover - if(line.US.joint == 1, spouse.line.GA.ownNetAfterCarryover, 0))"
+  GA.ownCapitalHigh:
+    label: The most this person's capital gains and losses could count on the retirement income exclusion's line 9
     formula: >-
-      if(line.GA.joint == 1 and (line.GARIE.16 > 0 or spouse.line.GARIE.16 > 0)
-      and (line.GA.ownNetCapital + spouse.line.GA.ownNetCapital < line.F1040.7a or line.GA.ownNetCapital + spouse.line.GA.ownNetCapital > line.F1040.7a),
-      unsupported("How a capital loss limited or carried over on your joint return is shared between you and your spouse for Georgia's retirement income exclusion (Schedule 1, page 2, line 9) isn't worked out by Taxi"), 0)
-    source: "Schedule 1 (2025), page 2, line 9: each spouse's capital gains (losses); the loss limit of Form 1040, line 7a, is the return's"
+      max(line.GA.ownNetCapital, line.GA.ownNetAfterCarryover + min(line.GA.capitalLimit, max(0, 0 - line.GA.ownNetAfterCarryover)))
+  GA.ownOtherUnearned:
+    label: This person's unearned income on the retirement income exclusion's worksheet but for capital gains (lines 6, 7, 11 and 12)
+    formula: "line.GARIE.6 + line.GARIE.7 + line.GARIE.11 + line.GARIE.12"
+  GA.ownCapitalOpen:
+    label: A loss limit or carryover could change this person's retirement income exclusion (1 for yes)
+    formula: >-
+      if(line.GARIE.16 == 0, 0,
+      if(min(line.GARIE.16, line.GARIE.5 + max(0, line.GA.ownOtherUnearned + round(line.GA.ownCapitalHigh, 0)))
+      == min(line.GARIE.16, line.GARIE.5 + max(0, line.GA.ownOtherUnearned + round(line.GA.ownNetAfterCarryover, 0))), 0, 1))
+  GASCOPE.capitalLoss:
+    label: A capital loss limited or carried over on the federal return, for the retirement income exclusion
+    formula: >-
+      if(line.GA.ownCapitalOpen == 1 or (line.GA.joint == 1 and spouse.line.GA.ownCapitalOpen == 1),
+      unsupported("How a capital loss limited or carried over on your federal return (Form 1040, line 7a) counts for Georgia's retirement income exclusion (Schedule 1, page 2, line 9), or is shared between you and your spouse, isn't worked out by Taxi"), 0)
+    source: "Schedule 1 (2026), page 2, line 9: capital gains (losses), the person's own; the loss limit and carryover of Form 1040, line 7a, are the return's"
   GASCOPE.unborn:
     label: An unborn dependent claimed on both separate returns
     formula: >-

@@ -1,0 +1,118 @@
+# What Georgia's return asks a full-year resident, beyond the federal return's questions (SUG-7129, "The build: what it
+# needs"). Each is asked only when a line reads it, so only of a Georgia resident, and most only when they matter. Each
+# is a person's own, and a joint Form 500 adds both spouses' amounts; either spouse's Yes to a refusal's question refuses.
+questions:
+  gaEstimatedPayments:
+    type: money
+    module: credits
+    ask: Georgia estimated tax you paid for {year}
+    default: 0
+    help: >-
+      Form 500-ES payments, a {lastYear} overpayment applied to {year}, and a payment with an extension (Form IT-560)
+      (Form 500, line 26).
+  gaPath2College:
+    type: money
+    module: deductions
+    ask: Your contributions to Path2College 529 plan accounts for {year}
+    default: 0
+    help: >-
+      Georgia subtracts them (Schedule 1, line 9): count no more than $4,000 for each beneficiary ($8,000 filing jointly,
+      for the two of you together). Contributions made by April 15, {nextYear} can count for {year}.
+  gaGeorgiaMuniInterest:
+    type: money
+    module: income
+    ask: Of your tax-exempt interest and exempt-interest dividends (Form 1099-INT, box 8; Form 1099-DIV, box 12), the part from Georgia bonds
+    default: 0
+    help: >-
+      Interest on bonds of Georgia and its cities, counties and authorities isn't taxed by Georgia; interest from other
+      states' bonds is added (Schedule 1, line 1). Your fund's year-end statement shows the Georgia share. Enter 0 if
+      none of it is.
+  gaOvertimeFullTimeHourly:
+    type: boolean
+    module: income
+    ask: You were a full-time employee paid by the hour when you received this overtime
+    help: >-
+      Georgia subtracts up to $1,750 of your qualified overtime only then (Schedule 1; HB 463), from 2026 through 2028.
+  gaRailwayOvertime:
+    type: money
+    module: income
+    parent: hasTipsOrOvertime
+    ask: Overtime marked "GA OT" in box 14 of your Form W-2
+    default: 0
+    help: >-
+      Only for railroad and airline employees under the Railway Labor Act, whose overtime under their union contract
+      Georgia subtracts with the rest (up to $1,750). It isn't federal qualified overtime. Enter 0 otherwise.
+  gaMilitaryRetirement:
+    type: money
+    module: income
+    ask: Of your pensions (Form 1099-R), the military retirement pay
+    default: 0
+    help: >-
+      Under 62, Georgia excludes up to $17,500 of it, or up to $35,000 with more than $17,500 of earned income (Schedule 1,
+      page 3).
+  gaPermanentlyDisabled:
+    type: boolean
+    module: income
+    ask: You're permanently and totally disabled, unable to do any kind of paid work
+    help: >-
+      Under 62, Georgia's retirement income exclusion (up to $35,000) applies then (Schedule 1, page 2). You write the date
+      and type of the disability on Schedule 1, line 7c (your spouse's, line 7f).
+  gaLowIncomeBarred:
+    type: boolean
+    module: credits
+    ask: In {year} you received food stamps (SNAP), or were held in a jail or prison
+    help: Either rules out Georgia's low income credit (Form 500, line 17; O.C.G.A. 48-7A-3).
+  gaStepchild:
+    type: boolean
+    module: about
+    dependant: true
+    ask: This child is your stepchild, and you haven't adopted them
+    help: Georgia's low income credit counts only your own and your adopted children (Form 500, line 17a).
+  gaUnbornDependents:
+    type: count
+    module: about
+    ask: Unborn children (with a detectable human heartbeat) you were expecting on December 31, {year}
+    default: 0
+    help: >-
+      Each adds a $5,000 dependent exemption (Form 500, line 7b). Not a child born in {year}: add them as a dependant. Filing
+      separately, only one of you claims each.
+  gaOtherStateIncomeTax:
+    type: money
+    module: deductions
+    ask: Of the state and local income tax you deducted on Schedule A, the part paid to states other than Georgia
+    default: 0
+    help: Georgia takes it out of your itemized deductions (Form 500, line 12b). Enter 0 if all of it was Georgia's.
+  gaJointlyOwned:
+    type: boolean
+    module: income
+    ask: Some of the interest, dividends or gains on one spouse's forms is from property you own together
+    help: >-
+      Georgia splits income from property you and your spouse own together equally between you for its retirement income
+      exclusion (Schedule 1, page 2).
+  gaOtherAdditions:
+    type: boolean
+    module: income
+    ask: >-
+      You have another Georgia addition: a Path2College withdrawal not used for education, a lump-sum distribution taxed on
+      Form 4972, a net operating loss carried over, or federal depreciation Georgia doesn't allow
+    help: Form 500 Schedule 1, lines 2 to 5. Taxi doesn't work these out.
+  gaOtherSubtractions:
+    type: boolean
+    module: income
+    ask: >-
+      You have another Georgia subtraction: contributions to another state's 529 plan, railroad retirement benefits,
+      high-deductible health plan premiums, combat zone pay, a fund's dividends from U.S. government obligations, or a
+      surviving family member's veterans benefits
+    help: Form 500 Schedule 1, line 12. Taxi doesn't work these out.
+  gaSchedule2Credits:
+    type: boolean
+    module: credits
+    ask: You claim a Georgia credit on Schedule 2, such as for a GOAL scholarship donation or a rural hospital donation
+    help: Georgia accepts Schedule 2 credits only on a return filed electronically, which Taxi doesn't do.
+  gaOtherCredits:
+    type: boolean
+    module: credits
+    ask: >-
+      You claim another Georgia credit on a Form IND-CR, such as the qualified caregiving expense, disaster assistance,
+      National Guard or disabled person home credit
+    help: Taxi works out only the child and dependent care expense credit (IND-CR 202) and the qualifying child credit (IND-CR 215).

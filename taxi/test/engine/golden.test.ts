@@ -122,6 +122,14 @@ const ALWAYS_ZERO: Record<string, string> = {
   // (test/engine/ohio.test.ts checks each says so and stops the printing).
   "OH.scope": "situations Ohio's return doesn't handle (ST.scope, Ohio's refusals and the spouse's): zero, or says so",
   "OH.ownScope": "the Ohio refusals of the person's own facts: zero, or says so",
+  // Georgia (2026, rules/us/2026/states/ga/scope.yaml): each GASCOPE line is zero, or says what Form 500 doesn't handle
+  // (test/engine/georgia.test.ts checks each says so and stops the printing).
+  "GASCOPE.return": "situations Taxi's Georgia return doesn't handle: zero, or says so",
+  "GASCOPE.own": "Georgia additions, subtractions and credits Form 500 doesn't cover, and a disabled person's military exclusion: zero, or says so",
+  "GASCOPE.jointlyOwned": "income from property spouses own together, for the retirement income exclusion: zero, or says so",
+  "GASCOPE.lowIncome": "the low income credit on a separate return: zero, or says so",
+  "GASCOPE.capitalLoss": "a joint return's capital loss limited or carried over, shared for the retirement income exclusion: zero, or says so",
+  "GASCOPE.unborn": "an unborn dependent claimed on both separate returns: zero, or says so",
 };
 
 /** A pattern that matches exactly these line ids. */

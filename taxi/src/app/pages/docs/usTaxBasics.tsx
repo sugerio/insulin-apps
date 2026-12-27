@@ -1,14 +1,14 @@
 import { DocLink, InApp, type DocTopic } from "./parts.tsx";
 
-// Docs › US tax basics: the background a person needs to prepare a US federal return, and California's, New York's and
-// Ohio's.
+// Docs › US tax basics: the background a person needs to prepare a US federal return, and California's, New York's,
+// Ohio's and Georgia's.
 // General information.
 
 export const usTaxBasics: DocTopic = {
   slug: "us-tax-basics",
   title: "US tax basics",
   summary:
-    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201, Virginia's Form 760 (2026), Ohio's Form IT 1040 (2026), Washington's capital gains excise tax and Pennsylvania's PA-40, in plain words.",
+    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201, Virginia's Form 760 (2026), Ohio's Form IT 1040 (2026), Georgia's Form 500 (2026), Washington's capital gains excise tax and Pennsylvania's PA-40, in plain words.",
   group: "tax",
   generalInformation: "us",
   sections: [
@@ -25,9 +25,9 @@ export const usTaxBasics: DocTopic = {
             a US year prepares the federal Form 1040, with California's Form 540 for a California resident or New York's Form IT-201 for a New York
             resident, and prints them on the IRS's and the state's own forms to sign and mail. California's Franchise Tax Board and New York's
             Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs
-            their approval: Finish and the worksheet say so. For 2026, it also prepares Virginia's Form 760, Ohio's Form IT 1040 and
-            Pennsylvania's PA-40 for their residents. The Virginia Department of Taxation, the Ohio Department of Taxation and the Pennsylvania
-            Department of Revenue haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say
+            their approval: Finish and the worksheet say so. For 2026, it also prepares Virginia's Form 760, Ohio's Form IT 1040,
+            Pennsylvania's PA-40 and Georgia's Form 500 for their residents. The Virginia Department of Taxation, the Ohio Department of Taxation,
+            the Pennsylvania Department of Revenue and the Georgia Department of Revenue haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say
             so once every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. For another state, file the state
             return with other software. See{" "}
             <DocLink to="us-tax-basics" section="state-returns">State returns</DocLink> for what a state return Taxi prepares covers.
@@ -1422,6 +1422,37 @@ export const usTaxBasics: DocTopic = {
       ),
     },
     {
+      id: "georgia",
+      title: "Georgia's Form 500 (2026)",
+      body: (
+        <>
+          <p>
+            A full-year Georgia resident files Form 500 with the Georgia Department of Revenue, by the same April 15 deadline, when they must
+            file a federal return, have income Georgia taxes that the federal return doesn't, or have more income than Georgia's standard
+            deduction, or to get back Georgia tax withheld. Georgia starts from the federal AGI. It adds interest on other states' bonds, and
+            subtracts social security benefits, interest on U.S. bonds, Path2College 529 contributions, a retirement income exclusion from
+            age 62 (up to $35,000, or $65,000 from 65, counting up to $5,000 of earned income), or under 62 for someone permanently and
+            totally disabled, a military retirement exclusion under 62, and from 2026 to 2028 up to $1,750 of overtime and up to $1,750 of
+            cash tips for each person. It then takes its standard deduction ($15,000, or $30,000 filing jointly, with nothing more at 65 or
+            for blindness) or, if you itemize on your federal return, the federal itemized deductions less other states' income taxes, and
+            $5,000 for each dependent, an unborn child with a heartbeat at the end of the year included, and taxes the rest at 4.99% for
+            2026. Its credits include the low income credit (for a federal AGI under $20,000), the $300 eligible itemizer credit for each
+            taxpayer who itemizes, half of the federal child and dependent care credit and, new for 2026, $250 for each qualifying child
+            under 6; none is paid out beyond the tax. Georgia has no earned income credit.
+          </p>
+          <InApp>
+            For 2026, for a full-year Georgia resident, Taxi prepares Form 500 with Schedule 1 and the IND-CR credit forms it needs (202 and
+            215), from your federal return, with the adjustments, deductions and credits above. It asks, on Income, Deductions and Credits,
+            what your Georgia return needs. It doesn't prepare a part-year or nonresident return (Schedule 3), the credit for tax paid to
+            another state, Georgia's other additions and subtractions, the credits that can only be filed electronically (Schedule 2), other
+            IND-CR credits, or the low income credit on a separate return, and says so; it doesn't work out the penalty for underpaid
+            estimated tax (Form 500 UET), which the Department may bill. Until Taxi prints Georgia's 2026 forms, <b>Finish</b> names Form 500
+            by the Georgia Department of Revenue, and the worksheet holds its lines.
+          </InApp>
+        </>
+      ),
+    },
+    {
       id: "virginia-760",
       title: "Virginia's Form 760 (2026)",
       body: (
@@ -1623,11 +1654,11 @@ export const usTaxBasics: DocTopic = {
           </InApp>
           <InApp>
             <b>Returns</b> offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT
-            1040 and Pennsylvania's PA-40 for their residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these
+            1040, Pennsylvania's PA-40 and Georgia's Form 500 for their residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these
             states' 2026 forms are out yet,
             and Taxi prints on none of them yet: <b>Finish</b> says the return isn't ready to file and names each form that isn't out by agency
             (the IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the Virginia and Ohio Departments of
-            Taxation, the Pennsylvania Department of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the
+            Taxation, the Pennsylvania and Georgia Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the
             earned income credit, the additional child tax credit or the refundable American opportunity credit (Form 1040, line 27a, 28 or
             29), and New York's Form IT-225 when it subtracts qualified tips (Form IT-201, line 31). The
             download is the worksheet alone

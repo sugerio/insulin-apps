@@ -1,0 +1,57 @@
+# What Taxi's 2026 Form 500 refuses (SUG-7129 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
+# Georgia's own. Each says which form or credit Taxi doesn't prepare, and stops the printing; the Form 500's tax (line 16)
+# adds them. Each question is the person's own, and on a joint return either spouse's Yes refuses. Hints and the golden
+# cases leave them at 0 (test/engine/golden.test.ts, ALWAYS_ZERO).
+lines:
+  GASCOPE.return:
+    label: Situations Taxi's Georgia return doesn't handle
+    formula: >-
+      if(line.GA.files == 1, line.ST.scope + line.GASCOPE.own + if(line.GA.joint == 1, spouse.line.GASCOPE.own, 0)
+      + line.GASCOPE.jointlyOwned + line.GASCOPE.lowIncome + line.GASCOPE.capitalLoss + line.GASCOPE.unborn, 0)
+  GASCOPE.own:
+    label: Georgia items of this person's that Taxi's Form 500 doesn't cover
+    formula: >-
+      if(answer.gaOtherAdditions, unsupported("Other Georgia additions (Form 500 Schedule 1, lines 2 to 5), such as a Path2College withdrawal not used for education, a lump-sum distribution taxed on Form 4972 or a net operating loss carryover, aren't worked out by Taxi"), 0)
+      + if(answer.gaOtherSubtractions, unsupported("Other Georgia subtractions (Form 500 Schedule 1, line 12), such as contributions to another state's 529 plan, railroad retirement benefits, high-deductible health plan premiums, combat zone pay, mutual fund dividends from U.S. government obligations or a surviving family member's veterans benefits, aren't worked out by Taxi"), 0)
+      + if(answer.gaSchedule2Credits, unsupported("Georgia credits claimed on Form 500 Schedule 2, such as the qualified education expense (GOAL scholarship), rural hospital, education donation or foster child donation credits, can only be claimed on a return filed electronically, which Taxi doesn't do"), 0)
+      + if(answer.gaOtherCredits, unsupported("Other Georgia credits claimed on Forms IND-CR, such as the qualified caregiving expense, disaster assistance, National Guard or disabled person home credits, aren't worked out by Taxi"), 0)
+      + if(line.GA.retDisabled == 1 and line.GA.ownMilitary > 0, unsupported("Georgia's retirement income exclusion for a disabled person together with its military retirement exclusion (Schedule 1, pages 2 and 3) isn't worked out by Taxi"), 0)
+    source: "IT-511 (2025), pp. 20-25 (Schedule 1's other additions and subtractions, Schedule 2), pp. 56-63 (the IND-CR credits); SB 556, section 5-2 (another state's 529 plan, from 2026)"
+  # On a joint return, splitting income from property the spouses own together could change the retirement income
+  # exclusion only when one spouse has room left under their limit and the other has unearned income their own exclusion
+  # doesn't fully take: only then is it asked.
+  GA.ownExclusionRoom:
+    label: This person takes the retirement income exclusion with room left under its limit (1 for yes)
+    formula: "if(line.GARIE.16 > 0 and line.GARIE.15 < line.GARIE.16, 1, 0)"
+  GA.ownUnearnedLeft:
+    label: This person has unearned income their own retirement income exclusion doesn't fully take (1 for yes)
+    formula: "if(line.GA.ownUnearned > 0 and (line.GARIE.16 == 0 or line.GARIE.15 > line.GARIE.16), 1, 0)"
+  GASCOPE.jointlyOwned:
+    label: Income from property spouses own together, for the retirement income exclusion
+    formula: >-
+      if(line.GA.joint == 1 and ((line.GA.ownExclusionRoom == 1 and spouse.line.GA.ownUnearnedLeft == 1)
+      or (spouse.line.GA.ownExclusionRoom == 1 and line.GA.ownUnearnedLeft == 1)),
+      if(answer.gaJointlyOwned or spouse.answer.gaJointlyOwned,
+      unsupported("Georgia splits income from property you and your spouse own together equally between you for the retirement income exclusion (Schedule 1, page 2), which Taxi doesn't do"), 0), 0)
+    source: "IT-511 (2025), p. 24: income from jointly owned property goes to each taxpayer at 50%"
+  GASCOPE.lowIncome:
+    label: The low income credit on a separate return
+    formula: >-
+      if(line.US.separate == 1 and line.GA.lowIncome == 1,
+      unsupported("Filing separately, the Georgia low income credit is limited to what a joint return would get (O.C.G.A. 48-7A-3), which Taxi doesn't work out: file jointly, or work out Form 500 Line 17 yourself"), 0)
+    source: "O.C.G.A. 48-7A-3(a): on separate returns, no more than a joint return would get; the statute gives no split"
+  GASCOPE.capitalLoss:
+    label: A joint return's capital loss shared between the spouses for the retirement income exclusion
+    # Line 9 of the worksheet is each spouse's own, while the $3,000 limit and a carryover are the return's.
+    formula: >-
+      if(line.GA.joint == 1 and (line.GARIE.16 > 0 or spouse.line.GARIE.16 > 0)
+      and (line.GA.ownNetCapital + spouse.line.GA.ownNetCapital < line.F1040.7a or line.GA.ownNetCapital + spouse.line.GA.ownNetCapital > line.F1040.7a),
+      unsupported("How a capital loss limited or carried over on your joint return is shared between you and your spouse for Georgia's retirement income exclusion (Schedule 1, page 2, line 9) isn't worked out by Taxi"), 0)
+    source: "Schedule 1 (2025), page 2, line 9: each spouse's capital gains (losses); the loss limit of Form 1040, line 7a, is the return's"
+  GASCOPE.unborn:
+    label: An unborn dependent claimed on both separate returns
+    formula: >-
+      if(line.US.separate == 1 and family.partnerInYear and answer.gaUnbornDependents > 0,
+      if(spouse.answer.gaUnbornDependents > 0, unsupported("Filing separately, only one of you claims an unborn dependent (Form 500, Line 7b): enter it on one return"), 0), 0)
+    source: "IT-511 (2025), p. 16, Line 7a: only one spouse may claim the dependent"

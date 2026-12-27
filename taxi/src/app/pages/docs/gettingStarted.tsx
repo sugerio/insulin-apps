@@ -49,9 +49,9 @@ export const gettingStarted: DocTopic = {
             (New York's amounts with a minus sign for a loss and no commas, as New York asks). California's Franchise Tax Board and New York's
             Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs
             their approval: Finish and the worksheet say so.
-            For 2026, it also prepares Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500 and New Jersey's
-            NJ-1040 for their full-year residents. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania
-            Department of Revenue, the Georgia Department of Revenue and the New Jersey Division of Taxation haven't confirmed
+            For 2026, it also prepares Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, Illinois's
+            Form IL-1040 and New Jersey's NJ-1040 for their full-year residents. The Virginia Department of Taxation, the Ohio Department of
+            Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue and the New Jersey Division of Taxation haven't confirmed
             whether a return printed this way needs their approval either: Finish and the worksheet say so once every 2026 form of the return,
             the state's and the IRS's, is out and Taxi prints them.
             It also prepares North Carolina's Form D-400 for 2026, without filling in the North Carolina Department of Revenue's forms, as its
@@ -59,6 +59,8 @@ export const gettingStarted: DocTopic = {
             tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from
             ncdor.gov, then print, sign and mail those forms, not Taxi's list. Finish and the worksheet say so once North Carolina's 2026 forms are
             out.
+            For 2026, it also prepares Massachusetts's Form 1 for a full-year resident, but doesn't fill in the Massachusetts Department of
+            Revenue's forms. Until the Massachusetts Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from mass.gov, then print, sign and mail those forms, not Taxi's list. Until its final 2026 forms are out, Finish names Form 1 as not out yet.
             For another state, it prepares the federal return only. A state's return is a full-year resident's: it says so, and isn't printed,
             for a part-year resident or nonresident, state tax withheld for another state, or a couple filing jointly who lived in two states. For a
             Washington resident, Finish says when Washington's capital gains excise tax return, which Taxi doesn't prepare, is due (from
@@ -85,8 +87,8 @@ export const gettingStarted: DocTopic = {
             <b>Tax years:</b> Taxi prepares 2025 and 2026 returns, for Canada and for the United States. For 2026, that is the T1 with every
             province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return (Form 1040), with California's
             Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North
-            Carolina's Form D-400 and New Jersey's NJ-1040 for their residents, worked out with the 2026 rules. A new tax year opens one country
-            at a time,
+            Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040 and New Jersey's NJ-1040 for their residents, worked out with
+            the 2026 rules. A new tax year opens one country at a time,
             once all of its rules for that country are in: until then <b>Returns</b> doesn't offer it there. Each year prints only on its own
             year's forms, never on an earlier year's. The agencies put out a year's forms from December to February, so while some of the forms
             your return needs aren't out yet, <b>Finish</b> says it isn't ready to file and names each one by agency (the IRS, California's

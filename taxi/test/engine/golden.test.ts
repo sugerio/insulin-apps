@@ -120,6 +120,18 @@ const ALWAYS_ZERO: Record<string, string> = {
   "PASCOPE.separate": "spouses who must file separate PA-40s with a joint federal return: zero, or says so",
   "PASCOPE.other": "Pennsylvania items the PA-40 doesn't cover (Schedules UE and OC, military pay and the rest): zero, or says so",
   "PASCOPE.forgiveness": "tax forgiveness on both spouses' income on separate returns (Schedule SP, Columns B and C): zero, or says so",
+  // Illinois (2026, rules/us/2026/states/il/scope.yaml): each ILSCOPE line is zero, or says what the IL-1040 doesn't
+  // handle (test/engine/illinois.test.ts checks each says so and stops the printing).
+  "ILSCOPE.return": "situations Taxi's Illinois return doesn't handle: zero, or says so",
+  "ILSCOPE.retirement": "retirement income Illinois treats apart from Form 1040 lines 4b, 5b and 6b (Publication 120): zero, or says so",
+  "ILSCOPE.additions": "other Illinois additions (Schedule M, Step 2): zero, or says so",
+  "ILSCOPE.subtractions": "other Illinois subtractions (Schedule M, Step 3): zero, or says so",
+  "ILSCOPE.credits": "Illinois credits claimed with a certificate (Schedule 1299-C): zero, or says so",
+  "ILSCOPE.useTax": "Illinois use tax over the limit, paid on Form ST-44: zero, or says so",
+  "ILSCOPE.k12": "K-12 education expenses on both spouses' separate returns (one shared $750 credit): zero, or says so",
+  "ILSCOPE.k12Shared": "K-12 education expenses another parent or legal guardian claims on a return not prepared here: zero, or says so",
+  "ILSCOPE.claimable": "line C counting someone who can be claimed as a dependent but isn't, which changes line 10a: zero, or says so",
+  "ILSCOPE.spouseExemptions": "a spouse with no gross income, whose exemptions a return that isn't joint could take: zero, or says so",
   // Virginia (2026): each VA.scope line is zero, or says what Virginia's return doesn't handle (test/engine/us-2026-va.test.ts).
   "VA.scope": "situations Virginia's return doesn't handle: zero, or says so",
   "VA.scopeCredits": "a Virginia credit on Schedule CR: zero, or says so",
@@ -168,6 +180,17 @@ const ALWAYS_ZERO: Record<string, string> = {
   "NCSCOPE.credits": "a North Carolina tax credit (Form D-400TC): zero, or says so",
   "NCSCOPE.limit": "the $20,000 limit spouses filing separately share, which Taxi can't divide: zero, or says so",
   "NCSCOPE.retirement": "Bailey or uniformed services benefits over the pensions, or North Carolina bond interest over the tax-exempt interest: zero, or says so",
+  // Massachusetts (2026, rules/us/2026/states/ma/scope.yaml): each MASCOPE line is zero, or says what Form 1 doesn't
+  // handle (test/engine/massachusetts.test.ts checks each says so and stops the printing).
+  "MASCOPE.return": "situations Taxi's Massachusetts return doesn't handle: zero, or says so",
+  "MASCOPE.w2": "a Form W-2 without Massachusetts wages (box 16), or with less in box 16 than in box 1: zero, or says so (ma-w2-without-box-16-refused.json)",
+  "MASCOPE.pension": "another state's government pension, or a plan paid into with contributions Massachusetts taxed: zero, or says so",
+  "MASCOPE.coverage": "health coverage short of Massachusetts's minimum all year (the Schedule HC penalty): zero, or says so (ma-uninsured-refused.json)",
+  "MASCOPE.surtax": "a return with the 4% surtax, filed electronically only: zero, or says so (ma-surtax-*.json)",
+  "MASCOPE.spouse": "a separate return of spouses who lived together, the spouse's return not prepared here: zero, or says so",
+  "MASCOPE.other": "Massachusetts items Form 1 doesn't cover (Schedule CMS credits and the rest): zero, or says so",
+  "MASCOPE.gifts": "gifts to charity over 50% of federal AGI (Schedule Y line 9c): zero, or says so (ma-gifts-over-half-of-agi-refused.json)",
+  "MASCOPE.circuitBreaker": "a circuit breaker for part of a building or more than an acre, or more than one home: zero, or says so (ma-senior-moved-refused.json)",
 };
 
 /** A pattern that matches exactly these line ids. */

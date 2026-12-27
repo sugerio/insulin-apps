@@ -1,14 +1,15 @@
 import { DocLink, InApp, type DocTopic } from "./parts.tsx";
 
 // Docs › US tax basics: the background a person needs to prepare a US federal return, and the state returns Taxi
-// prepares: California's, New York's, Virginia's, Ohio's, Pennsylvania's, Georgia's and North Carolina's.
+// prepares: California's, New York's, Virginia's, Ohio's, Pennsylvania's, Georgia's, North Carolina's, Massachusetts's
+// and Illinois's.
 // General information.
 
 export const usTaxBasics: DocTopic = {
   slug: "us-tax-basics",
   title: "US tax basics",
   summary:
-    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201, Virginia's Form 760 (2026), Ohio's Form IT 1040 (2026), Georgia's Form 500 (2026), Washington's capital gains excise tax, Pennsylvania's PA-40, New Jersey's NJ-1040 (2026) and North Carolina's Form D-400 (2026), in plain words.",
+    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201, Virginia's Form 760 (2026), Ohio's Form IT 1040 (2026), Georgia's Form 500 (2026), Washington's capital gains excise tax, Pennsylvania's PA-40, New Jersey's NJ-1040 (2026), North Carolina's Form D-400 (2026), Massachusetts's Form 1 (2026) and Illinois's Form IL-1040 (2026), in plain words.",
   group: "tax",
   generalInformation: "us",
   sections: [
@@ -26,12 +27,14 @@ export const usTaxBasics: DocTopic = {
             resident, and prints them on the IRS's and the state's own forms to sign and mail. California's Franchise Tax Board and New York's
             Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs
             their approval: Finish and the worksheet say so. For 2026, it also prepares Virginia's Form 760, Ohio's Form IT 1040,
-            Pennsylvania's PA-40, Georgia's Form 500 and New Jersey's NJ-1040 for their residents. The Virginia Department of Taxation, the Ohio
-            Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue and the New Jersey Division of
-            Taxation haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say
+            Pennsylvania's PA-40, Georgia's Form 500, Illinois's Form IL-1040 and New Jersey's NJ-1040 for their residents. The Virginia
+            Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue
+            and the New Jersey Division of Taxation haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say
             so once every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. For 2026 it prepares North Carolina's
             Form D-400 too, without filling in the North Carolina Department of Revenue's forms: see{" "}
-            <DocLink to="us-tax-basics" section="north-carolina">North Carolina's Form D-400</DocLink>. For another state, file the state
+            <DocLink to="us-tax-basics" section="north-carolina">North Carolina's Form D-400</DocLink>. For 2026, it also prepares
+            Massachusetts's Form 1 for its residents, but lists its entries instead of filling in the Department of Revenue's forms: see{" "}
+            <DocLink to="us-tax-basics" section="massachusetts">Massachusetts's Form 1</DocLink>. For another state, file the state
             return with other software. See{" "}
             <DocLink to="us-tax-basics" section="state-returns">State returns</DocLink> for what a state return Taxi prepares covers.
           </InApp>
@@ -1352,8 +1355,8 @@ export const usTaxBasics: DocTopic = {
           </p>
           <InApp>
             a state's return is prepared beside the federal one for a full-year resident of a state whose rules Taxi has for the year: its result
-            and its refund or amount owed are on the summary and on <b>Finish</b>, and its forms print after the federal ones, with where to mail
-            them. The state tax withheld on your W-2s (boxes 15 to 17) and the state boxes of your 1099s goes to the state you lived in on
+            and its refund or amount owed are on the summary and on <b>Finish</b>, and its forms print after the federal ones (North Carolina's and
+            Massachusetts's are listed instead), with where to mail them. The state tax withheld on your W-2s (boxes 15 to 17) and the state boxes of your 1099s goes to the state you lived in on
             December 31, except New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC: no New York form takes it, so the New York return
             says so instead, and isn't printed (check with the payer whether it was paid to New York). Taxi asks whether you lived in that state all year, and the return says what it doesn't prepare, and isn't printed,
             when you or your spouse didn't (the state's part-year or nonresident return); when a W-2 or 1099 shows state tax withheld for another
@@ -1580,6 +1583,80 @@ export const usTaxBasics: DocTopic = {
       ),
     },
     {
+      id: "massachusetts",
+      title: "Massachusetts's Form 1",
+      body: (
+        <>
+          <p>
+            Massachusetts doesn't start from federal AGI. Its Form 1 taxes three parts of income it defines itself: Part B (wages from box
+            16 of a W-2, tips and overtime included, pensions, interest from Massachusetts banks, a business, and IRA distributions above the
+            contributions it already taxed) at 5%; Part A (other interest, other states' bond interest too, and dividends at 5%, short-term
+            capital gains at 8.5%); and Part C (long-term capital gains) at 5%. Social security isn't taxed. There is no standard deduction
+            and no itemized deductions: Massachusetts allows its own, such as social security, Medicare and government retirement contributions up to $2,000 a person, half the rent
+            of your home up to $4,000, commuting costs, its college savings plans and the federal charitable deduction, and exemptions
+            ($4,400 single, $6,800 head of household, $8,800 joint, $1,000 for each dependent, $700 at 65 or older, $2,200 for blindness).
+            A 4% surtax applies to taxable income over $1,107,750 for 2026, on any return. No Tax Status and the Limited Income Credit lower
+            the tax at low incomes; the earned income credit (40% of the federal one), the Child and Family Tax Credit ($440 for each
+            dependent under 13, 65 or older, or disabled who lives with you, not filing separately) and the senior circuit breaker credit (up to $2,890, for real estate tax or rent at
+            65 or older, and for a married person only on a joint return) are refundable. Every resident files Schedule HC about their health coverage.
+          </p>
+          <InApp>
+            For 2026, for a full-year Massachusetts resident, Taxi prepares Form 1 with the federal return: wages, pensions, IRA
+            distributions, interest, dividends, short- and long-term capital gains and a business, the rental, commuter, 529, HSA, student
+            loan and charitable deductions, No Tax Status and the Limited Income Credit, the earned income and Child and Family Tax
+            Credits, the senior circuit breaker, and Schedule HC for a year of health coverage. It doesn't prepare part-year or nonresident
+            returns, the credit for tax paid to another state, a return with the 4% surtax (which the Department of Revenue requires to be
+            filed electronically), the health care penalty, gifts to charity over half your federal AGI, the circuit breaker for a home you
+            own in a multi-family or mixed-use building or on more than an acre, or after a move within Massachusetts, credits on Schedule
+            CMS, a pension from another state's government, or a W-2 whose Massachusetts wages (box 16) are less than its box 1, and says
+            so; nor a separate return when you lived with your spouse and
+            prepare only yours. Taxi doesn't fill in the Department's forms. Until the Massachusetts Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from mass.gov, then print, sign and mail those forms, not Taxi's list. Until the Department publishes its final 2026 forms
+            (expected in mid to late January 2027), <b>Finish</b> names Form 1 as not out yet.
+          </InApp>
+        </>
+      ),
+    },
+    {
+      id: "illinois",
+      title: "Illinois's Form IL-1040",
+      body: (
+        <>
+          <p>
+            A full-year resident of Illinois files Form IL-1040 with the Illinois Department of Revenue by April 15 when they must file a
+            federal return, or when their Illinois base income is more than their exemptions, and may file to get back Illinois tax withheld
+            or the Illinois earned income credit. Illinois starts from the federal AGI, adds interest the federal return doesn't tax, and
+            subtracts social security and the taxable IRA and qualified plan distributions, contributions to Bright Start, Bright Directions
+            and College Illinois accounts (up to $10,000, or $20,000 filing jointly), military pay and interest on U.S. bonds. It has no
+            standard or itemized deduction: each filer, a spouse filing jointly and each dependent has an exemption of $2,925 for 2026 (a
+            filer someone else can claim as a dependent gets theirs only with a base income of $2,925 or less, or $5,850 for a couple who
+            both can be claimed), with $1,000 more for each of you who is 65 or older and each who is blind, and none at a federal AGI over
+            $250,000 ($500,000 filing jointly). The rest is taxed at 4.95%. The property tax credit (5% of the property tax on your home)
+            and the K-12 education expense credit (25% of school fees over $250, up to $750) lower the tax, with the same AGI limit. The
+            Illinois earned income credit (20% of the federal one, also with an ITIN, and from age 18 without a qualifying child, unless
+            married and filing separately or as head of household) and the Illinois child tax credit (40% of it, with a child under 12)
+            are paid out beyond the tax. A couple who file a joint federal return file a joint IL-1040.
+          </p>
+          <InApp>
+            For 2026, for a full-year Illinois resident, Taxi prepares Form IL-1040 with Schedules M, IL-E/EITC, ICR and IL-WIT. It works
+            out the 4.95% tax on your federal AGI after Illinois's additions, subtractions and exemptions, with the retirement income
+            subtraction, the Illinois earned income credit and child tax credit (with an ITIN too), and the property tax, K-12 education
+            expense and volunteer emergency worker credits. It asks, on Personal info, Income, Deductions and Credits, what your Illinois return needs and
+            what it can't handle. It doesn't prepare a part-year or nonresident return (Schedule NR), the credit for tax paid to another state
+            (Schedule CR), Illinois's other additions and subtractions, retirement income Illinois treats apart from the federal return's,
+            credits claimed with a certificate (Schedule 1299-C), use tax over $600 ($1,200 filing jointly), which is paid on Form ST-44, or
+            K-12 expenses on both spouses' separate returns: the return says so, and isn't printed. The same goes for K-12 expenses another
+            parent or legal guardian of the same pupils also claims on their own return, for a filer someone can claim as a dependent but
+            doesn't, whose exemption Form IL-1040 and Illinois law treat differently, and for a spouse with no gross income who isn't
+            anyone's dependent, whose exemptions Illinois law may give to a return that isn't joint. Nor does it work out the underpayment
+            penalty (Form IL-2210), which the Illinois Department of Revenue works out and bills, or add voluntary donations (Schedule G);
+            and a couple filing jointly gets a joint Illinois return: the separate returns an injured spouse may choose aren't offered.
+            Illinois's final 2026 forms aren't out yet (expected in January 2027): <b>Finish</b> names Form IL-1040 as not out yet, by the
+            Illinois Department of Revenue, and the worksheet holds its lines.
+          </InApp>
+        </>
+      ),
+    },
+    {
       id: "virginia-760",
       title: "Virginia's Form 760 (2026)",
       body: (
@@ -1786,11 +1863,11 @@ export const usTaxBasics: DocTopic = {
           </InApp>
           <InApp>
             <b>Returns</b> offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT
-            1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400 and New Jersey's NJ-1040 for their residents, worked out
-            with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out yet,
-            and Taxi prints on none of them yet but New Jersey's: <b>Finish</b> says the return isn't ready to file and names each form that isn't out by agency
+            1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040 and New
+            Jersey's NJ-1040 for their residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026
+            forms are out yet, and Taxi prints on none of them yet but New Jersey's: <b>Finish</b> says the return isn't ready to file and names each form that isn't out by agency
             (the IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the Virginia and Ohio Departments of
-            Taxation, the Pennsylvania, Georgia and North Carolina Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the
+            Taxation, the Pennsylvania, Georgia, North Carolina, Massachusetts and Illinois Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the
             earned income credit, the additional child tax credit or the refundable American opportunity credit (Form 1040, line 27a, 28 or
             29), and New York's Form IT-225 when it subtracts qualified tips (Form IT-201, line 31). The
             download is the worksheet alone, with New Jersey's forms for a New Jersey return,

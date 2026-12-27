@@ -452,6 +452,21 @@ describe("the in-app Docs", () => {
     expect(page("tax-basics")).toContain("Finish names Form D-400 and its schedules, the web-fill versions you type into, by the North Carolina Department of Revenue.");
   });
 
+  // The list to type into a state agency's own fill-in forms (SUG-10860): Taxi prepares North Carolina's and
+  // Massachusetts's 2026 returns (rules/us/2026/states/nc/, ma/) and not yet Minnesota's, so the Docs say it lists the
+  // first two's entries, once their forms are out, and will list Minnesota's: never that it will prepare a return it
+  // already prepares.
+  it("say Taxi lists North Carolina's and Massachusetts's 2026 entries, and will list Minnesota's when it prepares that return, in the app and in the public docs", async () => {
+    await renderApp("/docs/getting-started");
+    await screen.findByRole("heading", { level: 1 });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(text).toContain("For North Carolina's and Massachusetts's 2026 returns, Taxi does what it does for the TP-1, and will for Minnesota's when it prepares it");
+    const page = (name: string) => readFileSync(resolve(import.meta.dirname, `../../docs/public/${name}.md`), "utf8").replace(/\s+/g, " ");
+    for (const name of ["overview", "how-it-works"]) expect(page(name), name).toContain("Taxi does the same for North Carolina's and Massachusetts's 2026 returns, and will for Minnesota's when it prepares it");
+    expect(page("how-it-works")).toContain("North Carolina's and Massachusetts's 2026 forms aren't out yet: until they are, Finish and the worksheet name them as not out, and the download has no list for them.");
+    for (const words of [text, page("overview"), page("how-it-works")]) expect(words).not.toMatch(/Minnesota's 2026 returns,? when it prepares them/);
+  });
+
   // A married head of household and a spouse filing separately, both North Carolina returns here (tax check SUG-11041).
   const NC_HEAD_PAIR =
     "Filing separately from a spouse who files as head of household, you have no North Carolina standard deduction once they itemize, federally or in North Carolina. When both your North Carolina returns are in Taxi and one or both of you file as head of household, a return that itemizes isn't worked out if you both paid mortgage interest or real estate taxes, more than $20,000 together: whether you share the limit isn't settled.";

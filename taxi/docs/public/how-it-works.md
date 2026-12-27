@@ -401,6 +401,28 @@ On Finish, choose English or French for the list, for Revenu Québec's English o
 worksheet stay in English. Taxi downloads none of Revenu Québec's forms. Its 2026 forms aren't out yet: until they are,
 Finish and the worksheet name them as not out, and the download has no list for them.
 
+## North Carolina's, Massachusetts's and Minnesota's forms: a list to type in
+
+Taxi does the same for North Carolina's and Massachusetts's 2026 returns, and will for Minnesota's when it prepares
+it. The North Carolina, Massachusetts and Minnesota Departments of Revenue each have rules for tax software that may reach
+Taxi, or say they may reject a return that software produced, and none has said yet whether its own fill-in forms,
+filled in by Taxi, are allowed. Until each says so, Taxi doesn't fill in that agency's forms: the download holds, after
+the IRS's forms and before the worksheet, a list of what goes on each of them, to type into the agency's own fill-in
+forms:
+
+- each of the agency's forms the return needs, with the address of its fill-in PDF on the agency's site, to open, and
+  what the agency says about that form (such as a page to leave out);
+- under each form, one row per entry: where it goes, as for Revenu Québec's list, and what to type there, as that form
+  asks for it: its amounts' sign and separators (such as `-3750.00` with a minus sign and no commas), the zeros it
+  asks for, a name in capitals where it wants capitals, "Fill in the circle" where its boxes are circles, and for a loss
+  on a line that marks one in a box beside it, the amount without its sign and which box to mark, and how.
+
+Type each row into the agency's fill-in form, and the entries the list doesn't have (the social security numbers, your
+address and the others the worksheet names): some of these forms say not to write anything on them by hand. Then print
+the forms as the agency's printing instructions say, sign them and mail them to the agency, not the list. North
+Carolina's and Massachusetts's 2026 forms aren't out yet: until they are, Finish and the worksheet name them as not
+out, and the download has no list for them.
+
 ## How saves stay consistent
 
 Each change is written in one step with its history entry: either all of it is saved, or none of it. A year's personal

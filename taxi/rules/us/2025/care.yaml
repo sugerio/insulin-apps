@@ -366,8 +366,9 @@ lines:
   # niece or nephew, brother or sister, or foster child, or to a stepchild of a stepparent not filing jointly with their
   # parent (DEP.careSpecialRule 2), who would count on line 2 (so under 13 at some time in {year}, or unable to care for
   # themselves). SCOPE.care refuses it. Leaving them off line 2 is what the statute says, but changes amounts no figures
-  # work out yet (follow-up: exclusion). A stepchild with you all year isn't asked careSpecialRule, as no child is on a
-  # return that can claim dependants: that stepparent still counts them.
+  # work out yet (follow-up: exclusion). Not covered: a stepchild with you all year isn't asked careSpecialRule, as no
+  # child is on a return that can claim dependants, so a stepparent the rule bars still counts them. Asking it there
+  # would ask every parent filing separately or as a married head of household (Taxi Lead's card on SUG-6859).
   DEP.careOtherTaxpayer:
     each: dependant
     label: A qualifying person the custodial parent's special rule makes only their custodial parent's (1 for yes)

@@ -32,7 +32,7 @@ lines:
 
   # This person's own amounts, which the worksheets and the joint return add.
   GA.ownWages:
-    label: This person's wages (Forms W-2, box 1, less a pension from a nonqualified plan, and their taxable dependent care benefits)
+    label: This person's wages (Forms W-2, box 1, less a pension from a nonqualified plan), with their taxable dependent care benefits
     formula: "round(sum(W2.box1) - line.US.ownNqdcPension, 0) + line.GA.ownCareBenefits"
   # Taxable dependent care benefits (Form 1040, line 1e) are wages, and "other employer compensation" in the exclusions'
   # earned income: the employee's whose plan paid them. A joint return's Form 2441 is the couple's (the person
@@ -285,7 +285,7 @@ lines:
       0, as Taxi's Schedule A takes no investment interest (tax check SUG-11078, M1, M9 and R5)
   GA.otherStateIncome:
     label: Income taxes paid to other states in Schedule A, line 5a
-    formula: "answer.gaOtherStateIncomeTax + if(line.GA.joint == 1, spouse.answer.gaOtherStateIncomeTax, 0)"
+    formula: "if(line.SA.5a > 0, answer.gaOtherStateIncomeTax + if(line.GA.joint == 1, spouse.answer.gaOtherStateIncomeTax, 0), 0)"
   GA.otherStateIncomeTaxOff:
     label: Other states' income taxes taken out of the itemized deductions (DOR's formula)
     formula: >-
@@ -360,7 +360,7 @@ lines:
     formula: >-
       if(line.DEP.dependent == 1 and dependant.answer.relationship == "child",
       if(if(return.line.GA.joint == 1, dependant.answer.gaNotEitherParent, dependant.answer.gaStepchild), 0, 1), 0)
-    source: &gaLowIncomeExemptions >-
+    source: >-
       IT-511 (2026), p. 37, the low income credit worksheet, line 2: "Exemptions are self, spouse and natural or legally
       adopted children" (unborn dependents don't count). The credit is O.C.G.A. 48-7A-3(b), whose "number of dependents
       which the taxpayer is entitled to claim" O.C.G.A. 48-7A-2 defines as the taxpayer, the spouse and "a natural or

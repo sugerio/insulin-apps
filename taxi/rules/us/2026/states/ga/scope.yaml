@@ -26,14 +26,14 @@ lines:
       5 and 21, says the subtraction doesn't apply (tax check SUG-11078, R3)
   # On a joint return, Georgia splits the income from property the spouses own together equally between them for the
   # retirement income exclusion. Taxi's forms are each one person's, and it doesn't know which are joint, so it asks
-  # whenever splitting could change the total exclusion (the figures' first test, SUG-7129 §8, is withdrawn: it added
-  # only questions about IRAs and pensions, which no split moves; tax check SUG-11078, round 3). Splitting moves an
-  # amount d from this person's lines 6 to 12 to the spouse's: at most half of this person's interest, dividends and
-  # gains and of the spouse's losses one way, and the like the other way. Each Form 1099-B is one account's, owned one
-  # way, so its gain or loss moves whole (each slip's own, sumMinWhere). A person's exclusion changes with d only while
-  # their lines 6 to 12 are between 0 (line 14's floor) and what their limit leaves after the earned income (line 16
-  # less line 5): a stretch of d for each spouse. The total stays the same for every split only when, within the reach
-  # of d, the two stretches are the same (one's loss is the other's gain) or both empty.
+  # whenever splitting could change the total exclusion. An IRA or a pension is one person's, so no split moves it (tax
+  # check SUG-11078). Splitting moves an amount d from this person's lines 6 to 12 to the spouse's: at most half of this
+  # person's interest, dividends and gains and of the spouse's losses one way, and the like the other way. Each Form
+  # 1099-B is one account's, owned one way, so its gain or loss moves whole (each slip's own, sumMinWhere). A person's
+  # exclusion changes with d only while their lines 6 to 12 are between 0 (line 14's floor) and what their limit leaves
+  # after the earned income (line 16 less line 5): a stretch of d for each spouse. The total stays the same for every
+  # split only when, within the reach of d, the two stretches are the same (one's loss is the other's gain) or both
+  # empty.
   GA.ownMovableGain:
     label: This person's interest, dividends and gains, which a split could move (lines 6, 7 and 9)
     formula: >-
@@ -137,14 +137,16 @@ lines:
       IT-511 (2025), p. 16, Line 7a: only one spouse may claim the dependent. A married head of household's return is a
       separate return too, beside a spouse's separate or head of household one (Codex, SUG-7137)
   # Line 12b's two adjustments (lines.yaml): where other states' income taxes are among state and local taxes over
-  # Georgia's limit, they overlap, or DOR's formula takes more than was deducted after the federal phase-down, and
-  # nothing official says how they combine (Taxi Lead's Q1b, tax check SUG-11078 R4; SUG-11137).
+  # Georgia's limit, they overlap; where the federal limit cut line 5d, DOR's formula can take out more than was
+  # deducted (as for a married head of household whose spouse is a nonresident alien, whose federal limit can be $5,000
+  # while Georgia's is $10,000). Nothing official says how they combine (Taxi Lead's Q1b, tax check SUG-11078 R4;
+  # SUG-11137).
   GASCOPE.otherStateSalt:
-    label: Other states' income taxes in itemized deductions with state and local taxes over Georgia's limit
+    label: Other states' income taxes in itemized deductions with state and local taxes over Georgia's limit, or cut by the federal limit
     formula: >-
       if(line.US.itemizes == 1 and line.GA.otherStateIncome > 0
-      and line.SA.5d > if(line.US.separate == 1, param.gaSaltLimitSeparate, param.gaSaltLimit),
-      unsupported("Georgia takes both other states' income taxes and the state and local taxes over its limit ($10,000, or $5,000 married filing separately) out of your itemized deductions, and doesn't say how the two combine (Form 500, Line 12b), which Taxi doesn't work out"), 0)
+      and (line.SA.5d > if(line.US.separate == 1, param.gaSaltLimitSeparate, param.gaSaltLimit) or line.SA.5e < line.SA.5d),
+      unsupported("Georgia takes other states' income taxes out of your itemized deductions, as well as state and local taxes over its limit ($10,000, or $5,000 married filing separately), and doesn't say how they combine with each other or with the federal limit on state and local taxes (Form 500, Line 12b), which Taxi doesn't work out"), 0)
     source: >-
       IT-511 (2026), p. 17, Line 12b's two notes; O.C.G.A. 48-7-27(b)(3) has had no add-back of other states' income
       taxes since 2024 (HB 1437 (2022), section 2-4). Open with Taxi Lead for Chengjun Yuan (SUG-11137)

@@ -1482,9 +1482,11 @@ export const usTaxBasics: DocTopic = {
             what your Georgia return needs. It doesn't prepare a part-year or nonresident return (Schedule 3), the credit for tax paid to
             another state, Georgia's other additions and subtractions, the credits that can only be filed electronically (Schedule 2), other
             IND-CR credits, the low income credit of a married person who doesn't file jointly where it could lower the tax, other states'
-            income taxes among state and local taxes over Georgia's limit, or cash tips from a job under the Railway Labor Act, and says so;
-            it doesn't work out the penalty for underpaid estimated tax (Form 500 UET), which the Department may bill. Until Taxi prints
-            Georgia's 2026 forms, <b>Finish</b> names Form 500 by the Georgia Department of Revenue, and the worksheet holds its lines.
+            income taxes among state and local taxes over Georgia's limit or cut by the federal limit, a qualifying surviving spouse's state
+            and local taxes over $10,000, a joint return's dependent care benefits Taxi can't give to one spouse when either takes a
+            retirement exclusion, or cash tips from a job under the Railway Labor Act, and says so; it doesn't work out the penalty for
+            underpaid estimated tax (Form 500 UET), which the Department may bill. Until Taxi prints Georgia's 2026 forms, <b>Finish</b> names
+            Form 500 by the Georgia Department of Revenue, and the worksheet holds its lines.
           </InApp>
         </>
       ),

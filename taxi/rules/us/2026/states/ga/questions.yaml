@@ -79,7 +79,7 @@ questions:
     type: boolean
     module: about
     dependant: true
-    ask: Neither of you is this child's parent by birth or adoption (for example, a stepchild from an earlier marriage)
+    ask: Neither of you is this child's parent by birth or adoption (for example, a former spouse's child whom neither of you adopted)
     help: >-
       On a joint return, Georgia's low income credit counts the children either of you had or adopted (Form 500, line
       17a), so your spouse's child counts too.
@@ -87,7 +87,7 @@ questions:
     type: boolean
     module: about
     dependant: true
-    ask: You assigned Georgia's child tax credit for this child to their other parent in writing, or a court order gives it to them
+    ask: You assigned Georgia's qualifying child credit for this child to their other parent in writing, or a court order gives it to them
     help: >-
       Georgia's $250 credit for a child under 6 (Form IND-CR 215) stays with the parent the child lived with for more than
       half the year, even when you released the federal claim on Form 8332, unless you signed a declaration giving this
@@ -96,7 +96,7 @@ questions:
     type: boolean
     module: about
     dependant: true
-    ask: Their other parent assigned you Georgia's child tax credit for this child in writing, or a court order gives it to you (a Form 8332 alone doesn't)
+    ask: Their other parent assigned you Georgia's qualifying child credit for this child in writing, or a court order gives it to you (a Form 8332 alone doesn't)
     help: >-
       Georgia's $250 credit for a child under 6 (Form IND-CR 215) is the credit of the parent the child lived with for more
       than half the year. You get it only with their signed declaration that they assign you this credit, or a court order

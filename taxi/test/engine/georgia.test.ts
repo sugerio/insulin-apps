@@ -96,6 +96,10 @@ describe("Georgia's 2026 Form 500", () => {
     // Itemizing: the other states' income tax; the standard deduction: not.
     expect(georgiaQuestions(golden("ga-itemized-joint"))).toContain("gaOtherStateIncomeTax");
     expect(georgiaQuestions(golden("ga-single-wages-interest"))).not.toContain("gaOtherStateIncomeTax");
+    // Itemizing with no state income tax on Schedule A (line 5a): not either.
+    const noIncomeTax = changed("ga-itemized-joint", { answers: { p1: { itemCashGifts: "20000" } }, slips: golden("ga-itemized-joint").slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "17": "0" } } : slip)) });
+    expect(new Evaluation(rules, noIncomeTax).line("p1", "US.itemizes").value?.toString()).toBe("1");
+    expect(georgiaQuestions(noIncomeTax)).not.toContain("gaOtherStateIncomeTax");
     // Joint property only when moving income between the spouses could change their exclusions: not when each spouse's
     // own exclusion takes all of their retirement income.
     expect(georgiaQuestions(golden("ga-retirees-joint"))).not.toContain("gaJointlyOwned");
@@ -210,6 +214,17 @@ describe("Georgia's 2026 Form 500", () => {
     expect(evaluate(neither)[0]).toBe("2");
   });
 
+  it("takes other states' income taxes out of the itemized deductions by the Department's printed formula", () => {
+    // His Schedule A line 5d is $20,000, deducted as $13,075 after the federal phase-down (the golden case), with $2,000 of
+    // another state's income tax: $2,000 x the lesser of $20,000 and $20,200 / $20,000, not its share of line 5e ($1,307.50).
+    // The return itself is refused, as the two adjustments of line 12b then overlap.
+    const input = changed("ga-itemized-separate-other-state", { answers: { p1: { gaOtherStateIncomeTax: "2000" } } });
+    expect(new Evaluation(rules, input).line("p1", "GA.otherStateIncomeTaxOff").value?.toString()).toBe("2000");
+    expect(unhandled(input)).toContain(
+      "Georgia takes other states' income taxes out of your itemized deductions, as well as state and local taxes over its limit ($10,000, or $5,000 married filing separately), and doesn't say how they combine with each other or with the federal limit on state and local taxes (Form 500, Line 12b), which Taxi doesn't work out",
+    );
+  });
+
   it("gives no unborn dependent's exemption to someone another taxpayer can claim, and doesn't ask", () => {
     const input = changed("ga-dependent-claimable", { answers: { p1: { gaUnbornDependents: "1" } } });
     const evaluation = new Evaluation(rules, input);
@@ -288,7 +303,7 @@ describe("Georgia's 2026 Form 500", () => {
         "other states' income taxes with state and local taxes over Georgia's limit",
         // Schedule A line 5d is $21,400, with $3,000 of another state's income tax among it.
         changed("ga-itemized-joint", { answers: { p1: { gaOtherStateIncomeTax: "3000" } } }),
-        "Georgia takes both other states' income taxes and the state and local taxes over its limit ($10,000, or $5,000 married filing separately) out of your itemized deductions, and doesn't say how the two combine (Form 500, Line 12b), which Taxi doesn't work out",
+        "Georgia takes other states' income taxes out of your itemized deductions, as well as state and local taxes over its limit ($10,000, or $5,000 married filing separately), and doesn't say how they combine with each other or with the federal limit on state and local taxes (Form 500, Line 12b), which Taxi doesn't work out",
       ],
       [
         "a qualifying surviving spouse's state and local taxes over $10,000",
@@ -353,6 +368,25 @@ describe("Georgia's 2026 Form 500", () => {
       expect(new Evaluation(rules, input).line("p1", "GA500.16").value).toBeNull();
       expect(blockers(input).p2).toContain(message);
       expect(blockers(input).p1).not.toEqual([]);
+    });
+
+    it("other states' income taxes in state and local taxes the federal limit cut, under Georgia's limit", () => {
+      // A married head of household whose spouse is a nonresident alien, in Georgia: at $400,000 of AGI her federal limit
+      // is $5,000 while Georgia's is $10,000, and Schedule A line 5d is $8,000, $6,000 of it another state's income tax.
+      // The Department's formula would take out all $6,000, more than the $5,000 deducted.
+      const input = golden("amt-hoh-nra-spouse");
+      input.people[0]!.province = "GA";
+      const gaAnswers = Object.fromEntries(Object.entries(golden("ga-itemized-separate-other-state").answers.p1!).filter(([key]) => key.startsWith("ga") || key === "livedInStateAllYear"));
+      Object.assign(input.answers.p1!, gaAnswers, {
+        hasItemized: true, hasDividends: false, hasInterest: false, itemMedical: "0", itemStateTax: "6000", itemRealEstateTax: "0", itemPersonalPropertyTax: "0",
+        itemMortgageOther: "0", itemCashGifts: "40000", itemNoncashGifts: "0", cashGiftsNot12f: "no", gaOtherStateIncomeTax: "6000", spouseItemizes: false,
+      });
+      input.slips = [{ id: "p1-w2-0", person: "p1", type: "W2", issuer: "Example Corp", boxes: { "1": "400000", "2": "90000", "4": "10918.20", "5": "400000", "6": "5800", "15": "GA", "16": "400000", "17": "2000" } }];
+      const evaluation = new Evaluation(rules, input);
+      expect(["US.marriedHoh", "US.separate", "US.saltSeparate", "SA.5d", "SA.5e"].map((id) => evaluation.line("p1", id).value?.toString())).toEqual(["1", "0", "1", "8000", "5000"]);
+      const message = "Georgia takes other states' income taxes out of your itemized deductions, as well as state and local taxes over its limit ($10,000, or $5,000 married filing separately), and doesn't say how they combine with each other or with the federal limit on state and local taxes (Form 500, Line 12b), which Taxi doesn't work out";
+      expect(unhandled(input)).toContain(message);
+      expect(blockers(input).p1).toContain(message);
     });
 
     it("income from property spouses own together, asked only when splitting it could change their exclusions", () => {
@@ -605,6 +639,11 @@ describe("Georgia's 2026 Form 500", () => {
       florida.people[1]!.province = "FL";
       expect(unhandled(florida, "p1")).not.toContain(message);
       expect(georgiaQuestions(florida, "p2")).not.toContain("gaUnbornDependents");
+      // A spouse someone can claim has no dependents, so their line 7b is 0 whatever they entered: claimed once.
+      const claimable = changed("ga-married-filing-separately", { answers: { p1: { gaUnbornDependents: "1" }, p2: { gaUnbornDependents: "1", canBeClaimed: true } } });
+      const evaluation = new Evaluation(rules, claimable);
+      expect([evaluation.line("p1", "GA500.7b").value?.toString(), evaluation.line("p2", "GA500.7b").value?.toString()]).toEqual(["1", "0"]);
+      expect(unhandled(claimable, "p1")).not.toContain(message);
     });
 
     it("an unborn dependent on both returns of a married head of household and their spouse filing separately", () => {

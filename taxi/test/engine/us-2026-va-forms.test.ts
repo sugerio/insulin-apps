@@ -201,6 +201,70 @@ describe("a 2026 Virginia return printed", () => {
     expect(marks(schedule)).toEqual({ names: "Robin Hale", federalStatus: "1" });
   });
 
+  it("prints Virginia Schedule A for an itemizer whose federal AGI is negative, its line 2 as 0 and the conformity worksheet blank", () => {
+    // negative-agi-medical, in Virginia, itemizing $36,000: a federal AGI of -$3,000. Schedule A's line 2 says "If
+    // negative enter 0", and it has no LOSS box; Form 760's line 1 has its own.
+    const input = movedToVirginia("negative-agi-medical.json");
+    Object.assign(input.answers.p1!, { itemMedical: "30000", itemRealEstateTax: "6000" });
+    const forms = virginia(input);
+    expect(forms.map((each) => each.form.id)).toEqual(["F760", "VASA"]);
+    const [f760, schedule] = forms as [FilledForm, FilledForm];
+    expect(amounts(f760)).toMatchObject({ "1": "3000 loss", "10": "36000" });
+    // Line 2 is 0, so blank; line 3's floor is 0 too; the conformity worksheet's FAGI is left out, as it has no sign.
+    expect(amounts(schedule)).toEqual({ "1": "30000", "4": "30000", "5b": "6000", "7": "6000", "17": "36000", "19": "36000" });
+  });
+
+  it("counts Section B's 65 or older and blind in their boxes, beside line 4's age deductions, and Filing Status 3 with the spouse's name", () => {
+    // va-senior-blind: born in 1956 and blind. Section B is two exemptions of $800; line 4 is the age deduction.
+    const [alone] = virginia(caseInput("va-senior-blind.json"));
+    expect(marks(alone!)).toMatchObject({ filingStatus: "1", exemptionsA: "1", you65: "1", youBlind: "1", exemptionsB: "2" });
+    expect(marks(alone!)).not.toHaveProperty("spouse65");
+    expect(amounts(alone!)).toMatchObject({ dollarsA: "930", dollarsB: "1600", ageYou: "12000", "4": "12000" });
+    // va-retirees-joint: both born before 1962, filing jointly: each one's box and age deduction.
+    const [joint] = virginia(caseInput("va-retirees-joint.json"));
+    expect(marks(joint!)).toMatchObject({ filingStatus: "2", spouseExemption: "1", exemptionsA: "2", you65: "1", spouse65: "1", exemptionsB: "2" });
+    expect(amounts(joint!)).toMatchObject({ dollarsA: "1860", dollarsB: "1600", ageYou: "12000", ageSpouse: "12000", "4": "24000" });
+    // The spouse's boxes are the spouse's own: a spouse under 65 has none, and a blind spouse's is the spouse's box.
+    const younger = caseInput("va-retirees-joint.json");
+    younger.people.find((each) => each.id === "p2")!.birthDate = "1975-01-01";
+    const [youngerSpouse] = virginia(younger);
+    expect(marks(youngerSpouse!)).toMatchObject({ you65: "1", exemptionsB: "1" });
+    expect(marks(youngerSpouse!)).not.toHaveProperty("spouse65");
+    expect(amounts(youngerSpouse!)).toMatchObject({ dollarsB: "800" });
+    const blind = caseInput("va-retirees-joint.json");
+    blind.answers.p2!.isBlind = true;
+    const [blindSpouse] = virginia(blind);
+    expect(marks(blindSpouse!)).toMatchObject({ you65: "1", spouse65: "1", spouseBlind: "1", exemptionsB: "3" });
+    expect(marks(blindSpouse!)).not.toHaveProperty("youBlind");
+    expect(amounts(blindSpouse!)).toMatchObject({ dollarsB: "2400" });
+    // va-separate: Filing Status 3, with the spouse's name beside it, and none of the joint return's spouse boxes (no use
+    // tax is due).
+    const [separate] = virginia(caseInput("va-separate.json"));
+    expect(marks(separate!)).toEqual({ firstName: "Sam", lastName: "Ortiz", lastNameLetters: "ORTI", filingStatus: "3", separateSpouseName: "Ana Ortiz", exemptionsA: "1", noUseTax: "oval" });
+  });
+
+  it("prints each Virginia golden case's exemption boxes adding up to the totals beside them, and line 4 to its two age deductions", () => {
+    let checked = 0;
+    for (const file of readdirSync(GOLDEN).filter((name) => /^va-.*\.json$/.test(name))) {
+      const input = caseInput(file);
+      for (const person of new Evaluation(rules, input).result().people) {
+        if (person.unhandled.length > 0) continue;
+        const f760 = virginia(input, person.personId).find((each) => each.form.id === "F760");
+        if (f760 === undefined) continue;
+        const count = (key: string) => Number(marks(f760)[key] ?? 0);
+        const amount = (key: string) => Number(amounts(f760)[key] ?? 0);
+        const where = `${file} ${person.personId}`;
+        // "You" is printed 1 on the form.
+        expect(1 + count("spouseExemption") + count("dependants"), where).toBe(count("exemptionsA"));
+        expect(count("you65") + count("spouse65") + count("youBlind") + count("spouseBlind"), where).toBe(count("exemptionsB"));
+        expect([amount("dollarsA"), amount("dollarsB")], where).toEqual([930 * count("exemptionsA"), 800 * count("exemptionsB")]);
+        expect(amount("ageYou") + amount("ageSpouse"), where).toBe(amount("4"));
+        checked += 1;
+      }
+    }
+    expect(checked).toBeGreaterThan(50);
+  });
+
   it("writes every amount of every Virginia golden case's forms in whole dollars, the worksheet's ratio aside", () => {
     // V4 (F5): every amount Virginia's forms print is rounded before it is written; a comb refuses cents rather than
     // round them (forms.ts), so a case whose forms fill is one whose comb amounts are whole.

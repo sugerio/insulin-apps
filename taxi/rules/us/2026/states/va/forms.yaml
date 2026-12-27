@@ -153,7 +153,8 @@ forms:
       federalStatus:
         count: "if(line.US.joint == 1, 2, if(line.US.separate == 1, 3, if(line.US.hoh == 1, 4, if(line.US.qss == 1, 5, 1))))"
       "1": line.VASA.1
-      "2": line.VASA.2
+      # "If negative enter 0": the schedule has no LOSS box (Form 760's line 1 marks the loss).
+      "2": "max(0, line.VASA.2)"
       "3": line.VASA.3
       "4": line.VASA.4
       5a: line.VASA.5a
@@ -171,9 +172,10 @@ forms:
       "17": line.VASA.17
       "18": line.VASA.18
       "19": line.VASA.19
-      c1: line.VASA.2
-      c3: line.VASA.2
-      c5: line.VASA.2
+      # A negative FAGI has no sign on these boxes, and line 2 is then 0 whatever line 5 says: they stay blank.
+      c1: { value: line.VASA.2, when: "line.VASA.2 >= 0" }
+      c3: { value: line.VASA.2, when: "line.VASA.2 >= 0" }
+      c5: { value: line.VASA.2, when: "line.VASA.2 >= 0" }
       w1: line.VASAW.1
       # Line 2 is Schedule A's line 4 (no investment interest, casualty or gambling losses in Taxi's scope).
       w2: "line.VASAW.1 - line.VASAW.3"

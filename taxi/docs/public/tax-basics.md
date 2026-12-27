@@ -157,12 +157,12 @@ brings nothing over and says why.
 This part is about the United States. A U.S. citizen or resident files Form 1040 for each calendar year with the IRS
 (the Internal Revenue Service). It reports income, takes deductions and credits, and works out the federal tax. Each
 state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York (for
-2026, of Virginia, Ohio or Pennsylvania too), and prints them on the IRS's and the state's own forms. California's
+2026, of Virginia, Ohio, Pennsylvania or New Jersey too), and prints them on the IRS's and the state's own forms. California's
 Franchise Tax Board and New York's Department of Taxation and Finance haven't confirmed whether a return printed this
 way (their own forms, filled in by Taxi) needs their approval: Finish and the worksheet say so. The Virginia Department
-of Taxation, the Ohio Department of Taxation and the Pennsylvania Department of Revenue haven't confirmed whether a
-return printed this way needs their approval either: Finish and the worksheet say so once every 2026 form of the
-return, the state's and the IRS's, is out and Taxi prints them. Each of the five agencies approves returns or forms that
+of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue and the New Jersey Division of
+Taxation haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say
+so once every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the six agencies approves returns or forms that
 software prints for it (Ohio's, paper returns with a 2D barcode, which Taxi doesn't add), and none says whether its own
 form, filled in by software, needs that approval.
 
@@ -558,6 +558,27 @@ form, filled in by software, needs that approval.
   restricted tax credits, and says so. It only estimates the Working Pennsylvanians Tax Credit. Taxi tells you about,
   but doesn't prepare, the local earned income tax return and Philadelphia's Wage, School Income and Net Profits Taxes.
   Until the 2026 PA-40 is out (expected from late January 2027), Finish names it as not out yet.
+- **New Jersey's NJ-1040.**
+  New Jersey doesn't start from the federal return either. Its NJ-1040 taxes the categories of income its law defines,
+  from everywhere: wages (box 16 of a W-2, with tips, overtime and contributions to retirement plans other than a
+  401(k)), interest (other states' bond interest too, not U.S. bonds'), dividends, business profits, gains on sales with
+  capital gain distributions, and pensions and IRA withdrawals, less the contributions New Jersey already taxed. A loss
+  in one category reduces no other, and nothing carries over. Social security isn't taxed. There is no standard
+  deduction or itemizing: New Jersey has exemptions ($1,000 each, more for veterans and dependents), its own medical
+  expense deduction, a property tax deduction or credit for homeowners and tenants, and college deductions, and people
+  62 or older can exclude pensions and other retirement income while their income is $150,000 or less. The tax is
+  graduated, from 1.4% to 10.75%, and none is due at or under the filing threshold ($10,000, or $20,000 filing jointly or
+  as head of household). Its earned income tax credit is 40% of the federal credit, its child and dependent care credit
+  a share of the federal credit, and its Child Tax Credit, for each child 5 or younger, $250 to $1,250 for 2026.
+  In Taxi, for 2026, a full-year resident gets the NJ-1040 with the federal return: New Jersey's own income categories,
+  the pension and retirement income exclusions, the exemptions, medical expenses, the property tax deduction or credit,
+  the college deductions, and the earned income tax credit, the child and dependent care credit and the Child Tax
+  Credit, printed on the Division of Taxation's own forms. It doesn't prepare part-year or nonresident returns, the
+  credit for tax paid to another state (such as New York), the shared responsibility payment for months without health
+  coverage, or New Jersey's rarer deductions and credits, and says so. Two returns wait for New Jersey to say how it
+  treats them: one whose HSA earned interest, dividends or gains, and one whose federal Schedule 3-A pays back part of
+  the earned income credit; Taxi doesn't prepare either yet. Taxi tells you about, but doesn't prepare, the ANCHOR and
+  Stay NJ property tax relief applications, which are filed separately.
 - **Community property.**
   In Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington and Wisconsin, income a married
   couple, or registered domestic partners with a home in California, Nevada or Washington, has while their permanent
@@ -697,9 +718,9 @@ an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave lin
 can bill you.
 
 In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's
-Form IT-201, Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's PA-40 for their residents, worked out with the
-2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out yet, and Taxi prints on none of
-them yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
+Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40 and New Jersey's NJ-1040 for their residents,
+worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out yet, and Taxi
+prints on none of them yet but New Jersey's: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
 California's Franchise Tax Board, New York's Department of Taxation and Finance, the Virginia and Ohio Departments of
 Taxation, the Pennsylvania Department of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form

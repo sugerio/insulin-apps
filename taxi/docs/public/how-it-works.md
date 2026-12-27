@@ -173,8 +173,8 @@ country, starting it is refused, and every path that names it is refused: while 
 country, saying Taxi doesn't prepare that year's returns there yet, and while it is open in neither, naming the years
 Taxi prepares. Today 2025 and 2026 are open for Canada and the United States. For 2026, that is Canada's federal
 return, every province and territory, and Quebec's TP-1; and the United States' federal return, with California's
-Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040 and Pennsylvania's PA-40 for their
-residents.
+Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40 and New Jersey's
+NJ-1040 for their residents.
 
 A year's rules extend the year before's and list only what changed, except its forms: a year prints only the forms it
 lists itself, each checked against its own year's PDF by its SHA-256, and never on an earlier year's PDF. The agencies
@@ -317,7 +317,10 @@ left under Before you file, and the download is refused.
   Taxi) needs its approval: software vendors need its approval for the substitute forms they produce (its Publication
   75), which doesn't say whether its own form, filled in by software, is one.
 - A 2026 Virginia, Ohio or Pennsylvania return isn't printed on the state's own forms until its 2026 forms are out and
-  Taxi adds them: until then Finish and the worksheet name them as not out yet. Until every 2026 form of the return is
+  Taxi adds them: until then Finish and the worksheet name them as not out yet. A 2026 New Jersey return prints on the
+  Division of Taxation's own NJ-1040 and its schedules, out since December 7, 2026: each amount one digit to a box, its
+  cents in the cents boxes, with nothing the form prints (no comma or point), "0" and "00" on line 51 when no use tax is
+  due, and never a loss: the NJ-1040 takes none, so a negative amount on it stops the printing. Until every 2026 form of the return is
   out, the IRS's too, Finish and the worksheet don't say how to file the state's return or where to mail it. Once they
   are and Taxi prints them, Finish and the worksheet also say, once, what the state's agency hasn't confirmed:
   - the Virginia Department of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in by
@@ -328,9 +331,11 @@ left under Before you file, and the download is refused.
     Software Products list, with each product's paper forms approval), and Taxi adds none;
   - the Pennsylvania Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in
     by Taxi) needs its approval: it approves the forms software prints, vendor by vendor and form by form, the PA-40
-    included (its Approved Forms Software Vendors lists).
+    included (its Approved Forms Software Vendors lists);
+  - the New Jersey Division of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in by
+    Taxi) needs its approval: it approves software to produce its paper NJ-1040 after testing it.
 
-  None of the three says whether its own form, filled in by software, needs that approval.
+  None of the four says whether its own form, filled in by software, needs that approval.
 - A form the return needs that Taxi doesn't print is named under "Forms to fill in yourself", on Finish and on the
   worksheet: for a US return, Schedule B when the taxable interest or the ordinary dividends are more than $1,500, or when
   you, or your spouse on a joint return, had a financial account outside the United States; Revenu Québec's Schedule D (the solidarity tax credit) for a resident of Quebec; Schedule 6 for residents

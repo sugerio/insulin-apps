@@ -8,7 +8,7 @@ export const usTaxBasics: DocTopic = {
   slug: "us-tax-basics",
   title: "US tax basics",
   summary:
-    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201, Virginia's Form 760 (2026), Ohio's Form IT 1040 (2026), Washington's capital gains excise tax and Pennsylvania's PA-40, in plain words.",
+    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201, Virginia's Form 760 (2026), Ohio's Form IT 1040 (2026), Washington's capital gains excise tax, Pennsylvania's PA-40 and New Jersey's NJ-1040 (2026), in plain words.",
   group: "tax",
   generalInformation: "us",
   sections: [
@@ -25,9 +25,10 @@ export const usTaxBasics: DocTopic = {
             a US year prepares the federal Form 1040, with California's Form 540 for a California resident or New York's Form IT-201 for a New York
             resident, and prints them on the IRS's and the state's own forms to sign and mail. California's Franchise Tax Board and New York's
             Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs
-            their approval: Finish and the worksheet say so. For 2026, it also prepares Virginia's Form 760, Ohio's Form IT 1040 and
-            Pennsylvania's PA-40 for their residents. The Virginia Department of Taxation, the Ohio Department of Taxation and the Pennsylvania
-            Department of Revenue haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say
+            their approval: Finish and the worksheet say so. For 2026, it also prepares Virginia's Form 760, Ohio's Form IT 1040,
+            Pennsylvania's PA-40 and New Jersey's NJ-1040 for their residents. The Virginia Department of Taxation, the Ohio Department of
+            Taxation, the Pennsylvania Department of Revenue and the New Jersey Division of Taxation haven't confirmed whether a return
+            printed this way needs their approval either: Finish and the worksheet say
             so once every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. For another state, file the state
             return with other software. See{" "}
             <DocLink to="us-tax-basics" section="state-returns">State returns</DocLink> for what a state return Taxi prepares covers.
@@ -1398,6 +1399,38 @@ export const usTaxBasics: DocTopic = {
       ),
     },
     {
+      id: "new-jersey",
+      title: "New Jersey's NJ-1040",
+      body: (
+        <>
+          <p>
+            New Jersey doesn't start from the federal return either. Its NJ-1040 taxes the categories of income its law defines, from
+            everywhere: wages (box 16 of a W-2, with tips, overtime and contributions to retirement plans other than a 401(k)), interest
+            (other states' bond interest too, not U.S. bonds'), dividends, business profits, gains on sales with capital gain distributions,
+            and pensions and IRA withdrawals, less the contributions New Jersey already taxed. A loss in one category reduces no other, and
+            nothing carries over. Social security isn't taxed. There is no standard deduction or itemizing: New Jersey has exemptions ($1,000
+            each, more for veterans and dependents), its own medical expense deduction, a property tax deduction or credit for homeowners and
+            tenants, and college deductions, and people 62 or older can exclude pensions and other retirement income while their income is
+            $150,000 or less. The tax is graduated, from 1.4% to 10.75%, and none is due at or under the filing threshold ($10,000, or
+            $20,000 filing jointly or as head of household). Its earned income tax credit is 40% of the federal credit, its child and
+            dependent care credit a share of the federal credit, and its Child Tax Credit, for each child 5 or younger, $250 to $1,250 for
+            2026.
+          </p>
+          <InApp>
+            For 2026, for a full-year New Jersey resident, Taxi prepares the NJ-1040 with the federal return: New Jersey's own income
+            categories, the pension and retirement income exclusions, the exemptions, medical expenses, the property tax deduction or credit,
+            the college deductions, and the earned income tax credit, the child and dependent care credit and the Child Tax Credit. It prints
+            it on the Division of Taxation's own forms, one digit to a box with the cents in theirs, and never a loss, which the NJ-1040
+            doesn't take. It doesn't prepare part-year or nonresident returns, the credit for tax paid to another state (such as New York),
+            the shared responsibility payment for months without health coverage, or New Jersey's rarer deductions and credits, and says
+            so. Two returns wait for New Jersey to say how it treats them: one whose HSA earned interest, dividends or gains, and one whose
+            federal Schedule 3-A pays back part of the earned income credit; Taxi doesn't prepare either yet. Taxi tells you about, but
+            doesn't prepare, the ANCHOR and Stay NJ property tax relief applications, which are filed separately.
+          </InApp>
+        </>
+      ),
+    },
+    {
       id: "virginia-760",
       title: "Virginia's Form 760 (2026)",
       body: (
@@ -1599,9 +1632,9 @@ export const usTaxBasics: DocTopic = {
           </InApp>
           <InApp>
             <b>Returns</b> offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT
-            1040 and Pennsylvania's PA-40 for their residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these
-            states' 2026 forms are out yet,
-            and Taxi prints on none of them yet: <b>Finish</b> says the return isn't ready to file and names each form that isn't out by agency
+            1040, Pennsylvania's PA-40 and New Jersey's NJ-1040 for their residents, worked out with the 2026 rules and these changes. Not all
+            of the IRS's and these states' 2026 forms are out yet,
+            and Taxi prints on none of them yet but New Jersey's: <b>Finish</b> says the return isn't ready to file and names each form that isn't out by agency
             (the IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the Virginia and Ohio Departments of
             Taxation, the Pennsylvania Department of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the
             earned income credit, the additional child tax credit or the refundable American opportunity credit (Form 1040, line 27a, 28 or

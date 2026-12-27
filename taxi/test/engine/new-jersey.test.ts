@@ -1,0 +1,207 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import type { RuleSet } from "../../src/app/shared/engine/rules.ts";
+import { balancesOf } from "../../src/app/shared/estimate.ts";
+import { formsToAdd, printBlockers } from "../../src/app/shared/print.ts";
+import type { Slip } from "../../src/app/shared/returns.ts";
+import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { APP_ROOT } from "../../scripts/rules-source.ts";
+
+// New Jersey's 2026 NJ-1040 (rules/us/2026/states/nj/, SUG-9752; figures SUG-9736): what it refuses, each refusal
+// stopping the printing; the rules the golden cases don't show on their own (the Tax Table's rows in Table B's 3.5% band,
+// the Child Tax Credit's numbers); what Finish names that Taxi doesn't prepare; and which questions it asks of whom. The
+// amounts are the golden cases' (test/golden/us-2026/nj-*.json) or the figures' rules applied to them.
+
+const rules = rulesFor("us", 2026)!;
+const golden = (name: string): EngineInput => (JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput }).input;
+type InputSlip = EngineInput["slips"][number];
+
+/** A golden case's input with some answers changed (by person) and its slips replaced or added to. */
+function changed(name: string, { answers = {}, slips, add = [] }: { answers?: Record<string, Record<string, string | boolean>>; slips?: InputSlip[]; add?: InputSlip[] } = {}): EngineInput {
+  const input = golden(name);
+  for (const [personId, changes] of Object.entries(answers)) input.answers[personId] = { ...input.answers[personId], ...changes };
+  input.slips = [...(slips ?? input.slips), ...add];
+  return input;
+}
+
+const line = (input: EngineInput, id: string, personId = "p1") => new Evaluation(rules, input).line(personId, id).value?.toString() ?? null;
+const unhandled = (input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.unhandled;
+const questions = (input: EngineInput, personId = "p1") =>
+  new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.questions.filter((id) => /^nj[A-Z]/.test(id));
+
+/** What stands between each adult's return and its printing (Finish's "Before you file"), by person. */
+function blockers(input: EngineInput): Record<string, string[]> {
+  const result = new Evaluation(rules, input).result();
+  const slips: Slip[] = input.slips.map((slip) => ({
+    id: slip.id, personId: slip.person, type: slip.type, issuer: slip.issuer, boxes: slip.boxes, status: "confirmed", source: "manual",
+    documentId: null, unsure: [], confirmedAt: 1, updatedAt: 1,
+  }));
+  const year = { rules: rules as RuleSet, issues: [], answers: input.answers, slips };
+  const couple = input.family.filingStatus === "joint";
+  return Object.fromEntries(
+    result.people.map((person) => {
+      const other = result.people.find((each) => each.personId !== person.personId);
+      return [person.personId, printBlockers(year, person, other ? { name: "Spouse", result: other, joint: couple } : undefined).map((blocker) => blocker.text)];
+    }),
+  );
+}
+
+const toAdd = (input: EngineInput, personId = "p1") => formsToAdd(rules, new Evaluation(rules, input), personId).map((each) => each.form);
+
+describe("New Jersey's 2026 NJ-1040", () => {
+  it("is prepared for a full-year resident beside the federal return, with its own balance", () => {
+    const person = new Evaluation(rules, golden("nj-single")).result().people[0]!;
+    expect(balancesOf(rules, person.lines).map((balance) => [balance.name, balance.refund.value, balance.owing.value])).toEqual([
+      ["Federal", expect.any(String), expect.any(String)],
+      ["New Jersey", "379", "0"],
+    ]);
+    expect(person.lines.filter((each) => each.id.startsWith("NJ1040.")).map((each) => each.id)).toEqual([
+      "NJ1040.27", "NJ1040.29", "NJ1040.42", "NJ1040.43", "NJ1040.66", "NJ1040.80", "NJ1040.79",
+    ]);
+    expect(blockers(golden("nj-single")).p1).toEqual([]);
+    // A Florida resident with the same W-2 gets no NJ-1040, and isn't asked New Jersey's questions.
+    const florida = golden("nj-single");
+    florida.people[0]!.province = "FL";
+    florida.slips = florida.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "FL", "17": "0" } } : slip));
+    for (const id of Object.keys(florida.answers.p1!)) if (/^nj[A-Z]/.test(id)) delete florida.answers.p1![id];
+    const elsewhere = new Evaluation(rules, florida).result().people[0]!;
+    expect(balancesOf(rules, elsewhere.lines).map((balance) => balance.name)).toEqual(["Federal"]);
+    expect(questions(florida)).toEqual([]);
+    expect(toAdd(florida).filter((form) => /NJ-|New Jersey|PAS-1/.test(form))).toEqual([]);
+  });
+
+  it("shows a joint NJ-1040 on the person preparing's return, and asks the spouse only about themselves", () => {
+    const input = golden("nj-joint-children");
+    const [self, spouse] = new Evaluation(rules, input).result().people;
+    expect(self!.lines.filter((each) => each.id.startsWith("NJ")).length).toBe(7);
+    expect(spouse!.lines.filter((each) => each.id.startsWith("NJ"))).toEqual([]);
+    expect(questions(input, "p2").sort()).toEqual(["njDisabled", "njVeteran"]);
+    expect(questions(input)).toEqual(
+      expect.arrayContaining(["njVeteran", "njPartner", "njOtherItems", "njHealthCoverage", "njHomeStatus", "njPropertyTax", "njBest", "njUseTax", "njEstimatedPayments"]),
+    );
+  });
+
+  it("counts college only for a dependent 18 to 21, and asks the exempt part of dividends only with dividends", () => {
+    // The 19-year-old full-time student of nj-college-student counts on line 12; the 17-year-old of nj-joint-children
+    // doesn't, whatever the answer.
+    expect(line(golden("nj-college-student"), "NJ1040.12")).toBe("1000");
+    const younger = golden("nj-joint-children");
+    for (const dependant of younger.family.dependants) dependant.answers = { ...dependant.answers, njCollegeStudent: true };
+    expect(line(younger, "NJ1040.12")).toBe("0");
+    const asked = (input: EngineInput) => new Evaluation(rules, input).result().people[0]!.questions;
+    expect(asked(golden("nj-single"))).not.toContain("njExemptDividends");
+    expect(asked(golden("nj-dividends-distributions"))).toContain("njExemptDividends");
+  });
+
+  it("works out the Tax Table's rows in Table B's 3.5% band with $1,155 subtracted, as the printed table does", () => {
+    // nj-care-joint-ctc-80000 with $9,900 less New Jersey wages: taxable income $70,100, the row $70,100 to $70,150, whose
+    // middle, $70,125, at 3.5% less $1,155 is $1,299.375: $1,299 (the schedule's $1,154.50 would give $1,300).
+    const input = golden("nj-care-joint-ctc-80000");
+    input.slips = input.slips.map((slip) => (slip.person === "p1" && slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "16": String(Number(slip.boxes["16"]) - 9900) } } : slip));
+    expect([line(input, "NJ1040.42"), line(input, "NJ1040.43")]).toEqual(["70100", "1299"]);
+  });
+
+  it("gives the Child Tax Credit for a child with an SSN or an ITIN, not an ATIN, and none filing separately", () => {
+    // nj-low-income-eitc-ctc: a child of 5, line 42 blank, so $1,250; the exemption needs an SSN, an ITIN or an ATIN.
+    const withNumber = (tin: string) => {
+      const input = golden("nj-low-income-eitc-ctc");
+      input.family.dependants[0]!.answers = { ...input.family.dependants[0]!.answers, hasSSN: false, dependantTin: tin };
+      return input;
+    };
+    expect([line(withNumber("itin"), "NJ1040.10"), line(withNumber("itin"), "NJ1040.65")]).toEqual(["1500", "1250"]);
+    expect([line(withNumber("atin"), "NJ1040.10"), line(withNumber("atin"), "NJ1040.65")]).toEqual(["1500", "0"]);
+    expect([line(withNumber("none"), "NJ1040.10"), line(withNumber("none"), "NJ1040.65")]).toEqual(["0", "0"]);
+  });
+
+  describe("refuses, and stops the printing,", () => {
+    const cases: [string, EngineInput, string][] = [
+      [
+        "a civil union couple, or a registered domestic partner claimed",
+        changed("nj-single", { answers: { p1: { njPartner: true } } }),
+        "Taxi doesn't prepare a New Jersey return for a civil union couple, or one that claims a registered domestic partner: New Jersey taxes them as spouses, with a filing status that may differ from your federal one",
+      ],
+      [
+        "the items its NJ-1040 doesn't cover",
+        changed("nj-single", { answers: { p1: { njOtherItems: true } } }),
+        "Taxi's New Jersey return doesn't cover the items you said apply: the Special Exclusion for people who will never receive social security (line 28b), alimony paid or received, gambling or lottery winnings, a qualified conservation contribution, the Health Enterprise Zone deduction, the organ or bone marrow donation deduction, the sheltered workshop, Gold Star or organ donor employer credits, the Wounded Warrior Caregivers credit, meals, lodging, business expense or moving reimbursements excluded from your W-2 wages, or a sale of U.S. or New Jersey bonds",
+      ],
+      [
+        "an HSA that earned anything",
+        golden("nj-hsa-earnings"),
+        "New Jersey doesn't treat an HSA as tax-free, and its NJ-1040 instructions don't say how to report the HSA's earnings, so Taxi doesn't prepare this return when your HSA earned anything in 2026",
+      ],
+      [
+        "a month without health coverage over the filing threshold",
+        golden("nj-no-health-coverage"),
+        "Someone in your tax household went without health coverage in 2026: you may owe New Jersey's shared responsibility payment (Schedule NJ-HCC and Worksheet L), which Taxi doesn't work out yet",
+      ],
+      [
+        "a Senior Freeze applicant's property tax deduction or credit",
+        changed("nj-retirees-joint", { answers: { p1: { njSeniorFreeze: true } } }),
+        "As a Senior Freeze (PAS-1) applicant, your property tax deduction or credit uses your base year's property taxes (NJ-1040 Worksheet H, line 1), which Taxi doesn't work out yet",
+      ],
+      [
+        "spouses filing separately whose college deductions together pass the limits",
+        changed("nj-separate", { answers: { p1: { njBest: "6000" }, p2: { njBest: "5000" } } }),
+        "Filing separately, your and your spouse's New Jersey college deductions (lines 37a to 37c) together can't pass $10,000 for NJBEST, $2,500 for NJCLASS or $10,000 for tuition: split them between your returns at Deductions",
+      ],
+      [
+        "the NJEITC when the federal return pays back a public benefit (Schedule 3-A)",
+        golden("nj-public-benefit"),
+        "Your federal return pays back part of your refundable credits as a federal public benefit (Schedule 3-A). New Jersey's instructions don't say whether its earned income tax credit (NJ-1040 line 58) is 40% of the federal credit before or after that payback, so Taxi doesn't prepare this return: you may still be owed the New Jersey credit",
+      ],
+      [
+        "a W-2 for New York, in the shared words naming Schedule NJ-COJ",
+        changed("nj-single", { slips: golden("nj-single").slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "NY" } } : slip)) }),
+        "A form shows wages, or state tax withheld, for a state other than New Jersey, or doesn't say for which state: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Taxi doesn't work out the credit for tax paid to another state (Schedule NJ-COJ) on your New Jersey return, or what New Jersey's reciprocity agreements with other states change",
+      ],
+      [
+        "a part-year resident, in the shared words naming the NJ-1040NR",
+        changed("nj-single", { answers: { p1: { livedInStateAllYear: false } } }),
+        "You didn't live in New Jersey all of 2026: you file the NJ-1040 for the part of the year you were a resident, with the NJ-1040NR for the rest, which Taxi doesn't prepare",
+      ],
+    ];
+    for (const [name, input, message] of cases) {
+      it(name, () => {
+        expect(unhandled(input)).toContain(message);
+        expect(blockers(input).p1).toContain(message);
+        expect(new Evaluation(rules, input).result().people[0]!.lines.find((each) => each.id === "NJ1040.79")!.value).toBeNull();
+      });
+    }
+
+    it("each spouse filing separately, for their college deductions together", () => {
+      const input = changed("nj-separate", { answers: { p1: { njClass: "2000" }, p2: { njClass: "1000" } } });
+      for (const personId of ["p1", "p2"]) expect(unhandled(input, personId).some((text) => text.startsWith("Filing separately, your and your spouse's New Jersey college deductions")), personId).toBe(true);
+      // Within the limits together, nothing is refused.
+      expect(unhandled(changed("nj-separate", { answers: { p1: { njClass: "1500" }, p2: { njClass: "1000" } } }))).toEqual([]);
+    });
+
+    it("no month without coverage at or under the filing threshold, nor for someone another can claim", () => {
+      expect(unhandled(changed("nj-threshold-single-at", { answers: { p1: { njHealthCoverage: false } } }))).toEqual([]);
+    });
+  });
+
+  describe("names on Finish what Taxi doesn't prepare", () => {
+    it("the payment voucher when New Jersey tax is owed, and the ANCHOR and Stay NJ application for a homeowner or tenant", () => {
+      expect(toAdd(golden("nj-high-income"))).toContain("Form NJ-1040-V, the payment voucher, with your check");
+      expect(toAdd(golden("nj-single"))).not.toContain("Form NJ-1040-V, the payment voucher, with your check");
+      expect(toAdd(golden("nj-single"))).toContain("The ANCHOR and Stay NJ property tax relief application (Form PAS-1), if you qualify");
+      expect(toAdd(golden("nj-tips"))).not.toContain("The ANCHOR and Stay NJ property tax relief application (Form PAS-1), if you qualify");
+    });
+
+    it("Form NJ-2450 with New Jersey wages from two employers, and the NJ-EZ Enroll form for someone uninsured now", () => {
+      const twoJobs = changed("nj-single", { add: [{ id: "p1-w2-1", person: "p1", type: "W2", issuer: "Example Works", boxes: { "1": "1000", "5": "1000", "15": "NJ", "16": "1000", "17": "20" } }] });
+      expect(toAdd(twoJobs)).toContain("Form NJ-2450, Claim for Excess UI/WF/SWF, Disability and Family Leave Insurance Withheld, if it applies");
+      expect(toAdd(golden("nj-single"))).not.toContain("Form NJ-2450, Claim for Excess UI/WF/SWF, Disability and Family Leave Insurance Withheld, if it applies");
+      expect(toAdd(changed("nj-single", { answers: { p1: { njUninsuredNow: true } } }))).toContain("The NJ-EZ Enroll form, with your NJ-1040");
+    });
+
+    it("the copies the Division asks for: Form 2441 with the care credit, Schedule C with a business", () => {
+      expect(toAdd(golden("nj-care-one-child"))).toContain("A copy of your federal Form 2441, with your NJ-1040");
+      expect(toAdd(golden("nj-self-employed"))).toContain("A copy of your federal Schedule C, with your NJ-1040");
+      expect(toAdd(golden("nj-single"))).not.toContain("A copy of your federal Schedule C, with your NJ-1040");
+    });
+  });
+});

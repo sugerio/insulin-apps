@@ -820,11 +820,16 @@ export const usTaxBasics: DocTopic = {
             separately): with 2024 benefits used in the grace period, the worksheet says to use your plan's maximum if it is less.
           </p>
           <p>
-            New York's credit needs a social security number or an ITIN for you, your spouse on a joint return and each person on IT-216's line 3
-            for 2025 and its line 1 from 2026.
-            With an ITIN applied for with Form W-7, or no number for you or your spouse, the credit is 0 and Form IT-216 isn't filed. For an ITIN
-            applied for, Finish gives the instructions' two choices, to claim it on an amended return once the number comes or to extend the return
-            with Form IT-370; with no number, it says to claim it on an amended return once you have one. Taxi doesn't
+            For 2025, New York's credit needs a social security number or an ITIN for you, your spouse on a joint return and each person on
+            IT-216's line 3: with an ITIN applied for with Form W-7, or no number for you or your spouse on a joint return, the credit is 0
+            and Form IT-216 isn't filed. For an ITIN applied for, Finish gives the instructions' two choices, to claim it on an amended
+            return once the number comes or to extend the return with Form IT-370; with no number, it says to claim it on an amended return
+            once you have one. From 2026, Taxi asks the number only of each qualifying individual on IT-216's line 1, as Tax Law 606(c-2)(4)
+            names theirs: your own number and your spouse's, as the filers, don't change the credit. With an ITIN applied for for someone on
+            line 1, the credit is 0 and Form IT-216 isn't filed, and Finish gives the same two choices where the number is all the credit
+            waits for. Taxi reads Tax Law 606(c-2)(2)(B), which takes the federal definition of a dependent, as counting on line 1 a
+            qualifying individual who is a U.S. resident alien with a social security number, though the 2026 instructions and the Tax
+            Department's page on the credit name only a U.S. citizen or national or someone with an ITIN. Taxi doesn't
             work New York's credit out for a qualifying person with an ATIN, which Form IT-216 doesn't name. California's FTB 3506 counts the
             qualifying persons Form 2441 counts but a dependent whose ITIN is applied for with Form W-7, as California counts an ITIN only once it is
             issued; an ATIN, or an ITIN renewed with the return, counts. Finish says to leave them off FTB 3506's line 2 and how to claim the credit
@@ -1672,9 +1677,11 @@ export const usTaxBasics: DocTopic = {
             live apart from their spouse for the last 6 months of the year, for a child under 13 who is your dependent as a qualifying
             relative, for someone who can't care for themselves and isn't your dependent, or for someone in care who isn't your dependent, such as a
             child you released to their other parent, while their ITIN is applied for or renewed. As for 2025, New York's 2026 care credit is 0,
-            and Form IT-216 isn't filed, while an ITIN is applied for with Form W-7 for someone it counts, for you or for your spouse filing
-            jointly (Finish says how to claim it once the number comes), and isn't worked out for someone with an ATIN; California's FTB 3506
-            leaves out a dependent whose ITIN is applied for.
+            and Form IT-216 isn't filed, while an ITIN is applied for with Form W-7 for a qualifying individual on its line 1 (Finish says how
+            to claim it once the number comes, where that is all the credit waits for), and isn't worked out for someone with an ATIN. Unlike 2025, your own number and your spouse's, as the filers, don't change it,
+            and Taxi reads Tax Law 606(c-2)(2)(B) and the federal definition of a dependent as counting a qualifying individual who is a
+            U.S. resident alien with a social security number, though the 2026 instructions and the Tax Department's page on the credit name
+            only a U.S. citizen or national or someone with an ITIN. California's FTB 3506 leaves out a dependent whose ITIN is applied for.
           </InApp>
           <InApp>
             On a 2026 California return, Taxi doesn't work out three credits of Form 540, line 43, and asks about each on <b>Credits</b> only

@@ -262,6 +262,18 @@ describe("Illinois's 2026 IL-1040", () => {
     expect(["ILEW.19", "ILEW.22", "ILEW.23", "IL1040.29"].map((id) => evaluation.line("p1", id).value?.toString())).toEqual(["30100", "3431", "3431", "686"]);
   });
 
+  it("reads every line of the Expanded EITC Worksheet it fills in, so the worksheet lists each one", () => {
+    // The ITIN filer's worksheet looks up both rows: line 18 on $30,000 of earned income, line 22 on $30,100 of AGI.
+    const itin = new Evaluation(rules, golden("il-eitc-itin-filer"));
+    const worksheet = ["ILEW.15", "ILEW.17", "ILEW.18", "ILEW.19", "ILEW.22", "ILEW.23"];
+    expect(worksheet.map((id) => itin.line("p1", id).value?.toString())).toEqual(["30000", "30000", "3447", "30100", "3431", "3431"]);
+    expect(itin.linesOf("p1").filter((id) => id.startsWith("ILEW."))).toEqual(worksheet);
+    // At 66, AGI on line 19 is the earned income on line 17, so line 20 leaves line 22 blank: line 19 is still listed.
+    const senior = new Evaluation(rules, golden("il-eitc-age-66"));
+    expect(worksheet.map((id) => senior.line("p1", id).value?.toString())).toEqual(["9000", "9000", "664", "9000", "0", "664"]);
+    expect(senior.linesOf("p1").filter((id) => id.startsWith("ILEW."))).toEqual(["ILEW.15", "ILEW.17", "ILEW.18", "ILEW.19", "ILEW.23"]);
+  });
+
   it("asks about every retirement income Illinois treats apart from lines 4b, 5b and 6b", () => {
     const question = rules.questions.get("ilRetirementNotQualified")!;
     for (const each of [/an annuity you bought/, /deferred compensation or disability plan of a private employer/, /government retirement or disability pay on a W-2/]) expect(question.ask).toMatch(each);

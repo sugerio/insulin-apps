@@ -394,6 +394,10 @@ lines:
     label: The Expanded EITC Worksheet gives more than the federal earned income credit (1 for yes)
     formula: "if(line.IL.eitcWorksheet > line.F1040.27a, line.IL.box5, 0)"
     source: "Schedule IL-E/EITC, line 5: the worksheet for those the federal credit leaves out (an ITIN, the age without a child, a child with an ITIN)"
+  # The worksheet's lines read one another as the form does (line 18 looks up line 17, line 22 line 19, and line 23
+  # asks line 20's question of lines 17 and 19, then takes line 18 or the smaller of 18 and 22), so the return reads
+  # each one and Taxi's worksheet lists it. Line 17 is more than zero, and line 19 at least the phase-out start where
+  # line 22 is looked up, wherever line 15 applies.
   ILEW.15:
     label: "Expanded EITC Worksheet, line 15: earned income"
     formula: "if(line.IL.expanded == 1, line.IL.eitcEarned, 0)"
@@ -402,16 +406,17 @@ lines:
     formula: "line.ILEW.15"
   ILEW.18:
     label: "Expanded EITC Worksheet, line 18: credit from the EIC Table for line 17"
-    formula: "if(line.IL.expanded == 1, line.IL.eitcTableEarned, 0)"
+    formula: "if(line.ILEW.17 > 0, line.IL.eitcTableEarned, 0)"
   ILEW.19:
     label: "Expanded EITC Worksheet, line 19: federal adjusted gross income"
     formula: "if(line.IL.expanded == 1, line.IL.eitcAgi, 0)"
   ILEW.22:
     label: "Expanded EITC Worksheet, line 22: credit from the EIC Table for line 19"
-    formula: "if(line.IL.expanded == 1 and line.IL.eitcOnAgi == 1, line.IL.eitcTableAGI, 0)"
+    formula: "if(line.ILEW.19 > 0 and line.IL.eitcOnAgi == 1, line.IL.eitcTableAGI, 0)"
   ILEW.23:
     label: "Expanded EITC Worksheet, line 23: earned income credit"
-    formula: "if(line.IL.expanded == 1, line.IL.eitcWorksheet, 0)"
+    formula: "if(line.IL.expanded == 1, if(line.ILEW.19 != line.ILEW.17 and line.IL.eitcOnAgi == 1, min(line.ILEW.18, line.ILEW.22), line.ILEW.18), 0)"
+    source: "Expanded EITC Worksheet, lines 20 to 23: with an amount on line 22 (line 19 isn't line 17, nor under line 21's amount), the smaller of lines 18 and 22; otherwise line 18"
   ILE.6:
     label: "Schedule IL-E/EITC, line 6: federal earned income credit, or the Expanded EITC Worksheet's"
     formula: "if(line.IL.return == 1, max(round(line.F1040.27a, 0), line.ILEW.23), 0)"

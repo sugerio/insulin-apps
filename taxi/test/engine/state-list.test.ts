@@ -4,9 +4,9 @@ import { ANY_CAUTION } from "../support/state-caution.ts";
 import { ANY_LISTED, LISTED, LISTED_YEARS } from "../support/state-list.ts";
 
 // The sentence on a state's return whose forms Taxi lists instead of filling in (test/support/state-list.ts): North
-// Carolina's (SUG-7136, Chengjun Yuan's decision on SUG-10770). Each listed state's entry says it once in Finish's text
-// (`finish`) and once on the worksheet (`mail`, said once for a return alone or joint), as its last sentence, in every
-// year that prepares it: North Carolina's in its 2026 folder (rules/us/2026/states/nc/). No other state's text, and no
+// Carolina's (SUG-7136) and Massachusetts's (SUG-9753), Chengjun Yuan's decision on SUG-10770. Each listed state's entry
+// says it once in Finish's text (`finish`) and once on the worksheet (`mail`, said once for a return alone or joint), as
+// its last sentence, in every year that prepares it: each in its 2026 folder (rules/us/2026/states/nc/, ma/). No other state's text, and no
 // other text of these states, says it, and a listed state's entry has no caution (test/support/state-caution.ts): its
 // forms aren't filled in.
 
@@ -26,6 +26,7 @@ describe("the sentence on a listed state's return", () => {
         expect(state!.mail.trimEnd().endsWith(sentence), `${code} mail`).toBe(true);
         for (const text of [state!.toDo.alone, state!.toDo.joint, state!.disclosures, ...state!.notes.map((note) => note.text)]) {
           expect(count(text, ANY_LISTED)).toBe(0);
+          expect(count(text, ANY_CAUTION)).toBe(0);
         }
         // Not the caution of a state whose forms Taxi fills in.
         for (const text of [state!.finish, state!.mail]) expect(count(text, ANY_CAUTION)).toBe(0);

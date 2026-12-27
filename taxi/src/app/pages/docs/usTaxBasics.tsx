@@ -139,7 +139,7 @@ export const usTaxBasics: DocTopic = {
             even if they lived with the custodial parent half the year or less, or the custodial parent can be claimed as someone else's
             dependent. They never count for the other parent, even one they lived with more than half the year (in the year their parents
             divorce or separate, if they lived with both before, the custodial parent is the one they lived with more nights after it), or for
-            anyone else, such as a grandparent, brother or sister they lived with.
+            anyone else, such as a grandparent, brother or sister they lived with, or a stepparent who doesn't file jointly with their parent.
           </p>
           <InApp>
             Personal info asks about a parent who lived with you half the year or less whether they are your father or mother, and whether you paid
@@ -147,7 +147,8 @@ export const usTaxBasics: DocTopic = {
             you, and the release's conditions; whether a dependant lived more than half the year with someone else who could count them as a
             qualifying child; and about your child, whether you released them to their other parent. When you paid for the care of your child
             under 13, or who can't care for themselves, it also asks whether the special rule for a child whose parents live apart applies, and
-            which parent is their custodial parent: if they lived with you less than all year and weren't released by you or to you, or if you can
+            which parent is their custodial parent (or that you're their stepparent, not filing jointly with their parent, which Taxi can't
+            prepare yet): if they lived with you less than all year and weren't released by you or to you, or if you can
             be claimed as a dependent. Of a grandchild, niece or nephew, brother or sister, or foster child who counts for that credit, it asks
             whether the special rule applies: if it does, Taxi can't prepare your return yet. Finish names Form 8332, or the decree's pages,
             to attach; for a decree or agreement made before 1985, nothing is attached, and Finish says to keep it with proof that you or your

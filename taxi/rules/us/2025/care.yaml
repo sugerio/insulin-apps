@@ -129,6 +129,9 @@ questions:
   # for, of your child under 13 at some time in {year} or who can't care for themselves, who meets the citizen test,
   # when they lived with you less than all of {year} and weren't released by you or to you (DEP.releasedAway,
   # DEP.releasedToYou), or you can be claimed as a dependent (DEP.careSpecialRule). No default: the return waits for it.
+  # Its fourth answer is a stepparent's who doesn't file jointly with the child's parent (filing separately or as a
+  # married head of household, or no longer married to them): "any other taxpayer" under §21(e)(5), refused
+  # (DEP.careOtherTaxpayer; Taxi Lead, SUG-6859).
   careSpecialRule:
     type: choice
     module: about
@@ -144,11 +147,13 @@ questions:
       during {year} and they had lived with both of them before, count only the nights after it; a parent who works at
       night is the custodial parent if, because of that work, the child lives more days, but not nights, with them). The custodial parent counts them even if they can't
       claim them as a dependent; the other parent never does, even if the child lived with them more than half the year.
-    options: [no, you, other]
+      Nor does a stepparent who doesn't file jointly with the child's parent.
+    options: [no, you, other, stepparent]
     optionLabels:
       no: "Doesn't apply: not all of its conditions are met"
       you: Applies, and you (or your spouse filing jointly) are their custodial parent
       other: Applies, and their other parent is their custodial parent
+      stepparent: Applies, and you're their stepparent, not filing jointly with their parent
   # The same rule for anyone else (IRC 21(e)(5): the custodial parent's qualifying individual, "and not ... of any other
   # taxpayer"; Taxi Lead, SUG-6859): asked, with care paid for, of a grandchild, niece or nephew, brother or sister, or
   # foster child who would count on Form 2441, line 2 (DEP.careOtherTaxpayer). Yes is refused (SCOPE.care). Not asked
@@ -279,7 +284,7 @@ lines:
   # release (it claims no one, so releases nothing): it is asked instead, as releasedToOther's yes means "you".
   DEP.careSpecialRule:
     each: dependant
-    label: The custodial parent's special rule for the care credit (1 makes them your qualifying person, -1 not)
+    label: The custodial parent's special rule for the care credit (1 makes them your qualifying person, -1 not, 2 refused as a stepparent's)
     formula: >-
       if(return.line.US.paidForCare == 0, 0, if(dependant.answer.relationship == "child",
       if(dependant.age <= 12 or (dependant.age == 13 and dependant.bornJanuary1 == 0) or dependant.answer.cantCareForSelf,
@@ -287,7 +292,8 @@ lines:
       and dependant.answer.monthsWithYou >= 13 - dependant.birthMonth)), 0,
       if(return.line.US.claimsDependants == 1 and line.DEP.releasedAway == 1, 1,
       if(return.line.US.claimsDependants == 1 and line.DEP.releasedToYou == 1, -1, if(line.DEP.citizenTest == 0, 0,
-      if(dependant.answer.careSpecialRule == "you", 1, if(dependant.answer.careSpecialRule == "other", -1, 0)))))), 0), 0))
+      if(dependant.answer.careSpecialRule == "you", 1, if(dependant.answer.careSpecialRule == "other", -1,
+      if(dependant.answer.careSpecialRule == "stepparent", 2, 0))))))), 0), 0))
     source: >-
       26 USC §21(e)(5); Reg. §1.21-1(b)(5); 2441 instructions, Qualifying Person(s), Special rule for children of
       divorced or separated parents or parents who live apart: "Even if you can't claim your child as a dependent, they
@@ -356,16 +362,19 @@ lines:
       qualifying child under 13 needs you to be able to claim dependants, and someone who can't care for themselves
       counts even when you could be claimed yourself (2441 instructions, Qualifying Person(s), 3c)
   # The custodial parent's rule for anyone else (IRC 21(e)(5); Taxi Lead, SUG-6859): 1 when it applies to a grandchild,
-  # niece or nephew, brother or sister, or foster child who would count on line 2 (so under 13 at some time in {year},
-  # or unable to care for themselves). SCOPE.care refuses it. Leaving them off line 2 is what the statute says, but
-  # changes amounts no figures work out yet (follow-up: exclusion). Your own child is DEP.careSpecialRule's.
+  # niece or nephew, brother or sister, or foster child, or to a stepchild of a stepparent not filing jointly with their
+  # parent (DEP.careSpecialRule 2), who would count on line 2 (so under 13 at some time in {year}, or unable to care for
+  # themselves). SCOPE.care refuses it. Leaving them off line 2 is what the statute says, but changes amounts no figures
+  # work out yet (follow-up: exclusion). A stepchild with you all year isn't asked careSpecialRule, as no child is on a
+  # return that can claim dependants: that stepparent still counts them.
   DEP.careOtherTaxpayer:
     each: dependant
     label: A qualifying person the custodial parent's special rule makes only their custodial parent's (1 for yes)
     formula: >-
-      if(return.line.US.paidForCare == 0, 0, if(dependant.answer.relationship == "foster"
-      or dependant.answer.relationship == "sibling" or dependant.answer.relationship == "descendant",
-      if(line.DEP.careQualifies == 0, 0, if(dependant.answer.careSpecialRuleApplies, 1, 0)), 0))
+      if(return.line.US.paidForCare == 0, 0, if(line.DEP.careQualifies == 0, 0,
+      if(dependant.answer.relationship == "child", if(line.DEP.careSpecialRule == 2, 1, 0),
+      if(dependant.answer.relationship == "foster" or dependant.answer.relationship == "sibling"
+      or dependant.answer.relationship == "descendant", if(dependant.answer.careSpecialRuleApplies, 1, 0), 0))))
     source: >-
       26 USC §21(e)(5): a child §152(e) applies to is the custodial parent's qualifying individual, "and not the
       qualifying individual of any other taxpayer"; Reg. §1.21-1(b)(5); 26 USC §152(e)(1) and (5); Reg. §1.152-4(c)
@@ -703,7 +712,7 @@ lines:
       + if(sum(dependants.DEP.careAccountOver) > 0,
       unsupported("The care a dependent care account paid for someone can't be more than their care: check it on their card on Personal info"), 0)
       + if(sum(dependants.DEP.careOtherTaxpayer) > 0,
-      unsupported("Someone you entered as your grandchild, niece or nephew, brother or sister, or foster child, whose parents live apart, counts for the credit for child care only for their custodial parent (the special rule for children of divorced or separated parents, Form 2441): Taxi doesn't work out the credit without them yet"), 0))
+      unsupported("Someone you entered as your grandchild, niece or nephew, brother or sister, or foster child, or as your stepchild while you don't file jointly with their parent, whose parents live apart, counts for the credit for child care only for their custodial parent (the special rule for children of divorced or separated parents, Form 2441): Taxi doesn't work out the credit without them yet"), 0))
     source: >-
       Instructions for Schedule H (2025), lines A to C: cash wages of $2,800 to one employee, or $1,000 in a calendar
       quarter; 2441 instructions, line 9b and Worksheet A. And care a dependent care account paid for someone, more than

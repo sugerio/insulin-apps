@@ -92,7 +92,7 @@ lines:
       + if(sum(dependants.DEP.careAccountOver) > 0,
       unsupported("The care a dependent care account paid for someone can't be more than their care: check it on their card on Personal info"), 0)
       + if(sum(dependants.DEP.careOtherTaxpayer) > 0,
-      unsupported("Someone you entered as your grandchild, niece or nephew, brother or sister, or foster child, whose parents live apart, counts for the credit for child care only for their custodial parent (the special rule for children of divorced or separated parents, Form 2441): Taxi doesn't work out the credit without them yet"), 0))
+      unsupported("Someone you entered as your grandchild, niece or nephew, brother or sister, or foster child, or as your stepchild while you don't file jointly with their parent, whose parents live apart, counts for the credit for child care only for their custodial parent (the special rule for children of divorced or separated parents, Form 2441): Taxi doesn't work out the credit without them yet"), 0))
     source: >-
       Instructions for Schedule H: cash wages to one employee at or over the year's threshold, or $1,000 in a calendar
       quarter; 2441 instructions, line 9b and Worksheet A. And care a dependent care account paid for someone, more than

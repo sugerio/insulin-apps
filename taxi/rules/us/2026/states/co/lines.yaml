@@ -64,9 +64,10 @@ lines:
     label: A Colorado return with self-employment income (1 for yes)
     formula: "if(line.CO.return == 0, 0, if(answer.hasSelfEmployment or (line.CO.joint == 1 and spouse.answer.hasSelfEmployment), 1, 0))"
 
-  # DR 0104, lines 1 to 12: Colorado taxable income.
+  # DR 0104, lines 1 to 12: Colorado taxable income. A result line (states.CO's result) has a plain label: the worksheet
+  # adds the form and the line (server/lib/forms.ts).
   CO104.1:
-    label: "DR 0104, line 1: federal taxable income, negative if it is"
+    label: Federal taxable income, negative if it is
     formula: "if(line.CO.return == 1, round(line.F1040.11a - line.F1040.14, 0), 0)"
     source: >-
       [B104] p. 8, line 1: Form 1040 line 15, "If your federal taxable income is a negative amount, enter the amount as
@@ -127,14 +128,14 @@ lines:
       min(spouse.answer.coBondInterest, spouse.line.US.ownExemptInterest), 0), 0)), 0), 0)
     source: "[B104] p. 10, line 9; [Guide] p. 6: interest on bonds of any state or its political subdivisions, except Colorado's"
   CO104.10:
-    label: "DR 0104, line 10: federal taxable income with the additions"
+    label: Federal taxable income with Colorado's additions
     formula: "line.CO104.1 + line.CO104.2 + line.CO104.3 + line.CO104.4 + line.CO104.5 + line.CO104.8 + line.CO104.9"
     source: "[B104] p. 10, line 10"
   CO104.11:
-    label: "DR 0104, line 11: subtractions (DR 0104AD, line 22)"
+    label: Colorado subtractions
     formula: "line.COAD.22"
   CO104.12:
-    label: "DR 0104, line 12: Colorado taxable income, negative if it is"
+    label: Colorado taxable income, negative if it is
     formula: "line.CO104.10 - line.CO104.11"
     source: "[B104] p. 10, line 12: line 10 less line 11"
 
@@ -226,7 +227,7 @@ lines:
       round(line.CO.tableMiddle * param.coRate, 0)))
     source: "[B104] p. 10, line 13, and pp. 34-35: the tax table up to $50,000, \"X .044\" over it; 0 when line 12 is 0 or less"
   CO104.13:
-    label: "DR 0104, line 13: tax"
+    label: Colorado tax
     formula: "if(line.CO.return == 1, line.CO.tax + line.COSCOPE.return, 0)"
   CO104.16:
     label: "DR 0104, line 16: tax with alternative minimum tax and recapture"
@@ -484,10 +485,10 @@ lines:
     formula: "if(line.CO.return == 1, round(answer.coEstimatedPayments + if(line.CO.joint == 1, spouse.answer.coEstimatedPayments, 0), 0), 0)"
     source: "[B104] p. 12, line 26: DR 0104EP payments for {year}"
   CO104.31:
-    label: "DR 0104, line 31: refundable credits (DR 0104CR, line 26)"
+    label: Colorado refundable credits
     formula: "line.COCR.26"
   CO104.33:
-    label: "DR 0104, line 33: total payments and credits"
+    label: Colorado payments and refundable credits
     formula: "line.CO104.24 + line.CO104.25 + line.CO104.26 + line.CO104.31"
   CO104.39:
     label: "DR 0104, line 39: total payments and credits, with the sales tax refund (none for {year})"
@@ -496,12 +497,12 @@ lines:
     label: "DR 0104, line 40: overpayment"
     formula: "max(0, line.CO104.39 - line.CO104.23)"
   CO104.42:
-    label: "DR 0104, line 42: refund"
+    label: Refund
     formula: "line.CO104.40"
   CO104.43:
     label: "DR 0104, line 43: net tax due"
     formula: "max(0, line.CO104.23 - line.CO104.39)"
   CO104.47:
-    label: "DR 0104, line 47: amount you owe"
+    label: Amount you owe
     formula: "line.CO104.43"
     source: "[B104] p. 15, lines 43 to 47: penalties and interest (lines 44 to 46) are 0; DOR bills them"

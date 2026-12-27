@@ -251,3 +251,171 @@ describe("what North Carolina's 2026 return refuses", () => {
     expect(unhandled(separateAlone("nc-single-wages-interest"))).toEqual([]);
   });
 });
+
+/**
+ * nc-separate-shared-limit made a married head of household (p1, unmarried under IRC 7703(b): lived apart from the spouse
+ * the last 6 months with their child of 4, and paid over half the cost of the home) and a spouse filing separately (p2),
+ * both North Carolina returns here: H's federal AGI $140,000 and M's $52,000, each with the mortgage interest (Form
+ * 1098) and real estate taxes given, and no medical expenses (tax check SUG-11041's probes).
+ */
+function headAndSeparate(head: { mortgage: number; realEstate: number }, separate: { mortgage: number; realEstate: number }): EngineInput {
+  const input = golden("nc-separate-shared-limit");
+  input.family = {
+    ...input.family,
+    dependants: [{ id: "d1", name: "Kit Ortiz", birthDate: "2022-06-06", answers: { releasedToOther: false, relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true } }],
+  };
+  input.answers.p1 = { ...input.answers.p1, livedApartLastSixMonths: true, paidHalfOfHome: true, itemRealEstateTax: String(head.realEstate) };
+  input.answers.p2 = { ...input.answers.p2, itemMedical: "0", itemRealEstateTax: String(separate.realEstate) };
+  input.slips = input.slips.filter((slip) => slip.type !== "F1098");
+  if (head.mortgage > 0) input.slips.push({ id: "p1-m1098-0", person: "p1", type: "F1098", issuer: "Pine Lender", boxes: { "1": String(head.mortgage), "2": "240000" } });
+  if (separate.mortgage > 0) input.slips.push({ id: "p2-m1098-0", person: "p2", type: "F1098", issuer: "Oak Lender", boxes: { "1": String(separate.mortgage), "2": "150000" } });
+  return input;
+}
+
+describe("a married head of household and a spouse filing separately, both North Carolina returns here", () => {
+  const PAIR_LIMIT =
+    "Married and not filing jointly, with one or both of you filing as head of household: whether you and your spouse share one $20,000 limit on the mortgage interest and real estate taxes you both paid (Form D-400 Schedule A, line 4), or each have your own, isn't settled, so Taxi doesn't work it out";
+
+  it("gives the spouse filing separately the larger deduction when the head of household itemizes nowhere, with their own $20,000", () => {
+    // Probe C: H's $5,000 of mortgage interest is under H's $19,125; M's $15,000 is over $12,750. They paid $20,000 together.
+    const input = headAndSeparate({ mortgage: 5000, realEstate: 0 }, { mortgage: 11000, realEstate: 4000 });
+    expect(["US.hoh", "D400.11", "D400.14", "D400.15"].map((id) => line(input, id, "p1"))).toEqual(["1", "19125", "120875", "4823"]);
+    expect(["US.separate", "NC.couple", "NC.standard", "NCA.4", "D400.11", "D400.14", "D400.15"].map((id) => line(input, id, "p2"))).toEqual(["1", "0", "12750", "20000", "15000", "37000", "1476"]);
+    expect(unhandled(input, "p1")).toEqual([]);
+    expect(unhandled(input, "p2")).toEqual([]);
+    expect(asked(input, "p2")).not.toContain("ncSpouseItemizes");
+    expect(asked(input, "p2")).not.toContain("ncJointAccountHome");
+  });
+
+  it("gives the spouse filing separately no standard deduction once the head of household itemizes, and the head of household theirs whatever the spouse does", () => {
+    // Probe D: H itemizes federally ($25,300 over $24,150) and on the D-400 ($20,000 over $19,125); M paid nothing.
+    const input = headAndSeparate({ mortgage: 16000, realEstate: 5000 }, { mortgage: 0, realEstate: 0 });
+    expect(["NC.itemizes", "D400.11", "D400.14", "D400.15"].map((id) => line(input, id, "p1"))).toEqual(["1", "20000", "120000", "4788"]);
+    expect(["NC.standard", "NC.itemizes", "D400.11", "D400.14", "D400.15"].map((id) => line(input, id, "p2"))).toEqual(["0", "1", "0", "52000", "2075"]);
+    expect(unhandled(input, "p1")).toEqual([]);
+    expect(unhandled(input, "p2")).toEqual([]);
+    // H on the standard deduction everywhere, M itemizing: H's $19,125 stays.
+    const spouseItemizes = headAndSeparate({ mortgage: 0, realEstate: 0 }, { mortgage: 11000, realEstate: 4000 });
+    expect(["NC.standard", "D400.11"].map((id) => line(spouseItemizes, id, "p1"))).toEqual(["19125", "19125"]);
+  });
+
+  it.each([
+    // $12,000 of mortgage interest and $5,000 of real estate taxes are under H's $19,125; with $5,000 more of state income
+    // tax, the federal Schedule A is over $24,150.
+    ["federally only", { mortgage: 12000, realEstate: 5000 }, { itemStateTax: "5000", withheld: "4300" }, ["1", "0"]],
+    // $20,000 on the D-400 is over $19,125; with no state income tax withheld, the federal Schedule A is under $24,150.
+    ["on the D-400 only", { mortgage: 15000, realEstate: 5000 }, { itemStateTax: "0", withheld: "0" }, ["0", "1"]],
+  ])("gives the spouse filing separately no standard deduction when the head of household itemizes %s", (_, head, change, itemizes) => {
+    const input = headAndSeparate(head, { mortgage: 0, realEstate: 0 });
+    input.answers.p1 = { ...input.answers.p1, itemStateTax: change.itemStateTax };
+    input.slips = input.slips.map((slip) => (slip.id === "p1-w2-0" ? { ...slip, boxes: { ...slip.boxes, "17": change.withheld } } : slip));
+    expect(["US.itemizes", "NC.itemizes"].map((id) => line(input, id, "p1"))).toEqual(itemizes);
+    expect(["NC.standard", "D400.11", "D400.15"].map((id) => line(input, id, "p2"))).toEqual(["0", "0", "2075"]);
+  });
+
+  it("doesn't take the spouse filing separately's own federal choice for the head of household's", () => {
+    // M's federal return itemizes (the couple's choice, itemizeTogether), H itemizes nowhere: M keeps $12,750, with H's
+    // North Carolina return here or, in Florida, with M answering that H doesn't itemize on a North Carolina return.
+    for (const province of ["NC", "FL"]) {
+      const input = headAndSeparate({ mortgage: 0, realEstate: 0 }, { mortgage: 0, realEstate: 0 });
+      input.people[0] = { ...input.people[0]!, province };
+      input.answers.p2 = { ...input.answers.p2, itemizeTogether: "itemize", ncSpouseItemizes: false };
+      expect(["US.itemizes", "NC.spouseHead", "NC.standard", "D400.11"].map((id) => line(input, id, "p2")), province).toEqual(["1", "1", "12750", "12750"]);
+    }
+  });
+
+  it("follows the head of household's choice when their return isn't a North Carolina one here, asking about their D-400", () => {
+    // H lives in Florida: no North Carolina return of theirs here. Probe D's figures: H itemizes federally.
+    const elsewhere = (head: { mortgage: number; realEstate: number }, ncSpouseItemizes: boolean) => {
+      const input = headAndSeparate(head, { mortgage: 0, realEstate: 0 });
+      input.people[0] = { ...input.people[0]!, province: "FL" };
+      input.answers.p2 = { ...input.answers.p2, ncSpouseItemizes };
+      return input;
+    };
+    const federal = elsewhere({ mortgage: 16000, realEstate: 5000 }, false);
+    expect(["NC.spouseHead", "NC.headPair", "NC.standard", "D400.11", "D400.15"].map((id) => line(federal, id, "p2"))).toEqual(["1", "0", "0", "0", "2075"]);
+    expect(asked(federal, "p2")).not.toContain("ncSpouseItemizes");
+    // H itemizes nowhere: M is asked about H's North Carolina return, a nonresident's say.
+    const neither = elsewhere({ mortgage: 0, realEstate: 0 }, false);
+    expect(asked(neither, "p2")).toContain("ncSpouseItemizes");
+    expect(["NC.standard", "D400.11", "D400.15"].map((id) => line(neither, id, "p2"))).toEqual(["12750", "12750", "1566"]);
+    expect(["NC.standard", "D400.11"].map((id) => line(elsewhere({ mortgage: 0, realEstate: 0 }, true), id, "p2"))).toEqual(["0", "0"]);
+  });
+
+  it.each([
+    ["both, as the head of household itemizes", { mortgage: 20000, realEstate: 5000 }, { mortgage: 10000, realEstate: 4000 }, ["p1", "p2"]],
+    ["the spouse filing separately's alone, as only they itemize", { mortgage: 6000, realEstate: 0 }, { mortgage: 12000, realEstate: 4000 }, ["p2"]],
+  ])("refuses the returns that itemize when both paid and together paid over the limit: %s", (_, head, separate, refused) => {
+    const input = headAndSeparate(head, separate);
+    for (const personId of ["p1", "p2"]) {
+      expect(line(input, "NC.itemizes", personId), personId).toBe(refused.includes(personId) ? "1" : "0");
+      if (refused.includes(personId)) {
+        expect(unhandled(input, personId), personId).toContain(PAIR_LIMIT);
+        expect(line(input, "D400.15", personId), personId).toBeNull();
+      } else expect(unhandled(input, personId), personId).toEqual([]);
+    }
+  });
+
+  it("measures what the two paid before the federal limit, not Schedule A line 3", () => {
+    // H paid $12,000 of mortgage interest; M $9,000 of real estate taxes, cut to $5,000 by the federal limit at $382,000
+    // of modified AGI, and $40,000 of medical expenses ($11,350 over 7.5% of AGI), so M itemizes. Lines 3 add up to
+    // $17,000, but the two paid $21,000.
+    const input = headAndSeparate({ mortgage: 12000, realEstate: 0 }, { mortgage: 0, realEstate: 9000 });
+    input.answers.p2 = { ...input.answers.p2, itemMedical: "40000" };
+    input.slips = input.slips.map((slip) => (slip.id === "p2-w2-0" ? { ...slip, boxes: { ...slip.boxes, "1": "380000", "16": "380000", "17": "0" } } : slip));
+    expect(["NCA.3", "NC.paid", "NC.itemizes"].map((id) => line(input, id, "p2"))).toEqual(["5000", "9000", "1"]);
+    expect(unhandled(input, "p2")).toContain(PAIR_LIMIT);
+  });
+
+  it("refuses the same when both file as head of household, each with a child", () => {
+    // Each spouse lived apart with a child of their own and paid over half the cost of their home. Either reading of the
+    // limit may apply to them too (SUG-11075).
+    const bothHeads = (head: { mortgage: number; realEstate: number }, other: { mortgage: number; realEstate: number }) => {
+      const input = headAndSeparate(head, other);
+      input.family.dependants = [
+        { ...input.family.dependants[0]!, claimedBy: "p1" },
+        { ...input.family.dependants[0]!, id: "d2", name: "Lou Ortiz", birthDate: "2020-03-03", claimedBy: "p2" },
+      ];
+      input.answers.p2 = { ...input.answers.p2, livedApartLastSixMonths: true, paidHalfOfHome: true };
+      return input;
+    };
+    // $21,000 and $14,000 paid: the one that itemizes is refused.
+    const over = bothHeads({ mortgage: 16000, realEstate: 5000 }, { mortgage: 10000, realEstate: 4000 });
+    for (const personId of ["p1", "p2"]) {
+      expect(["US.hoh", "NC.headPair", "NC.itemizes"].map((id) => line(over, id, personId)), personId).toEqual(["1", "1", personId === "p1" ? "1" : "0"]);
+    }
+    expect(unhandled(over, "p1")).toContain(PAIR_LIMIT);
+    expect(unhandled(over, "p2")).toEqual([]);
+    // p1 itemizes, and each has their own $20,000, when only p1 paid ($21,000 and $0) or the two paid $20,000 or less
+    // together ($19,500 and $400).
+    for (const [head, other] of [[{ mortgage: 16000, realEstate: 5000 }, { mortgage: 0, realEstate: 0 }], [{ mortgage: 19500, realEstate: 0 }, { mortgage: 400, realEstate: 0 }]] as const) {
+      const input = bothHeads(head, other);
+      expect(line(input, "NC.itemizes", "p1")).toBe("1");
+      for (const personId of ["p1", "p2"]) {
+        expect(["US.hoh", "NCA.4"].map((id) => line(input, id, personId)), personId).toEqual(["1", "20000"]);
+        expect(unhandled(input, personId), personId).toEqual([]);
+      }
+    }
+  });
+});
+
+describe("the $20,000 limit spouses filing separately share", () => {
+  it("is prorated by what each paid, not by Schedule A line 3, when the federal limit cuts the real estate taxes", () => {
+    // p1 paid $12,000 of mortgage interest; p2 $9,000 of real estate taxes, cut to $5,000 by the federal limit of a
+    // separate return at $382,000 of modified AGI. Line 3 together is $17,000, but the two paid $21,000: 12/21 and 9/21 of
+    // $20,000.
+    const input = golden("nc-separate-shared-limit");
+    input.answers.p1 = { ...input.answers.p1, itemRealEstateTax: "0" };
+    input.answers.p2 = { ...input.answers.p2, itemMedical: "0", itemRealEstateTax: "9000" };
+    input.slips = input.slips
+      .filter((slip) => slip.id !== "p2-m1098-0")
+      .map((slip) => (slip.id === "p1-m1098-0" ? { ...slip, boxes: { ...slip.boxes, "1": "12000" } } : slip.id === "p2-w2-0" ? { ...slip, boxes: { ...slip.boxes, "1": "380000", "16": "380000", "17": "0" } } : slip));
+    expect(["NCA.2", "NCA.3"].map((id) => line(input, id, "p2"))).toEqual(["5000", "5000"]);
+    expect(["NCA.3", "NCA.4", "NCA.5"].map((id) => line(input, id, "p1"))).toEqual(["12000", "11429", "11429"]);
+    expect(["NCA.4", "NCA.5"].map((id) => line(input, id, "p2"))).toEqual(["8571", "5000"]);
+    // So is the question about a joint account (R-NC5), asked of the person preparing, and a Yes refuses both returns.
+    expect(asked(input)).toContain("ncJointAccountHome");
+    const joint = { ...input, answers: { ...input.answers, p1: { ...input.answers.p1, ncJointAccountHome: true } } };
+    for (const personId of ["p1", "p2"]) expect(line(joint, "D400.15", personId), personId).toBeNull();
+  });
+});

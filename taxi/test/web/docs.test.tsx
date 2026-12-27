@@ -354,6 +354,17 @@ describe("the in-app Docs", () => {
     expect(page("tax-basics")).toContain("Finish names Form D-400 and its schedules, the web-fill versions you type into, by the North Carolina Department of Revenue.");
   });
 
+  // A married head of household and a spouse filing separately, both North Carolina returns here (tax check SUG-11041).
+  const NC_HEAD_PAIR =
+    "Filing separately from a spouse who files as head of household, you have no North Carolina standard deduction once they itemize, federally or in North Carolina. When both your North Carolina returns are in Taxi and one or both of you file as head of household, a return that itemizes isn't worked out if you both paid mortgage interest or real estate taxes, more than $20,000 together: whether you share the limit isn't settled.";
+
+  it("say in US tax basics and the public tax basics what North Carolina's return does with a married head of household and a spouse filing separately", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1 });
+    expect((screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ")).toContain(NC_HEAD_PAIR);
+    expect(readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ")).toContain(NC_HEAD_PAIR);
+  });
+
   it("give the glossary's yearly US amounts for each year Returns offers, not 2025's alone", async () => {
     await renderApp("/docs/glossary");
     await screen.findByRole("heading", { level: 1, name: "Glossary" });

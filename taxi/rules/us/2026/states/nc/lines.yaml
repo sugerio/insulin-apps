@@ -19,11 +19,23 @@ lines:
   NC.return:
     label: This person's North Carolina return, theirs alone or the joint one (1 for yes)
     formula: 'if(line.NC.files == 1 and (person.role == "self" or line.NC.joint == 0), 1, 0)'
-  # Married filing separately with the spouse's North Carolina return prepared here too: the two share the $20,000 limit
-  # of Schedule A line 4 and itemize together or not at all.
+  # Married filing separately with the spouse's North Carolina return prepared here too, also filing separately: the two
+  # share the $20,000 limit of Schedule A line 4 and itemize together or not at all.
   NC.couple:
-    label: Married filing separately, with your spouse's North Carolina return prepared here (1 for yes)
-    formula: "if(line.US.separate == 0, 0, if(family.partnerInYear, if(spouse.line.NC.files == 1, 1, 0), 0))"
+    label: Married filing separately, with your spouse's North Carolina return prepared here, filing separately too (1 for yes)
+    formula: "if(line.US.separate == 0, 0, if(family.partnerInYear, if(spouse.line.NC.files == 1 and spouse.line.US.separate == 1, 1, 0), 0))"
+  # Married filing separately with the spouse in this year as head of household (unmarried under IRC 7703(b)): no choice
+  # to itemize together, but no standard deduction once the spouse itemizes, federally or in North Carolina
+  # (NC.ineligible); the spouse's deduction doesn't depend on this return (tax check SUG-11041, 1(b)).
+  NC.spouseHead:
+    label: Married filing separately, with your spouse in this year filing as head of household (1 for yes)
+    formula: "if(line.US.separate == 0, 0, if(family.partnerInYear, if(spouse.line.US.hoh == 1, 1, 0), 0))"
+  # Married, both North Carolina returns here and one of them (or both) a head of household's: whether the two share the
+  # $20,000 limit is open in the sources (SUG-11075). Each has their own $20,000 here, which every reading gives unless
+  # both paid and they paid over $20,000 together: NCSCOPE.limit refuses that.
+  NC.headPair:
+    label: Married, with your spouse's North Carolina return prepared here and one of you filing as head of household (1 for yes)
+    formula: "if(line.NC.return == 0, 0, if(family.partnerInYear, if(line.US.joint == 0 and line.NC.couple == 0 and spouse.line.NC.files == 1, 1, 0), 0))"
   # The filing requirement (SUG-7128 §1): federal gross income more than the standard deduction for the filing status
   # ($0 married filing separately when the spouse itemizes). Taxi has no federal gross income line: federal total income
   # (Form 1040 line 9) stands in for it, which is never less than gross income but with a business, sales or a capital
@@ -122,14 +134,20 @@ lines:
   NCA.3:
     label: "Schedule A, line 3: add lines 1 and 2"
     formula: "line.NCA.1 + line.NCA.2"
-  # The $20,000 limit, the couple's: filing separately with both returns here and lines 3 together over it, prorated by
+  # What was paid: line 1, and the real estate taxes before the federal limit (federal Schedule A, line 5b), which can cut
+  # line 2 below what was paid (tax check SUG-11041, E1).
+  NC.paid:
+    label: Mortgage interest and real estate taxes paid
+    formula: "if(line.NC.return == 0, 0, line.NCA.1 + round(line.SA.5b, 0))"
+    source: "GS 105-153.5(a)(2)b: \"If the amount of the mortgage interest and real estate taxes paid by both spouses exceeds $20,000, these deductions must be prorated based on the percentage paid by each spouse\""
+  # The $20,000 limit, the couple's: filing separately with both returns here and what the two paid over it, prorated by
   # what each paid, the person preparing's share rounded and the spouse's the rest, so the two add up to $20,000.
   NCA.4:
     label: "Schedule A, line 4: limit on mortgage interest and real estate taxes"
     formula: >-
-      if(line.NC.return == 0, 0, if(line.NC.couple == 1, if(line.NCA.3 + spouse.line.NCA.3 > param.ncMortgageTaxLimit,
-      if(person.role == "self", round(param.ncMortgageTaxLimit * line.NCA.3 / (line.NCA.3 + spouse.line.NCA.3), 0),
-      param.ncMortgageTaxLimit - round(param.ncMortgageTaxLimit * spouse.line.NCA.3 / (line.NCA.3 + spouse.line.NCA.3), 0)),
+      if(line.NC.return == 0, 0, if(line.NC.couple == 1, if(line.NC.paid + spouse.line.NC.paid > param.ncMortgageTaxLimit,
+      if(person.role == "self", round(param.ncMortgageTaxLimit * line.NC.paid / (line.NC.paid + spouse.line.NC.paid), 0),
+      param.ncMortgageTaxLimit - round(param.ncMortgageTaxLimit * spouse.line.NC.paid / (line.NC.paid + spouse.line.NC.paid), 0)),
       param.ncMortgageTaxLimit), param.ncMortgageTaxLimit))
     source: >-
       GS 105-153.5(a)(2)b; D-401 (2025), p. 20, line 4: $20,000 for a married couple, on a joint return or on separate
@@ -166,12 +184,15 @@ lines:
   NC.ineligible:
     label: Married filing separately, with no North Carolina standard deduction as your spouse itemizes (1 for yes)
     # On separate returns both here, the federal returns itemize together or neither does (US.itemizes), and the two
-    # North Carolina returns too (NC.itemizes). A spouse with no North Carolina return here (not in this year, or living
-    # in another state) is asked about: federally (the federal question, or US.itemizes with the spouse in this year),
-    # then on a North Carolina return of their own, such as a nonresident's.
+    # North Carolina returns too (NC.itemizes). With the spouse in this year as head of household, theirs is the choice
+    # that counts: their federal one, then their D-400's, asked about when it isn't prepared here (NC.spouseHead). A
+    # spouse with no North Carolina return here (not in this year, or living in another state) is asked about:
+    # federally (the federal question, or US.itemizes with the spouse in this year), then on a North Carolina return of
+    # their own, such as a nonresident's.
     formula: >-
-      if(line.US.separate == 0, 0, if(family.partnerInYear, if(line.US.itemizes == 1, 1, if(line.NC.couple == 1, 0,
-      if(answer.ncSpouseItemizes, 1, 0))),
+      if(line.US.separate == 0, 0, if(family.partnerInYear, if(line.NC.spouseHead == 1,
+      if(spouse.line.US.itemizes == 1, 1, if(spouse.line.NC.files == 1, spouse.line.NC.headItemizes, if(answer.ncSpouseItemizes, 1, 0))),
+      if(line.US.itemizes == 1, 1, if(line.NC.couple == 1, 0, if(answer.ncSpouseItemizes, 1, 0)))),
       if(line.US.considerUnmarried == 0 and answer.spouseItemizes, 1, if(answer.ncSpouseItemizes, 1, 0))))
     source: >-
       GS 105-153.5(a)(1): no standard deduction for someone not eligible for the federal one, as a married person filing
@@ -191,12 +212,17 @@ lines:
   NC.standardTax:
     label: North Carolina tax (line 15) with the standard deduction
     formula: "if(line.D400.8 - line.D400.9 - line.D400.10b - line.NC.standard > 0, round((line.D400.8 - line.D400.9 - line.D400.10b - line.NC.standard) * param.ncRate, 0), 0)"
+  # A head of household's choice on their own (NC.itemizes, as their standard deduction is always $19,125), which the
+  # spouse filing separately reads (NC.ineligible).
+  NC.headItemizes:
+    label: As head of household, this North Carolina return claims N.C. itemized deductions (1 for yes)
+    formula: "if(line.NC.return == 0, 0, if(line.US.hoh == 1, if(line.NCA.10 > param.ncStandardHead, 1, 0), 0))"
   NC.itemizes:
     label: This North Carolina return claims N.C. itemized deductions (1 for yes)
     formula: >-
       if(line.NC.return == 0, 0, if(line.NC.couple == 1, if(line.NC.standard == 0, 1,
       if(line.NC.itemizedTax + spouse.line.NC.itemizedTax < line.NC.standardTax + spouse.line.NC.standardTax, 1, 0)),
-      if(line.NCA.10 > line.NC.standard, 1, 0)))
+      if(line.NC.spouseHead == 1 and line.NC.standard == 0, 1, if(line.NCA.10 > line.NC.standard, 1, 0))))
     source: "D-401 (2025), p. 14, line 11: the larger of the NC standard deduction and NC itemized deductions"
 
   # The child deduction (D-400 line 10; D-401 (2025), p. 13, Child Deduction Worksheet).

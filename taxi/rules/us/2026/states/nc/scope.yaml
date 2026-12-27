@@ -29,19 +29,24 @@ lines:
     source: "D-400TC (2025); D-401 (2025), pp. 22-23"
   # R-NC4 and R-NC5: the $20,000 limit of Schedule A line 4 that spouses filing separately share.
   NCSCOPE.limit:
-    label: The $20,000 limit spouses filing separately share, which Taxi can't divide (R-NC4, R-NC5)
+    label: The $20,000 limit spouses filing separately share, which Taxi can't divide, or may share with a head of household (R-NC4, R-NC5)
+    # Both returns here, one a head of household's (NC.headPair): whether they share the limit is open (SUG-11075), so a
+    # return that itemizes is refused when both paid and they paid over $20,000 together (tax check SUG-11041, 1(a)).
     # The spouse's return not prepared here (or not a North Carolina one): refused once this return itemizes, worked out
-    # with the whole $20,000, and has mortgage interest or real estate taxes. Both here, with lines 3 together over the
-    # limit: what was paid from a joint account is divided by income, which Taxi doesn't do (asked of the person
-    # preparing, for both of you).
+    # with the whole $20,000, and has mortgage interest or real estate taxes. Both here, filing separately, with what
+    # they paid together over the limit: what was paid from a joint account is divided by income, which Taxi doesn't do
+    # (asked of the person preparing, for both of you).
     formula: >-
+      if(line.NC.headPair == 1,
+      if(line.NC.itemizes == 1 and line.NC.paid > 0 and spouse.line.NC.paid > 0 and line.NC.paid + spouse.line.NC.paid > param.ncMortgageTaxLimit,
+      unsupported("Married and not filing jointly, with one or both of you filing as head of household: whether you and your spouse share one $20,000 limit on the mortgage interest and real estate taxes you both paid (Form D-400 Schedule A, line 4), or each have your own, isn't settled, so Taxi doesn't work it out"), 0),
       if(line.US.separate == 0, 0, if(line.NC.couple == 0,
       if(line.NC.itemizes == 1 and line.NCA.3 > 0,
       unsupported("Filing separately, you and your spouse share one $20,000 limit on mortgage interest and real estate taxes (Form D-400 Schedule A, line 4); with your spouse's return not prepared here, Taxi can't divide it"), 0),
-      if(line.NCA.3 + spouse.line.NCA.3 > param.ncMortgageTaxLimit,
+      if(line.NC.paid + spouse.line.NC.paid > param.ncMortgageTaxLimit,
       if(if(person.role == "self", answer.ncJointAccountHome, spouse.answer.ncJointAccountHome),
-      unsupported("Filing separately, mortgage interest and real estate taxes paid from a joint account are divided by each spouse's income (Form D-400 Schedule A, line 4), which Taxi doesn't work out"), 0), 0)))
-    source: "GS 105-153.5(a)(2)b; D-401 (2025), p. 20, line 4 (the rule doesn't say which income)"
+      unsupported("Filing separately, mortgage interest and real estate taxes paid from a joint account are divided by each spouse's income (Form D-400 Schedule A, line 4), which Taxi doesn't work out"), 0), 0))))
+    source: "GS 105-153.5(a)(2)b; D-401 (2025), p. 20, line 4 (the rule doesn't say which income, nor whether it reaches a married head of household)"
   # R-NC6: what the person says can't be more than the forms show. A refusal, not a silent cap: a benefit reported on a
   # W-2 would be hidden (SUG-7128 §8, Codex's point).
   NCSCOPE.retirement:

@@ -1482,8 +1482,12 @@ export const usTaxBasics: DocTopic = {
             the 3.99% tax on your federal adjusted gross income after North Carolina's additions and deductions (taxable social security, U.S.
             bond interest, Bailey retirement benefits and uniformed services retired pay are deducted), the child deduction, and the larger of
             the North Carolina standard deduction and North Carolina itemized deductions. A couple filing separately itemizes on both returns
-            or on neither, and when both returns are in Taxi it takes whichever costs less together and divides the $20,000 limit by what each
-            of you paid. It doesn't prepare a part-year or nonresident return (Schedule PN), North Carolina tax credits (Form D-400TC,
+            or on neither, and when both returns are in Taxi it takes whichever costs less together and divides the $20,000 limit by what
+            each of you paid. Filing separately from a spouse who files as head of household, you have no North Carolina standard deduction
+            once they itemize, federally or in North Carolina. When both your North Carolina returns are in Taxi and one or both of you file
+            as head of household, a return that itemizes isn't worked out if you both paid mortgage interest or real estate taxes, more than
+            $20,000 together: whether you share the limit isn't settled. It doesn't prepare a part-year or nonresident return
+            (Schedule PN), North Carolina tax credits (Form D-400TC,
             including the credit for tax paid to another state), other additions or deductions of Schedule S, or the interest on underpaid
             estimated tax (Form D-422), which Finish names when it may apply; and it doesn't ask about the voluntary contributions on lines 30
             to 32. Taxi doesn't fill in the Department's forms, as its rules require its approval before tax software uses them. Until the

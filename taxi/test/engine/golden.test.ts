@@ -212,6 +212,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // us-2026's ca-hsa-medical-*.json.
     // The 1099-B sales of someone living outside the United States (the audit's foreign-G6, SUG-9846): non-zero in
     // us-2026's abroad-1099b-gain-refused.json.
+    // The amount paid with an extension request, Schedule 3 line 10 (SUG-8973): non-zero in us-2026's
+    // extension-payment-*.json; 2025's printed row of it is checked in test/server/us.test.ts.
     lines: only(
       "F8960.9b",
       "F8960.9d",
@@ -241,6 +243,7 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "DEP.nyCareAtin",
       "CAL.careNightSchool",
       "US.ownAbroadSales",
+      "S3.10",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are us-2026's",
   },

@@ -391,6 +391,9 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   investment income tax on interest, dividends and gains (less, if you itemize, the share of your state and local
   income tax that line 8 of Form 8960 is of your AGI, on line 9b), and a credit for excess social security tax withheld
   by two or more employers.
+- Payments: federal income tax withheld, estimated tax (Form 1040, line 26) and what you paid with an extension request
+  (Form 4868 or Form 2350, or to get the automatic extension: Schedule 3, line 10, on Form 1040, line 31), asked once for
+  each return, so a joint return asks it once for both of you.
 
 These come in later versions: allocated tips (box 8 of the W-2) and unreported tips (Form 4137), the W-2's box 12 codes
 A, B, H, K, M, N, Q, R, T, Z and II, its Statutory employee box (box 13) and railroad retirement (RRTA) in box 14 (14a

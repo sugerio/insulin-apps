@@ -51,6 +51,17 @@ describe("printing New York's 2026 forms", () => {
     expect(overlapsOf(page2)).toEqual([]);
   });
 
+  it("marks Form IT-196's answer to \"over $209,850?\" in its own box: the 2026 form has No first, then Yes", async () => {
+    // IT-196 (2026), page 3: the box beside "If No" from y 416 to 426, beside "If Yes" from y 392 to 402, both from x 57,
+    // 10 wide. ny-nyc-high-income-itemized's line 19 is over $209,850, ny-itemized-gifts-floor's isn't.
+    const yes = { x: 55, y: 390, width: 14, height: 14 };
+    const no = { x: 55, y: 414, width: 14, height: 14 };
+    const high = (await printed(golden("ny-nyc-high-income-itemized"), "IT196"))[2]!;
+    expect([inside(high, yes), inside(high, no)]).toEqual([["X"], []]);
+    const under = (await printed(golden("ny-itemized-gifts-floor"), "IT196"))[2]!;
+    expect([inside(under, yes), inside(under, no)]).toEqual([[], ["X"]]);
+  });
+
   it("writes Form IT-225's code 145 in line 10a's comb, beside the S printed before it, and Form IT-2's code W in box 12a's", async () => {
     const it225 = await printed(golden("ny-tips-server"), "IT225");
     expect(inside(it225[1]!, { x: 78, y: 645, width: 36, height: 12 }).join("")).toBe("145");

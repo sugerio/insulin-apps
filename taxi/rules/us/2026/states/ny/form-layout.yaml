@@ -64,8 +64,8 @@ formLayout:
       names: [ 1, 38, 662.8, 392 ]
     ticks:
       incomeTaxes: [ 1, 81, 501 ]
-      overLimitNo: [ 3, 61.6, 397.4 ]
-      overLimitYes: [ 3, 61.6, 421.4 ]
+      overLimitNo: [ 3, 61.6, 421.4 ]
+      overLimitYes: [ 3, 61.6, 397.4 ]
   IT2:
     sha256: c6a11129dadd7ddc4eb03d74a126005187e996335698883b2cc3b9c628474665
     pages: 2

@@ -123,9 +123,10 @@ describe("Form IT-196 (2026)", () => {
 
 describe("Form IT-213 (2026)", () => {
   it("prints lines 1 to 9 in the 2026 form's own fields, and each child's name in Part 2", () => {
-    // ny-escc-children-born-january-1: one child under 4 and two at least 4, $1,000 and $500 each (IT213.4 $1,000).
+    // ny-escc-children-born-january-1: one child under 4 and two at least 4, $1,000 and $500 each (IT213.4 $1,000). Its
+    // line 6 is under the $75,000 of line 7, which says "If yes, enter 0": line 7 is written as 0.
     const it213 = form(golden("ny-escc-children-born-january-1"), "IT213")!;
-    expect(amounts(it213)).toEqual({ "2": "1000", "4": "1000", "5": "2000", "6": "60000", "9": "2000" });
+    expect(amounts(it213)).toEqual({ "2": "1000", "4": "1000", "5": "2000", "6": "60000", "7": "0", "9": "2000" });
     expect(Object.entries(marks(it213)).filter(([key]) => key === "1" || key === "3")).toEqual([
       ["1", "1"],
       ["3", "2"],
@@ -253,10 +254,22 @@ describe("Form IT-216 (2026)", () => {
   });
 
   it("leaves the New York City lines blank for a filer who doesn't qualify for the city's credit (SUG-7051)", () => {
+    const cityLines = (filled: FilledForm) => Object.keys(amounts(filled)).filter((key) => /^(1[7-9]|2[0-7])$/.test(key));
     // ny-care-credit-2026-joint: outside New York City.
     const it216 = form(golden("ny-care-credit-2026-joint"), "IT216")!;
-    expect(Object.keys(amounts(it216)).filter((key) => /^(1[7-9]|2[0-7])$/.test(key))).toEqual([]);
+    expect(cityLines(it216)).toEqual([]);
     expect(amounts(it216)["16"]).toBe("1750");
+    // ny-nyc-hoh-care, a resident of the city, with wages of $40,000: a federal AGI over $30,000.
+    const over = golden("ny-nyc-hoh-care");
+    for (const box of ["1", "5", "16", "18"]) over.slips[0]!.boxes[box] = "40000";
+    expect(new Evaluation(rules, over).line("p1", "IT201.19").value?.toString()).toBe("40000");
+    const overForm = form(over, "IT216")!;
+    expect([cityLines(overForm), amounts(overForm)["16"] !== undefined]).toEqual([[], true]);
+    // And with its only qualifying individual 4 at the end of the year, not under 4.
+    const older = golden("ny-nyc-hoh-care");
+    older.family.dependants[0]!.birthDate = "2022-02-02";
+    const olderForm = form(older, "IT216")!;
+    expect([cityLines(olderForm), amounts(olderForm)["16"] !== undefined]).toEqual([[], true]);
   });
 
   it("marks line A only for a separate return that meets the special conditions (O20): not a married head of household's", () => {
@@ -305,6 +318,27 @@ describe("Form IT-272 (2026)", () => {
     const it272 = form(golden("ny-tuition-separate-both-here"), "IT272")!;
     expect(marks(it272)).toMatchObject({ names: "Ari Lund", spouseNames: "Bea Lund", spouse2FirstName: "Bea", spouse2Spouse: "X" });
     expect(amounts(it272)).toMatchObject({ "3": "12000", youI: "4000", spouse2I: "8000" });
+  });
+
+  it("puts your spouse in the first row when you aren't a student, and a dependent in the row after your spouse's", () => {
+    // ny-tuition-hoh-nra-spouse: Kenji paid $6,000 for his spouse Mia's courses and has none of his own; Emi, a student
+    // he claims, has $8,000 of tuition: Mia in row 1, Emi in row 2.
+    const input = golden("ny-tuition-hoh-nra-spouse");
+    const sam = golden("ny-student-tuition").family.dependants[0]!;
+    const emi = input.family.dependants[0]!;
+    Object.assign(emi, { birthDate: sam.birthDate, answers: { ...emi.answers, ...sam.answers } });
+    const it272 = form(input, "IT272")!;
+    expect(marks(it272)).toMatchObject({ spouse1Spouse: "X", "firstName@2": "Emi", "dependent@2": "X" });
+    expect(amounts(it272)).toMatchObject({ spouse1H: "6000", "expenses@2": "8000", "lesser@2": "8000" });
+    expect([marks(it272)["firstName@1"], marks(it272)["dependent@1"], amounts(it272)["expenses@1"]]).toEqual([undefined, undefined, undefined]);
+    // ny-tuition-separate-both-here with a dependent student: Ari in row 1, Bea in row 2, the dependent in row 3.
+    const three = golden("ny-tuition-separate-both-here");
+    three.family.dependants = [{ ...sam, id: "d1", name: "Kai Lund" }];
+    Object.assign(three.answers.p1!, { livedApartLastSixMonths: false, qualifiedOvertime: "0" });
+    const rows = form(three, "IT272")!;
+    expect(marks(rows)).toMatchObject({ youTaxpayer: "X", spouse2Spouse: "X", "firstName@3": "Kai", "dependent@3": "X" });
+    expect(amounts(rows)).toMatchObject({ youI: "4000", spouse2I: "8000", "lesser@3": "8000" });
+    expect([1, 2].map((row) => marks(rows)[`firstName@${row}`])).toEqual([undefined, undefined]);
   });
 
   it("puts a fourth student on the statement, and line 3 is the total of line I", () => {

@@ -88,14 +88,15 @@ forms:
     fields:
       names: { text: returnNames }
       # Lines 1 and 3 are numbers of children, in small boxes with no cents; the others are amounts, their ".00"
-      # preprinted (IT-213 (2026): line 4 multiplies line 3 by 500, IT213.4).
+      # preprinted (IT-213 (2026): line 4 multiplies line 3 by 500, IT213.4). Line 7 under the filing status's amount:
+      # "If yes, enter 0".
       "1": { count: line.IT213.1 }
       "2": line.IT213.2
       "3": { count: line.IT213.3 }
       "4": line.IT213.4
       "5": line.IT213.5
       "6": line.IT213.6
-      "7": line.IT213.7
+      "7": { value: line.IT213.7, zero: true }
       "8": line.IT213.8
       "9": line.IT213.9
     # Part 2: each qualifying child's first and last name, the six the form has rows for in the year's order (the SSN or

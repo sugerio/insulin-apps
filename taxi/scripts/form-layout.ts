@@ -709,8 +709,9 @@ const IRS_PLACES_IN: Record<string, Record<string, Record<string, IrsPlace>>> = 
     IT196: {
       names: { field: "Name", label: "Name" },
       incomeTaxes: { field: "Line5ab#1", label: "Line5ab" },
-      overLimitYes: { field: "Line40box#1", label: "Line40box" },
-      overLimitNo: { field: "Line40box#2", label: "Line40box" },
+      // The box above line 40 lists No first, then Yes (2025's had Yes first).
+      overLimitNo: { field: "Line40box#1", label: "Line40box" },
+      overLimitYes: { field: "Line40box#2", label: "Line40box" },
     },
     // Form IT-2: box 8 is box 8a, and each record's box 12a, with its code beside it (a comb of two cells written as text).
     IT2: {

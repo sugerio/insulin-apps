@@ -1,7 +1,7 @@
 import "./setup.ts";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { DOC_TOPICS } from "../../src/app/pages/docs/topics.ts";
 import { OTHER, OWNER, VIEWER } from "../support/server.ts";
@@ -44,6 +44,29 @@ describe("the in-app Docs", () => {
     const notice = (await screen.findByText("General information, not advice")).closest<HTMLElement>("[role=status]")!;
     expect(notice.textContent).toMatch(names);
     if (notNamed) expect(notice.textContent).not.toMatch(notNamed);
+  });
+
+  it("say Sharing is under Settings, and that Insulin Apps' settings pages appear there only once Taxi offers them, in the app and in the public docs", async () => {
+    await renderApp("/docs/settings");
+    await screen.findByRole("heading", { level: 1, name: "Settings" });
+    const settings = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(settings).toMatch(/Settings is at the foot of the navigation, after Docs\. Select it to open its first page, Sharing/);
+    expect(settings).toMatch(/Settings isn't a page of its own/);
+    expect(settings).toMatch(/Taxi doesn't offer them yet\. When it does, each appears under Settings after Sharing, for you alone/);
+    expect(settings).toMatch(/Taxi has no People page/);
+    cleanup();
+
+    await renderApp("/docs/sharing");
+    await screen.findByRole("heading", { level: 1, name: "Sharing and access" });
+    const sharing = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(sharing).toMatch(/Select Settings in the navigation: it opens Sharing/);
+    expect(sharing).toMatch(/on the Sharing page under Settings/);
+    expect(sharing).not.toMatch(/Taxi has no Settings/);
+
+    const page = (name: string) => readFileSync(resolve(import.meta.dirname, `../../docs/public/${name}.md`), "utf8").replace(/\s+/g, " ");
+    expect(page("roles-and-access")).toMatch(/1\. Select \*\*Settings\*\* in Taxi's navigation: it opens \*\*Sharing\*\*/);
+    expect(page("roles-and-access")).not.toMatch(/Taxi has no settings pages on Insulin Apps/);
+    expect(page("overview")).toMatch(/Taxi's navigation has \*\*Returns\*\* and \*\*Profile\*\*, then \*\*Docs\*\* and \*\*Settings\*\*\. Settings opens \*\*Sharing\*\*/);
   });
 
   it("describe a US year's personal info, not only a Canadian one's", async () => {

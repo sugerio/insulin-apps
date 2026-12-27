@@ -10,7 +10,8 @@ import { ORIGIN, OWNER, identityHeaders, startServer, type Identity, type TestBi
 
 // Renders the whole app (router, auth, shell) at a path, with the browser's fetch answered by the real server and a
 // fresh database in this process: what the page sends is what the API receives, with no mocked answers. Rendered as
-// someone a profile is shared with, the app has that profile open.
+// someone a profile is shared with, the app has that profile open. `platform` answers `/__insulin/me` as the Insulin
+// Apps gateway would on the app's host (the account and its links); without it the server answers, as in the console.
 
 let server: TestServer | undefined;
 afterEach(() => {
@@ -22,7 +23,14 @@ afterEach(() => {
 
 export async function renderApp(
   path: string,
-  options: { as?: Identity; seed?: (server: TestServer) => Promise<void>; server?: AppOptions; env?: Omit<TestBindings, "DB">; profile?: string | null } = {},
+  options: {
+    as?: Identity;
+    seed?: (server: TestServer) => Promise<void>;
+    server?: AppOptions;
+    env?: Omit<TestBindings, "DB">;
+    profile?: string | null;
+    platform?: Record<string, unknown>;
+  } = {},
 ) {
   server = await startServer({ enforceSameOrigin: false, ...options.server }, options.env);
   await options.seed?.(server);
@@ -39,6 +47,9 @@ export async function renderApp(
   openForTests(pageOpened);
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init: RequestInit = {}) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, ORIGIN);
+    if (options.platform && url.pathname === "/__insulin/me") {
+      return new Response(JSON.stringify(options.platform), { headers: { "Content-Type": "application/json" } });
+    }
     const headers = new Headers(init.headers);
     for (const [name, value] of Object.entries(identityHeaders(as))) headers.set(name, value);
     // A file from jsdom is jsdom's own Blob, which Node's Request can't read: pass its bytes.

@@ -85,6 +85,8 @@
 "itemCashGifts":"0",
 "itemNoncashGifts":"0",
 "mortgageQualifies":"yes",
+"mortgageSharedBorrower":"no",
+"mortgageOverValue":"no",
 "nySpouseNyReturn":"standard"
 }
 },

@@ -384,7 +384,11 @@ export const usTaxBasics: DocTopic = {
               sets, it is earned income on line 1h instead of a pension on lines 5a and 5b. Income asks about it, a California resident too
               (FTB 3514 counts it as earned income as well), and Taxi doesn't work out line 1h yet, so a Yes is said on the return. A Form
               RRB-1099-R from the Railroad Retirement Board isn't a Form 1099-R: it shows no distribution code, and its taxable part is figured
-              with the Simplified Method or the General Rule. Taxi doesn't take it yet: answer Yes to Other income, and the return says so.
+              with the Simplified Method or the General Rule. Taxi doesn't take it yet: answer Yes to Other income, and the return says so. A
+              qualified charitable distribution, paid by an IRA's trustee directly to a charity once its owner is 70½ or older, isn't taxable
+              (line 4b leaves it out, and box 2 of line 4c is checked), and the 1099-R doesn't show it: Income asks someone who is 70½ or older by
+              December 31 and has a taxed IRA distribution, each spouse about their own, and Taxi doesn't work it out yet, so a Yes is said on
+              the return.
             </li>
             <li>
               <b>Form SSA-1099:</b> social security benefits. Up to 85% of them can be taxable. Benefits repaid in the year that are more than
@@ -394,7 +398,10 @@ export const usTaxBasics: DocTopic = {
               entered as a Form SSA-1099: Taxi doesn't take it yet, so answer Yes to Other income, and the return says so.
             </li>
             <li>
-              <b>Form 1098:</b> the interest you paid on a mortgage.
+              <b>Form 1098:</b> the interest you paid on a mortgage. Itemizing, Deductions asks two things the form doesn't show: whether
+              someone else (not a spouse you file jointly with) was also liable for the loan and paid interest on it, as then each of you deducts
+              only your own share (Schedule A instructions, line 8a), and whether the mortgages on a home add up to more than its fair market
+              value, as Pub. 936 then figures the deduction. Taxi doesn't work out either yet: a Yes is said on the return.
             </li>
             <li>
               <b>Form 1099-NEC:</b> pay from a business for work as a contractor, sent when it paid you $600 or more. Fees you received
@@ -799,7 +806,9 @@ export const usTaxBasics: DocTopic = {
             you get no credit, and the benefits are excluded only up to your spouse's earned income (pay in their U.S. gross income: a
             nonresident alien's pay for work outside the United States counts as 0) and $2,500. For a married head of household, Taxi doesn't
             prepare a New York return then with care or benefits: New York's instructions let a head of household claim its credit, and which rule New York applies to a
-            married head of household isn't settled. With either,
+            married head of household isn't settled. A spouse who was a full-time student or couldn't care for themselves counts there as
+            earning at least $250 or $500 a month (Form 2441, line 19), which Taxi doesn't work out yet: where that could raise what is
+            excluded, Credits asks, and a Yes is said on the return. With either,
             Taxi asks on each person's card how much of their care the account paid or reimbursed. With one person in care it offers the
             smaller of their care and your benefits for 2025. It can't be more than their care, and Taxi warns you when the answers don't
             add up to the benefits. Form 2441's line 2 shows each person's care less their share of the excluded benefits, so the column
@@ -909,6 +918,26 @@ export const usTaxBasics: DocTopic = {
             instead. Taxi used to leave these expenses out of California's itemized deductions: if you printed a 2025 California return and
             took money out of an HSA for medical expenses, print it again, as lines 18 and 19 of Form 540 and the refund or amount owed can
             change.
+          </InApp>
+          <p>
+            Schedule CA also takes in items the federal return treats differently: itemized deductions California still allows (job expenses
+            your employer didn't pay back, tax preparation fees and investment expenses over 2% of federal AGI, a casualty, theft or disaster
+            loss of personal property, one in a declared disaster included, and interest on a loan from your utility for energy-efficient
+            equipment); moving expenses for a new job (form FTB 3913) and alimony paid or received under an agreement made after 2018 and by
+            the end of 2025; dividends paid from U.S. obligations by a fund with at least half its assets in U.S., California or U.S. territory obligations,
+            and interest on U.S. obligations not in box 3 of a 1099-INT, which California doesn't tax; wage and business items it taxes
+            differently, such as IHSS supplementary payments, sick pay under FICA or the Railroad Retirement Act, a California qualified stock
+            option and student loan payments your employer made, and income a tax treaty excludes from the federal return; and a California
+            basis or carryover different from the federal one, such as an IRA's basis from contributions California didn't let you deduct (some
+            made before 1987, for example), or a California capital loss carryover.
+          </p>
+          <InApp>
+            On a 2026 California return, Income and Deductions ask about these with a yes or no, each only where it can change the return, and
+            the person preparing a joint return answers for both of you. Deductions asks about the itemized deductions whenever California
+            taxable income is above 0, whether the return itemizes or not, and Income asks about U.S. obligations with a 1099-DIV's box 1a or a
+            1099-INT's box 1. Moving expenses or alimony, the wage, business and treaty items, and a different basis or carryover are asked on
+            every California return. A yes isn't worked out yet: the California return says so instead of giving a wrong amount, and doesn't
+            print. A 2025 return doesn't ask.
           </InApp>
           <p>
             Form 540 uses the filing status of your federal return, unless you are a registered domestic partner. A head of household must attach
@@ -1162,7 +1191,13 @@ export const usTaxBasics: DocTopic = {
             out, the panel brings nothing over and says why. A spouse who isn't a U.S. citizen or resident
             lets you file as head of household with a qualifying person; the net investment income tax then starts at married filing separately's
             $125,000 of modified AGI, not $200,000 (Form 8960 instructions, line 14). Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian funds,
-            self-employment abroad and income from a third country aren't worked out: the return says so.
+            self-employment abroad and income from a third country aren't worked out: the return says so. Wages are from where the work is
+            done, so a Canadian employer's wages for days you worked in the United States are U.S. income, which Form 1116 and Form 2555 count
+            apart from your foreign wages: where your Canadian wages go on either form, Income asks whether part of yours were, each spouse
+            about their own, and Taxi doesn't split them yet, so a Yes is said on the return. Living outside the United States, a sale's gain
+            is foreign income on Form 1116 if you sold while your tax home was outside the United States and paid foreign tax of at least
+            10% of it, a loss can be too, and Taxi doesn't take Canada's tax on gains: sales on a 1099-B aren't worked out yet for someone
+            living outside the United States, and the return says so.
           </InApp>
           <InApp>
             pay you received as an employee of the U.S. Government (a federal agency, an embassy or consulate, the armed forces, or a military

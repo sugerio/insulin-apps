@@ -65,7 +65,10 @@ aren't out yet, nor are all of the IRS's, California's and New York's 2026 forms
 yet: a 2026 return is worked out, but Finish names its forms as not out yet and the download is the worksheet alone
 until they are; once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by hand, as for
 2025. California's 2026 AGI limitation amounts aren't published yet either, so a California return they could change
-(a federal AGI over 2025's amounts, $252,203 filing single) isn't worked out until they are. Don't file until every form
+(a federal AGI over 2025's amounts, $252,203 filing single) isn't worked out until they are. A 2026 California return
+also asks with a yes or no about the Schedule CA (540) items Taxi doesn't work out (California-only itemized
+deductions, moving expenses and alimony, U.S. obligations, wage, business and treaty items California taxes differently, a
+different basis or carryover), each only where it can change the return, and a yes isn't worked out. Don't file until every form
 is out. See
 [2026 Canadian returns](/docs/taxi/tax-basics#2026-canadian-returns) for Quebec's changes for 2026, and
 [2026 US returns](/docs/taxi/tax-basics#2026-us-returns) for the federal ones.
@@ -259,7 +262,9 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   benefits used in the grace period with no box 10 on either W-2 and partly taxed aren't worked out: Taxi says so.
   Married and filing separately, or married as head of household, without living apart from your spouse all of the last
   6 months of the year, there is no credit, and the benefits are excluded only up to your spouse's earned income (pay in
-  their U.S. gross income) and $2,500; Taxi then doesn't prepare a New York return with care or benefits for a married
+  their U.S. gross income) and $2,500 (a spouse who was a full-time student or couldn't care for themselves counts as
+  earning at least $250 or $500 a month there, which Taxi doesn't work out yet: Credits asks where that could raise
+  what is excluded, and a Yes is said on the return); Taxi then doesn't prepare a New York return with care or benefits for a married
   head of household, as New York's instructions let a head of household claim its credit and which rule applies isn't
   settled.
   A child is 13 from their 13th birthday, so one born on January 1 thirteen years before the year is 13 all of it and
@@ -372,7 +377,13 @@ frozen deposits (named in the interest help, not taken), notary public fees in a
 nontaxable Medicaid waiver payments in W-2 wages or a business's income (Schedule 1, line 8s), wages earned as an
 inmate in a penal institution (Schedule 1, line 8u), a plan's disability pension (Form 1099-R, code 3) received before
 the employer's minimum retirement age (earned income on line 1h), Forms RRB-1099 and RRB-1099-R from the Railroad
-Retirement Board, another tax you owe on Schedule 2 (asked on Credits), a business loss, a
+Retirement Board, another tax you owe on Schedule 2 (asked on Credits), a qualified charitable distribution from an IRA
+(asked of someone 70½ or older with a taxed IRA distribution), mortgage interest on a loan someone else (not a spouse
+you file jointly with) was also liable for and paid, or on mortgages over the home's fair market value (both asked
+with a Form 1098), a spouse who was a full-time student or disabled on Form 2441's line 19 when you file separately
+with dependent care benefits (asked on Credits), a Canadian employer's wages for days worked in the United States
+(asked where Form 1116 or Form 2555 takes the Canadian wages), sales on a 1099-B of someone living outside the United
+States, a business loss, a
 household employee (Schedule H), other income (unemployment,
 rent, alimony and the like: asked on Income), sales that need Form 8949 (among them a 1099-B with box 2's Ordinary,
 box 3's Collectibles or QOF, or box 7 checked, and shares from an employer plan or a sale on a 1099-B that needs a
@@ -1032,3 +1043,8 @@ and open it, and your tax profile is yours, by the address you signed in with. N
 see it. Share it with your spouse or a tax professional as Admin, Editor or Viewer, and open the profiles shared with
 you; see [Sharing and access](/docs/taxi/roles-and-access). AI agents and API clients can't connect to Taxi yet; its API
 is described in [Taxi API](/docs/taxi/api).
+
+Taxi's navigation has **Returns** and **Profile**, then **Docs** and **Settings**. Settings opens **Sharing**, the
+first of its pages, which a second column lists; it isn't a page of its own. Insulin Apps' own settings pages
+(Integrations, API access and Connect AI) appear there, after Sharing, only once Taxi offers them; a personal app has no
+People page.

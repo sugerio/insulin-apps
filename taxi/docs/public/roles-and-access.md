@@ -14,15 +14,16 @@ Taxi knows you by the e-mail address you sign in to Insulin Apps with. Your prof
 are its **Owner**. Nobody else can open it until you share it.
 
 No organization has a say in Taxi. The owners and admins of your organizations can't see your profile, give anyone a
-role in it or take yours away, and Taxi isn't listed among an organization's people and roles. Taxi has no settings
-pages on Insulin Apps (people, integrations, API access, Connect AI): who can open your profile is decided on Taxi's own
-**Sharing** page.
+role in it or take yours away, and Taxi isn't listed among an organization's people and roles. Taxi has no People page,
+and none of Insulin Apps' other settings pages (integrations, API access, Connect AI) yet: who can open your profile is
+decided on Taxi's own **Sharing** page, under **Settings** in its navigation.
 
 Returns prepared in an organization's Taxi, before Taxi became personal, aren't shown.
 
 ## Share your profile with someone
 
-1. Open **Sharing** in Taxi's navigation.
+1. Select **Settings** in Taxi's navigation: it opens **Sharing**, the first of Settings' pages (the profile menu at the
+   top of the navigation links to it too).
 2. Under **Share with someone**, enter the person's e-mail address and choose their role: Admin, Editor or Viewer.
 3. Select **Share**. Taxi e-mails them through Insulin Apps; if the e-mail can't be sent, the page says so, and you can
    tell them yourself.

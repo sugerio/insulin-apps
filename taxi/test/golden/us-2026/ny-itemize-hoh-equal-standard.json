@@ -83,7 +83,9 @@
 "itemMortgageOther":"0",
 "itemCashGifts":"0",
 "itemNoncashGifts":"0",
-"mortgageQualifies":"yes"
+"mortgageQualifies":"yes",
+"mortgageSharedBorrower":"no",
+"mortgageOverValue":"no"
 }
 },
 "slips":[

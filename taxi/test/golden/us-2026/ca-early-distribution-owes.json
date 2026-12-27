@@ -50,6 +50,10 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
+"caOnlyItemized":false,
+"caMovingOrAlimony":false,
+"caWageDifferences":false,
+"caBasisDifferences":false,
 "caJointCustody":false,
 "caPriorYearAmt":false
 }

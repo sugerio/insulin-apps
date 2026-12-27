@@ -73,7 +73,11 @@
 "hasOtherInterest":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"caPriorYearAmt":false
+"caOnlyItemized":false,
+"caMovingOrAlimony":false,
+"caWageDifferences":false,
+"caPriorYearAmt":false,
+"caBasisDifferences":false
 }
 },
 "slips":[

@@ -51,6 +51,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.w2Form": "railroad retirement in box 14 (14a from 2026), and Trump account contributions over $2,500 (2026): zero, or says so (us-2026 w2-rrta-refused.json, w2-trump-account-*.json)",
   "SCOPE.selfEmployment": "notary public fees in a business: zero, or says so (us-2026 sbiz-notary-refused.json, joint-spouse-notary-refused.json)",
   "SCOPE.medicaidWaiver": "Medicaid waiver payments in W-2 wages or a business: zero, or says so (us-2026 medicaid-waiver-w2-refused.json, joint-spouse-medicaid-waiver-refused.json)",
+  "SCOPE.qcd": "a qualified charitable distribution from an IRA: zero, or says so (us-2026 ira-qcd-refused.json, joint-spouse-qcd-refused.json)",
   "SCOPE.separateSpouse": "a separate return whose spouse has boxes on line 12d (no income, no return, not anyone's dependent): zero, or says so (us-2026 separate-spouse-boxes-refused.json)",
   "SCOPE.multipleSupport": "a dependant claimed under a multiple support agreement (Form 2120): zero, or says so (us-2026 multiple-support-refused.json)",
   "DEP.multipleSupport": "a dependant claimed under a multiple support agreement: 1 only where SCOPE.multipleSupport says so (us-2026 multiple-support-refused.json), and zero in every 2025 case",
@@ -81,6 +82,13 @@ const ALWAYS_ZERO: Record<string, string> = {
   "CALSCOPE.coverage": "the health coverage penalty (FTB 3853): zero, or says so",
   "CALSCOPE.youngChild": "the Young Child Tax Credit with no earned income: zero, or says so",
   "CALSCOPE.hsa": "medical expenses paid from an HSA that Schedule CA, Part II, line 4, column C doesn't take (some not counted under IRC 213, or the limitation's two readings): zero, or says so (us-2026 ca-hsa-medical-*-refused.json)",
+  // 2026 (rules/us/2026/states/ca/schedule-ca.yaml): Schedule CA items asked as a yes/no and refused on a Yes (SUG-9214).
+  "CALSCOPE.scheduleCa": "Schedule CA (540) items this app doesn't ask about: zero, or says so",
+  "CALSCOPE.onlyItemized": "itemized deductions California allows that this app doesn't work out: zero, or says so (us-2026 ca-only-itemized-deductions-refused.json)",
+  "CALSCOPE.movingOrAlimony": "moving expenses for a new job, and alimony paid or received, that California counts: zero, or says so (us-2026 ca-moving-expenses-refused.json)",
+  "CALSCOPE.usObligations": "dividends and interest from U.S. obligations California doesn't tax: zero, or says so (us-2026 ca-us-obligation-fund-dividends-refused.json)",
+  "CALSCOPE.wageDifferences": "wage, business and treaty items California taxes differently: zero, or says so (us-2026 ca-ihss-wages-refused.json)",
+  "CALSCOPE.basisDifferences": "a California basis or carryover that differs from the federal one: zero, or says so (us-2026 ca-ira-basis-difference-refused.json)",
   "CALSCOPE.kiddie": "a child's unearned income taxable by California over $2,700 (form FTB 3800), from 2026: zero, or says so (us-2026 ca-ftb3800-other-state-bonds.json)",
   "CALSCOPE.credits": "Form 540 line 43's Joint Custody and Senior Head of Household credits and the prior year AMT credit (FTB 3510), from 2026: zero, or says so (us-2026 ca-joint-custody-hoh-credit.json, ca-senior-hoh-credit.json, ca-prior-year-amt-credit.json)",
   // New York: each NYSCOPE line is zero, or says what the New York return doesn't handle (test/engine/new-york.test.ts).
@@ -164,6 +172,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // code-g-answers.test.ts.
     // Medical expenses paid with HSA money on Schedule CA line 4, column C (SUG-9149, incident SUG-9142 CA2): non-zero in
     // us-2026's ca-hsa-medical-*.json.
+    // The 1099-B sales of someone living outside the United States (the audit's foreign-G6, SUG-9846): non-zero in
+    // us-2026's abroad-1099b-gain-refused.json.
     lines: only(
       "F8960.9b",
       "F8960.9d",
@@ -192,6 +202,7 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "US.careDeemedMonths",
       "DEP.nyCareAtin",
       "CAL.careNightSchool",
+      "US.ownAbroadSales",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are us-2026's",
   },

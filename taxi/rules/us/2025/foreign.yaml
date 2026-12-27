@@ -76,6 +76,28 @@ questions:
       Dividends of a Canadian corporation whose shares you held more than 60 days in the 121 days around the
       ex-dividend date are qualified dividends, taxed at the capital gain rates (Canada has a tax treaty with the United
       States). Enter 0 if none are.
+  # Wages a Canadian employer paid for days worked in the United States (the audit's foreign-G5, SUG-8913): pay for work
+  # is sourced where the work is done, by the days worked (Instructions for Form 1116, Compensation for labor or personal
+  # services: "sourced on a time basis"), so that part is U.S. income, which Form 1116 and Form 2555 count apart from
+  # foreign wages (lines 14(d) and 18(f)), while this app takes all of canadianWages as Canadian. Asked in the card where
+  # that changes the return (US.ownCanadianWagesSourced), of each person for their own; Yes is refused (SCOPE.foreign).
+  # Stored only as this answer: never copied to another field, a document or a table, never logged, and never in the
+  # usage report.
+  canadianWagesWorkInUs:
+    type: choice
+    module: income
+    parent: hasCanadianIncome
+    askedWhen: { line: US.ownCanadianWagesSourced }
+    ask: Part of these wages was for work done in the United States
+    help: >-
+      Wages are from where the work is done: the part of a Canadian employer's wages for days you worked in the United
+      States is U.S. income, worked out by your workdays there, which Form 1116 and Form 2555 count apart from your
+      foreign wages. Answer No if you did all of this work outside the United States.
+    options: [no, yes]
+    optionLabels:
+      no: "No"
+      yes: "Yes"
+    default: "no"
   hasOtherForeignIncome:
     type: boolean
     module: income
@@ -197,10 +219,25 @@ lines:
       unsupported("A distribution from a foreign trust, or being its grantor or a transferor to it, is reported on Schedule B, line 8, and Form 3520, and a distribution can be income, which this app doesn't work out yet"), 0)
       + if(line.US.joint == 1, if(spouse.answer.foreignTrust,
       unsupported("Your spouse received a distribution from, or was a grantor of or a transferor to, a foreign trust: it is reported on Schedule B, line 8, and Form 3520, and a distribution can be income, which this app doesn't work out yet"), 0), 0)
+      + if(line.US.ownCanadianWagesSourced == 1, if(answer.canadianWagesWorkInUs == "yes",
+      unsupported("Part of your wages from a Canadian employer was for work done in the United States: that part is U.S. income, worked out by your workdays there, which Form 1116 and Form 2555 count apart from your foreign wages (Form 2555, lines 14(d) and 18(f)). This app doesn't split the wages yet"), 0), 0)
+      + if(line.US.joint == 1, if(spouse.line.US.ownCanadianWagesSourced == 1, if(spouse.answer.canadianWagesWorkInUs == "yes",
+      unsupported("Part of your spouse's wages from a Canadian employer was for work done in the United States: that part is U.S. income, worked out by their workdays there, which Form 1116 and Form 2555 count apart from their foreign wages (Form 2555, lines 14(d) and 18(f)). This app doesn't split the wages yet"), 0), 0), 0)
     source: >-
       Instructions for Schedule B, line 8: a distribution from a foreign trust (a loan of cash or marketable securities
       generally is one) needs additional information, and a grantor of or transferor to a foreign trust may have to file
-      Form 3520 (the Instructions for Form 3520)
+      Form 3520 (the Instructions for Form 3520). Wages from a Canadian employer for work done in the United States are
+      U.S. income: compensation is sourced on a time basis (Instructions for Form 1116, Income From Sources Outside the
+      United States, Compensation for labor or personal services), and Form 2555 leaves U.S.-source pay out of Part IV
+      (lines 14(d) and 18(f)); refused where Form 1116 or Form 2555 takes the wages (canadianWagesWorkInUs,
+      US.ownCanadianWagesSourced; the audit's foreign-G5, SUG-8913)
+  # Where the source of this person's Canadian wages can change the return (canadianWagesWorkInUs, foreign-G5): with Form
+  # 1116 on the return, whose general category takes them, or with this person's Form 2555 exclusion (feie.yaml
+  # US.ownFeie). Without either, all of the wages are on line 1a whatever their source.
+  US.ownCanadianWagesSourced:
+    label: This person's Canadian wages go on Form 1116 or Form 2555 (1 for yes)
+    formula: "if(line.US.ownCanadianWages == 0, 0, if(line.US.form1116 == 1, 1, line.US.ownFeie))"
+    source: "Instructions for Form 1116, line 1a (general category income); Form 2555, Part IV (foreign earned income)"
   US.ownStateWithheldAbroad:
     label: State income tax withheld on this person's forms while they lived outside the United States
     formula: "if(line.US.abroad == 1, sum(W2.box17) + sum(INT.box17) + sum(DIV.box16) + sum(NEC.box5) + sum(RIRA.box14) + sum(R.box14), 0)"

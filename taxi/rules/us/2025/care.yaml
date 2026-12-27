@@ -149,6 +149,26 @@ questions:
       no: "Doesn't apply: not all of its conditions are met"
       you: Applies, and you (or your spouse filing jointly) are their custodial parent
       other: Applies, and their other parent is their custodial parent
+  # The same rule for anyone else (IRC 21(e)(5): the custodial parent's qualifying individual, "and not ... of any other
+  # taxpayer"; Taxi Lead, SUG-6859): asked, with care paid for, of a grandchild, niece or nephew, brother or sister, or
+  # foster child who would count on Form 2441, line 2 (DEP.careOtherTaxpayer). Yes is refused (SCOPE.care). Not asked
+  # of another relative, a parent or someone unrelated: they can only be your qualifying relative, whose support you
+  # paid over half of, so their parents didn't (and a multiple support agreement turns §152(e) off, §152(e)(5)). No
+  # default: the return waits for it.
+  careSpecialRuleApplies:
+    type: boolean
+    module: about
+    dependant: true
+    ask: The special rule for a child whose parents live apart applies to them
+    help: >-
+      Answer yes only if all of this is true: their parents (by birth or adoption) were divorced or legally separated,
+      separated under a written agreement, or lived apart all of the last 6 months of {year}; their parents together
+      paid over half of their support (support paid by a parent's spouse counts as that parent's), and not under a
+      multiple support agreement (Form 2120); and one or both of their parents had the right under state law to their
+      physical custody for more than half of {year}, whoever they actually spent the nights with: a parent who lives
+      with them in your home can have it. Time when someone else had that right, a grandparent under a court order for
+      example, doesn't count. For the credit for child care, a child under 13, or who can't care for themselves, then
+      counts only for their custodial parent, never for you, even if they lived with you all year.
   # What counts is the 2441 instructions' Qualified Expenses (p. 2) and Pub. 503's Care of a Qualifying Person (pp. 6
   # and 7): an amount entered as this says is one the credit takes (incident SUG-8967, cared-G9).
   careExpenses:
@@ -335,6 +355,20 @@ lines:
       Form 2441, line 2: each qualifying person, with their social security number (or ITIN or ATIN) in column (b); a
       qualifying child under 13 needs you to be able to claim dependants, and someone who can't care for themselves
       counts even when you could be claimed yourself (2441 instructions, Qualifying Person(s), 3c)
+  # The custodial parent's rule for anyone else (IRC 21(e)(5); Taxi Lead, SUG-6859): 1 when it applies to a grandchild,
+  # niece or nephew, brother or sister, or foster child who would count on line 2 (so under 13 at some time in {year},
+  # or unable to care for themselves). SCOPE.care refuses it. Leaving them off line 2 is what the statute says, but
+  # changes amounts no figures work out yet (follow-up: exclusion). Your own child is DEP.careSpecialRule's.
+  DEP.careOtherTaxpayer:
+    each: dependant
+    label: A qualifying person the custodial parent's special rule makes only their custodial parent's (1 for yes)
+    formula: >-
+      if(return.line.US.paidForCare == 0, 0, if(dependant.answer.relationship == "foster"
+      or dependant.answer.relationship == "sibling" or dependant.answer.relationship == "descendant",
+      if(line.DEP.careQualifies == 0, 0, if(dependant.answer.careSpecialRuleApplies, 1, 0)), 0))
+    source: >-
+      26 USC §21(e)(5): a child §152(e) applies to is the custodial parent's qualifying individual, "and not the
+      qualifying individual of any other taxpayer"; Reg. §1.21-1(b)(5); 26 USC §152(e)(1) and (5); Reg. §1.152-4(c)
   # A qualifying person left off line 2 for want of a number, with care paid for them: Part III's refusal reads it
   # (F2441.16). Their care is asked only then, as the credit can't count it.
   DEP.careNoTin:
@@ -667,8 +701,12 @@ lines:
       if(answer.householdEmployer, unsupported("Household employment taxes for a household employee (Schedule H) aren't worked out by this app"), 0)
       + if(answer.priorYearCare, unsupported("Care given in {lastYear} and paid for in {year} adds to the credit on Form 2441 line 9b (Worksheet A), which this app doesn't work out yet"), 0)
       + if(sum(dependants.DEP.careAccountOver) > 0,
-      unsupported("The care a dependent care account paid for someone can't be more than their care: check it on their card on Personal info"), 0))
+      unsupported("The care a dependent care account paid for someone can't be more than their care: check it on their card on Personal info"), 0)
+      + if(sum(dependants.DEP.careOtherTaxpayer) > 0,
+      unsupported("Someone you entered as your grandchild, niece or nephew, brother or sister, or foster child, whose parents live apart, counts for the credit for child care only for their custodial parent (the special rule for children of divorced or separated parents, Form 2441): Taxi doesn't work out the credit without them yet"), 0))
     source: >-
       Instructions for Schedule H (2025), lines A to C: cash wages of $2,800 to one employee, or $1,000 in a calendar
       quarter; 2441 instructions, line 9b and Worksheet A. And care a dependent care account paid for someone, more than
-      their care (DEP.careAccountOver), which reads the answer for each qualifying person when Part III applies
+      their care (DEP.careAccountOver), which reads the answer for each qualifying person when Part III applies. And a
+      qualifying person the custodial parent's special rule makes only their custodial parent's (DEP.careOtherTaxpayer;
+      26 USC §21(e)(5), "not the qualifying individual of any other taxpayer")

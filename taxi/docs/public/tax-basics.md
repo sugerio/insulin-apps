@@ -211,7 +211,7 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   with the custodial parent half the year or less, or the custodial parent can be claimed as someone else's dependent.
   They never count for the other parent, even one they lived with more than half the year (in the year their parents
   divorce or separate, if they lived with both before, the custodial parent is the one they lived with more nights after
-  it). In
+  it), or for anyone else, such as a grandparent, brother or sister they lived with. In
   Taxi, Personal info asks about a parent who lived with you half the year or less whether they are your father or
   mother, and whether you paid over half the cost of their home; about your child who lived with you half the year or
   less, whether their other parent released them to you, and the release's conditions; whether a dependant lived more
@@ -219,7 +219,8 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   released them to their other parent. When you paid for the care of your child under 13, or who can't care for
   themselves, it also asks whether the special rule for a child whose parents live apart applies, and which parent is
   their custodial parent: if they lived with you less than all year and weren't released by you or to you, or if you can
-  be claimed as a dependent. Finish names Form 8332, or the decree's pages, to attach; for a decree or agreement
+  be claimed as a dependent. Of a grandchild, niece or nephew, brother or sister, or foster child who counts for that
+  credit, it asks whether the special rule applies: if it does, Taxi can't prepare your return yet. Finish names Form 8332, or the decree's pages, to attach; for a decree or agreement
   made before 1985, nothing is attached, and Finish says to keep it with proof that you or your spouse paid at least $600
   of the child's support. Taxi doesn't check the tie-breaker rules for a qualifying child someone else could also claim.
   A dependent must be a U.S. citizen, U.S. national or U.S. resident alien, or a resident of Canada or Mexico (a child

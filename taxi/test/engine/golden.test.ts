@@ -159,7 +159,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   // Massachusetts (2026, rules/us/2026/states/ma/scope.yaml): each MASCOPE line is zero, or says what Form 1 doesn't
   // handle (test/engine/massachusetts.test.ts checks each says so and stops the printing).
   "MASCOPE.return": "situations Taxi's Massachusetts return doesn't handle: zero, or says so",
-  "MASCOPE.w2": "a Form W-2 without Massachusetts wages (box 16): zero, or says so (ma-w2-without-box-16-refused.json)",
+  "MASCOPE.w2": "a Form W-2 without Massachusetts wages (box 16), or with less in box 16 than in box 1: zero, or says so (ma-w2-without-box-16-refused.json)",
   "MASCOPE.pension": "another state's government pension, or a plan paid into with contributions Massachusetts taxed: zero, or says so",
   "MASCOPE.coverage": "health coverage short of Massachusetts's minimum all year (the Schedule HC penalty): zero, or says so (ma-uninsured-refused.json)",
   "MASCOPE.surtax": "a return with the 4% surtax, filed electronically only: zero, or says so (ma-surtax-*.json)",

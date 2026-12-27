@@ -29,16 +29,17 @@ lines:
     label: The Form 1 is a head of household's (1 for yes)
     # A qualifying surviving spouse federally files head of household when they meet its household tests, US.hoh's
     # without its surviving-spouse guard (a qualifying surviving spouse paid over half the cost of the home), and single
-    # otherwise, as when the child isn't their dependent (tax check SUG-11160, Q2). Recorded and not followed: M.G.L.
-    # c. 62 §3(B)(b)(1A) takes the head of household of IRC 2(b), which leaves out a surviving spouse of 2(a); the
-    # Department's guidance, written for this case, says otherwise.
+    # otherwise, as when the child isn't their dependent (tax check SUG-11160, Q2). Recorded and not followed, as the
+    # Department's guidance is written for this case: M.G.L. c. 62 §3(B)(b)(1A) takes the head of household of IRC 2(b),
+    # which leaves out a surviving spouse of 2(a); the Instructions (draft 2026), p. 9, line 1, give head of household
+    # "if you qualify to file this status federally"; and the Filing Status page says "Taxpayers must qualify and file as
+    # head of household on their federal returns in order to qualify and file head of household".
     formula: >-
       if(line.US.joint == 1 or line.US.separate == 1, 0, if(line.US.hoh == 1, 1, if(line.US.qss == 0, 0,
       if(sum(dependants.DEP.hohQualifying) > 0, if(answer.paidHalfOfHome, 1, if(sum(dependants.DEP.hohParent) > 0, 1, 0)),
       if(sum(dependants.DEP.hohParent) > 0, 1, 0)))))
     source: >-
-      Instructions (draft 2026), p. 9, line 1: head of household "if you qualify to file this status federally"; the
-      Department of Revenue's Filing Status page (2026-10-28): "Since Massachusetts doesn't have a filing status
+      The Department of Revenue's Filing Status page (2026-10-28): "Since Massachusetts doesn't have a filing status
       equivalent to the federal qualifying widow(er) with dependent child, you can file as head of household for 2 years
       after the year your spouse died. If you don't meet the head of household requirements in the 2 subsequent years,
       you would file as single", and its Differences Between MA and Federal Tax Law page (2026-10-22)

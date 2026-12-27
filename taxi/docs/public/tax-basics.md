@@ -157,8 +157,7 @@ brings nothing over and says why.
 This part is about the United States. A U.S. citizen or resident files Form 1040 for each calendar year with the IRS
 (the Internal Revenue Service). It reports income, takes deductions and credits, and works out the federal tax. Each
 state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York (for
-2026, of Virginia, Ohio, Pennsylvania, Georgia or Massachusetts too), and prints them on the IRS's and the state's own forms,
-except Massachusetts's, whose entries it lists instead. California's
+2026, of Virginia, Ohio, Pennsylvania or Georgia too), and prints them on the IRS's and the state's own forms. California's
 Franchise Tax Board and New York's Department of Taxation and Finance haven't confirmed whether a return printed this
 way (their own forms, filled in by Taxi) needs their approval: Finish and the worksheet say so. The Virginia Department
 of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue and the Georgia Department of
@@ -166,8 +165,8 @@ Revenue haven't confirmed whether a return printed this way needs their approval
 so once every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the six agencies
 approves returns or forms that software prints for it (Ohio's and Georgia's, paper returns with a 2D barcode, which
 Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For 2026 Taxi
-prepares North Carolina's Form D-400 too, without filling in the North Carolina Department of Revenue's forms (North
-Carolina's Form D-400, below).
+prepares North Carolina's Form D-400 and Massachusetts's Form 1 too, without filling in the North Carolina and
+Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Massachusetts's Form 1, below).
 
 - **The deadline.** The return and any tax you owe are due on April 15 of the year after the tax year, the regular due
   date. When a deadline falls on a Saturday, a Sunday or a legal holiday in the District of Columbia (Emancipation Day,
@@ -617,7 +616,8 @@ Carolina's Form D-400, below).
   nonresident returns, the credit for tax paid to another state, a return with the 4% surtax (which the Department of
   Revenue requires to be filed electronically), the health care penalty, gifts to charity over half your federal AGI,
   the circuit breaker for a home you own in a multi-family or mixed-use building or on more than an acre, or after a
-  move within Massachusetts, credits on Schedule CMS, or a pension from another state's government, and says so; nor a
+  move within Massachusetts, credits on Schedule CMS, a pension from another state's government, or a W-2 whose
+  Massachusetts wages (box 16) are less than its box 1, and says so; nor a
   separate return when you lived with your spouse and prepare only yours. Taxi doesn't fill in the Department's forms.
   Until the Massachusetts Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from mass.gov, then print, sign and mail those forms, not Taxi's list. Until the Department publishes its final 2026 forms (expected in mid to late January 2027), Finish names Form 1
   as not out yet.

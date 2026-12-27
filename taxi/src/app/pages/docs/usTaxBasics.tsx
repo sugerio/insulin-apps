@@ -1,7 +1,7 @@
 import { DocLink, InApp, type DocTopic } from "./parts.tsx";
 
 // Docs › US tax basics: the background a person needs to prepare a US federal return, and the state returns Taxi
-// prepares: California's, New York's, Virginia's, Ohio's, Pennsylvania's, Georgia's and North Carolina's.
+// prepares: California's, New York's, Virginia's, Ohio's, Pennsylvania's, Georgia's, North Carolina's and Massachusetts's.
 // General information.
 
 export const usTaxBasics: DocTopic = {
@@ -1353,8 +1353,8 @@ export const usTaxBasics: DocTopic = {
           </p>
           <InApp>
             a state's return is prepared beside the federal one for a full-year resident of a state whose rules Taxi has for the year: its result
-            and its refund or amount owed are on the summary and on <b>Finish</b>, and its forms print after the federal ones (Massachusetts's
-            are listed instead), with where to mail them. The state tax withheld on your W-2s (boxes 15 to 17) and the state boxes of your 1099s goes to the state you lived in on
+            and its refund or amount owed are on the summary and on <b>Finish</b>, and its forms print after the federal ones (North Carolina's and
+            Massachusetts's are listed instead), with where to mail them. The state tax withheld on your W-2s (boxes 15 to 17) and the state boxes of your 1099s goes to the state you lived in on
             December 31, except New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC: no New York form takes it, so the New York return
             says so instead, and isn't printed (check with the payer whether it was paid to New York). Taxi asks whether you lived in that state all year, and the return says what it doesn't prepare, and isn't printed,
             when you or your spouse didn't (the state's part-year or nonresident return); when a W-2 or 1099 shows state tax withheld for another
@@ -1568,7 +1568,8 @@ export const usTaxBasics: DocTopic = {
             returns, the credit for tax paid to another state, a return with the 4% surtax (which the Department of Revenue requires to be
             filed electronically), the health care penalty, gifts to charity over half your federal AGI, the circuit breaker for a home you
             own in a multi-family or mixed-use building or on more than an acre, or after a move within Massachusetts, credits on Schedule
-            CMS, or a pension from another state's government, and says so; nor a separate return when you lived with your spouse and
+            CMS, a pension from another state's government, or a W-2 whose Massachusetts wages (box 16) are less than its box 1, and says
+            so; nor a separate return when you lived with your spouse and
             prepare only yours. Taxi doesn't fill in the Department's forms. Until the Massachusetts Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from mass.gov, then print, sign and mail those forms, not Taxi's list. Until the Department publishes its final 2026 forms
             (expected in mid to late January 2027), <b>Finish</b> names Form 1 as not out yet.
           </InApp>

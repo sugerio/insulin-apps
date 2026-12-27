@@ -140,6 +140,14 @@ describe("Massachusetts's 2026 Form 1", () => {
     expect(person.questions.filter((id) => id === "maHome" || id.startsWith("maCb"))).toEqual([]);
   });
 
+  it("counts a married head of household's spouse on Schedule HC line 1c, unless they lived apart all year", () => {
+    // Line 1c's spouse is every filer's, "if living in the same household at any point during the year"; only a
+    // separate return adds the spouse's dependents and AGI (Schedule HC instructions (2025), lines 1c and 2).
+    expect(value(golden("ma-married-hoh-lived-together-first-half"), "MAHC.1c")).toBe("4");
+    const apart = changed("ma-married-hoh-lived-together-first-half", { answers: { p1: { livedApartAllYear: true } } });
+    expect(["MAHC.1c", "MAHC.2"].map((id) => value(apart, id))).toEqual(["3", "59000"]);
+  });
+
   it("counts a taxable code G distribution in the circuit breaker's income once, as Form 1 line 4 takes it", () => {
     // Schedule CB line 5 is the pensions and IRA distributions Form 1 doesn't tax: their gross amounts less lines 4 and 9.
     // An in-plan Roth rollover (code G) has its taxable amount in box 2a, which line 4 takes; a direct rollover (box 2a
@@ -299,6 +307,18 @@ describe("Massachusetts's 2026 Form 1", () => {
         expect(value(input, "MA1.54")).toBeNull();
       });
     }
+
+    it("a W-2 whose box 16 is below its box 1 is refused beside one with box 16 and no box 1, which doesn't hide it", () => {
+      const masked = changed("ma-single", {
+        add: [
+          { id: "w8", person: "p1", type: "W2", issuer: "Example Works", boxes: { "1": "0", "5": "0", "15": "MA", "16": "500" } },
+          { id: "w9", person: "p1", type: "W2", issuer: "Example Shop", boxes: { "1": "1000", "5": "1000", "15": "MA", "16": "600" } },
+        ],
+      });
+      expect(unhandled(masked)).toContain(
+        "A Massachusetts Form W-2 shows less in box 16 (Massachusetts wages) than in box 1. Form 1 line 3 takes the wages Massachusetts taxes from box 16: check box 16 against the form at Confirm. If it is right as printed, because your employer left a bicycle commuting or moving expense reimbursement out of your Massachusetts wages, Taxi doesn't prepare this return yet",
+      );
+    });
 
     it("a W-2 whose box 16 is above its box 1 isn't refused, as Massachusetts wages can be more than federal ones", () => {
       const more = changed("ma-single", { add: [{ id: "w9", person: "p1", type: "W2", issuer: "Example Works", boxes: { "1": "1000", "5": "1000", "15": "MA", "16": "1200" } }] });

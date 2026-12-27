@@ -16,6 +16,7 @@
 "hasForeignIncome":false,
 "hasRentalIncome":false,
 "soldProperty":false,
+"loggingTax":false,
 "hasSupportReceived":false,
 "rrspDeduction":"0",
 "fhsaDeduction":"0",

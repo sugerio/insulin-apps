@@ -53,7 +53,11 @@
 "hasOtherInterest":false,
 "otherSchedule2Tax":false,
 "caSeniorHeadOfHousehold":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"caOnlyItemized":false,
+"caMovingOrAlimony":false,
+"caWageDifferences":false,
+"caBasisDifferences":false
 },
 "p2":{
 "hasValidSSN":true,

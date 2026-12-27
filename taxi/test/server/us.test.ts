@@ -515,6 +515,7 @@ describe("printing a US return", () => {
             hasCanadianIncome: true,
             canadianWages: "60000",
             canadianWagesTax: "9000",
+            canadianWagesWorkInUs: "no",
             canadianInterest: "2000",
             canadianDividends: "0",
             canadianQualifiedDividends: "0",
@@ -960,7 +961,7 @@ describe("printing a US return", () => {
     year = await json<TaxYear>(
       server.call("PUT", "/api/years/2025/personal-info", { body: { revision: year.revision, maritalStatus: "single", adults: [{ personId: jordan.id, province: "ABROAD", residentAllYear: true }] } }),
     );
-    const canadian = { hasCanadianIncome: true, canadianWages: "60000", canadianWagesTax: "9000", canadianInterest: "20000", canadianDividends: "0", canadianQualifiedDividends: "0", canadianInvestmentTax: "3000" };
+    const canadian = { hasCanadianIncome: true, canadianWages: "60000", canadianWagesTax: "9000", canadianWagesWorkInUs: "no", canadianInterest: "20000", canadianDividends: "0", canadianQualifiedDividends: "0", canadianInvestmentTax: "3000" };
     const abroad = { usHomeHalfYear: false, hasOtherForeignIncome: false, hasCanadianFunds: false, hasCanadianPension: false, hasForeignAccounts: false, hasForeignAssets8938: false, claimForeignExclusion: false };
     year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: jordan.id, answers: { ...ANSWERS, hasWages: false, ...canadian, ...abroad } } }));
     expect(year.returns[0]!.steps.finish).toBe("done");
@@ -1165,7 +1166,8 @@ describe("printing a US return", () => {
       const { alex } = await finished(spouse !== null, "CA", {
         birthDate: "2003-07-07",
         wages: spouse === null ? "14000" : "10000",
-        answers: { fosterYouth: you },
+        // Alone, FTB 3514 asks whether Alex could be someone else's qualifying child (Step 4 e), from 18.
+        answers: { fosterYouth: you, qualifyingChildOfOther: "no" },
         spouse: { birthDate: "2002-08-08", wages: "4000", answers: { fosterYouth: spouse ?? false } },
       });
       const response = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`);

@@ -22,8 +22,8 @@ const CHOICES = [
 ];
 const PAYER = "Defense Finance and Accounting Service";
 
-/** What the golden case answers (ca-military-retirement.json) where no answer can be assumed; every other question is no. */
-const GIVEN: Record<string, string | boolean> = { livedInStateAllYear: true, caFullYearCoverage: true, hasValidSSN: true, caUseTax: "0" };
+/** What the golden case answers (ca-military-retirement.json) where no answer can be assumed, and the earned income credit's choice, a code; every other question is no. */
+const GIVEN: Record<string, string | boolean> = { livedInStateAllYear: true, caFullYearCoverage: true, hasValidSSN: true, caUseTax: "0", qualifyingChildOfOther: "no" };
 
 /** Dale, single in 2026 with $40,000 of wages and $36,000 of retired pay from DFAS, every question answered; in California unless `state`. */
 async function seed(server: TestServer, state = "CA"): Promise<void> {

@@ -50,7 +50,11 @@
 "medicaidWaiverPayments":false,
 "inmateWages":false,
 "caJointCustody":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"caOnlyItemized":false,
+"caMovingOrAlimony":false,
+"caWageDifferences":false,
+"caBasisDifferences":false
 }
 },
 "slips":[

@@ -790,12 +790,13 @@ lines:
 
   # What the California return doesn't work out. From 2026 the shared machinery refuses a part-year resident or
   # nonresident, spouses in two states, and wages or state tax for another state (line.ST.scope, state-returns.yaml), in
-  # place of California's own residency and withholding refusals.
+  # place of California's own residency and withholding refusals; and Schedule CA's items Taxi doesn't ask about are
+  # refused on a Yes (CALSCOPE.scheduleCa, schedule-ca.yaml).
   CALSCOPE.return:
     label: California situations this app doesn't handle yet
     formula: >-
       line.ST.scope + line.CALSCOPE.coverage + line.CALSCOPE.youngChild + line.CALSCOPE.hsa + line.CALSCOPE.agiLimitation
-      + line.CALSCOPE.militaryPay + line.CALSCOPE.kiddie + line.CALSCOPE.credits
+      + line.CALSCOPE.militaryPay + line.CALSCOPE.kiddie + line.CALSCOPE.credits + line.CALSCOPE.scheduleCa
   # A Form 1099-R marked as a Form RRB-1099-R: California subtracts its taxable part (Schedule CA instructions, line
   # 5a/5b), but a Form RRB-1099-R has no distribution code and no taxable amount for Taxi's 1099-R to carry, and its
   # taxable part is figured with the Simplified Method or the General Rule (IRS Pub. 575, "Form RRB-1099-R"), which Taxi

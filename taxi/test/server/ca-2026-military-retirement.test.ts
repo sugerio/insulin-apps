@@ -35,8 +35,8 @@ async function json<T>(response: Response | Promise<Response>, status = 200): Pr
 type Refusal = { error: { message: string; issues: { path: string; message: string }[] } };
 
 const LABEL = "What this 1099-R pays (California)";
-/** What the golden case answers (ca-military-retirement.json) where no answer can be assumed; every other question is no. */
-const GIVEN: Record<string, string | boolean> = { livedInStateAllYear: true, caFullYearCoverage: true, hasValidSSN: true, caUseTax: "0" };
+/** What the golden case answers (ca-military-retirement.json) where no answer can be assumed, and the earned income credit's choice, a code; every other question is no. */
+const GIVEN: Record<string, string | boolean> = { livedInStateAllYear: true, caFullYearCoverage: true, hasValidSSN: true, caUseTax: "0", qualifyingChildOfOther: "no" };
 const W2 = { 1: "40000", 2: "3500", 4: "2480", 5: "40000", 6: "580", 15: "CA", 16: "40000", 17: "1200" };
 const R = { 1: "36000", "2A": "36000", 4: "3600", "7A": "7", 14: "1000", 15: "CA" };
 

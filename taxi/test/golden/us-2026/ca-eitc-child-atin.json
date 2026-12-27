@@ -28,6 +28,7 @@
 },
 "answers":{
 "p1":{
+"qualifyingChildOfOther":"no",
 "hasWages":true,
 "hasInterest":false,
 "hasTipsOrOvertime":false,
@@ -71,7 +72,10 @@
 "foreignTrust":false,
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
-"inmateWages":false
+"inmateWages":false,
+"caMovingOrAlimony":false,
+"caWageDifferences":false,
+"caBasisDifferences":false
 }
 },
 "slips":[

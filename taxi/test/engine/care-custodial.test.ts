@@ -2,6 +2,9 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import type { RuleSet } from "../../src/app/shared/engine/rules.ts";
+import { printBlockers } from "../../src/app/shared/print.ts";
+import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 
 // The custodial parent's rule for the care credit (IRC 21(e)(5); Reg. §1.21-1(b)(5); 2441 instructions, Special rule
@@ -20,6 +23,17 @@ const lines = (input: EngineInput) => {
   return Object.fromEntries(["F2441.2", "F2441.11", "AZOS.X"].map((id) => [id, evaluation.line("p1", id).value?.toString() ?? null]));
 };
 const asked = (input: EngineInput) => evaluate(input).result().dependants[0]!.questions;
+const missing = (input: EngineInput) => evaluate(input).result().dependants[0]!.missing.map((item) => item.question);
+/** What the filer's return refuses, and what stands between it and its printing (Finish's "Before you file"). */
+const refused = (input: EngineInput) => {
+  const filer = evaluate(input).result().people.find((each) => each.personId === "p1")!;
+  const slips: Slip[] = input.slips.map((slip) => ({
+    id: slip.id, personId: slip.person, type: slip.type, issuer: slip.issuer, boxes: slip.boxes, status: "confirmed", source: "manual",
+    documentId: null, unsure: [], confirmedAt: 1, updatedAt: 1,
+  }));
+  const blockers = printBlockers({ rules: rules as RuleSet, issues: [], answers: input.answers, slips }, filer).map((blocker) => blocker.text);
+  return { unhandled: filer.unhandled, blockers };
+};
 /** The filer's child of 6 (az-care-custodial-under-half), not released either way, with these answers. */
 const child = (answers: Record<string, unknown>) => {
   const input = golden("az-care-custodial-under-half");
@@ -122,5 +136,78 @@ describe("the custodial parent's rule for the care credit (IRC 21(e)(5))", () =>
     expect(evaluation.line("d1", "DEP.careSpecialRule").value?.toString()).toBe("-1");
     expect(asked(releasedToYou)).not.toContain("careSpecialRule");
     expect(lines(releasedToYou)).toEqual(NOT_COUNTED);
+  });
+});
+
+// The rule's "any other taxpayer" (IRC 21(e)(5): the custodial parent's qualifying individual, "and not ... of any other
+// taxpayer"; Taxi Lead's answer on SUG-6859): a grandchild, niece or nephew, brother or sister, or foster child whose
+// parents live apart counts only for their custodial parent. Taxi refuses it rather than leave them off line 2, whose
+// amounts no figures work out yet (follow-up: exclusion).
+describe("a grandchild, brother or sister, or foster child the custodial parent's rule applies to", () => {
+  const REFUSAL =
+    "Someone you entered as your grandchild, niece or nephew, brother or sister, or foster child, whose parents live apart, counts for the credit for child care only for their custodial parent (the special rule for children of divorced or separated parents, Form 2441): Taxi doesn't work out the credit without them yet";
+  /** The child of 6 with you all year, as this relationship, with these answers. */
+  const relative = (relationship: string, answers: Record<string, unknown> = {}) => child({ relationship, monthsWithYou: "12", ...answers });
+
+  it.each([["descendant"], ["sibling"], ["foster"]])("asks of a %s who counts for the credit, and refuses yes, stopping the printing", (relationship) => {
+    const applies = relative(relationship, { careSpecialRuleApplies: true });
+    expect(asked(applies)).toContain("careSpecialRuleApplies");
+    expect(asked(applies)).not.toContain("careSpecialRule");
+    expect(refused(applies).unhandled).toContain(REFUSAL);
+    expect(refused(applies).blockers).toContain(REFUSAL);
+    // No: they count as before.
+    const doesnt = relative(relationship, { careSpecialRuleApplies: false });
+    expect(refused(doesnt).unhandled).not.toContain(REFUSAL);
+    expect(refused(doesnt).blockers).not.toContain(REFUSAL);
+    expect(lines(doesnt)).toEqual(COUNTED);
+    // Until it is answered, the return waits for it: no default.
+    expect(missing(relative(relationship))).toContain("careSpecialRuleApplies");
+  });
+
+  it("refuses it in 2025 too, whose own scope line 2026 replaces", () => {
+    const rules2025 = rulesFor("us", 2025)!;
+    const input = structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2025", "care-one-child.json"), "utf8")) as { input: EngineInput }).input);
+    const dependant = input.family.dependants[0]!;
+    dependant.answers = { ...dependant.answers, relationship: "descendant", careSpecialRuleApplies: true } as typeof dependant.answers;
+    expect(new Evaluation(rules2025, input).result().people[0]!.unhandled).toContain(REFUSAL);
+    dependant.answers = { ...dependant.answers, careSpecialRuleApplies: false } as typeof dependant.answers;
+    const evaluation = new Evaluation(rules2025, input);
+    expect(evaluation.result().people[0]!.unhandled).not.toContain(REFUSAL);
+    expect(evaluation.line("p1", "F2441.2").value?.toString()).toBe("1");
+  });
+
+  it("asks it of one who can't care for themselves, at any age", () => {
+    const disabled = relative("sibling", { cantCareForSelf: true, careSpecialRuleApplies: true });
+    disabled.family.dependants[0]!.birthDate = "2012-06-06";
+    expect(refused(disabled).unhandled).toContain(REFUSAL);
+  });
+
+  it("asks it only where they would count on Form 2441, line 2", () => {
+    // Your child: the custodial parent's own question decides (DEP.careSpecialRule).
+    expect(asked(child({ monthsWithYou: "12" }))).not.toContain("careSpecialRuleApplies");
+    expect(asked(child({ monthsWithYou: "5", careSpecialRule: "you" }))).not.toContain("careSpecialRuleApplies");
+    // With you 5 months, a grandchild isn't your qualifying child, so doesn't count anyway.
+    const halfYear = relative("descendant", { monthsWithYou: "5" });
+    expect(asked(halfYear)).not.toContain("careSpecialRuleApplies");
+    expect(lines(halfYear)).toEqual(NOT_COUNTED);
+    // With no number, they are off line 2 anyway (and Part III's own refusal reads them, DEP.careNoTin).
+    const noNumber = relative("descendant", { hasSSN: false, dependantTin: "none" });
+    expect(asked(noNumber)).not.toContain("careSpecialRuleApplies");
+    expect(lines(noNumber)).toEqual(NOT_COUNTED);
+    // No care paid for.
+    const noCare = relative("descendant");
+    noCare.answers.p1 = { ...noCare.answers.p1, paidForCare: false };
+    expect(asked(noCare)).not.toContain("careSpecialRuleApplies");
+    // 14 and able to care for themselves.
+    const older = relative("descendant");
+    older.family.dependants[0]!.birthDate = "2012-06-06";
+    expect(asked(older)).not.toContain("careSpecialRuleApplies");
+    // Another relative, a parent or someone unrelated can only be your qualifying relative, whose support you paid over
+    // half of, so their parents didn't: counted, unasked.
+    for (const relationship of ["relative", "parent", "none"]) {
+      const other = relative(relationship, { cantCareForSelf: true });
+      expect(asked(other)).not.toContain("careSpecialRuleApplies");
+      expect(lines(other)).toEqual(COUNTED);
+    }
   });
 });

@@ -590,6 +590,57 @@ describe("form rules", () => {
     });
   });
 
+  describe("the first four letters of a last name (Virginia's Form 760)", () => {
+    // Form 760 asks for "the first four letters of your last name" in four boxes beside the Social Security number, and
+    // of the spouse's on a joint return (2026 Instructions, p.8), one letter per box. A comb measured on a fill-in form
+    // has its number of cells: text that can be longer than them is refused, but these never have more than four.
+    const person = (name: string, spouse?: string): EngineInput => ({
+      year: 2025,
+      people: [
+        { id: "a", name, role: "self", birthDate: "1980-01-01", province: null },
+        ...(spouse ? [{ id: "b", name: spouse, role: "spouse" as const, birthDate: "1981-01-01", province: null }] : []),
+      ],
+      family: { maritalStatus: spouse ? "married" : "single", dependants: [] },
+      answers: {},
+      slips: [],
+    });
+    const letters = (name: string, spouse?: string) => {
+      const facts = personalFacts(person(name, spouse), "a");
+      return [facts.lastNameLetters, facts.spouseLastNameLetters];
+    };
+
+    it("are the last name's first four letters in capitals, past anything that isn't a letter, and the spouse's", () => {
+      expect(letters("Chris Patel", "Riya Patel")).toEqual(["PATE", "PATE"]);
+      expect(letters("Wei Li")).toEqual(["LI", null]);
+      expect(letters("Sean O'Neil")).toEqual(["ONEI", null]);
+      expect(letters("Ana Smith-Jones")).toEqual(["SMIT", null]);
+      expect(letters("Zoë Müller")).toEqual(["MÜLL", null]);
+      // A suffix after the last name isn't part of it ("Last name including suffix", Form 760).
+      expect(letters("Sam Lee Jr.", "Ada Lee III")).toEqual(["LEE", "LEE"]);
+      expect(letters("John Smith, Sr")).toEqual(["SMIT", null]);
+      // No last name, no letters; the spouse given by the caller (not in the year) has theirs.
+      expect(letters("Cher")).toEqual([null, null]);
+      expect(personalFacts(person("Chris Patel"), "a", { spouseName: "Riya Rao" }).spouseLastNameLetters).toBe("RAO");
+    });
+
+    it("go one per cell in a comb of four cells or more, and are refused in a smaller one", () => {
+      const comb = (cells: number) => ({ combs: { letters: [1, 511.7, 689.4, 14.1, cells] } });
+      expect(compile({ fields: { letters: { text: "lastNameLetters" } } }, comb(4)).forms.F1!.fields).toEqual([
+        { key: "letters", kind: "text", page: 1, x: 511.7, y: 689.4, value: "lastNameLetters", cell: 14.1 },
+      ]);
+      expect(() => compile({ fields: { letters: { text: "spouseLastNameLetters" } } }, comb(3))).toThrow(
+        "letters is a comb of 3 cells, and spouseLastNameLetters has up to 4 characters: it needs a comb of 4 cells or more",
+      );
+      // Any other fact still isn't written in a comb that has a number of cells.
+      expect(() => compile({ fields: { letters: { text: "lastName" } } }, comb(4))).toThrow("letters is a comb of 4 cells, for a count's digits: text isn't written in it");
+      const rules = loadRuleSet(compile({ fields: { letters: { text: "lastNameLetters" } } }, comb(4)));
+      const evaluation = new Evaluation(rules, person("Chris Patel"));
+      expect(fillForms(rules, evaluation, "a", personalFacts(evaluation.input, "a"))[0]!.marks).toEqual([
+        { kind: "text", key: "letters", page: 1, x: 511.7, y: 689.4, text: "PATE", cell: 14.1 },
+      ]);
+    });
+  });
+
   it("refuses a row the form doesn't have, one with a printed amount, a wrong table, and a formula that isn't a number", () => {
     expect(() => compile({ fields: { "9": "line.R.net" } })).toThrow(/no row 9/);
     expect(() => compile({ fields: { "3": "line.R.net" } })).toThrow(/already has an amount printed/);

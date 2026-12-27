@@ -50,8 +50,10 @@ export const gettingStarted: DocTopic = {
             Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs
             their approval: Finish and the worksheet say so.
             For 2026, it also prepares Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, Illinois's
-            Form IL-1040 and Colorado's Form DR 0104 for their full-year residents. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania
-            Department of Revenue, the Georgia Department of Revenue and the Colorado Department of Revenue haven't confirmed
+            Form IL-1040 and Colorado's Form DR 0104 for their full-year residents, Virginia's printed on its own 2026 forms as Virginia asks
+            (in whole dollars, one digit to a box, a loss with its LOSS box filled). The Virginia Department of Taxation, the Ohio Department
+            of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue and the Colorado Department of Revenue
+            haven't confirmed
             whether a return printed this way needs their approval either: Finish and the worksheet say so once every 2026 form of the return,
             the state's and the IRS's, is out and Taxi prints them.
             It also prepares North Carolina's Form D-400 for 2026, without filling in the North Carolina Department of Revenue's forms, as its
@@ -94,8 +96,9 @@ export const gettingStarted: DocTopic = {
             Franchise Tax Board, New York's Department of Taxation and Finance, the CRA, Revenu Québec, or a state's own agency, for a state whose
             rules come before its forms), and the download holds the forms that are out and the worksheet. The 2026 Canadian forms (the T1, the
             TP-1 and the provincial and territorial forms) aren't out yet, nor are all of the IRS's, California's and New York's 2026 forms, and
-            Taxi prints on none of them yet: a 2026 return is worked out with its year's rules, but Finish names its forms as not out yet, and the
-            download is the worksheet alone until they are. Once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by
+            of the 2026 forms Taxi prints only Virginia's yet: a 2026 return is worked out with its year's rules, but Finish names its forms as
+            not out yet, and the download is the worksheet alone, with Virginia's forms for a Virginia return, until they are. Once Revenu
+            Québec's 2026 forms are out, the download lists what to copy onto them by
             hand, as for 2025: Taxi doesn't fill them in. California's 2026 AGI limitation amounts aren't published yet either, so a
             California return they could change (a federal AGI over 2025's amounts, $252,203 filing single) isn't worked out until
             they are. Don't file until every form is out. See{" "}

@@ -311,13 +311,26 @@ interface FieldPlace {
  * one-character boxes of `cell` width, x is where they start, and a comb's `cells` are the most digits it holds), a tick
  * (x and y are the box's centre, and its `width` and `height` the oval filled on a form whose ticks are ovals) and a
  * personal fact as text (x is where it starts; a date's boxes have a cell width). An amount in a comb of `cells` of
- * `cell` width from x is written one digit per cell, the last digit in the last cell; on a form that writes its
- * amounts unsigned, `negative` is the box or oval that marks it when it is negative.
+ * `cell` width from x is written one digit per cell, the last digit in the last cell, and one in `digitCells` measured one
+ * by one has its dollars' digits right-aligned to the last dollar cell and its cents in the cents cells; on a form that
+ * writes its amounts unsigned, `negative` is the box or oval that marks it when it is negative.
  * `names` writes, as text, the names of the return's dependants for whom its formula, worked out from each one's side,
  * is yes (Form 1040's entry space for a head of household's qualifying child who isn't a dependent).
  */
 export type FormField =
-  | (FieldPlace & { kind: "amount"; formula: Formula; text: string; zero: boolean; plain: boolean; decimals?: number; fixed?: true; cell?: number; cells?: number; negative?: NegativeMark })
+  | (FieldPlace & {
+      kind: "amount";
+      formula: Formula;
+      text: string;
+      zero: boolean;
+      plain: boolean;
+      decimals?: number;
+      fixed?: true;
+      cell?: number;
+      cells?: number;
+      digitCells?: DigitCells;
+      negative?: NegativeMark;
+    })
   | (FieldPlace & { kind: "count"; formula: Formula; text: string; digits?: number; cell?: number; cells?: number })
   | (FieldPlace & { kind: "tick"; formula: Formula; text: string; width?: number; height?: number })
   | (FieldPlace & { kind: "text"; fact: PersonalFact; width?: number; cell?: number })
@@ -330,6 +343,15 @@ export type FormField =
  * centred at x and y.
  */
 export type NegativeMark = { mark: "fill"; page: number; x: number; y: number; width: number; height: number } | { mark: "minus"; page: number; x: number; y: number };
+
+/**
+ * An amount's cells measured one by one (New Jersey's, spaced unevenly around the commas and the decimal point its
+ * form prints): each dollar cell's centre, left to right, and each cents cell's, which a comb of whole dollars hasn't.
+ */
+export interface DigitCells {
+  dollars: number[];
+  cents?: number[];
+}
 
 /**
  * A field of a form's table of dependants, in the column (or row) of the table it is in: worked out for the dependant
@@ -455,6 +477,11 @@ export interface FormSpec extends FormVersion {
   capitals?: true;
   ticks?: "oval";
   negative?: "marked";
+  /**
+   * The pages of its PDF that don't always print, by the PDF's own numbers (compile.ts sourceForm): those it never
+   * prints, and those it prints only when Taxi places something on one of a group's pages (forms.ts printedPages).
+   */
+  printPages?: { never: number[]; ifCompleted: number[][] };
   /**
    * Revenu Québec's forms (revenuquebec.ca) are never drawn on: the return lists what goes on each, for the person to copy
    * by hand onto the form (engine/by-hand.ts). What each box with a name instead of a line number asks for, and each
@@ -806,6 +833,8 @@ const compiledFieldSchema = z.strictObject({
   negative: z
     .strictObject({ mark: z.enum(["fill", "minus"]), page: z.number().int().min(1), x: z.number(), y: z.number(), width: z.number().optional(), height: z.number().optional() })
     .optional(),
+  /** An amount in cells measured one by one: each dollar cell's centre, and each cents cell's (none: whole dollars). */
+  digitCells: z.strictObject({ dollars: z.array(z.number()).min(1), cents: z.array(z.number()).min(1).optional() }).optional(),
   /** An amount that is a ratio, written with this many decimals. */
   decimals: z.number().int().min(1).optional(),
   /** A ratio written with all its decimals, zeros included. */
@@ -951,6 +980,8 @@ export const compiledRulesSchema = z.strictObject({
       capitals: z.literal(true).optional(),
       ticks: z.literal("oval").optional(),
       negative: z.literal("marked").optional(),
+      /** The pages it never prints, and those it prints only when completed, in groups that print together. */
+      printPages: z.strictObject({ never: z.array(z.number().int().min(1)), ifCompleted: z.array(z.array(z.number().int().min(1)).min(1)) }).optional(),
       byHand: z
         .strictObject({
           boxes: z.record(z.string(), z.strictObject({ en: z.string(), fr: z.string() })),
@@ -1321,6 +1352,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
           ...(form.capitals ? { capitals: true as const } : {}),
           ...(form.ticks ? { ticks: form.ticks } : {}),
           ...(form.negative ? { negative: form.negative } : {}),
+          ...(form.printPages ? { printPages: form.printPages } : {}),
           ...(form.byHand === undefined
             ? {}
             : {
@@ -1351,6 +1383,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
                 ...(field.fixed ? { fixed: true as const } : {}),
                 ...(field.cell === undefined ? {} : { cell: field.cell }),
                 ...(field.cells === undefined ? {} : { cells: field.cells }),
+                ...(field.digitCells === undefined ? {} : { digitCells: field.digitCells }),
                 ...(field.negative === undefined ? {} : { negative: negativeMark(where, field.negative) }),
               };
             }

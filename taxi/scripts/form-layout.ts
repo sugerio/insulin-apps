@@ -572,9 +572,14 @@ for (const spec of specs) {
     shapes.push(...shapesOf(page, await pdfPage.getOperatorList()));
   }
   // A form whose entry asks for filled ovals or unsigned amounts is read for its tick boxes' sizes, and for its amount
-  // combs (forms.yaml `ticks: oval`, `negative: marked`).
+  // combs and its rows of one-character boxes, by what it prints around them (forms.yaml `ticks: oval`,
+  // `negative: marked`).
   const entry = targetOf(form);
-  const asked = { sizes: entry.ticks === "oval" || entry.negative === "marked", amountCombs: entry.negative === "marked" };
+  const asked = {
+    sizes: entry.ticks === "oval" || entry.negative === "marked",
+    amountCombs: entry.negative === "marked",
+    ...(entry.negative === "marked" ? { digitRows: items } : {}),
+  };
   const measured = publishedOn(form, "irs.gov")
     ? measureIrsForm(await readIrsFields(new Uint8Array(bytes)), IRS_PLACES[form], { exempt: IRS_EXEMPT[form], ...asked })
     : publishedOn(form, "ftb.ca.gov")

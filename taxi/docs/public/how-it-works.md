@@ -223,6 +223,8 @@ left under Before you file, and the download is refused.
   zero is left blank. A negative amount is in brackets on the CRA's, the IRS's and California's forms, and has a minus
   sign on New York's, and in the list for Revenu Québec's; New York's amounts have no commas either, as its instructions ask. The tax
   bracket tables are filled in the column of your bracket. A number of children or months is written as a whole number.
+- The PDF asks to be printed at actual size (its print scaling is set to none), not shrunk to fit the paper, so each box
+  stays where the agency drew it: keep that setting when you print.
 - A name or employer too long for its box is written smaller, but never below 8 points, the smallest the IRS allows on
   a form. One that still doesn't fit is left blank, and the worksheet lists it under "Still to do by hand", with its
   form, page and box, for you to write in.

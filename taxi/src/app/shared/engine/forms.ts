@@ -2,7 +2,7 @@ import { Dec } from "./decimal.ts";
 import { EngineError } from "./errors.ts";
 import type { EngineInput, Evaluation } from "./evaluate.ts";
 import type { Formula } from "./formula.ts";
-import { formIn, type DependantFact, type DependantField, type DependantTable, type FormLanguage, type FormSpec, type NegativeMark, type PersonalFact, type RuleSet, type SlipTable } from "./rules.ts";
+import { formIn, type DependantFact, type DependantField, type DependantTable, type DigitCells, type FormLanguage, type FormSpec, type NegativeMark, type PersonalFact, type RuleSet, type SlipTable } from "./rules.ts";
 
 // What a return puts on each official form (forms.yaml), and where: the amounts and counts worked out by the same engine
 // as the return's lines, ticks from yes/no formulas, the name, birth date and province from the person's facts, and a
@@ -10,7 +10,8 @@ import { formIn, type DependantFact, type DependantField, type DependantTable, t
 // stays blank), unless the form asks for the zero. A form's own settings say how it is written in: text in capitals,
 // ticks as ovals, and amounts unsigned, a negative one marked beside its line. What such a form can't take is refused
 // with an EngineError "unprintable" (the server answers 409), never written wrong: a negative amount on a line with no
-// box or oval to mark it, and an amount its comb has too few cells for, or cents in a comb of whole dollars.
+// box or oval to mark it, and an amount its comb has too few cells for, or cents in a comb of whole dollars. A form may
+// also leave out pages of its PDF: those it never prints, and those it prints only when completed (printedPages).
 
 export interface PlacedAmount {
   /** The row or line code it fills, `<row>@<n>` for a row's n-th box, or `<row>@<column>` in a bracket table. */
@@ -31,6 +32,11 @@ export interface PlacedAmount {
   /** In a comb of `cells` of `cell` points from x: whole dollars, one digit per cell, the last digit in the last cell. */
   cell?: number;
   cells?: number;
+  /**
+   * In cells measured one by one (x is the first dollar cell's centre): the dollars' digits, the last in the last dollar
+   * cell, and the cents in the cents cells.
+   */
+  digitCells?: DigitCells;
   /** A negative amount on a form that writes its amounts unsigned: the box or oval beside its line that marks it. */
   negative?: NegativeMark;
 }
@@ -140,17 +146,26 @@ export function fillForms(rules: RuleSet, evaluation: Evaluation, personId: stri
       plain = false,
       decimals?: number,
       fixed?: true,
-      placed: { cell?: number; cells?: number; negative?: NegativeMark } = {},
+      placed: { cell?: number; cells?: number; digitCells?: DigitCells; negative?: NegativeMark } = {},
     ) => {
       if (value === null || (value.isZero() && !zero)) return;
       const rounded = value.roundTo(decimals ?? 2, "HALF_UP");
-      const { cell, cells, negative } = placed;
+      const { cell, cells, digitCells, negative } = placed;
       // A comb holds whole dollars, one digit per cell: an amount with cents or with more digits than it has cells is
       // refused, never rounded or cut to fit.
       if (cell !== undefined && cells !== undefined) {
         const digits = rounded.abs().toString();
         if (!rounded.isInteger()) refuse(key, `is ${rounded.toFixed(2)}, and the form has boxes for whole dollars only`);
         if (digits.length > cells) refuse(key, `is ${digits}, ${digits.length} digits, and the form has ${cells} boxes for it`);
+      }
+      // Cells measured one by one hold the dollars' digits and the cents' (a zero asked for is 0 and 00): an amount with
+      // more digits of dollars than its cells, or with cents where it has no cells for them, is refused the same way.
+      if (digitCells) {
+        const dollars = rounded.abs().toFixed(0, "DOWN");
+        if (!digitCells.cents && !rounded.isInteger()) refuse(key, `is ${rounded.toFixed(2)}, and the form has boxes for whole dollars only`);
+        if (dollars.length > digitCells.dollars.length) {
+          refuse(key, `is ${rounded.abs().toFixed(digitCells.cents ? 2 : 0)}, with ${dollars.length} digits of dollars, and the form has ${digitCells.dollars.length} boxes for them`);
+        }
       }
       amounts.push({
         key,
@@ -162,6 +177,7 @@ export function fillForms(rules: RuleSet, evaluation: Evaluation, personId: stri
         ...(decimals === undefined ? {} : { decimals }),
         ...(fixed ? { fixed } : {}),
         ...(cell !== undefined && cells !== undefined ? { cell, cells } : {}),
+        ...(digitCells ? { digitCells } : {}),
         ...(negative && rounded.isNegative() ? { negative } : {}),
       });
     };
@@ -255,6 +271,22 @@ export function fillForms(rules: RuleSet, evaluation: Evaluation, personId: stri
     filled.push({ form, language: form.french && language === "fr" ? "fr" : "en", amounts, marks, left, slipsLeft });
   }
   return filled;
+}
+
+/**
+ * The pages of a filled form's PDF that print, by the PDF's own numbers and in its order, of the `count` it has: every
+ * page but those its entry never prints (printPages), and of those it prints only when completed, each group of which
+ * Taxi places something on one page: an amount (a zero the form asks for included) or the box marking a negative one,
+ * a name, a count or a tick.
+ */
+export function printedPages(filled: FilledForm, count: number): number[] {
+  const all = Array.from({ length: count }, (_, index) => index + 1);
+  const pages = filled.form.printPages;
+  if (!pages) return all;
+  const completed = new Set([...filled.amounts.flatMap((amount) => [amount.page, ...(amount.negative ? [amount.negative.page] : [])]), ...filled.marks.map((mark) => mark.page)]);
+  const left = new Set(pages.never);
+  for (const group of pages.ifCompleted) if (!group.some((page) => completed.has(page))) for (const page of group) left.add(page);
+  return all.filter((page) => !left.has(page));
 }
 
 /** On the spouse's copy of a form, the spouse's fact where the form asks for the person's. */

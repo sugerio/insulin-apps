@@ -136,6 +136,35 @@ describe("Arizona's 2026 Form 140", () => {
     expect(line(noSsn, "AZ140.56")).toBe("0");
   });
 
+  it("counts a dependent for the credit for increased excise taxes only with an SSN or an ITIN the IRS issued", () => {
+    // The golden case's head of household, federal AGI $12,000, with one child: an ATIN, or an ITIN applied for with this
+    // return, isn't "a valid social security number or an individual taxpayer identification number issued by the
+    // internal revenue service" (A.R.S. 43-1072.01(G)(2); SUG-11251), so only the filer counts.
+    const numbered = (dependantTin: string) => {
+      const input = golden("az-low-income-family");
+      input.family.dependants![0]!.answers = { ...input.family.dependants![0]!.answers, hasSSN: false, dependantTin };
+      return [line(input, "AZ140.56"), line(input, "AZ140.79")];
+    };
+    for (const tin of ["atin", "applying", "none"]) expect(numbered(tin), tin).toEqual(["25", "85"]);
+    for (const tin of ["ssn", "itin", "renewing"]) expect(numbered(tin), tin).toEqual(["50", "110"]);
+    // The spouse's number counts as before: an SSN, an ITIN or one renewed with the return, not one applied for.
+    const spouse = (tin: string) => {
+      const input = lowIncomeJoint();
+      input.family.dependants = input.family.dependants!.slice(0, 1);
+      input.answers.p2 = { ...input.answers.p2, hasValidSSN: false, tin };
+      return line(input, "AZ140.56");
+    };
+    expect(["ssn", "itin", "renewing", "applying", "none"].map(spouse)).toEqual(["75", "75", "75", "50", "50"]);
+    // The number the IRS knows a dependent by is asked only once they have no SSN, as for the federal credits.
+    const unanswered = lowIncomeJoint();
+    for (const dependant of unanswered.family.dependants!) delete dependant.answers!.hasSSN;
+    const asked = new Evaluation(rules, unanswered).result().dependants.map((dependant) => dependant.questions);
+    for (const questions of asked) {
+      expect(questions).toContain("hasSSN");
+      expect(questions).not.toContain("dependantTin");
+    }
+  });
+
   it("counts the net long-term gain on assets acquired after 2011 as the worksheet's line 1, whatever the others' losses", () => {
     // The golden case's $20,000 long-term gain, with a $15,000 long-term loss on shares bought before 2012: line 22 is
     // $5,000 plus the fund's distribution, and line 23 still the $20,000 (worksheet, p. 32, line 1).
@@ -143,6 +172,46 @@ describe("Arizona's 2026 Form 140", () => {
       add: [{ id: "p1-b-loss", person: "p1", type: "B", issuer: "Example Brokerage", boxes: { CAT: "D", "1D": "5000", "1E": "20000" } }],
     });
     expect([line(input, "AZ140.22"), line(input, "AZ140.23"), line(input, "AZ140.24")]).toEqual(["6000", "20000", "5000"]);
+  });
+
+  it("nets both spouses' gains and losses on assets acquired after 2011 before the floor at 0, asked once of the person preparing", () => {
+    // The golden case's couple, with p2's $8,000 long-term loss on shares bought in 2020: the worksheet's line 1 is one
+    // amount for the joint return (I140, p. 32), $20,000 less $8,000, and only its total is floored at 0 (SUG-11251).
+    const withLoss = (net: string) =>
+      changed("az-capital-gains-joint", {
+        answers: { p1: { azLtcgAfter2011: net }, p2: { hasBrokerSales: true, brokerBasisCorrection: false } },
+        add: [{ id: "p2-b-0", person: "p2", type: "B", issuer: "Example Brokerage", boxes: { CAT: "D", "1D": "2000", "1E": "10000" } }],
+      });
+    const couple = withLoss("12000");
+    expect(["AZ140.22", "AZ140.23", "AZ140.24", "AZ140.45", "AZ140.46", "AZ140.79"].map((id) => line(couple, id))).toEqual([
+      "13000", "12000", "3000", "164800", "4120", "380",
+    ]);
+    expect(arizonaQuestions(couple, "p1")).toContain("azLtcgAfter2011");
+    expect(arizonaQuestions(couple, "p2")).not.toContain("azLtcgAfter2011");
+    // The spouse's own answer isn't read any more.
+    const spouseAnswer = withLoss("12000");
+    spouseAnswer.answers.p2 = { ...spouseAnswer.answers.p2, azLtcgAfter2011: "5000" };
+    expect(line(spouseAnswer, "AZ140.23")).toBe("12000");
+    // Their net a loss, entered as 0: nothing is subtracted.
+    const loss = withLoss("0");
+    expect([line(loss, "AZ140.23"), line(loss, "AZ140.24")]).toEqual(["0", "0"]);
+    // Only the spouse sold anything: the person preparing is still asked, for the couple.
+    const spouseOnly = changed("az-capital-gains-joint", {
+      answers: { p1: { hasDividends: false, hasBrokerSales: false, azLtcgAfter2011: "4000" }, p2: { hasBrokerSales: true, brokerBasisCorrection: false } },
+      slips: golden("az-capital-gains-joint").slips.filter((slip) => slip.type === "W2"),
+      add: [{ id: "p2-b-0", person: "p2", type: "B", issuer: "Example Brokerage", boxes: { CAT: "D", "1D": "9000", "1E": "5000" } }],
+    });
+    expect(arizonaQuestions(spouseOnly, "p1")).toContain("azLtcgAfter2011");
+    expect(arizonaQuestions(spouseOnly, "p2")).not.toContain("azLtcgAfter2011");
+    expect([line(spouseOnly, "AZ140.23"), line(spouseOnly, "AZ140.24")]).toEqual(["4000", "1000"]);
+  });
+
+  it("doesn't let any state tax American Samoa's bonds issued after October 16, 2004", () => {
+    // 48 USC 1670(b), as Pub. L. 108-326 rewrote it, governs over ITR 06-1's list, which names only its industrial
+    // development bonds (incident SUG-10842).
+    const help = rules.questions.get("azExemptInterestArizona")!.help!.replace(/\s+/g, " ");
+    expect(help).toContain("American Samoa (bonds issued after October 16, 2004, and its industrial development bonds)");
+    expect(rules.lines.get("AZ.ownExemptArizona")!.source).toContain("48 USC 1670(b)");
   });
 
   describe("refuses what it doesn't prepare, and stops the printing", () => {

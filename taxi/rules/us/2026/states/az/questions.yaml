@@ -1,8 +1,9 @@
 # What Arizona's return asks a full-year resident, beyond the federal return's questions (SUG-9738, "The build: what it
 # needs", and §8). Each is asked only when a line reads it, so only of an Arizona resident, and most only when they
 # matter. Each is a person's own and a joint Form 140 adds both spouses' amounts, but for those asked once per return
-# (of the person preparing, on a joint return): the 529 and ABLE contributions, the extension payment, the household's
-# excise credit and care paid in another year. Either spouse's Yes to a refusal's question refuses.
+# (of the person preparing, on a joint return): the net long-term gain on assets acquired after 2011 (the worksheet's
+# line 1 is the return's), the 529 and ABLE contributions, the extension payment, the household's excise credit and care
+# paid in another year. Either spouse's Yes to a refusal's question refuses.
 questions:
   azExemptInterestArizona:
     type: money
@@ -10,10 +11,10 @@ questions:
     ask: Of your tax-exempt interest and exempt-interest dividends (Form 1099-INT, box 8; Form 1099-DIV, box 12), the part Arizona doesn't tax
     default: 0
     help: >-
-      The part from bonds of Arizona or its cities, counties and districts, or of Puerto Rico, Guam, the U.S. Virgin
-      Islands or the Northern Mariana Islands (and American Samoa's industrial development bonds). From a fund, the part
-      its year-end statement says came from such bonds. Arizona taxes the rest (Form 140, line 15). Enter 0 if none of it
-      is.
+      The part from bonds of Arizona or its cities, counties and districts, of Puerto Rico, Guam, the U.S. Virgin Islands
+      or the Northern Mariana Islands, or of American Samoa (bonds issued after October 16, 2004, and its industrial
+      development bonds). From a fund, the part its year-end statement says came from such bonds. Arizona taxes the rest
+      (Form 140, line 15). Enter 0 if none of it is.
   azGovernmentPension:
     type: money
     module: income
@@ -44,12 +45,14 @@ questions:
   azLtcgAfter2011:
     type: money
     module: income
-    ask: Of your net long-term capital gain, the net gain on assets acquired after December 31, 2011
+    ask: Of your net long-term capital gain, the net gain on assets acquired after December 31, 2011 (filing jointly, yours and your spouse's together)
     default: 0
     help: >-
-      Of your long-term sales, the net gain on assets you acquired after December 31, 2011 (a gift or inheritance: when
-      the giver acquired it). A fund's capital gain distributions count only if it tells you when it acquired what it
-      sold. Leave out anything whose date you can't show. Arizona subtracts 25% of it (Form 140, lines 23 and 24).
+      Of your long-term sales, the gains less the losses on assets you acquired after December 31, 2011 (a gift or
+      inheritance: when the giver acquired it). Filing jointly, add your spouse's: a loss on one of yours reduces a gain
+      on the other's. If they come to a loss, enter 0. A fund's capital gain distributions count only if it tells you
+      when it acquired what it sold. Leave out anything whose date you can't show. Arizona subtracts 25% of it (Form 140,
+      lines 23 and 24).
   az529:
     type: money
     module: deductions

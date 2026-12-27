@@ -48,7 +48,10 @@ lines:
   AZ.ownExemptArizona:
     label: Of this person's tax-exempt interest and exempt-interest dividends, the part Arizona doesn't tax
     formula: "if(line.AZ.files == 1 and sum(INT.box8) + sum(DIV.box12) > 0, answer.azExemptInterestArizona, 0)"
-    source: "I140, p. 8, line 15: Arizona's and its political subdivisions' bonds, and the territories' (ITR 06-1, Appendix, Part I.B); A.R.S. 43-1021(3)"
+    source: >-
+      I140, p. 8, line 15: Arizona's and its political subdivisions' bonds, and the territories' (ITR 06-1, Appendix, Part
+      I.B); American Samoa's issued after October 16, 2004, which no state may tax (48 USC 1670(b), as Pub. L. 108-326
+      rewrote it); A.R.S. 43-1021(3)
   AZ.ownGovernmentPension:
     label: This person's U.S. or Arizona government pension Arizona subtracts, at most $2,500 and their taxable pensions
     formula: "if(line.AZ.files == 1 and line.US.ownPensionTaxable > 0, min(param.azGovernmentPensionMax, answer.azGovernmentPension, line.US.ownPensionTaxable), 0)"
@@ -62,10 +65,10 @@ lines:
     label: This person's active duty, reserve and National Guard pay in their W-2 wages
     formula: "if(line.AZ.files == 1 and sum(W2.box1) > 0, min(answer.azMilitaryPay, sum(W2.box1)), 0)"
     source: "I140, p. 15, line 32: pay included in federal AGI (at most this person's W-2 wages); A.R.S. 43-1022(11)"
-  AZ.ownLtcgAfter2011:
-    label: This person's net long-term capital gain on assets acquired after 2011
-    formula: "if(line.AZ.files == 1 and (answer.hasBrokerSales or sum(DIV.box2A) > 0), max(0, answer.azLtcgAfter2011), 0)"
-    source: "I140, p. 13, line 23, and the worksheet, p. 32; A.R.S. 43-1022(22)"
+  # Whether this person has long-term results line 23 can count: broker sales or capital gain distributions.
+  AZ.ownLtcgActivity:
+    label: This person has broker sales or capital gain distributions (1 for yes)
+    formula: "if(line.AZ.files == 1 and (answer.hasBrokerSales or sum(DIV.box2A) > 0), 1, 0)"
   AZ.ownEstimated:
     label: Arizona estimated payments this person made for {year}
     formula: "if(line.AZ.files == 1, answer.azEstimatedPayments, 0)"
@@ -112,15 +115,18 @@ lines:
     label: Net long-term capital gain or loss (Schedule D, line 15)
     formula: "if(line.AZ.return == 1, round(line.SD.15, 0), 0)"
     source: "I140, p. 13, line 22: Schedule D line 15, or the capital gain distributions without a Schedule D"
-  # The worksheet's line 1 counts only the assets acquired after 2011, whatever the others' gains or losses (line 22).
+  # The worksheet's line 1 counts only the assets acquired after 2011, whatever the others' gains or losses (line 22). It
+  # is one amount for the return: filing jointly, both spouses' gains and losses together, asked once of the person
+  # preparing (as az529); only that total is floored at 0, on its line 5 (SUG-11251).
   AZ140.23:
     label: Net long-term capital gain from assets acquired after December 31, 2011
     formula: >-
-      if(line.AZ.return == 1, round(line.AZ.ownLtcgAfter2011 + if(line.AZ.joint == 1, spouse.line.AZ.ownLtcgAfter2011, 0), 0), 0)
+      if(line.AZ.return == 1 and (line.AZ.ownLtcgActivity == 1 or (line.AZ.joint == 1 and spouse.line.AZ.ownLtcgActivity == 1)),
+      round(max(0, answer.azLtcgAfter2011), 0), 0)
     source: >-
-      I140, p. 13, line 23, and the worksheet, p. 32: line 1, the net long-term gain or loss from assets acquired after
-      December 31, 2011 included in federal AGI (its lines 2 to 4 are 0 in Taxi's scope; line 5 not positive, 0); A.R.S.
-      43-1022(22)
+      I140, p. 13, line 23, and the worksheet, p. 32: line 1, the total net long-term gain or (loss) from assets acquired
+      after December 31, 2011 included in federal AGI (on a joint return, both spouses' together); its lines 2 to 4 are 0
+      in Taxi's scope; line 5 zero or negative, 0. A.R.S. 43-1022(22)
   AZ140.24:
     label: 25% of line 23
     formula: "round(line.AZ140.23 * param.azLtcgRate, 0)"
@@ -362,21 +368,31 @@ lines:
   # The credit for increased excise taxes (I140, pp. 25-26, and its worksheet; A.R.S. 43-1072.01): $25 for you, your
   # spouse on a joint return and each dependent, at most $100, at federal AGI up to $12,500 (single) or $25,000 (joint or
   # head of household); only with a social security number valid for employment, not sentenced to 60 days or more, and
-  # not claimed as someone else's dependent. A spouse needs an SSN or an ITIN, each dependent too, and a dependent must
-  # live in Arizona. AZ.excise leaves out the bar on someone claimed, which line 56 adds (Taxi Lead, SUG-6859).
+  # not claimed as someone else's dependent. A spouse needs an SSN, or an ITIN issued or renewed with the return, each
+  # dependent too: not one applied for, nor an ATIN (A.R.S. 43-1072.01(G)(2), SUG-11251). A dependent must live in
+  # Arizona. AZ.excise leaves out the bar on someone claimed, which line 56 adds (Taxi Lead, SUG-6859).
   AZ.spouseExcise:
     label: Your spouse counts for the credit for increased excise taxes (1 for yes)
     formula: >-
       if(line.AZ.joint == 1, if(spouse.answer.azIncarcerated, 0, if(spouse.answer.hasValidSSN, 1,
       if(spouse.answer.tin == "ssn" or spouse.answer.tin == "itin" or spouse.answer.tin == "renewing", 1, 0))), 0)
-    source: "I140, p. 26, the worksheet: a spouse who was sentenced isn't counted; your spouse needs an SSN or an ITIN"
+    source: >-
+      I140, p. 26, the worksheet: a spouse who was sentenced isn't counted; your spouse needs an SSN or an ITIN; A.R.S.
+      43-1072.01(G)(2): a valid social security number or an ITIN issued by the IRS
+  # The number the IRS knows a dependent by is read only once they have no SSN, as DEP.hasTin reads it, so it isn't
+  # asked first.
   DEP.azExcise:
     each: dependant
     label: This dependent counts for the credit for increased excise taxes (1 for yes)
     formula: >-
-      if(line.DEP.azDependent == 1 and line.DEP.hasTin == 1, if(line.DEP.monthsWithYou < 12,
-      if(dependant.answer.azDependantInArizona, 1, 0), 1), 0)
-    source: "I140, p. 26, the worksheet, line 1: dependents in boxes 10a and 10b who are Arizona residents, each with an SSN or an ITIN"
+      if(line.DEP.azDependent == 1 and if(dependant.answer.hasSSN, 1, if(dependant.answer.dependantTin == "ssn"
+      or dependant.answer.dependantTin == "itin" or dependant.answer.dependantTin == "renewing", 1, 0)) == 1,
+      if(line.DEP.monthsWithYou < 12, if(dependant.answer.azDependantInArizona, 1, 0), 1), 0)
+    source: >-
+      A.R.S. 43-1072.01(G)(2): a valid social security number or an ITIN issued by the IRS; I140, p. 26 ("either a valid
+      SSN or an ITIN") and the worksheet, line 1 (dependents in boxes 10a and 10b who are Arizona residents); 140PTC
+      instructions, p. 6, Part 2, line 1 ("the dependent's SSN or ITIN"). Not an ATIN (26 CFR 301.6109-1(a)(1)(i),
+      301.6109-3(a)(1)), nor an ITIN applied for with this return: none has been issued yet
   AZ.excise:
     label: The credit for increased excise taxes, before the bar on someone claimed as a dependent
     formula: >-

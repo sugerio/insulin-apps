@@ -57,7 +57,8 @@ you enter it, 0 included.
 **Tax years.** Taxi prepares 2025 and 2026 returns, for Canada and the United States. For 2026, that is the T1 with
 every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return (Form
 1040), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's
-PA-40, Georgia's Form 500, North Carolina's Form D-400 and Arizona's Form 140 for their residents, worked out with the 2026 rules. A
+PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1 and Arizona's Form 140 for their
+residents, worked out with the 2026 rules. A
 new tax year opens one country at a time, once all of its rules for that country are in. Each year prints only on its
 own year's forms: while some of them aren't out yet, Finish names them by agency, and the download holds the forms
 that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms)
@@ -155,9 +156,14 @@ sign and mail those forms, not Taxi's list. Finish and the worksheet say so once
 Finish names them as not out yet, in their web-fill versions, by the North Carolina Department of Revenue. See
 [Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
 
+For 2026, Taxi prepares Massachusetts's return (Form 1) for a full-year Massachusetts resident, with the federal return,
+with its own income parts, deductions, exemptions and credits, the senior circuit breaker and Schedule HC, but doesn't
+fill in the Massachusetts Department of Revenue's forms. Until the Massachusetts Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from mass.gov, then print, sign and mail those forms, not Taxi's list. Until the Department's final 2026 forms are out, Finish
+names Form 1 as not out yet.
+
 **State returns.** A state's return is prepared beside the federal one for a full-year resident of a state whose rules
 Taxi has for the year: its result and refund or amount owed are on the summary and on Finish, and its forms print after
-the federal ones, with where to mail them. The state tax withheld on W-2s (boxes 15 to 17) and in the state boxes of
+the federal ones (North Carolina's and Massachusetts's are listed instead, above), with where to mail them. The state tax withheld on W-2s (boxes 15 to 17) and in the state boxes of
 1099s goes to the state you lived in on December 31, except New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC:
 no New York form takes it, so the New York return says so instead, and isn't printed (check with the payer whether it
 was paid to New York). Taxi asks whether you lived in that state all year, and says what

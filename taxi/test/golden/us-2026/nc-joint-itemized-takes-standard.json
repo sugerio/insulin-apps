@@ -60,7 +60,9 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedInStateAllYear":true,
-"hasValidSSN":true
+"hasValidSSN":true,
+"mortgageSharedBorrower":"no",
+"mortgageOverValue":"no"
 },
 "p2":{
 "hasWages":true,

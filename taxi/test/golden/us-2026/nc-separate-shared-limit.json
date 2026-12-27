@@ -64,7 +64,9 @@
 "inmateWages":false,
 "livedInStateAllYear":true,
 "hasValidSSN":true,
-"ncJointAccountHome":false
+"ncJointAccountHome":false,
+"mortgageSharedBorrower":"no",
+"mortgageOverValue":"no"
 },
 "p2":{
 "hasWages":true,
@@ -119,7 +121,9 @@
 "inmateWages":false,
 "livedInStateAllYear":true,
 "hasValidSSN":true,
-"ncUseTax":"0"
+"ncUseTax":"0",
+"mortgageSharedBorrower":"no",
+"mortgageOverValue":"no"
 }
 },
 "slips":[

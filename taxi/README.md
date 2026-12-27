@@ -20,10 +20,12 @@ uploaded slips read by AI (or typed in), income, deductions, credits, the result
 ## What it does today
 
 - **Tax years.** Start a year: 2025 or 2026, for Canada or the United States. For 2026, the T1, TP-1 and provincial
-  forms aren't out yet, nor are all of the IRS's, California's and New York's, and Taxi prints on none of them yet: a
-  2026 return is worked out with the 2026 rules, Finish names those forms, and it downloads the worksheet alone until
-  they are. California's 2026 AGI limitation amounts aren't published yet: a California return they could change is
-  refused until they are, and their source says so. You
+  forms aren't out yet, nor are all of the IRS's, California's and New York's, and of the 2026 forms Taxi prints only
+  Virginia's and New Jersey's yet: a 2026 return is worked out with the 2026 rules, Finish names those forms, and it
+  downloads the worksheet alone, with Virginia's forms for a Virginia return and New Jersey's for a New Jersey return,
+  until they are. California's 2026 AGI limitation
+  amounts aren't published yet: a California return they could change is refused until they are, and their source says
+  so. You
   and your spouse or partner each have a return; the app shows one person at a time, with a switcher to the other (on a
   US joint return too: each spouse's steps show their own content, and the result is the joint return's). Each return
   has seven steps: personal info, upload documents, income, deductions, credits, confirm, finish. The steps run in a row above each page, with the return's estimate above them.
@@ -80,7 +82,8 @@ uploaded slips read by AI (or typed in), income, deductions, credits, the result
   one column for each dependant, and a table of slips (`slips`) one for each slip (New York's Form IT-2 has a record for
   each W-2). California's forms (ftb.ca.gov) are placed the same way, from each field's tooltip ("Line 13.", "Line 2b.
   Column B."), and New York's (tax.ny.gov) from each field's name ("Line33"); both are in whole dollars with the cents
-  printed (`wholeDollars`). A field that isn't an amount (a box of one-character cells, a box for words) keeps its line
+  printed (`wholeDollars`). Virginia's (tax.virginia.gov) are placed from their tooltips too ("1. Federal Adjusted
+  Gross Income"). A field that isn't an amount (a box of one-character cells, a box for words) keeps its line
   number: an amount on a later page that would take it is refused until the script names the place meant
   (`IRS_PLACES`) or documents an exemption (`IRS_EXEMPT`), and a box of cells holds no more digits than it has cells.
 - **Sharing.** Your profile is yours; on the Sharing page you share it by e-mail address as Admin (prepares and shares),
@@ -123,9 +126,11 @@ tax credits), with its own refund or amount owed; for a New York resident it add
 (`rules/us/2025/new-york.yaml`, and for 2026 `rules/us/2026/states/ny/`): New York's additions and subtractions, the standard deduction or Form IT-196, the Tax
 Table, rates and tax computation worksheets, the household credits, IT-213, IT-215, IT-216, IT-270 and IT-272, the
 New York City tax and credits, the Yonkers surcharge and the MCTMT, printed with Form IT-2 for 2025 (no 2026 form is
-printed yet). For 2026 it also prepares Virginia's Form 760 (`rules/us/2026/states/va/`), Ohio's Form IT 1040
-(`states/oh/`), Pennsylvania's PA-40 (`states/pa/`), Georgia's Form 500 (`states/ga/`), Illinois's Form IL-1040
-(`states/il/`) and New Jersey's NJ-1040, printed on the Division of Taxation's own forms (`states/nj/`), for a full-year resident. Another state's return isn't prepared. A U.S. citizen living in Canada (the state "Outside the United States", `rules/us/2025/foreign.yaml`) enters
+printed yet). For 2026 it also prepares Virginia's Form 760 (`rules/us/2026/states/va/`, printed on Virginia's own
+2026 Form 760, Schedule ADJ and Schedule A: whole dollars one digit to a box, a loss with its LOSS box filled, filled
+ovals), Ohio's Form IT 1040 (`states/oh/`), Pennsylvania's PA-40 (`states/pa/`), Georgia's Form 500 (`states/ga/`),
+Illinois's Form IL-1040 (`states/il/`) and New Jersey's NJ-1040, printed on the Division of Taxation's own forms
+(`states/nj/`), for a full-year resident. Another state's return isn't prepared. A U.S. citizen living in Canada (the state "Outside the United States", `rules/us/2025/foreign.yaml`) enters
 Canadian wages, interest and dividends in US dollars, and gets the foreign tax credit for the Canadian tax on Form 1116
 (`ftc.yaml`: general and passive categories, the high-tax kickout, printed) or the foreign earned income exclusion on
 Form 2555 (`feie.yaml`, with the Foreign Earned Income Tax Worksheet and info hints comparing the two); a spouse who is a

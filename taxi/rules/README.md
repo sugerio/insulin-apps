@@ -77,6 +77,10 @@ code in lower case (`states/il/`), in any `.yaml` files there:
 - an amount whose place is a comb of the layout, `combs: { "1": [page, x, y, cell, cells] }`, is written one digit
   per cell, right-aligned to its last cell, with no comma, on a form in whole dollars that writes its amounts
   unsigned; an amount with more digits than cells, or with cents, refuses printing;
+- a personal fact never longer than a number of characters (`FACT_LENGTHS` in `src/app/shared/engine/rules.ts`:
+  `lastNameLetters` and `spouseLastNameLetters`, the first four letters of a last name in capitals, which Virginia's
+  Form 760 asks for beside each Social Security number) is written one character per cell of a comb from its first
+  cell; the compiler refuses it in a comb with fewer cells, and any other text in a comb that has a number of cells;
 - an amount whose place is a row of cells measured one by one (SUG-10763's NJ-1), `digitCells: { "15": [page, y,
   [dollar cells' centres], [the two cents cells' centres]] }`, is written one digit per cell, the dollars right-aligned
   to the last dollar cell and the cents in the cents cells, with nothing the form prints (no comma, no point), on a
@@ -100,7 +104,10 @@ of one-character boxes the form prints a decimal point between, two boxes before
 whose number is printed just left of it (`digitRows`: by the boxes' places and the form's printed text, never their
 names, which on the NJ-1040 don't say their line). A row with no such point (a social security number, a name, a code,
 a date) is left alone, and one whose line number isn't printed beside it is read when `IRS_PLACES` names its first box
-with `digits: true`. A form with a French version, or copied by hand, has none of these settings.
+with `digits: true`. A text box not set to the right is a row too when `IRS_PLACES` names it with `amount: true`
+(Form 760's exemptions in dollars). Virginia's forms (tax.virginia.gov) are read by their tooltips, as California's
+are, and `vaLineOf` finds the line a tooltip starts with ("1. Federal Adjusted Gross Income" is line 1). A form with a
+French version, or copied by hand, has none of these settings.
 
 From 2026, a state's return shares the machinery of `rules/us/2026/state-returns.yaml`: the state tax withheld on the
 person's own forms for the state they lived in on December 31 (`ST.ownWithheld`, `ST.ownWages`: `sumWhere` takes

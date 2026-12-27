@@ -3,7 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { OPS, getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { Document, parse, visit } from "yaml";
-import { ftbLineOf, measureIrsForm, nyLineOf, readFtbFields, readIrsFields, readNyFields, type IrsPlace } from "./form-irs.ts";
+import { ftbLineOf, measureIrsForm, nyLineOf, readFtbFields, readIrsFields, readNyFields, vaLineOf, type IrsPlace } from "./form-irs.ts";
 import { measureForm, measureRqForm, type LabelPlace, type PlaceSpec, type Shape, type TextItem } from "./form-measure.ts";
 import { RULES_ROOT, formLayoutTarget } from "./rules-source.ts";
 
@@ -17,8 +17,8 @@ import { RULES_ROOT, formLayoutTarget } from "./rules-source.ts";
 // draws); scripts/form-measure.ts says how a place is found from them. The two publishers draw their boxes differently,
 // so a form whose url in forms.yaml is on revenuquebec.ca is measured Revenu Québec's way. An IRS form isn't measured
 // from its drawing: its fields' boxes and labels place it (scripts/form-irs.ts), with the places in IRS_PLACES. A
-// California form (its url on ftb.ca.gov) is placed the same way, from its fields' tooltips, and a New York form (its
-// url on tax.ny.gov) from its fields' names.
+// California form (its url on ftb.ca.gov) is placed the same way, from its fields' tooltips, a New York form (its
+// url on tax.ny.gov) from its fields' names, and a Virginia form (its url on tax.virginia.gov) from its tooltips too.
 //
 // The layout records the SHA-256 of the PDF it measured: the app refuses to fill a different file. The PDFs themselves
 // are never committed (the CRA's are Crown copyright; the repository holds no binary files).
@@ -590,6 +590,98 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
     notClaimed: { field: "Line 1#2", label: "Line 1" },
     resident: { field: "Line 2#1", label: "Line 2" },
   },
+  // Virginia's forms (tax.virginia.gov): a field's tooltip is its label. Each amount is a comb of one-digit cells its
+  // tooltip numbers, with its LOSS box a checkbox beside it (named here), filled for a negative amount. Form 760's page 1
+  // has the names and the first four letters of each last name (a comb of four), the filing status code and Section A's
+  // and B's counts (one-cell combs, or small boxes), each section's dollars ("X $930 =": a plain box), the ovals Taxi
+  // fills and line 4's two age deductions; page 2 has line 17's two boxes: the spouse's VAGI in nine cells (its tooltip
+  // says "17. Spouse Tax Adjustment") and the adjustment itself in three (its tooltip is "00", the cents after it).
+  F760: {
+    firstName: { field: "Your Name", label: "Your first Name" },
+    lastName: { field: "Last name including suffix", label: "Last name including suffix" },
+    lastNameLetters: { field: "First four letters of last name", label: "first four letters of your last name", comb: true },
+    spouseFirstName: { field: "Spouse Name", label: "spouse's first name" },
+    spouseLastName: { field: "Spouse Last Name", label: "Spouse Last Name" },
+    spouseLastNameLetters: { field: "First four letters of last name_spouse", label: "first four letters of your spouse's last name", comb: true },
+    claimable: { field: "Dependent on Another's Return", label: "Dependent is on Another's Return" },
+    scheduleC: { field: "Schedule C filed with Federal", label: "Schedule C filed with Federal" },
+    eic: { field: "Earned Income Credit", label: "check if you have Earned Income Credit" },
+    eicAmount: { field: "Earned Income Credit Amount", label: "amount of earned income credit claimed", comb: true },
+    filingStatus: { field: "Filing Status", label: "filing Status code", comb: true },
+    headOfHousehold: { field: "Federal Head of household", label: "Federal Head of household" },
+    separateSpouseName: { field: "Spouse Name_2", label: "enter Spouse's full Name" },
+    spouseExemption: { field: "Spouse if Filing Status 2", label: "filing status 2", comb: true },
+    dependants: { field: "Dependents", label: "number of dependents", count: true },
+    exemptionsA: { field: "Total Exemptions Section A", label: "total exemptions of you, spouse, and dependents", count: true },
+    dollarsA: { field: "Total Exemptions Dollar Amount Section A", label: "Dollar Amount Section A", amount: true },
+    you65: { field: "You over 65", label: "older than 65", comb: true },
+    spouse65: { field: "Spouse over 65", label: "spouse over 65", comb: true },
+    youBlind: { field: "You Blind", label: "you are blind", comb: true },
+    spouseBlind: { field: "Spouse Blind", label: "spouse is blind", comb: true },
+    exemptionsB: { field: "Total Exemptions Section B", label: "blindess exemptions", count: true },
+    dollarsB: { field: "Total Exemption Dollar Amount Section B", label: "Dollar Amount Section B", amount: true },
+    ageYou: { field: "You Age Deduction", label: "You Age Deduction", comb: true },
+    ageSpouse: { field: "Spouse Age Deduction", label: "Spouse Age Deduction", comb: true },
+    ...Object.fromEntries(
+      [
+        ["1", "Loss 1"],
+        ["3", "Loss 3"],
+        ["9", "loss 9"],
+        ["13", "loss 13"],
+        ["14", "loss 14"],
+        ["15", "loss 15"],
+        ["17", "loss 17"],
+      ].map(([line, field]) => [`loss${line}`, { field: field!, label: "for loss" }]),
+    ),
+    spouseVagi: { field: "17. Spouse Tax Adjustment", label: "17. Spouse Tax Adjustment", comb: true },
+    "17": { field: "17a Spouse Tax Adjustment Dollar Amount", label: "00", comb: true },
+    noUseTax: { field: "Fill in oval if no sales tax is due", label: "no sales tax is due" },
+  },
+  // Schedule ADJ: the codes of lines 2b to 8c, each a comb its tooltip numbers as it does the line's amount ("2b.
+  // Addition Code"), and line 8c's amount, whose tooltip misprints it "8.c", are named; so is each LOSS box.
+  VAADJ: {
+    names: { field: "Names as shown on Virginia return", label: "Name(s) as shown on Virginia return" },
+    ...Object.fromEntries(
+      [
+        ["2b", "Addition"],
+        ["2c", "Addition"],
+        ["6b", "Subtraction"],
+        ["6c", "Subtraction"],
+        ["6d", "Subtraction"],
+        ["8a", "Deduction"],
+        ["8b", "Deduction"],
+        ["8c", "Deduction"],
+      ].map(([line, kind]) => [`${line}Code`, { field: `${line} ${kind} Code`, label: `${line}. ${kind} Code`, comb: true as const }]),
+    ),
+    "8c": { field: "8c Amount", label: "8.c Amount", comb: true },
+    ...Object.fromEntries(["8a", "8b", "8c", "9", "10"].map((line) => [`loss${line}`, { field: `${line} Loss`, label: `${line}. Loss` }])),
+  },
+  // Virginia Schedule A: page 2's two worksheets number their lines from 1 again, so each of their boxes is named: the
+  // conformity worksheet's c1 to c5, and the limited itemized deduction worksheet's w1 to w15 (Part B is w13 to w15).
+  VASA: {
+    names: { field: "Your Name", label: "Name as shon on Virginia Return" },
+    federalStatus: { field: "Filing Status Claimed", label: "Filing status claimed on federal return", count: true },
+    c1: { field: "1. Federal Adjusted Gross Income from federal return", label: "Federal Adjusted Gross Income from federal return" },
+    c2: { field: "2. Conformity additions to FAGI", label: "Conformity additions" },
+    c3: { field: "3. Subtotal Add Lines 1 and 2", label: "Subtotal" },
+    c4: { field: "4. Conformity subtractions from FAGI", label: "Conformity subtractions" },
+    c5: { field: "5. Conformity FAGI Subtract Line 4 from Line 3", label: "Conformity FAGI" },
+    w1: { field: "1. Enter the total amount from Virginia Schedule A, Lines 4, 5a, 5b, 5c, 6, 10, 14, 15, and 16c", label: "1. Enter the total amount" },
+    w2: { field: "2. Enter total from Virginia Schedule A, Lines 4, 9 & 15 and 16a", label: "2. Enter total" },
+    w3: { field: "3. Subtract Line 2 from Line 1", label: "3. Subtract Line 2 from Line 1" },
+    w4: { field: "4. Multiply Line 3 above by 80% (0.80)", label: "80%" },
+    w5: { field: "5. Enter the total from Line 1 of Form 760, 760PY or 763 or amount from Line 5 of Conformity Worksheet", label: "Line 1 of Form 760" },
+    w6: { field: "6. Enter Amount of Itemized Deduction Threshold", label: "Itemized Deduction Threshold" },
+    w7: { field: "7. Subtract Line 6 from Line 5", label: "7. Subtract Line 6 from Line 5" },
+    w8: { field: "8. Multiply Line 7 above by 3% (0.03)", label: "3%" },
+    w9: { field: "9. Enter the smaller of Line 4 or Line 8", label: "smaller of Line 4 or Line 8" },
+    w10: { field: "10. Enter the amount from Line 3 above", label: "amount from Line 3" },
+    w11: { field: "11. Divide Line 9 by Line 10", label: "Divide Line 9 by Line 10" },
+    w12a: { field: "12a. Subtract Line 9 from Line 1", label: "12a." },
+    w13: { field: "13. Enter state and local income tax from Schedule A, Line 5a", label: "state and local income tax" },
+    w14: { field: "14. Multiply Line 13 by Line 11", label: "Multiply Line 13 by Line 11" },
+    w15: { field: "15. Subtract Line 14 from Line 13", label: "Subtract Line 14 from Line 13" },
+  },
 };
 
 /**
@@ -674,7 +766,9 @@ for (const spec of specs) {
         ? measureIrsForm(await readNyFields(new Uint8Array(bytes)), IRS_PLACES[form], { lineOf: nyLineOf, exempt: IRS_EXEMPT[form], ...asked })
         : publishedOn(form, "nj.gov")
           ? measureIrsForm(await readNyFields(new Uint8Array(bytes)), IRS_PLACES[form], { lineOf: () => null, exempt: IRS_EXEMPT[form], ...asked })
-          : (publishedOn(form, "revenuquebec.ca") ? measureRqForm : measureForm)(items, shapes, placesOf(form));
+          : publishedOn(form, "tax.virginia.gov")
+            ? measureIrsForm(await readFtbFields(new Uint8Array(bytes)), IRS_PLACES[form], { lineOf: vaLineOf, exempt: IRS_EXEMPT[form], ...asked })
+            : (publishedOn(form, "revenuquebec.ca") ? measureRqForm : measureForm)(items, shapes, placesOf(form));
   layoutsIn(targetOf(form).file)[form] = { sha256: createHash("sha256").update(bytes).digest("hex"), pages: doc.numPages, ...measured };
   console.log(`form-layout: ${form}: ${doc.numPages} pages, ${Object.keys(measured.rows).length} rows, ${Object.keys(measured.columns ?? {}).length} rows with columns`);
 }

@@ -178,6 +178,22 @@ questions:
       Code 3 means a disability pension. Until you reach the minimum retirement age your employer's plan sets, it is
       earned income on Form 1040, line 1h, instead of a pension on lines 5a and 5b. The plan can tell you that age.
     default: false
+  # A qualified charitable distribution (the audit's sch1-G10, SUG-8913): asked of each person 70½ or older by December
+  # 31 whose own IRA distributions are taxed on line 4b (SCOPE.qcd), as only a distribution from an IRA made when its
+  # owner was 70½ or older can be one, and the Form 1099-R usually shows it as code 7. Yes is refused (SCOPE.qcd).
+  # Stored only as this answer: never copied to another field, a document or a table, never logged, and never in the
+  # usage report.
+  qualifiedCharitableDistribution:
+    type: boolean
+    module: income
+    ask: All or part of an IRA distribution was paid directly to a charity (a qualified charitable distribution)
+    help: >-
+      A qualified charitable distribution is paid by your IRA's trustee straight to a charity that can receive
+      tax-deductible gifts, on a day you were 70½ or older. It isn't taxable, so Form 1040, line 4b leaves it out, and
+      your Form 1099-R doesn't say it was one: it shows it as a normal distribution (code 7). Not one: money paid to you
+      that you then gave, or a distribution from a SEP or SIMPLE IRA your employer contributed to for {year}. If you
+      reached 70½ in {year} after the distribution was paid, answer No.
+    default: false
   # Also California's renter's credit, filing jointly or separately (california.yaml, CAL.renterCredit): the
   # Qualification Record's question 10, "maintain separate residences for the entire year".
   livedApartAllYear:
@@ -338,6 +354,25 @@ lines:
       Worksheet, lines 17 and 18: the smaller of line 16 and 85% of the benefits; with a traditional IRA deduction and a
       retirement plan at work, Pub. 590-A, Appendix B, Worksheet 3, line 19, worked out the same way with Worksheet 2's
       IRA deduction
+  # A qualified charitable distribution (the audit's sch1-G10, SUG-8913): asked of a person who was 70½ by December 31
+  # (71 or older, or 70 and born from January to June: 70½ is six calendar months after the 70th birthday, Treas. Reg.
+  # §1.401(a)(9)-6(g)(1)(iv)) and whose own IRA distributions are taxed on line 4b (US.ownIraTaxable, which 2026 reads
+  # from box 7a), and only then read, so a Yes left from before changes nothing. Each person's own, and on a joint return
+  # the spouse's, read from this side so the joint return says why it is refused.
+  SCOPE.qcd:
+    label: A qualified charitable distribution this app doesn't work out yet
+    formula: >-
+      if(line.US.ownIraTaxable > 0 and (person.age >= 71 or (person.age == 70 and person.birthMonth <= 6)), if(answer.qualifiedCharitableDistribution,
+      unsupported("A qualified charitable distribution, paid from your IRA directly to a charity, isn't taxable: Form 1040, line 4b leaves it out and box 2 of line 4c is checked, which this app doesn't work out yet"), 0), 0)
+      + if(line.US.joint == 1, if(spouse.line.US.ownIraTaxable > 0 and (spouse.person.age >= 71 or (spouse.person.age == 70 and spouse.person.birthMonth <= 6)), if(spouse.answer.qualifiedCharitableDistribution,
+      unsupported("Your spouse's qualified charitable distribution, paid from their IRA directly to a charity, isn't taxable: Form 1040, line 4b leaves it out and box 2 of line 4c is checked, which this app doesn't work out yet"), 0), 0), 0)
+    source: >-
+      Instructions, lines 4a and 4b, Exception 3: "If all or part of the distribution is a qualified charitable
+      distribution (QCD), enter the total distribution on line 4a. If the total amount distributed is a QCD, enter -0- on
+      line 4b ... Check box 2 on line 4c"; a QCD is paid directly by the trustee of an IRA (not an ongoing SEP or SIMPLE
+      IRA) to an organization eligible to receive tax-deductible contributions, once the owner is 70½ (IRC
+      408(d)(8)(B)(ii)); Treas. Reg. §1.401(a)(9)-6(g)(1)(iv): "An employee attains age 70 1/2 as of the date six calendar
+      months after the 70th anniversary of the employee's birth"
   # A disability pension before the employer's minimum retirement age (SUG-8970 §5, R14): a plan's 1099-R with code 3 in
   # box 7 (7a from 2026, rules/us/2026/retirement.yaml). Each person's own, and on a joint return the spouse's, read from
   # this side so the joint return says why it is refused; asked only where such a 1099-R is, so a Yes left from before

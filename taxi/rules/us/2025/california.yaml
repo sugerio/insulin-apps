@@ -981,9 +981,10 @@ lines:
     formula: "round(line.CAL.ownEstimated + if(line.US.joint == 1, spouse.line.CAL.ownEstimated, 0), 0)"
 
   # Form FTB 3514: the California EITC (Part V), the Young Child Tax Credit (Part VII) and the Foster Youth Tax Credit
-  # (Part IX). A qualifying child is as for the federal EIC, except for the number: any social security number, valid
-  # for employment or not, or an ITIN that hasn't expired, and never an ATIN (3514 Booklet, line 7); the home is in
-  # California, as the return is a full-year resident's. The same numbers count for you and your spouse (Step 1 b).
+  # (Part IX). A qualifying child is as for the federal EIC, younger than you included (DEP.ageTest; figures, SUG-9158
+  # §2.1), except for the number: any social security number, valid for employment or not, or an ITIN that hasn't
+  # expired, and never an ATIN (3514 Booklet, line 7); the home is in California, as the return is a full-year
+  # resident's. The same numbers count for you and your spouse (Step 1 b).
   # An ITIN applied for with Form W-7 sent with the return isn't on it, so it doesn't count on this return, as on
   # Form 540 line 10 (the notes CAEITCW7 and CAEITCW7DEP say how to claim the credit once it is issued); one renewed with
   # the return does, as on line 10 (Taxi Lead's decision, SUG-9158 Q3), and CAEITCRENEWING says by when it must be. A
@@ -1069,9 +1070,12 @@ lines:
   CAL.eitcChildren:
     label: Qualifying children for the California EITC
     formula: "sum(dependants.DEP.calEitcChild)"
+  # Being someone's dependent doesn't take a qualifying child away: Step 3 has no such test, and Step 4 f asks it only
+  # of a filer without one (figures, SUG-9158 §2.2). So a parent whom someone else can claim counts their children here
+  # and for the Young Child Tax Credit (CAL.youngChildren).
   CAL.eitcKids:
     label: Qualifying children counted for the EITC Table (three or more count as three)
-    formula: "if(line.US.claimable == 1, 0, min(3, line.CAL.eitcChildren))"
+    formula: "min(3, line.CAL.eitcChildren)"
   CAL.eitcAge:
     label: You, or your spouse filing jointly, are 18 or older (1 for yes)
     formula: "if(person.ageDayBefore >= param.calEitcAge, 1, if(line.US.joint == 1, if(spouse.person.ageDayBefore >= param.calEitcAge, 1, 0), 0))"
@@ -1097,7 +1101,8 @@ lines:
     label: You, and your spouse filing jointly, each have a valid SSN or ITIN, or apply for an ITIN with this return (1 for yes)
     formula: "if(line.CAL.ownEitcNumberToCome == 0, 0, if(line.US.joint == 1, spouse.line.CAL.ownEitcNumberToCome, 1))"
   # FTB 3514's tests in three parts, which CAL.eitcEligible puts together: income, the numbers and the rest. The notes
-  # on an ITIN applied for (CAEITCW7) read the first, and CALSCOPE.youngChild the last.
+  # on an ITIN applied for (CAEITCW7) read the first, and CALSCOPE.youngChild the last. The rest is Step 3 with a
+  # qualifying child and Step 4 without one (figures, SUG-9158 §3.4), which the notes on a number to come read too.
   CAL.eitcIncomeTests:
     label: Meets the California EITC's tests of income (1 for yes)
     formula: >-
@@ -1106,16 +1111,38 @@ lines:
     source: >-
       3514 Booklet, Step 1 a (federal AGI under $32,901), Step 2 (investment income) and Differences (earned income
       under $32,901)
+  # Someone else's qualifying child is the shared question qualifyingChildOfOther (eic.yaml), read as federal Step 3,
+  # question 6 and Step 4, question 5 read it: "taxpayer" stops, and "refundOnly" is the exception Step 3 f and Step 4 e
+  # state. A joint return skips both (Step 3 b, Step 4 d), so it is never asked there. Without a qualifying child, being
+  # claimable (Step 4 f, with no refund-only exception: claimerRefundOnly isn't read) is tested before Step 4 e, which the
+  # Booklet asks first: either stops the credit, so the order doesn't change it, and a claimable filer isn't asked a
+  # question that can't change it (figures, SUG-9158 §2.3). A married filer not filing jointly can't reach Form 540
+  # today (SCOPE.communityProperty), so US.separate stands for Step 1 d and Step 3 c to e (figures, SUG-9158 §2.4).
+  CAL.eitcStep3:
+    label: Meets the California EITC's other tests with a qualifying child, those of Step 3 (1 for yes)
+    formula: 'if(line.US.separate == 1, 0, if(line.US.joint == 1, 1, if(answer.qualifyingChildOfOther == "taxpayer", 0, 1)))'
+    source: >-
+      3514 Booklet, Step 1 d (not married filing separately), Step 3 b (filing jointly: skip f) and Step 3 f: "Could you
+      be a qualifying child of another person for {year}? (Answer 'No' if the other person is not required to file, and
+      is not filing, a {year} tax return or is filing a {year} tax return only to claim a refund of withheld income tax or
+      estimated tax paid ...) Yes: Stop here"; no test of being someone's dependent
+  CAL.eitcStep4:
+    label: Meets the California EITC's other tests without a qualifying child, those of Step 4 (1 for yes)
+    formula: >-
+      if(line.US.separate == 1, 0, if(line.CAL.eitcAge == 0, 0, if(line.US.joint == 1, 1, if(line.US.claimable == 1, 0,
+      if(answer.qualifyingChildOfOther == "taxpayer", 0, 1)))))
+    source: >-
+      3514 Booklet, Step 1 d, Step 4 b (18 or older, no upper age), Step 4 d (filing jointly: skip e and f), Step 4 e (not
+      someone else's qualifying child, with Step 3 f's exception) and Step 4 f: "Can you be claimed as a dependent on
+      someone else's {year} tax return? Yes: Stop here, you cannot take the credit", with no exception
   CAL.eitcOtherTests:
     label: Meets the California EITC's tests other than income and the numbers (1 for yes)
-    formula: "if(line.US.claimable == 1, 0, if(line.US.separate == 1, 0, if(line.CAL.eitcKids == 0, line.CAL.eitcAge, 1)))"
-    source: >-
-      3514 Booklet, Step 1 d (not married filing separately), Step 4 (no qualifying child: 18 or older); not someone else's
-      qualifying child, which the app takes as not being someone's dependent
+    formula: "if(line.CAL.eitcKids > 0, line.CAL.eitcStep3, line.CAL.eitcStep4)"
+    source: "3514 Booklet, Step 1 c: with a qualifying child, Step 3; without one, Step 4"
   CAL.eitcEligible:
     label: Can take the California EITC (1 for yes)
     formula: "if(line.CAL.eitcIncomeTests == 0, 0, if(line.CAL.eitcNumbers == 0, 0, line.CAL.eitcOtherTests))"
-    source: "3514 Booklet, Steps 1 to 4: the tests of income, then the numbers (Step 1 b), then the rest"
+    source: "3514 Booklet, Steps 1 to 4: the tests of income, then the numbers (Step 1 b), then Step 3 or Step 4"
   CAL.eitcRate:
     label: California EITC rate
     formula: "if(line.CAL.eitcKids == 0, param.calEitcRateNoChild, if(line.CAL.eitcKids == 1, param.calEitcRateOneChild, if(line.CAL.eitcKids == 2, param.calEitcRateTwoChildren, param.calEitcRateThreeChildren)))"
@@ -1165,10 +1192,11 @@ lines:
       and isn't under the line 5 amount ($4,661, $6,998 or $9,823), the smaller of that and the credit on AGI
   CAL.youngChildren:
     label: Qualifying children under 6
-    formula: "if(line.US.claimable == 1, 0, sum(dependants.DEP.calYoungChild))"
+    formula: "sum(dependants.DEP.calYoungChild)"
+    source: "3514 Booklet, Step 8: a qualifying child younger than six, a claimable parent's too, with the California EITC allowed"
   CAL.youngChildrenToCome:
     label: Children under 6 who would be qualifying children once their number is issued
-    formula: "if(line.US.claimable == 1, 0, sum(dependants.DEP.calYoungChildToCome))"
+    formula: "sum(dependants.DEP.calYoungChildToCome)"
   CAL.youngReduction:
     label: Young Child Tax Credit reduction, for one credit
     formula: >-
@@ -1325,7 +1353,7 @@ lines:
     formula: >-
       if((line.CAL.youngChildren > 0 or line.CAL.youngChildrenToCome > 0) and line.F3514.19 < 1
       and line.CAL.eitcNumbersToCome == 1 and (line.CAL.eitcOtherTests == 1
-      or (line.CAL.youngChildrenToCome > 0 and line.US.separate == 0)),
+      or (line.CAL.youngChildrenToCome > 0 and line.CAL.eitcStep3 == 1)),
       if(line.US.ownWages + if(line.US.joint == 1, spouse.line.US.ownWages, 0) > 0,
       unsupported("Your W-2s show wages but no California wages (box 15 CA and box 16), so the Young Child Tax Credit (FTB 3514) can't be worked out: check their state boxes at Confirm"),
       unsupported("With a child under 6 and no earned income, you may still get the Young Child Tax Credit (FTB 3514, line 23), which this app doesn't work out")), 0)
@@ -1415,8 +1443,8 @@ notes:
       April 15, {nextYear}
     applies: >-
       line.CAL.files == 1 and line.CAL.ownEitcNumber == 0 and line.CAL.ownEitcNumberToCome == 1
-      and line.CAL.eitcNumbersToCome == 1 and line.CAL.eitcIncomeTests == 1 and line.US.claimable == 0
-      and line.US.separate == 0 and (line.CAL.eitcKids > 0 or line.CAL.eitcAge == 1 or sum(dependants.DEP.calEitcNumberToCome) > 0)
+      and line.CAL.eitcNumbersToCome == 1 and line.CAL.eitcIncomeTests == 1
+      and if(line.CAL.eitcKids > 0 or sum(dependants.DEP.calEitcNumberToCome) > 0, line.CAL.eitcStep3 == 1, line.CAL.eitcStep4 == 1)
     worksheet: false
   CAEITCW7SPOUSE:
     text: >-
@@ -1427,16 +1455,16 @@ notes:
       due April 15, {nextYear}
     applies: >-
       line.CAL.files == 1 and line.US.joint == 1 and spouse.line.CAL.ownEitcNumber == 0 and spouse.line.CAL.ownEitcNumberToCome == 1
-      and line.CAL.eitcNumbersToCome == 1 and line.CAL.eitcIncomeTests == 1 and line.US.claimable == 0
-      and line.US.separate == 0 and (line.CAL.eitcKids > 0 or line.CAL.eitcAge == 1 or sum(dependants.DEP.calEitcNumberToCome) > 0)
+      and line.CAL.eitcNumbersToCome == 1 and line.CAL.eitcIncomeTests == 1
+      and if(line.CAL.eitcKids > 0 or sum(dependants.DEP.calEitcNumberToCome) > 0, line.CAL.eitcStep3 == 1, line.CAL.eitcStep4 == 1)
     worksheet: false
   # A child FTB 3514 would count but for the number, applied for with Form W-7 or an ATIN (line 7: "An Adoption Taxpayer
   # Identification Number (ATIN) cannot be used to claim a qualifying child for the EITC and YCTC. If your child has an
   # ATIN and later gets a valid SSN or a valid federal ITIN, you may be able to file an amended return"), on a return
   # that would have the credit with the child: its tests of income pass, you and your spouse filing jointly have a
-  # number or apply for one (CAEITCW7 says so), and the others with a qualifying child (not someone's dependent, not
-  # filing separately). Only where the child would change a credit: fewer than three children count, or the child is
-  # under 6 and no child under 6 counts.
+  # number or apply for one (CAEITCW7 says so), and Step 3's others (CAL.eitcStep3: not filing separately, not someone
+  # else's qualifying child). Only where the child would change a credit: fewer than three children count, or the child
+  # is under 6 and no child under 6 counts.
   CAEITCW7DEP:
     text: >-
       {name} isn't counted for California's earned income tax credit or Young Child Tax Credit on this return: FTB 3514
@@ -1448,8 +1476,8 @@ notes:
     worksheet: false
     each: dependant
     when: >-
-      line.CAL.files == 1 and line.CAL.eitcNumbersToCome == 1 and line.CAL.eitcIncomeTests == 1 and line.US.claimable == 0
-      and line.US.separate == 0
+      line.CAL.files == 1 and line.CAL.eitcNumbersToCome == 1 and line.CAL.eitcIncomeTests == 1
+      and sum(dependants.DEP.calEitcNumberToCome) > 0 and line.CAL.eitcStep3 == 1
   # An expired ITIN renewed with Form W-7 sent with the return counts for FTB 3514 (Taxi Lead's decision, SUG-9158 Q3:
   # renewed by the IRS, it is "not expired" by the due date with extensions, as on Form 540 line 10). It is a reading of
   # line 7, not its words, so the to-do says the counting is Taxi's and quotes the Booklet's deadline. Said only where

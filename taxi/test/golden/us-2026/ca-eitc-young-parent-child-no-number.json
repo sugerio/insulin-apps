@@ -27,6 +27,7 @@
 },
 "answers":{
 "p1":{
+"qualifyingChildOfOther":"no",
 "hasWages":true,
 "hasInterest":false,
 "hasTipsOrOvertime":false,

@@ -28,6 +28,7 @@
 },
 "answers":{
 "p1":{
+"qualifyingChildOfOther":"no",
 "hasWages":true,
 "hasInterest":false,
 "hasTipsOrOvertime":false,
@@ -96,10 +97,13 @@
 "CAL.youngChildren":"1",
 "CAL.eitcEligible":"1",
 "F3514.20":"1149",
+"F3514.28":"1229",
 "F3514.39":"0",
 "F540.75":"1149",
+"F540.76":"1229",
 "F540.77":"0",
-"F540.64":"0"
+"F540.64":"0",
+"F540.115":"2378"
 }
 }
 }

@@ -85,6 +85,11 @@ states:
         text: >-
           Your spouse takes Georgia's retirement income exclusion as permanently and totally disabled: write the date and
           type of their disability on Schedule 1, line 6f.
+      # O.C.G.A. 48-7-29.27(c) and IND-CR 215 (IT-511 (2026), p. 69): the noncustodial parent attaches the assignment.
+      - line: GA.childCreditAssigned
+        text: >-
+          A child's other parent assigned you Georgia's qualifying child credit: attach their signed declaration, or the
+          court order, to Form IND-CR 215, and mark the child as non-custodial there.
     # IT-511 (2025), p. 7, and Form 500 (2025), p. 5 (to check on the 2026 booklet).
     mail: >-
       Mail Form 500 by April 15, {nextYear}: with a payment (Form 525-TV and a check payable to the Georgia Department of

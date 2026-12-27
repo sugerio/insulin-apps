@@ -42,6 +42,13 @@ questions:
     help: >-
       Only for railroad and airline employees under the Railway Labor Act, whose overtime under their union contract
       Georgia subtracts with the rest (up to $1,750). It isn't federal qualified overtime. Enter 0 otherwise.
+  gaRailwayTips:
+    type: boolean
+    module: income
+    ask: Your tips were from a job with an employer under the Railway Labor Act (a railroad or an airline)
+    help: >-
+      Georgia's law subtracts cash tips with no exception, while the Department of Revenue says its tips subtraction doesn't
+      apply to Railway Labor Act employees: Taxi doesn't work out which applies.
   gaMilitaryRetirement:
     type: money
     module: income
@@ -68,6 +75,32 @@ questions:
     dependant: true
     ask: This child is your stepchild, and you haven't adopted them
     help: Georgia's low income credit counts only your own and your adopted children (Form 500, line 17a).
+  gaNotEitherParent:
+    type: boolean
+    module: about
+    dependant: true
+    ask: Neither of you is this child's parent by birth or adoption (for example, a stepchild from an earlier marriage)
+    help: >-
+      On a joint return, Georgia's low income credit counts the children either of you had or adopted (Form 500, line
+      17a), so your spouse's child counts too.
+  gaChildCreditAssignedAway:
+    type: boolean
+    module: about
+    dependant: true
+    ask: You assigned Georgia's child tax credit for this child to their other parent in writing, or a court order gives it to them
+    help: >-
+      Georgia's $250 credit for a child under 6 (Form IND-CR 215) stays with the parent the child lived with for more than
+      half the year, even when you released the federal claim on Form 8332, unless you signed a declaration giving this
+      credit to the other parent, or a court order awards it to them.
+  gaChildCreditAssignedToYou:
+    type: boolean
+    module: about
+    dependant: true
+    ask: Their other parent assigned you Georgia's child tax credit for this child in writing, or a court order gives it to you (a Form 8332 alone doesn't)
+    help: >-
+      Georgia's $250 credit for a child under 6 (Form IND-CR 215) is the credit of the parent the child lived with for more
+      than half the year. You get it only with their signed declaration that they assign you this credit, or a court order
+      that awards it to you: attach it to Form IND-CR 215.
   gaUnbornDependents:
     type: count
     module: about
@@ -85,7 +118,7 @@ questions:
   gaJointlyOwned:
     type: boolean
     module: income
-    ask: Some of the interest, dividends or gains on one spouse's forms is from property you own together
+    ask: Some of the interest, dividends, gains or losses (or a loss carried over) on one spouse's forms is from property you own together
     help: >-
       Georgia splits income from property you and your spouse own together equally between you for its retirement income
       exclusion (Schedule 1, page 2).
@@ -93,16 +126,18 @@ questions:
     type: boolean
     module: income
     ask: >-
-      You have another Georgia addition: a Path2College withdrawal not used for education, a lump-sum distribution taxed on
-      Form 4972, a net operating loss carried over, or federal depreciation Georgia doesn't allow
+      You have another Georgia addition, such as a Path2College withdrawal not used for education, a lump-sum distribution
+      taxed on Form 4972, a net operating loss carried over, federal depreciation Georgia doesn't allow, a pass-through
+      entity's loss or wages paid to unauthorized workers
     help: Form 500 Schedule 1, lines 2 to 4. Taxi doesn't work these out.
   gaOtherSubtractions:
     type: boolean
     module: income
     ask: >-
-      You have another Georgia subtraction: contributions to another state's 529 plan, railroad retirement benefits,
-      high-deductible health plan premiums, combat zone pay, a fund's dividends from U.S. government obligations, or a
-      surviving family member's veterans benefits
+      You have another Georgia subtraction, such as contributions to another state's 529 plan or a catastrophe savings
+      account, Farmer Bridge Assistance or specialty crop payments, Hurricane Helene relief payments, railroad retirement
+      benefits, high-deductible health plan premiums, combat zone pay, a fund's dividends from U.S. government obligations,
+      or a surviving family member's veterans benefits
     help: Form 500 Schedule 1, line 12. Taxi doesn't work these out.
   gaSchedule2Credits:
     type: boolean

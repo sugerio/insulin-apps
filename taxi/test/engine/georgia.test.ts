@@ -128,6 +128,96 @@ describe("Georgia's 2026 Form 500", () => {
     expect([officer.line("p1", "GAMIL.6").value?.toString(), officer.line("p1", "GAMIL.8").value?.toString()]).toEqual(["0", "17500"]);
   });
 
+  it("leaves the overtime and tips Georgia subtracts out of the exclusions' earned income", () => {
+    const line = (input: EngineInput, id: string) => new Evaluation(rules, input).line("p1", id).value?.toString();
+    // At 63, $6,000 of wages with $1,750 of qualified tips: $4,250 of earned income on the worksheet (the golden case).
+    expect(line(golden("ga-joint-63-tips-ira"), "GARIE.1")).toBe("4250");
+    // At 41, with $24,000 of military retirement pay and $19,000 of wages, $1,750 of them tips: $17,250 of Georgia earned
+    // income, under $17,501, so his military exclusion is $17,500, not all $24,000.
+    const military = changed("ga-military-retirees-joint", {
+      answers: { p1: { hasTipsOrOvertime: true, qualifiedTips: "1750", qualifiedOvertime: "0", unreportedTips: "no", gaOvertimeFullTimeHourly: false, gaRailwayOvertime: "0", gaRailwayTips: false } },
+      slips: golden("ga-military-retirees-joint").slips.map((slip) => (slip.id === "p1-w2-0" ? { ...slip, boxes: { ...slip.boxes, "1": "19000", "5": "19000", "7": "1750", "12TP": "1750", "16": "19000" } } : slip)),
+    });
+    expect([line(military, "GAS1.8"), line(military, "GAMIL.6"), line(military, "GAMIL.8")]).toEqual(["1750", "17250", "17500"]);
+  });
+
+  it("counts taxable dependent care benefits as earned income of the employee whose plan paid them", () => {
+    // He is 63, with $3,000 of wages and $2,000 of dependent care benefits in his W-2's box 10, all taxable (Form 1040,
+    // line 1e), and a $20,000 IRA distribution; she is 50 with $60,000 of wages.
+    const input = changed("ga-retirees-joint", {
+      answers: {
+        p1: { hasWages: true, hasPension: false, hasSocialSecurity: false, careBenefitsCarriedOver: "0", careStudentMonths: "0", careDisabledMonths: "0" },
+        p2: { hasWages: true, hasIraDistribution: false, hasSocialSecurity: false, careStudentMonths: "0", careDisabledMonths: "0" },
+      },
+      slips: [
+        { id: "p1-w2-0", person: "p1", type: "W2", issuer: "Example Employer", boxes: { "1": "3000", "2": "0", "10": "2000", "15": "GA", "16": "3000", "17": "0" } },
+        { id: "p1-r-0", person: "p1", type: "RIRA", issuer: "Example IRA", boxes: { "1": "20000", "2A": "20000", "7A": "7" } },
+        { id: "p2-w2-0", person: "p2", type: "W2", issuer: "Example Agency", boxes: { "1": "60000", "2": "0", "15": "GA", "16": "60000", "17": "0" } },
+      ],
+    });
+    input.people[0]!.birthDate = "1963-02-02";
+    input.people[1]!.birthDate = "1976-03-03";
+    const evaluation = new Evaluation(rules, input);
+    const line = (id: string, personId = "p1") => evaluation.line(personId, id).value?.toString();
+    expect([line("F1040.1e"), line("GA.ownCareBenefits"), line("GA.ownCareBenefits", "p2"), line("GARIE.1"), line("GARIE.17")]).toEqual(["2000", "2000", "0", "5000", "25000"]);
+    expect([line("GA500.10"), line("GA500.15c"), line("GA500.16")]).toEqual(["60000", "30000", "1497"]);
+    // Hers instead (her box 10): his earned income is his $3,000 of wages.
+    const hers = changed("ga-retirees-joint", { answers: input.answers, slips: input.slips.map((slip) => ({ ...slip, boxes: { ...slip.boxes, "10": slip.id === "p2-w2-0" ? "2000" : "0" } })) });
+    hers.people = input.people;
+    const herEvaluation = new Evaluation(rules, hers);
+    expect([herEvaluation.line("p2", "GA.ownCareBenefits").value?.toString(), herEvaluation.line("p1", "GARIE.1").value?.toString()]).toEqual(["2000", "3000"]);
+  });
+
+  it("gives the qualifying child credit to the custodial parent after a Form 8332 release, unless they assigned it in writing", () => {
+    const line = (input: EngineInput, id: string) => new Evaluation(rules, input).line("p1", id).value?.toString();
+    // The golden case: her 4-year-old released to his other parent on Form 8332, and no Georgia assignment.
+    expect(line(golden("ga-hoh-child-released"), "GACR.215")).toBe("250");
+    const assigned = golden("ga-hoh-child-released");
+    assigned.family.dependants![1]!.answers!.gaChildCreditAssignedAway = true;
+    expect([line(assigned, "GACR.215"), line(assigned, "GA500.23")]).toEqual(["0", "1946"]);
+  });
+
+  it("gives the qualifying child credit to the other parent only with the custodial parent's written assignment or a court order", () => {
+    // A 4-year-old who lived with them 3 months, released to them on Form 8332: their dependent, but the credit is the
+    // custodial parent's unless assigned to them.
+    const input = golden("ga-single-wages-interest");
+    input.family.dependants = [{
+      id: "d1", name: "Ava Lee", birthDate: "2022-02-02",
+      answers: { relationship: "child", monthsWithYou: "3", grossIncome: "0", supportedByYou: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, hasSSN: true, fullTimeStudent: false, disabled: false, releasedToYou: "form8332", parentsApart: true, parentsCustody: true, livedWithOther: "taxpayer", placedInYear: "no", gaChildCreditAssignedToYou: false },
+    }];
+    const lines = (each: EngineInput) => {
+      const evaluation = new Evaluation(rules, each);
+      return [...["GA500.7a", "GACR.215", "GA.childCreditAssigned"].map((id) => evaluation.line("p1", id).value?.toString()), stateNotes(georgia, (id) => evaluation.line("p1", id).value)];
+    };
+    expect(lines(input)).toEqual(["1", "0", "0", []]);
+    input.family.dependants[0]!.answers!.gaChildCreditAssignedToYou = true;
+    expect(lines(input)).toEqual([
+      "1", "250", "1",
+      ["A child's other parent assigned you Georgia's qualifying child credit: attach their signed declaration, or the court order, to Form IND-CR 215, and mark the child as non-custodial there."],
+    ]);
+  });
+
+  it("counts either spouse's own child for the low income credit on a joint return, and asks it of the couple", () => {
+    const evaluate = (input: EngineInput) => {
+      const evaluation = new Evaluation(rules, input);
+      return [evaluation.line("p1", "GA500.17a").value?.toString(), evaluation.result().dependants.map((each) => each.questions.filter((id) => /^ga[A-Z]/.test(id)))];
+    };
+    // Her daughter of 10, his stepchild (the golden case): 3 exemptions, and the joint return's question, not the stepchild one.
+    expect(evaluate(golden("ga-low-income-joint-stepchild"))).toEqual(["3", [["gaNotEitherParent"]]]);
+    // A child neither of them had or adopted: 2.
+    const neither = golden("ga-low-income-joint-stepchild");
+    neither.family.dependants![0]!.answers!.gaNotEitherParent = true;
+    expect(evaluate(neither)[0]).toBe("2");
+  });
+
+  it("gives no unborn dependent's exemption to someone another taxpayer can claim, and doesn't ask", () => {
+    const input = changed("ga-dependent-claimable", { answers: { p1: { gaUnbornDependents: "1" } } });
+    const evaluation = new Evaluation(rules, input);
+    expect([evaluation.line("p1", "GA500.7b").value?.toString(), evaluation.line("p1", "GA500.14").value?.toString()]).toEqual(["0", "0"]);
+    expect(unhandled(input)).toEqual([]);
+    expect(georgiaQuestions(input)).not.toContain("gaUnbornDependents");
+  });
+
   it("tells the person preparing a joint return where to write each spouse's disability", () => {
     const notes = (input: EngineInput) => {
       const evaluation = new Evaluation(rules, input);
@@ -171,7 +261,7 @@ describe("Georgia's 2026 Form 500", () => {
       [
         "other Georgia subtractions",
         changed(single, { answers: { p1: { gaOtherSubtractions: true } } }),
-        "Other Georgia subtractions (Form 500 Schedule 1, line 12), such as contributions to another state's 529 plan, railroad retirement benefits, high-deductible health plan premiums, combat zone pay, mutual fund dividends from U.S. government obligations or a surviving family member's veterans benefits, aren't worked out by Taxi",
+        "Other Georgia subtractions (Form 500 Schedule 1, line 12), such as contributions to another state's 529 plan or a catastrophe savings account, farmer relief payments, railroad retirement benefits, high-deductible health plan premiums, combat zone pay, mutual fund dividends from U.S. government obligations or a surviving family member's veterans benefits, aren't worked out by Taxi",
       ],
       [
         "Schedule 2 credits",
@@ -188,6 +278,55 @@ describe("Georgia's 2026 Form 500", () => {
         // His only unearned income is the military pension.
         changed("ga-military-retirees-joint", { answers: { p1: { gaPermanentlyDisabled: true } } }),
         "Georgia's retirement income exclusion for a disabled person together with its military retirement exclusion (Schedule 1, pages 2 and 3) isn't worked out by Taxi",
+      ],
+      [
+        "cash tips from a job under the Railway Labor Act",
+        changed("ga-tips-server", { answers: { p1: { gaRailwayTips: true } } }),
+        "Georgia's subtraction of cash tips from a job under the Railway Labor Act (Schedule 1, line 8), which its law allows and its Department of Revenue says doesn't apply, isn't worked out by Taxi",
+      ],
+      [
+        "other states' income taxes with state and local taxes over Georgia's limit",
+        // Schedule A line 5d is $21,400, with $3,000 of another state's income tax among it.
+        changed("ga-itemized-joint", { answers: { p1: { gaOtherStateIncomeTax: "3000" } } }),
+        "Georgia takes both other states' income taxes and the state and local taxes over its limit ($10,000, or $5,000 married filing separately) out of your itemized deductions, and doesn't say how the two combine (Form 500, Line 12b), which Taxi doesn't work out",
+      ],
+      [
+        "a qualifying surviving spouse's state and local taxes over $10,000",
+        (() => {
+          // The golden case's itemizer, widowed in 2024 with a child of 10: Schedule A line 5e is $17,900.
+          const input = golden("ga-itemized-joint");
+          input.people = [input.people[0]!];
+          delete input.answers.p2;
+          input.slips = input.slips.filter((slip) => slip.person === "p1");
+          input.family = {
+            maritalStatus: "widowed",
+            dependants: [{ id: "d1", name: "Noa Wynn", birthDate: "2016-03-03", answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false } }],
+          };
+          input.answers.p1 = { ...input.answers.p1, spouseDiedIn2025: false, spouseDiedIn2023Or2024: true, couldFileJointlyYearOfDeath: true, paidHalfOfHome: true };
+          return input;
+        })(),
+        "Georgia's limit on the state and local taxes you deduct (Form 500, Line 12b) names no amount for a qualifying surviving spouse, which Taxi doesn't work out",
+      ],
+      [
+        "a joint return's taxable dependent care benefits from both spouses' W-2s, with a retirement exclusion",
+        (() => {
+          // He is 63 with an IRA distribution and $2,000 in his W-2's box 10, she is 50 with $1,000 in hers: $3,000 taxable.
+          const input = changed("ga-retirees-joint", {
+            answers: {
+              p1: { hasWages: true, hasPension: false, hasSocialSecurity: false, careBenefitsCarriedOver: "0", careStudentMonths: "0", careDisabledMonths: "0" },
+              p2: { hasWages: true, hasIraDistribution: false, hasSocialSecurity: false, careStudentMonths: "0", careDisabledMonths: "0" },
+            },
+            slips: [
+              { id: "p1-w2-0", person: "p1", type: "W2", issuer: "Example Employer", boxes: { "1": "3000", "2": "0", "10": "2000", "15": "GA", "16": "3000", "17": "0" } },
+              { id: "p1-r-0", person: "p1", type: "RIRA", issuer: "Example IRA", boxes: { "1": "20000", "2A": "20000", "7A": "7" } },
+              { id: "p2-w2-0", person: "p2", type: "W2", issuer: "Example Agency", boxes: { "1": "60000", "2": "0", "10": "1000", "15": "GA", "16": "60000", "17": "0" } },
+            ],
+          });
+          input.people[0]!.birthDate = "1963-02-02";
+          input.people[1]!.birthDate = "1976-03-03";
+          return input;
+        })(),
+        "Georgia's retirement exclusions count taxable dependent care benefits (Form 1040, line 1e) as earned income of the spouse whose employer provided them (Schedule 1, pages 2 and 3), and Taxi can't tell whose they are when both of you have them on a W-2 (box 10) or some were carried over from last year",
       ],
       [
         "a part-year resident (the shared machinery, in Georgia's words)",
@@ -217,9 +356,14 @@ describe("Georgia's 2026 Form 500", () => {
     });
 
     it("income from property spouses own together, asked only when splitting it could change their exclusions", () => {
-      // She is 46 now: her IRA distribution has no exclusion of its own, while his has room under $65,000.
+      // She is 46 now: her IRA distribution has no exclusion of its own, while his pension has room under $65,000. An IRA
+      // and a pension are each one person's, so no split moves them: not asked.
       const input = golden("ga-retirees-joint");
       input.people[1]!.birthDate = "1980-03-03";
+      expect(georgiaQuestions(input)).not.toContain("gaJointlyOwned");
+      // With $10,000 of interest on her forms, half of it could move to his room: asked.
+      input.answers.p2 = { ...input.answers.p2, hasInterest: true };
+      input.slips.push({ id: "p2-int-0", person: "p2", type: "INT", issuer: "Example Bank", boxes: { "1": "10000" } });
       expect(georgiaQuestions(input)).toContain("gaJointlyOwned");
       expect(unhandled(input)).toEqual([]);
       input.answers.p2 = { ...input.answers.p2, gaJointlyOwned: true };
@@ -303,6 +447,33 @@ describe("Georgia's 2026 Form 500", () => {
       expect(georgiaQuestions(golden("ga-capital-gains-joint-62-64"))).not.toContain("gaJointlyOwned");
     });
 
+    it("income from property spouses own together, also a joint account's loss under the federal limit or carried over", () => {
+      const message = "Georgia splits income from property you and your spouse own together equally between you for the retirement income exclusion (Schedule 1, page 2), which Taxi doesn't do";
+      // He is 66 with $2,000 of interest and a $20,000 loss on one 1099-B, she is 50 with $80,000 of wages: the return
+      // deducts $3,000 of it, and his line 9 is a loss however that counts, but if the account is joint, half the loss is
+      // hers and his exclusion could be up to $2,000.
+      const input = changed("ga-retirees-joint", {
+        answers: {
+          p1: { hasInterest: true, hasBrokerSales: true, hasPension: false, hasIraDistribution: false, hasSocialSecurity: false },
+          p2: { hasWages: true, hasIraDistribution: false, hasSocialSecurity: false },
+        },
+        slips: [
+          { id: "p1-int-0", person: "p1", type: "INT", issuer: "Example Bank", boxes: { "1": "2000" } },
+          { id: "p1-b-0", person: "p1", type: "B", issuer: "Example Brokerage", boxes: { CAT: "A", "1D": "10000", "1E": "30000" } },
+          { id: "p2-w2-0", person: "p2", type: "W2", issuer: "Example Employer", boxes: { "1": "80000", "2": "0", "15": "GA", "16": "80000", "17": "0" } },
+        ],
+      });
+      input.people[0]!.birthDate = "1960-02-02";
+      input.people[1]!.birthDate = "1976-03-03";
+      const evaluation = new Evaluation(rules, input);
+      expect(["F1040.7a", "GA.splitChanges", "GA.ownCapitalOpen", "GA.capitalShared"].map((id) => evaluation.line("p1", id).value?.toString())).toEqual(["-3000", "0", "0", "1"]);
+      expect(georgiaQuestions(input)).toContain("gaJointlyOwned");
+      expect(unhandled(input)).toEqual([]);
+      input.answers.p1 = { ...input.answers.p1, gaJointlyOwned: true };
+      expect(unhandled(input)).toContain(message);
+      expect(blockers(input).p1).toContain(message);
+    });
+
     it("the low income credit filing separately, under $20,000 together, where it could lower the tax, and none at $20,000 or more", () => {
       const w2 = (id: string, personId: string, wages: string): InputSlip => ({
         id, person: personId, type: "W2", issuer: "Example Shop", boxes: { "1": wages, "2": "0", "15": "GA", "16": wages, "17": "50" },
@@ -324,6 +495,10 @@ describe("Georgia's 2026 Form 500", () => {
       const enough = changed("ga-married-filing-separately", { slips: [w2("a", "p1", "17000"), w2("b", "p2", "3000")] });
       expect(unhandled(enough, "p1")).not.toContain(message);
       expect(line(enough, "GA500.17c")).toBe("0");
+      // A spouse someone can claim on their separate return may not be claimable on a joint one: the share is open too.
+      const claimable = changed("ga-married-filing-separately", { slips: [w2("a", "p1", "19000"), w2("b", "p2", "500")], answers: { p2: { canBeClaimed: true } } });
+      expect(line(claimable, "GA.taxBeforeCredits")).toBe("200");
+      expect(unhandled(claimable, "p1")).toContain(message);
       // A spouse who received food stamps bars a joint return's credit: none on the other's separate return, nothing refused.
       const barred = changed("ga-married-filing-separately", { slips: [w2("a", "p1", "17000"), w2("b", "p2", "2000")], answers: { p2: { gaLowIncomeBarred: true } } });
       expect(unhandled(barred, "p1")).not.toContain(message);
@@ -374,16 +549,6 @@ describe("Georgia's 2026 Form 500", () => {
       expect(unhandled(married())).not.toContain(message);
       expect(line(married(), "GA500.17c")).toBe("0");
       expect(line(golden("ga-low-income-family"), "GA500.17c")).toBe("16");
-    });
-
-    it("an unborn dependent for someone another taxpayer can claim as a dependent", () => {
-      const message = "Someone can claim you (or your spouse) as a dependent, and Taxi doesn't work out whether you can then claim an unborn dependent's exemption (Form 500, Line 7b)";
-      const input = changed("ga-dependent-claimable", { answers: { p1: { gaUnbornDependents: "1" } } });
-      expect(unhandled(input)).toContain(message);
-      expect(blockers(input).p1).toContain(message);
-      // Without one, or for someone no one can claim (the joint golden case's unborn child), nothing is refused.
-      expect(unhandled(golden("ga-dependent-claimable"))).toEqual([]);
-      expect(unhandled(golden("ga-joint-children-unborn"))).not.toContain(message);
     });
 
     it("a capital loss limited on the federal return, only where it could change someone's retirement income exclusion", () => {

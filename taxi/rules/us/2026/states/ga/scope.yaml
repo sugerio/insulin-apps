@@ -8,33 +8,32 @@ lines:
     label: Situations Taxi's Georgia return doesn't handle
     formula: >-
       if(line.GA.files == 1, line.ST.scope + line.GASCOPE.own + if(line.GA.joint == 1, spouse.line.GASCOPE.own, 0)
-      + line.GASCOPE.jointlyOwned + line.GASCOPE.lowIncome + line.GASCOPE.capitalLoss + line.GASCOPE.unborn + line.GASCOPE.unbornClaimable, 0)
+      + line.GASCOPE.jointlyOwned + line.GASCOPE.lowIncome + line.GASCOPE.capitalLoss + line.GASCOPE.unborn + line.GASCOPE.otherStateSalt
+      + line.GASCOPE.saltSurvivor + line.GASCOPE.careBenefits, 0)
   GASCOPE.own:
     label: Georgia items of this person's that Taxi's Form 500 doesn't cover
     formula: >-
       if(answer.gaOtherAdditions, unsupported("Other Georgia additions (Form 500 Schedule 1, lines 2 to 4), such as a Path2College withdrawal not used for education, a lump-sum distribution taxed on Form 4972 or a net operating loss carryover, aren't worked out by Taxi"), 0)
-      + if(answer.gaOtherSubtractions, unsupported("Other Georgia subtractions (Form 500 Schedule 1, line 12), such as contributions to another state's 529 plan, railroad retirement benefits, high-deductible health plan premiums, combat zone pay, mutual fund dividends from U.S. government obligations or a surviving family member's veterans benefits, aren't worked out by Taxi"), 0)
+      + if(answer.gaOtherSubtractions, unsupported("Other Georgia subtractions (Form 500 Schedule 1, line 12), such as contributions to another state's 529 plan or a catastrophe savings account, farmer relief payments, railroad retirement benefits, high-deductible health plan premiums, combat zone pay, mutual fund dividends from U.S. government obligations or a surviving family member's veterans benefits, aren't worked out by Taxi"), 0)
       + if(answer.gaSchedule2Credits, unsupported("Georgia credits claimed on Form 500 Schedule 2, such as the qualified education expense (GOAL scholarship), rural hospital, education donation or foster child donation credits, can only be claimed on a return filed electronically, which Taxi doesn't do"), 0)
       + if(answer.gaOtherCredits, unsupported("Other Georgia credits claimed on Forms IND-CR, such as the qualified caregiving expense, disaster assistance, National Guard or disabled person home credits, aren't worked out by Taxi"), 0)
       + if(line.GA.retDisabled == 1 and line.GA.ownMilitary > 0, unsupported("Georgia's retirement income exclusion for a disabled person together with its military retirement exclusion (Schedule 1, pages 2 and 3) isn't worked out by Taxi"), 0)
-    source: "IT-511 (2025), pp. 20-25 (Schedule 1's other additions and subtractions, Schedule 2), pp. 56-63 (the IND-CR credits); SB 556, section 5-2 (another state's 529 plan, from 2026)"
+      + if(line.GA.ownTips > 0, if(answer.gaRailwayTips, unsupported("Georgia's subtraction of cash tips from a job under the Railway Labor Act (Schedule 1, line 8), which its law allows and its Department of Revenue says doesn't apply, isn't worked out by Taxi"), 0), 0)
+    source: >-
+      IT-511 (2025), pp. 20-25 (Schedule 1's other additions and subtractions, Schedule 2), pp. 56-63 (the IND-CR credits);
+      IT-511 (2026), pp. 9, 21-26 (the 2026 additions and subtractions); SB 556, section 5-2 (another state's 529 plan,
+      from 2026); tips under the Railway Labor Act: HB 463 (O.C.G.A. 48-7-27(a)(17)) has no exception, and ETG 2026, pp.
+      5 and 21, says the subtraction doesn't apply (tax check SUG-11078, R3)
   # On a joint return, Georgia splits the income from property the spouses own together equally between them for the
   # retirement income exclusion. Taxi's forms are each one person's, and it doesn't know which are joint, so it asks
-  # whenever splitting could change the total exclusion. The figures' test (SUG-7129 §8): income moving to a spouse with
-  # room left under their limit, from one whose own exclusion doesn't fully take it.
-  GA.ownExclusionRoom:
-    label: This person takes the retirement income exclusion with room left under its limit (1 for yes)
-    formula: "if(line.GARIE.16 > 0 and line.GARIE.15 < line.GARIE.16, 1, 0)"
-  GA.ownUnearnedLeft:
-    label: This person has unearned income their own retirement income exclusion doesn't fully take (1 for yes)
-    formula: "if(line.GA.ownUnearned > 0 and (line.GARIE.16 == 0 or line.GARIE.15 > line.GARIE.16), 1, 0)"
-  # And the exact test, which also finds a split that lowers it. Splitting moves an amount d from this person's lines 6 to
-  # 12 to the spouse's: at most half of this person's interest, dividends and gains and of the spouse's losses one way,
-  # and the like the other way. Each Form 1099-B is one account's, owned one way, so its gain or loss moves whole (each
-  # slip's own, sumMinWhere). A person's exclusion changes with d only while their lines 6 to 12 are between 0 (line
-  # 14's floor) and what their limit leaves after the earned income (line 16 less line 5): a stretch of d for each
-  # spouse. The total stays the same for every split only when, within the reach of d, the two stretches are the same
-  # (one's loss is the other's gain) or both empty.
+  # whenever splitting could change the total exclusion (the figures' first test, SUG-7129 §8, is withdrawn: it added
+  # only questions about IRAs and pensions, which no split moves; tax check SUG-11078, round 3). Splitting moves an
+  # amount d from this person's lines 6 to 12 to the spouse's: at most half of this person's interest, dividends and
+  # gains and of the spouse's losses one way, and the like the other way. Each Form 1099-B is one account's, owned one
+  # way, so its gain or loss moves whole (each slip's own, sumMinWhere). A person's exclusion changes with d only while
+  # their lines 6 to 12 are between 0 (line 14's floor) and what their limit leaves after the earned income (line 16
+  # less line 5): a stretch of d for each spouse. The total stays the same for every split only when, within the reach
+  # of d, the two stretches are the same (one's loss is the other's gain) or both empty.
   GA.ownMovableGain:
     label: This person's interest, dividends and gains, which a split could move (lines 6, 7 and 9)
     formula: >-
@@ -69,15 +68,24 @@ lines:
       == if(spouse.line.GARIE.16 > 0 and line.GA.spouseStretchFrom < line.GA.spouseStretchTo, 1, 0)
       and (line.GARIE.16 == 0 or line.GA.ownStretchFrom >= line.GA.ownStretchTo
       or (line.GA.ownStretchFrom == line.GA.spouseStretchFrom and line.GA.ownStretchTo == line.GA.spouseStretchTo)), 0, 1), 0)
+  # The test above leaves out the federal loss limit and carryover, which R-GA8 (GA.ownCapitalOpen) judges on each
+  # spouse's own amounts: a joint account's loss under the limit or carried over can change an exclusion that neither
+  # sees, so it is asked whenever either spouse takes the exclusion (tax check SUG-11078, M7).
+  GA.capitalShared:
+    label: On a joint return where either spouse takes the retirement income exclusion, a capital loss limited or carried over, with a loss or carryover on either spouse's forms (1 for yes)
+    formula: >-
+      if(line.GA.joint == 1 and (line.GARIE.16 > 0 or spouse.line.GARIE.16 > 0)
+      and line.GA.capitalLimit + line.US.ownCarryoverShort + line.US.ownCarryoverLong + spouse.line.US.ownCarryoverShort
+      + spouse.line.US.ownCarryoverLong > 0
+      and line.GA.ownMovableLoss + spouse.line.GA.ownMovableLoss + line.US.ownCarryoverShort + line.US.ownCarryoverLong
+      + spouse.line.US.ownCarryoverShort + spouse.line.US.ownCarryoverLong > 0, 1, 0)
   GASCOPE.jointlyOwned:
     label: Income from property spouses own together, for the retirement income exclusion
     formula: >-
-      if(line.GA.joint == 1 and ((line.GA.ownExclusionRoom == 1 and spouse.line.GA.ownUnearnedLeft == 1)
-      or (spouse.line.GA.ownExclusionRoom == 1 and line.GA.ownUnearnedLeft == 1)
-      or line.GA.splitChanges == 1),
+      if(line.GA.joint == 1 and (line.GA.splitChanges == 1 or line.GA.capitalShared == 1),
       if(answer.gaJointlyOwned or spouse.answer.gaJointlyOwned,
       unsupported("Georgia splits income from property you and your spouse own together equally between you for the retirement income exclusion (Schedule 1, page 2), which Taxi doesn't do"), 0), 0)
-    source: "IT-511 (2025), p. 24: income from jointly owned property goes to each taxpayer at 50%"
+    source: "IT-511 (2026), p. 24: income from jointly owned property goes to each taxpayer at 50%"
   GASCOPE.lowIncome:
     label: The low income credit of a married person not filing jointly, where it could lower the tax
     formula: >-
@@ -123,18 +131,36 @@ lines:
   GASCOPE.unborn:
     label: An unborn dependent claimed on both separate returns
     formula: >-
-      if((line.US.separate == 1 or line.US.marriedHoh == 1) and family.partnerInYear and answer.gaUnbornDependents > 0,
-      if(spouse.line.GA.files == 1 and spouse.answer.gaUnbornDependents > 0, unsupported("Filing separately, only one of you claims an unborn dependent (Form 500, Line 7b): enter it on one return"), 0), 0)
+      if((line.US.separate == 1 or line.US.marriedHoh == 1) and family.partnerInYear and line.GA500.7b > 0,
+      if(spouse.line.GA.files == 1 and spouse.line.GA500.7b > 0, unsupported("Filing separately, only one of you claims an unborn dependent (Form 500, Line 7b): enter it on one return"), 0), 0)
     source: >-
       IT-511 (2025), p. 16, Line 7a: only one spouse may claim the dependent. A married head of household's return is a
       separate return too, beside a spouse's separate or head of household one (Codex, SUG-7137)
-  GASCOPE.unbornClaimable:
-    label: An unborn dependent on the return of someone another taxpayer can claim as a dependent
+  # Line 12b's two adjustments (lines.yaml): where other states' income taxes are among state and local taxes over
+  # Georgia's limit, they overlap, or DOR's formula takes more than was deducted after the federal phase-down, and
+  # nothing official says how they combine (Taxi Lead's Q1b, tax check SUG-11078 R4; SUG-11137).
+  GASCOPE.otherStateSalt:
+    label: Other states' income taxes in itemized deductions with state and local taxes over Georgia's limit
     formula: >-
-      if(line.US.claimable == 1 and line.GA500.7b > 0,
-      unsupported("Someone can claim you (or your spouse) as a dependent, and Taxi doesn't work out whether you can then claim an unborn dependent's exemption (Form 500, Line 7b)"), 0)
+      if(line.US.itemizes == 1 and line.GA.otherStateIncome > 0
+      and line.SA.5d > if(line.US.separate == 1, param.gaSaltLimitSeparate, param.gaSaltLimit),
+      unsupported("Georgia takes both other states' income taxes and the state and local taxes over its limit ($10,000, or $5,000 married filing separately) out of your itemized deductions, and doesn't say how the two combine (Form 500, Line 12b), which Taxi doesn't work out"), 0)
     source: >-
-      O.C.G.A. 48-7-26(a) gives "dependent" the Internal Revenue Code's meaning, unborn children included, and IRC
-      152(b)(1) gives a dependent no dependents, as line 7a reads it (US.claimsDependants); DOR doesn't say whether that
-      reaches line 7b. The figures don't settle it: refused until Taxi Lead answers the tax check's Q5 (SUG-11078; Taxi
-      Lead's checklist, SUG-11002)
+      IT-511 (2026), p. 17, Line 12b's two notes; O.C.G.A. 48-7-27(b)(3) has had no add-back of other states' income
+      taxes since 2024 (HB 1437 (2022), section 2-4). Open with Taxi Lead for Chengjun Yuan (SUG-11137)
+  GASCOPE.saltSurvivor:
+    label: A qualifying surviving spouse's state and local taxes over $10,000, for which Georgia's limit names no amount
+    formula: >-
+      if(line.US.itemizes == 1 and line.US.qss == 1 and line.SA.5e > param.gaSaltLimit,
+      unsupported("Georgia's limit on the state and local taxes you deduct (Form 500, Line 12b) names no amount for a qualifying surviving spouse, which Taxi doesn't work out"), 0)
+    source: >-
+      O.C.G.A. 48-7-27(b)(3)(A) and (B) name single, head of household, joint and separate returns, and IT-511 (2026), p.
+      17, gives $10,000 (Taxi Lead, tax check SUG-11078 Q1)
+  GASCOPE.careBenefits:
+    label: A joint return's taxable dependent care benefits that Taxi can't give to one spouse, with a retirement exclusion
+    formula: >-
+      if(line.GA.joint == 1 and if(person.role == "self", line.F1040.1e, spouse.line.F1040.1e) > 0
+      and line.GA.ownCareBenefits + spouse.line.GA.ownCareBenefits == 0
+      and line.GARIE.16 + spouse.line.GARIE.16 + line.GAMIL.1 + spouse.line.GAMIL.1 > 0,
+      unsupported("Georgia's retirement exclusions count taxable dependent care benefits (Form 1040, line 1e) as earned income of the spouse whose employer provided them (Schedule 1, pages 2 and 3), and Taxi can't tell whose they are when both of you have them on a W-2 (box 10) or some were carried over from last year"), 0)
+    source: "Rule 560-7-4-.02(4)(b)1: \"other employer compensation\" is earned income; no text splits a joint return's line 1e (tax check SUG-11078, M8)"

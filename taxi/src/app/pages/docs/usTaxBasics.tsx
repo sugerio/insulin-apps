@@ -1465,25 +1465,26 @@ export const usTaxBasics: DocTopic = {
             A full-year Georgia resident files Form 500 with the Georgia Department of Revenue, by the same April 15 deadline, when they must
             file a federal return, have income Georgia taxes that the federal return doesn't, or have more income than Georgia's standard
             deduction, or to get back Georgia tax withheld. Georgia starts from the federal AGI. It adds interest on other states' bonds, and
-            subtracts social security benefits, interest on U.S. bonds, Path2College 529 contributions, a retirement income exclusion from
-            age 62 (up to $35,000, or $65,000 from 65, counting up to $5,000 of earned income), or under 62 for someone permanently and
-            totally disabled, a military retirement exclusion under 62, and from 2026 to 2028 up to $1,750 of overtime and up to $1,750 of
-            cash tips for each person. It then takes its standard deduction ($15,000, or $30,000 filing jointly, with nothing more at 65 or
-            for blindness) or, if you itemize on your federal return, the federal itemized deductions less other states' income taxes, and
-            $5,000 for each dependent, an unborn child with a heartbeat at the end of the year included, and taxes the rest at 4.99% for
-            2026. Its credits include the low income credit (for a federal AGI under $20,000), the $300 eligible itemizer credit for each
-            taxpayer who itemizes, half of the federal child and dependent care credit and, new for 2026, $250 for each qualifying child
-            under 6; none is paid out beyond the tax. Georgia has no earned income credit.
+            subtracts social security benefits, interest on U.S. bonds, Path2College 529 contributions, a retirement income exclusion from age
+            62 (up to $35,000, or $65,000 from 65, counting up to $5,000 of earned income), or under 62 for someone permanently and totally
+            disabled, a military retirement exclusion under 62, and from 2026 to 2028 up to $1,750 of overtime and up to $1,750 of cash tips
+            for each person. It then takes its standard deduction ($15,000, or $30,000 filing jointly, with nothing more at 65 or for
+            blindness) or, if you itemize on your federal return, the federal itemized deductions less other states' income taxes and the
+            state and local taxes over $10,000 ($5,000 married filing separately), and $5,000 for each dependent, an unborn child with a
+            heartbeat at the end of the year included, and taxes the rest at 4.99% for 2026. Its credits include the low income credit (for a
+            federal AGI under $20,000), the $300 eligible itemizer credit for each taxpayer who itemizes, half of the federal child and
+            dependent care credit and, new for 2026, $250 for each qualifying child under 6; none is paid out beyond the tax. Georgia has no
+            earned income credit.
           </p>
           <InApp>
             For 2026, for a full-year Georgia resident, Taxi prepares Form 500 with Schedule 1 and the IND-CR credit forms it needs (202 and
             215), from your federal return, with the adjustments, deductions and credits above. It asks, on Income, Deductions and Credits,
             what your Georgia return needs. It doesn't prepare a part-year or nonresident return (Schedule 3), the credit for tax paid to
             another state, Georgia's other additions and subtractions, the credits that can only be filed electronically (Schedule 2), other
-            IND-CR credits, the low income credit of a married person who doesn't file jointly where it could lower the tax, or an unborn
-            dependent for someone another taxpayer can claim, and says so; it doesn't work out the penalty for underpaid
-            estimated tax (Form 500 UET), which the Department may bill. Until Taxi prints Georgia's 2026 forms, <b>Finish</b> names Form 500
-            by the Georgia Department of Revenue, and the worksheet holds its lines.
+            IND-CR credits, the low income credit of a married person who doesn't file jointly where it could lower the tax, other states'
+            income taxes among state and local taxes over Georgia's limit, or cash tips from a job under the Railway Labor Act, and says so;
+            it doesn't work out the penalty for underpaid estimated tax (Form 500 UET), which the Department may bill. Until Taxi prints
+            Georgia's 2026 forms, <b>Finish</b> names Form 500 by the Georgia Department of Revenue, and the worksheet holds its lines.
           </InApp>
         </>
       ),

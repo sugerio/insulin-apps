@@ -32,8 +32,21 @@ lines:
 
   # This person's own amounts, which the worksheets and the joint return add.
   GA.ownWages:
-    label: This person's wages (Forms W-2, box 1, less a pension from a nonqualified plan)
-    formula: "round(sum(W2.box1) - line.US.ownNqdcPension, 0)"
+    label: This person's wages (Forms W-2, box 1, less a pension from a nonqualified plan, and their taxable dependent care benefits)
+    formula: "round(sum(W2.box1) - line.US.ownNqdcPension, 0) + line.GA.ownCareBenefits"
+  # Taxable dependent care benefits (Form 1040, line 1e) are wages, and "other employer compensation" in the exclusions'
+  # earned income: the employee's whose plan paid them. A joint return's Form 2441 is the couple's (the person
+  # preparing's), so they are a spouse's only when that spouse alone has box 10 and none came from last year's grace
+  # period (line 13); otherwise GASCOPE.careBenefits refuses where either spouse takes an exclusion.
+  GA.ownCareBenefits:
+    label: This person's taxable dependent care benefits (Form 1040, line 1e)
+    formula: >-
+      round(if(line.GA.joint == 0, line.F1040.1e, if(person.role == "self",
+      if(line.F1040.1e > 0 and line.F2441.13 == 0 and line.US.ownCareBenefits > 0 and spouse.line.US.ownCareBenefits == 0, line.F1040.1e, 0),
+      if(spouse.line.F1040.1e > 0 and spouse.line.F2441.13 == 0 and line.US.ownCareBenefits > 0 and spouse.line.US.ownCareBenefits == 0, spouse.line.F1040.1e, 0))), 0)
+    source: >-
+      Rule 560-7-4-.02(4)(b)1: the earned portion is "wages, salaries, tips, and other employer compensation"; Form 1040,
+      line 1e (Form 2441, line 26) is part of the wages on line 1z (tax check SUG-11078, M8)
   GA.ownNqdcPension:
     label: This person's pension from a nonqualified deferred compensation or nongovernmental 457 plan, in Forms W-2, box 1
     formula: "round(line.US.ownNqdcPension, 0)"
@@ -56,14 +69,16 @@ lines:
     label: This person's own capital gains and losses (Forms 1099-B, proceeds less cost, and Form 1099-DIV, box 2a)
     formula: "if(answer.hasBrokerSales, sum(B.box1D) - sum(B.box1E), 0) + sum(DIV.box2A)"
     source: "Schedule 1 (2025), page 2, line 9: capital gains (losses), the person's own (IT-511 (2025), p. 24); where the federal return's limit or carryover could change it, GASCOPE.capitalLoss refuses"
+  # A taxable code G distribution (a plan rolled over directly to a Roth IRA) is retirement income too: it is in Georgia
+  # taxable income, and "pensions and annuities" (tax check SUG-11078, M4). A rollover's box 2a is otherwise 0.
   GA.ownIra:
-    label: This person's taxable IRA distributions (Forms 1099-R, box 2a, codes 1, 2, 3, 4 and 7)
-    formula: 'sumWhere(RIRA.box2A, RIRA.box7A, "1", "2", "3", "4", "7")'
-    source: "Schedule 1 (2025), page 2, line 11: taxable IRA distributions"
+    label: This person's taxable IRA distributions (Forms 1099-R, box 2a, codes 1, 2, 3, 4, 7 and G)
+    formula: 'sumWhere(RIRA.box2A, RIRA.box7A, "1", "2", "3", "4", "7", "G")'
+    source: "Schedule 1 (2026), page 2, line 11: taxable IRA distributions; Rule 560-7-4-.02(3) and (4)(b)1; O.C.G.A. 48-7-27(a)(5)(E)(i)"
   GA.ownPension:
-    label: This person's taxable pensions (Forms 1099-R, box 2a, codes 1, 2, 3, 4 and 7)
-    formula: 'sumWhere(R.box2A, R.box7A, "1", "2", "3", "4", "7")'
-    source: "Schedule 1 (2025), page 2, line 12: taxable pensions"
+    label: This person's taxable pensions (Forms 1099-R, box 2a, codes 1, 2, 3, 4, 7 and G)
+    formula: 'sumWhere(R.box2A, R.box7A, "1", "2", "3", "4", "7", "G")'
+    source: "Schedule 1 (2026), page 2, line 12: taxable pensions; Rule 560-7-4-.02(3) and (4)(b)1; O.C.G.A. 48-7-27(a)(5)(E)(i)"
   GA.ownMilitary:
     label: This person's military retirement pay under 62, no more than their taxable pensions
     formula: "if(person.ageDayBefore < 62 and line.GA.ownPension > 0, min(answer.gaMilitaryRetirement, line.GA.ownPension), 0)"
@@ -91,9 +106,14 @@ lines:
     label: On a joint return, the spouse takes the retirement income exclusion as permanently and totally disabled (Schedule 1, line 6f; 1 for yes)
     formula: "if(line.GA.joint == 1, spouse.line.GA.retDisabled, 0)"
     source: "Schedule 1 (2026), page 1, line 6f, with the date and type of disability"
+  # The overtime and tips Georgia subtracts (Schedule 1, lines 7 and 8) aren't in Georgia taxable income, so they are
+  # left out of the earned income here and on page 3 (tax check SUG-11078, M3).
   GARIE.1:
-    label: "Retirement income exclusion, line 1: salary and wages"
-    formula: "if(line.GARIE.16 > 0, line.GA.ownWages, 0)"
+    label: "Retirement income exclusion, line 1: salary and wages, less the overtime and tips Georgia subtracts"
+    formula: "if(line.GARIE.16 > 0, max(0, line.GA.ownWages - line.GA.ownOvertime - line.GA.ownTips), 0)"
+    source: >-
+      Rule 560-7-4-.02(3): the other adjustments first, and only income included in Georgia taxable income; IT-511 (2026),
+      p. 24: "other income that is not taxable to Georgia should not be included"
   GARIE.2:
     label: "Retirement income exclusion, line 2: other earned income (losses)"
     formula: "if(line.GARIE.16 > 0, line.GA.ownBusiness, 0)"
@@ -141,8 +161,8 @@ lines:
     label: "Military retirement income exclusion, line 3: the smaller of line 1 and $17,500"
     formula: "min(line.GAMIL.1, param.gaMilitaryBase)"
   GAMIL.6:
-    label: "Military retirement income exclusion, line 6: Georgia earned income"
-    formula: "if(line.GAMIL.1 > 0, line.GA.ownEarned, 0)"
+    label: "Military retirement income exclusion, line 6: Georgia earned income, less the overtime and tips Georgia subtracts"
+    formula: "if(line.GAMIL.1 > 0, line.GA.ownEarned - line.GA.ownOvertime - line.GA.ownTips, 0)"
   GAMIL.8:
     label: "Military retirement income exclusion, line 8: total exclusion"
     formula: >-
@@ -222,8 +242,15 @@ lines:
     source: "IT-511 (2025), p. 16, Line 7a: the dependents claimed on your federal return; filing separately, a dependent is claimed by one spouse only"
   GA500.7b:
     label: "Number of unborn dependents"
-    formula: 'if(line.GA.joint == 1 and person.role == "spouse", spouse.answer.gaUnbornDependents, answer.gaUnbornDependents)'
-    source: "IT-511 (2025), p. 16, Line 7b: an unborn child with a detectable human heartbeat at the end of the year (O.C.G.A. 48-7-26)"
+    formula: >-
+      if(line.US.claimsDependants == 0, 0,
+      if(line.GA.joint == 1 and person.role == "spouse", spouse.answer.gaUnbornDependents, answer.gaUnbornDependents))
+    source: >-
+      IT-511 (2026), p. 16, Line 7b: an unborn child with a detectable human heartbeat at the end of the year; O.C.G.A.
+      48-7-26(a): "the term 'dependent' shall have the same meaning as in the Internal Revenue Code of 1986; provided,
+      however, that any unborn child ... shall qualify as a dependent minor", and IRC 152(b)(1) gives someone who can be
+      claimed as a dependent no dependents, as line 7a reads it; IT-511 (2026), p. 16: "Georgia follows the Federal rules
+      for qualified dependents" (Taxi Lead, tax check SUG-11078 Q5)
   GA500.7c:
     label: "Total dependents"
     formula: "line.GA500.7a + line.GA500.7b"
@@ -245,15 +272,37 @@ lines:
     label: "Federal itemized deductions"
     formula: "if(line.US.itemizes == 1, round(line.F1040.12e, 0), 0)"
     source: "IT-511 (2025), p. 17, Line 12: you itemize on your Georgia return when you itemize on your federal one, or when filing separately your spouse itemizes"
+  # Line 12b takes out two things p. 17 names: other states' income taxes (DOR's formula), and the state and local taxes
+  # deducted over Georgia's limit. Neither text says how the two combine where both apply, so GASCOPE.otherStateSalt
+  # refuses that (SUG-11137). The exempt-income investment interest p. 17 also names is always 0 here: Taxi's Schedule A
+  # takes no investment interest (line 9).
   GA500.12b:
-    label: "Less adjustments: income taxes paid to other states"
-    # The other states' share of the state and local taxes Schedule A deducts after its limit (line 5e of line 5d).
-    formula: >-
-      if(line.US.itemizes == 1 and line.SA.5a > 0, round(round((answer.gaOtherStateIncomeTax
-      + if(line.GA.joint == 1, spouse.answer.gaOtherStateIncomeTax, 0)) * line.SA.5e / line.SA.5d, 2), 0), 0)
+    label: "Less adjustments"
+    formula: "if(line.US.itemizes == 1, round(line.GA.otherStateIncomeTaxOff + line.GA.saltOverLimit, 0), 0)"
     source: >-
-      IT-511 (2025), p. 17, Line 12b: income taxes other than Georgia's; when the federal limit applied, "Other state
-      income taxes divided by the total taxes on Line 5d of Schedule A multiplied by" the amount on line 5e
+      IT-511 (2026), p. 17, Line 12b, its two notes: income taxes other than Georgia's, and Georgia's limit of $10,000
+      ($5,000 if married filing separately) on state and local taxes; investment interest on income Georgia doesn't tax is
+      0, as Taxi's Schedule A takes no investment interest (tax check SUG-11078, M1, M9 and R5)
+  GA.otherStateIncome:
+    label: Income taxes paid to other states in Schedule A, line 5a
+    formula: "answer.gaOtherStateIncomeTax + if(line.GA.joint == 1, spouse.answer.gaOtherStateIncomeTax, 0)"
+  GA.otherStateIncomeTaxOff:
+    label: Other states' income taxes taken out of the itemized deductions (DOR's formula)
+    formula: >-
+      if(line.US.itemizes == 1 and line.SA.5d > 0, round(line.GA.otherStateIncome * min(line.SA.5d,
+      if(line.US.separate == 1, param.saltCap / 2, param.saltCap)) / line.SA.5d, 2), 0)
+    source: >-
+      IT-511 (2026), p. 17, Line 12b: "Other state income taxes divided by the total taxes on Line 5d of Schedule A
+      multiplied by the lesser of the amount on Line 5d of Schedule A or $40,400 ($20,200 if married filing separately)"
+      (Taxi Lead, tax check SUG-11078 Q2)
+  GA.saltOverLimit:
+    label: State and local taxes Schedule A deducts over Georgia's limit
+    formula: "if(line.US.itemizes == 1, max(0, line.SA.5e - if(line.US.separate == 1, param.gaSaltLimitSeparate, param.gaSaltLimit)), 0)"
+    source: >-
+      O.C.G.A. 48-7-27(b)(3) (HB 1437 (2022), from 2024): the section 164 deduction over $10,000 ($5,000 married filing
+      separately), measured on Schedule A, line 5e (Taxi works out no sales taxes or line 6 taxes); IT-511 (2026), p. 17,
+      the note after Line 12b: "the amount over the limit must be subtracted from the Federal itemized deductions" (Taxi
+      Lead, tax check SUG-11078 Q1)
   GA500.12c:
     label: "Georgia itemized deductions"
     formula: "line.GA500.12a - line.GA500.12b"
@@ -287,8 +336,11 @@ lines:
       if(line.GA500.8 >= param.gaLowIncomeLimit or line.US.claimable == 1, 0,
       if(line.US.separate == 1 and family.partnerInYear and line.GA500.8 + round(spouse.line.F1040.11a, 0) >= param.gaLowIncomeLimit, 0,
       if(answer.gaLowIncomeBarred or (line.GA.joint == 1 and spouse.answer.gaLowIncomeBarred), 0,
-      if(line.US.separate == 1 and family.partnerInYear, if(spouse.line.US.claimable == 1 or spouse.answer.gaLowIncomeBarred, 0, 1), 1))))
-    source: "O.C.G.A. 48-7A-3(a) and (c); IT-511 (2025), p. 17, Line 17: filing separately, a joint return's credit, none when either spouse is claimable or barred"
+      if(line.US.separate == 1 and family.partnerInYear, if(spouse.answer.gaLowIncomeBarred, 0, 1), 1))))
+    source: >-
+      O.C.G.A. 48-7A-3(a) and (c); IT-511 (2026), p. 18, Line 17: filing separately, a joint return's credit, none when
+      the other spouse is barred. A spouse someone can claim on their separate return may not be claimable on a joint
+      one, so that return's share is open too (GA.lowIncomeOpen; Taxi Lead, tax check SUG-11078 Q3)
   # 48-7A-3(a)(2) limits "a husband and wife filing separate returns for a taxable year for which a joint return could
   # have been filed by them" to the credit a joint return would get, and gives no split. That's a separate return, and may
   # be a married head of household's too, whom the figures don't settle (Taxi Lead's checklist, SUG-11002): either way,
@@ -304,15 +356,25 @@ lines:
     formula: "if(line.GA.taxBeforeCredits > line.GA500.19 + line.GACR.202 + line.GACR.215, 1, 0)"
   GA.lowIncomeChild:
     each: dependant
-    label: A child of yours (not a stepchild) counted for the low income credit (1 for yes)
-    formula: 'if(line.DEP.dependent == 1 and dependant.answer.relationship == "child", if(dependant.answer.gaStepchild, 0, 1), 0)'
-    source: "O.C.G.A. 48-7A-3(a): the taxpayer's natural or legally adopted children"
+    label: A natural or adopted child (of either spouse on a joint return) counted for the low income credit (1 for yes)
+    formula: >-
+      if(line.DEP.dependent == 1 and dependant.answer.relationship == "child",
+      if(if(return.line.GA.joint == 1, dependant.answer.gaNotEitherParent, dependant.answer.gaStepchild), 0, 1), 0)
+    source: &gaLowIncomeExemptions >-
+      IT-511 (2026), p. 37, the low income credit worksheet, line 2: "Exemptions are self, spouse and natural or legally
+      adopted children" (unborn dependents don't count). The credit is O.C.G.A. 48-7A-3(b), whose "number of dependents
+      which the taxpayer is entitled to claim" O.C.G.A. 48-7A-2 defines as the taxpayer, the spouse and "a natural or
+      legally adopted child of the taxpayer", as the worksheet counts them (Taxi Lead, tax check SUG-11078 Q4). On a joint
+      return, a child of either spouse by birth or adoption (M6)
   GA500.17a:
     label: "Low income credit: number of exemptions"
     formula: >-
       if(line.GA.lowIncome == 1 and line.GA.lowIncomeOpen == 0, 1 + line.GA.joint + if(line.US.claimsDependants == 1, sum(dependants.GA.lowIncomeChild), 0)
       + if(person.ageDayBefore >= 65, 1, 0) + if(line.GA.joint == 1 and spouse.person.ageDayBefore >= 65, 1, 0), 0)
-    source: "O.C.G.A. 48-7A-3(a): you, your spouse on a joint return, your natural or adopted children, and one more for each of you 65 or older"
+    source: >-
+      IT-511 (2026), p. 37, the low income credit worksheet, lines 2 and 3: you, your spouse on a joint return, your natural
+      or legally adopted children (either spouse's on a joint return), and one more for each of you 65 or older; O.C.G.A.
+      48-7A-2 and 48-7A-3(b) (Taxi Lead, tax check SUG-11078 Q4)
   GA500.17b:
     label: "Low income credit for each exemption"
     formula: "if(line.GA.lowIncome == 1 and line.GA.lowIncomeOpen == 0, step(param.gaLowIncomeTable, line.GA500.8), 0)"
@@ -330,11 +392,26 @@ lines:
     label: "IND-CR 202: child and dependent care expense credit"
     formula: "round(line.S3.2 * param.gaCareRate, 0)"
     source: "O.C.G.A. 48-7-29.10 (HB 136): 50% of the federal credit claimed and allowed (Schedule 3, line 2)"
+  # For parents who don't file jointly, the credit is the custodial parent's, even after they release the federal claim on
+  # Form 8332, unless a court order or their written declaration assigns this credit to the other parent: then it is the
+  # other parent's, who attaches it (O.C.G.A. 48-7-29.27(c); IND-CR 215, IT-511 (2026), p. 69; tax check SUG-11078, M5).
   GA.youngChild:
     each: dependant
-    label: A qualifying child under 6 for the qualifying child credit (1 for yes)
-    formula: "if(line.DEP.dependent == 1 and line.DEP.qualifyingChild == 1 and dependant.age < param.gaChildAge, 1, 0)"
+    label: A qualifying child under 6 for the qualifying child credit on this return (1 for yes)
+    formula: >-
+      if(dependant.age >= param.gaChildAge, 0, if(line.DEP.qualifyingChild == 1,
+      if(line.DEP.releasedAway == 1 and dependant.answer.gaChildCreditAssignedAway, 0, 1), line.GA.youngChildAssigned))
     source: "O.C.G.A. 48-7-29.27 (HB 136): a qualifying child (IRC 24(c)) who hasn't attained the age of six by the end of the year"
+  GA.youngChildAssigned:
+    each: dependant
+    label: A child under 6 released to you whose other parent assigned you the qualifying child credit (1 for yes)
+    formula: >-
+      if(dependant.age < param.gaChildAge and line.DEP.qualifyingChild == 0 and line.DEP.releasedToYou == 1,
+      if(dependant.answer.gaChildCreditAssignedToYou, 1, 0), 0)
+    source: "O.C.G.A. 48-7-29.27(c)(1) and (2): a court order that awards this credit, or the custodial parent's written declaration that assigns it"
+  GA.childCreditAssigned:
+    label: A child's other parent assigned this return the qualifying child credit (IND-CR 215; 1 for yes)
+    formula: "if(line.US.claimsDependants == 1 and sum(dependants.GA.youngChildAssigned) > 0, 1, 0)"
   GACR.215:
     label: "IND-CR 215: qualifying child credit"
     formula: "if(line.US.claimsDependants == 1, param.gaChildCredit * sum(dependants.GA.youngChild), 0)"

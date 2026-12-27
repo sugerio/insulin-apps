@@ -247,7 +247,38 @@ describe("the in-app Docs", () => {
       /or of someone filing separately whose spouse in Taxi isn't a Virginia resident, who claims the age deduction or the 65 or older or blind exemption, when it changes their tax, while the spouse claims the low-income credit or the Virginia earned income credit/,
       /a spouse filing separately in Taxi who isn't a Virginia resident, or whose subtractions it doesn't work out/,
       /a married couple gets the Virginia earned income credit or the low-income credit, not one of each/,
-      /the subtractions for Virginia National Guard pay, military basic pay or the salary of a federal or state employee whose total salary from all employment is \$15,000 or less, a spouse's separate return included/,
+      /the subtractions for Virginia National Guard pay, military basic pay or the salary of a federal or state employee whose total salary from all employment is \$15,000 or less, on a spouse's separate return or a dependant's own return too/,
+    ];
+    await renderApp("/docs/us-tax-basics");
+    const section = ((await screen.findByRole("heading", { level: 2, name: "Virginia's Form 760 (2026)" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    for (const each of said) expect(section).toMatch(each);
+    const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8");
+    const virginia = markdown.slice(markdown.indexOf("## Virginia's Form 760 (2026)"), markdown.indexOf("\n## ", markdown.indexOf("## Virginia's Form 760 (2026)") + 1)).replace(/\s+/g, " ");
+    for (const each of said) expect(virginia).toMatch(each);
+  });
+
+  it("say what a 2026 California return doesn't work out of Form 540's credits and FTB 3800, the Foster Youth credit's ages, and Finish's W-2 notes and penalty warning, in the app and in the public docs (SUG-9213)", async () => {
+    const said = [
+      /On a 2026 California return, Taxi doesn't work out three credits of Form 540, line 43, and asks about each on Credits only where it could lower your California tax: the Credit for Joint Custody Head of Household \(code 170\) on a Single return, the Credit for Senior Head of Household \(code 163\) at 65 or older with California AGI of \$102,006 or less/,
+      /the credit for prior year alternative minimum tax \(form FTB 3510\) with no California alternative minimum tax for 2026\. A Yes to any of them stops the California return; the federal return is still worked out/,
+      /Nor does Taxi prepare form FTB 3800: the California return of someone under 24, not filing jointly, whose unearned income taxable by California, with California's changes such as interest from other states' bonds, is over \$2,700 isn't worked out/,
+      /born January 1, 2009, you are 18 at the end of 2026, and born January 1, 2001, 26 \(a 2025 return still counts them by the birthday\)/,
+      /Finish says, where it could change your California earned income tax credit, when a W-2 shows wages in box 1 that its state boxes don't show as California wages \(box 15 CA and box 16\), which the California EITC doesn't count/,
+      /it warns that the Franchise Tax Board may charge an estimated tax penalty \(form FTB 5805\), which Taxi doesn't work out: leave line 113 blank/,
+    ];
+    await renderApp("/docs/us-tax-basics");
+    const section = ((await screen.findByRole("heading", { level: 2, name: "2026 US returns" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    for (const each of said) expect(section).toMatch(each);
+    const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8");
+    const us2026 = markdown.slice(markdown.indexOf("## 2026 US returns"), markdown.indexOf("## Virginia's Form 760 (2026)")).replace(/\*\*/g, "").replace(/\s+/g, " ");
+    for (const each of said) expect(us2026).toMatch(each);
+  });
+
+  it("say what Virginia's return asks about a dependant's own return, and when it refuses separate returns at a low income, in the app and in the public docs (SUG-10104)", async () => {
+    const said = [
+      /Neither goes to a family in which anyone claims the age deduction/,
+      /Where your return would get either credit, (Taxi|it) also asks whether someone claimed as a dependant on your return, or your spouse's, claims on their own Virginia return the age deduction, an exemption for 65 or older or blind, or one of those three subtractions: a yes means neither credit, on your spouse's separate return too/,
+      /of a couple filing separately at a low income when either of them has Virginia tax \(or, if the spouse in Taxi didn't live in Virginia all year, when you have Virginia tax or a federal earned income credit\), or whose spouse has income Virginia subtracts/,
     ];
     await renderApp("/docs/us-tax-basics");
     const section = ((await screen.findByRole("heading", { level: 2, name: "Virginia's Form 760 (2026)" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");

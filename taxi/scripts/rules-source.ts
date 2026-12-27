@@ -168,16 +168,20 @@ function lines(value: unknown, prefix: string): string {
  * Where npm run form-layout writes the layout of a year's form, by the form's id (`IL1040`, or `TP1-fr` for a French
  * version): beside the form's entry, so a state's form is measured into its own folder
  * (rules/us/2026/states/il/form-layout.yaml) and any other form into the year's form-layout.yaml; with the form's address,
- * which says who publishes it.
+ * which says who publishes it, and how its entry asks for it to be written in (`ticks`, `negative`), which says what
+ * more to measure.
  */
-export function formLayoutTarget(yearDir: string): (form: string) => { file: string; url: string | undefined } {
-  const at = new Map<string, { folder: string; url: string | undefined }>();
+export function formLayoutTarget(yearDir: string): (form: string) => { file: string; url: string | undefined; ticks?: "oval"; negative?: "marked" } {
+  type Entry = { url?: string; ticks?: "oval"; negative?: "marked" };
+  const at = new Map<string, { folder: string; url: string | undefined; ticks?: "oval"; negative?: "marked" }>();
   for (const file of readYear(yearDir).files) {
-    const forms = (file.data as { forms?: Record<string, { url?: string } | null> } | null)?.forms ?? {};
-    for (const [id, form] of Object.entries(forms)) if (form) at.set(id, { folder: dirname(join(APP_ROOT, file.path)), url: form.url });
+    const forms = (file.data as { forms?: Record<string, Entry | null> } | null)?.forms ?? {};
+    for (const [id, form] of Object.entries(forms)) {
+      if (form) at.set(id, { folder: dirname(join(APP_ROOT, file.path)), url: form.url, ...(form.ticks ? { ticks: form.ticks } : {}), ...(form.negative ? { negative: form.negative } : {}) });
+    }
   }
   return (form) => {
     const found = at.get(form.replace(/-fr$/, ""));
-    return { file: join(found?.folder ?? yearDir, "form-layout.yaml"), url: found?.url };
+    return { file: join(found?.folder ?? yearDir, "form-layout.yaml"), url: found?.url, ...(found?.ticks ? { ticks: found.ticks } : {}), ...(found?.negative ? { negative: found.negative } : {}) };
   };
 }

@@ -1392,10 +1392,10 @@ export const usTaxBasics: DocTopic = {
             deduction is $8,750 ($17,500 filing jointly), each exemption $930 and each 65 or older or blind box $800 more, and the tax is 2%
             to 5.75%. A couple filing jointly gets a spouse tax adjustment of up to $259. A family at or under the poverty guideline can get a
             credit of $300 for each exemption, up to its tax, and a family with a federal earned income credit the refundable Virginia earned
-            income credit, 20% of the federal one, whatever its income: it takes whichever is larger. Neither goes to a family that claims the
-            age deduction, the 65 or older or blind exemptions or the subtractions for Virginia National Guard pay, military basic pay or the
-            salary of a federal or state employee whose total salary from all employment is $15,000 or less, a spouse's separate return
-            included, or to someone another taxpayer can claim, and a married couple gets the Virginia earned income credit or the low-income
+            income credit, 20% of the federal one, whatever its income: it takes whichever is larger. Neither goes to a family in which anyone
+            claims the age deduction, the 65 or older or blind exemptions or the subtractions for Virginia National Guard pay, military basic
+            pay or the salary of a federal or state employee whose total salary from all employment is $15,000 or less, on a spouse's separate
+            return or a dependant's own return too, or to someone another taxpayer can claim, and a married couple gets the Virginia earned income credit or the low-income
             credit, not one of each. A married person's income-based age deduction counts both spouses' income, and their family has the
             spouse in it, whatever their filing status: the spouse's VAGI, which can be a loss, and the dependants the spouse claims.
             Virginia's return is due May 1.
@@ -1408,7 +1408,9 @@ export const usTaxBasics: DocTopic = {
             adjustment, and the credit for low-income individuals or the Virginia earned income credit. Taxi doesn't prepare a part-year or
             nonresident return, the credit for tax paid to another state, Virginia's Schedule CR credits, its subtractions for military pay or
             retirement, National Guard pay or disability income, or the return of someone 65 or older or blind who could take a low-income
-            credit instead, of a couple filing separately at a low income or whose spouse has income Virginia subtracts, of someone filing
+            credit instead, of a couple filing separately at a low income when either of them has Virginia tax (or, if the spouse in Taxi didn't
+            live in Virginia all year, when you have Virginia tax or a federal earned income credit), or whose spouse has income Virginia subtracts, of
+            someone filing
             separately whose spouse isn't in Taxi when Virginia's age deduction or its low-income credit needs the spouse's income, of a
             married person filing federal head of household when the age deduction or the low-income credit needs the spouse's income,
             which Taxi doesn't add to a head of household return yet, of someone whose federal return gives back refundable credits on
@@ -1423,7 +1425,9 @@ export const usTaxBasics: DocTopic = {
             it doesn't work out), it asks whether the spouse claims, on their own return, the age deduction, an exemption for 65 or older or
             blind, the subtraction for Virginia National Guard pay, military basic pay or a federal or state employee's salary, or the
             low-income credit, when your return would get the Virginia earned income credit: a yes means no Virginia
-            earned income credit. It doesn't claim some of Virginia's deductions (such as foster care, long-term health care premiums,
+            earned income credit. Where your return would get either credit, it also asks whether someone claimed as a dependant on your
+            return, or your spouse's, claims on their own Virginia return the age deduction, an exemption for 65 or older or blind, or one of
+            those three subtractions: a yes means neither credit, on your spouse's separate return too. It doesn't claim some of Virginia's deductions (such as foster care, long-term health care premiums,
             ABLEnow contributions or the $500 eligible educator deduction) or subtract a fund's dividends from Treasury securities, and it
             prepares a joint Virginia return for a joint federal one, though separate Virginia returns can cost less: <b>Finish</b> and the
             worksheet say so, before Virginia's 2026 forms are out too. With an ITIN instead of a Social Security Number, write it where the
@@ -1555,6 +1559,24 @@ export const usTaxBasics: DocTopic = {
             and Form IT-216 isn't filed, while an ITIN is applied for with Form W-7 for someone it counts, for you or for your spouse filing
             jointly (Finish says how to claim it once the number comes), and isn't worked out for someone with an ATIN; California's FTB 3506
             leaves out a dependent whose ITIN is applied for.
+          </InApp>
+          <InApp>
+            On a 2026 California return, Taxi doesn't work out three credits of Form 540, line 43, and asks about each on <b>Credits</b> only
+            where it could lower your California tax: the Credit for Joint Custody Head of Household (code 170) on a Single return, the Credit
+            for Senior Head of Household (code 163) at 65 or older with California AGI of $102,006 or less (on a joint return, of each of you
+            who is 65), and the credit for prior year alternative minimum tax (form FTB 3510) with no California alternative minimum tax for
+            2026. A Yes to any of them stops the California return; the federal return is still worked out. Nor does Taxi prepare form FTB
+            3800: the California return of someone under 24, not filing jointly, whose unearned income taxable by California, with California's
+            changes such as interest from other states' bonds, is over $2,700 isn't worked out (over $2,700 on the federal return already stops
+            that one, as Form 8615 isn't prepared). The Foster Youth Tax Credit's ages, 18 to 25 at the end of the year, count by the day
+            before the birthday, as the California EITC's 18 does: born January 1, 2009, you are 18 at the end of 2026, and born January 1,
+            2001, 26 (a 2025 return still counts them by the birthday). <b>Finish</b> says, where it could change your California earned
+            income tax credit, when a W-2 shows wages in box 1 that its state boxes don't show as California wages (box 15 CA and box 16),
+            which the California EITC doesn't count, and when a W-2's
+            pension from a nonqualified plan (box 11) is on another state's line while another W-2 has your California wages, so FTB 3514 counts it as earned income; and from $500 of
+            California tax due that is at least a tenth of your tax after credits (Form 540, line 48), it warns that the Franchise Tax Board
+            may charge an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
+            can bill you.
           </InApp>
           <InApp>
             <b>Returns</b> offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT

@@ -80,6 +80,8 @@ describe("California's 2026 rules", () => {
       if (name === "qualifying-surviving-spouse") Object.assign(input, inCalifornia(input));
       const w2 = input.slips.find((slip) => slip.type === "W2")!;
       w2.boxes = { ...w2.boxes, 1: String(wages), 16: String(wages) };
+      // With California tax, its return is asked about Form 540 line 43's credits Taxi doesn't work out (SUG-9213): No.
+      for (const person of input.people) input.answers[person.id] = { ...input.answers[person.id], caJointCustody: false, caSeniorHeadOfHousehold: false, caPriorYearAmt: false };
       return input;
     };
     const cases = [

@@ -133,6 +133,14 @@ export interface Question {
    * Roth IRA (Chengjun Yuan, 2026-12-25: a blank amount must not become 0).
    */
   required?: boolean;
+  /**
+   * The questions this one rewords: an answer to one of them meant something else, so the rules read none of them, the
+   * server refuses to save one (it may only be cleared), and saving this one removes theirs in the same batch
+   * (server/lib/returns.ts). New York's qualifying pension income after
+   * 59½ (nyQualifyingAfter59) replaces the income after 59½ it asked before (nyPensionAfter59; Chengjun Yuan's condition
+   * on SUG-9138's Q4). Each stays a question of the year, so an answer saved before isn't refused as unused.
+   */
+  replaces?: string[];
   /** Used, and the result marked an estimate, while the question has no answer. */
   default?: string | boolean;
   /** The default is the app's choice, not a guess: the result is complete without an answer (a hint may change it). */
@@ -992,6 +1000,7 @@ export const compiledRulesSchema = z.strictObject({
       dependant: z.boolean().optional(),
       identifier: z.boolean().optional(),
       required: z.boolean().optional(),
+      replaces: z.array(z.string()).optional(),
       options: z.array(z.string()).optional(),
       parent: z.string().optional(),
       askedWhen: z.union([z.strictObject({ question: z.string(), options: z.array(z.string()) }), z.strictObject({ line: z.string() })]).optional(),
@@ -1862,6 +1871,12 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
       fail(entry, "optionLabels name the options of a choice");
     }
     if (question.note !== undefined && question.type !== "boolean") fail(entry, "Only a yes/no question has a note");
+    for (const old of question.replaces ?? []) {
+      const replaced = ruleSet.questions.get(old);
+      if (!replaced || old === question.id || replaced.replaces !== undefined || Boolean(replaced.dependant) !== Boolean(question.dependant)) {
+        fail(entry, `replaces names another question of the year, asked of the same people, that replaces none: ${old}`);
+      }
+    }
   }
 
   // Each line's type, and the lines it reads (in its own return or the spouse's: both count toward a cycle).

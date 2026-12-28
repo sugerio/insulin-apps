@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { combinedOutcome, decide } from "../../src/app/shared/engine/decide.ts";
@@ -452,7 +452,7 @@ describe("the 2025 New York return", () => {
       newYorker({
         wages: "10000",
         birthDate: "1955-02-02",
-        answers: { hasIraDistribution: true, hasSocialSecurity: true, nyGovernmentPension: "5000", iraBasis: false, indirectRollover: false },
+        answers: { hasIraDistribution: true, hasSocialSecurity: true, nyGovernmentPension: "5000", nyPensionQualifying: "25000", iraBasis: false, indirectRollover: false },
         slips: [
           { id: "r", person: "p1", type: "RIRA", issuer: "IRA Co", boxes: { 1: "30000", "2A": "30000", 4: "0", 7: "7" } },
           { id: "s", person: "p1", type: "SSA", issuer: "Social Security Administration", boxes: { 3: "24000", 5: "24000" } },
@@ -472,7 +472,11 @@ describe("the 2025 New York return", () => {
         newYorker({
           wages: "70000",
           birthDate: "1962-03-03",
-          answers: { hasPension: true, hasIraDistribution: true, iraBasis: false, indirectRollover: false, earlyException: false, nyGovernmentPension, nyGovernmentRothRollover: "0" },
+          answers: {
+            ...{ hasPension: true, hasIraDistribution: true, iraBasis: false, indirectRollover: false, earlyException: false, nyGovernmentPension, nyGovernmentRothRollover: "0" },
+            // All of the pension and the IRA distribution qualifies (SUG-9141).
+            nyPensionQualifying: String(Number(pension) + 4000 - Number(nyGovernmentPension)),
+          },
           slips: [
             { id: "r", person: "p1", type: "R", issuer: "Old Employer 401k", boxes: { 1: "20000", "2A": "20000", 7: "G" } },
             { id: "p", person: "p1", type: "R", issuer: "Pension Co", boxes: { 1: pension, "2A": pension, 7: "7" } },
@@ -737,7 +741,10 @@ describe("the 2026 New York questions", () => {
   const rules2026 = rulesFor("us", 2026)!;
   const help = (ruleSet: typeof rules, id: string) => ruleSet.questions.get(id)!.help ?? "";
   const yearOn = (text: string) => text.replace(/\b20\d\d\b/g, (year) => String(Number(year) + 1));
-  const HELPS = ["nyPublicRetirement", "nyOtherAdditions", "nyGovernmentPension", "nyPensionAfter59", "nyTuition", "nyStudentTuition", "nyEstimatedPayments"];
+  const HELPS = [
+    ...["nyPublicRetirement", "nyOtherAdditions", "nyGovernmentPension", "nyPensionQualifying", "nyQualifyingAfter59", "nyInherited", "nyDecedent59"],
+    ...["nyInheritedQualifying", "nyDecedentAfter59", "nyBeneficiaryShare", "nyDecedentExclusion", "nyTuition", "nyStudentTuition", "nyEstimatedPayments"],
+  ];
 
   it("say what a New York government pension leaves out, and that periodic 457 and salary-reduction annuity payments can count on line 29", () => {
     const pension = help(rules2026, "nyGovernmentPension");
@@ -761,17 +768,20 @@ describe("the 2026 New York questions", () => {
     expect(pension).toContain(
       "A plan the Tax Department lists as a New York local government plan counts here in full, though, such as the New York City Teachers' Retirement System's IRC 403(b) plan, a New York City variable supplemental fund or a listed union annuity fund (tax.ny.gov, search: seniors)",
     );
-    const after59 = help(rules2026, "nyPensionAfter59");
-    expect(after59).toContain("You turned 59½ during 2026");
-    expect(after59).toContain("Leave out the government pension you entered for line 26.");
-    // Line 29 leaves code G out, and this answer caps it for someone who turned 59½ in the year: a rollover entered here
-    // would let in pension income from before the birthday (incident SUG-8916 D3).
-    expect(after59).toContain(
-      "The taxable amount of a Form 1099-R with code G (a direct rollover to a Roth IRA or a Roth account, or employer contributions made Roth) doesn't count either: leave it out too.",
-    );
-    expect(after59).toContain(
-      "Periodic distributions from a government deferred compensation plan (IRC 457), and periodic payments from your own contributions to a supplemental annuity plan funded through salary reduction, aren't a government pension: include them here, unless they are from a plan you entered for line 26, such as the New York City Teachers' Retirement System's 403(b) plan",
-    );
+    // The qualifying part, as IT-201-I (2026) lists it for line 29, word for word as 2025's (SUG-9141, Figures SUG-9138 §B2).
+    for (const id of ["nyPensionQualifying", "nyQualifyingAfter59"]) {
+      const qualifying = help(rules2026, id);
+      expect(qualifying, id).toContain("periodic payments from a 401(k), a 403(b) your employer bought, a government 457 plan or a cafeteria plan");
+      expect(qualifying, id).toContain("a lump sum or other payment that isn't periodic from a 401(k), 403(b), 457 or cafeteria plan");
+      expect(qualifying, id).toContain("an annuity you bought with your own money from an insurance company or other financial institution");
+      expect(qualifying, id).toContain("employer contributions you designated to a Roth account under the SECURE 2.0 Act");
+      expect(qualifying, id).toContain("Leave out the government pension you entered for line 26");
+      // Line 29 leaves code G out, and a code 4 1099-R is asked apart (incident SUG-8916 D3; SUG-9141).
+      expect(qualifying, id).toContain("a Form 1099-R with code G (a direct rollover to a Roth IRA or a Roth account, or employer contributions made Roth)");
+      expect(qualifying, id).toContain("a Form 1099-R with code 4, which you received as a beneficiary: it is asked apart");
+      expect(qualifying, id).toContain("up to $20,000");
+    }
+    expect(help(rules2026, "nyQualifyingAfter59")).toContain("You turned 59½ during 2026");
   });
 
   it("send New York City's flexible benefits program (IRC 125) to another New York addition, which the return refuses", () => {
@@ -852,5 +862,169 @@ describe("New York's itemizing of a married filer not filing jointly whose spous
     const evaluation = new Evaluation(rules2026, golden("ny-itemize-separate-spouse-not-here-hoh-apart"));
     expect(evaluation.line("p1", "IT201.34").value?.toString()).toBe("9000");
     expect(evaluation.result().people[0]!.unhandled).toEqual([]);
+  });
+});
+
+// Line 29 for a beneficiary (Form 1099-R code 4), by the decedent's entitlement, and for what qualifies (SUG-9141, Fix B
+// of incident SUG-9136; Figures SUG-9138 §B1, §B2 and §Q4): each new answer is asked only where it changes the return,
+// none is more than the amount it is part of, and an answer to the old question for someone who turned 59½ in the year
+// isn't read as the new one. The golden cases are us-2026's ny-beneficiary-*.json and the other ny-*.json of Fix B.
+describe("New York's pension exclusion for a beneficiary, and for what qualifies", () => {
+  const rules2026 = rulesFor("us", 2026)!;
+  const golden = (name: string) => read<{ input: EngineInput }>(`../golden/us-2026/${name}.json`).input;
+  const answered = (input: EngineInput, person: string, answers: Record<string, string | boolean | undefined>): EngineInput => {
+    const theirs = { ...input.answers[person], ...answers };
+    for (const [id, given] of Object.entries(answers)) if (given === undefined) delete theirs[id];
+    return { ...input, answers: { ...input.answers, [person]: theirs as Record<string, string | boolean> } };
+  };
+  const NEW = ["nyPensionQualifying", "nyQualifyingAfter59", "nyDecedent59", "nyInheritedQualifying", "nyDecedentAfter59", "nyBeneficiaryShare", "nyDecedentExclusion"];
+  const askedOf = (input: EngineInput, person = "p1", ruleSet = rules2026) =>
+    new Evaluation(ruleSet, input).result().people.find((each) => each.personId === person)!.questions.filter((id) => NEW.includes(id)).sort();
+  const refusedOf = (input: EngineInput, person = "p1") => new Evaluation(rules2026, input).result().people.find((each) => each.personId === person)!.unhandled;
+  // IT-201-I's example: her own $14,000 pension, and $6,000 from an IRA as one of four equal beneficiaries.
+  const shareOfFour = golden("ny-beneficiary-share-of-four");
+
+  it("asks each new answer only where it changes line 29", () => {
+    // Her own pension at 62 and a code 4 IRA from a decedent 59½ before the year: all but nyQualifyingAfter59 and
+    // nyDecedentAfter59, which are for someone who turned 59½ during it.
+    expect(askedOf(shareOfFour)).toEqual(["nyBeneficiaryShare", "nyDecedent59", "nyDecedentExclusion", "nyInheritedQualifying", "nyPensionQualifying"]);
+    // The decedent would have turned 59½ after the year: nothing more about what she inherited.
+    expect(askedOf(answered(shareOfFour, "p1", { nyDecedent59: "after" }))).toEqual(["nyDecedent59", "nyPensionQualifying"]);
+    // During the year: the part paid after that day, and the share.
+    expect(askedOf(answered(shareOfFour, "p1", { nyDecedent59: "during", nyDecedentAfter59: "3000" }))).toEqual([
+      "nyBeneficiaryShare",
+      "nyDecedent59",
+      "nyDecedentAfter59",
+      "nyDecedentExclusion",
+      "nyPensionQualifying",
+    ]);
+    // None of what she inherited qualifies: the share can't change line 29.
+    expect(askedOf(answered(shareOfFour, "p1", { nyInheritedQualifying: "0" }))).toEqual(["nyDecedent59", "nyInheritedQualifying", "nyPensionQualifying"]);
+    // Her own qualifying pension reaches $20,000 by itself: neither can the share, nor the decedent's own exclusion.
+    const pension22000 = shareOfFour.slips.map((slip) => (slip.boxes["7A"] === "7" ? { ...slip, boxes: { ...slip.boxes, 1: "22000", "2A": "22000" } } : slip));
+    const ownAtLimit = answered({ ...shareOfFour, slips: pension22000 }, "p1", { nyPensionQualifying: "22000", nyBeneficiaryShare: undefined, nyDecedentExclusion: undefined });
+    expect(askedOf(ownAtLimit)).toEqual(["nyDecedent59", "nyInheritedQualifying", "nyPensionQualifying"]);
+    expect(new Evaluation(rules2026, ownAtLimit).line("p1", "IT201.29").value?.toString()).toBe("20000");
+    expect(new Evaluation(rules2026, ownAtLimit).line("p1", "IT201.29").status).toBe("complete");
+    // Under 59½ before the year and not turning it: nothing about her own pension.
+    const young = { ...shareOfFour, people: [{ ...shareOfFour.people[0]!, birthDate: "1980-01-10" }] };
+    expect(askedOf(young)).toEqual(["nyBeneficiaryShare", "nyDecedent59", "nyDecedentExclusion", "nyInheritedQualifying"]);
+    // Turning 59½ during the year (born July 1967 for 2026's January 1, 2027 cutoff: 59 on December 31, 2026, born in
+    // the first half): the reworded question, not nyPensionQualifying.
+    const turning = { ...shareOfFour, people: [{ ...shareOfFour.people[0]!, birthDate: "1967-03-10" }] };
+    expect(askedOf(answered(turning, "p1", { nyPensionQualifying: undefined, nyQualifyingAfter59: "5000" }))).toEqual([
+      "nyBeneficiaryShare",
+      "nyDecedent59",
+      "nyDecedentExclusion",
+      "nyInheritedQualifying",
+      "nyQualifyingAfter59",
+    ]);
+    // Her whole pension is a government pension on line 26: no qualifying part of it to ask about.
+    expect(askedOf(answered(shareOfFour, "p1", { nyGovernmentPension: "14000" }))).toEqual(["nyBeneficiaryShare", "nyDecedent59", "nyDecedentExclusion", "nyInheritedQualifying"]);
+    // No Form 1099-R with code 4: nothing about a decedent.
+    const own = { ...shareOfFour, slips: shareOfFour.slips.filter((slip) => slip.boxes["7A"] !== "4") };
+    expect(askedOf(own)).toEqual(["nyPensionQualifying"]);
+    // A return outside New York asks none of them.
+    expect(askedOf({ ...shareOfFour, people: [{ ...shareOfFour.people[0]!, province: "TX" }] })).toEqual([]);
+  });
+
+  it("takes a code 4 1099-R by the decedent's entitlement, whatever the beneficiary's age, and the share less the decedent's own use", () => {
+    const line29 = (input: EngineInput) => new Evaluation(rules2026, input).line("p1", "IT201.29").value?.toString();
+    expect(line29(shareOfFour)).toBe("19000");
+    // A share of $5,000, less $2,000 the decedent took on their own return.
+    expect(line29(answered(shareOfFour, "p1", { nyDecedentExclusion: "2000" }))).toBe("17000");
+    // The decedent's whole share used: only her own pension.
+    expect(line29(answered(shareOfFour, "p1", { nyDecedentExclusion: "6000" }))).toBe("14000");
+    // At 40, under 59½ herself, the decedent's entitlement still counts.
+    const young = { ...shareOfFour, people: [{ ...shareOfFour.people[0]!, birthDate: "1986-01-10" }] };
+    expect(line29(answered(young, "p1", { nyPensionQualifying: undefined }))).toBe("5000");
+  });
+
+  it("puts a spouse's code 4 1099-R on the spouse's side of a joint return", () => {
+    const joint = golden("ny-pension-joint-both-spouses");
+    const inherited = {
+      ...joint,
+      slips: [...joint.slips, { id: "p2-r-9", person: "p2", type: "RIRA", issuer: "Inherited IRA", boxes: { 1: "6000", "2A": "6000", 4: "0", "7A": "4" } }],
+    };
+    const both = answered(inherited, "p2", { nyDecedent59: "before", nyInheritedQualifying: "6000", nyBeneficiaryShare: "100", nyDecedentExclusion: "0" });
+    expect(askedOf(both, "p1")).toEqual(["nyPensionQualifying"]);
+    expect(askedOf(both, "p2")).toEqual(["nyBeneficiaryShare", "nyDecedent59", "nyDecedentExclusion", "nyInheritedQualifying", "nyPensionQualifying"]);
+    const evaluation = new Evaluation(rules2026, both);
+    // He keeps his $20,000; she adds the $6,000 she inherited to her own $8,000.
+    expect(evaluation.line("p2", "NYS.ownPensionExclusion").value?.toString()).toBe("14000");
+    expect(evaluation.line("p1", "IT201.29").value?.toString()).toBe("34000");
+  });
+
+  it("refuses a beneficiary of more than one person, and an amount more than what it is part of, for each spouse", () => {
+    expect(refusedOf(answered(shareOfFour, "p1", { nyDecedent59: "several" }))).toEqual([
+      "You received pension or IRA income as the beneficiary of more than one person: New York's pension exclusion is then worked out for each of them (Form IT-201, line 29), which this app doesn't do",
+    ]);
+    // Her own qualifying part over her $14,000 pension.
+    expect(refusedOf(answered(shareOfFour, "p1", { nyPensionQualifying: "14000.01" }))).toEqual([
+      "Your qualifying pension, annuity and IRA income for New York's pension exclusion is more than your own taxable pensions, annuities and IRA distributions less your government pension on line 26: it is a part of them. Check the amount on Income",
+    ]);
+    // What she inherited over the $6,000 code 4 IRA, before and during.
+    expect(refusedOf(answered(shareOfFour, "p1", { nyInheritedQualifying: "7000" }))).toEqual([
+      "The qualifying part of what you received as a beneficiary is more than the taxable amount of your Forms 1099-R with code 4 (less any of your government pension on line 26 they hold): it is a part of it. Check the amount on Income",
+    ]);
+    expect(refusedOf(answered(shareOfFour, "p1", { nyDecedent59: "during", nyDecedentAfter59: "6500" }))).toEqual([
+      "The qualifying part of what you received as a beneficiary after the day the person who died would have turned 59½ is more than the taxable amount of your Forms 1099-R with code 4 (less any of your government pension on line 26 they hold): it is a part of it. Check the amount on Income",
+    ]);
+    // The decedent's own exclusion over line 29's limit.
+    expect(refusedOf(answered(shareOfFour, "p1", { nyDecedentExclusion: "20001" }))).toEqual([
+      "The pension exclusion the person you received pension or IRA income from as a beneficiary took on their own New York return is more than $20,000, line 29's limit: check the amount on Income",
+    ]);
+    // Turning 59½ during the year, the part after that day over her own pension.
+    const turning = { ...shareOfFour, people: [{ ...shareOfFour.people[0]!, birthDate: "1967-03-10" }] };
+    expect(refusedOf(answered(turning, "p1", { nyPensionQualifying: undefined, nyQualifyingAfter59: "15000" }))).toEqual([
+      "Your qualifying pension, annuity and IRA income received after you turned 59½ is more than your own taxable pensions, annuities and IRA distributions less your government pension on line 26: it is a part of them. Check the amount on Income",
+    ]);
+    // A joint return says it of the spouse, in the spouse's words, on the return the two of them file.
+    const joint = golden("ny-pension-joint-both-spouses");
+    expect(refusedOf(answered(joint, "p2", { nyPensionQualifying: "18000.50" }))).toEqual([
+      "Your spouse's qualifying pension, annuity and IRA income for New York's pension exclusion is more than your spouse's own taxable pensions, annuities and IRA distributions less your spouse's government pension on line 26: it is a part of them. Check the amount on Income",
+    ]);
+    const inherited = {
+      ...joint,
+      slips: [...joint.slips, { id: "p2-r-9", person: "p2", type: "RIRA", issuer: "Inherited IRA", boxes: { 1: "6000", "2A": "6000", 4: "0", "7A": "4" } }],
+    };
+    expect(refusedOf(answered(inherited, "p2", { nyDecedent59: "several" }))).toEqual([
+      "Your spouse received pension or IRA income as the beneficiary of more than one person: New York's pension exclusion is then worked out for each of them (Form IT-201, line 29), which this app doesn't do",
+    ]);
+    // An amount equal to its whole is fine.
+    expect(refusedOf(answered(shareOfFour, "p1", { nyPensionQualifying: "14000", nyInheritedQualifying: "6000", nyDecedentExclusion: "20000" }))).toEqual([]);
+  });
+
+  it("asks the reworded question again of a return with an answer to the old one, and doesn't print it until answered", () => {
+    const turned = golden("ny-turned-59-in-2026");
+    const old = answered(turned, "p1", { nyQualifyingAfter59: undefined, nyPensionAfter59: "6000" });
+    const evaluation = new Evaluation(rules2026, old);
+    const result = evaluation.result().people[0]!;
+    // The old answer is read by nothing, and isn't refused as unused: the new question is what the return waits for.
+    expect(result.questions).not.toContain("nyPensionAfter59");
+    expect(result.missing.map((each) => each.question)).toContain("nyQualifyingAfter59");
+    expect(result.unhandled).toEqual([]);
+    expect(evaluation.line("p1", "IT201.29").status).toBe("missing");
+    expect(rules2026.questions.get("nyQualifyingAfter59")!.replaces).toEqual(["nyPensionAfter59"]);
+    // No rule of either year reads an answer another question replaces.
+    const replaced = [...rules2026.questions.values()].flatMap((question) => question.replaces ?? []);
+    const folder = resolve(import.meta.dirname, "../../rules/us");
+    const texts = readdirSync(folder, { recursive: true, encoding: "utf8" })
+      .filter((name) => name.endsWith(".yaml"))
+      .map((name) => readFileSync(resolve(folder, name), "utf8"))
+      .join("\n");
+    for (const old of replaced) expect(texts, old).not.toMatch(new RegExp(`answer\\.${old}\\b`));
+  });
+
+  it("reads code 4 in 2025's box 7, as 2026 reads it in box 7a", () => {
+    // 2025's copy of the line (rules/us/2025/retirement.yaml), with the same facts a year earlier.
+    const input2025 = JSON.parse(JSON.stringify(shareOfFour).replaceAll('"7A"', '"7"').replaceAll('"livedInStateAllYear"', '"livedInNewYorkAllYear"')) as EngineInput;
+    const evaluation = new Evaluation(rules, { ...input2025, year: 2025, people: [{ ...input2025.people[0]!, birthDate: "1963-01-10" }] });
+    expect(evaluation.line("p1", "US.ownInheritedTaxable").value?.toString()).toBe("6000");
+    expect(evaluation.line("p1", "NYS.inheritedPensionBase").value?.toString()).toBe("6000");
+    expect(evaluation.line("p1", "NYS.inheritedShareAsked").value?.toString()).toBe("1");
+    expect(evaluation.line("p1", "NYS.inheritedCap").value?.toString()).toBe("5000");
+    expect(evaluation.line("p1", "NYS.inheritedQualifying").value?.toString()).toBe("6000");
+    expect(evaluation.line("p1", "IT201.29").value?.toString()).toBe("19000");
   });
 });

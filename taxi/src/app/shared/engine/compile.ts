@@ -79,6 +79,8 @@ const sourceQuestion = z.strictObject({
   identifier: z.boolean().optional(),
   /** An amount asked as a figure, never left as none by not adding it: see Question.required in rules.ts. */
   required: z.boolean().optional(),
+  /** Questions whose answers saving this one removes: see Question.replaces in rules.ts. */
+  replaces: z.array(z.string().min(1)).min(1).optional(),
   parent: z.string().min(1).optional(),
   askedWhen: z
     .union([z.strictObject({ question: z.string().min(1), options: z.array(z.string().min(1)).min(1) }), z.strictObject({ line: z.string().min(1) })])

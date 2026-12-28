@@ -58,7 +58,8 @@
 "foreignTrust":false,
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
-"qualifiedCharitableDistribution":false
+"qualifiedCharitableDistribution":false,
+"nyPensionQualifying":"30000"
 },
 "p2":{
 "hasValidSSN":true,

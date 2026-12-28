@@ -28,6 +28,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.died": "a return for someone who has died is not prepared, in Canada or the United States: the line is zero or says so (died-*.json)",
   "SCOPE.crypto": "crypto-assets sold, traded, spent or given away are not worked out: the line is zero or says so (crypto-*.json)",
   "SCOPE.establishment": "a business with a permanent establishment outside the province or territory (Form T2203) is not worked out: the line is zero or says so (test/engine/ca-establishment.test.ts)",
+  "SCOPE.logging": "the logging tax credits of a resident of British Columbia or Quebec are not worked out: the line is zero or says so (test/engine/ca-logging.test.ts)",
   "QC.scope": "the Quebec return's cases this app doesn't handle: the line is zero or says so",
   "QCD.check": "Schedule D answers that don't fit together: the line is zero or says so",
   "QC.newMeasures": "Quebec's measures for 2026 this app doesn't handle yet (farming or fishing income and the health services fund, the transfer duties credit): zero, or says so (test/engine/qc-2026.test.ts)",
@@ -139,6 +140,18 @@ const ALWAYS_ZERO: Record<string, string> = {
   "VA.scopeSubtractions": "income Virginia subtracts that Taxi doesn't work out: zero, or says so",
   "VA.scopeChoice": "a choice between Virginia's age benefits and its low-income credits: zero, or says so",
   "VA.scopePublicBenefit": "a federal earned income credit with Schedule 3-A's public benefit taken back: zero, or says so",
+  // New Jersey (2026, rules/us/2026/states/nj/scope.yaml): each NJ scope line is zero, or says what the NJ-1040 doesn't
+  // handle (test/engine/new-jersey.test.ts checks each says so and stops the printing).
+  "NJ.scope": "situations Taxi's New Jersey return doesn't handle (ST.scope and New Jersey's own refusals): zero, or says so",
+  "NJSCOPE.partner": "a civil union couple, or a registered domestic partner claimed: zero, or says so",
+  "NJSCOPE.other": "New Jersey items the NJ-1040 doesn't cover (the Special Exclusion, alimony, gambling and the rarer deductions and credits): zero, or says so",
+  "NJSCOPE.hsa": "an HSA that earned interest, dividends or gains (nj-hsa-earnings.json): zero, or says so",
+  "NJSCOPE.hcc": "the shared responsibility payment for months without health coverage (nj-no-health-coverage.json): zero, or says so",
+  "NJSCOPE.seniorFreeze": "a Senior Freeze applicant's property tax deduction or credit: zero, or says so",
+  "NJSCOPE.collegeSeparate": "spouses filing separately whose college deductions together pass the limits: zero, or says so",
+  "NJSCOPE.publicBenefit": "the NJEITC with a federal public benefit paid back on Schedule 3-A (nj-public-benefit.json): zero, or says so",
+  "NJSCOPE.eitcSeparated": "the NJEITC of a married person not filing jointly after a separation agreement without six months apart: zero, or says so",
+  "NJSCOPE.hohSameHome": "a married head of household's property tax deduction or credit in a home kept with their spouse: zero, or says so",
   // Ohio (2026, rules/us/2026/states/oh/): each OH scope line is zero, or says what Ohio's IT 1040 doesn't handle
   // (test/engine/ohio.test.ts checks each says so and stops the printing).
   "OH.scope": "situations Ohio's return doesn't handle (ST.scope, Ohio's refusals and the spouse's): zero, or says so",
@@ -180,6 +193,16 @@ const ALWAYS_ZERO: Record<string, string> = {
   "MASCOPE.other": "Massachusetts items Form 1 doesn't cover (Schedule CMS credits and the rest): zero, or says so",
   "MASCOPE.gifts": "gifts to charity over 50% of federal AGI (Schedule Y line 9c): zero, or says so (ma-gifts-over-half-of-agi-refused.json)",
   "MASCOPE.circuitBreaker": "a circuit breaker for part of a building or more than an acre, or more than one home: zero, or says so (ma-senior-moved-refused.json)",
+  // Colorado (2026, rules/us/2026/states/co/scope.yaml): each COSCOPE line is zero, or says what the DR 0104 doesn't
+  // handle (test/engine/colorado.test.ts checks each says so and stops the printing).
+  "COSCOPE.return": "situations Taxi's Colorado return doesn't handle: zero, or says so",
+  "COSCOPE.retirement": "retirement income Colorado subtracts on its own terms (DR 0104AD lines 3 to 8, 14 and 15): zero, or says so",
+  "COSCOPE.additions": "other Colorado additions (DR 0104 lines 6, 7 and 9): zero, or says so",
+  "COSCOPE.subtractions": "other Colorado subtractions (DR 0104AD): zero, or says so",
+  "COSCOPE.collegeInvest": "CollegeInvest contributions for more than one beneficiary: zero, or says so",
+  "COSCOPE.credits": "other Colorado credits (DR 0104CR): zero, or says so",
+  "COSCOPE.amt": "Colorado alternative minimum tax (DR 0104AMT): zero, or says so",
+  "COSCOPE.dependants": "more than five dependants, which Colorado requires to be filed electronically: zero, or says so",
 };
 
 /** A pattern that matches exactly these line ids. */

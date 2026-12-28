@@ -277,7 +277,7 @@ lines:
   BC428.43:
     label: British Columbia tuition transferred from a child or grandchild
     formula: "round(line.CHILD.provincialTuition * line.RES.factor, 2)"
-    source: "BC428 line 43 (58600): the provincial amount each student designated to you on their T2202. Prorated for a part-year resident (RC4018, Appendix K)"
+    source: "BC428 line 43 (58600): the provincial amount each student designated to you on their T2202 (line (2) of the designation), whether or not they designate a federal amount (line 32400). Prorated for a part-year resident (RC4018, Appendix K)"
   BC428.44:
     label: Amounts transferred from your spouse or common-law partner
     formula: "if(line.HH.partner == 1 and family.partnerInYear, if(line.BCS2.5 == 0, 0, round(line.BCS2.12 * line.RES.factor, 2)), 0)"
@@ -351,7 +351,7 @@ lines:
   BC428.80:
     label: British Columbia tax after the tax reduction
     formula: "max(0, line.BC428.72 - line.BC428.79)"
-    source: "BC428 line 80. The logging tax credit (line 81) isn't handled, so line 82 is line 80"
+    source: "BC428 line 80. Line 82 is line 80 less British Columbia's logging tax credit (line 81): a return that answers Yes to the logging tax question is refused (SCOPE.logging), so here line 82 is line 80"
   BC428.83:
     label: British Columbia political contributions made in {year}
     formula: "answer.provincialPoliticalContributions"

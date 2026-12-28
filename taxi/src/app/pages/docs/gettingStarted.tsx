@@ -52,10 +52,12 @@ export const gettingStarted: DocTopic = {
             (New York's amounts with a minus sign for a loss and no commas, as New York asks). California's Franchise Tax Board and New York's
             Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs
             their approval: Finish and the worksheet say so.
-            For 2026, it also prepares Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500 and Illinois's
-            Form IL-1040 for their full-year residents, Virginia's printed on its own 2026 forms as Virginia asks (in whole dollars, one digit
-            to a box, a loss with its LOSS box filled). The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania
-            Department of Revenue and the Georgia Department of Revenue haven't confirmed
+            For 2026, it also prepares Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, Illinois's
+            Form IL-1040, New Jersey's NJ-1040 and Colorado's Form DR 0104 for their full-year residents, Virginia's printed on its own 2026
+            forms as Virginia asks (in whole dollars, one digit to a box, a loss with its LOSS box filled) and New Jersey's on the Division of
+            Taxation's own 2026 forms (one digit to a box, with the cents in theirs). The Virginia Department of Taxation, the Ohio Department
+            of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation and the
+            Colorado Department of Revenue haven't confirmed
             whether a return printed this way needs their approval either: Finish and the worksheet say so once every 2026 form of the return,
             the state's and the IRS's, is out and Taxi prints them.
             It also prepares North Carolina's Form D-400 for 2026, without filling in the North Carolina Department of Revenue's forms, as its
@@ -77,7 +79,11 @@ export const gettingStarted: DocTopic = {
             doesn't yet handle a business with a permanent establishment (a fixed place of business, such as an office, a shop or a woodlot)
             outside the province or territory where you lived at the end of the year, or outside Canada, whose income may have to be allocated on
             Form T2203 in place of Form 428 (and, for Quebec's tax, on form TP-22-V or TP-25-V): Income asks it of every return with
-            self-employment, and a yes isn't handled. For
+            self-employment, and a yes isn't handled. Nor does it handle the logging tax credits of someone who owes British Columbia's or
+            Quebec's logging tax, or has an earlier year's Quebec logging tax still to deduct (the federal logging tax credit, British
+            Columbia's logging tax credit on line 81 of Form BC428, and Quebec's deduction for logging tax on line 17 of Schedule E of the
+            TP-1): Income asks it of a resident of British Columbia or Quebec whose return has self-employment or a sale of real estate, and
+            a yes isn't handled. For
             a Quebec resident it also prepares the Quebec return (TP-1) from the RL slips. Taxi doesn't fill in Revenu Québec's forms: after the
             federal forms, the download lists what to write on each line and box of the TP-1 and its schedules, in English or French, for you to
             copy by hand onto Revenu Québec's own forms (printed from revenuquebec.ca), or you file the TP-1 with software Revenu Québec has
@@ -91,16 +97,17 @@ export const gettingStarted: DocTopic = {
             <b>Tax years:</b> Taxi prepares 2025 and 2026 returns, for Canada and for the United States. For 2026, that is the T1 with every
             province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return (Form 1040), with California's
             Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North
-            Carolina's Form D-400, Massachusetts's Form 1 and Illinois's Form IL-1040 for their residents, worked out with the 2026 rules. A new tax year opens one country at a time,
+            Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040 and Colorado's Form DR 0104 for their
+            residents, worked out with the 2026 rules. A new tax year opens one country at a time,
             once all of its rules for that country are in: until then <b>Returns</b> doesn't offer it there. Each year prints only on its own
             year's forms, never on an earlier year's. The agencies put out a year's forms from December to February, so while some of the forms
             your return needs aren't out yet, <b>Finish</b> says it isn't ready to file and names each one by agency (the IRS, California's
             Franchise Tax Board, New York's Department of Taxation and Finance, the CRA, Revenu Québec, or a state's own agency, for a state whose
             rules come before its forms), and the download holds the forms that are out and the worksheet. The 2026 Canadian forms (the T1, the
             TP-1 and the provincial and territorial forms) aren't out yet, nor are all of the IRS's, California's and New York's 2026 forms, and
-            of the 2026 forms Taxi prints only Virginia's yet: a 2026 return is worked out with its year's rules, but Finish names its forms as
-            not out yet, and the download is the worksheet alone, with Virginia's forms for a Virginia return, until they are. Once Revenu
-            Québec's 2026 forms are out, the download lists what to copy onto them by
+            of the 2026 forms Taxi prints only Virginia's and New Jersey's yet: a 2026 return is worked out with its year's rules, but Finish names
+            its forms as not out yet, and the download is the worksheet alone, with Virginia's forms for a Virginia return and New Jersey's for a
+            New Jersey return, until they are. Once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by
             hand, as for 2025: Taxi doesn't fill them in. California's 2026 AGI limitation amounts aren't published yet either, so a
             California return they could change (a federal AGI over 2025's amounts, $252,203 filing single) isn't worked out until
             they are. Don't file until every form is out. See{" "}
@@ -155,7 +162,9 @@ export const gettingStarted: DocTopic = {
               add, until you enter it, 0 included. Once self-employment is on the return,
               Income also asks whether a business of yours had a place of business outside the province or territory where you lived at the end
               of the year, or outside Canada. No answer is assumed, so the return isn't worked out until you answer (saving Income without adding
-              it answers no), and a yes isn't handled yet. For a Quebec resident whose T4s show
+              it answers no), and a yes isn't handled yet. For a resident of British Columbia or Quebec whose return has self-employment or a
+              sale of real estate, Income asks the same way whether British Columbia's or Quebec's logging tax is payable by you for the year, or
+              an earlier year's Quebec logging tax is still to be deducted. For a Quebec resident whose T4s show
               more employment income than their RL-1s, Income also asks for the benefits Quebec doesn't tax, such as a monthly public transit
               pass your employer provided for getting to work: it is in T4 box 14 but not in RL-1 box A. Enter the whole difference, to the
               cent, if all of it is such benefits; Finish points back to this question when the slips still don't match.

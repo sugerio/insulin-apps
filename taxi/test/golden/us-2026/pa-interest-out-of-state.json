@@ -86,6 +86,7 @@
 "died":"no",
 "paLocality":"elsewhere",
 "paExemptInterestPa":"0",
+"paExemptInterestTerritories":"0",
 "livedInStateAllYear":true,
 "pa529":"0",
 "paAble":"0",

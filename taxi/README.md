@@ -21,8 +21,9 @@ uploaded slips read by AI (or typed in), income, deductions, credits, the result
 
 - **Tax years.** Start a year: 2025 or 2026, for Canada or the United States. For 2026, the T1, TP-1 and provincial
   forms aren't out yet, nor are all of the IRS's, California's and New York's, and of the 2026 forms Taxi prints only
-  Virginia's yet: a 2026 return is worked out with the 2026 rules, Finish names those forms, and it downloads the
-  worksheet alone, with Virginia's forms for a Virginia return, until they are. California's 2026 AGI limitation
+  Virginia's and New Jersey's yet: a 2026 return is worked out with the 2026 rules, Finish names those forms, and it
+  downloads the worksheet alone, with Virginia's forms for a Virginia return and New Jersey's for a New Jersey return,
+  until they are. California's 2026 AGI limitation
   amounts aren't published yet: a California return they could change is refused until they are, and their source says
   so. You
   and your spouse or partner each have a return; the app shows one person at a time, with a switcher to the other (on a
@@ -100,7 +101,9 @@ farming and fishing), rental and foreign income, the sale of real estate, the us
 splitting, child care, moving, home office, support) and the federal, provincial and territorial credits a family
 claims. Not handled, and said so when it applies: property treated as sold when you leave Canada, business and
 investment tax credits, a business with a permanent establishment outside the province or territory, or outside Canada
-(Form T2203; asked of every return with self-employment), and a few Quebec cases (a Quebec return for the year of a move to or from Canada; a T-slip
+(Form T2203; asked of every return with self-employment), the logging tax credits (the federal one, BC428 line 81 and
+Quebec's Schedule E line 17; asked of a resident of British Columbia or Quebec with self-employment or a property sale),
+and a few Quebec cases (a Quebec return for the year of a move to or from Canada; a T-slip
 without the RL slip issued with it, such as a T4 for work outside Quebec or a T2202 from a school outside Quebec;
 on the TP-1, rental and foreign income, scholarships, RDSP income, taxable FHSA withdrawals and workers'
 compensation).
@@ -127,8 +130,12 @@ Table, rates and tax computation worksheets, the household credits, IT-213, IT-2
 New York City tax and credits, the Yonkers surcharge and the MCTMT, printed with Form IT-2 for 2025 (no 2026 form is
 printed yet). For 2026 it also prepares Virginia's Form 760 (`rules/us/2026/states/va/`, printed on Virginia's own
 2026 Form 760, Schedule ADJ and Schedule A: whole dollars one digit to a box, a loss with its LOSS box filled, filled
-ovals), Ohio's Form IT 1040 (`states/oh/`), Pennsylvania's PA-40 (`states/pa/`), Georgia's Form 500 (`states/ga/`)
-and Illinois's Form IL-1040 (`states/il/`) for a full-year resident. Another state's return isn't prepared. A U.S. citizen living in Canada (the state "Outside the United States", `rules/us/2025/foreign.yaml`) enters
+ovals), Ohio's Form IT 1040 (`states/oh/`), Pennsylvania's PA-40 (`states/pa/`), Georgia's Form 500 (`states/ga/`),
+Illinois's Form IL-1040 (`states/il/`), New Jersey's NJ-1040, printed on the Division of Taxation's own forms
+(`states/nj/`), and Colorado's Form DR 0104 (`states/co/`) for a full-year resident, and North Carolina's Form D-400
+(`states/nc/`) and Massachusetts's Form 1 (`states/ma/`), their entries listed for each agency's own fill-in forms, not
+printed.
+Another state's return isn't prepared. A U.S. citizen living in Canada (the state "Outside the United States", `rules/us/2025/foreign.yaml`) enters
 Canadian wages, interest and dividends in US dollars, and gets the foreign tax credit for the Canadian tax on Form 1116
 (`ftc.yaml`: general and passive categories, the high-tax kickout, printed) or the foreign earned income exclusion on
 Form 2555 (`feie.yaml`, with the Foreign Earned Income Tax Worksheet and info hints comparing the two); a spouse who is a

@@ -1,0 +1,134 @@
+# Colorado's 2026 figures (Figures: Colorado 2026 resident return, SUG-9739, "Params (2026)"), each with its source
+# (state.yaml names the documents). DOR hasn't published the 2026 DR 0104 or its schedules yet: every figure here has a
+# 2026 source of its own, the statute as amended through the 2026 session, DOR's 2026 publications, CollegeInvest, or
+# the Legislative Council Staff's December 2026 forecast. A `*Joint` param is for married filing jointly only: every
+# other filing status, a qualifying surviving spouse included, takes the first (Taxi Lead's answer Q2 on SUG-9739).
+params:
+  coRate:
+    label: Colorado income tax rate
+    source: >-
+      C.R.S. 39-22-104(1.7)(c) ("four and forty one-hundredths percent", Proposition 121, text in [BB2026] p. 80); no
+      TABOR temporary rate cut for {year}, as FY 2025-26 had no TABOR refund obligation ([LCS] p. 20); [EP2026] p. 3:
+      "Estimated 2026 Colorado income tax — 4.4% of line 1"
+    value: 4.40%
+  coTableLimit:
+    label: Colorado taxable income up to which the tax comes from the tax table
+    source: "[B104] pp. 10, 34-35, line 13: the tax table up to $50,000, and the worksheet for taxable incomes over $50,000 (line 12 x .044)"
+    value: 50000
+  coDeductionAddbackAgi:
+    label: Federal adjusted gross income over which the standard or itemized deduction is added back
+    source: >-
+      C.R.S. 39-22-104(3)(p.7)(I) (HB25-1274 sec. 18, Proposition MM); [Guide] p. 7 and [B104] p. 9: "whose adjusted gross
+      income exceeds $300,000" (the statute says "equal to or exceeding"; Taxi follows DOR's wording, Taxi Lead's answer
+      Q3 on SUG-9739)
+    value: 300000
+  coDeductionLimit:
+    label: Federal deduction kept above that income, every filing status but married filing jointly
+    source: "C.R.S. 39-22-104(3)(p.7)(I)(A) (HB25-1274 sec. 18); [Guide] p. 7: 2026 and later, $1,000"
+    value: 1000
+  coDeductionLimitJoint:
+    label: Federal deduction kept above that income, married filing jointly
+    source: "C.R.S. 39-22-104(3)(p.7)(I)(B) (HB25-1274 sec. 18); [Guide] p. 7: 2026 and later, $2,000"
+    value: 2000
+  coQbiAgi:
+    label: Federal adjusted gross income over which the qualified business income deduction is added back
+    source: "C.R.S. 39-22-104(3)(o), made permanent by HB25B-1001; [B104] p. 8, line 3: over $500,000"
+    value: 500000
+  coQbiAgiJoint:
+    label: Federal adjusted gross income over which the qualified business income deduction is added back, filing jointly
+    source: "C.R.S. 39-22-104(3)(o); [B104] p. 8, line 3: \"$1,000,000 if filing jointly\""
+    value: 1000000
+  coPensionLimit:
+    label: Most of the pension and social security subtraction, 55 to 64
+    source: "C.R.S. 39-22-104(4)(f)(III) ([HB24-1142]); [B104] pp. 18-19, DR 0104AD lines 3 to 6"
+    value: 20000
+  coPensionLimit65:
+    label: Most of the pension and social security subtraction, 65 or older
+    source: "C.R.S. 39-22-104(4)(f)(III) ([HB24-1142]); [B104] pp. 18-19, DR 0104AD lines 3 to 6"
+    value: 24000
+  coPensionAge:
+    label: Age at the end of the year from which pensions and social security are subtracted
+    source: "C.R.S. 39-22-104(4)(f)(III); [B104] pp. 18-19: 55 or older (under 55, only survivor benefits, which Taxi refuses)"
+    value: 55
+  coPensionAge65:
+    label: Age at the end of the year from which the larger limit and all taxable social security apply
+    source: "C.R.S. 39-22-104(4)(f)(III)(B) ([HB24-1142]); [B104] pp. 18-19: 65 or older"
+    value: 65
+  coSocialSecurityAgi:
+    label: Federal adjusted gross income up to which a person 55 to 64 subtracts all taxable social security
+    source: "C.R.S. 39-22-104(4)(f)(III)(A) ([HB24-1142], \"if filing individually\"); [B104] p. 19: $75,000 or less"
+    value: 75000
+  coSocialSecurityAgiJoint:
+    label: Federal adjusted gross income up to which a person 55 to 64 subtracts all taxable social security, filing jointly
+    source: "C.R.S. 39-22-104(4)(f)(III)(A) ([HB24-1142], \"if filing jointly\"); [B104] p. 19: $95,000 or less"
+    value: 95000
+  coCollegeInvestLimit:
+    label: Most of the CollegeInvest subtraction for one beneficiary
+    source: >-
+      [CI]: "For the 2026 tax year, the deductions will be increased to $26,200 per taxpayer, per Beneficiary for single
+      filers"; [B104] pp. 20-21, DR 0104AD line 10
+    value: 26200
+  coCollegeInvestLimitJoint:
+    label: Most of the CollegeInvest subtraction for one beneficiary, filing jointly
+    source: "[CI]: \"$39,200 per tax filing, per Beneficiary for joint tax return filers\"; [B104] pp. 20-21"
+    value: 39200
+  coCharityFloor:
+    label: Gifts not subtracted by someone who doesn't itemize (DR 0104AD line 12)
+    source: "[Charity] p. 3: the qualifying contributions over 0.5% of AGI, less $500"
+    value: 500
+  coEitcRate:
+    label: Colorado earned income credit, as a share of the federal credit
+    source: "C.R.S. 39-22-123.5(2)(d)(II)(C) (HB24-1134); [EITC] p. 2: \"2026 and later 25%\"; the expanded portion is unavailable for 2026 ([LCS] p. 29)"
+    value: 25%
+  coYoungWorkerAge:
+    label: Age under which the Colorado earned income credit for workers without a qualifying child has its own tests
+    source: "C.R.S. 39-22-123.5(2.7)(c); [DR0104TN] Section D: under 25 at the end of the year"
+    value: 25
+  coYoungWorkerFrom:
+    label: Age from which a worker under 25 who isn't a specified student can take the Colorado earned income credit
+    source: "C.R.S. 39-22-123.5(2.7)(c); [DR0104TN] Section D: at least 19"
+    value: 19
+  coYoungStudentFrom:
+    label: Age from which a specified student under 25 can take the Colorado earned income credit
+    source: "C.R.S. 39-22-123.5(2.7)(c); [DR0104TN] Section D: a specified student, at least 24"
+    value: 24
+  coYoungFosterFrom:
+    label: Age from which a qualified former foster youth or homeless youth under 25 can take the Colorado earned income credit
+    source: "C.R.S. 39-22-123.5(2.7)(c); [DR0104TN] Section D: a qualified former foster youth or a qualified homeless youth, at least 18"
+    value: 18
+  coCtcAge:
+    label: Age at the end of the year under which a child counts for the Colorado child tax credit
+    source: "C.R.S. 39-22-129(2)(a)(II) (HB23-1112); [CTC] p. 2: under six at the end of the year (born in {year-5} or later)"
+    value: 6
+  coCtc:
+    label: Colorado child tax credit for each child, by federal adjusted gross income
+    source: "C.R.S. 39-22-129(4.5) and (8)(a); [CTC] p. 3, {year}: $27,000 or less $1,200; $27,001 to $52,000 $600; $52,001 to $79,000 $200"
+    value:
+      - { upTo: 27000, rate: 1200 }
+      - { upTo: 52000, rate: 600 }
+      - { upTo: 79000, rate: 200 }
+      - { rate: 0 }
+  coCtcJoint:
+    label: Colorado child tax credit for each child, by federal adjusted gross income, filing jointly
+    source: "C.R.S. 39-22-129(4.5) and (8)(a); [CTC] p. 3, {year}: $37,000 or less $1,200; $37,001 to $62,000 $600; $62,001 to $89,000 $200"
+    value:
+      - { upTo: 37000, rate: 1200 }
+      - { upTo: 62000, rate: 600 }
+      - { upTo: 89000, rate: 200 }
+      - { rate: 0 }
+  coCareRate:
+    label: Colorado child care credit, as a share of the federal credit before its tax limit
+    source: "C.R.S. 39-22-119(1.7)(b) (HB24-1134 sec. 1): 70% for 2026; [CDCC] pp. 1-2"
+    value: 70%
+  coCareAgi:
+    label: Federal adjusted gross income up to which the Colorado child care credit is allowed
+    source: "C.R.S. 39-22-119(1.7)(b); [CDCC] p. 1: $60,000 or less"
+    value: 60000
+  coAmtRate:
+    label: Colorado alternative minimum tax rate
+    source: "[DR0104AMT] line 6: 3.47%"
+    value: 3.47%
+  coPaperDependents:
+    label: Most dependants a Colorado return filed on paper may list
+    source: "[DR0104] p. 2: \"If you have more than 5 dependents, you must file electronically.\""
+    value: 5

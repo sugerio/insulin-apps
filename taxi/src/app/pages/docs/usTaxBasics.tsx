@@ -1,15 +1,15 @@
 import { DocLink, InApp, type DocTopic } from "./parts.tsx";
 
 // Docs › US tax basics: the background a person needs to prepare a US federal return, and the state returns Taxi
-// prepares: California's, New York's, Virginia's, Ohio's, Pennsylvania's, Georgia's, North Carolina's, Massachusetts's
-// and Illinois's.
+// prepares: California's, New York's, Virginia's, Ohio's, Pennsylvania's, Georgia's, North Carolina's, Massachusetts's,
+// Illinois's and Colorado's.
 // General information.
 
 export const usTaxBasics: DocTopic = {
   slug: "us-tax-basics",
   title: "US tax basics",
   summary:
-    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201, Virginia's Form 760 (2026), Ohio's Form IT 1040 (2026), Georgia's Form 500 (2026), Washington's capital gains excise tax, Pennsylvania's PA-40, North Carolina's Form D-400 (2026), Massachusetts's Form 1 (2026) and Illinois's Form IL-1040 (2026), in plain words.",
+    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201, Virginia's Form 760 (2026), Ohio's Form IT 1040 (2026), Georgia's Form 500 (2026), Washington's capital gains excise tax, Pennsylvania's PA-40, New Jersey's NJ-1040 (2026), North Carolina's Form D-400 (2026), Massachusetts's Form 1 (2026), Illinois's Form IL-1040 (2026) and Colorado's Form DR 0104 (2026), in plain words.",
   group: "tax",
   generalInformation: "us",
   sections: [
@@ -27,8 +27,10 @@ export const usTaxBasics: DocTopic = {
             resident, and prints them on the IRS's and the state's own forms to sign and mail. California's Franchise Tax Board and New York's
             Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs
             their approval: Finish and the worksheet say so. For 2026, it also prepares Virginia's Form 760, Ohio's Form IT 1040,
-            Pennsylvania's PA-40, Georgia's Form 500 and Illinois's Form IL-1040 for their residents. The Virginia Department of Taxation, the Ohio Department of Taxation,
-            the Pennsylvania Department of Revenue and the Georgia Department of Revenue haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say
+            Pennsylvania's PA-40, Georgia's Form 500, Illinois's Form IL-1040, New Jersey's NJ-1040 and Colorado's Form DR 0104 for their
+            residents. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia
+            Department of Revenue, the New Jersey Division of Taxation and the Colorado Department of Revenue haven't confirmed whether a return
+            printed this way needs their approval either: Finish and the worksheet say
             so once every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. For 2026 it prepares North Carolina's
             Form D-400 too, without filling in the North Carolina Department of Revenue's forms: see{" "}
             <DocLink to="us-tax-basics" section="north-carolina">North Carolina's Form D-400</DocLink>. For 2026, it also prepares
@@ -1099,19 +1101,31 @@ export const usTaxBasics: DocTopic = {
             separate return, it counts only the tuition you paid, for yourself, your spouse or a dependent you claim.
           </p>
           <InApp>
-            Married and not filing jointly, Credits asks the tuition you paid for your spouse's courses (0 until you answer it). A head of
-            household married to a nonresident alien, not considered unmarried under IRC 7703(b), whose New York itemized deductions are more
-            than the standard deduction, and whose spouse's return isn't prepared here, is asked on Deductions whether the spouse is required to
-            file a New York return, and whether they itemize on it: if they take the standard deduction, so does your New York return. Filing
-            separately with both returns prepared here and both of you in New York, unless either of you is considered unmarried under IRC
-            7703(b), both itemize or neither does, whichever costs the two of you less.
+            Married and not filing jointly, Credits asks the tuition you paid for your spouse's courses (0 until you answer it). Filing
+            separately, or as a head of household married to a nonresident alien, when your spouse's New York return isn't prepared here (their
+            return isn't in the year, or their state on December 31 isn't New York: Taxi never prepares Form IT-203, the return of a nonresident
+            or a part-year resident) and your New York itemized deductions are more than the standard deduction, Deductions asks whether the
+            spouse is required to file a New York return and whether they itemize on it, or files as a head of household considered unmarried
+            under IRC 7703(b): if they are required to file and take the New York standard deduction, so does your New York return. It isn't
+            asked when your answers, or your spouse's return here, already show that one of you is considered unmarried under IRC 7703(b),
+            when each of you takes the larger. Taxi refuses the head of household answer when your spouse's return is in the year, or you
+            answered that your spouse was a nonresident alien, who can't file as head of household. Your federal return's choice doesn't decide New York's, and
+            the answer changes nothing on your federal return. Filing separately with both returns prepared here and both of you in New York,
+            unless either of you is considered unmarried under IRC 7703(b), both itemize or neither does, whichever costs the two of you less.
           </InApp>
           <InApp>
-            Taxi used to leave out of the college tuition credit what a married person not filing jointly paid for the spouse's courses, and a
-            married head of household's New York return itemized whatever the spouse did. If you printed such a 2025 or 2026 New York return
-            before this changed, answer the new questions and print it again: line 68 and the refund can be higher, or line 34 the standard
-            deduction, with the tax and the refund or amount owed after it. If you already mailed it and they differ, New York corrects a return
-            already filed with Form IT-201-X, the amended resident return, which Taxi doesn't prepare.
+            Taxi used to leave out of the college tuition credit what a married person not filing jointly paid for the spouse's courses. It also
+            used to choose New York's deduction without the rule that both spouses itemize or neither does: a head of household married to a
+            nonresident alien whose spouse's return isn't here, and a married filer not filing jointly whose spouse's return is here but who
+            doesn't live in New York, took the larger deduction; filing separately with the spouse's return not here, the New York return took
+            the federal return's choice; and with both returns here and both of you in New York, when one of you is a head of household
+            considered unmarried under IRC 7703(b), the spouse filing separately followed the choice for both of you, when each of you takes the
+            larger. If you printed such a 2025 or 2026 New York return before this changed, answer the new questions and print it again: on
+            Personal info, whether you and your spouse lived apart all of the last 6 months of the year (a married head of household with a
+            child), on Credits, the tuition you paid for your spouse's courses, and on Deductions, when your New York itemized deductions are
+            more than the standard deduction, whether your spouse is required to file a New York return. Line 68 and the refund can be higher,
+            and line 34 higher or lower, with the tax and the refund or amount owed after it. If you already mailed it and they differ, New York
+            corrects a return already filed with Form IT-201-X, the amended resident return, which Taxi doesn't prepare.
           </InApp>
           <p>
             Each W-2 goes on Form IT-2 with the return, instead of the W-2 itself, and each 1099-R with New York tax withheld on Form IT-1099-R,
@@ -1457,7 +1471,10 @@ export const usTaxBasics: DocTopic = {
             Pennsylvania doesn't start from the federal return. Its PA-40 taxes eight classes of income it defines itself, among them
             compensation (box 16 of a W-2, with 401(k) contributions, tips and overtime), interest (other states' bond interest too), dividends
             with capital gain distributions, business income and gains on sales, at one rate (3.07% for 2026), with no standard deduction,
-            exemptions or itemized deductions. A loss in one class reduces no other, and one spouse's loss never reduces the other's income.
+            exemptions or itemized deductions. It doesn't tax interest from Pennsylvania's own bonds and the U.S. Government's (PA Schedule A,
+            lines 6 and 7), nor, as federal law lets no state tax it, from bonds of Puerto Rico, Guam, the U.S. Virgin Islands, the Northern
+            Mariana Islands or American Samoa (its bonds issued after October 16, 2004, and its industrial development bonds), which Taxi takes
+            off on line 8 as interest on U.S. territory obligations. A loss in one class reduces no other, and one spouse's loss never reduces the other's income.
             Social security, retirement benefits received after retiring under an employer's plan and IRA distributions from age 59½ aren't
             taxed. Tax forgiveness (Schedule SP) cancels some or all of the tax at low incomes, counting the income Pennsylvania doesn't tax
             too; the child and dependent care credit (Schedule DC) is worked out at the federal percentages of 2022, for someone who gets the
@@ -1469,10 +1486,53 @@ export const usTaxBasics: DocTopic = {
             For 2026, for a full-year Pennsylvania resident, Taxi prepares the PA-40 with the federal return, including tax forgiveness (Schedule SP), the child and dependent care credit, and the 529, ABLE,
             HSA and student loan deductions. It doesn't prepare part-year or nonresident returns, the credit for tax paid to another state,
             unreimbursed employee expenses or restricted tax credits, and says so. It only estimates the Working Pennsylvanians Tax Credit,
-            beside the return, as the Department works it out. Taxi tells you about, but doesn't prepare, the local earned income tax return
+            beside the return, as the Department works it out. With tax-exempt interest (box 8 of a 1099-INT), <b>Income</b> asks how much
+            of it is from Pennsylvania's bonds and how much from U.S. territories' bonds: Taxi takes both off PA Schedule A (lines 6 and 8),
+            and counts both for tax forgiveness, as Schedule SP requires. A return started before Taxi asked about the territories' bonds
+            has that question left to answer on Income, and Finish waits for it. Taxi tells you about, but doesn't prepare, the local earned income tax return
             you file with your local tax collector, and Philadelphia's Wage, School Income and Net Profits Taxes: it asks whether you lived in
             Philadelphia. Until the Department of Revenue publishes the 2026 PA-40 (expected from late January 2027), <b>Finish</b> names it as
             not out yet.
+          </InApp>
+        </>
+      ),
+    },
+    {
+      id: "new-jersey",
+      title: "New Jersey's NJ-1040",
+      body: (
+        <>
+          <p>
+            New Jersey doesn't start from the federal return either. Its NJ-1040 taxes the categories of income its law defines, from
+            everywhere: wages (box 16 of a W-2, with tips, overtime and contributions to retirement plans other than a 401(k)), interest
+            (other states' bond interest too, but not U.S. bonds' or those of the U.S. territories that federal law exempts, such as Puerto
+            Rico's and Guam's), dividends,
+            business profits, gains on sales with capital gain distributions,
+            and pensions and IRA withdrawals, less the contributions New Jersey already taxed. A loss in one category reduces no other, and
+            none carries over but a business loss, on Schedule NJ-BUS-2. Social security isn't taxed. There is no standard deduction or itemizing: New Jersey has exemptions ($1,000
+            each, more for veterans and dependents), its own medical expense deduction, a property tax deduction or credit for homeowners and
+            tenants, and college deductions, and people 62 or older can exclude pensions and other retirement income while their income is
+            $150,000 or less. The tax is graduated, from 1.4% to 10.75%, and none is due at or under the filing threshold ($10,000, or
+            $20,000 filing jointly or as head of household). Its earned income tax credit is 40% of the federal credit, its child and
+            dependent care credit a share of the federal credit, and its Child Tax Credit, for each child 5 or younger, $250 to $1,250 for
+            2026.
+          </p>
+          <InApp>
+            For 2026, for a full-year New Jersey resident, Taxi prepares the NJ-1040 with the federal return: New Jersey's own income
+            categories, the pension and retirement income exclusions, the exemptions, medical expenses, the property tax deduction or credit,
+            the college deductions, and the earned income tax credit, the child and dependent care credit and the Child Tax Credit. It prints
+            it on the Division of Taxation's own forms, one digit to a box with the cents in theirs, and never a loss, which the NJ-1040
+            doesn't take; on its schedules it prints the totals, and leaves each business's row on NJ-BUS-1 and each sale on NJ-DOP's
+            line 1 for you to write, as it does on the NJ-1040 a qualifying widow(er)'s year of their spouse's death (line 5) and, filing
+            separately, your spouse's social security number (line 3). It doesn't prepare part-year or nonresident returns, the credit for tax paid to another state (such as New York),
+            the shared responsibility payment for months without health coverage, or New Jersey's rarer deductions and credits, and says
+            so. Two returns wait for New Jersey to say how it treats them: one whose HSA earned interest, dividends or gains, and one whose
+            federal Schedule 3-A pays back part of the earned income credit; Taxi doesn't prepare either yet. Nor does it prepare two returns
+            of a married person filing apart from their spouse that New Jersey's instructions leave open: one whose federal earned income
+            credit comes from a separation agreement without six months apart, and a married head of household's property tax deduction or
+            credit for a home kept with the spouse. Spouses filing apart share the college deductions' limits, so Taxi asks whether a spouse
+            whose return it doesn't prepare takes them too. Taxi tells you about, but doesn't prepare, the ANCHOR and Stay NJ property tax
+            relief applications, which are filed separately.
           </InApp>
         </>
       ),
@@ -1695,6 +1755,40 @@ export const usTaxBasics: DocTopic = {
       ),
     },
     {
+      id: "colorado-dr-0104",
+      title: "Colorado's Form DR 0104 (2026)",
+      body: (
+        <>
+          <p>
+            A full-year Colorado resident files Form DR 0104 with the Colorado Department of Revenue when they must file a federal return or
+            owe Colorado tax, by the same April 15 deadline. Colorado starts from federal taxable income, entered as a negative amount if it is
+            one, adds back what it doesn't allow, subtracts what it exempts, and taxes the rest at one rate (4.4% for 2026). For 2026 it adds
+            back the federal overtime deduction (not the tips deduction), the state income tax someone who itemizes deducted, and, at federal
+            AGI over $300,000, all but $1,000 ($2,000 filing jointly) of the standard or itemized deduction. It subtracts interest on U.S.
+            obligations, contributions to a CollegeInvest 529 account, charitable gifts for someone who doesn't itemize, and from 55 social
+            security and pensions: at 65 or older all taxable social security and up to $24,000 of pensions and IRA distributions less it;
+            from 55 to 64, up to $20,000 of both (all taxable social security at AGI of $75,000 or less, $95,000 filing jointly). Its child
+            tax credit (up to $1,200 for each child under 6), child care credit (70% of the federal credit before its tax limit, at AGI of $60,000 or less) and
+            earned income credit (25% of the federal credit, also for ITIN filers and some workers under 25) are paid out beyond the tax.
+            Denver, Glendale, Greenwood Village and Sheridan charge an occupational privilege tax for each month someone works in the city,
+            withheld from an employee's pay and paid to the city by the self-employed: it isn't part of the Colorado return.
+          </p>
+          <InApp>
+            For 2026, for a full-year Colorado resident, Taxi prepares Form DR 0104 with its subtractions schedule (DR 0104AD), its credit
+            schedule (DR 0104CR) and the child tax credit (DR 0104CN), child care credit (DR 0347) and ITIN earned income credit (DR 0104TN)
+            forms. It asks, on Income, Deductions and Credits, what your Colorado return needs and what it can't work out. It doesn't prepare a
+            part-year or nonresident return (DR 0104PN), the credit for tax paid to another state, retirement income Colorado subtracts on its
+            own terms (military retirement pay before 55, railroad retirement, a PERA or DPS pension from 1984 to 1986 contributions,
+            disability pay, or a pension or social security received as a survivor before 55), other Colorado additions, subtractions or
+            credits, Colorado's alternative minimum tax, or a return Colorado requires to be filed electronically (more than five dependants,
+            or CollegeInvest contributions for more than one beneficiary), and says so. It tells you about, but doesn't prepare, the cities'
+            occupational privilege taxes when you're self-employed. Until the Department publishes the 2026 DR 0104 (from January 2027),{" "}
+            <b>Finish</b> names it as not out yet, and the worksheet holds its lines.
+          </InApp>
+        </>
+      ),
+    },
+    {
       id: "other-state-wages",
       title: "Wages in another state",
       body: (
@@ -1839,14 +1933,14 @@ export const usTaxBasics: DocTopic = {
           </InApp>
           <InApp>
             <b>Returns</b> offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT
-            1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1 and Illinois's Form IL-1040 for their residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these
-            states' 2026 forms are out yet,
-            and Taxi prints only Virginia's yet: <b>Finish</b> says the return isn't ready to file and names each form that isn't out by agency
+            1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New
+            Jersey's NJ-1040 and Colorado's Form DR 0104 for their residents, worked out with the 2026 rules and these changes. Not all of the
+            IRS's and these states' 2026 forms are out yet, and Taxi prints only Virginia's and New Jersey's yet: <b>Finish</b> says the return isn't ready to file and names each form that isn't out by agency
             (the IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the
-            Pennsylvania, Georgia, North Carolina, Massachusetts and Illinois Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the
+            Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois and Colorado Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the
             earned income credit, the additional child tax credit or the refundable American opportunity credit (Form 1040, line 27a, 28 or
             29), and New York's Form IT-225 when it subtracts qualified tips (Form IT-201, line 31). The
-            download is the worksheet alone, with Virginia's forms for a Virginia return,
+            download is the worksheet alone, with Virginia's forms for a Virginia return and New Jersey's for a New Jersey return,
             until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published
             yet: a California return they could change isn't worked out until they are, and their source, shown in why a line is what it is
             and on the worksheet, says so. Taxi asks

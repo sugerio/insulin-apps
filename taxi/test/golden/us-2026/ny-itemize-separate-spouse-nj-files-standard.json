@@ -69,6 +69,7 @@
 "mortgageOverValue":"no",
 "partnerNotMarried":false,
 "nySpouseNyReturn":"standard",
+"foreignRealEstateTax":"0",
 "livedAbroadPartYear":false
 },
 "p2":{

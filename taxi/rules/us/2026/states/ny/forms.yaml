@@ -32,6 +32,10 @@ forms:
       "5": line.IT196.5
       "6": line.IT196.6
       "7": line.IT196.7
+      # Line 8, other taxes ("list type and amount"): the real estate taxes paid to another country (IT196.8; SUG-9144),
+      # their type written in the box after the words. Taxi takes no other taxes of federal Schedule A, line 6.
+      otherTaxesType: { write: Foreign real estate tax, when: "line.IT196.8 > 0" }
+      "8": line.IT196.8
       "9": line.IT196.9
       "10": line.IT196.10
       "15": line.IT196.15

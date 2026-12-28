@@ -55,6 +55,7 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
+"foreignRealEstateTax":"0",
 "livedAbroadPartYear":false,
 "itemizedNotTaken":"no"
 }

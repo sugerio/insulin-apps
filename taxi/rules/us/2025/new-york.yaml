@@ -1476,9 +1476,14 @@ lines:
   NYS.lowersAsked:
     label: Subtraction F and the property tax credits can change the New York return (1 for yes)
     formula: 'if(line.US.joint == 1 and person.role == "spouse", spouse.line.NYS.lowersCanChange, line.NYS.lowersCanChange)'
+  # The case nyPropertyTaxCredits is read in, and asked in the itemized card (its askedWhen): real estate taxes on
+  # federal Schedule A, on a return that may itemize with the credits taken as 0.
+  NYS.propertyTaxCreditsAsked:
+    label: The property tax credits can change this person's New York return (1 for yes)
+    formula: "if(line.SA.5b > 0 and line.NYS.lowersAsked == 1, 1, 0)"
   NYS.ownPropertyTaxCredits:
     label: STAR credits and other New York property tax credits and rebates this person received
-    formula: "if(answer.hasItemized and line.SA.5b > 0 and line.NYS.lowersAsked == 1, answer.nyPropertyTaxCredits, 0)"
+    formula: "if(answer.hasItemized and line.NYS.propertyTaxCreditsAsked == 1, answer.nyPropertyTaxCredits, 0)"
     source: >-
       IT-196-I, lines 5 through 7: "you must reduce the amount of real estate taxes reported on line 6 by the total amount
       of credit claimed and rebate received"; tax.ny.gov, How to report your property tax credit on your income tax
@@ -1550,10 +1555,15 @@ lines:
   # Subtraction F's Worksheet 1 (IT-196-I, line 41): the premiums (line 1) over Schedule A line 1 (line 2), rounded to
   # the fourth decimal place (line 3), times Schedule A line 4 (line 5). Schedule A's lines are the as-if ones for
   # someone who takes the federal standard deduction (Taxi Lead's answer to SUG-9138's Q1), which Taxi works out from the
-  # itemized answers either way.
+  # itemized answers either way. The premiums are read, and asked in the itemized card (itemLongTermCare's askedWhen),
+  # only with medical expenses of this person's own over Schedule A's floor, on a return that may itemize with them taken
+  # as 0.
+  NYS.longTermCareAsked:
+    label: Subtraction F can change this person's New York return (1 for yes)
+    formula: "if(line.US.ownMedical > 0 and line.SA.4 > 0 and line.NYS.lowersAsked == 1, 1, 0)"
   NYS.ownLongTermCare:
     label: Long-term care insurance premiums this person included in their medical expenses
-    formula: "if(answer.hasItemized and line.US.ownMedical > 0 and line.SA.4 > 0 and line.NYS.lowersAsked == 1, answer.itemLongTermCare, 0)"
+    formula: "if(answer.hasItemized and line.NYS.longTermCareAsked == 1, answer.itemLongTermCare, 0)"
     source: >-
       IT-196-I, line 41, Worksheet 1, line 1: the long-term care insurance premiums included on federal Schedule A, line 1
       (no more than the medical expenses they are part of: NYSCOPE.itemized)

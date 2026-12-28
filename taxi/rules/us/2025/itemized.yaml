@@ -116,12 +116,14 @@ questions:
   # premiums in the medical expenses, which New York takes back out of its itemized deduction. Read (NYS.ownLongTermCare,
   # new-york.yaml) only on a New York return with medical expenses on federal Schedule A line 4 that may itemize with it
   # taken as 0 (NYS.lowersAsked): subtraction F only lowers the deduction. Its check: no more than the medical expenses
-  # it is part of. Stored only as this answer: never copied to another field, a document or a table, never logged, and
-  # never in the usage report (Chengjun Yuan's conditions on SUG-9138's Q4).
+  # it is part of. Asked in the card in the same case (NYS.longTermCareAsked). Stored only as this answer: never copied
+  # to another field, a document or a table, never logged, and never in the usage report (Chengjun Yuan's conditions on
+  # SUG-9138's Q4).
   itemLongTermCare:
     type: money
     module: deductions
     parent: hasItemized
+    askedWhen: { line: NYS.longTermCareAsked }
     ask: Of your medical expenses, premiums for long-term care insurance
     help: >-
       Premiums for a qualified long-term care insurance contract that you included in your medical expenses (no more than
@@ -158,11 +160,12 @@ questions:
   # the other credits and rebates received in the year, which New York subtracts from line 6. Read (NYS.ownPropertyTaxCredits,
   # new-york.yaml) only on a New York return with real estate taxes on federal Schedule A (a joint return's from either
   # of you) that may itemize with it taken as 0 (NYS.lowersAsked): it only lowers the deduction. Federal Schedule A is unchanged (Taxi Lead's answer to SUG-9138's Q2).
-  # Stored only as this answer, as itemLongTermCare is.
+  # Asked in the card in the same case (NYS.propertyTaxCreditsAsked). Stored only as this answer, as itemLongTermCare is.
   nyPropertyTaxCredits:
     type: money
     module: deductions
     parent: hasItemized
+    askedWhen: { line: NYS.propertyTaxCreditsAsked }
     ask: STAR credit and other New York property tax credits or rebates you received in {year}
     help: >-
       A School Tax Relief (STAR) credit paid to you by check or direct deposit in {year} (not the STAR exemption, which
@@ -174,13 +177,15 @@ questions:
   # deduct it (IRC 164(b)(6)(A); Schedule A instructions, line 5b), but New York does (IT-196-I, line 8) and so does
   # California, which doesn't conform (Schedule CA (540) instructions, Part II, line 6: "Enter the amount on line 6,
   # column C"). One answer for both, under the same condition. Read (US.ownForeignRealEstateTax) only from someone who
-  # itemizes on a return whose New York or California return Taxi prepares, and never by the federal return. Approved for
-  # New York on SUG-9138's Q4 and for California on its card 1264c0f1 (Chengjun Yuan, 2026-12-25 and 2026-12-27);
-  # stored only as this answer, as itemLongTermCare is.
+  # itemizes on a return whose New York or California return Taxi prepares, and never by the federal return, and asked
+  # in the card in the same case (US.foreignRealEstateTaxAsked). Approved for New York on SUG-9138's Q4 and for
+  # California on its card 1264c0f1 (Chengjun Yuan, 2026-12-25 and 2026-12-27); stored only as this answer, as
+  # itemLongTermCare is.
   foreignRealEstateTax:
     type: money
     module: deductions
     parent: hasItemized
+    askedWhen: { line: US.foreignRealEstateTaxAsked }
     ask: Real estate taxes you paid to another country
     help: >-
       On real estate you own that isn't used for business, if the tax is assessed uniformly at a like rate on all real
@@ -309,11 +314,15 @@ lines:
   US.ownRealEstateTax:
     label: Real estate taxes this person paid
     formula: "if(answer.hasItemized, answer.itemRealEstateTax, 0)"
-  # Read by New York's IT-196 line 8 and California's Schedule CA line 6, column C, never by federal Schedule A.
+  # Read by New York's IT-196 line 8 and California's Schedule CA line 6, column C, never by federal Schedule A: only
+  # where one of those returns is prepared, the case the itemized card asks it in (foreignRealEstateTax's askedWhen).
+  US.foreignRealEstateTaxAsked:
+    label: Real estate taxes paid to another country can change this person's state return (1 for yes)
+    formula: "if(line.NYS.files == 1 or line.CAL.files == 1, 1, 0)"
+    source: "IT-196-I, line 8; Schedule CA (540) instructions, Part II, line 6: asked only where one of those returns is prepared"
   US.ownForeignRealEstateTax:
     label: Real estate taxes this person paid to another country, on a New York or California return
-    formula: "if(answer.hasItemized and (line.NYS.files == 1 or line.CAL.files == 1), answer.foreignRealEstateTax, 0)"
-    source: "IT-196-I, line 8; Schedule CA (540) instructions, Part II, line 6: asked only where one of those returns is prepared"
+    formula: "if(answer.hasItemized and line.US.foreignRealEstateTaxAsked == 1, answer.foreignRealEstateTax, 0)"
   US.foreignRealEstateTax:
     label: Real estate taxes paid to another country, on this return
     formula: "line.US.ownForeignRealEstateTax + if(line.US.joint == 1, spouse.line.US.ownForeignRealEstateTax, 0)"

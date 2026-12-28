@@ -1,0 +1,76 @@
+# What Taxi's 2026 IT-40 refuses (SUG-9746 §8): the shared refusals every state's return makes (line.ST.scope: part-year
+# residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and Indiana's
+# own, R-IN1 to R-IN8. Each says what Taxi doesn't prepare, and stops the printing: the IT-40's state tax (line 8) adds
+# them. Each question is per person; on a joint return either spouse's Yes refuses. Hints and the golden cases leave them
+# at 0 (test/engine/golden.test.ts, ALWAYS_ZERO).
+lines:
+  IN.scope:
+    label: Situations Taxi's Indiana return doesn't handle
+    formula: >-
+      if(line.IN.return == 1, line.ST.scope + line.INSCOPE.addBacks + line.INSCOPE.deductions + line.INSCOPE.credits
+      + line.INSCOPE.recapture + line.INSCOPE.localTax + line.INSCOPE.counties + line.INSCOPE.foreignTax
+      + line.INSCOPE.spouseNoIncome, 0)
+  # R-IN1: Schedule 1's other add-backs (lines 1, 2, 4 to 6), employer student loan payments (code 148) among them.
+  INSCOPE.addBacks:
+    label: Other Indiana add-backs (Schedule 1, lines 1, 2, 4, 5 and 6)
+    formula: >-
+      if(answer.inOtherAddBacks or (line.IN.joint == 1 and spouse.answer.inOtherAddBacks),
+      unsupported("You have an Indiana add-back Taxi doesn't work out (on Schedule 1, line 1, 2, 4, 5 or 6), so Taxi doesn't prepare your Indiana Form IT-40"), 0)
+    source: "Schedule 1 (2026); [BK] pp. 12-15"
+  # R-IN2.
+  INSCOPE.deductions:
+    label: Other Indiana deductions (Schedule 2, lines 9, 10 and 11)
+    formula: >-
+      if(answer.inOtherDeductions or (line.IN.joint == 1 and spouse.answer.inOtherDeductions),
+      unsupported("You claim an Indiana deduction Taxi doesn't work out (on Schedule 2, line 9, 10 or 11), so Taxi doesn't prepare your Indiana Form IT-40"), 0)
+    source: "Schedule 2 (2026); [BK] pp. 18-24"
+  # R-IN3.
+  INSCOPE.credits:
+    label: Other Indiana credits (Schedules 5 and 6, and Schedule IN-OCC)
+    formula: >-
+      if(answer.inOtherCredits or (line.IN.joint == 1 and spouse.answer.inOtherCredits),
+      unsupported("You claim an Indiana credit Taxi doesn't work out (on Schedule 5 or 6, or Schedule IN-OCC), so Taxi doesn't prepare your Indiana Form IT-40"), 0)
+    source: "Schedule 5, lines 3 and 8 to 11; Schedule 6, lines 2, 3, 6 and 7; [BK] pp. 30-47"
+  # R-IN5.
+  INSCOPE.recapture:
+    label: A 529 or ABLE credit taken back (Schedule IN-CR)
+    formula: >-
+      if(answer.inRecapture or (line.IN.joint == 1 and spouse.answer.inRecapture),
+      unsupported("You owe back an Indiana 529 or ABLE credit for a withdrawal that wasn't for a qualified expense (Schedule IN-CR), which Taxi doesn't work out, so Taxi doesn't prepare your Indiana Form IT-40"), 0)
+    source: "Schedule 4, line 3; [BK] p. 29"
+  # R-IN4.
+  INSCOPE.localTax:
+    label: A city or county income tax paid outside Indiana
+    formula: >-
+      if(answer.inLocalTaxOutside or (line.IN.joint == 1 and spouse.answer.inLocalTaxOutside),
+      unsupported("You paid a city or county income tax outside Indiana: the credit for it (Schedule 6, line 1, or Schedule CT-40, lines 5 and 6) isn't worked out by Taxi, so Taxi doesn't prepare your Indiana Form IT-40"), 0)
+    source: "Schedule 6, line 1; Schedule CT-40, lines 5 and 6; [BK] pp. 36 and 53"
+  # R-IN6: CT-40 splits a joint return's Indiana AGI between spouses in two counties (lines 1B to 3B), by examples the
+  # booklet doesn't make a rule of (SUG-9746 §8). Only where both lived in Indiana: ST.scopeSpouse refuses the rest.
+  INSCOPE.counties:
+    label: Spouses filing jointly who lived in two Indiana counties on January 1
+    formula: >-
+      if(line.IN.joint == 1 and spouse.person.province == person.province,
+      if(answer.inCounty == spouse.answer.inCounty, 0,
+      unsupported("You and your spouse lived in different Indiana counties on January 1, {year}: your county tax is then split between you on Schedule CT-40, which Taxi doesn't work out, so Taxi doesn't prepare your Indiana Form IT-40")), 0)
+    source: "Schedule CT-40, lines 1B to 3B; [BK] pp. 52-53"
+  # R-IN7: Indiana's credit for tax paid to a foreign country or a U.S. possession (Schedule 6, line 5, Group A).
+  INSCOPE.foreignTax:
+    label: Income tax paid to another country
+    # The forms first, then the federal credit (Schedule 3, line 1), so foreign tax on a form refuses before the federal
+    # return asks about it.
+    formula: >-
+      if(sum(INT.box6) + sum(DIV.box7) + if(line.IN.joint == 1, sum(spouse.INT.box6) + sum(spouse.DIV.box7), 0) > 0
+      or line.S3.1 > 0,
+      unsupported("You paid income tax to another country: Indiana's credit for it (Schedule 6, line 5) isn't worked out by Taxi, so Taxi doesn't prepare your Indiana Form IT-40"), 0)
+    source: "Schedule 6, line 5; [BK] pp. 37-38: Group A, \"Any foreign countries or U.S. possessions\""
+  # R-IN8 (Taxi Lead's answer to Q1, SUG-9746 §12.1): [IC] 6-3-1-3.5(a)(4)(C) gives $1,000 for the spouse of a taxpayer
+  # who makes a separate return, when the spouse has no gross income and isn't another's dependent; Schedule 3 line 1 has
+  # no place for it. Asked of anyone married at the end of the year who doesn't file jointly: married filing separately,
+  # or a married head of household (who may make "a separate return" too).
+  INSCOPE.spouseNoIncome:
+    label: A spouse with no gross income, on a return that isn't joint
+    formula: >-
+      if(family.maritalStatus == "married" and family.filingStatus == "separate", if(answer.inSpouseNoIncome,
+      unsupported("Your spouse had no income: Indiana law gives you a $1,000 exemption for them (Indiana Code 6-3-1-3.5(a)(4)(C)), which Form IT-40 has no line for, so Taxi doesn't prepare your Indiana Form IT-40"), 0), 0)
+    source: "[IC] 6-3-1-3.5(a)(4)(C); Schedule 3, line 1 and [BK] p. 24: \"All other filers should enter $1,000 on this line\""

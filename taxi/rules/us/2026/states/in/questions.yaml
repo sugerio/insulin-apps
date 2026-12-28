@@ -1,0 +1,486 @@
+# What Indiana's return asks a full-year resident, beyond the federal return's questions (SUG-9746 §13). Each is asked
+# only where a line reads it, so only of an Indiana resident. The amounts and the yes/no questions about a person's own
+# money or forms are asked of each spouse on a joint IT-40, and added; the use tax of the return's filer only. Every
+# answer is kept out of logs and usage counts, as every answer is.
+questions:
+  # §5.2: the county tax is the rate of the county where the person lived on January 1 ([BK] p. 51), printed on the IT-40
+  # ("County where you lived") and on CT-40 line 2A as its rate.
+  inCounty:
+    type: choice
+    module: about
+    ask: The Indiana county where you lived on January 1, {year}
+    help: >-
+      The county where you kept your home on January 1, {year}, even if you moved later in the year: that county's rate
+      is your county tax for {year} (Schedule CT-40). With more than one home in Indiana, the county where you were
+      registered to vote, else where your car was registered, else where you spent the most time. In the military and
+      stationed outside Indiana on January 1, with no home or family left in an Indiana county, choose 00: you owe no
+      county tax.
+    options: ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "50", "51", "52", "53", "54", "55", "56", "57", "58", "59", "60", "61", "62", "63", "64", "65", "66", "67", "68", "69", "70", "71", "72", "73", "74", "75", "76", "77", "78", "79", "80", "81", "82", "83", "84", "85", "86", "87", "88", "89", "90", "91", "92", "00"]
+    optionLabels:
+      "01": 01 Adams
+      "02": 02 Allen
+      "03": 03 Bartholomew
+      "04": 04 Benton
+      "05": 05 Blackford
+      "06": 06 Boone
+      "07": 07 Brown
+      "08": 08 Carroll
+      "09": 09 Cass
+      "10": 10 Clark
+      "11": 11 Clay
+      "12": 12 Clinton
+      "13": 13 Crawford
+      "14": 14 Daviess
+      "15": 15 Dearborn
+      "16": 16 Decatur
+      "17": 17 DeKalb
+      "18": 18 Delaware
+      "19": 19 Dubois
+      "20": 20 Elkhart
+      "21": 21 Fayette
+      "22": 22 Floyd
+      "23": 23 Fountain
+      "24": 24 Franklin
+      "25": 25 Fulton
+      "26": 26 Gibson
+      "27": 27 Grant
+      "28": 28 Greene
+      "29": 29 Hamilton
+      "30": 30 Hancock
+      "31": 31 Harrison
+      "32": 32 Hendricks
+      "33": 33 Henry
+      "34": 34 Howard
+      "35": 35 Huntington
+      "36": 36 Jackson
+      "37": 37 Jasper
+      "38": 38 Jay
+      "39": 39 Jefferson
+      "40": 40 Jennings
+      "41": 41 Johnson
+      "42": 42 Knox
+      "43": 43 Kosciusko
+      "44": 44 LaGrange
+      "45": 45 Lake
+      "46": 46 LaPorte
+      "47": 47 Lawrence
+      "48": 48 Madison
+      "49": 49 Marion
+      "50": 50 Marshall
+      "51": 51 Martin
+      "52": 52 Miami
+      "53": 53 Monroe
+      "54": 54 Montgomery
+      "55": 55 Morgan
+      "56": 56 Newton
+      "57": 57 Noble
+      "58": 58 Ohio
+      "59": 59 Orange
+      "60": 60 Owen
+      "61": 61 Parke
+      "62": 62 Perry
+      "63": 63 Pike
+      "64": 64 Porter
+      "65": 65 Posey
+      "66": 66 Pulaski
+      "67": 67 Putnam
+      "68": 68 Randolph
+      "69": 69 Ripley
+      "70": 70 Rush
+      "71": 71 St. Joseph
+      "72": 72 Scott
+      "73": 73 Shelby
+      "74": 74 Spencer
+      "75": 75 Starke
+      "76": 76 Steuben
+      "77": 77 Sullivan
+      "78": 78 Switzerland
+      "79": 79 Tippecanoe
+      "80": 80 Tipton
+      "81": 81 Union
+      "82": 82 Vanderburgh
+      "83": 83 Vermillion
+      "84": 84 Vigo
+      "85": 85 Wabash
+      "86": 86 Warren
+      "87": 87 Warrick
+      "88": 88 Washington
+      "89": 89 Wayne
+      "90": 90 Wells
+      "91": 91 White
+      "92": 92 Whitley
+      "00": "00: in the military, stationed outside Indiana, with no home in an Indiana county"
+  # Printed only (IT-40, "County where you worked"); it changes no amount for a full-year resident ([BK] pp. 51-52).
+  inWorkCounty:
+    type: choice
+    module: about
+    ask: Where you worked on January 1, {year}
+    help: >-
+      The Indiana county where you worked on January 1, {year}, or 94 to 99 for Illinois, Kentucky, Michigan, Ohio,
+      Pennsylvania or Wisconsin, and 00 for another state. Retired, a homemaker or not working on January 1: choose the
+      county where you lived. It is printed on your Form IT-40, and doesn't change your tax.
+    options: ["00", "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "50", "51", "52", "53", "54", "55", "56", "57", "58", "59", "60", "61", "62", "63", "64", "65", "66", "67", "68", "69", "70", "71", "72", "73", "74", "75", "76", "77", "78", "79", "80", "81", "82", "83", "84", "85", "86", "87", "88", "89", "90", "91", "92", "94", "95", "96", "97", "98", "99"]
+    optionLabels:
+      "00": "00: outside Indiana (another state than those below), or in the military outside Indiana"
+      "01": 01 Adams
+      "02": 02 Allen
+      "03": 03 Bartholomew
+      "04": 04 Benton
+      "05": 05 Blackford
+      "06": 06 Boone
+      "07": 07 Brown
+      "08": 08 Carroll
+      "09": 09 Cass
+      "10": 10 Clark
+      "11": 11 Clay
+      "12": 12 Clinton
+      "13": 13 Crawford
+      "14": 14 Daviess
+      "15": 15 Dearborn
+      "16": 16 Decatur
+      "17": 17 DeKalb
+      "18": 18 Delaware
+      "19": 19 Dubois
+      "20": 20 Elkhart
+      "21": 21 Fayette
+      "22": 22 Floyd
+      "23": 23 Fountain
+      "24": 24 Franklin
+      "25": 25 Fulton
+      "26": 26 Gibson
+      "27": 27 Grant
+      "28": 28 Greene
+      "29": 29 Hamilton
+      "30": 30 Hancock
+      "31": 31 Harrison
+      "32": 32 Hendricks
+      "33": 33 Henry
+      "34": 34 Howard
+      "35": 35 Huntington
+      "36": 36 Jackson
+      "37": 37 Jasper
+      "38": 38 Jay
+      "39": 39 Jefferson
+      "40": 40 Jennings
+      "41": 41 Johnson
+      "42": 42 Knox
+      "43": 43 Kosciusko
+      "44": 44 LaGrange
+      "45": 45 Lake
+      "46": 46 LaPorte
+      "47": 47 Lawrence
+      "48": 48 Madison
+      "49": 49 Marion
+      "50": 50 Marshall
+      "51": 51 Martin
+      "52": 52 Miami
+      "53": 53 Monroe
+      "54": 54 Montgomery
+      "55": 55 Morgan
+      "56": 56 Newton
+      "57": 57 Noble
+      "58": 58 Ohio
+      "59": 59 Orange
+      "60": 60 Owen
+      "61": 61 Parke
+      "62": 62 Perry
+      "63": 63 Pike
+      "64": 64 Porter
+      "65": 65 Posey
+      "66": 66 Pulaski
+      "67": 67 Putnam
+      "68": 68 Randolph
+      "69": 69 Ripley
+      "70": 70 Rush
+      "71": 71 St. Joseph
+      "72": 72 Scott
+      "73": 73 Shelby
+      "74": 74 Spencer
+      "75": 75 Starke
+      "76": 76 Steuben
+      "77": 77 Sullivan
+      "78": 78 Switzerland
+      "79": 79 Tippecanoe
+      "80": 80 Tipton
+      "81": 81 Union
+      "82": 82 Vanderburgh
+      "83": 83 Vermillion
+      "84": 84 Vigo
+      "85": 85 Wabash
+      "86": 86 Warren
+      "87": 87 Warrick
+      "88": 88 Washington
+      "89": 89 Wayne
+      "90": 90 Wells
+      "91": 91 White
+      "92": 92 Whitley
+      "94": "94: Illinois"
+      "95": "95: Kentucky"
+      "96": "96: Michigan"
+      "97": "97: Ohio"
+      "98": "98: Pennsylvania"
+      "99": "99: Wisconsin"
+  inExemptInterest:
+    type: money
+    module: income
+    default: 0
+    ask: Of your tax-exempt interest, the part Indiana doesn't add back
+    help: >-
+      Indiana adds back interest on another state's bonds, or its cities' and agencies', bought after December 31, 2011
+      (Schedule 1, line 3). Enter the part of your tax-exempt interest (Form 1099-INT box 8, Form 1099-DIV box 12) that is
+      from Indiana's own bonds, from bonds you held before 2012 (through a fund, the fund's purchase date counts), or from
+      bonds of Puerto Rico, Guam, the U.S. Virgin Islands, American Samoa or the Northern Mariana Islands. Enter 0 if it
+      is all from other states' bonds bought after 2011.
+  inRent:
+    type: money
+    module: deductions
+    default: 0
+    ask: Rent you paid in {year} on your home in Indiana
+    help: >-
+      Rent for your principal place of residence, a home that pays Indiana property tax: not government, nonprofit,
+      student or cooperative housing, nor a home outside Indiana. A manufactured home or its lot counts. Indiana deducts
+      up to ${param.inRentMax} (${param.inRentMaxSeparate} married filing separately) on Schedule 2, line 1. Enter 0 if
+      none.
+  inPropertyTax:
+    type: money
+    module: deductions
+    default: 0
+    ask: Indiana property tax you paid in {year} on the home you own and live in
+    help: >-
+      The {year} installments you paid on your principal residence in Indiana, a manufactured home included, not a
+      second home or rental. Indiana deducts up to ${param.inPropertyTaxMax} (${param.inPropertyTaxMaxSeparate} married
+      filing separately) on Schedule 2, line 2. In Lake County, Taxi also works out the Lake County residential income
+      tax credit and takes whichever leaves you better off. Enter 0 if none.
+  inPropertyTaxLake:
+    type: boolean
+    module: deductions
+    ask: That home is in Lake County, Indiana
+    help: >-
+      A homeowner who paid property tax to Lake County may take the Lake County residential income tax credit (Schedule
+      5, line 7) instead of the property tax deduction. Taxi works out your return both ways and claims the credit only
+      when it leaves you better off.
+  inMilitaryPay:
+    type: money
+    module: income
+    default: 0
+    ask: Of your W-2 wages, the pay for active duty in the U.S. Armed Forces
+    help: >-
+      Indiana doesn't tax active-duty military pay included in your wages (Schedule 2, line 7): the Army, Navy, Air Force,
+      Marine Corps, Coast Guard and Space Force, the Public Health Service and the NOAA Commissioned Corps. National Guard
+      and reserve pay goes in the next question. Combat pay already left out of box 1 of your W-2 doesn't count again.
+      Enter 0 if none.
+  inGuardPay:
+    type: money
+    module: income
+    default: 0
+    ask: Of your W-2 wages, the pay from the National Guard or the reserves
+    help: Indiana deducts it all (Schedule 2, line 11, code 621). Enter 0 if none.
+  inMilitaryRetirement:
+    type: money
+    module: income
+    default: 0
+    ask: Of your pensions, military retirement or survivor's benefits
+    help: >-
+      Military retired pay, and Survivor Benefit Plan payments, included in your federal adjusted gross income. Indiana
+      deducts them all (Schedule 2, line 11, code 632). Enter 0 if none.
+  inCivilServiceAnnuity:
+    type: money
+    module: income
+    default: 0
+    ask: Of your pensions, a federal civil service annuity (CSRS or FERS)
+    help: >-
+      The taxable amount of a civil service annuity from the Office of Personnel Management. At 62 or older (or as the
+      surviving spouse of an annuitant), Indiana deducts up to ${param.inCivilServiceMax} of it, less the social security
+      you received (Schedule 2, line 11, code 601). Enter 0 if none.
+  inCivilServiceSurvivor:
+    type: boolean
+    module: income
+    ask: That annuity is a survivor's annuity, as the surviving spouse of a civil service annuitant
+    help: Under {param.inCivilServiceAge}, Indiana's civil service annuity deduction is only for a surviving spouse's annuity (Schedule 2, code 601).
+  inLtcPremiums:
+    type: money
+    module: deductions
+    default: 0
+    ask: Premiums you paid in {year} for an Indiana Long Term Care Program policy
+    help: >-
+      A qualified long-term care policy with the Indiana Long Term Care Program box on it, for you (and your spouse, on a
+      joint return; not your spouse's policy on a separate return). Indiana deducts them (Schedule 2, line 11, code
+      608). Enter 0 if none.
+  inHealthSharing:
+    type: money
+    module: deductions
+    default: 0
+    ask: What you paid in {year} to a health care sharing ministry
+    help: Membership fees of a health care sharing ministry. Indiana deducts them (Schedule 2, line 11, code 643). Enter 0 if none.
+  inCountyWithheldOther:
+    type: money
+    module: credits
+    default: 0
+    ask: Indiana county tax withheld on your Forms 1099-R
+    help: >-
+      Taxi reads the Indiana county tax on your W-2s (box 19) itself, but not the local boxes of a Form 1099-R (boxes 17
+      to 19). Enter the Indiana county tax withheld on those (Schedule 5, line 2). Enter 0 if none.
+  inEstimatedPayments:
+    type: money
+    module: credits
+    default: 0
+    ask: Indiana estimated tax you paid for {year}
+    help: >-
+      Paid with Form ES-40 or IT-9 (an extension), and a {lastYear} overpayment applied to {year} (Schedule 5, line 4).
+      Enter 0 if none.
+  inUseTax:
+    type: money
+    module: credits
+    default: 0
+    ask: Indiana use tax you owe on {year} purchases
+    help: >-
+      7% of what you bought online, by mail or out of state without Indiana sales tax, less sales tax paid to another
+      state, up to 7% (Schedule 4, line 1). Enter 0 if you owe none: that is your statement that you owe none.
+  inCollegeGifts:
+    type: money
+    module: credits
+    default: 0
+    ask: Gifts you made in {year} to Indiana colleges and universities
+    help: >-
+      Gifts to an Indiana college, university or its foundation, not tuition or fees. Half of them is a credit, up to
+      ${param.inCollegeMax} (${param.inCollegeMaxJoint} filing jointly), and up to your state tax (Schedule CC-40). Enter 0
+      if none.
+  in529:
+    type: money
+    module: credits
+    default: 0
+    ask: Your contributions for {year} to an Indiana529 education savings plan account
+    help: >-
+      Contributions to Indiana's 529 plan (Indiana529 Direct or Advisor), in {year} or up to April 15, {nextYear} if you
+      choose to count them for {year}, not rollovers. 20% is a credit, up to ${param.in529Max}
+      (${param.in529MaxSeparate} married filing separately), and up to your state tax (Schedule IN-529). Enter 0 if none.
+  inAble:
+    type: money
+    module: credits
+    default: 0
+    ask: Your contributions in {year} to an InvestABLE Indiana account
+    help: >-
+      Contributions to an Indiana ABLE 529A account. 20% is a credit, up to ${param.inAbleMax}, and up to your state tax
+      (Schedule IN-ABLE). Enter 0 if none.
+  inEducatorExpenses:
+    type: money
+    module: credits
+    default: 0
+    ask: Classroom supplies you paid for in {year} as a teacher at an Indiana public or charter school
+    help: >-
+      As a kindergarten to grade 12 teacher, counselor, librarian, principal or superintendent of an Indiana public or
+      charter school: supplies you paid for, less what was paid back to you and left out of your W-2's box 1. A credit up
+      to ${param.inEducatorMax} each (Schedule 6, line 6, code 861). Enter 0 if none.
+  inPrison180:
+    type: boolean
+    module: credits
+    ask: You were in prison or jail for 180 days or more in {year}
+    help: >-
+      Indiana's unified tax credit for the elderly (Schedule 5, line 5) isn't for someone in a penal institution for 180
+      days or more of the year (Form SC-40).
+  inOtherAddBacks:
+    type: boolean
+    module: income
+    ask: >-
+      You have another Indiana add-back, such as employer payments of your student loans left out of your W-2, a net
+      operating loss, bonus depreciation or a section 179 expense
+    help: >-
+      The add-backs of Indiana's Schedule 1, lines 1, 2, 4, 5 and 6, which Taxi doesn't work out: answer Yes and it says
+      so. Interest on other states' bonds is added back already. On a joint return, answer for yourself.
+  inOtherDeductions:
+    type: boolean
+    module: deductions
+    ask: >-
+      You have another Indiana deduction, such as for disability retirement (Schedule IT-2440), a Medicaid waiver, a
+      patent, railroad unemployment or sickness pay, an Olympic medal or a Hoosier Lottery annuity
+    help: >-
+      The deductions of Indiana's Schedule 2, lines 9, 10 and 11 that Taxi doesn't work out: an enterprise zone, human
+      services, a repayment of income taxed before, an infrastructure or capital contribution, Indiana-only bonds, an
+      employee retention credit, small employer health insurance, research expenses, a career or education scholarship
+      account, an Indiana net operating loss. Answer Yes and it says so. On a joint return, answer for yourself.
+  inOtherCredits:
+    type: boolean
+    module: credits
+    ask: >-
+      You claim another Indiana credit, such as a pass-through entity tax credit, an adoption credit, or a Schedule
+      IN-OCC credit
+    help: >-
+      Credits of Indiana's Schedules 5 and 6 that Taxi doesn't work out: pass-through entity tax, EDGE, headquarters
+      relocation, community revitalization, the adoption credit, and Schedule IN-OCC's business, investment,
+      rehabilitation, school scholarship, neighborhood assistance and other credits. Answer Yes and it says so. On a joint
+      return, answer for yourself.
+  inRecapture:
+    type: boolean
+    module: credits
+    ask: >-
+      You must pay back an Indiana529 or ABLE credit you claimed before, because money was taken out of the account in
+      {year} for something other than a qualified expense
+    help: >-
+      Indiana takes back a 529 or ABLE credit claimed in an earlier year when the money is used for something else
+      (Schedule IN-CR), which Taxi doesn't work out: answer Yes and it says so. A withdrawal of contributions you never
+      claimed an Indiana credit for owes nothing back.
+  inLocalTaxOutside:
+    type: boolean
+    module: income
+    ask: You paid a city or county income tax outside Indiana in {year}
+    help: >-
+      Such as an Ohio, Kentucky or Michigan city's income tax withheld on a W-2 (boxes 19 and 20), or a Kentucky county's
+      tax for a Perry County resident. Indiana gives a credit for it (Schedule 6, line 1, or Schedule CT-40, lines 5 and
+      6), which Taxi doesn't work out: answer Yes and it says so.
+  # R-IN8 (SUG-9746 §8; Taxi Lead's answer to Q1): the $1,000 exemption Indiana law gives for a spouse with no gross
+  # income on a return that isn't joint, which Form IT-40 has no line for, refused on a Yes.
+  inSpouseNoIncome:
+    type: boolean
+    module: about
+    ask: You were married at the end of {year}, your spouse had no gross income in {year}, and no one can claim your spouse as a dependent
+    help: >-
+      Indiana law (Indiana Code 6-3-1-3.5(a)(4)(C)) gives a $1,000 exemption for a spouse like this to someone who files a
+      separate return, and may give it to a married head of household too. Form IT-40 has no line for it, so Taxi doesn't
+      prepare your Indiana return when the answer is Yes.
+  # §6: the Lake County residential income tax credit rules out the property tax deduction ([BK] p. 32). The app works
+  # the return out both ways (decide.ts) and claims the credit only when the refund less the amount owed is larger with
+  # it; a tie keeps the deduction.
+  inLakeCredit:
+    type: boolean
+    ask: Claim the Lake County residential income tax credit instead of the property tax deduction
+    help: >-
+      The app's choice: it works out your Indiana return both ways and claims the credit (Schedule 5, line 7) only when it
+      leaves you better off than the property tax deduction (Schedule 2, line 2).
+    default: false
+    decision: true
+    best: true
+  # The dependants' answers (§3.3, §4.2): each asked about a dependant this return claims, only where it can apply.
+  inPrivateSchool:
+    type: boolean
+    module: about
+    dependant: true
+    ask: They went to an Indiana private school or were homeschooled in Indiana in {year}, and you paid for their education
+    help: >-
+      Your own or adopted child, or a child you're the court-appointed guardian or custodian of, enrolled for at least
+      180 days in an Indiana private school or a homeschool, kindergarten to grade 12, with education expenses you paid
+      and that weren't paid back. Indiana deducts ${param.inPrivateSchool} for each such child (Schedule 2,
+      line 8), once.
+  inLegalGuardian:
+    type: boolean
+    module: about
+    dependant: true
+    ask: You are their legal guardian
+    help: >-
+      Appointed by a court. Indiana's additional exemption of ${param.inChildExemption} is for your child, stepchild,
+      foster child or a child you're the legal guardian of, under {param.inChildAge} or a full-time student under
+      {param.inStudentAge} (Schedule IN-DEP).
+  inAdopted:
+    type: boolean
+    module: about
+    dependant: true
+    ask: You adopted them, and the adoption was final by December 31, {year}
+    help: Indiana gives ${param.inAdoptedExemption} more for each adopted child (Schedule 3, line 6, and Schedule IN-DEP-A).
+  inFirstYearChild:
+    type: boolean
+    module: about
+    dependant: true
+    ask: "{year} is the first year anyone could claim Indiana's additional exemption for this child"
+    help: >-
+      For a child adopted, placed with you or who became your stepchild in {year}, and whom no one could claim before,
+      Indiana's additional exemption is twice ${param.inChildExemption} this year (Schedule IN-DEP). A child
+      born in {year} gets it without this question.

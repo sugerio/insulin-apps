@@ -48,6 +48,7 @@ function publisherOf(url: string): { name: string; site: string } {
   if (host.endsWith("tax.ny.gov")) return { name: "the New York State Department of Taxation and Finance", site: "tax.ny.gov" };
   if (host.endsWith("tax.virginia.gov")) return { name: "the Virginia Department of Taxation", site: "tax.virginia.gov" };
   if (host === "nj.gov" || host.endsWith(".nj.gov")) return { name: "the New Jersey Division of Taxation", site: "nj.gov" };
+  if (host === "forms.in.gov") return { name: "the Indiana Department of Revenue", site: "forms.in.gov" };
   return { name: "the CRA", site: "canada.ca" };
 }
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);

@@ -1,0 +1,417 @@
+# What goes where on Indiana's 2026 forms (SUG-9746 §9, the forms Taxi prints, and §9.1, how they are written in):
+# form-layout.yaml says where, measured by npm run form-layout from the Indiana Department of Revenue's fill-in PDFs
+# (forms.in.gov, never committed): an amount is the row of the line its field's name says ("Line 7"), and the other
+# places are named in scripts/form-layout.ts. They print in the order DOR asks for ("put your completed schedules in
+# sequential order behind the IT-40", [BK] p. 6), by the sequence number each prints: the IT-40, Schedules 1 (01), 2
+# (02) and 3 (03), IN-DEP (03A) with IN-DEP-A after it, Schedules 4 (03B), 5 (04), 6 (05) and 7 (06), CT-40 (07),
+# IN-EIC (09), IN-529 (10), IN-ABLE (11), CC-40 (21) and IN-W (26). Each is on the return that holds the IT-40
+# (IN.return: the person preparing's on a joint return), and each amount is a line of lines.yaml, or one worked out from
+# such lines, never a figure.
+#
+# How they are written in (§9.1, item 4):
+#   - a negative amount with a minus sign, and no commas (F-IN1 and F-IN2: -125, 41250): sign: minus, separators: false;
+#   - names in capitals (F-IN3): capitals: true;
+#   - whole dollars (F-IN4, "Round all entries"; each form prints its own .00): wholeDollars: true on each form Taxi
+#     writes an amount on (not Schedule 7), every line rounded where lines.yaml works it out;
+#   - a blank for no entry, never a 0 (F-IN5): no field asks for its zero;
+#   - Schedule CT-40's line 2A prints "0." before its box, so the box takes the rate's digits after the point (F-IN6):
+#     0202 for .0202, 017025 for .017025, 015 for .015, 01 for .01.
+# An X in each tick box, in black ink; nothing else on the pages is changed, their barcodes included.
+#
+# The SSNs, the addresses, the dates (but a dependent's year of birth), the bank account, the signatures and the boxes
+# each form's comment names stay for the person (states.IN.toDo, state.yaml).
+forms:
+  # Form IT-40: the names (the spouse's on a joint return only: "If filing a joint return, spouse's first name"), the
+  # married filing separately box, the 2-digit codes of the counties where you (and your spouse) lived and worked on
+  # January 1, and lines 1 to 26. Lines 17, 19a to 19d, 20, 24 and 25 stay blank (donations, amounts applied to 2027,
+  # the penalties: lines.yaml), and so do line 22's direct deposit boxes.
+  IT40:
+    title: Form IT-40, Indiana Full-Year Resident Individual Income Tax Return
+    url: https://forms.in.gov/Download.aspx?id=17294
+    applies: "line.IN.return == 1"
+    sign: minus
+    separators: false
+    capitals: true
+    wholeDollars: true
+    fields:
+      firstName: { text: firstName }
+      lastName: { text: lastName }
+      spouseFirstName: { text: spouseFirstName, when: "line.IN.joint == 1" }
+      spouseLastName: { text: spouseLastName, when: "line.IN.joint == 1" }
+      separate: { tick: "line.US.separate == 1" }
+      # Each code in two digits, 00 included ("Enter below the 2-digit county code numbers").
+      countyLived: { count: line.IN.countyCode, digits: 2 }
+      countyWorked: { count: line.IN.workCountyCode, digits: 2 }
+      spouseCountyLived: { count: line.IN.spouseCountyCode, digits: 2, when: "line.IN.joint == 1" }
+      spouseCountyWorked: { count: line.IN.spouseWorkCountyCode, digits: 2, when: "line.IN.joint == 1" }
+      "1": line.IN40.1
+      "2": line.IN40.2
+      "3": line.IN40.3
+      "4": line.IN40.4
+      "5": line.IN40.5
+      "6": line.IN40.6
+      "7": line.IN40.7
+      "8": line.IN40.8
+      "9": line.IN40.9
+      "10": line.IN40.10
+      "11": line.IN40.11
+      "12": line.IN40.12
+      "13": line.IN40.13
+      "14": line.IN40.14
+      "15": line.IN40.15
+      "16": line.IN40.16
+      "18": line.IN40.18
+      "21": line.IN40.21
+      "23": line.IN40.23
+      "26": line.IN40.26
+
+  # Schedule 1: line 3 (out-of-state municipal obligation interest) and the total. Line 6's other add-backs are none in
+  # Taxi's scope.
+  IT40S1:
+    title: Schedule 1 (Form IT-40), Add-Backs
+    url: https://forms.in.gov/Download.aspx?id=17309
+    applies: "line.IN.return == 1 and line.INS1.7 != 0"
+    sign: minus
+    separators: false
+    capitals: true
+    wholeDollars: true
+    fields:
+      names: { text: returnNames }
+      "3": line.INS1.3
+      "7": line.INS1.7
+
+  # Schedule 2: the deductions, and line 11's other deductions as up to three entries, each its 3-digit code and its
+  # amount (lines.yaml INS2.11code1 to INS2.11amount3). The renter's and homeowner's details above lines 1 and 2 (the
+  # addresses, the landlord, the months and the amounts paid) and each other deduction's name stay for the person.
+  IT40S2:
+    title: Schedule 2 (Form IT-40), Deductions
+    url: https://forms.in.gov/Download.aspx?id=17310
+    applies: "line.IN.return == 1 and line.INS2.12 != 0"
+    sign: minus
+    separators: false
+    capitals: true
+    wholeDollars: true
+    fields:
+      names: { text: returnNames }
+      "1": line.INS2.1
+      "2": line.INS2.2
+      "4": line.INS2.4
+      "5": line.INS2.5
+      "7": line.INS2.7
+      "8": line.INS2.8
+      11aCode: { count: line.INS2.11code1 }
+      11a: line.INS2.11amount1
+      11bCode: { count: line.INS2.11code2 }
+      11b: line.INS2.11amount2
+      11cCode: { count: line.INS2.11code3 }
+      11c: line.INS2.11amount3
+      "12": line.INS2.12
+
+  # Schedule 3: the exemptions, each line's number in the box before its amount (dependents from Schedule IN-DEP's
+  # boxes 5 and 6, the boxes with Xs on lines 4 and 5, adopted children from Schedule IN-DEP-A's box 6). Line 5 asks for
+  # IT-40 line 1 of anyone 65 or older, and an X for each of them when line 1 is under the limit: only "You" when
+  # married filing separately, as Schedule 3 says (IN.spouse65 is for a joint return).
+  IT40S3:
+    title: Schedule 3 (Form IT-40), Exemptions
+    url: https://forms.in.gov/Download.aspx?id=17311
+    applies: "line.IN.return == 1"
+    sign: minus
+    separators: false
+    capitals: true
+    wholeDollars: true
+    fields:
+      names: { text: returnNames }
+      "1": line.INS3.1
+      2count: { count: "line.INS3.2 / param.inExemption" }
+      "2": line.INS3.2
+      3count: { count: "line.INS3.3 / param.inChildExemption" }
+      "3": line.INS3.3
+      you65: { tick: "line.IN.you65 == 1" }
+      youBlind: { tick: "line.IN.youBlind == 1" }
+      spouse65: { tick: "line.IN.spouse65 == 1" }
+      spouseBlind: { tick: "line.IN.spouseBlind == 1" }
+      4count: { count: "line.INS3.4 / param.in65Exemption" }
+      "4": line.INS3.4
+      agi: { value: line.IN40.1, when: "line.IN.you65 == 1 or line.IN.spouse65 == 1" }
+      you65Line5: { tick: "line.INS3.5 > 0 and line.IN.you65 == 1" }
+      spouse65Line5: { tick: "line.INS3.5 > 0 and line.IN.spouse65 == 1" }
+      5count: { count: "line.INS3.5 / param.in65Additional" }
+      "5": line.INS3.5
+      6count: { count: "line.INS3.6 / param.inAdoptedExemption" }
+      "6": line.INS3.6
+      "7": line.INS3.7
+
+  # Schedule IN-DEP: each dependent claimed on the IT-40, by first and last name and year of birth (box D's month and
+  # day, and box C's SSN, stay for the person), with box E (the additional dependent child exemption) and box F (that
+  # exemption claimed for the first time); boxes 5 and 6, the numbers on Schedule 3's lines 2 and 3, count every
+  # dependent, those on another IN-DEP included ([BK] p. 26, Claiming More than Four Dependents).
+  INDEP:
+    title: Schedule IN-DEP (Form IT-40), Dependent Information and Additional Dependent Child Information
+    url: https://forms.in.gov/Download.aspx?id=17327
+    applies: "line.IN.return == 1 and line.INS3.2 > 0"
+    sign: minus
+    separators: false
+    capitals: true
+    wholeDollars: true
+    fields:
+      names: { text: returnNames }
+      box5: { count: "line.INS3.2 / param.inExemption" }
+      box6: { count: "line.INS3.3 / param.inChildExemption" }
+    dependants:
+      which: "line.DEP.listed == 1"
+      columns: 4
+      fields:
+        firstName: { text: firstName }
+        lastName: { text: lastName }
+        birthYear: { text: birthYear }
+        boxE: { tick: "line.DEP.inBoxE == 1" }
+        boxF: { tick: "line.DEP.inBoxF == 1" }
+      statement:
+        title: Another Schedule IN-DEP for your other dependents
+        note: >-
+          Schedule IN-DEP has room for four dependents: Taxi listed four. List each of the others on another Schedule
+          IN-DEP, below, with their social security number and date of birth, and an X in box E or F where it says so,
+          and enclose it after the first. Boxes 5 and 6 of the first schedule already count them all.
+        columns:
+          - { heading: "First name", field: firstName }
+          - { heading: "Last name", field: lastName }
+          - { heading: "Year of birth", field: birthYear }
+          - { heading: "Box E", field: boxE }
+          - { heading: "Box F", field: boxF }
+
+  # Schedule IN-DEP-A: each adopted child whose exemption Schedule 3's line 6 claims, by name and year of birth (the SSN,
+  # the month and day of birth, and boxes E and F, which adoptive parent you are, stay for the person); box 6, their
+  # number.
+  INDEPA:
+    title: Schedule IN-DEP-A (Form IT-40), Adopted Dependent Information
+    url: https://forms.in.gov/Download.aspx?id=17328
+    applies: "line.IN.return == 1 and line.INS3.6 > 0"
+    sign: minus
+    separators: false
+    capitals: true
+    wholeDollars: true
+    fields:
+      names: { text: returnNames }
+      box6: { count: "line.INS3.6 / param.inAdoptedExemption" }
+    dependants:
+      which: "line.DEP.inAdoptedExemption == 1"
+      columns: 5
+      fields:
+        firstName: { text: firstName }
+        lastName: { text: lastName }
+        birthYear: { text: birthYear }
+      statement:
+        title: Another Schedule IN-DEP-A for your other adopted children
+        note: >-
+          Schedule IN-DEP-A has room for five adopted children: Taxi listed five. List each of the others on another
+          Schedule IN-DEP-A, below, with their social security number, date of birth and box E or F, and enclose it after
+          the first. Box 6 of the first schedule already counts them all.
+        columns:
+          - { heading: "First name", field: firstName }
+          - { heading: "Last name", field: lastName }
+          - { heading: "Year of birth", field: birthYear }
+
+  # Schedule 4: line 1 (use tax) and the total.
+  IT40S4:
+    title: Schedule 4 (Form IT-40), Other Taxes
+    url: https://forms.in.gov/Download.aspx?id=17312
+    applies: "line.IN.return == 1 and line.INS4.4 != 0"
+    sign: minus
+    separators: false
+    capitals: true
+    wholeDollars: true
+    fields:
+      names: { text: returnNames }
+      "1": line.INS4.1
+      "4": line.INS4.4
+
+  # Schedule 5 (with Schedule IN-DONATE below it, which stays blank): the refundable credits.
+  IT40S5:
+    title: Schedule 5 (Form IT-40), Credits
+    url: https://forms.in.gov/Download.aspx?id=17313
+    applies: "line.IN.return == 1 and line.INS5.13 != 0"
+    sign: minus
+    separators: false
+    capitals: true
+    wholeDollars: true
+    fields:
+      names: { text: returnNames }
+      "1": line.INS5.1
+      "2": line.INS5.2
+      "4": line.INS5.4
+      "5": line.INS5.5
+      "6": line.INS5.6
+      "7": line.INS5.7
+      "13": line.INS5.13
+
+  # Schedule 6: line 4 (Schedule CC-40) and line 6's other credits as up to three entries, each its code (837, 872 and
+  # 861, in that order) and its amount; each credit's name stays for the person.
+  IT40S6:
+    title: Schedule 6 (Form IT-40), Offset Credits
+    url: https://forms.in.gov/Download.aspx?id=17314
+    applies: "line.IN.return == 1 and line.INS6.8 != 0"
+    sign: minus
+    separators: false
+    capitals: true
+    wholeDollars: true
+    fields:
+      names: { text: returnNames }
+      "4": line.INS6.4
+      6aCode: { count: line.INS6.6code1 }
+      6a: line.INS6.6amount1
+      6bCode: { count: line.INS6.6code2 }
+      6b: line.INS6.6amount2
+      6cCode: { count: line.INS6.6code3 }
+      6c: line.INS6.6amount3
+      "8": line.INS6.8
+
+  # Schedule 7: line 1's Yes, as Taxi prepares the federal return. The rest (out-of-state income, extensions, the phone
+  # number, the authorization) stays for the person. Taxi writes no amount on it, so it isn't in whole dollars
+  # (whole-dollars.test.ts checks a number on every form that is).
+  IT40S7:
+    title: Schedule 7 (Form IT-40), Additional Required Information
+    url: https://forms.in.gov/Download.aspx?id=17315
+    applies: "line.IN.return == 1"
+    sign: minus
+    separators: false
+    capitals: true
+    fields:
+      names: { text: returnNames }
+      federalYes: { tick: "true" }
+
+  # Schedule CT-40: column A only (spouses in two counties on a joint return are refused, so line 1A is the whole of
+  # IT-40 line 7); the principal residence addresses stay for the person, and lines 5 and 6 (Perry County) blank. Line
+  # 2A's rate goes after the "0." the form prints, as its digits after the point (F-IN6): one place for each number of
+  # decimals the rate has (INCT.rateDigits), the rate times 10 to that power written with that many digits.
+  CT40:
+    title: Schedule CT-40 (Form IT-40), County Tax Schedule for Full-Year Indiana Residents
+    url: https://forms.in.gov/Download.aspx?id=17279
+    applies: "line.IN.return == 1"
+    # Page 2 is its instructions (the county rate chart, on CT-40), which Taxi doesn't print.
+    printPages: { never: [2] }
+    sign: minus
+    separators: false
+    capitals: true
+    wholeDollars: true
+    fields:
+      names: { text: returnNames }
+      1A: line.INCT.1A
+      2A.2: { count: "line.INCT.2A * 100", digits: 2, when: "line.INCT.rateDigits == 2" }
+      2A.3: { count: "line.INCT.2A * 1000", digits: 3, when: "line.INCT.rateDigits == 3" }
+      2A.4: { count: "line.INCT.2A * 10000", digits: 4, when: "line.INCT.rateDigits == 4" }
+      2A.5: { count: "line.INCT.2A * 100000", digits: 5, when: "line.INCT.rateDigits == 5" }
+      2A.6: { count: "line.INCT.2A * 1000000", digits: 6, when: "line.INCT.rateDigits == 6" }
+      3A: line.INCT.3A
+      "4": line.INCT.4
+      "7": line.INCT.7
+
+  # Schedule IN-EIC: Section A, and Section B's children by first and last name: those the federal EIC counts (with a
+  # valid SSN, as Section B asks: "Your qualifying child must have a valid Social Security number"), three at most, as
+  # on federal Schedule EIC ("Enter information for the same child (or children)"). Their SSNs, and the letters of each
+  # one's relationship, age and location (B-1 to B-3), stay for the person.
+  INEIC:
+    title: Schedule IN-EIC (Form IT-40), Indiana's Earned Income Credit
+    url: https://forms.in.gov/Download.aspx?id=17286
+    applies: "line.IN.return == 1 and line.INS5.6 > 0"
+    # Page 2 is its instructions (the county rate chart, on CT-40), which Taxi doesn't print.
+    printPages: { never: [2] }
+    sign: minus
+    separators: false
+    capitals: true
+    wholeDollars: true
+    fields:
+      names: { text: returnNames }
+      A1: line.INEIC.A1
+      A2: line.INEIC.A2
+      A3: line.INEIC.A3
+    dependants:
+      which: "line.DEP.eicChild == 1"
+      columns: 3
+      fields:
+        firstName: { text: firstName }
+        lastName: { text: lastName }
+
+  # Schedule IN-529 (R21 / 12-26): lines 10 to 14 (each account's line 1 to 9, the year, the account number and the
+  # amount, stays for the person). Line 12 is the lesser of line 11 and the limit ($1,500, $750 married filing
+  # separately), line 13 IT-40 line 8, and line 14 the lesser of lines 12 and 13, as the form says; Schedule 6 takes it
+  # as INS6.837, after its combined limitation with line 4 ([BK] p. 47), so the two differ only when that limit binds.
+  IN529:
+    title: Schedule IN-529 (Form IT-40), Indiana's 529 Education Savings Plan Credit
+    url: https://forms.in.gov/Download.aspx?id=17285
+    applies: "line.IN.return == 1 and line.INS6.837 > 0"
+    # Page 2 is its instructions (the county rate chart, on CT-40), which Taxi doesn't print.
+    printPages: { never: [2] }
+    sign: minus
+    separators: false
+    capitals: true
+    wholeDollars: true
+    fields:
+      names: { text: returnNames }
+      "10": line.IN.529Contributions
+      "11": line.IN.529Credit20
+      "12": "min(line.IN.529Credit20, line.IN.529Limit)"
+      "13": line.IN40.8
+      "14": "min(line.IN.529Credit20, line.IN.529Limit, line.IN40.8)"
+
+  # Schedule IN-ABLE: lines 10 to 14 the same way (the limit is $500), Schedule 6 taking line 14 as INS6.872.
+  INABLE:
+    title: Schedule IN-ABLE (Form IT-40), Indiana's ABLE 529A Savings Plan Credit
+    url: https://forms.in.gov/Download.aspx?id=17325
+    applies: "line.IN.return == 1 and line.INS6.872 > 0"
+    # Page 2 is its instructions (the county rate chart, on CT-40), which Taxi doesn't print.
+    printPages: { never: [2] }
+    sign: minus
+    separators: false
+    capitals: true
+    wholeDollars: true
+    fields:
+      names: { text: returnNames }
+      "10": line.IN.ableContributions
+      "11": line.IN.ableCredit20
+      "12": "min(line.IN.ableCredit20, line.IN.ableLimit)"
+      "13": line.IN40.8
+      "14": "min(line.IN.ableCredit20, line.IN.ableLimit, line.IN40.8)"
+
+  # Schedule CC-40: the individual's return, and Part 2 in column A (single or married filing separately) or B (a joint
+  # return); line 3's limit is printed. Part 1's gifts, each college's name, code, date and amount, stay for the person.
+  CC40:
+    title: Schedule CC-40 (Form IT-40), Indiana College Credit
+    url: https://forms.in.gov/Download.aspx?id=17277
+    applies: "line.IN.return == 1 and line.INS6.4 > 0"
+    # Page 2 is its instructions (the county rate chart, on CT-40), which Taxi doesn't print.
+    printPages: { never: [2] }
+    sign: minus
+    separators: false
+    capitals: true
+    wholeDollars: true
+    fields:
+      names: { text: returnNames }
+      individual: { tick: "true" }
+      1A: { value: line.IN.collegeGifts, when: "line.IN.joint == 0" }
+      2A: { value: line.IN.collegeHalf, when: "line.IN.joint == 0" }
+      4A: { value: "min(line.IN.collegeHalf, line.IN.collegeLimit)", when: "line.IN.joint == 0" }
+      5A: { value: line.IN40.8, when: "line.IN.joint == 0" }
+      6A: { value: line.INS6.4, when: "line.IN.joint == 0" }
+      1B: { value: line.IN.collegeGifts, when: "line.IN.joint == 1" }
+      2B: { value: line.IN.collegeHalf, when: "line.IN.joint == 1" }
+      4B: { value: "min(line.IN.collegeHalf, line.IN.collegeLimit)", when: "line.IN.joint == 1" }
+      5B: { value: line.IN40.8, when: "line.IN.joint == 1" }
+      6B: { value: line.INS6.4, when: "line.IN.joint == 1" }
+
+  # Schedule IN-W: lines 19 and 20, the totals of columns E and G of every statement, the state and county tax withheld
+  # (Schedule 5, lines 1 and 2). Each statement's row (columns A to H) stays for the person, from their W-2s and 1099s:
+  # the layout measures the 18 rows' columns B and D to G (B@1 to G@18), but a table of the W-2s with IN in box 15 isn't
+  # used yet, as whole-dollars.test.ts needs a return that fills all 18 rows, column H takes a county's code where box 20
+  # holds its name, and a 1099's boxes aren't a W-2's.
+  INW:
+    title: Schedule IN-W (Form IT-40), Indiana Withholding Statements
+    url: https://forms.in.gov/Download.aspx?id=17333
+    applies: "line.IN.return == 1 and line.INS5.1 + line.INS5.2 > 0"
+    sign: minus
+    separators: false
+    capitals: true
+    wholeDollars: true
+    fields:
+      names: { text: returnNames }
+      "19": line.INS5.1
+      "20": line.INS5.2

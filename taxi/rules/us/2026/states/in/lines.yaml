@@ -1,0 +1,680 @@
+# Indiana's 2026 Form IT-40 and its schedules (SUG-9746 §3 to §7), by the 2026 forms' line numbers: Schedules 1 to 6
+# (INS1 to INS6), Schedule CT-40 (INCT), Schedule IN-EIC (INEIC), and the IT-40 (IN40). Lines that are always 0 in Taxi's
+# scope aren't defined (SUG-9746 §10.4): Schedule 1's lines 1, 2, 4 to 6, Schedule 2's 3, 6, 9 and 10, Schedule 4's 2
+# and 3, Schedule 5's 3 and 8 to 11, Schedule 6's 1 to 3, 5 and 7, CT-40's 1B to 3B, 5 and 6, and IT-40 lines 17, 19a
+# to 19d, 20, 24 and 25 (donations, amounts applied to {nextYear}, the penalty: by hand, or worked out by DOR).
+#
+# Who holds which line: the IT-40 and its schedules are on the return's filer (IN.return): the person preparing's on a
+# joint return, each spouse's own on separate ones. Each spouse's own answers and forms are read from their own record
+# (IN.own…), and a joint return adds the spouse's.
+#
+# Whole dollars on every line ([BK] p. 5, Rounding Required): less than 50 cents dropped, 50 cents or more raised to the
+# next dollar, each line's own amount rounded.
+lines:
+  # The hooks the shared machinery reads (states.IN, state.yaml).
+  IN.files:
+    label: An Indiana return is filed with this one (1 for yes)
+    formula: 'if(person.province == "IN" or (line.US.joint == 1 and spouse.person.province == "IN"), 1, 0)'
+  IN.joint:
+    label: The IT-40 is a joint one (1 for yes)
+    formula: "line.US.joint"
+    source: "[BK] pp. 5 and 6: \"If you and your spouse file a joint federal tax return, you must file a joint tax return with Indiana\"; separate federal returns, separate IT-40s"
+  IN.return:
+    label: This return holds the IT-40 (1 for yes)
+    formula: 'if(line.IN.files == 1 and (person.role == "self" or line.IN.joint == 0), 1, 0)'
+  # Married filing separately for Indiana's limits: not a married head of household, who files as unmarried ([BK] p. 5,
+  # Married Persons Who Live Apart Filing Status: "do not check the married filing separately box").
+  IN.separate:
+    label: The IT-40 is married filing separately (1 for yes)
+    formula: "if(line.IN.return == 1, line.US.separate, 0)"
+    source: "[BK] p. 5: a married person filing as head of household federally files the IT-40 as unmarried"
+  IN.net:
+    label: Indiana refund less the amount owed
+    formula: "line.IN40.21 - line.IN40.26"
+  # [BK] p. 6, Do You Have to File?: gross income (before deductions; social security left out, as Indiana doesn't tax it,
+  # p. 17) more than $1,000 ($2,000 joint) plus $1,000 for each dependent.
+  IN.grossIncome:
+    label: Gross income for Indiana's filing requirement
+    formula: >-
+      if(line.IN.return == 1, line.F1040.1z + line.F1040.2b + line.F1040.3b + max(0, line.F1040.7a) + line.F1040.4b
+      + line.F1040.5b + line.SC.7 + if(line.IN.joint == 1, spouse.line.SC.7, 0), 0)
+    source: "[BK] p. 6: \"your gross income (the total of all your income before deductions)\"; SUG-9746 §1"
+  IN.required:
+    label: Indiana requires this IT-40 (1 for yes)
+    formula: >-
+      if(line.IN.return == 1, if(line.IN.grossIncome > if(line.IN.joint == 1, param.inFilingThresholdJoint, param.inFilingThreshold)
+      + param.inFilingThreshold * line.IN.dependants, 1, 0), 0)
+    source: "[BK] p. 6: more than $1,000 ($2,000 married filing jointly), plus $1,000 for each dependent you can claim"
+
+  # Each person's own answers and forms, read from their own record: on a joint IT-40 the spouse's are added.
+  IN.ownExemptNotAdded:
+    label: This person's tax-exempt interest Indiana doesn't add back
+    formula: "if(line.IN.files == 1 and line.US.ownExemptInterest > 0, min(answer.inExemptInterest, line.US.ownExemptInterest), 0)"
+    source: "[BK] pp. 12-13, Schedule 1 line 3: Indiana's own obligations, those acquired before January 1, 2012, and the U.S. territories' aren't added back"
+  IN.ownRent:
+    label: Rent this person paid on their principal residence in Indiana
+    formula: "if(line.IN.files == 1, answer.inRent, 0)"
+  IN.ownPropertyTax:
+    label: Indiana property tax this person paid on their principal residence
+    formula: "if(line.IN.files == 1, answer.inPropertyTax, 0)"
+  IN.ownLake:
+    label: This person's home is in Lake County (1 for yes)
+    formula: "if(line.IN.ownPropertyTax > 0, if(answer.inPropertyTaxLake, 1, 0), 0)"
+  IN.ownMilitaryPay:
+    label: This person's active-duty military pay in their W-2 wages
+    formula: "if(line.IN.files == 1 and sum(W2.box1) > 0, min(answer.inMilitaryPay, sum(W2.box1)), 0)"
+    source: "Schedule 2, line 7; [BK] pp. 17-18: military pay included in federal AGI (at most this person's W-2 wages)"
+  IN.ownGuardPay:
+    label: This person's National Guard and reserve pay in their W-2 wages
+    formula: "if(line.IN.files == 1 and sum(W2.box1) > 0, min(answer.inGuardPay, sum(W2.box1) - line.IN.ownMilitaryPay), 0)"
+    source: "[BK] p. 22, code 621"
+  IN.ownMilitaryRetirement:
+    label: This person's military retirement and survivor's benefits
+    formula: "if(line.IN.files == 1 and sum(R.box1) > 0, min(answer.inMilitaryRetirement, sum(R.box2A)), 0)"
+    source: "[BK] p. 21, code 632: included in federal AGI (at most this person's taxable pensions)"
+  # Code 601 ([BK] pp. 19-20): for an annuitant 62 or older at the end of the year, or a surviving spouse, the lesser of
+  # the taxable annuity and $16,000, less the social security received (SSA-1099 box 5), not below 0.
+  IN.ownCivilService:
+    label: This person's civil service annuity deduction
+    formula: >-
+      if(line.IN.files == 1 and sum(R.box2A) > 0, if(min(answer.inCivilServiceAnnuity, sum(R.box2A)) > 0,
+      if(person.ageDayBefore >= param.inCivilServiceAge or answer.inCivilServiceSurvivor,
+      round(max(0, min(answer.inCivilServiceAnnuity, sum(R.box2A), param.inCivilServiceMax) - sum(SSA.box5)), 0), 0), 0), 0)
+    source: >-
+      [BK] pp. 19-20, code 601: "the taxable amount of your civil service annuity", at most $16,000, less social
+      security and railroad retirement benefits received; 62 or older by December 31, or the surviving spouse of a
+      civil service annuitant
+  IN.ownLtc:
+    label: This person's Indiana Long Term Care Program premiums
+    formula: "if(line.IN.files == 1, answer.inLtcPremiums, 0)"
+  IN.ownHealthSharing:
+    label: This person's health care sharing ministry membership
+    formula: "if(line.IN.files == 1, answer.inHealthSharing, 0)"
+  IN.ownStateWithheld:
+    label: Indiana state tax withheld on this person's forms, each in whole dollars
+    formula: >-
+      sumRoundedWhere(W2.box17, W2.box15, "IN") + sumRoundedWhere(INT.box17, INT.box15, "IN")
+      + sumRoundedWhere(DIV.box16, DIV.box14, "IN") + sumRoundedWhere(NEC.box5, NEC.box6, "IN")
+      + sumRoundedWhere(RIRA.box14, RIRA.box15, "IN") + sumRoundedWhere(R.box14, R.box15, "IN")
+    source: >-
+      Schedule IN-W (2026), column E (whole dollars on each statement); [BK] pp. 29-30: W-2 box 17, and the state boxes of
+      Forms 1099, where the state is IN
+  IN.ownCountyWithheld:
+    label: Indiana county tax withheld on this person's forms, each in whole dollars
+    formula: >-
+      sumRoundedWhere(W2.box19, W2.box15, "IN")
+      + if(sum(R.box1) + sum(RIRA.box1) > 0, round(answer.inCountyWithheldOther, 0), 0)
+    source: "[BK] p. 29: county tax \"usually shown in box 19 of your W-2s\", and on other forms; Schedule IN-W, columns F to H"
+  IN.ownEstimated:
+    label: Indiana estimated payments this person made for {year}
+    formula: "if(line.IN.files == 1, answer.inEstimatedPayments, 0)"
+  IN.ownCollegeGifts:
+    label: This person's gifts to Indiana colleges and universities
+    formula: "if(line.IN.files == 1, answer.inCollegeGifts, 0)"
+  IN.own529:
+    label: This person's Indiana529 contributions
+    formula: "if(line.IN.files == 1, answer.in529, 0)"
+  IN.ownAble:
+    label: This person's InvestABLE Indiana contributions
+    formula: "if(line.IN.files == 1, answer.inAble, 0)"
+  IN.ownEducator:
+    label: This person's public school educator expense credit, at most $100
+    formula: "if(line.IN.files == 1, min(round(answer.inEducatorExpenses, 0), param.inEducatorMax), 0)"
+    source: "[BK] p. 45, code 861: at most $100 for each educator ($200 married filing jointly when both qualify)"
+  # The county where the person lived (and worked) on January 1, as its code: 0 for 00, 1 for Adams to 92 for Whitley
+  # (and 94 to 99 for the states where someone worked). Printed on the IT-40; the rate is CT-40's (params.yaml).
+  IN.ownCountyCode:
+    label: Code of the Indiana county this person lived in on January 1, {year}
+    formula: >-
+      if(line.IN.files == 1, if(answer.inCounty == "01", 1, 0) + if(answer.inCounty == "02", 2, 0) + if(answer.inCounty == "03", 3, 0) + if(answer.inCounty == "04", 4, 0) + if(answer.inCounty == "05", 5, 0) + if(answer.inCounty == "06", 6, 0) + if(answer.inCounty == "07", 7, 0) + if(answer.inCounty == "08", 8, 0) + if(answer.inCounty == "09", 9, 0) + if(answer.inCounty == "10", 10, 0) + if(answer.inCounty == "11", 11, 0) + if(answer.inCounty == "12", 12, 0) + if(answer.inCounty == "13", 13, 0) + if(answer.inCounty == "14", 14, 0) + if(answer.inCounty == "15", 15, 0) + if(answer.inCounty == "16", 16, 0) + if(answer.inCounty == "17", 17, 0) + if(answer.inCounty == "18", 18, 0) + if(answer.inCounty == "19", 19, 0) + if(answer.inCounty == "20", 20, 0) + if(answer.inCounty == "21", 21, 0) + if(answer.inCounty == "22", 22, 0) + if(answer.inCounty == "23", 23, 0) + if(answer.inCounty == "24", 24, 0) + if(answer.inCounty == "25", 25, 0) + if(answer.inCounty == "26", 26, 0) + if(answer.inCounty == "27", 27, 0) + if(answer.inCounty == "28", 28, 0) + if(answer.inCounty == "29", 29, 0) + if(answer.inCounty == "30", 30, 0) + if(answer.inCounty == "31", 31, 0) + if(answer.inCounty == "32", 32, 0) + if(answer.inCounty == "33", 33, 0) + if(answer.inCounty == "34", 34, 0) + if(answer.inCounty == "35", 35, 0) + if(answer.inCounty == "36", 36, 0) + if(answer.inCounty == "37", 37, 0) + if(answer.inCounty == "38", 38, 0) + if(answer.inCounty == "39", 39, 0) + if(answer.inCounty == "40", 40, 0) + if(answer.inCounty == "41", 41, 0) + if(answer.inCounty == "42", 42, 0) + if(answer.inCounty == "43", 43, 0) + if(answer.inCounty == "44", 44, 0) + if(answer.inCounty == "45", 45, 0) + if(answer.inCounty == "46", 46, 0) + if(answer.inCounty == "47", 47, 0) + if(answer.inCounty == "48", 48, 0) + if(answer.inCounty == "49", 49, 0) + if(answer.inCounty == "50", 50, 0) + if(answer.inCounty == "51", 51, 0) + if(answer.inCounty == "52", 52, 0) + if(answer.inCounty == "53", 53, 0) + if(answer.inCounty == "54", 54, 0) + if(answer.inCounty == "55", 55, 0) + if(answer.inCounty == "56", 56, 0) + if(answer.inCounty == "57", 57, 0) + if(answer.inCounty == "58", 58, 0) + if(answer.inCounty == "59", 59, 0) + if(answer.inCounty == "60", 60, 0) + if(answer.inCounty == "61", 61, 0) + if(answer.inCounty == "62", 62, 0) + if(answer.inCounty == "63", 63, 0) + if(answer.inCounty == "64", 64, 0) + if(answer.inCounty == "65", 65, 0) + if(answer.inCounty == "66", 66, 0) + if(answer.inCounty == "67", 67, 0) + if(answer.inCounty == "68", 68, 0) + if(answer.inCounty == "69", 69, 0) + if(answer.inCounty == "70", 70, 0) + if(answer.inCounty == "71", 71, 0) + if(answer.inCounty == "72", 72, 0) + if(answer.inCounty == "73", 73, 0) + if(answer.inCounty == "74", 74, 0) + if(answer.inCounty == "75", 75, 0) + if(answer.inCounty == "76", 76, 0) + if(answer.inCounty == "77", 77, 0) + if(answer.inCounty == "78", 78, 0) + if(answer.inCounty == "79", 79, 0) + if(answer.inCounty == "80", 80, 0) + if(answer.inCounty == "81", 81, 0) + if(answer.inCounty == "82", 82, 0) + if(answer.inCounty == "83", 83, 0) + if(answer.inCounty == "84", 84, 0) + if(answer.inCounty == "85", 85, 0) + if(answer.inCounty == "86", 86, 0) + if(answer.inCounty == "87", 87, 0) + if(answer.inCounty == "88", 88, 0) + if(answer.inCounty == "89", 89, 0) + if(answer.inCounty == "90", 90, 0) + if(answer.inCounty == "91", 91, 0) + if(answer.inCounty == "92", 92, 0), 0)
+    source: "[BK] pp. 51-52 and the county code list; IT-40, County where you lived"
+  IN.ownWorkCountyCode:
+    label: Code of the county (or state) this person worked in on January 1, {year}
+    formula: >-
+      if(line.IN.files == 1, if(answer.inWorkCounty == "01", 1, 0) + if(answer.inWorkCounty == "02", 2, 0) + if(answer.inWorkCounty == "03", 3, 0) + if(answer.inWorkCounty == "04", 4, 0) + if(answer.inWorkCounty == "05", 5, 0) + if(answer.inWorkCounty == "06", 6, 0) + if(answer.inWorkCounty == "07", 7, 0) + if(answer.inWorkCounty == "08", 8, 0) + if(answer.inWorkCounty == "09", 9, 0) + if(answer.inWorkCounty == "10", 10, 0) + if(answer.inWorkCounty == "11", 11, 0) + if(answer.inWorkCounty == "12", 12, 0) + if(answer.inWorkCounty == "13", 13, 0) + if(answer.inWorkCounty == "14", 14, 0) + if(answer.inWorkCounty == "15", 15, 0) + if(answer.inWorkCounty == "16", 16, 0) + if(answer.inWorkCounty == "17", 17, 0) + if(answer.inWorkCounty == "18", 18, 0) + if(answer.inWorkCounty == "19", 19, 0) + if(answer.inWorkCounty == "20", 20, 0) + if(answer.inWorkCounty == "21", 21, 0) + if(answer.inWorkCounty == "22", 22, 0) + if(answer.inWorkCounty == "23", 23, 0) + if(answer.inWorkCounty == "24", 24, 0) + if(answer.inWorkCounty == "25", 25, 0) + if(answer.inWorkCounty == "26", 26, 0) + if(answer.inWorkCounty == "27", 27, 0) + if(answer.inWorkCounty == "28", 28, 0) + if(answer.inWorkCounty == "29", 29, 0) + if(answer.inWorkCounty == "30", 30, 0) + if(answer.inWorkCounty == "31", 31, 0) + if(answer.inWorkCounty == "32", 32, 0) + if(answer.inWorkCounty == "33", 33, 0) + if(answer.inWorkCounty == "34", 34, 0) + if(answer.inWorkCounty == "35", 35, 0) + if(answer.inWorkCounty == "36", 36, 0) + if(answer.inWorkCounty == "37", 37, 0) + if(answer.inWorkCounty == "38", 38, 0) + if(answer.inWorkCounty == "39", 39, 0) + if(answer.inWorkCounty == "40", 40, 0) + if(answer.inWorkCounty == "41", 41, 0) + if(answer.inWorkCounty == "42", 42, 0) + if(answer.inWorkCounty == "43", 43, 0) + if(answer.inWorkCounty == "44", 44, 0) + if(answer.inWorkCounty == "45", 45, 0) + if(answer.inWorkCounty == "46", 46, 0) + if(answer.inWorkCounty == "47", 47, 0) + if(answer.inWorkCounty == "48", 48, 0) + if(answer.inWorkCounty == "49", 49, 0) + if(answer.inWorkCounty == "50", 50, 0) + if(answer.inWorkCounty == "51", 51, 0) + if(answer.inWorkCounty == "52", 52, 0) + if(answer.inWorkCounty == "53", 53, 0) + if(answer.inWorkCounty == "54", 54, 0) + if(answer.inWorkCounty == "55", 55, 0) + if(answer.inWorkCounty == "56", 56, 0) + if(answer.inWorkCounty == "57", 57, 0) + if(answer.inWorkCounty == "58", 58, 0) + if(answer.inWorkCounty == "59", 59, 0) + if(answer.inWorkCounty == "60", 60, 0) + if(answer.inWorkCounty == "61", 61, 0) + if(answer.inWorkCounty == "62", 62, 0) + if(answer.inWorkCounty == "63", 63, 0) + if(answer.inWorkCounty == "64", 64, 0) + if(answer.inWorkCounty == "65", 65, 0) + if(answer.inWorkCounty == "66", 66, 0) + if(answer.inWorkCounty == "67", 67, 0) + if(answer.inWorkCounty == "68", 68, 0) + if(answer.inWorkCounty == "69", 69, 0) + if(answer.inWorkCounty == "70", 70, 0) + if(answer.inWorkCounty == "71", 71, 0) + if(answer.inWorkCounty == "72", 72, 0) + if(answer.inWorkCounty == "73", 73, 0) + if(answer.inWorkCounty == "74", 74, 0) + if(answer.inWorkCounty == "75", 75, 0) + if(answer.inWorkCounty == "76", 76, 0) + if(answer.inWorkCounty == "77", 77, 0) + if(answer.inWorkCounty == "78", 78, 0) + if(answer.inWorkCounty == "79", 79, 0) + if(answer.inWorkCounty == "80", 80, 0) + if(answer.inWorkCounty == "81", 81, 0) + if(answer.inWorkCounty == "82", 82, 0) + if(answer.inWorkCounty == "83", 83, 0) + if(answer.inWorkCounty == "84", 84, 0) + if(answer.inWorkCounty == "85", 85, 0) + if(answer.inWorkCounty == "86", 86, 0) + if(answer.inWorkCounty == "87", 87, 0) + if(answer.inWorkCounty == "88", 88, 0) + if(answer.inWorkCounty == "89", 89, 0) + if(answer.inWorkCounty == "90", 90, 0) + if(answer.inWorkCounty == "91", 91, 0) + if(answer.inWorkCounty == "92", 92, 0) + if(answer.inWorkCounty == "94", 94, 0) + if(answer.inWorkCounty == "95", 95, 0) + if(answer.inWorkCounty == "96", 96, 0) + if(answer.inWorkCounty == "97", 97, 0) + if(answer.inWorkCounty == "98", 98, 0) + if(answer.inWorkCounty == "99", 99, 0), 0)
+    source: "[BK] pp. 51-52: an Indiana county's code, 00 for another state, 94 to 99 for Illinois, Kentucky, Michigan, Ohio, Pennsylvania and Wisconsin"
+  IN.countyCode:
+    label: County where you lived on January 1, {year} (its code)
+    formula: "if(line.IN.return == 1, line.IN.ownCountyCode, 0)"
+  IN.spouseCountyCode:
+    label: County where your spouse lived on January 1, {year} (its code)
+    formula: "if(line.IN.return == 1 and line.IN.joint == 1, spouse.line.IN.ownCountyCode, 0)"
+  IN.workCountyCode:
+    label: County where you worked on January 1, {year} (its code)
+    formula: "if(line.IN.return == 1, line.IN.ownWorkCountyCode, 0)"
+  IN.spouseWorkCountyCode:
+    label: County where your spouse worked on January 1, {year} (its code)
+    formula: "if(line.IN.return == 1 and line.IN.joint == 1, spouse.line.IN.ownWorkCountyCode, 0)"
+
+  # IT-40 lines 1 to 3 and Schedule 1 (add-backs).
+  IN40.1:
+    label: Federal adjusted gross income
+    formula: "if(line.IN.return == 1, round(line.F1040.11a, 0), 0)"
+    source: "IT-40, line 1: Form 1040, line 11a; a loss as a negative number; [BK] p. 8"
+  INS1.3:
+    label: "Schedule 1, line 3: interest on other states' bonds"
+    formula: >-
+      if(line.IN.return == 1, round(max(0, line.F1040.2a - line.IN.ownExemptNotAdded
+      - if(line.IN.joint == 1, spouse.line.IN.ownExemptNotAdded, 0)), 0), 0)
+    source: >-
+      Schedule 1, line 3; [BK] pp. 12-13: interest on obligations of a state other than Indiana, or its subdivisions,
+      acquired after December 31, 2011, that federal law exempts; [IC] 6-3-1-3.5(a)(21)
+  INS1.7:
+    label: "Schedule 1, line 7: total add-backs"
+    formula: "line.INS1.3"
+  IN40.2:
+    label: Indiana add-backs (Schedule 1, line 7)
+    formula: "line.INS1.7"
+  IN40.3:
+    label: Total income
+    formula: "line.IN40.1 + line.IN40.2"
+
+  # Schedule 2: deductions.
+  INS2.1:
+    label: "Schedule 2, line 1: renter's deduction"
+    formula: >-
+      if(line.IN.return == 1, min(round(line.IN.ownRent + if(line.IN.joint == 1, spouse.line.IN.ownRent, 0), 0),
+      if(line.IN.separate == 1, param.inRentMaxSeparate, param.inRentMax)), 0)
+    source: "Schedule 2, line 1; [BK] p. 16"
+  IN.propertyTax:
+    label: Indiana property tax paid on the principal residence, in whole dollars
+    formula: "if(line.IN.return == 1, round(line.IN.ownPropertyTax + if(line.IN.joint == 1, spouse.line.IN.ownPropertyTax, 0), 0), 0)"
+  # §6: the Lake County residential income tax credit or the property tax deduction, never both ([BK] p. 32, Final Step).
+  # Asked (as the app's own choice, inLakeCredit) only of a Lake County homeowner who paid property tax.
+  IN.lake:
+    label: A Lake County homeowner who paid property tax, who may take the Lake County credit (1 for yes)
+    formula: "if(line.IN.return == 1 and line.IN.propertyTax > 0, max(line.IN.ownLake, if(line.IN.joint == 1, spouse.line.IN.ownLake, 0)), 0)"
+  IN.lakeCredit:
+    label: The Lake County residential income tax credit is claimed instead of the property tax deduction (1 for yes)
+    formula: "if(line.IN.lake == 1, if(answer.inLakeCredit, 1, 0), 0)"
+  INS2.2:
+    label: "Schedule 2, line 2: homeowner's residential property tax deduction"
+    formula: >-
+      if(line.IN.return == 1 and line.IN.lakeCredit == 0,
+      min(line.IN.propertyTax, if(line.IN.separate == 1, param.inPropertyTaxMaxSeparate, param.inPropertyTaxMax)), 0)
+    source: "Schedule 2, line 2; [BK] pp. 16-17: not with the Lake County credit (Schedule 5, line 7); [IC] 6-3-1-3.5(a)(13)"
+  INS2.4:
+    label: "Schedule 2, line 4: interest on U.S. government obligations"
+    formula: "if(line.IN.return == 1, round(sum(INT.box3) + if(line.IN.joint == 1, sum(spouse.INT.box3), 0), 0), 0)"
+    source: "Schedule 2, line 4; [BK] p. 17: Form 1099-INT box 3"
+  INS2.5:
+    label: "Schedule 2, line 5: taxable social security benefits"
+    formula: "if(line.IN.return == 1, round(line.F1040.6b, 0), 0)"
+    source: "Schedule 2, line 5: Form 1040, line 6b; [BK] p. 17"
+  INS2.7:
+    label: "Schedule 2, line 7: military service deduction"
+    formula: "if(line.IN.return == 1, round(line.IN.ownMilitaryPay + if(line.IN.joint == 1, spouse.line.IN.ownMilitaryPay, 0), 0), 0)"
+    source: "Schedule 2, line 7; [BK] pp. 17-18: all active-duty military pay in federal AGI"
+  # Line 8: $1,000 for each dependent child 5 to 18 enrolled at least 180 days in an Indiana private school or homeschool
+  # with unreimbursed education expenditures ([BK] p. 18).
+  DEP.inSchool:
+    each: dependant
+    label: A child for Indiana's private school or homeschool deduction (1 for yes)
+    formula: >-
+      if(line.DEP.listed == 1 and dependant.age >= param.inPrivateSchoolAge and dependant.age <= param.inPrivateSchoolTopAge
+      and (dependant.answer.relationship == "child" or dependant.answer.relationship == "foster" or line.DEP.inGuardian == 1),
+      if(dependant.answer.inPrivateSchool, 1, 0), 0)
+    source: "Schedule 2, line 8; [BK] p. 18: your own or adopted child, or one you are the court-appointed guardian or custodian of, who could attend an Indiana public school"
+  INS2.8:
+    label: "Schedule 2, line 8: private school or homeschool deduction"
+    formula: "if(line.IN.return == 1, param.inPrivateSchool * sum(dependants.DEP.inSchool), 0)"
+  # Line 11's codes in Taxi's scope ([BK] pp. 19-24), each computed; the others are R-IN2's question (scope.yaml).
+  INS2.601:
+    label: "Schedule 2, line 11, code 601: civil service annuity deduction"
+    formula: "if(line.IN.return == 1, line.IN.ownCivilService + if(line.IN.joint == 1, spouse.line.IN.ownCivilService, 0), 0)"
+    source: "[BK] pp. 19-20, code 601"
+  INS2.608:
+    label: "Schedule 2, line 11, code 608: Indiana partnership long-term care premiums"
+    formula: "if(line.IN.return == 1, round(line.IN.ownLtc + if(line.IN.joint == 1, spouse.line.IN.ownLtc, 0), 0), 0)"
+    source: "[BK] p. 21, code 608; [IC] 6-3-1-3.5(a)(12)"
+  INS2.621:
+    label: "Schedule 2, line 11, code 621: National Guard and reserve pay"
+    formula: "if(line.IN.return == 1, round(line.IN.ownGuardPay + if(line.IN.joint == 1, spouse.line.IN.ownGuardPay, 0), 0), 0)"
+    source: "[BK] p. 22, code 621"
+  INS2.632:
+    label: "Schedule 2, line 11, code 632: military retirement and survivor's benefits"
+    formula: "if(line.IN.return == 1, round(line.IN.ownMilitaryRetirement + if(line.IN.joint == 1, spouse.line.IN.ownMilitaryRetirement, 0), 0), 0)"
+    source: "[BK] p. 21, code 632"
+  INS2.643:
+    label: "Schedule 2, line 11, code 643: health care sharing ministry"
+    formula: "if(line.IN.return == 1, round(line.IN.ownHealthSharing + if(line.IN.joint == 1, spouse.line.IN.ownHealthSharing, 0), 0), 0)"
+    source: "[BK] p. 20, code 643"
+  # 2026's own deductions, the federal Schedule 1-A amounts in full ([IB128] p. 2; SUG-9746 §3.3): Schedule 1-A lines 15,
+  # 27 and 36 are Taxi's S1A.13, S1A.21 and S1A.30.
+  INS2.647:
+    label: "Schedule 2, line 11, code 647: qualified overtime"
+    formula: "if(line.IN.return == 1, round(line.S1A.21, 0), 0)"
+    source: "[BK] p. 22, code 647: the federal Schedule 1-A line 27 deduction; IC 6-3-2-32; [IB128]"
+  INS2.648:
+    label: "Schedule 2, line 11, code 648: qualified passenger vehicle loan interest"
+    formula: "if(line.IN.return == 1, round(line.S1A.30, 0), 0)"
+    source: "[BK] p. 19, code 648: the federal Schedule 1-A line 36 deduction; IC 6-3-2-33; [IB128]"
+  INS2.649:
+    label: "Schedule 2, line 11, code 649: qualified tips"
+    formula: "if(line.IN.return == 1, round(line.S1A.13, 0), 0)"
+    source: "[BK] p. 24, code 649: the federal Schedule 1-A line 15 deduction; IC 6-3-2-31; [IB128]"
+  INS2.11:
+    label: "Schedule 2, line 11: other deductions"
+    formula: >-
+      line.INS2.601 + line.INS2.608 + line.INS2.621 + line.INS2.632 + line.INS2.643 + line.INS2.647 + line.INS2.648
+      + line.INS2.649
+  # Line 11 prints three codes (11a to 11c), in the order of their codes; more are listed on a statement (state.yaml's
+  # note). How many of the codes up to each one have an amount:
+  IN.codes601:
+    label: Schedule 2 codes with an amount, up to code 601
+    formula: "if(line.INS2.601 != 0, 1, 0)"
+  IN.codes608:
+    label: Schedule 2 codes with an amount, up to code 608
+    formula: "line.IN.codes601 + if(line.INS2.608 != 0, 1, 0)"
+  IN.codes621:
+    label: Schedule 2 codes with an amount, up to code 621
+    formula: "line.IN.codes608 + if(line.INS2.621 != 0, 1, 0)"
+  IN.codes632:
+    label: Schedule 2 codes with an amount, up to code 632
+    formula: "line.IN.codes621 + if(line.INS2.632 != 0, 1, 0)"
+  IN.codes643:
+    label: Schedule 2 codes with an amount, up to code 643
+    formula: "line.IN.codes632 + if(line.INS2.643 != 0, 1, 0)"
+  IN.codes647:
+    label: Schedule 2 codes with an amount, up to code 647
+    formula: "line.IN.codes643 + if(line.INS2.647 != 0, 1, 0)"
+  IN.codes648:
+    label: Schedule 2 codes with an amount, up to code 648
+    formula: "line.IN.codes647 + if(line.INS2.648 != 0, 1, 0)"
+  IN.codes649:
+    label: Schedule 2 codes with an amount
+    formula: "line.IN.codes648 + if(line.INS2.649 != 0, 1, 0)"
+  INS2.11code1:
+    label: "Schedule 2, line 11a: code"
+    formula: >-
+      if(line.INS2.601 != 0 and line.IN.codes601 == 1, 601, 0) + if(line.INS2.608 != 0 and line.IN.codes608 == 1, 608, 0)
+      + if(line.INS2.621 != 0 and line.IN.codes621 == 1, 621, 0) + if(line.INS2.632 != 0 and line.IN.codes632 == 1, 632, 0)
+      + if(line.INS2.643 != 0 and line.IN.codes643 == 1, 643, 0) + if(line.INS2.647 != 0 and line.IN.codes647 == 1, 647, 0)
+      + if(line.INS2.648 != 0 and line.IN.codes648 == 1, 648, 0) + if(line.INS2.649 != 0 and line.IN.codes649 == 1, 649, 0)
+  INS2.11amount1:
+    label: "Schedule 2, line 11a: amount"
+    formula: >-
+      if(line.IN.codes601 == 1, line.INS2.601, 0) + if(line.INS2.608 != 0 and line.IN.codes608 == 1, line.INS2.608, 0)
+      + if(line.INS2.621 != 0 and line.IN.codes621 == 1, line.INS2.621, 0) + if(line.INS2.632 != 0 and line.IN.codes632 == 1, line.INS2.632, 0)
+      + if(line.INS2.643 != 0 and line.IN.codes643 == 1, line.INS2.643, 0) + if(line.INS2.647 != 0 and line.IN.codes647 == 1, line.INS2.647, 0)
+      + if(line.INS2.648 != 0 and line.IN.codes648 == 1, line.INS2.648, 0) + if(line.INS2.649 != 0 and line.IN.codes649 == 1, line.INS2.649, 0)
+  INS2.11code2:
+    label: "Schedule 2, line 11b: code"
+    formula: >-
+      if(line.INS2.601 != 0 and line.IN.codes601 == 2, 601, 0) + if(line.INS2.608 != 0 and line.IN.codes608 == 2, 608, 0)
+      + if(line.INS2.621 != 0 and line.IN.codes621 == 2, 621, 0) + if(line.INS2.632 != 0 and line.IN.codes632 == 2, 632, 0)
+      + if(line.INS2.643 != 0 and line.IN.codes643 == 2, 643, 0) + if(line.INS2.647 != 0 and line.IN.codes647 == 2, 647, 0)
+      + if(line.INS2.648 != 0 and line.IN.codes648 == 2, 648, 0) + if(line.INS2.649 != 0 and line.IN.codes649 == 2, 649, 0)
+  INS2.11amount2:
+    label: "Schedule 2, line 11b: amount"
+    formula: >-
+      if(line.IN.codes601 == 2, line.INS2.601, 0) + if(line.INS2.608 != 0 and line.IN.codes608 == 2, line.INS2.608, 0)
+      + if(line.INS2.621 != 0 and line.IN.codes621 == 2, line.INS2.621, 0) + if(line.INS2.632 != 0 and line.IN.codes632 == 2, line.INS2.632, 0)
+      + if(line.INS2.643 != 0 and line.IN.codes643 == 2, line.INS2.643, 0) + if(line.INS2.647 != 0 and line.IN.codes647 == 2, line.INS2.647, 0)
+      + if(line.INS2.648 != 0 and line.IN.codes648 == 2, line.INS2.648, 0) + if(line.INS2.649 != 0 and line.IN.codes649 == 2, line.INS2.649, 0)
+  INS2.11code3:
+    label: "Schedule 2, line 11c: code"
+    formula: >-
+      if(line.INS2.601 != 0 and line.IN.codes601 == 3, 601, 0) + if(line.INS2.608 != 0 and line.IN.codes608 == 3, 608, 0)
+      + if(line.INS2.621 != 0 and line.IN.codes621 == 3, 621, 0) + if(line.INS2.632 != 0 and line.IN.codes632 == 3, 632, 0)
+      + if(line.INS2.643 != 0 and line.IN.codes643 == 3, 643, 0) + if(line.INS2.647 != 0 and line.IN.codes647 == 3, 647, 0)
+      + if(line.INS2.648 != 0 and line.IN.codes648 == 3, 648, 0) + if(line.INS2.649 != 0 and line.IN.codes649 == 3, 649, 0)
+  INS2.11amount3:
+    label: "Schedule 2, line 11c: amount"
+    formula: >-
+      if(line.IN.codes601 == 3, line.INS2.601, 0) + if(line.INS2.608 != 0 and line.IN.codes608 == 3, line.INS2.608, 0)
+      + if(line.INS2.621 != 0 and line.IN.codes621 == 3, line.INS2.621, 0) + if(line.INS2.632 != 0 and line.IN.codes632 == 3, line.INS2.632, 0)
+      + if(line.INS2.643 != 0 and line.IN.codes643 == 3, line.INS2.643, 0) + if(line.INS2.647 != 0 and line.IN.codes647 == 3, line.INS2.647, 0)
+      + if(line.INS2.648 != 0 and line.IN.codes648 == 3, line.INS2.648, 0) + if(line.INS2.649 != 0 and line.IN.codes649 == 3, line.INS2.649, 0)
+  IN.codesStatement:
+    label: Schedule 2 has more than three codes on line 11, so the rest go on a statement (1 for yes)
+    formula: "if(line.IN.return == 1 and line.IN.codes649 > 3, 1, 0)"
+    source: "Schedule 2, line 11: \"attach additional sheets if necessary\""
+  INS2.12:
+    label: "Schedule 2, line 12: total deductions"
+    formula: "line.INS2.1 + line.INS2.2 + line.INS2.4 + line.INS2.5 + line.INS2.7 + line.INS2.8 + line.INS2.11"
+  IN40.4:
+    label: Indiana deductions (Schedule 2, line 12)
+    formula: "line.INS2.12"
+  IN40.5:
+    label: Income after deductions
+    formula: "line.IN40.3 - line.IN40.4"
+
+  # Schedule 3 and Schedule IN-DEP: exemptions (SUG-9746 §4.2). A dependent is the federal return's (DEP.listed); the
+  # ages are the IRS's (an age is reached the day before the birthday: dependant.bornJanuary1).
+  IN.dependants:
+    label: Dependents claimed on this IT-40 (Schedule IN-DEP)
+    formula: "if(line.IN.return == 1, sum(dependants.DEP.listed), 0)"
+    source: "Schedule 3, line 2; [BK] pp. 24-25 and 27-29: your federal dependents"
+  DEP.inAge:
+    each: dependant
+    label: Age at the end of {year}, reached on the day before the birthday
+    formula: "dependant.age + dependant.bornJanuary1"
+  DEP.inGuardian:
+    each: dependant
+    label: A dependent you're the legal guardian of, for the additional exemption (1 for yes)
+    formula: >-
+      if(line.DEP.listed == 1 and dependant.answer.relationship != "child" and dependant.answer.relationship != "foster"
+      and dependant.answer.relationship != "parent" and line.DEP.inAge < param.inStudentAge,
+      if(line.DEP.inAge < param.inChildAge or dependant.answer.fullTimeStudent, if(dependant.answer.inLegalGuardian, 1, 0), 0), 0)
+    source: "Schedule IN-DEP, box E; [BK] p. 26; [IC] 6-3-1-3.5(a)(5)(B)"
+  DEP.inBoxE:
+    each: dependant
+    label: An additional exemption for this dependent child (Schedule IN-DEP, box E; 1 for yes)
+    formula: >-
+      if(line.DEP.listed == 0, 0,
+      if(dependant.answer.relationship == "child" or (dependant.answer.relationship == "foster" and dependant.answer.monthsWithYou == 12),
+      if(line.DEP.inAge < param.inChildAge, 1, if(line.DEP.inAge < param.inStudentAge, if(dependant.answer.fullTimeStudent, 1, 0), 0)),
+      line.DEP.inGuardian))
+    source: >-
+      Schedule 3, line 3; [BK] p. 26: a son, daughter, stepchild, foster child (who lived with you the entire year),
+      adopted child, or a child you're the legal guardian of, under 19 at the end of {year} or a full-time student under
+      24; [IC] 6-3-1-3.5(a)(5)(A) and (B)
+  # Box F, the first year: only through clause (A), a child, stepchild or foster child ([IC] (a)(5)(A) against (B)):
+  # automatic for a child born in the year, otherwise the person's answer.
+  DEP.inBoxF:
+    each: dependant
+    label: The first year anyone could claim this child's additional exemption (Schedule IN-DEP, box F; 1 for yes)
+    formula: >-
+      if(line.DEP.inBoxE == 1 and (dependant.answer.relationship == "child" or dependant.answer.relationship == "foster"),
+      if(dependant.age == 0, 1, if(dependant.answer.inFirstYearChild, 1, 0)), 0)
+    source: "Schedule 3, line 3; [BK] p. 26: $3,000 instead in the first year the exemption is allowed for the child; [IC] 6-3-1-3.5(a)(5)(A)"
+  DEP.inAdoptedExemption:
+    each: dependant
+    label: An adopted child's exemption (Schedule IN-DEP-A; 1 for yes)
+    formula: "if(line.DEP.inBoxE == 1 and dependant.answer.relationship == \"child\", if(dependant.answer.inAdopted, 1, 0), 0)"
+    source: "Schedule 3, line 6; [BK] pp. 26-27: an adopted child (adoption final by December 31, {year}) who also has box E; [IC] 6-3-1-3.5(a)(5)(D)"
+  INS3.1:
+    label: "Schedule 3, line 1: exemption for you (and your spouse)"
+    formula: "if(line.IN.return == 1, if(line.IN.joint == 1, param.inExemptionJoint, param.inExemption), 0)"
+    source: "Schedule 3, line 1: $2,000 married filing jointly, otherwise $1,000, even if you are claimed on someone else's return; [IC] 6-3-1-3.5(a)(3)"
+  INS3.2:
+    label: "Schedule 3, line 2: exemption for dependents"
+    formula: "param.inExemption * line.IN.dependants"
+  INS3.3:
+    label: "Schedule 3, line 3: additional exemption for dependent children"
+    formula: "if(line.IN.return == 1, param.inChildExemption * (sum(dependants.DEP.inBoxE) + sum(dependants.DEP.inBoxF)), 0)"
+  IN.you65:
+    label: You are 65 or older (Schedule 3, line 4; 1 for yes)
+    formula: "if(line.IN.return == 1 and person.ageDayBefore >= param.inSeniorAge, 1, 0)"
+    source: "Schedule 3, line 4: 65 or older by December 31, {year} (born before January 2, {year-64}), as the federal return counts it"
+  IN.youBlind:
+    label: You are blind (Schedule 3, line 4; 1 for yes)
+    formula: "if(line.IN.return == 1, if(answer.isBlind, 1, 0), 0)"
+  IN.spouse65:
+    label: Your spouse is 65 or older (Schedule 3, line 4; 1 for yes)
+    formula: "if(line.IN.return == 1 and line.IN.joint == 1 and spouse.person.ageDayBefore >= param.inSeniorAge, 1, 0)"
+  IN.spouseBlind:
+    label: Your spouse is blind (Schedule 3, line 4; 1 for yes)
+    formula: "if(line.IN.return == 1 and line.IN.joint == 1, if(spouse.answer.isBlind, 1, 0), 0)"
+  INS3.4:
+    label: "Schedule 3, line 4: exemptions for 65 or older and blind"
+    formula: "param.in65Exemption * (line.IN.you65 + line.IN.youBlind + line.IN.spouse65 + line.IN.spouseBlind)"
+    source: "Schedule 3, line 4; [BK] p. 25; [IC] 6-3-1-3.5(a)(4)(B)"
+  INS3.5:
+    label: "Schedule 3, line 5: additional exemption for 65 or older with federal AGI under $40,000"
+    formula: >-
+      if(line.IN.return == 1 and line.IN40.1 < if(line.IN.separate == 1, param.in65AdditionalLimitSeparate, param.in65AdditionalLimit),
+      param.in65Additional * (line.IN.you65 + line.IN.spouse65), 0)
+    source: "Schedule 3, line 5; [BK] p. 25; [IC] 6-3-1-3.5(a)(5)(C)"
+  INS3.6:
+    label: "Schedule 3, line 6: exemption for adopted children (Schedule IN-DEP-A)"
+    formula: "if(line.IN.return == 1, param.inAdoptedExemption * sum(dependants.DEP.inAdoptedExemption), 0)"
+  INS3.7:
+    label: "Schedule 3, line 7: total exemptions"
+    formula: "line.INS3.1 + line.INS3.2 + line.INS3.3 + line.INS3.4 + line.INS3.5 + line.INS3.6"
+  IN40.6:
+    label: Indiana exemptions (Schedule 3, line 7)
+    formula: "line.INS3.7"
+  IN40.7:
+    label: Indiana adjusted gross income
+    formula: "line.IN40.5 - line.IN40.6"
+    source: "IT-40, line 7: line 5 less line 6; it can be negative, and lines 8 and 9 are then blank"
+
+  # The state tax (line 8): the refusals (scope.yaml) stop it, and with it the printing.
+  IN40.8:
+    label: State adjusted gross income tax
+    formula: "if(line.IN.return == 1, if(line.IN40.7 > 0, round(line.IN40.7 * param.inRate, 0), 0) + line.IN.scope, 0)"
+    source: "IT-40, line 8: line 7 times 2.95% (.0295); \"if answer is less than zero, leave blank\""
+
+  # Schedule CT-40: the county tax at the rate of the county where you lived on January 1 (SUG-9746 §5.2). Spouses in two
+  # counties on a joint return are refused (R-IN6), so line 1A is always IT-40 line 7.
+  INCT.1A:
+    label: "Schedule CT-40, line 1A: Indiana adjusted gross income"
+    formula: "if(line.IN.return == 1, line.IN40.7, 0)"
+  INCT.2A:
+    label: "Schedule CT-40, line 2A: county tax rate"
+    formula: "if(line.IN.return == 1, step(param.inCountyRates, line.IN.countyCode), 0)"
+    source: "Schedule CT-40 (2026), line 2A and the county rate chart on page 2"
+  # The rate prints as its digits after the form's own "0." (SUG-9746 §9.1, F-IN6): as many as it has decimals.
+  INCT.rateDigits:
+    label: "Schedule CT-40, line 2A: the rate's number of decimals"
+    formula: >-
+      if(line.INCT.2A == 0, 0, if(line.INCT.2A == round(line.INCT.2A, 2), 2, if(line.INCT.2A == round(line.INCT.2A, 3), 3,
+      if(line.INCT.2A == round(line.INCT.2A, 4), 4, if(line.INCT.2A == round(line.INCT.2A, 5), 5, 6)))))
+  INCT.3A:
+    label: "Schedule CT-40, line 3A: county tax"
+    formula: "if(line.INCT.1A > 0, round(line.INCT.1A * line.INCT.2A, 0), 0)"
+    source: "Schedule CT-40, line 3A: line 1A times line 2A, \"leave blank if less than zero\""
+  INCT.4:
+    label: "Schedule CT-40, line 4: total county tax"
+    formula: "line.INCT.3A"
+  INCT.7:
+    label: "Schedule CT-40, line 7: county tax due"
+    formula: "line.INCT.4"
+  IN40.9:
+    label: County income tax (Schedule CT-40, line 7)
+    formula: "line.INCT.7"
+
+  # Schedule 4: other taxes.
+  INS4.1:
+    label: "Schedule 4, line 1: use tax"
+    formula: "if(line.IN.return == 1, round(answer.inUseTax, 0), 0)"
+    source: "Schedule 4, line 1; [BK] p. 29: 7% of purchases with no Indiana sales tax paid"
+  INS4.4:
+    label: "Schedule 4, line 4: total other taxes"
+    formula: "line.INS4.1"
+  IN40.10:
+    label: Other taxes (Schedule 4, line 4)
+    formula: "line.INS4.4"
+  IN40.11:
+    label: Total Indiana taxes
+    formula: "line.IN40.8 + line.IN40.9 + line.IN40.10"
+
+  # Schedule 5: credits, refundable.
+  INS5.1:
+    label: "Schedule 5, line 1: Indiana state tax withheld"
+    formula: "if(line.IN.return == 1, line.IN.ownStateWithheld + if(line.IN.joint == 1, spouse.line.IN.ownStateWithheld, 0), 0)"
+  INS5.2:
+    label: "Schedule 5, line 2: Indiana county tax withheld"
+    formula: "if(line.IN.return == 1, line.IN.ownCountyWithheld + if(line.IN.joint == 1, spouse.line.IN.ownCountyWithheld, 0), 0)"
+  INS5.4:
+    label: "Schedule 5, line 4: estimated tax paid for {year}"
+    formula: "if(line.IN.return == 1, round(line.IN.ownEstimated + if(line.IN.joint == 1, spouse.line.IN.ownEstimated, 0), 0), 0)"
+    source: "Schedule 5, line 4; [BK] p. 30: Form ES-40 and IT-9 payments"
+  # Line 5, the unified tax credit for the elderly ([BK] p. 30; Form SC-40): 65 or older, IT-40 line 1 under $10,000, not
+  # in prison 180 days or more; married and living together at any time in the year needs a joint return, so a married
+  # person not filing jointly (a married head of household too) takes it only after living apart all year (§10.5).
+  IN.elderlyAsked:
+    label: Someone on the IT-40 is 65 or older and line 1 is under $10,000, for the unified tax credit for the elderly (1 for yes)
+    formula: >-
+      if(line.IN.return == 1 and line.IN40.1 < param.inElderlyLimit and (person.ageDayBefore >= param.inSeniorAge
+      or (line.IN.joint == 1 and spouse.person.ageDayBefore >= param.inSeniorAge)), 1, 0)
+  IN.elderly:
+    label: People on the IT-40 the unified tax credit for the elderly counts
+    formula: >-
+      if(line.IN.elderlyAsked == 0, 0,
+      if(family.maritalStatus == "married" and line.IN.joint == 0, if(answer.livedApartAllYear, 1, 0), 1)
+      * (if(person.ageDayBefore >= param.inSeniorAge, if(answer.inPrison180, 0, 1), 0)
+      + if(line.IN.joint == 1, if(spouse.person.ageDayBefore >= param.inSeniorAge, if(spouse.answer.inPrison180, 0, 1), 0), 0)))
+    source: "[BK] p. 30: \"If married and living together at any time during the year, you must file a joint return\"; not in a penal institution 180 days or more"
+  INS5.5:
+    label: "Schedule 5, line 5: unified tax credit for the elderly"
+    formula: >-
+      if(line.IN.elderly == 0, 0, if(line.IN.joint == 1 and line.IN.elderly == 2, step(param.inElderlyTableA, line.IN40.1),
+      step(param.inElderlyTableB, line.IN40.1)))
+    source: "[BK] p. 30, Tables A and B"
+  # Line 6 and Schedule IN-EIC: 10% of the federal credit ([BK] p. 31).
+  INEIC.A1:
+    label: "Schedule IN-EIC, line A-1: federal earned income credit"
+    formula: "if(line.IN.return == 1, round(line.F1040.27a, 0), 0)"
+  INEIC.A2:
+    label: "Schedule IN-EIC, line A-2: earned income"
+    formula: "if(line.INEIC.A1 > 0, round(line.US.earnedIncome, 0), 0)"
+  INEIC.A3:
+    label: "Schedule IN-EIC, line A-3: Indiana earned income credit"
+    formula: "if(line.IN40.1 < param.inEicLimit, round(line.INEIC.A1 * param.inEicRate, 0), 0)"
+    source: "Schedule IN-EIC, line A-3: line A-1 times .10; [BK] p. 31: IT-40 line 1 less than $70,244"
+  INS5.6:
+    label: "Schedule 5, line 6: Indiana earned income credit (Schedule IN-EIC, line A-3)"
+    formula: "line.INEIC.A3"
+  # Line 7, the Lake County residential income tax credit ([BK] pp. 31-32): modified Indiana AGI is IT-40 line 7 plus
+  # Schedule 2 line 2, the same with the credit or the deduction.
+  IN.lakeModified:
+    label: Modified Indiana adjusted gross income for the Lake County credit
+    formula: "line.IN40.7 + line.INS2.2"
+  INS5.7:
+    label: "Schedule 5, line 7: Lake County residential income tax credit"
+    formula: >-
+      if(line.IN.lakeCredit == 0, 0,
+      if(line.IN.lakeModified < if(line.IN.separate == 1, param.inLakeLimitSeparate, param.inLakeLimit),
+      min(line.IN.propertyTax, if(line.IN.separate == 1, param.inLakeMaxSeparate, param.inLakeMax)),
+      if(line.IN.lakeModified < if(line.IN.separate == 1, param.inLakeTopSeparate, param.inLakeTop),
+      min(round(param.inLakeRate * (if(line.IN.separate == 1, param.inLakeTopSeparate, param.inLakeTop) - line.IN.lakeModified), 0), line.IN.propertyTax), 0)))
+    source: "[BK] pp. 31-32, Worksheets A to D"
+  INS5.13:
+    label: "Schedule 5, line 13: total credits"
+    formula: "line.INS5.1 + line.INS5.2 + line.INS5.4 + line.INS5.5 + line.INS5.6 + line.INS5.7"
+  IN40.12:
+    label: Indiana credits (Schedule 5, line 13)
+    formula: "line.INS5.13"
+
+  # Schedule 6: offset credits, each limited by its own schedule, then lines 4 to 7 together to IT-40 line 8, the last
+  # ones reduced first: line 4, then line 6's codes 837, 872 and 861 ([BK] p. 47; SUG-9746 §6).
+  IN.collegeGifts:
+    label: "Schedule CC-40: gifts to Indiana colleges and universities"
+    formula: "if(line.IN.return == 1, round(line.IN.ownCollegeGifts + if(line.IN.joint == 1, spouse.line.IN.ownCollegeGifts, 0), 0), 0)"
+  IN.collegeHalf:
+    label: "Schedule CC-40: 50% of the gifts"
+    formula: "round(line.IN.collegeGifts * param.inCollegeRate, 0)"
+  IN.collegeLimit:
+    label: "Schedule CC-40: the credit's most"
+    formula: "if(line.IN.return == 1, if(line.IN.joint == 1, param.inCollegeMaxJoint, param.inCollegeMax), 0)"
+  INS6.4:
+    label: "Schedule 6, line 4: college credit (Schedule CC-40)"
+    formula: "if(line.IN.return == 1, min(line.IN.collegeHalf, line.IN.collegeLimit, line.IN40.8), 0)"
+    source: "Schedule CC-40 (2026), Part 2; [BK] p. 37: at most line 8"
+  IN.529Contributions:
+    label: "Schedule IN-529: Indiana529 contributions"
+    formula: "if(line.IN.return == 1, round(line.IN.own529 + if(line.IN.joint == 1, spouse.line.IN.own529, 0), 0), 0)"
+  IN.529Credit20:
+    label: "Schedule IN-529: 20% of the contributions"
+    formula: "round(line.IN.529Contributions * param.in529Rate, 0)"
+  IN.529Limit:
+    label: "Schedule IN-529: the credit's most"
+    formula: "if(line.IN.return == 1, if(line.IN.separate == 1, param.in529MaxSeparate, param.in529Max), 0)"
+  INS6.837:
+    label: "Schedule 6, line 6, code 837: Indiana529 education savings plan credit (Schedule IN-529)"
+    formula: "if(line.IN.return == 1, min(line.IN.529Credit20, line.IN.529Limit, line.IN40.8 - line.INS6.4), 0)"
+    source: "Schedule IN-529 (2026), lines 10 to 14; [BK] p. 43; [BK] p. 47: lines 4 to 7 at most line 8"
+  IN.ableContributions:
+    label: "Schedule IN-ABLE: InvestABLE Indiana contributions"
+    formula: "if(line.IN.return == 1, round(line.IN.ownAble + if(line.IN.joint == 1, spouse.line.IN.ownAble, 0), 0), 0)"
+  IN.ableCredit20:
+    label: "Schedule IN-ABLE: 20% of the contributions"
+    formula: "round(line.IN.ableContributions * param.inAbleRate, 0)"
+  IN.ableLimit:
+    label: "Schedule IN-ABLE: the credit's most"
+    formula: "if(line.IN.return == 1, param.inAbleMax, 0)"
+  INS6.872:
+    label: "Schedule 6, line 6, code 872: ABLE 529A savings plan credit (Schedule IN-ABLE)"
+    formula: "if(line.IN.return == 1, min(line.IN.ableCredit20, line.IN.ableLimit, line.IN40.8 - line.INS6.4 - line.INS6.837), 0)"
+    source: "Schedule IN-ABLE (2026), lines 10 to 14; [BK] p. 39; [BK] p. 47"
+  INS6.861:
+    label: "Schedule 6, line 6, code 861: public school educator expense credit"
+    formula: >-
+      if(line.IN.return == 1, min(line.IN.ownEducator + if(line.IN.joint == 1, spouse.line.IN.ownEducator, 0),
+      line.IN40.8 - line.INS6.4 - line.INS6.837 - line.INS6.872), 0)
+    source: "[BK] p. 45, code 861; [BK] p. 47"
+  INS6.6:
+    label: "Schedule 6, line 6: other offset credits"
+    formula: "line.INS6.837 + line.INS6.872 + line.INS6.861"
+  INS6.6code1:
+    label: "Schedule 6, line 6, entry 1: code"
+    formula: >-
+      if(line.INS6.837 != 0 and 1 == 1, 837, 0)
+      + if(line.INS6.872 != 0 and if(line.INS6.837 != 0, 2, 1) == 1, 872, 0)
+      + if(line.INS6.861 != 0 and if(line.INS6.837 != 0, 1, 0) + if(line.INS6.872 != 0, 1, 0) + 1 == 1, 861, 0)
+  INS6.6amount1:
+    label: "Schedule 6, line 6, entry 1: amount"
+    formula: >-
+      if(line.INS6.837 != 0 and 1 == 1, line.INS6.837, 0)
+      + if(line.INS6.872 != 0 and if(line.INS6.837 != 0, 2, 1) == 1, line.INS6.872, 0)
+      + if(line.INS6.861 != 0 and if(line.INS6.837 != 0, 1, 0) + if(line.INS6.872 != 0, 1, 0) + 1 == 1, line.INS6.861, 0)
+  INS6.6code2:
+    label: "Schedule 6, line 6, entry 2: code"
+    formula: >-
+      if(line.INS6.837 != 0 and 2 == 1, 837, 0)
+      + if(line.INS6.872 != 0 and if(line.INS6.837 != 0, 2, 1) == 2, 872, 0)
+      + if(line.INS6.861 != 0 and if(line.INS6.837 != 0, 1, 0) + if(line.INS6.872 != 0, 1, 0) + 1 == 2, 861, 0)
+  INS6.6amount2:
+    label: "Schedule 6, line 6, entry 2: amount"
+    formula: >-
+      if(line.INS6.837 != 0 and 2 == 1, line.INS6.837, 0)
+      + if(line.INS6.872 != 0 and if(line.INS6.837 != 0, 2, 1) == 2, line.INS6.872, 0)
+      + if(line.INS6.861 != 0 and if(line.INS6.837 != 0, 1, 0) + if(line.INS6.872 != 0, 1, 0) + 1 == 2, line.INS6.861, 0)
+  INS6.6code3:
+    label: "Schedule 6, line 6, entry 3: code"
+    formula: >-
+      if(line.INS6.837 != 0 and 3 == 1, 837, 0)
+      + if(line.INS6.872 != 0 and if(line.INS6.837 != 0, 2, 1) == 3, 872, 0)
+      + if(line.INS6.861 != 0 and if(line.INS6.837 != 0, 1, 0) + if(line.INS6.872 != 0, 1, 0) + 1 == 3, 861, 0)
+  INS6.6amount3:
+    label: "Schedule 6, line 6, entry 3: amount"
+    formula: >-
+      if(line.INS6.837 != 0 and 3 == 1, line.INS6.837, 0)
+      + if(line.INS6.872 != 0 and if(line.INS6.837 != 0, 2, 1) == 3, line.INS6.872, 0)
+      + if(line.INS6.861 != 0 and if(line.INS6.837 != 0, 1, 0) + if(line.INS6.872 != 0, 1, 0) + 1 == 3, line.INS6.861, 0)
+  INS6.8:
+    label: "Schedule 6, line 8: total offset credits"
+    formula: "line.INS6.4 + line.INS6.6"
+  IN40.13:
+    label: Offset credits (Schedule 6, line 8)
+    formula: "line.INS6.8"
+
+  # The balance.
+  IN40.14:
+    label: Total credits
+    formula: "line.IN40.12 + line.IN40.13"
+  IN40.15:
+    label: Total taxes (line 11)
+    formula: "line.IN40.11"
+  IN40.16:
+    label: Overpayment
+    formula: "max(0, line.IN40.14 - line.IN40.15)"
+  IN40.18:
+    label: Overpayment after donations
+    formula: "line.IN40.16"
+  IN40.21:
+    label: Refund
+    formula: "line.IN40.18"
+  IN40.23:
+    label: Tax due
+    formula: "max(0, line.IN40.15 - line.IN40.14)"
+  IN40.26:
+    label: Amount you owe
+    formula: "line.IN40.23"
+
+  # What Finish and the worksheet say on some returns only (state.yaml notes).
+  IN.penaltyNote:
+    label: The IT-40 owes $1,000 or more, so the worksheet names Schedule IT-2210 and next year's estimated tax (1 for yes)
+    formula: "if(line.IN40.23 >= 1000, 1, 0)"
+    source: "[BK] pp. 8-10: DOR computes the underpayment penalty; estimated tax is due when you expect to owe more than $1,000"
+  # Where someone on the IT-40 worked on January 1 is printed only (IT-40, County where you worked); in one of the six
+  # states named there (94 to 99), Schedule 7 line 2 asks for the wages earned in them, by hand ([BK], Schedule 7, Line 2: Out-Of-State Income Information).
+  IN.neighbourWages:
+    label: Someone on the IT-40 worked in Illinois, Kentucky, Michigan, Ohio, Pennsylvania or Wisconsin on January 1, {year} (1 for yes)
+    formula: "if(line.IN.return == 1 and max(line.IN.workCountyCode, line.IN.spouseWorkCountyCode) >= 94, 1, 0)"
+  IN.elderlyNote:
+    label: The IT-40 claims the unified tax credit for the elderly, so the worksheet says not to file Form SC-40 too (1 for yes)
+    formula: "if(line.INS5.5 > 0, 1, 0)"

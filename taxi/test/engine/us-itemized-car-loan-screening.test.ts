@@ -80,9 +80,10 @@ describe("the Schedule A items the US return doesn't take (sa6251-G7)", () => {
       "General sales taxes instead of state and local income taxes (Schedule A, line 5a); points on a home loan not shown on a Form 1098 (line 8c); investment interest (line 9, Form 4952); gifts to charity carried over from an earlier year (line 14); a casualty or theft loss in a federally or state-declared disaster (line 16, Form 4684); and other itemized deductions (line 17), such as gambling losses, or a net qualified disaster loss (line 17b), which is added to the standard deduction there if you don't itemize (line 17c). If you have one of them, answer Yes: Taxi can't prepare your return with it yet, and the return says so.",
     );
     expect(help("itemizedNotTaken", rules2025)).toContain("carried over from an earlier year (line 13); a casualty or theft loss in a federally declared disaster (line 15, Form 4684); and other itemized deductions (line 16)");
-    // Itemizing's own help names the card, and sends someone with a disaster loss there even if they don't itemize.
-    expect(help("hasItemized")).toMatch(/Taxi doesn't take Schedule A's other items, such as investment interest or a loss in a federally or state-declared disaster: the card asks about them\. Answer Yes for a net qualified disaster loss too, even if you take the standard deduction\.$/);
-    expect(help("hasItemized", rules2025)).toMatch(/such as investment interest or a loss in a federally declared disaster: the card asks about them\. Answer Yes for a net qualified disaster loss too/);
+    // Itemizing's own help names every item the card asks about, and sends someone with a disaster loss there even if
+    // they don't itemize.
+    expect(help("hasItemized")).toMatch(/Taxi doesn't take Schedule A's other items: general sales taxes instead of income taxes, points not on a Form 1098, investment interest, gifts to charity carried over from an earlier year, a casualty or theft loss in a federally or state-declared disaster, and other itemized deductions, such as gambling losses\. The card asks about them\. Answer Yes for a net qualified disaster loss too, even if you take the standard deduction\.$/);
+    expect(help("hasItemized", rules2025)).toMatch(/Taxi doesn't take Schedule A's other items: general sales taxes instead of income taxes, points not on a Form 1098, investment interest, gifts to charity carried over from an earlier year, a casualty or theft loss in a federally declared disaster, and other itemized deductions, such as gambling losses\. The card asks about them\. Answer Yes for a net qualified disaster loss too/);
     // Asked of someone with the card open, and not of someone without it, nor of a joint return's spouse who said No to it.
     expect(asked(golden("itemized-not-taken-no"))).toContain("itemizedNotTaken");
     expect(asked(golden("car-loan-single"))).not.toContain("itemizedNotTaken");
@@ -193,6 +194,21 @@ describe("car loan interest (s1a23-G10)", () => {
     const single2025 = withAnswers(golden("car-loan-single", 2025), { carLoanInterest: "6000" });
     expect(asked(single2025, "p1", rules2025)).toContain("carLoanSecondCar");
     expect(unhandled(withAnswers(single2025, { carLoanSecondCar: "yes" }), "p1", rules2025)).toEqual([CAR]);
+  });
+
+  it("asks the spouse on a joint return exactly where the return reads their answer, though their side works out another modified AGI", () => {
+    // Dependent care benefits are excluded on the joint return's side, the person preparing's, whose dependants they
+    // follow; the spouse's side counts box 10 as wages. At the return's $245,000 of modified AGI ($250,000 from the
+    // spouse's side), the phase-out of $9,000 leaves some of the spouse's $6,000: their card asks, and a Yes refuses.
+    for (const [year, rules] of [[2026, rules2026], [2025, rules2025]] as const) {
+      const question = rules.questions.get("carLoanSecondCar")!;
+      const care = withAnswers(withBoxes(golden("care-benefits-and-credit", year), { 1: "215000", 5: "220000" }), { hasCarLoan: true, carLoanInterest: "6000", carLoanQualifies: "yes" }, "p2");
+      expect([value(care, "S1A.29", "p1", rules), value(care, "S1A.29", "p2", rules)], `${year}`).toEqual(["9000", "10000"]);
+      expect(partApplies(rules, question, () => "", (line) => value(care, line, "p2", rules) !== "0"), `${year}`).toBe(true);
+      expect(asked(care, "p2", rules), `${year}`).toContain("carLoanSecondCar");
+      expect(unhandled(withAnswers(care, { carLoanSecondCar: "yes" }, "p2"), "p1", rules), `${year}`).toEqual([CAR_SPOUSE]);
+      expect(unhandled(withAnswers(care, { carLoanSecondCar: "no" }, "p2"), "p1", rules), `${year}`).toEqual([]);
+    }
   });
 
   it("changes nothing with a Yes where it isn't asked", () => {

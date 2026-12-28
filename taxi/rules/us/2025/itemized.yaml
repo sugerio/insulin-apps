@@ -93,8 +93,10 @@ questions:
       Mortgage interest on your home, state and local taxes (income or property), gifts to charity and medical expenses
       (Schedule A). The app takes them instead of the standard deduction when they are larger. The state and local income
       tax withheld on the forms you enter (W-2, 1099-INT, 1099-DIV, 1099-NEC and 1099-R) is counted for you. Taxi doesn't
-      take Schedule A's other items, such as investment interest or a loss in a federally declared disaster: the card asks
-      about them. Answer Yes for a net qualified disaster loss too, even if you take the standard deduction.
+      take Schedule A's other items: general sales taxes instead of income taxes, points not on a Form 1098, investment
+      interest, gifts to charity carried over from an earlier year, a casualty or theft loss in a federally declared
+      disaster, and other itemized deductions, such as gambling losses. The card asks about them. Answer Yes for a net
+      qualified disaster loss too, even if you take the standard deduction.
     default: false
   itemMedical:
     type: money

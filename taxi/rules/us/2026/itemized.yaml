@@ -131,9 +131,10 @@ questions:
       (Schedule A). The app takes them instead of the standard deduction when they are larger. If they aren't, gifts to
       charity by cash, check or card still give a deduction of up to $1,000 ($2,000 filing jointly) on line 12f. The state
       and local income tax withheld on the forms you enter (W-2, 1099-INT, 1099-DIV, 1099-NEC and 1099-R) is counted for you.
-      Taxi doesn't take Schedule A's other items, such as investment interest or a loss in a federally or state-declared
-      disaster: the card asks about them. Answer Yes for a net qualified disaster loss too, even if you take the standard
-      deduction.
+      Taxi doesn't take Schedule A's other items: general sales taxes instead of income taxes, points not on a Form 1098,
+      investment interest, gifts to charity carried over from an earlier year, a casualty or theft loss in a federally or
+      state-declared disaster, and other itemized deductions, such as gambling losses. The card asks about them. Answer Yes
+      for a net qualified disaster loss too, even if you take the standard deduction.
     default: false
   # 2025's, asked only when the return has mortgage interest or insurance premiums (Schedule A line 10 isn't 0), the only
   # case lines 8a and 8d read it: from 2026 everyone with gifts to charity adds Itemized deductions, so a donor without

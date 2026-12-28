@@ -295,25 +295,23 @@ lines:
     formula: 'if(answer.hasCarLoan, if(answer.carLoanInterest == 0, 0, if(answer.carLoanQualifies == "yes", answer.carLoanInterest, 0)), 0)'
   # Whether another car's interest could raise the deduction, which asks about a second car (carLoanSecondCar): only
   # with interest of the person's own, while the return's is under the $10,000 most (S1A.24) and the phase-out (S1A.29)
-  # leaves some of it. On a joint return the spouse's side works it out the same way, as each reads the return's
-  # interest and modified AGI.
+  # leaves some of it. On a joint return the spouse's side reads the phase-out from the person preparing's, the return's:
+  # its own modified AGI can differ (dependent care benefits are excluded on the side whose dependants they follow).
   US.carLoanMoreCars:
     label: Whether another car's loan interest could raise this person's car loan deduction (1 for yes)
     formula: >-
       if(line.US.ownCarLoan == 0, 0, if(line.US.ownCarLoan + if(line.US.joint == 1, spouse.line.US.ownCarLoan, 0) >= param.carLoanMax
-      or line.S1A.29 >= param.carLoanMax, 0, 1))
+      or if(line.US.joint == 1 and person.role == "spouse", spouse.line.S1A.29, line.S1A.29) >= param.carLoanMax, 0, 1))
     source: "Schedule 1-A, lines 23 to 30: the interest of every car together, at most $10,000, less the phase-out of lines 25 to 29"
   # A second car of the person's, or of the spouse's on a joint return, is refused (carLoanSecondCar), read only where it
-  # is asked: the spouse's condition is worked out here, from this side, as US.carLoanMoreCars works it out from theirs.
+  # is asked: each person's own US.carLoanMoreCars, the line their card asks it by.
   S1A.23:
     label: Qualified passenger vehicle loan interest
     formula: >-
       if(line.US.carLoanMoreCars == 0, 0, if(answer.carLoanSecondCar == "yes",
       unsupported("Interest on loans for more than one car that qualifies: Schedule 1-A, Part IV, takes each car's interest on its own row, with its VIN, which this app doesn't work out yet"), 0))
-      + if(line.US.joint == 1, if(spouse.line.US.ownCarLoan == 0, 0,
-      if(line.US.ownCarLoan + spouse.line.US.ownCarLoan >= param.carLoanMax or line.S1A.29 >= param.carLoanMax, 0,
-      if(spouse.answer.carLoanSecondCar == "yes",
-      unsupported("Your spouse's interest on loans for more than one car that qualifies: Schedule 1-A, Part IV, takes each car's interest on its own row, with its VIN, which this app doesn't work out yet"), 0))), 0)
+      + if(line.US.joint == 1, if(spouse.line.US.carLoanMoreCars == 0, 0, if(spouse.answer.carLoanSecondCar == "yes",
+      unsupported("Your spouse's interest on loans for more than one car that qualifies: Schedule 1-A, Part IV, takes each car's interest on its own row, with its VIN, which this app doesn't work out yet"), 0)), 0)
       + line.US.ownCarLoan + if(line.US.joint == 1, spouse.line.US.ownCarLoan, 0)
     source: >-
       Schedule 1-A, lines 22 and 23, column (iii): none deducted on Schedule C, E or F. Instructions, Schedule 1-A, line

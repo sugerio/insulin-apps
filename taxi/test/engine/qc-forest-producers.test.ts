@@ -26,7 +26,7 @@ const HELP = (year: Year) =>
     `- A property tax refund for forest producers that you are claiming for ${year} (line 462, point 05; Schedule E, Part C). It is open to you if, in ${year}, you held a valid forest producer's certificate in your name and were actively developing your woodlots, paid municipal or school taxes on assessment units whose forest area is registered on it, and have a forest engineer's report of your eligible development expenses for ${year}, or unused expenses from earlier years. It is 85% of the lesser of those expenses and the taxes on the land's share of those units. If you aren't claiming it, this point doesn't apply.`,
     `Answer No if none applies. On their own, these don't make it Yes: a woodlot with no forest producer's certificate; a certificate with no such income in ${year} and no refund claimed for ${year}; firewood sold only to individuals; a sawmill that saws logs it buys or its customers' logs; a woodlot outside Quebec. None of these overrides a Yes above.`,
   ].join("\n");
-const FARMING = "For 2026 and 2027, Quebec deducts net income from a farming or fishing business";
+const FARMING = "For 2026 and 2027, Québec announced that net income from farming, fishing, forestry and logging, sawmills (other than shingle and shake mills) and pulp mills";
 const CRYPTO = "Selling, trading, spending or giving away crypto-assets may result in a disposition";
 const RL1_MISSING = "More employers gave you a T4 with employment income (box 14) than gave you an RL-1 with box A.";
 

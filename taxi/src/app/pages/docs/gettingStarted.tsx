@@ -164,7 +164,11 @@ export const gettingStarted: DocTopic = {
               of the year, or outside Canada. No answer is assumed, so the return isn't worked out until you answer (saving Income without adding
               it answers no), and a yes isn't handled yet. For a resident of British Columbia or Quebec whose return has self-employment or a
               sale of real estate, Income asks the same way whether British Columbia's or Quebec's logging tax is payable by you for the year, or
-              an earlier year's Quebec logging tax is still to be deducted. For a Quebec resident whose T4s show
+              an earlier year's Quebec logging tax is still to be deducted. On a 2026 Quebec return, the self-employment card of a business, a
+              profession or commission sales also asks whether any of the business's income is from farming, fishing, forestry or logging, or a
+              sawmill or pulp mill (it shows until you choose the kind of income, and goes if you choose farming or fishing). It stays
+              unanswered until you choose No or Yes, so the Quebec return waits for it, and a yes isn't handled yet. For a Quebec resident whose
+              T4s show
               more employment income than their RL-1s, Income also asks for the benefits Quebec doesn't tax, such as a monthly public transit
               pass your employer provided for getting to work: it is in T4 box 14 but not in RL-1 box A. Enter the whole difference, to the
               cent, if all of it is such benefits; Finish points back to this question when the slips still don't match.

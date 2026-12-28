@@ -222,9 +222,6 @@ describe("the year in the US rule texts", () => {
         "SCOPE.w2Form",
         // a disability pension's code 3, in the 2026 Form 1099-R's box 7a (SUG-8970 §5, SUG-8975)
         "SCOPE.disabilityPension",
-        // line 12f's gifts, which line 18 subtracts, taken out of the categories' income in Form 1116's test of a loss
-        // from U.S. sources (SUG-8971)
-        "F1116.usLoss",
       ].sort(),
     );
     const relabelled = written.filter((id) => compiled2026.lines[id]!.label !== compiled2025.lines[id]!.label);

@@ -84,12 +84,12 @@ questions:
     module: credits
     ask: You have an overall foreign loss, separate limitation loss or overall domestic loss account from an earlier year
     help: >-
-      An earlier year's foreign tax credit (Form 1116) leaves such an account when a loss of one source reduced the other's
-      income: a foreign loss that reduced your U.S. income (an overall foreign loss), a loss in one category, such as
-      general (wages), that reduced another, such as passive (interest and dividends) (a separate limitation loss), or a
-      U.S. loss that reduced your foreign income (an overall domestic loss). Until its balance is used up, part of each
-      later year's income is treated as from the other source on Form 1116, line 16. Answer No if no earlier Form 1116 of
-      yours had such a loss, or its account is used up.
+      An earlier year leaves such an account when a loss of one source reduced the other's income: a foreign loss that
+      reduced your U.S. income, even in a year you didn't claim the foreign tax credit (an overall foreign loss), a loss in
+      one category, such as general (wages), that reduced another, such as passive (interest and dividends) (a separate
+      limitation loss), or a U.S. loss that reduced your foreign income (an overall domestic loss). Until its balance is
+      used up, part of each later year's income is treated as from the other source on Form 1116, line 16. Answer No if
+      none of your earlier returns had such a loss, or its account is used up.
     default: false
 
 lines:
@@ -295,19 +295,29 @@ lines:
   # categories' income is no more than 0, as there is then nothing to allocate it to. Such a loss here is a capital loss
   # (a carryover, or the sales of a spouse living in the United States), the qualified business income deduction
   # (line 13a, on REIT dividends or the business of a spouse living in the United States) beyond the U.S. income it is
-  # on, or interest allocated to U.S. income (lines 4a and 4b) beyond that income. Without one, line 18 is at least the
-  # foreign income, equal when all the income is foreign. Rounding each category's share of the deductions (line 3f, to
-  # four places) can move their total by up to 0.0001 of line 3c either way, so it can also make up a loss of up to that
-  # where the U.S. income is a few dollars: SCOPE.ftc refuses only a loss over that, with 3 cents more for rounding each
-  # share to the cent, and a smaller one isn't seen.
-  # 2026 takes the gifts on line 12f, which line 18 subtracts, out of the categories' income too (2026's ftc.yaml).
+  # on, interest allocated to U.S. income (lines 4a and 4b) beyond that income, or, from 2026, the cash gifts deducted
+  # without itemizing (Form 1040 line 12f) beyond what is left of the U.S. income: line 18 subtracts them and lines 3a and
+  # 3b don't take them, as a charitable deduction is apportioned by U.S.-source gross income alone. Without one, line 18
+  # is at least the foreign income, equal when all the income is foreign.
+  # The categories' line 7 add up to their gross income (line 3d) less the wages excluded on Form 2555 and their share of
+  # the deductions (line 3g), with or without the high-tax kickout, which moves passive income and its deductions to the
+  # general category together. Their share is taken here unrounded: rounding each category's line 3f to four places can
+  # move line 3g by up to 0.0001 of line 3c and make up a loss where the U.S. income is a few dollars, while a real loss
+  # of that size is still one. Rounding the share once to the cent, this line is more than 0 exactly when the real loss
+  # is at least half a cent (SCOPE.ftc).
   F1116.usLoss:
     label: Net loss from U.S. sources that line 16 allocates against the categories' foreign income
-    formula: "if(line.US.form1116 == 1, max(0, line.F1116P.7 + line.F1116G.7 - line.F1116.18), 0)"
+    formula: >-
+      if(line.US.form1116 == 1, max(0, line.F1116P.3d + line.F1116G.3d - line.US.excludedForeign
+      - round(line.F1116.3c * if(line.F1116.3e > 0, min(1, (line.F1116P.3d + line.F1116G.3d) / line.F1116.3e), 0), 2)
+      - line.F1116.18), 0)
     source: >-
       i1116, line 16, 3. Allocation of U.S. losses: "If you have a net loss from U.S. sources, proportionately allocate
       that loss among the separate categories of your foreign income. Reduce the income on line 15 ... by including (in
-      parentheses) on line 16 the allocable portion of any U.S. loss"; the loss is the categories' line 15 less line 18
+      parentheses) on line 16 the allocable portion of any U.S. loss"; Pub. 514, U.S. losses: "the excess of (1) your
+      foreign source taxable income in all of your separate categories in the aggregate ... over (2) the amount computed
+      for purposes of line 18 of Form 1116"; 26 CFR 1.861-8(e)(12)(i): the charitable deduction is apportioned "on the
+      basis of the relative amounts of gross income from sources in the United States"
   F1116.unused:
     label: Foreign tax not credited this year (it carries back one year and forward ten)
     formula: "max(0, line.F1116P.14 - line.F1116P.24) + max(0, line.F1116G.14 - line.F1116G.24)"
@@ -327,7 +337,7 @@ lines:
       unsupported("Living outside the United States, the sales on your 1099-B can be foreign income on Form 1116: a gain is when you sold while your tax home was outside the United States and paid foreign tax of at least 10% of it, and a loss can be too. Canada's tax on gains can't be entered in this app, so it doesn't work out these sales yet"), 0)
       + if(line.US.joint == 1, if(spouse.line.US.ownAbroadSales == 1,
       unsupported("Living outside the United States, the sales on your spouse's 1099-B can be foreign income on Form 1116: a gain is when your spouse sold while their tax home was outside the United States and paid foreign tax of at least 10% of it, and a loss can be too. Canada's tax on gains can't be entered in this app, so it doesn't work out these sales yet"), 0), 0)
-      + if(line.F1116.usLoss > round(line.F1116.3c * 0.0001, 2) + 0.03,
+      + if(line.F1116.usLoss > 0,
       unsupported("This return has a net loss from U.S. sources: Form 1116, line 16, allocates it among the categories of foreign income in proportion to their income, and later years treat part of the U.S. income as foreign, which this app doesn't work out"), 0)
       + if(line.US.form1116 == 1, if(answer.foreignLossAccount,
       unsupported("You have an overall foreign loss, separate limitation loss or overall domestic loss account from an earlier year: part of this year's income is treated as from the other source on Form 1116, line 16, which this app doesn't work out"), 0)

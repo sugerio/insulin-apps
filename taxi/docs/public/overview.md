@@ -464,7 +464,8 @@ with dependent care benefits (asked on Credits), a Canadian employer's wages for
 (asked where Form 1116 or Form 2555 takes the Canadian wages), sales on a 1099-B of someone living outside the United
 States, an overall foreign loss, separate limitation loss or overall domestic loss account from an earlier year (asked
 on Credits of each adult of a return with Form 1116) and a net loss from U.S. sources with Form 1116 (both on its line
-16), the additional foreign tax credit the treaty gives a U.S. citizen living in Canada for Canada's tax on U.S. interest
+16; from 2026, cash gifts deducted on Form 1040 line 12f make one when they are larger than what is left of the U.S.
+income), the additional foreign tax credit the treaty gives a U.S. citizen living in Canada for Canada's tax on U.S. interest
 and dividends (Pub. 514's worksheet), a business loss, a
 household employee (Schedule H), other income (unemployment,
 rent, alimony and the like: asked on Income), sales that need Form 8949 (among them a 1099-B with box 2's Ordinary,

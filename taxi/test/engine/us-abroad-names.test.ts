@@ -10,7 +10,8 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 // (foreign-G4) and the statement revoking the foreign earned income exclusion (foreign-G12), named on Finish; and the
 // help on Canada's tax on U.S. income, a foreign corporation's dividends on a 1099-DIV (foreign-G8, foreign-G6) and Form
 // 2555's tests (foreign-G11). The golden cases (us-2026: abroad-ftc-loss-account-refused.json,
-// joint-spouse-ftc-loss-account-refused.json, abroad-ftc-us-loss-refused.json) give each refusal's words and the lines.
+// joint-spouse-ftc-loss-account-refused.json, abroad-ftc-us-loss-refused.json, abroad-ftc-gifts-12f-*.json) give each
+// refusal's words and the lines.
 // This checks the owner's conditions on each new question (SUG-4212): it is asked only where its answer changes the
 // return, and an answer to it where it isn't asked changes no line, message, form to add or note. They are 2025's rules,
 // which 2026 extends: the tests are on 2026, with 2025 sharing them.
@@ -136,39 +137,53 @@ describe("a net loss from U.S. sources on Form 1116 (foreign-G7, item 3)", () =>
       nomineeAmounts: false,
     });
 
-  it("takes 2026's cash gifts on line 12f, which line 18 subtracts, out of the categories' income too", () => {
-    // All the income foreign: line 18 is the categories' income less the gifts, single and joint (at the $2,000 cap).
+  it("counts 2026's cash gifts on line 12f, a deduction from U.S. income only, in a loss from U.S. sources", () => {
+    // Line 12f is a charitable deduction, apportioned by U.S.-source gross income alone (26 CFR 1.861-8(e)(12)(i)): lines
+    // 3a and 3b don't take it and line 18 subtracts it, so gifts beyond what is left of the U.S. income are a loss (tax
+    // check SUG-11558, F1). All the income foreign: the whole $500 (abroad-ftc-gifts-12f-all-foreign-refused.json).
     const single500 = gifts(single(), "500");
-    expect([value(single500, "F1040.12f"), value(single500, "F1116.18"), value(single500, "F1116.usLoss"), unhandled(single500)]).toEqual(["500", "43400", "0", []]);
+    expect([value(single500, "F1040.12f"), value(single500, "F1116.18"), value(single500, "F1116.usLoss"), unhandled(single500)]).toEqual(["500", "43400", "500", [expect.stringMatching(US_LOSS)]]);
+    // $1,000 of U.S. interest takes them: 1,000 less 18,100 × 1,000 / 63,000 is more than $500.
+    const absorbed = gifts(usInterest(single(), "1000"), "500");
+    expect([value(absorbed, "F1116.usLoss"), unhandled(absorbed)]).toEqual(["0", []]);
+    // A joint return's U.S. income, 30,000, takes the $2,000 cap.
     const joint3000 = gifts(joint(), "3000");
     expect([value(joint3000, "F1040.12f"), value(joint3000, "F1116.usLoss"), unhandled(joint3000, "p1"), unhandled(joint3000, "p2")]).toEqual(["2000", "0", [], []]);
-    // $1,000 of U.S. interest beside $60,000 of Canadian wages, and $1,000 of gifts: the U.S. income after its share of
-    // the deductions and of the gifts is still more than 0.
+    // $1,000 of U.S. interest beside $60,000 of Canadian wages, and $1,000 of gifts: the interest less its share of the
+    // standard deduction, 16,100 × 1,000 / 61,000, is less than the gifts by that share.
     const mixed = gifts(usInterest(withAnswers(single(), { hasIraContribution: false, canadianInterest: "0", canadianInvestmentTax: "0" }), "1000"), "1000");
-    expect([value(mixed, "F1116.usLoss"), unhandled(mixed)]).toEqual(["0", []]);
-    // The share is of gross income (line 3d), so it holds where Form 2555 excludes wages (abroad-feie-hoh.json), and
-    // where the interest is high-taxed and moves to the general category.
+    expect([value(mixed, "F1116.usLoss"), unhandled(mixed)]).toEqual(["263.93", [expect.stringMatching(US_LOSS)]]);
+    // The same where Form 2555 excludes wages (abroad-feie-hoh.json), and where the interest is high-taxed and moves to
+    // the general category: all the income foreign, the whole of the gifts.
     const excluded = gifts(golden("abroad-feie-hoh"), "1000");
-    expect([value(excluded, "F2555.45"), value(excluded, "F1116.usLoss"), unhandled(excluded)]).toEqual(["132900", "0", []]);
+    expect([value(excluded, "F2555.45"), value(excluded, "F1116.usLoss"), unhandled(excluded)]).toEqual(["132900", "1000", [expect.stringMatching(US_LOSS)]]);
     const highTaxed = gifts(withAnswers(single(), { canadianInvestmentTax: "900" }), "1000");
-    expect([value(highTaxed, "F1116P.htko"), value(highTaxed, "F1116.usLoss"), unhandled(highTaxed)]).toEqual(["1", "0", []]);
-    // A loss from U.S. sources is still one with gifts: the $3,000 carryover, the gifts' share taken from the wages.
+    expect([value(highTaxed, "F1116P.htko"), value(highTaxed, "F1116.usLoss"), unhandled(highTaxed)]).toEqual(["1", "1000", [expect.stringMatching(US_LOSS)]]);
+    // Beside the $3,000 carryover, both.
     const loss = gifts(golden("abroad-ftc-us-loss-refused"), "500");
-    expect([value(loss, "F1116.18"), value(loss, "F1116.usLoss"), unhandled(loss)]).toEqual(["400", "3000", [expect.stringMatching(US_LOSS)]]);
+    expect([value(loss, "F1116.18"), value(loss, "F1116.usLoss"), unhandled(loss)]).toEqual(["400", "3500", [expect.stringMatching(US_LOSS)]]);
   });
 
-  it("doesn't refuse the cents that rounding line 3f to four places makes up", () => {
-    // $18,500 of Canadian wages and $1.50 of U.S. interest: the wages' share, 0.99991892, rounds to 0.9999, so the
-    // categories' income comes out over line 18, though the U.S. income after its share of the deductions is more than 0.
+  it("tests the loss with the deductions' unrounded share, so that rounding line 3f makes up none and hides none", () => {
+    // $18,500 of Canadian wages and $1.50 of U.S. interest: the wages' share, 0.99991892, rounds to 0.9999, so line 15's
+    // total, 2,401.61, comes out over line 18, 2,401.50, though the U.S. income after its exact share of the deductions is
+    // 0.19 (tax check SUG-11558, F2).
     const tiny = usInterest(withAnswers(single(), { hasIraContribution: false, canadianWages: "18500", canadianWagesTax: "1000", canadianInterest: "0", canadianInvestmentTax: "0" }), "1.50");
-    expect([value(tiny, "F1116G.3f"), value(tiny, "F1116.usLoss"), unhandled(tiny)]).toEqual(["0.9999", "0.11", []]);
+    expect([value(tiny, "F1116G.3f"), value(tiny, "F1116G.7"), value(tiny, "F1116.18"), value(tiny, "F1116.usLoss"), unhandled(tiny)]).toEqual(["0.9999", "2401.61", "2401.5", "0", []]);
     expect(unhandled({ ...tiny, year: 2025 }, "p1", rules2025)).toEqual([]);
-    // $16,170 of wages and $30 of U.S. interest: the same.
+    // $16,170 of wages and $30 of U.S. interest: 30 less 16,100 × 30 / 16,200, 0.19.
     const small = usInterest(withAnswers(single(), { hasIraContribution: false, canadianWages: "16170", canadianWagesTax: "500", canadianInterest: "0", canadianInvestmentTax: "0" }), "30");
-    expect([value(small, "F1116.usLoss"), unhandled(small)]).toEqual(["0.59", []]);
-    // A loss of a few dollars is past what rounding moves (here 1.61 and 3 cents): a $5 carryover is refused.
-    const five = withAnswers(golden("abroad-ftc-us-loss-refused"), { shortLossCarryover: "5" });
-    expect([value(five, "F1116.usLoss"), unhandled(five)]).toEqual(["5", [expect.stringMatching(US_LOSS)]]);
+    expect([value(small, "F1116.usLoss"), unhandled(small)]).toEqual(["0", []]);
+    // A real loss of a dollar is one: the instructions give no minimum.
+    for (const carryover of ["5", "1"]) {
+      const real = withAnswers(golden("abroad-ftc-us-loss-refused"), { shortLossCarryover: carryover });
+      expect([value(real, "F1116.usLoss"), unhandled(real)], carryover).toEqual([carryover, [expect.stringMatching(US_LOSS)]]);
+      expect(unhandled({ ...real, year: 2025 }, "p1", rules2025), carryover).toEqual([expect.stringMatching(US_LOSS)]);
+    }
+    // Rounding line 3f can hide part of a loss too: line 15's total less line 18 is 286.88, the loss 287.16
+    // (abroad-ftc-gifts-12f-us-loss-refused.json).
+    const hidden = gifts(usInterest(single(), "300"), "500");
+    expect([value(hidden, "F1116P.7"), value(hidden, "F1116G.7"), value(hidden, "F1116.18"), value(hidden, "F1116.usLoss")]).toEqual(["1418.99", "42567.89", "43700", "287.16"]);
   });
 });
 
@@ -243,6 +258,21 @@ describe("the help on Canada's tax on U.S. income and on Form 2555's tests (fore
     }
     // Each year's own rate.
     expect([help("canadianInvestmentTax", rules2025), help("canadianInvestmentTax")].map((text) => text.includes("1.398"))).toEqual([true, false]);
+  });
+
+  it("says U.S. Government pay needs no revocation, and that a loss account can come from a year without Form 1116", () => {
+    // Tax check SUG-11558: F5 (i2555, "You do not need to revoke a prior choice just because you have no foreign earned
+    // income") and point 4 (Pub. 514, "regardless of whether you chose to claim the foreign tax credit for the loss year").
+    for (const [year, rules] of [[2025, rules2025], [2026, rules2026]] as const) {
+      const revoke = help("exclusionEarlierYear", rules);
+      expect(revoke).toContain("Pay you received as an employee of the U.S. Government, the armed forces included, isn't foreign earned income, and the choice needn't be revoked for a year without any: if all your wages from work in Canada were such pay, answer No.");
+      expect(revoke).toContain(`To stop claiming it for ${year}, you revoke it with a statement attached to this return`);
+      expect(revoke).not.toContain("not claiming the exclusion");
+      const account = help("foreignLossAccount", rules);
+      expect(account).toContain("a foreign loss that reduced your U.S. income, even in a year you didn't claim the foreign tax credit (an overall foreign loss)");
+      expect(account).toContain("Answer No if none of your earlier returns had such a loss, or its account is used up.");
+      expect(account).not.toContain("earlier Form 1116");
+    }
   });
 
   it("says who can use the bona fide residence test, and that both tests need a tax home abroad", () => {

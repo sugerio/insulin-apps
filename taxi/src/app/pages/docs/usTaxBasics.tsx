@@ -1251,8 +1251,10 @@ export const usTaxBasics: DocTopic = {
             living outside the United States, and the return says so. With Form 1116, Credits asks each adult whether they have an overall
             foreign loss, separate limitation loss or overall domestic loss account from an earlier year: part of the year's income is then
             treated as from the other source on line 16, which Taxi doesn't work out, nor a net loss from U.S. sources, which line 16 allocates
-            among the categories; the return says so. Finish names Form 1116's statements: the deductions on lines 3a and 3b, and how the
-            Canadian amounts were converted into US dollars. Canada's tax on U.S. interest and dividends isn't credited, and the additional
+            among the categories; the return says so. From 2026, the cash gifts you deduct without itemizing (Form 1040, line 12f) come off
+            your U.S. income only: gifts larger than what is left of it after its share of the deductions make such a loss, even with no U.S.
+            income at all. Finish names Form 1116's statements: the deductions on lines 3a and 3b, and how the Canadian amounts were
+            converted into US dollars. Canada's tax on U.S. interest and dividends isn't credited, and the additional
             credit the treaty can give a U.S. citizen living in Canada for it (the worksheet in Pub. 514) isn't worked out; dividends on a
             1099-DIV from a corporation outside the United States are counted as U.S. income, which can leave the credit smaller. Form 2555's
             tests both need a tax home outside the United States (none while your abode is in the United States), and only a U.S. citizen,

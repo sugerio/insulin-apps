@@ -96,8 +96,11 @@ forms:
       6a: line.F1040.6a
       6b: { value: line.F1040.6b, when: "line.F1040.6a > 0", zero: true }
       benefitsLivedApart: { tick: "line.US.separate == 1 and line.F1040.6a > 0 and answer.livedApartAllYear" }
-      7a: line.F1040.7a
-      noScheduleD: { tick: "line.US.scheduleD == 0 and line.F1040.7a > 0" }
+      # Line 7a's -0- when Schedule D's line 16 is zero ("enter -0- on Form 1040, line 7a"; SUG-8945, G4).
+      7a: { value: line.F1040.7a, when: "line.F1040.7a != 0 or line.US.scheduleD == 1", zero: true }
+      # "Schedule D not required" only under Exception 1: capital gain distributions alone, and no qualified opportunity
+      # fund (SUG-8974).
+      noScheduleD: { tick: "line.US.scheduleD == 0 and line.F1040.7a > 0 and not answer.qualifiedOpportunityFund and (line.US.joint == 0 or not spouse.answer.qualifiedOpportunityFund)" }
       "8": line.F1040.8
       "9": line.F1040.9
       "10": line.F1040.10
@@ -168,7 +171,7 @@ forms:
       fields:
         firstName: { text: firstName }
         lastName: { text: lastName }
-        relationship: { choice: relationship, labels: { child: Child, foster: Foster child } }
+        relationship: { choice: relationship, labels: { child: Child, foster: Foster child, sibling: Sibling } }
         # Row (5)(a), lived with you more than half of the year, the exception for a child adopted or placed in the year
         # included (DEP.livedHalfYear).
         livedWithYou: { tick: "line.DEP.livedHalfYear == 1" }
@@ -184,14 +187,15 @@ forms:
   S1:
     title: Schedule 1 (Form 1040), Additional Income and Adjustments to Income
     url: https://www.irs.gov/pub/irs-pdf/f1040s1.pdf
-    applies: "line.S1.10 != 0 or line.S1.26 > 0"
+    # Also with a Schedule C at break-even, whose line 31 (0) Schedule 1 line 3 carries (SUG-8944, incident SUG-8943).
+    applies: "line.S1.10 != 0 or line.S1.26 > 0 or line.SC.1 > 0 or line.SC.28 > 0 or (line.US.joint == 1 and (spouse.line.SC.1 > 0 or spouse.line.SC.28 > 0))"
     fields:
       names: { text: returnNames }
       # Part I: business income, the foreign earned income exclusion (line 8d, in the form's own brackets) and a W-2
       # pension from a nonqualified plan (line 8t); Part II:
       # the HSA deduction, the deductible part of self-employment tax, the IRA deduction and the student loan interest
       # deduction.
-      "3": line.S1.3
+      "3": { value: line.S1.3, when: "line.S1.3 != 0 or line.SC.1 > 0 or line.SC.28 > 0 or (line.US.joint == 1 and (spouse.line.SC.1 > 0 or spouse.line.SC.28 > 0))", zero: true }
       8d: "0 - line.S1.8d"
       8t: line.S1.8t
       "9": line.S1.9
@@ -201,6 +205,9 @@ forms:
       "20": line.S1.20
       "21": line.S1.21
       "26": line.S1.26
+      # Line 20's box: filing separately, having lived apart from the spouse all year, which gives the IRA deduction the
+      # single amounts (US.iraSeparate; SUG-8913 sch1-G6).
+      line20LivedApart: { tick: "line.US.separate == 1 and line.S1.20 > 0 and line.US.iraSeparate == 0" }
 
   S1A:
     title: Schedule 1-A (Form 1040), Additional Deductions
@@ -212,6 +219,9 @@ forms:
       names: { text: returnNames }
       # Part I: modified AGI (no income from Puerto Rico or abroad)
       "1": line.F1040.11a
+      # Foreign earned income excluded on Form 2555, line 45 (no housing exclusion, line 50; SUG-8913 s1a23-G8).
+      2b: line.US.excludedForeign
+      2e: line.US.excludedForeign
       "3": line.S1A.3
       # Part II: qualified tips. Line 4 lists each employer and line 6 each business, and Taxi asks only their totals,
       # so their rows stay for the person (note S1ATABLES) and the totals go on lines 5 and 7. Each part's rows are
@@ -306,7 +316,9 @@ forms:
   SC:
     title: Schedule C (Form 1040), Profit or Loss From Business
     url: https://www.irs.gov/pub/irs-pdf/f1040sc.pdf
-    applies: "line.SC.31 > 0"
+    # Whenever the business has receipts or expenses, at a loss or break-even too: its net profit or loss goes to
+    # Schedule 1 line 3 (SUG-8944, incident SUG-8943). Lines 29 and 31 then print their 0.
+    applies: "line.SC.1 > 0 or line.SC.28 > 0"
     fields: &scheduleC
       name: { text: name }
       "1": line.SC.1
@@ -326,14 +338,14 @@ forms:
       "25": line.SC.25
       27b: line.SC.27b
       "28": line.SC.28
-      "29": line.SC.31
-      "31": line.SC.31
+      "29": { value: line.SC.31, zero: true }
+      "31": { value: line.SC.31, zero: true }
       otherAmount: line.SC.27b
       "48": line.SC.27b
   SCS:
     title: Schedule C (Form 1040), Profit or Loss From Business (spouse)
     url: https://www.irs.gov/pub/irs-pdf/f1040sc.pdf
-    applies: "line.US.joint == 1 and spouse.line.SC.31 > 0"
+    applies: "line.US.joint == 1 and (spouse.line.SC.1 > 0 or spouse.line.SC.28 > 0)"
     side: spouse
     layout: SC
     fields: *scheduleC
@@ -347,25 +359,30 @@ forms:
     applies: "line.US.scheduleD == 1"
     fields:
       names: { text: returnNames }
-      qofNo: { tick: "line.US.scheduleD == 1" }
+      # The qualified opportunity fund question, No from each adult's own answer (a Yes is refused: US.salesScope;
+      # SUG-8974).
+      qofNo: { tick: "line.US.scheduleD == 1 and not answer.qualifiedOpportunityFund and (line.US.joint == 0 or not spouse.answer.qualifiedOpportunityFund)" }
+      # Column (h) whenever the row has proceeds or a cost, a zero or a loss too (SUG-8945, G2).
       1aD: line.SD.1ad
       1aE: line.SD.1ae
-      1aH: { value: line.SD.1ah, when: "line.SD.1ad > 0" }
+      1aH: { value: line.SD.1ah, when: "line.SD.1ad > 0 or line.SD.1ae > 0", zero: true }
       "6": line.SD.6
       "7": line.SD.7
       8aD: line.SD.8ad
       8aE: line.SD.8ae
-      8aH: { value: line.SD.8ah, when: "line.SD.8ad > 0" }
+      8aH: { value: line.SD.8ah, when: "line.SD.8ad > 0 or line.SD.8ae > 0", zero: true }
       "13": line.SD.13
       "14": line.SD.14
       "15": line.SD.15
       "16": { value: line.SD.16, zero: true }
+      # Line 17 only when line 16 is a gain ("If line 16 is a loss, skip lines 17 through 20 … If line 16 is zero, skip
+      # lines 17 through 21"), and line 22 whenever lines 15 and 16 aren't both gains (SUG-8945, G3 and G4).
       line17Yes: { tick: "line.SD.15 > 0 and line.SD.16 > 0" }
-      line17No: { tick: "line.SD.15 <= 0 or line.SD.16 <= 0" }
+      line17No: { tick: "line.SD.15 <= 0 and line.SD.16 > 0" }
       line20Yes: { tick: "line.SD.15 > 0 and line.SD.16 > 0" }
       "21": "0 - line.SD.21"
-      line22Yes: { tick: "line.SD.16 <= 0 and line.F1040.3a > 0" }
-      line22No: { tick: "line.SD.16 <= 0 and line.F1040.3a == 0" }
+      line22Yes: { tick: "not (line.SD.15 > 0 and line.SD.16 > 0) and line.F1040.3a > 0" }
+      line22No: { tick: "not (line.SD.15 > 0 and line.SD.16 > 0) and line.F1040.3a == 0" }
 
   # Schedule SE: each person with $400 or more of net earnings from self-employment.
   SE:
@@ -399,8 +416,8 @@ forms:
   # Part I's column A is Canada; column B is passive income moved to the general category as high-taxed ("HTKO", as the
   # instructions name it), negative on the passive form and positive on the general one. Part II's row A is Canada's
   # income tax in US dollars, accrued at the end of 2026 (column v, other foreign taxes, on page 2); its Canadian dollar
-  # amount (column q) is left for the person. Part IV is filled in on one form only: the general category's, or the passive
-  # category's when there is no general one.
+  # amount (column q) is left for the person. Part IV is filled in on one form only: the one with the larger line 24 (the
+  # passive category's on a tie), or the only one.
   F1116P:
     title: Form 1116, Foreign Tax Credit (passive category income)
     url: https://www.irs.gov/pub/irs-pdf/f1116.pdf
@@ -444,10 +461,13 @@ forms:
       "21": { value: line.F1116P.21, zero: true }
       "23": { value: line.F1116P.21, zero: true }
       "24": { value: line.F1116P.24, zero: true }
-      "27": { value: line.F1116P.24, when: "line.F1116G.9 + line.F1116G.13 == 0", zero: true }
-      "32": { value: line.F1116.32, when: "line.F1116G.9 + line.F1116G.13 == 0", zero: true }
-      "33": { value: line.F1116.33, when: "line.F1116G.9 + line.F1116G.13 == 0", zero: true }
-      "35": { value: line.F1116.35, when: "line.F1116G.9 + line.F1116G.13 == 0", zero: true }
+      # Part IV on one copy only: this one when there's no general category copy or its line 24 is no larger (SUG-8913
+      # foreign-G2).
+      "27": { value: line.F1116P.24, when: &partIVP "line.F1116G.9 + line.F1116G.13 == 0 or line.F1116P.24 >= line.F1116G.24", zero: true }
+      "28": { value: line.F1116G.24, when: "line.F1116G.9 + line.F1116G.13 > 0 and line.F1116P.24 >= line.F1116G.24", zero: true }
+      "32": { value: line.F1116.32, when: *partIVP, zero: true }
+      "33": { value: line.F1116.33, when: *partIVP, zero: true }
+      "35": { value: line.F1116.35, when: *partIVP, zero: true }
 
   F1116G:
     title: Form 1116, Foreign Tax Credit (general category income)
@@ -494,11 +514,12 @@ forms:
       "21": { value: line.F1116G.21, zero: true }
       "23": { value: line.F1116G.21, zero: true }
       "24": { value: line.F1116G.24, zero: true }
-      "27": line.F1116P.24
-      "28": { value: line.F1116G.24, zero: true }
-      "32": { value: line.F1116.32, zero: true }
-      "33": { value: line.F1116.33, zero: true }
-      "35": { value: line.F1116.35, zero: true }
+      # Part IV here when there's no passive category copy or this copy's line 24 is the larger (SUG-8913 foreign-G2).
+      "27": { value: line.F1116P.24, when: &partIVG "line.F1116P.9 == 0 or line.F1116G.24 > line.F1116P.24" }
+      "28": { value: line.F1116G.24, when: *partIVG, zero: true }
+      "32": { value: line.F1116.32, when: *partIVG, zero: true }
+      "33": { value: line.F1116.33, when: *partIVG, zero: true }
+      "35": { value: line.F1116.35, when: *partIVG, zero: true }
 
   F2441:
     title: Form 2441, Child and Dependent Care Expenses
@@ -511,18 +532,20 @@ forms:
       livedApart: { tick: "line.US.separate == 1 and line.US.careUnmarried == 1" }
       deemedIncome: { tick: "line.US.joint == 1 and line.US.careDeemedMonths + spouse.line.US.careDeemedMonths > 0" }
       # Part I, the care providers (name, address, identifying number), stays for the person to fill in.
-      # Part II: the credit. Line 9b (2025 care paid in 2026) is 0: the app says so when it isn't.
-      "3": line.F2441.3
-      "4": { value: line.F2441.4, when: "line.US.paidForCare == 1" }
-      "5": { value: line.F2441.5, when: "line.US.paidForCare == 1" }
-      "6": line.F2441.6
-      "7": { value: line.F2441.7, when: "line.US.paidForCare == 1" }
+      # Part II: the credit, only on a return that can take it: not a separate return (or a married head of household's)
+      # that doesn't meet line A's conditions, which completes Part III alone (SUG-8913 cared-G12). Line 9b (2025 care
+      # paid in 2026) is 0: the app says so when it isn't.
+      "3": { value: line.F2441.3, when: &credit "line.US.careUnmarried == 1" }
+      "4": { value: line.F2441.4, when: &paid "line.US.paidForCare == 1 and line.US.careUnmarried == 1" }
+      "5": { value: line.F2441.5, when: *paid }
+      "6": { value: line.F2441.6, when: *credit }
+      "7": { value: line.F2441.7, when: *paid }
       # The rate's digits after the decimal point, printed on the form.
-      "8": { count: "line.F2441.8 * 100", when: "line.US.paidForCare == 1" }
-      9a: line.F2441.9a
-      9c: line.F2441.9a
-      "10": { value: line.F2441.10, when: "line.US.paidForCare == 1" }
-      "11": line.F2441.11
+      "8": { count: "line.F2441.8 * 100", when: *paid }
+      9a: { value: line.F2441.9a, when: *credit }
+      9c: { value: line.F2441.9a, when: *credit }
+      "10": { value: line.F2441.10, when: *paid }
+      "11": { value: line.F2441.11, when: *credit }
       # Part III: dependent care benefits, for 2026 (line 12) or carried over from 2025 (line 13), either one alone;
       # with it, every line is printed, its zeros too (line 12 with a carryover alone). Line 14 is printed in brackets
       # on the form.
@@ -543,11 +566,11 @@ forms:
       "24": { value: "0", when: "line.US.carePartIII == 1", zero: true }
       "25": { value: line.F2441.25, when: "line.US.carePartIII == 1", zero: true }
       "26": { value: line.F2441.26, when: "line.US.carePartIII == 1", zero: true }
-      "27": { value: line.F2441.27, when: "line.US.carePartIII == 1 and line.US.paidForCare == 1" }
-      "28": { value: line.F2441.25, when: "line.US.carePartIII == 1 and line.US.paidForCare == 1", zero: true }
-      "29": { value: line.F2441.29, when: "line.US.carePartIII == 1 and line.US.paidForCare == 1", zero: true }
-      "30": { value: line.F2441.30, when: "line.US.carePartIII == 1 and line.US.paidForCare == 1", zero: true }
-      "31": { value: line.F2441.31, when: "line.US.carePartIII == 1 and line.US.paidForCare == 1", zero: true }
+      "27": { value: line.F2441.27, when: "line.US.carePartIII == 1 and line.US.paidForCare == 1 and line.US.careUnmarried == 1" }
+      "28": { value: line.F2441.25, when: "line.US.carePartIII == 1 and line.US.paidForCare == 1 and line.US.careUnmarried == 1", zero: true }
+      "29": { value: line.F2441.29, when: "line.US.carePartIII == 1 and line.US.paidForCare == 1 and line.US.careUnmarried == 1", zero: true }
+      "30": { value: line.F2441.30, when: "line.US.carePartIII == 1 and line.US.paidForCare == 1 and line.US.careUnmarried == 1", zero: true }
+      "31": { value: line.F2441.31, when: "line.US.carePartIII == 1 and line.US.paidForCare == 1 and line.US.careUnmarried == 1", zero: true }
     # Line 2: "Complete columns (a) through (d) for each qualifying person" (2441 instructions, line 2): every person line
     # 2 counts (care.yaml's DEP.careQualifies, which F2441.2 adds up), with care paid or not, and no one else. Column (d)
     # leaves out the person's share of line 28, and is 0 (-0-) for a person with no care ("-0- for the 11-year-old
@@ -558,7 +581,7 @@ forms:
     # gives the others' columns (a), (c) and (d) for the statement. Column (b), the social security number, stays for
     # the person, on the form and on the statement.
     dependants:
-      when: "line.US.paidForCare == 1"
+      when: "line.US.paidForCare == 1 and line.US.careUnmarried == 1"
       which: "line.DEP.careQualifies == 1"
       order: { highest: line.DEP.careNetExpenses }
       columns: 3
@@ -691,7 +714,7 @@ forms:
         studentYes: { tick: "dependant.age >= 19 and dependant.age < 24 and dependant.youngerThanYou == 1 and dependant.answer.fullTimeStudent" }
         studentNo: { tick: "not (dependant.age < 19 and dependant.youngerThanYou == 1) and not (dependant.age < 24 and dependant.youngerThanYou == 1 and dependant.answer.fullTimeStudent)" }
         disabledYes: { tick: "line.DEP.ageTest == 1 and not (dependant.age < 19 and dependant.youngerThanYou == 1) and not (dependant.age < 24 and dependant.youngerThanYou == 1 and dependant.answer.fullTimeStudent)" }
-        relationship: { choice: relationship, labels: { child: Child, foster: Foster child } }
+        relationship: { choice: relationship, labels: { child: Child, foster: Foster child, sibling: Sibling } }
         months:
           count: >-
             if(return.line.US.eicAbroad == 1, line.DEP.eicMonthsInUS,
@@ -934,18 +957,18 @@ notes:
   # which Taxi doesn't ask: it writes the totals on lines 5, 7 and 17, and the person lists each one on the rows above.
   S1ATIPS:
     text: >-
-      Schedule 1-A, line 4: list each employer whose Form W-2 shows qualified tips (box 12, code TP) on a row of its own,
+      Schedule 1-A, lines 4 and 5: list each employer whose Form W-2 shows qualified tips (box 12, code TP) on a row of its own,
       with the employer's name and EIN, and the tips in columns (iii) and (v). Taxi wrote their total, {line.S1A.4c}, on
       line 5
     applies: '(person.role == "self" or line.US.joint == 0) and line.S1A.4c > 0'
   S1ABUSINESSTIPS:
     text: >-
-      Schedule 1-A, line 6: list each business whose tips a Form 1099 reports on a row of its own, with its name, EIN,
+      Schedule 1-A, lines 6 and 7: list each business whose tips a Form 1099 reports on a row of its own, with its name, EIN,
       net profit and the tips each payer's form reports. Taxi wrote their total, {line.S1A.5}, on line 7
     applies: '(person.role == "self" or line.US.joint == 0) and line.S1A.5 > 0'
   S1AOVERTIME:
     text: >-
-      Schedule 1-A, line 16: list each employer whose Form W-2 shows qualified overtime (box 12, code TT) on a row of its
+      Schedule 1-A, lines 16 and 17: list each employer whose Form W-2 shows qualified overtime (box 12, code TT) on a row of its
       own, with the employer's name and EIN, and the overtime in column (iii). Taxi wrote their total, {line.S1A.14c}, on
       line 17
     applies: '(person.role == "self" or line.US.joint == 0) and line.S1A.14c > 0'

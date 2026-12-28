@@ -887,6 +887,8 @@ const IRS_PLACES_IN: Record<string, Record<string, Record<string, IrsPlace>>> = 
       originalUse28b: { field: "c3_3[0]", label: "28b(1). Did the original use of this vehicle start with you" },
       assembly28b: { field: "c3_4[0]", label: "28b(2). Did final assembly of this vehicle occur within the United States" },
     },
+    // Schedule 1: line 20's box for a separate return whose spouses lived apart all year.
+    S1: { ...IRS_PLACES.S1!, line20LivedApart: { field: "c2_2[0]", label: "lived apart from your spouse for the entire year" } },
     // Schedule 2: the 10% additional tax on IRAs is line 5 (2025's line 8).
     S2: { ...names("f1_01[0]"), line5NoForm: { field: "c1_6[0]", label: "If not required, check here" } },
     // Schedule C: line 1's amount has a box of its own after the box ticked for statutory employees; Part V's rows.

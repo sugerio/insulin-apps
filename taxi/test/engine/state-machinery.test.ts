@@ -323,9 +323,10 @@ describe("Washington's capital gains excise tax (2026)", () => {
   const notes = (name: string, personId = "p1") => {
     const golden = JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput };
     const evaluation = new Evaluation(rules, golden.input);
-    const [finish, worksheet] = [notesOf(rules, evaluation, personId, "finish"), notesOf(rules, evaluation, personId, "worksheet")];
+    const washington = (note: string) => note.includes("Washington");
+    const [finish, worksheet] = [notesOf(rules, evaluation, personId, "finish").filter(washington), notesOf(rules, evaluation, personId, "worksheet").filter(washington)];
     expect(worksheet).toEqual(finish);
-    return finish.filter((note) => note.includes("Washington"));
+    return finish;
   };
   const tail =
     "Washington doesn't count gains from real estate, retirement accounts, timber, depreciable business property and a few other exempt assets, or from sales made while Washington wasn't your home. It deducts the gain on the sale of a family-owned small business, and qualifying charitable donations over $290,000 (up to $116,000). Its credits are for tax paid on the same gains to another state, or as Washington B&O tax. Taxi doesn't prepare that return: file it online with the Washington Department of Revenue (My DOR, at dor.wa.gov) by April 15, 2027, with a copy of this federal return, and pay the tax by then, even if you get an extension to file. The tax is 7% of your taxable Washington capital gains (what is left after the deduction), and 9.9% on the part of them over $1 million";

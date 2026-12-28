@@ -175,8 +175,11 @@ describe("a 2026 Form 140 through the API", () => {
     expect(pages.slice(1, 4).map((page) => page.some((text) => text.text === "Chris Patel and Riya Patel"))).toEqual([true, true, true]);
     // The worksheet names no Arizona form as not out: Form 140 is printed before it.
     const worksheet = pages.slice(4).map((page) => page.map((text) => text.text).join(" ")).join(" ");
-    // The IRS's 2026 forms the return uses are out too, and print first (SUG-8864).
-    expect(worksheet).toMatch(/Before this worksheet are the forms that are out, filled in with what Taxi knows: Form 1040, U\.S\. Individual Income Tax Return, .*Form 140, Arizona Resident Personal Income Tax Return\./);
+    // The IRS's 2026 forms the return uses are out too, and print first (SUG-8864): every form of the return is out.
+    expect(worksheet).not.toContain("Not ready to file yet");
+    expect(worksheet).toContain(
+      "filled in with what Taxi knows: Form 1040, U.S. Individual Income Tax Return; Schedule 8812 (Form 1040), Credits for Qualifying Children and Other Dependents; Form 140, Arizona Resident Personal Income Tax Return.",
+    );
     expect(worksheet).not.toContain("Arizona Department of Revenue: Form 140");
     server.close();
     server = await startServer({ now: () => 1_798_761_600_000, forms: arizonaForms });

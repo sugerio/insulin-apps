@@ -263,6 +263,28 @@ questions:
     parent: hasItemized
     ask: Gifts to charity by cash, check or card
     help: To churches, schools, charities and other qualified organizations, with a receipt or bank record for each.
+  # A gift to the New York Charitable Gifts Trust Fund (SUG-9143; figures SUG-9138 §C7, Taxi Lead's decision on
+  # SUG-11300, approved under taxi-routine §4): asked in the card of someone with cash gifts on an itemizing New York
+  # return (NYS.giftsTrustFundAsked). Yes refuses a New York City resident's New York return and tells anyone else to
+  # fill in Form IT-196's line 16b by hand; no line changes. Stored only as this answer. A yes or no asked as a choice,
+  # as a part of the card is.
+  nyGiftsTrustFund:
+    type: choice
+    module: deductions
+    parent: hasItemized
+    askedWhen: { line: NYS.giftsTrustFundAsked }
+    ask: >-
+      Some of your gifts by cash, check or card went to the New York Charitable Gifts Trust Fund (its Health Charitable
+      Account or Elementary and Secondary Education Account)
+    help: >-
+      A gift to this fund earns a New York credit of 85% of it on your return for the year after the gift (Form IT-228),
+      so only the other 15% counts as a gift on the federal return (IRS Schedule A instructions, Amounts You Can't
+      Deduct). Count only that 15% in your gifts by cash, check or card.
+    options: [yes, no]
+    optionLabels:
+      yes: "Yes"
+      no: "No"
+    default: "no"
   itemNoncashGifts:
     type: money
     module: deductions

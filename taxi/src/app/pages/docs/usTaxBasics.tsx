@@ -1141,10 +1141,29 @@ export const usTaxBasics: DocTopic = {
           </p>
           <p>
             New York has its own standard deduction ($8,000, or $16,050 jointly) and its own tax rates, from 4% to 10.9%. A resident of New York
-            City also pays the New York City income tax on the same return, and a resident of Yonkers a surcharge. A family with children can get
-            the Empire State child credit, and a worker with a low income the New York State and New York City earned income credits; they are paid
-            even with no tax to pay.
+            City also pays the New York City income tax on the same return, and a resident of Yonkers a surcharge. Someone whose home was
+            elsewhere in New York is a resident of the city for the whole year too if they kept a permanent place of abode there for
+            substantially all of it and spent 184 days or more there (any part of a day counts). A family with children can get the Empire State
+            child credit, and a worker with a low income the New York State and New York City earned income credits; they are paid even with no
+            tax to pay. The household credits (lines 40 and 48) and New York City's child care credit are worked out on federal AGI less any
+            interest on Build America Bonds; filing separately, the household credits add both spouses' federal AGI, which can be 0 or less. A
+            New York City resident who deducts a gift to the New York Charitable Gifts Trust Fund on Form IT-196 adds it back for the city's tax
+            (the Line 47 worksheet).
           </p>
+          <InApp>
+            When your home was elsewhere in New York, Personal info asks whether you or your spouse kept living quarters in New York City (and
+            in Yonkers), then the days you were there, then whether you kept a permanent place of abode there for substantially all of the year:
+            with 184 days or more and that home, the city's tax is on your return. A resident of both cities, and spouses filing jointly who were
+            residents of different places, stop the New York return. Filing separately, with your spouse's return not prepared here, Personal
+            info asks your spouse's federal AGI whatever your own, and takes a loss with a minus sign (-5000). Income asks for Build America Bond
+            interest when you have taxable interest on a Form 1099-INT and federal AGI less it is $32,000 or less, where a credit can change.
+            When you itemize with cash gifts, Deductions asks whether some went to the New York Charitable Gifts Trust Fund: in New York City
+            the New York return then stops, as Taxi doesn't work out the Line 47 worksheet; elsewhere nothing changes, and Finish and the
+            worksheet say to fill in Form IT-196's line 16b by hand. Write the days in New York City on item E(2) of Form IT-201 yourself. Taxi
+            used to work out no city tax for a resident whose home was elsewhere, no household credit on a separate return when your own
+            federal AGI was over the tables, and the credits on federal AGI with any Build America Bond interest in it: if one of these is
+            yours and you printed a New York return before, answer the new questions and print it again.
+          </InApp>
           <p>
             Instead of the standard deduction, a New York return can itemize on Form IT-196 when that is more, whatever the federal return does.
             Form IT-196 takes the STAR credit and other New York property tax credits and rebates received in the year off the real estate taxes
@@ -1491,7 +1510,11 @@ export const usTaxBasics: DocTopic = {
             part-year return, and someone who lived elsewhere its nonresident return. Income another state taxes (wages earned there, say) may
             give a credit for tax paid to that state on the resident return, unless an agreement between the two states (reciprocity) leaves
             the wages to the state you live in. Each state has its own filing requirement, and its own rules for spouses: many follow the
-            federal return, joint or separate.
+            federal return, joint or separate. A state can tax as a resident someone whose home is elsewhere: if you kept a permanent place of
+            abode in New York State for substantially all of the year and spent 184 days or more there, you may be a New York resident for the
+            year (a statutory resident) unless you were in active military service. New York then taxes you on Form IT-201, not its nonresident
+            return, though your home is in another state. Taxi prepares Form IT-201 only for someone whose home is in New York: where a W-2
+            shows New York wages and your home is elsewhere, <b>Finish</b> says so beside New York's nonresident return.
           </p>
           <InApp>
             a state's return is prepared beside the federal one for a full-year resident of a state whose rules Taxi has for the year: its result

@@ -1,0 +1,204 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { formsToAdd, notesOf } from "../../src/app/shared/print.ts";
+import { rulesFor } from "../../src/app/shared/rules/index.ts";
+
+// New York City and Yonkers residents without a home there, separate returns' household credits, Build America Bond
+// interest and the Charitable Gifts Trust Fund (SUG-9143, Fix C of incident SUG-9136; Figures SUG-9138 §C4 to §C7). Each
+// new answer is asked only where it changes the return (Chengjun Yuan's conditions on SUG-9138's Q4). The cases are
+// us-2026's golden cases, changed here; people and amounts are fictional.
+
+const rules = rulesFor("us", 2026)!;
+const golden = (name: string) =>
+  structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, `../golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput }).input);
+const answered = (input: EngineInput, person: string, answers: Record<string, string | boolean | undefined>): EngineInput => {
+  const theirs = { ...input.answers[person], ...answers };
+  for (const [id, given] of Object.entries(answers)) if (given === undefined) delete theirs[id];
+  return { ...input, answers: { ...input.answers, [person]: theirs as Record<string, string | boolean> } };
+};
+const CITY = ["nycLivingQuarters", "nycDays", "nycAbode", "yonkersLivingQuarters", "yonkersDays", "yonkersAbode"];
+const result = (input: EngineInput, person = "p1", ruleSet = rules) => new Evaluation(ruleSet, input).result().people.find((each) => each.personId === person)!;
+const askedOf = (input: EngineInput, among: string[], person = "p1") => result(input, person).questions.filter((id) => among.includes(id)).sort();
+const refusedOf = (input: EngineInput, person = "p1") => result(input, person).unhandled;
+const line = (input: EngineInput, id: string, person = "p1", ruleSet = rules) => new Evaluation(ruleSet, input).line(person, id).value?.toString();
+const moved = (input: EngineInput, province: string): EngineInput => ({ ...input, people: input.people.map((person) => ({ ...person, province })) });
+
+// Single, domiciled in Scarsdale, a Manhattan apartment all year and 200 days in the city: $84,000 of wages.
+const statutory = golden("nyc-statutory-resident");
+// The same, in Yonkers.
+const yonkers = golden("yonkers-statutory-resident");
+// Married filing jointly, both domiciled outside the two cities.
+const joint = answered(answered(golden("ny-itemize-joint"), "p1", { nycLivingQuarters: false, yonkersLivingQuarters: false }), "p2", {
+  nycLivingQuarters: false,
+  yonkersLivingQuarters: false,
+});
+// Married filing separately, the spouse's return not here, $35,000 of her own AGI.
+const separate = golden("ny-separate-household-negative-spouse-agi");
+// Single, outside the two cities, $27,500 of wages and $1,000 of Build America Bond interest.
+const bond = golden("ny-household-build-america-bond");
+// New York City, itemizing, $150 of a $1,000 gift to the Fund among her $5,150 of cash gifts.
+const fund = golden("nyc-gifts-trust-fund-refused");
+const BOTH_CITIES = "You may be a resident of both New York City and Yonkers for 2026: this app doesn't work out both cities' taxes on one return";
+const DIFFERENT_PLACES =
+  "You and your spouse lived in different places in New York: the New York City or Yonkers tax of one spouse is then worked out on a separate sheet, which this app doesn't do";
+const FUND_REFUSED =
+  "A gift to the New York Charitable Gifts Trust Fund that you deduct on Form IT-196 is added back for the New York City tax (Form IT-201, line 47 worksheet), which this app doesn't work out";
+
+describe("New York City and Yonkers residents whose home was elsewhere", () => {
+  it("ask each city's questions only where they apply", () => {
+    // Home elsewhere: both cities' living quarters; the days once there were some, the abode once there were 184 days.
+    expect(askedOf(statutory, CITY)).toEqual(["nycAbode", "nycDays", "nycLivingQuarters", "yonkersLivingQuarters"]);
+    expect(askedOf(answered(statutory, "p1", { nycLivingQuarters: false, nycDays: undefined, nycAbode: undefined }), CITY)).toEqual([
+      "nycLivingQuarters",
+      "yonkersLivingQuarters",
+    ]);
+    expect(askedOf(answered(statutory, "p1", { nycDays: "183", nycAbode: undefined }), CITY)).toEqual(["nycDays", "nycLivingQuarters", "yonkersLivingQuarters"]);
+    expect(askedOf(answered(statutory, "p1", { nycDays: "184", nycAbode: undefined }), CITY)).toEqual(["nycAbode", "nycDays", "nycLivingQuarters", "yonkersLivingQuarters"]);
+    // A New York City domiciliary is asked nothing about the city, only about Yonkers (for the refusal of both); a Yonkers
+    // domiciliary the reverse.
+    const city = answered(statutory, "p1", { nyLocality: "nyc", nycLivingQuarters: undefined, nycDays: undefined, nycAbode: undefined });
+    expect(askedOf(city, CITY)).toEqual(["yonkersLivingQuarters"]);
+    const ofYonkers = answered(yonkers, "p1", { nyLocality: "yonkers", yonkersLivingQuarters: undefined, yonkersDays: undefined, yonkersAbode: undefined });
+    expect(askedOf(ofYonkers, CITY)).toEqual(["nycLivingQuarters"]);
+    // Part of the year in either city is refused already: nothing is asked.
+    expect(askedOf(answered(statutory, "p1", { nyLocality: "partYear" }), CITY)).toEqual([]);
+    // Another state's resident gets no New York return.
+    expect(askedOf(moved(statutory, "NJ"), CITY)).toEqual([]);
+  });
+
+  it("make a resident of the city from 184 days and a permanent place of abode there", () => {
+    expect([line(statutory, "NYS.nyc"), line(statutory, "IT201.47"), line(statutory, "IT201.47a")]).toEqual(["1", "76000", "2821"]);
+    expect(line(answered(statutory, "p1", { nycDays: "184" }), "NYS.nyc")).toBe("1");
+    expect(line(answered(statutory, "p1", { nycDays: "183", nycAbode: undefined }), "NYS.nyc")).toBe("0");
+    expect(line(answered(statutory, "p1", { nycAbode: false }), "NYS.nyc")).toBe("0");
+    expect([line(yonkers, "NYS.yonkers"), line(yonkers, "IT201.55")]).toEqual(["1", "660"]);
+    expect(refusedOf(statutory)).toEqual([]);
+    // The rule is 2025's too: 2026 extends it.
+    const rules2025 = rulesFor("us", 2025)!;
+    const of2025 = { ...answered(statutory, "p1", { livedInStateAllYear: undefined, livedInNewYorkAllYear: true }), year: 2025 };
+    expect(line(of2025, "NYS.nyc", "p1", rules2025)).toBe("1");
+  });
+
+  it("refuse a resident of both cities", () => {
+    // A Yonkers domiciliary who is a New York City resident too, and the reverse.
+    const ofYonkers = answered(yonkers, "p1", { nyLocality: "yonkers", nycLivingQuarters: true, nycDays: "200", nycAbode: true, yonkersLivingQuarters: undefined });
+    expect(refusedOf(ofYonkers)).toContain(BOTH_CITIES);
+    const ofCity = answered(statutory, "p1", { nyLocality: "nyc", yonkersLivingQuarters: true, yonkersDays: "200", yonkersAbode: true });
+    expect(refusedOf(ofCity)).toContain(BOTH_CITIES);
+    // Home elsewhere, a resident of both by the days (any part of a day counts, in each city).
+    const both = answered(statutory, "p1", { yonkersLivingQuarters: true, yonkersDays: "190", yonkersAbode: true });
+    expect(refusedOf(both)).toContain(BOTH_CITIES);
+    // A Yonkers domiciliary who isn't a New York City resident: no refusal.
+    expect(refusedOf(answered(ofYonkers, "p1", { nycAbode: false }))).toEqual([]);
+  });
+
+  it("refuse a joint return whose spouses were residents of different places, and take one where both were", () => {
+    expect(refusedOf(joint)).toEqual([]);
+    const one = answered(joint, "p1", { nycLivingQuarters: true, nycDays: "200", nycAbode: true });
+    expect(refusedOf(one)).toContain(DIFFERENT_PLACES);
+    // Both residents of the city, one domiciled there and the other not: one return with the city's tax.
+    const both = answered(one, "p2", { nyLocality: "nyc", nycLivingQuarters: undefined, yonkersLivingQuarters: false });
+    expect(refusedOf(both)).toEqual([]);
+    expect(line(both, "NYS.nyc")).toBe("1");
+    // A spouse who moved during the year is refused as before.
+    expect(refusedOf(answered(joint, "p2", { nyLocality: "partYear" }))).toContain(DIFFERENT_PLACES);
+  });
+
+  it("name Form IT-201 to someone whose home is in another state, beside New York's nonresident return", () => {
+    const why = (input: EngineInput) => formsToAdd(rules, new Evaluation(rules, input), "p1").find((each) => each.form === "New York's nonresident return")?.why;
+    // A house in Connecticut, whose return Taxi doesn't prepare, and a New York W-2.
+    const fromConnecticut = moved(statutory, "CT");
+    expect(why(fromConnecticut)).toContain(
+      "If you kept a permanent place of abode in New York State for substantially all of 2026 and spent 184 days or more there, you may be a New York resident for 2026 (a statutory resident) unless you were in active military service. New York then taxes you on Form IT-201, not its nonresident return, though your home is in another state. Taxi prepares Form IT-201 only for someone whose home is in New York",
+    );
+    // Another state's nonresident return doesn't say it.
+    const fromNewJersey = structuredClone(fromConnecticut);
+    for (const slip of fromNewJersey.slips) if (slip.type === "W2") slip.boxes["15"] = "NJ";
+    expect(formsToAdd(rules, new Evaluation(rules, fromNewJersey), "p1").find((each) => each.form === "New Jersey's nonresident return")?.why).not.toContain(
+      "statutory resident",
+    );
+  });
+});
+
+describe("New York's household credits on a separate return", () => {
+  it("take both returns' federal AGI whatever its sign, and ask the spouse's whatever the person's own", () => {
+    expect([line(separate, "NYS.separateAgi"), line(separate, "IT201.40")]).toEqual(["25000", "30"]);
+    // Own AGI $35,000 is over table 3 alone: the spouse's AGI is asked anyway, as a loss can bring the total into it.
+    expect(askedOf(separate, ["spouseNyFederalAgi", "spouseNyDependents"])).toEqual(["spouseNyDependents", "spouseNyFederalAgi"]);
+    expect(line(answered(separate, "p1", { spouseNyFederalAgi: "0" }), "IT201.40")).toBe("0");
+    // A total below 0 is table 3's first row, as a total of 0 is (Note 2: "could be 0 or a negative amount").
+    const zero = line(answered(separate, "p1", { spouseNyFederalAgi: "-35000" }), "IT201.40");
+    expect(Number(zero)).toBeGreaterThan(30);
+    expect(line(answered(separate, "p1", { spouseNyFederalAgi: "-40000" }), "IT201.40")).toBe(zero);
+  });
+});
+
+describe("Build America Bond interest", () => {
+  const BAB = ["nyBuildAmericaBondInterest"];
+  it("is asked only where it can change a credit", () => {
+    expect(askedOf(bond, BAB)).toEqual(BAB);
+    // Federal AGI less the interest over $32,000: no household credit, nor New York City's care credit, either way.
+    const high = structuredClone(bond);
+    for (const box of ["1", "16"]) high.slips.find((slip) => slip.type === "W2")!.boxes[box] = "33000";
+    expect(Number(line(high, "IT201.19")) - 1000).toBeGreaterThan(32000);
+    expect(askedOf(high, BAB)).toEqual([]);
+    // No interest in box 1 of a 1099-INT: nothing to ask.
+    const none = structuredClone(bond);
+    none.slips = none.slips.filter((slip) => slip.type !== "INT");
+    expect(askedOf(none, BAB)).toEqual([]);
+    // Someone another can claim gets no household credit.
+    const claimable = answered(bond, "p1", { canBeClaimed: true });
+    expect(line(claimable, "US.claimable")).toBe("1");
+    expect(askedOf(claimable, BAB)).toEqual([]);
+  });
+
+  it("comes off federal AGI for the household credits", () => {
+    expect([line(bond, "NYS.householdAgi"), line(bond, "IT201.40")]).toEqual(["27500", "20"]);
+    expect(line(answered(bond, "p1", { nyBuildAmericaBondInterest: "0" }), "IT201.40")).toBe("0");
+  });
+
+  it("refuses an amount more than the taxable interest it is part of", () => {
+    expect(refusedOf(answered(bond, "p1", { nyBuildAmericaBondInterest: "1000.01" }))).toEqual([
+      "Your Build America Bond interest is more than your taxable interest in box 1 of your Forms 1099-INT: it is a part of it. Check the amount on Income",
+    ]);
+    expect(refusedOf(bond)).toEqual([]);
+  });
+});
+
+describe("A gift to the New York Charitable Gifts Trust Fund", () => {
+  const FUND = ["nyGiftsTrustFund"];
+  const elsewhere = answered(fund, "p1", { nyLocality: "elsewhere", nycLivingQuarters: false, yonkersLivingQuarters: false });
+  const notes = (input: EngineInput) => {
+    const evaluation = new Evaluation(rules, input);
+    return [...notesOf(rules, evaluation, "p1", "finish"), ...notesOf(rules, evaluation, "p1", "worksheet")];
+  };
+
+  it("is asked of a New York itemizer with cash gifts, in New York City or not", () => {
+    expect(askedOf(fund, FUND)).toEqual(FUND);
+    expect(askedOf(elsewhere, FUND)).toEqual(FUND);
+    expect(askedOf(answered(fund, "p1", { itemCashGifts: "0" }), FUND)).toEqual([]);
+    expect(askedOf(answered(fund, "p1", { hasItemized: false }), FUND)).toEqual([]);
+    expect(askedOf(moved(fund, "NJ"), FUND)).toEqual([]);
+  });
+
+  it("refuses a New York City resident's return, in the city's words", () => {
+    expect(refusedOf(fund)).toEqual([FUND_REFUSED]);
+    expect(refusedOf(answered(fund, "p1", { nyGiftsTrustFund: "no" }))).toEqual([]);
+  });
+
+  it("leaves IT-196's line 16b to fill in by hand elsewhere, and changes no line", () => {
+    expect(refusedOf(elsewhere)).toEqual([]);
+    const note =
+      "Still to do by hand: on Form IT-196, line 16b, your gifts to the New York Charitable Gifts Trust Fund (its Health Charitable Account or Elementary and Secondary Education Account) that are included on line 16a";
+    // On Finish and on the worksheet.
+    expect(notes(elsewhere).filter((each) => each === note)).toHaveLength(2);
+    expect(notes(fund)).not.toContain(note);
+    const no = answered(elsewhere, "p1", { nyGiftsTrustFund: "no" });
+    expect(notes(no)).not.toContain(note);
+    const lines = (input: EngineInput) => Object.fromEntries(["IT196.16", "IT196.19", "IT196.49", "IT201.34", "IT201.38", "IT201.39", "IT201.46", "IT201.62", "IT201.80"].map((id) => [id, line(input, id)]));
+    expect(lines(elsewhere)).toEqual(lines(no));
+    expect(lines(no)["IT201.38"]).not.toBeUndefined();
+  });
+});

@@ -70,7 +70,11 @@
 "nySpouseNyReturn":"no",
 "foreignRealEstateTax":"0",
 "livedAbroadPartYear":false,
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"spouseNyFederalAgi":"0",
+"spouseNyDependents":"0",
+"nycLivingQuarters":false,
+"yonkersLivingQuarters":false
 }
 },
 "slips":[

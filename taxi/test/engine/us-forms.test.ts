@@ -879,7 +879,7 @@ describe("2025 US forms", () => {
     for (const births of [mixedAges, mixedAges.slice(0, 2)]) {
       const over = withChildren(births);
       for (const box of ["1", "5", "16", "18"]) over.slips.find((slip) => slip.type === "W2")!.boxes[box] = "30001";
-      const elsewhere = withChildren(births, { nyLocality: "elsewhere" });
+      const elsewhere = withChildren(births, { nyLocality: "elsewhere", nycLivingQuarters: false, yonkersLivingQuarters: false });
       const w2 = elsewhere.slips.find((slip) => slip.type === "W2")!;
       delete w2.boxes["19"];
       delete w2.boxes["20"];

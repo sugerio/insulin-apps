@@ -835,6 +835,23 @@ questions:
     ask: Provincial or territorial political contributions
     help: To a registered party, association or candidate of your province or territory, on official receipts. In Quebec, a contribution to a provincial party gives no credit.
     default: 0
+  # Nunavut's supplement for single parents (Form NU479 lines 9 to 13), asked only of a Nunavut resident whose adjusted
+  # net income (NU479 line 5) is over the threshold, where it changes the return. NU479 itself asks it. It stores a yes
+  # or a no, never a number (taxi-routine §4), and its default is no, as an estimate: the return isn't printed until it
+  # is answered. It is Nunavut's test alone: the eligible dependant amount (line 30400) doesn't read it.
+  nuSingleParent:
+    type: boolean
+    module: credits
+    ask: Were you a single parent at any time in {year}?
+    help: >-
+      For Nunavut's cost of living supplement for single parents (Form NU479), up to ${param.nuSingleParentMax}. Yes if,
+      on any day of {year}, both of these were true at the same time: you weren't married or living common-law, or you
+      were living apart from your spouse or partner because your relationship broke down, however recently; and you had
+      custody and control of a child, by law or in fact, who was under 18 and depended on you entirely for support, or
+      was 18 or older and depended on you entirely because of a mental or physical infirmity. With shared custody, you
+      count only if you cared for the child at least half of the time. Having no spouse on December 31 isn't the test,
+      and this answer doesn't change the amount for an eligible dependant.
+    default: false
   qcMunicipalPoliticalContributions:
     type: money
     module: credits

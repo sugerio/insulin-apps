@@ -61,7 +61,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "foreignRealEstateTax":"0",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"extensionPayment":"0"
 }
 },
 "slips":[

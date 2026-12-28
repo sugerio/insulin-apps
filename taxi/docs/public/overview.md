@@ -29,7 +29,8 @@ Each return has seven steps:
 4. **Deductions.** RRSP and FHSA contributions, working from home, child care and moving expenses, and what your
    slips already deduct.
 5. **Credits.** Tuition, medical expenses, donations, a single parent's child's net income (for the eligible dependant
-   amount), and what your slips already claim.
+   amount), whether a resident of Nunavut over $60,000 was a single parent at any time in the year (for Nunavut's
+   supplement on Form NU479), and what your slips already claim.
 6. **Confirm.** Every number AI read, to check against the papers. Save and continue on Income, Deductions and Credits
    confirms the forms that step showed, so Confirm lists first what is still to check.
 7. **Finish.** The refund or balance owing, what to check before filing, and hints: ways to pay less, such as claiming
@@ -110,6 +111,12 @@ December 31, where the T2202 says special rules may apply. In British Columbia a
 transferred whenever tuition is transferred federally. A parent or grandparent enters both amounts a student designated
 to them; the provincial or territorial one (line 58600 of Form 428) is asked even when the federal one is $0. Yukon's
 Schedule YT(S11) starts from the fees before the Canada training credit, as the form does.
+
+Nunavut's supplement for single parents (Form NU479, lines 9 to 13) goes to whoever was a single parent at any time in
+the year, as Nunavut's Income Tax Act says, not only to someone with no spouse on December 31 and a child under 18.
+Credits asks a resident of Nunavut whose adjusted net income is over $60,000, the only case where it can change the return;
+until it is answered, the return takes no as an estimate and isn't printed (see
+[Canadian tax basics](/docs/taxi/tax-basics#nunavuts-supplement-for-single-parents)).
 
 Taxi doesn't prepare a return for someone who has died, whether a final return or a return for the year before the
 death, and doesn't work out crypto-assets sold, traded, spent or given away. It doesn't handle a few rare cases either,
@@ -442,6 +449,9 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   investment income tax on interest, dividends and gains (less, if you itemize, the share of your state and local
   income tax that line 8 of Form 8960 is of your AGI, on line 9b), and a credit for excess social security tax withheld
   by two or more employers.
+- Payments: federal income tax withheld, estimated tax (Form 1040, line 26) and what you paid with an extension request
+  (Form 4868 or Form 2350, or to get the automatic extension: Schedule 3, line 10, on Form 1040, line 31), asked once for
+  each return, so a joint return asks it once for both of you.
 
 These come in later versions: allocated tips (box 8 of the W-2) and unreported tips (Form 4137), the W-2's box 12 codes
 A, B, H, K, M, N, Q, R, T, Z and II, its Statutory employee box (box 13) and railroad retirement (RRTA) in box 14 (14a

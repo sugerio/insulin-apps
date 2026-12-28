@@ -52,6 +52,24 @@ expenses, can be claimed by either one.
 Provincial tax is the tax of the province you lived in on December 31, even if you lived somewhere else for part of the
 year. Quebec residents also file a separate Quebec return.
 
+## Nunavut's supplement for single parents
+
+Nunavut's cost of living tax credit (Form NU479, line 47900 of the return) adds a supplement for a single parent whose
+adjusted net income is more than $60,000: 2% of the amount over $60,000, up to $255.12. Nunavut's Income Tax Act counts
+you as a single parent if, at any time in the year, both of these were true together:
+
+- you weren't married or living common-law, or were living apart from your spouse or partner because the relationship
+  broke down (however recently);
+- you had custody and control of a child who was under 18 and depended on you entirely, or 18 or older and depended on
+  you entirely because of a mental or physical infirmity. With shared custody, you count only if you cared for the child
+  at least half of the time.
+
+So a parent who married during the year, or whose child turned 18, can still claim it, and having no spouse on
+December 31 isn't enough by itself. In Taxi, Credits asks a resident of Nunavut whose adjusted net income is over
+$60,000 whether they were a single parent at any time in the year, and nobody else. Until it is answered, the return
+takes no as an estimate and isn't printed. The answer is only for this supplement: the amount for an eligible dependant
+(line 30400) doesn't read it.
+
 ## 2026 Canadian returns
 
 A 2026 return is filed the same way as a 2025 one, with 2026's rules and amounts. The CRA and Revenu Québec put out the
@@ -174,9 +192,14 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   April 16), the next business day is on time; a holiday in your state can give you a day more (Patriots' Day in Maine
   and Massachusetts). Form 4868 gives you until October 15 to file, but not to pay. A U.S. citizen living outside the
   United States on the regular due date, whose main place of work is outside the United States too, has until June 15
-  to file and pay, with a statement saying so; interest on tax owed still runs from the regular due date. In Taxi,
-  **Returns** shows each year's date, the one for most people, and **Finish** the later one for someone living outside
-  the United States.
+  to file and pay, with a statement saying so; interest on tax owed still runs from the regular due date. What you paid
+  with Form 4868 or Form 2350, or to get the automatic extension, is a payment like tax withheld: it goes on Schedule 3,
+  line 10, and from line 15 to Form 1040, line 31, without any fee you were charged for paying. In Taxi, **Returns**
+  shows each year's date, the one for most people, and **Finish** the later one for someone living outside the United
+  States. **Credits** asks what you paid with an extension request, beside estimated tax payments (line 26), once for
+  each return: filing jointly, once for both of you, the total the two of you paid; filing separately, each return its
+  own part. If you entered such a payment as estimated tax before Taxi asked for it, move it there and print the return
+  again.
 - **Filing status.** Single, married filing jointly, married filing separately, head of household, or qualifying
   surviving spouse. Your status on December 31 and the people who live with you decide which ones you can use. Filing
   jointly, a married couple files one return with both incomes, and usually pays less.

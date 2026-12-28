@@ -43,7 +43,7 @@ const NO = {
   hasValidSSN: true,
   canBeClaimed: false,
   isBlind: false,
-  estimatedPayments: "0",
+  estimatedPayments: "0", extensionPayment: "0",
   qualifyingChildOfOther: "no",
 };
 /** What an itemizer answers for Form IT-196's lines 6, 8 and 41 (SUG-9144): no credits, foreign tax or premiums. */

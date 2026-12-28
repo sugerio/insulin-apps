@@ -65,7 +65,8 @@
 "caPriorYearAmt":false,
 "caBasisDifferences":false,
 "foreignRealEstateTax":"2000",
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"extensionPayment":"0"
 }
 },
 "slips":[

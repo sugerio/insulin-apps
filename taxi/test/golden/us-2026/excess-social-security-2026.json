@@ -13,6 +13,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":false,
 "hasStudentLoan":false,
@@ -92,7 +93,10 @@
 "F6251.4":"200000",
 "F6251.6":"109900",
 "F6251.11":"0",
-"F1040.18":"36734"
+"F1040.18":"36734",
+"S3.10":"0",
+"S3.15":"961",
+"F1040.31":"961"
 }
 }
 }

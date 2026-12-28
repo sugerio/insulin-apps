@@ -30,7 +30,7 @@ async function seedRowan(server: TestServer, wages: number): Promise<Person> {
   const boxes = { 1: String(wages), 2: "600", 4: (wages * 0.062).toFixed(2), 5: String(wages), 6: (wages * 0.0145).toFixed(2), 15: "VA", 16: String(wages), 17: "400" };
   year = await call<TaxYear>("POST", `/api/years/${KEY}/slips`, { revision: year.revision, personId: rowan.id, type: "W2", issuer: "Harbor Books", boxes });
   const answers = {
-    ...{ hasWages: true, hasInterest: false, hasTipsOrOvertime: false, canBeClaimed: true, isBlind: false, estimatedPayments: "0", hasCarLoan: false, hasSelfEmployment: false },
+    ...{ hasWages: true, hasInterest: false, hasTipsOrOvertime: false, canBeClaimed: true, isBlind: false, estimatedPayments: "0", extensionPayment: "0", hasCarLoan: false, hasSelfEmployment: false },
     ...{ hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false },
     ...{ hasLossCarryover: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasOtherIncome: false, hasValidSSN: true },
     ...{ registeredPartnerInCommunityState: false, digitalAssets: false, died: "no", hasMarketplace: false },

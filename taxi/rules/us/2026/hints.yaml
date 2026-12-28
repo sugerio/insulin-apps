@@ -27,6 +27,10 @@ hints:
       person.role == "self" and (line.US.separate == 1 or line.US.marriedHoh == 1)
       and (spouse.line.US.separate == 1 or spouse.line.US.marriedHoh == 1)
     filingStatus: joint
+    # The amount paid with an extension request is asked once a return (federal.yaml S3.10): filed jointly, the two
+    # separate returns' parts are the couple's total, on the person preparing's answer.
+    change:
+      answer.extensionPayment: answer.extensionPayment + spouse.answer.extensionPayment
     onlyIfSaving: true
     effectLabel: Filing jointly saves
     unanswered:
@@ -49,6 +53,10 @@ hints:
       on Personal info.
     when: 'person.role == "self" and line.US.joint == 1'
     filingStatus: separate
+    # Filed jointly, the person preparing's answer is the couple's total, which a separate return may claim whole
+    # (Form 4868, p.2); a spouse's answer left from separate returns isn't read on a joint one, so it isn't counted here.
+    change:
+      spouse.answer.extensionPayment: "0"
     onlyIfSaving: true
     effectLabel: Filing separately saves
     unanswered:

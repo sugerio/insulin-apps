@@ -28,7 +28,7 @@ async function seed(server: TestServer): Promise<Person> {
     ...{ hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasOtherSales: false, died: "no", digitalAssets: false },
     ...{ hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false },
     ...{ partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, hasHsa: false, hasIraContribution: false, hasItemized: false, canBeClaimed: false },
-    ...{ isBlind: false, estimatedPayments: "0" },
+    ...{ isBlind: false, estimatedPayments: "0", extensionPayment: "0" },
   };
   year = await call<TaxYear>("PUT", `/api/years/${KEY}/answers`, { revision: year.revision, personId: alex.id, answers: before });
   await call("POST", `/api/years/${KEY}/slips/confirm`, { revision: year.revision });

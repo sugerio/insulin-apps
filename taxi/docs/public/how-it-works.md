@@ -115,9 +115,10 @@ computes is stored: each time a year is read, it computes again from what was en
 
 Some choices are the app's, not questions: on a US return filed separately with both spouses' returns here, whether
 both of you itemize or both take the standard deduction (federally, and on California's and New York's returns, each
-apart from the others; on New York's, only when neither spouse is considered unmarried under IRC 7703(b)). The engine works the
-year out each way and keeps the one where the two of you pay less in all (refunds less amounts owed, state returns
-included). Until both returns can be worked out, it takes whichever deducts more together.
+apart from the others; on New York's, only when both of you live in New York and neither is considered unmarried under
+IRC 7703(b)). The engine works the year out each way and keeps the one where the two of you pay less in all (refunds
+less amounts owed, state returns included). Until both returns can be worked out, it takes whichever deducts more
+together.
 
 Any number can be explained: its formula, the values that went into it, and so on down to the answers and the slip
 boxes. Money is computed exactly, without rounding errors, and rounded to the cent where the CRA rounds.

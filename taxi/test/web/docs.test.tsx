@@ -358,6 +358,7 @@ describe("the in-app Docs", () => {
       /A homestead credit claim you \(or your spouse\) filed, or will file, by itself \(WisTax files Schedule H apart from Form 1\) has its own question: the return then claims neither the retirement income subtraction nor the credit again/,
       /Your Schedule PS \(private school tuition\) and Schedule CS \(Edvest and Tomorrow's Scholar\) are yours to fill in and attach too/,
       /Donations \(Schedule 3\) and an amount applied to 2027 aren't asked: add them on paper/,
+      /The standard deduction shrinks as income rises \(from \$13,960 single, \$18,030 head of household and \$25,840 filing jointly, to none from \$136,500, or \$159,690 filing jointly\)/,
       /Married couples who file separately aren't prepared, because Wisconsin's marital property law may divide their income between them/,
       /Taxi prints the Wisconsin Department of Revenue's own 2026 forms: all five pages of Form 1, and each schedule your return has, in whole dollars/,
       /the Wisconsin Department of Revenue hasn't confirmed whether a return printed this way \(its own forms, filled in by Taxi\) needs its approval/,

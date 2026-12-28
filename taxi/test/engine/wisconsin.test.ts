@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { decide } from "../../src/app/shared/engine/decide.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { balancesOf } from "../../src/app/shared/estimate.ts";
 import { notesOf, printBlockers, stateJoint } from "../../src/app/shared/print.ts";
 import type { Slip } from "../../src/app/shared/returns.ts";
@@ -204,6 +205,75 @@ describe("Wisconsin's 2026 return (Form 1)", () => {
     expect([line(evaluation, "WI.ownNonqualified"), line(evaluation, "WISB.17")]).toEqual(["14999", "0"]);
   });
 
+  it("counts the interest on a second home outside Wisconsin in Worksheet B, and leaves it out only of Schedule 1, line 2", () => {
+    // Worksheet B, line 1 takes all of Worksheet A's lines 10 to 12; only Worksheet C, line 5 leaves that interest out
+    // (Schedule I instructions, Worksheets A to C). $10,000 of the $20,000 mortgage interest is on a second home.
+    const evaluation = new Evaluation(rules, golden("wi-itemized-limit-top-bracket", { p1: { wiInterestNotAllowed: "10000" } }));
+    expect(line(evaluation, "WIC.4")).toBe("0.8622");
+    expect(line(evaluation, "WIS1.2")).toBe("8622");
+    expect(line(evaluation, "WIS1.3")).toBe("25866");
+    expect(line(evaluation, "WI1.13")).toBe("1724");
+  });
+
+  it("prints Schedule WD whenever its Part IV gives Schedule AD or SB a line, also with no Wisconsin gain or loss", () => {
+    // A federal carryover and none for Wisconsin: line 18 is 0, but Part IV adds the $3,000 federal loss back.
+    const input = golden("wi-capital-loss-carryover", { p1: { wiShortCarryover: "0" } });
+    const evaluation = new Evaluation(rules, input);
+    expect(line(evaluation, "WIWD.18")).toBe("0");
+    expect(line(evaluation, "WIAD.2")).toBe("3000");
+    const forms = fillForms(rules, evaluation, "p1", personalFacts(input, "p1")).map((each) => each.form.id).filter((id) => id.startsWith("WI"));
+    expect(forms).toEqual(["WI1", "WIAD", "WIWD"]);
+  });
+
+  it("asks a joint return's veteran for the property taxes on the home of both spouses, once", () => {
+    // On a joint return the credit is on 100% of the couple's combined share (Form 1 instructions, line 35).
+    const help = rules.questions.get("wiVeteranPropertyTax")!.help!.replace(/\s+/g, " ");
+    expect(help).toMatch(/On a joint return, the property taxes on the home paid by both of you/);
+    expect(help).toMatch(/if your spouse is certified too, enter them on one of your returns only/);
+  });
+
+  it("keeps asking the credits' amounts where the app claims the retirement income subtraction, which it compares them with", () => {
+    // 68, with a $2,000 pension and $12,500 of rent with heat included: the credits beat the subtraction. With the rent
+    // still unanswered the app claims the subtraction, so the rent must stay asked for the choice to be made again.
+    const input = golden("wi-single-renter", { p1: { hasPension: true, indirectRollover: false, wiRentHeatIncluded: "12500" } });
+    input.people = input.people.map((person) => ({ ...person, birthDate: "1958-03-03" }));
+    input.slips = [...input.slips, { id: "p1-r-0", person: "p1", type: "R", issuer: "Badger Pension Fund", boxes: { "1": "2000", "4": "0", "2A": "2000", "7A": "7" } }];
+    expect(line(decide(rules, input), "WISB.16")).toBe("0");
+    const unanswered = { ...input, answers: { p1: Object.fromEntries(Object.entries(input.answers.p1!).filter(([id]) => id !== "wiRentHeatIncluded")) } };
+    const chosen = decide(rules, unanswered);
+    expect(line(chosen, "WISB.16")).toBe("2000");
+    const questions = chosen.result().people.find((each) => each.personId === "p1")!.questions;
+    for (const id of ["wiRentHeatIncluded", "wiRentHeatNotIncluded", "wiHomePropertyTax", "wiStillbirths"]) expect(questions, id).toContain(id);
+  });
+
+  it("caps the dividends from U.S. government obligations at the person's ordinary dividends", () => {
+    const at = (amount: string) => line(new Evaluation(rules, golden("wi-capital-gains-joint", { p1: { wiUsGovDividends: amount } })), "WISB.2");
+    expect(at("5000")).toBe(at("2000"));
+  });
+
+  it("gives a certified veteran who pays no property tax on a home the school property tax credit, and the homestead credit", () => {
+    // The veterans credit rules them out only when it is claimed (Form 1 instructions, line 35): a renter claims none.
+    const renter = golden("wi-single-renter", { p1: { wiVeteranCredit: true, wiVeteranPropertyTax: "0" } });
+    expect(line(new Evaluation(rules, renter), "WI1.17a")).toBe("232");
+    expect(unhandled(golden("wi-single-renter", { p1: { wiVeteranCredit: true, wiVeteranPropertyTax: "0", wiHomesteadCredit: "300" } }))).toEqual([]);
+  });
+
+  it("refuses no earned income credit without a qualifying child, which Wisconsin gives none of, for a Schedule I adjustment", () => {
+    const input = golden("wi-ira-spousal-both");
+    input.slips = input.slips.map((slip) => (slip.type === "W2" && slip.person === "p1" ? { ...slip, boxes: { ...slip.boxes, "12TA": "500" } } : slip));
+    const evaluation = new Evaluation(rules, input);
+    expect(line(evaluation, "WISI.3")).toBe("500");
+    expect(Number(line(evaluation, "F1040.27a"))).toBeGreaterThan(0);
+    expect(unhandled(input)).toEqual([]);
+    expect(line(evaluation, "WI1.31")).toBe("0");
+  });
+
+  it("asks a joint return's Schedule PS and Schedule CS amounts once", () => {
+    for (const id of ["wiPrivateSchoolSubtraction", "wiCollegeSavingsSubtraction"]) {
+      expect(rules.questions.get(id)!.help!.replace(/\s+/g, " "), id).toMatch(/On a joint return, your joint schedule's line, entered on one of your returns only/);
+    }
+  });
+
   it("refuses no gifts to charity on a return with a negative AGI", () => {
     // A $5,000 short-term carryover and nothing else: AGI -$3,000, and no gift at all.
     const input = golden("wi-medical-zero-agi", { p1: { hasInterest: false, itemMedical: "0" } });
@@ -371,6 +441,12 @@ describe("Wisconsin's 2026 return (Form 1)", () => {
     );
     expect(line(new Evaluation(rules, golden("wi-retirement-5000-at-14999")), "WI.required")).toBe("1");
     expect(line(new Evaluation(rules, golden("wi-early-distribution")), "WI.required")).toBe("1");
+    // Wages Schedule I adds back are gross income too: $14,000 of wages, $120 of interest and a $1,000 Trump account
+    // contribution reach the single $14,660.
+    const added = golden("wi-trump-account");
+    added.slips = added.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": "14000", "16": "14000" } } : slip));
+    expect(line(new Evaluation(rules, added), "WI.grossIncome")).toBe("15120");
+    expect(line(new Evaluation(rules, added), "WI.required")).toBe("1");
     // Someone another person can claim: $3,000 of wages, under $13,960 and with no unearned income.
     expect(line(new Evaluation(rules, golden("wi-dependent-student-tuition")), "WI.required")).toBe("0");
   });

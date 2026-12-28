@@ -45,7 +45,7 @@ lines:
   WISCOPE.eic:
     label: An earned income credit with a Schedule I adjustment (R-WI6)
     formula: >-
-      if(line.F1040.27a > 0 and line.WISI.3 != 0,
+      if(line.F1040.27a > 0 and line.WI.eicRate > 0 and line.WISI.3 != 0,
       unsupported("Your Wisconsin earned income credit comes from your federal credit worked out again with Wisconsin's adjustments to your income (Schedule I, Part III), which Taxi doesn't work out"), 0)
     source: "[F1-I] p. 26, step 2; [SCHI] Part III; [SCHI-I] p. 12"
   WISCOPE.veteran:

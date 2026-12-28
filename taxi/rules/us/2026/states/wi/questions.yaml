@@ -98,7 +98,8 @@ questions:
     ask: Private school tuition subtraction from your own Schedule PS, line 3
     help: >-
       Schedule PS's own rules decide it (up to $4,000 an elementary and $10,000 a secondary pupil), so there is no overall
-      cap here; attach your Schedule PS to Form 1 (Schedule SB, line 9). In whole dollars; enter 0 if none.
+      cap here; attach your Schedule PS to Form 1 (Schedule SB, line 9). On a joint return, your joint schedule's line,
+      entered on one of your returns only. In whole dollars; enter 0 if none.
   wiCollegeSavingsSubtraction:
     type: money
     module: deductions
@@ -106,7 +107,8 @@ questions:
     ask: Edvest or Tomorrow's Scholar subtraction from your own Schedule CS, line 10
     help: >-
       Schedule CS's own rules decide it, carryovers included (up to $5,280 a beneficiary), so there is no overall cap
-      here; attach your Schedule CS to Form 1 (Schedule SB, line 10). In whole dollars; enter 0 if none.
+      here; attach your Schedule CS to Form 1 (Schedule SB, line 10). On a joint return, your joint schedule's line,
+      entered on one of your returns only. In whole dollars; enter 0 if none.
   wiMilitaryRetirement:
     type: money
     module: income
@@ -195,15 +197,18 @@ questions:
       The Wisconsin Department of Veterans Affairs certified you for the veterans and surviving spouses property tax credit
     help: >-
       A veteran with a 100% service-connected disability rating (or individual unemployability), or their unremarried
-      surviving spouse, certified by WDVA (Form 1, line 35). It rules out the school property tax and homestead credits.
+      surviving spouse, certified by WDVA (Form 1, line 35). Claimed for property taxes on your home, it rules out the
+      school property tax and homestead credits.
   wiVeteranPropertyTax:
     type: money
     module: credits
     default: 0
     ask: Property taxes you paid in {year} on your principal dwelling in Wisconsin
     help: >-
-      Up to one acre of land; the Form 1 instructions' worksheets work out the share for more. Attach your property tax
-      bill and proof of payment (Form 1, line 35).
+      Up to one acre of land; the Form 1 instructions' worksheets work out the share for more. On a joint return, the
+      property taxes on the home paid by both of you (the credit is on all of your combined share); if your spouse is
+      certified too, enter them on one of your returns only. Attach your property tax bill and proof of payment (Form 1,
+      line 35).
   wiHomesteadCredit:
     type: money
     module: credits

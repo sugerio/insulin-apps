@@ -34,6 +34,8 @@ lines:
     formula: "if(line.US.hoh == 1 or line.US.qss == 1, 1, 0)"
     source: "[F1-I] p. 13, Filing Status: a federal qualifying surviving spouse files as head of household"
   # With the retirement income subtraction claimed, no credit on lines 13 to 21 and 31 to 36 (WISB.16).
+  # The credits' lines multiply by it rather than test it, so their amounts stay asked where the subtraction is claimed:
+  # the app's choice compares them with it (decide.ts).
   WI.credits:
     label: Form 1 claims its credits (1 for yes; 0 with the retirement income subtraction claimed)
     formula: "if(line.WISB.16 > 0, 0, 1)"
@@ -53,7 +55,7 @@ lines:
       American Samoa (48 USC 1670(b), bonds issued after October 16, 2004, and its industrial development bonds)
   WI.ownUsGovernment:
     label: This person's interest on U.S. obligations (Form 1099-INT, box 3) and fund dividends from them
-    formula: "if(line.WI.files == 1, sum(INT.box3) + if(sum(DIV.box1A) > 0, answer.wiUsGovDividends, 0), 0)"
+    formula: "if(line.WI.files == 1, sum(INT.box3) + if(sum(DIV.box1A) > 0, min(answer.wiUsGovDividends, sum(DIV.box1A)), 0), 0)"
     source: "[SB-I] p. 1, line 2: not Ginnie Mae or other guaranteed securities"
   WI.ownTrumpAccount:
     label: This person's employer contributions to a Trump account (Form W-2, box 12, code TA)
@@ -557,8 +559,11 @@ lines:
     source: "[SCHI-I] p. 11, item 1: federal AGI for Wisconsin over the threshold, unless the federal return reports AMT"
   WI.b3:
     label: Worksheet B, line 3 (itemized deductions less medical expenses, investment interest and casualty losses)
-    formula: "if(line.WI.limited == 1, line.SA.5d + line.WI.interest + line.WI.gifts, 0)"
-    source: "[SCHI-I] Worksheets A and B, pp. 15-16: Worksheet A's taxes have no federal cap (Schedule A, line 5d)"
+    formula: "if(line.WI.limited == 1, line.SA.5d + max(0, round(line.SA.10 - line.SA.8d, 0)) + line.WI.gifts, 0)"
+    source: >-
+      [SCHI-I] Worksheets A and B, pp. 15-16: Worksheet A's taxes have no federal cap (Schedule A, line 5d), and its
+      mortgage interest (lines 10 to 12) includes a second home outside Wisconsin or a boat, which only Worksheet C, line
+      5, leaves out
   WI.b9:
     label: Worksheet B, line 9 (the smaller of 80% of line 3 and 3% of AGI over the threshold)
     formula: >-
@@ -591,7 +596,7 @@ lines:
     formula: "round(line.WIS1.7 * param.wiItemizedCreditRate, 0)"
   WI1.13:
     label: Itemized deduction credit (Schedule 1, line 9)
-    formula: "if(line.WI.credits == 1, line.WIS1.9, 0)"
+    formula: "line.WI.credits * line.WIS1.9"
 
   # Schedule WI-2441, the additional child and dependent care tax credit (line 14), from the federal Form 2441.
   WI2441.3:
@@ -651,7 +656,7 @@ lines:
   WI1.15:
     label: Stillborn child credit
     formula: >-
-      if(line.WI.return == 1 and line.WI.credits == 1, min(param.wiStillbornCreditMax,
+      if(line.WI.return == 1, line.WI.credits * min(param.wiStillbornCreditMax,
       if(line.WI.joint == 1, param.wiStillbornCreditMax, param.wiStillbornCredit) * answer.wiStillbirths), 0)
     source: "[F1-I] p. 17, line 15: a stillbirth in Wisconsin with a fetal death report, $2,000 on a joint return, $1,000 otherwise, at most $2,000"
   WI1.16e:
@@ -659,7 +664,7 @@ lines:
     formula: "if(line.WI.return == 1, round(line.WI.ownBlindTransport + if(line.WI.joint == 1, spouse.line.WI.ownBlindTransport, 0), 0), 0)"
   WI1.16:
     label: Blind worker transportation services credit
-    formula: "if(line.WI.credits == 1, round(line.WI1.16e * param.wiBlindWorkerRate, 0), 0)"
+    formula: "line.WI.credits * round(line.WI1.16e * param.wiBlindWorkerRate, 0)"
     source: "[F1-I] pp. 17-18, line 16: 50% of up to $3,000 of expenses for each qualifying person"
 
   # Lines 17a and 17b, the school property tax credit, from the tables of [F1-I] pp. 19 and 20 (the rules behind them:
@@ -667,7 +672,11 @@ lines:
   # with the veterans and surviving spouses credit.
   WI.veteran:
     label: You (or your joint spouse) claim the veterans and surviving spouses property tax credit (1 for yes)
-    formula: "if(line.WI.ownVeteran == 1, 1, if(line.WI.joint == 1, spouse.line.WI.ownVeteran, 0))"
+    formula: "if(line.WI.ownVeteranTax + if(line.WI.joint == 1, spouse.line.WI.ownVeteranTax, 0) > 0, 1, 0)"
+    source: >-
+      [F1-I] p. 28, line 35: "If you claim the veterans and surviving spouses property tax credit, you or your spouse may
+      not claim the school property tax credit, homestead credit": a certified person claims it with property taxes paid
+      on the home, so one who pays none (a renter) keeps the others
   WI.schoolMax:
     label: Largest school property tax credit on this return
     formula: "if(line.US.separate == 1, param.wiSchoolPropertyMaxSeparate, param.wiSchoolPropertyMax)"
@@ -687,10 +696,10 @@ lines:
     source: "[F1-I] p. 20, line 17b, the Homeowner's School Property Tax Credit Table"
   WI1.17a:
     label: Renter's school property tax credit
-    formula: "if(line.WI.return == 1 and line.WI.credits == 1 and line.WI.veteran == 0, min(line.WI.schoolMax, line.WI.rentCredit), 0)"
+    formula: "if(line.WI.return == 1 and line.WI.veteran == 0, line.WI.credits * min(line.WI.schoolMax, line.WI.rentCredit), 0)"
   WI1.17b:
     label: Homeowner's school property tax credit
-    formula: "if(line.WI.return == 1 and line.WI.credits == 1 and line.WI.veteran == 0, min(line.WI.schoolMax - line.WI1.17a, line.WI.homeCredit), 0)"
+    formula: "if(line.WI.return == 1 and line.WI.veteran == 0, line.WI.credits * min(line.WI.schoolMax - line.WI1.17a, line.WI.homeCredit), 0)"
 
   # Schedule 2, the married couple credit (line 19): joint returns, 3% of the smaller spouse's qualified earned income,
   # up to $16,000.
@@ -813,15 +822,16 @@ lines:
   WI.grossIncome:
     label: Gross income for Wisconsin's filing requirement
     formula: >-
-      if(line.WI.return == 0, 0, sum(W2.box1) + if(line.WI.joint == 1, sum(spouse.W2.box1), 0) + line.F1040.2b - line.WISB.2
+      if(line.WI.return == 0, 0, line.WI1.3w + line.F1040.2b - line.WISB.2
       + line.F1040.3b + max(0, line.SD.1ah) + max(0, line.SD.8ah) + line.SD.13 + line.F1040.4b + line.F1040.5b + line.SC.7
       + if(line.WI.joint == 1, spouse.line.SC.7, 0) + line.WIAD.1)
     source: >-
       [F1-I] p. 3: "all income (before deducting expenses) reportable to Wisconsin", leaving out social security and U.S.
-      government interest; the retirement income subtraction doesn't reduce it ([QA])
+      government interest; the retirement income subtraction doesn't reduce it ([QA]). Its wages are line 3w's, with the
+      taxable dependent care benefits and Schedule I's wage add-backs
   WI.earnedGross:
     label: Earned gross income, for the filing requirement of someone another person can claim
-    formula: "sum(W2.box1) + line.SC.7 + if(line.WI.joint == 1, sum(spouse.W2.box1) + spouse.line.SC.7, 0)"
+    formula: "line.WI1.3w + line.SC.7 + if(line.WI.joint == 1, spouse.line.SC.7, 0)"
   WI.filingThreshold:
     label: Gross income from which Wisconsin requires this return
     formula: >-

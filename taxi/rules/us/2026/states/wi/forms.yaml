@@ -214,15 +214,17 @@ forms:
       "45": line.WISB.50
       "50": line.WISB.50
 
-  # Schedule WD, when line 18 isn't 0: Parts I to III, with lines 1a and 9a's proceeds and cost (columns (d) and (e))
-  # from federal Schedule D, and Part IV, Wisconsin's adjustment against federal Form 1040's line 7, in positive amounts
+  # Schedule WD, when line 18 isn't 0 or Part IV gives Schedule AD or SB a line (Form 1 filers complete Part IV unless
+  # line 27 or 28 is Form 1040's line 7, Schedule WD instructions, p. 3): Parts I to III, with lines 1a and 9a's proceeds
+  # and cost (columns (d) and (e)) from federal Schedule D, and Part IV, Wisconsin's adjustment against federal Form
+  # 1040's line 7, in positive amounts
   # ("When completing Part IV, do not enter losses as negative numbers", Schedule WD instructions, p. 3): 29c and 29h are
   # added on Schedule AD's line 2, 29d and 29g subtracted on Schedule SB's line 5. Line 28, the loss allowed, is a loss:
   # it is written with its minus sign. Part V, the carryovers to 2027, stays for the person.
   WIWD:
     title: Schedule WD, Capital Gains and Losses
     url: https://www.revenue.wi.gov/TaxForms2026/2026-ScheduleWDf.pdf
-    applies: "line.WI.return == 1 and line.WIWD.18 != 0"
+    applies: "line.WI.return == 1 and (line.WIWD.18 != 0 or line.WI.capitalDifference != 0)"
     wholeDollars: true
     capitals: true
     sign: minus

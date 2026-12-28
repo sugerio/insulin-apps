@@ -823,7 +823,7 @@ and Massachusetts's Form 1 too, without filling in the North Carolina and Massac
   or an IRA ($48,000 for a couple filing jointly who are both 67 or older): whoever takes that last subtraction can't
   claim any Wisconsin credit for the year. Schedule WD leaves 30% of a net long-term capital gain untaxed. The standard
   deduction shrinks as income rises (from $13,960 single, $18,030 head of household and $25,840 filing jointly, to none
-  from $136,453, or $159,690 filing jointly), each filer and dependent has a $700 exemption ($250 more for a filer 65 or
+  from $136,500, or $159,690 filing jointly), each filer and dependent has a $700 exemption ($250 more for a filer 65 or
   older), and the tax is 3.5% to 7.65%. Wisconsin has no itemized deductions, but a credit of 5% of what its own
   itemized deductions (medical expenses, mortgage interest and gifts to charity) come to over the standard deduction.
   Its other credits include the school property tax credit for rent or property tax on your home (up to $300), the

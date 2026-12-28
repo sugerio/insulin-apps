@@ -96,6 +96,20 @@ function itemisedCare(): Case {
   return { name: "Form IT-216 with six children's care paid with cents", rules: rulesFor("us", 2025)!, input };
 }
 
+/** az-joint-children-529 with fourteen children: Form 140's three dependents on page 1 and eleven on page 4 (lines 10c to 10p). */
+function arizonaDependants(): Case {
+  const { input } = JSON.parse(readFileSync(join(ROOT, "us-2026/az-joint-children-529.json"), "utf8")) as { input: EngineInput };
+  const asha = input.family.dependants[0]!;
+  input.family.dependants = Array.from({ length: 14 }, (_, index) => ({
+    ...asha,
+    id: `d${index + 1}`,
+    name: `Child${index + 1} Patel`,
+    birthDate: `${2008 + index}-03-03`,
+    answers: { ...asha.answers, monthsWithYou: String(12 - (index % 6)) },
+  }));
+  return { name: "Arizona's Form 140 with fourteen dependents, every record", rules: rulesFor("us", 2026)!, input };
+}
+
 /**
  * us-2026/ny-student-tuition with four students of Dana's own, the tuition paid with cents, and none of Dana's: Form
  * IT-272's three rows of Part 1 (2026), from the first, and one more on its statement.
@@ -149,6 +163,7 @@ describe("amounts on a whole-dollar form", () => {
     { name: "New York's IT-2 with another state's tax withheld", rules: rulesFor("us", 2025)!, input: otherState },
     { name: "New York's 2026 IT-2 and IT-1099-R, every record", rules: rulesFor("us", 2026)!, input: nySlipsReturn2026() },
     itemisedCare(),
+    arizonaDependants(),
     tuitionStudents(),
   ];
   const cases = [...goldens, ...targeted, ...[...goldens, ...targeted].flatMap((each) => ["a", "b"].map((seed) => withCents(each, seed)))];

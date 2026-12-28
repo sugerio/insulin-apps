@@ -98,8 +98,15 @@ lines:
       sum(INT.box3) + if(line.US.ownExemptInterest > 0, min(answer.maExemptInterest, line.US.ownExemptInterest), 0)
       + if(sum(DIV.box1A) > 0, min(answer.maExemptDividends, sum(DIV.box1A)), 0)
     source: >-
-      Instructions (draft 2026), p. 24, line 6a: interest on U.S. obligations (Form 1099-INT, box 3), and on obligations
-      of Massachusetts and its cities and towns
+      Instructions (draft 2026), p. 5 and p. 24, line 6a: interest on U.S. obligations (Form 1099-INT, box 3), including
+      the U.S. territories' (48 USC 745, 1423a, 1403, 1670(b); Covenant 607(a)), and on obligations of Massachusetts and
+      its cities and towns, a fund's identified share included (M.G.L. c. 62 §2(a)(2)(A) and (I); LR 93-12)
+  # Taxi asks for the territories' bonds too since SUG-11276, so an answer given before may leave them out: the worksheet
+  # says so on a Massachusetts return with tax-exempt interest, either spouse's on a joint one, which prints from the
+  # person preparing's (SUG-11273 §7). Nothing is stored.
+  MA.territoryNote:
+    label: The Massachusetts return has tax-exempt interest, so the worksheet asks to check the answer on Massachusetts's and U.S. territory bonds (1 for yes)
+    formula: 'if(line.MA.files == 1 and (person.role == "self" or line.MA.joint == 0) and (line.US.ownExemptInterest > 0 or (line.MA.joint == 1 and spouse.line.US.ownExemptInterest > 0)), 1, 0)'
   MA.ownW2Withheld:
     label: Massachusetts tax withheld on this person's Forms W-2 (box 17, where box 15 is MA)
     formula: 'sumWhere(W2.box17, W2.box15, "MA")'
@@ -254,8 +261,11 @@ lines:
     label: "Schedule B, line 5: Massachusetts bank interest (Form 1, line 5)"
     formula: "line.MA1.5"
   MAB.6a:
-    label: "Schedule B, line 6a: interest on U.S. and Massachusetts obligations"
+    label: "Schedule B, line 6a: interest on U.S., U.S. territories' and Massachusetts obligations"
     formula: "round(line.MA.ownExemptInterest + if(line.MA.joint == 1, spouse.line.MA.ownExemptInterest, 0), 0)"
+    source: >-
+      Instructions (draft 2026), p. 24, line 6a: "obligations of the United States, including its territories or
+      dependencies"; Schedule B (draft 2026), line 6a; 48 USC 745, 1423a, 1403, 1670(b); Covenant 607(a)
   MAB.7:
     label: "Schedule B, line 7: interest and dividends Massachusetts taxes"
     formula: "max(0, line.MAB.4 - line.MAB.5 - line.MAB.6a)"

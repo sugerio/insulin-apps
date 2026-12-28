@@ -28,14 +28,23 @@ questions:
     help: >-
       Savings, checking and certificates of deposit at a bank or credit union located in Massachusetts go on Form 1 line
       5, taxed with your wages. Other interest, an online bank's elsewhere included, is Part A income on Schedule B.
+  # Massachusetts's own bonds, and the U.S. territories', which federal law bars every state from taxing (SUG-11273 §2,
+  # incident SUG-10842 MA1). The key is kept: an answer given before meant Massachusetts's bonds, part of this, and the
+  # worksheet asks to check it (MA.territoryNote). American Samoa's issued on or before October 16, 2004 are taxed by
+  # M.G.L. c. 62 §2(a)(1)(A), though the instructions' "U.S. territories" gives no date (SUG-11273 Q1, as recommended).
   maExemptInterest:
     type: money
     module: income
     default: 0
-    ask: Of your tax-exempt interest (Form 1099-INT, box 8, and Form 1099-DIV, box 12), how much came from bonds of Massachusetts or its cities and towns?
+    ask: >-
+      Of your tax-exempt interest (Form 1099-INT, box 8, and Form 1099-DIV, box 12), how much came from bonds of
+      Massachusetts or its cities and towns, or of a U.S. territory?
     help: >-
-      Massachusetts doesn't tax interest from its own bonds, or from U.S. obligations, but taxes interest from other
-      states' bonds (Schedule B, line 6a). Enter 0 if none of it is from Massachusetts bonds.
+      Massachusetts doesn't tax interest from its own bonds or from U.S. obligations. Federal law doesn't let it tax
+      interest from bonds of Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands or American Samoa
+      (issued after October 16, 2004, and its industrial development bonds). A fund's share from such bonds counts too,
+      when its year-end statement identifies it (Schedule B, line 6a). Massachusetts taxes interest from other states'
+      bonds and the District of Columbia's. Enter 0 if none of it is.
   maExemptDividends:
     type: money
     module: income

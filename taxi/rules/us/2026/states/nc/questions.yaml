@@ -4,6 +4,8 @@
 # separate return. On a joint D-400 the consumer use tax is asked of the person preparing, for both of you; the rest of
 # each spouse.
 questions:
+  # North Carolina adds only other states' obligations (G.S. 105-153.5(c)(1)), so no U.S. territory's bonds, American
+  # Samoa's of any date included: the help names all five (SUG-11273 §5, incident SUG-10842 NC1). The ask is unchanged.
   ncBondInterest:
     type: money
     module: income
@@ -11,9 +13,10 @@ questions:
     ask: Of your tax-exempt interest, the part from North Carolina or U.S. territory bonds
     help: >-
       Of your tax-exempt interest and exempt-interest dividends (box 8 of your 1099-INT and box 12 of your 1099-DIV),
-      the part from bonds of North Carolina and its cities and counties, or of a U.S. territory such as Puerto Rico,
-      including that share of a fund's exempt-interest dividends (your broker's or the fund's year-end statement shows
-      it by state). North Carolina taxes the rest (Schedule S, line 1). Enter 0 if none of it is.
+      the part from bonds of North Carolina and its cities and counties, or of Puerto Rico, Guam, the U.S. Virgin
+      Islands, the Northern Mariana Islands or American Samoa, including that share of a fund's exempt-interest dividends
+      (your broker's or the fund's year-end statement shows it by state or territory). North Carolina adds the rest,
+      interest from other states' bonds (Schedule S, line 1). Enter 0 if none of it is.
   ncBaileyRetirement:
     type: money
     module: income

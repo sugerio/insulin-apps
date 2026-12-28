@@ -45,7 +45,7 @@ async function seedCouple(server: TestServer): Promise<{ alex: Person; sam: Pers
     ...{ livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, earlierMarriageInCommunityState: false },
   };
   const items = { itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "0", itemNoncashGifts: "0" };
-  const alexs = { ...none, hasWages: true, paidForCare: false, hasItemized: true, ...items, mortgageQualifies: "yes", mortgageSharedBorrower: "no", mortgageOverValue: "no" };
+  const alexs = { ...none, hasWages: true, paidForCare: false, hasItemized: true, ...items, mortgageQualifies: "yes", mortgageSharedBorrower: "no", mortgageOverValue: "no", itemizedNotTaken: "no" };
   year = await call<TaxYear>("PUT", `/api/years/${KEY}/answers`, { revision: year.revision, personId: alex.id, answers: alexs });
   year = await call<TaxYear>("PUT", `/api/years/${KEY}/answers`, { revision: year.revision, personId: sam.id, answers: { ...none, hasWages: false, hasItemized: false } });
   await call("POST", `/api/years/${KEY}/slips/confirm`, { revision: year.revision });

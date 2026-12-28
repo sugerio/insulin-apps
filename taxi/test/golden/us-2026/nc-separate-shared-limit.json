@@ -66,7 +66,8 @@
 "hasValidSSN":true,
 "ncJointAccountHome":false,
 "mortgageSharedBorrower":"no",
-"mortgageOverValue":"no"
+"mortgageOverValue":"no",
+"itemizedNotTaken":"no"
 },
 "p2":{
 "hasWages":true,
@@ -123,7 +124,8 @@
 "hasValidSSN":true,
 "ncUseTax":"0",
 "mortgageSharedBorrower":"no",
-"mortgageOverValue":"no"
+"mortgageOverValue":"no",
+"itemizedNotTaken":"no"
 }
 },
 "slips":[

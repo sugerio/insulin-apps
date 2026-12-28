@@ -59,7 +59,8 @@
 "otherSchedule2Tax":false,
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
-"foreignRealEstateTax":"0"
+"foreignRealEstateTax":"0",
+"itemizedNotTaken":"no"
 },
 "p2":{
 "hasValidSSN":true,
@@ -108,7 +109,8 @@
 "foreignTrust":false,
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
-"foreignRealEstateTax":"0"
+"foreignRealEstateTax":"0",
+"itemizedNotTaken":"no"
 }
 },
 "slips":[

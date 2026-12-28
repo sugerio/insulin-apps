@@ -89,7 +89,8 @@
 "mortgageOverValue":"no",
 "nySpouseNyReturn":"no",
 "nyPropertyTaxCredits":"0",
-"foreignRealEstateTax":"0"
+"foreignRealEstateTax":"0",
+"itemizedNotTaken":"no"
 }
 },
 "slips":[

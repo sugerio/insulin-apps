@@ -63,7 +63,8 @@
 "inmateWages":false,
 "livedInStateAllYear":true,
 "cashGiftsNot12f":"no",
-"hasValidSSN":true
+"hasValidSSN":true,
+"itemizedNotTaken":"no"
 },
 "p2":{
 "hasWages":true,
@@ -117,7 +118,8 @@
 "inmateWages":false,
 "livedInStateAllYear":true,
 "hasValidSSN":true,
-"ncUseTax":"0"
+"ncUseTax":"0",
+"itemizedNotTaken":"no"
 }
 },
 "slips":[

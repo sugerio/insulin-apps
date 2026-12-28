@@ -62,7 +62,8 @@
 "caWageDifferences":false,
 "caJointCustody":false,
 "caBasisDifferences":false,
-"foreignRealEstateTax":"0"
+"foreignRealEstateTax":"0",
+"itemizedNotTaken":"no"
 }
 },
 "slips":[

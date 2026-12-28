@@ -64,7 +64,8 @@
 "caJointCustody":false,
 "caPriorYearAmt":false,
 "caBasisDifferences":false,
-"foreignRealEstateTax":"3000"
+"foreignRealEstateTax":"3000",
+"itemizedNotTaken":"no"
 }
 },
 "slips":[

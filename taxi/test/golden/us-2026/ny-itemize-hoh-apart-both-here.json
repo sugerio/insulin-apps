@@ -90,7 +90,8 @@
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
 "nyPropertyTaxCredits":"0",
-"foreignRealEstateTax":"0"
+"foreignRealEstateTax":"0",
+"itemizedNotTaken":"no"
 },
 "p2":{
 "hasWages":true,
@@ -146,7 +147,8 @@
 "itemMortgageOther":"0",
 "itemCashGifts":"0",
 "itemNoncashGifts":"0",
-"foreignRealEstateTax":"0"
+"foreignRealEstateTax":"0",
+"itemizedNotTaken":"no"
 }
 },
 "slips":[

@@ -61,10 +61,26 @@ lines:
   GA.ownExemptInterest:
     label: This person's tax-exempt interest and exempt-interest dividends (Form 1099-INT, box 8; Form 1099-DIV, box 12)
     formula: "sum(INT.box8) + sum(DIV.box12)"
+  # O.C.G.A. 48-7-27(b)(1)(B) adds a territory's interest only where federal law exempts it from federal tax "but not
+  # from state income taxes": so not the five territories' bonds 48 USC protects, but American Samoa's issued on or
+  # before October 16, 2004 that aren't its industrial development bonds (SUG-11273 §1.1).
   GA.ownNonGeorgiaInterest:
-    label: This person's interest from bonds of other states, which Georgia taxes
+    label: >-
+      This person's tax-exempt interest Georgia adds: other states' bonds, and American Samoa's issued on or before October
+      16, 2004 (not its industrial development bonds)
     formula: "if(line.GA.ownExemptInterest > 0, max(0, line.GA.ownExemptInterest - answer.gaGeorgiaMuniInterest), 0)"
-    source: "IT-511 (2025), p. 20, Additions 1: interest on non-Georgia municipal and state bonds, and mutual fund dividends derived from them"
+    source: >-
+      IT-511 (2026), p. 21, Additions 1; O.C.G.A. 48-7-27(b)(1)(A) and (B): other states' bonds, and a fund's dividends from
+      them. Not Georgia's, nor Puerto Rico's, Guam's, the U.S. Virgin Islands', the Northern Mariana Islands' or American
+      Samoa's issued after October 16, 2004 or its industrial development bonds, which federal law exempts from state tax
+      (48 USC 745, 1423a, 1403, 1670(b); Covenant 607(a)). Not through a fund either (DOR, General Business Tax Questions
+      FAQ)
+  # Taxi asks for the territories' bonds too since SUG-11276, so an answer given before may leave them out: the worksheet
+  # says so on a Georgia return with tax-exempt interest, either spouse's on a joint one, which prints from the person
+  # preparing's (SUG-11273 §7). Nothing is stored.
+  GA.territoryNote:
+    label: The Georgia return has tax-exempt interest, so the worksheet asks to check the answer on Georgia's and U.S. territory bonds (1 for yes)
+    formula: 'if(line.GA.files == 1 and (person.role == "self" or line.GA.joint == 0) and (line.GA.ownExemptInterest > 0 or (line.GA.joint == 1 and spouse.line.GA.ownExemptInterest > 0)), 1, 0)'
   GA.ownNetCapital:
     label: This person's own capital gains and losses (Forms 1099-B, proceeds less cost, and Form 1099-DIV, box 2a)
     formula: "if(answer.hasBrokerSales, sum(B.box1D) - sum(B.box1E), 0) + sum(DIV.box2A)"

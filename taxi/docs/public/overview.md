@@ -179,7 +179,8 @@ For 2026, Taxi prepares Illinois's return (Form IL-1040, with Schedules M, IL-E/
 Illinois resident, with the federal return: the 4.95% tax on the federal AGI after Illinois's additions, subtractions
 and exemptions, with the retirement income subtraction, the Illinois earned income credit and child tax credit (with an
 ITIN too), and the property tax, K-12 education expense and volunteer emergency worker credits. It doesn't prepare
-Schedule NR, Schedule CR, Schedule 1299-C or the underpayment penalty (Form IL-2210), which the Illinois Department of
+Schedule NR, Schedule CR, Schedule 1299-C, the subtraction of interest on U.S. territories' bonds (Schedule M, line
+36), or the underpayment penalty (Form IL-2210), which the Illinois Department of
 Revenue works out and bills. A joint federal return gets a joint Illinois return: the separate returns an injured
 spouse may choose aren't offered. See [Tax basics](/docs/taxi/tax-basics#illinoiss-form-il-1040-2026).
 

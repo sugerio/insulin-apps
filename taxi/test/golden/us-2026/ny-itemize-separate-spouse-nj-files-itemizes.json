@@ -67,7 +67,8 @@
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
 "partnerNotMarried":false,
-"nySpouseNyReturn":"itemizes"
+"nySpouseNyReturn":"itemizes",
+"foreignRealEstateTax":"0"
 },
 "p2":{
 "hasWages":true,

@@ -1451,16 +1451,55 @@ lines:
   IT196.5:
     label: State and local income taxes
     formula: "round(line.SA.5a, 0)"
+  # Subtraction F and the property tax credits (SUG-9144, Fix D of incident SUG-9136; figures SUG-9138 §D8, §D9) only
+  # lower line 49, so each is asked only where New York may itemize with it taken as 0 (Chengjun Yuan's condition on
+  # SUG-9138's Q4). NYS.itemizedAtMost is line 49 with neither: lines 4, 6 to 8, 15 and 19, which is line 42 with no
+  # limitation (line 9 less subtraction A, line 5), and line 46 only lowers it. So it is line 49 itself up to $100,000
+  # of New York AGI, and above it at least line 49. Over line 40's federal AGI, where Worksheet 2's ratio, rounded to four
+  # places, can leave line 42 a few dollars over it, both are asked whatever it is, as they are of a married couple not
+  # filing jointly, both returns here and both in New York, neither living apart: both itemize or neither does, which can
+  # follow the spouse's IT-196 or the couple's choice (NYS.itemizes, Tax Law 615(b)(1)). Either can ask where the answers
+  # turn out not to change line 34, never the other way round.
+  NYS.itemizedAtMost:
+    label: IT-196's deduction before subtraction F, the property tax credits and the limits of lines 40 and 46
+    formula: "line.IT196.4 + round(line.SA.5b, 0) + line.IT196.7 + line.IT196.8 + line.IT196.15 + line.IT196.19"
+    source: "IT-196, lines 4, 6 to 9, 15, 19, 40 to 42, 46 and 47; IT-196-I, lines 5 through 7 and line 41, F"
+  NYS.lowersAsked:
+    label: Subtraction F and the property tax credits can change the New York return (1 for yes)
+    formula: >-
+      if(line.NYS.files == 0, 0, if(line.IT201.19 > line.NYS.peaseFloor or line.NYS.itemizedAtMost > line.NYS.standard, 1,
+      if((line.US.separate == 1 or line.US.marriedHoh == 1) and family.partnerInYear and spouse.person.province == "NY"
+      and line.US.livingApart == 0 and spouse.line.US.livingApart == 0, 1, 0)))
+    source: "Instructions, line 34: the larger of the standard deduction and Form IT-196 (NYS.itemizes)"
+  NYS.ownPropertyTaxCredits:
+    label: STAR credits and other New York property tax credits and rebates this person received
+    formula: "if(answer.hasItemized and line.SA.5b > 0 and line.NYS.lowersAsked == 1, answer.nyPropertyTaxCredits, 0)"
+    source: >-
+      IT-196-I, lines 5 through 7: "you must reduce the amount of real estate taxes reported on line 6 by the total amount
+      of credit claimed and rebate received"; tax.ny.gov, How to report your property tax credit on your income tax
+      return: "reduce your itemized deduction for real estate taxes paid by the total amount of any STAR credit received
+      during the tax year"
   IT196.6:
     label: State and local real estate taxes
-    formula: "round(line.SA.5b, 0)"
+    formula: "max(0, round(line.SA.5b, 0) - round(line.NYS.ownPropertyTaxCredits + if(line.US.joint == 1, spouse.line.NYS.ownPropertyTaxCredits, 0), 0))"
+    source: >-
+      IT-196, line 6: federal Schedule A's real estate taxes, less the STAR credit and the other property tax credits and
+      rebates received in the year (IT-196-I, lines 5 through 7), and never below 0
   IT196.7:
     label: State and local personal property taxes
     formula: "round(line.SA.5c, 0)"
+  IT196.8:
+    label: Foreign real estate taxes
+    formula: "round(line.US.foreignRealEstateTax, 0)"
+    source: >-
+      IT-196-I, line 8: "foreign real estate taxes you paid on real estate you own that was not used for business, but
+      only if the taxes are assessed uniformly at a comparable rate on all real property throughout the community and the
+      proceeds are used for general community or governmental purposes" (the question's help); no other taxes from federal
+      Schedule A line 6, which Taxi doesn't take
   IT196.9:
     label: Taxes you paid
-    formula: "line.IT196.5 + line.IT196.6 + line.IT196.7"
-    source: "IT-196, line 9: lines 5 to 8, with no $40,000 limit (no other taxes, line 8)"
+    formula: "line.IT196.5 + line.IT196.6 + line.IT196.7 + line.IT196.8"
+    source: "IT-196, line 9: lines 5 to 8, with no $40,000 limit"
   IT196.10:
     label: Home mortgage interest and points on Form 1098
     formula: "round(line.SA.8a, 0)"
@@ -1503,12 +1542,38 @@ lines:
     label: Share of IT-196's deductions the line 40 limitation took away
     formula: "if(line.NYS.peaseReduction == 0, 0, round(line.NYS.peaseReduction / (line.NYS.peaseTotal - line.IT196.4), 4))"
     source: "IT-196-I, line 41, Worksheet 2, lines 1 to 3: line 9 of the Line 40 worksheet divided by its line 3, rounded to the fourth decimal place"
-  IT196.41:
-    label: State and local income taxes, subtracted
-    formula: "if(line.IT201.19 <= line.NYS.peaseFloor, line.IT196.5, line.IT196.5 - round(line.IT196.5 * line.NYS.subtractionRatio, 0))"
+  # Subtraction F's Worksheet 1 (IT-196-I, line 41): the premiums (line 1) over Schedule A line 1 (line 2), rounded to
+  # the fourth decimal place (line 3), times Schedule A line 4 (line 5). Schedule A's lines are the as-if ones for
+  # someone who takes the federal standard deduction (Taxi Lead's answer to SUG-9138's Q1), which Taxi works out from the
+  # itemized answers either way.
+  NYS.ownLongTermCare:
+    label: Long-term care insurance premiums this person included in their medical expenses
+    formula: "if(answer.hasItemized and line.US.ownMedical > 0 and line.SA.4 > 0 and line.NYS.lowersAsked == 1, answer.itemLongTermCare, 0)"
     source: >-
-      IT-196-I, line 41, A: state and local income taxes from line 5; over Table 1's federal AGI (the Line 40 worksheet's
-      amounts), Worksheet 2: line 5 less line 5 times the ratio (lines 4 to 8, with no subtractions B to F)
+      IT-196-I, line 41, Worksheet 1, line 1: the long-term care insurance premiums included on federal Schedule A, line 1
+      (no more than the medical expenses they are part of: NYSCOPE.itemized)
+  NYS.ltcPremiums:
+    label: Long-term care insurance premiums included on federal Schedule A, line 1
+    formula: "line.NYS.ownLongTermCare + if(line.US.joint == 1, spouse.line.NYS.ownLongTermCare, 0)"
+    source: "IT-196-I, line 41, Worksheet 1, line 1: yours, and your spouse's on a joint return"
+  NYS.ltcRatio:
+    label: Long-term care premiums as a share of federal Schedule A line 1
+    formula: "if(line.SA.1 == 0, 0, round(line.NYS.ltcPremiums / line.SA.1, 4))"
+    source: "IT-196-I, line 41, Worksheet 1, lines 1 to 3: line 1 divided by line 2 (federal Schedule A, line 1), rounded to the fourth decimal place"
+  NYS.ltcAdjustment:
+    label: Long-term care premiums deducted federally, subtraction F
+    formula: "round(line.SA.4 * line.NYS.ltcRatio, 0)"
+    source: "IT-196-I, line 41, Worksheet 1, lines 4 and 5: federal Schedule A, line 4, multiplied by line 3"
+  IT196.41:
+    label: Subtraction adjustments
+    formula: >-
+      if(line.IT201.19 <= line.NYS.peaseFloor, line.IT196.5, line.IT196.5 - round(line.IT196.5 * line.NYS.subtractionRatio, 0))
+      + line.NYS.ltcAdjustment
+    source: >-
+      IT-196-I, line 41: A, state and local income taxes from line 5; over Table 1's federal AGI (the Line 40 worksheet's
+      amounts), Worksheet 2: line 5 less line 5 times the ratio (lines 4 to 8), to which line 10 adds Worksheet 1's line
+      5 unchanged; and F, long-term care insurance premiums to the extent deducted in determining federal taxable income
+      (Worksheet 1, line 5). No subtractions B to E
   IT196.42:
     label: Total itemized deductions less the subtraction adjustments
     formula: "line.IT196.40 - line.IT196.41"
@@ -2170,7 +2235,7 @@ lines:
     label: New York situations this app doesn't handle yet
     formula: >-
       line.NYSCOPE.residency + line.NYSCOPE.locality + line.NYSCOPE.adjustments + line.NYSCOPE.withholding
-      + line.NYSCOPE.mctmt + line.NYSCOPE.realProperty + line.NYSCOPE.care + line.NYSCOPE.pension
+      + line.NYSCOPE.mctmt + line.NYSCOPE.realProperty + line.NYSCOPE.care + line.NYSCOPE.pension + line.NYSCOPE.itemized
   NYSCOPE.residency:
     label: A nonresident or part-year resident of New York
     formula: >-
@@ -2270,12 +2335,36 @@ lines:
       + if(spouse.line.NYS.inheritedShareAsked == 1, if(spouse.answer.nyDecedentExclusion > param.nysPensionExclusion,
       unsupported("The pension exclusion the person your spouse received pension or IRA income from as a beneficiary took on their own New York return is more than ${param.nysPensionExclusion}, line 29's limit: check the amount on Income"), 0), 0), 0)
     source: "Instructions, line 29: periodic payments for services performed as an employee before retiring, up to $20,000 for each person 59½ or older"
+  # SUG-9144 (Chengjun Yuan's input checks on SUG-9138's Q4): no long-term care premiums larger than the medical
+  # expenses they are part of, for each spouse.
+  NYSCOPE.itemized:
+    label: IT-196 amounts that don't fit together
+    formula: >-
+      if(line.NYS.ownLongTermCare > line.US.ownMedical,
+      unsupported("Your premiums for long-term care insurance are more than your medical and dental expenses: they are a part of them. Check the amount on Deductions"), 0)
+      + if(line.US.joint == 1, if(spouse.line.NYS.ownLongTermCare > spouse.line.US.ownMedical,
+      unsupported("Your spouse's premiums for long-term care insurance are more than your spouse's medical and dental expenses: they are a part of them. Check the amount on Deductions"), 0), 0)
+    source: "IT-196-I, line 41, Worksheet 1, line 1: premiums included on federal Schedule A, line 1, a part of the medical expenses"
   NYSCOPE.realProperty:
     label: The real property tax credit
     formula: >-
       if(line.IT201.19 > 18000, 0, if(answer.nyRealPropertyCredit,
       unsupported("With federal AGI of $18,000 or less and a New York home, you may get the real property tax credit (Form IT-214), which this app doesn't work out"), 0))
     source: "IT-214-I: household gross income of $18,000 or less"
+
+formsToAdd:
+  # Form IT-249, the long-term care insurance credit (SUG-9144; figures SUG-9138 §D8): named, not prepared. It is 20% of
+  # the premiums for a qualified policy, up to $1,500, with New York AGI under $250,000, nonrefundable and carried forward
+  # (IT-249-I), and "you may claim" it, so the return is right without it. Working it out needs questions of its own: all
+  # the premiums paid, the policy's approval and last year's carryover.
+  IT249:
+    form: Form IT-249, Claim for Long-Term Care Insurance Credit, with Form IT-201-ATT
+    why: >-
+      because you paid long-term care insurance premiums: New York gives a credit of 20% of the premiums for a
+      qualified policy, up to $1,500, when your New York AGI is under $250,000 (Form IT-249, with Form IT-201-ATT and line
+      42 of Form IT-201), which this app doesn't prepare. To claim it, get the form at tax.ny.gov, fill it in and attach
+      it with Form IT-201-ATT, and add the credit on line 42 of Form IT-201 before you sign
+    applies: 'line.NYS.files == 1 and (person.role == "self" or line.US.joint == 0) and line.NYS.ltcPremiums > 0'
 
 notes:
   # New York's care credit lost for a number (IT-216-I, Line 3 column E; NYS.careNumbers): said where the credit would

@@ -62,7 +62,9 @@
 "itemNoncashGifts":"0",
 "mortgageQualifies":"yes",
 "mortgageSharedBorrower":"no",
-"mortgageOverValue":"no"
+"mortgageOverValue":"no",
+"nyPropertyTaxCredits":"0",
+"foreignRealEstateTax":"0"
 },
 "p2":{
 "hasWages":false,

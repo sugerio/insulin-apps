@@ -85,7 +85,8 @@
 "itemNoncashGifts":"0",
 "mortgageQualifies":"yes",
 "mortgageSharedBorrower":"no",
-"mortgageOverValue":"no"
+"mortgageOverValue":"no",
+"foreignRealEstateTax":"0"
 }
 },
 "slips":[

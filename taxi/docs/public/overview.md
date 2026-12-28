@@ -394,7 +394,8 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   the income tax withheld on each W-2, 1099-INT, 1099-DIV, 1099-NEC and 1099-R is counted, and you add what you paid and
   what other forms show; only property tax paid to a U.S. state, the District of Columbia, a U.S. territory such as Puerto
   Rico or Guam, or a local government in one of them, as foreign real estate and personal property taxes aren't
-  deductible), mortgage interest and points on Form 1098, and gifts to charity. Medical expenses
+  deductible; New York's and California's returns deduct foreign real estate taxes, below), mortgage interest and
+  points on Form 1098, and gifts to charity. Medical expenses
   leave out premiums taken from pay before tax, and count long-term care premiums only up to the limit for the covered
   person's age. Filing separately, you itemize when your spouse
   does: with both returns prepared here, Taxi works out your two returns both ways (both of you itemizing, or both
@@ -809,7 +810,9 @@ For a person who lived in California all year, Taxi also prepares Form 540, from
   Islands or the Northern Mariana Islands, and a fund's part from them or U.S. obligations when at least half of its
   assets were in them at the end of each quarter), and the rest is added, other states' bonds and American Samoa's
   included. It also adds the health savings account: the HSA deduction, your employer's contributions and what the HSA
-  earned. Itemized deductions leave out the state income tax and have no $40,000 limit. As California doesn't treat an
+  earned. Itemized deductions leave out the state income tax and have no $40,000 limit. They add real estate taxes paid
+  to another country, which the federal return doesn't deduct and California does (line 6, column C, asked on
+  Deductions of whoever itemizes; Schedule P's line 3 adds them back for the alternative minimum tax). As California doesn't treat an
   HSA as tax-free, they also take the medical expenses paid with HSA money: with your other medical expenses, over the
   same 7.5% of federal AGI (line 4, column C; Schedule P's line 2 keeps the federal amount). Only those Schedule A
   counts: not medicine bought without a prescription (other than insulin), menstrual products, or care paid in an
@@ -1008,7 +1011,15 @@ where in New York you lived.
   year, or you answered that your spouse was a nonresident alien, who can't file as head of household. Either way, the federal return's
   choice doesn't decide New York's, and the answer changes nothing on the federal return. Form IT-196 has no limit on property taxes, leaves out income taxes,
   uses a floor of 10% of federal AGI for medical expenses (0 at an AGI of zero or less), and is limited at a high
-  income. Taxi doesn't work out gifts to charity over 50% of federal AGI: it says so (at an AGI of zero or less, for any
+  income. It takes the STAR credit and other New York property tax credits and rebates received in the year off the
+  real estate taxes (line 6), adds real estate taxes paid to another country (line 8, with the type "Foreign real
+  estate tax"), and takes back the long-term care insurance premiums in the medical expenses that the federal return
+  deducted (line 41, subtraction F: the premiums' share of Schedule A line 1, to four decimal places, times line 4).
+  Deductions asks for the foreign real estate taxes of whoever itemizes, and for the credits and the premiums only
+  where they can change the return: with real estate taxes or medical expenses over the federal floor, when Form IT-196
+  could be more than the standard deduction without them. Premiums more than the medical expenses they are part of
+  stop the New York return until corrected. New York's long-term care insurance credit (Form IT-249, 20% of the
+  premiums, up to $1,500) isn't prepared: Finish and the worksheet name it when premiums are taken off. Taxi doesn't work out gifts to charity over 50% of federal AGI: it says so (at an AGI of zero or less, for any
   gift). Each dependent gives a $1,000 exemption.
 - The New York State tax from the Tax Table, the tax rate schedule, or the tax computation worksheets over $107,650 of
   New York AGI. The New York City tax from its own table and rate schedule.

@@ -87,7 +87,9 @@
 "mortgageQualifies":"yes",
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
-"nySpouseNyReturn":"standard"
+"nySpouseNyReturn":"standard",
+"nyPropertyTaxCredits":"0",
+"foreignRealEstateTax":"0"
 }
 },
 "slips":[

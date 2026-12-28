@@ -69,7 +69,8 @@
 "caMovingOrAlimony":false,
 "caWageDifferences":false,
 "caPriorYearAmt":false,
-"caBasisDifferences":false
+"caBasisDifferences":false,
+"foreignRealEstateTax":"0"
 },
 "p2":{
 "hasWages":true,

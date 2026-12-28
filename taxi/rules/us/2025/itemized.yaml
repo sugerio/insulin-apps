@@ -104,6 +104,21 @@ questions:
       so they are already left out of your income. Premiums for long-term care insurance count only up to a limit set by
       the age, at the end of {year}, of the person they cover (Schedule A instructions, line 1). Only the part over 7.5%
       of your AGI counts.
+  # New York's subtraction F (IT-196-I, line 41, F, and Worksheet 1; SUG-9144, figures SUG-9138 §D8): the long-term care
+  # premiums in the medical expenses, which New York takes back out of its itemized deduction. Read (NYS.ownLongTermCare,
+  # new-york.yaml) only on a New York return with medical expenses on federal Schedule A line 4 that may itemize with it
+  # taken as 0 (NYS.lowersAsked): subtraction F only lowers the deduction. Its check: no more than the medical expenses
+  # it is part of. Stored only as this answer: never copied to another field, a document or a table, never logged, and
+  # never in the usage report (Chengjun Yuan's conditions on SUG-9138's Q4).
+  itemLongTermCare:
+    type: money
+    module: deductions
+    parent: hasItemized
+    ask: Of your medical expenses, premiums for long-term care insurance
+    help: >-
+      Premiums for a qualified long-term care insurance contract that you included in your medical expenses (no more than
+      the federal limit for your age). New York takes them back out of its itemized deduction (Form IT-196, line 41,
+      subtraction F). Enter 0 if none.
   itemStateTax:
     type: money
     module: deductions
@@ -123,16 +138,49 @@ questions:
     parent: hasItemized
     # Foreign real estate and personal property taxes aren't deductible: Schedule A instructions, "Taxes You Can't Deduct"
     # and line 5b (sa6251-G5, SUG-8913); a U.S. territory's and the District of Columbia's are a state's (IRC 164(b)(2),
-    # SUG-9732). For everyone: the help says it, and no one is refused for itemizing. California (Schedule CA (540)
-    # instructions, line 6, column C) and New York (IT-196, line 8) may still allow foreign real estate taxes; until their
-    # returns take them (SUG-9138, SUG-9144), the help says so.
+    # SUG-9732). For everyone: the help says it, and no one is refused for itemizing. New York's STAR credit is taken off
+    # on IT-196 alone (nyPropertyTaxCredits), so the full tax goes here (figures SUG-9138 §D9).
     ask: Real estate taxes paid to a U.S. state, territory or local government
     help: >-
       Property tax you paid in {year} on your home or land, yourself or through your lender (box 10 of a Form 1098 often
       shows it), to a U.S. state, the District of Columbia, a U.S. territory such as Puerto Rico or Guam, or a local
       government in one of them. Not property tax paid to another country: foreign real estate taxes aren't deductible
-      (Schedule A, line 5b). California and New York may allow them on their own returns, but Taxi doesn't take them
-      there yet, so your state tax may come out too high.
+      (Schedule A, line 5b). Enter the full tax you paid: in New York, don't subtract a STAR credit here.
+  # New York's property tax credits (IT-196-I, lines 5 through 7; SUG-9144, figures SUG-9138 §D9): the STAR credit and
+  # the other credits and rebates received in the year, which New York subtracts from line 6. Read (NYS.ownPropertyTaxCredits,
+  # new-york.yaml) only on a New York return with real estate taxes on federal Schedule A (a joint return's from either
+  # of you) that may itemize with it taken as 0 (NYS.lowersAsked): it only lowers the deduction. Federal Schedule A is unchanged (Taxi Lead's answer to SUG-9138's Q2).
+  # Stored only as this answer, as itemLongTermCare is.
+  nyPropertyTaxCredits:
+    type: money
+    module: deductions
+    parent: hasItemized
+    ask: STAR credit and other New York property tax credits or rebates you received in {year}
+    help: >-
+      A School Tax Relief (STAR) credit paid to you by check or direct deposit in {year} (not the STAR exemption, which
+      already lowered your school tax bill), and any other New York property tax credit or rebate check for property
+      taxes. New York subtracts them from the real estate taxes you deduct (Form IT-196, line 6). The Tax Department's
+      Property Tax Credit Lookup shows your STAR credits. Filing jointly, enter each credit once, under either of you:
+      the return adds the two of yours together. Enter 0 if none.
+  # Real estate tax paid to another country (SUG-9144, figures SUG-9138 §D10 and §D10b): the federal return doesn't
+  # deduct it (IRC 164(b)(6)(A); Schedule A instructions, line 5b), but New York does (IT-196-I, line 8) and so does
+  # California, which doesn't conform (Schedule CA (540) instructions, Part II, line 6: "Enter the amount on line 6,
+  # column C"). One answer for both, under the same condition. Read (US.ownForeignRealEstateTax) only from someone who
+  # itemizes on a return whose New York or California return Taxi prepares, and never by the federal return. Approved for
+  # New York on SUG-9138's Q4 and for California on its card 1264c0f1 (Chengjun Yuan, 2026-12-25 and 2026-12-27);
+  # stored only as this answer, as itemLongTermCare is.
+  foreignRealEstateTax:
+    type: money
+    module: deductions
+    parent: hasItemized
+    ask: Real estate taxes you paid to another country
+    help: >-
+      On real estate you own that isn't used for business, if the tax is assessed uniformly at a like rate on all real
+      property there and is used for general public purposes, less any refund of {year}'s tax received in {year}. Not
+      charges for a service (trash collection, water) or for an improvement (a new sidewalk). The federal return doesn't
+      deduct it (Schedule A, line 5b), but New York does (Form IT-196, line 8) and so does California (Schedule CA (540),
+      Part II, line 6, column C). Enter 0 if none.
+    default: "0"
   itemPersonalPropertyTax:
     type: money
     module: deductions
@@ -231,6 +279,15 @@ lines:
   US.ownRealEstateTax:
     label: Real estate taxes this person paid
     formula: "if(answer.hasItemized, answer.itemRealEstateTax, 0)"
+  # Read by New York's IT-196 line 8 and California's Schedule CA line 6, column C, never by federal Schedule A.
+  US.ownForeignRealEstateTax:
+    label: Real estate taxes this person paid to another country, on a New York or California return
+    formula: "if(answer.hasItemized and (line.NYS.files == 1 or line.CAL.files == 1), answer.foreignRealEstateTax, 0)"
+    source: "IT-196-I, line 8; Schedule CA (540) instructions, Part II, line 6: asked only where one of those returns is prepared"
+  US.foreignRealEstateTax:
+    label: Real estate taxes paid to another country, on this return
+    formula: "line.US.ownForeignRealEstateTax + if(line.US.joint == 1, spouse.line.US.ownForeignRealEstateTax, 0)"
+    source: "Yours, and your spouse's on a joint return"
   US.ownPersonalPropertyTax:
     label: Personal property taxes this person paid
     formula: "if(answer.hasItemized, answer.itemPersonalPropertyTax, 0)"

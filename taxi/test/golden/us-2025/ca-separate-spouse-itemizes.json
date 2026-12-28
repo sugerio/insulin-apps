@@ -54,7 +54,8 @@
 "nomineeAmounts":false,
 "foreignTrust":false,
 "hasForeignAccounts":false,
-"otherSchedule2Tax":false
+"otherSchedule2Tax":false,
+"foreignRealEstateTax":"0"
 }
 },
 "slips":[{"id":"p1-int-0","person":"p1","type":"INT","issuer":"Hill Credit Union","boxes":{"1":"20000"}}]

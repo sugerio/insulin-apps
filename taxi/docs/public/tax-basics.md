@@ -346,7 +346,9 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   local income tax is what was withheld during 2025, on your W-2s and on any 1099 that shows it, and what you paid
   yourself in 2025. If one spouse filing separately itemizes, the other must too. Property tax counts only when paid
   to a U.S. state, the District of Columbia, a U.S. territory such as Puerto Rico or Guam, or a local government in one
-  of them: foreign real estate and personal property taxes aren't deductible. Medical expenses leave
+  of them: foreign real estate and personal property taxes aren't deductible. New York and California still deduct
+  foreign real estate taxes on their own returns (Form IT-196, line 8, and Schedule CA (540), line 6, column C), and
+  Taxi asks for them there. Medical expenses leave
   out premiums taken from your pay before tax, and count long-term care premiums only up to a limit by age.
 - **Health savings accounts.** Contributions to an HSA, for someone covered by a high-deductible health plan, are
   deducted on Form 8889, up to $4,300 for self-only coverage or $8,550 for family coverage for 2025, plus $1,000 at 55

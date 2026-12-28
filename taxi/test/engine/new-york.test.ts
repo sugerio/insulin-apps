@@ -46,6 +46,8 @@ const NO = {
   estimatedPayments: "0",
   qualifyingChildOfOther: "no",
 };
+/** What an itemizer answers for Form IT-196's lines 6, 8 and 41 (SUG-9144): no credits, foreign tax or premiums. */
+const IT196_ANSWERS = { nyPropertyTaxCredits: "0", foreignRealEstateTax: "0", itemLongTermCare: "0" };
 /** What a New York resident answers that the federal return doesn't ask. */
 const NEW_YORKER = {
   livedInNewYorkAllYear: true,
@@ -515,6 +517,7 @@ describe("the 2025 New York return", () => {
           itemMortgageOther: "0",
           itemCashGifts: "2000",
           itemNoncashGifts: "0",
+          ...IT196_ANSWERS,
         },
       }),
       ["IT196.4", "IT196.9", "IT196.41", "IT196.45", "IT196.46", "IT196.49", "IT201.34", "NYS.itemizes", "IT201.33"],
@@ -530,7 +533,7 @@ describe("the 2025 New York return", () => {
   });
 
   it("has a couple filing separately both itemize on IT-196 or neither, whichever deducts more together, whatever the federal returns do", () => {
-    const items = { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "0", itemNoncashGifts: "0" };
+    const items = { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "0", itemNoncashGifts: "0", ...IT196_ANSWERS };
     const deductions = (input: EngineInput) => {
       const evaluation = new Evaluation(rules, input);
       return ["p1", "p2"].map((person) => [evaluation.line(person, "F1040.12e").value?.toString(), evaluation.line(person, "IT201.34").value?.toString()]);
@@ -553,7 +556,7 @@ describe("the 2025 New York return", () => {
   });
 
   it("has the app keep whichever New York deduction costs a couple filing separately less", () => {
-    const items = { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "0", itemNoncashGifts: "0" };
+    const items = { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "0", itemNoncashGifts: "0", ...IT196_ANSWERS };
     const couple = (wages: string, spouseWages: string, propertyTax: string) =>
       newYorker({ wages, married: true, spouseWages, answers: items, spouseAnswers: { ...items, itemRealEstateTax: propertyTax } });
     const nyDeductions = (evaluation: Evaluation) => ["p1", "p2"].map((person) => evaluation.line(person, "IT201.34").value?.toString());
@@ -583,6 +586,7 @@ describe("the 2025 New York return", () => {
           itemMortgageOther: "0",
           itemCashGifts: "16000",
           itemNoncashGifts: "0",
+          ...IT196_ANSWERS,
         },
       }),
       ["IT196.5", "NYS.peaseReduction", "IT196.40", "IT196.41", "IT196.42"],

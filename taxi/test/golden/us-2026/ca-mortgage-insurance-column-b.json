@@ -64,7 +64,8 @@
 "mortgageOverValue":"no",
 "caJointCustody":false,
 "caPriorYearAmt":false,
-"caBasisDifferences":false
+"caBasisDifferences":false,
+"foreignRealEstateTax":"0"
 }
 },
 "slips":[

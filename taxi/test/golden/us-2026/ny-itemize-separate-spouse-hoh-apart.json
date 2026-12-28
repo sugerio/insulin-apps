@@ -85,7 +85,8 @@
 "itemPersonalPropertyTax":"0",
 "itemMortgageOther":"0",
 "itemCashGifts":"0",
-"itemNoncashGifts":"0"
+"itemNoncashGifts":"0",
+"foreignRealEstateTax":"0"
 },
 "p2":{
 "hasWages":true,
@@ -143,7 +144,8 @@
 "itemNoncashGifts":"0",
 "mortgageQualifies":"yes",
 "mortgageSharedBorrower":"no",
-"mortgageOverValue":"no"
+"mortgageOverValue":"no",
+"foreignRealEstateTax":"0"
 }
 },
 "slips":[

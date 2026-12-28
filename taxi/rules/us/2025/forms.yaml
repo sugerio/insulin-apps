@@ -250,15 +250,16 @@ forms:
   S3:
     title: Schedule 3 (Form 1040), Additional Credits and Payments
     url: https://www.irs.gov/pub/irs-prior/f1040s3--2025.pdf
-    applies: "line.S3.8 > 0 or line.S3.11 > 0"
+    applies: "line.S3.8 > 0 or line.S3.10 > 0 or line.S3.11 > 0"
     fields:
       names: { text: returnNames }
       "1": line.S3.1
       "2": line.S3.2
       "3": line.S3.3
       "8": line.S3.8
+      "10": line.S3.10
       "11": line.S3.11
-      "15": line.S3.11
+      "15": line.S3.15
 
   # Schedule A: when the return itemizes, or the California return does without it (Schedule CA instructions, Part II:
   # "complete federal Schedule A … Attach a copy").

@@ -17,6 +17,7 @@
 "canBeClaimed":false,
 "isBlind":true,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":false,
 "hasStudentLoan":false,

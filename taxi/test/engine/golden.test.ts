@@ -53,6 +53,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.selfEmployment": "notary public fees in a business: zero, or says so (us-2026 sbiz-notary-refused.json, joint-spouse-notary-refused.json)",
   "SCOPE.medicaidWaiver": "Medicaid waiver payments in W-2 wages or a business: zero, or says so (us-2026 medicaid-waiver-w2-refused.json, joint-spouse-medicaid-waiver-refused.json)",
   "SCOPE.qcd": "a qualified charitable distribution from an IRA: zero, or says so (us-2026 ira-qcd-refused.json, joint-spouse-qcd-refused.json)",
+  "SCOPE.itemized": "a Schedule A item the US return doesn't take (the sales tax election, points not on a Form 1098, investment interest, a carryover, a casualty or theft loss, other itemized deductions): zero, or says so (us-2026 itemized-not-taken-refused.json, joint-spouse-itemized-not-taken-refused.json, disaster-loss-standard-deduction-refused.json)",
   "SCOPE.separateSpouse": "a separate return whose spouse has boxes on line 12d (no income, no return, not anyone's dependent): zero, or says so (us-2026 separate-spouse-boxes-refused.json)",
   "SCOPE.multipleSupport": "a dependant claimed under a multiple support agreement (Form 2120): zero, or says so (us-2026 multiple-support-refused.json)",
   "DEP.multipleSupport": "a dependant claimed under a multiple support agreement: 1 only where SCOPE.multipleSupport says so (us-2026 multiple-support-refused.json), and zero in every 2025 case",
@@ -237,6 +238,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // The 1099-B sales of someone living outside the United States (the audit's foreign-G6, SUG-9846): non-zero in
     // us-2026's abroad-1099b-gain-refused.json. A net loss from U.S. sources on Form 1116 (the audit's foreign-G7, item 3,
     // SUG-8971): non-zero in us-2026's abroad-ftc-us-loss-refused.json.
+    // The amount paid with an extension request, Schedule 3 line 10 (SUG-8973): non-zero in us-2026's
+    // extension-payment-*.json; 2025's printed row of it is checked in test/server/us.test.ts.
     // New York's line 29 for a beneficiary (Form 1099-R code 4; SUG-9141, Figures SUG-9138 §B1): non-zero in us-2026's
     // ny-beneficiary-*.json; 2025's copy of the code 4 line (box 7) and the lines it leads to are tested in
     // new-york.test.ts.
@@ -270,6 +273,7 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "CAL.careNightSchool",
       "US.ownAbroadSales",
       "F1116.usLoss",
+      "S3.10",
       "US.ownInheritedTaxable",
       "NYS.inheritedPensionBase",
       "NYS.inheritedQualifying",

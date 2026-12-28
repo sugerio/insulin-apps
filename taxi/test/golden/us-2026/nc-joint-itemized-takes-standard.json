@@ -16,6 +16,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":false,
 "hasStudentLoan":false,
@@ -62,7 +63,8 @@
 "livedInStateAllYear":true,
 "hasValidSSN":true,
 "mortgageSharedBorrower":"no",
-"mortgageOverValue":"no"
+"mortgageOverValue":"no",
+"itemizedNotTaken":"no"
 },
 "p2":{
 "hasWages":true,

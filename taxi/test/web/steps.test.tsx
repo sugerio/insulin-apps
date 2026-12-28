@@ -514,9 +514,14 @@ describe("Income", () => {
     await waitFor(() => expect((screen.getByLabelText(exemptBenefits) as HTMLInputElement).value).toBe("1800"));
     await act(() => router.navigate(router.state.location.pathname.replace(/income$/, "finish")));
     await screen.findByRole("list", { name: "Key lines" });
-    await waitFor(() => expect(screen.queryByText(sendsBack)).toBeNull());
-    // Save and continue on Income confirmed the T4 and RL-1 it showed: no slip is left to confirm.
-    expect(within(screen.getByRole("region", { name: "Before you file" })).queryByText(/not confirmed yet/)).toBeNull();
+    // The save may end once Finish is drawn: the estimate it reloads draws no results until it is back, so wait for
+    // them drawn again, without the step to check (SUG-11427). Save and continue on Income confirmed the T4 and RL-1 it
+    // showed: no slip is left to confirm.
+    await waitFor(() => {
+      const beforeYouFile = screen.getByRole("region", { name: "Before you file" });
+      expect(screen.queryByText(sendsBack)).toBeNull();
+      expect(within(beforeYouFile).queryByText(/not confirmed yet/)).toBeNull();
+    });
   });
 
   it("confirms the slips it shows on Save and continue: going on is checking them", async () => {

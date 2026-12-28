@@ -405,7 +405,9 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   only yours, Personal info asks whether your spouse itemizes. Also the deductions on Schedule 1-A: for seniors (each 65 or older with their own valid social security number), for
   qualified tips (up to $25,000 for the return: an employee's, and those included in your own business's income, up to
   its net profit less the deductible half of its self-employment tax), for the "half" of time-and-a-half overtime pay
-  (up to $12,500, or $25,000 jointly), and for interest on a loan for a new car assembled in the U.S. (up to $10,000).
+  (up to $12,500, or $25,000 jointly), and for interest on a loan for a new car assembled in the U.S. (up to $10,000;
+  not interest deducted on Schedule C, E or F, or on the part of the loan for liability insurance, a trailer or a
+  traded-in car's debt; Finish and the worksheet remind you to write each car's VIN on Schedule 1-A).
   Each is smaller at a higher income. A married person takes the deductions for seniors, tips and overtime only on a
   joint return: not filing separately, nor as head of household only because their spouse was a nonresident alien,
   unless they lived apart from their spouse all of the last 6 months of the year, paid over half the cost of their
@@ -442,6 +444,9 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   investment income tax on interest, dividends and gains (less, if you itemize, the share of your state and local
   income tax that line 8 of Form 8960 is of your AGI, on line 9b), and a credit for excess social security tax withheld
   by two or more employers.
+- Payments: federal income tax withheld, estimated tax (Form 1040, line 26) and what you paid with an extension request
+  (Form 4868 or Form 2350, or to get the automatic extension: Schedule 3, line 10, on Form 1040, line 31), asked once for
+  each return, so a joint return asks it once for both of you.
 
 These come in later versions: allocated tips (box 8 of the W-2) and unreported tips (Form 4137), the W-2's box 12 codes
 A, B, H, K, M, N, Q, R, T, Z and II, its Statutory employee box (box 13) and railroad retirement (RRTA) in box 14 (14a
@@ -531,7 +536,11 @@ who lived in your home with you; with W-2 wages, whether some were for work you 
 institution; with a plan's Form 1099-R with code 3, whether you hadn't reached your employer's minimum retirement age;
 with a business, whether some of its income is notary public fees; Deductions,
 wherever Form
-8995 applies, whether last year's Form 8995 carried a loss forward; and Credits, whether you owe another tax listed on
+8995 applies, whether last year's Form 8995 carried a loss forward, with itemized deductions, whether you have a
+Schedule A item Taxi doesn't take (general sales taxes instead of income taxes, points not on a Form 1098, investment
+interest, gifts carried over from an earlier year, a casualty or theft loss, or another itemized deduction, a net
+qualified disaster loss added to the standard deduction included), and with car loan interest that another car's could
+raise, whether you also paid interest on a loan for another car that qualifies; and Credits, whether you owe another tax listed on
 Schedule 2. A Yes to any of them keeps the return from printing
 until Taxi works it out. A W-2 with wages
 reported to another state names that state's nonresident return as one you may need, or says what an agreement between

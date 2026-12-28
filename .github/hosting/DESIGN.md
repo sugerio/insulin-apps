@@ -542,44 +542,91 @@ organization's owners and admins, and the integrations page links there.
 
 ## 7. Enterprise SSO and SCIM
 
-An organization's owners set this up under `insulinapps.com/settings/sso`.
+An organization's owners set this up under `insulinapps.com/settings/sso`: its domains, its sign-in settings, its
+identity providers and SCIM. Every write there re-checks, in its own statement, that the actor is an owner of the
+organization and that the organization is active.
 
 - **Domains.** An owner claims an e-mail domain and proves it with a DNS TXT record (`_insulin-apps.<domain>`, value
   `insulin-apps-verification=<token>`), checked over DNS-over-HTTPS. One organization at a time can hold a verified
   domain. A public mail provider (§3.1's list, or a subdomain of one) can't be claimed. Verified domains are also what
-  an owner can limit invitations to (§3).
-- **Connection.** One per organization, SAML 2.0 or OpenID Connect, with a default role for people it adds (Editor or
-  Viewer) and an option to require SSO for the verified domains (password and Google sign-in are then refused for
-  those addresses).
+  an owner can limit invitations to (§3). Removing a domain is refused while it has identity providers, on or off: an
+  owner deletes them first. A provider can't outlive its organization's claim on its domain (a foreign key to the
+  claim), and a verification cleared or changed in place deletes the domain's providers (the trigger
+  `sso_domains_unverified`; no code does that), so a domain claimed or verified again, by any organization, starts
+  with none.
+- **Identity providers.** Up to five per organization, each SAML 2.0 or OpenID Connect and tied to one of the
+  organization's verified domains, chosen when it is added; a domain may have several. They are added and deleted but
+  never edited: a change (a certificate, a secret, an issuer, a URL, the name) is a new provider, added beside the old
+  one, which is deleted once the new one has signed someone in (the list shows when each was last used). An owner can
+  also **Disable** and **Enable** one. Each has a name (1 to 60 characters, unique on its domain regardless of case),
+  shown on the SSO sign-in page to anyone who types an address at its domain. The role for people single sign-on or
+  SCIM adds (Editor or Viewer) is the organization's (`orgs.sso_default_role`, on **Sign-in settings**), not a
+  provider's.
+  - Adding: the Add page (`/settings/sso/providers/new`) makes the provider's id first, so it can show what the
+    identity provider needs (the entity ID, ACS URL and metadata, or the redirect URI, all of which carry the id)
+    before it asks for the identity provider's own details. One insert stores the provider, complete, only
+    while the actor is an owner, the domain is verified by this organization, the organization has fewer than five and
+    the id was never used: a deleted provider's id goes to `sso_retired_connections`, so no provider gets an id an
+    identity provider may still hold.
+  - Disable and Enable each raise the provider's `version`; Disable also deletes its pending sign-ins and waiting code
+    steps, and Delete cascades to them. Enable needs the provider complete and its domain still verified. A connection
+    from before identity providers that couldn't be tied to one domain (its organization had no verified domain, or
+    several) is kept, off and untied, until an owner deletes it; it can't be enabled.
   - SAML: SP-initiated, HTTP-Redirect AuthnRequest, HTTP-POST response to
-    `/sso/saml/<connection>/acs`; the response or assertion must be signed with the identity provider's certificate
-    (RSA-SHA256), the signature must cover the element that is read (against signature wrapping), there must be exactly
-    one assertion, and `InResponseTo`, `Destination`, audience, recipient, issuer and validity window are checked. The
-    request is single use and bound to a host-only `__Host-insulin_sso` cookie, `SameSite=None` because the identity
-    provider posts it from another site; the ACS is the one form exempt from the Origin check. SP metadata at
-    `/sso/saml/<connection>/metadata`. Signatures are checked with `xml-crypto` and `@xmldom/xmldom`, which need
-    `nodejs_compat`.
+    `/sso/saml/<provider>/acs`; the response or assertion must be signed with one of the identity provider's
+    certificates (RSA-SHA256; one or two, given at Add, so a provider whose next certificate is published ahead keeps
+    working across one rotation), the signature must cover the element that is read (against signature wrapping),
+    there must be exactly one assertion, and `InResponseTo`, `Destination`, audience, recipient, issuer and validity
+    window are checked. The request is single use and bound to a host-only `__Host-insulin_sso` cookie,
+    `SameSite=None` because the identity provider posts it from another site; the ACS is the one form exempt from the
+    Origin check. SP metadata at `/sso/saml/<provider>/metadata`. Signatures are checked with `xml-crypto` and
+    `@xmldom/xmldom`, which need `nodejs_compat`.
   - SAML responses over 256 KB, or nested deeper than 64 elements, are refused before any walk of the document.
-  - OIDC: authorization code with PKCE and a nonce, client secret encrypted at rest; the ID token comes straight from the
-    token endpoint over TLS, and its issuer, audience, expiry, nonce and `email_verified` are checked. A stored client
-    secret belongs to the issuer and client id it was given for: changing either drops it, and the owner enters it
-    again, so a changed issuer never receives the old secret.
-- **Sign-in.** "Sign in with SSO" asks for the work e-mail, finds the verified domain and starts the connection. The
-  address must be in one of the organization's verified domains. An unknown address gets an account (confirmed, no
-  password); someone who isn't a member joins with the default role, and the organization becomes the active one. An
-  existing account with its own password or Google link is told by e-mail the first time it signs in this way. With
-  "require SSO", password sign-in, sign-up, password resets, confirmation links and Google are refused for those
-  addresses before any credential is looked at, and again where every sign-in finishes, against the account's stored
-  address, so a Google account matched by its subject can't get around it. Domains are compared in punycode.
+  - OIDC: authorization code with PKCE and a nonce; the client secret is given once, at Add, encrypted at rest and never
+    shown again; the ID token comes straight from the token endpoint over TLS, and its issuer, audience, expiry, nonce
+    and `email_verified` are checked. A provider's issuer, client id and secret never change, so an issuer never
+    receives a secret given for another.
+- **Sign-in.** "Sign in with SSO" asks for the work e-mail and lists, by its domain alone (never by account), the
+  enabled providers of that domain from the organization that verified it, each with the organization's name and its
+  own; a single provider is listed too. An address in no verified domain and one whose domain has no enabled provider
+  get the same answer. Choosing one posts to `/sso/start`, which checks it again, by its id and the address's domain:
+  on, of that domain, and the domain verified by its organization now. Only then is the pending sign-in stored, bound
+  to the provider, its version, the domain and the browser (the `__Host-insulin_sso` cookie). A provider signs in only
+  addresses of its own domain: the asserted address must be in it. When the answer comes, one statement consumes the
+  pending sign-in only while the provider is still on at that version, its organization active and its domain
+  verified by that organization. After it, the provider's authority (those conditions, and the address the statement
+  acts on in the provider's domain) is part of every statement that grants something: the account work (a new
+  account, or the confirmation of an unconfirmed one, in one batch), a new member's join, the record of an existing
+  account's first single sign-on, the provider's last use, the code step's challenge and the session. So a provider
+  turned off, deleted, whose domain is no longer verified or whose organization is suspended meanwhile grants nothing
+  more (what it granted before stays), and the person starts again. An unknown address gets an account (confirmed, no
+  password); someone who isn't a member joins with the organization's role, and the organization becomes the active
+  one. An existing account with its own password or Google link is told by e-mail the first time it signs in this
+  way. Domains are compared in punycode, the form `domainOf` writes.
+- **Password and Google sign-in off.** The organization's setting `orgs.sso_required` (**Turn off password and Google
+  sign-in**, on **Sign-in settings**) replaced the connection's "require SSO". While it is on, it covers every
+  address, member or not, in each of the organization's verified domains that has an enabled identity provider; a
+  member at another domain keeps password and Google, since no provider of the organization can sign them in. For
+  those addresses, password sign-in, sign-up, password resets, confirmation links and Google are refused before any
+  credential is looked at, and again where every sign-in finishes and at the code step, against the account's stored
+  address, so a Google account matched by its subject can't get around it; the sign-in's challenge and session inserts
+  carry the same condition, so turning it on a moment before grants nothing. (The session re-issued after a credential
+  change isn't a sign-in and isn't checked.) It can be turned on only while the organization has an enabled provider
+  on a verified domain; a domain whose last enabled provider is disabled or deleted is no longer covered, so password
+  and Google work there again; and turning it on ends no session, AI-agent grant or API client, so the owner who turns
+  it on can turn it off if the identity provider fails. The form lists the domains it will cover and warns that only
+  someone already signed in can turn it off: an organization whose owners are all covered and signed out stays locked
+  out while its identity provider fails. It still holds while the organization is suspended (§11.3).
 - **SCIM 2.0** at `https://insulinapps.com/scim/v2` with a bearer token the owner creates (shown once): `Users`
   (list with `userName eq`, create, read, replace, patch, delete), `ServiceProviderConfig`, `ResourceTypes`, `Schemas`.
   Only addresses in a currently verified domain, for every read and write; joining checks that in the same statement.
-  Creating adds the person with the default role; `active: false` or delete removes them from the organization (never
-  its last owner), which also ends their AI agents' grants there; their sessions stay, since they may belong to other
-  organizations, but they can no longer act in this one. `scim_users` remembers whom the identity provider provisioned
-  (with its external id), so a deactivated person stays visible to it. Removing a domain removes the non-owner members
-  SCIM provisioned on it, and their SCIM links, in the same batch. Roles stay managed on `/settings/users`. SCIM calls
-  are rate limited per token.
+  Creating adds the person with the organization's role for new members; `active: false` or delete removes them from
+  the organization (never its last owner), which also ends their AI agents' grants there; their sessions stay, since
+  they may belong to other organizations, but they can no longer act in this one. SCIM belongs to the organization,
+  not to an identity provider, so it works while every provider is off. `scim_users` remembers whom the identity
+  provider provisioned (with its external id), so a deactivated person stays visible to it. Removing a domain removes
+  the non-owner members SCIM provisioned on it, and their SCIM links, in the same batch. Roles stay managed on
+  `/settings/users`. SCIM calls are rate limited per token.
 
 ## 8. What apps can use beyond D1
 
@@ -972,6 +1019,7 @@ All in the gateway's D1 database; migrations are forward-only.
 | `0010_oauth_client_revocation` | `revoked_at` and `revoked_by` on `service_accounts` and `oauth_grants` (§5.4) |
 | `0011_operator_console` | `status`, `status_reason`, `status_changed_at` and `last_active_at` on `users` and `orgs`, and `orgs.created_by_operator` (§11.2–11.4); `app_metrics_hourly` and `app_metrics_daily` (§8.6); `super_operators`, `super_sessions`, `super_saml_requests`, `super_audit`, `super_jobs` and `super_cloudflare_snapshots` (§11) |
 | `0012_limits_and_members` | `app_limit_catalog`, `app_limit_defaults` and `org_app_limits`, each change stamped with the next number of `app_limit_sequence`, and `org_app_limit_changes`, each organization's latest change in an app (§8.8, §11.7); `app_orgs`, where each app is used (filled for the organizations that already used it, §8.9), with a trigger that sends an organization's overrides to an app it starts using; `member_events` and `member_events_pruned`, with the triggers on memberships, app grants, custom roles, API clients and organizations that write the events (§8.9); `member_event_moves`, a move to specific apps open only within the batch that makes it, which its grants join |
+| `0013_sso_providers` | `sso_connections` and `sso_requests` rebuilt (the pending sign-ins' table dropped first, so dropping the old `sso_connections` cascades to nothing; every id and pending sign-in kept): `sso_connections` no longer one per organization, with `domain` (a foreign key to its organization's claim in `sso_domains`), `name`, `version` and `last_used_at`, each existing connection tied to its organization's one verified domain or else kept off and untied; `sso_requests.domain` and `provider_version`; `orgs.sso_required` (set where an enabled connection required SSO) and `orgs.sso_default_role` (the connection's role, else Viewer); `mfa_challenges.sso_connection_id` and `sso_connection_version`, with the single sign-on code steps waiting then bound to their connection; `sso_retired_connections`, written by the trigger `sso_connections_retire` on every delete; the trigger `sso_domains_unverified` (§7). `require_sso` and `default_role` stay on `sso_connections`, unused, for the previous release during the deploy |
 
 ## 10. Configuration added
 
@@ -1108,8 +1156,10 @@ basic facts, and numbers.
   whom it was created (and by which operator, §11.4), when it was last active, its owner domain with how many
   organizations that domain has and may have; its people (name, address, role, when they joined, last active,
   standing); the gateway's own counts (pending invitations, API clients, live AI agents, stored credentials,
-  verified domains, single sign-on, SCIM tokens, mail of the last 48 hours); each app's latest report for it and 30 days
-  of one of its numbers; its limits in each app that has them (§11.7); and its history in the audit log.
+  verified domains, single sign-on, SCIM tokens, mail of the last 48 hours), single sign-on as numbers and the
+  organization's own setting ("2 of 3 identity providers on; password and Google off", or "Off" with no provider),
+  never a provider's name, domain or settings; each app's latest report for it and 30 days of one of its numbers; its
+  limits in each app that has them (§11.7); and its history in the audit log.
 - **People**, searched by name, address or id: name, address (confirmed or not), when they joined, last active,
   standing, and their organizations with their role in each.
 - **Apps**: each app's latest report (§8.6), app-wide and summed over organizations, 30 days of its database's size,
@@ -1150,9 +1200,9 @@ already has changes and records nothing. **Reinstate** makes it active again.
   and deletes its SCIM tokens. Reinstating doesn't bring those back.
 - **Data stays.** Neither deletes anything else, and both organizations still count for their owner domain's limit,
   so a disabled organization can't be replaced by a new one. Deleting the account of its only member leaves it in
-  place too (the account goes; the organization, without members, stays suspended or disabled). An organization that requires its single sign-on for a
-  domain keeps requiring it while suspended, so its people can't sign in with a password either until it is
-  reinstated.
+  place too (the account goes; the organization, without members, stays suspended or disabled). An organization that
+  turned off password and Google sign-in for a domain keeps them off while suspended, so its people there can't sign
+  in with a password or Google either until it is reinstated.
 
 ### 11.4 Creating an organization past the limit
 

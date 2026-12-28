@@ -45,12 +45,13 @@ import {
   changeMemberRole, createOrg, deleteOrg, leaveOrg, newOrgForm, orgOverview, organizationSettings, removeMember,
   renameOrg, requestMoreOrgs, rolesSettings, setInviteDomains, switchOrg, usersSettings,
 } from './orgs/orgs.ts'
-import { oidcCallback, samlAcs, samlMetadata, ssoForm, ssoStart } from './sso/flow.ts'
+import { oidcCallback, samlAcs, samlMetadata, ssoChoose, ssoForm, ssoStart } from './sso/flow.ts'
 import { MAX_RESPONSE_BYTES } from './sso/saml.ts'
 import { SCIM_BASE, scimRoutes } from './sso/scim.ts'
 import { isSuperCrossSite, isSuperPath, superRoutes } from './super/routes.ts'
 import {
-  claimSsoDomain, createScimToken, deleteSsoConnection, removeSsoDomain, revokeScimToken, saveSsoConnection, ssoSettings,
+  addSsoProvider, claimSsoDomain, createScimToken, deleteSsoProvider, disableSsoProvider, enableSsoProvider, newProviderForm, removeSsoDomain,
+  revokeScimToken, saveSsoOrgSettings, ssoSettings,
   verifySsoDomain,
 } from './sso/settings.ts'
 
@@ -140,6 +141,7 @@ const APEX_ROUTES: Route[] = [
   route('GET', '/settings/roles', rolesSettings),
   route('GET', '/settings/organization', organizationSettings),
   route('GET', '/settings/sso', ssoSettings),
+  route('GET', '/settings/sso/providers/new', newProviderForm),
   route('GET', '/settings/oauth-clients', oauthClientsSettings),
   route('POST', `/orgs/(${ORG})/oauth-clients/api/(${ACCOUNT})/revoke`, revokeOrgApiClient),
   route('POST', `/orgs/(${ORG})/oauth-clients/api/(${ACCOUNT})/delete`, deleteOrgApiClient),
@@ -148,12 +150,16 @@ const APEX_ROUTES: Route[] = [
   route('POST', `/orgs/(${ORG})/sso/domains`, claimSsoDomain),
   route('POST', `/orgs/(${ORG})/sso/domains/verify`, verifySsoDomain),
   route('POST', `/orgs/(${ORG})/sso/domains/remove`, removeSsoDomain),
-  route('POST', `/orgs/(${ORG})/sso/connection`, saveSsoConnection),
-  route('POST', `/orgs/(${ORG})/sso/connection/delete`, deleteSsoConnection),
+  route('POST', `/orgs/(${ORG})/sso/providers`, addSsoProvider),
+  route('POST', `/orgs/(${ORG})/sso/providers/(${CONNECTION})/disable`, disableSsoProvider),
+  route('POST', `/orgs/(${ORG})/sso/providers/(${CONNECTION})/enable`, enableSsoProvider),
+  route('POST', `/orgs/(${ORG})/sso/providers/(${CONNECTION})/delete`, deleteSsoProvider),
+  route('POST', `/orgs/(${ORG})/sso/settings`, saveSsoOrgSettings),
   route('POST', `/orgs/(${ORG})/sso/scim-tokens`, createScimToken),
   route('POST', `/orgs/(${ORG})/sso/scim-tokens/(${SCIM_TOKEN})/revoke`, revokeScimToken),
   route('GET', '/sso', ssoForm),
   route('POST', '/sso', ssoStart),
+  route('POST', '/sso/start', ssoChoose),
   route('GET', `/sso/saml/(${CONNECTION})/metadata`, samlMetadata),
   route('POST', `/sso/saml/(${CONNECTION})/acs`, samlAcs, { crossSite: true }),
   route('GET', `/sso/oidc/(${CONNECTION})/callback`, oidcCallback),

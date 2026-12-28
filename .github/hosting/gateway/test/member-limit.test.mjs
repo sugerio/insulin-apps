@@ -40,10 +40,28 @@ const IDP_KEY = makeIdentityProviderKey('Limit IdP')
 const SAML_ISSUER = 'https://idp.example.test/saml'
 const IDP_ORIGIN = 'https://idp.example.test'
 
-/** A SAML sign-in for `email` from start to finish in a new browser; the response to the identity provider's post. */
+/** A SAML identity provider on `domain`, added as an owner does: the Add page for its id, then Add. */
+async function addSamlProvider(owner, orgId, domain) {
+  const page = await owner.client.get(h.url('apex', `/settings/sso/providers/new?org=${orgId}&protocol=saml`))
+  assert.equal(page.status, 200, page.text.slice(0, 300))
+  const id = /name="id" value="([0-9a-f-]{36})"/.exec(page.text)[1]
+  const added = await owner.client.post(h.url('apex', `/orgs/${orgId}/sso/providers`), {
+    id, protocol: 'saml', name: 'Employees', domain, enabled: 'on', saml_entity_id: SAML_ISSUER, saml_sso_url: `${IDP_ORIGIN}/sso`,
+    saml_certificate: IDP_KEY.certificate,
+  })
+  assert.equal(added.status, 303, added.text.slice(0, 300))
+  return { id, acs: h.url('apex', `/sso/saml/${id}/acs`), entityId: h.url('apex', `/sso/saml/${id}`) }
+}
+
+/**
+ * A SAML sign-in for `email` from start to finish in a new browser (the /sso list, the provider chosen on /sso/start,
+ * the identity provider's signed answer); the response to the identity provider's post.
+ */
 async function samlSignIn(connection, email) {
   const client = h.client()
-  const page = await client.post(h.url('apex', '/sso'), { email })
+  const list = await client.post(h.url('apex', '/sso'), { email })
+  assert.equal(list.status, 200, list.text.slice(0, 300))
+  const page = await client.post(h.url('apex', '/sso/start'), { email, provider: connection.id })
   assert.equal(page.status, 200, page.text.slice(0, 300))
   const target = /<meta http-equiv="refresh" content="0; url=([^"]+)"/.exec(page.text)[1].replaceAll('&amp;', '&')
   const { id } = requestIdFrom(target)
@@ -56,13 +74,7 @@ test('a single sign-on join adds the 300th member and is refused the 301st', asy
   const owner = await h.user({ name: 'Sso Owner' })
   const orgId = await h.org(owner.client, 'SSO Limit Org')
   await h.sql('INSERT INTO sso_domains (org_id, domain, token, created_at, verified_at) VALUES (?1, ?2, ?3, ?4, ?4)', orgId, domain, 'synthetic-token', Date.now())
-  const saved = await owner.client.post(h.url('auth', `/orgs/${orgId}/sso/connection`), {
-    protocol: 'saml', default_role: 'VIEWER', saml_entity_id: SAML_ISSUER, saml_sso_url: `${IDP_ORIGIN}/sso`,
-    saml_certificate: IDP_KEY.certificate, enabled: 'on',
-  })
-  assert.equal(saved.status, 303, saved.text.slice(0, 300))
-  const [{ id }] = await h.sql('SELECT id FROM sso_connections WHERE org_id = ?1', orgId)
-  const connection = { acs: h.url('apex', `/sso/saml/${id}/acs`), entityId: h.url('apex', `/sso/saml/${id}`) }
+  const connection = await addSamlProvider(owner, orgId, domain)
   await fillMembers(h, orgId, LIMIT - 2)
 
   const joined = await samlSignIn(connection, `last.person@${domain}`)

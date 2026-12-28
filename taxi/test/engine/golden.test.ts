@@ -205,6 +205,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   // Minnesota (2026, rules/us/2026/states/mn/scope.yaml): each MNSCOPE line is zero, or says what Form M1 doesn't handle
   // (test/engine/minnesota.test.ts checks each says so and stops the list). Form M1's lines always 0 in Taxi's scope
   // (SUG-9743 §10.4) are left blank on the list.
+  "MNSCOPE.marriedHoh": "a married person filing as head of household because the spouse was a nonresident alien: zero, or says so",
   "MNSCOPE.return": "situations Taxi's Minnesota return doesn't handle (ST.scope and Minnesota's refusals): zero, or says so",
   "MNSCOPE.additions": "another Minnesota addition (Schedule M1M lines 3 to 11, Schedule M1MB): zero, or says so (mn-other-addition-refused.json)",
   "MNSCOPE.subtractions": "another Minnesota subtraction (Schedule M1M, Schedule M1MB): zero, or says so",

@@ -118,7 +118,8 @@ both of you itemize or both take the standard deduction (federally, and on Calif
 apart from the others; on New York's, only when both of you live in New York and neither is considered unmarried under
 IRC 7703(b)). The engine works the year out each way and keeps the one where the two of you pay less in all (refunds
 less amounts owed, state returns included). Until both returns can be worked out, it takes whichever deducts more
-together.
+together. On a Minnesota return, the app also chooses between the 529 credit and the 529 subtraction (Schedule
+M1529), for each return on its own, and keeps the one that leaves you better off.
 
 Any number can be explained: its formula, the values that went into it, and so on down to the answers and the slip
 boxes. Money is computed exactly, without rounding errors, and rounded to the cent where the CRA rounds.

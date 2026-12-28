@@ -76,7 +76,7 @@ states:
     # SUG-9743 §7 and §8: what Taxi doesn't ask about or work out.
     disclosures: >-
       Taxi doesn't ask about a donation to the Nongame Wildlife Fund (Form M1, line 18) or about applying a refund to
-      {nextYear}'s estimated tax (line 30): you can add them on the form yourself. It doesn't work out Schedule M15's
+      {nextYear}'s estimated tax (lines 29 and 30): you can add them on the form yourself. It doesn't work out Schedule M15's
       penalty for underpaying estimated tax, or make the election for advance payments of your {nextYear} child tax
       credit. Homeowners may claim a property tax refund on Form M1PR, which Taxi doesn't prepare.
     # What the person types in that Taxi doesn't store (SUG-9743 §9; SUG-10763 §11.5): the fill-in forms need the name,
@@ -84,16 +84,17 @@ states:
     toDo:
       alone: >-
         Minnesota: Form M1 and its schedules come after the federal forms, as a list of what to type into the Minnesota
-        Department of Revenue's fill-in forms. Also type in what Taxi doesn't have: your Social Security number (or ITIN)
-        and address, your name at the top of each schedule, your dependents' Social Security numbers, dates of birth and
+        Department of Revenue's fill-in forms. Also type in your date of birth on Form M1, and what Taxi doesn't have:
+        your Social Security number (or ITIN) and address, filing separately your spouse's Social Security number, your
+        name at the top of each schedule, your dependents' Social Security numbers, dates of birth and
         relationships on Schedule M1DQC, each employer's or payer's
         Minnesota tax ID on Schedule M1W (box 15 of each W-2), and your bank account for a direct deposit, if you want
         one; then print the forms in black ink and sign Form M1. Include a complete copy of your federal return, and the
         W-2s and 1099s that show Minnesota tax withheld.
       joint: >-
         Minnesota: Form M1 and its schedules come after the federal forms, as a list of what to type into the Minnesota
-        Department of Revenue's fill-in forms. Also type in what Taxi doesn't have: your Social Security numbers (or ITINs)
-        and address, your names at the top of each schedule, your dependents' Social Security numbers, dates of birth and
+        Department of Revenue's fill-in forms. Also type in your dates of birth on Form M1, and what Taxi doesn't have:
+        your Social Security numbers (or ITINs) and address, your names at the top of each schedule, your dependents' Social Security numbers, dates of birth and
         relationships on Schedule M1DQC, each employer's or payer's
         Minnesota tax ID on Schedule M1W (box 15 of each W-2), and your bank account for a direct deposit, if you want
         one; then print the forms in black ink and sign Form M1 (both of you). Include a complete copy of your federal
@@ -103,19 +104,15 @@ states:
       - line: MN.rentNote
         text: >-
           Include each Certificate of Rent Paid (CRP) your landlord gave you with Schedule M1RENT.
-      # [M1PSC] lines 5 and 6; [M1-I] p. 19.
+      # [M1PSC] lines 1 to 6, one schedule a child; [M1-I] p. 19.
       - line: MN.stillbirthNote
         text: >-
-          On Schedule M1PSC, type each Certificate of Birth Resulting in Stillbirth's state file number and document
-          control number, which Taxi doesn't ask for.
+          Fill in one Schedule M1PSC for each stillborn child, with lines 1 to 6 from the child's Certificate of Birth
+          Resulting in Stillbirth (its state file number and document control number among them), which Taxi doesn't ask
+          for.
       # [M1MT] p. 2: "Include a copy of federal Form 6251, Part I" with Schedule M1MT.
       - line: MN.amtNote
         text: Include a copy of Part I of your federal Form 6251 with Schedule M1MT.
-      # SUG-9743 §1: the filing requirement.
-      - line: MN.notRequired
-        text: >-
-          You may not have to file a Minnesota return, but you get your Minnesota withholding back, and Minnesota's
-          refundable credits, only by filing one.
     # [M1] p. 2; [M1-I] pp. 10, 21 and 22: the one address, a payment sent apart, the due date and the paperclip.
     mail: >-
       Mail Form M1 and its schedules by April 15, {nextYear}, whether you have a refund, a payment or neither, to
@@ -134,5 +131,6 @@ formsToAdd:
     form: Schedule M15, Underpayment of Estimated Income Tax
     why: >-
       because you owe ${param.mnPenaltyNotice} or more of Minnesota tax, so you may owe a penalty for underpaying
-      Minnesota estimated tax: figure it on Schedule M15 and add it to Form M1, line 27. Taxi doesn't prepare Schedule M15
+      Minnesota estimated tax: figure it on Schedule M15, enter it on Form M1, line 27, and add it to line 26. Taxi doesn't
+      prepare Schedule M15
     applies: "line.MN.return == 1 and line.MN1.26 >= param.mnPenaltyNotice"

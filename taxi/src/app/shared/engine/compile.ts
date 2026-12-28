@@ -72,7 +72,7 @@ const sourceQuestion = z.strictObject({
   default: z.union([sourceNumber, z.boolean()]).optional(),
   decision: z.boolean().optional(),
   /** A decision the app makes by working the year out with each option: see Question.best in rules.ts. */
-  best: z.boolean().optional(),
+  best: z.union([z.boolean(), z.literal("each")]).optional(),
   /** Asked about each dependant (read as dependant.answer.<id>), not about an adult. */
   dependant: z.boolean().optional(),
   /** About a number that identifies the person, never the number, or their immigration status: see Question.identifier in rules.ts. */

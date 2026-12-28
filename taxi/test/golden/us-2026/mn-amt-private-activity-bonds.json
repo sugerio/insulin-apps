@@ -73,7 +73,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "indirectRollover":false,
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"mnPrivateBondsMinnesota":true
 }
 },
 "slips":[

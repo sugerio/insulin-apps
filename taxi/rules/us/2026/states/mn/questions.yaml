@@ -141,7 +141,8 @@ questions:
       that leaves you better off (your refund less the amount you owe). On a tie, the subtraction.
     default: false
     decision: true
-    best: true
+    # Each spouse filing separately chooses on their own Schedule M1529.
+    best: each
   mnEstimatedPayments:
     type: money
     module: credits
@@ -152,7 +153,9 @@ questions:
     type: boolean
     module: about
     ask: You and your spouse lived apart all of {year}
-    help: Married filing separately, Schedule M1R's subtraction for age 65 or older needs it.
+    help: >-
+      Married and not filing jointly, your renter's credit is your own claim only if you lived apart all year; married
+      filing separately, Schedule M1R's subtraction for age 65 or older needs it too.
   mnSpouseItemizes:
     type: boolean
     module: deductions
@@ -173,8 +176,8 @@ questions:
     type: boolean
     module: credits
     ask: >-
-      Your CRP shows rent paid by Medical Assistance (line A), you lived in a nursing home or another care facility, or
-      you and your spouse didn't share one rental unit all year
+      Your CRP shows rent paid by Medical Assistance (line A), you lived in a nursing home or another care facility, or,
+      filing jointly, you and your spouse didn't live in one rental unit all year
     help: These need parts of Schedule M1RENT (lines 14 to 17) Taxi doesn't work out.
   mnK12Grade:
     type: choice
@@ -271,6 +274,16 @@ questions:
     module: credits
     ask: You received advance payments of your {year} Minnesota child tax credit
     help: Schedule M1CWFC reconciles them (lines A to C and 17 to 27), which Taxi doesn't. Answer Yes and Taxi says so.
+  mnPrivateBondsMinnesota:
+    type: boolean
+    module: income
+    ask: >-
+      All of your private activity bond interest (Form 1099-INT, box 9, and Form 1099-DIV, box 13) is from bonds of
+      Minnesota or its local governments
+    help: >-
+      Minnesota's alternative minimum tax takes private activity bond interest from other bonds, those of Puerto Rico,
+      Guam and the other U.S. territories too, out of Form 6251's (Schedule M1M, Worksheet for Line 5), which Taxi doesn't
+      work out. Answer No and Taxi says so.
   mnCanadaProvinceTax:
     type: boolean
     module: income

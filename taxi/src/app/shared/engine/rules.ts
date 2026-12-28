@@ -401,6 +401,8 @@ export interface DependantTable {
   which: Formula;
   whichText: string;
   order?: { kind: "youngest" } | { kind: "highest"; formula: Formula; text: string };
+  /** The first column the dependants fill (compile.ts `start`), worked out for the return; 1 when it isn't given. */
+  start?: Formula;
   columns: number;
   more?: { page: number; x: number; y: number; width?: number; height?: number };
   fields: DependantField[];
@@ -426,20 +428,23 @@ export interface SlipTableField extends FieldPlace {
   kind: "amount" | "text";
   box?: string;
   issuer?: true;
+  /** The form's own words, written when the slip's amount box `with` holds an amount (compile.ts sourceSlipField). */
+  write?: string;
+  with?: string;
   width?: number;
   plain: boolean;
   if?: { box: string; is: string[]; not: boolean };
 }
 
 /**
- * A form's table of slips (Form IT-2's W-2 records): the return's slips of `types` whose box `which.box` holds one of
- * `which.is` (with `not`, none of them), the person's and, when `spouse` is yes for the return, the spouse's after
- * them, in the year's order, one per column, as many as the form has columns. The others are named on the worksheet,
- * for another copy of the form.
+ * A form's table of slips (Form IT-2's W-2 records): the return's slips of `types` that meet one of the conditions of
+ * `which`, a box `box` holding one of `is` (with `not`, none of them), the person's and, when `spouse` is yes for
+ * the return, the spouse's after them, in the year's order, one per column, as many as the form has columns. The others
+ * are named on the worksheet, for another copy of the form.
  */
 export interface SlipTable {
   types: string[];
-  which?: { box: string; is: string[]; not: boolean };
+  which?: { box: string; is: string[]; not: boolean }[];
   spouse?: Formula;
   spouseText?: string;
   columns: number;
@@ -961,6 +966,8 @@ const compiledSlipFieldSchema = z.strictObject({
   plain: z.boolean().optional(),
   box: z.string().optional(),
   issuer: z.literal(true).optional(),
+  write: z.string().optional(),
+  with: z.string().optional(),
   if: compiledSlipConditionSchema.optional(),
 });
 
@@ -1102,6 +1109,7 @@ export const compiledRulesSchema = z.strictObject({
           when: z.string().optional(),
           which: z.string(),
           order: z.union([z.literal("youngest"), z.strictObject({ highest: z.string() })]).optional(),
+          start: z.string().optional(),
           columns: z.number().int().min(1),
           more: z.union([z.tuple([z.number().int().min(1), z.number(), z.number()]), z.tuple([z.number().int().min(1), z.number(), z.number(), z.number(), z.number()])]).optional(),
           fields: z.array(compiledFieldSchema),
@@ -1117,7 +1125,7 @@ export const compiledRulesSchema = z.strictObject({
       slips: z
         .strictObject({
           types: z.array(z.string()).min(1),
-          which: compiledSlipConditionSchema.optional(),
+          which: z.union([compiledSlipConditionSchema, z.array(compiledSlipConditionSchema).min(2)]).optional(),
           spouse: z.string().optional(),
           columns: z.number().int().min(1),
           fields: z.array(compiledSlipFieldSchema),
@@ -1523,6 +1531,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
                   ...(form.dependants.when === undefined ? {} : { when: parse(`${entry}.dependants`, form.dependants.when) }),
                   which: parse(`${entry}.dependants`, form.dependants.which),
                   whichText: form.dependants.which,
+                  ...(form.dependants.start === undefined ? {} : { start: parse(`${entry}.dependants.start`, form.dependants.start) }),
                   ...(form.dependants.order === undefined
                     ? {}
                     : {
@@ -1575,7 +1584,9 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
             : {
                 slips: {
                   types: form.slips.types,
-                  ...(form.slips.which === undefined ? {} : { which: { box: form.slips.which.box, is: form.slips.which.is, not: form.slips.which.not ?? false } }),
+                  ...(form.slips.which === undefined
+                    ? {}
+                    : { which: [form.slips.which].flat().map((condition) => ({ box: condition.box, is: condition.is, not: condition.not ?? false })) }),
                   ...(form.slips.spouse === undefined ? {} : { spouse: parse(`${entry}.slips`, form.slips.spouse), spouseText: form.slips.spouse }),
                   columns: form.slips.columns,
                   fields: form.slips.fields.map(
@@ -1590,6 +1601,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
                       ...(field.width === undefined ? {} : { width: field.width }),
                       ...(field.box === undefined ? {} : { box: field.box }),
                       ...(field.issuer ? { issuer: true as const } : {}),
+                      ...(field.write === undefined ? {} : { write: field.write, with: field.with! }),
                       ...(field.if === undefined ? {} : { if: { box: field.if.box, is: field.if.is, not: field.if.not ?? false } }),
                     }),
                   ),
@@ -1997,6 +2009,7 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
       if (form.french) fail(entry, "A form with a table of dependants has no French version");
       if (formulaType(ruleSet, table.which, at2(`${entry}.dependants`), new Set(), "dependant") !== "boolean") fail(`${entry}.dependants`, "which must be a yes/no value");
       if (table.when && formulaType(ruleSet, table.when, at2(`${entry}.dependants`), new Set()) !== "boolean") fail(`${entry}.dependants`, "when must be a yes/no value");
+      if (table.start && formulaType(ruleSet, table.start, at2(`${entry}.dependants.start`), new Set()) !== "number") fail(`${entry}.dependants.start`, "start must be a number");
       if (table.order?.kind === "highest" && formulaType(ruleSet, table.order.formula, at2(`${entry}.dependants.order`), new Set(), "dependant") !== "number") {
         fail(`${entry}.dependants.order`, "highest must be an amount");
       }
@@ -2033,7 +2046,7 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
           for (const each of condition.is) if (!codes.includes(each)) fail(at, `Box ${condition.box} of ${slip.id} has no code ${each}`);
         }
       };
-      if (table.which) checkCondition(where, table.which);
+      for (const condition of table.which ?? []) checkCondition(where, condition);
       for (const field of table.fields) {
         const at3 = `${where}.${field.key}`;
         if (field.page > form.pages) fail(at3, `The form has ${form.pages} pages`);
@@ -2044,6 +2057,9 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
             const code = field.box in slip.codes;
             if (field.kind === "text" && !code) fail(at3, `Box ${field.box} holds an amount: write it in an amount row`);
             if (field.kind === "amount" && code) fail(at3, `Box ${field.box} holds a code: write it in a text box`);
+          } else if (field.write !== undefined) {
+            if (field.kind !== "text") fail(at3, `The words ${field.write} go in a text box`);
+            if (!(field.with! in slip.boxes) || field.with! in slip.codes) fail(at3, `${slip.id} has no amount box ${field.with}`);
           } else if (field.kind !== "text") {
             fail(at3, "The issuer's name goes in a text box");
           }

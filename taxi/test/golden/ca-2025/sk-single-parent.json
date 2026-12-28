@@ -6,9 +6,9 @@
 "family":{
 "maritalStatus":"single",
 "dependants":[
-{"id":"d1","name":"Avery Brooks","birthDate":"2007-09-09"},
-{"id":"d2","name":"Quinn Brooks","birthDate":"2012-03-03"},
-{"id":"d3","name":"Rowan Brooks","birthDate":"2016-11-11"}
+{"id":"d1","name":"Avery Brooks","birthDate":"2007-09-09","answers":{"eligibleDependant":false}},
+{"id":"d2","name":"Quinn Brooks","birthDate":"2012-03-03","answers":{"eligibleDependant":true}},
+{"id":"d3","name":"Rowan Brooks","birthDate":"2016-11-11","answers":{"eligibleDependant":false}}
 ]
 },
 "answers":{
@@ -95,7 +95,8 @@
 "qcMunicipalPoliticalContributions":"0",
 "died":"no",
 "cryptoDisposed":false,
-"sinStatus":"sin"
+"sinStatus":"sin",
+"eligibleDependantInYear":true
 }
 },
 "slips":[

@@ -98,7 +98,8 @@
 "cryptoDisposed":false,
 "sinStatus":"sin",
 "childProvincialTuitionTransfer":"0",
-"nuSingleParent":false
+"nuSingleParent":false,
+"maritalChangeInYear":false
 },
 "p2":{
 "rrspDeduction":"0",
@@ -180,7 +181,8 @@
 "cryptoDisposed":false,
 "sinStatus":"sin",
 "childProvincialTuitionTransfer":"0",
-"provincialTuitionTransfer":"most"
+"provincialTuitionTransfer":"most",
+"maritalChangeInYear":false
 }
 },
 "slips":[

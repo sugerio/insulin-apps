@@ -74,7 +74,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"registeredPartnerInCommunityState":false
+"registeredPartnerInCommunityState":false,
+"itemizedNotTaken":"no"
 },
 "p2":{
 "hasWages":true,
@@ -138,7 +139,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "registeredPartnerInCommunityState":false,
-"gaUnbornDependents":"0"
+"gaUnbornDependents":"0",
+"itemizedNotTaken":"no"
 }
 },
 "slips":[

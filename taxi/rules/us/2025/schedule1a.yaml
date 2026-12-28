@@ -112,20 +112,28 @@ questions:
       holiday or weekend premiums, or overtime paid under state rules only.
 
   # Deductions
+  # The help says what the Instructions, Schedule 1-A, Part IV, leave out of the interest and the car (the audit's
+  # s1a23-G10, SUG-8913): interest deducted on Schedule C, E or F (column (ii)); the part of a loan for liability
+  # insurance, a trailer or a traded-in car's debt (Loan amount); and a gross vehicle weight rating of 14,000 pounds or
+  # more (Applicable passenger vehicle). The 2026 draft Instructions say the same. Each person's own car, asked of each.
   hasCarLoan:
     type: boolean
     module: deductions
     ask: Interest on a loan for a new car
     help: >-
       Interest you paid in {year} on a loan you took out after 2024 to buy a new car, minivan, van, SUV, pickup truck or
-      motorcycle (Schedule 1-A, Part IV). A lease doesn't count.
+      motorcycle with a gross vehicle weight rating under 14,000 pounds (Schedule 1-A, Part IV). A lease doesn't count.
     default: false
   carLoanInterest:
     type: money
     module: deductions
     parent: hasCarLoan
     ask: Interest you paid on the loan in {year}
-    help: The interest only, not the payments of the loan itself. Your lender's statement shows it.
+    help: >-
+      The interest only, not the payments of the loan itself. Your lender's statement shows it. Leave out interest you
+      deduct as a business or rental expense (on Schedule C, E or F), and the interest on any part of the loan that paid
+      for liability insurance, a trailer, or what you still owed on a car you traded in (negative equity). Filing jointly,
+      enter a loan you both pay for one of you only.
   carLoanQualifies:
     type: choice
     module: deductions
@@ -136,10 +144,34 @@ questions:
       yes: Yes, all of these are true
       no: No
     help: >-
-      All of these are true: the car was new when you bought it (its first use started with you); its final assembly
-      was in the United States (the label on the car, or the plant in its VIN, says so); you expect to use it for
-      personal use more than half the time; and the loan is in your name and secured by a first lien on the car. You
-      write the car's VIN on Schedule 1-A yourself.
+      All of these are true: the car was new when you bought it (its first use started with you); its gross vehicle
+      weight rating is under 14,000 pounds; its final assembly was in the United States (the label on the car, or the
+      plant in its VIN, says so); you expect to use it for personal use more than half the time; and the loan is in your
+      name and secured by a first lien on the car. Finish reminds you to write the car's VIN on Schedule 1-A.
+  # A second car of the same person (the audit's s1a23-G10, SUG-8913): Schedule 1-A takes the interest of each car on its
+  # own row, with its VIN (Instructions, Schedule 1-A, line 22: "for each entered VIN, enter the QPVLI paid or accrued on
+  # the loan originated for the purchase of that APV"), and this app asks one amount for each person, printed on one row
+  # (22a, or 22b for the spouse on a joint return). Asked only while another car's interest could raise the deduction
+  # (US.carLoanMoreCars): the person's interest counts, the return's is under $10,000, and the phase-out leaves some; a
+  # Yes is refused (S1A.23). Only a car that qualifies, with interest not deducted on Schedule C, E or F, needs a row of
+  # its own (the second opinion's finding); a car with part of its interest deducted there still takes a row for the
+  # rest, in column (iii) (the tax check SUG-11599, T1); two loans on the same car, such as one refinanced, are one row.
+  # It stores the answer only.
+  carLoanSecondCar:
+    type: choice
+    module: deductions
+    parent: hasCarLoan
+    askedWhen: { line: US.carLoanMoreCars }
+    ask: You also paid interest on a loan for another car that qualifies
+    help: >-
+      Another new car that meets every condition above, with interest you don't deduct on Schedule C, E or F.
+      Schedule 1-A takes each car's interest on its own row, with its VIN, and Taxi asks for one car's. A loan
+      refinanced for the same car is still one car.
+    options: [no, yes]
+    optionLabels:
+      no: "No"
+      yes: "Yes"
+    default: "no"
 
 lines:
   # Part II: qualified tips, for each person who received them with a valid social security number: as an employee
@@ -262,10 +294,31 @@ lines:
   US.ownCarLoan:
     label: This person's qualified passenger vehicle loan interest
     formula: 'if(answer.hasCarLoan, if(answer.carLoanInterest == 0, 0, if(answer.carLoanQualifies == "yes", answer.carLoanInterest, 0)), 0)'
+  # Whether another car's interest could raise the deduction, which asks about a second car (carLoanSecondCar): only
+  # with interest of the person's own, while the return's is under the $10,000 most (S1A.24) and the phase-out (S1A.29)
+  # leaves some of it. On a joint return the spouse's side reads the phase-out from the person preparing's, the return's:
+  # its own modified AGI can differ (dependent care benefits are excluded on the side whose dependants they follow).
+  US.carLoanMoreCars:
+    label: Whether another car's loan interest could raise this person's car loan deduction (1 for yes)
+    formula: >-
+      if(line.US.ownCarLoan == 0, 0, if(line.US.ownCarLoan + if(line.US.joint == 1, spouse.line.US.ownCarLoan, 0) >= param.carLoanMax
+      or if(line.US.joint == 1 and person.role == "spouse", spouse.line.S1A.29, line.S1A.29) >= param.carLoanMax, 0, 1))
+    source: "Schedule 1-A, Part IV: the interest of every car together, at most $10,000, less the phase-out"
+  # A second car of the person's, or of the spouse's on a joint return, is refused (carLoanSecondCar), read only where it
+  # is asked: each person's own US.carLoanMoreCars, the line their card asks it by.
   S1A.23:
     label: Qualified passenger vehicle loan interest
-    formula: "line.US.ownCarLoan + if(line.US.joint == 1, spouse.line.US.ownCarLoan, 0)"
-    source: "Schedule 1-A, lines 22 and 23, column (iii): none deducted on Schedule C, E or F"
+    formula: >-
+      if(line.US.carLoanMoreCars == 0, 0, if(answer.carLoanSecondCar == "yes",
+      unsupported("Interest on loans for more than one car that qualifies: Schedule 1-A, Part IV, takes each car's interest on its own row, with its VIN, which this app doesn't work out yet"), 0))
+      + if(line.US.joint == 1, if(spouse.line.US.carLoanMoreCars == 0, 0, if(spouse.answer.carLoanSecondCar == "yes",
+      unsupported("Your spouse's interest on loans for more than one car that qualifies: Schedule 1-A, Part IV, takes each car's interest on its own row, with its VIN, which this app doesn't work out yet"), 0)), 0)
+      + line.US.ownCarLoan + if(line.US.joint == 1, spouse.line.US.ownCarLoan, 0)
+    source: >-
+      Schedule 1-A, lines 22 and 23, column (iii): none deducted on Schedule C, E or F. Instructions, Schedule 1-A, Part
+      IV: "for each entered VIN, enter the QPVLI paid or accrued on the loan originated for the purchase of that APV", so
+      each car is a row of its own, which this app doesn't fill in for a second car of the same person (the audit's
+      s1a23-G10, SUG-8913)
   S1A.24:
     label: Car loan interest, up to $10,000
     formula: "min(line.S1A.23, param.carLoanMax)"
@@ -289,3 +342,15 @@ lines:
     label: Additional deductions
     formula: "line.S1A.13 + line.S1A.21 + line.S1A.30 + line.S1A.37"
     source: "Schedule 1-A, line 38: lines 13, 21, 30 and 37"
+
+# The VIN of each car whose interest is deducted, which Taxi never asks or keeps, goes on Schedule 1-A by hand
+# (Instructions, Schedule 1-A, Part IV: "In order to take the QPVLI deduction, you must include the vehicle
+# identification number (VIN) ... on your tax return"): on Finish and the worksheet, the spouse's car's too on a joint
+# return, whenever the deduction is more than 0 (the audit's s1a23-G10, SUG-8913). On a joint return it is said from the
+# person preparing's side only, so the spouse's side reads no line of the return, which would ask them its questions.
+notes:
+  CARLOANVIN:
+    text: >-
+      Schedule 1-A, line 22: write the vehicle identification number (VIN) of each car whose loan interest is deducted in
+      column (i), on the row with that car's interest. Taxi doesn't ask for it
+    applies: '(person.role == "self" or line.US.joint == 0) and line.S1A.30 > 0'

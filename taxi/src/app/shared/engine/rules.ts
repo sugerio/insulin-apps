@@ -214,8 +214,8 @@ export interface AskedBox {
   /** For a code box: each of its codes' words on screen (a 1099-R's box CA5B: USRP is retired pay for my service in the uniformed services). */
   choices?: Record<string, string>;
   /**
-   * Shown only on a slip whose box `shownWith` holds an amount other than 0, and only where the return reads it (`askedShown`):
-   * a 1099-R's box CA5B with an amount in box 2a, on a California return.
+   * Shown only on a slip whose box `shownWith` holds an amount other than 0 or that already holds a choice, and only where the
+   * return reads it (`askedShown`): a 1099-R's box CA5B with an amount in box 2a, on a California return.
    */
   shownWith?: string;
 }
@@ -236,11 +236,13 @@ export function neededBoxes(slipType: Pick<SlipType, "asked"> | undefined, boxes
  * Whether a slip's page shows an asked box: always, but one with `shownWith` (a 1099-R's box CA5B), only on a slip whose
  * `shownWith` box holds an amount other than 0 (as typed: `9,000.`), and only where the return reads it: `read` is the
  * return's `askedBoxes` (PersonResult), `R.CA5B`. A return that doesn't read it isn't changed by it, so it isn't asked.
+ * A choice already made stays shown, so it can be changed: it can refuse the return whatever the `shownWith` box holds
+ * (railroad retirement, CALSCOPE.militaryPay).
  */
 export function askedShown(slipType: Pick<SlipType, "id" | "asked">, box: string, boxes: Record<string, string>, read: readonly string[]): boolean {
   const asked = slipType.asked[box];
   if (asked?.shownWith === undefined) return true;
-  return read.includes(`${slipType.id}.${box}`) && /[1-9]/.test(boxes[asked.shownWith] ?? "");
+  return read.includes(`${slipType.id}.${box}`) && (/[1-9]/.test(boxes[asked.shownWith] ?? "") || (boxes[box] ?? "") !== "");
 }
 
 export const HINT_KINDS = ["saving", "info", "warning"] as const;

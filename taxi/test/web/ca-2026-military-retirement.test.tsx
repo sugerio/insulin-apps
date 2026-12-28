@@ -88,6 +88,30 @@ describe("a Form 1099-R's choice of what it pays, for California's exclusion of 
     expect(within(form).getByRole("combobox", { name: LABEL })).toBeTruthy();
   });
 
+  it("stays shown once a choice is made, also with box 2a at 0, so a railroad retirement choice that refuses the return can be undone", async () => {
+    const { server } = await renderApp("/returns/2026-us/confirm", { seed: (s) => seed(s) });
+    let form = await editForm();
+    fireEvent.change(await within(form).findByRole("combobox", { name: LABEL }), { target: { value: "RRB" } });
+    fireEvent.change(within(form).getByLabelText("Box 2A Taxable amount"), { target: { value: "0" } });
+    expect(within(form).getByRole("combobox", { name: LABEL })).toBeTruthy();
+    fireEvent.click(within(form).getByRole("button", { name: "Save" }));
+    await waitFor(async () => {
+      const slips = (await (await server.call("GET", "/api/years/2026-us/slips")).json()) as SlipList;
+      expect(slips.slips.find((slip) => slip.type === "R")?.boxes).toMatchObject({ "2A": "0", CA5B: "RRB" });
+    });
+    // The saved slip still refuses the California return; its form, opened again, still offers the choice to change it.
+    await waitFor(async () => {
+      const estimate = (await (await server.call("GET", "/api/years/2026-us/estimate")).json()) as Estimate;
+      expect(estimate.result.people[0]!.unhandled.some((each) => each.startsWith("A Form RRB-1099-R (railroad retirement from the Railroad Retirement Board) isn't worked out by this app"))).toBe(true);
+    });
+    form = await editForm();
+    const choice = await within(form).findByRole("combobox", { name: LABEL });
+    expect((choice as HTMLSelectElement).value).toBe("RRB");
+    // Cleared, with nothing in box 2a, it is no longer asked.
+    fireEvent.change(choice, { target: { value: "" } });
+    expect(within(form).queryByRole("combobox", { name: LABEL })).toBeNull();
+  });
+
   it("isn't asked on a return California doesn't read it for", async () => {
     await renderApp("/returns/2026-us/confirm", { seed: (s) => seed(s, "FL") });
     const form = await editForm();

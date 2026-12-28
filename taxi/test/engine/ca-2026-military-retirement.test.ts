@@ -96,7 +96,7 @@ describe("California 2026's exclusion of military retired pay and Survivor Benef
     expect(refused(changed("ca-military-retirees-joint", { "p2-r-0": { CA5B: "FSHARE" } }))).toEqual([["p1", [FSHARE]], ["p2", []]]);
     // Railroad retirement has no AGI test: refused over the limit too.
     expect(refused(changed("ca-military-retirement-agi-over-limit", { "p1-r-0": { CA5B: "RRB" } }))).toEqual([["p1", [RRB]]]);
-    // Nor any about its box 2a: a Form RRB-1099-R marked as one, then given $0 there (its page no longer shows the choice),
+    // Nor any about its box 2a: a Form RRB-1099-R marked as one, then given $0 there (its page still shows the choice made),
     // isn't worked out either, as its taxable part is the Simplified Method's. A former spouse's share with $0 changes
     // nothing: none of it would be excluded.
     expect(refused(changed("ca-railroad-retirement-refused", { "p1-r-0": { "2A": "0" } }))).toEqual([["p1", [RRB]]]);

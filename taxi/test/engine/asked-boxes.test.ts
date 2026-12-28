@@ -142,7 +142,7 @@ describe("asked code boxes", () => {
     expect(read([{ 1: "9000" }], "NY")).toEqual(["R.NQ"]);
   });
 
-  it("is shown on a slip whose shownWith box has an amount other than 0, where the return reads it; another asked box always", () => {
+  it("is shown on a slip whose shownWith box has an amount other than 0, or that holds a choice, where the return reads it; another asked box always", () => {
     const read = ["R.NQ", "R.PAY"];
     expect(askedShown(type, "PAY", { 1: "9000" }, read)).toBe(true);
     // As typed on a slip's form: separators, a point at the end.
@@ -150,6 +150,10 @@ describe("asked code boxes", () => {
     expect(askedShown(type, "PAY", { 1: "0.00" }, read)).toBe(false);
     expect(askedShown(type, "PAY", {}, read)).toBe(false);
     expect(askedShown(type, "PAY", { 1: "9000" }, ["R.NQ"])).toBe(false);
+    // A choice already made stays shown, so it can be changed: it may still refuse the return with nothing in box 1.
+    expect(askedShown(type, "PAY", { 1: "0.00", PAY: "PENSION" }, read)).toBe(true);
+    expect(askedShown(type, "PAY", { PAY: "NONE" }, read)).toBe(true);
+    expect(askedShown(type, "PAY", { PAY: "PENSION" }, ["R.NQ"])).toBe(false);
     expect(askedShown(type, "NQ", {}, [])).toBe(true);
   });
 

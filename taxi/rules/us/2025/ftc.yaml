@@ -293,11 +293,14 @@ lines:
   # that income), and later years treat part of the U.S. income as foreign: refused (SCOPE.ftc). With line 18 at least 0,
   # this line is that allocated part: the whole U.S. loss, or the foreign income when the loss is larger; and 0 when the
   # categories' income is no more than 0, as there is then nothing to allocate it to. Such a loss here is a capital loss
-  # (a carryover, or the sales of a spouse living in the United States), a business loss of a spouse living in the
-  # United States, or interest allocated to U.S. income (lines 4a and 4b) beyond that income. Without one, line 18 is at
-  # least the foreign income, equal when all the income is foreign; rounding each category's share of the deductions
-  # (line 3f, to four places) can move their total by up to 0.0001 of line 3c, so a U.S. loss smaller than that may not
-  # be seen.
+  # (a carryover, or the sales of a spouse living in the United States), the qualified business income deduction
+  # (line 13a, on REIT dividends or the business of a spouse living in the United States) beyond the U.S. income it is
+  # on, or interest allocated to U.S. income (lines 4a and 4b) beyond that income. Without one, line 18 is at least the
+  # foreign income, equal when all the income is foreign. Rounding each category's share of the deductions (line 3f, to
+  # four places) can move their total by up to 0.0001 of line 3c either way, so it can also make up a loss of up to that
+  # where the U.S. income is a few dollars: SCOPE.ftc refuses only a loss over that, with 3 cents more for rounding each
+  # share to the cent, and a smaller one isn't seen.
+  # 2026 takes the gifts on line 12f, which line 18 subtracts, out of the categories' income too (2026's ftc.yaml).
   F1116.usLoss:
     label: Net loss from U.S. sources that line 16 allocates against the categories' foreign income
     formula: "if(line.US.form1116 == 1, max(0, line.F1116P.7 + line.F1116G.7 - line.F1116.18), 0)"
@@ -324,7 +327,7 @@ lines:
       unsupported("Living outside the United States, the sales on your 1099-B can be foreign income on Form 1116: a gain is when you sold while your tax home was outside the United States and paid foreign tax of at least 10% of it, and a loss can be too. Canada's tax on gains can't be entered in this app, so it doesn't work out these sales yet"), 0)
       + if(line.US.joint == 1, if(spouse.line.US.ownAbroadSales == 1,
       unsupported("Living outside the United States, the sales on your spouse's 1099-B can be foreign income on Form 1116: a gain is when your spouse sold while their tax home was outside the United States and paid foreign tax of at least 10% of it, and a loss can be too. Canada's tax on gains can't be entered in this app, so it doesn't work out these sales yet"), 0), 0)
-      + if(line.F1116.usLoss > 0,
+      + if(line.F1116.usLoss > round(line.F1116.3c * 0.0001, 2) + 0.03,
       unsupported("This return has a net loss from U.S. sources: Form 1116, line 16, allocates it among the categories of foreign income in proportion to their income, and later years treat part of the U.S. income as foreign, which this app doesn't work out"), 0)
       + if(line.US.form1116 == 1, if(answer.foreignLossAccount,
       unsupported("You have an overall foreign loss, separate limitation loss or overall domestic loss account from an earlier year: part of this year's income is treated as from the other source on Form 1116, line 16, which this app doesn't work out"), 0)

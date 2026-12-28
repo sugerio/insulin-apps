@@ -39,3 +39,20 @@ questions:
       Dividends on a Form 1099-DIV from a corporation organized outside the United States are generally foreign income on
       Form 1116, even without foreign tax in its box 7: this app counts them as U.S. income, which can leave the credit
       smaller than it could be.
+
+lines:
+  # 2025's, with the cash gifts deducted without itemizing (Form 1040 line 12f, new in 2026) taken out of the
+  # categories' income as well: line 18 subtracts them (line 14), lines 3a and 3b don't take them, and without this every
+  # such gift would read as a loss from U.S. sources. Their share is the categories' share of gross income (line 3d over
+  # line 3e), unrounded, so that SCOPE.ftc's allowance for rounding line 3f covers line 3c alone.
+  F1116.usLoss:
+    label: Net loss from U.S. sources that line 16 allocates against the categories' foreign income
+    formula: >-
+      if(line.US.form1116 == 1, max(0, line.F1116P.7 + line.F1116G.7
+      - round(line.F1040.12f * if(line.F1116.3e > 0, (line.F1116P.3d + line.F1116G.3d) / line.F1116.3e, 0), 2)
+      - line.F1116.18), 0)
+    source: >-
+      i1116, line 16, 3. Allocation of U.S. losses: "If you have a net loss from U.S. sources, proportionately allocate
+      that loss among the separate categories of your foreign income. Reduce the income on line 15 ... by including (in
+      parentheses) on line 16 the allocable portion of any U.S. loss"; the loss is the categories' line 15, less their
+      share of the gifts on Form 1040 (2026) line 12f, less line 18

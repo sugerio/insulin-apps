@@ -116,6 +116,60 @@ describe("a net loss from U.S. sources on Form 1116 (foreign-G7, item 3)", () =>
     // Without Form 1116 there is no line 16.
     expect(value(withAnswers(loss, { canadianWagesTax: "0" }), "F1116.usLoss")).toBe("0");
   });
+
+  // Cash gifts deducted without itemizing (Form 1040 line 12f, from 2026), and U.S. interest on a 1099-INT.
+  const gifts = (input: EngineInput, amount: string, personId = "p1") =>
+    withAnswers(input, {
+      hasItemized: true,
+      itemMedical: "0",
+      itemStateTax: "0",
+      itemRealEstateTax: "0",
+      itemPersonalPropertyTax: "0",
+      itemMortgageOther: "0",
+      itemCashGifts: amount,
+      itemNoncashGifts: "0",
+      cashGiftsNot12f: "no",
+    }, personId);
+  const usInterest = (input: EngineInput, amount: string): EngineInput =>
+    withAnswers({ ...input, slips: [...input.slips, { id: "p1-int-0", person: "p1", type: "INT", issuer: "Example Bank", boxes: { 1: amount } }] }, {
+      hasInterest: true,
+      nomineeAmounts: false,
+    });
+
+  it("takes 2026's cash gifts on line 12f, which line 18 subtracts, out of the categories' income too", () => {
+    // All the income foreign: line 18 is the categories' income less the gifts, single and joint (at the $2,000 cap).
+    const single500 = gifts(single(), "500");
+    expect([value(single500, "F1040.12f"), value(single500, "F1116.18"), value(single500, "F1116.usLoss"), unhandled(single500)]).toEqual(["500", "43400", "0", []]);
+    const joint3000 = gifts(joint(), "3000");
+    expect([value(joint3000, "F1040.12f"), value(joint3000, "F1116.usLoss"), unhandled(joint3000, "p1"), unhandled(joint3000, "p2")]).toEqual(["2000", "0", [], []]);
+    // $1,000 of U.S. interest beside $60,000 of Canadian wages, and $1,000 of gifts: the U.S. income after its share of
+    // the deductions and of the gifts is still more than 0.
+    const mixed = gifts(usInterest(withAnswers(single(), { hasIraContribution: false, canadianInterest: "0", canadianInvestmentTax: "0" }), "1000"), "1000");
+    expect([value(mixed, "F1116.usLoss"), unhandled(mixed)]).toEqual(["0", []]);
+    // The share is of gross income (line 3d), so it holds where Form 2555 excludes wages (abroad-feie-hoh.json), and
+    // where the interest is high-taxed and moves to the general category.
+    const excluded = gifts(golden("abroad-feie-hoh"), "1000");
+    expect([value(excluded, "F2555.45"), value(excluded, "F1116.usLoss"), unhandled(excluded)]).toEqual(["132900", "0", []]);
+    const highTaxed = gifts(withAnswers(single(), { canadianInvestmentTax: "900" }), "1000");
+    expect([value(highTaxed, "F1116P.htko"), value(highTaxed, "F1116.usLoss"), unhandled(highTaxed)]).toEqual(["1", "0", []]);
+    // A loss from U.S. sources is still one with gifts: the $3,000 carryover, the gifts' share taken from the wages.
+    const loss = gifts(golden("abroad-ftc-us-loss-refused"), "500");
+    expect([value(loss, "F1116.18"), value(loss, "F1116.usLoss"), unhandled(loss)]).toEqual(["400", "3000", [expect.stringMatching(US_LOSS)]]);
+  });
+
+  it("doesn't refuse the cents that rounding line 3f to four places makes up", () => {
+    // $18,500 of Canadian wages and $1.50 of U.S. interest: the wages' share, 0.99991892, rounds to 0.9999, so the
+    // categories' income comes out over line 18, though the U.S. income after its share of the deductions is more than 0.
+    const tiny = usInterest(withAnswers(single(), { hasIraContribution: false, canadianWages: "18500", canadianWagesTax: "1000", canadianInterest: "0", canadianInvestmentTax: "0" }), "1.50");
+    expect([value(tiny, "F1116G.3f"), value(tiny, "F1116.usLoss"), unhandled(tiny)]).toEqual(["0.9999", "0.11", []]);
+    expect(unhandled({ ...tiny, year: 2025 }, "p1", rules2025)).toEqual([]);
+    // $16,170 of wages and $30 of U.S. interest: the same.
+    const small = usInterest(withAnswers(single(), { hasIraContribution: false, canadianWages: "16170", canadianWagesTax: "500", canadianInterest: "0", canadianInvestmentTax: "0" }), "30");
+    expect([value(small, "F1116.usLoss"), unhandled(small)]).toEqual(["0.59", []]);
+    // A loss of a few dollars is past what rounding moves (here 1.61 and 3 cents): a $5 carryover is refused.
+    const five = withAnswers(golden("abroad-ftc-us-loss-refused"), { shortLossCarryover: "5" });
+    expect([value(five, "F1116.usLoss"), unhandled(five)]).toEqual(["5", [expect.stringMatching(US_LOSS)]]);
+  });
 });
 
 describe("Form 1116's statements (foreign-G4)", () => {

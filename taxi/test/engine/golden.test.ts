@@ -237,6 +237,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // us-2026's ca-hsa-medical-*.json.
     // The 1099-B sales of someone living outside the United States (the audit's foreign-G6, SUG-9846): non-zero in
     // us-2026's abroad-1099b-gain-refused.json.
+    // The amount paid with an extension request, Schedule 3 line 10 (SUG-8973): non-zero in us-2026's
+    // extension-payment-*.json; 2025's printed row of it is checked in test/server/us.test.ts.
     // New York's line 29 for a beneficiary (Form 1099-R code 4; SUG-9141, Figures SUG-9138 §B1): non-zero in us-2026's
     // ny-beneficiary-*.json; 2025's copy of the code 4 line (box 7) and the lines it leads to are tested in
     // new-york.test.ts.
@@ -269,6 +271,7 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "DEP.nyCareAtin",
       "CAL.careNightSchool",
       "US.ownAbroadSales",
+      "S3.10",
       "US.ownInheritedTaxable",
       "NYS.inheritedPensionBase",
       "NYS.inheritedQualifying",

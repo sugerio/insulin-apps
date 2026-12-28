@@ -50,7 +50,7 @@ const NO = {
   canBeClaimed: false,
   isBlind: false,
   hasValidSSN: true,
-  estimatedPayments: "0",
+  estimatedPayments: "0", extensionPayment: "0",
   qualifyingChildOfOther: "no",
   hasOtherForeignIncome: false,
   hasCanadianFunds: false,

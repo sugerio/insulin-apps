@@ -30,7 +30,7 @@ const MESSAGE = (year: Year) =>
 const CRYPTO = "Selling, trading, spending or giving away crypto-assets may result in a disposition";
 const DIED = "isn't prepared by this app yet";
 const RENTAL = "Rental income on the Quebec return (form TP-128-V) isn't handled by this app yet";
-const FARMING = "For 2026 and 2027, Quebec deducts net income from a farming or fishing business";
+const FARMING = "For 2026 and 2027, Québec announced that net income from farming, fishing, forestry and logging, sawmills (other than shingle and shake mills) and pulp mills";
 const PROVINCES = ["NL", "PE", "NS", "NB", "QC", "ON", "MB", "SK", "AB", "BC", "YT", "NT", "NU"] as const;
 /** The T1's total income and what is worked out from it: none of it is worked out on a refused return. */
 const T1_RESULTS = ["T1.15000", "T1.23600", "T1.26000", "T1.43500", "T1.48400", "T1.48500"];

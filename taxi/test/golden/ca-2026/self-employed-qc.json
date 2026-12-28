@@ -89,7 +89,8 @@
 "cryptoDisposed":false,
 "sinStatus":"sin",
 "cryptoHeld":false,
-"qcForestProducer":false
+"qcForestProducer":false,
+"qcHsfSectorBusiness":"no"
 }
 },
 "slips":[]

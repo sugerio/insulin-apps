@@ -136,10 +136,14 @@ list of what to copy onto them by hand; don't file before. Taxi counts every RL-
 leave out the RL-24 of a child who was 14 or older all of 2026 (Taxi doesn't handle the childcare of an older child with
 an infirmity, which still counts). What a 2025 return can't do, a 2026 one can't either (a return for someone who has
 died, crypto-assets sold, traded, spent or given away), and someone without a SIN is told what to send the same way. Two
-measures Quebec announced for 2026 aren't worked out yet, so the TP-1 says so and can't be finished: net income from a
-farming or fishing business, which Quebec leaves out of the income on which the health services fund contribution is
-paid for 2026 and 2027, and the new refundable credit for the transfer duties on a first home (with Quebec's first-time
-home buyers' credit), when you or your spouse claim the federal home buyers' amount. Where the return needs a 2026
+measures Quebec announced for 2026 aren't worked out yet, so the TP-1 says so and can't be finished: net business income
+from farming, fishing, forestry and logging, a sawmill (other than a shingle or shake mill) or a pulp mill, which Quebec
+announced it will leave out of the income on which the health services fund contribution is paid for 2026 and 2027, and
+the new refundable credit for the transfer duties on a first home (with Quebec's first-time home buyers' credit), when
+you or your spouse claim the federal home buyers' amount. A farming or fishing business is refused by its form (T2042
+or T2121); for a business, a profession or commission sales (Form T2125), the self-employment card on Income asks
+whether any of its income is from those activities, each spouse for their own business. Count a share of a
+partnership's business too. No answer is assumed, and a yes is refused. Where the return needs a 2026
 amount the CRA hasn't published yet, such as the Canada workers benefit's for a resident of Quebec, Alberta or Nunavut
 with a lower income, it says so and can't be finished until it is.
 

@@ -115,14 +115,13 @@ describe("printing New York's Form IT-216", () => {
 
 // From 2026 New York's care credit needs a number only for each qualifying individual on IT-216's line 1 (Chengjun
 // Yuan's answer on SUG-10487): a filer whose ITIN is applied for, or a joint spouse with no number, gets it, so IT-216
-// is now in their packet. 2026 lists no form of its own yet (rules/us/2026/year.yaml), so the packet is the worksheet:
-// it names Form IT-216 among New York's forms not out yet once line 25 is over 0 (2025's forms.yaml, IT216's applies),
-// and works out its lines, as for the same household with every number. Taxi prints no one's number on any form, so
-// IT-216's heading will leave its number boxes to be written by hand, as IT-201's does.
+// is now in their packet. 2026's New York folder prints Form IT-216 once line 25 is over 0 (its forms.yaml, IT216's
+// applies; SUG-9200), and the worksheet works out its lines, as for the same household with every number, and names
+// Form IT-201, not out yet for 2026, among New York's forms not out yet. Taxi prints no one's number on any form, so
+// IT-216's heading leaves its number boxes to be written by hand.
 describe("New York's 2026 Form IT-216 in the packet, whatever the filers' own numbers (SUG-10863)", () => {
   const rules2026 = rulesFor("us", 2026)!;
   const NEW_YORK = "New York State Department of Taxation and Finance";
-  const IT216 = "Form IT-216, Claim for Child and Dependent Care Credit (New York State and New York City)";
   const IT201 = "Form IT-201, Resident Income Tax Return (New York State)";
   const golden = (name: string) => (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026", `${name}.json`), "utf8")) as { input: EngineInput }).input;
 
@@ -154,12 +153,12 @@ describe("New York's 2026 Form IT-216 in the packet, whatever the filers' own nu
     ["ny-nyc-hoh-care-filer-itin-applying", "ny-nyc-hoh-care", { "IT216.14": "$1,598.00", "IT216.24": "$1,199.00", "IT216.25": "$2,797.00", "IT201.64": "$2,797.00" }],
     ["ny-care-credit-2026-joint-spouse-no-tin", "ny-care-credit-2026-joint", { "IT216.14": "$1,750.00", "IT216.25": "$1,750.00", "IT201.64": "$1,750.00" }],
   ] as const) {
-    it(`names IT-216 in the packet of ${name}, with its lines, as with every number`, async () => {
-      // No 2026 form prints yet: IT-216 and IT-201 are named among New York's forms not out yet, as with the numbers (the
-      // others differ: without an SSN, no earned income credit, federal or New York's).
+    it(`prints IT-216 in the packet of ${name}, with its lines, as with every number`, async () => {
+      // IT-216 prints, as with the numbers, and IT-201 is named once among New York's forms not out yet (the other forms
+      // differ: without an SSN, no earned income credit, federal or New York's).
       for (const each of [await packet(golden(name)), await packet(golden(base))]) {
-        expect(each.forms).toEqual([]);
-        expect(each.notOut).toEqual(expect.arrayContaining([`${NEW_YORK}: ${IT201}`, `${NEW_YORK}: ${IT216}`]));
+        expect(each.forms).toContain("IT216");
+        expect(each.notOut.filter((row) => row.startsWith(NEW_YORK))).toEqual([`${NEW_YORK}: ${IT201}`]);
         // Lines 16, 21 (the city's, for a resident of the city) and 25, which files IT-216, and IT-201 line 64, worked out on
         // the worksheet, which lists no line of 0.
         expect(Object.fromEntries(Object.keys(credits).map((id) => [id, each.amount(id)]))).toEqual(credits);
@@ -172,7 +171,7 @@ describe("New York's 2026 Form IT-216 in the packet, whatever the filers' own nu
   it("leaves IT-216 out of the packet while a qualifying individual's ITIN is applied for, beside a filer with no number, and names IT-201", async () => {
     // The credit is 0 (the golden case), so line 25 isn't over 0 and no IT-216 is filed (SUG-9064).
     const both = await packet(golden("ny-nyc-hoh-care-filer-no-tin-child-itin-applying"));
-    expect(both.notOut).toContain(`${NEW_YORK}: ${IT201}`);
-    expect(both.notOut).not.toContain(`${NEW_YORK}: ${IT216}`);
+    expect(both.notOut.filter((row) => row.startsWith(NEW_YORK))).toEqual([`${NEW_YORK}: ${IT201}`]);
+    expect(both.forms).not.toContain("IT216");
   });
 });

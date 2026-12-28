@@ -8,7 +8,7 @@
 # 0 for a direct rollover to another plan or a traditional IRA), and code H's box 2a is always 0 (incident SUG-8916 D3,
 # Figures SUG-8919). A disability pension before the employer's minimum retirement age is asked of a plan's 1099-R with
 # code 3 in box 7a, as 2025's in box 7 (SCOPE.disabilityPension, SUG-8975), and the 1099-R isn't a Form RRB-1099-R, as in
-# 2025.
+# 2025. A plan's 1099-R also has a box the person picks on a California return, CA5B, what it pays (below).
 
 # 2025's two questions about a Form 1099-R's code, naming 2026's box 7a (PR #92's review, F9).
 questions:
@@ -69,12 +69,12 @@ slips:
     # Box 15 is the state's code (the payer's state number after it isn't read); box 14, with it, is California's or
     # New York's withholding (california.yaml, new-york.yaml). Box 18 is the locality when it is New York City or
     # Yonkers, and box 17, with it, that city's withholding (new-york.yaml).
-    codes: &distributionCodes
-      7A: [1, 2, 3, 4, 5, 6, 7, 8, 9, A, B, C, D, E, F, G, H, J, K, L, M, N, P, Q, R, S, T, U, W, Y]
-      7A2: [1, 2, 3, 4, 5, 6, 7, 8, 9, A, B, C, D, E, F, G, H, J, K, L, M, N, P, Q, R, S, T, U, W, Y]
+    codes:
+      7A: &distributionCodes [1, 2, 3, 4, 5, 6, 7, 8, 9, A, B, C, D, E, F, G, H, J, K, L, M, N, P, Q, R, S, T, U, W, Y]
+      7A2: *distributionCodes
       7C: [X]
       18: [NYC, YONKERS]
-      15: [AL, AK, AZ, AR, CA, CO, CT, DE, DC, FL, GA, HI, ID, IL, IN, IA, KS, KY, LA, ME, MD, MA, MI, MN, MS, MO, MT, NE, NV, NH, NJ, NM, NY, NC, ND, OH, OK, OR, PA, RI, SC, SD, TN, TX, UT, VT, VA, WA, WV, WI, WY]
+      15: &stateCodes [AL, AK, AZ, AR, CA, CO, CT, DE, DC, FL, GA, HI, ID, IL, IN, IA, KS, KY, LA, ME, MD, MA, MI, MN, MS, MO, MT, NE, NV, NH, NJ, NM, NY, NC, ND, OH, OK, OR, PA, RI, SC, SD, TN, TX, UT, VT, VA, WA, WV, WI, WY]
     # Box 5 is the part already taxed, which box 2a leaves out; boxes 16 and 19 only say which distribution the state
     # or local tax was withheld from.
     informational: [5, 16, 19]
@@ -86,9 +86,58 @@ slips:
       for you (to a Roth IRA or a Roth account in the plan too), or employer contributions you chose to make Roth, with
       the IRA/SEP/SIMPLE box (7b) not checked. Not a Form RRB-1099-R from the Railroad Retirement Board, which this app
       doesn't take yet: answer Yes to Other income for it
-    boxes: *retirementBoxes
-    codes: *distributionCodes
+    # The IRA's boxes, and one the person picks, not on the form: what it pays, for Schedule CA (540), line 5, column B,
+    # which subtracts uniformed services retired pay and Survivor Benefit Plan annuities, up to $20,000 of each, and
+    # railroad retirement (R&TC 17132.9 and 17132.10; states/ca/california.yaml, SCA.5B). A 1099-R doesn't say which, so
+    # the person picks it; AI reading leaves it to them (SlipType.asked). Its page asks it only on a 1099-R with an amount
+    # in box 2a, where the return reads it: a California return. Left empty, it is none of them, so nothing is subtracted.
+    # It stores the choice, never an amount (Figures SUG-9209 §1.3, whose CAPAY it is: a slip's box has at most 4
+    # characters).
+    boxes:
+      1: Gross distribution
+      2A: Taxable amount
+      4: Federal income tax withheld
+      5: Employee contributions/Designated Roth contributions or insurance premiums
+      7A: Distribution code(s)
+      7A2: Second distribution code in box 7a
+      7C: Trump account (X when checked)
+      14: State tax withheld
+      15: State
+      16: State distribution
+      17: Local tax withheld
+      18: Name of locality
+      19: Local distribution
+      CA5B: What this 1099-R pays (California)
+    codes:
+      7A: *distributionCodes
+      7A2: *distributionCodes
+      7C: [X]
+      18: [NYC, YONKERS]
+      15: *stateCodes
+      CA5B: [USRP, SBP, FSHARE, RRB, NONE]
     informational: [5, 16, 19]
+    asked:
+      CA5B:
+        shownWith: 2A
+        help: >-
+          California doesn't tax up to ${param.caMilitaryCap} of retired pay for service in the uniformed services, and
+          up to ${param.caMilitaryCap} of Survivor Benefit Plan annuities, when your federal AGI is
+          ${param.caMilitaryAgiSingle} or less (${param.caMilitaryAgiJoint} filing jointly or as a qualifying surviving
+          spouse). On a joint return, the ${param.caMilitaryCap} of each type is for the two of you together. California
+          doesn't tax railroad retirement at all. The uniformed services are the Armed Forces (the Coast Guard too), the
+          Army and Air National Guard on active duty for training, inactive duty training or full-time National Guard
+          duty, and the commissioned corps of the Public Health Service and of NOAA; a Survivor Benefit Plan annuity for
+          service in any of them counts, a former spouse's included. Retired pay and Survivor Benefit Plan annuities
+          come from DFAS or, for the Coast Guard, the Public Health Service and NOAA, from the Coast Guard's Pay and
+          Personnel Center: retired pay is for your own service, and a Survivor Benefit Plan annuity is paid after the
+          member's death. A Form RRB-1099-R comes from the Railroad Retirement Board. A Retired Serviceman's Family
+          Protection Plan annuity isn't a Survivor Benefit Plan annuity: choose None of these.
+        choices:
+          USRP: Retired pay for my service in the uniformed services
+          SBP: A Survivor Benefit Plan annuity (uniformed services)
+          FSHARE: My share, as a former spouse, of a service member's retired pay
+          RRB: Railroad retirement (Form RRB-1099-R)
+          NONE: None of these
 
 lines:
   US.ownIraTaxable:
@@ -113,6 +162,13 @@ lines:
       Instructions for Forms 1099-R and 5498 (2026), Direct Rollovers and Designated Roth accounts: box 2a with code G is
       taxable only for money that went to a Roth IRA or a designated Roth account (a rollover, or employer contributions
       designated as Roth), which New York's pension and annuity exclusion leaves out (NYS.ownRetirementIncome)
+  US.ownInheritedTaxable:
+    label: Taxable amounts with code 4 on this person's Forms 1099-R, box 2a
+    formula: 'sumWhere(RIRA.box2A, RIRA.box7A, "4") + sumWhere(R.box2A, R.box7A, "4")'
+    source: >-
+      Instructions for Forms 1099-R and 5498 (2026), Guide to Distribution Codes: code 4, Death, "payment to a
+      decedent's beneficiary", whatever the participant's age; New York's pension and annuity exclusion follows the
+      decedent's entitlement for it (NYS.inheritedPensionBase)
   US.ownIraRollover:
     label: This person rolled an IRA distribution over directly (1 for yes)
     formula: 'if(countWhere(RIRA.box1, RIRA.box7A, "G", "H") > 0, 1, 0)'

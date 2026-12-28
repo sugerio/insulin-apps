@@ -1,0 +1,99 @@
+# Colorado's 2026 full-year resident return, the DR 0104 (Figures: Colorado 2026 resident return (DR 0104), from federal
+# taxable income, SUG-9739; Build SUG-6862). It starts from federal taxable income, adds back what Colorado doesn't allow
+# and subtracts what it exempts, at a flat 4.40% (params.yaml), the first state of that pattern Taxi prepares. Its forms
+# for 2026 aren't out yet (DOR releases them from January {nextYear}): every line follows the 2025 forms' numbering, and
+# Finish names the DR 0104 as not out yet by the Colorado Department of Revenue until a layout build adds the 2026 PDFs.
+# The cities' occupational privilege taxes are named on Finish and the worksheet (formsToAdd below), never worked out.
+#
+# The short names in a source are these documents (read 2026-12-25 by SUG-9739; [CDOR] is
+# https://tax.colorado.gov/sites/default/files/):
+#   [B104] 2025 Colorado Individual Income Tax Filing Guide (Book 104), [CDOR]documents/Book104_2025.pdf, pages as printed
+#   [DR0104], [DR0104AD], [DR0104CR]: the 2025 forms inside [B104] (DR 0104 10/03/25, DR 0104AD 09/15/25, DR 0104CR
+#     09/24/25)
+#   [DR0104CN] [CDOR]documents/DR_0104CN_2025.pdf; [DR0347] [CDOR]documents/DR0347_2025.pdf; [DR0104TN]
+#     [CDOR]documents/DR0104TN_2025.pdf; [DR0104AMT] [CDOR]documents/DR0104AMT_2025.pdf
+#   [EP2026] DR 0104EP (2026), [CDOR]documents/DR_0104EP_2026.pdf
+#   [Guide] Colorado Individual Income Tax Guide, revised January 2026, [CDOR]documents/Individual_Income_Tax_Guide_January_2026.pdf
+#   Income Tax Topics: [CTC] Child Tax Credit (November 2026), [CDOR]2026-11/ITT_Child_Tax_Credit_Nov_2026.pdf; [Charity]
+#     Charitable Contributions (November 2026), [CDOR]2026-11/ITT_Charitable_Contributions_Nov_2026.pdf; [CDCC] Child and
+#     Dependent Care Expenses Credit (October 2026), [CDOR]2026-10/ITT_Child_and_Dependent_Care_Expenses_Credit_Oct_2026.pdf;
+#     [EITC] Earned Income Tax Credit (April 2025), [CDOR]documents/ITT_Earned_Income_Tax_Credit_Apr_2025.pdf; [SIT] State
+#     Income Tax Addback (November 2025), [CDOR]documents/ITT_State_Income_Tax_Addback_Nov_2025.pdf; [SSP] Social
+#     Security, Pensions and Annuities (January 2025), [CDOR]documents/ITT_Social_Security_Pensions_and_Annuities_Jan_2025.pdf
+#   C.R.S.: the Colorado Revised Statutes as amended by the bills' Final Acts on leg.colorado.gov (HB23-1112, HB24-1134,
+#     [HB24-1142] HB24-1142, HB24-1311, HB25-1274, HB25-1296, HB25B-1001, HB26-1289, SB24-228); [BB2026] the 2026 Blue
+#     Book, https://content.leg.colorado.gov/sites/default/files/2026-blue-book-en-accessible.pdf
+#   [LCS] Legislative Council Staff, December 2026 Economic & Revenue Forecast,
+#     https://content.leg.colorado.gov/sites/default/files/2026-12/dec2026-forecast-for-web-accessible.pdf
+#   [CI] CollegeInvest, "529 Plan Tax Benefits", https://www.collegeinvest.org/529-savings-plan-benefits/529-plan-tax-advantages/
+#   [I1040d] IRS, Instructions for Form 1040 (2026), draft, https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf
+states:
+  CO:
+    name: Colorado
+    files: CO.files
+    form: Form DR 0104
+    partYearForm: Form DR 0104 with Schedule DR 0104PN
+    credit: form DR 0104CR, Part II
+    agency: Colorado Department of Revenue
+    site: tax.colorado.gov
+    joint: CO.joint
+    required: CO.required
+    # Federal taxable income, the additions and subtractions, Colorado taxable income, the tax, the refundable credits,
+    # payments and the balance, on the return of a Colorado resident (the person preparing's on a joint return).
+    result: [CO104.1, CO104.10, CO104.11, CO104.12, CO104.13, CO104.31, CO104.33, CO104.42, CO104.47]
+    resultWhen:
+      CO104.1: &coloradoReturn 'line.CO.files == 1 and (person.role == "self" or line.CO.joint == 0)'
+      CO104.10: *coloradoReturn
+      CO104.11: *coloradoReturn
+      CO104.12: *coloradoReturn
+      CO104.13: *coloradoReturn
+      CO104.31: *coloradoReturn
+      CO104.33: *coloradoReturn
+      CO104.42: *coloradoReturn
+      CO104.47: *coloradoReturn
+    balance: { refund: CO104.42, owing: CO104.47 }
+    outcome: CO.net
+    worksheet: [CO104.1, CO104.10, CO104.11, CO104.12, CO104.13, CO104.31]
+    # Finish's text (finish) and the worksheet's (mail, said once, joint or not) end with the caution Chengjun Yuan
+    # decided on SUG-4203 (2026-12-22), for Colorado on SUG-10770 (card c2f39cee, 2026-12-26), by SUG-10763 §5.1: DOR
+    # requires approval "to generate a Colorado substitute tax form" (DR 4694), and its TY2026 2D barcode handbook says
+    # "The following forms filed by paper using tax software must contain a 2D barcode for Colorado: DR 0104", and no
+    # published rule says whether its own fillable DR 0104, filled in by software, counts. Taxi has asked DOR (SUG-10856).
+    finish: >-
+      After them comes Colorado's Form DR 0104 with its schedules: sign it and mail it to the Colorado Department of
+      Revenue (the worksheet gives the address). The Colorado Department of Revenue hasn't confirmed whether a return
+      printed this way (its own forms, filled in by Taxi) needs its approval.
+    # What the person writes by hand (Figures §9): Taxi stores no SSN, address or account number.
+    toDo:
+      alone: >-
+        Colorado: the DR 0104 and its schedules come after the federal forms. Still to do by hand: your Social Security
+        number (or ITIN), your address and your driver's license or state ID details, each dependant's Social Security
+        number or ITIN, on DR 0104AD the CollegeInvest account owner's name and account number, on DR 0347 your care
+        providers, on DR 0104TN its eligibility questions, and direct deposit if you want it; then sign the DR 0104 and
+        include your W-2s, and any 1099 that shows Colorado tax withheld.
+      joint: >-
+        Colorado: the DR 0104 and its schedules come after the federal forms. Still to do by hand: your Social Security
+        numbers (or ITINs), your address and your driver's license or state ID details, each dependant's Social Security
+        number or ITIN, on DR 0104AD the CollegeInvest account owner's name and account number, on DR 0347 your care
+        providers, on DR 0104TN its eligibility questions, and direct deposit if you want it; then sign the DR 0104 (both
+        of you) and include your W-2s, and any 1099 that shows Colorado tax withheld.
+    # [B104] p. 1 and DR 0104 p. 8; pp. 4, 15-16: the due date, the extension and the payment.
+    mail: >-
+      Mail the DR 0104 by April 15, {nextYear}: with a payment, to the Colorado Department of Revenue, Denver, CO
+      80261-0006, with a check or money order payable to "Colorado Department of Revenue" and your Social Security
+      number and "{year} DR 0104" on it; otherwise (a refund, or nothing to pay) to the Colorado Department of Revenue,
+      Denver, CO 80261-0005. There is an automatic extension to October 15, {nextYear} to file, but not to pay. The
+      Colorado Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by
+      Taxi) needs its approval.
+
+# What a Colorado resident with a business may also owe, named on Finish and the worksheet, never worked out (Figures §7):
+# the occupational privilege taxes of the cities that levy one in 2026 (Aurora repealed its own from January 1, 2025). An
+# employee's is withheld by the employer, so it is named only on a return with a business.
+formsToAdd:
+  COOPT:
+    form: A city's occupational privilege tax return, if you work for yourself in Denver, Glendale, Greenwood Village or Sheridan
+    why: >-
+      because these cities charge an occupational privilege tax for each month you work in the city (Denver: $4 a month
+      for each owner or partner of a business). Your employer withholds an employee's; if you're self-employed there, you
+      pay it to the city on its own return. It isn't part of your Colorado return, and Taxi doesn't prepare it
+    applies: "line.CO.selfEmployed == 1"

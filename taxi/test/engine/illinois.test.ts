@@ -339,7 +339,7 @@ describe("Illinois's 2026 IL-1040", () => {
       [
         "a spouse's other Illinois subtraction",
         changed("il-joint-children-k12", { answers: { p2: { ilOtherSubtractions: true } } }),
-        "Your spouse's other Illinois subtractions (Schedule M, Step 3), such as contributions to an Illinois ABLE account, interest on Illinois bonds that Illinois exempts, or mutual fund dividends from U.S. government obligations, aren't worked out by Taxi",
+        "Your spouse's other Illinois subtractions (Schedule M, Step 3), such as interest on bonds of Puerto Rico, Guam, the U.S. Virgin Islands, American Samoa or the Northern Mariana Islands, a fund's share included (line 36), contributions to an Illinois ABLE account, interest on Illinois bonds that Illinois exempts, or mutual fund dividends from U.S. government obligations, aren't worked out by Taxi",
       ],
       [
         "use tax over $600",

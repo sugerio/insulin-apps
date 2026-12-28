@@ -120,6 +120,12 @@ states:
       - line: OH.attachFederal
         text: >-
           Your federal adjusted gross income is zero or less: include page 1 of your federal Form 1040 with your IT 1040.
+      # ohExemptInterestOhio's ask names the territories' bonds since SUG-11276 (SUG-11273 §7).
+      - line: OH.territoryNote
+        text: >-
+          Taxi now asks for the tax-exempt interest from Ohio's and U.S. territories' bonds (Puerto Rico, Guam, the U.S.
+          Virgin Islands, the Northern Mariana Islands and American Samoa), which Ohio doesn't add on Schedule of
+          Adjustments line 1. If you answered before, check your answer on Income.
     mail: >-
       Mail Form IT 1040 to the Ohio Department of Taxation, separately from the federal return: with a payment, to PO Box
       2057, Columbus OH 43270-2057, with the Ohio Universal Payment Coupon (Individual Income Tax) and a check or money
@@ -264,14 +270,20 @@ params:
     source: "R.C. 5747.01(A)(10); IT 1040 Instructions (2026 draft), p. 50, the Unreimbursed Medical and Health Care Expense Worksheet, line 7"
 
 questions:
+  # Ohio's and the U.S. territories' bonds (SUG-11273 §4, incident SUG-10842 OH1): the help always counted the
+  # territories', the ask didn't. The key is kept, and the worksheet asks to check an answer given before
+  # (OH.territoryNote). American Samoa's issued on or before October 16, 2004, other than its industrial development
+  # bonds, are added on line 11 (R.C. 5747.01(A)(2)), which ohOtherAdditions refuses (Q4).
   ohExemptInterestOhio:
     type: money
     module: income
-    ask: Tax-exempt interest from Ohio bonds
+    ask: Tax-exempt interest from Ohio bonds or U.S. territory bonds
     help: >-
       Of your tax-exempt interest and exempt-interest dividends (1099-INT box 8, 1099-DIV box 12), the part from Ohio, an
-      Ohio city, county or school district, or a U.S. territory such as Puerto Rico. Ohio adds the rest (Schedule of
-      Adjustments line 1). Enter 0 if none of it is.
+      Ohio city, county or school district, or a U.S. territory: Puerto Rico, Guam, the U.S. Virgin Islands, the Northern
+      Mariana Islands or American Samoa, a fund's share included. Ohio adds the rest (Schedule of Adjustments line 1). An
+      American Samoa bond issued on or before October 16, 2004, other than an industrial development bond, is added on
+      line 11 instead: count it here, and answer Yes to "You have another Ohio addition". Enter 0 if none of it is.
     default: 0
   ohMilitaryPay:
     type: money
@@ -316,8 +328,9 @@ questions:
     ask: You have another Ohio addition
     help: >-
       Such as 529 plan money you deducted before and didn't use for education, an Ohio Homebuyer Plus withdrawal not used
-      for a home, a medical savings account withdrawal, or federal interest Ohio taxes (Schedule of Adjustments lines 2 to
-      12). Taxi doesn't work them out.
+      for a home, a medical savings account withdrawal, or federal interest Ohio taxes, such as interest on an American
+      Samoa bond issued on or before October 16, 2004, other than an industrial development bond (Schedule of Adjustments
+      lines 2 to 12). Taxi doesn't work them out.
     default: false
   oh529:
     type: money
@@ -412,12 +425,19 @@ lines:
 
   # Schedule of Adjustments, additions: line 1 only (the others are refused, OH.scope).
   OH.ownOtherStateInterest:
-    label: This person's tax-exempt interest not from Ohio bonds
+    label: This person's tax-exempt interest not from Ohio or U.S. territory bonds
     formula: "if(line.US.ownExemptInterest == 0, 0, max(0, line.US.ownExemptInterest - answer.ohExemptInterestOhio))"
     source: >-
       IT 1040 Instructions (2026 draft), p. 23, Schedule of Adjustments line 1: interest and dividends on obligations of
       another state or its local governments, not already in federal AGI; not Ohio's own, its local governments', a U.S.
-      territory's or the federal government's (R.C. 5747.01(A)(1))
+      territory's or the federal government's (R.C. 5747.01(A)(1) and (2); 48 USC 745, 1423a, 1403, 1670(b); Covenant
+      607(a))
+  # Taxi's ask names the territories' bonds since SUG-11276, so an answer given before may leave them out: the worksheet
+  # says so on an Ohio return with tax-exempt interest, either spouse's on a joint one, which prints from the person
+  # preparing's (SUG-11273 §7). Nothing is stored.
+  OH.territoryNote:
+    label: The Ohio return has tax-exempt interest, so the worksheet asks to check the answer on Ohio's and U.S. territory bonds (1 for yes)
+    formula: 'if(line.OH.files == 1 and (person.role == "self" or line.OH.joint == 0) and (line.US.ownExemptInterest > 0 or (line.OH.joint == 1 and spouse.line.US.ownExemptInterest > 0)), 1, 0)'
   OHADJ.1:
     label: Non-Ohio state or local government interest and dividends
     formula: "round(line.OH.ownOtherStateInterest + if(line.OH.joint == 1, spouse.line.OH.ownOtherStateInterest, 0), 0)"

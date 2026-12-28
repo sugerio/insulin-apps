@@ -206,6 +206,8 @@ describe("the year in the US rule texts", () => {
         ...["US.ownIraTaxable", "US.ownPensionTaxable", "US.ownIraRollover", "US.ownPensionRollover", "US.ownEarlyDistribution", "US.ownRetirementScope", "SC.1"],
         // box 2a of code G, which New York's line 29 leaves out (incident SUG-8916 D3)
         "US.ownRothRolloverTaxable",
+        // box 2a of code 4, a beneficiary's, which New York's line 29 takes by the decedent's entitlement (SUG-9141)
+        "US.ownInheritedTaxable",
         // the 2026 W-2's box 12, code TP, where the qualified tips start
         "US.boxTips",
         // IRC 225(a) and 224(a): overtime up to code TT, and tips over code TP refused (tax check SUG-9231, T2 and T4)
@@ -239,11 +241,16 @@ describe("the year in the US rule texts", () => {
         // mortgage insurance premiums, which California doesn't allow, subtracted in Schedule CA's column B (FTB's Summary,
         // sec. 70108; SUG-9483, the cut-off list)
         "SCA.17B",
+        // uniformed services retired pay and Survivor Benefit Plan annuities, subtracted on Schedule CA's line 5, column B
+        // (R&TC 17132.9 and 17132.10; Figures SUG-9209 §1)
+        "SCA.10B",
         // the Foster Youth Tax Credit's ages by the day before the birthday (Chengjun Yuan's decision on SUG-9324; SUG-9213)
         "CAL.ownFosterYouth",
         // NY-4, tips (line 31 in line 32); NY-5, New York's own care credit, and the city's share of it (the 2026 IT-216's
         // line 18 divides by all the expenses, SUG-9483 §4.1); NY-6, gifts after the 0.5% floor
         ...["IT201.32", "IT216.14", "NYS.nycCareShare", "IT216.24", "IT196.19"],
+        // Form IT-1099-R's records for New York City or Yonkers tax too, on 2026's form (N5 of SUG-9139; SUG-9200)
+        "NYS.ownRetirementSlips",
         // the shared machinery's refusals in place of New York's own residency and W-2 withholding ones
         ...["NYSCOPE.return", "NYSCOPE.withholding"],
         // a married head of household's care credit refused only with care New York counts (SUG-9483 §8 item 7)

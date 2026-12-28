@@ -12,7 +12,8 @@ import { startServer, type TestServer } from "../support/server.ts";
 // Pennsylvania's 2026 PA-40 through the API (SUG-7135), on a stack the switch opens the United States' 2026 on
 // (TAXI_TEST_OPEN_YEARS, lib/test-years.ts): a couple filing jointly in Pennsylvania, from the golden case pa-joint, is
 // worked out as the case says, its PA-40 is named as not out yet on its worksheet, with what it doesn't prepare; a
-// refusal keeps it from printing.
+// refusal keeps it from printing. A single filer with U.S. territory bonds, from pa-territory-and-other-state-bonds, gets
+// PA Schedule A line 8 on the worksheet (incident SUG-10842, PA1).
 
 let server: TestServer;
 afterEach(() => {
@@ -39,25 +40,28 @@ async function json<T>(response: Response | Promise<Response>, status = 200): Pr
   return body as T;
 }
 
-const golden = JSON.parse(readFileSync(join(APP_ROOT, "test/golden/us-2026/pa-joint.json"), "utf8")) as { input: EngineInput; expected: Record<string, Record<string, string>> };
+type Golden = { input: EngineInput; expected: Record<string, Record<string, string>> };
+const goldenCase = (name: string) => JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as Golden;
+const golden = goldenCase("pa-joint");
 
-/** The golden case's couple, their answers and slips, entered through the API, with the slips confirmed. */
-async function enter(change: (answers: Record<string, Record<string, string | boolean>>) => void = () => {}): Promise<{ ids: Record<string, string>; year: TaxYear }> {
+/** The golden case's people (pa-joint's couple by default), their answers and slips, entered through the API, with the slips confirmed. */
+async function enter(change: (answers: Record<string, Record<string, string | boolean>>) => void = () => {}, { input } = golden): Promise<{ ids: Record<string, string>; year: TaxYear }> {
   const ids: Record<string, string> = {};
-  for (const each of golden.input.people) {
+  for (const each of input.people) {
     const person = await json<Person>(server.call("POST", "/api/people", { body: { name: each.name, relationship: each.role, birthDate: each.birthDate } }), 201);
     ids[each.id] = person.id;
   }
   let year = await json<TaxYear>(server.call("POST", "/api/years", { body: { year: 2026, country: "us", people: Object.values(ids) } }), 201);
+  const family = input.family.maritalStatus === "married" ? { maritalStatus: "married", filingStatus: input.family.filingStatus } : { maritalStatus: input.family.maritalStatus };
   year = await json<TaxYear>(
     server.call("PUT", "/api/years/2026-us/personal-info", {
-      body: { revision: year.revision, maritalStatus: "married", filingStatus: "joint", adults: golden.input.people.map((each) => ({ personId: ids[each.id], province: "PA", residentAllYear: true })) },
+      body: { revision: year.revision, ...family, adults: input.people.map((each) => ({ personId: ids[each.id], province: "PA", residentAllYear: true })) },
     }),
   );
-  for (const slip of golden.input.slips) {
+  for (const slip of input.slips) {
     year = await json<TaxYear>(server.call("POST", "/api/years/2026-us/slips", { body: { revision: year.revision, personId: ids[slip.person], type: slip.type, issuer: slip.issuer, boxes: slip.boxes } }), 201);
   }
-  const answers = structuredClone(golden.input.answers);
+  const answers = structuredClone(input.answers);
   change(answers);
   for (const [personId, each] of Object.entries(answers)) {
     year = await json<TaxYear>(server.call("PUT", "/api/years/2026-us/answers", { body: { revision: year.revision, personId: ids[personId], answers: each } }));
@@ -95,6 +99,32 @@ describe("a 2026 PA-40 through the API", () => {
     expect(text).toContain("Forms not out yet IRS: Form 1040, U.S. Individual Income Tax Return Pennsylvania Department of Revenue: PA-40");
     expect(text).toContain("$365.00 Pennsylvania: Refund (PA-40, line 30) $192,000.00 Pennsylvania: Total PA taxable income (PA-40, line 9)");
     expect(text).toContain("A local earned income tax return for 2026, filed with the tax collector for where you live");
+  });
+
+  it("takes U.S. territory bond interest off on PA Schedule A line 8, which the worksheet gives with its description and source", async () => {
+    const bonds = goldenCase("pa-territory-and-other-state-bonds");
+    const { ids, year } = await enter(undefined, bonds);
+    expect(year.returns.find((each) => each.personId === ids.p1)!.steps.finish).toBe("done");
+    const estimate = await json<Estimate>(server.call("GET", "/api/years/2026-us/estimate"));
+    const self = estimate.result.people.find((each) => each.personId === ids.p1)!;
+    expect(self.questions).toContain("paExemptInterestTerritories");
+    const lines = Object.fromEntries(self.lines.map((line) => [line.id, line.value]));
+    for (const id of ["PA40.9", "PA40.11", "PA40.12", "PA40.30", "PA40.28"]) expect(lines[id], id).toBe(bonds.expected.p1![id]);
+
+    // Each line's amount reads before its label in the PDF's text.
+    const text = await worksheet(ids.p1!);
+    expect(text).toContain(
+      "$1,500.00 PAA.8 PA Schedule A, line 8: other reduction adjustments (interest on U.S. territory obligations) = line.PA.ownTerritoryInterest Schedule A (2025), line 8:",
+    );
+    expect(text).toContain('its description "Interest on U.S. territory obligations"');
+    expect(text).toContain(
+      "PIT Bulletin 2024-01; 48 USC 745 (Puerto Rico), 1423a (Guam), 1403 (U.S. Virgin Islands) and 1670(b) (American Samoa, bonds issued after October 16, 2004, by Pub. L. 108-326; its industrial development bonds, under 1670 since 1984); the Covenant with the Northern Mariana Islands, 607(a)",
+    );
+    expect(text).toContain("$2,000.00 PAA.9 PA Schedule A, line 9: interest Pennsylvania doesn't tax = line.PAA.6 + line.PAA.7 + line.PAA.8");
+    // The answer is among those the return uses.
+    expect(text).toContain(
+      "$1,500.00 Of your tax-exempt interest (Form 1099-INT, box 8), the part from bonds of Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands or American Samoa (bonds issued after October 16, 2004, and its industrial development bonds)",
+    );
   });
 
   it("isn't printed when it is refused: spouses who must file separate PA-40s", async () => {

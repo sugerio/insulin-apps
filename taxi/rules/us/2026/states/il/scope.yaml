@@ -31,10 +31,13 @@ lines:
     label: Other Illinois subtractions (Schedule M, Step 3)
     formula: >-
       if(answer.ilOtherSubtractions,
-      unsupported("Other Illinois subtractions (Schedule M, Step 3), such as contributions to an Illinois ABLE account, interest on Illinois bonds that Illinois exempts, or mutual fund dividends from U.S. government obligations, aren't worked out by Taxi"), 0)
+      unsupported("Other Illinois subtractions (Schedule M, Step 3), such as interest on bonds of Puerto Rico, Guam, the U.S. Virgin Islands, American Samoa or the Northern Mariana Islands, a fund's share included (line 36), contributions to an Illinois ABLE account, interest on Illinois bonds that Illinois exempts, or mutual fund dividends from U.S. government obligations, aren't worked out by Taxi"), 0)
       + if(line.IL.joint == 1, if(spouse.answer.ilOtherSubtractions,
-      unsupported("Your spouse's other Illinois subtractions (Schedule M, Step 3), such as contributions to an Illinois ABLE account, interest on Illinois bonds that Illinois exempts, or mutual fund dividends from U.S. government obligations, aren't worked out by Taxi"), 0), 0)
-    source: "Schedule M, lines 14 to 20, 22 (a fund's dividends) and 23 to 42"
+      unsupported("Your spouse's other Illinois subtractions (Schedule M, Step 3), such as interest on bonds of Puerto Rico, Guam, the U.S. Virgin Islands, American Samoa or the Northern Mariana Islands, a fund's share included (line 36), contributions to an Illinois ABLE account, interest on Illinois bonds that Illinois exempts, or mutual fund dividends from U.S. government obligations, aren't worked out by Taxi"), 0), 0)
+    source: >-
+      Schedule M, lines 14 to 20, 22 (a fund's dividends), 23 to 35, 36 (the U.S. territories' bonds: Schedule M
+      instructions, line 36; Pub 101, p. 4; ILCS 203(a)(2)(N); 48 USC 745, 1423a, 1403, 1670(b); Covenant 607(a)) and 37
+      to 42
   ILSCOPE.credits:
     label: Illinois credits claimed with a certificate (Schedule 1299-C)
     formula: >-

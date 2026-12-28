@@ -18,15 +18,22 @@ questions:
     help: >-
       Georgia subtracts them (Schedule 1, line 10): count no more than $4,000 for each beneficiary ($8,000 filing jointly,
       for the two of you together). Contributions made by April 15, {nextYear} can count for {year}.
+  # The part Georgia doesn't tax: Georgia's own bonds, and the U.S. territories', which federal law bars every state from
+  # taxing (SUG-11273 §1, incident SUG-10842 GA1). The key is kept: an answer given before meant Georgia's bonds, part of
+  # this, and the worksheet asks to check it (GA.territoryNote).
   gaGeorgiaMuniInterest:
     type: money
     module: income
-    ask: Of your tax-exempt interest and exempt-interest dividends (Form 1099-INT, box 8; Form 1099-DIV, box 12), the part from Georgia bonds
+    ask: >-
+      Of your tax-exempt interest and exempt-interest dividends (Form 1099-INT, box 8; Form 1099-DIV, box 12), the part
+      Georgia doesn't tax: from bonds of Georgia or of a U.S. territory
     default: 0
     help: >-
-      Interest on bonds of Georgia and its cities, counties and authorities isn't taxed by Georgia; interest from other
-      states' bonds is added (Schedule 1, line 1). Your fund's year-end statement shows the Georgia share. Enter 0 if
-      none of it is.
+      Georgia doesn't tax interest on bonds of Georgia and its cities, counties and authorities. Federal law doesn't let it
+      tax interest on bonds of Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands or American Samoa
+      (bonds issued after October 16, 2004, and its industrial development bonds), a fund's share from such bonds included
+      (its year-end statement gives its income by state or territory). Georgia adds the rest, interest from other states'
+      bonds included (Schedule 1, line 1). Enter 0 if none of it is.
   gaOvertimeFullTimeHourly:
     type: boolean
     module: income

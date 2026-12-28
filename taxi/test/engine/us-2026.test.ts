@@ -45,7 +45,7 @@ const COLORADO = { livedInStateAllYear: true, coOtherAdditions: false, coOtherSu
 /** Wisconsin's questions with no default, for a Wisconsin resident from 2026 (rules/us/2026/states/wi/, SUG-6889): each No or 0. */
 const WISCONSIN = { livedInStateAllYear: true, wiOtherAdditions: false, wiOtherSubtractions: false, wiOtherCredits: false, wiVeteranCredit: false, wiStillbirths: "0" };
 
-const NO = { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasValidSSN: true };
+const NO = { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasValidSSN: true, livedAbroadPartYear: false };
 
 /** One adult with one W-2 in 2026; `taxable` is reached through wages less the 2026 standard deduction. */
 function oneW2(options: { taxable?: string; wages?: string; joint?: boolean; separate?: boolean; hoh?: boolean; dependants?: number; box4?: string; box10?: string }): EngineInput {
@@ -1361,7 +1361,8 @@ describe("the law's changes for 2026", () => {
     expect(value(base, "S3A.6")).toBe("664");
     const fileJointly = (input: EngineInput) => findHints(rules, input).filter((hint) => hint.id === "fileJointly");
     expect(fileJointly(separate)).toEqual([
-      expect.objectContaining({ personId: "p1", title: "Filing jointly may raise your refund", effect: null, effectLabel: "Filing jointly saves", change: [] }),
+      // It changes none of Schedule 3-A's answers: only the extension payment, carried to the joint return (none here).
+      expect.objectContaining({ personId: "p1", title: "Filing jointly may raise your refund", effect: null, effectLabel: "Filing jointly saves", change: [{ personId: "p1", question: "extensionPayment", value: "0" }] }),
     ]);
     expect(fileJointly(separate)[0]!.text).toContain("Taxi asks about it if you switch");
     // No answer is kept: the separate returns still ask nothing about Schedule 3-A.
@@ -1578,7 +1579,7 @@ describe("IRA contributions and student loan interest (incident SUG-8916 D1, D2 
   const roth = (input: EngineInput, personId: string, amount: string) => answering(input, personId, { hasRothContribution: true, rothContribution: amount });
   /** The Roth phase-out refusal, with what its modified AGI left out of Worksheet 2-1, line 2, or still holds (`line2`). */
   const PHASE_OUT = (whose: string, magi: string, start: string, form = "", line2 = "") =>
-    `Your modified AGI for Roth IRA contributions, ${magi}${line2 ? ` ${line2}` : ""}, is over ${start}, where the Roth IRA limit for 2026 starts to be reduced (Pub. 590-A, Worksheet 2-2), which this app doesn't work out: part of ${whose} Roth IRA contributions may still be allowed, and what is over the reduced limit is an excess contribution, taxed 6% a year on ${form}Form 5329 unless it is taken out with its earnings by the due date of your return (with extensions); ${whose === "your" ? "the earnings you take out are income for the year you made" : "the earnings your spouse takes out are income for the year they made"} the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add${whose === "your" ? UNDER_59_YOU : UNDER_59_SPOUSE}`;
+    `Your modified AGI for Roth IRA contributions, ${magi}${line2 ? ` ${line2}` : ""}, is over ${start}, where the Roth IRA limit for 2026 starts to be reduced (Pub. 590-A, Worksheet 2-2), which this app doesn't work out: part of ${whose} Roth IRA contributions may still be allowed, and what is over the reduced limit is an excess contribution, taxed 6% a year on ${form}Form 5329 unless it is taken out with its earnings by the due date of your return (with extensions); ${whose === "your" ? "the earnings you take out are income for the year you made" : "the earnings your spouse takes out are income for the year they made"} the contribution in (2026 for one made in 2026: Form 1040, line 4b), which this app doesn't add${whose === "your" ? UNDER_59_YOU : UNDER_59_SPOUSE}. If ${whose} Roth IRA contributions include a qualified rollover from a 529 plan to a Roth IRA (box 10 of the Roth IRA's Form 5498), this income limit doesn't reduce that part, but this app doesn't take it apart from them`;
   // Pub. 590-A Worksheet 2-1, line 2 (tax checks SUG-9911, T2 and item 5, and SUG-9941 §2): the modified AGI the refusal
   // quotes leaves out the code G rollover to a Roth IRA the answers give, and still holds an IRA's conversion.
   const CONVERSION =
@@ -1638,9 +1639,9 @@ describe("IRA contributions and student loan interest (incident SUG-8916 D1, D2 
   });
 
   it("says what the modified AGI it quotes left out of Worksheet 2-1, line 2, and that it still holds an IRA conversion", () => {
-    // $150,000 of wages and a $5,000 traditional IRA distribution (code 7, line 4b): $155,000 is over $153,000. Taxi
-    // can't tell a conversion to a Roth IRA from any other distribution, so the refusal says the figure is before
-    // Worksheet 2-1, line 2, takes it, and that a conversion is Form 8606's, Part II.
+    // $150,000 of wages and a $5,000 traditional IRA distribution (code 7, line 4b): $155,000 is over $153,000. The
+    // phase-out doesn't use the conversion answer (rothConversion, which only names Form 8606, Part II), so the refusal
+    // says the figure is before Worksheet 2-1, line 2, takes a conversion, and that a conversion is Form 8606's, Part II.
     const ira = { id: "r", person: "p1", type: "RIRA", issuer: "Brokerage", boxes: { 1: "5000", "2A": "5000", "7A": "7" } };
     const wages = oneW2({ wages: "150000" });
     const distribution = roth(answering({ ...wages, slips: [...wages.slips, ira] }, "p1", { hasIraDistribution: true }), "p1", "1000");
@@ -2009,7 +2010,7 @@ describe("The education credits for a married head of household without a joint 
       input.answers.p1 = { ...input.answers.p1, livedApartLastSixMonths: true } as EngineInput["answers"][string];
       delete input.answers.p1!.spouseNonresidentAlien;
       input.people.push({ id: "p2", role: "spouse", province: "FL", residentAllYear, name: "Kai Wells", birthDate: "1978-08-08" } as EngineInput["people"][number]);
-      input.answers.p2 = { ...NO, hasWages: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", hasValidSSN: true } as EngineInput["answers"][string];
+      input.answers.p2 = { ...NO, hasWages: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0", hasValidSSN: true } as EngineInput["answers"][string];
       return evaluate(input);
     };
     expect(lines(withSpouse(false), ["US.hoh", "US.livingApart", "US.hohNraSpouse", "US.educationAllowed", "S3.3", "F1040.29"])).toEqual({

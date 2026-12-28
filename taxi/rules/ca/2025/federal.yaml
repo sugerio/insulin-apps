@@ -1801,8 +1801,10 @@ lines:
     source: "The amount the student designates to you on their T2202"
   CHILD.provincialTuition:
     label: Provincial or territorial tuition transferred from a child or grandchild
-    formula: "if(answer.childTuitionTransfer == 0, 0, answer.childProvincialTuitionTransfer)"
-    source: "The amount on the student's T2202 for your province or territory, asked once a federal amount is transferred"
+    formula: "answer.childProvincialTuitionTransfer"
+    source: >-
+      Line (2) of the designation on the student's T2202 (Provincial or territorial amount), for line 58600 of your
+      Form 428. It can be designated with no federal amount (line 32400), so it is asked wherever Form 428 has line 58600
   T1.32600:
     label: Amounts transferred from your spouse or common-law partner
     formula: "if(line.HH.partner == 1 and family.partnerInYear, round(line.S2.13 * line.RES.factor, 2), 0)"
@@ -2313,6 +2315,19 @@ lines:
     label: Tuition transferred to your spouse or common-law partner
     formula: "if(line.HH.partner == 1 and family.partnerInYear and line.S11.8 > 0, min(answer.tuitionTransfer, line.S11.23), 0)"
     source: "Schedule 11 line 24: the amount you designate on your T2202, up to line 23"
+  # The provincial or territorial tuition a student can transfer, on the Schedule (S11) their spouse's or partner's
+  # Schedule (S2) reads (whatever the student's own province: each S2 reads its own schedule). What the choice of
+  # provincialTuitionTransfer shows its options with, and what its hint offers.
+  TUITION.provincialMost:
+    label: Provincial or territorial tuition you can transfer to your spouse or partner
+    formula: >-
+      if(line.HH.partner == 1 and family.partnerInYear, if(spouse.person.province == "NU", line.NUS11.23,
+      if(spouse.person.province == "NT", line.NTS11.19, if(spouse.person.province == "YT", line.YTS11.18,
+      if(spouse.person.province == "NB", line.NBS11.16, if(spouse.person.province == "NL", line.NLS11.19,
+      if(spouse.person.province == "NS", line.NSS11.19, if(spouse.person.province == "PE", line.PES11.19, 0))))))), 0)
+    source: >-
+      The maximum transferable amount of the Schedule (S11) of your spouse's or partner's province or territory: NU(S11)
+      line 23, NT(S11) line 19, YT(S11) line 18, NB(S11) line 16, or NL(S11), NS(S11) and PE(S11) line 19
 
   # The outcome of one return; hints add it up over the year's returns and compare with and without their change.
   RESULT.net:

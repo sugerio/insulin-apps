@@ -16,6 +16,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":true,
 "hasStudentLoan":false,
@@ -66,7 +67,8 @@
 "foreignTrust":false,
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
-"inmateWages":false
+"inmateWages":false,
+"livedAbroadPartYear":false
 },
 "p2":{
 "hasWages":false,
@@ -122,7 +124,8 @@
 "hasOtherInterest":false,
 "foreignTrust":false,
 "hasForeignAccounts":false,
-"otherSchedule2Tax":false
+"otherSchedule2Tax":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

@@ -35,6 +35,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":false,
 "hasStudentLoan":false,
@@ -80,7 +81,8 @@
 "livedInStateAllYear":true,
 "paidHalfOfHome":false,
 "qualifyingChildOfOther":"no",
-"qualifiedOvertime":"0"
+"qualifiedOvertime":"0",
+"livedAbroadPartYear":false
 },
 "p2":{
 "hasWages":true,
@@ -89,6 +91,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":false,
 "hasStudentLoan":false,
@@ -127,7 +130,8 @@
 "inmateWages":false,
 "livedInStateAllYear":true,
 "hasValidSSN":true,
-"ncUseTax":"0"
+"ncUseTax":"0",
+"livedAbroadPartYear":false
 }
 },
 "slips":[

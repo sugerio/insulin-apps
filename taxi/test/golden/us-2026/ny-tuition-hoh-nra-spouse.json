@@ -32,6 +32,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":false,
 "hasStudentLoan":false,
@@ -75,7 +76,8 @@
 "partnerNotMarried":false,
 "paidHalfOfHome":true,
 "spouseNonresidentAlien":true,
-"nySpouseTuition":"6000"
+"nySpouseTuition":"6000",
+"livedAbroadPartYear":false
 }
 },
 "slips":[

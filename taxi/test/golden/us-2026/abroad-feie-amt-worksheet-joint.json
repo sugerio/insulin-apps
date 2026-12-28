@@ -16,6 +16,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":false,
 "hasStudentLoan":false,
@@ -65,7 +66,9 @@
 "nomineeAmounts":false,
 "foreignTrust":false,
 "otherSchedule2Tax":false,
-"canadianWagesWorkInUs":"no"
+"canadianWagesWorkInUs":"no",
+"foreignLossAccount":false,
+"livedInUsPartYear":false
 },
 "p2":{
 "hasWages":false,
@@ -116,7 +119,9 @@
 "hasOtherInterest":false,
 "foreignTrust":false,
 "otherSchedule2Tax":false,
-"canadianWagesWorkInUs":"no"
+"canadianWagesWorkInUs":"no",
+"foreignLossAccount":false,
+"livedInUsPartYear":false
 }
 },
 "slips":[{"id":"p1-int-0","person":"p1","type":"INT","issuer":"Example Savings Bank","boxes":{"1":"250000"}}]

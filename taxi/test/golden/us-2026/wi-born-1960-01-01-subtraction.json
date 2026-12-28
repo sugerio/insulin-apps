@@ -73,7 +73,10 @@
 "wiOtherAdditions":false,
 "wiOtherSubtractions":false,
 "wiOtherCredits":false,
-"wiClaimRetirementSubtraction":true
+"wiClaimRetirementSubtraction":true,
+"livedAbroadPartYear":false,
+"extensionPayment":"0",
+"rothConversion":false
 }
 },
 "slips":[

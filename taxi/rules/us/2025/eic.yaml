@@ -206,8 +206,15 @@ questions:
       standard deduction is still the smaller one for someone who can be claimed. A person who files to claim a credit,
       such as the earned income credit, isn't filing only to get back tax withheld.
   # A qualifying child lived with you in the United States (figures, SUG-8925 §B7.2): asked of a dependant when you, or
-  # your spouse filing jointly, lived outside the United States on December 31 and one of you had a main home in it more
-  # than half the year, once the dependant is otherwise a qualifying child for the credit (DEP.eicInUS).
+  # your spouse filing jointly, lived outside the United States at some time in the year (US.eicAbroad: on December 31,
+  # or for part of the year, SUG-11452), once the dependant is otherwise a qualifying child for the credit (DEP.eicInUS).
+  # Entered as Schedule EIC line 6 counts it (tax check SUG-11663): full months, and at least 7 for more than half of
+  # the year (a child who came on July 1 has 184 days in 6 whole months; a partial month counted could pass one who had
+  # half the year or less). A child born or who died in the year is entered as 12 when more than half of the time alive
+  # was with you in the United States (a month count can miss it, as for one born on November 30 who came on December
+  # 1); one adopted or placed in the year is entered as at least 7 when more than half of the time since was (decision
+  # O3, as forms.yaml prints for someone in the United States all year). Each is an extra way to qualify: a stepchild
+  # with you all year who is adopted in the year keeps their 12 months.
   monthsWithYouInUS:
     type: count
     module: about
@@ -219,14 +226,19 @@ questions:
       child only if they lived with you in the United States for more than half of {year}. Count time away at school, in
       hospital or on vacation as time with you. Time a member of the U.S. military spent on extended active duty outside
       the United States counts as time in the United States. Filing jointly, count the months they lived in the United
-      States with either of you.
+      States with either of you. Count full months only, and if they lived with you in the United States for more than
+      half of {year} (183 days or more), enter at least 7. A child born or who died in {year} also counts when they lived
+      with you in the United States for more than half of the time they were alive in {year}: enter 12. A child you
+      adopted, or who was placed with you for adoption or as a foster child, in {year} also counts when they lived with
+      you in the United States for more than half of the time since: enter at least 7.
 
 lines:
   # A qualifying child for the EIC (figures, SUG-8925 §B3.2): relationship, age (younger than you unless disabled), and
   # a home with you in the United States for more than half of {year}, or of the time since an adoption or placement;
   # unlike a dependent, no support or citizenship test, and no SSN test: a child without a valid SSN is still one
   # (Step 3, question 1), and gives the credit without a qualifying child (IRC 32(c)(3)(D); the former 32(c)(1)(F) was
-  # struck by Pub. L. 117-2 §9622(a)). The born, placed and kidnapped exceptions of a child abroad aren't modeled.
+  # struck by Pub. L. 117-2 §9622(a)). In the United States, a child born, who died, or adopted or placed in the year
+  # counts by the time they were alive, or since (DEP.eicMonthsInUS); a kidnapped child's exception isn't modeled.
   DEP.eicQualifyingChild:
     each: dependant
     label: A qualifying child for the earned income credit, with or without a valid SSN (1 for yes)
@@ -260,19 +272,34 @@ lines:
       Instructions, line 27a, Definitions, Married child: "A child who was married at the end of {year} is a
       qualifying child only if (a) you can claim the child as your dependent, or (b) you could have claimed the child as
       your dependent except for the special rule for Children of divorced or separated parents"; IRC 32(c)(3)(B)
-  # "In the United States": when you, or your spouse filing jointly, lived outside it on December 31, the months the child
-  # lived in it with you count, whichever of you prepares the return; with neither of you having a main home in it for
-  # more than half the year, they can't have. Someone in a state on December 31 is taken to have had their home in the
-  # United States all year (US.ownUsHome).
+  # "In the United States": when you, or your spouse filing jointly, lived outside it at some time in the year (on
+  # December 31, or for part of it, SUG-11452), the months the child lived in it with you count, whichever of you
+  # prepares the return. Someone in a state all year had their home in the United States all year (US.ownUsHome). The
+  # months are asked even when neither of you had a main home in it for more than half the year: a child born, who died,
+  # or adopted or placed in the year counts by the time they were alive, or since (Pub. 596 (2026), Residency test, p. 12).
   DEP.eicInUS:
     each: dependant
     label: Lived with you in the United States for more than half of {year} (1 for yes)
-    formula: >-
-      if(return.line.US.eicAbroad == 0, 1, if(return.line.US.eicUsHome == 0, 0, if(dependant.answer.monthsWithYouInUS >= 7, 1, 0)))
+    formula: "if(return.line.US.eicAbroad == 0, 1, if(line.DEP.eicMonthsInUS >= 7, 1, 0))"
     source: >-
       Instructions, line 27a, Step 3, Qualifying Child: "Who lived with you in the United States for more than half of
       {year}"; IRC 32(c)(3)(C); Pub. 596, Rule 8, Residency test (the 50 states and the District of Columbia; U.S.
       military on extended active duty abroad count as in the United States, IRC 32(c)(4))
+  # A child born in the year lived with you in the United States for more than half of it when they did for more than
+  # half of the time they were alive, the birth month counted (as DEP.monthsWithYou): Schedule EIC, line 6, then says
+  # 12. A child who died in the year is entered as 12 then too, and one adopted or placed in the year as at least 7
+  # (monthsWithYouInUS's help).
+  DEP.eicMonthsInUS:
+    each: dependant
+    label: Months they lived with you in the United States, a child born in {year} counting as all year
+    formula: >-
+      if(dependant.age == 0 and dependant.answer.monthsWithYouInUS * 2 > 13 - dependant.birthMonth, 12,
+      dependant.answer.monthsWithYouInUS)
+    source: >-
+      Pub. 596 (the 2026 edition), Residency test, Birth or death of child, p. 12: a child who was born or died in the year
+      is treated as having lived with you for more than half of it if your home was the child's home for more than half
+      the time the child was alive in it; Instructions, line 27a, Exception to time lived with you (the draft 2026
+      edition, p. 47: also a child adopted or placed for adoption or as a foster child in the year)
   # The children the EIC Table counts: qualifying children with a valid SSN (Step 1, question 1; Step 5).
   DEP.eicChild:
     each: dependant
@@ -299,11 +326,8 @@ lines:
     label: Qualifying children counted for the EIC Table (three or more count as three)
     formula: "min(3, line.US.eicChildren)"
   US.eicAbroad:
-    label: You, or your spouse filing jointly, lived outside the United States on December 31 (1 for yes)
-    formula: "if(line.US.abroad == 1, 1, if(line.US.joint == 1, spouse.line.US.abroad, 0))"
-  US.eicUsHome:
-    label: Your main home, or your spouse's filing jointly, was in the United States for more than half of {year} (1 for yes)
-    formula: "if(line.US.ownUsHome == 1, 1, if(line.US.joint == 1, spouse.line.US.ownUsHome, 0))"
+    label: You, or your spouse filing jointly, lived outside the United States at some time in {year} (1 for yes)
+    formula: "if(line.US.livedAbroad == 1, 1, if(line.US.joint == 1, spouse.line.US.livedAbroad, 0))"
   # The children the EIC Table would count if each lived with you in the United States: the most it can count, so the
   # highest income limit. Income at or over it stops the credit before the months in the United States are asked, as
   # they can't decide (US.eicEligible, US.eicNraSpouseBar).

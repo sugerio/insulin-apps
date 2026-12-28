@@ -65,7 +65,8 @@ async function rowan(year: Year, province: "BC" | "QC"): Promise<{ person: Perso
   taxYear = await json<TaxYear>(server.call("PUT", `/api/years/${key}/answers`, { body: { revision: taxYear.revision, personId: person.id, answers: BUSINESS } }));
   const own = (await json<Estimate>(server.call("GET", `/api/years/${key}/estimate`))).result.people[0]!;
   const assumed = Object.fromEntries(own.estimates.map((each) => [each.question, each.assumed]));
-  const noDefault = province === "QC" ? { qcForestProducer: false, loggingTax: false } : { loggingTax: false };
+  // A 2026 Quebec business is also asked about the six sectors of the health services fund (SUG-8324).
+  const noDefault = province === "QC" ? { qcForestProducer: false, loggingTax: false, ...(year === 2026 ? { qcHsfSectorBusiness: "no" } : {}) } : { loggingTax: false };
   taxYear = await json<TaxYear>(server.call("PUT", `/api/years/${key}/answers`, { body: { revision: taxYear.revision, personId: person.id, answers: { ...assumed, ...noDefault } } }));
   taxYear = await json<TaxYear>(server.call("POST", `/api/years/${key}/slips/confirm`, { body: { revision: taxYear.revision } }));
   return { person, key, revision: taxYear.revision };

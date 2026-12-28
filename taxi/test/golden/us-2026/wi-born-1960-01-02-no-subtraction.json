@@ -72,7 +72,10 @@
 "wiUseTax":"0",
 "wiOtherAdditions":false,
 "wiOtherSubtractions":false,
-"wiOtherCredits":false
+"wiOtherCredits":false,
+"livedAbroadPartYear":false,
+"extensionPayment":"0",
+"rothConversion":false
 }
 },
 "slips":[

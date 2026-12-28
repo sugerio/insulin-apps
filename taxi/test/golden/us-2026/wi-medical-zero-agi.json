@@ -85,7 +85,10 @@
 "wiUseTax":"0",
 "wiOtherAdditions":false,
 "wiOtherSubtractions":false,
-"wiOtherCredits":false
+"wiOtherCredits":false,
+"livedAbroadPartYear":false,
+"itemizedNotTaken":"no",
+"extensionPayment":"0"
 }
 },
 "slips":[{"id":"p1-int-0","person":"p1","type":"INT","issuer":"Credit Union","boxes":{"1":"3000"}}]

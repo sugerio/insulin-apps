@@ -1,9 +1,14 @@
 # A U.S. citizen or resident alien living outside the United States, in Canada: the federal return taxes their
 # worldwide income, so a Canadian employer's wages, and interest and dividends paid in Canada, are on it, in US dollars
 # (Pub. 54, Tax Guide for U.S. Citizens and Resident Aliens Abroad, 2025). Living outside the United States on
-# December 31 is the state "ABROAD" (person.province): no state return. A spouse who was a nonresident alien at any time
-# in the year makes the person preparing "considered unmarried" for head of household, wherever they live. What this
-# app doesn't work out for someone living abroad is said on the return (SCOPE.foreign).
+# December 31 is the state "ABROAD" (person.province): no state return. Someone in a state on December 31 who lived
+# outside the United States for part of the year (livedAbroadPartYear, US.livedAbroad) is asked what someone abroad is
+# about the earned income credit's main home and a child's months in the United States, and about their income from
+# Canada; their Form 2555 is refused, as their qualifying period ends at the move (SUG-11452, incident SUG-11449). What
+# stays with December 31 alone: the state, the state tax withheld while abroad, Form 1116's "Resident of" and the order
+# of US.considerUnmarried's questions. A spouse who was a nonresident alien at any time in the year makes the person
+# preparing "considered unmarried" for head of household, wherever they live. What this app doesn't work out for someone
+# living abroad is said on the return (SCOPE.foreign).
 
 params:
   irsCadPerUsd:
@@ -12,14 +17,46 @@ params:
     value: 1.398
 
 questions:
+  # Asked of each adult whose state on December 31 is a state (US.livedAbroad), SUG-11452: a Yes asks what someone
+  # abroad on December 31 is asked (the main home, a child's months in the United States, the income from Canada and the
+  # refusals for someone abroad), and refuses their Form 2555. Approved by Taxi Lead under the owner's rule for new
+  # yes/no answers (taxi-routine §4; SUG-4212, SUG-9138). Stored only as this answer: never copied to another field, a
+  # document or a table, never logged, and never in the usage report.
+  livedAbroadPartYear:
+    type: boolean
+    module: about
+    ask: You lived outside the United States for part of {year}
+    help: >-
+      Your home was in another country, such as Canada, for part of {year}: you moved to the United States during the
+      year, or lived abroad for a while. The United States here is the 50 states and the District of Columbia. A trip,
+      a vacation or business travel abroad isn't living there, and a member of the U.S. military on extended active duty
+      outside the United States counts as living in the United States. Then Income asks about your income from Canada
+      for all of {year}, and the earned income credit asks where your main home was.
+    default: false
+  # The mirror, of someone abroad on December 31 (SUG-11452, the audit's O6): asked only where it changes the return,
+  # with Form 2555 claimed (feie.yaml US.ownFeieQualifies: Yes refuses it, a qualifying period of part of the year) and
+  # with 1099-B sales (ftc.yaml US.ownAbroadSales). Approved by Taxi Lead on the same terms; stored only as this answer,
+  # never logged or counted.
+  livedInUsPartYear:
+    type: boolean
+    module: about
+    ask: You lived in the United States for part of {year}
+    help: >-
+      Your home was in the United States (the 50 states and the District of Columbia) for part of {year}: you moved
+      abroad during the year, or lived in the United States for a while. A trip, a vacation or business travel isn't
+      living there. Your tax home wasn't abroad while you lived in the United States, so the foreign earned income
+      exclusion (Form 2555) has a qualifying period of only part of {year}, which this app doesn't work out.
+    default: false
   usHomeHalfYear:
     type: boolean
     module: about
     ask: Your main home was in the United States for more than half of {year}
     help: >-
-      You lived outside the United States on December 31. The earned income credit needs a main home in the United
-      States for more than half of the year (a member of the U.S. military stationed abroad counts as living in the
-      United States).
+      You lived outside the United States for some or all of {year}. Without a qualifying child, the earned income credit
+      needs a main home in the United States (the 50 states and the District of Columbia) for more than half of the year,
+      wherever it was on December 31; a qualifying child must have lived with you in the United States for more than half
+      of it instead, which is asked about each child. A member of the U.S. military on extended active duty outside the
+      United States counts as living in the United States.
   # Asked of a married person filing separately, their spouse's return not prepared here: living abroad, or in the
   # United States with someone who could make them head of household (US.considerUnmarried; figures, SUG-8917 §2.7);
   # and for the earned income credit, with a qualifying child and the special rule for separated spouses met (eic.yaml
@@ -44,8 +81,9 @@ questions:
     ask: Income from Canada
     help: >-
       Wages from a Canadian employer (box 14 of your T4 slips), and interest or dividends paid in Canada (your T5
-      slips), including in a TFSA or RESP, which the United States taxes. Enter them in US dollars: divide Canadian
-      dollars by 1.398, the IRS's {year} yearly average rate.
+      slips), including in a TFSA or RESP, which the United States taxes. If you lived in the United States for part of
+      {year}, enter all of {year}'s income from Canada, the months you lived in Canada included. Enter them in US
+      dollars: divide Canadian dollars by 1.398, the IRS's {year} yearly average rate.
     default: false
   canadianWages:
     type: money
@@ -98,6 +136,19 @@ questions:
       no: "No"
       yes: "Yes"
     default: "no"
+  # The self-employment refusal of someone who lived outside the United States for part of the year (SUG-11452): only
+  # self-employment while abroad turns on the US–Canada social security agreement, so a business started after a move
+  # to the United States isn't refused. Asked of someone in a state on December 31 who lived abroad and has
+  # self-employment (US.ownForeignScope); someone abroad on December 31 is refused as before. Stored only as this
+  # answer, never logged or counted.
+  selfEmploymentWhileAbroad:
+    type: boolean
+    module: income
+    ask: You were self-employed while you lived outside the United States in {year}
+    help: >-
+      Your business, or other work for yourself, earned income while your home was outside the United States. Answer
+      No if you started it after you moved to the United States.
+    default: false
   hasOtherForeignIncome:
     type: boolean
     module: income
@@ -159,24 +210,37 @@ lines:
   US.abroad:
     label: Lived outside the United States on December 31 (1 for yes)
     formula: 'if(person.province == "ABROAD", 1, 0)'
+  # Someone in a state on December 31 who lived outside the United States for part of the year (SUG-11452).
+  US.partYearAbroad:
+    label: Lived in a state on December 31 and outside the United States for part of {year} (1 for yes)
+    formula: "if(line.US.abroad == 1, 0, if(answer.livedAbroadPartYear, 1, 0))"
+    source: >-
+      Draft 2026 Instructions for Form 1040, Foreign-Source Income (p. 26: earned income from sources outside the
+      United States is reported) and line 27a, Definitions (p. 48: a main home in the United States, the 50 states and
+      the District of Columbia, needn't be the same place all year; military on extended active duty abroad count as
+      living in the United States)
+  US.livedAbroad:
+    label: Lived outside the United States at some time in {year} (1 for yes)
+    formula: "if(line.US.abroad == 1, 1, line.US.partYearAbroad)"
   US.ownCanadianWages:
     label: This person's wages from a Canadian employer, in US dollars
-    formula: "if(line.US.abroad == 1, if(answer.hasCanadianIncome, answer.canadianWages, 0), 0)"
+    formula: "if(line.US.livedAbroad == 1, if(answer.hasCanadianIncome, answer.canadianWages, 0), 0)"
     source: "Pub. 525: include all your pay on Form 1040, line 1a, even if you don't receive Form W-2"
   US.ownCanadianInterest:
     label: This person's interest paid in Canada, in US dollars
-    formula: "if(line.US.abroad == 1, if(answer.hasCanadianIncome, answer.canadianInterest, 0), 0)"
+    formula: "if(line.US.livedAbroad == 1, if(answer.hasCanadianIncome, answer.canadianInterest, 0), 0)"
   US.ownCanadianDividends:
     label: This person's dividends paid in Canada, in US dollars
-    formula: "if(line.US.abroad == 1, if(answer.hasCanadianIncome, answer.canadianDividends, 0), 0)"
+    formula: "if(line.US.livedAbroad == 1, if(answer.hasCanadianIncome, answer.canadianDividends, 0), 0)"
   US.ownCanadianQualified:
     label: This person's qualified dividends paid in Canada, in US dollars
-    formula: "if(line.US.abroad == 1, if(answer.hasCanadianIncome, answer.canadianQualifiedDividends, 0), 0)"
+    formula: "if(line.US.livedAbroad == 1, if(answer.hasCanadianIncome, answer.canadianQualifiedDividends, 0), 0)"
   # The earned income credit needs a main home in the United States for more than half of the year: yours, and your
-  # spouse's on a joint return.
+  # spouse's on a joint return. Someone who lived outside it at some time in the year is asked; someone in a state all
+  # year had it.
   US.ownUsHome:
     label: This person's main home was in the United States for more than half of {year} (1 for yes)
-    formula: "if(line.US.abroad == 1, if(answer.usHomeHalfYear, 1, 0), 1)"
+    formula: "if(line.US.livedAbroad == 1, if(answer.usHomeHalfYear, 1, 0), 1)"
     source: "Instructions, line 27a, Rule 13 (no qualifying child) and Rule 7 (a qualifying child lived with you in the United States)"
   US.usHome:
     label: The main home was in the United States for more than half of {year} (1 for yes)
@@ -198,14 +262,17 @@ lines:
     source: >-
       Pub. 501, Head of Household, Considered Unmarried: your spouse was a nonresident alien at any time during the year;
       Instructions, Head of Household, Married persons who live apart
+  # Read for someone who lived outside the United States at some time in the year (SUG-11452): another country's income,
+  # Canadian funds and pensions apply whatever the dates; self-employment only while abroad (selfEmploymentWhileAbroad,
+  # asked of someone in a state on December 31; someone abroad then is refused as before).
   US.ownForeignScope:
-    label: What this app doesn't work out for this person living outside the United States
+    label: What this app doesn't work out for this person who lived outside the United States in {year}
     formula: >-
-      if(line.US.abroad == 0, 0,
+      if(line.US.livedAbroad == 0, 0,
       if(answer.hasOtherForeignIncome, unsupported("Income from a country other than Canada or the United States isn't worked out by this app"), 0)
       + if(answer.hasCanadianFunds, unsupported("Canadian mutual funds and ETFs held outside an RRSP or RRIF are passive foreign investment companies, each reported on Form 8621, which this app doesn't prepare"), 0)
       + if(answer.hasCanadianPension, unsupported("Payments from a Canadian pension, RRSP, RRIF, CPP or OAS aren't worked out by this app"), 0)
-      + if(answer.hasSelfEmployment, unsupported("Self-employment while living outside the United States: under the US–Canada social security agreement its social security tax may be Canada's (a certificate of coverage), which this app doesn't work out"), 0)
+      + if(answer.hasSelfEmployment, if(if(line.US.abroad == 1, true, answer.selfEmploymentWhileAbroad), unsupported("Self-employment while living outside the United States: under the US–Canada social security agreement its social security tax may be Canada's (a certificate of coverage), which this app doesn't work out"), 0), 0)
       + if(line.US.ownCanadianQualified > line.US.ownCanadianDividends, unsupported("The qualified dividends from Canada can't be more than the dividends: check them on Income"), 0))
   # The foreign accounts and assets change no amount, only the forms filed with the return (formsToAdd): they are read
   # here, as 0, so that each adult is asked about accounts, and someone living abroad about assets. A foreign trust is

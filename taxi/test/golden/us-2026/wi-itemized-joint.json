@@ -85,7 +85,10 @@
 "wiUseTax":"0",
 "wiOtherAdditions":false,
 "wiOtherSubtractions":false,
-"wiOtherCredits":false
+"wiOtherCredits":false,
+"livedAbroadPartYear":false,
+"itemizedNotTaken":"no",
+"extensionPayment":"0"
 },
 "p2":{
 "hasWages":true,
@@ -148,7 +151,8 @@
 "wiUseTax":"0",
 "wiOtherAdditions":false,
 "wiOtherSubtractions":false,
-"wiOtherCredits":false
+"wiOtherCredits":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

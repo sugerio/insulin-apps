@@ -15,6 +15,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":false,
 "hasStudentLoan":false,
@@ -55,7 +56,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "paExemptInterestPa":"500",
-"paExemptInterestTerritories":"1500"
+"paExemptInterestTerritories":"1500",
+"livedAbroadPartYear":false
 }
 },
 "slips":[

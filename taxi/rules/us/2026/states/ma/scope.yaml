@@ -1,6 +1,6 @@
 # What Taxi's 2026 Form 1 refuses (SUG-9737 §8): the shared refusals every state's return makes (line.ST.scope:
-# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
-# Massachusetts's own. Each says which form or credit Taxi doesn't prepare, and stops the printing. The tax (Form 1,
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), a Canadian employer's wages
+# (ST.scopeCanadianWages: line 3 takes the Forms W-2 alone), and Massachusetts's own. Each says which form or credit Taxi doesn't prepare, and stops the printing. The tax (Form 1,
 # line 28) adds MASCOPE.return; two sit on the one line they are about, so the figures Taxi can work out still show:
 # MASCOPE.gifts on Schedule Y line 9c, and MASCOPE.circuitBreaker on Schedule CB lines 17 and 21. Hints and the golden
 # cases leave them at 0 (test/engine/golden.test.ts, ALWAYS_ZERO).
@@ -8,7 +8,7 @@ lines:
   MASCOPE.return:
     label: Situations Taxi's Massachusetts return doesn't handle
     formula: >-
-      if(line.MA.files == 1, line.ST.scope + line.MASCOPE.w2 + line.MASCOPE.pension + line.MASCOPE.coverage
+      if(line.MA.files == 1, line.ST.scope + line.ST.scopeCanadianWages + line.MASCOPE.w2 + line.MASCOPE.pension + line.MASCOPE.coverage
       + line.MASCOPE.surtax + line.MASCOPE.spouse + line.MASCOPE.other, 0)
   MASCOPE.w2:
     label: A Form W-2 without Massachusetts wages (box 16), or with less in box 16 than in box 1

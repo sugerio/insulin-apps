@@ -271,7 +271,9 @@ describe("the 1099-B sales of someone living abroad (foreign-G6)", () => {
     expect(unhandled(golden("abroad-1099b-gain-refused"))).toEqual([expect.stringMatching(SALES)]);
     // A loss with Form 1116: it can be foreign too.
     const loss = withBoxes(golden("abroad-1099b-gain-refused"), { "1D": "8000" });
-    expect([value(loss, "SD.15"), unhandled(loss)]).toEqual(["-2000", [expect.stringMatching(SALES)]]);
+    // As Form 1116 here counts a capital loss as U.S. income's, it is also a net loss from U.S. sources to allocate
+    // (SUG-8971, foreign-G7 item 3), refused too.
+    expect([value(loss, "SD.15"), unhandled(loss)]).toEqual(["-2000", [expect.stringMatching(SALES), expect.stringMatching(/^This return has a net loss from U\.S\. sources: /)]]);
     // Without Form 1116 (capital-loss-abroad-hoh-nra-spouse.json, no Canadian tax entered): a loss, whose source a sale
     // with a gain beside it could still change (the second opinion's finding), and a gain, Canada's tax on which can't be entered.
     const loss1116 = golden("capital-loss-abroad-hoh-nra-spouse");

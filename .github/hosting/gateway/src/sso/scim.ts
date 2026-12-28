@@ -1,14 +1,14 @@
 // SCIM 2.0 at /scim/v2 (RFC 7643, 7644; DESIGN.md §7): an organization's identity provider adds and removes its
 // people with a bearer token an owner created. Only addresses in the organization's verified domains. Creating adds
-// the person with the connection's default role; deactivating or deleting removes them from the organization (never
+// the person with the organization's role for new members; deactivating or deleting removes them from the organization (never
 // its last owner). Their sessions stay: without the membership they can't act in this organization, and they may
 // belong to others. Roles stay managed on /settings/users.
 import type { Context } from '../context.ts'
 import { apexUrl } from '../context.ts'
 import { UUID_PATTERN, newId, sha256Hex } from '../crypto.ts'
 import {
-  confirmByIdentityProvider, domainOf, findConnection, findScimUser, isVerifiedDomain, joinOrgByScim, leaveBySso, linkScimUser,
-  listScimUsers, unlinkScimUser, useScimToken, type ScimUserRow,
+  confirmByIdentityProvider, domainOf, findScimUser, isVerifiedDomain, joinOrgByScim, leaveBySso, linkScimUser,
+  listScimUsers, ssoOrgSettings, unlinkScimUser, useScimToken, type ScimUserRow,
 } from '../db/sso.ts'
 import { findUserByEmail, insertUser, setUserName } from '../db/users.ts'
 import { jsonHeaders } from '../http/headers.ts'
@@ -227,8 +227,9 @@ function bool(value: unknown): boolean | null {
   return null
 }
 
+/** The organization's role for new members, which single sign-on uses too; it depends on no identity provider. */
 async function defaultRole(ctx: Context, orgId: string): Promise<'EDITOR' | 'VIEWER'> {
-  return (await findConnection(ctx.config.db, orgId))?.default_role ?? 'VIEWER'
+  return (await ssoOrgSettings(ctx.config.db, orgId))?.sso_default_role ?? 'VIEWER'
 }
 
 /**

@@ -87,6 +87,7 @@
 "itemMortgageOther":"0",
 "itemCashGifts":"0",
 "itemNoncashGifts":"0",
+"foreignRealEstateTax":"0",
 "livedAbroadPartYear":false,
 "itemizedNotTaken":"no"
 },
@@ -148,6 +149,7 @@
 "mortgageQualifies":"yes",
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
+"foreignRealEstateTax":"0",
 "livedAbroadPartYear":false,
 "itemizedNotTaken":"no"
 }

@@ -134,7 +134,8 @@ IT-1099-R, `states/ny/forms.yaml`), with Form IT-201 named as not out yet until 
 2026 Form 760, Schedule ADJ and Schedule A: whole dollars one digit to a box, a loss with its LOSS box filled, filled
 ovals), Ohio's Form IT 1040 (`states/oh/`), Pennsylvania's PA-40 (`states/pa/`), Georgia's Form 500 (`states/ga/`),
 Illinois's Form IL-1040 (`states/il/`), New Jersey's NJ-1040, printed on the Division of Taxation's own forms
-(`states/nj/`), and Colorado's Form DR 0104 (`states/co/`) for a full-year resident, and North Carolina's Form D-400
+(`states/nj/`), Colorado's Form DR 0104 (`states/co/`) and Louisiana's Form IT-540 (`states/la/`) for a full-year
+resident, and North Carolina's Form D-400
 (`states/nc/`) and Massachusetts's Form 1 (`states/ma/`), their entries listed for each agency's own fill-in forms, not
 printed.
 Another state's return isn't prepared. A U.S. citizen living in Canada (the state "Outside the United States", `rules/us/2025/foreign.yaml`) enters

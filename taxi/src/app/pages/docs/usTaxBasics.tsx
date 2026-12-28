@@ -1944,8 +1944,8 @@ export const usTaxBasics: DocTopic = {
             for someone who itemizes federally, medical expenses over the federal standard deduction, and taxes the rest at 3%. Someone who
             doesn't have to file a federal return owes no Louisiana income tax, and files only to get back the tax withheld and the refundable
             credits. Its earned income credit (5% of the federal credit) is paid out beyond the tax, and so is its child care credit at federal
-            AGI of $25,000 or less (half the federal credit before its tax limit); above that, the child care credit (30%, 10% or at most $25
-            of the federal credit) comes off the tax only (Schedule J), and what's left carries forward five years.
+            AGI of $25,000 or less (half the federal credit before its tax limit); above that, the child care credit (30% of the federal credit at federal AGI up to  5,000, then 10% up to 
+            0,000, and above that 10% but no more than  5) comes off the tax only (Schedule J), and what's left carries forward five years.
           </p>
           <InApp>
             For 2026, for a full-year Louisiana resident, Taxi prepares Form IT-540, with Schedule E and Schedule J when you need them, works

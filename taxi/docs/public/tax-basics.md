@@ -759,7 +759,7 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   federal return owes no Louisiana income tax, and files only to get back the tax withheld and the refundable credits.
   Its earned income credit (5% of the federal credit) is paid out beyond the tax, and so is its child care credit at
   federal AGI of $25,000 or less (half the federal credit before its tax limit); above that, the child care credit
-  (30%, 10% or at most $25 of the federal credit) comes off the tax only (Schedule J), and what's left carries forward
+  (30% of the federal credit at federal AGI up to  5,000, then 10% up to  0,000, and above that 10% but no more than  5) comes off the tax only (Schedule J), and what's left carries forward
   five years.
   In Taxi, for 2026, a full-year Louisiana resident gets Form IT-540, with Schedule E and Schedule J when they need
   them, Louisiana's earned income and child care credits, and whether they must file a federal return, worked out from

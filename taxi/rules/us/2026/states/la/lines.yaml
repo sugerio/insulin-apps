@@ -280,11 +280,11 @@ lines:
     formula: "if(line.LAR.return == 1, max(0, round(line.F1040.11a, 0)), 0)"
     source: "F25 pp. 14 and 16, the child care credit worksheets' line for federal adjusted gross income"
   IT540.14A:
-    label: Number of qualifying persons for the refundable child care credit (Form 2441, line 3)
+    label: Qualified care expenses for the refundable child care credit, up to the federal limit (Form 2441, line 3)
     formula: "if(line.LAR.return == 1 and line.LAR.agi <= param.laCareRefundableAgi and line.F2441.9a > 0, round(line.F2441.3, 0), 0)"
     source: "F25 line 14A and p. 14, the Refundable Child Care Credit Worksheet"
   IT540.14B:
-    label: Qualified expenses for the refundable child care credit (Form 2441, line 6)
+    label: The smallest of those expenses and your earned incomes (Form 2441, line 6)
     formula: "if(line.LAR.return == 1 and line.LAR.agi <= param.laCareRefundableAgi and line.F2441.9a > 0, round(line.F2441.6, 0), 0)"
     source: "F25 line 14B and p. 14"
   IT540.14:

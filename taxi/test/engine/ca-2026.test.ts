@@ -58,11 +58,14 @@ describe("the Canada workers benefit in Quebec, Alberta and Nunavut for 2026 (th
     });
   }
 
-  /** A single employee with every question answered (single-employee-qc's answers), in `province`, earning `wages`. */
+  /**
+   * A single employee with every question answered (single-employee-qc's answers), in `province`, earning `wages`. In
+   * Nunavut, over $60,000, that includes not being a single parent at any time in the year (NU479, SUG-11376).
+   */
   const single = (province: string, wages: number, answers: Record<string, string | boolean> = {}) => {
     const input = structuredClone(golden("single-employee-qc"));
     input.people[0]!.province = province;
-    input.answers.p1 = { ...input.answers.p1, ...answers };
+    input.answers.p1 = { ...input.answers.p1, ...(province === "NU" ? { nuSingleParent: false } : {}), ...answers };
     const amount = String(wages);
     input.slips = [
       { id: "s1", person: "p1", type: "T4", issuer: "Example Employer", boxes: { 14: amount, 24: amount, 26: amount, ...(province === "QC" ? { 56: amount } : {}) } },

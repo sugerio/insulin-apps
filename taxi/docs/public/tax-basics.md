@@ -52,6 +52,24 @@ expenses, can be claimed by either one.
 Provincial tax is the tax of the province you lived in on December 31, even if you lived somewhere else for part of the
 year. Quebec residents also file a separate Quebec return.
 
+## Nunavut's supplement for single parents
+
+Nunavut's cost of living tax credit (Form NU479, line 47900 of the return) adds a supplement for a single parent whose
+adjusted net income is more than $60,000: 2% of the amount over $60,000, up to $255.12. Nunavut's Income Tax Act counts
+you as a single parent if, at any time in the year, both of these were true together:
+
+- you weren't married or living common-law, or were living apart from your spouse or partner because the relationship
+  broke down (however recently);
+- you had custody and control of a child who was under 18 and depended on you entirely, or 18 or older and depended on
+  you entirely because of a mental or physical infirmity. With shared custody, you count only if you cared for the child
+  at least half of the time.
+
+So a parent who married during the year, or whose child turned 18, can still claim it, and having no spouse on
+December 31 isn't enough by itself. In Taxi, Credits asks a resident of Nunavut whose adjusted net income is over
+$60,000 whether they were a single parent at any time in the year, and nobody else. Until it is answered, the return
+takes no as an estimate and isn't printed. The answer is only for this supplement: the amount for an eligible dependant
+(line 30400) doesn't read it.
+
 ## 2026 Canadian returns
 
 A 2026 return is filed the same way as a 2025 one, with 2026's rules and amounts. The CRA and Revenu Québec put out the

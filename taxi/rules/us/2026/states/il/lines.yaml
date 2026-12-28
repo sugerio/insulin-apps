@@ -65,6 +65,12 @@ lines:
     label: Federally tax-exempt interest and dividend income
     formula: "if(line.IL.return == 1, round(line.F1040.2a, 0), 0)"
     source: "IL-1040, line 2: Form 1040, line 2a; IL-1040-I, p. 7; ILCS 203(a)(2)(A)"
+  # Schedule M line 36 subtracts the U.S. territories' interest, which Taxi doesn't work out yet: ilOtherSubtractions
+  # names it since SUG-11276, so a No given before may have left it out. The worksheet says so on an Illinois return with
+  # tax-exempt interest, either spouse's on a joint one (SUG-11273 §7). Nothing is stored.
+  IL.territoryNote:
+    label: The Illinois return has tax-exempt interest, so the worksheet names the U.S. territories' bonds Illinois subtracts (1 for yes)
+    formula: "if(line.IL.return == 1 and (line.US.ownExemptInterest > 0 or (line.IL.joint == 1 and spouse.line.US.ownExemptInterest > 0)), 1, 0)"
   IL1040.4:
     label: Total income
     formula: "line.IL1040.1 + line.IL1040.2"

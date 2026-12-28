@@ -511,8 +511,8 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   it as not out yet, by its agency. See [Taxi overview](/docs/taxi/overview#united-states).
 - **Ohio's Form IT 1040.**
   A full-year resident of Ohio generally files Form IT 1040 with the Ohio Department of Taxation, by the same April 15
-  deadline. It starts from the federal AGI. Ohio adds interest on other states' bonds, and deducts what it doesn't
-  tax, such as social security benefits, interest on U.S. bonds, military pay earned while stationed outside Ohio and
+  deadline. It starts from the federal AGI. Ohio adds interest on other states' bonds (not on Ohio's or the U.S.
+  territories'), and deducts what it doesn't tax, such as social security benefits, interest on U.S. bonds, military pay earned while stationed outside Ohio and
   military retirement pay, contributions to a 529 college savings plan (up to $4,000 a year for each beneficiary) and
   medical and health care expenses it allows. Business income, such as a Schedule C profit, is deducted up to $250,000
   ($125,000 married filing separately), and what is left over the deduction is taxed at 3%. Each filer (unless someone
@@ -527,8 +527,9 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   In Taxi, for 2026, a full-year Ohio resident gets Form IT 1040 with the Schedules of Adjustments, Business Income, Credits,
   Dependents and Ohio Withholding. It works out the tax from your federal AGI, with Ohio's deductions for social
   security, U.S. bond interest, military pay and retirement, 529 contributions and medical expenses, and the
-  retirement income, senior citizen, child care, exemption, joint filing and earned income credits. It doesn't prepare
-  a part-year or nonresident return, the resident credit for tax paid to another state (Form IT RC), the business
+  retirement income, senior citizen, child care, exemption, joint filing and earned income credits. With tax-exempt
+  interest, Income asks how much of it is from Ohio's or U.S. territories' bonds, which Ohio doesn't add on the Schedule
+  of Adjustments' line 1, and the worksheet asks you to check an answer given before Taxi named the territories' bonds. It doesn't prepare a part-year or nonresident return, the resident credit for tax paid to another state (Form IT RC), the business
   income of a business you own through a partnership or corporation, or credits claimed with a certificate, and it
   stops if you took a lump sum credit on an earlier return, or if a pension from a nonqualified deferred compensation
   plan or a nongovernmental 457 plan on a W-2 could change the retirement income credit: the return says so, and isn't
@@ -605,7 +606,8 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   separately, $19,125 head of household, $25,500 married filing jointly or qualifying surviving spouse, for 2026; $0
   filing separately when the spouse itemizes), or to get back North Carolina tax withheld. The filing status is the federal return's. North Carolina starts from federal
   adjusted gross income, so the federal deductions for tips, overtime, car loan interest and seniors (Schedule 1-A)
-  don't lower its tax. Schedule S adds other states' bond interest, and deducts taxable social security, interest on
+  don't lower its tax. Schedule S adds other states' bond interest (not North Carolina's or U.S. territories'), and
+  deducts taxable social security, interest on
   U.S. bonds, Bailey retirement benefits (from a government plan you were vested in by August 12, 1989) and retired pay
   from the uniformed services. Then come the child deduction, up to $3,000 for each child the federal child tax credit
   is allowed for, by federal AGI, and the larger of the standard deduction (none more for age or blindness) and North
@@ -634,7 +636,7 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   Massachusetts doesn't start from federal AGI. Its Form 1 taxes three parts of income it defines itself: Part B (wages
   from box 16 of a W-2, tips and overtime included, pensions, interest from Massachusetts banks, a business, and IRA
   distributions above the contributions it already taxed) at 5%; Part A (other interest, other states' bond interest
-  too, and dividends at 5%, short-term capital gains at 8.5%); and Part C (long-term capital gains) at 5%. Social
+  too but not Massachusetts's or the U.S. territories' that federal law exempts, and dividends at 5%, short-term capital gains at 8.5%); and Part C (long-term capital gains) at 5%. Social
   security isn't taxed. There is no standard deduction and no itemized deductions: Massachusetts allows its own, such as
   social security, Medicare and government retirement contributions up to $2,000 a person, half the rent of your home up to $4,000, commuting costs, its college
   savings plans and the federal charitable deduction, and exemptions ($4,400 single, $6,800 head of household, $8,800
@@ -652,7 +654,10 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   the circuit breaker for a home you own in a multi-family or mixed-use building or on more than an acre, or after a
   move within Massachusetts, credits on Schedule CMS, a pension from another state's government, or a W-2 whose
   Massachusetts wages (box 16) are less than its box 1, and says so; nor a
-  separate return when you lived with your spouse and prepare only yours. Taxi doesn't fill in the Department's forms.
+  separate return when you lived with your spouse and prepare only yours. With tax-exempt interest, Income asks how
+  much of it is from Massachusetts's or U.S. territories' bonds, which Massachusetts doesn't tax (Schedule B, line 6a),
+  and the worksheet asks you to check an answer given before Taxi asked about the territories' bonds. Taxi doesn't fill
+  in the Department's forms.
   Until the Massachusetts Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from mass.gov, then print, sign and mail those forms, not Taxi's list. Until the Department publishes its final 2026 forms (expected in mid to late January 2027), Finish names Form 1
   as not out yet.
 - **Colorado's Form DR 0104 (2026).**
@@ -885,7 +890,8 @@ a person cared for in your home, for spouses who lived apart.
 A full-year Virginia resident files Form 760 with the Virginia Department of Taxation when their Virginia adjusted gross
 income (VAGI) is at least $11,950 ($23,900 for a couple filing jointly), or to get back Virginia tax withheld. Virginia
 starts from federal adjusted gross income, so tips, overtime and the federal seniors' deduction don't lower Virginia's
-tax: they come off below it. It adds the tax-exempt interest of other states' bonds and subtracts U.S. Treasury interest
+tax: they come off below it. It adds the tax-exempt interest of other states' bonds (not Virginia's or U.S.
+territories') and subtracts U.S. Treasury interest
 and taxable social security benefits. Someone 65 or older may take an age deduction of up to $12,000, less as income
 rises. For 2026, the standard deduction is $8,750 ($17,500 filing jointly), each exemption $930 and each 65 or older or
 blind box $800 more, and the tax is 2% to 5.75%. A couple filing jointly gets a spouse tax adjustment of up to $259. A
@@ -953,7 +959,7 @@ every amount and these notes.
 A full-year Georgia resident files Form 500 with the Georgia Department of Revenue, by the same April 15 deadline, when
 they must file a federal return, have income Georgia taxes that the federal return doesn't, or have more income than
 Georgia's standard deduction, or to get back Georgia tax withheld. Georgia starts from the federal AGI. It adds interest
-on other states' bonds, and subtracts social security benefits, interest on U.S. bonds, Path2College 529 contributions,
+on other states' bonds (not on the U.S. territories' bonds that federal law exempts), and subtracts social security benefits, interest on U.S. bonds, Path2College 529 contributions,
 a retirement income exclusion from age 62 (up to $35,000, or $65,000 from 65, counting up to $5,000 of earned income),
 or under 62 for someone permanently and totally disabled, a military retirement exclusion under 62, and from 2026 to
 2028 up to $1,750 of overtime and up to $1,750 of cash tips for each person. It then takes its standard deduction
@@ -967,7 +973,9 @@ income credit.
 
 In Taxi, for 2026, a full-year Georgia resident gets Form 500 with Schedule 1 and the IND-CR credit forms it needs (202
 and 215), from your federal return, with the adjustments, deductions and credits above. Taxi asks, on Income, Deductions
-and Credits, what your Georgia return needs. It doesn't prepare a part-year or nonresident return (Schedule 3), the
+and Credits, what your Georgia return needs: with tax-exempt interest, how much of it Georgia doesn't tax, from
+Georgia's or U.S. territories' bonds, and the worksheet asks you to check an answer given before Taxi asked about the
+territories' bonds. It doesn't prepare a part-year or nonresident return (Schedule 3), the
 credit for tax paid to another state, Georgia's other additions and subtractions, the credits that can only be filed
 electronically (Schedule 2), other IND-CR credits, the low income credit of a married person who doesn't file jointly
 where it could lower the tax, other states' income taxes among state and local taxes over Georgia's limit or cut by the
@@ -984,7 +992,8 @@ file a federal return, or when their Illinois base income is more than their exe
 Illinois tax withheld or the Illinois earned income credit. Illinois starts from the federal AGI, adds interest the
 federal return doesn't tax, and subtracts social security and the taxable IRA and qualified plan distributions,
 contributions to Bright Start, Bright Directions and College Illinois accounts (up to $10,000, or $20,000 filing
-jointly), military pay and interest on U.S. bonds. Tips, overtime and the federal seniors' deduction don't lower
+jointly), military pay and interest on U.S. bonds. Interest on the U.S. territories' bonds that federal law exempts,
+which Illinois subtracts too (Schedule M, line 36), isn't worked out yet. Tips, overtime and the federal seniors' deduction don't lower
 Illinois's tax: they come off below the federal AGI. Illinois has no standard or itemized deduction: each filer, a
 spouse filing jointly and each dependent has an exemption of $2,925 for 2026 (a filer someone else can claim as a
 dependent gets theirs only with a base income of $2,925 or less, or $5,850 for a couple who both can be claimed), with
@@ -1001,7 +1010,8 @@ IL-WIT. It works out the 4.95% tax on your federal AGI after Illinois's addition
 retirement income subtraction, the Illinois earned income credit and child tax credit (with an ITIN too), and the
 property tax, K-12 education expense and volunteer emergency worker credits. It asks, on Personal info, Income, Deductions and Credits, what your Illinois return needs and
 what it can't handle. It doesn't prepare a part-year or nonresident return (Schedule NR), the credit for tax paid to
-another state (Schedule CR), Illinois's other additions and subtractions, retirement income Illinois treats apart from
+another state (Schedule CR), Illinois's other additions and subtractions (interest on U.S. territories' bonds, Schedule
+M line 36, among them: with tax-exempt interest, the worksheet says so), retirement income Illinois treats apart from
 the federal return's, credits claimed with a certificate (Schedule 1299-C), use tax over $600 ($1,200 filing jointly),
 which is paid on Form ST-44, or K-12 expenses on both spouses' separate returns: the return says so, and isn't printed.
 The same goes for K-12 expenses another parent or legal guardian of the same pupils also claims on their own return, for

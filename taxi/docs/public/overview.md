@@ -29,7 +29,8 @@ Each return has seven steps:
 4. **Deductions.** RRSP and FHSA contributions, working from home, child care and moving expenses, and what your
    slips already deduct.
 5. **Credits.** Tuition, medical expenses, donations, a single parent's child's net income (for the eligible dependant
-   amount), and what your slips already claim.
+   amount), whether a resident of Nunavut over $60,000 was a single parent at any time in the year (for Nunavut's
+   supplement on Form NU479), and what your slips already claim.
 6. **Confirm.** Every number AI read, to check against the papers. Save and continue on Income, Deductions and Credits
    confirms the forms that step showed, so Confirm lists first what is still to check.
 7. **Finish.** The refund or balance owing, what to check before filing, and hints: ways to pay less, such as claiming
@@ -66,8 +67,9 @@ new tax year opens one country at a time, once all of its rules for that country
 own year's forms: while some of them aren't out yet, Finish names them by agency, and the download holds the forms
 that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms)
 aren't out yet, nor are all of the IRS's, California's and New York's 2026 forms, and of the 2026 forms Taxi prints
-only Virginia's, New Jersey's and Arizona's yet: a 2026 return is worked out, but Finish names its forms as not out yet and the download is the
-worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return and Arizona's Form 140 for an Arizona return, until they are; once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by hand, as for
+only Virginia's, New Jersey's, New York's that are out (all but Form IT-201) and Arizona's yet: a 2026 return is worked out, but Finish
+names its forms as not out yet and the download is the worksheet alone, with Virginia's forms for a Virginia return, New
+Jersey's for a New Jersey return, New York's that are out for a New York return and Arizona's Form 140 for an Arizona return, until they are; once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by hand, as for
 2025. California's 2026 AGI limitation amounts aren't published yet either, so a California return they could change
 (a federal AGI over 2025's amounts, $252,203 filing single) isn't worked out until they are. A 2026 California return
 also asks with a yes or no about the Schedule CA (540) items Taxi doesn't work out (California-only itemized
@@ -110,6 +112,12 @@ transferred whenever tuition is transferred federally. A parent or grandparent e
 to them; the provincial or territorial one (line 58600 of Form 428) is asked even when the federal one is $0. Yukon's
 Schedule YT(S11) starts from the fees before the Canada training credit, as the form does.
 
+Nunavut's supplement for single parents (Form NU479, lines 9 to 13) goes to whoever was a single parent at any time in
+the year, as Nunavut's Income Tax Act says, not only to someone with no spouse on December 31 and a child under 18.
+Credits asks a resident of Nunavut whose adjusted net income is over $60,000, the only case where it can change the return;
+until it is answered, the return takes no as an estimate and isn't printed (see
+[Canadian tax basics](/docs/taxi/tax-basics#nunavuts-supplement-for-single-parents)).
+
 Taxi doesn't prepare a return for someone who has died, whether a final return or a return for the year before the
 death, and doesn't work out crypto-assets sold, traded, spent or given away. It doesn't handle a few rare cases either,
 such as property that is treated as sold when you leave Canada, and business and investment tax credits. Nor does it
@@ -135,9 +143,9 @@ with a paper return: a cover letter and a certified copy of a proof of identity 
 When you start a year, you choose Canada or the United States, and you can start the same year for the other too: a
 U.S. citizen living in Canada files both. A US year prepares the federal Form 1040 of a U.S. citizen or resident alien
 for the whole year, and Personal info asks each person's state on December 31, or Outside the United States. For a California resident, Taxi also prepares the California return (Form 540), and for a New York
-resident the New York return (Form IT-201). For 2026, it also prepares Virginia's return (Form 760, printed on Virginia's
-own 2026 forms), Ohio's (Form IT 1040), Pennsylvania's (PA-40), New Jersey's (Form NJ-1040, printed on the Division of
-Taxation's own 2026 forms) and Arizona's (Form 140, printed on the Arizona Department of Revenue's own 2026 forms) for
+resident the New York return (Form IT-201; for 2026, printed on New York's 2026 forms that are out, all but Form IT-201
+itself). For 2026, it also prepares Virginia's return (Form 760, printed on Virginia's own 2026 forms), Ohio's (Form IT
+1040), Pennsylvania's (PA-40), New Jersey's (Form NJ-1040, printed on the Division of Taxation's own 2026 forms) and Arizona's (Form 140, printed on the Arizona Department of Revenue's own 2026 forms) for
 their full-year residents.
 For another state, Taxi prepares the federal return only, and says to file the state return with other software. A state with no income tax
 return (such as Texas or Florida) needs none.
@@ -190,7 +198,8 @@ For 2026, Taxi prepares Illinois's return (Form IL-1040, with Schedules M, IL-E/
 Illinois resident, with the federal return: the 4.95% tax on the federal AGI after Illinois's additions, subtractions
 and exemptions, with the retirement income subtraction, the Illinois earned income credit and child tax credit (with an
 ITIN too), and the property tax, K-12 education expense and volunteer emergency worker credits. It doesn't prepare
-Schedule NR, Schedule CR, Schedule 1299-C or the underpayment penalty (Form IL-2210), which the Illinois Department of
+Schedule NR, Schedule CR, Schedule 1299-C, the subtraction of interest on U.S. territories' bonds (Schedule M, line
+36), or the underpayment penalty (Form IL-2210), which the Illinois Department of
 Revenue works out and bills. A joint federal return gets a joint Illinois return: the separate returns an injured
 spouse may choose aren't offered. See [Tax basics](/docs/taxi/tax-basics#illinoiss-form-il-1040-2026).
 
@@ -291,7 +300,10 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   year (whoever claims the exclusion is asked whether any of the wages are pay as an employee of the U.S. Government,
   which can't be excluded). The earned income credit needs a main home in the United States; a spouse who wasn't a U.S.
   citizen or resident allows head of household, with the net investment income tax from $125,000 of modified AGI. Accounts and assets abroad add Schedule B, the FBAR and Form 8938 as forms to file, and
-  state tax withheld a state's nonresident return.
+  state tax withheld a state's nonresident return. With Form 1116, Finish names its statements to attach: the deductions
+  on lines 3a and 3b, and how the Canadian amounts were converted into US dollars. Someone with wages from work abroad
+  who doesn't claim the exclusion is asked whether they claimed it for an earlier year and haven't revoked it: Finish
+  then names the statement that revokes it.
 - Retirement income: IRA distributions and pensions on Form 1099-R, with the taxable amount in box 2a and the
   distribution code in box 7 (7a from 2026: codes 1, 2, 3, 4 and 7, and direct rollovers G and H). A direct rollover
   with code G is taxed by its box 2a: 0 when it went to another plan or a traditional IRA, the taxable amount when it
@@ -407,7 +419,8 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   the income tax withheld on each W-2, 1099-INT, 1099-DIV, 1099-NEC and 1099-R is counted, and you add what you paid and
   what other forms show; only property tax paid to a U.S. state, the District of Columbia, a U.S. territory such as Puerto
   Rico or Guam, or a local government in one of them, as foreign real estate and personal property taxes aren't
-  deductible), mortgage interest and points on Form 1098, and gifts to charity. Medical expenses
+  deductible; New York's and California's returns deduct foreign real estate taxes, below), mortgage interest and
+  points on Form 1098, and gifts to charity. Medical expenses
   leave out premiums taken from pay before tax, and count long-term care premiums only up to the limit for the covered
   person's age. Filing separately, you itemize when your spouse
   does: with both returns prepared here, Taxi works out your two returns both ways (both of you itemizing, or both
@@ -415,7 +428,9 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   only yours, Personal info asks whether your spouse itemizes. Also the deductions on Schedule 1-A: for seniors (each 65 or older with their own valid social security number), for
   qualified tips (up to $25,000 for the return: an employee's, and those included in your own business's income, up to
   its net profit less the deductible half of its self-employment tax), for the "half" of time-and-a-half overtime pay
-  (up to $12,500, or $25,000 jointly), and for interest on a loan for a new car assembled in the U.S. (up to $10,000).
+  (up to $12,500, or $25,000 jointly), and for interest on a loan for a new car assembled in the U.S. (up to $10,000;
+  not interest deducted on Schedule C, E or F, or on the part of the loan for liability insurance, a trailer or a
+  traded-in car's debt; Finish and the worksheet remind you to write each car's VIN on Schedule 1-A).
   Each is smaller at a higher income. A married person takes the deductions for seniors, tips and overtime only on a
   joint return: not filing separately, nor as head of household only because their spouse was a nonresident alien,
   unless they lived apart from their spouse all of the last 6 months of the year, paid over half the cost of their
@@ -437,7 +452,9 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   benefits counted in that modified AGI as Pub. 590-A, Appendix B, works them out; Deductions also asks about Roth IRA
   contributions, which share the limit (and, with a Form 1099-R with code G, how much of box 2a went into a Roth IRA
   when that can change the Roth limit: the Roth phase-out's modified AGI leaves it out, but not an in-plan Roth
-  rollover or employer contributions made Roth), and Finish names Form 8606 for contributions within the limit you can't deduct;
+  rollover or employer contributions made Roth; a qualified rollover from a 529 plan to a Roth IRA counts with the Roth
+  contributions, and the return says Taxi doesn't take it apart from them where the income limit would reduce them), and
+  Finish names Form 8606 for contributions within the limit you can't deduct;
   and contributions to a health savings account made by you, or by someone else for
   you such as a parent, but not by your employer (Form 8889, line 2), up to the year's limit less what your employer put in (box 12 of the W-2, code W, which alone puts the
   HSA on your return), with money taken out of it for qualified medical expenses on Form 8889, Part II. When both spouses can
@@ -452,6 +469,9 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   investment income tax on interest, dividends and gains (less, if you itemize, the share of your state and local
   income tax that line 8 of Form 8960 is of your AGI, on line 9b), and a credit for excess social security tax withheld
   by two or more employers.
+- Payments: federal income tax withheld, estimated tax (Form 1040, line 26) and what you paid with an extension request
+  (Form 4868 or Form 2350, or to get the automatic extension: Schedule 3, line 10, on Form 1040, line 31), asked once for
+  each return, so a joint return asks it once for both of you.
 
 These come in later versions: allocated tips (box 8 of the W-2) and unreported tips (Form 4137), the W-2's box 12 codes
 A, B, H, K, M, N, Q, R, T, Z and II, its Statutory employee box (box 13) and railroad retirement (RRTA) in box 14 (14a
@@ -467,12 +487,19 @@ nontaxable Medicaid waiver payments in W-2 wages or a business's income (Schedul
 inmate in a penal institution (Schedule 1, line 8u), a plan's disability pension (Form 1099-R, code 3) received before
 the employer's minimum retirement age (earned income on line 1h), Forms RRB-1099 and RRB-1099-R from the Railroad
 Retirement Board, another tax you owe on Schedule 2 (asked on Credits), a qualified charitable distribution from an IRA
-(asked of someone 70½ or older with a taxed IRA distribution), mortgage interest on a loan someone else (not a spouse
+(asked of someone 70½ or older with a taxed IRA distribution), a required minimum distribution taken short (Form 5329,
+Part IX: asked of someone who reached 73 by the end of the year before, with a Form 1099-R or traditional IRA
+contributions), taxable scholarships or grants, which paid for room, board or other costs or went to someone not
+working toward a degree (Schedule 1, line 8r: asked where box 5 of the Forms 1098-T is more than box 1), mortgage interest on a loan someone else (not a spouse
 you file jointly with) was also liable for and paid, or on mortgages over the home's fair market value (both asked
 with a Form 1098), a spouse who was a full-time student or disabled on Form 2441's line 19 when you file separately
 with dependent care benefits (asked on Credits), a Canadian employer's wages for days worked in the United States
 (asked where Form 1116 or Form 2555 takes the Canadian wages), sales on a 1099-B of someone living outside the United
-States, a business loss, a
+States, an overall foreign loss, separate limitation loss or overall domestic loss account from an earlier year (asked
+on Credits of each adult of a return with Form 1116) and a net loss from U.S. sources with Form 1116 (both on its line
+16; from 2026, cash gifts deducted on Form 1040 line 12f make one when they are larger than what is left of the U.S.
+income), the additional foreign tax credit the treaty gives a U.S. citizen living in Canada for Canada's tax on U.S. interest
+and dividends (Pub. 514's worksheet), a business loss, a
 household employee (Schedule H), other income (unemployment,
 rent, alimony and the like: asked on Income), sales that need Form 8949 (among them a 1099-B with box 2's Ordinary,
 box 3's Collectibles or QOF, or box 7 checked, and shares from an employer plan or a sale on a 1099-B that needs a
@@ -495,7 +522,9 @@ them, IRA contributions over the limit, traditional or Roth (an excess contribut
 the amount), Roth IRA contributions with a modified AGI over the start of the Roth phase-out (a reduced Roth limit,
 Pub. 590-A Worksheet 2-2), the earnings taken out with a contribution (income for the year it was made in,
 and under 59½ on Form 5329 with exception 21), a
-conversion to a Roth IRA (Form 8606, Part II), an exception to the 10% tax (Form 5329), HSA coverage for
+conversion to a Roth IRA (Form 8606, Part II: Income asks about it where an IRA's 1099-R has code 2 or 7, and Finish
+names that part to attach), the statement Form 1040's instructions ask for when an IRA paid money directly into an
+employer's plan (code G on the IRA's 1099-R: Finish names it), an exception to the 10% tax (Form 5329), HSA coverage for
 part of the year or coverage that changed between self-only and family, HSA contributions over the limit, by someone
 who wasn't eligible in any month of 2025 or by someone who can be claimed as a dependent (an excess contribution, Form
 5329), HSA money not spent on qualified medical expenses,
@@ -537,7 +566,11 @@ who lived in your home with you; with W-2 wages, whether some were for work you 
 institution; with a plan's Form 1099-R with code 3, whether you hadn't reached your employer's minimum retirement age;
 with a business, whether some of its income is notary public fees; Deductions,
 wherever Form
-8995 applies, whether last year's Form 8995 carried a loss forward; and Credits, whether you owe another tax listed on
+8995 applies, whether last year's Form 8995 carried a loss forward, with itemized deductions, whether you have a
+Schedule A item Taxi doesn't take (general sales taxes instead of income taxes, points not on a Form 1098, investment
+interest, gifts carried over from an earlier year, a casualty or theft loss, or another itemized deduction, a net
+qualified disaster loss added to the standard deduction included), and with car loan interest that another car's could
+raise, whether you also paid interest on a loan for another car that qualifies; and Credits, whether you owe another tax listed on
 Schedule 2. A Yes to any of them keeps the return from printing
 until Taxi works it out. A W-2 with wages
 reported to another state names that state's nonresident return as one you may need, or says what an agreement between
@@ -822,7 +855,11 @@ For a person who lived in California all year, Taxi also prepares Form 540, from
   Islands or the Northern Mariana Islands, and a fund's part from them or U.S. obligations when at least half of its
   assets were in them at the end of each quarter), and the rest is added, other states' bonds and American Samoa's
   included. It also adds the health savings account: the HSA deduction, your employer's contributions and what the HSA
-  earned. Itemized deductions leave out the state income tax and have no $40,000 limit. As California doesn't treat an
+  earned. Itemized deductions leave out the state income tax and have no $40,000 limit. They add real estate taxes paid
+  to another country, which the federal return doesn't deduct and California does (line 6, column C, asked on
+  Deductions of whoever itemizes; Schedule P's line 3 adds them back for the alternative minimum tax). Taxi used to
+  leave them out: print a California return that has them again. The 2025 Schedule CA Taxi prints leaves them off line
+  6 and line 7, column C, though line 17, column C, includes them: write them there before you sign. As California doesn't treat an
   HSA as tax-free, they also take the medical expenses paid with HSA money: with your other medical expenses, over the
   same 7.5% of federal AGI (line 4, column C; Schedule P's line 2 keeps the federal amount). Only those Schedule A
   counts: not medicine bought without a prescription (other than insulin), menstrual products, or care paid in an
@@ -979,15 +1016,31 @@ where in New York you lived.
   subtracted. The government pension leaves out the part from working for another employer (such as a private
   university) or from a supplemental annuity funded through salary reduction (but not the plans the Tax Department lists
   as local government plans, such as the New York City Teachers' Retirement System's 403(b) plan), and distributions
-  from a government 457 deferred compensation plan. Someone who was 59½ or older can exclude up to $20,000 of other
-  pension and IRA income, periodic 457 distributions included, but not a direct rollover to a Roth IRA or a Roth
-  account, or employer contributions made Roth (code G on Form 1099-R), which stay taxed, unless a government plan whose
+  from a government 457 deferred compensation plan. Someone who was 59½ or older can exclude up to $20,000 of their own
+  qualifying pension, annuity and IRA income, which Income asks for (someone who turned 59½ during the year, the part
+  received after that day): a pension's periodic payments, an IRA's payments, lump sums included, and periodic
+  distributions from a 401(k), a 403(b) an employer bought, a government 457 plan or a cafeteria plan, but not a lump sum
+  from one of those plans, an annuity bought with your own money, payments to a former spouse under a QDRO, a direct
+  rollover to a Roth IRA or a Roth account, or employer contributions made Roth (code G on Form 1099-R), which stay taxed, unless a government plan whose
   pension New York subtracts on line 26 (of New York State or a New York local government, certain New York public
   authorities, the federal government, a U.S. territory or possession, or the District of Columbia) made the rollover:
   that is subtracted on line 26,
   and Income asks how much of box 2a it is, kept apart from the government pension (an amount left empty is never taken
   as 0). Counting an in-plan Roth rollover in such a plan there, and keeping such a plan's employer contributions made
   Roth taxed, is Taxi's reading: New York hasn't ruled on either.
+- New York's pension exclusion for a beneficiary: pension or IRA income received as a beneficiary (code 4 on Form 1099-R)
+  counts by the person who died, whatever your own age (Form IT-201, line 29). Income asks when they turned 59½, or
+  would have, the part of it that qualifies, and where it can change the exclusion, your share of what they left to all
+  their beneficiaries and any exclusion they took on their own New York return that year. Your exclusion on it is your
+  share of their $20,000 less what they took, and your own and theirs together stay within $20,000. A government pension
+  you received as a beneficiary goes on line 26, as your own would: Taxi takes line 26 off your pension and IRA income as
+  a whole, not off your own or what you inherited first, and each qualifying amount you enter leaves it out. Taxi keeps
+  your answers only, nothing about the person who died, and doesn't prepare the New York return of someone with such
+  income from more than one person (unless all their pension and IRA income is a government pension on line 26). A
+  qualifying amount more than what it is part of, or the qualifying amounts together more than what line 26 leaves,
+  stops the return until it is corrected. Someone who turned 59½ during the year and answered the earlier
+  question, the income received after that day, is asked again for the qualifying part, and their return doesn't print
+  until it is answered.
 - The New York standard deduction ($8,000, $16,050 jointly, $11,200 as head of household, $3,100 for someone another
   person can claim), or Form IT-196 itemized deductions when they are larger, whatever the federal return does. A
   husband and wife both required to file New York returns may itemize only if both do, unless one of them is a head of
@@ -1005,7 +1058,20 @@ where in New York you lived.
   year, or you answered that your spouse was a nonresident alien, who can't file as head of household. Either way, the federal return's
   choice doesn't decide New York's, and the answer changes nothing on the federal return. Form IT-196 has no limit on property taxes, leaves out income taxes,
   uses a floor of 10% of federal AGI for medical expenses (0 at an AGI of zero or less), and is limited at a high
-  income. Taxi doesn't work out gifts to charity over 50% of federal AGI: it says so (at an AGI of zero or less, for any
+  income. It takes the STAR credit and other New York property tax credits and rebates received in the year off the
+  real estate taxes (line 6), adds real estate taxes paid to another country (line 8, with the type "Foreign real
+  estate tax" on the 2026 form; the 2025 form Taxi prints leaves line 8 blank, though line 9 includes it, for you to
+  write before you sign), and takes back the long-term care insurance premiums in the medical expenses that the federal return
+  deducted (line 41, subtraction F: the premiums' share of Schedule A line 1, to four decimal places, times line 4).
+  Deductions asks for the foreign real estate taxes of whoever itemizes, and for the credits and the premiums only
+  where they can change the return: with real estate taxes or medical expenses over the federal floor, when Form IT-196
+  could be more than the standard deduction without them, and whatever Form IT-196 comes to with a federal AGI over
+  line 40's amount, or when you and your spouse don't file jointly and your spouse's New York return is prepared here,
+  unless one of you is a head of household considered unmarried under IRC 7703(b) (the two of you itemize or neither
+  does). Taxi used to leave all three out: if you printed a New York return with any of them,
+  print it again. Premiums more than the medical expenses they are part of
+  stop the New York return until corrected. New York's long-term care insurance credit (Form IT-249, 20% of the
+  premiums, up to $1,500) isn't prepared: Finish and the worksheet name it when premiums are taken off. Taxi doesn't work out gifts to charity over 50% of federal AGI: it says so (at an AGI of zero or less, for any
   gift). Each dependent gives a $1,000 exemption.
 - The New York State tax from the Tax Table, the tax rate schedule, or the tax computation worksheets over $107,650 of
   New York AGI. The New York City tax from its own table and rate schedule.
@@ -1097,7 +1163,22 @@ cents, and the care credits after them (lines 14, 24 and 25, and line 64 of Form
 mailed it and those lines differ, a return already filed is corrected with Form IT-201-X, New York's amended resident
 return, which Taxi doesn't prepare.
 
-Line 13 of Form IT-216, the New York State limitation decimal for your New York AGI, is printed with the three decimals
+A 2026 New York return prints on the nine 2026 forms the Department of Taxation and Finance has put out, each that your
+return needs: Form IT-196 (itemized deductions), IT-225 (New York's modifications, for the qualified tips subtracted on
+Form IT-201, line 31), IT-213, IT-215, IT-216, IT-270 and IT-272 (the credits), and IT-2 and IT-1099-R (your W-2s and
+1099-Rs), in whole dollars. Form IT-201 itself isn't out for 2026 yet: **Finish** names it as not out yet, the return
+isn't ready to file, and Taxi adds it once it is out. On the 2026 forms Taxi also prints what it left to you on 2025's:
+on Form IT-215, line 3 (Yes on a separate return), line 4's Full-time student and Person with disability boxes as on
+Schedule EIC, and line 8, your business income from Earned Income Credit Worksheet B; on Form IT-216, New York's own
+credit on its 2026 lines, with its New York City lines only when you qualify for the city's credit; on Form IT-270, Part
+1's answers; on Form IT-272, each student in Part 1, and your spouse's name on a separate return; on Form IT-196, line
+48 as 0 and the box above line 40; on Form IT-2, box 12a with code W (your employer's contributions to a health savings
+account); and a Form IT-1099-R record for a 1099-R with only New York City or Yonkers tax withheld. A seventh child on
+Form IT-213, a sixth qualifying individual on Form IT-216 and a fourth student on Form IT-272 are listed on the
+worksheet, for Form IT-213-ATT, the separate sheet or the statement each form asks for. The relationship of a
+grandchild, niece or nephew on Form IT-215, line 4, is left for you to write, as on Schedule EIC.
+
+On the 2025 Form IT-216, line 13, the New York State limitation decimal for your New York AGI, is printed with the three decimals
 of the limitation table in the form's instructions: 1.100, 1.099, 1.000 or 0.476. If you printed a 2025 US return with
 New York's Form IT-216 before this changed, its line 13 is rounded to two decimals (1.10 for 1.099, 0.48 for 0.476, or
 1 for 1.000): print it again. The credit on line 14 doesn't change, as it was always worked out with all three.

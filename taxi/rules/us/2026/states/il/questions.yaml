@@ -100,16 +100,22 @@ questions:
     help: >-
       The additions of Schedule M, Step 2, which Taxi doesn't work out: answer Yes and it says so. Tax-exempt interest is
       added already. On a joint return, answer for yourself.
+  # Illinois adds all tax-exempt interest (IL-1040 line 2), then subtracts the U.S. territories' on Schedule M line 36,
+  # which Taxi doesn't work out yet: named here, so such a return is refused rather than taxed (SUG-11273 §3.3, incident
+  # SUG-10842 IL1, route A). An amount for line 36 is Chengjun Yuan's to approve (§3.4, route B).
   ilOtherSubtractions:
     type: boolean
     module: deductions
     ask: >-
-      You have another Illinois subtraction, such as contributions to an Illinois ABLE account, interest on Illinois bonds
-      that Illinois exempts, or fund dividends from U.S. government obligations
+      You have another Illinois subtraction, such as interest on bonds of Puerto Rico, Guam, the U.S. Virgin Islands,
+      American Samoa or the Northern Mariana Islands (a fund's share included), contributions to an Illinois ABLE account,
+      interest on Illinois bonds that Illinois exempts, or fund dividends from U.S. government obligations
     help: >-
       The subtractions of Schedule M, Step 3, besides Bright Start contributions, military pay and the interest on your
-      Forms 1099-INT, box 3, which Taxi works out. Taxi doesn't work out the others: answer Yes and it says so. On a joint
-      return, answer for yourself.
+      Forms 1099-INT, box 3, which Taxi works out. Illinois adds all your tax-exempt interest (Form IL-1040, line 2), then
+      subtracts the part from U.S. territories' bonds (Schedule M, line 36; for American Samoa, bonds issued after October
+      16, 2004, and its industrial development bonds), which Taxi doesn't work out yet. Taxi doesn't work out the others
+      either: answer Yes and it says so. On a joint return, answer for yourself.
   ilOtherCredits:
     type: boolean
     module: credits

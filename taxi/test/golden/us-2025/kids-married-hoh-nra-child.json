@@ -52,6 +52,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":false,
 "hasStudentLoan":false,
@@ -100,7 +101,8 @@
 "qualifyingChildOfOther":"no",
 "hasOtherInterest":false,
 "foreignTrust":false,
-"otherSchedule2Tax":false
+"otherSchedule2Tax":false,
+"exclusionEarlierYear":false
 }
 },
 "slips":[]

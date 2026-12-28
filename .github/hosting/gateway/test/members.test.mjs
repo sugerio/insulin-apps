@@ -4,7 +4,7 @@
 // membership, app access, roles, owners, API clients and organizations change. All data is synthetic.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createHmac, hkdfSync } from 'node:crypto'
+import { createHmac, hkdfSync, randomUUID } from 'node:crypto'
 import { APPS, NAVIGATE, SECRET_KEY, UUID, assertLimitersWorked, freshLimitWindow, splitStatements, startGateway, uniqueEmail } from './helpers/harness.mjs'
 import { appToken, connect, form, tool } from './helpers/oauth.mjs'
 import { readdirSync, readFileSync } from 'node:fs'
@@ -13,7 +13,7 @@ import { housekeeping } from '../src/housekeeping.ts'
 import { changeRole, setAppAccess } from '../src/db/orgs.ts'
 import { pruneMemberEventsStatements } from '../src/db/members.ts'
 import { insertCustomRole, removeGrant, updateCustomRole, upsertGrant } from '../src/db/grants.ts'
-import { joinOrg, joinOrgByScim, leaveBySso } from '../src/db/sso.ts'
+import { joinOrgByScim, joinOrgBySso, leaveBySso } from '../src/db/sso.ts'
 import { setOrgStatus, setUserStatus } from '../src/super/db.ts'
 import { memberEventFor } from '../src/members/events.ts'
 import { signMemberLookup, verifyMemberLookup } from '../src/members/lookup-token.ts'
@@ -770,8 +770,16 @@ test('events: SCIM provisioning and deprovisioning, a domain\'s removal, and sin
   // The statements SCIM and single sign-on use, directly.
   const next = await cursor()
   const sso = await person('Sso Joiner')
-  assert.equal(await joinOrg(h.db, orgId, sso.id, 'VIEWER', Date.now(), 1000), true)
+  // Single sign-on joins under its provider's authority: a provider, on, on the joiner's verified domain.
   await h.sql('INSERT INTO sso_domains (org_id, domain, token, created_at, verified_at) VALUES (?1, ?2, ?3, ?4, ?4)', orgId, 'example.test', 'synthetic-token', Date.now())
+  const provider = randomUUID()
+  await h.sql(`INSERT INTO sso_connections (id, org_id, domain, name, protocol, enabled, require_sso, default_role, saml_entity_id, saml_sso_url,
+      saml_certificates, created_at, updated_at)
+    VALUES (?1, ?2, 'example.test', 'Employees', 'saml', 1, 0, 'VIEWER', 'https://idp.example.test/saml', 'https://idp.example.test/sso', json_array('synthetic'), ?3, ?3)`,
+  provider, orgId, Date.now())
+  assert.equal(await joinOrgBySso(h.db, {
+    orgId, userId: sso.id, email: sso.email, role: 'VIEWER', authority: { provider, version: 0 }, now: Date.now(), limit: 1000,
+  }), 'member')
   const scimJoin = await person('Scim Joiner')
   assert.equal(await joinOrgByScim(h.db, orgId, scimJoin.id, 'EDITOR', Date.now(), 1000), true)
   assert.equal(await leaveBySso(h.db, orgId, scimJoin.id), 'removed')

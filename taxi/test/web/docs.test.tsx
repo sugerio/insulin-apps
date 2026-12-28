@@ -192,8 +192,8 @@ describe("the in-app Docs", () => {
     const years = paragraph.textContent ?? "";
     expect(years).toMatch(/Taxi prepares 2025 and 2026 returns, for Canada and for the United States/);
     expect(years.replace(/\s+/g, " ")).toMatch(/For 2026, that is the T1 with every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return \(Form 1040\), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140 and Colorado's Form DR 0104 for their residents, worked out with the 2026 rules/);
-    expect(years.replace(/\s+/g, " ")).toMatch(/nor are all of the IRS's, California's and New York's 2026 forms, and of the 2026 forms Taxi prints only Virginia's, New Jersey's and Arizona's yet/);
-    expect(years.replace(/\s+/g, " ")).toMatch(/a 2026 return is worked out with its year's rules, but Finish names its forms as not out yet, and the download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return and Arizona's Form 140 for an Arizona return, until they are/);
+    expect(years.replace(/\s+/g, " ")).toMatch(/nor are all of the IRS's, California's and New York's 2026 forms, and of the 2026 forms Taxi prints only Virginia's, New Jersey's, those of New York's that are out \(all but Form IT-201\) and Arizona's yet/);
+    expect(years.replace(/\s+/g, " ")).toMatch(/a 2026 return is worked out with its year's rules, but Finish names its forms as not out yet, and the download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return and Arizona's Form 140 for an Arizona return, until they are/);
     expect(years.replace(/\s+/g, " ")).toMatch(/California's 2026 AGI limitation amounts aren't published yet either, so a California return they could change \(a federal AGI over 2025's amounts, \$252,203 filing single\) isn't worked out until they are/);
     // Nothing says a country's 2026 isn't offered.
     expect(years).not.toMatch(/as for the United States' 2026/);
@@ -207,7 +207,7 @@ describe("the in-app Docs", () => {
     const section = (await screen.findByRole("heading", { level: 2, name: "2026 US returns" })).closest("section")!;
     const text = section.textContent ?? "";
     expect(text.replace(/\s+/g, " ")).toMatch(/Returns offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140 and Colorado's Form DR 0104 for their residents, worked out with the 2026 rules and these changes/);
-    expect(text.replace(/\s+/g, " ")).toMatch(/Finish says the return isn't ready to file and names each form that isn't out by agency \(the IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois and Colorado Departments of Revenue\), with the forms new in 2026 your return needs: Schedule 3-A when it claims the earned income credit, the additional child tax credit or the refundable American opportunity credit \(Form 1040, line 27a, 28 or 29\), and New York's Form IT-225 when it subtracts qualified tips \(Form IT-201, line 31\)\. The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return and Arizona's Form 140 for an Arizona return, until they are/);
+    expect(text.replace(/\s+/g, " ")).toMatch(/Finish says the return isn't ready to file and names each form that isn't out by agency \(the IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois and Colorado Departments of Revenue\), with the forms new in 2026 your return needs: Schedule 3-A when it claims the earned income credit, the additional child tax credit or the refundable American opportunity credit \(Form 1040, line 27a, 28 or 29\)\. The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return and Arizona's Form 140 for an Arizona return, until they are/);
     expect(text.replace(/\s+/g, " ")).toMatch(/California's 2026 AGI limitation amounts aren't published yet: a California return they could change isn't worked out until they are/);
     expect(text).not.toMatch(/alternative minimum tax amounts \(Schedule P\)/);
     expect(text.replace(/\s+/g, " ")).toMatch(/so Taxi doesn't prepare a California return with a federal AGI over 2025's amounts \(\$252,203, or \$504,411 filing jointly and \$378,310 as head of household\) until they are/);
@@ -258,6 +258,38 @@ describe("the in-app Docs", () => {
     expect(us2026).not.toMatch(/For now, Taxi doesn't work out a 2026 care credit/);
   });
 
+  it("say what California 2026 excludes of military retired pay and Survivor Benefit Plan annuities, and what each 1099-R asks, in the app and in the public docs (SUG-9212)", async () => {
+    const said = [
+      /From 2025 to 2029, California doesn't tax up to \$20,000 of retired pay for service in the uniformed services, and up to \$20,000 of Survivor Benefit Plan annuities, when federal AGI is \$125,000 or less \(\$250,000 filing jointly or as a qualifying surviving spouse\), on Schedule CA, line 5, column B; on a joint return, the \$20,000 of each type is for the two spouses together\. It doesn't tax railroad retirement either\./,
+      /On a 2026 California return, each Form 1099-R from a pension or plan with an amount in box 2a asks what it pays: retired pay for your service in the uniformed services, a Survivor Benefit Plan annuity, your share as a former spouse of a service member's retired pay, railroad retirement \(a Form RRB-1099-R\), or none of these; left empty, it is none of these\. Taxi subtracts the first two, up to \$20,000 of each\. It doesn't work out a Form RRB-1099-R, or a former spouse's share with federal AGI at or under the limit, which the law doesn't say the exclusion covers: the return says so, and isn't printed\. Taxi's 2025 California return doesn't ask it, and subtracts none of them\./,
+    ];
+    await renderApp("/docs/us-tax-basics");
+    const section = ((await screen.findByRole("heading", { level: 2, name: "2026 US returns" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    for (const each of said) expect(section).toMatch(each);
+    const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8");
+    const us2026 = markdown.slice(markdown.indexOf("## 2026 US returns"), markdown.indexOf("## Virginia's Form 760 (2026)")).replace(/\s+/g, " ");
+    for (const each of said) expect(us2026).toMatch(each);
+  });
+
+  it("say that Taxi prints New York's 2026 forms that are out, all but Form IT-201, with what 2025's left to you, in the app and in the public docs (SUG-9200)", async () => {
+    const said = [
+      /A 2026 New York return prints on the nine 2026 forms the Department of Taxation and Finance has put out, each that your return needs: Form IT-196 \(itemized deductions\), IT-225 \(New York's modifications, for the qualified tips subtracted on Form IT-201, line 31\), IT-213, IT-215, IT-216, IT-270 and IT-272 \(the credits\), and IT-2 and IT-1099-R \(your W-2s and 1099-Rs\), in whole dollars/,
+      /Form IT-201 itself isn't out for 2026 yet: Finish names it as not out yet, the return isn't ready to file, and Taxi adds it once it is out/,
+      /A seventh child on Form IT-213, a sixth qualifying individual on Form IT-216 and a fourth student on Form IT-272 are listed on the worksheet, for Form IT-213-ATT, the separate sheet or the statement each form asks for/,
+    ];
+    await renderApp("/docs/us-tax-basics");
+    const section = ((await screen.findByRole("heading", { level: 2, name: "New York's Form IT-201" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    for (const each of said) expect(section).toMatch(each);
+    const us2026 = ((await screen.findByRole("heading", { level: 2, name: "2026 US returns" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    expect(us2026).not.toMatch(/New York's Form IT-225 when it subtracts qualified tips/);
+    const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ").replace(/\*\*/g, "");
+    for (const each of said) expect(overview).toMatch(each);
+    // How it works lists the nine in the order they print, and names Form IT-201 alone among New York's not out yet.
+    const howItWorks = readFileSync(resolve(import.meta.dirname, "../../docs/public/how-it-works.md"), "utf8").replace(/\s+/g, " ");
+    expect(howItWorks).toMatch(/A 2026 New York return prints on the nine 2026 forms the Department has put out, each when the return needs it, in this order: Form IT-196, IT-225 \(code S-145 on line 10a for the qualified tips of Form IT-201, line 31, with its totals\), IT-213, IT-215, IT-216, IT-270 and IT-272, then IT-2 and IT-1099-R/);
+    expect(howItWorks).toMatch(/New York's Department of Taxation and Finance's Form IT-201; Ohio's Form IT 1040/);
+  });
+
   it("say that Taxi prints Virginia's own 2026 forms as Virginia asks, and what is left to write by hand, in the app and in the public docs (SUG-10759)", async () => {
     const said = [
       /Taxi prints Virginia's own 2026 forms, Form 760, and Schedule ADJ and Virginia Schedule A when your return has them, as Virginia asks: in whole dollars, each amount one digit to a box with no comma, a negative amount with its LOSS box filled rather than a sign, ovals filled, and the first four letters of your last name \(and your spouse's, filing jointly\) in capitals beside the Social Security number/,
@@ -279,7 +311,7 @@ describe("the in-app Docs", () => {
     // The API's docs and catalog say what the download of a Virginia, New Jersey or Arizona return holds, and that each
     // state's site can be why it's refused.
     const api = readFileSync(resolve(import.meta.dirname, "../../docs/public/api.md"), "utf8").replace(/\s+/g, " ");
-    expect(api).toMatch(/a 2026 return, Canadian or US, is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return and Arizona's for an Arizona return, as Taxi prints on no other 2026 form yet/);
+    expect(api).toMatch(/a 2026 return, Canadian or US, is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out \(all but Form IT-201\) for a New York return and Arizona's for an Arizona return, as Taxi prints on no other 2026 form yet/);
     for (const text of [api, fileRoutes.returnForms.summary]) expect(text).toMatch(/503,? when canada\.ca, irs\.gov, ftb\.ca\.gov, tax\.ny\.gov, tax\.virginia\.gov, nj\.gov or azdor\.gov doesn't answer/);
     expect(api).toMatch(/\(503, when canada\.ca, irs\.gov, ftb\.ca\.gov, tax\.ny\.gov, tax\.virginia\.gov, nj\.gov or azdor\.gov doesn't answer/);
     expect(fileRoutes.returnForms.summary).toMatch(/for a resident of New York Form IT-201, for a resident of Virginia Form 760, for a resident of New Jersey Form NJ-1040 and for a resident of Arizona Form 140 \(from 2026\), with their schedules/);
@@ -574,7 +606,8 @@ describe("the in-app Docs", () => {
     expect(text).toMatch(/leave out the RL-24 of a child who was 14 or older all of 2026/);
     expect(text).toMatch(/Home-support services for seniors \(Schedule J\):\s*the credit is 40% of the eligible expenses/);
     expect(text).toMatch(/the download is the worksheet alone until they are/);
-    expect(text).toMatch(/Two measures Quebec announced for 2026 aren't worked out yet, so the TP-1 says so and can't be finished: net income from a farming or fishing business/);
+    expect(text).toMatch(/Two measures Quebec announced for 2026 aren't worked out yet, so the TP-1 says so and can't be finished: net business income from farming, fishing, forestry and logging, a sawmill \(other than a shingle or shake mill\) or a pulp mill, which Quebec announced it will leave out/);
+    expect(text).toMatch(/for a business, a profession or commission sales \(Form T2125\), the self-employment card on Income asks whether any of its income is from those activities, each spouse for their own business/);
     expect(text).toMatch(/the transfer duties on a first home \(with Quebec's first-time home buyers' credit\), when you or your spouse claim the federal home buyers' amount/);
   });
 
@@ -654,6 +687,79 @@ describe("the in-app Docs", () => {
     expect(publicDocs).toMatch(/a qualified charitable distribution from an IRA \(asked of someone 70½ or older with a taxed IRA distribution\)/);
     expect(publicDocs).toMatch(/a Canadian employer's wages for days you worked in the United States are U\.S\. income/);
     expect(publicDocs).toMatch(/whether the mortgages on a home add up to more than its fair market value \(Pub\. 936\)/);
+  });
+
+  it("say what the US return asks and names about a Roth conversion, a rollover into a plan, a required minimum distribution, a scholarship and a 529 rollover, in the app and in the public docs (SUG-8977)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(text).toMatch(/A conversion of an IRA to a Roth IRA doesn't show on the 1099-R either .* a Yes names Form 8606, Part II, on Finish/);
+    expect(text).toMatch(/Money an IRA paid straight into an employer's plan \(code G on the IRA's 1099-R\) is a rollover .* Finish names it/);
+    expect(text).toMatch(/a required minimum distribution from an IRA or a plan that you took short owes a tax on Form 5329, Part IX/);
+    expect(text).toMatch(/where box 5 of a person's Forms 1098-T is more than box 1, Income asks whether some of it is taxable \(it paid for room, board or other costs, or the student wasn't working toward a degree\)/);
+    expect(text).toMatch(/A qualified rollover from a 529 plan to a Roth IRA \(a direct transfer from a 529 account open more than 15 years into its beneficiary's own Roth IRA, of money other than the last 5 years' contributions and their earnings, up to \$35,000 in a lifetime\) counts toward the same yearly limit, .* but the income limit doesn't reduce it/);
+    const publicDocs = ["overview.md", "tax-basics.md"].map((page) => readFileSync(resolve(import.meta.dirname, "../../docs/public", page), "utf8").replace(/\s+/g, " ")).join(" ");
+    expect(publicDocs).toMatch(/a required minimum distribution taken short \(Form 5329, Part IX: asked of someone who reached 73 by the end of the year before/);
+    expect(publicDocs).toMatch(/taxable scholarships or grants, which paid for room, board or other costs or went to someone not working toward a degree \(Schedule 1, line 8r: asked where box 5 of the Forms 1098-T is more than box 1\)/);
+    expect(publicDocs).toMatch(/Taxi asks whether some of it is taxable \(it paid for room, board or other costs, or you weren't working toward a degree\)/);
+    expect(publicDocs).toMatch(/A conversion of an IRA to a Roth IRA doesn't show on the 1099-R either \(code 2 or 7, as any distribution\): Taxi asks, and Finish names Form 8606, Part II/);
+    expect(publicDocs).toMatch(/A qualified rollover from a 529 plan to a Roth IRA \(a direct transfer from a 529 account open more than 15 years into its beneficiary's own Roth IRA, of money other than the last 5 years' contributions and their earnings, up to \$35,000 in a lifetime\)/);
+  });
+
+  it("say what the US return of someone living in Canada can't do with Form 1116 and Form 2555, in the app and in the public docs (SUG-8971)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    const publicDocs = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ");
+    for (const words of [text, publicDocs]) {
+      expect(words).toMatch(/With Form 1116, Credits asks each adult whether they have an overall foreign loss, separate limitation loss or overall domestic loss account from an earlier year/);
+      expect(words).toMatch(/nor a net loss from U\.S\. sources, which line 16 allocates among the categories; the return says so/);
+      expect(words).toMatch(/From 2026, the cash gifts you deduct without itemizing \(Form 1040, line 12f\) come off your U\.S\. income only: gifts larger than what is left of it after its share of the deductions make such a loss, even with no U\.S\. income at all/);
+      expect(words).toMatch(/Finish names Form 1116's statements: the deductions on lines 3a and 3b, and how the Canadian amounts were converted into US dollars/);
+      expect(words).toMatch(/the additional credit the treaty can give a U\.S\. citizen living in Canada for it \(the worksheet in Pub\. 514\) isn't worked out/);
+      expect(words).toMatch(/only a U\.S\. citizen, or a resident alien who is a citizen or national of a treaty country, can use the bona fide residence test/);
+      expect(words).toMatch(/someone with wages from work abroad who claimed it for an earlier year and doesn't claim it now is asked, and Finish names the statement that revokes it/);
+    }
+    const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
+    expect(overview).toMatch(/an overall foreign loss, separate limitation loss or overall domestic loss account from an earlier year \(asked on Credits of each adult of a return with Form 1116\) and a net loss from U\.S\. sources with Form 1116/);
+    expect(overview).toMatch(/With Form 1116, Finish names its statements to attach/);
+    expect(overview).toMatch(/\(both on its line 16; from 2026, cash gifts deducted on Form 1040 line 12f make one when they are larger than what is left of the U\.S\. income\)/);
+  });
+
+  it("say where a payment made with an extension request goes, and that Credits asks it once for each return, in the app and in the public docs (SUG-8973)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    const where = /What you paid with Form 4868 or Form 2350, or to get the automatic extension, is a payment like tax withheld: it goes on Schedule 3, line 10, and from line 15 to Form 1040, line 31, without any fee you were charged for paying/;
+    const asked = /Credits asks what you paid with an extension request, beside estimated tax payments \(line 26\), once for each return: filing jointly, once for both of you, the total the two of you paid; filing separately, each return its own part/;
+    expect(text).toMatch(where);
+    expect(text).toMatch(asked);
+    const publicDocs = ["overview.md", "tax-basics.md"].map((page) => readFileSync(resolve(import.meta.dirname, "../../docs/public", page), "utf8").replace(/\s+/g, " ")).join(" ");
+    expect(publicDocs).toMatch(where);
+    expect(publicDocs.replaceAll("**", "")).toMatch(asked);
+    expect(publicDocs).toMatch(/what you paid with an extension request \(Form 4868 or Form 2350, or to get the automatic extension: Schedule 3, line 10, on Form 1040, line 31\), asked once for each return/);
+    // The hint that works the year out filed the other way counts it once too.
+    const howItWorks = readFileSync(resolve(import.meta.dirname, "../../docs/public/how-it-works.md"), "utf8").replace(/\s+/g, " ");
+    expect(howItWorks).toContain("What you paid with an extension request counts once either way: filed jointly, what each of you entered for your separate returns, together; filed separately, the joint return's amount, on your return.");
+  });
+
+  it("say what the US return doesn't take of Schedule A and of car loan interest, and the VIN reminder, in the app and in the public docs (SUG-8981)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(text).toMatch(/Schedule A has other items too: general sales taxes instead of state and local income taxes, points not on a Form 1098, investment interest \(Form 4952\), gifts to charity carried over from an earlier year, a casualty or theft loss in a declared disaster \(Form 4684\), and other itemized deductions/);
+    expect(text).toMatch(/A net qualified disaster loss can also be added to the standard deduction without itemizing \(Schedule A, line 16 for 2025, lines 17b and 17c for 2026\)/);
+    expect(text).toMatch(/Answer Yes to itemizing for a net qualified disaster loss too, even if you take the standard deduction/);
+    expect(text).toMatch(/with a gross vehicle weight rating under 14,000 pounds, assembled in the United States and bought mostly for personal use, is deducted on Schedule 1-A, Part IV/);
+    expect(text).toMatch(/the interest on the part of the loan for liability insurance, a trailer or what was still owed on a car traded in \(negative equity\)/);
+    expect(text).toMatch(/whether they also paid interest on a loan for another car that qualifies, while its interest could raise the deduction \(under \$10,000 of interest, and an income the phase-out leaves some at\): Taxi doesn't fill in a second car's row yet/);
+    expect(text).toMatch(/remind you to write each car's VIN on Schedule 1-A \(line 22 for 2025, line 28 for 2026\)/);
+    const publicDocs = ["overview.md", "tax-basics.md"].map((page) => readFileSync(resolve(import.meta.dirname, "../../docs/public", page), "utf8").replace(/\s+/g, " ")).join(" ");
+    expect(publicDocs).toMatch(/Taxi doesn't take Schedule A's other items: general sales taxes instead of state and local income taxes/);
+    expect(publicDocs).toMatch(/lines 17b and 17c for 2026\)\. In Taxi, the itemized deductions card on Deductions asks whether you have one of them/);
+    expect(publicDocs).toMatch(/with itemized deductions, whether you have a Schedule A item Taxi doesn't take/);
+    expect(publicDocs).toMatch(/and with car loan interest that another car's could raise, whether you also paid interest on a loan for another car that qualifies/);
+    expect(publicDocs).toMatch(/Finish and the worksheet remind you to write each car's VIN on Schedule 1-A \(line 22 for 2025, line 28 for 2026\)/);
   });
 
   it("say on Personal info how to count the months of someone who died in the tax year", async () => {

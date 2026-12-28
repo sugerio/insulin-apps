@@ -3,10 +3,14 @@
 # (a spouse filing separately who itemizes makes the other itemize too). "Schedule A instructions" is the 2025
 # Instructions for Schedule A.
 #
-# Not worked out, each said on the return: general sales taxes instead of income taxes, other taxes (line 6), mortgage
-# interest not on a Form 1098 or on more than $750,000 of debt ($375,000 for a married individual filing a separate
-# return), investment interest (Form 4952), noncash gifts over $500 (Form 8283), gifts over the percentage-of-AGI limits
-# or carried over, casualty losses and other itemized deductions.
+# Not worked out, and refused where entered: mortgage interest not on a Form 1098 or on more than $750,000 of debt
+# ($375,000 for a married individual filing a separate return), noncash gifts over $500 (Form 8283), and gifts over the
+# percentage-of-AGI limits. The items of Schedule A no question here takes (general sales taxes instead of income taxes,
+# line 5a; points not on a Form 1098, line 8c; investment interest, line 9 and Form 4952; gifts carried over from an
+# earlier year, line 13; casualty and theft losses, line 15 and Form 4684; and other itemized deductions, line 16, a net
+# qualified disaster loss added to the standard deduction included) are asked about with one yes or no in the card,
+# itemizedNotTaken, and a Yes is refused (SCOPE.itemized; the audit's sa6251-G7, SUG-8913). Other taxes (line 6) aren't
+# asked or taken.
 #
 # The Code's amounts for "a married individual filing a separate return" (the state and local tax limit, the mortgage
 # debt limit) also apply to a married head of household who isn't unmarried under 7703(b), such as one considered
@@ -88,7 +92,11 @@ questions:
     help: >-
       Mortgage interest on your home, state and local taxes (income or property), gifts to charity and medical expenses
       (Schedule A). The app takes them instead of the standard deduction when they are larger. The state and local income
-      tax withheld on the forms you enter (W-2, 1099-INT, 1099-DIV, 1099-NEC and 1099-R) is counted for you.
+      tax withheld on the forms you enter (W-2, 1099-INT, 1099-DIV, 1099-NEC and 1099-R) is counted for you. Taxi doesn't
+      take Schedule A's other items: general sales taxes instead of income taxes, points not on a Form 1098, investment
+      interest, gifts to charity carried over from an earlier year, a casualty or theft loss in a federally declared
+      disaster, and other itemized deductions, such as gambling losses. The card asks about them. Answer Yes for a net
+      qualified disaster loss too, even if you take the standard deduction.
     default: false
   itemMedical:
     type: money
@@ -104,6 +112,23 @@ questions:
       so they are already left out of your income. Premiums for long-term care insurance count only up to a limit set by
       the age, at the end of {year}, of the person they cover (Schedule A instructions, line 1). Only the part over 7.5%
       of your AGI counts.
+  # New York's subtraction F (IT-196-I, line 41, F, and Worksheet 1; SUG-9144, figures SUG-9138 §D8): the long-term care
+  # premiums in the medical expenses, which New York takes back out of its itemized deduction. Read (NYS.ownLongTermCare,
+  # new-york.yaml) only on a New York return with medical expenses on federal Schedule A line 4 that may itemize with it
+  # taken as 0 (NYS.lowersAsked): subtraction F only lowers the deduction. Its check: no more than the medical expenses
+  # it is part of. Asked in the card in the same case (NYS.longTermCareAsked). Stored only as this answer: never copied
+  # to another field, a document or a table, never logged, and never in the usage report (Chengjun Yuan's conditions on
+  # SUG-9138's Q4).
+  itemLongTermCare:
+    type: money
+    module: deductions
+    parent: hasItemized
+    askedWhen: { line: NYS.longTermCareAsked }
+    ask: Of your medical expenses, premiums for long-term care insurance
+    help: >-
+      Premiums for a qualified long-term care insurance contract that you included in your medical expenses (no more than
+      the federal limit for your age). New York takes them back out of its itemized deduction (Form IT-196, line 41,
+      subtraction F). Enter 0 if none.
   itemStateTax:
     type: money
     module: deductions
@@ -123,16 +148,52 @@ questions:
     parent: hasItemized
     # Foreign real estate and personal property taxes aren't deductible: Schedule A instructions, "Taxes You Can't Deduct"
     # and line 5b (sa6251-G5, SUG-8913); a U.S. territory's and the District of Columbia's are a state's (IRC 164(b)(2),
-    # SUG-9732). For everyone: the help says it, and no one is refused for itemizing. California (Schedule CA (540)
-    # instructions, line 6, column C) and New York (IT-196, line 8) may still allow foreign real estate taxes; until their
-    # returns take them (SUG-9138, SUG-9144), the help says so.
+    # SUG-9732). For everyone: the help says it, and no one is refused for itemizing. New York's STAR credit is taken off
+    # on IT-196 alone (nyPropertyTaxCredits), so the full tax goes here (figures SUG-9138 §D9).
     ask: Real estate taxes paid to a U.S. state, territory or local government
     help: >-
       Property tax you paid in {year} on your home or land, yourself or through your lender (box 10 of a Form 1098 often
       shows it), to a U.S. state, the District of Columbia, a U.S. territory such as Puerto Rico or Guam, or a local
       government in one of them. Not property tax paid to another country: foreign real estate taxes aren't deductible
-      (Schedule A, line 5b). California and New York may allow them on their own returns, but Taxi doesn't take them
-      there yet, so your state tax may come out too high.
+      (Schedule A, line 5b). Enter the full tax you paid: in New York, don't subtract a STAR credit here.
+  # New York's property tax credits (IT-196-I, lines 5 through 7; SUG-9144, figures SUG-9138 §D9): the STAR credit and
+  # the other credits and rebates received in the year, which New York subtracts from line 6. Read (NYS.ownPropertyTaxCredits,
+  # new-york.yaml) only on a New York return with real estate taxes on federal Schedule A (a joint return's from either
+  # of you) that may itemize with it taken as 0 (NYS.lowersAsked): it only lowers the deduction. Federal Schedule A is unchanged (Taxi Lead's answer to SUG-9138's Q2).
+  # Asked in the card in the same case (NYS.propertyTaxCreditsAsked). Stored only as this answer, as itemLongTermCare is.
+  nyPropertyTaxCredits:
+    type: money
+    module: deductions
+    parent: hasItemized
+    askedWhen: { line: NYS.propertyTaxCreditsAsked }
+    ask: STAR credit and other New York property tax credits or rebates you received in {year}
+    help: >-
+      A School Tax Relief (STAR) credit paid to you by check or direct deposit in {year} (not the STAR exemption, which
+      already lowered your school tax bill), and any other New York property tax credit or rebate check for property
+      taxes. New York subtracts them from the real estate taxes you deduct (Form IT-196, line 6). The Tax Department's
+      Property Tax Credit Lookup shows your STAR credits. Filing jointly, enter each credit once, under either of you:
+      the return adds the two of yours together. Enter 0 if none.
+  # Real estate tax paid to another country (SUG-9144, figures SUG-9138 §D10 and §D10b): the federal return doesn't
+  # deduct it (IRC 164(b)(6)(A); Schedule A instructions, line 5b), but New York does (IT-196-I, line 8) and so does
+  # California, which doesn't conform (Schedule CA (540) instructions, Part II, line 6: "Enter the amount on line 6,
+  # column C"). One answer for both, under the same condition. Read (US.ownForeignRealEstateTax) only from someone who
+  # itemizes on a return whose New York or California return Taxi prepares, and never by the federal return, and asked
+  # in the card in the same case (US.foreignRealEstateTaxAsked). Approved for New York on SUG-9138's Q4 and for
+  # California on its card 1264c0f1 (Chengjun Yuan, 2026-12-25 and 2026-12-27); stored only as this answer, as
+  # itemLongTermCare is.
+  foreignRealEstateTax:
+    type: money
+    module: deductions
+    parent: hasItemized
+    askedWhen: { line: US.foreignRealEstateTaxAsked }
+    ask: Real estate taxes you paid to another country
+    help: >-
+      On real estate you own that isn't used for business, if the tax is assessed uniformly at a like rate on all real
+      property there and is used for general public purposes, less any refund of {year}'s tax received in {year}. Not
+      charges for a service (trash collection, water) or for an improvement (a new sidewalk). The federal return doesn't
+      deduct it (Schedule A, line 5b), but New York does (Form IT-196, line 8) and so does California (Schedule CA (540),
+      Part II, line 6, column C). Enter 0 if none.
+    default: "0"
   itemPersonalPropertyTax:
     type: money
     module: deductions
@@ -208,6 +269,28 @@ questions:
     parent: hasItemized
     ask: Gifts to charity of things, not money
     help: The fair market value of clothes, furniture or other things you gave. Over $500 in all needs Form 8283.
+  # The items of Schedule A no other question takes (the audit's sa6251-G7, SUG-8913), in one yes or no: each person's
+  # own, on a joint return too, as their amounts are. A Yes is refused (SCOPE.itemized), whether or not the return
+  # itemizes: the items can make itemizing deduct more, and a net qualified disaster loss is added to the standard
+  # deduction (Schedule A instructions, line 16). It stores the answer only (the SUG-4212 rule): never copied to another
+  # field, a document or a table, never logged, and never in the usage report.
+  itemizedNotTaken:
+    type: choice
+    module: deductions
+    parent: hasItemized
+    ask: You have another Schedule A item, listed below, that Taxi doesn't take
+    help: >-
+      General sales taxes instead of state and local income taxes (Schedule A, line 5a); points on a home loan not
+      shown on a Form 1098 (line 8c); investment interest (line 9, Form 4952); gifts to charity carried over from an
+      earlier year (line 13); a casualty or theft loss in a federally declared disaster (line 15, Form 4684); and other
+      itemized deductions (line 16), such as gambling losses, or a net qualified disaster loss, which is added to the
+      standard deduction there if you don't itemize. If you have one of them, answer Yes: Taxi can't prepare your
+      return with it yet, and the return says so.
+    options: [no, yes]
+    optionLabels:
+      no: "No"
+      yes: "Yes"
+    default: "no"
 
 lines:
   # Each person's own amounts; a joint return adds the spouse's.
@@ -231,6 +314,19 @@ lines:
   US.ownRealEstateTax:
     label: Real estate taxes this person paid
     formula: "if(answer.hasItemized, answer.itemRealEstateTax, 0)"
+  # Read by New York's IT-196 line 8 and California's Schedule CA line 6, column C, never by federal Schedule A: only
+  # where one of those returns is prepared, the case the itemized card asks it in (foreignRealEstateTax's askedWhen).
+  US.foreignRealEstateTaxAsked:
+    label: Real estate taxes paid to another country can change this person's state return (1 for yes)
+    formula: "if(line.NYS.files == 1 or line.CAL.files == 1, 1, 0)"
+    source: "IT-196-I, line 8; Schedule CA (540) instructions, Part II, line 6: asked only where one of those returns is prepared"
+  US.ownForeignRealEstateTax:
+    label: Real estate taxes this person paid to another country, on a New York or California return
+    formula: "if(answer.hasItemized and line.US.foreignRealEstateTaxAsked == 1, answer.foreignRealEstateTax, 0)"
+  US.foreignRealEstateTax:
+    label: Real estate taxes paid to another country, on this return
+    formula: "line.US.ownForeignRealEstateTax + if(line.US.joint == 1, spouse.line.US.ownForeignRealEstateTax, 0)"
+    source: "Yours, and your spouse's on a joint return"
   US.ownPersonalPropertyTax:
     label: Personal property taxes this person paid
     formula: "if(answer.hasItemized, answer.itemPersonalPropertyTax, 0)"
@@ -366,10 +462,26 @@ lines:
     label: Gifts to charity
     formula: "line.SA.11 + line.SA.12"
     source: "Schedule A, line 14: lines 11 and 12 (no carryover, line 13)"
+  # The items of Schedule A this app doesn't take (itemizedNotTaken): each person's own, on a joint return the spouse's
+  # named. Read with the total, which decides whether the return itemizes, so a Yes stops the return whether or not it
+  # itemizes, and by SCOPE.return (federal.yaml), so it stops the return whatever line 12e reads: a separate return whose
+  # couple's choice of the standard deduction is made (itemizeTogether) doesn't take the total there, and a net qualified
+  # disaster loss still goes with that standard deduction.
+  SCOPE.itemized:
+    label: Schedule A items this app doesn't take
+    formula: >-
+      if(answer.hasItemized, if(answer.itemizedNotTaken == "yes",
+      unsupported("A Schedule A item this app doesn't work out yet: general sales taxes instead of income taxes (line 5a), points not on a Form 1098 (line 8c), investment interest (line 9, Form 4952), gifts to charity carried over from an earlier year (line 13), a casualty or theft loss (line 15, Form 4684), or another itemized deduction (line 16), a net qualified disaster loss added to the standard deduction included"), 0), 0)
+      + if(line.US.joint == 1, if(spouse.answer.hasItemized, if(spouse.answer.itemizedNotTaken == "yes",
+      unsupported("Your spouse has a Schedule A item this app doesn't work out yet: general sales taxes instead of income taxes (line 5a), points not on a Form 1098 (line 8c), investment interest (line 9, Form 4952), gifts to charity carried over from an earlier year (line 13), a casualty or theft loss (line 15, Form 4684), or another itemized deduction (line 16), a net qualified disaster loss added to the standard deduction included"), 0), 0), 0)
+    source: >-
+      Schedule A, lines 5a (the general sales tax election), 8c, 9 (Form 4952), 13, 15 (Form 4684) and 16, and the
+      Schedule A instructions, line 16: a net qualified disaster loss is also added to the standard deduction on line 16
+      by someone who doesn't itemize. None is taken: a Yes is refused (the audit's sa6251-G7, SUG-8913)
   SA.17:
     label: Total itemized deductions
-    formula: "line.SA.4 + line.SA.7 + line.SA.10 + line.SA.14"
-    source: "Schedule A, line 17: lines 4, 7, 10 and 14 (no casualty or other deductions, lines 15 and 16)"
+    formula: "line.SA.4 + line.SA.7 + line.SA.10 + line.SA.14 + line.SCOPE.itemized"
+    source: "Schedule A, line 17: lines 4, 7, 10 and 14 (no casualty or other deductions, lines 15 and 16: SCOPE.itemized refuses them)"
   US.itemizes:
     label: The return itemizes (1 for yes)
     formula: >-

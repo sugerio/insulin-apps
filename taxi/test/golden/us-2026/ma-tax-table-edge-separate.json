@@ -16,6 +16,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":false,
 "hasStudentLoan":false,
@@ -62,7 +63,8 @@
 "maEstimatedPayments":"0",
 "maExtensionPayment":"0",
 "maUseTax":"0",
-"maLossCarryover":false
+"maLossCarryover":false,
+"livedAbroadPartYear":false
 },
 "p2":{
 "hasWages":true,
@@ -71,6 +73,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":false,
 "hasStudentLoan":false,
@@ -115,7 +118,8 @@
 "maEstimatedPayments":"0",
 "maExtensionPayment":"0",
 "maUseTax":"0",
-"maLossCarryover":false
+"maLossCarryover":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

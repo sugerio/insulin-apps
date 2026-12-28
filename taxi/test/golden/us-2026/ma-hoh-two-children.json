@@ -47,6 +47,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":false,
 "hasStudentLoan":false,
@@ -89,7 +90,8 @@
 "maPriorOverpayment":"0",
 "maEstimatedPayments":"0",
 "maExtensionPayment":"0",
-"maLossCarryover":false
+"maLossCarryover":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

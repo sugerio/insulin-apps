@@ -16,6 +16,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":false,
 "hasStudentLoan":false,
@@ -56,7 +57,9 @@
 "nomineeAmounts":false,
 "foreignTrust":false,
 "hasForeignAccounts":false,
-"otherSchedule2Tax":false
+"otherSchedule2Tax":false,
+"livedAbroadPartYear":false,
+"itemizedNotTaken":"no"
 },
 "p2":{
 "hasWages":false,
@@ -98,7 +101,8 @@
 "hasOtherInterest":false,
 "foreignTrust":false,
 "hasForeignAccounts":false,
-"otherSchedule2Tax":false
+"otherSchedule2Tax":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[{"id":"p1-int-0","person":"p1","type":"INT","issuer":"Credit Union","boxes":{"1":"1000"}}]

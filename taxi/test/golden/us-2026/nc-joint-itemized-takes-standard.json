@@ -16,6 +16,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":false,
 "hasStudentLoan":false,
@@ -62,7 +63,9 @@
 "livedInStateAllYear":true,
 "hasValidSSN":true,
 "mortgageSharedBorrower":"no",
-"mortgageOverValue":"no"
+"mortgageOverValue":"no",
+"livedAbroadPartYear":false,
+"itemizedNotTaken":"no"
 },
 "p2":{
 "hasWages":true,
@@ -101,7 +104,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedInStateAllYear":true,
-"hasValidSSN":true
+"hasValidSSN":true,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

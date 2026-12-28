@@ -15,6 +15,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":false,
 "hasStudentLoan":false,
@@ -46,7 +47,10 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"qualifiedCharitableDistribution":false
+"qualifiedCharitableDistribution":false,
+"missedRmd":false,
+"rothConversion":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

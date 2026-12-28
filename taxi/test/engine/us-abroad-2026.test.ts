@@ -52,10 +52,10 @@ describe("the 2026 credit without Form 1116 (E3)", () => {
     const couple = () => {
       const input = golden("abroad-election-spouse-canadian-wages");
       input.people = input.people.map((person) => ({ ...person, province: "TX" }));
-      return answered(answered(input, "p1", { foreignIncomeBeyond1099: false }), "p2", { foreignIncomeBeyond1099: false });
+      return answered(answered(input, "p1", { foreignIncomeBeyond1099: false, livedAbroadPartYear: false }), "p2", { foreignIncomeBeyond1099: false, livedAbroadPartYear: false });
     };
     expect(["p1", "p2"].map((id) => result(couple(), id).questions.includes("foreignIncomeBeyond1099"))).toEqual([true, true]);
-    // The $12,000 of Canadian wages aren't read for someone living in the United States: the election is taken.
+    // The $12,000 of Canadian wages aren't read for someone living in the United States all year: the election is taken.
     expect([value(couple(), "US.generalForeign"), value(couple(), "S3.1"), result(couple()).unhandled]).toEqual(["0", "450", []]);
     expect(result(answered(couple(), "p2", { foreignIncomeBeyond1099: true })).unhandled).toEqual([ELECTION]);
     expect(result(answered(couple(), "p1", { foreignIncomeBeyond1099: true })).unhandled).toEqual([ELECTION]);

@@ -16,6 +16,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":true,
 "hasStudentLoan":false,
@@ -72,7 +73,8 @@
 "maPriorOverpayment":"0",
 "maExtensionPayment":"0",
 "maUseTax":"0",
-"maLossCarryover":false
+"maLossCarryover":false,
+"livedAbroadPartYear":false
 },
 "p2":{
 "hasWages":false,
@@ -124,7 +126,8 @@
 "hasOtherInterest":false,
 "medicaidWaiverPayments":false,
 "otherSchedule2Tax":false,
-"maCommuterCosts":"0"
+"maCommuterCosts":"0",
+"livedAbroadPartYear":false
 }
 },
 "slips":[

@@ -10,6 +10,11 @@
 # A Form 1098-T only starts a student's expenses (box 1 less boxes 5 and 10): it shows what the school was paid, not
 # what the credit counts. A Form 1098-E is added to the student loan interest. A 1098-T of a dependant isn't added to
 # a return (a dependant has none): its amounts are entered on the dependant's card.
+#
+# A scholarship or grant is tax free only for a degree candidate, and only what paid for tuition and course-related
+# expenses; the rest is taxable on Schedule 1, line 8r, which isn't worked out. Where box 5 of a person's Forms 1098-T is
+# more than box 1, a yes/no asks whether some of it is taxable, and Yes is refused (scholarshipTaxable, SCOPE.scholarship;
+# the audit's sch1-G15, SUG-8913).
 
 slips:
   F1098T:
@@ -195,6 +200,24 @@ questions:
       aotc: American opportunity credit (all of its conditions are true)
       llc: Lifetime learning credit
     help: *aotcConditions
+
+  # A scholarship over the tuition (the audit's sch1-G15, SUG-8913): asked of a person whose own Forms 1098-T show more
+  # scholarships and grants (box 5) than payments for tuition and fees (box 1), the totals of every 1098-T, as Pub. 970's
+  # Worksheet 1-1 adds up all of them. Yes is refused (SCOPE.scholarship). Stored only as this answer: never copied to
+  # another field, a document or a table, never logged, and never in the usage report.
+  scholarshipTaxable:
+    type: boolean
+    module: income
+    ask: >-
+      Some of the scholarships or grants on your Forms 1098-T are taxable: they paid for room, board or other costs that
+      aren't tuition and course-related expenses, or you weren't working toward a degree
+    help: >-
+      Your Forms 1098-T show more scholarships and grants (box 5) than payments for tuition and fees (box 1). A
+      scholarship or grant is tax free only if you were working toward a degree, and only for what it paid of tuition
+      and fees to enroll or attend and the fees, books, supplies and equipment your courses required. What paid for room,
+      board, travel or other costs is taxable, and so is all of it if you weren't working toward a degree: then answer
+      Yes. Leave out any part a Form W-2 already counts in box 1.
+    default: false
 
   # Deductions
   hasStudentLoan:
@@ -514,3 +537,19 @@ lines:
     label: Student loan interest deduction
     formula: "if(line.SLW.1 == 0, 0, if(line.US.studentLoanAllowed == 0, 0, line.SLW.1 - line.SLW.8))"
     source: "Student Loan Interest Deduction Worksheet, line 9: line 1 less line 8; not filing separately, or when someone claims you"
+  # A scholarship or grant that is taxable (scholarshipTaxable): asked only where box 5 of the person's Forms 1098-T is
+  # more than box 1, and only then read, so a Yes left from before changes nothing. Each person's own, and on a joint
+  # return the spouse's, read from this side so the joint return says why it is refused (federal.yaml SCOPE.otherIncome).
+  SCOPE.scholarship:
+    label: A scholarship or grant that is taxable
+    formula: >-
+      if(sum(F1098T.box5) > sum(F1098T.box1), if(answer.scholarshipTaxable,
+      unsupported("Scholarships or grants that paid for room, board or other costs that aren't tuition and course-related expenses, or any you received while not working toward a degree, are taxable on Schedule 1, line 8r, which this app doesn't work out yet"), 0), 0)
+      + if(line.US.joint == 1, if(sum(spouse.F1098T.box5) > sum(spouse.F1098T.box1), if(spouse.answer.scholarshipTaxable,
+      unsupported("Your spouse's scholarships or grants that paid for room, board or other costs that aren't tuition and course-related expenses, or any they received while not working toward a degree, are taxable on Schedule 1, line 8r, which this app doesn't work out yet"), 0), 0), 0)
+    source: >-
+      Instructions, Schedule 1, line 8r: "if you were a degree candidate, include on line 8r only the amounts you used for
+      expenses other than tuition and course-related expenses. For example, amounts used for room, board, and travel must
+      be reported on line 8r" (draft 2026 edition, p. 97), and line 1h ("If you received scholarship or fellowship grants
+      that were not reported to you on Form W-2, report these amounts on Schedule 1, line 8r", p. 28); Pub. 970,
+      chapter 1, Tax-Free Scholarships and Fellowship Grants

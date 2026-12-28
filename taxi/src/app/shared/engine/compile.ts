@@ -79,6 +79,8 @@ const sourceQuestion = z.strictObject({
   identifier: z.boolean().optional(),
   /** An amount asked as a figure, never left as none by not adding it: see Question.required in rules.ts. */
   required: z.boolean().optional(),
+  /** Questions whose answers saving this one removes: see Question.replaces in rules.ts. */
+  replaces: z.array(z.string().min(1)).min(1).optional(),
   parent: z.string().min(1).optional(),
   askedWhen: z
     .union([z.strictObject({ question: z.string().min(1), options: z.array(z.string().min(1)).min(1) }), z.strictObject({ line: z.string().min(1) })])
@@ -106,9 +108,18 @@ const sourceSlip = z.strictObject({
   aliases: z.record(z.string(), z.record(z.string(), z.array(z.string().min(1)).min(1))).optional(),
   /** Amount boxes a question's help tells the person to lower from what is printed: rules.ts SlipType.lowered. */
   lowered: z.array(sourceNumber).optional(),
-  /** Boxes the person enters that aren't printed on the slip (a W-2's box NQ): rules.ts SlipType.asked. */
+  /** Boxes the person enters or picks that aren't printed on the slip (a W-2's box NQ, a 1099-R's CA5B): rules.ts SlipType.asked. */
   asked: z
-    .record(z.string(), z.strictObject({ help: z.string().min(1), neededWith: sourceNumber.optional(), atMost: sourceNumber.optional() }))
+    .record(
+      z.string(),
+      z.strictObject({
+        help: z.string().min(1),
+        neededWith: sourceNumber.optional(),
+        atMost: sourceNumber.optional(),
+        choices: z.record(z.string(), z.string().min(1)).optional(),
+        shownWith: sourceNumber.optional(),
+      }),
+    )
     .optional(),
   receipt: z.boolean().optional(),
   printedYears: z.array(z.number().int()).optional(),
@@ -184,12 +195,15 @@ const sourceDependantField = z.union([
 /**
  * A field of a form's table of slips (Form IT-2's W-2 records), by its place's name (each column's place is
  * `<name>@<column>`): one of the slip's boxes (`box`: its amount, or its code written as text) or its issuer's name
- * (`issuer`), written when the slip's box `if.box` holds one of `if.is` (with `not`, none of them).
+ * (`issuer`), written when the slip's box `if.box` holds one of `if.is` (with `not`, none of them); or the form's
+ * own words (`write`, such as the code W beside a W-2's box 12 amount on Form IT-2), written when the slip's amount
+ * box `with` holds an amount.
  */
 const sourceSlipCondition = z.strictObject({ box: z.string().min(1), is: z.array(z.string().min(1)).min(1), not: z.literal(true).optional() });
 const sourceSlipField = z.union([
   z.strictObject({ box: z.string().min(1), if: sourceSlipCondition.optional() }),
   z.strictObject({ issuer: z.literal(true), if: sourceSlipCondition.optional() }),
+  z.strictObject({ write: z.string().min(1), with: z.string().min(1) }),
 ]);
 /** A word of a listed form: a text on a form in English only, in English and in French on one with a French version. */
 const sourceByHandWords = z.union([z.string().min(1), z.strictObject({ en: z.string().min(1), fr: z.string().min(1) })]);
@@ -260,6 +274,11 @@ const sourceForm = z.strictObject({
       when: z.string().min(1).optional(),
       which: z.string().min(1),
       order: z.union([z.literal("youngest"), z.strictObject({ highest: z.string().min(1) })]).optional(),
+      /**
+       * The first column the dependants fill, worked out for the return (1 when it isn't given): the columns before it
+       * hold the return's own people, as the form's fields name them (Form IT-272's students: you, then your spouse).
+       */
+      start: z.string().min(1).optional(),
       columns: z.number().int().min(1),
       more: z.string().optional(),
       fields: z.record(z.string(), sourceDependantField),
@@ -278,13 +297,14 @@ const sourceForm = z.strictObject({
     .optional(),
   /**
    * The form's table of slips: the return's slips of one type or of several (the person's, and the spouse's too when
-   * `spouse` is yes), those whose box `which.box` holds one of `which.is` when it says so, one per column, as many as
-   * the form has columns; the others are named on the worksheet.
+   * `spouse` is yes), those whose box `which.box` holds one of `which.is` when it says so (with a list of such
+   * conditions, those that meet any of them), one per column, as many as the form has columns; the others are named on
+   * the worksheet.
    */
   slips: z
     .strictObject({
       type: z.union([z.string().min(1), z.array(z.string().min(1)).min(1)]),
-      which: sourceSlipCondition.optional(),
+      which: z.union([sourceSlipCondition, z.array(sourceSlipCondition).min(2)]).optional(),
       spouse: z.string().min(1).optional(),
       columns: z.number().int().min(1),
       fields: z.record(z.string(), sourceSlipField),
@@ -682,9 +702,15 @@ function compileYear(chain: SourceYear[], hash: (text: string) => string): { bas
       ? {}
       : {
           asked: Object.fromEntries(
-            Object.entries(asked).map(([box, { help, neededWith, atMost }]) => [
+            Object.entries(asked).map(([box, { help, neededWith, atMost, choices, shownWith }]) => [
               box,
-              { help, ...(neededWith === undefined ? {} : { neededWith: String(neededWith) }), ...(atMost === undefined ? {} : { atMost: String(atMost) }) },
+              {
+                help,
+                ...(neededWith === undefined ? {} : { neededWith: String(neededWith) }),
+                ...(atMost === undefined ? {} : { atMost: String(atMost) }),
+                ...(choices === undefined ? {} : { choices }),
+                ...(shownWith === undefined ? {} : { shownWith: String(shownWith) }),
+              },
             ]),
           ),
         }),
@@ -1155,6 +1181,7 @@ function placeDependants(
     ...(table.when === undefined ? {} : { when: table.when }),
     which: table.which,
     ...(table.order === undefined ? {} : { order: table.order }),
+    ...(table.start === undefined ? {} : { start: table.start }),
     columns: table.columns,
     ...(more ? { more } : {}),
     fields,
@@ -1172,8 +1199,8 @@ function placeSlips(
   for (let column = 1; column <= table.columns; column += 1) {
     for (const [name, spec] of Object.entries(table.fields)) {
       const key = `${name}@${column}`;
-      const source = "box" in spec ? { box: spec.box } : { issuer: true as const };
-      const condition = spec.if === undefined ? {} : { if: { box: spec.if.box, is: spec.if.is, ...(spec.if.not ? { not: true as const } : {}) } };
+      const source = "box" in spec ? { box: spec.box } : "issuer" in spec ? { issuer: true as const } : { write: spec.write, with: spec.with };
+      const condition = !("if" in spec) || spec.if === undefined ? {} : { if: slipCondition(spec.if) };
       const text = layout.text?.[key];
       if (text) {
         const [page, x, y, width] = text;
@@ -1187,12 +1214,15 @@ function placeSlips(
   }
   return {
     types: typeof table.type === "string" ? [table.type] : table.type,
-    ...(table.which === undefined ? {} : { which: { box: table.which.box, is: table.which.is, ...(table.which.not ? { not: true as const } : {}) } }),
+    ...(table.which === undefined ? {} : { which: Array.isArray(table.which) ? table.which.map(slipCondition) : slipCondition(table.which) }),
     ...(table.spouse === undefined ? {} : { spouse: table.spouse }),
     columns: table.columns,
     fields,
   };
 }
+
+/** A slip table's condition as compiled: its box and codes, and `not` only when it says so. */
+const slipCondition = (condition: z.infer<typeof sourceSlipCondition>) => ({ box: condition.box, is: condition.is, ...(condition.not ? { not: true as const } : {}) });
 
 function parse<T>(schema: z.ZodType<T>, file: SourceFile): T {
   const parsed = schema.safeParse(file.data ?? {});

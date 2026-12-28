@@ -49,9 +49,9 @@ async function seedAna(server: TestServer, who: Who): Promise<Person> {
   const child = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false };
   if (!senior) year = await call<TaxYear>("PUT", `/api/years/${KEY}/answers`, { revision: year.revision, personId: leo.id, answers: child });
   const answers = {
-    ...{ hasWages: true, hasInterest: false, hasTipsOrOvertime: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", hasCarLoan: false, hasSelfEmployment: false },
+    ...{ hasWages: true, hasInterest: false, hasTipsOrOvertime: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0", hasCarLoan: false, hasSelfEmployment: false },
     ...{ hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false },
-    ...{ hasLossCarryover: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasOtherIncome: false, paidForCare: false, paidHalfOfHome: true, hasValidSSN: true },
+    ...{ hasLossCarryover: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasOtherIncome: false, paidForCare: false, paidHalfOfHome: true, hasValidSSN: true, livedAbroadPartYear: false },
     ...{ registeredPartnerInCommunityState: false, livedInCommunityState: false, digitalAssets: false, died: "no", hasMarketplace: false, qualifyingChildOfOther: "no" },
     ...{ qualifiedOpportunityFund: false, hasOtherSales: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, wantsPublicBenefit: "yes", publicBenefitEligible: "yes" },
     ...{ livedInStateAllYear: true, vaSubtractions: false, vaCredits: false, vaOtherStateInterest: "0", va529: "0", vaEstimatedPayments: "0", vaOverpaymentApplied: "0", vaExtensionPayment: "0", vaUseTax: "0" },
@@ -88,9 +88,13 @@ describe("Virginia's questions about a spouse whose return Taxi doesn't read, on
     fireEvent.click(within(toAdd).getByRole("button", { name: `Add ${CLAIMS}` }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(async () => expect(await storedAnswers(server, ana.id)).toMatchObject({ vaSpouseClaims: true }));
-    await waitFor(() => expect(screen.queryByRole("button", { name: `Add ${FAMILY}` })).toBeNull());
-    expect(screen.queryByText(FAMILY)).toBeNull();
-    expect(within(screen.getByRole("region", { name: "On your return" })).getByText(CLAIMS)).toBeTruthy();
+    // Saving reloads the estimate, and the page draws no form until it is back, so the family's question is missing
+    // meanwhile too: wait for the form drawn again, with the claims on the return and the question gone (SUG-11427).
+    await waitFor(() => {
+      expect(within(screen.getByRole("region", { name: "On your return" })).getByText(CLAIMS)).toBeTruthy();
+      expect(screen.queryByRole("button", { name: `Add ${FAMILY}` })).toBeNull();
+      expect(screen.queryByText(FAMILY)).toBeNull();
+    });
   });
 
   it("asks a single head of household none of them", async () => {

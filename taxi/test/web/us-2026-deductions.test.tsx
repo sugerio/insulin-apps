@@ -39,13 +39,13 @@ async function seedCouple(server: TestServer): Promise<{ alex: Person; sam: Pers
   for (const slip of slips) year = await call<TaxYear>("POST", `/api/years/${KEY}/slips`, { revision: year.revision, ...slip });
   // Every other question is answered: a return not worked out that far doesn't read the question at all.
   const none = {
-    ...{ hasInterest: false, hasTipsOrOvertime: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", hasCarLoan: false, hasSelfEmployment: false },
+    ...{ hasInterest: false, hasTipsOrOvertime: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0", hasCarLoan: false, hasSelfEmployment: false },
     ...{ hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false },
     ...{ hasLossCarryover: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasOtherIncome: false, hasValidSSN: true, digitalAssets: false, died: "no", hasMarketplace: false },
     ...{ livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, earlierMarriageInCommunityState: false },
   };
   const items = { itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "0", itemNoncashGifts: "0" };
-  const alexs = { ...none, hasWages: true, paidForCare: false, hasItemized: true, ...items, mortgageQualifies: "yes", mortgageSharedBorrower: "no", mortgageOverValue: "no" };
+  const alexs = { ...none, hasWages: true, paidForCare: false, hasItemized: true, ...items, mortgageQualifies: "yes", mortgageSharedBorrower: "no", mortgageOverValue: "no", itemizedNotTaken: "no" };
   year = await call<TaxYear>("PUT", `/api/years/${KEY}/answers`, { revision: year.revision, personId: alex.id, answers: alexs });
   year = await call<TaxYear>("PUT", `/api/years/${KEY}/answers`, { revision: year.revision, personId: sam.id, answers: { ...none, hasWages: false, hasItemized: false } });
   await call("POST", `/api/years/${KEY}/slips/confirm`, { revision: year.revision });

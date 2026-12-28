@@ -21,9 +21,10 @@ uploaded slips read by AI (or typed in), income, deductions, credits, the result
 
 - **Tax years.** Start a year: 2025 or 2026, for Canada or the United States. For 2026, the T1, TP-1 and provincial
   forms aren't out yet, nor are all of the IRS's, California's and New York's, and of the 2026 forms Taxi prints only
-  Virginia's, New Jersey's and Arizona's yet: a 2026 return is worked out with the 2026 rules, Finish names those forms,
-  and it downloads the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return
-  and Arizona's Form 140 (with Arizona Schedule A) for an Arizona return, until they are. California's 2026 AGI limitation
+  Virginia's, New Jersey's, New York's that are out (all but Form IT-201) and Arizona's yet: a 2026 return is worked out
+  with the 2026 rules, Finish names those forms, and it downloads the worksheet alone, with Virginia's forms for a
+  Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return and Arizona's
+  Form 140 (with Arizona Schedule A) for an Arizona return, until they are. California's 2026 AGI limitation
   amounts aren't published yet: a California return they could change is refused until they are, and their source says
   so. You
   and your spouse or partner each have a return; the app shows one person at a time, with a switcher to the other (on a
@@ -79,8 +80,9 @@ uploaded slips read by AI (or typed in), income, deductions, credits, the result
   uses. The IRS publishes fill-in PDFs, so nothing is measured from the drawing: `npm run form-layout` reads each
   field's box and the label the IRS gives it (`scripts/form-irs.ts`), and finds a row by the line number the label
   starts with (`rules/us/2025/form-layout.yaml`). A form's table of dependants (`dependants` in `forms.yaml`) fills
-  one column for each dependant, and a table of slips (`slips`) one for each slip (New York's Form IT-2 has a record for
-  each W-2). California's forms (ftb.ca.gov) are placed the same way, from each field's tooltip ("Line 13.", "Line 2b.
+  one column for each dependant (from the column `start` gives, after the return's own people, on New York's 2026 Form
+  IT-272), and a table of slips (`slips`) one for each slip (New York's Form IT-2 has a record for each W-2; its `which`
+  can be a list, any of which takes a slip, and a field can `write` the form's own words beside a slip's amount). California's forms (ftb.ca.gov) are placed the same way, from each field's tooltip ("Line 13.", "Line 2b.
   Column B."), and New York's (tax.ny.gov) from each field's name ("Line33"); both are in whole dollars with the cents
   printed (`wholeDollars`). Virginia's (tax.virginia.gov) are placed from their tooltips too ("1. Federal Adjusted
   Gross Income"). A field that isn't an amount (a box of one-character cells, a box for words) keeps its line
@@ -127,8 +129,9 @@ exemption credits, Schedule P, the renter's credit, FTB 3506 and FTB 3514 (the C
 tax credits), with its own refund or amount owed; for a New York resident it adds Form IT-201
 (`rules/us/2025/new-york.yaml`, and for 2026 `rules/us/2026/states/ny/`): New York's additions and subtractions, the standard deduction or Form IT-196, the Tax
 Table, rates and tax computation worksheets, the household credits, IT-213, IT-215, IT-216, IT-270 and IT-272, the
-New York City tax and credits, the Yonkers surcharge and the MCTMT, printed with Form IT-2 for 2025 (no 2026 form is
-printed yet). For 2026 it also prepares Virginia's Form 760 (`rules/us/2026/states/va/`, printed on Virginia's own
+New York City tax and credits, the Yonkers surcharge and the MCTMT, printed with Form IT-2 for 2025, and for 2026 on
+the nine 2026 forms New York has put out (Forms IT-196, IT-225, IT-213, IT-215, IT-216, IT-270, IT-272, IT-2 and
+IT-1099-R, `states/ny/forms.yaml`), with Form IT-201 named as not out yet until it is. For 2026 it also prepares Virginia's Form 760 (`rules/us/2026/states/va/`, printed on Virginia's own
 2026 Form 760, Schedule ADJ and Schedule A: whole dollars one digit to a box, a loss with its LOSS box filled, filled
 ovals), Ohio's Form IT 1040 (`states/oh/`), Pennsylvania's PA-40 (`states/pa/`), Georgia's Form 500 (`states/ga/`),
 Illinois's Form IL-1040 (`states/il/`), New Jersey's NJ-1040, printed on the Division of Taxation's own forms

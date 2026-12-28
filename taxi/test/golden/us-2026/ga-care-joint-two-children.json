@@ -55,6 +55,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":false,
 "hasStudentLoan":false,
@@ -110,7 +111,8 @@
 "inmateWages":false,
 "careStudentMonths":"0",
 "earlierMarriageInCommunityState":false,
-"publicBenefitEligibleJoint":"yes"
+"publicBenefitEligibleJoint":"yes",
+"livedAbroadPartYear":false
 },
 "p2":{
 "hasWages":true,
@@ -162,7 +164,8 @@
 "medicaidWaiverPayments":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"careStudentMonths":"0"
+"careStudentMonths":"0",
+"livedAbroadPartYear":false
 }
 },
 "slips":[

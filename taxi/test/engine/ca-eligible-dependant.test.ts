@@ -272,6 +272,7 @@ describe("the amount for an eligible dependant: what it refuses", () => {
     const mb = married("MB", "120000.00", "2015-04-22");
     expect(mb.value("p1", "MB428A.9")).toBe("0");
     expect(mb.value("p2", "MB428A.9")).toBe("2752");
+    expect(mb.value("p2", "MB479.16")).toBe("26");
     // Mika's $12,000 leaves Rowan's Manitoba line 58160 at $0 ($9,134 less it), though line 30400 is $4,452: no amount is
     // claimed for Mika on Rowan's MB428, so Mika counts on Jules's line 9.
     const income = married("MB", "120000.00", "2010-04-22", "12000");
@@ -290,15 +291,15 @@ describe("the amount for an eligible dependant: what it refuses", () => {
   });
 
   it("gives a married person who claims line 58160 in Manitoba the personal tax credit for a spouse, not also for an eligible dependant", () => {
-    // MB479 line 13 can't be claimed beside the basic credit for a spouse on line 9, so line 16 counts the child it would
-    // otherwise leave out (the CRA's information for Manitoba, MB479 lines 13 and 16).
+    // MB479 line 13 can't be claimed beside the basic credit for a spouse on line 9; line 16 still leaves out Mika, whom
+    // the family tax benefit doesn't count (the CRA's information for Manitoba, MB479 lines 13 to 16).
     const { value } = evaluate(couple, (input) => {
       for (const person of input.people) person.province = "MB";
     });
     expect(value("p1", "MB428.16")).not.toBe("0");
     expect(value("p1", "MB479.12")).toBe("195");
-    expect(value("p1", "MB479.16")).toBe("26");
-    expect(value("p1", "MB479.17")).toBe("416");
+    expect(value("p1", "MB479.16")).toBe("0");
+    expect(value("p1", "MB479.17")).toBe("390");
   });
 
   it("refuses a child the person is required to pay support for", () => {
@@ -440,9 +441,10 @@ describe("the printed rows (2025)", () => {
     const pe2 = structuredClone(ns);
     for (const person of pe2.people) person.province = "PE";
     expect(rows(pe2, "PE428", ["77", "79", "80"])).toEqual({ "77": "350", "79": null, "80": "300" });
-    // In Manitoba, Rowan claims the personal tax credit for both: line 9 for the spouse, not line 13 beside it.
+    // In Manitoba, Rowan claims the personal tax credit for both: line 9 for the spouse, not line 13 beside it, and no
+    // line 16 for Mika.
     const mb = structuredClone(ns);
     for (const person of mb.people) person.province = "MB";
-    expect(rows(mb, "MB479", ["9", "12", "13", "16", "17"])).toEqual({ "9": "195", "12": "195", "13": null, "16": "26", "17": "416" });
+    expect(rows(mb, "MB479", ["9", "12", "13", "16", "17"])).toEqual({ "9": "195", "12": "195", "13": null, "16": null, "17": "390" });
   });
 });

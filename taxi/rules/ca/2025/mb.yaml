@@ -466,12 +466,18 @@ lines:
     source: "MB428-A line 8 and MB479 line 15"
 
   # Schedule MB428-A – Manitoba family tax benefit
+  # MB428-A line 9 and MB479 line 16 count the same children: MB479's credits for dependants are claimed for those the
+  # family tax benefit is.
+  MB.children:
+    label: Children born in {year-18} or later for Manitoba's family tax benefit and personal tax credit
+    formula: >-
+      max(0, family.childrenUnder19 - if(line.MB428.16 > 0, line.ED.under19, 0)
+      - if(family.partnerInYear and spouse.person.province == "MB" and spouse.line.MB428.16 > 0, spouse.line.ED.under19, 0))
+    source: "MB428-A line 9: children born in {year-18} or later, other than one claimed as an eligible dependant on line 58160 of your or your spouse's MB428 (who is taken out only when they are one of them); MB479 lines 14 to 16: for a dependant you are entitled to claim the family tax benefit for"
   MB428A.9:
     label: Amount for dependent children
-    formula: >-
-      if(line.MB.higherIncome == 1, param.mbFamilyBenefitChild * max(0, family.childrenUnder19 - if(line.MB428.16 > 0, line.ED.under19, 0)
-      - if(family.partnerInYear and spouse.person.province == "MB" and spouse.line.MB428.16 > 0, spouse.line.ED.under19, 0)), 0)
-    source: "MB428-A line 9: children born in {year-18} or later, other than one claimed as an eligible dependant on line 58160 of your or your spouse's MB428 (who is taken out only when they are one of them)"
+    formula: "if(line.MB.higherIncome == 1, param.mbFamilyBenefitChild * line.MB.children, 0)"
+    source: "MB428-A line 9: ${param.mbFamilyBenefitChild} for each child counted, by the spouse with the higher net income"
   MB428A.6:
     label: Disability amount for spouse or common-law partner
     formula: >-
@@ -591,8 +597,8 @@ lines:
     source: "MB479 line 15: each dependant claimed on line 58200 of your or your spouse's MB428"
   MB479.16:
     label: Credit for dependent children
-    formula: "param.mbPersonalCreditChild * (family.childrenUnder19 - if(line.HH.partner == 0 and line.MB428.16 > 0, line.ED.under19, 0))"
-    source: "MB479 line 16: children born in {year-18} or later, other than the one claimed on line 13 for an eligible dependant (who is taken out only when they are one of them)"
+    formula: "param.mbPersonalCreditChild * line.MB.children"
+    source: "MB479 line 16: ${param.mbPersonalCreditChild} for each child the family tax benefit counts (MB428-A line 9)"
   MB479.17:
     label: Total personal credits
     formula: >-

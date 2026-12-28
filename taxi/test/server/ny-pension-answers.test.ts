@@ -86,6 +86,8 @@ describe("New York's line 29 answers", () => {
     // $55,000 of federal AGI less line 29's $5,988 (whole dollars).
     expect([line(now, "IT201.33")!.value, now.result.people[0]!.missing, now.result.people[0]!.unhandled]).toEqual(["49012", [], []]);
     expect(year.returns[0]!.steps).toMatchObject({ income: "done" });
+    // Before printing, which keeps the forms' PDFs, and the report counts their bytes.
+    expect(await usage()).toBe(counted);
     expect(await prints()).toBe(200);
     expect(logged.flatMap((spy) => spy.mock.calls).map((call) => JSON.stringify(call)).filter((text) => /5987\.65/.test(text))).toEqual([]);
     for (const spy of logged) spy.mockRestore();
@@ -96,7 +98,6 @@ describe("New York's line 29 answers", () => {
       for (const row of rows) if (/5987\.65/.test(JSON.stringify(row))) holding.push(`${table}.${String(row.question ?? row.id)}`);
     }
     expect(holding).toEqual(["answers.nyQualifyingAfter59"]);
-    expect(await usage()).toBe(counted);
     expect(counted.toLowerCase()).not.toMatch(/pension|qualifying|decedent|beneficiary|answer/);
 
     // A Form 1099-R with code 4: the beneficiary's questions are asked, and the server refuses a share over 100%.

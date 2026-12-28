@@ -152,10 +152,12 @@ export interface Question {
   /** The default is the app's choice, not a guess: the result is complete without an answer (a hint may change it). */
   decision?: boolean;
   /**
-   * For a decision: the app works the year out with each of its other options too, and keeps the one the year's
-   * returns come out best with together (`decide`, in decide.ts). It is never answered: it is the app's choice.
+   * For a decision: the app works the year out with each of its other options too, and keeps the one the year's returns
+   * come out best with together (`decide`, in decide.ts). It is never answered: it is the app's choice. `each`: a
+   * choice each person makes on their own return (Minnesota's 529 credit or subtraction), tried for each spouse filing
+   * separately apart; otherwise a couple's, the same on both returns (both itemize or neither).
    */
-  best?: boolean;
+  best?: boolean | "each";
   /** Asked about each dependant in the year (dependant.answer.<id>), not about an adult. */
   dependant?: boolean;
   /**
@@ -1031,7 +1033,7 @@ export const compiledRulesSchema = z.strictObject({
       suggest: z.string().optional(),
       default: z.union([z.string(), z.boolean()]).optional(),
       decision: z.boolean().optional(),
-      best: z.boolean().optional(),
+      best: z.union([z.boolean(), z.literal("each")]).optional(),
       dependant: z.boolean().optional(),
       identifier: z.boolean().optional(),
       required: z.boolean().optional(),

@@ -74,6 +74,7 @@
 "earlierMarriageInCommunityState":false,
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
+"livedAbroadPartYear":false,
 "itemizedNotTaken":"no"
 },
 "p2":{
@@ -123,7 +124,8 @@
 "hasOtherInterest":false,
 "medicaidWaiverPayments":false,
 "otherSchedule2Tax":false,
-"inmateWages":false
+"inmateWages":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

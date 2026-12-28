@@ -64,6 +64,19 @@ questions:
       worksheet near the end of Pub. 514), which this app doesn't work out. Dividends on a Form 1099-DIV from a
       corporation organized outside the United States are generally foreign income on Form 1116, even without foreign tax
       in its box 7: this app counts them as U.S. income, which can leave the credit smaller than it could be.
+  # Which 1099-B sales were made while living abroad (SUG-11452): a summary doesn't show when each sale was made, so it
+  # is asked of someone who lived both in the United States and abroad in the year and has 1099-B summaries
+  # (US.ownAbroadSales): in a state on December 31 and abroad for part of the year, or abroad on December 31 and in the
+  # United States for part of it. Stored only as this answer, never logged or counted.
+  brokerSalesWhileAbroad:
+    type: boolean
+    module: income
+    ask: Some of the sales on your Forms 1099-B were made while you lived outside the United States
+    help: >-
+      A sale made while your tax home (your main place of work) was outside the United States can be foreign income on
+      Form 1116, which this app doesn't work out yet. Answer No if you made every sale while you lived in the United
+      States.
+    default: false
   w2WagesWorkInCanada:
     type: money
     module: income
@@ -93,20 +106,21 @@ questions:
     default: false
 
 lines:
-  # Each person's Canadian income and tax, then the return's (both spouses' on a joint return).
+  # Each person's Canadian income and tax, then the return's (both spouses' on a joint return): of someone who lived
+  # outside the United States at some time in the year (foreign.yaml US.livedAbroad), the whole year's.
   US.ownGeneralForeign:
     label: This person's wages from work in Canada, in US dollars
     formula: >-
-      if(line.US.abroad == 1, if(answer.hasCanadianIncome, answer.canadianWages + if(W2.slips > 0, answer.w2WagesWorkInCanada, 0), 0), 0)
+      if(line.US.livedAbroad == 1, if(answer.hasCanadianIncome, answer.canadianWages + if(W2.slips > 0, answer.w2WagesWorkInCanada, 0), 0), 0)
   US.ownGeneralTax:
     label: This person's Canadian income tax on their wages, in US dollars
-    formula: "if(line.US.abroad == 1, if(answer.hasCanadianIncome, answer.canadianWagesTax, 0), 0)"
+    formula: "if(line.US.livedAbroad == 1, if(answer.hasCanadianIncome, answer.canadianWagesTax, 0), 0)"
   US.ownPassiveForeign:
     label: This person's interest and dividends paid in Canada, in US dollars
     formula: "line.US.ownCanadianInterest + line.US.ownCanadianDividends"
   US.ownPassiveTax:
     label: This person's Canadian income tax on their interest and dividends, in US dollars
-    formula: "if(line.US.abroad == 1, if(answer.hasCanadianIncome, answer.canadianInvestmentTax, 0), 0)"
+    formula: "if(line.US.livedAbroad == 1, if(answer.hasCanadianIncome, answer.canadianInvestmentTax, 0), 0)"
   US.generalForeign:
     label: Wages from work in Canada
     formula: "line.US.ownGeneralForeign + if(line.US.joint == 1, spouse.line.US.ownGeneralForeign, 0)"
@@ -356,10 +370,14 @@ lines:
   # too: each sale's source turns on the tax home when it was sold and on the foreign tax on its gain, which a 1099-B
   # summary doesn't show, and a gain's or a loss's source can change Form 1116, or a credit for Canada's tax on a gain,
   # even when the sales net to a loss (the second opinion's finding). Sales not on a 1099-B are refused anyway
-  # (US.salesScope, hasOtherSales), and a capital gain distribution (1099-DIV box 2a) isn't a sale.
+  # (US.salesScope, hasOtherSales), and a capital gain distribution (1099-DIV box 2a) isn't a sale. Someone who also
+  # lived in the United States in the year (SUG-11452: livedInUsPartYear abroad on December 31, livedAbroadPartYear in a
+  # state) is asked whether any sale was made while abroad (brokerSalesWhileAbroad): only those are refused.
   US.ownAbroadSales:
     label: This person's 1099-B sales while living outside the United States, which this app doesn't work out (1 for yes)
-    formula: "if(line.US.abroad == 0, 0, if(line.US.ownBrokerSummaries == 0, 0, 1))"
+    formula: >-
+      if(line.US.livedAbroad == 0, 0, if(line.US.ownBrokerSummaries == 0, 0,
+      if(if(line.US.abroad == 1, answer.livedInUsPartYear, true), if(answer.brokerSalesWhileAbroad, 1, 0), 1)))
     source: >-
       i1116, Income From Sources Outside the United States (a gain on personal property sold while keeping a tax home
       outside the United States); 1099-B summaries for Form 8949 boxes A and D (boxes B and E are refused by

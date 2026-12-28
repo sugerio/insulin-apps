@@ -68,6 +68,7 @@
 "foreignTrust":false,
 "otherSchedule2Tax":false,
 "canadianWagesWorkInUs":"no",
+"livedInUsPartYear":false,
 "itemizedNotTaken":"no"
 }
 },

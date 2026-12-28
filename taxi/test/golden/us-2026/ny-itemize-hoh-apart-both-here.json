@@ -90,6 +90,7 @@
 "mortgageQualifies":"yes",
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
+"livedAbroadPartYear":false,
 "itemizedNotTaken":"no"
 },
 "p2":{
@@ -147,6 +148,7 @@
 "itemMortgageOther":"0",
 "itemCashGifts":"0",
 "itemNoncashGifts":"0",
+"livedAbroadPartYear":false,
 "itemizedNotTaken":"no"
 }
 },

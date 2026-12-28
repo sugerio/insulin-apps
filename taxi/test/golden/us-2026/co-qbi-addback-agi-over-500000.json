@@ -79,6 +79,7 @@
 "cashGiftsNot12f":"no",
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
+"livedAbroadPartYear":false,
 "itemizedNotTaken":"no"
 }
 },

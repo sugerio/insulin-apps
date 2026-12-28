@@ -68,7 +68,8 @@
 "hasOtherInterest":false,
 "foreignTrust":false,
 "hasForeignAccounts":false,
-"otherSchedule2Tax":false
+"otherSchedule2Tax":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[{"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Agency","boxes":{"1":"110000"}}]

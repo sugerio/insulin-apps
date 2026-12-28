@@ -54,6 +54,7 @@
 "inmateWages":false,
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"yes",
+"livedAbroadPartYear":false,
 "itemizedNotTaken":"no"
 }
 },

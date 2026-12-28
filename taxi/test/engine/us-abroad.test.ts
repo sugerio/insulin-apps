@@ -49,7 +49,7 @@ const NO = {
   hasItemized: false,
   canBeClaimed: false,
   isBlind: false,
-  hasValidSSN: true,
+  hasValidSSN: true, livedAbroadPartYear: false,
   estimatedPayments: "0", extensionPayment: "0",
   qualifyingChildOfOther: "no",
   hasOtherForeignIncome: false,
@@ -125,9 +125,13 @@ describe("a U.S. citizen living in Canada", () => {
 
   it("gives the earned income credit only with a main home in the United States for more than half of 2025", () => {
     const low = { canadianWages: "12000", canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0" };
-    expect(value(abroad({ child: true, answers: low }), "F1040.27a")).toBe("0");
-    // A child counts for the credit only with more than half of 2025 with you in the United States (SUG-8925 §B7):
-    // asked only of someone living abroad on December 31 whose main home was in the United States.
+    // A child counts for the credit only with more than half of 2025 with you in the United States (SUG-8925 §B7): asked
+    // of someone living abroad at some time in the year, whatever their main home, as a child born, who died, or adopted
+    // or placed in the year counts by the time they were alive, or since (SUG-11452).
+    const noHome = abroad({ child: true, answers: low });
+    expect(new Evaluation(rules, noHome).result().dependants[0]!.missing.map((item) => item.question)).toEqual(["monthsWithYouInUS"]);
+    noHome.family.dependants[0]!.answers!.monthsWithYouInUS = "0";
+    expect(value(noHome, "F1040.27a")).toBe("0");
     const inUS = (months: string) => {
       const input = abroad({ child: true, answers: { ...low, usHomeHalfYear: true } });
       input.family.dependants[0]!.answers!.monthsWithYouInUS = months;
@@ -153,6 +157,18 @@ describe("a U.S. citizen living in Canada", () => {
     expect(value(noSSN, "F1040.27a")).toBe("0");
     // Under every limit, so line 27c is checked at Step 1, question 2 without the months.
     expect(value(noSSN, "US.eic27c")).toBe("1");
+  });
+
+  it("asks a child's months in the United States as Schedule EIC line 6 counts them: full months, at least 7 for more than half the year", () => {
+    // The credit needs 7 (DEP.eicInUS), so a child who came on July 1 (184 days) counted as 6 whole months would lose it,
+    // and a partial month counted could give it to one in the United States half the year or less (tax check SUG-11663).
+    for (const year of [2025, 2026]) {
+      const help = rulesFor("us", year)!.questions.get("monthsWithYouInUS")!.help!;
+      expect(help, `${year}`).toContain(`Count full months only, and if they lived with you in the United States for more than half of ${year} (183 days or more), enter at least 7.`);
+      expect(help, `${year}`).toContain(`A child born or who died in ${year} also counts when they lived with you in the United States for more than half of the time they were alive in ${year}: enter 12.`);
+      // A child adopted or placed in the year keeps the months they already count, as a stepchild with you all year does.
+      expect(help, `${year}`).toContain(`A child you adopted, or who was placed with you for adoption or as a foster child, in ${year} also counts when they lived with you in the United States for more than half of the time since: enter at least 7.`);
+    }
   });
 
   it("works out the earned income credit of a joint return with a spouse abroad the same whichever spouse prepares it", () => {
@@ -234,6 +250,25 @@ describe("Form 1116 for Canadian tax", () => {
     expect(value(taxed({ canadianWagesTax: "2000" }), "S3.1")).toBe("2000");
     // No Canadian tax: no Form 1116, and no credit.
     expect(["US.form1116", "S3.1"].map((id) => value(taxed({ canadianWagesTax: "0" }), id))).toEqual(["0", "0"]);
+  });
+
+  it("takes the income from Canada of someone in a state who lived abroad for part of the year, and none without it", () => {
+    // Someone in Florida on December 31 who lived in Canada until the move (SUG-11452): the year's Canadian wages, interest
+    // and dividends, Canada's tax on each, and the part of a W-2's wages for work done in Canada.
+    const w2 = { id: "w", person: "p1", type: "W2", issuer: "Example Tools Inc.", boxes: { 1: "40000", 2: "4000", 15: "FL", 16: "40000" } };
+    const moved = (livedAbroadPartYear: boolean) =>
+      abroad({
+        state: "FL",
+        slips: [w2],
+        answers: {
+          livedAbroadPartYear, hasWages: true, usHomeHalfYear: true, canadianWages: "30000", canadianWagesTax: "3000",
+          canadianInterest: "2000", canadianDividends: "500", canadianQualifiedDividends: "400", canadianInvestmentTax: "300",
+          w2WagesWorkInCanada: "10000", canadianWagesWorkInUs: "no",
+        },
+      });
+    const lines = ["F1040.1a", "F1040.2b", "F1040.3a", "F1040.3b", "US.generalForeign", "US.generalTax", "US.passiveForeign", "US.passiveTax"];
+    expect(lines.map((id) => value(moved(true), id))).toEqual(["70000", "2000", "400", "500", "40000", "3000", "2500", "300"]);
+    expect(lines.map((id) => value(moved(false), id))).toEqual(["40000", "0", "0", "0", "0", "0", "0", "0"]);
   });
 
   it("keeps passive income in its category when it isn't high-taxed, and moves it to general when it is", () => {

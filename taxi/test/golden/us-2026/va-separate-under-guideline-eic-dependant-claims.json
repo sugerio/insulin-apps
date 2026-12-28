@@ -100,7 +100,8 @@
 "hasOtherInterest":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"vaDependantIncome":"0"
+"vaDependantIncome":"0",
+"livedAbroadPartYear":false
 },
 "p2":{
 "hasWages":true,
@@ -152,7 +153,8 @@
 "foreignTrust":false,
 "hasOtherInterest":false,
 "otherSchedule2Tax":false,
-"inmateWages":false
+"inmateWages":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

@@ -58,6 +58,7 @@
 "foreignTrust":false,
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
+"livedAbroadPartYear":false,
 "itemizedNotTaken":"no"
 }
 },

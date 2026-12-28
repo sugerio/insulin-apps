@@ -62,7 +62,8 @@
 "canadianWagesWorkInUs":"no",
 "brokerBasisCorrection":false,
 "foreignLossAccount":false,
-"exclusionEarlierYear":false
+"exclusionEarlierYear":false,
+"livedInUsPartYear":false
 }
 },
 "slips":[

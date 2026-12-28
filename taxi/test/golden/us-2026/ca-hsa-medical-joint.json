@@ -71,6 +71,7 @@
 "caWageDifferences":false,
 "caPriorYearAmt":false,
 "caBasisDifferences":false,
+"livedAbroadPartYear":false,
 "itemizedNotTaken":"no"
 },
 "p2":{
@@ -117,7 +118,8 @@
 "hasOtherInterest":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

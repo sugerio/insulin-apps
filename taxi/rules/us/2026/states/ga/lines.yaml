@@ -31,9 +31,11 @@ lines:
     source: "O.C.G.A. 48-7-50(a)(1), (5); IT-511 (2025), p. 13, Full-year Residents: a federal return required, income Georgia taxes that the federal return doesn't, or income over the standard deduction"
 
   # This person's own amounts, which the worksheets and the joint return add.
+  # A Canadian employer's wages, entered under Income from Canada by someone who lived outside the United States for
+  # part of the year (SUG-11452), are in Georgia taxable income as a W-2's are (US.ownWages).
   GA.ownWages:
-    label: This person's wages (Forms W-2, box 1, less a pension from a nonqualified plan), with their taxable dependent care benefits
-    formula: "round(sum(W2.box1) - line.US.ownNqdcPension, 0) + line.GA.ownCareBenefits"
+    label: This person's wages (Forms W-2, box 1, less a pension from a nonqualified plan, and a Canadian employer's), with their taxable dependent care benefits
+    formula: "round(line.US.ownWages, 0) + line.GA.ownCareBenefits"
   # Taxable dependent care benefits (Form 1040, line 1e) are wages, and "other employer compensation" in the exclusions'
   # earned income: the employee's whose plan paid them. A joint return's Form 2441 is the couple's (the person
   # preparing's), so they are a spouse's only when that spouse alone has box 10 and none came from last year's grace

@@ -36,6 +36,7 @@
 "died":"no",
 "hasMarketplace":false,
 "hasValidSSN":true,
+"livedAbroadPartYear":false,
 "hasSelfEmployment":false,
 "paidForCare":false,
 "registeredPartnerInCommunityState":false,

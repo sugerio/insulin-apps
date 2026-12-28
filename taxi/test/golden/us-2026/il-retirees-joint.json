@@ -57,7 +57,8 @@
 "foreignTrust":false,
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
-"livedInStateAllYear":true
+"livedInStateAllYear":true,
+"livedAbroadPartYear":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -102,7 +103,8 @@
 "foreignTrust":false,
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
-"livedInStateAllYear":true
+"livedInStateAllYear":true,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

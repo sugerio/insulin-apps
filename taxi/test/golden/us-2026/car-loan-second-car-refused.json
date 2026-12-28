@@ -45,7 +45,8 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"carLoanSecondCar":"yes"
+"carLoanSecondCar":"yes",
+"livedAbroadPartYear":false
 }
 },
 "slips":[

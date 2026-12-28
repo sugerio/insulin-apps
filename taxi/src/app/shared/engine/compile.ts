@@ -108,9 +108,18 @@ const sourceSlip = z.strictObject({
   aliases: z.record(z.string(), z.record(z.string(), z.array(z.string().min(1)).min(1))).optional(),
   /** Amount boxes a question's help tells the person to lower from what is printed: rules.ts SlipType.lowered. */
   lowered: z.array(sourceNumber).optional(),
-  /** Boxes the person enters that aren't printed on the slip (a W-2's box NQ): rules.ts SlipType.asked. */
+  /** Boxes the person enters or picks that aren't printed on the slip (a W-2's box NQ, a 1099-R's CA5B): rules.ts SlipType.asked. */
   asked: z
-    .record(z.string(), z.strictObject({ help: z.string().min(1), neededWith: sourceNumber.optional(), atMost: sourceNumber.optional() }))
+    .record(
+      z.string(),
+      z.strictObject({
+        help: z.string().min(1),
+        neededWith: sourceNumber.optional(),
+        atMost: sourceNumber.optional(),
+        choices: z.record(z.string(), z.string().min(1)).optional(),
+        shownWith: sourceNumber.optional(),
+      }),
+    )
     .optional(),
   receipt: z.boolean().optional(),
   printedYears: z.array(z.number().int()).optional(),
@@ -693,9 +702,15 @@ function compileYear(chain: SourceYear[], hash: (text: string) => string): { bas
       ? {}
       : {
           asked: Object.fromEntries(
-            Object.entries(asked).map(([box, { help, neededWith, atMost }]) => [
+            Object.entries(asked).map(([box, { help, neededWith, atMost, choices, shownWith }]) => [
               box,
-              { help, ...(neededWith === undefined ? {} : { neededWith: String(neededWith) }), ...(atMost === undefined ? {} : { atMost: String(atMost) }) },
+              {
+                help,
+                ...(neededWith === undefined ? {} : { neededWith: String(neededWith) }),
+                ...(atMost === undefined ? {} : { atMost: String(atMost) }),
+                ...(choices === undefined ? {} : { choices }),
+                ...(shownWith === undefined ? {} : { shownWith: String(shownWith) }),
+              },
             ]),
           ),
         }),

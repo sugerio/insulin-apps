@@ -11,6 +11,7 @@ import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { APP_ROOT } from "../../scripts/rules-source.ts";
 import { textsOf, type PageText } from "../support/pdf.ts";
+import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 
 // New Jersey's 2026 NJ-1040 through the API (SUG-9752): a couple filing jointly in New Jersey with three children, from
@@ -32,6 +33,7 @@ const noForms: FormSource = {
 
 beforeEach(async () => {
   server = await startServer({ now: () => 1_798_761_600_000, forms: noForms });
+  await keepIrsForms2026(server.db);
 });
 
 async function json<T>(response: Response | Promise<Response>, status = 200): Promise<T> {

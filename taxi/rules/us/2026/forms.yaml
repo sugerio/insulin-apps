@@ -1,0 +1,951 @@
+# The IRS forms a return is printed on, and what goes in each row. A row is the line number printed beside its box
+# (form-layout.yaml finds it in the label the IRS gives each box of its fill-in PDF); a named place (a name, a filing
+# status box, a column of a table) is named in scripts/form-layout.ts by its field. Each amount is a formula from the
+# return's side, like a line's. A zero or a missing amount is left blank, unless the field says `zero: true`. Rows the
+# app has nothing for (IRA distributions, Schedule 1) are left out. A field is an amount unless it says otherwise:
+#   { count: <formula> }   a whole number (a number of children or months), with no cents; with `digits: <n>`, written
+#                          with n digits, zeros included, even when it is zero (the decimals of Form 8863, line 6)
+#   { value: <formula>, decimals: <n> }
+#                          a ratio in a box with no cents line, rounded to n decimals and written as worked out (Form
+#                          1116's 0.0323, or 1); with `fixed: true`, written with all n decimals, zeros included, as a
+#                          form asks "rounded to the fourth decimal place" (IT-270's line 5: 0.6686, 1.0000)
+#   { tick: <formula> }    a tick in a box, when the formula is yes from the person's answers (not from a usual answer)
+#   { text: <fact> }       the person's firstName or lastName, their spouse's spouseFirstName, spouseLastName or whole
+#                          spouseName, or the returnNames a schedule is headed with (both spouses' on a joint return)
+# A form's table of dependants (`dependants`) is filled for each dependant of the return that `which` takes, one per
+# column; its fields are worked out from the dependant's side (`dependant.`), and its `when`s are about the return.
+#
+# A form applies to the returns whose `applies` is yes; the forms print in the order of the attachment sequence number
+# printed at the top right of each, as the IRS asks them attached: Form 1040, then Schedules 1, 1-A, 2, 3, A, C, D and
+# SE (on a joint return, the spouse's copy after the preparer's), Form 1116 (passive, then general), Forms 2441, 6251 and 2555, Schedule EIC, Schedule 8812, and
+# Forms 8863, 8889, 8995, 8959 and 8960. A form with `side: spouse` is the spouse's copy, worked out from their side; `layout` reuses another
+# form's places on the same PDF.
+#
+# The PDFs come from irs.gov on first use and must match the layout's SHA-256: a form the IRS changes is placed again
+# with npm run form-layout before it is filled. A 2026 form's url is its current address (irs-pdf/), as the IRS gives a
+# form its own year's address (irs-prior/<form>--2026.pdf) only once the next year's is out; the server keeps each PDF
+# once fetched (form_files), and the address moves to irs-prior/ when the 2027 forms are published.
+#
+# These are the IRS's 2026 forms that were final on 2026-12-28 (SUG-8864), each placed on its own 2026 PDF. Schedule A
+# and Form 8995 were still the 2025 forms, and Schedule 3-A wasn't posted: until a year lists them here, Finish and the
+# worksheet name the first two as not out yet (formsNotOut, from 2025's entries) and Schedule 3-A from its own entry
+# (schedule3a.yaml).
+
+forms:
+  F1040:
+    title: Form 1040, U.S. Individual Income Tax Return
+    url: https://www.irs.gov/pub/irs-pdf/f1040.pdf
+    applies: "true"
+    fields:
+      # Page 1: the names, the filing status and the digital-asset question (screening.yaml digitalAssets: Yes on a joint
+      # return when either spouse answered Yes). The social security numbers, the address, the presidential campaign
+      # fund and the home in the U.S. stay for the person to fill in.
+      firstName: { text: firstName }
+      lastName: { text: lastName }
+      spouseFirstName: { text: spouseFirstName, when: "line.US.joint == 1" }
+      spouseLastName: { text: spouseLastName, when: "line.US.joint == 1" }
+      single: { tick: "line.US.single == 1" }
+      joint: { tick: "line.US.joint == 1" }
+      separate: { tick: "line.US.separate == 1" }
+      separateSpouseName: { text: spouseName, when: "line.US.separate == 1" }
+      hoh: { tick: "line.US.hoh == 1" }
+      qss: { tick: "line.US.qss == 1" }
+      # "If you checked the HOH or QSS box, enter the child's name if the qualifying person is a child but not your
+      # dependent": for head of household, a qualifying child who isn't listed as your dependent (DEP.hohNotDependent:
+      # released to their other parent, failing the citizen test, with no number, or when someone can claim you), when
+      # no one listed who lived with you makes you head of household, and your home's cost does (Test 2; not only a
+      # parent elsewhere, Test 1); for a qualifying surviving spouse, their child when no such child is listed
+      # (DEP.qssNotListed). Once the status is known, each part reads only what it has already read (US.hoh reads
+      # paidHalfOfHome when someone lived with you, DEP.listed what Schedule 8812 and the Dependents read).
+      qualifyingChildName:
+        names: "if(return.line.US.qss == 1, line.DEP.qssNotListed == 1, line.DEP.hohNotDependent == 1)"
+        when: >-
+          if(line.US.qss == 1, if(sum(dependants.DEP.qssNotListed) > 0, sum(dependants.DEP.qssChild) == sum(dependants.DEP.qssNotListed), false),
+          if(line.US.hoh == 1, if(sum(dependants.DEP.hohNotDependent) > 0,
+          sum(dependants.DEP.hohQualifying) == sum(dependants.DEP.hohNotDependent) and answer.paidHalfOfHome, false), false))
+      # The box below Dependents, for the earned income credit's separated spouses (Instructions, line 27a, Special rule
+      # for separated spouses): married filing separately, or married as head of household, and lived apart all of the
+      # last 6 months, or legally separated under a written separation agreement and not in the same household at the
+      # end of the year (figures, SUG-8917 §2.6, O6; SUG-8925 §B3.3). Each answer is read only where it was asked.
+      livedApart: { tick: "if(line.US.separate == 1 or line.US.marriedHoh == 1, answer.livedApartLastSixMonths or answer.legalSeparationApart, false)" }
+      digitalAssetsYes: { tick: "answer.digitalAssets or (line.US.joint == 1 and spouse.answer.digitalAssets)" }
+      digitalAssetsNo: { tick: "not answer.digitalAssets and (line.US.joint == 0 or not spouse.answer.digitalAssets)" }
+      # Work authorization (new in 2026: "At the time you file your return, are you, and your spouse if filing jointly, a
+      # U.S. citizen, U.S. national, or an alien lawfully authorized to work in the U.S.?"). Yes is ticked for someone
+      # with a social security number valid for employment, as the instructions define the last of the three ("has or is
+      # eligible to receive an SSN that is valid for employment"); otherwise both of their boxes stay blank, and nothing
+      # is asked (Chengjun Yuan, SUG-4246 Q1b; Figures: US federal 2026, SUG-4230 §2 item 12). Finish says which way
+      # each went (notes WORKAUTH*).
+      workAuthorized: { tick: "answer.hasValidSSN" }
+      spouseWorkAuthorized: { tick: "line.US.joint == 1 and spouse.answer.hasValidSSN" }
+      # Income
+      1a: line.F1040.1a
+      1e: line.F1040.1e
+      1z: line.F1040.1z
+      2a: line.F1040.2a
+      2b: line.F1040.2b
+      3a: line.F1040.3a
+      3b: line.F1040.3b
+      # Lines 4a and 5a only when part isn't taxable (a rollover); fully taxable, the total goes on 4b or 5b alone.
+      4a: { value: line.F1040.4a, when: "line.F1040.4a > line.F1040.4b" }
+      4b: line.F1040.4b
+      iraRollover: { tick: "line.US.iraRollover == 1" }
+      5a: { value: line.F1040.5a, when: "line.F1040.5a > line.F1040.5b" }
+      5b: line.F1040.5b
+      pensionRollover: { tick: "line.US.pensionRollover == 1" }
+      6a: line.F1040.6a
+      6b: { value: line.F1040.6b, when: "line.F1040.6a > 0", zero: true }
+      benefitsLivedApart: { tick: "line.US.separate == 1 and line.F1040.6a > 0 and answer.livedApartAllYear" }
+      7a: line.F1040.7a
+      noScheduleD: { tick: "line.US.scheduleD == 0 and line.F1040.7a > 0" }
+      "8": line.F1040.8
+      "9": line.F1040.9
+      "10": line.F1040.10
+      11a: line.F1040.11a
+      # Page 2: tax and credits
+      11b: line.F1040.11a
+      claimYou: { tick: answer.canBeClaimed }
+      claimSpouse: { tick: "line.US.joint == 1 and spouse.answer.canBeClaimed" }
+      youSenior: { tick: "person.ageDayBefore >= 65" }
+      youBlind: { tick: answer.isBlind }
+      spouseSenior: { tick: "line.US.joint == 1 and spouse.person.ageDayBefore >= 65" }
+      spouseBlind: { tick: "line.US.joint == 1 and spouse.answer.isBlind" }
+      spouseItemizes: { tick: "line.US.separate == 1 and if(family.partnerInYear, line.US.itemizes == 1, line.US.considerUnmarried == 0 and answer.spouseItemizes)" }
+      12e: line.F1040.12e
+      12f: line.F1040.12f
+      # The 2026 form swaps 2025's lines 13a and 13b: Schedule 1-A's deductions are line 13a and the qualified business
+      # income deduction line 13b (Taxi's lines keep their 2025 ids, SUG-4230 §2, the renumbering).
+      13a: line.F1040.13b
+      13b: line.F1040.13a
+      "14": line.F1040.14
+      # "If zero or less, enter -0-" (lines 15 and 22), and the total tax.
+      "15": { value: line.F1040.15, zero: true }
+      "16": line.F1040.16
+      "17": line.F1040.17
+      "18": line.F1040.18
+      "19": line.F1040.19
+      "20": line.F1040.20
+      "21": line.F1040.21
+      "22": { value: line.F1040.22, zero: true }
+      "23": line.F1040.23
+      # Line 24a is the total tax; 24b (Form 1062's installment) stays blank, so 24c is 24a.
+      24a: { value: line.F1040.24, zero: true }
+      24c: { value: line.F1040.24, zero: true }
+      # Payments
+      25a: line.F1040.25a
+      25b: line.F1040.25b
+      25c: line.F1040.25c
+      25d: line.F1040.25d
+      "26": line.F1040.26
+      27a: line.F1040.27a
+      # Line 27c, where the line 27a instructions say to check it (eic.yaml US.eic27c).
+      noEic: { tick: "line.US.eic27c == 1" }
+      "28": line.F1040.28
+      "29": line.F1040.29
+      "31": line.F1040.31
+      32a: line.F1040.32
+      # Line 32b, Schedule 3-A's amount, whenever Schedule 3-A is attached (an amount on line 27a, 28, 29 or 30), with its
+      # 0 where the schedule says "Enter -0-" (Figures: US federal 2026, SUG-4230 §2 item 11).
+      32b: { value: line.F1040.32b, when: "line.S3A.2 > 0", zero: true }
+      32c: line.F1040.32c
+      "33": line.F1040.33
+      # The refund, all of it refunded (line 35a); the routing and account numbers stay for the person to fill in.
+      "34": line.F1040.34
+      35a: line.F1040.34
+      "37": line.F1040.37
+    # The dependents this return claims, four on the form; with more, the "more than four" box is ticked and the
+    # worksheet lists the others, for the statement the instructions ask for. The child tax credit's box is for a
+    # child counted on Schedule 8812 line 4, which needs your social security number (without one, the child counts
+    # on line 6); any other dependent's is the credit for other dependents'. "And in the U.S." stays for the person
+    # to tick. A child released to you by their other parent is listed, with (5)(a), lived with you more than half of
+    # the year, left blank; one you released to their other parent isn't (DEP.dependent), nor one with no number and
+    # none applied for (DEP.listed: named in the entry space instead when they make you head of household).
+    dependants:
+      when: "line.US.claimsDependants == 1"
+      which: "line.DEP.listed == 1"
+      columns: 4
+      more: moreDependants
+      fields:
+        firstName: { text: firstName }
+        lastName: { text: lastName }
+        relationship: { choice: relationship, labels: { child: Child, foster: Foster child } }
+        # Row (5)(a), lived with you more than half of the year, the exception for a child adopted or placed in the year
+        # included (DEP.livedHalfYear).
+        livedWithYou: { tick: "line.DEP.livedHalfYear == 1" }
+        student: { tick: dependant.answer.fullTimeStudent }
+        disabled: { tick: dependant.answer.disabled }
+        childTaxCredit: { tick: "line.DEP.ctcChild == 1", when: "line.US.filerSSN == 1" }
+        # The credit for other dependents needs the dependant's SSN, ITIN or ATIN, and yours (and your spouse's filing
+        # jointly), and a dependant who meets its citizen test: not one resident in Canada or Mexico, whom the return
+        # lists but gives no credit (Schedule 8812, line 6; dependants.yaml DEP.odcDependent and S8812.6).
+        otherDependents: { tick: "line.DEP.ctcChild == 0 and line.DEP.odcDependent == 1", when: "line.US.filersTin == 1" }
+        childWithoutYourSSN: { tick: "line.DEP.ctcChild == 1", when: "line.US.filerSSN == 0 and line.US.filersTin == 1", place: otherDependents }
+
+  S1:
+    title: Schedule 1 (Form 1040), Additional Income and Adjustments to Income
+    url: https://www.irs.gov/pub/irs-pdf/f1040s1.pdf
+    applies: "line.S1.10 != 0 or line.S1.26 > 0"
+    fields:
+      names: { text: returnNames }
+      # Part I: business income, the foreign earned income exclusion (line 8d, in the form's own brackets) and a W-2
+      # pension from a nonqualified plan (line 8t); Part II:
+      # the HSA deduction, the deductible part of self-employment tax, the IRA deduction and the student loan interest
+      # deduction.
+      "3": line.S1.3
+      8d: "0 - line.S1.8d"
+      8t: line.S1.8t
+      "9": line.S1.9
+      "10": line.S1.10
+      "13": line.S1.13
+      "15": line.S1.15
+      "20": line.S1.20
+      "21": line.S1.21
+      "26": line.S1.26
+
+  S1A:
+    title: Schedule 1-A (Form 1040), Additional Deductions
+    url: https://www.irs.gov/pub/irs-pdf/f1040s1a.pdf
+    applies: "line.S1A.38 > 0"
+    # The 2026 schedule numbers its lines differently from 2025's, and Taxi's lines keep 2025's ids (SUG-4230 §2, the
+    # renumbering): each row below is the 2026 line, from the line of 2025's schedule that has the same amount.
+    fields:
+      names: { text: returnNames }
+      # Part I: modified AGI (no income from Puerto Rico or abroad)
+      "1": line.F1040.11a
+      "3": line.S1A.3
+      # Part II: qualified tips. Line 4 lists each employer and line 6 each business, and Taxi asks only their totals,
+      # so their rows stay for the person (note S1ATABLES) and the totals go on lines 5 and 7. Each part's rows are
+      # written only when it has something.
+      "5": line.S1A.4c
+      "7": line.S1A.5
+      "8": line.S1A.6
+      "9": line.S1A.7
+      "10": { value: line.S1A.3, when: &tips "line.S1A.6 > 0" }
+      "11": { value: line.S1A.9, when: *tips }
+      "12": { value: line.S1A.10, when: *tips }
+      "13": { count: "floor(line.S1A.10, 1000) / 1000", when: *tips }
+      "14": { value: line.S1A.12, when: *tips }
+      "15": line.S1A.13
+      # Part III: qualified overtime compensation on Forms W-2 (line 16's employers, for the person: S1ATABLES; none on
+      # a Form 1099, line 18)
+      "17": line.S1A.14c
+      "20": line.S1A.14c
+      "21": line.S1A.15
+      "22": { value: line.S1A.3, when: &overtime "line.S1A.14c > 0" }
+      "23": { value: line.S1A.9, when: *overtime }
+      "24": { value: line.S1A.10, when: *overtime }
+      "25": { count: "floor(line.S1A.10, 1000) / 1000", when: *overtime }
+      "26": { value: line.S1A.12, when: *overtime }
+      "27": line.S1A.21
+      # Part IV: car loan interest, one row of line 28 for each spouse's car, with its Yes to (1), its original use started
+      # with you, and (2), its final assembly was in the United States, as the car's conditions asked on Deductions
+      # (carLoanQualifies) say; the VIN is for the person to write (note CARLOANVIN).
+      28a: line.US.ownCarLoan
+      originalUse28a: { tick: "line.US.ownCarLoan > 0" }
+      assembly28a: { tick: "line.US.ownCarLoan > 0" }
+      28b: "if(line.US.joint == 1, spouse.line.US.ownCarLoan, 0)"
+      originalUse28b: { tick: "line.US.joint == 1 and spouse.line.US.ownCarLoan > 0" }
+      assembly28b: { tick: "line.US.joint == 1 and spouse.line.US.ownCarLoan > 0" }
+      "29": line.S1A.23
+      "30": line.S1A.24
+      "31": { value: line.S1A.3, when: &car "line.S1A.23 > 0" }
+      "32": { value: line.S1A.26, when: *car }
+      "33": { value: line.S1A.27, when: *car }
+      "34": { count: "(0 - floor(0 - line.S1A.27, 1000)) / 1000", when: *car }
+      "35": { value: line.S1A.29, when: *car }
+      "36": line.S1A.30
+      # Part V: the enhanced deduction for seniors
+      "37": { value: line.S1A.3, when: &senior "line.S1A.37 > 0" }
+      "38": { value: line.S1A.32, when: *senior }
+      "39": { value: "max(0, line.S1A.3 - line.S1A.32)", when: *senior }
+      "40": { value: "round(max(0, line.S1A.3 - line.S1A.32) * param.seniorPhaseOutRate, 2)", when: *senior }
+      "41": { value: line.S1A.35, when: *senior }
+      42a: line.S1A.36a
+      42b: line.S1A.36b
+      "43": line.S1A.37
+      # Part VI: the total, Form 1040 line 13a
+      "44": line.S1A.38
+
+  S2:
+    title: Schedule 2 (Form 1040), Additional Taxes
+    url: https://www.irs.gov/pub/irs-pdf/f1040s2.pdf
+    applies: "line.S2.21 > 0 or line.F1040.17 > 0"
+    # The 2026 schedule groups Part II's taxes in Section A (additional income taxes, totalled on line 15) and Section B
+    # (employment and other taxes, line 20): the 10% additional tax is line 5 (2025's 8), the net investment income tax
+    # line 6 (2025's 12), and Form 8959's tax is split, its self-employment part on line 11 and its wages' part on line
+    # 17b (SUG-4230 §2, the renumbering).
+    fields:
+      names: { text: returnNames }
+      "2": line.F1040.17
+      "3": line.F1040.17
+      "4": line.S2.4
+      "5": line.S2.8
+      line5NoForm: { tick: "line.S2.8 > 0" }
+      "6": line.F8960.17
+      "11": line.F8959.13
+      "15": "line.S2.4 + line.S2.8 + line.F8960.17 + line.F8959.13"
+      17b: line.F8959.7
+      17d: line.F8959.7
+      "20": line.F8959.7
+      "21": line.S2.21
+
+  S3:
+    title: Schedule 3 (Form 1040), Additional Credits and Payments
+    url: https://www.irs.gov/pub/irs-pdf/f1040s3.pdf
+    applies: "line.S3.8 > 0 or line.S3.10 > 0 or line.S3.11 > 0"
+    fields:
+      names: { text: returnNames }
+      "1": line.S3.1
+      "2": line.S3.2
+      "3": line.S3.3
+      "8": line.S3.8
+      "10": line.S3.10
+      "11": line.S3.11
+      "15": line.S3.15
+
+  SC:
+    title: Schedule C (Form 1040), Profit or Loss From Business
+    url: https://www.irs.gov/pub/irs-pdf/f1040sc.pdf
+    applies: "line.SC.31 > 0"
+    fields: &scheduleC
+      name: { text: name }
+      "1": line.SC.1
+      "3": line.SC.1
+      "5": line.SC.1
+      "7": line.SC.7
+      "8": line.SC.8
+      "9": line.SC.9
+      "11": line.SC.11
+      "15": line.SC.15
+      "17": line.SC.17
+      "18": line.SC.18
+      20b: line.SC.20b
+      "22": line.SC.22
+      24a: line.SC.24a
+      24b: line.SC.24b
+      "25": line.SC.25
+      27b: line.SC.27b
+      "28": line.SC.28
+      "29": line.SC.31
+      "31": line.SC.31
+      otherAmount: line.SC.27b
+      "48": line.SC.27b
+  SCS:
+    title: Schedule C (Form 1040), Profit or Loss From Business (spouse)
+    url: https://www.irs.gov/pub/irs-pdf/f1040sc.pdf
+    applies: "line.US.joint == 1 and spouse.line.SC.31 > 0"
+    side: spouse
+    layout: SC
+    fields: *scheduleC
+
+  # Schedule D: sales on 1099-B summaries for box A and D (lines 1a and 8a), a carryover, and capital gain
+  # distributions with them. Lines 6, 14 and 21 are printed in brackets on the form, so their amounts are written as
+  # they are; lines 7, 15 and 16 can be losses, written in brackets.
+  SD:
+    title: Schedule D (Form 1040), Capital Gains and Losses
+    url: https://www.irs.gov/pub/irs-pdf/f1040sd.pdf
+    applies: "line.US.scheduleD == 1"
+    fields:
+      names: { text: returnNames }
+      qofNo: { tick: "line.US.scheduleD == 1" }
+      1aD: line.SD.1ad
+      1aE: line.SD.1ae
+      1aH: { value: line.SD.1ah, when: "line.SD.1ad > 0" }
+      "6": line.SD.6
+      "7": line.SD.7
+      8aD: line.SD.8ad
+      8aE: line.SD.8ae
+      8aH: { value: line.SD.8ah, when: "line.SD.8ad > 0" }
+      "13": line.SD.13
+      "14": line.SD.14
+      "15": line.SD.15
+      "16": { value: line.SD.16, zero: true }
+      line17Yes: { tick: "line.SD.15 > 0 and line.SD.16 > 0" }
+      line17No: { tick: "line.SD.15 <= 0 or line.SD.16 <= 0" }
+      line20Yes: { tick: "line.SD.15 > 0 and line.SD.16 > 0" }
+      "21": "0 - line.SD.21"
+      line22Yes: { tick: "line.SD.16 <= 0 and line.F1040.3a > 0" }
+      line22No: { tick: "line.SD.16 <= 0 and line.F1040.3a == 0" }
+
+  # Schedule SE: each person with $400 or more of net earnings from self-employment.
+  SE:
+    title: Schedule SE (Form 1040), Self-Employment Tax
+    url: https://www.irs.gov/pub/irs-pdf/f1040sse.pdf
+    applies: "line.SE.6 > 0"
+    fields: &scheduleSE
+      name: { text: name }
+      "2": line.SC.31
+      "3": line.SC.31
+      4a: line.SE.4a
+      4c: line.SE.4a
+      "6": line.SE.6
+      # Line 7, $176,100, is printed on the form.
+      8a: line.SE.8a
+      8d: line.SE.8a
+      "9": line.SE.9
+      "10": line.SE.10
+      "11": line.SE.11
+      "12": line.SE.12
+      "13": line.SE.13
+  SES:
+    title: Schedule SE (Form 1040), Self-Employment Tax (spouse)
+    url: https://www.irs.gov/pub/irs-pdf/f1040sse.pdf
+    applies: "line.US.joint == 1 and spouse.line.SE.6 > 0"
+    side: spouse
+    layout: SE
+    fields: *scheduleSE
+
+  # Form 1116, one for each category with Canadian tax (ftc.yaml): passive (interest and dividends) and general (wages).
+  # Part I's column A is Canada; column B is passive income moved to the general category as high-taxed ("HTKO", as the
+  # instructions name it), negative on the passive form and positive on the general one. Part II's row A is Canada's
+  # income tax in US dollars, accrued at the end of 2026 (column v, other foreign taxes, on page 2); its Canadian dollar
+  # amount (column q) is left for the person. Part IV is filled in on one form only: the general category's, or the passive
+  # category's when there is no general one.
+  F1116P:
+    title: Form 1116, Foreign Tax Credit (passive category income)
+    url: https://www.irs.gov/pub/irs-pdf/f1116.pdf
+    applies: "line.US.form1116 == 1 and line.F1116P.9 > 0"
+    fields:
+      names: { text: returnNames }
+      passive: { tick: "line.US.form1116 == 1" }
+      residentOf: { write: Canada, when: "line.US.abroad == 1" }
+      countryA: { write: Canada }
+      countryB: { write: HTKO, when: "line.F1116P.htko == 1" }
+      incomeKind: { write: Interest and dividends }
+      1aA: line.F1116P.3d
+      1aB: "if(line.F1116P.htko == 1, 0 - line.F1116P.3d, 0)"
+      1a: { value: line.F1116P.1a, zero: true }
+      3aA: line.F1116.3a
+      3bA: line.F1116.3b
+      3cA: line.F1116.3c
+      3dA: line.F1116P.3d
+      3eA: line.F1116.3e
+      3fA: { value: line.F1116P.3f, decimals: 4 }
+      3gA: line.F1116P.3g
+      6A: line.F1116P.3g
+      6B: "if(line.F1116P.htko == 1, 0 - line.F1116P.3g, 0)"
+      "6": { value: line.F1116P.6, zero: true }
+      "7": { value: line.F1116P.7, zero: true }
+      accrued: { tick: "line.US.form1116 == 1" }
+      dateA: { write: 12/31/2026 }
+      otherTaxA: line.F1116P.9
+      totalTaxA: line.F1116P.9
+      "8": line.F1116P.9
+      "9": line.F1116P.9
+      "11": line.F1116P.9
+      "13": line.F1116P.13
+      "14": { value: line.F1116P.14, zero: true }
+      "15": { value: line.F1116P.7, zero: true }
+      "16": line.F1116P.16
+      "17": { value: line.F1116P.17, zero: true }
+      "18": line.F1116.18
+      "19": { value: line.F1116P.19, decimals: 4, zero: true }
+      "20": line.F1116.20
+      "21": { value: line.F1116P.21, zero: true }
+      "23": { value: line.F1116P.21, zero: true }
+      "24": { value: line.F1116P.24, zero: true }
+      "27": { value: line.F1116P.24, when: "line.F1116G.9 + line.F1116G.13 == 0", zero: true }
+      "32": { value: line.F1116.32, when: "line.F1116G.9 + line.F1116G.13 == 0", zero: true }
+      "33": { value: line.F1116.33, when: "line.F1116G.9 + line.F1116G.13 == 0", zero: true }
+      "35": { value: line.F1116.35, when: "line.F1116G.9 + line.F1116G.13 == 0", zero: true }
+
+  F1116G:
+    title: Form 1116, Foreign Tax Credit (general category income)
+    url: https://www.irs.gov/pub/irs-pdf/f1116.pdf
+    applies: "line.US.form1116 == 1 and line.F1116G.9 + line.F1116G.13 > 0"
+    layout: F1116P
+    fields:
+      names: { text: returnNames }
+      general: { tick: "line.US.form1116 == 1" }
+      residentOf: { write: Canada, when: "line.US.abroad == 1" }
+      countryA: { write: Canada, when: "line.F1116G.3d > 0" }
+      countryB: { write: HTKO, when: "line.F1116P.htko == 1" }
+      incomeKind: { write: Wages, when: "line.F1116G.3d > 0" }
+      1aA: line.F1116G.gross1a
+      1aB: "if(line.F1116P.htko == 1, line.F1116P.3d, 0)"
+      1a: { value: line.F1116G.1a, zero: true }
+      3aA: "if(line.F1116G.3d > 0, line.F1116.3a, 0)"
+      3bA: "if(line.F1116G.3d > 0, line.F1116.3b, 0)"
+      3cA: "if(line.F1116G.3d > 0, line.F1116.3c, 0)"
+      3dA: line.F1116G.3d
+      3eA: "if(line.F1116G.3d > 0, line.F1116.3e, 0)"
+      3fA: { value: line.F1116G.3f, decimals: 4 }
+      3gA: line.F1116G.3g
+      6A: line.F1116G.3g
+      6B: "if(line.F1116P.htko == 1, line.F1116P.3g, 0)"
+      "6": { value: line.F1116G.6, zero: true }
+      "7": { value: line.F1116G.7, zero: true }
+      accrued: { tick: "line.F1116G.9 > 0" }
+      dateA: { write: 12/31/2026, when: "line.F1116G.9 > 0" }
+      otherTaxA: line.F1116G.9
+      totalTaxA: line.F1116G.9
+      "8": line.F1116G.9
+      "9": line.F1116G.9
+      "11": line.F1116G.9
+      "12": "0 - line.F1116G.12"
+      "13": line.F1116G.13
+      "14": { value: line.F1116G.14, zero: true }
+      "15": { value: line.F1116G.7, zero: true }
+      "16": line.F1116G.16
+      "17": { value: line.F1116G.17, zero: true }
+      "18": line.F1116.18
+      "19": { value: line.F1116G.19, decimals: 4, zero: true }
+      "20": line.F1116.20
+      "21": { value: line.F1116G.21, zero: true }
+      "23": { value: line.F1116G.21, zero: true }
+      "24": { value: line.F1116G.24, zero: true }
+      "27": line.F1116P.24
+      "28": { value: line.F1116G.24, zero: true }
+      "32": { value: line.F1116.32, zero: true }
+      "33": { value: line.F1116.33, zero: true }
+      "35": { value: line.F1116.35, zero: true }
+
+  F2441:
+    title: Form 2441, Child and Dependent Care Expenses
+    url: https://www.irs.gov/pub/irs-pdf/f2441.pdf
+    applies: "line.F2441.11 > 0 or line.US.carePartIII == 1"
+    fields:
+      names: { text: returnNames }
+      # A and B: filing separately as unmarried, and the deemed income of a spouse who was a full-time student, ticked
+      # only when it is entered: 5 months or more (care.yaml's US.careDeemedMonths; 2441 instructions, line B).
+      livedApart: { tick: "line.US.separate == 1 and line.US.careUnmarried == 1" }
+      deemedIncome: { tick: "line.US.joint == 1 and line.US.careDeemedMonths + spouse.line.US.careDeemedMonths > 0" }
+      # Part I, the care providers (name, address, identifying number), stays for the person to fill in.
+      # Part II: the credit. Line 9b (2025 care paid in 2026) is 0: the app says so when it isn't.
+      "3": line.F2441.3
+      "4": { value: line.F2441.4, when: "line.US.paidForCare == 1" }
+      "5": { value: line.F2441.5, when: "line.US.paidForCare == 1" }
+      "6": line.F2441.6
+      "7": { value: line.F2441.7, when: "line.US.paidForCare == 1" }
+      # The rate's digits after the decimal point, printed on the form.
+      "8": { count: "line.F2441.8 * 100", when: "line.US.paidForCare == 1" }
+      9a: line.F2441.9a
+      9c: line.F2441.9a
+      "10": { value: line.F2441.10, when: "line.US.paidForCare == 1" }
+      "11": line.F2441.11
+      # Part III: dependent care benefits, for 2026 (line 12) or carried over from 2025 (line 13), either one alone;
+      # with it, every line is printed, its zeros too (line 12 with a carryover alone). Line 14 is printed in brackets
+      # on the form.
+      "12": { value: line.F2441.12, when: "line.US.carePartIII == 1", zero: true }
+      "13": { value: line.F2441.13, when: "line.US.carePartIII == 1", zero: true }
+      "14": { value: line.F2441.14, when: "line.US.carePartIII == 1", zero: true }
+      "15": { value: line.F2441.15, when: "line.US.carePartIII == 1", zero: true }
+      "16": { value: line.F2441.16, when: "line.US.carePartIII == 1", zero: true }
+      "17": { value: line.F2441.17, when: "line.US.carePartIII == 1", zero: true }
+      "18": { value: line.F2441.18, when: "line.US.carePartIII == 1", zero: true }
+      "19": { value: line.F2441.19, when: "line.US.carePartIII == 1", zero: true }
+      "20": { value: line.F2441.20, when: "line.US.carePartIII == 1", zero: true }
+      "21": { value: line.F2441.21, when: "line.US.carePartIII == 1" }
+      # No benefits from a sole proprietorship or partnership: line 22 is No and 0, and none are deductible (24).
+      line22No: { tick: "line.US.carePartIII == 1" }
+      "22": { value: "0", when: "line.US.carePartIII == 1", zero: true }
+      "23": { value: line.F2441.15, when: "line.US.carePartIII == 1", zero: true }
+      "24": { value: "0", when: "line.US.carePartIII == 1", zero: true }
+      "25": { value: line.F2441.25, when: "line.US.carePartIII == 1", zero: true }
+      "26": { value: line.F2441.26, when: "line.US.carePartIII == 1", zero: true }
+      "27": { value: line.F2441.27, when: "line.US.carePartIII == 1 and line.US.paidForCare == 1" }
+      "28": { value: line.F2441.25, when: "line.US.carePartIII == 1 and line.US.paidForCare == 1", zero: true }
+      "29": { value: line.F2441.29, when: "line.US.carePartIII == 1 and line.US.paidForCare == 1", zero: true }
+      "30": { value: line.F2441.30, when: "line.US.carePartIII == 1 and line.US.paidForCare == 1", zero: true }
+      "31": { value: line.F2441.31, when: "line.US.carePartIII == 1 and line.US.paidForCare == 1", zero: true }
+    # Line 2: "Complete columns (a) through (d) for each qualifying person" (2441 instructions, line 2): every person line
+    # 2 counts (care.yaml's DEP.careQualifies, which F2441.2 adds up), with care paid or not, and no one else. Column (d)
+    # leaves out the person's share of line 28, and is 0 (-0-) for a person with no care ("-0- for the 11-year-old
+    # child") or one the account paid for in full. Column (c) is ticked for a person over 12 when cared for who can't
+    # care for themselves: 14 or older on December 31 (one who turned 13 may have had care only before the birthday).
+    # Three on the form; with more, "check the box on line 2 and attach a statement", the form's rows taking "the three
+    # people with the highest qualifying expenses" (column (d); equal ones in the year's order), and the worksheet
+    # gives the others' columns (a), (c) and (d) for the statement. Column (b), the social security number, stays for
+    # the person, on the form and on the statement.
+    dependants:
+      when: "line.US.paidForCare == 1"
+      which: "line.DEP.careQualifies == 1"
+      order: { highest: line.DEP.careNetExpenses }
+      columns: 3
+      more: moreQualifying
+      fields:
+        firstName: { text: firstName }
+        lastName: { text: lastName }
+        disabled: { tick: "line.DEP.careDisabled == 1 and dependant.age >= 14" }
+        expenses: { value: line.DEP.careNetExpenses, zero: true }
+      statement:
+        title: A statement with your other qualifying persons, attached to Form 2441
+        note: >-
+          Form 2441's line 2 has room for three qualifying persons: Taxi listed the three with the highest qualifying
+          expenses and checked the box on line 2. On a statement attached to your return, give the same information for
+          each of the others, below, and put your name and social security number on it. The credit Taxi worked out
+          already counts them.
+        columns:
+          - { heading: "(a) first name", field: firstName }
+          - { heading: "(a) last name", field: lastName }
+          - { heading: "(b) social security number" }
+          - { heading: "(c) over age 12 and disabled", field: disabled }
+          - { heading: "(d) qualified expenses", field: expenses }
+
+  # Form 6251: whenever line 7 is more than line 10 (Instructions for Form 6251, Who Must File, item 1), which an AMT to
+  # pay (line 11) always is, but also a tentative minimum tax that line 8's AMT foreign tax credit brings down to the
+  # regular tax (incident SUG-8926). Line 3 takes off the whole of what section 68 cut from the itemized deductions
+  # (26 U.S.C. 56(b)(1)(E); Chengjun Yuan, SUG-4246 Q2), as a negative amount.
+  F6251:
+    title: Form 6251, Alternative Minimum Tax—Individuals
+    url: https://www.irs.gov/pub/irs-pdf/f6251.pdf
+    applies: "line.F6251.7 > line.F6251.10"
+    fields:
+      names: { text: returnNames }
+      1a: line.F6251.1a
+      1b: line.F6251.1b
+      2a: line.F6251.2a
+      2g: line.F6251.2g
+      "3": line.F6251.3
+      "4": line.F6251.4
+      "5": line.F6251.5
+      "6": line.F6251.6
+      "7": line.F6251.7
+      "8": line.F6251.8
+      "9": line.F6251.9
+      "10": line.F6251.10
+      "11": line.F6251.11
+      # Part III, when the regular tax used the Qualified Dividends and Capital Gain Tax Worksheet.
+      "12": { value: line.F6251.6, when: "line.QDW.applies == 1" }
+      "13": { value: line.F6251.13, when: "line.QDW.applies == 1" }
+      "15": { value: line.F6251.13, when: "line.QDW.applies == 1" }
+      "16": { value: line.F6251.16, when: "line.QDW.applies == 1" }
+      "17": { value: line.F6251.17, when: "line.QDW.applies == 1" }
+      "18": { value: line.F6251.18, when: "line.QDW.applies == 1" }
+      "19": { value: line.QDW.6, when: "line.QDW.applies == 1" }
+      "20": { value: line.QDW.5, when: "line.QDW.applies == 1" }
+      "21": { value: line.F6251.21, when: "line.QDW.applies == 1" }
+      "22": { value: line.F6251.22, when: "line.QDW.applies == 1" }
+      "23": { value: line.F6251.23, when: "line.QDW.applies == 1" }
+      "24": { value: "line.F6251.22 - line.F6251.23", when: "line.QDW.applies == 1" }
+      "25": { value: line.QDW.13, when: "line.QDW.applies == 1" }
+      "26": { value: line.F6251.21, when: "line.QDW.applies == 1" }
+      "27": { value: line.QDW.5, when: "line.QDW.applies == 1" }
+      "28": { value: "line.F6251.21 + line.QDW.5", when: "line.QDW.applies == 1" }
+      "29": { value: "max(0, line.QDW.13 - (line.F6251.21 + line.QDW.5))", when: "line.QDW.applies == 1" }
+      "30": { value: line.F6251.30, when: "line.QDW.applies == 1" }
+      "31": { value: line.F6251.31, when: "line.QDW.applies == 1" }
+      "32": { value: "line.F6251.23 + line.F6251.30", when: "line.QDW.applies == 1" }
+      "33": { value: "line.F6251.22 - (line.F6251.23 + line.F6251.30)", when: "line.QDW.applies == 1" }
+      "34": { value: line.F6251.34, when: "line.QDW.applies == 1" }
+      "38": { value: "line.F6251.18 + line.F6251.31 + line.F6251.34", when: "line.QDW.applies == 1" }
+      "39": { value: line.F6251.39, when: "line.QDW.applies == 1" }
+      "40": { value: line.F6251.40, when: "line.QDW.applies == 1" }
+
+  # Form 2555 (feie.yaml), each spouse's own: the amounts of Parts IV, VII and VIII for a qualifying period of all of
+  # 2026, and Part V's No (no housing exclusion). Parts I to III (the foreign address, the employer, the dates of the
+  # bona fide residence or the physical presence) are left for the person.
+  F2555:
+    title: Form 2555, Foreign Earned Income
+    url: https://www.irs.gov/pub/irs-pdf/f2555.pdf
+    applies: "line.F2555.45 > 0"
+    fields: &form2555
+      names: { text: name }
+      "19": line.F2555.19
+      "24": line.F2555.24
+      "26": line.F2555.26
+      "27": line.F2555.27
+      housingNo: { tick: "line.US.ownFeie == 1" }
+      "37": line.F2555.37
+      "38": { count: line.F2555.38 }
+      "39": { count: line.F2555.39 }
+      39d: { count: "0", digits: 3, when: "line.US.ownFeie == 1" }
+      "40": line.F2555.40
+      "41": line.F2555.27
+      "42": line.F2555.42
+      "43": line.F2555.42
+      "45": line.F2555.45
+
+  F2555S:
+    title: Form 2555, Foreign Earned Income (spouse)
+    url: https://www.irs.gov/pub/irs-pdf/f2555.pdf
+    applies: "line.US.joint == 1 and spouse.line.F2555.45 > 0"
+    side: spouse
+    layout: F2555
+    fields: *form2555
+
+  SEIC:
+    title: Schedule EIC (Form 1040), Earned Income Credit
+    url: https://www.irs.gov/pub/irs-pdf/f1040sei.pdf
+    # Attached with any qualifying child, with or without a valid SSN: "complete and attach Schedule EIC, even if that
+    # child doesn't have a valid SSN" (Instructions, line 27a, Step 3; figures, SUG-8925 §B3.3).
+    applies: "line.F1040.27a > 0 and line.US.eicHasQualifyingChild == 1"
+    fields:
+      names: { text: returnNames }
+    # Each qualifying child with a valid SSN, three at most: the credit counts three, and a child without one is never
+    # listed beside them. For the self-only credit (no child with a valid SSN), Child 1 only: "Complete line 1 and lines 2
+    # through 6 for Child 1" (Schedule EIC, Purpose of Schedule). The numbers (line 2) stay for the person to fill in.
+    # Line 3 skips lines 4a and 4b for a child under 19 and younger than you (or your spouse filing jointly); 4a is under
+    # 24, a student and younger; 4b, permanently and totally disabled. Line 6 is 7 for a child adopted or placed in the
+    # year who lived with you more than half the time since but under 7 months (decision O3). It asks for the months in the
+    # United States: when you, or your spouse filing jointly, lived abroad at some time in the year (on December 31, or for
+    # part of it, SUG-11452), the months asked, 12 for a child born in the year who passes (DEP.eicMonthsInUS).
+    dependants:
+      which: >-
+        line.DEP.eicChild == 1 or (return.line.US.eicChildren == 0 and line.DEP.eicQualifyingChild == 1
+        and sumBefore(return.dependants.DEP.eicQualifyingChild) == 0)
+      columns: 3
+      fields:
+        name: { text: name }
+        birthYear: { text: birthYear }
+        studentYes: { tick: "dependant.age >= 19 and dependant.age < 24 and dependant.youngerThanYou == 1 and dependant.answer.fullTimeStudent" }
+        studentNo: { tick: "not (dependant.age < 19 and dependant.youngerThanYou == 1) and not (dependant.age < 24 and dependant.youngerThanYou == 1 and dependant.answer.fullTimeStudent)" }
+        disabledYes: { tick: "line.DEP.ageTest == 1 and not (dependant.age < 19 and dependant.youngerThanYou == 1) and not (dependant.age < 24 and dependant.youngerThanYou == 1 and dependant.answer.fullTimeStudent)" }
+        relationship: { choice: relationship, labels: { child: Child, foster: Foster child } }
+        months:
+          count: >-
+            if(return.line.US.eicAbroad == 1, line.DEP.eicMonthsInUS,
+            if(line.DEP.monthsWithYou < 7 and line.DEP.livedHalfYear == 1, 7, line.DEP.monthsWithYou))
+
+  S8812:
+    title: Schedule 8812 (Form 1040), Credits for Qualifying Children and Other Dependents
+    url: https://www.irs.gov/pub/irs-pdf/f1040s8.pdf
+    applies: "line.S8812.8 > 0"
+    fields:
+      names: { text: returnNames }
+      # Part I
+      "1": line.F1040.11a
+      2b: line.S8812.2b
+      2d: line.S8812.2b
+      "3": line.S8812.3
+      "4": { count: line.S8812.4 }
+      "5": line.S8812.5
+      "6": { count: line.S8812.6 }
+      "7": line.S8812.7
+      "8": line.S8812.8
+      "9": line.S8812.9
+      "10": line.S8812.10
+      "11": line.S8812.11
+      line12No: { tick: "line.S8812.8 <= line.S8812.11" }
+      line12Yes: { tick: "line.S8812.8 > line.S8812.11" }
+      "12": line.S8812.12
+      "13": line.S8812.13
+      "14": line.S8812.14
+      # Part II-A, when the credits are more than the tax.
+      16a: line.S8812.16a
+      16bChildren: { count: line.S8812.4, when: "line.S8812.16a > 0" }
+      16b: { value: line.S8812.16b, when: "line.S8812.16a > 0" }
+      "17": line.S8812.17
+      18a: { value: line.S8812.18a, when: "line.S8812.16a > 0" }
+      line19No: { tick: "line.S8812.16a > 0 and line.S8812.18a <= param.actcEarnedFloor" }
+      line19Yes: { tick: "line.S8812.16a > 0 and line.S8812.18a > param.actcEarnedFloor" }
+      "19": { value: line.S8812.19, when: "line.S8812.16a > 0" }
+      "20": { value: line.S8812.20, when: "line.S8812.16a > 0" }
+      line20No: { tick: "line.S8812.16a > 0 and line.S8812.16b < param.actcThreeChildren" }
+      line20Yes: { tick: "line.S8812.16a > 0 and line.S8812.16b >= param.actcThreeChildren" }
+      # Part II-B, for three or more children when line 20 is less than line 17.
+      "21": { value: line.S8812.21, when: &partIIB "line.S8812.16a > 0 and line.S8812.16b >= param.actcThreeChildren and line.S8812.20 < line.S8812.17" }
+      "22": { value: line.S8812.22, when: *partIIB }
+      "23": { value: line.S8812.23, when: *partIIB }
+      "24": { value: line.S8812.24, when: *partIIB }
+      "25": { value: line.S8812.25, when: *partIIB }
+      "26": { value: line.S8812.26, when: *partIIB }
+      # Part II-C
+      "27": line.S8812.27
+
+  # Form 8863: page 1 for the return, and page 2 (Part III) for one student: you, else your spouse filing jointly, else
+  # the first dependant with a credit. Each other student needs a copy of page 2, which the worksheet asks for. The
+  # student's social security number and each school's name, address, EIN and Form 1098-T answers (line 22) stay for
+  # the person to fill in. Lines 23 to 26 are ticked for a student who takes the American opportunity credit, as they
+  # said all of its conditions are true; for one who takes the lifetime learning credit, they stay for the person.
+  F8863:
+    title: Form 8863, Education Credits (American Opportunity and Lifetime Learning Credits)
+    url: https://www.irs.gov/pub/irs-pdf/f8863.pdf
+    applies: "line.F8863.7 + line.F8863.18 > 0"
+    fields:
+      names: { text: returnNames }
+      names2: { text: returnNames }
+      # Part I. Lines 6 and 17 are decimals: the digit before the point, and the three after it.
+      "1": line.F8863.1
+      "2": { value: line.F8863.2, when: &aotc "line.F8863.1 > 0" }
+      "3": { value: line.F8863.3, when: *aotc }
+      "4": { value: line.F8863.4, when: *aotc }
+      "5": { value: line.F8863.5, when: *aotc }
+      "6": { count: "floor(line.F8863.6, 1)", digits: 1, when: *aotc }
+      6digits: { count: "(line.F8863.6 - floor(line.F8863.6, 1)) * 1000", digits: 3, when: *aotc }
+      line7NoRefund: { tick: "line.US.aotcNoRefund == 1" }
+      "7": line.F8863.7
+      "8": line.F8863.8
+      "9": line.F8863.9
+      # Part II
+      "10": line.F8863.10
+      "11": line.F8863.11
+      "12": line.F8863.12
+      "13": { value: line.F8863.2, when: &llc "line.F8863.10 > 0" }
+      "14": { value: line.F8863.3, when: *llc }
+      "15": { value: line.F8863.15, when: *llc }
+      "16": { value: line.F8863.5, when: *llc }
+      "17": { count: "floor(line.F8863.17, 1)", digits: 1, when: *llc }
+      17digits: { count: "(line.F8863.17 - floor(line.F8863.17, 1)) * 1000", digits: 3, when: *llc }
+      "18": line.F8863.18
+      "19": line.F8863.19
+      # Part III for you or your spouse
+      student: { text: name, when: "line.US.page2 == 1" }
+      spouseStudent: { text: spouseName, when: "line.US.page2 == 2" }
+      line23No: { tick: &page2Aotc "if(line.US.page2 == 1, line.US.ownAotcStudent, if(line.US.page2 == 2, spouse.line.US.ownAotcStudent, 0)) == 1" }
+      line24Yes: { tick: *page2Aotc }
+      line25No: { tick: *page2Aotc }
+      line26No: { tick: *page2Aotc }
+      "27": "if(line.US.page2 == 1, line.US.ownAotc27, if(line.US.page2 == 2, spouse.line.US.ownAotc27, 0))"
+      "28": "max(0, if(line.US.page2 == 1, line.US.ownAotc27, if(line.US.page2 == 2, spouse.line.US.ownAotc27, 0)) - param.aotcFullRate)"
+      "29": "round(max(0, if(line.US.page2 == 1, line.US.ownAotc27, if(line.US.page2 == 2, spouse.line.US.ownAotc27, 0)) - param.aotcFullRate) * param.aotcPartRate, 2)"
+      "30": "if(line.US.page2 == 1, line.US.ownAotc30, if(line.US.page2 == 2, spouse.line.US.ownAotc30, 0))"
+      "31": "if(line.US.page2 == 1, line.US.ownLlc31, if(line.US.page2 == 2, spouse.line.US.ownLlc31, 0))"
+    # Part III for a dependant, when neither you nor your spouse is a student.
+    dependants:
+      when: "line.US.page2 == 0 and line.US.educationAsked == 1"
+      which: "line.DEP.student == 1"
+      columns: 1
+      fields:
+        student: { text: name }
+        line23No: { tick: "line.DEP.aotcStudent == 1" }
+        line24Yes: { tick: "line.DEP.aotcStudent == 1" }
+        line25No: { tick: "line.DEP.aotcStudent == 1" }
+        line26No: { tick: "line.DEP.aotcStudent == 1" }
+        "27": line.DEP.aotc27
+        "28": "max(0, line.DEP.aotc27 - param.aotcFullRate)"
+        "29": "round(max(0, line.DEP.aotc27 - param.aotcFullRate) * param.aotcPartRate, 2)"
+        "30": line.DEP.aotc30
+        "31": line.DEP.llc31
+
+  # Form 8889: each person's own HSA (the spouse's copy below on a joint return), for whoever must file one: money put
+  # in for 2026 by anyone, or taken out in 2026 (8889 instructions, Who Must File). Part I is filled in only when money
+  # went in; with money only taken out, Part I has nothing to figure and is left blank.
+  F8889:
+    title: Form 8889, Health Savings Accounts (HSAs)
+    url: https://www.irs.gov/pub/irs-pdf/f8889.pdf
+    applies: "line.US.hsaPartI == 1 or line.F8889.14a > 0"
+    fields: &form8889
+      names: { text: name }
+      # Line 1: both spouses eligible, either with family coverage, both tick Family (8889 instructions, line 1).
+      selfOnly: { tick: "line.US.hsaPartI == 1 and line.US.hsaFamily == 0" }
+      family: { tick: "line.US.hsaFamily == 1" }
+      "2": line.F8889.2
+      "3": line.F8889.3
+      "5": line.F8889.3
+      "6": line.F8889.6
+      "7": line.F8889.7
+      "8": line.F8889.8
+      "9": line.F8889.9
+      "11": line.F8889.9
+      "12": "max(0, line.F8889.8 - line.F8889.9)"
+      "13": line.F8889.13
+      # Part II: line 14b and 17b stay blank (rollovers, excess contributions withdrawn and money not spent on medical
+      # expenses aren't worked out); line 16 says -0-, as the form asks.
+      14a: line.F8889.14a
+      14c: line.F8889.14c
+      "15": line.F8889.15
+      "16": { value: "line.F8889.14c - line.F8889.15", when: "line.F8889.14a > 0", zero: true }
+  F8889S:
+    title: Form 8889, Health Savings Accounts (HSAs) (spouse)
+    url: https://www.irs.gov/pub/irs-pdf/f8889.pdf
+    applies: "line.US.joint == 1 and (spouse.line.US.hsaPartI == 1 or spouse.line.F8889.14a > 0)"
+    side: spouse
+    layout: F8889
+    fields: *form8889
+
+  F8959:
+    title: Form 8959, Additional Medicare Tax
+    url: https://www.irs.gov/pub/irs-pdf/f8959.pdf
+    applies: "line.F8959.18 > 0 or line.F8959.24 > 0"
+    # The 2026 form adds Part II (railroad retirement compensation, blank here) and Part III (line 12, the total of lines
+    # 7 and 11, for Schedule 2 line 17b), so 2025's Part II is Part IV, lines 13 to 18 (Schedule 2 line 11), and there's
+    # no total of the two (SUG-4230 §2, the renumbering).
+    fields:
+      names: { text: returnNames }
+      # Part I (no unreported tips or Form 8919 wages), Part III, Part IV and Part V. No railroad retirement
+      # compensation, so Part II is blank.
+      "1": line.F8959.1
+      "4": line.F8959.1
+      "5": line.F8959.5
+      "6": "max(0, line.F8959.1 - line.F8959.5)"
+      "7": line.F8959.7
+      "12": line.F8959.7
+      # Part IV: self-employment income, over what the wages leave of the threshold.
+      "13": line.F8959.8
+      "14": { value: line.F8959.5, when: &seIncome "line.F8959.8 > 0" }
+      "15": { value: line.F8959.1, when: *seIncome }
+      "16": { value: line.F8959.11, when: *seIncome }
+      "17": "max(0, line.F8959.8 - line.F8959.11)"
+      "18": line.F8959.13
+      "19": line.F8959.19
+      "20": line.F8959.1
+      "21": line.F8959.21
+      "22": line.F8959.24
+      "24": line.F8959.24
+
+  F8960:
+    title: Form 8960, Net Investment Income Tax
+    url: https://www.irs.gov/pub/irs-pdf/f8960.pdf
+    # Whenever modified AGI is over the threshold (line 13 more than line 14; Instructions for Form 8960 (2026), Who Must
+    # File; SUG-8950 §D.4), the tax 0 included: lines 12, 16 and 17 then print their 0.
+    applies: "line.F8960.13 > line.F8960.14"
+    fields:
+      names: { text: returnNames }
+      # Taxable interest, ordinary dividends and the net gain or loss of Form 1040 line 7a; against them, only the state and
+      # local income taxes allocated on line 9b (SUG-8957; nothing on 9a, 9c or 10).
+      "1": line.F1040.2b
+      "2": line.F1040.3b
+      5a: line.F1040.7a
+      5d: line.F1040.7a
+      "8": line.F8960.8
+      9b: line.F8960.9b
+      9d: line.F8960.9d
+      "11": line.F8960.11
+      "12": { value: line.F8960.12, zero: true }
+      "13": line.F8960.13
+      "14": line.F8960.14
+      "15": "max(0, line.F8960.13 - line.F8960.14)"
+      "16": { value: "min(line.F8960.12, max(0, line.F8960.13 - line.F8960.14))", zero: true }
+      "17": { value: line.F8960.17, zero: true }
+
+notes:
+  # Form 1040's work-authorization question (new in 2026), answered on the form from the social security number valid for
+  # employment, and never asked (Chengjun Yuan, SUG-4246 Q1b): Finish shows each Yes ticked, for the person to confirm
+  # it is still true on the day they file, as the question asks, and says which boxes are left for them. On Finish only,
+  # as the notes about numbers are (TINSSN): nothing about it prints on the worksheet.
+  WORKAUTH:
+    text: >-
+      Form 1040, work authorization: Taxi ticked Yes for you, as you have a social security number valid for employment.
+      The question is about the day you file: check it's still true when you sign
+    applies: "if(answer.hasValidSSN, true, false)"
+    worksheet: false
+  WORKAUTHSPOUSE:
+    text: >-
+      Form 1040, work authorization: Taxi ticked Yes for your spouse, as they have a social security number valid for
+      employment. The question is about the day you file: check it's still true when you sign
+    applies: "line.US.joint == 1 and if(spouse.answer.hasValidSSN, true, false)"
+    worksheet: false
+  WORKAUTHBLANK:
+    text: >-
+      Form 1040, work authorization: tick Yes or No for you before you sign. It asks whether, on the day you file, you
+      are a U.S. citizen, a U.S. national, or an alien lawfully authorized to work in the U.S. (see the Instructions for
+      Form 1040, Work Authorization Status)
+    applies: "if(answer.hasValidSSN, false, true)"
+    worksheet: false
+  WORKAUTHBLANKSPOUSE:
+    text: >-
+      Form 1040, work authorization: tick Yes or No for your spouse before you sign. It asks whether, on the day you
+      file, your spouse is a U.S. citizen, a U.S. national, or an alien lawfully authorized to work in the U.S. (see the
+      Instructions for Form 1040, Work Authorization Status)
+    applies: "line.US.joint == 1 and if(spouse.answer.hasValidSSN, false, true)"
+    worksheet: false
+  # Schedule 1-A's tables of employers and businesses (lines 4, 6 and 16), whose rows ask for each one's name and number,
+  # which Taxi doesn't ask: it writes the totals on lines 5, 7 and 17, and the person lists each one on the rows above.
+  S1ATIPS:
+    text: >-
+      Schedule 1-A, line 4: list each employer whose Form W-2 shows qualified tips (box 12, code TP) on a row of its own,
+      with the employer's name and EIN, and the tips in columns (iii) and (v). Taxi wrote their total, {line.S1A.4c}, on
+      line 5
+    applies: '(person.role == "self" or line.US.joint == 0) and line.S1A.4c > 0'
+  S1ABUSINESSTIPS:
+    text: >-
+      Schedule 1-A, line 6: list each business whose tips a Form 1099 reports on a row of its own, with its name, EIN,
+      net profit and the tips each payer's form reports. Taxi wrote their total, {line.S1A.5}, on line 7
+    applies: '(person.role == "self" or line.US.joint == 0) and line.S1A.5 > 0'
+  S1AOVERTIME:
+    text: >-
+      Schedule 1-A, line 16: list each employer whose Form W-2 shows qualified overtime (box 12, code TT) on a row of its
+      own, with the employer's name and EIN, and the overtime in column (iii). Taxi wrote their total, {line.S1A.14c}, on
+      line 17
+    applies: '(person.role == "self" or line.US.joint == 0) and line.S1A.14c > 0'

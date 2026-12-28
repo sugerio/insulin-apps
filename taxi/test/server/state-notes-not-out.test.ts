@@ -8,6 +8,7 @@ import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { APP_ROOT } from "../../scripts/rules-source.ts";
+import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 import { ANY_CAUTION, CAUTIONS } from "../support/state-caution.ts";
 
@@ -110,6 +111,7 @@ const jointNotes = virginia.notes.filter((note) => note.line !== "VA.itin").map(
 describe("a 2026 Virginia return's worksheet", () => {
   beforeEach(async () => {
     server = await startServer({ now: () => 1_798_761_600_000, forms: standIn });
+    await keepIrsForms2026(server.db);
   });
 
   it("holds Virginia's notes under its name while a form isn't out, and none of its filing steps", async () => {
@@ -167,6 +169,7 @@ async function finishedGolden(name: string): Promise<Person> {
 describe("a 2026 Virginia, Ohio, Pennsylvania or Georgia return's worksheet while its forms aren't out", () => {
   beforeEach(async () => {
     server = await startServer({ now: () => 1_798_761_600_000, forms: standIn });
+    await keepIrsForms2026(server.db);
   });
 
   // Ohio's, Pennsylvania's and Georgia's are a single resident's golden case.

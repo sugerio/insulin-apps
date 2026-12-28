@@ -7,6 +7,7 @@ import type { FormSource } from "../../src/app/server/lib/forms.ts";
 import { Evaluation } from "../../src/app/shared/engine/evaluate.ts";
 import { notesOf } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 
 // A 2026 US return printed, the United States' 2026 being open (rules/index.ts): none of its forms is out, so the PDF
@@ -80,6 +81,7 @@ async function printed(personId: string) {
 describe("a 2026 US return's worksheet", () => {
   beforeEach(async () => {
     server = await startServer({ now: () => 1_798_761_600_000, forms: noForms });
+    await keepIrsForms2026(server.db);
   });
 
   it("never lists a registered domestic partner's answer, single, and says its forms aren't out yet", async () => {
@@ -109,6 +111,7 @@ describe("a 2026 US return's worksheet", () => {
 describe("a 2026 US return's foreign accounts and nondividend distributions", () => {
   beforeEach(async () => {
     server = await startServer({ now: () => 1_798_761_600_000, forms: noForms });
+    await keepIrsForms2026(server.db);
   });
 
   /** Saves these answers on a person's return, and checks the return is still finished. */
@@ -161,6 +164,7 @@ describe("a 2026 US return's foreign accounts and nondividend distributions", ()
     expect((await printed(alex.id)).text).toContain("The nondividend distributions in box 3 of your Forms 1099-DIV aren't on this return: they lower your basis in the shares");
     server.close();
     server = await startServer({ now: () => 1_798_761_600_000, forms: noForms });
+    await keepIrsForms2026(server.db);
     const partner = await finished(true);
     await nondividend(await spouse());
     expect((await printed(partner.id)).text).toContain("The nondividend distributions in box 3 of your spouse's Forms 1099-DIV aren't on this return: they lower their basis in the shares");
@@ -174,6 +178,7 @@ describe("a 2026 US return's foreign accounts and nondividend distributions", ()
 describe("a 2026 US return of someone living in Canada: Form 1116's statements and the exclusion's revocation", () => {
   beforeEach(async () => {
     server = await startServer({ now: () => 1_798_761_600_000, forms: noForms });
+    await keepIrsForms2026(server.db);
   });
 
   type Case = {
@@ -229,6 +234,7 @@ describe("a 2026 US return of someone living in Canada: Form 1116's statements a
     expect(text).not.toContain(REVOKE);
     server.close();
     server = await startServer({ now: () => 1_798_761_600_000, forms: noForms });
+    await keepIrsForms2026(server.db);
     const [again] = await abroad("abroad-ftc-wages-interest-single", { p1: { exclusionEarlierYear: true } });
     expect((await printed(again!.id)).text).toContain(`${REVOKE} because you claimed the foreign earned income exclusion for an earlier year and don't claim it for 2026`);
   });
@@ -248,6 +254,7 @@ describe("a 2026 US return of someone living in Canada: Form 1116's statements a
     for (const statement of [EXPENSES, CURRENCY, REVOKE]) expect(text).not.toContain(statement);
     server.close();
     server = await startServer({ now: () => 1_798_761_600_000, forms: noForms });
+    await keepIrsForms2026(server.db);
     const alex = await finished(true);
     const home = (await printed(alex.id)).text;
     for (const statement of [EXPENSES, CURRENCY, REVOKE, REVOKE_SPOUSE]) expect(home).not.toContain(statement);
@@ -260,10 +267,11 @@ describe("a 2026 US return of someone living in Canada: Form 1116's statements a
 describe("a 2026 US return's car loan interest", () => {
   beforeEach(async () => {
     server = await startServer({ now: () => 1_798_761_600_000, forms: noForms });
+    await keepIrsForms2026(server.db);
   });
 
   const VIN =
-    "Schedule 1-A, line 28: write the vehicle identification number (VIN) of each car whose loan interest is deducted in column (i), on the row with that car's interest, and check Yes under it for (1), its original use, and (2), its final assembly in the United States. Taxi doesn't ask for the VIN";
+    "Schedule 1-A, line 28: write the vehicle identification number (VIN) of each car whose loan interest is deducted in column (i), on the row with that car's interest, where Taxi ticked Yes for its original use and its final assembly in the United States. Taxi doesn't ask for the VIN";
   const CAR = { hasCarLoan: true, carLoanInterest: "5000", carLoanQualifies: "yes", carLoanSecondCar: "no" };
 
   /** Saves these answers on a person's return, and checks the return is still finished. */

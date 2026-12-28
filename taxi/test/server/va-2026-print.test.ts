@@ -8,6 +8,7 @@ import type { FormSource } from "../../src/app/server/lib/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { APP_ROOT } from "../../scripts/rules-source.ts";
 import { fillsOf, textsOf, type FilledShape, type PageText } from "../support/pdf.ts";
+import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 
 // A 2026 Virginia return downloaded on Virginia's own forms through the API (SUG-10759). The repository never holds an
@@ -24,6 +25,7 @@ const F760 = rules.forms.get("F760")!;
 let server: TestServer;
 beforeEach(async () => {
   server = await startServer({ now: () => 1_798_761_600_000, forms: standIn });
+  await keepIrsForms2026(server.db);
 });
 afterEach(() => server.close());
 
@@ -165,6 +167,7 @@ describe("a 2026 Virginia return's download", () => {
   it("refuses a Virginia form that isn't the PDF its layout was measured on, naming who changed it", async () => {
     server.close();
     server = await startServer({ now: () => 1_798_761_600_000, forms: { ...standIn, checkHash: true } });
+    await keepIrsForms2026(server.db);
     const nora = await finishedInVirginia("negative-agi-loss-only");
     const response = await server.call("GET", `/api/years/2026-us/returns/${nora.id}/forms`);
     const refused = (await response.json()) as { error: { code: string; message: string } };

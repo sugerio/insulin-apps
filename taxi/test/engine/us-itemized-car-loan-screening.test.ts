@@ -66,7 +66,7 @@ const ITEMS_2025 = /^A Schedule A item this app doesn't work out yet: general sa
 const CAR = "Interest on loans for more than one car that qualifies: Schedule 1-A, Part IV, takes each car's interest on its own row, with its VIN, which this app doesn't work out yet";
 const CAR_SPOUSE = "Your spouse's interest on loans for more than one car that qualifies: Schedule 1-A, Part IV, takes each car's interest on its own row, with its VIN, which this app doesn't work out yet";
 const VIN =
-  "Schedule 1-A, line 28: write the vehicle identification number (VIN) of each car whose loan interest is deducted in column (i), on the row with that car's interest, and check Yes under it for (1), its original use, and (2), its final assembly in the United States. Taxi doesn't ask for the VIN";
+  "Schedule 1-A, line 28: write the vehicle identification number (VIN) of each car whose loan interest is deducted in column (i), on the row with that car's interest, where Taxi ticked Yes for its original use and its final assembly in the United States. Taxi doesn't ask for the VIN";
 const VIN_2025 = "Schedule 1-A, line 22: write the vehicle identification number (VIN) of each car whose loan interest is deducted in column (i), on the row with that car's interest. Taxi doesn't ask for it";
 
 describe("the Schedule A items the US return doesn't take (sa6251-G7)", () => {

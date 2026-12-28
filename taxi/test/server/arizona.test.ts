@@ -6,6 +6,7 @@ import type { Estimate, Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
 import { APP_ROOT } from "../../scripts/rules-source.ts";
+import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 import { textsOf, type PageText } from "../support/pdf.ts";
 
@@ -37,6 +38,7 @@ const arizonaForms: FormSource = {
 
 beforeEach(async () => {
   server = await startServer({ now: () => 1_798_761_600_000, forms: arizonaForms });
+  await keepIrsForms2026(server.db);
 });
 
 async function json<T>(response: Response | Promise<Response>, status = 200): Promise<T> {
@@ -145,6 +147,7 @@ describe("a 2026 Form 140 through the API", () => {
     expect(together.slice(1, 4).map((page) => page.some((text) => text.text === "Kai Moreno and Lee Moreno"))).toEqual([true, true, true]);
     server.close();
     server = await startServer({ now: () => 1_798_761_600_000, forms: arizonaForms });
+    await keepIrsForms2026(server.db);
     const retirees = await enter(goldenOf("az-retirees-joint"));
     const pages = await printed(retirees.ids.p1!);
     expect(sources(pages).filter((each) => each !== "worksheet")).toEqual(["140 p1", "140 p2", "140 p6"]);
@@ -171,6 +174,7 @@ describe("a 2026 Form 140 through the API", () => {
     expect(worksheet).not.toContain("Arizona Department of Revenue: Form 140");
     server.close();
     server = await startServer({ now: () => 1_798_761_600_000, forms: arizonaForms });
+    await keepIrsForms2026(server.db);
     const itemized = await enter(goldenOf("az-itemized-joint"));
     const sheets = await printed(itemized.ids.p1!);
     expect(sources(sheets).filter((each) => each !== "worksheet")).toEqual(["140 p1", "140 p2", "SchA p1"]);
@@ -198,6 +202,7 @@ describe("a 2026 Form 140 through the API", () => {
     server.close();
     // The stand-ins, checked against the SHA-256 that pins ADOR's own PDFs.
     server = await startServer({ now: () => 1_798_761_600_000, forms: { ...arizonaForms, checkHash: true } });
+    await keepIrsForms2026(server.db);
     const { ids } = await enter(goldenOf("az-joint-children-529"));
     const refused = await json<{ error: { code: string; message: string } }>(server.call("GET", `/api/years/2026-us/returns/${ids.p1}/forms`), 503);
     expect(refused.error.code).toBe("unavailable");

@@ -60,11 +60,11 @@ describe("Virginia's 2026 forms", () => {
     expect(forms.map((form) => [form.wholeDollars, form.negative, form.ticks, form.capitals ?? false])).toEqual(VIRGINIA_FORMS.map(() => [true, "marked", "oval", false]));
   });
 
-  it("are no longer named on Finish as not out, while the IRS's 2026 forms still are", () => {
+  it("are no longer named on Finish as not out, nor is the IRS's 2026 Form 1040, which prints too", () => {
     for (const file of ["va-single.json", "va-joint-children.json"]) {
       const notOut = formsNotOut(rules, new Evaluation(rules, caseInput(file)), "p1");
       expect(notOut.map((each) => each.agency), file).not.toContain("Virginia Department of Taxation");
-      expect(notOut.find((each) => each.agency === "IRS")?.forms, file).toContain("Form 1040, U.S. Individual Income Tax Return");
+      expect(notOut.find((each) => each.agency === "IRS")?.forms ?? [], file).not.toContain("Form 1040, U.S. Individual Income Tax Return");
     }
   });
 

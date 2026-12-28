@@ -18,7 +18,6 @@
 "mnK12Grade":"k6",
 "mnK12Expenses":"300",
 "mnK12Tuition":"0",
-"mnGrandchild":false,
 "relationship":"child",
 "monthsWithYou":"12",
 "hasSSN":true,
@@ -36,7 +35,6 @@
 "mnK12Grade":"712",
 "mnK12Expenses":"600",
 "mnK12Tuition":"0",
-"mnGrandchild":false,
 "relationship":"child",
 "monthsWithYou":"12",
 "hasSSN":true,
@@ -54,7 +52,6 @@
 "mnK12Grade":"712",
 "mnK12Expenses":"400",
 "mnK12Tuition":"2000",
-"mnGrandchild":false,
 "relationship":"child",
 "monthsWithYou":"12",
 "hasSSN":true,
@@ -95,6 +92,8 @@
 "mnCanadaProvinceTax":false,
 "mnCrpRent":"0",
 "mnRentSpecial":false,
+"mnRentFormerSpouse":false,
+"mnRentHomeowner":false,
 "mnK12Computer":"500",
 "mnStillbirths":"0",
 "hasWages":true,
@@ -135,7 +134,9 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "indirectRollover":false,
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"livedAbroadPartYear":false,
+"extensionPayment":"0"
 },
 "p2":{
 "livedInStateAllYear":true,
@@ -195,7 +196,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "indirectRollover":false,
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"livedAbroadPartYear":false
 }
 },
 "slips":[

@@ -33,6 +33,8 @@
 "mnCanadaProvinceTax":false,
 "mnCrpRent":"0",
 "mnRentSpecial":false,
+"mnRentFormerSpouse":false,
+"mnRentHomeowner":false,
 "mnK12Computer":"0",
 "mnStillbirths":"0",
 "hasWages":false,
@@ -86,7 +88,10 @@
 "indirectRollover":false,
 "qualifyingChildOfOther":"no",
 "mortgageSharedBorrower":"no",
-"mortgageOverValue":"no"
+"mortgageOverValue":"no",
+"livedAbroadPartYear":false,
+"itemizedNotTaken":"no",
+"extensionPayment":"0"
 }
 },
 "slips":[{"id":"p1-int-0","person":"p1","type":"INT","issuer":"Credit Union","boxes":{"1":"3000"}}]

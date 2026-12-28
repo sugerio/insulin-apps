@@ -15,7 +15,6 @@
 "mnK12Grade":"k6",
 "mnK12Expenses":"500",
 "mnK12Tuition":"0",
-"mnGrandchild":false,
 "relationship":"child",
 "monthsWithYou":"12",
 "hasSSN":true,
@@ -33,7 +32,6 @@
 "mnK12Grade":"k6",
 "mnK12Expenses":"400",
 "mnK12Tuition":"0",
-"mnGrandchild":false,
 "relationship":"child",
 "monthsWithYou":"12",
 "hasSSN":true,
@@ -73,6 +71,8 @@
 "mnCanadaProvinceTax":false,
 "mnCrpRent":"10800",
 "mnRentSpecial":false,
+"mnRentFormerSpouse":false,
+"mnRentHomeowner":false,
 "mnK12Computer":"0",
 "mnStillbirths":"0",
 "hasWages":true,
@@ -114,7 +114,9 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"indirectRollover":false
+"indirectRollover":false,
+"livedAbroadPartYear":false,
+"extensionPayment":"0"
 }
 },
 "slips":[

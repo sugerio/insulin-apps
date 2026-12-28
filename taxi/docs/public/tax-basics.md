@@ -744,7 +744,7 @@ Massachusetts's Form 1 and Minnesota's Form M1, below).
   Paid, and the credit for parents of stillborn children. It doesn't prepare Schedule M1NR (part-year residents and
   nonresidents), the credit for tax paid to another state or a Canadian province (Schedule M1CR or M1RCR), business
   additions and credits, or the reconciliation of advance child tax credit payments; homeowners claim their property
-  tax refund on Form M1PR, which Taxi doesn't prepare. The app chooses for you whether to itemize and whether to claim
+  tax refund on Form M1PR, which Taxi doesn't prepare. Taxi says so, and doesn't prepare Form M1, where the renter's credit needs income other than the return's own or a part of Schedule M1RENT it doesn't work out: filing jointly, spouses who didn't live in one rental unit all year; married and not filing jointly, having lived with your spouse during the year; a divorce or separation in the year from a spouse you lived with; a home owned and lived in on January 2, 2027; or, where household income can be under the credit's limit, rent paid by Medical Assistance or a care facility. The app chooses for you whether to itemize and whether to claim
   the 529 credit or subtraction, whichever leaves you better off; the worksheet says which. Schedule M1W asks each
   employer's Minnesota tax ID (box 15 of the W-2): copy it from the W-2. The Nongame Wildlife Fund donation and an
   amount applied to 2027 estimated tax can be added on the form; Taxi doesn't make the 2027 advance child tax credit

@@ -32,11 +32,17 @@ lines:
     # tests.
     formula: >-
       if(line.MN.return == 0, 0, if(answer.hasSelfEmployment or (line.MN.joint == 1 and spouse.answer.hasSelfEmployment), 1,
-      if(line.US.claimable == 1, if(line.F1040.9 > line.MN.standardDependent, 1, 0), if(line.F1040.9 >= line.MN.filingThreshold, 1, 0))))
+      if(line.US.claimable == 1, if(line.MN.grossIncome > line.MN.standardDependent, 1, 0), if(line.MN.grossIncome >= line.MN.filingThreshold, 1, 0))))
     source: >-
       [M1-I] p. 6, Who Must File: a full-year resident who must file a federal return, or whose income is at least the
       table's amount for the filing status and age; someone another person can claim, if gross income is more than their
       dependent standard deduction
+  MN.grossIncome:
+    label: Minnesota gross income for the filing requirement
+    formula: "if(line.MN.return == 0, 0, line.F1040.9 + line.MNM.1 + line.MNM.2 - line.MNM.16)"
+    source: >-
+      Minn. Stat. 289A.08 subd. 1(c) and 290.01 subd. 20: federal gross income, plus Schedule M1M lines 1 and 2 (other
+      states' bond interest and exempt-interest dividends), less line 16 (U.S. bond interest) (SUG-11514 (c))
   MN.filingThreshold:
     label: Income from which a full-year resident must file Form M1
     formula: >-
@@ -408,11 +414,12 @@ lines:
   DEP.mnK12SubChild:
     each: dependant
     label: A qualifying child for the K-12 education subtraction (1 for yes)
-    formula: >-
-      if(line.DEP.livedHalfYear == 1 and dependant.answer.hasSSN and (dependant.answer.relationship == "child" or dependant.answer.relationship == "foster"
-      or dependant.answer.relationship == "descendant") and line.DEP.mnInK12 == 1, if(dependant.answer.relationship == "descendant",
-      if(dependant.answer.mnGrandchild, 1, 0), 1), 0)
-    source: "[M1M] p. 5, line 15: your child, adopted child, stepchild, grandchild or foster child, who lived with you more than half of {year}, with an SSN, in grades K to 12"
+    # The credit's qualifying child: M1M p. 5's list leaves out siblings and their descendants, which the statute, Schedule
+    # M1DQC and DOR's K-12 page count (SUG-11514 R4).
+    formula: "line.DEP.mnK12CreditChild"
+    source: >-
+      Minn. Stat. 290.0132 subd. 4(c) and 290.0674 subd. 1a(d): the qualifying child of IRC 32(c)(3); [M1DQC] p. 2, with an
+      SSN; [M1M] p. 5, line 15: in grades K to 12
   DEP.mnK12CreditExpenses:
     each: dependant
     label: K-12 education expenses for the credit
@@ -472,7 +479,12 @@ lines:
     formula: "if(line.MN.return == 1, sum(dependants.DEP.mnK12SubChild), 0)"
   MN.k12SubComputer:
     label: Computer hardware and educational software for the subtraction
-    formula: "if(line.MN.k12SubKids == 0, 0, if(line.MNED.12 > 0, line.MNM15W.2, min(param.mnK12Computer, round(answer.mnK12Computer, 0))))"
+    formula: >-
+      if(line.MN.k12SubKids == 0, 0, if(line.MNED.12 > 0, min(param.mnK12Computer, line.MNM15W.2 + min(line.MNM15W.6, line.MNED.8)),
+      min(param.mnK12Computer, round(answer.mnK12Computer, 0))))
+    source: >-
+      [M1M] p. 6, Worksheet for Line 15; DOR's K-12 page, Limits to Computer Expenses: $200 for the subtraction, with the
+      computer expenses the credit didn't use (steps 2 and 6, step 6 up to Schedule M1ED line 8; SUG-11514 (b))
   MNM15W.1:
     label: "Worksheet for Line 15, step 1: tuition"
     formula: "if(line.MNED.12 > 0 and line.MN.k12SubKids > 0, round(sum(dependants.DEP.mnK12SubTuition), 0), 0)"
@@ -1067,12 +1079,10 @@ lines:
   # whole dollars, so it is less than an end where line 10 plus 1 is not more than it (step()).
   MN.renter:
     label: The return can take the renter's credit (1 for yes)
-    # Rent is asked, and its refusals read, only where household income can be under the credit's limit: AGI less line
-    # 6's subtraction and line 7's for the dependants.
-    formula: >-
-      if(line.MN.return == 1 and person.role == "self" and line.US.claimable == 0
-      and line.MN1.1 - param.mnRentAged - step(param.mnRentDependants, sum(dependants.DEP.dependent)) < param.mnRentLimit,
-      if(answer.mnCrpRent > 0, 1, 0), 0)
+    # Rent is asked at any AGI: household income isn't always the return's own (spouses filing jointly who lived apart,
+    # a divorce in the year, a home owned on January 2), so the refusals that say so are read wherever there is rent
+    # (SUG-11514 R1 to R3).
+    formula: 'if(line.MN.return == 1 and person.role == "self" and line.US.claimable == 0, if(answer.mnCrpRent > 0, 1, 0), 0)'
     source: "[M1RENT] p. 1: rent paid in {year} for your home in Minnesota, from your CRP; not someone who can be claimed as a dependent. Asked of the person preparing (SUG-9743 §13)"
   MN.renterAged:
     label: You, or your spouse on a joint return, are 65 or older or disabled (1 for yes)
@@ -1085,7 +1095,10 @@ lines:
     formula: "if(line.MN.renter == 1, line.MN1.1, 0)"
   MNRENT.6:
     label: "Schedule M1RENT, line 6: subtraction for 65 or older or disabled"
-    formula: "if(line.MN.renter == 1 and line.MN.renterAged == 1, param.mnRentAged, 0)"
+    # Read only where it can bring line 10 under the credit's limit, so a disability isn't asked where it can't.
+    formula: >-
+      if(line.MN.renter == 1 and line.MNRENT.1 - line.MNRENT.7 - param.mnRentAged < param.mnRentLimit and line.MN.renterAged == 1,
+      param.mnRentAged, 0)
   MNRENT.7:
     label: "Schedule M1RENT, line 7: subtraction for dependents"
     formula: "if(line.MN.renter == 1, step(param.mnRentDependants, sum(dependants.DEP.dependent)), 0)"

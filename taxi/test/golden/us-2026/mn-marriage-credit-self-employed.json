@@ -36,6 +36,8 @@
 "mnCanadaProvinceTax":false,
 "mnCrpRent":"0",
 "mnRentSpecial":false,
+"mnRentFormerSpouse":false,
+"mnRentHomeowner":false,
 "mnK12Computer":"0",
 "mnStillbirths":"0",
 "hasWages":true,
@@ -91,7 +93,9 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "indirectRollover":false,
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"livedAbroadPartYear":false,
+"extensionPayment":"0"
 },
 "p2":{
 "livedInStateAllYear":true,
@@ -166,7 +170,8 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "indirectRollover":false,
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"livedAbroadPartYear":false
 }
 },
 "slips":[

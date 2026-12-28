@@ -179,6 +179,20 @@ questions:
       Your CRP shows rent paid by Medical Assistance (line A), you lived in a nursing home or another care facility, or,
       filing jointly, you and your spouse didn't live in one rental unit all year
     help: These need parts of Schedule M1RENT (lines 14 to 17) Taxi doesn't work out.
+  mnRentFormerSpouse:
+    type: boolean
+    module: credits
+    ask: You divorced or separated in {year} from a spouse you lived with for part of the year
+    help: >-
+      Then only one of you claims the rent for the time you were married and lived together, with both of your incomes
+      (Schedule M1RENT), which Taxi doesn't work out. Answer Yes and Taxi says so.
+  mnRentHomeowner:
+    type: boolean
+    module: credits
+    ask: You owned and lived in your home on January 2, {nextYear}
+    help: >-
+      Then Schedule M1RENT counts only the income you received while a renter, which Taxi doesn't work out; you may also
+      claim the homeowner's property tax refund on Form M1PR. Answer Yes and Taxi says so.
   mnK12Grade:
     type: choice
     module: about
@@ -210,12 +224,6 @@ questions:
     default: 0
     ask: Their private school tuition, or college courses toward high school graduation, you paid in {year}
     help: For Minnesota's K-12 subtraction (Schedule M1M, line 15), not its credit. Enter 0 if none.
-  mnGrandchild:
-    type: boolean
-    module: about
-    dependant: true
-    ask: Your grandchild (not a niece or nephew)
-    help: Minnesota's K-12 subtraction counts a grandchild, not a niece or nephew (Schedule M1M, line 15).
   mnK12Computer:
     type: money
     module: credits

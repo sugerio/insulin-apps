@@ -18,7 +18,6 @@
 "mnK12Grade":"none",
 "mnK12Expenses":"0",
 "mnK12Tuition":"0",
-"mnGrandchild":false,
 "relationship":"child",
 "monthsWithYou":"12",
 "hasSSN":true,
@@ -38,7 +37,6 @@
 "mnK12Grade":"none",
 "mnK12Expenses":"0",
 "mnK12Tuition":"0",
-"mnGrandchild":false,
 "relationship":"child",
 "monthsWithYou":"12",
 "hasSSN":true,
@@ -81,6 +79,8 @@
 "mnCanadaProvinceTax":false,
 "mnCrpRent":"0",
 "mnRentSpecial":false,
+"mnRentFormerSpouse":false,
+"mnRentHomeowner":false,
 "mnK12Computer":"0",
 "mnStillbirths":"0",
 "hasWages":true,
@@ -129,7 +129,9 @@
 "indirectRollover":false,
 "qualifyingChildOfOther":"no",
 "careStudentMonths":"0",
-"careDisabledMonths":"0"
+"careDisabledMonths":"0",
+"livedAbroadPartYear":false,
+"extensionPayment":"0"
 },
 "p2":{
 "livedInStateAllYear":true,
@@ -192,7 +194,8 @@
 "indirectRollover":false,
 "qualifyingChildOfOther":"no",
 "careStudentMonths":"0",
-"careDisabledMonths":"0"
+"careDisabledMonths":"0",
+"livedAbroadPartYear":false
 }
 },
 "slips":[

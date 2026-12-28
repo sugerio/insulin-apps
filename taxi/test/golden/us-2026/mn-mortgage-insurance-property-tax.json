@@ -33,6 +33,8 @@
 "mnCanadaProvinceTax":false,
 "mnCrpRent":"0",
 "mnRentSpecial":false,
+"mnRentFormerSpouse":false,
+"mnRentHomeowner":false,
 "mnK12Computer":"0",
 "mnStillbirths":"0",
 "hasWages":true,
@@ -82,7 +84,10 @@
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
 "indirectRollover":false,
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"livedAbroadPartYear":false,
+"itemizedNotTaken":"no",
+"extensionPayment":"0"
 }
 },
 "slips":[

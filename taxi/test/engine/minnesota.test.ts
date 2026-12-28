@@ -180,15 +180,75 @@ describe("Minnesota's 2026 Form M1", () => {
     });
   });
 
-  it("refuses a renter's credit it doesn't work out only where household income leaves room for one", () => {
-    // Married filing separately with $140,000 of AGI: the credit's limit is $79,330 of household income, so the rent
+  it("refuses a renter's credit it doesn't work out where household income leaves room for one", () => {
+    // Single with $140,000 of wages: household income is the return's own, over the credit's $79,330 limit, so R-MN7
     // isn't read and the return is prepared.
-    const input = changed("mn-married-filing-separately", { answers: { p1: { mnCrpRent: "18000", mnRentSpecial: true } } });
-    expect(unhandled(input)).toEqual([]);
-    expect(line(input, "MNRENT.13")).toBe("0");
+    const high = changed("mn-single-renter", { answers: { p1: { mnCrpRent: "18000", mnRentSpecial: true } }, slips: lowerWages("mn-single-renter", "p1-w2-0", "140000") });
+    delete high.answers.p1!.mnRentSpecial;
+    expect(asked(high)).not.toContain("mnRentSpecial");
+    high.answers.p1!.mnRentSpecial = true;
+    expect(unhandled(high)).toEqual([]);
+    expect(line(high, "MNRENT.13")).toBe("0");
     // With $40,000 of wages the credit is within reach: refused.
-    const lower = changed("mn-married-filing-separately", { answers: { p1: { mnCrpRent: "18000", mnRentSpecial: true } }, slips: lowerWages("mn-married-filing-separately", "p1-w2-0", "40000") });
-    expect(unhandled(lower).join(" ")).toMatch(/renter's credit/);
+    expect(unhandled(changed("mn-single-renter", { answers: { p1: { mnCrpRent: "18000", mnRentSpecial: true } } })).join(" ")).toMatch(/renter's credit/);
+  });
+
+  it("asks about rent at any AGI on a joint return: spouses who didn't live in one rental unit count one spouse's income", () => {
+    // M1RENT p. 2: filing jointly and living apart, line 1 is the renting spouse's income. $120,000 of joint AGI with a
+    // renter's $30,000 and three dependants is $9,330 of household income and $1,733 of credit, which Taxi doesn't work
+    // out (R-MN7): refused, where the joint AGI alone would have given $0 (SUG-11514 R1).
+    const swapped = golden("mn-joint-children-k12-529").slips.map((slip) => ({ ...slip, person: slip.person === "p1" ? "p2" : "p1" })) as InputSlip[];
+    const joint = changed("mn-joint-children-k12-529", { answers: { p1: { mnCrpRent: "12000", mnRentSpecial: true } }, slips: swapped });
+    expect(line(joint, "MN1.1")).toBe("120000");
+    expect(unhandled(joint).join(" ")).toMatch(/^Your renter's credit needs a part of Schedule M1RENT/);
+    const unanswered = golden("mn-joint-children-k12-529");
+    delete unanswered.answers.p1!.mnCrpRent;
+    expect(asked(unanswered)).toContain("mnCrpRent");
+  });
+
+  it("refuses a renter's credit of someone divorced or separated in the year who lived with the spouse for part of it", () => {
+    // M1RENT p. 3: only one of them claims the rent for the time they were married and living together, with both
+    // incomes (SUG-11514 R2). Lived apart, their own income: the golden case's $899.
+    const divorced = (answer?: boolean) => {
+      const input = changed("mn-single-renter", answer === undefined ? {} : { answers: { p1: { mnRentFormerSpouse: answer } } });
+      input.family = { ...input.family, maritalStatus: "divorced" };
+      if (answer === undefined) delete input.answers.p1!.mnRentFormerSpouse;
+      return input;
+    };
+    expect(asked(divorced())).toContain("mnRentFormerSpouse");
+    expect(unhandled(divorced(true)).join(" ")).toMatch(/^Divorced or separated in 2026 from a spouse you lived with/);
+    expect(unhandled(divorced(false))).toEqual([]);
+    expect(line(divorced(false), "MNRENT.13")).toBe("899");
+    const separated = changed("mn-single-renter", { answers: { p1: { mnRentFormerSpouse: true } } });
+    separated.family = { ...separated.family, maritalStatus: "separated" };
+    expect(unhandled(separated).join(" ")).toMatch(/^Divorced or separated in 2026/);
+    // Married filing separately and apart all year from the spouse: an earlier marriage may have ended in the year (with
+    // the spouse for part of the year, the married refusal stands).
+    const remarried = changed("mn-married-filing-separately", { answers: { p1: { mnCrpRent: "12000", mnLivedApartAllYear: true } }, slips: lowerWages("mn-married-filing-separately", "p1-w2-0", "52000") });
+    delete remarried.answers.p1!.mnRentFormerSpouse;
+    expect(asked(remarried)).toContain("mnRentFormerSpouse");
+    remarried.answers.p1!.mnRentFormerSpouse = true;
+    expect(unhandled(remarried).join(" ")).toMatch(/^Divorced or separated in 2026/);
+    // Never married, or with no rent: not asked.
+    const single = golden("mn-single-renter");
+    delete single.answers.p1!.mnRentFormerSpouse;
+    expect(asked(single)).not.toContain("mnRentFormerSpouse");
+    const noRent = divorced();
+    noRent.answers.p1!.mnCrpRent = "0";
+    expect(asked(noRent)).not.toContain("mnRentFormerSpouse");
+  });
+
+  it("refuses a renter's credit of someone who owned and lived in a home on January 2 of the next year", () => {
+    // M1RENT p. 3: then only the income received while a renter counts (SUG-11514 R3). Asked of every renter, at any AGI.
+    expect(unhandled(changed("mn-single-renter", { answers: { p1: { mnRentHomeowner: true } } })).join(" ")).toMatch(/^Having rented in 2026 and owned and lived in your home on January 2, 2027/);
+    expect(line(changed("mn-single-renter", { answers: { p1: { mnRentHomeowner: false } } }), "MNRENT.13")).toBe("899");
+    const high = changed("mn-single-renter", { slips: lowerWages("mn-single-renter", "p1-w2-0", "140000") });
+    delete high.answers.p1!.mnRentHomeowner;
+    expect(asked(high)).toContain("mnRentHomeowner");
+    const noRent = golden("mn-single-renter");
+    noRent.answers.p1!.mnCrpRent = "0";
+    delete noRent.answers.p1!.mnRentHomeowner;
+    expect(asked(noRent)).not.toContain("mnRentHomeowner");
   });
 
   it("refuses a married head of household whose spouse lived in the home, a nonresident alien: Minnesota counts them as married", () => {
@@ -226,11 +286,13 @@ describe("Minnesota's 2026 Form M1", () => {
     const together = changed("mn-married-filing-separately", { answers: { p1: { mnCrpRent: "12000", mnRentSpecial: false, mnLivedApartAllYear: false } }, slips: wages });
     expect(unhandled(together).join(" ")).toMatch(/^Married and not filing jointly, your renter's credit/);
     expect(unhandled(marriedHoh({ livedApartLastSixMonths: true, spouseNonresidentAlien: false, mnLivedApartAllYear: false })).join(" ")).toMatch(/^Married and not filing jointly, your renter's credit/);
-    // $82,000 of household income under 65 and with no dependants: over the $79,330 limit, so no credit to refuse.
+    // $82,000 of their own: over the $79,330 limit, but the spouse's income for the time together may be negative, so
+    // the question is asked and living together refused all the same (SUG-11514 R1).
     const over = changed("mn-married-filing-separately", { answers: { p1: { mnCrpRent: "12000", mnRentSpecial: false } }, slips: lowerWages("mn-married-filing-separately", "p1-w2-0", "82000") });
     delete over.answers.p1!.mnLivedApartAllYear;
-    expect(unhandled(over)).toEqual([]);
-    expect(asked(over)).not.toContain("mnLivedApartAllYear");
+    expect(asked(over)).toContain("mnLivedApartAllYear");
+    over.answers.p1!.mnLivedApartAllYear = false;
+    expect(unhandled(over).join(" ")).toMatch(/^Married and not filing jointly, your renter's credit/);
   });
 
   it("refuses private activity bond interest that isn't all from Minnesota bonds (R-MN9): its AMT takes the others' out", () => {
@@ -348,19 +410,27 @@ describe("Minnesota's 2026 Form M1", () => {
     });
 
     it("nothing whose answer its income or its dependant rules out", () => {
-      // AGI $400,000: Schedule M1R's subtraction (from $42,000 nothing) and the renter's credit (household income under
-      // $79,330) can't apply, so neither spouse is asked about a disability, nor the person preparing about rent.
+      // AGI $400,000: Schedule M1R's subtraction (from $42,000 nothing) can't apply, so neither spouse is asked about a
+      // disability.
       const high = golden("mn-joint-high-income-exemptions");
-      for (const answers of Object.values(high.answers)) {
-        delete answers.mnDisabled;
-        delete answers.mnCrpRent;
-      }
+      for (const answers of Object.values(high.answers)) delete answers.mnDisabled;
       for (const personId of ["p1", "p2"]) expect(asked(high, personId)).not.toContain("mnDisabled");
-      expect(asked(high, "p1")).not.toContain("mnCrpRent");
+      // Nor with rent: household income over the renter's credit's limit with Schedule M1RENT line 6's $5,300 too, so the
+      // disability can't change line 10.
+      high.answers.p1!.mnCrpRent = "18000";
+      for (const personId of ["p1", "p2"]) expect(asked(high, personId)).not.toContain("mnDisabled");
+      const renter = changed("mn-single-renter", { answers: { p1: { mnCrpRent: "18000" } }, slips: lowerWages("mn-single-renter", "p1-w2-0", "140000") });
+      delete renter.answers.p1!.mnDisabled;
+      expect(asked(renter)).not.toContain("mnDisabled");
+      expect(line(renter, "MNRENT.13")).toBe("0");
+      // Under the limit, line 6 can change it: asked.
+      const lower = golden("mn-single-renter");
+      delete lower.answers.p1!.mnDisabled;
+      expect(asked(lower)).toContain("mnDisabled");
       // A parent is in no grade from kindergarten to 12.
       const withParent = golden("mn-hoh-two-children-k12-renter");
       const child = withParent.family.dependants[0]!;
-      const { mnK12Grade: _grade, mnK12Expenses: _expenses, mnK12Tuition: _tuition, mnGrandchild: _grandchild, ...answers } = child.answers ?? {};
+      const { mnK12Grade: _grade, mnK12Expenses: _expenses, mnK12Tuition: _tuition, ...answers } = child.answers ?? {};
       withParent.family.dependants.push({ ...child, id: "d9", name: "Luis Moreno", birthDate: "1948-07-07", answers: { ...answers, relationship: "parent" } });
       const parent = new Evaluation(rules, withParent).result().dependants.find((each) => each.dependantId === "d9")!;
       expect(minnesotaQuestions([...parent.missing, ...parent.estimates].map((each) => each.question))).not.toContain("mnK12Grade");
@@ -414,6 +484,32 @@ describe("Minnesota's 2026 Form M1", () => {
     });
   });
 
+  describe("the K-12 education subtraction (Schedule M1M, line 15)", () => {
+    const hoh = (child: Record<string, string>, answers: Record<string, string> = {}, wages?: string) => {
+      const input = changed("mn-hoh-two-children-k12-renter", { answers: { p1: answers }, ...(wages ? { slips: lowerWages("mn-hoh-two-children-k12-renter", "p1-w2-0", wages) } : {}) });
+      const first = input.family.dependants[0]!;
+      first.answers = { ...first.answers, ...child };
+      if (wages) input.slips = input.slips.map((slip) => (slip.id === "p1-w2-0" ? { ...slip, boxes: { ...slip.boxes, "5": wages } } : slip));
+      return input;
+    };
+
+    it("counts a sibling, niece or nephew as the credit does: the qualifying child of IRC 32(c)(3)", () => {
+      // 290.0132 subd. 4(c), 290.0674 subd. 1a(d), Schedule M1DQC and DOR's K-12 page; only M1M p. 5's list is narrower
+      // (SUG-11514 R4). $2,000 of tuition for the 8-year-old: $1,625, kindergarten to grade 6's limit, and a $3,618 refund.
+      for (const relationship of ["child", "descendant", "sibling"]) {
+        const input = hoh({ relationship, mnK12Tuition: "2000" });
+        expect([relationship, line(input, "MNM.15"), line(input, "MN1.24")]).toEqual([relationship, "1625", "3618"]);
+      }
+    });
+
+    it("takes the computer expenses the credit didn't use, up to $200 (Worksheet for Line 15, steps 2 and 6)", () => {
+      // AGI $83,000 with one child in kindergarten to grade 6 and no other expenses: Schedule M1ED line 11 limits the
+      // credit to $137, so step 6 is $200 less $183 = $17 of line 8's computer expenses (SUG-11514 (b)).
+      const subtracted = (computer: string) => line(hoh({ mnK12Expenses: "0" }, { mnK12Computer: computer }, "83000"), "MNM.15");
+      expect([subtracted("200"), subtracted("300"), subtracted("400")]).toEqual(["17", "117", "200"]);
+    });
+  });
+
   it("married filing separately, both itemize or neither does, whichever deducts more together", () => {
     const both = golden("mn-married-filing-separately");
     expect([line(both, "MN.itemizes", "p1"), line(both, "MN.itemizes", "p2")]).toEqual(["0", "0"]);
@@ -430,6 +526,21 @@ describe("Minnesota's 2026 Form M1", () => {
     expect([line(input, "F1040.9"), line(input, "MN.standardDependent")]).toEqual(["4000", "4279"]);
     expect(line(input, "MN.required")).toBe("1");
     expect(line(golden("mn-dependent-student"), "MN.required")).toBe("0");
+  });
+
+  it("tests Minnesota gross income for the filing requirement: other states' bond interest added, U.S. bond interest taken off", () => {
+    // 289A.08 subd. 1(c) and 290.01 subd. 20 (SUG-11514 (c)): $10,000 of wages and $20,000 of another state's bond
+    // interest is $30,000, over the $15,300 single amount; with $6,000 of U.S. bond interest instead it is $10,000.
+    const wages = lowerWages("mn-single-renter", "p1-w2-0", "10000").filter((slip) => slip.type === "W2");
+    const bonds = (boxes: Record<string, string>) => changed("mn-single-renter", { answers: { p1: { mnCrpRent: "0", mnExemptInterestNotAdded: "0" } }, slips: [...wages, { id: "p1-int-1", person: "p1", type: "INT", issuer: "Muni Fund", boxes }] });
+    const other = bonds({ "1": "0", "8": "20000" });
+    expect([line(other, "MNM.1"), line(other, "MN.required")]).toEqual(["20000", "1"]);
+    const evaluation = new Evaluation(rules, other);
+    const minnesota = rules.states.find((state) => state.code === "MN")!;
+    const said = [...notesOf(rules, evaluation, "p1", "finish"), ...stateNotes(minnesota, (id) => evaluation.line("p1", id).value)];
+    expect(said.filter((text) => /doesn't ask you to file/.test(text))).toEqual([]);
+    const federal = bonds({ "1": "0", "3": "6000" });
+    expect([line(federal, "MNM.16"), line(federal, "MN.required")]).toEqual(["6000", "0"]);
   });
 
   it("says once, in the words every state's return uses, that Minnesota's filing requirement doesn't ask for the return", () => {

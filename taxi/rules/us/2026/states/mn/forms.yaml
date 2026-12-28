@@ -550,7 +550,7 @@ forms:
       columns: {}
       notes:
         - "Also type each plan's payer and your occupation, and the worksheet for line 1 if you were converted from a basic to a coordinated member."
-  # Schedule M1DQC: each dependent and qualifying child, three to a form (the youngest first), by name, with the boxes
+  # Schedule M1DQC: each dependent and qualifying child, three to a form in the year's order, by name, with the boxes
   # Taxi knows; each one's SSN or ITIN, date of birth and relationship stay for the person, as the to-do list says.
   MNDQC:
     title: Schedule M1DQC, Dependents and Qualifying Children

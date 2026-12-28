@@ -8,7 +8,8 @@ lines:
     label: Situations Taxi's Minnesota return doesn't handle
     formula: >-
       if(line.MN.return == 1, line.ST.scope + line.MNSCOPE.marriedHoh + line.MNSCOPE.additions + line.MNSCOPE.subtractions + line.MNSCOPE.credits
-      + line.MNSCOPE.deductions + line.MNSCOPE.advance + line.MNSCOPE.canada + line.MNSCOPE.rent + line.MNSCOPE.rentMarried + line.MNSCOPE.disabled
+      + line.MNSCOPE.deductions + line.MNSCOPE.advance + line.MNSCOPE.canada + line.MNSCOPE.rent + line.MNSCOPE.rentMarried
+      + line.MNSCOPE.rentDivorced + line.MNSCOPE.rentHomeowner + line.MNSCOPE.disabled
       + line.MNSCOPE.amt + line.MNSCOPE.military + line.MNSCOPE.niit, 0)
   # A married person filing as head of household because the spouse was a nonresident alien (IRC 2(b)(2)(B), married
   # under 7703): the credits that need a joint return are 0, and Minnesota's married filing
@@ -72,22 +73,43 @@ lines:
       if(spouse.answer.mnCanadaProvinceTax,
       unsupported("A Canadian province or territory taxed some of your spouse's income: Minnesota gives a credit for it on Schedule M1CR, which Taxi doesn't prepare"), 0), 0), 0)
     source: "[M1C] p. 2, line 3: \"A Canadian province or territory and the District of Columbia are considered states\""
+  # On a joint return whose spouses didn't live in one rental unit, household income is one spouse's (M1RENT p. 2), so
+  # it is read at any AGI; otherwise only where line 10 is under the credit's limit (SUG-11514 R1).
   MNSCOPE.rent:
     label: A renter's credit Taxi doesn't work out (R-MN7)
     formula: >-
-      if(line.MN.renter == 1 and line.MNRENT.10 < param.mnRentLimit, if(answer.mnRentSpecial,
+      if(line.MN.renter == 1 and (line.MN.joint == 1 or line.MNRENT.10 < param.mnRentLimit), if(answer.mnRentSpecial,
       unsupported("Your renter's credit needs a part of Schedule M1RENT Taxi doesn't work out (rent paid by Medical Assistance on line A of your CRP, a care facility, or, filing jointly, spouses who didn't live in one rental unit all year), so Taxi doesn't prepare your Minnesota Form M1"), 0), 0)
     source: "[M1RENT] pp. 2-4, lines 14 to 17"
   # A married renter not filing jointly (separately, or as head of household): household income counts the spouse's for
   # the time they lived together, whatever the filing status; spouses who lived apart all year each claim on their own
-  # income (SUG-11476 B2).
+  # income (SUG-11476 B2). Read at any AGI: the spouse's income may be negative (SUG-11514 R1).
   MNSCOPE.rentMarried:
     label: A renter's credit of a married person not filing jointly who lived with the spouse during the year
     formula: >-
-      if(line.MN.renter == 1 and line.MNRENT.10 < param.mnRentLimit and family.maritalStatus == "married" and family.filingStatus == "separate",
+      if(line.MN.renter == 1 and family.maritalStatus == "married" and family.filingStatus == "separate",
       if(answer.mnLivedApartAllYear, 0,
       unsupported("Married and not filing jointly, your renter's credit (Schedule M1RENT) counts your spouse's income for the time you lived together, which Taxi doesn't work out, so Taxi doesn't prepare your Minnesota Form M1")), 0)
     source: "Minn. Stat. 290.0693 subd. 1(g)-(h), 290A.03 subd. 4; [M1RENT] pp. 1 and 3: \"Lived separately the entire year: You may each claim a credit using only your rent and your own income\""
+  # Divorced or separated during the year after living with the spouse for part of it: one of them claims the rent for
+  # that time, with both incomes (SUG-11514 R2). Asked of someone divorced or separated at the end of the year, and of a
+  # married filer not filing jointly who lived apart from the spouse all year (an earlier marriage may have ended in the
+  # year); a joint return of spouses who didn't live together all year is R-MN7's.
+  MNSCOPE.rentDivorced:
+    label: A renter's credit of someone divorced or separated in the year who lived with that spouse for part of it
+    formula: >-
+      if(line.MN.renter == 1 and (family.maritalStatus == "divorced" or family.maritalStatus == "separated"
+      or (family.maritalStatus == "married" and family.filingStatus == "separate" and answer.mnLivedApartAllYear)), if(answer.mnRentFormerSpouse,
+      unsupported("Divorced or separated in {year} from a spouse you lived with for part of the year, your renter's credit (Schedule M1RENT) counts both of your incomes for the time you lived together, which Taxi doesn't work out, so Taxi doesn't prepare your Minnesota Form M1"), 0), 0)
+    source: "Minn. Stat. 290.0693 subd. 1(h), 290A.03 subd. 4; [M1RENT] p. 3: \"Only one of you can claim the rent for the time you were married and living together, and you must include both of your incomes\""
+  # A renter who owned and lived in a home on January 2 of the next year: household income is only what was received
+  # while a renter (SUG-11514 R3).
+  MNSCOPE.rentHomeowner:
+    label: A renter's credit of someone who owned and lived in a home on January 2 of the next year
+    formula: >-
+      if(line.MN.renter == 1, if(answer.mnRentHomeowner,
+      unsupported("Having rented in {year} and owned and lived in your home on January 2, {nextYear}, your renter's credit (Schedule M1RENT) counts only the income you received while a renter, which Taxi doesn't work out, so Taxi doesn't prepare your Minnesota Form M1"), 0), 0)
+    source: "[M1RENT] p. 3: \"Only include the income you received while a renter on line 1 of Schedule M1RENT\""
   # Schedule M1R's limit: where its lines reach 0, twice line 1 plus line 10 ($33,700 single, $38,500 joint with one
   # qualifying, $42,000 with both, $21,000 separate). Asked of someone under 65 under that AGI.
   MN.m1rLimit:

@@ -221,6 +221,8 @@ const ALWAYS_ZERO: Record<string, string> = {
   "MNSCOPE.canada": "income a Canadian province or territory taxed (Schedule M1CR): zero, or says so",
   "MNSCOPE.rent": "a renter's credit with rent paid by Medical Assistance, a care facility or spouses apart: zero, or says so (mn-renter-special-refused.json)",
   "MNSCOPE.rentMarried": "a married person's renter's credit on a return that isn't joint: zero, or says so",
+  "MNSCOPE.rentDivorced": "a renter's credit of someone divorced or separated in the year after living with the spouse: zero, or says so",
+  "MNSCOPE.rentHomeowner": "a renter's credit of someone who owned a home on January 2 of the next year: zero, or says so",
   "MNSCOPE.disabled": "Schedule M1R's subtraction for someone under 65 who is disabled: zero, or says so",
   "MNSCOPE.amt": "private activity bond interest with other states' bond interest (Schedule M1MT line 5): zero, or says so",
   "MNSCOPE.military": "the military retirement subtraction with the credit for past military service: zero, or says so",

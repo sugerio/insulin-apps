@@ -882,3 +882,38 @@ test('T34: Disable with another organization\'s provider id leaves that provider
   assert.equal(await pendingCount(providerA), 0)
   assert.equal(await challengeCount(challenge), 0)
 })
+
+test('E22: on a phone, a long one-word name wraps: the list and its Delete confirmation, the domains\' provider count and /sso\'s choices fit their tables and cards', async () => {
+  const domain = 'e22-wrap.test'
+  const { owner, orgId } = await orgWithDomain(domain, 'E22 Robotics')
+  // The longest name Add takes, with nowhere to break: at 390px it made /sso and the Identity providers table scroll sideways.
+  const name = 'Acmeroboticsemployeesidentityproviderforeveryoneintheworldxx'
+  assert.equal(name.length, 60)
+  const id = await added(owner, orgId, { domain, name })
+  const has = (classes, wanted) => classes.split(' ').includes(wanted)
+
+  const page = await owner.client.get(settingsUrl(orgId))
+  assert.equal(page.status, 200)
+  const row = listRow(page.text, id)
+  // The name breaks anywhere, so the Name column can be narrower than it (a table sizes columns to their longest word).
+  const nameClasses = new RegExp(`<div class="([^"]*)">${name}</div>`).exec(row)?.[1]
+  assert.ok(nameClasses && has(nameClasses, '[overflow-wrap:anywhere]'), `the name: ${nameClasses}`)
+  // Delete's confirmation wraps, its button too, rather than widening the Actions column to the name's length.
+  const confirmation = /<div class="([^"]*)"><span>Its identity provider can/.exec(row)?.[1]
+  assert.ok(confirmation, 'the Delete confirmation')
+  for (const wanted of ['whitespace-normal', 'max-w-xs']) assert.ok(has(confirmation, wanted), `the confirmation: ${wanted}`)
+  const button = new RegExp(`<button [^>]*class="([^"]*)"[^>]*>Delete ${name}</button>`).exec(row)?.[1]
+  assert.ok(button, 'the Delete button names the provider')
+  for (const wanted of ['whitespace-normal', '[overflow-wrap:anywhere]', 'h-auto', 'min-h-8', 'max-w-full']) assert.ok(has(button, wanted), `the Delete button: ${wanted}`)
+  assert.doesNotMatch(button, /whitespace-nowrap|(?:^| )h-8(?: |$)/)
+  // The domains table's "1 identity provider" wraps too: the Status column kept it on one line, past a phone's width.
+  const count = /<div class="([^"]*)">1 identity provider<\/div>/.exec(page.text)?.[1]
+  assert.ok(count && has(count, 'whitespace-normal'), `the provider count: ${count}`)
+
+  // /sso: the names may shrink and wrap, so Continue stays inside the card.
+  const list = await h.client().post(h.url('apex', '/sso'), { email: `ada@${domain}` })
+  assert.equal(list.status, 200, list.text.slice(0, 300))
+  const names = new RegExp(`<span class="([^"]*)"><span class="font-medium">E22 Robotics</span><span class="[^"]*">${name}</span></span>`).exec(list.text)?.[1]
+  assert.ok(names, 'the entry shows the organization and the provider')
+  for (const wanted of ['min-w-0', '[overflow-wrap:anywhere]']) assert.ok(has(names, wanted), `/sso's names: ${wanted}`)
+})

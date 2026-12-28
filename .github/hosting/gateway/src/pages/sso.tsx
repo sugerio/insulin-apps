@@ -122,7 +122,7 @@ function DomainsCard({ data }: { data: SsoPageData }) {
                   <TableCell className="align-top">
                     {domain.verified_at === null ? <Badge variant="outline">Waiting for the DNS record</Badge> : <Badge variant="secondary">Verified</Badge>}
                     {domain.verified_at !== null ? (
-                      <div className="mt-1 text-xs text-muted-foreground">
+                      <div className="mt-1 text-xs whitespace-normal text-muted-foreground">
                         {using(domain.domain) === 1 ? "1 identity provider" : `${using(domain.domain)} identity providers`}
                       </div>
                     ) : null}
@@ -325,7 +325,7 @@ function ProvidersCard({ data }: { data: SsoPageData }) {
               {data.providers.map((provider) => (
                 <TableRow key={provider.id}>
                   <TableCell className="align-top whitespace-normal">
-                    <div className="font-medium">{provider.name}</div>
+                    <div className="font-medium [overflow-wrap:anywhere]">{provider.name}</div>
                     <div className="text-xs text-muted-foreground">
                       {provider.domain ?? "Not tied to a domain"} · {provider.protocol === "saml" ? "SAML" : "OpenID Connect"} · Added {day(provider.created_at)}
                     </div>
@@ -362,9 +362,15 @@ function ProvidersCard({ data }: { data: SsoPageData }) {
                           Delete<span className="sr-only"> {provider.name}</span>
                           <ChevronDown className="size-4 transition-transform group-open:rotate-180" />
                         </summary>
-                        <div className="mt-2 flex flex-col gap-2 text-sm text-muted-foreground">
+                        <div className="mt-2 flex max-w-xs flex-col gap-2 text-sm whitespace-normal text-muted-foreground">
                           <span>Its identity provider can&apos;t sign anyone in afterwards, and it can&apos;t be added again.</span>
-                          <PostButton action={`/orgs/${data.orgId}/sso/providers/${provider.id}/delete`} variant="ghost" size="sm" className={destructiveGhost}>
+                          <PostButton
+                            action={`/orgs/${data.orgId}/sso/providers/${provider.id}/delete`}
+                            variant="ghost"
+                            size="sm"
+                            formClassName="max-w-full"
+                            className={cn(destructiveGhost, "h-auto min-h-8 max-w-full py-1.5 text-left whitespace-normal [overflow-wrap:anywhere]")}
+                          >
                             Delete {provider.name}
                           </PostButton>
                         </div>
@@ -587,7 +593,7 @@ export function ssoListPage(ctx: Context, state: { email: string; returnTo: stri
               <input type="hidden" name="provider" value={provider.id} />
               <input type="hidden" name="email" value={state.email} />
               <Hidden name="return_to" value={state.returnTo} />
-              <span className="flex flex-col">
+              <span className="flex min-w-0 flex-col [overflow-wrap:anywhere]">
                 <span className="font-medium">{provider.orgName}</span>
                 <span className="text-sm text-muted-foreground">{provider.name}</span>
               </span>

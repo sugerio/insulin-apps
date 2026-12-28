@@ -12,7 +12,7 @@ import { ApiError, apiRequest, describeError, fieldIssues } from "../api/client.
 import { useMe } from "../auth/AuthProvider.tsx";
 import { AmountField, cleanAmount } from "../components/AmountField.tsx";
 import { Banner, RefusedBanner, ResourceView } from "../components/Feedback.tsx";
-import { OriginalFile, SlipBoxTable, SlipForm, slipChange, type SlipFormHost, type SlipValues } from "../components/SlipForm.tsx";
+import { OriginalFile, SlipBoxTable, SlipForm, slipChange, useAskedBoxes, type SlipFormHost, type SlipValues } from "../components/SlipForm.tsx";
 import { StepLayout } from "../components/StepLayout.tsx";
 import { SuggestionNote } from "../components/SuggestionNote.tsx";
 import { stepPath, useReturn, useYear } from "../components/YearFrame.tsx";
@@ -341,6 +341,29 @@ function ModuleForm({
     if (!question.suggest || !result) return null;
     const value = evaluation.line(person.id, question.suggest).value;
     return value && !value.isZero() ? value.toString() : null;
+  };
+  /**
+   * What each option of a choice comes to on this return, where the rules say (the tuition a student can transfer), with
+   * the page's answers as a save would store them: an amount typed on the page and not saved yet counts.
+   */
+  const optionAmountsOf = (question: Question): Record<string, string> => {
+    if (!question.optionAmounts || !result) return {};
+    try {
+      const mine: Record<string, string | boolean> = { ...given };
+      for (const [id, value] of Object.entries(answersToSave()[person.id]!)) {
+        if (value === null) delete mine[id];
+        else mine[id] = value;
+      }
+      const onScreen = new Evaluation(rules, { ...estimate.input, answers: { ...estimate.input.answers, [person.id]: mine } });
+      return Object.fromEntries(
+        Object.entries(question.optionAmounts).flatMap(([option, formula]) => {
+          const { value } = onScreen.evaluate(person.id, formula);
+          return value instanceof Dec ? [[option, formatMoney(value.toString())]] : [];
+        }),
+      );
+    } catch {
+      return {};
+    }
   };
   const receiptsOf = (question: Question) => (question.receipts ? slipsOf(question.receipts) : []);
   const partsOf = (question: Question) => [...rules.questions.values()].filter((part) => part.parent === question.id);
@@ -762,6 +785,7 @@ function ModuleForm({
               <CardContent>
                 <ChoiceField
                   question={question}
+                  amounts={optionAmountsOf(question)}
                   value={amounts[question.id] ?? ""}
                   disabled={!editable || busy}
                   issue={issueFor(`answers.${question.id}`) ?? markOf(question)}
@@ -819,6 +843,7 @@ function ModuleForm({
                       <ChoiceField
                         key={part.id}
                         question={part}
+                        amounts={optionAmountsOf(part)}
                         value={amounts[part.id] ?? ""}
                         disabled={!editable || busy}
                         issue={issueFor(`answers.${part.id}`) ?? markOf(part)}
@@ -1097,6 +1122,7 @@ function FoundSlip({
   hostOf: HostOf;
 }) {
   const { year } = useYear();
+  const read = useAskedBoxes(slip.personId);
   const panel = useId();
   const slipType = rulesFor(year.country, year.year)!.slips.get(slip.type)!;
   const confirmed = slip.status === "confirmed";
@@ -1116,7 +1142,7 @@ function FoundSlip({
       </div>
       {open ? (
         <div id={panel} className="flex flex-col gap-3 pt-2 pb-3 pl-6">
-          {editable ? <SlipForm personId={slip.personId} slip={slip} host={hostOf(`slip:${slip.id}`)} inline /> : <SlipBoxTable slipType={slipType} boxes={slip.boxes} unsure={confirmed ? [] : slip.unsure} />}
+          {editable ? <SlipForm personId={slip.personId} slip={slip} host={hostOf(`slip:${slip.id}`)} inline /> : <SlipBoxTable slipType={slipType} boxes={slip.boxes} unsure={confirmed ? [] : slip.unsure} read={read} />}
           {slip.documentId ? <OriginalFile year={year.key} documentId={slip.documentId} /> : null}
         </div>
       ) : null}
@@ -1387,8 +1413,22 @@ function GoToList({ items, onGo }: { items: { id: string; text: string }[]; onGo
   ));
 }
 
-/** A choice among a question's options, by their words on screen. */
-function ChoiceField({ question, value, disabled, issue, onChange }: { question: Question; value: string; disabled: boolean; issue?: string; onChange: (value: string) => void }) {
+/** A choice among a question's options, by their words on screen, each with the amount it comes to where there is one. */
+function ChoiceField({
+  question,
+  amounts = {},
+  value,
+  disabled,
+  issue,
+  onChange,
+}: {
+  question: Question;
+  amounts?: Record<string, string>;
+  value: string;
+  disabled: boolean;
+  issue?: string;
+  onChange: (value: string) => void;
+}) {
   const id = fieldId(question.id);
   return (
     <div className="flex flex-col gap-1">
@@ -1398,7 +1438,7 @@ function ChoiceField({ question, value, disabled, issue, onChange }: { question:
         <NativeSelectOption value="">Choose…</NativeSelectOption>
         {question.options!.map((option) => (
           <NativeSelectOption key={option} value={option}>
-            {question.optionLabels?.[option] ?? option}
+            {`${question.optionLabels?.[option] ?? option}${amounts[option] ? `: ${amounts[option]}` : ""}`}
           </NativeSelectOption>
         ))}
       </NativeSelect>

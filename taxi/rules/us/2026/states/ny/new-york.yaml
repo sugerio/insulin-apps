@@ -67,18 +67,21 @@ states:
         your mailing and home address, your county, school district name and code, the answers at items G and I, each
         dependent's details at item H, the care providers on Form IT-216 and, on its line 1, each qualifying person's
         social security number and date of birth (columns E and F, on the form and on any separate sheet), each child's
-        details on Forms IT-213 and IT-215, each student's details and school on Form IT-272, the employers' and payers'
-        addresses and identification numbers on Forms IT-2 and IT-1099-R, and any voluntary contributions (Form
-        IT-227); then sign Form IT-201. Don't send Forms W-2.
+        details on Forms IT-213 (and IT-213-ATT) and IT-215, your business's employer identification number beside Form
+        IT-215's line 8 (your social security number if it has none), each student's details and school on Form IT-272,
+        the employers' and payers' addresses and identification numbers on Forms IT-2 and IT-1099-R, and any voluntary
+        contributions (Form IT-227); then sign Form IT-201. Don't send Forms W-2.
       joint: >-
         New York: Form IT-201 and its forms come after the federal forms, filled in the same way, with Form IT-2 for
         your W-2s. Still to do by hand: the social security numbers (yours, your spouse's and each dependent's), your
         dates of birth, your mailing and home address, your county, school district name and code, the answers at items
         G and I, each dependent's details at item H, the care providers on Form IT-216 and, on its line 1, each
         qualifying person's social security number and date of birth (columns E and F, on the form and on any separate
-        sheet), each child's details on Forms IT-213 and IT-215, each student's details and school on Form IT-272, the
-        employers' and payers' addresses and identification numbers on Forms IT-2 and IT-1099-R, and any voluntary
-        contributions (Form IT-227); then sign Form IT-201 (both of you). Don't send Forms W-2.
+        sheet), each child's details on Forms IT-213 (and IT-213-ATT) and IT-215, the employer identification number of
+        your main business beside Form IT-215's line 8 (a social security number if it has none), each student's details
+        and school on Form IT-272, the employers' and payers' addresses and identification numbers on Forms IT-2 and
+        IT-1099-R, and any voluntary contributions (Form IT-227); then sign Form IT-201 (both of you). Don't send Forms
+        W-2.
     # 2025's note on IT-216's Worksheet 1, line 11 (NYS.carePlanLimit) is gone: the 2026 credit takes off what a
     # dependent care account paid, with no plan limit to read (NY-5).
     mail: >-
@@ -462,7 +465,8 @@ lines:
   # paid (W-2 box 10, and 2025 benefits used in the grace period), up to the limit for the qualifying individuals and
   # the earned income (the lesser spouse's filing jointly, none deemed). The 2026 IT-216 rounds the rate's reduction
   # (line 9) to four decimals and the credit (line 11) to the dollar (SUG-9483 §4.1). Its credit is line 16 and the New
-  # York City credit line 21; the ids here are 2025's (IT216.14, IT216.23, IT216.24) until the 2026 IT-216 is printed.
+  # York City credit line 21; the ids here are 2025's (IT216.14, IT216.23, IT216.24), which the 2026 IT-216 prints on its
+  # lines 16, 17 and 21 (forms.yaml, beside this file).
   DEP.nyCareQualifies:
     each: dependant
     label: A qualifying individual for the New York care credit (1 for yes)
@@ -715,20 +719,20 @@ lines:
       What ST.scopeOtherState doesn't refuse: New York tax on a Form 1099-INT, 1099-DIV or 1099-NEC, which no New York
       form takes to line 72, and local tax for a place other than New York City or Yonkers
 
+  # Form IT-1099-R takes a record for each Form 1099-R with New York State, New York City or Yonkers tax withheld (its
+  # page 2; N5 of SUG-9139): one with New York City or Yonkers tax and another state, or none, in box 15 too. Only
+  # whether it is more than 0 counts (forms.yaml, IT1099R's applies).
+  NYS.ownRetirementSlips:
+    label: This person's Forms 1099-R with New York State tax withheld, and those with New York City or Yonkers tax withheld (one with both counted in each)
+    formula: >-
+      countWhere(RIRA.box14, RIRA.box15, "NY") + countWhere(R.box14, R.box15, "NY")
+      + countWhere(RIRA.box17, RIRA.box18, "NYC", "YONKERS") + countWhere(R.box17, R.box18, "NYC", "YONKERS")
+    source: >-
+      IT-1099-R (2026), page 2: a record for each federal Form 1099-R showing New York State, New York City or Yonkers
+      tax withheld (box 14 with NY in box 15, or box 17 with New York City or Yonkers in box 18)
+
   # 2026's years in a text 2026 keeps.
   IT201.78:
     label: Refund
     formula: "line.IT201.77"
     source: "Instructions, line 78: line 77 less the amount applied to {nextYear} estimated tax (line 79, none)"
-
-# Form IT-225, New York State Modifications, carries line 31's tips subtraction (code S-145) from 2026, and 2025 prints
-# no form of it: it is named here, with its title on the form (IT-225 (2026), https://www.tax.ny.gov/pdf/2026/inc/
-# it225_2026_fill_in.pdf: "New York State Modifications"), on a New York return whose line 31 isn't 0 (IT-225-I (2026),
-# code S-145, https://www.tax.ny.gov/forms/current-forms/it/it225i.htm). Finish and the worksheet name it among the
-# Department's forms not out yet until this folder prints it (SUG-9200): once its forms list it, with its layout, it is
-# named no more.
-formsNotOut:
-  IT225:
-    title: Form IT-225, New York State Modifications
-    site: www.tax.ny.gov
-    applies: "line.NYS.files == 1 and line.IT201.31 != 0"

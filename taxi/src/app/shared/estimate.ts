@@ -20,6 +20,8 @@ export const estimateSchema = z.strictObject({
         estimates: z.array(z.strictObject({ question: z.string(), ask: z.string(), assumed: z.union([z.string(), z.boolean()]) })),
         unhandled: z.array(z.string()),
         questions: z.array(z.string()),
+        /** The boxes the person enters or picks that the return reads (`R.CA5B`): a slip's page asks one with `shownWith` only then. */
+        askedBoxes: z.array(z.string()),
       }),
     ),
     /** What the returns ask about each dependant in the year. */

@@ -70,7 +70,7 @@ const TABLE = {
 describe("a table of slips", () => {
   it("places each field once per column, an amount on a row and a code or the issuer in a text box", () => {
     const table = compile(TABLE).forms.get("F1")!.slips!;
-    expect([table.types, table.which, table.columns, table.spouseText]).toEqual([["R", "S"], { box: "15", is: ["NY"], not: false }, 2, "line.X.joint == 1"]);
+    expect([table.types, table.which, table.columns, table.spouseText]).toEqual([["R", "S"], [{ box: "15", is: ["NY"], not: false }], 2, "line.X.joint == 1"]);
     expect(table.fields.filter((field) => field.column === 2).map(({ key, kind }) => [key, kind])).toEqual([
       ["payer@2", "text"],
       ["gross@2", "amount"],
@@ -101,6 +101,46 @@ describe("a table of slips", () => {
     // Filing separately, the spouse's slips aren't on the person's form.
     const single = new Evaluation(rules, input(false, [{ person: "a", issuer: "Only Payer", boxes: { 1: "100", 2: "10", 15: "NY" } }]));
     expect(fillForms(rules, single, "a", personalFacts(single.input, "a"))[0]!.slipsLeft).toEqual([]);
+  });
+
+  it("takes the slips that meet any of its conditions, when it has a list of them (Form IT-1099-R's New York State or local tax)", () => {
+    // R's box 7 holds 1, 7 or G (S has no box 7): a list takes a New York slip, and one with code G whatever its state.
+    const rules = compile({ ...TABLE, type: "R", which: [{ box: "15", is: ["NY"] }, { box: "7", is: ["G"] }] });
+    expect(rules.forms.get("F1")!.slips!.which).toEqual([
+      { box: "15", is: ["NY"], not: false },
+      { box: "7", is: ["G"], not: false },
+    ]);
+    const evaluation = new Evaluation(
+      rules,
+      input(false, [
+        { person: "a", issuer: "Jersey Payer", boxes: { 1: "900", 7: "7", 15: "NJ" } },
+        { person: "a", issuer: "Rollover Payer", boxes: { 1: "400", 7: "G", 15: "NJ" } },
+        { person: "a", issuer: "Empire Payer", boxes: { 1: "100", 2: "10", 7: "7", 15: "NY" } },
+      ]),
+    );
+    const [form] = fillForms(rules, evaluation, "a", personalFacts(evaluation.input, "a"));
+    const texts = form!.marks.flatMap((mark) => (mark.kind === "text" && mark.key.startsWith("payer@") ? [mark.text] : []));
+    expect(texts).toEqual(["Rollover Payer", "Empire Payer"]);
+    expect(form!.slipsLeft).toEqual([]);
+    // A list holds two conditions or more; each code is checked as a single condition's is.
+    expect(() => compile({ ...TABLE, which: [{ box: "15", is: ["NY"] }] })).toThrow(/slips\.which/);
+    expect(() => compile({ ...TABLE, type: "R", which: [{ box: "15", is: ["NY"] }, { box: "7", is: ["X"] }] })).toThrow(/Box 7 of R has no code X/);
+  });
+
+  it("writes the form's own words in a text box beside a slip that has an amount in the box they go with (Form IT-2's code W)", () => {
+    const rules = compile({ ...TABLE, fields: { ...TABLE.fields, state: { write: "W", with: "2" } } });
+    const evaluation = new Evaluation(
+      rules,
+      input(false, [
+        { person: "a", issuer: "First Payer", boxes: { 1: "100", 2: "0", 15: "NY" } },
+        { person: "a", issuer: "Second Payer", boxes: { 1: "200", 2: "20", 15: "NY" } },
+      ]),
+    );
+    const [form] = fillForms(rules, evaluation, "a", personalFacts(evaluation.input, "a"));
+    expect(form!.marks.flatMap((mark) => (mark.kind === "text" && mark.key.startsWith("state@") ? [[mark.key, mark.text]] : []))).toEqual([["state@2", "W"]]);
+    // Only in a text box, and only beside an amount box of every slip type the table takes.
+    expect(() => compile({ ...TABLE, fields: { gross: { write: "W", with: "2" } } })).toThrow(/The words W go in a text box/);
+    expect(() => compile({ ...TABLE, fields: { state: { write: "W", with: "15" } } })).toThrow(/R has no amount box 15/);
   });
 
   it("writes a slip's amounts to the cent, or in whole dollars on a whole-dollar form: under 50 cents dropped, 50 to 99 cents up", () => {

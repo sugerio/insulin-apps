@@ -555,7 +555,7 @@ describe("printing a US return", () => {
     expect(worksheet).toContain("interest on tax owed still runs from April 15, 2026. Working in the United States, the return is due April 15, 2026.");
     expect(worksheet).toContain("someone living in a foreign country");
     expect(worksheet).toContain("FinCEN Form 114");
-    expect(worksheet).toContain("on each Form 1116, the Canadian tax in Canadian dollars (Part II, column p)");
+    expect(worksheet).toContain("on each Form 1116, the Canadian tax in Canadian dollars (Part II, in foreign currency: column p on the 2025 form, q on the 2026 form)");
     // Form 1116's statements (SUG-8971, foreign-G4), named once.
     expect(worksheet.split("A statement of the deductions on Form 1116, lines 3a and 3b").length - 1).toBe(1);
     expect(worksheet.split("A statement of how the Canadian amounts on Form 1116 were converted into US dollars").length - 1).toBe(1);

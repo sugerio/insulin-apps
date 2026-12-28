@@ -6,8 +6,8 @@
 "family":{
 "maritalStatus":"divorced",
 "dependants":[
-{"id":"d1","name":"Robin Lund","birthDate":"2015-03-03"},
-{"id":"d2","name":"Avery Lund","birthDate":"2019-11-11"}
+{"id":"d1","name":"Robin Lund","birthDate":"2015-03-03","answers":{"eligibleDependant":true}},
+{"id":"d2","name":"Avery Lund","birthDate":"2019-11-11","answers":{"eligibleDependant":false}}
 ]
 },
 "answers":{
@@ -95,7 +95,8 @@
 "died":"no",
 "cryptoDisposed":false,
 "sinStatus":"sin",
-"childProvincialTuitionTransfer":"0"
+"childProvincialTuitionTransfer":"0",
+"eligibleDependantInYear":true
 }
 },
 "slips":[

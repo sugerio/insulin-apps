@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { digitRows, ftbLineOf, lineOf, measureIrsForm, nyLineOf, vaLineOf, wiLineOf, xfaLabels, type IrsField, type IrsPlace } from "../../scripts/form-irs.ts";
+import { azLineOf, digitRows, ftbLineOf, lineOf, measureIrsForm, nyLineOf, vaLineOf, wiLineOf, xfaLabels, type IrsField, type IrsPlace } from "../../scripts/form-irs.ts";
 import type { TextItem } from "../../scripts/form-measure.ts";
 
 // The layout script's IRS mode (scripts/form-irs.ts): an IRS fill-in form is placed by its fields' boxes and the labels
@@ -464,5 +464,33 @@ describe("an IRS form's layout", () => {
     expect(["Line33", "Line47a", "line16a", "Line 1"].map(nyLineOf)).toEqual(["33", "47a", "16a", "1"]);
     expect(["6 dollars15", "28a dollars", "5 dollars16", "line 3 dollars27", "Worksheet B 5 dollars15"].map(nyLineOf)).toEqual(["6", "28a", "5", "3", "B5"]);
     expect(["Line 9_box", "34Deduction", "TP_first_name", "13 IT201 filers dollars16", "17 federal adjusted gross income dollars15"].map(nyLineOf)).toEqual([null, null, null, null, null]);
+  });
+
+  it("finds the line an Arizona field's name names, and not page 6's fields, named in order", () => {
+    expect(["12", "29a", "34c", "54b", "1", "3_1c", "3_7c"].map(azLineOf)).toEqual(["12", "29a", "34c", "54b", "1", "1C", "7C"]);
+    expect(["6T", "5A", "40E", "1b#2", "10c First", "Filing Status", "1d"].map(azLineOf)).toEqual([null, null, null, null, null, null, null]);
+  });
+
+  describe("a row with no field of its own, at the line code the form prints (Arizona's Form 140)", () => {
+    // Page 6's line W has a field; lines X and Z, below it, have none, and the form prints their codes at its column.
+    const fields = [field("6W", "6W", { page: 6, x: 469, y: 136, width: 71, height: 13 })];
+    const printed: TextItem[] = [
+      { page: 6, x: 467, y: 137, width: 6, text: "W" },
+      { page: 6, x: 50, y: 111, width: 6, text: "X" },
+      { page: 6, x: 469, y: 111, width: 6, text: "X" },
+      { page: 6, x: 470, y: 74, width: 6, text: "Z" },
+    ];
+
+    it("places it on the code's baseline at the field's right end, and leaves the field its own row", () => {
+      const measured = measureIrsForm(fields, { X: { field: "6W", label: "6W", printed: "X" }, Z: { field: "6W", label: "6W", printed: "Z" } }, { lineOf: () => "W", printed });
+      expect(measured.rows).toEqual({ W: [6, 539.5, 139.3], X: [6, 539.5, 111], Z: [6, 539.5, 74] });
+    });
+
+    it("refuses a code printed twice or not at all at the field's column, and a form not read for its text", () => {
+      expect(() => measureIrsForm(fields, { Y: { field: "6W", label: "6W", printed: "Y" } }, { printed })).toThrow('Y: page 6 prints "Y" 0 times at 6W\'s column');
+      const twice = [...printed, { page: 6, x: 480, y: 100, width: 6, text: "X" }];
+      expect(() => measureIrsForm(fields, { X: { field: "6W", label: "6W", printed: "X" } }, { printed: twice })).toThrow('X: page 6 prints "X" 2 times at 6W\'s column');
+      expect(() => measureIrsForm(fields, { X: { field: "6W", label: "6W", printed: "X" } })).toThrow("X: 6W names a printed line code, but the form isn't read for its text");
+    });
   });
 });

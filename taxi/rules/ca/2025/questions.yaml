@@ -700,7 +700,7 @@ questions:
     type: boolean
     module: credits
     ask: An adult relative with an impairment depends on you
-    help: A parent, grandparent, adult child, brother, sister, aunt, uncle, niece or nephew, 18 or older, with a net income under $28,798.
+    help: A parent, grandparent, adult child, brother, sister, aunt, uncle, niece or nephew, 18 or older, with a net income under $28,798, other than the dependant you claim the amount for an eligible dependant for.
     default: false
   infirmDependants:
     type: count
@@ -1031,7 +1031,18 @@ questions:
     type: money
     module: credits
     ask: Your eligible dependant's {year} net income
-    help: The net world income for {year} of the child you claim the amount for an eligible dependant for (line 23600 of their return, if they file one, plus any income while they didn't live in Canada). The amount goes down by it. Enter 0 if they had no income.
+    help: The net world income of the dependant you claim the amount for an eligible dependant for, for the whole of {year}, even if they qualified for only part of it (line 23600 of their return, if they file one, plus any income while they didn't live in Canada). The amount goes down by it. Enter 0 if they had no income.
+  # Asked once you claim the amount for an eligible dependant and made support payments (Schedule 5, line 30400; ITA
+  # 118(5)). A yes is refused (federal.yaml ED.scope): its two exceptions aren't worked out.
+  eligibleDependantSupport:
+    type: boolean
+    module: credits
+    ask: Are you required to pay support for the dependant you claim the amount for an eligible dependant for?
+    help: >-
+      Support for them under a court order or written agreement, paid or not. You can't claim the amount for a child you
+      are required to pay support for, except if you separated only in {year} and don't deduct support paid to your
+      former spouse or partner, or if you and the other parent both pay support for the child and agree that you claim.
+      This app doesn't work out those exceptions yet.
   childActivityFees:
     type: money
     module: credits
@@ -1185,6 +1196,95 @@ questions:
     ask: Your spouse's or partner's net world income for the days you lived in Canada in {year}
     help: All their net income in that part of {year}, from inside and outside Canada, in Canadian dollars. Your spouse amount and similar credits go down by it.
 
+  # The amount for an eligible dependant (Schedule 5, line 30400, and each province's and territory's line 58160) is
+  # claimed if its conditions held together at any time in the year (ITA 118(1)(b)), not on December 31 (figures,
+  # SUG-11374 §1 and §8; incident SUG-11373 E1). Taxi stores no date, so the person answers. Each question stores a yes,
+  # a no or a short choice, never a number, asks nothing Schedule 5 doesn't ask, and is asked only where it changes the
+  # return (Taxi Lead's approval of Q0 to Q3 on SUG-11520): of an adult with a dependant in the year, Q0 of one with a
+  # spouse or partner on December 31, Q1 of one without (or with Q0 yes). The claim is bound to one dependant
+  # (eligibleDependant, at most one per adult: 118(4)(a)), asked when there is more than one dependant; with one, it is
+  # them. Answers are kept with the year and seen by the profile's people, as every answer.
+  maritalChangeInYear:
+    type: boolean
+    module: about
+    ask: Did you marry or start living common-law in {year}, or live apart from your spouse or partner at some time in {year} with neither of you supporting the other?
+    help: >-
+      Answer yes if, at some time in {year}, you didn't have a spouse or common-law partner yet (before you married or
+      started living common-law), or you lived apart from them and neither of you supported the other. Living apart for
+      work, school or health while one of you supported the other doesn't count. You may then be able to claim the
+      amount for an eligible dependant for that time (Schedule 5, line 30400).
+    default: false
+  eligibleDependantInYear:
+    type: boolean
+    module: about
+    ask: At any time in {year}, did a dependant live with you in a home you kept, while you had no spouse or partner you lived with, supported, or were supported by?
+    help: >-
+      For the amount for an eligible dependant (Schedule 5, line 30400), all of this at the same time, on at least one
+      day of {year}:
+
+      1. You had no spouse or common-law partner, or you lived apart from them and neither of you supported the other.
+
+      2. You kept a home and lived in it with the dependant, who depended on you (or on you and others in your home)
+      wholly for their support. A student away at school who lives with you otherwise counts.
+
+      3. They were your child, grandchild, brother or sister under 18 at that time, or older and dependent on you because
+      of an impairment, or your parent or grandparent. Someone other than your child must live in Canada. Your child
+      includes one wholly dependent on you and in your custody and control; your parent includes someone who had custody
+      and control of you as a child.
+
+      4. No one else claims this amount for them or for your home, and no one claims the spouse or partner amount (line
+      30300) for them. With shared custody, only the parent you agree on claims it; if you don't agree, neither of you can.
+
+      5. You weren't required to pay support for them.
+
+      If you moved to or from Canada in {year}, count only the time you lived in Canada. You claim the amount for one
+      dependant, less their net income for the whole year.
+    default: true
+  # Asked about each dependant when the person preparing (or their spouse or partner) claims the amount and there is
+  # more than one dependant in the year.
+  eligibleDependant:
+    type: boolean
+    module: about
+    dependant: true
+    ask: The dependant you claim the amount for an eligible dependant for
+    help: Answer yes for one dependant only, the one the conditions of the amount held for (Schedule 5, line 30400), and no for the others.
+  spouseEligibleDependant:
+    type: boolean
+    module: about
+    dependant: true
+    ask: The dependant your spouse or partner claims the amount for an eligible dependant for
+    help: >-
+      Answer yes for one dependant only, the one your spouse or partner claims the amount for, and no for the others. Two
+      of you can't claim it for the same dependant.
+  # Asked of a dependant who isn't your child in the Profile, once the amount is claimed for them.
+  eligibleDependantRelation:
+    type: choice
+    module: about
+    dependant: true
+    ask: How they are related to you, for the amount for an eligible dependant
+    help: >-
+      By blood, marriage, common-law partnership or adoption, to whichever of you claims the amount for them. Your parent
+      includes someone who had custody and control of you as a child; your child includes one in your custody and control
+      who is wholly dependent on you for support, such as a niece or nephew you raise.
+    options: [parent, child, relative, other]
+    optionLabels:
+      parent: Your parent or grandparent
+      child: Your child, such as a niece or nephew you raise, in your custody and control and wholly dependent on you
+      relative: Your grandchild, brother or sister
+      other: Someone else (they aren't an eligible dependant)
+  # Schedule 5's own question for the dependant claimed. Not asked of your own child under 18 at the end of the year,
+  # who takes line 30500 instead.
+  eligibleDependantInfirm:
+    type: boolean
+    module: about
+    dependant: true
+    ask: They depend on you because of an impairment
+    help: >-
+      18 or older at the end of {year}: they depended on you at some time in {year} because of an impairment in physical
+      or mental functions. Under 18 at the end of {year}: they are likely to depend on others, for a long and continuous
+      period of indefinite duration, for much more help with personal needs and care than others of the same age. Answer
+      for whichever of you claims the amount for them.
+    default: false
   daysResident:
     type: count
     max: 365
@@ -1270,4 +1370,19 @@ questions:
     type: boolean
     ask: Claim your spouse's or partner's medical expenses on this return
     default: false
+    decision: true
+  # Line 30300 or line 30400, never both (ITA 118(1)(b): "who does not claim a deduction for the year because of
+  # paragraph (a)"; Folio S1-F4-C2 ¶2.37), when someone with a spouse or partner on December 31 also claims the amount
+  # for an eligible dependant for the time before or apart. The app takes the larger of the two with their line 30425
+  # (a tie goes to line 30300); a hint compares the other on the year's outcome, as a province's amounts can rank them
+  # the other way. The province follows (line 58120 with 30300, 58160 with 30400).
+  spouseOrDependant:
+    type: choice
+    ask: Claim the spouse or partner amount (line 30300) or the amount for an eligible dependant (line 30400)
+    options: [larger, spouse, dependant]
+    optionLabels:
+      larger: Whichever is larger, with its Canada caregiver amount (line 30425)
+      spouse: The spouse or partner amount
+      dependant: The amount for an eligible dependant
+    default: larger
     decision: true

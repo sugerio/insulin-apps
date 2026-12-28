@@ -1,0 +1,170 @@
+# What Arizona's return asks a full-year resident, beyond the federal return's questions (SUG-9738, "The build: what it
+# needs", and §8). Each is asked only when a line reads it, so only of an Arizona resident, and most only when they
+# matter. Each is a person's own and a joint Form 140 adds both spouses' amounts, but for those asked once per return
+# (of the person preparing, on a joint return): the net long-term gain on assets acquired after 2011 (the worksheet's
+# line 1 is the return's), the 529 and ABLE contributions, the extension payment, the household's excise credit and care
+# paid in another year. Either spouse's Yes to a refusal's question refuses.
+questions:
+  azExemptInterestArizona:
+    type: money
+    module: income
+    ask: Of your tax-exempt interest and exempt-interest dividends (Form 1099-INT, box 8; Form 1099-DIV, box 12), the part Arizona doesn't tax
+    default: 0
+    help: >-
+      The part from bonds of Arizona or its cities, counties and districts, of Puerto Rico, Guam, the U.S. Virgin Islands
+      or the Northern Mariana Islands, or of American Samoa (bonds issued after October 16, 2004, and its industrial
+      development bonds). From a fund, the part its year-end statement says came from such bonds. Arizona taxes the rest
+      (Form 140, line 15). Enter 0 if none of it is.
+  azGovernmentPension:
+    type: money
+    module: income
+    ask: Of your pensions (Form 1099-R), the part from the U.S. government or an Arizona state or local government plan
+    default: 0
+    help: >-
+      The U.S. civil service or foreign service retirement systems, or another plan established by federal law (not a
+      401(k) or other plan only regulated by it); the Arizona State Retirement System or Plan; the corrections officers',
+      public safety personnel or elected officials' plans; a plan of an Arizona county, city or town; an Arizona
+      university's or community college's optional retirement program. Up to $2,500 is subtracted (Form 140, line 29a).
+      Not military retired pay (the next question), and not another state's plan.
+  azUniformedRetirement:
+    type: money
+    module: income
+    ask: Of your pensions (Form 1099-R), the retired or retainer pay of the U.S. uniformed services
+    default: 0
+    help: >-
+      Military retired pay, or a surviving spouse's annuity from the uniformed services. All of it is subtracted (Form
+      140, line 29b).
+  azMilitaryPay:
+    type: money
+    module: income
+    ask: Of your W-2 wages, the pay for active duty, or for service in the reserves or the National Guard
+    default: 0
+    help: >-
+      Weekend drills and annual training count. Not civil service pay as a military technician (dual status), nor active
+      duty pay of the Public Health Service or NOAA. It is subtracted (Form 140, line 32).
+  azLtcgAfter2011:
+    type: money
+    module: income
+    ask: Of your net long-term capital gain, the net gain on assets acquired after December 31, 2011 (filing jointly, yours and your spouse's together)
+    default: 0
+    help: >-
+      Of your long-term sales, the gains less the losses on assets you acquired after December 31, 2011 (a gift or
+      inheritance: when the giver acquired it). Filing jointly, add your spouse's: a loss on one of yours reduces a gain
+      on the other's. If they come to a loss, enter 0. A fund's capital gain distributions count only if it tells you
+      when it acquired what it sold. Leave out anything whose date you can't show. Arizona subtracts 25% of it (Form 140,
+      lines 23 and 24).
+  az529:
+    type: money
+    module: deductions
+    ask: Contributions in {year} to 529 plans that Arizona subtracts
+    default: 0
+    help: >-
+      Contributions in {year} to any state's 529 plan, for anyone, not rollovers or what you deducted federally. Count at
+      most $2,000 for each beneficiary ($4,000 filing jointly): $5,000 for one child and $1,500 for another, filing
+      jointly, is $5,500 (Form 140, line 34a).
+  azAble:
+    type: money
+    module: deductions
+    ask: Contributions in {year} to ABLE (529A) accounts that Arizona subtracts
+    default: 0
+    help: >-
+      Contributions in {year} to any state's ABLE account, for anyone, not rollovers. Count at most $2,000 for each
+      beneficiary ($4,000 filing jointly) (Form 140, line 34b).
+  azEstimatedPayments:
+    type: money
+    module: credits
+    ask: Arizona estimated tax you paid for {year}
+    default: 0
+    help: Form 140ES payments, and a {lastYear} overpayment applied to {year} (Form 140, line 54a).
+  azExtensionPayment:
+    type: money
+    module: credits
+    ask: Paid with an Arizona extension for {year}
+    default: 0
+    help: With Arizona Form 204, or online with it (Form 140, line 55).
+  azIncarcerated:
+    type: boolean
+    module: credits
+    ask: You were sentenced to at least 60 days of {year} in a county, state or federal jail or prison
+    help: >-
+      Then you can't claim Arizona's credit for increased excise taxes (Form 140, line 56); a spouse who was isn't
+      counted in it.
+  azExciseHousehold:
+    type: boolean
+    module: credits
+    ask: Someone else in your household claims Arizona's credit for increased excise taxes for {year}
+    help: >-
+      The credit is at most $100 for a household (Form 140, line 56). Taxi doesn't divide it between your returns.
+  azDependantInArizona:
+    type: boolean
+    module: about
+    dependant: true
+    ask: This dependent lived in Arizona
+    default: true
+    help: Only Arizona residents count for Arizona's credit for increased excise taxes (Form 140, line 56).
+  azOtherAdditions:
+    type: boolean
+    module: income
+    ask: You have another Arizona addition to income
+    help: >-
+      Such as a beneficiary's fiduciary adjustment (Form 141AZ Schedule K-1), the ordinary income of a lump-sum
+      distribution averaged federally, items already deducted for Arizona, a claim of right, expenses disallowed by a
+      credit, a withdrawal from a 529 plan not used for education, a nonprofit medical marijuana dispensary's loss,
+      losses from before you became a resident, ADA access expenditures, pass-through entity tax, motion picture costs or
+      special depreciation under section 168(n) (Form 140, lines 16 to 18 and page 5).
+  azOtherSubtractions:
+    type: boolean
+    module: deductions
+    ask: You have another Arizona subtraction from income
+    help: >-
+      Such as adoption expenses (in the year of the final order), long-term care insurance premiums when you don't
+      itemize, a wood stove or gas fireplace conversion, a qualified 529 distribution taxed federally, Arizona municipal
+      bond interest taxed federally, installment sale income another state taxed, crops given to an Arizona charity,
+      wages of an enrolled tribal member earned on their reservation, a fiduciary adjustment, a claim of right, virtual
+      currency airdrops and gas fees, gains from exchanging legal tender, mutual fund dividends from U.S. government
+      obligations, qualified small business gains, or a 2008 or 2009 net operating loss (Form 140, lines 25 to 27, 31 and
+      33, and page 6).
+  azOtherExemptions:
+    type: boolean
+    module: deductions
+    ask: A parent or grandparent lived with you all year and needed help with daily activities, or you have another Arizona exemption
+    help: >-
+      Arizona's exemption for a qualifying parent or grandparent ($10,000, Form 140 line 41), and its other exemptions
+      ($2,300, line 40): someone 65 or older whose nursing, residential, assisted living, home health or medical care you
+      paid more than $800 of, or a stillborn child.
+  azCreditForms:
+    type: boolean
+    module: credits
+    ask: You're claiming an Arizona credit on Form 301
+    help: >-
+      For example for gifts to a qualifying charitable organization, a school tuition organization or a foster care
+      organization, or fees paid to a public school (Form 140, line 51).
+  azCreditForm:
+    type: choice
+    module: credits
+    ask: Which Arizona credit?
+    options: [charitable, publicSchool, privateSchool, privateSchoolOver, fosterCare, militaryFamily, solar, other]
+    optionLabels:
+      charitable: Contributions to qualifying charitable organizations (Form 321)
+      publicSchool: Contributions or fees paid to public schools (Form 322)
+      privateSchool: Contributions to private school tuition organizations (Form 323)
+      privateSchoolOver: Contributions over Form 323's credit (Form 348)
+      fosterCare: Contributions to qualifying foster care charitable organizations (Form 352)
+      militaryFamily: Donations to the Military Family Relief Fund (Form 340)
+      solar: Solar energy devices at your home (Form 310)
+      other: Another credit on Form 301
+    help: "With more than one, choose any: Taxi prepares none of them."
+  azPropertyTaxCredit:
+    type: boolean
+    module: credits
+    ask: You're claiming Arizona's property tax credit (Form 140PTC)
+    help: >-
+      For a full-year resident 65 or older, or receiving Supplemental Security Income, whose household income was under
+      $3,751 living alone or ${param.azPropertyTaxIncome} with others, and who paid property tax or rent in {year}.
+  azCareOtherYear:
+    type: boolean
+    module: credits
+    ask: Some of the care was given in {year} and paid for in {nextYear}, or paid for in {year} for care in {nextYear}
+    help: >-
+      Such as December's care paid for in January, or January's paid for in December. Arizona counts care paid or
+      incurred in the year (Form 140 page 6, line X); Taxi counts care given and paid in {year}, as Form 2441 does.

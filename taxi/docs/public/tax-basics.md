@@ -76,7 +76,10 @@ In Taxi, Personal info asks it when you have a dependant in the year:
   impairment.
 
 Credits asks the dependant's net income for the whole year and, if you made support payments, whether you are required
-to pay support for them. Until you answer, the return takes yes as an estimate and isn't printed. With a spouse or
+to pay support for them. Until you answer whether the conditions held, the return takes yes as an estimate and isn't
+printed, and an impairment you haven't answered counts as no. The amount isn't worked out until you say which dependant
+you claim it for, how a dependant who isn't your child is related, the dependant's net income and, if asked, whether you
+are required to pay support. With a spouse or
 partner on December 31 too, Taxi claims the larger of the spouse or partner amount and this one, each with its line
 30425, and a hint on Finish offers the other one when your province's or territory's amounts make it better. Your
 province's or territory's line 58160 follows the claim, even when line 30400 is $0 because of the dependant's income.

@@ -247,6 +247,60 @@ describe("the amount for an eligible dependant: what it refuses", () => {
     expect(months(false)).toBe("12");
   });
 
+  it("leaves the child the other spouse claims on line 58160 out of the child amounts claimed on this return", () => {
+    // Rowan claims Mika as the eligible dependant for the time before the wedding; Sam (10) is the second child. The
+    // child amounts go on Jules's return: Jules has the lower income in Saskatchewan and Nova Scotia, the higher in
+    // Manitoba. A child claimed on line 58160 by anyone is left out (the CRA's information for Saskatchewan, line 58210;
+    // Nova Scotia, line 58230: "by you or anyone else"; Manitoba, MB428-A line 9: "no one is claiming an amount ... on
+    // their Form MB428").
+    const married = (province: string, julesWages: string, mikaBorn: string, mikaIncome = "0") =>
+      evaluate(couple, (input) => {
+        for (const person of input.people) person.province = province;
+        input.answers.p1!.dependantNetIncome = mikaIncome;
+        input.family.dependants[0]!.birthDate = mikaBorn;
+        input.family.dependants[0]!.answers = { eligibleDependant: true };
+        input.family.dependants.push({ id: "d2", name: "Sam Example", birthDate: "2016-06-06", answers: { eligibleDependant: false } });
+        input.slips.find((slip) => slip.person === "p2")!.boxes["14"] = julesWages;
+      });
+    const sk = married("SK", "50000.00", "2015-04-22");
+    expect(sk.value("p1", "ED.claimed")).toBe("1");
+    expect(sk.value("p1", "SK428.18")).toBe("0");
+    expect(sk.value("p2", "SK428.18")).toBe("8358");
+    const ns = married("NS", "50000.00", "2023-04-22");
+    expect(ns.value("p1", "NS428.58229")).toBe("0");
+    expect(ns.value("p2", "NS428.58229")).toBe("0");
+    const mb = married("MB", "120000.00", "2015-04-22");
+    expect(mb.value("p1", "MB428A.9")).toBe("0");
+    expect(mb.value("p2", "MB428A.9")).toBe("2752");
+    // Mika's $12,000 leaves Rowan's Manitoba line 58160 at $0 ($9,134 less it), though line 30400 is $4,452: no amount is
+    // claimed for Mika on Rowan's MB428, so Mika counts on Jules's line 9.
+    const income = married("MB", "120000.00", "2010-04-22", "12000");
+    expect([income.value("p1", "T1.30400"), income.value("p1", "MB428.16")]).toEqual(["4452", "0"]);
+    expect(income.value("p2", "MB428A.9")).toBe("5504");
+    // Rowan in Ontario files no MB428, so Mika counts on Jules's line 9 too.
+    const ontario = evaluate(couple, (input) => {
+      input.people[0]!.province = "ON";
+      input.people[1]!.province = "MB";
+      input.family.dependants[0]!.answers = { eligibleDependant: true };
+      input.family.dependants.push({ id: "d2", name: "Sam Example", birthDate: "2016-06-06", answers: { eligibleDependant: false } });
+      input.slips.find((slip) => slip.person === "p2")!.boxes["14"] = "120000.00";
+    });
+    expect(ontario.value("p1", "ON428.16")).not.toBe("0");
+    expect(ontario.value("p2", "MB428A.9")).toBe("5504");
+  });
+
+  it("gives a married person who claims line 58160 in Manitoba the personal tax credit for a spouse, not also for an eligible dependant", () => {
+    // MB479 line 13 can't be claimed beside the basic credit for a spouse on line 9, so line 16 counts the child it would
+    // otherwise leave out (the CRA's information for Manitoba, MB479 lines 13 and 16).
+    const { value } = evaluate(couple, (input) => {
+      for (const person of input.people) person.province = "MB";
+    });
+    expect(value("p1", "MB428.16")).not.toBe("0");
+    expect(value("p1", "MB479.12")).toBe("195");
+    expect(value("p1", "MB479.16")).toBe("26");
+    expect(value("p1", "MB479.17")).toBe("416");
+  });
+
   it("refuses a child the person is required to pay support for", () => {
     const { evaluation, notes } = evaluate(single, (input) => ((input.answers.p1!.hasSupportPaid = true), (input.answers.p1!.eligibleDependantSupport = true)));
     expect(evaluation.line("p1", "T1.30400").status).toBe("missing");
@@ -354,5 +408,41 @@ describe("the printed rows (2025)", () => {
     });
     // Ontario's line 58160 is $0: $11,905 less $12,000.
     expect(rows("ON428", ["12", "15", "16"])).toEqual({ "12": null, "15": "12000", "16": null });
+  });
+
+  it("print the Prince Edward Island and Nova Scotia reductions, and Manitoba's personal tax credit, as they are worked out", () => {
+    const rules = rulesFor("ca", 2025)!;
+    const rows = (input: EngineInput, form: string, keys: string[]) => {
+      const evaluation = new Evaluation(rules, input);
+      const filled = fillForms(rules, evaluation, "p1", personalFacts(evaluation.input, "p1")).find((each) => each.form.id === form)!;
+      return Object.fromEntries(keys.map((key) => [key, filled.amounts.find((amount) => amount.key === key)?.value.toString() ?? null]));
+    };
+    // Pat claims their mother, not one of the two children, so both children count on PE428 line 80: $350 + $350 + $600.
+    const pe = structuredClone(golden("ca-2025/pe-single-parent"));
+    for (const dependant of pe.family.dependants) dependant.answers = { eligibleDependant: false };
+    pe.family.dependants.push({
+      id: "d3",
+      name: "Lou Arsenault",
+      birthDate: "1958-03-03",
+      relationship: "other_dependant",
+      answers: { eligibleDependant: true, eligibleDependantRelation: "parent", eligibleDependantInfirm: false },
+    });
+    expect(rows(pe, "PE428", ["79", "80", "81"])).toEqual({ "79": "350", "80": "600", "81": "1300" });
+    // Rowan, married in the year, claims Mika on line 58160 and the reduction for a spouse (NS428 line 72), so not the one
+    // for an eligible dependant (line 73). Line 58160 is $12,618 less $874, up to $11,744.
+    const ns = structuredClone(golden("ca-2026/nu-eligible-dependant-married-in-year"));
+    ns.year = 2025;
+    for (const person of ns.people) person.province = "NS";
+    for (const slip of ns.slips) slip.boxes = { "14": slip.person === "p1" ? "12000.00" : "3000.00", "22": "0.00" };
+    expect(rows(ns, "NS428", ["16", "72", "73", "74"])).toEqual({ "16": "11744", "72": "300", "73": null, "74": "600" });
+    // In Prince Edward Island, the same: line 77 for the spouse, not line 79, and Mika, claimed on line 58160 but not on
+    // line 79, counts on line 80.
+    const pe2 = structuredClone(ns);
+    for (const person of pe2.people) person.province = "PE";
+    expect(rows(pe2, "PE428", ["77", "79", "80"])).toEqual({ "77": "350", "79": null, "80": "300" });
+    // In Manitoba, Rowan claims the personal tax credit for both: line 9 for the spouse, not line 13 beside it.
+    const mb = structuredClone(ns);
+    for (const person of mb.people) person.province = "MB";
+    expect(rows(mb, "MB479", ["9", "12", "13", "16", "17"])).toEqual({ "9": "195", "12": "195", "13": null, "16": "26", "17": "416" });
   });
 });

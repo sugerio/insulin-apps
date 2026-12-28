@@ -124,7 +124,9 @@ export const taxBasics: DocTopic = {
               other. With more than one dependant, it asks which one you claim it for; for a dependant who isn't your child, how they are
               related; and for one 18 or older at the end of the year, or who isn't your child, whether they depend on you because of an
               impairment. Credits asks the dependant's net income for the whole year and, if you made support payments, whether you are required
-              to pay support for them. Until you answer, the return takes yes as an estimate and isn't printed.
+              to pay support for them. Until you answer whether the conditions held, the return takes yes as an estimate and isn't printed, and an
+              impairment you haven't answered counts as no. The amount isn't worked out until you say which dependant you claim it for, how a
+              dependant who isn't your child is related, the dependant's net income and, if asked, whether you are required to pay support.
             </p>
             <p>
               With a spouse or partner on December 31 too, the app claims the larger of the spouse or partner amount and this one, each with its

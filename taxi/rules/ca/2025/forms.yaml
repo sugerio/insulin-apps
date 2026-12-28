@@ -1529,7 +1529,7 @@ forms:
       "11": { value: "if(line.HH.partner == 1 and family.partnerInYear, if(spouse.answer.hasDisability, param.mbPersonalCreditDisability, 0), 0)", when: "line.MB.claimsPersonalCredit == 1" }
       "60900": { value: "line.MB479.12", when: "line.MB.claimsPersonalCredit == 1" }
       "12": { value: "line.MB479.12", when: "line.MB.claimsPersonalCredit == 1" }
-      "13": { value: "if(line.MB428.16 > 0, param.mbPersonalCreditBasic, 0)", when: "line.MB.claimsPersonalCredit == 1" }
+      "13": { value: "if(line.HH.partner == 0 and line.MB428.16 > 0, param.mbPersonalCreditBasic, 0)", when: "line.MB.claimsPersonalCredit == 1" }
       "14": { value: "line.MB479.14", when: "line.MB.claimsPersonalCredit == 1" }
       "15": { value: "line.MB479.15", when: "line.MB.claimsPersonalCredit == 1" }
       "16": { value: "line.MB479.16", when: "line.MB.claimsPersonalCredit == 1" }
@@ -2051,7 +2051,7 @@ forms:
       # isn't measured; its total is line 79.
       "71": { value: "param.nsTaxReductionEach", when: "line.NS428.84 > 0" }
       "72": { value: "if(line.HH.partner == 1, param.nsTaxReductionEach, 0)", when: "line.NS428.84 > 0" }
-      "73": { value: "if(line.NS428.16 > 0, param.nsTaxReductionEach, 0)", when: "line.NS428.84 > 0" }
+      "73": { value: "if(line.HH.partner == 0 and line.NS428.16 > 0, param.nsTaxReductionEach, 0)", when: "line.NS428.84 > 0" }
       "74": { value: "line.NS428.74", when: "line.NS428.84 > 0" }
       "75": { value: "line.NS428.75", when: "line.NS428.84 > 0" }
       "76": { value: "line.NS428.76", when: "line.NS428.84 > 0" }
@@ -2213,8 +2213,10 @@ forms:
       "76": { value: "if(person.age >= 65, param.peTaxReductionAge, 0)", when: "line.PE428.87 > 0" }
       "77": { value: "if(line.HH.partner == 1, param.peTaxReductionBasic, 0)", when: "line.PE428.87 > 0" }
       "78": { value: "line.PE428.78", when: "line.PE428.87 > 0" }
-      "79": { value: "if(line.PE428.16 > 0, param.peTaxReductionBasic, 0)", when: "line.PE428.87 > 0" }
-      "80": { value: "param.peTaxReductionChild * max(0, family.childrenUnder19 - if(line.PE428.16 > 0, 1, 0))", when: "line.PE428.87 > 0" }
+      "79": { value: "if(line.HH.partner == 0 and line.PE428.16 > 0, param.peTaxReductionBasic, 0)", when: "line.PE428.87 > 0" }
+      "80":
+        value: "param.peTaxReductionChild * max(0, family.childrenUnder19 - if(line.HH.partner == 0 and line.PE428.16 > 0, line.ED.under19, 0))"
+        when: "line.PE428.87 > 0"
       "81": { value: "line.PE428.81", when: "line.PE428.87 > 0" }
       "82": { value: "line.PE428.73", when: "line.PE428.87 > 0" }
       "84": { value: "max(0, line.PE428.73 - param.peTaxReductionBase)", when: "line.PE428.87 > 0" }

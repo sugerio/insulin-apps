@@ -469,9 +469,9 @@ lines:
   MB428A.9:
     label: Amount for dependent children
     formula: >-
-      if(family.childrenUnder19 - if(line.MB428.16 > 0, line.ED.under19, 0) > 0, if(line.MB.higherIncome == 1, param.mbFamilyBenefitChild
-      * (family.childrenUnder19 - if(line.MB428.16 > 0, line.ED.under19, 0)), 0), 0)
-    source: "MB428-A line 9: children born in {year-18} or later, other than the one claimed as an eligible dependant (who is taken out only when they are one of them)"
+      if(line.MB.higherIncome == 1, param.mbFamilyBenefitChild * max(0, family.childrenUnder19 - if(line.MB428.16 > 0, line.ED.under19, 0)
+      - if(family.partnerInYear and spouse.person.province == "MB" and spouse.line.MB428.16 > 0, spouse.line.ED.under19, 0)), 0)
+    source: "MB428-A line 9: children born in {year-18} or later, other than one claimed as an eligible dependant on line 58160 of your or your spouse's MB428 (who is taken out only when they are one of them)"
   MB428A.6:
     label: Disability amount for spouse or common-law partner
     formula: >-
@@ -591,14 +591,14 @@ lines:
     source: "MB479 line 15: each dependant claimed on line 58200 of your or your spouse's MB428"
   MB479.16:
     label: Credit for dependent children
-    formula: "param.mbPersonalCreditChild * (family.childrenUnder19 - if(line.MB428.16 > 0, line.ED.under19, 0))"
-    source: "MB479 line 16: children born in {year-18} or later, other than the one claimed as an eligible dependant (who is taken out only when they are one of them)"
+    formula: "param.mbPersonalCreditChild * (family.childrenUnder19 - if(line.HH.partner == 0 and line.MB428.16 > 0, line.ED.under19, 0))"
+    source: "MB479 line 16: children born in {year-18} or later, other than the one claimed on line 13 for an eligible dependant (who is taken out only when they are one of them)"
   MB479.17:
     label: Total personal credits
     formula: >-
       param.mbPersonalCreditBasic + if(person.age >= 65, param.mbPersonalCreditAge, 0) + line.MB479.12
-      + if(line.MB428.16 > 0, param.mbPersonalCreditBasic, 0) + line.MB479.14 + line.MB479.15 + line.MB479.16
-    source: "MB479 lines 7, 8 and 12 to 16"
+      + if(line.HH.partner == 0 and line.MB428.16 > 0, param.mbPersonalCreditBasic, 0) + line.MB479.14 + line.MB479.15 + line.MB479.16
+    source: "MB479 lines 7, 8 and 12 to 16. Line 13, for an eligible dependant claimed on line 58160, can't be claimed beside line 9's basic credit for a spouse or partner at the end of the year"
   MB479.19:
     label: Personal tax credit
     formula: "if(line.MB.claimsPersonalCredit == 1, max(0, line.MB479.17 - round(line.MB479.6 * param.mbPersonalCreditRate, 2)), 0)"

@@ -112,8 +112,9 @@ December 31, where the T2202 says special rules may apply. In British Columbia a
 transferred whenever tuition is transferred federally. A parent or grandparent enters both amounts a student designated
 to them; the provincial or territorial one (line 58600 of Form 428) is asked even when the federal one is $0, except in
 Manitoba, where line 58600 needs a federal amount from the same student (Manitoba's Income Tax Act, section 4.6(15)):
-there it is asked only with a federal amount, and counts only the students who also transferred a federal amount.
-Yukon's Schedule YT(S11) starts from the fees before the Canada training credit, as the form does.
+there it is asked only with a federal amount, and the parent or grandparent enters only the Manitoba amounts of the
+students who also transferred a federal amount, as Taxi takes one total and can't check each student. Yukon's
+Schedule YT(S11) starts from the fees before the Canada training credit, as the form does.
 
 Nunavut's supplement for single parents (Form NU479, lines 9 to 13) goes to whoever was a single parent at any time in
 the year, as Nunavut's Income Tax Act says, not only to someone with no spouse on December 31 and a child under 18.

@@ -175,8 +175,9 @@ export const taxBasics: DocTopic = {
             Columbia and Manitoba, the app transfers all the schedule allows whenever you transfer tuition federally. A parent or grandparent
             enters what the student designated to them: <b>Tuition transferred from a child or grandchild</b>, and its provincial or
             territorial amount, asked even when the federal amount is $0. In Manitoba, line 58600 needs a federal amount from the same
-            student (Manitoba's Income Tax Act, section 4.6(15)): the Manitoba amount is asked only with a federal amount, and counts only
-            the students who also transferred a federal amount to you.
+            student (Manitoba's Income Tax Act, section 4.6(15)): the Manitoba amount is asked only with a federal amount, and you enter
+            only the Manitoba amounts of the students who also transferred a federal amount to you, as the app takes one total and can't
+            check each student.
           </InApp>
         </>
       ),

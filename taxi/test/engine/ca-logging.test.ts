@@ -37,7 +37,7 @@ const CRYPTO = "Selling, trading, spending or giving away crypto-assets may resu
 const DIED = "isn't prepared by this app yet";
 const RENTAL = "Rental income on the Quebec return (form TP-128-V) isn't handled by this app yet";
 const FOREST = "Quebec's measures for forest producers aren't handled on the Quebec return by this app yet";
-const FARMING = "For 2026 and 2027, Quebec deducts net income from a farming or fishing business";
+const FARMING = "For 2026 and 2027, Québec announced that net income from farming, fishing, forestry and logging, sawmills (other than shingle and shake mills) and pulp mills";
 /** Every province and territory but the two with a logging tax. */
 const OTHERS = ["NL", "PE", "NS", "NB", "ON", "MB", "SK", "AB", "YT", "NT", "NU"] as const;
 /** The T1's total income and what is worked out from it: none of it is worked out on a refused return. */

@@ -107,7 +107,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedAbroadPartYear":false,
-"nyPensionQualifying":"12000"
+"nyPensionQualifying":"12000",
+"yonkersLivingQuarters":false
 }
 },
 "slips":[

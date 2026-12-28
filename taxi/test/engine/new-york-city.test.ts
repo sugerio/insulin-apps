@@ -92,6 +92,13 @@ describe("New York City and Yonkers residents whose home was elsewhere", () => {
     expect(refusedOf(both)).toContain(BOTH_CITIES);
     // A Yonkers domiciliary who isn't a New York City resident: no refusal.
     expect(refusedOf(answered(ofYonkers, "p1", { nycAbode: false }))).toEqual([]);
+    // On a joint return, the spouse's too: both domiciled in the city, the spouse a Yonkers resident as well, is asked it.
+    const city = answered(answered(joint, "p1", { nyLocality: "nyc", nycLivingQuarters: undefined }), "p2", { nyLocality: "nyc", nycLivingQuarters: undefined });
+    expect(refusedOf(city)).toEqual([]);
+    expect(askedOf(city, CITY, "p2")).toEqual(["yonkersLivingQuarters"]);
+    expect(refusedOf(answered(city, "p2", { yonkersLivingQuarters: true, yonkersDays: "200", yonkersAbode: true }))).toEqual([
+      "Your spouse may be a resident of both New York City and Yonkers for 2026: this app doesn't work out both cities' taxes on one return",
+    ]);
   });
 
   it("refuse a joint return whose spouses were residents of different places, and take one where both were", () => {
@@ -116,9 +123,9 @@ describe("New York City and Yonkers residents whose home was elsewhere", () => {
     // Another state's nonresident return doesn't say it.
     const fromNewJersey = structuredClone(fromConnecticut);
     for (const slip of fromNewJersey.slips) if (slip.type === "W2") slip.boxes["15"] = "NJ";
-    expect(formsToAdd(rules, new Evaluation(rules, fromNewJersey), "p1").find((each) => each.form === "New Jersey's nonresident return")?.why).not.toContain(
-      "statutory resident",
-    );
+    const newJersey = formsToAdd(rules, new Evaluation(rules, fromNewJersey), "p1").find((each) => each.form === "New Jersey's nonresident return");
+    expect(newJersey?.why).toMatch(/^because a W-2 shows wages reported to New Jersey/);
+    expect(newJersey!.why).not.toContain("statutory resident");
   });
 });
 
@@ -152,6 +159,28 @@ describe("Build America Bond interest", () => {
     const claimable = answered(bond, "p1", { canBeClaimed: true });
     expect(line(claimable, "US.claimable")).toBe("1");
     expect(askedOf(claimable, BAB)).toEqual([]);
+  });
+
+  it("is asked on a separate return where the two returns' total can pay a credit, of a spouse another can claim too", () => {
+    const withInterest = (input: EngineInput, person: string): EngineInput => ({
+      ...input,
+      slips: [...input.slips, { id: `${person}-int`, person, type: "INT", issuer: "Example Muni Fund", boxes: { "1": "1000" } }],
+    });
+    // Her $36,000 and the spouse's -$10,000: within the tables. With $19,000 of wages and the spouse's $100,000, outside
+    // New York City and with no care, no credit can pay whatever the interest is, though her own AGI less it is in them.
+    const hers = answered(withInterest(separate, "p1"), "p1", { hasInterest: true });
+    expect(askedOf(hers, BAB)).toEqual(BAB);
+    const low = structuredClone(answered(hers, "p1", { spouseNyFederalAgi: "100000" }));
+    for (const box of ["1", "16"]) low.slips.find((slip) => slip.type === "W2")!.boxes[box] = "19000";
+    expect(line(low, "IT201.19")).toBe("20000");
+    expect(askedOf(low, BAB)).toEqual([]);
+    // Both returns here: the spouse, whom another can claim, has the interest. It still comes off the total her credits
+    // read, so it is asked of him.
+    const both = golden("nyc-separate-household-spouse-here-negative-agi");
+    const his = answered(withInterest(both, "p2"), "p2", { hasInterest: true, canBeClaimed: true });
+    expect(askedOf(his, BAB, "p2")).toEqual(BAB);
+    const total = line(his, "NYS.separateAgi");
+    expect(line(answered(his, "p2", { nyBuildAmericaBondInterest: "1000" }), "NYS.separateAgi")).toBe(String(Number(total) - 1000));
   });
 
   it("comes off federal AGI for the household credits", () => {

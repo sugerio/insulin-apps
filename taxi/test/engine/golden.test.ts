@@ -103,7 +103,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "NYSCOPE.mctmt": "self-employment earnings inside and outside the MCTMT zones (Form IT-203-A): zero, or says so",
   "NYSCOPE.realProperty": "the real property tax credit (Form IT-214): zero, or says so",
   "NYSCOPE.care": "a married head of household's New York care credit, which isn't settled: zero, or says so (test/engine/new-york.test.ts)",
-  "NYSCOPE.pension": "a pension from a nonqualified plan (Schedule 1, line 8t) at 59½ or older, with the line 29 exclusion under $20,000: zero, or says so (w2-box11-nqdc-new-york-59-refused.json)",
+  "NYSCOPE.pension": "a pension from a nonqualified plan (Schedule 1, line 8t) at 59½ or older, with the line 29 exclusion under $20,000, income as the beneficiary of more than one person, and line 29's amounts more than what they are part of: zero, or says so (w2-box11-nqdc-new-york-59-refused.json, ny-beneficiary-several-decedents-refused.json, new-york.test.ts)",
   "NYS.ownOtherLocalTax": "local tax withheld for a place other than New York City or Yonkers: zero, or NYSCOPE.withholding says so",
   "NYS.own1099Withheld": "New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC, which no New York form takes to line 72: zero, or NYSCOPE.withholding says so",
   "T1.46910": "the personal support workers tax credit (2026): zero, or says it isn't handled yet (test/engine/ca-2026.test.ts)",
@@ -236,6 +236,9 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // us-2026's ca-hsa-medical-*.json.
     // The 1099-B sales of someone living outside the United States (the audit's foreign-G6, SUG-9846): non-zero in
     // us-2026's abroad-1099b-gain-refused.json.
+    // New York's line 29 for a beneficiary (Form 1099-R code 4; SUG-9141, Figures SUG-9138 §B1): non-zero in us-2026's
+    // ny-beneficiary-*.json; 2025's copy of the code 4 line (box 7) and the lines it leads to are tested in
+    // new-york.test.ts.
     lines: only(
       "F8960.9b",
       "F8960.9d",
@@ -265,6 +268,11 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "DEP.nyCareAtin",
       "CAL.careNightSchool",
       "US.ownAbroadSales",
+      "US.ownInheritedTaxable",
+      "NYS.inheritedPensionBase",
+      "NYS.inheritedQualifying",
+      "NYS.inheritedShareAsked",
+      "NYS.inheritedCap",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are us-2026's",
   },

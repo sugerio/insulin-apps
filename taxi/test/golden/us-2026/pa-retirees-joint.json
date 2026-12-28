@@ -44,6 +44,7 @@
 "paLocality":"elsewhere",
 "paRetiredFromPlan":true,
 "paExemptInterestPa":"1000",
+"paExemptInterestTerritories":"0",
 "livedInStateAllYear":true,
 "paSeparateRequired":false,
 "paOtherItems":false,

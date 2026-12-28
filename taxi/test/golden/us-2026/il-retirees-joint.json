@@ -104,6 +104,7 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "livedInStateAllYear":true,
+"rothConversion":false,
 "livedAbroadPartYear":false
 }
 },

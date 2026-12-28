@@ -400,7 +400,13 @@ export const usTaxBasics: DocTopic = {
               qualified charitable distribution, paid by an IRA's trustee directly to a charity once its owner is 70½ or older, isn't taxable
               (line 4b leaves it out, and box 2 of line 4c is checked), and the 1099-R doesn't show it: Income asks someone who is 70½ or older by
               December 31 and has a taxed IRA distribution, each spouse about their own, and Taxi doesn't work it out yet, so a Yes is said on
-              the return.
+              the return. A conversion of an IRA to a Roth IRA doesn't show on the 1099-R either (it has code 2 or 7, as any distribution):
+              Income asks each person whose IRA's 1099-R has code 2 or 7, and a Yes names Form 8606, Part II, on Finish for that person to
+              attach (Taxi doesn't prepare it). Line 4b stays the whole distribution, which is right without nondeductible contributions. Money
+              an IRA paid straight into an employer's plan (code G on the IRA's 1099-R) is a rollover (box 1 of line 4c), and the instructions
+              for Form 1040 ask for a statement explaining what you did: Finish names it. From the year after the one in which you reach 73, a
+              required minimum distribution from an IRA or a plan that you took short owes a tax on Form 5329, Part IX: Income asks each person
+              that age with a Form 1099-R or traditional IRA contributions, and Taxi doesn't prepare Form 5329, so a Yes is said on the return.
             </li>
             <li>
               <b>Form SSA-1099:</b> social security benefits. Up to 85% of them can be taxable. Benefits repaid in the year that are more than
@@ -431,7 +437,10 @@ export const usTaxBasics: DocTopic = {
               and grants, and an insurer's refunds); books, supplies and equipment for the courses count for the American opportunity credit
               wherever they were bought, and for the lifetime learning credit only if they had to be paid to the school. A married person takes
               either credit only on a joint return, or as head of household when they lived apart from their spouse with their child and the
-              spouse wasn't a nonresident alien at any time in the year (below).
+              spouse wasn't a nonresident alien at any time in the year (below). A scholarship or grant is tax free only for a degree candidate,
+              and only for what paid tuition and course-related expenses: where box 5 of a person's Forms 1098-T is more than box 1, Income
+              asks whether some of it is taxable (it paid for room, board or other costs, or the student wasn't working toward a degree), and
+              Taxi doesn't work out Schedule 1, line 8r yet, so a Yes is said on the return.
             </li>
             <li>
               <b>Form 1098-E:</b> interest a lender received on a student loan, sent when it was $600 or more.
@@ -657,7 +666,11 @@ export const usTaxBasics: DocTopic = {
             they share the same limit: what you put into a Roth IRA can be at most the limit less your traditional IRA contributions for the
             year, and it is reduced, down to nothing, as your modified AGI rises over $150,000 ($236,000 filing jointly, from $0 filing
             separately when you lived together at some time in the year). That modified AGI leaves out the income from converting an IRA,
-            or rolling a plan over, to a Roth IRA (Pub. 590-A, Worksheet 2-1, line 2); a conversion is reported on Form 8606, Part II.
+            or rolling a plan over, to a Roth IRA (Pub. 590-A, Worksheet 2-1, line 2); a conversion is reported on Form 8606, Part II. A
+            qualified rollover from a 529 plan to a Roth IRA (a direct transfer from a 529 account open more than 15 years into its
+            beneficiary's own Roth IRA, of money other than the last 5 years' contributions and their earnings, up to $35,000 in a lifetime)
+            counts toward the same yearly limit, and the Roth IRA's Form 5498 shows it with the contributions, in box 10, but the
+            income limit doesn't reduce it.
           </p>
           <p>
             Filing jointly, the spouse with less compensation than the other can contribute on the two compensations together (the spousal IRA
@@ -692,8 +705,10 @@ export const usTaxBasics: DocTopic = {
             they tell you to take one out. For the Roth phase-out, box 2a of a Form 1099-R with code G can be a rollover to a Roth IRA,
             which its modified AGI leaves out, or an in-plan Roth rollover or employer contributions made Roth, which it keeps: when it can
             change your Roth limit, Deductions asks how much of it went into a Roth IRA, and leaves that out (the traditional IRA's phase-out
-            keeps it all). Taxi can't tell a conversion of an IRA to a Roth IRA from other IRA distributions: with taxable IRA distributions on
-            the return, the modified AGI it quotes still holds any conversion, and it says so. Taxi used to leave social security benefits out of the modified
+            keeps it all). Income asks whether money from an IRA was converted to a Roth IRA (Finish then names Form 8606, Part II), but the
+            phase-out doesn't use the answer: with taxable IRA distributions on the return, the modified AGI it quotes still holds any
+            conversion, and it says so. Nor does Taxi take a qualified rollover from a 529 plan to a Roth IRA apart from your other Roth
+            contributions, though the income limit doesn't reduce it: the return says so too. Taxi used to leave social security benefits out of the modified
             AGI of the IRA phase-out, so someone covered by a plan at work could deduct too much (and had the deduction refused when their
             other income was already over the start of the phase-out), to give the spousal limit to the spouse who earns more too, and to
             deny student loan interest to someone who could be claimed but wasn't: if you printed a 2025 US return before this changed,

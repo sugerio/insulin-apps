@@ -206,6 +206,8 @@ describe("the year in the US rule texts", () => {
         ...["US.ownIraTaxable", "US.ownPensionTaxable", "US.ownIraRollover", "US.ownPensionRollover", "US.ownEarlyDistribution", "US.ownRetirementScope", "SC.1"],
         // box 2a of code G, which New York's line 29 leaves out (incident SUG-8916 D3)
         "US.ownRothRolloverTaxable",
+        // box 7a of an IRA's 1099-R: a conversion's code 2 or 7, and code G paid into an employer's plan (SUG-8977)
+        ...["US.ownRothConversion", "US.ownIraToPlan"],
         // box 2a of code 4, a beneficiary's, which New York's line 29 takes by the decedent's entitlement (SUG-9141)
         "US.ownInheritedTaxable",
         // the 2026 W-2's box 12, code TP, where the qualified tips start

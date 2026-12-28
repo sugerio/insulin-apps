@@ -82,6 +82,7 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "qualifiedCharitableDistribution":true,
+"rothConversion":false,
 "livedAbroadPartYear":false
 }
 },

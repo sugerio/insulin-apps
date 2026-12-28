@@ -1,0 +1,58 @@
+# What Taxi's 2026 DR 0104 refuses (Figures, SUG-9739 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
+# Colorado's own, R-CO1 to R-CO7. Each says which form or credit Taxi doesn't prepare, and stops the printing; the DR
+# 0104's tax (line 13) adds them. A question is each person's own, and on a joint return either spouse's Yes refuses.
+# Hints and the golden cases leave them at 0 (test/engine/golden.test.ts, ALWAYS_ZERO).
+lines:
+  COSCOPE.return:
+    label: Situations Taxi's Colorado return doesn't handle
+    formula: >-
+      if(line.CO.return == 1, line.ST.scope + line.COSCOPE.retirement + line.COSCOPE.additions + line.COSCOPE.subtractions
+      + line.COSCOPE.collegeInvest + line.COSCOPE.credits + line.COSCOPE.amt + line.COSCOPE.dependants, 0)
+  COSCOPE.retirement:
+    label: Retirement income Colorado subtracts on its own terms (R-CO1)
+    # Asked of someone with a Form 1099-R or SSA-1099 (each spouse's own on a joint return).
+    formula: >-
+      if(count(R.box1) + count(RIRA.box1) + count(SSA.box5) > 0, if(answer.coRetirementOther,
+      unsupported("Retirement income Colorado subtracts on its own terms (military retirement pay before 55, railroad retirement, a PERA or DPS pension from 1984 to 1986 contributions, disability pay, or a pension or social security received as a survivor before 55) is worked out on form DR 0104AD lines 3 to 8, 14 and 15, which Taxi doesn't do"), 0), 0)
+      + if(line.CO.joint == 1, if(count(spouse.R.box1) + count(spouse.RIRA.box1) + count(spouse.SSA.box5) > 0, if(spouse.answer.coRetirementOther,
+      unsupported("Retirement income of your spouse's that Colorado subtracts on its own terms (military retirement pay before 55, railroad retirement, a PERA or DPS pension from 1984 to 1986 contributions, disability pay, or a pension or social security received as a survivor before 55) is worked out on form DR 0104AD lines 3 to 8, 14 and 15, which Taxi doesn't do"), 0), 0), 0)
+    source: "[B104] pp. 18-20; [SSP] pp. 2, 5-7: Taxi subtracts only Form 1040 lines 4b, 5b and 6b within the age limits"
+  COSCOPE.additions:
+    label: Other Colorado additions (R-CO2)
+    formula: >-
+      if(answer.coOtherAdditions or (line.CO.joint == 1 and spouse.answer.coOtherAdditions),
+      unsupported("Other Colorado additions (form DR 0104 lines 6, 7 and 9), such as a withdrawal from a CollegeInvest or Colorado ABLE account not used for qualified expenses, aren't worked out by Taxi"), 0)
+    source: "[B104] pp. 9-10, lines 6, 7 and 9"
+  COSCOPE.subtractions:
+    label: Other Colorado subtractions (R-CO3)
+    formula: >-
+      if(answer.coOtherSubtractions or (line.CO.joint == 1 and spouse.answer.coOtherSubtractions),
+      unsupported("Other Colorado subtractions (form DR 0104AD), such as contributions to a Colorado ABLE account, interest from U.S. obligations received through a fund, or qualified reservation income, aren't worked out by Taxi"), 0)
+    source: "[DR0104AD] lines 11, 13 to 21; [Guide] Part 4"
+  COSCOPE.collegeInvest:
+    label: CollegeInvest contributions for more than one beneficiary (R-CO4)
+    # Asked of the return's filer once someone on it contributed: on a joint return, for both spouses' contributions
+    # together, as two spouses' each for one beneficiary can be for two.
+    formula: >-
+      if(answer.coCollegeInvest + if(line.CO.joint == 1, spouse.answer.coCollegeInvest, 0) > 0, if(answer.coCollegeInvestMore,
+      unsupported("Contributions to CollegeInvest accounts for more than one beneficiary have a limit for each, and Colorado requires such a return to be filed electronically (form DR 0104AD line 10), which Taxi doesn't do"), 0), 0)
+    source: "[B104] pp. 20-21, line 10"
+  COSCOPE.credits:
+    label: Other Colorado credits (R-CO5)
+    formula: >-
+      if(answer.coOtherCredits or (line.CO.joint == 1 and spouse.answer.coOtherCredits),
+      unsupported("Other Colorado credits (form DR 0104CR), such as those for business personal property tax, long-term care insurance, child care contributions, an early childhood educator, an innovative motor vehicle or a conservation easement, aren't worked out by Taxi"), 0)
+    source: "[DR0104CR]: lines 7, 8, 10 to 25 and 35 to 65"
+  COSCOPE.amt:
+    label: Colorado alternative minimum tax (R-CO6)
+    formula: >-
+      if(line.COAMT.6 > line.CO.tax,
+      unsupported("Your return may owe Colorado alternative minimum tax (form DR 0104AMT), which Taxi doesn't prepare"), 0)
+    source: "[DR0104AMT] lines 6 to 8: the tentative tax over the DR 0104's line 13"
+  COSCOPE.dependants:
+    label: More than five dependants (R-CO7)
+    formula: >-
+      if(line.US.claimsDependants == 1, if(sum(dependants.DEP.dependent) > param.coPaperDependents,
+      unsupported("Colorado requires a return with more than five dependents to be filed electronically, which Taxi doesn't do"), 0), 0)
+    source: "[DR0104] p. 2: \"If you have more than 5 dependents, you must file electronically.\""

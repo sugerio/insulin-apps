@@ -381,7 +381,8 @@ describe("2026's forms new in the year", () => {
         hash,
       ),
     );
-    // Beside the forms 2026 already prints (Virginia's, SUG-10759), the two it lists here.
+    // Beside the forms 2026 already prints (Virginia's, SUG-10759, and New Jersey's, rules/us/2026/states/nj/forms.yaml),
+    // the two it lists here.
     expect([...printed.forms.keys()].filter((id) => !rules.forms.has(id))).toEqual(["S3A", "IT225"]);
     expect(printed.formsNotOut.map((each) => each.id)).not.toContain("S3A");
     expect(printed.formsNotOut.map((each) => each.id)).not.toContain("IT225");

@@ -50,7 +50,23 @@ questions:
     ask: Of your tax-exempt interest (Form 1099-INT, box 8), the part from bonds of Pennsylvania or its towns, school districts and authorities
     help: >-
       Pennsylvania taxes interest from other states' bonds, and doesn't tax interest from Pennsylvania's own (PA Schedule
-      A, line 6). Enter 0 if none of it is.
+      A, line 6). Enter 0 if none of it is. Interest from the bonds of U.S. territories is asked next.
+  # SUG-10843 §2 (incident SUG-10842, PA1): an amount Chengjun Yuan approved on SUG-10842 (2026-12-27), asked as
+  # paExemptInterestPa is. American Samoa's are its bonds issued after October 16, 2004 (48 USC 1670(b), as amended by
+  # Pub. L. 108-326, which applies to obligations issued after that date) and its industrial development bonds, exempt
+  # under 1670 since 1984.
+  paExemptInterestTerritories:
+    type: money
+    module: income
+    default: 0
+    ask: >-
+      Of your tax-exempt interest (Form 1099-INT, box 8), the part from bonds of Puerto Rico, Guam, the U.S. Virgin
+      Islands, the Northern Mariana Islands or American Samoa (bonds issued after October 16, 2004, and its industrial
+      development bonds)
+    help: >-
+      Federal law doesn't let any state tax it (for American Samoa, bonds issued after October 16, 2004, and its
+      industrial development bonds), so it comes off on PA Schedule A, line 8. It still counts as income for tax
+      forgiveness (Schedule SP, line 2). Pennsylvania taxes interest from other states' bonds. Enter 0 if none of it is.
   paExemptDividends:
     type: money
     module: income

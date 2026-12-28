@@ -162,6 +162,13 @@ lines:
       Instructions for Forms 1099-R and 5498 (2026), Direct Rollovers and Designated Roth accounts: box 2a with code G is
       taxable only for money that went to a Roth IRA or a designated Roth account (a rollover, or employer contributions
       designated as Roth), which New York's pension and annuity exclusion leaves out (NYS.ownRetirementIncome)
+  US.ownInheritedTaxable:
+    label: Taxable amounts with code 4 on this person's Forms 1099-R, box 2a
+    formula: 'sumWhere(RIRA.box2A, RIRA.box7A, "4") + sumWhere(R.box2A, R.box7A, "4")'
+    source: >-
+      Instructions for Forms 1099-R and 5498 (2026), Guide to Distribution Codes: code 4, Death, "payment to a
+      decedent's beneficiary", whatever the participant's age; New York's pension and annuity exclusion follows the
+      decedent's entitlement for it (NYS.inheritedPensionBase)
   US.ownIraRollover:
     label: This person rolled an IRA distribution over directly (1 for yes)
     formula: 'if(countWhere(RIRA.box1, RIRA.box7A, "G", "H") > 0, 1, 0)'

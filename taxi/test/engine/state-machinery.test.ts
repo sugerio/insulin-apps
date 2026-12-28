@@ -24,7 +24,7 @@ const ANSWERS = {
   hasTipsOrOvertime: false,
   canBeClaimed: false,
   isBlind: false,
-  estimatedPayments: "0",
+  estimatedPayments: "0", extensionPayment: "0",
   hasCarLoan: false,
   hasSelfEmployment: false,
   hasStudentLoan: false,

@@ -43,7 +43,7 @@ const NO = {
   hasValidSSN: true, livedAbroadPartYear: false,
   canBeClaimed: false,
   isBlind: false,
-  estimatedPayments: "0",
+  estimatedPayments: "0", extensionPayment: "0",
   qualifyingChildOfOther: "no",
 };
 /** What a New York resident answers that the federal return doesn't ask. */

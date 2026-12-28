@@ -184,7 +184,8 @@ export const gettingStarted: DocTopic = {
               <b>Credits.</b> Tuition (T2202, and unused tuition from last year), medical expenses and donations, and what your slips
               already claim, such as CPP and EI contributions. Uploaded donation and medical receipts are added; enter only what isn't on
               one (0 if nothing). A single parent with a child under 18 adds the child's net income, which lowers the amount for an eligible dependant.
-              Only the amounts that can change the return appear.
+              A resident of Nunavut whose adjusted net income is over $60,000 says whether they were a single parent at any time in the year, for
+              Nunavut's supplement (Form NU479). Only the amounts that can change the return appear.
             </li>
             <li>
               <b>Confirm.</b> The slips (T4, T5, T3, T5008, T2202), receipts and notices of assessment, read by AI or entered. Check each one against the paper slip (a

@@ -123,7 +123,7 @@ describe("the worksheet's answers on a US return", () => {
     hasItemized: false,
     canBeClaimed: false,
     isBlind: false,
-    estimatedPayments: "0",
+    estimatedPayments: "0", extensionPayment: "0",
   };
   const CALIFORNIA = { livedInCaliforniaAllYear: true, caEstimatedPayments: "0" };
 

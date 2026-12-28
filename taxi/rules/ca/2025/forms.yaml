@@ -2714,9 +2714,10 @@ forms:
       "5": line.NU479.5
       "6": line.NU479.5
       "8": line.NU479.8
-      # The supplement for single parents (lines 10 and 12, the base and the rate, are printed).
-      "9": { value: "line.NU479.5", when: "line.HH.partner == 0 and family.childrenUnder18 > 0" }
-      "11": { value: "max(0, line.NU479.5 - param.nuSingleParentThreshold)", when: "line.HH.partner == 0 and family.childrenUnder18 > 0" }
+      # The supplement for single parents (lines 10 and 12, the base and the rate, are printed), filled in as the form
+      # says: for a single parent at any time in the year (nuSingleParent) whose line 5 is over $60,000.
+      "9": { value: "line.NU479.5", when: "line.NU479.5 > param.nuSingleParentThreshold and answer.nuSingleParent" }
+      "11": { value: "max(0, line.NU479.5 - param.nuSingleParentThreshold)", when: "line.NU479.5 > param.nuSingleParentThreshold and answer.nuSingleParent" }
       "13": line.NU479.13
       "14": line.NU479.14
       # The political contribution credit; the chart on page 2 is worked out only between $100 and $900.

@@ -39,7 +39,7 @@ async function seedCouple(server: TestServer): Promise<{ alex: Person; sam: Pers
   for (const slip of slips) year = await call<TaxYear>("POST", `/api/years/${KEY}/slips`, { revision: year.revision, ...slip });
   // Every other question is answered: a return not worked out that far doesn't read the question at all.
   const none = {
-    ...{ hasInterest: false, hasTipsOrOvertime: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", hasCarLoan: false, hasSelfEmployment: false },
+    ...{ hasInterest: false, hasTipsOrOvertime: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0", hasCarLoan: false, hasSelfEmployment: false },
     ...{ hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false },
     ...{ hasLossCarryover: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasOtherIncome: false, hasValidSSN: true, digitalAssets: false, died: "no", hasMarketplace: false },
     ...{ livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, earlierMarriageInCommunityState: false },

@@ -38,7 +38,7 @@ const FLORIDA: Answers = {
   ...{ medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false },
   ...{ livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false },
   ...{ earlierMarriageInCommunityState: false, hasValidSSN: true, livedAbroadPartYear: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false },
-  ...{ canBeClaimed: false, isBlind: false, estimatedPayments: "0", paidForCare: false },
+  ...{ canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0", paidForCare: false },
 };
 
 /**
@@ -217,9 +217,9 @@ describe("an amount left empty in a card added on Income, Deductions or Credits"
     const saves = recordSaves();
     await saveAndContinue();
     await waitFor(() => expect(router.state.location.pathname).toMatch(/\/confirm$/));
-    expect(saves.last()).toMatchObject({ estimatedPayments: "0" });
+    expect(saves.last()).toMatchObject({ estimatedPayments: "0", extensionPayment: "0" });
     expect(await missingOf(server)).toEqual([]);
-    expect(await storedOf(server, person)).toMatchObject({ estimatedPayments: "0" });
+    expect(await storedOf(server, person)).toMatchObject({ estimatedPayments: "0", extensionPayment: "0" });
   });
 
   it("saves a starting amount suggested from documents as shown, and keeps it empty once emptied and saved", async () => {

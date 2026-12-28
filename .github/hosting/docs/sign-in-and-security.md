@@ -274,7 +274,7 @@ sign in through your identity providers the next time they sign in.
 An address whose domain has no identity provider turned on gets "There's no single sign-on for that address. Sign in
 with your password or Google instead." An identity provider signs in only addresses in its own domain: an answer for an
 address at another domain is refused, even one your organization also verified. If the provider is turned off or
-deleted while someone is signing in, they see that your organization turned this sign-in off, and start again.
+deleted while someone is signing in, that sign-in doesn't complete, also at the two-step code, and they start again.
 
 What happens to the account:
 

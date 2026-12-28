@@ -153,9 +153,10 @@ questions:
   # the loan originated for the purchase of that APV"), and this app asks one amount for each person, printed on one row
   # (22a, or 22b for the spouse on a joint return). Asked only while another car's interest could raise the deduction
   # (US.carLoanMoreCars): the person's interest counts, the return's is under $10,000, and the phase-out leaves some; a
-  # Yes is refused (S1A.23). Only a car that qualifies, whose interest isn't deducted on Schedule C, E or F, needs a row
-  # of its own (the second opinion's finding); two loans on the same car, such as one refinanced, are one row. It stores
-  # the answer only.
+  # Yes is refused (S1A.23). Only a car that qualifies, with interest not deducted on Schedule C, E or F, needs a row of
+  # its own (the second opinion's finding); a car with part of its interest deducted there still takes a row for the
+  # rest, in column (iii) (the tax check SUG-11599, T1); two loans on the same car, such as one refinanced, are one row.
+  # It stores the answer only.
   carLoanSecondCar:
     type: choice
     module: deductions
@@ -163,7 +164,7 @@ questions:
     askedWhen: { line: US.carLoanMoreCars }
     ask: You also paid interest on a loan for another car that qualifies
     help: >-
-      Another new car that meets every condition above, whose interest you don't deduct on Schedule C, E or F.
+      Another new car that meets every condition above, with interest you don't deduct on Schedule C, E or F.
       Schedule 1-A takes each car's interest on its own row, with its VIN, and Taxi asks for one car's. A loan
       refinanced for the same car is still one car.
     options: [no, yes]
@@ -302,7 +303,7 @@ lines:
     formula: >-
       if(line.US.ownCarLoan == 0, 0, if(line.US.ownCarLoan + if(line.US.joint == 1, spouse.line.US.ownCarLoan, 0) >= param.carLoanMax
       or if(line.US.joint == 1 and person.role == "spouse", spouse.line.S1A.29, line.S1A.29) >= param.carLoanMax, 0, 1))
-    source: "Schedule 1-A, lines 23 to 30: the interest of every car together, at most $10,000, less the phase-out of lines 25 to 29"
+    source: "Schedule 1-A, Part IV: the interest of every car together, at most $10,000, less the phase-out"
   # A second car of the person's, or of the spouse's on a joint return, is refused (carLoanSecondCar), read only where it
   # is asked: each person's own US.carLoanMoreCars, the line their card asks it by.
   S1A.23:
@@ -314,8 +315,8 @@ lines:
       unsupported("Your spouse's interest on loans for more than one car that qualifies: Schedule 1-A, Part IV, takes each car's interest on its own row, with its VIN, which this app doesn't work out yet"), 0)), 0)
       + line.US.ownCarLoan + if(line.US.joint == 1, spouse.line.US.ownCarLoan, 0)
     source: >-
-      Schedule 1-A, lines 22 and 23, column (iii): none deducted on Schedule C, E or F. Instructions, Schedule 1-A, line
-      22: "for each entered VIN, enter the QPVLI paid or accrued on the loan originated for the purchase of that APV", so
+      Schedule 1-A, lines 22 and 23, column (iii): none deducted on Schedule C, E or F. Instructions, Schedule 1-A, Part
+      IV: "for each entered VIN, enter the QPVLI paid or accrued on the loan originated for the purchase of that APV", so
       each car is a row of its own, which this app doesn't fill in for a second car of the same person (the audit's
       s1a23-G10, SUG-8913)
   S1A.24:

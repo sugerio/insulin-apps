@@ -148,7 +148,14 @@ describe("car loan interest (s1a23-G10)", () => {
     const question = rules2026.questions.get("carLoanSecondCar")!;
     expect([question.parent, question.askedWhen, question.default]).toEqual(["hasCarLoan", { line: "US.carLoanMoreCars" }, "no"]);
     expect(question.ask).toBe("You also paid interest on a loan for another car that qualifies");
-    expect(help("carLoanSecondCar")).toMatch(/^Another new car that meets every condition above, whose interest you don't deduct on Schedule C, E or F\./);
+    // A second car with part of its interest on Schedule C, E or F still takes a row for the rest (the tax check SUG-11599,
+    // T1: column (ii) is the part deducted there, column (iii) the rest).
+    expect(help("carLoanSecondCar")).toMatch(/^Another new car that meets every condition above, with interest you don't deduct on Schedule C, E or F\./);
+    // The sources name Part IV, not 2025's line numbers, which 2026 numbers differently (the tax check SUG-11599, M1).
+    for (const rules of [rules2025, rules2026]) {
+      expect(rules.lines.get("US.carLoanMoreCars")!.source).toBe("Schedule 1-A, Part IV: the interest of every car together, at most $10,000, less the phase-out");
+      expect((rules.lines.get("S1A.23")!.source ?? "").replace(/\s+/g, " ")).toContain("Instructions, Schedule 1-A, Part IV: \"for each entered VIN, enter the QPVLI");
+    }
     // One car's $6,000 at $60,000 of wages: asked. Not asked with interest that doesn't count (a car that doesn't
     // qualify, or none), with $10,000 of it already (the most, S1A.24), or where the phase-out takes it all ($150,000 of
     // modified AGI: $10,000 off); at $145,000 the phase-out leaves $1,000, and it is asked (the second opinion's finding).

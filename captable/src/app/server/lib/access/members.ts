@@ -1,3 +1,4 @@
+import { ZodError } from "zod";
 import type { api } from "#shared";
 import { insertAudit } from "../audit.ts";
 import { log } from "../http.ts";
@@ -71,7 +72,28 @@ export async function recordSeen(db: D1Database, person: SeenRequest, orgId: str
     ...(staff && person.email ? [bindEntryStatement(db, orgId, person.userId, person.email, now)] : []),
   ];
   const results = await db.batch(statements);
-  if (results.some((result) => (result.meta?.changes ?? 0) > 0)) await checkSeenPerson(db, now, orgId, person.userId);
+  if (results.some((result) => (result.meta?.changes ?? 0) > 0)) await checkRecorded(db, now, orgId, person.userId);
+}
+
+/**
+ * The approved-staff check after a change to someone was recorded. A failure never fails their request or stops the
+ * tick's other people: what was recorded stays, the failure is logged by its class alone (its message, or Zod's issues,
+ * may hold an address), and the next change to their row checks again, under the same dedupe key.
+ */
+async function checkRecorded(db: D1Database, now: number, orgId: string, userId: string): Promise<void> {
+  try {
+    await checkSeenPerson(db, now, orgId, userId);
+  } catch (error) {
+    log("approved_staff_check_failed", { orgId, error: errorClass(error) });
+  }
+}
+
+/** An error's class as a fixed label: never a property the error carries, such as its `name`, which can be anything. */
+function errorClass(error: unknown): string {
+  if (error instanceof ZodError) return "ZodError";
+  if (error instanceof TypeError) return "TypeError";
+  if (error instanceof RangeError) return "RangeError";
+  return error instanceof Error ? "Error" : "unknown";
 }
 
 /**
@@ -275,7 +297,7 @@ async function applyEvent(ctx: SyncContext, event: Record<string, unknown>, next
   }
   await db.batch([...statements, next]);
   if ((type === "returned" || type === "role_changed") && user && hasStaffAccess(appRole, orgRole)) {
-    for (const company of companies) await checkSeenPerson(db, ctx.now(), company.id, user);
+    for (const company of companies) await checkRecorded(db, ctx.now(), company.id, user);
   }
 }
 
@@ -400,7 +422,7 @@ async function continueResync(ctx: SyncContext, state: SyncState): Promise<{ don
       progress = { org: orgId, after: ids[ids.length - 1]! };
     }
     await db.batch([...statements, saveState(db, { since: state.since, resync: progress }, now)]);
-    for (const id of recheck) await checkSeenPerson(db, ctx.now(), orgId, id);
+    for (const id of recheck) await checkRecorded(db, ctx.now(), orgId, id);
   }
   return { done: false, failed: false };
 }

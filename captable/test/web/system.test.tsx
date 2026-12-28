@@ -355,6 +355,52 @@ describe("the System page", () => {
     }]);
   });
 
+  it("keeps an internationalized address exactly as given, added or approved, and lists mail to one", async () => {
+    // The address Needs attention shows is the one the platform sent: an internationalized domain stays as typed.
+    const ida = {
+      userId: "user-ida", email: "ida@bücher.test", displayName: "Ida Example", appRole: "EDITOR" as const, orgRole: "APPS" as const,
+      firstSeenAt: Date.UTC(2026, 9, 1), lastSeenAt: Date.UTC(2026, 9, 21, 8), accessChangedAt: Date.UTC(2026, 9, 1), leftAt: null, check: "not_listed" as const,
+    };
+    const view = staffView({ people: [...staffView().people, ida] });
+    const toAdmin = message(4, { type: "ops.access_changed", label: "Access changed", toEmail: "admin@bücher.test", toName: null, status: "failed", attempts: 5, lastError: "permanent:400" });
+    const { callsTo } = renderPage("system", [
+      mock(api.routes.getSystemStatus, status()),
+      mailLists(HELD, [...FAILED, toAdmin]),
+      staffList(view),
+      archiveStatus(),
+      mock(api.routes.saveApprovedStaff, staffView({ version: 3 })),
+    ]);
+    expect(await screen.findByText("admin@bücher.test")).toBeTruthy();
+
+    // "Add a person": typed, checked and sent as given.
+    fireEvent.click(await screen.findByRole("button", { name: "Edit the list" }));
+    let dialog = await screen.findByRole("dialog", { name: "Approved staff" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add a person" }));
+    const field = within(dialog).getByLabelText(/E-mail 2/) as HTMLInputElement;
+    // A text field, so the browser never rewrites the domain to punycode, with the keyboard for addresses.
+    expect([field.type, field.inputMode]).toEqual(["text", "email"]);
+    fireEvent.change(field, { target: { value: "Ida@Bücher.test" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect((await within(dialog).findByLabelText("Review")).textContent).toContain("2 people on the list · 1 added · 0 removed · 0 changed");
+    expect(within(dialog).queryByText("Enter an e-mail address.")).toBeNull();
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Save the list" }));
+    expect(await screen.findByText("Approved staff list saved")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Approved staff" })).toBeNull());
+
+    // Approving her from the people seen: the same address, as Needs attention shows it.
+    const people = await screen.findByRole("table", { name: "People seen with staff access" });
+    const row = within(people).getByText("Ida Example · ida@bücher.test").closest("tr")!;
+    fireEvent.click(within(row as HTMLElement).getByRole("button", { name: "Approve…" }));
+    dialog = await screen.findByRole("dialog", { name: "Approved staff" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Save the list" }));
+    await waitFor(() => expect(realCalls(callsTo(api.routes.saveApprovedStaff))).toHaveLength(2));
+    const saved = realCalls(callsTo(api.routes.saveApprovedStaff)).map((call) => (call.body as api.SaveApprovedStaffRequest).entries);
+    const editor = { email: "ida@bücher.test", appRole: "EDITOR", orgRole: null };
+    expect(saved[0]).toEqual([{ email: "avery@example.test", appRole: "ADMIN", orgRole: "OWNER" }, editor]);
+    expect(saved[1]).toContainEqual(editor);
+  });
+
   it("is an app admin's alone", async () => {
     const handlers: MockHandler[] = [mock(api.routes.getSystemStatus, status()), mailLists(), staffList(), archiveStatus()];
     const { callsTo } = renderPage("system", handlers, { role: "editor" });

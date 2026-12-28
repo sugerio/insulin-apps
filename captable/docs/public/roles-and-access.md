@@ -116,7 +116,9 @@ can notice.
 
 - **The list.** On **Company › System**, an Admin lists who may hold staff access, by the address they sign in with,
   with the most each may hold: a Cap Table role, and an organization role or none. Saving it is done in the browser,
-  and works while the records are frozen. **Approve…** beside someone seen adds them as they are.
+  and works while the records are frozen. **Approve…** beside someone seen adds them as they are. Addresses are
+  matched exactly as Insulin Apps sends them, internationalized ones included: `ida@bücher.test` and its punycode
+  spelling `ida@xn--bcher-kva.test` are two different addresses.
 - **The check is off until you first save the list.** Then anyone seen with Admin or Editor access in Cap Table, or
   with any organization role, who isn't on the list, or holds more than their entry allows, is listed under Needs
   attention, and each Admin Cap Table has seen gets one e-mail about them. Saving the list itself sends nothing.

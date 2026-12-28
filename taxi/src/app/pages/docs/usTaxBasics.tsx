@@ -70,11 +70,14 @@ export const usTaxBasics: DocTopic = {
             holiday in your state can give you a day more (Patriots' Day in Maine and Massachusetts). Form 4868 gives you until October 15 to
             file, but not to pay. A U.S. citizen living outside the United States on the regular due date, whose main place of work is outside
             the United States too, has until June 15 to file and pay, with a statement saying so; interest on tax owed still runs from the
-            regular due date.
+            regular due date. What you paid with Form 4868 or Form 2350, or to get the automatic extension, is a payment like tax withheld:
+            it goes on Schedule 3, line 10, and from line 15 to Form 1040, line 31, without any fee you were charged for paying.
           </p>
           <InApp>
             <b>Returns</b> shows each year's date, the one for most people, and <b>Finish</b> the later one for someone living outside the United
-            States.
+            States. <b>Credits</b> asks what you paid with an extension request, beside estimated tax payments (line 26), once for each return:
+            filing jointly, once for both of you, the total the two of you paid; filing separately, each return its own part. If you entered
+            such a payment as estimated tax before Taxi asked for it, move it there and print the return again.
           </InApp>
         </>
       ),

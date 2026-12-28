@@ -33,6 +33,7 @@
 "hasTipsOrOvertime":true,
 "isBlind":false,
 "estimatedPayments":"10000",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":true,
 "hasStudentLoan":false,

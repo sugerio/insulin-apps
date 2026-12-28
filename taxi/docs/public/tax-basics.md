@@ -192,9 +192,14 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   April 16), the next business day is on time; a holiday in your state can give you a day more (Patriots' Day in Maine
   and Massachusetts). Form 4868 gives you until October 15 to file, but not to pay. A U.S. citizen living outside the
   United States on the regular due date, whose main place of work is outside the United States too, has until June 15
-  to file and pay, with a statement saying so; interest on tax owed still runs from the regular due date. In Taxi,
-  **Returns** shows each year's date, the one for most people, and **Finish** the later one for someone living outside
-  the United States.
+  to file and pay, with a statement saying so; interest on tax owed still runs from the regular due date. What you paid
+  with Form 4868 or Form 2350, or to get the automatic extension, is a payment like tax withheld: it goes on Schedule 3,
+  line 10, and from line 15 to Form 1040, line 31, without any fee you were charged for paying. In Taxi, **Returns**
+  shows each year's date, the one for most people, and **Finish** the later one for someone living outside the United
+  States. **Credits** asks what you paid with an extension request, beside estimated tax payments (line 26), once for
+  each return: filing jointly, once for both of you, the total the two of you paid; filing separately, each return its
+  own part. If you entered such a payment as estimated tax before Taxi asked for it, move it there and print the return
+  again.
 - **Filing status.** Single, married filing jointly, married filing separately, head of household, or qualifying
   surviving spouse. Your status on December 31 and the people who live with you decide which ones you can use. Filing
   jointly, a married couple files one return with both incomes, and usually pays less.

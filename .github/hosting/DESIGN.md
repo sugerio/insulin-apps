@@ -1127,13 +1127,14 @@ basic facts, and numbers.
 - **The operators' group.** The signed assertion's `groups` attribute must list `SUPER_GOOGLE_GROUP`, the group's
   name, which is what the Workspace app's group membership mapping sends (not its address), compared without regard
   to case. Someone in a group nested in it counts: Google sends the outer group. Renaming the group means setting the
-  variable again. The runbook also turns the app on for that
+  secret again. The runbook also turns the app on for that
   group only, so Google itself refuses everyone else: two locks. Anyone else is told they aren't an operator; the log
   says so without their address.
 - **Operators and admins.** Everyone who gets in is an operator and reads everything below. An operator whose
   address is in `SUPER_ADMIN_EMAILS`, read at every request, is also an admin: suspends, disables and reinstates
   (§11.3) and creates organizations (§11.4). The list is fixed by the deploy, never changeable from the console; the
-  addresses are GitHub variables, since this public repository holds no real addresses. `super_operators` records
+  addresses are secrets of the GitHub environment and of the gateway's Worker (§10), since this public repository and
+  its deploy logs hold no real addresses. `super_operators` records
   each operator at their first sign-in, for the audit log.
 - **Its own session.** `__Host-insulin_super`: host-only on the apex (app hosts never receive it, and it is one of the
   gateway's cookies, never forwarded nor set by an app), `Secure`, `HttpOnly`, `SameSite=Lax`, for eight hours from the

@@ -273,9 +273,19 @@ variable's value in the job logs, which anyone can read here, and masks a secret
 `deploy-release.yml` takes each one from its secret, else from a variable of the same name, and the deploy then warns,
 naming the variable: alone, its value shows in the job's log; beside its secret, the deploy uses the secret. The gateway's
 Worker gets them as Worker secrets, which Wrangler's deploy log lists as `(hidden)`. Wrangler never deletes a secret that
-a deploy leaves out, so when one of them is no longer set, the gateway's deploy deletes it from the Worker right after
-the new version is out: an unset setting still turns off what it turned off as an empty variable (the console without
-all four of its settings, an admin no longer listed).
+a deploy leaves out, and the new version would inherit it, so when one of them is no longer set, the gateway's deploy
+deletes it from the Worker before it puts the new version out: an unset setting still turns off what it turned off as an
+empty variable (the console without all four of its settings, an admin no longer listed).
+
+A delete that fails before the deploy, for whatever reason (Cloudflare refuses every secret edit while the gateway's
+latest version isn't the one deployed, after a `wrangler rollback`), is tried again right after the deploy has put the
+new version out, which has the setting until then: a job cancelled or stopped in between leaves it on. One that fails
+then too fails the job, once the others were tried, naming each setting the gateway still holds. A list of the gateway's
+secrets that fails stops the deploy before the new version goes out, naming what it may still hold, unless Cloudflare
+says the gateway doesn't exist yet. What such a setting turns on stays on until it is deleted: run Deploy by hand again
+with the same release (a re-run of the failed job is refused), or delete it with `wrangler secret delete <name> --name
+insulin-apps-gateway`. To turn one off at once, delete it from the gateway that way too, after deleting its GitHub
+secret and any variable of its name, which a deploy would put back.
 
 To move one from a variable to a secret, in **Settings → Environments → production**:
 
@@ -363,10 +373,12 @@ are forward-only and are not rolled back; confirm that the older Worker remains 
 and with the data the newer one wrote: Cap Table can't go back before its ledger engine 1.1.0 once any company has
 recorded a repurchase (`captable/AGENTS.md`, "The ledger"), so roll it forward.
 
-A release from before the [private settings](#private-settings) became the gateway's Worker secrets binds them as
-vars again, with the values the workflow on `main` gives it from the secrets, which its log masks. If Cloudflare
-refuses that gateway deploy because the Worker has a secret of the same name, delete those secrets from the gateway
-(`wrangler secret delete <name> --name insulin-apps-gateway`, with the gateway package's pinned CLI) and run Deploy again.
+A release from before the [private settings](#private-settings) became the gateway's Worker secrets would bind them as
+vars again. Its Wrangler lists each var in the job's log, whether Cloudflare takes the deploy or refuses it, cut to its
+first 37 characters when the value is 40 or longer, and GitHub masks a secret's whole value or a whole line of it, never a
+part: the start of the admin list, of the SAML settings and of any other long one would show. So the gateway job refuses
+such a release before its deploy script gets any of them, after the apps it deploys: roll the gateway forward, or roll
+back the apps alone (untick the gateway).
 
 After a rollback, revert or fix the change on `main` before anything else merges: every release deploys every app
 whose latest check passed, so the next one, whatever it changes, would put the broken version back.
@@ -374,6 +386,10 @@ whose latest check passed, so the next one, whatever it changes, would put the b
 ## Troubleshooting
 
 - **A workflow says the deploy is not configured:** add `CLOUDFLARE_API_TOKEN` to the `production` environment.
+- **The gateway deploy could not delete what is no longer set:** each setting it names is still in force. Run Deploy by
+  hand again with the same release, or delete it as [Private settings](#private-settings) says.
+- **The gateway job refuses a release from before its private settings:** roll the gateway forward, or roll back the
+  apps alone ([Roll back](#roll-back)).
 - **App preflight lists a missing setting:** add `CLOUDFLARE_ACCOUNT_ID`, as a secret. Gateway preflight also requires its
   Turnstile and email settings; a Google client ID requires its client secret.
 - **A custom domain fails with "externally managed DNS records" (code 100117):** delete the A, AAAA or CNAME records

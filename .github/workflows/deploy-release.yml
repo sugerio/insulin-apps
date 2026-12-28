@@ -268,6 +268,17 @@ jobs:
           cache-dependency-path: .github/hosting/gateway/package-lock.json
       - name: Install deployment tooling
         run: npm ci --prefix .github/hosting/gateway --ignore-scripts --no-audit --no-fund
+      - name: Refuse a gateway release from before its private settings
+        # A release whose deploy binds the private settings as vars (from before they became the gateway's Worker
+        # secrets) would have its Wrangler print each one cut to 37 characters, which GitHub can't mask
+        # (.github/hosting/README.md, "Roll back"). This step gets none of them.
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if ! grep -q '^export const GATEWAY_PRIVATE_SECRETS' .github/scripts/deploy-apps.mjs; then
+            echo "::error::$VERSION deploys the gateway's private settings as vars, which this public log would show in part. Roll the gateway forward, or deploy the apps alone (untick the gateway)."
+            exit 1
+          fi
       - name: Deploy gateway
         run: node .github/scripts/deploy-apps.mjs --gateway-only
         env:

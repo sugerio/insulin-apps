@@ -746,27 +746,47 @@ export async function deployApps({
       ...(settings.superCloudflareApiToken ? { SUPER_CLOUDFLARE_API_TOKEN: settings.superCloudflareApiToken } : {}),
       ...gatewayPrivateSecrets(settings),
     }
-    // Wrangler 4.149 makes each secret of the file a secret_text binding of the version it uploads and keeps only the
-    // previous version's secrets, never its vars: the first deploy with a private setting as a secret replaces its var.
-    deployWithSecrets(runner, wrangler, gatewayConfigPath, secretValues, { cwd: root, env: childEnvironment, dryRun, release })
-    const secretList = runner.run(wrangler, ['secret', 'list', '--config', gatewayConfigPath], {
-      cwd: root,
-      env: childEnvironment,
-      capture: true,
-    })
-    if (!dryRun) assertNoSiteEnvSecret(secretList.stdout)
-    // A private setting no longer set: Wrangler never deletes a secret its deploy leaves out, so the deploy deletes it
-    // once the new version is out, and unset still means off, as a var left empty did (the console, its admins).
-    const held = dryRun ? null : heldSecrets(secretList.stdout)
-    for (const name of GATEWAY_PRIVATE_SECRETS.filter((name) => !Object.hasOwn(secretValues, name))) {
-      if (dryRun || held.includes(name)) {
+    // A private setting no longer set: Wrangler never deletes a secret its deploy leaves out, and the version it uploads
+    // inherits it, so the deploy deletes it from the Worker first. Unset still means off in the version that goes out,
+    // as a var left empty did (the console, its admins); a list that fails stops the deploy before it.
+    const unset = GATEWAY_PRIVATE_SECRETS.filter((name) => !Object.hasOwn(secretValues, name))
+    // Every delete is tried, so one that fails leaves no other setting on (an admin list behind a request address).
+    const deleteSecrets = (names) => names.filter((name) => {
+      try {
         runner.run(wrangler, ['secret', 'delete', name, '--config', gatewayConfigPath], {
           cwd: root,
           env: childEnvironment,
           ...(dryRun ? { condition: `the gateway holds the secret ${name}` } : {}),
         })
+        return false
+      } catch {
+        return true
       }
+    })
+    let refused = []
+    if (unset.length) {
+      const held = await gatewaySecretNames({ runner, wrangler, configPath: gatewayConfigPath, cwd: root, env: childEnvironment, cloudflare, dryRun, unset })
+      refused = deleteSecrets(unset.filter((name) => dryRun || held.includes(name)))
     }
+    // Wrangler 4.149 makes each secret of the file a secret_text binding of the version it uploads and keeps only the
+    // previous version's secrets, never its vars: the first deploy with a private setting as a secret replaces its var.
+    deployWithSecrets(runner, wrangler, gatewayConfigPath, secretValues, { cwd: root, env: childEnvironment, dryRun, release })
+    // A delete that failed before the deploy is tried again at once, now that the deploy put out the Worker's latest
+    // version: Cloudflare refuses every secret edit while that isn't the one deployed (after a `wrangler rollback`).
+    const failed = deleteSecrets(refused)
+    const stillHeld = failed.length ? `Could not delete from the gateway what is no longer set: ${failed.join(', ')}. ${unsetStillInForce()}` : ''
+    try {
+      const secretList = runner.run(wrangler, ['secret', 'list', '--config', gatewayConfigPath], {
+        cwd: root,
+        env: childEnvironment,
+        capture: true,
+      })
+      if (!dryRun) assertNoSiteEnvSecret(secretList.stdout)
+    } catch (error) {
+      if (stillHeld) error.message += `; ${stillHeld}`
+      throw error
+    }
+    if (stillHeld) throw new Error(stillHeld)
   }
 
   if (dryRun) {
@@ -781,6 +801,32 @@ export async function deployApps({
   writeSummary(environment.GITHUB_STEP_SUMMARY, settings.siteDomain, deployGateway ? apps : appsToDeploy)
 
   return { skipped: false, apps, selectedApps: appsToDeploy, gateway: deployGateway, outputDirectory, commands: runner.plan }
+}
+
+/** What a gateway deploy that couldn't delete a private setting no longer set tells the person: it is still on, and how to end it. */
+function unsetStillInForce() {
+  return `Each stays in force (the operator console, its admins, organization requests, the console's Cloudflare page) until it is deleted: run Deploy by hand again with the same release, or delete it with \`wrangler secret delete <name> --name ${GATEWAY_NAME}\` (.github/hosting/README.md, "Private settings").`
+}
+
+/**
+ * The names of the gateway Worker's secrets before its deploy, from `wrangler secret list`; none when the Worker doesn't
+ * exist yet (its first deploy), which only Cloudflare's 404 for its deployments says. Any other failure stops the deploy,
+ * naming the private settings no longer set that the gateway may still hold (`unset`). A dry run plans the list.
+ */
+async function gatewaySecretNames({ runner, wrangler, configPath, cwd, env, cloudflare, dryRun, unset }) {
+  if (dryRun) {
+    runner.run(wrangler, ['secret', 'list', '--config', configPath], { cwd, env })
+    return null
+  }
+  try {
+    return heldSecrets(runner.run(wrangler, ['secret', 'list', '--config', configPath], { cwd, env, capture: true }).stdout)
+  } catch (error) {
+    const deployments = `/accounts/${encodeURIComponent(cloudflare.accountId)}/workers/scripts/${GATEWAY_NAME}/deployments`
+    const exists = await cloudflareRequest(cloudflare.fetchImpl, cloudflare.apiToken, deployments, { allowNotFound: true }).then((found) => found !== null, () => true)
+    if (!exists) return []
+    error.message += `; so the gateway may still hold what is no longer set: ${unset.join(', ')}, and the gateway isn't deployed. ${unsetStillInForce()}`
+    throw error
+  }
 }
 
 /** DEPLOYED_APPS, the JSON list of apps a release's run deployed (deploy-release.yml passes check-deploy's), or none. */

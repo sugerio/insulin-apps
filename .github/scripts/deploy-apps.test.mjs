@@ -298,11 +298,10 @@ test('SUG-11892: the private settings reach the gateway only as Worker secrets, 
   assert.ok(!plan.commands.some(({ args }) => args[0] === 'secret' && args[1] === 'delete'), 'every one is set: nothing to delete')
 })
 
-test('SUG-11892: the gateway deploy uploads the private settings it has, then deletes the Worker secrets of those it no longer has, so unset still means off', async () => {
+test('SUG-11892: the gateway deploy deletes the Worker secrets of the private settings it no longer has, then uploads those it has, so unset still means off', async () => {
   const root = await fixtureRepository()
   await gatewayFiles(root)
-  const deploy = async (environment, { existing = [], failDelete = false } = {}) => {
-    const calls = []
+  const deploy = async (environment, { existing = [], failDelete = [], refuseBeforeDeploy = false, failList = false, calls = [], fetchImpl = () => assert.fail('called Cloudflare') } = {}) => {
     let secrets
     const spawn = (command, args, options) => {
       calls.push(args.join(' '))
@@ -312,11 +311,15 @@ test('SUG-11892: the gateway deploy uploads the private settings it has, then de
       }
       if (args[0] === 'd1' && args[1] === 'list') return { status: 0, stdout: JSON.stringify([{ name: 'insulin-apps-gateway', uuid: 'fixture-gateway-db' }]), stderr: '' }
       if (args[0] === 'deploy') secrets = JSON.parse(readFileSync(args[args.indexOf('--secrets-file') + 1], 'utf8'))
+      // The list before the deploy fails as asked; the one after it, for SITE_ENV, answers.
+      const before = !calls.some((call) => call.startsWith('deploy '))
+      if (args[0] === 'secret' && args[1] === 'list' && before && failList === 'garbled') return { status: 0, stdout: 'not a list\n', stderr: '' }
+      if (args[0] === 'secret' && args[1] === 'list' && (before ? failList && failList !== 'after' : failList === 'after')) return { status: 1, stdout: '', stderr: 'fixture failure\n' }
       if (args[0] === 'secret' && args[1] === 'list') return { status: 0, stdout: JSON.stringify(existing.map((name) => ({ name, type: 'secret_text' }))), stderr: '' }
-      if (args[0] === 'secret' && args[1] === 'delete' && failDelete) return { status: 1, stdout: '', stderr: 'fixture failure\n' }
+      if (args[0] === 'secret' && args[1] === 'delete' && (failDelete.includes(args[2]) || (before && refuseBeforeDeploy))) return { status: 1, stdout: '', stderr: 'fixture failure\n' }
       return { status: 0, stdout: '', stderr: '' }
     }
-    const result = await deployApps({ root, environment, gatewayOnly: true, spawn, fetchImpl: () => assert.fail('called Cloudflare') })
+    const result = await deployApps({ root, environment, gatewayOnly: true, spawn, fetchImpl })
     temporary.push(result.outputDirectory)
     const config = JSON.parse(readFileSync(join(result.outputDirectory, 'gateway.wrangler.json'), 'utf8'))
     return { calls, secrets, config, deletes: calls.filter((call) => call.startsWith('secret delete ')).map((call) => call.split(' ')[2]) }
@@ -332,18 +335,68 @@ test('SUG-11892: the gateway deploy uploads the private settings it has, then de
   assert.deepEqual(all.deletes, [])
 
   // The console turned off, the request address and the console's token removed: what the Worker still holds of them
-  // is deleted once the new version is out (wrangler never deletes a secret a deploy leaves out), and nothing else.
+  // is deleted before the new version goes out, which would inherit it (wrangler never deletes a secret a deploy leaves
+  // out), and nothing else.
   const off = await deploy(settings({ CLOUDFLARE_ACCOUNT_ID: ACCOUNT }), {
     existing: ['GOOGLE_CLIENT_SECRET', 'TURNSTILE_SECRET_KEY', 'SUPER_SAML_IDP_CERT', 'SUPER_ADMIN_EMAILS', 'ORG_REQUEST_EMAIL', 'SUPER_CLOUDFLARE_ACCOUNT_ID', 'SUPER_CLOUDFLARE_API_TOKEN'],
   })
   assert.deepEqual(Object.keys(off.secrets).sort(), ['GOOGLE_CLIENT_SECRET', 'TURNSTILE_SECRET_KEY'])
   assert.deepEqual(off.deletes, ['ORG_REQUEST_EMAIL', 'SUPER_SAML_IDP_CERT', 'SUPER_ADMIN_EMAILS', 'SUPER_CLOUDFLARE_ACCOUNT_ID'])
   const at = (prefix) => off.calls.findIndex((call) => call.startsWith(prefix))
-  assert.ok(at('deploy ') < at('secret list ') && at('secret list ') < at('secret delete '), 'after the deploy, from the list it already reads')
+  const lastDelete = off.calls.findLastIndex((call) => call.startsWith('secret delete '))
+  assert.ok(at('secret list ') < at('secret delete ') && lastDelete < at('deploy '), 'listed and deleted before the deploy')
+  assert.ok(off.calls.findLastIndex((call) => call.startsWith('secret list ')) > at('deploy '), 'and listed again after it, for SITE_ENV')
   assert.ok(off.calls.filter((call) => call.startsWith('secret delete ')).every((call) => /^secret delete \w+ --config \S+\/gateway\.wrangler\.json$/.test(call)))
 
-  // A delete that fails fails the deploy; SITE_ENV is still refused first.
-  await assert.rejects(() => deploy(settings(), { existing: ['SUPER_GOOGLE_GROUP'], failDelete: true }), /wrangler secret delete failed with exit code 1/)
+  // A delete refused before the deploy is tried again after it (Cloudflare refuses every secret edit while the latest
+  // version isn't the deployed one, after a `wrangler rollback`); one that fails then too fails the job once every other
+  // delete was tried, naming what the gateway still holds and how to delete it. A list that fails stops the deploy,
+  // naming what it may still hold, unless Cloudflare says the Worker doesn't exist yet (a first deploy). SITE_ENV is still
+  // refused, after the deploy as before.
+  const afterRollback = []
+  await deploy(settings(), { existing: ['ORG_REQUEST_EMAIL', 'SUPER_ADMIN_EMAILS'], refuseBeforeDeploy: true, calls: afterRollback })
+  assert.deepEqual(afterRollback.filter((call) => /^(deploy|secret delete) /.test(call)).map((call) => call.split(' ')[call.startsWith('deploy') ? 0 : 2]), ['ORG_REQUEST_EMAIL', 'SUPER_ADMIN_EMAILS', 'deploy', 'ORG_REQUEST_EMAIL', 'SUPER_ADMIN_EMAILS'])
+  // Tried again straight after the deploy, before the list for SITE_ENV, whose failure then names what stays on too.
+  const listFailsAfter = []
+  await assert.rejects(
+    () => deploy(settings(), { existing: ['ORG_REQUEST_EMAIL', 'SUPER_ADMIN_EMAILS'], refuseBeforeDeploy: true, failDelete: ['SUPER_ADMIN_EMAILS'], failList: 'after', calls: listFailsAfter }),
+    /^Error: wrangler secret list failed with exit code 1; Could not delete from the gateway what is no longer set: SUPER_ADMIN_EMAILS\. Each stays in force/,
+  )
+  const order = listFailsAfter.filter((call) => /^(deploy|secret (delete|list)) /.test(call)).map((call) => call.split(' ').slice(0, call.startsWith('deploy') ? 1 : 3).join(' '))
+  assert.deepEqual(order.slice(order.indexOf('deploy')), ['deploy', 'secret delete ORG_REQUEST_EMAIL', 'secret delete SUPER_ADMIN_EMAILS', 'secret list --config'])
+  const tried = []
+  await assert.rejects(
+    () => deploy(settings(), { existing: ['ORG_REQUEST_EMAIL', 'SUPER_GOOGLE_GROUP', 'SUPER_ADMIN_EMAILS'], failDelete: ['ORG_REQUEST_EMAIL', 'SUPER_GOOGLE_GROUP'], calls: tried }),
+    /^Error: Could not delete from the gateway what is no longer set: ORG_REQUEST_EMAIL, SUPER_GOOGLE_GROUP\. Each stays in force \(.+\) until it is deleted: run Deploy by hand again with the same release, or delete it with `wrangler secret delete <name> --name insulin-apps-gateway` \(\.github\/hosting\/README\.md, "Private settings"\)\.$/,
+  )
+  assert.deepEqual(tried.filter((call) => /^(deploy|secret delete) /.test(call)).map((call) => call.split(' ')[call.startsWith('deploy') ? 0 : 2]), ['ORG_REQUEST_EMAIL', 'SUPER_GOOGLE_GROUP', 'SUPER_ADMIN_EMAILS', 'deploy', 'ORG_REQUEST_EMAIL', 'SUPER_GOOGLE_GROUP'], 'a failed delete stops no other (the admins go before the deploy) and is tried again after it')
+  // Cloudflare asked whether the gateway exists, at its deployments, only when the list fails.
+  const asked = []
+  const exists = async (url) => { asked.push(url); return response({ success: true, errors: [], result: { deployments: [] } }) }
+  const absent = async (url) => { asked.push(url); return response({ success: false, errors: [{ code: 10007, message: 'This Worker does not exist on your account.' }], result: null }, 404) }
+  const deployments = `https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/workers/scripts/insulin-apps-gateway/deployments`
+  const listedFirst = []
+  await deploy(settings({ CLOUDFLARE_ACCOUNT_ID: ACCOUNT }), { failList: true, fetchImpl: absent, calls: listedFirst })
+  assert.deepEqual(asked.splice(0), [deployments])
+  assert.ok(listedFirst.some((call) => call.startsWith('deploy ')) && !listedFirst.some((call) => call.startsWith('secret delete ')), 'a first deploy: nothing to inherit, nothing to delete')
+  const listedFailed = []
+  await assert.rejects(
+    () => deploy(settings({ CLOUDFLARE_ACCOUNT_ID: ACCOUNT, ORG_REQUEST_EMAIL: 'requests@example.com' }), { failList: true, fetchImpl: exists, calls: listedFailed }),
+    /^Error: wrangler secret list failed with exit code 1; so the gateway may still hold what is no longer set: SUPER_SAML_IDP_ENTITY_ID, .+, SUPER_CLOUDFLARE_ACCOUNT_ID, and the gateway isn't deployed\. Each stays in force/,
+  )
+  assert.ok(!listedFailed.some((call) => call.startsWith('deploy ')), 'a list that fails on a Worker that exists stops the deploy')
+  assert.deepEqual(asked.splice(0), [deployments])
+  // Cloudflare's answer, other than a 404, is no proof the Worker is absent: the deploy stops.
+  const forbidden = async (url) => { asked.push(url); return response({ success: false, errors: [{ code: 10000, message: 'Authentication error' }], result: null }, 403) }
+  const listedForbidden = []
+  await assert.rejects(() => deploy(settings({ CLOUDFLARE_ACCOUNT_ID: ACCOUNT }), { failList: true, fetchImpl: forbidden, calls: listedForbidden }), /^Error: wrangler secret list failed with exit code 1; so the gateway may still hold/)
+  assert.ok(!listedForbidden.some((call) => call.startsWith('deploy ')))
+  assert.deepEqual(asked.splice(0), [deployments])
+  await assert.rejects(
+    () => deploy(settings({ CLOUDFLARE_ACCOUNT_ID: ACCOUNT, ORG_REQUEST_EMAIL: 'requests@example.com' }), { failList: 'garbled', fetchImpl: exists }),
+    /^Error: Wrangler returned invalid JSON from secret list; so the gateway may still hold what is no longer set: SUPER_SAML_IDP_ENTITY_ID, .+, and the gateway isn't deployed\. Each stays in force/,
+  )
+  assert.deepEqual(asked.splice(0), [deployments])
   await assert.rejects(() => deploy(settings(), { existing: ['SITE_ENV', 'SUPER_GOOGLE_GROUP'] }), /Remote gateway secret SITE_ENV is forbidden/)
 
   // A dry run plans each delete, on the condition that the Worker holds it.
@@ -411,6 +464,31 @@ test('SUG-11892: deploy-release.yml takes each private setting from its secret b
     assert.deepEqual(uses.filter((text) => !allowed.includes(text)), [], name)
     assert.equal(uses.length, name === 'CLOUDFLARE_ACCOUNT_ID' ? 4 : 3, `${name}: the gateway's step (and an app's for the account) only`)
   }
+})
+
+test('SUG-11892: the gateway job refuses a release whose deploy predates the private settings, before that release\'s script gets any of them', async () => {
+  const workflow = readFileSync(join(here, '..', 'workflows', 'deploy-release.yml'), 'utf8')
+  const gatewayJob = workflow.slice(workflow.indexOf('\n  gateway:\n'))
+  const steps = gatewayJob.split(/\n(?=\s+- (?:name|uses):)/)
+  const index = (name) => steps.findIndex((text) => new RegExp(`^\\s+- name: ${name}\\n`).test(text))
+  const guard = steps[index('Refuse a gateway release from before its private settings')] ?? assert.fail('no guard step')
+  assert.ok(index('Refuse a gateway release from before its private settings') < index('Deploy gateway'), 'before the deploy')
+  for (const name of [...PRIVATE_SETTINGS, 'APP_SECRETS_JSON', 'APP_VARS_JSON']) assert.ok(!guard.includes(name), `the guard gets no ${name}`)
+  const [, indent, body] = guard.match(/\n(\s+)run: \|\n((?:\1\s+.*\n?)+)/) ?? assert.fail('no run block')
+  const script = body.split('\n').map((line) => line.slice(indent.length + 2)).join('\n')
+  // Run as the job runs it, in a checkout of the release: refused when its deploy script binds them as vars, as one from
+  // before this change does, and let through with this one.
+  const run = async (deployScript) => {
+    const checkout = await tempDirectory('deploy-gateway-guard-')
+    await mkdir(join(checkout, '.github', 'scripts'), { recursive: true })
+    await writeFile(join(checkout, '.github', 'scripts', 'deploy-apps.mjs'), deployScript)
+    return spawnSync('bash', ['-e', '-c', script], { cwd: checkout, env: { PATH: process.env.PATH, VERSION: 'v0.1.2' }, encoding: 'utf8' })
+  }
+  const before = await run("const SECRET_SETTINGS = ['CLOUDFLARE_API_TOKEN']\nvars: { SUPER_ADMIN_EMAILS: settings.superAdminEmails }\n")
+  assert.equal(before.status, 1)
+  assert.match(before.stdout, /^::error::v0\.1\.2 .+Roll the gateway forward, or deploy the apps alone \(untick the gateway\)/m)
+  const now = await run(readFileSync(join(here, 'deploy-apps.mjs'), 'utf8'))
+  assert.equal(now.status, 0, now.stdout + now.stderr)
 })
 
 test('SUG-11892: no output of a deploy shows a private setting, a line of its PEM or an admin, and what the deploy reads back is parsed before it is hidden', async () => {

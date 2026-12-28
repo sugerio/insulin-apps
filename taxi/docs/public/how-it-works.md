@@ -115,9 +115,10 @@ computes is stored: each time a year is read, it computes again from what was en
 
 Some choices are the app's, not questions: on a US return filed separately with both spouses' returns here, whether
 both of you itemize or both take the standard deduction (federally, and on California's and New York's returns, each
-apart from the others; on New York's, only when neither spouse is considered unmarried under IRC 7703(b)). The engine works the
-year out each way and keeps the one where the two of you pay less in all (refunds less amounts owed, state returns
-included). Until both returns can be worked out, it takes whichever deducts more together.
+apart from the others; on New York's, only when both of you live in New York and neither is considered unmarried under
+IRC 7703(b)). The engine works the year out each way and keeps the one where the two of you pay less in all (refunds
+less amounts owed, state returns included). Until both returns can be worked out, it takes whichever deducts more
+together.
 
 Any number can be explained: its formula, the values that went into it, and so on down to the answers and the slip
 boxes. Money is computed exactly, without rounding errors, and rounded to the cent where the CRA rounds.
@@ -174,8 +175,8 @@ country, saying Taxi doesn't prepare that year's returns there yet, and while it
 Taxi prepares. Today 2025 and 2026 are open for Canada and the United States. For 2026, that is Canada's federal
 return, every province and territory, and Quebec's TP-1; and the United States' federal return, with California's
 Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500,
-North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040 and Arizona's Form 140 for
-their residents.
+North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140
+and Colorado's Form DR 0104 for their residents.
 
 A year's rules extend the year before's and list only what changed, except its forms: a year prints only the forms it
 lists itself, each checked against its own year's PDF by its SHA-256, and never on an earlier year's PDF. The agencies
@@ -200,7 +201,7 @@ forms not out yet by agency (the IRS's Form 1040 and the schedules and forms the
 for 2026, for the refundable credits; California's Franchise Tax Board's Form 540 and its schedules; New York's
 Department of Taxation and Finance's Form IT-201 and its forms, with Form IT-225 for the tips subtraction of line 31;
 Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400 and its schedules, in their
-web-fill versions, Massachusetts's Form 1 and Illinois's Form IL-1040, by their own agencies). A form new in a year, which
+web-fill versions, Massachusetts's Form 1, Illinois's Form IL-1040 and Colorado's Form DR 0104, by their own agencies). A form new in a year, which
 no earlier year has, is named the same way, by the agency that publishes it, until Taxi prints it.
 A finished 2026 US return downloads the worksheet alone until Taxi adds them, with Virginia's forms, filled in, for a
 Virginia return, New Jersey's for a New Jersey return, and Arizona's for an Arizona return. California's 2026 AGI
@@ -347,7 +348,7 @@ left under Before you file, and the download is refused.
   check mark: pages 1 and 2 always, pages 3 and 4 together when either has something on it (the charitable increase on
   page 3, dependents past the third on page 4), and page 6 when it has the other subtractions; page 5, the other
   additions, which Taxi refuses, never. Arizona's Schedule A prints when Arizona itemizes and it changes the federal
-  amount. An Ohio, Pennsylvania or Georgia return isn't printed on the state's own forms until its 2026 forms are out and Taxi adds them:
+  amount. An Ohio, Pennsylvania, Georgia or Colorado return isn't printed on the state's own forms until its 2026 forms are out and Taxi adds them:
   until then Finish and the worksheet name them as not out yet. Until every 2026 form of the return is
   out, the IRS's too, Finish and the worksheet don't say how to file the state's return or where to mail it. Once they
   are and Taxi prints them, Finish and the worksheet also say, once, what the state's agency hasn't confirmed:
@@ -367,7 +368,10 @@ left under Before you file, and the download is refused.
     Taxi) needs its approval: it approves software to produce its paper NJ-1040 after testing it;
   - the Arizona Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by
     Taxi) needs its approval: it asks that locally-produced or computer-generated forms be approved in advance (its GTP
-    96-2).
+    96-2);
+  - the Colorado Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by
+    Taxi) needs its approval: it approves substitute tax forms that software generates (form DR 4694), and its 2026
+    handbook asks for a 2D barcode on a DR 0104 filed on paper using tax software, which Taxi doesn't add.
 
   None of the six says whether its own form, filled in by software, needs that approval.
 - A 2026 North Carolina return isn't printed on the North Carolina Department of Revenue's forms: the Department's

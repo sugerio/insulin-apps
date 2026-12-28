@@ -135,6 +135,8 @@ describe("a 2026 NJ-1040 through the API", () => {
         },
       },
     });
+    // The IRS's 2026 forms, which print first, are the ones measured (kept as downloaded).
+    await keepIrsForms2026(server.db);
     const { ids } = await enter();
     const refused = await json<{ error: { code: string; message: string } }>(server.call("GET", `/api/years/2026-us/returns/${ids.p1}/forms`), 503);
     expect(refused.error.code).toBe("unavailable");

@@ -98,7 +98,9 @@ describe("a 2026 PA-40 through the API", () => {
 
     const text = await worksheet(ids.p1!);
     // No 2026 form is out: the worksheet names the PA-40 by its agency, and sums the PA-40 up after the federal return.
-    expect(text).toContain("Forms not out yet IRS: Form 1040, U.S. Individual Income Tax Return Pennsylvania Department of Revenue: PA-40");
+    expect(text).toContain("Forms not out yet Pennsylvania Department of Revenue: PA-40");
+    // The IRS's 2026 forms the return uses are out and printed (SUG-8864).
+    expect(text).not.toContain("IRS: Form 1040");
     expect(text).toContain("$365.00 Pennsylvania: Refund (PA-40, line 30) $192,000.00 Pennsylvania: Total PA taxable income (PA-40, line 9)");
     expect(text).toContain("A local earned income tax return for 2026, filed with the tax collector for where you live");
   });

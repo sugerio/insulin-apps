@@ -81,7 +81,9 @@ describe("a 2026 IT 1040 through the API", () => {
     for (const line of ["IT1040.1", "IT1040.3", "IT1040.5", "IT1040.10", "IT1040.17", "IT1040.22", "IT1040.26"]) expect(lines[line], line).toBe(golden.expected.p1![line]);
 
     const text = await worksheet(id);
-    expect(text).toContain("Forms not out yet IRS: Form 1040, U.S. Individual Income Tax Return Ohio Department of Taxation: Form IT 1040");
+    expect(text).toContain("Forms not out yet Ohio Department of Taxation: Form IT 1040");
+    // The IRS's 2026 forms the return uses are out and printed (SUG-8864).
+    expect(text).not.toContain("IRS: Form 1040");
     expect(text).toContain("Forms to fill in yourself");
     expect(text).toContain("Ohio's school district income tax return for 2026 (Form SD 100), if your school district taxes income");
     expect(text).toContain("A municipal income tax return for 2026, with your Ohio city or village, if it taxes income");

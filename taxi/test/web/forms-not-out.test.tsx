@@ -8,7 +8,8 @@ import { OWNER, type TestServer } from "../support/server.ts";
 import { renderApp } from "./support.tsx";
 
 // Finish for a 2026 US return names the forms new in 2026 that aren't out yet with the year before's, each under its
-// agency (SUG-10546): Schedule 3-A (Form 1040) among the IRS's, for a refundable credit (its line 2 over 0). Form
+// agency (SUG-10546): Schedule 3-A (Form 1040), the IRS's one form this return uses that isn't out (SUG-8864), for a
+// refundable credit (its line 2 over 0). Form
 // IT-225, for the tips subtraction (Form IT-201, line 31), was named among New York's until 2026's New York folder
 // printed it (SUG-9200): only Form IT-201 is named there now. The real rules and the real year gate: nothing here is
 // mocked. The person, the employer and the amounts are fictional.
@@ -54,9 +55,9 @@ describe("Finish for a 2026 US return with forms new in 2026", () => {
     expect(forms.textContent).toContain("Not ready to file yet.");
     expect(forms.textContent).toContain("The download has the forms that are out, filled in, and a worksheet");
     const notOut = within(forms).getByRole("list", { name: "Forms not out yet" });
+    // The IRS's 2026 Form 1040 and the schedules this return uses are out and print (SUG-8864): Schedule 3-A alone isn't.
     const irs = within(notOut).getByText(/^IRS:/).textContent!;
-    expect(irs).toMatch(/^IRS: Form 1040, /);
-    expect(irs.split("; ")).toContain("Schedule 3-A (Form 1040), Federal Public Benefit");
+    expect(irs).toBe("IRS: Schedule 3-A (Form 1040), Federal Public Benefit");
     const newYork = within(notOut).getByText(/^New York State Department of Taxation and Finance:/).textContent!;
     expect(newYork.split(": ").slice(1).join(": ").split("; ")).toEqual(["Form IT-201, Resident Income Tax Return (New York State)"]);
     // Each form is named once.

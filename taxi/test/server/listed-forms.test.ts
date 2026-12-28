@@ -78,7 +78,11 @@ function withNorthCarolina(year = 2025) {
     },
   };
   const own = `${last.dir}/states/nc/`;
-  return loadRuleSet(compileRules([...chain.slice(0, -1), { ...last, files: [...last.files.filter((file) => !file.path.startsWith(own)), folder] }], () => "test"));
+  // In 2026 as before the IRS's 2026 forms were out (SUG-8864): without the year's own forms.yaml and form-layout.yaml,
+  // its federal forms are 2025's, named as not out.
+  const irsForms = year === 2026 ? [`${last.dir}/forms.yaml`, `${last.dir}/form-layout.yaml`] : [];
+  const files = last.files.filter((file) => !file.path.startsWith(own) && !irsForms.includes(file.path));
+  return loadRuleSet(compileRules([...chain.slice(0, -1), { ...last, files: [...files, folder] }], () => "test"));
 }
 
 /** A golden case's person, living in North Carolina. */

@@ -121,6 +121,13 @@ async function download(personId: string): Promise<ArrayBuffer> {
   return response.arrayBuffer();
 }
 
+/** Form 760's first page in a download: the IRS's 2026 forms print first, on blank pages (test/support/irs-2026.ts). */
+async function firstVirginiaPage(bytes: ArrayBuffer): Promise<number> {
+  const first = (await textsOf(bytes)).findIndex((texts) => texts.some((text) => text.text === "WEB"));
+  expect(first).toBeGreaterThanOrEqual(2);
+  return first;
+}
+
 /** The texts a page draws on a baseline, left to right, each with the middle of its width. */
 const onLine = (texts: PageText[], y: number) =>
   texts
@@ -139,12 +146,13 @@ describe("a 2026 Virginia return's download", () => {
     const nora = await finishedInVirginia("negative-agi-loss-only");
     const bytes = await download(nora.id);
     const printed = await PDFDocument.load(bytes);
-    // Form 760's two pages, then the worksheet; no fill-in field is left.
-    expect(printed.getPageCount()).toBeGreaterThan(F760.pages);
+    // The IRS's forms, Form 760's two pages, then the worksheet; no fill-in field is left.
+    const first = await firstVirginiaPage(bytes);
+    expect(printed.getPageCount()).toBeGreaterThan(first + F760.pages);
     expect(printed.catalog.has(PDFName.of("AcroForm"))).toBe(false);
     const annotations = (page: PDFPage) => page.node.lookupMaybe(PDFName.of("Annots"), PDFArray)?.size() ?? 0;
-    expect(printed.getPages().slice(0, F760.pages).map(annotations)).toEqual([0, 0]);
-    const [texts, shapes] = [(await textsOf(bytes))[0]!, (await fillsOf(bytes))[0]!];
+    expect(printed.getPages().slice(first, first + F760.pages).map(annotations)).toEqual([0, 0]);
+    const [texts, shapes] = [(await textsOf(bytes))[first]!, (await fillsOf(bytes))[first]!];
     const line1 = F760.fields.find((field) => field.key === "1" && field.kind === "amount")!;
     if (line1.kind !== "amount") throw new Error("Line 1 is an amount");
     expect(onLine(texts, line1.y)).toEqual(["3", "0", "0", "0"].map((digit, index) => [digit, cells(line1.x, line1.cell!, line1.cells!, 4)[index]]));
@@ -178,7 +186,8 @@ describe("a 2026 Virginia return's download", () => {
   it("writes both last names' first four letters one per box, Filing Status 2, and fills the oval for no use tax due", async () => {
     const chris = await finishedJoint();
     const bytes = await download(chris.id);
-    const [page1, page2] = await textsOf(bytes);
+    const first = await firstVirginiaPage(bytes);
+    const [page1, page2] = (await textsOf(bytes)).slice(first);
     const at = (key: string) => {
       const field = F760.fields.find((each) => each.key === key)!;
       return { ...field, cell: "cell" in field ? field.cell! : 0 };
@@ -190,7 +199,7 @@ describe("a 2026 Virginia return's download", () => {
     expect(onLine(page1!, at("filingStatus").y).map(([text]) => text)).toEqual(["2"]);
     const oval = at("noUseTax");
     if (oval.kind !== "tick") throw new Error("noUseTax is a tick");
-    expect(filledAt((await fillsOf(bytes))[1]!, oval.x, oval.y, oval.width!, oval.height!)).toBe(true);
+    expect(filledAt((await fillsOf(bytes))[first + 1]!, oval.x, oval.y, oval.width!, oval.height!)).toBe(true);
     expect(page2!.map((text) => text.text)).toEqual(expect.arrayContaining(["WEB"]));
   });
 });

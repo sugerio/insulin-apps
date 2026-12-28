@@ -84,13 +84,14 @@ describe("a 2026 US return's worksheet", () => {
     await keepIrsForms2026(server.db);
   });
 
-  it("never lists a registered domestic partner's answer, single, and says its forms aren't out yet", async () => {
+  it("never lists a registered domestic partner's answer, single, and prints the IRS's 2026 Form 1040 before the worksheet", async () => {
     const alex = await finished(false);
     const { text, answers } = await printed(alex.id);
     expect(text).toContain("Alex Rivera: 2026 US return worksheet");
-    expect(text).toContain("Not ready to file yet: these 2026 forms aren't out yet");
-    // The forms not out yet, by agency: the IRS's 2025 ones, which a 2026 return doesn't print on.
-    expect(text).toContain("Forms not out yet IRS: Form 1040, U.S. Individual Income Tax Return");
+    // The IRS's 2026 forms are out (SUG-8864): the return's are printed, and none is named as not out.
+    expect(text).not.toContain("Not ready to file yet");
+    expect(text).toContain("Before this worksheet are the IRS's own forms, filled in with what Taxi knows: Form 1040, U.S. Individual Income Tax Return");
+    expect(text).not.toContain("Forms not out yet");
     // The section holds the answers the return asks for, in 2026's words.
     expect(answers).toContain("At any time during 2026, did you");
     expect(answers).not.toContain("registered domestic partner");

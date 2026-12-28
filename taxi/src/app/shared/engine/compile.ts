@@ -87,6 +87,8 @@ const sourceQuestion = z.strictObject({
     .optional(),
   note: z.string().min(1).optional(),
   optionLabels: z.record(z.string(), z.string().min(1)).optional(),
+  /** For a choice: by option, the amount it comes to, shown with its words: see Question.optionAmounts in rules.ts. */
+  optionAmounts: z.record(z.string(), z.string().min(1)).optional(),
   options: z.array(z.string()).optional(),
   max: z.number().int().min(1).optional(),
   /** What a what-if counts the question as while it has no answer, and the better answer: see Question.whatIf in rules.ts. */

@@ -124,6 +124,28 @@ export const taxBasics: DocTopic = {
       ),
     },
     {
+      id: "nunavut-single-parents",
+      title: "Nunavut's supplement for single parents",
+      body: (
+        <>
+          <p>
+            Nunavut's cost of living tax credit (Form NU479, line 47900 of the return) adds a supplement for a single parent whose adjusted net
+            income is more than $60,000: 2% of the amount over $60,000, up to $255.12. Nunavut's Income Tax Act counts you as a single parent if,
+            at any time in the year, both of these were true together: you weren't married or living common-law, or were living apart from your
+            spouse or partner because the relationship broke down (however recently); and you had custody and control of a child who was under
+            18 and depended on you entirely, or 18 or older and depended on you entirely because of a mental or physical infirmity. With shared
+            custody, you count only if you cared for the child at least half of the time. So a parent who married during the year, or whose
+            child turned 18, can still claim it, and having no spouse on December 31 isn't enough by itself.
+          </p>
+          <InApp>
+            Credits asks a resident of Nunavut whose adjusted net income is over $60,000 <b>Were you a single parent at any time in the year?</b>,
+            and nobody else. Until you answer, the return takes no as an estimate and isn't printed. The answer is only for this supplement: the
+            amount for an eligible dependant (line 30400) doesn't read it.
+          </InApp>
+        </>
+      ),
+    },
+    {
       id: "province",
       title: "Province of residence",
       body: (

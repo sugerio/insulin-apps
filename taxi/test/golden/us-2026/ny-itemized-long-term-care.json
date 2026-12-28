@@ -63,7 +63,8 @@
 "nyPropertyTaxCredits":"0",
 "foreignRealEstateTax":"0",
 "itemizedNotTaken":"no",
-"extensionPayment":"0"
+"extensionPayment":"0",
+"livedAbroadPartYear":false
 }
 },
 "slips":[

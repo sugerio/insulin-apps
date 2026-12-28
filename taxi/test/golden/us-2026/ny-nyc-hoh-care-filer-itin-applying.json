@@ -80,7 +80,8 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"tin":"applying"
+"tin":"applying",
+"livedAbroadPartYear":false
 }
 },
 "slips":[

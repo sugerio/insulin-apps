@@ -61,7 +61,8 @@
 "foreignIncomeBeyond1099":false,
 "qbiLossCarryforward":false,
 "reitShortHeld":false,
-"maExemptInterest":"360"
+"maExemptInterest":"360",
+"livedAbroadPartYear":false
 }
 },
 "slips":[

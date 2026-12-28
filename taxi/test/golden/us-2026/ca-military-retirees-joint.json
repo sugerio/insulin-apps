@@ -58,7 +58,8 @@
 "caOnlyItemized":false,
 "caMovingOrAlimony":false,
 "caWageDifferences":false,
-"caBasisDifferences":false
+"caBasisDifferences":false,
+"livedAbroadPartYear":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -98,7 +99,8 @@
 "medicaidWaiverPayments":false,
 "inmateWages":false,
 "caPaidRent":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

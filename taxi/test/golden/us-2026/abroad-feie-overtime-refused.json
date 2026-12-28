@@ -67,7 +67,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "canadianWagesWorkInUs":"no",
-"foreignLossAccount":false
+"foreignLossAccount":false,
+"livedInUsPartYear":false
 }
 },
 "slips":[

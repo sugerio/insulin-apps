@@ -70,6 +70,7 @@
 "maExtensionPayment":"0",
 "maUseTax":"0",
 "maLossCarryover":false,
+"livedAbroadPartYear":false,
 "itemizedNotTaken":"no"
 },
 "p2":{
@@ -107,7 +108,8 @@
 "medicaidWaiverPayments":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"maCommuterCosts":"0"
+"maCommuterCosts":"0",
+"livedAbroadPartYear":false
 }
 },
 "slips":[

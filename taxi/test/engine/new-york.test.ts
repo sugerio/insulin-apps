@@ -40,7 +40,7 @@ const NO = {
   hasHsa: false,
   hasIraContribution: false, hasRothContribution: false,
   hasItemized: false,
-  hasValidSSN: true,
+  hasValidSSN: true, livedAbroadPartYear: false,
   canBeClaimed: false,
   isBlind: false,
   estimatedPayments: "0", extensionPayment: "0",

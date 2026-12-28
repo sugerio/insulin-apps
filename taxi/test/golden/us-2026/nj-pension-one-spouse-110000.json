@@ -61,7 +61,8 @@
 "hasForeignAccounts":false,
 "foreignTrust":false,
 "hasOtherInterest":false,
-"otherSchedule2Tax":false
+"otherSchedule2Tax":false,
+"livedAbroadPartYear":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -114,7 +115,8 @@
 "njPensionContributory":false,
 "njMilitaryPension":"0",
 "medicaidWaiverPayments":false,
-"inmateWages":false
+"inmateWages":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

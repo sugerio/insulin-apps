@@ -103,7 +103,8 @@
 "foreignTrust":false,
 "hasOtherInterest":false,
 "otherSchedule2Tax":false,
-"inmateWages":false
+"inmateWages":false,
+"livedAbroadPartYear":false
 },
 "p2":{
 "hasWages":true,
@@ -151,7 +152,8 @@
 "hasOtherInterest":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"tin":"none"
+"tin":"none",
+"livedAbroadPartYear":false
 }
 },
 "slips":[

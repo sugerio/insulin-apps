@@ -85,7 +85,8 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"livedInStateAllYear":true
+"livedInStateAllYear":true,
+"livedAbroadPartYear":false
 },
 "p2":{
 "hasWages":true,
@@ -124,7 +125,8 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"livedInStateAllYear":true
+"livedInStateAllYear":true,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

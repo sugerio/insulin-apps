@@ -63,7 +63,8 @@
 "foreignTrust":false,
 "hasOtherInterest":false,
 "otherSchedule2Tax":false,
-"njSeniorFreeze":false
+"njSeniorFreeze":false,
+"livedAbroadPartYear":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -114,7 +115,8 @@
 "hasForeignAccounts":false,
 "foreignTrust":false,
 "hasOtherInterest":false,
-"otherSchedule2Tax":false
+"otherSchedule2Tax":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

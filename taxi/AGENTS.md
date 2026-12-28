@@ -109,7 +109,8 @@ at once. A state's rules for a year are in `rules/us/<year>/states/<code>/` (`st
 - from 2026, the shared machinery (`rules/us/2026/state-returns.yaml`): its withholding from the person's own forms
   (`ST.ownWithheld`, `ST.ownWages`), and its refusals, which its scope line adds (`line.ST.scope`): a part-year
   resident or nonresident (the question `livedInStateAllYear`), income another state taxes, and spouses filing jointly
-  who lived in two states. Their words name the state from its entry (`{state}`, `{partYearForm}`, `{stateCredit}`,
+  who lived in two states; a state whose wages come from the Forms W-2 alone also adds `line.ST.scopeCanadianWages` (a
+  Canadian employer's wages, which no W-2 shows). Their words name the state from its entry (`{state}`, `{partYearForm}`, `{stateCredit}`,
   `{stateAgreements}`: rules.ts STATE_WORDS). `test/engine/state-machinery.test.ts` checks every state folder reads
   `ST.scope`, with Zephyr (`test/fixtures/state-machinery/`), a test state, as the example.
 

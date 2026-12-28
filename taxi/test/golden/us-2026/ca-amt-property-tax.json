@@ -64,6 +64,7 @@
 "caJointCustody":false,
 "caBasisDifferences":false,
 "foreignRealEstateTax":"0",
+"livedAbroadPartYear":false,
 "itemizedNotTaken":"no"
 }
 },

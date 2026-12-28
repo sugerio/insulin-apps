@@ -62,7 +62,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "itemizedNotTaken":"no",
-"extensionPayment":"0"
+"extensionPayment":"0",
+"livedAbroadPartYear":false
 }
 },
 "slips":[

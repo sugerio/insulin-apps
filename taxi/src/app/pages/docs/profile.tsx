@@ -173,12 +173,16 @@ export const profile: DocTopic = {
             return (Form 540 or Form IT-201), and asks what it needs, such as where in New York you lived. For another state, the page says
             whether it has an income tax return to file with other software. Someone living outside the United States on December 31, such as a
             U.S. citizen living in Canada, chooses <b>Outside the United States</b>: there is no state return, and Income asks about their Canadian
-            income (see <DocLink to="us-tax-basics" section="living-in-canada">living in Canada</DocLink>). Married to a spouse who wasn't a U.S.
+            income (see <DocLink to="us-tax-basics" section="living-in-canada">living in Canada</DocLink>). Someone in a state on December 31 who
+            lived outside the United States for part of the year chooses that state, and answers Yes to "You lived outside the United States for
+            part of the year": the return then asks about their income from Canada and where their main home was. Married to a spouse who wasn't a U.S.
             citizen or resident alien, they file separately, or as head of household with a qualifying person. A nonresident spouse treated as a
             U.S. resident under the choice a couple made for an earlier year, still in effect, is a resident alien all year: answer Yes, and
             check the box on Form 1040 for a spouse treated as a resident and write their name, which the app doesn't fill in. Making that
-            choice for the year takes a joint return with a statement both spouses sign, which the app doesn't prepare. A nonresident or dual-status
-            alien files Form 1040-NR, which the app doesn't prepare: answer No, and the return says so.
+            choice for the year takes a joint return with a statement both spouses sign, which the app doesn't prepare. A nonresident alien files
+            Form 1040-NR, and a dual-status alien (a resident for only part of the year) Form 1040 with a dual-status statement if a resident on
+            December 31, and Form 1040-NR otherwise; the app prepares none of these: answer No, and the return says so. Someone who came to live in
+            the United States during the year finds in IRS Publication 519, First Year of Residency, from which day they are a resident alien.
           </p>
           <p>
             In a community property state (Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington and Wisconsin),

@@ -60,7 +60,8 @@
 "nyInheritedQualifying":"10000",
 "nyBeneficiaryShare":"100",
 "nyDecedentExclusion":"0",
-"nyPensionQualifying":"0"
+"nyPensionQualifying":"0",
+"livedAbroadPartYear":false
 }
 },
 "slips":[

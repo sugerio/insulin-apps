@@ -88,6 +88,7 @@
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
 "foreignRealEstateTax":"0",
+"livedAbroadPartYear":false,
 "itemizedNotTaken":"no"
 }
 },

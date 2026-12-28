@@ -90,6 +90,7 @@
 "mortgageOverValue":"no",
 "nyPropertyTaxCredits":"0",
 "foreignRealEstateTax":"0",
+"livedAbroadPartYear":false,
 "itemizedNotTaken":"no"
 }
 },

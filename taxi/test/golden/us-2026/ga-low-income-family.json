@@ -80,7 +80,8 @@
 "medicaidWaiverPayments":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"livedAbroadPartYear":false
 }
 },
 "slips":[

@@ -59,7 +59,8 @@
 "foreignTrust":false,
 "otherSchedule2Tax":false,
 "canadianWagesWorkInUs":"no",
-"brokerBasisCorrection":false
+"brokerBasisCorrection":false,
+"livedInUsPartYear":false
 }
 },
 "slips":[

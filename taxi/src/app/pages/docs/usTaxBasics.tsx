@@ -260,8 +260,12 @@ export const usTaxBasics: DocTopic = {
             person filing separately or as head of household who didn't live apart from their spouse whether they are separated under a written
             agreement; about each child who lived with you 6 months or less (and, for a qualifying surviving spouse, 7 to 11), whether they were
             adopted or placed with you during the year; whether a qualifying child for the credit whom you can't list as your dependent, and
-            didn't release to their other parent, was married at the end of the year; and, if you (or your spouse, filing jointly) lived outside the United States on
-            December 31, how many of a child's months with you were in the United States, which Schedule EIC's line 6 then shows. Taxi
+            didn't release to their other parent, was married at the end of the year; and, if you (or your spouse, filing jointly) lived outside the United States at
+            some time in the year (on December 31, or for part of it), how many of a child's months with you were in the United States, which
+            Schedule EIC's line 6 then shows: a child born during the year counts the months since their birth, and one who died, or was adopted or
+            placed with you, during the year is entered as 12 or 7 when more than half of the time they were alive, or since, was with you in the
+            United States. Someone who lived outside the United States at some time in the year is asked whether their main home was in the United
+            States for more than half of it. Taxi
             follows the Form 1040 instructions for a spouse who was a nonresident alien: it doesn't claim the credit, checks line 27c, and
             Finish says that the law (Internal Revenue Code section 32(d)(2)(B), and IRS Publication 596, Rules 3 and 4) may allow it when
             you meet the special rule for separated spouses. Schedule EIC's line 6 shows 7 months for a child adopted or placed during the
@@ -1220,6 +1224,33 @@ export const usTaxBasics: DocTopic = {
             is foreign income on Form 1116 if you sold while your tax home was outside the United States and paid foreign tax of at least
             10% of it, a loss can be too, and Taxi doesn't take Canada's tax on gains: sales on a 1099-B aren't worked out yet for someone
             living outside the United States, and the return says so.
+          </InApp>
+          <p>
+            Someone who moves to or from the United States during the year, and is a U.S. citizen or resident alien all year, still reports the
+            whole year's worldwide income, the income from Canada of the months before or after the move included, and credits Canada's tax on
+            it on Form 1116. The earned income credit needs a main home in the United States (the 50 states and the District of Columbia) for more
+            than half the year without a qualifying child, and a child who lived with you in the United States for more than half of it; a trip
+            abroad isn't living there, and a member of the U.S. military on extended active duty abroad counts as living in the United States.
+            The foreign earned income exclusion's qualifying period ends, or starts, with the move: a qualifying period of part of the year,
+            whose exclusion is prorated by its days.
+          </p>
+          <InApp>
+            someone in a state on December 31 chooses that state, and Personal info asks whether they lived outside the United States for part of
+            the year. With Yes, Income asks about their income from Canada for the whole year, and the earned income credit asks where their main
+            home was and a child's months with them in the United States, as for someone living abroad; Canada's funds, pensions and other
+            countries' income are refused as for someone living abroad, and so is self-employment while they lived abroad (Income asks), and
+            1099-B sales made while they lived abroad (Income asks). The foreign earned income exclusion is refused: its qualifying period ends at
+            the move, so it is a qualifying period of part of the year, which Taxi doesn't work out. Someone living outside the United States on
+            December 31 who claims the exclusion, or has 1099-B sales, is asked whether they lived in the United States for part of the year: a
+            Yes refuses the exclusion the same way, and Income then asks whether any 1099-B sale was made while they lived abroad.
+          </InApp>
+          <InApp>
+            Taxi used to take anyone in a state on December 31 as having lived in the United States all year: it gave the earned income credit
+            without asking about the main home or a child's months in the United States, had nowhere to enter income from Canada of the months
+            before a move, and didn't refuse the exclusion. It also gave no earned income credit for a child born, who died, or adopted or placed
+            during the year, when your main home wasn't in the United States for more than half of it. If you printed a US return before this
+            changed and lived outside the United States for part of the year, answer the new questions and print it again: the income, the
+            foreign tax credit, the earned income credit and the refund or amount owed can change.
           </InApp>
           <InApp>
             pay you received as an employee of the U.S. Government (a federal agency, an embassy or consulate, the armed forces, or a military

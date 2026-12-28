@@ -74,7 +74,8 @@
 "foreignTrust":false,
 "hasOtherInterest":false,
 "otherSchedule2Tax":false,
-"couldFileJointlyYearOfDeath":true
+"couldFileJointlyYearOfDeath":true,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

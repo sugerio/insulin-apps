@@ -61,7 +61,8 @@
 "medicaidWaiverPayments":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"gaRailwayTips":false
+"gaRailwayTips":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

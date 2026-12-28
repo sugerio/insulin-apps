@@ -49,7 +49,7 @@ const NO = {
   hasItemized: false,
   canBeClaimed: false,
   isBlind: false,
-  hasValidSSN: true,
+  hasValidSSN: true, livedAbroadPartYear: false,
   estimatedPayments: "0",
   qualifyingChildOfOther: "no",
   hasOtherForeignIncome: false,
@@ -125,9 +125,13 @@ describe("a U.S. citizen living in Canada", () => {
 
   it("gives the earned income credit only with a main home in the United States for more than half of 2025", () => {
     const low = { canadianWages: "12000", canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0" };
-    expect(value(abroad({ child: true, answers: low }), "F1040.27a")).toBe("0");
-    // A child counts for the credit only with more than half of 2025 with you in the United States (SUG-8925 §B7):
-    // asked only of someone living abroad on December 31 whose main home was in the United States.
+    // A child counts for the credit only with more than half of 2025 with you in the United States (SUG-8925 §B7): asked
+    // of someone living abroad at some time in the year, whatever their main home, as a child born, who died, or adopted
+    // or placed in the year counts by the time they were alive, or since (SUG-11452).
+    const noHome = abroad({ child: true, answers: low });
+    expect(new Evaluation(rules, noHome).result().dependants[0]!.missing.map((item) => item.question)).toEqual(["monthsWithYouInUS"]);
+    noHome.family.dependants[0]!.answers!.monthsWithYouInUS = "0";
+    expect(value(noHome, "F1040.27a")).toBe("0");
     const inUS = (months: string) => {
       const input = abroad({ child: true, answers: { ...low, usHomeHalfYear: true } });
       input.family.dependants[0]!.answers!.monthsWithYouInUS = months;

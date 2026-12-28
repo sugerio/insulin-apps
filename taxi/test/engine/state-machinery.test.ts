@@ -50,7 +50,7 @@ const ANSWERS = {
   hasForeignAccounts: false,
   paidForCare: false,
   digitalAssets: false,
-  hasValidSSN: true,
+  hasValidSSN: true, livedAbroadPartYear: false,
   died: "no",
   livedInStateAllYear: true,
 };

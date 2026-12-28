@@ -76,7 +76,8 @@
 "hasOtherInterest":false,
 "foreignTrust":false,
 "otherSchedule2Tax":false,
-"canadianWagesWorkInUs":"no"
+"canadianWagesWorkInUs":"no",
+"livedInUsPartYear":false
 }
 },
 "slips":[]

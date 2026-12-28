@@ -99,7 +99,8 @@
 "qualifiedOvertime":"0",
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
-"heldCommunityProperty":false
+"heldCommunityProperty":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

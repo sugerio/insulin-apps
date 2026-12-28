@@ -58,7 +58,8 @@
 "partnerNotMarried":false,
 "educationExpenses":"4000",
 "nyTuition":"4000",
-"nySpouseTuition":"8000"
+"nySpouseTuition":"8000",
+"livedAbroadPartYear":false
 },
 "p2":{
 "hasWages":true,
@@ -106,7 +107,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"nySpouseTuition":"7000"
+"nySpouseTuition":"7000",
+"livedAbroadPartYear":false
 }
 },
 "slips":[

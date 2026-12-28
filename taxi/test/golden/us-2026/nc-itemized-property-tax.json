@@ -58,7 +58,8 @@
 "livedInStateAllYear":true,
 "hasValidSSN":true,
 "mortgageSharedBorrower":"no",
-"mortgageOverValue":"no"
+"mortgageOverValue":"no",
+"livedAbroadPartYear":false
 }
 },
 "slips":[

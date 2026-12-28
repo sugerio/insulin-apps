@@ -65,7 +65,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "mortgageSharedBorrower":"no",
-"mortgageOverValue":"no"
+"mortgageOverValue":"no",
+"livedAbroadPartYear":false
 },
 "p2":{
 "hasWages":true,
@@ -103,7 +104,8 @@
 "foreignTrust":false,
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
-"inmateWages":false
+"inmateWages":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

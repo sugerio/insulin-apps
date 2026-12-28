@@ -56,7 +56,8 @@
 "hasMarketplace":false,
 "hasOtherInterest":false,
 "nomineeAmounts":false,
-"otherSchedule2Tax":false
+"otherSchedule2Tax":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

@@ -67,7 +67,8 @@
 "maPriorOverpayment":"0",
 "maExtensionPayment":"0",
 "maUseTax":"0",
-"maLossCarryover":false
+"maLossCarryover":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

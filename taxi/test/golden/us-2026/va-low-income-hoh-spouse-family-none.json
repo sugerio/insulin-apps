@@ -97,7 +97,8 @@
 "hasForeignAccounts":false,
 "foreignTrust":false,
 "hasOtherInterest":false,
-"vaDependantClaims":false
+"vaDependantClaims":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

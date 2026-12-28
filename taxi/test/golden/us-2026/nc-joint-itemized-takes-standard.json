@@ -62,7 +62,8 @@
 "livedInStateAllYear":true,
 "hasValidSSN":true,
 "mortgageSharedBorrower":"no",
-"mortgageOverValue":"no"
+"mortgageOverValue":"no",
+"livedAbroadPartYear":false
 },
 "p2":{
 "hasWages":true,
@@ -101,7 +102,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedInStateAllYear":true,
-"hasValidSSN":true
+"hasValidSSN":true,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

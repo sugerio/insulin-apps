@@ -14,7 +14,8 @@
 # says whether any of the wages are such pay (usGovernmentPay), and Yes is refused, as the app doesn't separate it from
 # other wages. A spouse's government pay doesn't stop the other's exclusion (Pub. 516, Other employment).
 #
-# Not worked out, and said so (SCOPE.feie): a qualifying period of part of 2025 (the exclusion prorated by days), U.S.
+# Not worked out, and said so (SCOPE.feie): a qualifying period of part of 2025 (the exclusion prorated by days; always
+# for someone who lived both in the United States and abroad in the year, whose period ends or starts at the move), U.S.
 # Government pay, the exclusion with qualified dividends or capital gains (a second Qualified Dividends and Capital Gain
 # Tax Worksheet), the AMT with it, and a return that also deducts qualified tips or overtime (Schedule 1-A: a deduction
 # allocable to excluded pay isn't allowed, 26 U.S.C. 911(d)(6), and the instructions don't say how the two combine, so
@@ -80,10 +81,20 @@ lines:
   US.ownFeie:
     label: This person claims the foreign earned income exclusion (1 for yes)
     formula: "if(line.US.ownForeignEarned > 0, if(answer.claimForeignExclusion, 1, 0), 0)"
+  # A qualifying period ends, or starts, when the abode moves to or from the United States (SUG-11452, the audit's M3b and
+  # O6): someone in a state on December 31 who lived abroad for part of the year (foreign.yaml US.partYearAbroad), and
+  # someone abroad on December 31 who lived in the United States for part of it (livedInUsPartYear), have one of part of
+  # the year, whatever the bona fide residence and physical presence tests say: refused (US.ownFeieScope).
   US.ownFeieQualifies:
     label: This person's qualifying period is all of {year} (1 for yes)
-    formula: "if(line.US.ownFeie == 0, 0, if(answer.foreignBonaFide, 1, if(answer.foreignPresence330, 1, 0)))"
-    source: "Form 2555, Parts II and III: the bona fide residence test or the physical presence test"
+    formula: >-
+      if(line.US.ownFeie == 0, 0, if(line.US.partYearAbroad == 1, 0, if(answer.livedInUsPartYear, 0,
+      if(answer.foreignBonaFide, 1, if(answer.foreignPresence330, 1, 0)))))
+    source: >-
+      Form 2555, Parts II and III: the bona fide residence test or the physical presence test; Instructions for Form 2555
+      (2026), Tax home test (p. 1: no tax home in a foreign country for any period during which your abode is in the
+      United States) and line 31 (p. 6: the qualifying period is the period during which you meet the tax home test and
+      either the bona fide residence or physical presence test)
   F2555.19:
     label: Total wages, salaries, bonuses, commissions
     formula: "if(line.US.ownFeie == 1, line.US.ownForeignEarned, 0)"

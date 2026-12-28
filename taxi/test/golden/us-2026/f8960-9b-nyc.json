@@ -64,7 +64,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "mortgageSharedBorrower":"no",
-"mortgageOverValue":"no"
+"mortgageOverValue":"no",
+"livedAbroadPartYear":false
 }
 },
 "slips":[

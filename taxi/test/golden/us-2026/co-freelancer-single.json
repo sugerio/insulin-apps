@@ -66,7 +66,8 @@
 "medicaidWaiverPayments":false,
 "otherSchedule2Tax":false,
 "notaryFees":false,
-"qbiLossCarryforward":false
+"qbiLossCarryforward":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

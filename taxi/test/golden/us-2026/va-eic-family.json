@@ -87,7 +87,8 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"vaDependantClaims":false
+"vaDependantClaims":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

@@ -105,7 +105,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "careDisabledMonths":"0",
-"careStudentMonths":"0"
+"careStudentMonths":"0",
+"livedAbroadPartYear":false
 },
 "p2":{
 "hasWages":true,
@@ -156,7 +157,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "careDisabledMonths":"0",
-"careStudentMonths":"0"
+"careStudentMonths":"0",
+"livedAbroadPartYear":false
 }
 },
 "slips":[

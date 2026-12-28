@@ -45,7 +45,7 @@ const NO = {
   hasHsa: false,
   hasIraContribution: false, hasRothContribution: false,
   hasItemized: false,
-  hasValidSSN: true,
+  hasValidSSN: true, livedAbroadPartYear: false,
   estimatedPayments: "0",
 };
 /**

@@ -64,7 +64,8 @@
 "hasOtherInterest":false,
 "foreignTrust":false,
 "otherSchedule2Tax":false,
-"canadianWagesWorkInUs":"no"
+"canadianWagesWorkInUs":"no",
+"livedInUsPartYear":false
 },
 "p2":{
 "hasWages":true,

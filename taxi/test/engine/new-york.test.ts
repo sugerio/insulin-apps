@@ -919,8 +919,17 @@ describe("New York's pension exclusion for a beneficiary, and for what qualifies
       "nyInheritedQualifying",
       "nyQualifyingAfter59",
     ]);
-    // Her whole pension is a government pension on line 26: no qualifying part of it to ask about.
-    expect(askedOf(answered(shareOfFour, "p1", { nyGovernmentPension: "14000" }))).toEqual(["nyBeneficiaryShare", "nyDecedent59", "nyDecedentExclusion", "nyInheritedQualifying"]);
+    // Her whole pension is a government pension on line 26. The one answer doesn't say whose pension it is, so her own
+    // qualifying part is still asked (0: it leaves line 26 out), and what she inherited keeps its questions.
+    expect(askedOf(answered(shareOfFour, "p1", { nyGovernmentPension: "14000", nyPensionQualifying: "0" }))).toEqual([
+      "nyBeneficiaryShare",
+      "nyDecedent59",
+      "nyDecedentExclusion",
+      "nyInheritedQualifying",
+      "nyPensionQualifying",
+    ]);
+    // All her pension and IRA income is on line 26: nothing is left for line 29 to take, so nothing is asked.
+    expect(askedOf(answered(shareOfFour, "p1", { nyGovernmentPension: "20000" }))).toEqual([]);
     // No Form 1099-R with code 4: nothing about a decedent.
     const own = { ...shareOfFour, slips: shareOfFour.slips.filter((slip) => slip.boxes["7A"] !== "4") };
     expect(askedOf(own)).toEqual(["nyPensionQualifying"]);
@@ -961,14 +970,19 @@ describe("New York's pension exclusion for a beneficiary, and for what qualifies
     ]);
     // Her own qualifying part over her $14,000 pension.
     expect(refusedOf(answered(shareOfFour, "p1", { nyPensionQualifying: "14000.01" }))).toEqual([
-      "Your qualifying pension, annuity and IRA income for New York's pension exclusion is more than your own taxable pensions, annuities and IRA distributions less your government pension on line 26: it is a part of them. Check the amount on Income",
+      "Your qualifying pension, annuity and IRA income for New York's pension exclusion is more than your own taxable pensions, annuities and IRA distributions: it is a part of them. Check the amount on Income",
     ]);
+    // Her own and what she inherited together over what line 26 leaves: her $14,000 pension on line 26 leaves $6,000.
+    expect(refusedOf(answered(shareOfFour, "p1", { nyGovernmentPension: "14000", nyPensionQualifying: "14000" }))).toEqual([
+      "Your qualifying pension, annuity and IRA income for New York's pension exclusion, your own and what you received as a beneficiary, comes to more than your taxable pensions, annuities and IRA distributions less your government pension on line 26: it is a part of them. Check the amounts on Income",
+    ]);
+    expect(refusedOf(answered(shareOfFour, "p1", { nyGovernmentPension: "14000", nyPensionQualifying: "0" }))).toEqual([]);
     // What she inherited over the $6,000 code 4 IRA, before and during.
     expect(refusedOf(answered(shareOfFour, "p1", { nyInheritedQualifying: "7000" }))).toEqual([
-      "The qualifying part of what you received as a beneficiary is more than the taxable amount of your Forms 1099-R with code 4 (less any of your government pension on line 26 they hold): it is a part of it. Check the amount on Income",
+      "The qualifying part of what you received as a beneficiary is more than the taxable amount of your Forms 1099-R with code 4: it is a part of it. Check the amount on Income",
     ]);
     expect(refusedOf(answered(shareOfFour, "p1", { nyDecedent59: "during", nyDecedentAfter59: "6500" }))).toEqual([
-      "The qualifying part of what you received as a beneficiary after the day the person who died would have turned 59½ is more than the taxable amount of your Forms 1099-R with code 4 (less any of your government pension on line 26 they hold): it is a part of it. Check the amount on Income",
+      "The qualifying part of what you received as a beneficiary after the day the person who died would have turned 59½ is more than the taxable amount of your Forms 1099-R with code 4: it is a part of it. Check the amount on Income",
     ]);
     // The decedent's own exclusion over line 29's limit.
     expect(refusedOf(answered(shareOfFour, "p1", { nyDecedentExclusion: "20001" }))).toEqual([
@@ -977,12 +991,16 @@ describe("New York's pension exclusion for a beneficiary, and for what qualifies
     // Turning 59½ during the year, the part after that day over her own pension.
     const turning = { ...shareOfFour, people: [{ ...shareOfFour.people[0]!, birthDate: "1967-03-10" }] };
     expect(refusedOf(answered(turning, "p1", { nyPensionQualifying: undefined, nyQualifyingAfter59: "15000" }))).toEqual([
-      "Your qualifying pension, annuity and IRA income received after you turned 59½ is more than your own taxable pensions, annuities and IRA distributions less your government pension on line 26: it is a part of them. Check the amount on Income",
+      "Your qualifying pension, annuity and IRA income received after you turned 59½ is more than your own taxable pensions, annuities and IRA distributions: it is a part of them. Check the amount on Income",
     ]);
     // A joint return says it of the spouse, in the spouse's words, on the return the two of them file.
     const joint = golden("ny-pension-joint-both-spouses");
     expect(refusedOf(answered(joint, "p2", { nyPensionQualifying: "18000.50" }))).toEqual([
-      "Your spouse's qualifying pension, annuity and IRA income for New York's pension exclusion is more than your spouse's own taxable pensions, annuities and IRA distributions less your spouse's government pension on line 26: it is a part of them. Check the amount on Income",
+      "Your spouse's qualifying pension, annuity and IRA income for New York's pension exclusion is more than your spouse's own taxable pensions, annuities and IRA distributions: it is a part of them. Check the amount on Income",
+    ]);
+    // Her $8,000 qualifying IRA over the $6,000 her $12,000 government pension on line 26 leaves of her $18,000.
+    expect(refusedOf(answered(joint, "p2", { nyGovernmentPension: "12000" }))).toEqual([
+      "Your spouse's qualifying pension, annuity and IRA income for New York's pension exclusion, their own and what they received as a beneficiary, comes to more than your spouse's taxable pensions, annuities and IRA distributions less your spouse's government pension on line 26: it is a part of them. Check the amounts on Income",
     ]);
     const inherited = {
       ...joint,

@@ -900,11 +900,12 @@ questions:
       government pension for line 26. Enter 0 if none of it is.
   # Line 29's questions (Figures SUG-9138 §B1, §B2 and §Q4; approved by Chengjun Yuan, 2026-12-25): the qualifying part
   # of the person's own pensions, annuities and IRA distributions, asked by their own 59½, and what they received as a
-  # beneficiary (code 4), by the decedent's. Each is read where §Q4's Asked column says (NYS.ownQualifying,
-  # NYS.inheritedQualifying and NYS.ownPensionExclusion): the own part with taxable income of the person's own left after
-  # line 26, the decedent's 59½ and the inherited part with code 4 income left after it, and the share and the decedent's
-  # own exclusion only where they can change line 29 (NYS.inheritedShareAsked). None is more than the amount it is part
-  # of (NYSCOPE.pension).
+  # beneficiary (code 4), by the decedent's. Each is read where it can change line 29 (NYS.ownQualifying,
+  # NYS.inheritedQualifying and NYS.ownPensionExclusion): the own part with taxable income of the person's own (codes 1,
+  # 2, 3 and 7), the decedent's 59½ and the inherited part with code 4 income, each only while line 26 leaves some of
+  # their pension and IRA income (NYS.ownPensionPool; tax check SUG-11513, F1), and the share and the decedent's own
+  # exclusion only where they can change line 29 (NYS.inheritedShareAsked). None is more than the amount it is part of,
+  # nor the two parts together more than what line 26 leaves (NYSCOPE.pension).
   nyPensionQualifying:
     type: money
     module: income
@@ -1284,25 +1285,32 @@ lines:
     source: "Instructions, line 29: if you became 59½ during {year}, only the amount you received after"
   # Line 29 takes the person's own pensions apart from what they received as a beneficiary (Figures SUG-9138 §B1): their
   # own (codes 1, 2, 3 and 7) by their own 59½, the beneficiary's (code 4) by the decedent's, whatever the person's age.
-  # A government pension on line 26 comes off their own first, and what is left of it off the beneficiary's.
+  # Line 26 takes a government pension received as an employee or as a beneficiary, and the one answer doesn't say
+  # which: so it comes off neither part, but off the two together (NYS.ownPensionPool). Each qualifying answer already
+  # leaves line 26 out (tax check SUG-11513, F1, correcting §B1's own-first order).
   NYS.ownPensionBase:
-    label: This person's own taxable pensions, annuities and IRA distributions, less their government pension (line 26)
-    formula: "max(0, line.NYS.ownRetirementIncome - line.US.ownInheritedTaxable - line.NYS.ownGovernmentPension)"
+    label: This person's own taxable pensions, annuities and IRA distributions, other than those received as a beneficiary
+    formula: "max(0, line.NYS.ownRetirementIncome - line.US.ownInheritedTaxable)"
     source: >-
-      Instructions, line 29: the qualifying pension and annuity income included in federal AGI, other than a pension on
-      line 26; box 2a with code 1, 2, 3 or 7 (code 4 is a beneficiary's: NYS.inheritedPensionBase)
+      Instructions, line 29: the qualifying pension and annuity income included in federal AGI; box 2a with code 1, 2, 3
+      or 7 (code 4 is a beneficiary's: NYS.inheritedPensionBase)
   NYS.inheritedPensionBase:
-    label: >-
-      This person's taxable pensions, annuities and IRA distributions received as a beneficiary (code 4), less what is
-      left of their government pension (line 26)
-    formula: "line.NYS.ownRetirementIncome - line.NYS.ownGovernmentPension - line.NYS.ownPensionBase"
+    label: This person's taxable pensions, annuities and IRA distributions received as a beneficiary (code 4)
+    formula: "line.US.ownInheritedTaxable"
     source: >-
       Instructions, line 29, Beneficiaries: "you may make this subtraction if the decedent would have been entitled to
       it, had the decedent continued to live, regardless of your age"; box 2a with code 4 (US.ownInheritedTaxable)
+  NYS.ownPensionPool:
+    label: This person's taxable pensions, annuities and IRA distributions, less their government pension (line 26)
+    formula: "line.NYS.ownRetirementIncome - line.NYS.ownGovernmentPension"
+    source: >-
+      Instructions, line 26: a government pension received "as an officer, employee, or beneficiary of an officer or
+      employee"; line 29: pension and annuity income "that was not from a New York State or local government pension
+      plan or federal government pension plan"
   NYS.ownQualifying:
     label: This person's own qualifying pension and annuity income
     formula: >-
-      if(line.NYS.ownPensionBase == 0, 0,
+      if(line.NYS.ownPensionBase == 0 or line.NYS.ownPensionPool == 0, 0,
       if(line.NYS.ownAge59Before == 1, min(answer.nyPensionQualifying, line.NYS.ownPensionBase),
       if(line.NYS.ownAge59During == 1, min(answer.nyQualifyingAfter59, line.NYS.ownPensionBase), 0)))
     source: >-
@@ -1317,18 +1325,24 @@ lines:
   NYS.inheritedQualifying:
     label: This person's qualifying pension and annuity income received as a beneficiary
     formula: >-
-      if(line.NYS.inheritedPensionBase == 0, 0,
+      if(line.NYS.inheritedPensionBase == 0 or line.NYS.ownPensionPool == 0, 0,
       if(answer.nyDecedent59 == "before", min(answer.nyInheritedQualifying, line.NYS.inheritedPensionBase),
       if(answer.nyDecedent59 == "during", min(answer.nyDecedentAfter59, line.NYS.inheritedPensionBase), 0)))
     source: >-
       Instructions, line 29, Beneficiaries: the decedent's entitlement, "regardless of your age. If the decedent would
       have become 59½ during {year}, enter only the amount received after the decedent would have become 59½"; a
       beneficiary of more than one person is refused (NYSCOPE.pension)
+  NYS.ownPart:
+    label: The part of line 29 this person's own qualifying income takes, within the limit and what line 26 leaves
+    formula: "min(param.nysPensionExclusion, line.NYS.ownQualifying, line.NYS.ownPensionPool)"
   # The decedent's share and own exclusion change line 29 only with a qualifying inherited part, while the person's own
-  # leaves room under the limit: only then are they asked (nyBeneficiaryShare's and nyDecedentExclusion's askedWhen).
+  # leaves room under the limit and under what line 26 leaves: only then are they asked (nyBeneficiaryShare's and
+  # nyDecedentExclusion's askedWhen).
   NYS.inheritedShareAsked:
     label: This person's share of the decedent's exclusion can change their line 29 (1 for yes)
-    formula: "if(line.NYS.inheritedQualifying > 0 and line.NYS.ownQualifying < param.nysPensionExclusion, 1, 0)"
+    formula: >-
+      if(line.NYS.inheritedQualifying > 0 and line.NYS.ownPart < param.nysPensionExclusion
+      and line.NYS.ownPart < line.NYS.ownPensionPool, 1, 0)
   NYS.inheritedCap:
     label: The part of the decedent's exclusion this person may take as a beneficiary
     formula: "max(0, param.nysPensionExclusion * answer.nyBeneficiaryShare / 100 - answer.nyDecedentExclusion)"
@@ -1341,8 +1355,8 @@ lines:
   NYS.ownPensionExclusion:
     label: This person's pension and annuity income exclusion
     formula: >-
-      min(param.nysPensionExclusion, min(param.nysPensionExclusion, line.NYS.ownQualifying)
-      + if(line.NYS.inheritedShareAsked == 1, min(line.NYS.inheritedQualifying, line.NYS.inheritedCap), 0))
+      min(param.nysPensionExclusion, line.NYS.ownPart
+      + if(line.NYS.inheritedShareAsked == 1, min(line.NYS.inheritedQualifying, line.NYS.inheritedCap, line.NYS.ownPensionPool - line.NYS.ownPart), 0))
     source: >-
       Instructions, line 29: up to $20,000 for each spouse on their own income ("$20,000 limit: You may not take a
       pension and annuity income exclusion that exceeds $20,000, regardless of the source of the income"), and as a
@@ -2213,8 +2227,9 @@ lines:
   # this app doesn't work out yet. It can change the return only when that person's exclusion is still under $20,000
   # (Tax Law 612(c)(3-a); TSB-A-10(1)I; Taxi Lead's decision, Figures SUG-8919 D4). A beneficiary of more than one
   # person would need each decedent's share and own use, so it is refused (Figures SUG-9138 §B1); and no qualifying part
-  # is more than the amount it is part of, nor the decedent's own exclusion more than the limit (Chengjun Yuan's input
-  # checks on SUG-9138's Q4), each refused until corrected, as SCOPE.dividends refuses a 1099-DIV's box 1b over box 1a.
+  # is more than the amount it is part of, nor the two parts together more than what line 26 leaves (NYS.ownPensionPool),
+  # nor the decedent's own exclusion more than the limit (Chengjun Yuan's input checks on SUG-9138's Q4; tax check
+  # SUG-11513), each refused until corrected, as SCOPE.dividends refuses a 1099-DIV's box 1b over box 1a.
   NYSCOPE.pension:
     label: >-
       Line 29 cases this app doesn't work out: a pension from a nonqualified plan at 59½ or older with the exclusion
@@ -2225,29 +2240,33 @@ lines:
       + if(line.US.joint == 1, if(spouse.line.US.ownNqdcPension > 0, if((spouse.line.NYS.ownAge59Before == 1 or spouse.line.NYS.ownAge59During == 1)
       and spouse.line.NYS.ownPensionExclusion < param.nysPensionExclusion,
       unsupported("Your spouse was 59½ or older and received a pension or annuity from a nonqualified deferred compensation plan or a nongovernmental 457 plan (Schedule 1, line 8t): whether it counts toward New York's pension and annuity income exclusion (Form IT-201, line 29) isn't worked out by this app"), 0), 0), 0)
-      + if(line.NYS.inheritedPensionBase > 0, if(answer.nyDecedent59 == "several",
+      + if(line.NYS.inheritedPensionBase > 0 and line.NYS.ownPensionPool > 0, if(answer.nyDecedent59 == "several",
       unsupported("You received pension or IRA income as the beneficiary of more than one person: New York's pension exclusion is then worked out for each of them (Form IT-201, line 29), which this app doesn't do"), 0), 0)
-      + if(line.NYS.ownPensionBase > 0 and line.NYS.ownAge59Before == 1, if(answer.nyPensionQualifying > line.NYS.ownPensionBase,
-      unsupported("Your qualifying pension, annuity and IRA income for New York's pension exclusion is more than your own taxable pensions, annuities and IRA distributions less your government pension on line 26: it is a part of them. Check the amount on Income"), 0), 0)
-      + if(line.NYS.ownPensionBase > 0 and line.NYS.ownAge59During == 1, if(answer.nyQualifyingAfter59 > line.NYS.ownPensionBase,
-      unsupported("Your qualifying pension, annuity and IRA income received after you turned 59½ is more than your own taxable pensions, annuities and IRA distributions less your government pension on line 26: it is a part of them. Check the amount on Income"), 0), 0)
-      + if(line.NYS.inheritedPensionBase > 0, if(answer.nyDecedent59 == "before", if(answer.nyInheritedQualifying > line.NYS.inheritedPensionBase,
-      unsupported("The qualifying part of what you received as a beneficiary is more than the taxable amount of your Forms 1099-R with code 4 (less any of your government pension on line 26 they hold): it is a part of it. Check the amount on Income"), 0),
+      + if(line.NYS.ownPensionBase > 0 and line.NYS.ownPensionPool > 0 and line.NYS.ownAge59Before == 1, if(answer.nyPensionQualifying > line.NYS.ownPensionBase,
+      unsupported("Your qualifying pension, annuity and IRA income for New York's pension exclusion is more than your own taxable pensions, annuities and IRA distributions: it is a part of them. Check the amount on Income"), 0), 0)
+      + if(line.NYS.ownPensionBase > 0 and line.NYS.ownPensionPool > 0 and line.NYS.ownAge59During == 1, if(answer.nyQualifyingAfter59 > line.NYS.ownPensionBase,
+      unsupported("Your qualifying pension, annuity and IRA income received after you turned 59½ is more than your own taxable pensions, annuities and IRA distributions: it is a part of them. Check the amount on Income"), 0), 0)
+      + if(line.NYS.inheritedPensionBase > 0 and line.NYS.ownPensionPool > 0, if(answer.nyDecedent59 == "before", if(answer.nyInheritedQualifying > line.NYS.inheritedPensionBase,
+      unsupported("The qualifying part of what you received as a beneficiary is more than the taxable amount of your Forms 1099-R with code 4: it is a part of it. Check the amount on Income"), 0),
       if(answer.nyDecedent59 == "during", if(answer.nyDecedentAfter59 > line.NYS.inheritedPensionBase,
-      unsupported("The qualifying part of what you received as a beneficiary after the day the person who died would have turned 59½ is more than the taxable amount of your Forms 1099-R with code 4 (less any of your government pension on line 26 they hold): it is a part of it. Check the amount on Income"), 0), 0)), 0)
+      unsupported("The qualifying part of what you received as a beneficiary after the day the person who died would have turned 59½ is more than the taxable amount of your Forms 1099-R with code 4: it is a part of it. Check the amount on Income"), 0), 0)), 0)
+      + if(line.NYS.ownQualifying + line.NYS.inheritedQualifying > line.NYS.ownPensionPool,
+      unsupported("Your qualifying pension, annuity and IRA income for New York's pension exclusion, your own and what you received as a beneficiary, comes to more than your taxable pensions, annuities and IRA distributions less your government pension on line 26: it is a part of them. Check the amounts on Income"), 0)
       + if(line.NYS.inheritedShareAsked == 1, if(answer.nyDecedentExclusion > param.nysPensionExclusion,
       unsupported("The pension exclusion the person you received pension or IRA income from as a beneficiary took on their own New York return is more than ${param.nysPensionExclusion}, line 29's limit: check the amount on Income"), 0), 0)
       + if(line.US.joint == 1,
-      if(spouse.line.NYS.inheritedPensionBase > 0, if(spouse.answer.nyDecedent59 == "several",
+      if(spouse.line.NYS.inheritedPensionBase > 0 and spouse.line.NYS.ownPensionPool > 0, if(spouse.answer.nyDecedent59 == "several",
       unsupported("Your spouse received pension or IRA income as the beneficiary of more than one person: New York's pension exclusion is then worked out for each of them (Form IT-201, line 29), which this app doesn't do"), 0), 0)
-      + if(spouse.line.NYS.ownPensionBase > 0 and spouse.line.NYS.ownAge59Before == 1, if(spouse.answer.nyPensionQualifying > spouse.line.NYS.ownPensionBase,
-      unsupported("Your spouse's qualifying pension, annuity and IRA income for New York's pension exclusion is more than your spouse's own taxable pensions, annuities and IRA distributions less your spouse's government pension on line 26: it is a part of them. Check the amount on Income"), 0), 0)
-      + if(spouse.line.NYS.ownPensionBase > 0 and spouse.line.NYS.ownAge59During == 1, if(spouse.answer.nyQualifyingAfter59 > spouse.line.NYS.ownPensionBase,
-      unsupported("Your spouse's qualifying pension, annuity and IRA income received after they turned 59½ is more than your spouse's own taxable pensions, annuities and IRA distributions less your spouse's government pension on line 26: it is a part of them. Check the amount on Income"), 0), 0)
-      + if(spouse.line.NYS.inheritedPensionBase > 0, if(spouse.answer.nyDecedent59 == "before", if(spouse.answer.nyInheritedQualifying > spouse.line.NYS.inheritedPensionBase,
-      unsupported("The qualifying part of what your spouse received as a beneficiary is more than the taxable amount of your spouse's Forms 1099-R with code 4 (less any of your spouse's government pension on line 26 they hold): it is a part of it. Check the amount on Income"), 0),
+      + if(spouse.line.NYS.ownPensionBase > 0 and spouse.line.NYS.ownPensionPool > 0 and spouse.line.NYS.ownAge59Before == 1, if(spouse.answer.nyPensionQualifying > spouse.line.NYS.ownPensionBase,
+      unsupported("Your spouse's qualifying pension, annuity and IRA income for New York's pension exclusion is more than your spouse's own taxable pensions, annuities and IRA distributions: it is a part of them. Check the amount on Income"), 0), 0)
+      + if(spouse.line.NYS.ownPensionBase > 0 and spouse.line.NYS.ownPensionPool > 0 and spouse.line.NYS.ownAge59During == 1, if(spouse.answer.nyQualifyingAfter59 > spouse.line.NYS.ownPensionBase,
+      unsupported("Your spouse's qualifying pension, annuity and IRA income received after they turned 59½ is more than your spouse's own taxable pensions, annuities and IRA distributions: it is a part of them. Check the amount on Income"), 0), 0)
+      + if(spouse.line.NYS.inheritedPensionBase > 0 and spouse.line.NYS.ownPensionPool > 0, if(spouse.answer.nyDecedent59 == "before", if(spouse.answer.nyInheritedQualifying > spouse.line.NYS.inheritedPensionBase,
+      unsupported("The qualifying part of what your spouse received as a beneficiary is more than the taxable amount of your spouse's Forms 1099-R with code 4: it is a part of it. Check the amount on Income"), 0),
       if(spouse.answer.nyDecedent59 == "during", if(spouse.answer.nyDecedentAfter59 > spouse.line.NYS.inheritedPensionBase,
-      unsupported("The qualifying part of what your spouse received as a beneficiary after the day the person who died would have turned 59½ is more than the taxable amount of your spouse's Forms 1099-R with code 4 (less any of your spouse's government pension on line 26 they hold): it is a part of it. Check the amount on Income"), 0), 0)), 0)
+      unsupported("The qualifying part of what your spouse received as a beneficiary after the day the person who died would have turned 59½ is more than the taxable amount of your spouse's Forms 1099-R with code 4: it is a part of it. Check the amount on Income"), 0), 0)), 0)
+      + if(spouse.line.NYS.ownQualifying + spouse.line.NYS.inheritedQualifying > spouse.line.NYS.ownPensionPool,
+      unsupported("Your spouse's qualifying pension, annuity and IRA income for New York's pension exclusion, their own and what they received as a beneficiary, comes to more than your spouse's taxable pensions, annuities and IRA distributions less your spouse's government pension on line 26: it is a part of them. Check the amounts on Income"), 0)
       + if(spouse.line.NYS.inheritedShareAsked == 1, if(spouse.answer.nyDecedentExclusion > param.nysPensionExclusion,
       unsupported("The pension exclusion the person your spouse received pension or IRA income from as a beneficiary took on their own New York return is more than ${param.nysPensionExclusion}, line 29's limit: check the amount on Income"), 0), 0), 0)
     source: "Instructions, line 29: periodic payments for services performed as an employee before retiring, up to $20,000 for each person 59½ or older"

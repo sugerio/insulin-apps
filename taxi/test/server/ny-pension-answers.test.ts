@@ -70,7 +70,7 @@ describe("New York's line 29 answers", () => {
     year = await json<TaxYear>(server.call("PUT", "/api/years/2026-us/answers", { body: { revision: year.revision, personId: mo.id, answers: { nyQualifyingAfter59: "15000.01" } } }));
     now = await estimate();
     expect(now.result.people[0]!.unhandled).toEqual([
-      "Your qualifying pension, annuity and IRA income received after you turned 59½ is more than your own taxable pensions, annuities and IRA distributions less your government pension on line 26: it is a part of them. Check the amount on Income",
+      "Your qualifying pension, annuity and IRA income received after you turned 59½ is more than your own taxable pensions, annuities and IRA distributions: it is a part of them. Check the amount on Income",
     ]);
     expect(await prints()).not.toBe(200);
     // Saving the reworded answer removed the old one.

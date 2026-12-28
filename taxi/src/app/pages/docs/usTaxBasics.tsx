@@ -1088,10 +1088,13 @@ export const usTaxBasics: DocTopic = {
             either. Pension or IRA income received as a beneficiary (code 4 on Form 1099-R) counts by the person who died, whatever your own age:
             Income asks when they turned 59½, or would have, the part of it that qualifies, and where it can change the exclusion, your share of
             what they left to all their beneficiaries and any exclusion they took on their own New York return that year. Your exclusion on it is
-            your share of their $20,000 less what they took, and your own and theirs together stay within $20,000. Taxi keeps your answers only,
-            nothing about the person who died, and doesn't prepare the New York return of someone with such income from more than one person
-            (when it isn't all a government pension on line 26). A qualifying amount more than what it is part of stops the return until it is
-            corrected. Someone who turned 59½ during the year and answered the earlier question, the income received after that day, is asked
+            your share of their $20,000 less what they took, and your own and theirs together stay within $20,000. A government pension you
+            received as a beneficiary goes on line 26, as your own would: Taxi takes line 26 off your pension and IRA income as a whole, not off
+            your own or what you inherited first, and each qualifying amount you enter leaves it out. Taxi keeps your answers only, nothing about
+            the person who died, and doesn't prepare the New York return of someone with such income from more than one person (unless all their
+            pension and IRA income is a government pension on line 26). A qualifying amount more than what it is part of, or the qualifying
+            amounts together more than what line 26 leaves, stops the return until it is corrected. Someone who turned 59½ during the year and
+            answered the earlier question, the income received after that day, is asked
             again for the qualifying part, and their return doesn't print until it is answered. Contributions to New York's 529
             college savings program
             are subtracted too: up to $5,000, or $10,000 on a joint return whichever spouse put the money in.

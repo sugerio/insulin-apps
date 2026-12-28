@@ -979,10 +979,13 @@ where in New York you lived.
   counts by the person who died, whatever your own age (Form IT-201, line 29). Income asks when they turned 59½, or
   would have, the part of it that qualifies, and where it can change the exclusion, your share of what they left to all
   their beneficiaries and any exclusion they took on their own New York return that year. Your exclusion on it is your
-  share of their $20,000 less what they took, and your own and theirs together stay within $20,000. Taxi keeps your
-  answers only, nothing about the person who died, and doesn't prepare the New York return of someone with such income
-  from more than one person (when it isn't all a government pension on line 26). A qualifying amount more than what it
-  is part of stops the return until it is corrected. Someone who turned 59½ during the year and answered the earlier
+  share of their $20,000 less what they took, and your own and theirs together stay within $20,000. A government pension
+  you received as a beneficiary goes on line 26, as your own would: Taxi takes line 26 off your pension and IRA income as
+  a whole, not off your own or what you inherited first, and each qualifying amount you enter leaves it out. Taxi keeps
+  your answers only, nothing about the person who died, and doesn't prepare the New York return of someone with such
+  income from more than one person (unless all their pension and IRA income is a government pension on line 26). A
+  qualifying amount more than what it is part of, or the qualifying amounts together more than what line 26 leaves,
+  stops the return until it is corrected. Someone who turned 59½ during the year and answered the earlier
   question, the income received after that day, is asked again for the qualifying part, and their return doesn't print
   until it is answered.
 - The New York standard deduction ($8,000, $16,050 jointly, $11,200 as head of household, $3,100 for someone another

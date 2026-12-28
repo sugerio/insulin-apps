@@ -635,13 +635,14 @@ lines:
   # Refusals. ST.scope (state-returns.yaml) refuses a part-year resident or nonresident, wages or state tax withheld for
   # another state or for none named, and spouses filing jointly who lived in two states, in New York's words: it takes
   # the place of 2025's NYSCOPE.residency and of NYSCOPE.withholding's tax for another state. 2025's other refusals
-  # stay: a married head of household's care credit (NYSCOPE.care, below) and a nonqualified plan's pension at 59½
-  # (NYSCOPE.pension).
+  # stay: a married head of household's care credit (NYSCOPE.care, below), a nonqualified plan's pension at 59½
+  # (NYSCOPE.pension) and IT-196's long-term care premiums over the medical expenses (NYSCOPE.itemized).
   NYSCOPE.return:
     label: New York situations this app doesn't handle yet
     formula: >-
       line.ST.scope + line.NYSCOPE.locality + line.NYSCOPE.adjustments + line.NYSCOPE.withholding + line.NYSCOPE.mctmt
       + line.NYSCOPE.realProperty + line.NYSCOPE.care + line.NYSCOPE.careIndividuals + line.NYSCOPE.pension
+      + line.NYSCOPE.itemized
   # A married head of household not treated as unmarried: Tax Law 606(c-2)(2)(A)(ii) gives them no credit, while the
   # 2026 IT-216-I bars only the Married filing separate return status. Refused, as for 2025 (SUG-8992 O9), but only
   # where the two readings differ, with care New York counts: with only line 12 benefits or a carryover, the credit is 0

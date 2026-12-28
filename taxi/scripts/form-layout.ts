@@ -702,7 +702,8 @@ const studentRow = (who: string, row: number, box: "Taxpayer" | "Spouse"): Recor
  * New York's 2026 forms (SUG-9200): IT-196's box above line 40 is renamed; IT-2's box 8 is box 8a; IT-213's fields are
  * all renamed, lines 1 and 3 small boxes for a number of children; IT-215 adds line 3's Yes and line 4's student and
  * disability boxes; IT-216 is rebuilt (line A's box, line 1's count and table, line 2); IT-270 adds Part 1's boxes; and
- * IT-225 is new to Taxi (its box for Form IT-201, and line 10a's code and amount).
+ * IT-225 is new to Taxi (its box for Form IT-201, and line 10a's code and amount). IT-196's line 8 takes the type of
+ * its other taxes in the box after "list type and amount" (line8a, a text box despite its name; SUG-9144).
  */
 const IRS_PLACES_IN: Record<string, Record<string, Record<string, IrsPlace>>> = {
   "2026": {
@@ -712,6 +713,7 @@ const IRS_PLACES_IN: Record<string, Record<string, Record<string, IrsPlace>>> = 
       // The box above line 40 lists No first, then Yes (2025's had Yes first).
       overLimitNo: { field: "Line40box#1", label: "Line40box" },
       overLimitYes: { field: "Line40box#2", label: "Line40box" },
+      otherTaxesType: { field: "line8a", label: "line8a" },
     },
     // Form IT-2: box 8 is box 8a, and each record's box 12a, with its code beside it (a comb of two cells written as text).
     IT2: {

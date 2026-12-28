@@ -653,10 +653,22 @@ lines:
     label: State and local taxes over the federal limit, added
     formula: "round(line.SA.5d - line.SA.5e, 0)"
     source: "Schedule CA instructions, line 5e: California doesn't conform to the $40,000 limit; the amount over it goes in column C (lines 5e and 7)"
+  # Foreign real property taxes (SUG-9144; figures SUG-9138 §D10b): the federal return suspended their deduction (IRC
+  # 164(b)(6)(A)), and California doesn't conform, so the Schedule CA instructions put them in column C of line 6. One
+  # answer, foreignRealEstateTax, with New York's IT-196 line 8 (itemized.yaml), approved for California by Chengjun Yuan
+  # on 2026-12-27 (SUG-9138's card 1264c0f1). Real property only: IRC 164(a)(2) allows only state and local personal
+  # property taxes.
+  SCA.6C:
+    label: Foreign real property taxes, added
+    formula: "round(line.US.foreignRealEstateTax, 0)"
+    source: >-
+      Schedule CA instructions, Part II, line 6, Other Taxes: "Federal law suspended the deduction for foreign property
+      taxes. California law does not conform. Enter the amount on line 6, column C" (R&TC 17201 and 17220; FTB, Summary of
+      Federal Income Tax Changes, P.L. 119-21, sec. 70120: "Does California Conform? No")
   SCA.17C:
     label: Itemized deductions added, column C
-    formula: "line.SCA.4C + line.SCA.7C"
-    source: "Schedule CA (540), line 17, column C: lines 4 and 7 (the other lines of column C have nothing)"
+    formula: "line.SCA.4C + line.SCA.7C + line.SCA.6C"
+    source: "Schedule CA (540), line 17, column C: lines 4 and 7, line 7 holding lines 5e and 6 (the other lines of column C have nothing)"
   SCA.18:
     label: Itemized deductions after California's adjustments
     formula: >-
@@ -771,8 +783,14 @@ lines:
       zero or less, where the 7.5% floor and the AMT's are both 0 (SUG-4944)
   SP.3:
     label: Personal property taxes and real property taxes
-    formula: "if(line.CAL.itemizes == 1, line.SCA.5, 0)"
-    source: "Schedule P instructions, line 3: Schedule CA (540), Part II, lines 5b and 5c"
+    formula: "if(line.CAL.itemizes == 1, line.SCA.5 + line.SCA.6C, 0)"
+    source: >-
+      Schedule P instructions, line 3: Schedule CA (540), Part II, lines 5b and 5c, and line 6's "State, local, or foreign
+      real property taxes", column C's foreign real property taxes included: IRC 56(b)(1)(A)(ii) allows no deduction for
+      the AMT for any tax described in IRC 164(a)(1), "State and local, and foreign, real property taxes", and California
+      conforms to IRC 55 to 59 as of January 1, 2015 (R&TC 17062.1; Schedule P instructions, General Information). The
+      line's "(column A minus column B)" is read with the statute (Taxi Lead, 2026-12-27, SUG-11300; figures SUG-9138
+      §D10b)
   SP.14:
     label: Total adjustments and preferences
     formula: "line.SP.1 + line.SP.2 + line.SP.3"

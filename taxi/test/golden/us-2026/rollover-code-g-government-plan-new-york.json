@@ -56,7 +56,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedAbroadPartYear":false,
-"nyPensionQualifying":"8000"
+"nyPensionQualifying":"8000",
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[

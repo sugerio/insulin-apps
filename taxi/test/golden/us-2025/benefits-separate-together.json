@@ -51,7 +51,8 @@
 "foreignTrust":false,
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignAssets8938Us":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -93,7 +94,8 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[

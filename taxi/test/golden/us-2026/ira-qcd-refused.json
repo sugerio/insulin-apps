@@ -48,7 +48,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "qualifiedCharitableDistribution":true,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[

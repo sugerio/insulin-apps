@@ -383,6 +383,21 @@ export const usTaxBasics: DocTopic = {
               line 8, still asks about it.
             </li>
             <li>
+              <b>Form 8938, foreign accounts and assets:</b> Income asks everyone, wherever they live and with or without an account
+              abroad, whether their accounts outside the United States (an RRSP, RRIF or TFSA included) and foreign shares,
+              securities or interests in a foreign entity held outside an account were over Form 8938's threshold: living in the
+              United States, more than $50,000 at the end of the year or $75,000 at any time, and for a couple filing jointly
+              $100,000 or $150,000, asked once about their total, on the return of the person preparing. Living abroad, with a tax
+              home there and its presence-abroad test met (a U.S. citizen's bona fide residence in another country for a period that
+              includes a whole tax year, or 330 full days in other countries in 12 months in a row ending in the year), the
+              threshold is $200,000 or $300,000
+              ($400,000 or $600,000 jointly, when either spouse meets the test). The lowest threshold is asked first: a No needs
+              nothing more. Someone abroad on December 31 is then asked the threshold for living abroad, and only between the two,
+              whether they lived in the United States for part of the year and, if so, whether they met the test; someone abroad
+              all year meets it. A Yes that puts them over names Form 8938, to list them and attach to the return, which Taxi
+              doesn't fill in.
+            </li>
+            <li>
               <b>Form 1099-B:</b> what a broker sold for you. Its yearly statement sums the sales up by part of Form 8949 (box A, B, D or E). Its
               boxes 2, 3 and 7 are checkboxes (Ordinary, Collectibles or QOF, a loss not allowed), and boxes 8 to 11 are for futures and other
               section 1256 contracts: a futures account's 1099-B is entered on its own, a loss without its minus sign.
@@ -1261,7 +1276,8 @@ export const usTaxBasics: DocTopic = {
           <p>
             Amounts go in US dollars on the US return: the IRS's yearly average for 2025 is 1.398 Canadian dollars to the US dollar. Accounts outside
             the United States are reported on Schedule B, and when their total was over $10,000 at any time of the year, on FinCEN Form 114 (the
-            FBAR), filed online apart from the return; larger foreign assets also need Form 8938. Canadian mutual funds and ETFs are passive foreign
+            FBAR), filed online apart from the return; foreign accounts and assets over Form 8938's threshold also need Form 8938: from $50,000
+            living in the United States, and from $200,000 living abroad with its presence-abroad test met. Canadian mutual funds and ETFs are passive foreign
             investment companies for the United States (Form 8621 for each).
           </p>
           <InApp>

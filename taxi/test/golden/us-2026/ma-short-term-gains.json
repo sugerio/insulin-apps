@@ -63,7 +63,8 @@
 "maEstimatedPayments":"0",
 "maExtensionPayment":"0",
 "maUseTax":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignAssets8938JointUs":false
 },
 "p2":{
 "hasWages":true,

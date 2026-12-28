@@ -39,7 +39,6 @@
 "hasCanadianFunds":false,
 "hasCanadianPension":false,
 "hasForeignAccounts":false,
-"hasForeignAssets8938":false,
 "paidHalfOfHome":false,
 "usHomeHalfYear":false,
 "hasCanadianIncome":true,
@@ -57,7 +56,8 @@
 "hasOtherInterest":false,
 "nomineeAmounts":false,
 "foreignTrust":false,
-"otherSchedule2Tax":false
+"otherSchedule2Tax":false,
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[

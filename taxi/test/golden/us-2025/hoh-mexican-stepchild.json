@@ -68,7 +68,6 @@
 "hasCanadianPension":false,
 "usHomeHalfYear":false,
 "hasForeignAccounts":false,
-"hasForeignAssets8938":false,
 "claimForeignExclusion":false,
 "canadianWagesTax":"0",
 "canadianInvestmentTax":"0",
@@ -83,7 +82,8 @@
 "hasOtherInterest":false,
 "nomineeAmounts":false,
 "foreignTrust":false,
-"otherSchedule2Tax":false
+"otherSchedule2Tax":false,
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[{"id":"p1-int-0","person":"p1","type":"INT","issuer":"Lakeside Bank","boxes":{"1":"40000"}}]

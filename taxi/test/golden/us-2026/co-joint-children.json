@@ -103,7 +103,8 @@
 "inmateWages":false,
 "careDisabledMonths":"0",
 "careStudentMonths":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignAssets8938JointUs":false
 },
 "p2":{
 "hasWages":true,

@@ -38,7 +38,6 @@
 "hasCanadianFunds":false,
 "hasCanadianPension":false,
 "hasForeignAccounts":false,
-"hasForeignAssets8938":false,
 "paidHalfOfHome":false,
 "usHomeHalfYear":false,
 "hasCanadianIncome":true,
@@ -71,7 +70,8 @@
 "itemNoncashGifts":"0",
 "cashGiftsNot12f":"no",
 "nomineeAmounts":false,
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[{"id":"p1-int-0","person":"p1","type":"INT","issuer":"Example Savings Bank","boxes":{"1":"300"}}]

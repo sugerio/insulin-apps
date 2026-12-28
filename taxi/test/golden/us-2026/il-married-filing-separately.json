@@ -63,7 +63,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedInStateAllYear":true,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignAssets8938Us":false
 },
 "p2":{
 "hasWages":true,
@@ -118,7 +119,8 @@
 "inmateWages":false,
 "livedInStateAllYear":true,
 "ilUseTax":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[

@@ -71,7 +71,8 @@
 "maUseTax":"0",
 "maLossCarryover":false,
 "livedAbroadPartYear":false,
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938JointUs":false
 },
 "p2":{
 "hasWages":true,

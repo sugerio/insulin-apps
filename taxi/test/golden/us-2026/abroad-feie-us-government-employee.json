@@ -56,7 +56,6 @@
 "hasCanadianFunds":false,
 "hasCanadianPension":false,
 "hasForeignAccounts":false,
-"hasForeignAssets8938":false,
 "paidHalfOfHome":true,
 "usHomeHalfYear":false,
 "hasCanadianIncome":true,
@@ -79,7 +78,8 @@
 "foreignTrust":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"livedInUsPartYear":false
+"livedInUsPartYear":false,
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[

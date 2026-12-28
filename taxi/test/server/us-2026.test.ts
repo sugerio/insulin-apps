@@ -31,7 +31,7 @@ const noForms: FormSource = {
   },
 };
 
-const ANSWERS = { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, livedAbroadPartYear: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0" };
+const ANSWERS = { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasForeignAssets8938Us: false, hasForeignAssets8938JointUs: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, livedAbroadPartYear: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0" };
 
 const addPerson = (name: string, relationship: string, birthDate: string) => json<Person>(server.call("POST", "/api/people", { body: { name, relationship, birthDate } }), 201);
 
@@ -152,6 +152,28 @@ describe("a 2026 US return's foreign accounts and nondividend distributions", ()
     const { text } = await printed(alex.id);
     expect(text).toContain(FBAR);
     expect(text).toContain(SCHEDULE_B);
+  });
+
+  // Form 8938 of someone living in the United States (SUG-11456, the audit SUG-9517's M5): asked of everyone, with or
+  // without an account abroad, by the U.S. thresholds, and of a couple filing jointly once, about their total.
+  const F8938 = "Form 8938, Statement of Specified Foreign Financial Assets";
+
+  it("names Form 8938 for a person living in Florida over $50,000 of foreign assets, without an account abroad", async () => {
+    const alex = await finished(false);
+    expect((await printed(alex.id)).text).not.toContain(F8938);
+    await answer(alex.id, { hasForeignAssets8938Us: true });
+    const { text } = await printed(alex.id);
+    expect(text).toContain(F8938);
+    expect(text).not.toContain(FBAR);
+  });
+
+  it("names one Form 8938 on a joint return for the couple's total, answered on the return of the person preparing", async () => {
+    const alex = await finished(true);
+    // The spouse's own Yes to the single thresholds isn't the couple's question: nothing is named.
+    await answer(await spouse(), { hasForeignAssets8938Us: true });
+    expect((await printed(alex.id)).text).not.toContain(F8938);
+    await answer(alex.id, { hasForeignAssets8938JointUs: true });
+    expect((await printed(alex.id)).text.split(F8938).length - 1).toBe(1);
   });
 
   it("says the basis is lower for nondividend distributions, single and for the spouse on a joint return", async () => {

@@ -52,7 +52,8 @@
 "hasCanadianPension":false,
 "hasOtherForeignIncome":false,
 "brokerSalesWhileAbroad":false,
-"livedAbroadPartYear":true
+"livedAbroadPartYear":true,
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[

@@ -40,7 +40,6 @@
 "hasCanadianFunds":false,
 "hasCanadianPension":false,
 "hasForeignAccounts":false,
-"hasForeignAssets8938":false,
 "paidHalfOfHome":false,
 "usHomeHalfYear":false,
 "hasCanadianIncome":false,
@@ -64,7 +63,8 @@
 "foreignTrust":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"foreignLossAccount":false
+"foreignLossAccount":false,
+"hasForeignAssets8938JointUs":false
 },
 "p2":{
 "hasWages":false,
@@ -96,7 +96,6 @@
 "hasCanadianFunds":false,
 "hasCanadianPension":false,
 "hasForeignAccounts":false,
-"hasForeignAssets8938":false,
 "paidHalfOfHome":false,
 "usHomeHalfYear":false,
 "hasCanadianIncome":true,

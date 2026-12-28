@@ -38,7 +38,6 @@
 "hasCanadianFunds":false,
 "hasCanadianPension":false,
 "hasForeignAccounts":false,
-"hasForeignAssets8938":false,
 "paidHalfOfHome":false,
 "usHomeHalfYear":false,
 "hasCanadianIncome":true,
@@ -61,7 +60,8 @@
 "foreignLossAccount":false,
 "exclusionEarlierYear":false,
 "shortLossCarryover":"3000",
-"longLossCarryover":"0"
+"longLossCarryover":"0",
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[]

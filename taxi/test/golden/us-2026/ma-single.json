@@ -58,7 +58,8 @@
 "maEstimatedPayments":"0",
 "maExtensionPayment":"0",
 "maLossCarryover":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[

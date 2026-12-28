@@ -61,7 +61,8 @@
 "foreignTrust":false,
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignAssets8938JointUs":false
 },
 "p2":{
 "hasValidSSN":true,

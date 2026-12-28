@@ -66,7 +66,8 @@
 "cashGiftsNot12f":"no",
 "hasValidSSN":true,
 "livedAbroadPartYear":false,
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 },
 "p2":{
 "hasWages":true,
@@ -123,7 +124,8 @@
 "hasValidSSN":true,
 "ncUseTax":"0",
 "livedAbroadPartYear":false,
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[

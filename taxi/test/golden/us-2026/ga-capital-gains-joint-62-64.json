@@ -65,7 +65,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "earlierMarriageInCommunityState":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignAssets8938JointUs":false
 },
 "p2":{
 "hasWages":true,

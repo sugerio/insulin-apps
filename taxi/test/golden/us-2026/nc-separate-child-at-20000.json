@@ -82,7 +82,8 @@
 "paidHalfOfHome":false,
 "qualifyingChildOfOther":"no",
 "qualifiedOvertime":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignAssets8938Us":false
 },
 "p2":{
 "hasWages":true,
@@ -131,7 +132,8 @@
 "livedInStateAllYear":true,
 "hasValidSSN":true,
 "ncUseTax":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[

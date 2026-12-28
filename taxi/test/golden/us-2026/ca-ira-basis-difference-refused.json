@@ -57,7 +57,8 @@
 "caWageDifferences":false,
 "caJointCustody":false,
 "caPriorYearAmt":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[

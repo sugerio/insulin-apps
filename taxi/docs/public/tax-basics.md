@@ -334,7 +334,14 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   someone else, and only the part legally owed and not refundable or reduced under a tax treaty. Everyone
   is asked about financial accounts in another country (Schedule B and the FBAR) and about a foreign trust (Form 3520,
   which Taxi doesn't take; a Canadian RRSP, RRIF or other Canadian retirement plan isn't counted, as it needs no Form
-  3520). A Form 1099-B from a broker for what you sold. A Form 1099-R for
+  3520). Everyone is also asked, with or without an account abroad, whether their foreign accounts and assets (an RRSP,
+  RRIF or TFSA included, and foreign shares, securities or an interest in a foreign entity held outside an account) were
+  over Form 8938's threshold: living in the United States, more than $50,000 at the end of the year or $75,000 at any
+  time ($100,000 or $150,000 for a couple filing jointly, asked once about their total); living abroad with a tax home
+  there and its presence-abroad test met, $200,000 or $300,000 ($400,000 or $600,000 jointly, when either spouse meets
+  it). The lowest threshold is asked first, and a No needs nothing more; someone abroad on December 31 is then asked
+  the threshold for living abroad and, only between the two, whether they lived in the United States for part of the
+  year and met the test. Over the threshold that applies, Form 8938 is named, to attach to the return. A Form 1099-B from a broker for what you sold. A Form 1099-R for
   money from an IRA or pension, and a Form SSA-1099 for social security benefits. A plan's disability pension (code 3
   on a Form 1099-R) received before the minimum retirement age your employer's plan sets is earned income on line 1h,
   not a pension on lines 5a and 5b: Taxi asks, and a Yes isn't worked out yet. Taxi doesn't take a Form RRB-1099 or
@@ -1093,7 +1100,9 @@ the US tax on them.
 
 Amounts go in US dollars on the US return: the IRS's yearly average for 2025 is 1.398 Canadian dollars to the US dollar.
 Accounts outside the United States are reported on Schedule B, and when their total was over $10,000 at any time of the
-year, on FinCEN Form 114 (the FBAR), filed online apart from the return; larger foreign assets also need Form 8938.
+year, on FinCEN Form 114 (the FBAR), filed online apart from the return; foreign accounts and assets over Form 8938's
+threshold also need Form 8938: from $50,000 living in the United States, and from $200,000 living abroad with its
+presence-abroad test met.
 Canadian mutual funds and ETFs are passive foreign investment companies for the United States (Form 8621 for each).
 
 In Taxi, start the year for both countries on Returns. On the US return, choose Outside the United States for the state:

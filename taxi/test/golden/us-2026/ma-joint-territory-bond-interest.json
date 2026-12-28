@@ -108,7 +108,8 @@
 "maLossCarryover":false,
 "nomineeAmounts":false,
 "maExemptInterest":"2000",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignAssets8938JointUs":false
 },
 "p2":{
 "hasWages":true,

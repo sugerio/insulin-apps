@@ -64,7 +64,8 @@
 "hasCanadianFunds":false,
 "hasCanadianPension":false,
 "hasOtherForeignIncome":false,
-"selfEmploymentWhileAbroad":true
+"selfEmploymentWhileAbroad":true,
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[

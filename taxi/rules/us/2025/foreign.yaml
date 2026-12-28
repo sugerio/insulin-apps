@@ -34,9 +34,10 @@ questions:
       for all of {year}, and the earned income credit asks where your main home was.
     default: false
   # The mirror, of someone abroad on December 31 (SUG-11452, the audit's O6): asked only where it changes the return,
-  # with Form 2555 claimed (feie.yaml US.ownFeieQualifies: Yes refuses it, a qualifying period of part of the year) and
-  # with 1099-B sales (ftc.yaml US.ownAbroadSales). Approved by Taxi Lead on the same terms; stored only as this answer,
-  # never logged or counted.
+  # with Form 2555 claimed (feie.yaml US.ownFeieQualifies: Yes refuses it, a qualifying period of part of the year), with
+  # 1099-B sales (ftc.yaml US.ownAbroadSales), and for Form 8938, whose presence-abroad test only someone who lived in
+  # the United States for part of the year is asked (US.ownLivesAbroad8938, SUG-11456). Approved by Taxi Lead on the same
+  # terms; stored only as this answer, never logged or counted.
   livedInUsPartYear:
     type: boolean
     module: about
@@ -45,7 +46,8 @@ questions:
       Your home was in the United States (the 50 states and the District of Columbia) for part of {year}: you moved
       abroad during the year, or lived in the United States for a while. A trip, a vacation or business travel isn't
       living there. Your tax home wasn't abroad while you lived in the United States, so the foreign earned income
-      exclusion (Form 2555) has a qualifying period of only part of {year}, which this app doesn't work out.
+      exclusion (Form 2555) has a qualifying period of only part of {year}, which this app doesn't work out, and Form 8938
+      asks whether you met its presence-abroad test.
     default: false
   usHomeHalfYear:
     type: boolean
@@ -197,13 +199,79 @@ questions:
       needs no Form 3520 (Rev. Proc. 2014-55), though Schedule B, line 8, still asks about it. Otherwise Schedule B,
       line 8, asks about the trust, and Form 3520 reports it.
     default: false
+  # Form 8938 (SUG-11456; the audit SUG-9517's M5 and O2): asked of each adult, wherever they live, like
+  # hasForeignAccounts and not only after a Yes to it, as foreign shares and an interest in a foreign entity held outside
+  # an account count too (Instructions for Form 8938 (Rev. 12-2026), p. 6, Types of Specified Foreign Financial Assets).
+  # The thresholds (p. 4, Reporting Thresholds Applying to Specified Individuals; Treas. Reg. 1.6038D-2(a)): living in
+  # the United States, more than $50,000 on the last day of the year or $75,000 at any time ($100,000 or $150,000 filing
+  # jointly); living abroad, $200,000 or $300,000 ($400,000 or $600,000 filing jointly), only with a tax home abroad and
+  # the presence-abroad test met (US.livesAbroad8938). Each question is asked only where it changes the return
+  # (US.foreignAssets8938): first the lowest threshold, whose No needs nothing more; then, for someone abroad on December
+  # 31, the threshold for living abroad, and only between the two, the test. On a joint return the questions are about
+  # the couple's total, asked once, of the person preparing. Rev. Proc. 2020-17's exemption for Canadian retirement plans
+  # "does not affect any reporting obligations under section 6038D", so the help keeps an RRSP, RRIF or TFSA in. Approved
+  # with this task by Taxi Lead under the owner's rule for new yes/no answers (taxi-routine §4; SUG-4212, SUG-9138):
+  # stored only as these answers, never copied to another field, a document or a table, never logged, and never in the
+  # usage report.
+  hasForeignAssets8938Us:
+    type: boolean
+    module: income
+    ask: Foreign accounts and assets worth more than $50,000 at the end of {year}, or $75,000 at any time
+    help: >-
+      Form 8938's thresholds for someone living in the United States, its lowest. Count your accounts at financial
+      institutions outside the United States, an RRSP, RRIF or TFSA included (the exemption for Canadian retirement plans
+      doesn't remove them from Form 8938), and foreign shares, securities or an interest in a foreign entity you held
+      outside an account, in US dollars. An asset you own with someone counts at its full value, but married and filing
+      separately, half of one you own with your spouse when they are a U.S. citizen or resident alien too. Form 8938 then
+      lists them with your return.
+    default: false
   hasForeignAssets8938:
     type: boolean
     module: income
     ask: Foreign accounts and assets worth more than $200,000 at the end of {year}, or $300,000 at any time
     help: >-
-      Living outside the United States, $400,000 and $600,000 filing jointly (Form 8938 instructions). Form 8938 then
-      lists them with your return.
+      Form 8938's thresholds for someone living outside the United States, with a tax home abroad and its presence-abroad
+      test met. Count the same accounts and assets as for the thresholds above, in US dollars. Form 8938 then lists them
+      with your return.
+    default: false
+  hasForeignAssets8938JointUs:
+    type: boolean
+    module: income
+    ask: Your and your spouse's foreign accounts and assets together worth more than $100,000 at the end of {year}, or $150,000 at any time
+    help: >-
+      Form 8938's thresholds for a couple filing jointly and living in the United States, its lowest: count both of you
+      together, an asset you own together once, at its full value. Count your accounts at financial institutions outside
+      the United States, an RRSP, RRIF or TFSA included (the exemption for Canadian retirement plans doesn't remove them
+      from Form 8938), and foreign shares, securities or an interest in a foreign entity held outside an account, in US
+      dollars. One Form 8938 then lists them with your joint return.
+    default: false
+  hasForeignAssets8938JointAbroad:
+    type: boolean
+    module: income
+    ask: Your and your spouse's foreign accounts and assets together worth more than $400,000 at the end of {year}, or $600,000 at any time
+    help: >-
+      Form 8938's thresholds for a couple filing jointly when either of you lives outside the United States, with a tax
+      home abroad and its presence-abroad test met. Count both of you together, the same accounts and assets as for the
+      thresholds above, in US dollars. One Form 8938 then lists them with your joint return.
+    default: false
+  # Form 8938's presence-abroad test (p. 4, Taxpayers living outside the United States and Presence abroad; Treas. Reg.
+  # 1.6038D-2(a)(3), a qualified individual under IRC 911(d)(1)), asked of someone abroad on December 31 who lived in the
+  # United States for part of the year (livedInUsPartYear), only with foreign assets between the two thresholds; someone
+  # abroad all year meets it, as before. Approved and stored as the questions above.
+  presenceAbroad8938:
+    type: boolean
+    module: about
+    ask: >-
+      Your tax home was abroad, and you were a U.S. citizen who was a bona fide resident of another country for a period
+      that includes an entire tax year, or were in other countries at least 330 full days in 12 months in a row ending in
+      {year}
+    help: >-
+      Form 8938's presence-abroad test. Your tax home is where your main place of work is, or your home if you have none.
+      A bona fide resident made their home in another country, such as Canada, for an uninterrupted period that includes
+      a whole tax year, such as all of {lastYear}: a trip to the United States doesn't interrupt it, and only a U.S.
+      citizen meets the test this way. Or count the full days you were in other countries in any 12 months in a row that
+      end in {year}: days in the United States, or over international waters, don't count. Answer No if you moved abroad
+      in {year} and meet neither: then the thresholds for someone living in the United States apply.
     default: false
 
 lines:
@@ -275,8 +343,8 @@ lines:
       + if(answer.hasSelfEmployment, if(if(line.US.abroad == 1, true, answer.selfEmploymentWhileAbroad), unsupported("Self-employment while living outside the United States: under the US–Canada social security agreement its social security tax may be Canada's (a certificate of coverage), which this app doesn't work out"), 0), 0)
       + if(line.US.ownCanadianQualified > line.US.ownCanadianDividends, unsupported("The qualified dividends from Canada can't be more than the dividends: check them on Income"), 0))
   # The foreign accounts and assets change no amount, only the forms filed with the return (formsToAdd): they are read
-  # here, as 0, so that each adult is asked about accounts, and someone living abroad about assets. A foreign trust is
-  # refused, each adult's (SUG-8913 schd-G13): on a joint return, the spouse's read from this side.
+  # here, as 0, so that each adult is asked about accounts, and about assets by Form 8938's thresholds (SUG-11456). A
+  # foreign trust is refused, each adult's (SUG-8913 schd-G13): on a joint return, the spouse's read from this side.
   SCOPE.foreign:
     label: Living outside the United States, or a foreign trust, what this app doesn't work out
     formula: >-
@@ -318,8 +386,49 @@ lines:
       if(answer.hasForeignAccounts, 1, 0)
       + if(line.US.joint == 1, if(spouse.answer.hasForeignAccounts, 1, 0), 0)
     source: "Instructions for Schedule B, Part III, line 7a: check Yes for a financial account in a foreign country at any time in the year, even if you aren't required to file FinCEN Form 114"
+  # Form 8938's thresholds for someone living outside the United States: a tax home abroad, and the presence-abroad test
+  # met (SUG-11456, the audit's O2). Someone abroad on December 31 who lived in the United States for part of the year is
+  # asked the test; someone abroad all year meets it, as before; someone in a state on December 31 lives in the United
+  # States. On a joint return, either spouse's meeting it is the couple's (Treas. Reg. 1.6038D-2(a)(4)).
+  US.ownLivesAbroad8938:
+    label: This person's tax home was abroad and they met Form 8938's presence-abroad test (1 for yes)
+    formula: "if(line.US.abroad == 0, 0, if(answer.livedInUsPartYear, if(answer.presenceAbroad8938, 1, 0), 1))"
+    source: >-
+      Instructions for Form 8938 (Rev. 12-2026), p. 4, Taxpayers living outside the United States (a tax home in a
+      foreign country and one of the presence abroad tests) and Presence abroad (a U.S. citizen who has been a bona fide
+      resident of a foreign country or countries for an uninterrupted period that includes an entire tax year, or a U.S.
+      citizen or resident present in a foreign country or countries at least 330 full days during any period of 12
+      consecutive months that ends in the tax year being reported); Treas. Reg. 1.6038D-2(a)(3)
+  # On a joint return the person preparing first, from either side, so the spouse is asked only when it decides.
+  US.livesAbroad8938:
+    label: Form 8938's thresholds for taxpayers living outside the United States apply (1 for yes)
+    formula: >-
+      if(line.US.joint == 0, line.US.ownLivesAbroad8938,
+      if(person.role == "self", if(line.US.ownLivesAbroad8938 == 1, 1, spouse.line.US.ownLivesAbroad8938),
+      if(spouse.line.US.ownLivesAbroad8938 == 1, 1, line.US.ownLivesAbroad8938)))
+    source: >-
+      Treas. Reg. 1.6038D-2(a)(4): a qualified individual under IRC 911(d)(1) and the qualified individual's spouse who
+      file a joint annual return report above $400,000 on the last day of the year or $600,000 at any time
+  # Each adult is asked, wherever they live (SUG-11456, the audit's M5), each question only where it changes the return:
+  # the lowest threshold first, the one for living in the United States, as a No to it is under every threshold; with a
+  # Yes, someone in a state on December 31 files; someone abroad then, the threshold for living abroad, whose Yes is over
+  # both; and only between the two, whether they meet the presence-abroad test (US.livesAbroad8938), which decides. On a
+  # joint return the questions are about the couple's total, asked once, of the person preparing, so two spouses with
+  # $60,000 each are over $100,000 together; the abroad threshold only when either spouse was abroad on December 31.
+  # 1 when Form 8938 is filed with the return: one for a couple filing jointly.
   US.foreignAssets8938:
     label: Foreign assets over Form 8938's threshold (1 for yes)
     formula: >-
-      if(line.US.abroad == 1, if(answer.hasForeignAssets8938, 1, 0), 0)
-      + if(line.US.joint == 1, if(spouse.line.US.abroad == 1, if(spouse.answer.hasForeignAssets8938, 1, 0), 0), 0)
+      if(line.US.joint == 0,
+      if(answer.hasForeignAssets8938Us,
+      if(line.US.abroad == 0, 1, if(answer.hasForeignAssets8938, 1, 1 - line.US.livesAbroad8938)), 0),
+      if(if(person.role == "self", answer.hasForeignAssets8938JointUs, spouse.answer.hasForeignAssets8938JointUs),
+      if(line.US.abroad + spouse.line.US.abroad == 0, 1,
+      if(if(person.role == "self", answer.hasForeignAssets8938JointAbroad, spouse.answer.hasForeignAssets8938JointAbroad), 1,
+      1 - line.US.livesAbroad8938)), 0))
+    source: >-
+      Instructions for Form 8938 (Rev. 12-2026), p. 4, Reporting Thresholds Applying to Specified Individuals: living in
+      the United States, more than $50,000 on the last day of the tax year or more than $75,000 at any time during it,
+      unmarried or filing separately, and $100,000 or $150,000 filing jointly; living outside the United States, $200,000
+      or $300,000, and $400,000 or $600,000 filing jointly; p. 6, a couple filing jointly files a combined Form 8938
+      (Example 7); Treas. Reg. 1.6038D-2(a)(1)-(4)

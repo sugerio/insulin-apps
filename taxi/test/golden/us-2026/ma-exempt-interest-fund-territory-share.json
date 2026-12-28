@@ -62,7 +62,8 @@
 "qbiLossCarryforward":false,
 "reitShortHeld":false,
 "maExemptInterest":"360",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[

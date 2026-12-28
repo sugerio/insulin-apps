@@ -48,7 +48,8 @@
 "foreignTrust":false,
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
-"inmateWages":false
+"inmateWages":false,
+"hasForeignAssets8938JointUs":false
 },
 "p2":{
 "hasWages":true,

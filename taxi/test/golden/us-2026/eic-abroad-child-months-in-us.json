@@ -65,7 +65,6 @@
 "canadianDividends":"0",
 "canadianQualifiedDividends":"0",
 "hasForeignAccounts":false,
-"hasForeignAssets8938":false,
 "canadianWagesTax":"0",
 "canadianInvestmentTax":"0",
 "claimForeignExclusion":false,
@@ -83,7 +82,8 @@
 "hasOtherInterest":false,
 "foreignTrust":false,
 "otherSchedule2Tax":false,
-"exclusionEarlierYear":false
+"exclusionEarlierYear":false,
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[]

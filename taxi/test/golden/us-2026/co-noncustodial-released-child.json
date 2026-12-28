@@ -88,7 +88,8 @@
 "coEstimatedPayments":"0",
 "coOverpaymentApplied":"0",
 "qualifyingChildOfOther":"no",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[

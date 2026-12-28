@@ -48,6 +48,8 @@ const ANSWERS = {
   foreignTrust: false,
   nomineeAmounts: false,
   hasForeignAccounts: false,
+  hasForeignAssets8938Us: false,
+  hasForeignAssets8938JointUs: false,
   paidForCare: false,
   digitalAssets: false,
   hasValidSSN: true, livedAbroadPartYear: false,

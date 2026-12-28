@@ -60,10 +60,10 @@
 "hasCanadianFunds":false,
 "hasCanadianPension":false,
 "hasOtherForeignIncome":false,
-"hasForeignAssets8938":false,
 "livedAbroadPartYear":true,
 "foreignLossAccount":false,
-"exclusionEarlierYear":false
+"exclusionEarlierYear":false,
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[

@@ -63,7 +63,8 @@
 "maUseTax":"0",
 "hsaArcherMsa":"no",
 "maLossCarryover":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[

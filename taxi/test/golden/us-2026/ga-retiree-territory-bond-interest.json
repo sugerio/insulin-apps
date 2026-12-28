@@ -70,7 +70,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "nomineeAmounts":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[

@@ -53,7 +53,8 @@
 "livedInStateAllYear":true,
 "hasValidSSN":true,
 "ncBondInterest":"2000",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[

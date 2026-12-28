@@ -65,7 +65,9 @@
 "hasOtherInterest":false,
 "medicaidWaiverPayments":false,
 "otherSchedule2Tax":false,
-"inmateWages":false
+"inmateWages":false,
+"livedAbroadPartYear":false,
+"extensionPayment":"0"
 },
 "p2":{
 "hasWages":true,
@@ -117,7 +119,8 @@
 "hasOtherInterest":false,
 "medicaidWaiverPayments":false,
 "otherSchedule2Tax":false,
-"inmateWages":false
+"inmateWages":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

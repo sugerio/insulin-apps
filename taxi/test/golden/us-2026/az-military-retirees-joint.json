@@ -62,7 +62,9 @@
 "foreignTrust":false,
 "hasOtherInterest":false,
 "nomineeAmounts":false,
-"otherSchedule2Tax":false
+"otherSchedule2Tax":false,
+"livedAbroadPartYear":false,
+"extensionPayment":"0"
 },
 "p2":{
 "hasValidSSN":true,
@@ -107,7 +109,8 @@
 "hasForeignAccounts":false,
 "foreignTrust":false,
 "hasOtherInterest":false,
-"otherSchedule2Tax":false
+"otherSchedule2Tax":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

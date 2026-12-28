@@ -88,9 +88,13 @@ describe("Virginia's questions about a spouse whose return Taxi doesn't read, on
     fireEvent.click(within(toAdd).getByRole("button", { name: `Add ${CLAIMS}` }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(async () => expect(await storedAnswers(server, ana.id)).toMatchObject({ vaSpouseClaims: true }));
-    await waitFor(() => expect(screen.queryByRole("button", { name: `Add ${FAMILY}` })).toBeNull());
-    expect(screen.queryByText(FAMILY)).toBeNull();
-    expect(within(screen.getByRole("region", { name: "On your return" })).getByText(CLAIMS)).toBeTruthy();
+    // Saving reloads the estimate, and the page draws no form until it is back, so the family's question is missing
+    // meanwhile too: wait for the form drawn again, with the claims on the return and the question gone (SUG-11427).
+    await waitFor(() => {
+      expect(within(screen.getByRole("region", { name: "On your return" })).getByText(CLAIMS)).toBeTruthy();
+      expect(screen.queryByRole("button", { name: `Add ${FAMILY}` })).toBeNull();
+      expect(screen.queryByText(FAMILY)).toBeNull();
+    });
   });
 
   it("asks a single head of household none of them", async () => {

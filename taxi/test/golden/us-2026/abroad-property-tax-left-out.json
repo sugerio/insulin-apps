@@ -67,7 +67,8 @@
 "foreignTrust":false,
 "otherSchedule2Tax":false,
 "canadianWagesWorkInUs":"no",
-"livedInUsPartYear":false
+"livedInUsPartYear":false,
+"itemizedNotTaken":"no"
 }
 },
 "slips":[{"id":"p1-int-0","person":"p1","type":"INT","issuer":"Shore Bank","boxes":{"1":"30000"}}]

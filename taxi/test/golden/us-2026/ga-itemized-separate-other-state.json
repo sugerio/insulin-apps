@@ -75,7 +75,8 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "registeredPartnerInCommunityState":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"itemizedNotTaken":"no"
 },
 "p2":{
 "hasWages":true,
@@ -140,7 +141,8 @@
 "heldCommunityProperty":false,
 "registeredPartnerInCommunityState":false,
 "gaUnbornDependents":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"itemizedNotTaken":"no"
 }
 },
 "slips":[

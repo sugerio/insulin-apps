@@ -70,7 +70,8 @@
 "caWageDifferences":false,
 "caPriorYearAmt":false,
 "caBasisDifferences":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"itemizedNotTaken":"no"
 },
 "p2":{
 "hasWages":true,

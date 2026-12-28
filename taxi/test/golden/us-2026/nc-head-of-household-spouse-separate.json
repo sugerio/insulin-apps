@@ -88,7 +88,8 @@
 "mortgageOverValue":"no",
 "livedApartLastSixMonths":true,
 "paidHalfOfHome":true,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"itemizedNotTaken":"no"
 },
 "p2":{
 "hasWages":true,

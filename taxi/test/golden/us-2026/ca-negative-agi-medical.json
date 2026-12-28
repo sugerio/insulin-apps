@@ -62,7 +62,8 @@
 "caMovingOrAlimony":false,
 "caBasisDifferences":false,
 "caWageDifferences":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"itemizedNotTaken":"no"
 }
 },
 "slips":[]

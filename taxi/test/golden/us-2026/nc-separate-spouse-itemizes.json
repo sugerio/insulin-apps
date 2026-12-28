@@ -64,7 +64,8 @@
 "livedInStateAllYear":true,
 "cashGiftsNot12f":"no",
 "hasValidSSN":true,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"itemizedNotTaken":"no"
 },
 "p2":{
 "hasWages":true,
@@ -119,7 +120,8 @@
 "livedInStateAllYear":true,
 "hasValidSSN":true,
 "ncUseTax":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"itemizedNotTaken":"no"
 }
 },
 "slips":[

@@ -57,7 +57,8 @@
 "foreignTrust":false,
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"itemizedNotTaken":"no"
 }
 },
 "slips":[{"id":"p1-int-0","person":"p1","type":"INT","issuer":"Harbor Savings","boxes":{"1":"500000"}}]

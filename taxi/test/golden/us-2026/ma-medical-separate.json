@@ -72,7 +72,8 @@
 "maExtensionPayment":"0",
 "maUseTax":"0",
 "maLossCarryover":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"itemizedNotTaken":"no"
 },
 "p2":{
 "hasWages":true,
@@ -133,7 +134,8 @@
 "maExtensionPayment":"0",
 "maUseTax":"0",
 "maLossCarryover":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"itemizedNotTaken":"no"
 }
 },
 "slips":[

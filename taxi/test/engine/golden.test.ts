@@ -53,6 +53,8 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.selfEmployment": "notary public fees in a business: zero, or says so (us-2026 sbiz-notary-refused.json, joint-spouse-notary-refused.json)",
   "SCOPE.medicaidWaiver": "Medicaid waiver payments in W-2 wages or a business: zero, or says so (us-2026 medicaid-waiver-w2-refused.json, joint-spouse-medicaid-waiver-refused.json)",
   "SCOPE.qcd": "a qualified charitable distribution from an IRA: zero, or says so (us-2026 ira-qcd-refused.json, joint-spouse-qcd-refused.json)",
+  "SCOPE.rmd": "a required minimum distribution taken short: zero, or says so (us-2026 ira-missed-rmd-refused.json, joint-spouse-missed-rmd-refused.json)",
+  "SCOPE.scholarship": "a scholarship or grant that is taxable (Schedule 1, line 8r): zero, or says so (us-2026 scholarship-over-tuition-refused.json)",
   "SCOPE.itemized": "a Schedule A item the US return doesn't take (the sales tax election, points not on a Form 1098, investment interest, a carryover, a casualty or theft loss, other itemized deductions): zero, or says so (us-2026 itemized-not-taken-refused.json, joint-spouse-itemized-not-taken-refused.json, disaster-loss-standard-deduction-refused.json)",
   "SCOPE.separateSpouse": "a separate return whose spouse has boxes on line 12d (no income, no return, not anyone's dependent): zero, or says so (us-2026 separate-spouse-boxes-refused.json)",
   "SCOPE.multipleSupport": "a dependant claimed under a multiple support agreement (Form 2120): zero, or says so (us-2026 multiple-support-refused.json)",
@@ -237,6 +239,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // code-g-answers.test.ts.
     // Medical expenses paid with HSA money on Schedule CA line 4, column C (SUG-9149, incident SUG-9142 CA2): non-zero in
     // us-2026's ca-hsa-medical-*.json.
+    // A conversion of an IRA to a Roth IRA answered Yes (the audit's sch1-G8 (b), SUG-8977): non-zero in us-2026's
+    // joint-spouse-roth-conversion.json.
     // The 1099-B sales of someone living outside the United States (the audit's foreign-G6, SUG-9846): non-zero in
     // us-2026's abroad-1099b-gain-refused.json. Someone in a state on December 31 who lived abroad for part of the year
     // (SUG-11452): non-zero in us-2026's moved-to-us-*.json.
@@ -278,6 +282,7 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "DEP.nyCareAtin",
       "CAL.careNightSchool",
       "US.ownAbroadSales",
+      "US.ownRothConversion",
       "US.partYearAbroad",
       "F1116.usLoss",
       "S3.10",

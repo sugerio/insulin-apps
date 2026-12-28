@@ -1777,6 +1777,38 @@ formsToAdd:
       line 4b), which this app doesn't add; if your spouse was under 59½ when they took them out, they also go on your
       spouse's Form 5329, lines 1 and 2, with exception 21 (no additional tax), which this app doesn't prepare
     applies: "line.US.spouseIraNondeductible > 0"
+  # A conversion of an IRA to a Roth IRA (retirement.yaml rothConversion, the audit's sch1-G8 (b); tax check SUG-9911, G1):
+  # each person files their own Form 8606, and its Part II reports the conversion, even when Part I is needed for another
+  # reason (Instructions for Form 8606, Who Must File). Line 4b doesn't change: this app taxes code 2 or 7 in full, which
+  # is right without basis, and refuses basis (retirement.yaml US.ownRetirementScope).
+  F8606ROTH:
+    form: Form 8606, Nondeductible IRAs, Part II
+    why: >-
+      because you converted money from a traditional, SEP or SIMPLE IRA to a Roth IRA in {year}: report the conversion on
+      Form 8606, Part II, and attach it (this app doesn't prepare it)
+    more:
+      - when: "line.US.ownIraNondeductible > 0"
+        text: It is the same Form 8606 as for your nondeductible contributions, above
+    applies: "line.US.ownRothConversion == 1"
+  F8606ROTHSPOUSE:
+    form: Form 8606, Nondeductible IRAs, Part II, for your spouse
+    why: >-
+      because your spouse converted money from a traditional, SEP or SIMPLE IRA to a Roth IRA in {year}: report the
+      conversion on your spouse's own Form 8606, Part II, and attach it (this app doesn't prepare it)
+    more:
+      - when: "line.US.spouseIraNondeductible > 0"
+        text: It is the same Form 8606 as for your spouse's nondeductible contributions, above
+    applies: "if(line.US.joint == 1, spouse.line.US.ownRothConversion == 1, false)"
+  # An IRA paid directly into an employer's plan (retirement.yaml US.ownIraToPlan, the audit's sch1-G12): Form 1040's
+  # instructions, lines 4a and 4b, Exception 1, ask for a statement when a distribution was rolled over into a qualified
+  # plan. One for the return, filing jointly whichever spouse's IRA it was.
+  ROLLOVERPLAN:
+    form: A statement explaining your rollover into an employer's plan, attached to Form 1040
+    why: >-
+      because an IRA paid money directly into an employer's retirement plan (code G on the IRA's Form 1099-R): the
+      instructions for Form 1040, lines 4a and 4b, ask for a statement explaining what you did when you roll a
+      distribution over into a qualified plan. Line 4c checks box 1 (Rollover). This app doesn't write the statement
+    applies: "line.US.ownIraToPlan == 1 or (line.US.joint == 1 and spouse.line.US.ownIraToPlan == 1)"
   F8863P2:
     form: Form 8863, page 2, for each other student
     why: >-

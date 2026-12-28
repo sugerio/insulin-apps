@@ -112,6 +112,7 @@
 "died":"no",
 "hasOtherInterest":false,
 "otherSchedule2Tax":false,
+"rothConversion":false,
 "livedAbroadPartYear":false
 }
 },

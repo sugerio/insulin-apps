@@ -183,6 +183,7 @@ describe("evaluating a year", () => {
       estimates: [{ question: "deduction", ask: "Deduction", assumed: "0" }],
       unhandled: ["S from Two: box 2 isn't handled by this app"],
       questions: ["deduction"],
+      askedBoxes: [],
     });
     expect(result.people[1]).toMatchObject({ estimates: [], unhandled: ["The answer to oldQuestion isn't used for 2025"] });
   });

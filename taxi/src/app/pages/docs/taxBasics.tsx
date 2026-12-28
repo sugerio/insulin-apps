@@ -93,6 +93,37 @@ export const taxBasics: DocTopic = {
       ),
     },
     {
+      id: "tuition",
+      title: "Tuition and transferring it",
+      body: (
+        <>
+          <p>
+            A college or university in Canada gives each student a T2202 with their eligible tuition fees and months of study. Fees paid to a
+            school outside Canada come on a TL11A, TL11C or TL11D instead. The student claims the tuition on their own return first. Of this
+            year's tuition, they can transfer what they don't need, up to $5,000 less what they used, to their spouse or common-law partner,
+            or to a parent or grandparent, and carry the rest forward to a later year.
+          </p>
+          <p>
+            The transfer is designated on the back of the T2202, on two lines: (1) the federal amount and (2) the provincial or territorial
+            amount. The two can differ, because each province's or territory's Schedule (S11) works out its own maximum: some add education
+            amounts, and its tax is not the federal tax. Line (2) is not for residents of Quebec, Alberta, Ontario or Saskatchewan on
+            December 31.
+          </p>
+          <InApp>
+            Credits asks the student for the federal amount, <b>Tuition to transfer to your spouse or partner</b>. In Nunavut, the Northwest
+            Territories, Yukon, New Brunswick, Newfoundland and Labrador, Nova Scotia and Prince Edward Island, wherever the schedule has an
+            amount to transfer, it also asks <b>Provincial or territorial tuition to transfer to your spouse or partner</b>: the most the
+            schedule allows, the federal amount up to that, or none, each shown with what it comes to. Another amount isn't handled. Until you
+            answer, the return takes the federal amount as an estimate and isn't printed. For a spouse or partner who lived in another
+            province or territory on December 31, special rules may apply, so the most the schedule allows isn't handled there. In British
+            Columbia and Manitoba, the app transfers all the schedule allows whenever you transfer tuition federally. A parent or grandparent
+            enters what the student designated to them: <b>Tuition transferred from a child or grandchild</b>, and its provincial or
+            territorial amount, asked even when the federal amount is $0.
+          </InApp>
+        </>
+      ),
+    },
+    {
       id: "province",
       title: "Province of residence",
       body: (

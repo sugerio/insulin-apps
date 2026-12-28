@@ -65,9 +65,9 @@ questions:
       Your HSA's health plan is a bronze or catastrophic plan, comes with a direct primary care arrangement, or paid for
       telehealth before the deductible
     help: >-
-      The federal rules for {year} let these plans have an HSA, but South Carolina follows the federal law of 2024, so it
-      may tax your HSA deduction and your employer's contributions, which Taxi doesn't work out. Most plans that pay for
-      telehealth visits before you meet the deductible count.
+      The federal rules for {year} let these plans have an HSA, but South Carolina follows the federal law from before
+      those rules, so it may tax your HSA deduction and your employer's contributions, which Taxi doesn't work out. Most
+      plans that pay for telehealth visits before you meet the deductible count.
   scWagesFromSpouse:
     type: money
     module: credits

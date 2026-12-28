@@ -47,10 +47,14 @@ lines:
       p. 8)
   SCR.grossIncome:
     label: South Carolina gross income, as near as the federal return shows it
-    formula: "if(line.SCR.return == 0, 0, line.F1040.9 + line.SCADJ.additions - line.F1040.6b - line.SCADJ.usInterest)"
+    formula: >-
+      if(line.SCR.return == 0, 0, line.F1040.9 + line.SCR.ownOtherStateInterest + max(0, line.F2441.25 - line.SCR.careExcluded)
+      + sum(W2.box12TA) - line.F1040.6b - sum(INT.box3)
+      + if(line.SCR.joint == 1, spouse.line.SCR.ownOtherStateInterest + sum(spouse.W2.box12TA) - sum(spouse.INT.box3), 0))
     source: >-
       12-6-1120: federal gross income with South Carolina's modifications, without social security (12-6-1120(4)) or
-      U.S. obligation interest, and with other states' bond interest (12-6-1120(1))
+      U.S. obligation interest, and with other states' bond interest (12-6-1120(1)) and the benefits and contributions
+      Schedule ADJ adds back, each before it is rounded, so the test is on the amounts themselves
   SCR.filingThreshold:
     label: South Carolina gross income over which a return is required, for the filing status and age
     formula: >-

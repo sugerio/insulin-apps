@@ -120,6 +120,23 @@ describe("South Carolina's 2026 return (Form SC1040)", () => {
     expect(lineOf(golden("sc-senior-blind"), "SC1040.6")).toBe("4");
   });
 
+  it("rounds exactly the rows whose midpoint tax ends in a half cent, as SCDOR's published table may not (Figures §5)", () => {
+    // A Future Scholar contribution lowers line 5 dollar for dollar without touching the SCIAD: from $30,000
+    // (sc-tax-bracket-30000) and $99,999 (sc-tax-table-99999, no SCIAD) to the row each test needs.
+    const at = (name: string, contribution: number) => golden(name, { p1: { sc529: String(contribution) } });
+    const rows: [string, number, string, string][] = [
+      ["sc-tax-bracket-30000", 29975, "25", "0"], // $0 to $50: $0.4975
+      ["sc-tax-bracket-30000", 14950, "15050", "299"], // $15,000 to $15,100: $299.495
+      ["sc-tax-bracket-30000", 4950, "25050", "498"], // $25,000 to $25,100: $498.495
+      ["sc-tax-table-99999", 69049, "30950", "646"], // $30,900 to $31,000: $646.495
+      ["sc-tax-table-99999", 9049, "90950", "3772"], // $90,900 to $91,000: $3,772.495
+    ];
+    for (const [name, contribution, income, tax] of rows) {
+      expect(lineOf(at(name, contribution), "SC1040.5"), income).toBe(income);
+      expect(lineOf(at(name, contribution), "SC1040.6"), income).toBe(tax);
+    }
+  });
+
   it("reduces the SCIAD with federal AGI, the reduction rounded down to $10, and leaves none from $95,000 single", () => {
     // $15,000 × $54,999 / $55,000 = $14,999.73, down to $14,990: a SCIAD of $10.
     expect(lineOf(golden("sc-sciad-single-94999"), "SCADJ.sciad")).toBe("10");
@@ -288,6 +305,17 @@ describe("South Carolina's 2026 return (Form SC1040)", () => {
     for (const name of ["sc-single", "sc-joint-children", "sc-self-employed", "sc-military-retiree"]) {
       expect(new Evaluation(rules, golden(name)).line("p1", "SCR.required").value?.toString(), name).toBe("1");
     }
+    // The test is on the amounts before they are rounded: $15,000.40 of wages and $0.60 of Treasury interest is $15,000.40
+    // of South Carolina gross income, over $15,000, though line 9 is $15,001 and the U.S. interest subtracted rounds to $1.
+    const cents = golden("sc-filing-threshold", { p1: { hasInterest: true } });
+    cents.slips = [
+      ...cents.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": "15000.40", "16": "15000.40" } } : slip)),
+      { id: "p1-int-0", person: "p1", type: "INT", issuer: "Treasury Direct", boxes: { "3": "0.60" } },
+    ];
+    expect(lineOf(cents, "F1040.9")).toBe("15001");
+    expect(lineOf(cents, "SCADJ.usInterest")).toBe("1");
+    expect(lineOf(cents, "SCR.grossIncome")).toBe("15000.4");
+    expect(lineOf(cents, "SCR.required")).toBe("1");
     // Two retirees of 70 and 68: $60,000 for a joint return with both 65 or older.
     expect(lineOf(golden("sc-retirees-joint"), "SCR.filingThreshold")).toBe("60000");
   });

@@ -1,24 +1,26 @@
-// insulinapps.com/settings/sso (DESIGN.md §7): an organization's OWNERs claim and verify e-mail domains, set up the
-// SAML or OIDC connection, and create SCIM tokens. Every write re-checks the OWNER role in its own statement.
+// insulinapps.com/settings/sso (DESIGN.md §7): an organization's OWNERs claim and verify e-mail domains, add identity
+// providers (SAML or OIDC) on verified domains, turn them off and on or delete them (never edit them), choose the role
+// for new members and whether password and Google sign-in are off, and create SCIM tokens. Every write re-checks the
+// OWNER role in its own statement, with the condition that makes it safe.
 import type { Context } from '../context.ts'
-import { newId, randomToken, seal, sha256Hex } from '../crypto.ts'
+import { isId, newId, randomToken, seal, sha256Hex } from '../crypto.ts'
 import {
-  claimDomain, deleteConnection, findConnection, insertScimToken, listDomains, listScimTokens,
-  markDomainVerified, removeDomain, revokeScimToken as deleteScimToken, saveConnection, verifiedElsewhere,
-  type ConnectionInput,
+  PROVIDER_LIMIT, addProvider, claimDomain, domainOf, deleteProvider, disableProvider, enableProvider, findProvider, insertScimToken, listDomains,
+  listProviders, listScimTokens, markDomainVerified, providerIdUsed, removeDomain, revokeScimToken as deleteScimToken, saveSsoSettings,
+  ssoOrgSettings, verifiedElsewhere, type ProviderInput, type SsoDomainRow,
 } from '../db/sso.ts'
 import type { MembershipRow } from '../db/orgs.ts'
 import { isPublicMailDomain } from '../owner-domain.ts'
 import { field } from '../http/request.ts'
 import { htmlResponse } from '../http/response.ts'
 import { log } from '../log.ts'
-import { ssoSettingsPage } from '../pages/sso.tsx'
+import { ssoAddProviderPage, ssoSettingsPage, type AddProviderValues } from '../pages/sso.tsx'
 import { notFoundPage } from '../pages/status.tsx'
 import { canManageSso } from '../roles.ts'
 import type { Session } from '../auth/session.ts'
 import { cleanText, truncate } from '../validate.ts'
 import { actorChanged, backTo, frame, memberOf, notAllowed, settingsOrg, type Problem } from '../orgs/orgs.ts'
-import { providerDetails } from './flow.ts'
+import { connectionReady, providerDetails } from './flow.ts'
 import { normalizeIssuer } from './oidc.ts'
 import { parseCertificates } from './saml.ts'
 
@@ -31,10 +33,19 @@ const NOTICES: Record<string, string> = {
   'domain-claimed': 'Domain added. Publish the DNS record below, then verify it.',
   'domain-verified': 'Domain verified.',
   'domain-removed': 'Domain removed.',
-  'connection-saved': 'Single sign-on settings saved.',
-  'connection-deleted': 'The connection was deleted.',
+  'provider-added': 'Identity provider added.',
+  'provider-disabled': 'Identity provider turned off.',
+  'provider-enabled': 'Identity provider turned on.',
+  'provider-deleted': 'Identity provider deleted.',
+  'settings-saved': 'Sign-in settings saved.',
   'token-revoked': 'SCIM token revoked.',
 }
+
+export const NO_VERIFIED_DOMAIN = 'Verify a domain first: an identity provider signs in addresses of one verified domain.'
+export const PROVIDERS_FULL = `At most ${PROVIDER_LIMIT} identity providers. Delete one to add another.`
+export const NO_SECRET_KEY = 'Client secrets can\'t be stored until the operator sets GATEWAY_SECRET_KEY.'
+const EXPIRED = 'This form has expired: start again.'
+const NAME_MAX = 60
 
 const HOSTNAME = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/
 
@@ -79,8 +90,8 @@ async function txtRecords(name: string): Promise<string[] | null> {
 async function render(ctx: Context, session: Session, membership: MembershipRow, problem: Problem | null = null, newToken: string | null = null): Promise<Response> {
   const db = ctx.config.db
   const orgId = membership.org_id
-  const [domains, connection, tokens, chrome] = await Promise.all([
-    listDomains(db, orgId), findConnection(db, orgId), listScimTokens(db, orgId), frame(ctx, session, membership),
+  const [domains, providers, settings, tokens, chrome] = await Promise.all([
+    listDomains(db, orgId), listProviders(db, orgId), ssoOrgSettings(db, orgId), listScimTokens(db, orgId), frame(ctx, session, membership),
   ])
   return htmlResponse(ssoSettingsPage(ctx, session, {
     orgId,
@@ -88,14 +99,26 @@ async function render(ctx: Context, session: Session, membership: MembershipRow,
     role: membership.role,
     active: chrome.active,
     domains,
-    connection,
-    details: providerDetails(ctx, connection),
+    providers: providers.map((provider) => ({ ...provider, details: providerDetails(ctx, provider.id) })),
+    required: settings?.sso_required === 1,
+    defaultRole: settings?.sso_default_role ?? 'VIEWER',
+    ownersCovered: await ownersCovered(ctx, orgId, domains, providers),
     tokens,
     newToken,
     secretKeyReady: ctx.config.secretKey !== null,
+    scimUrl: `${ctx.scheme}//${ctx.config.domain}${ctx.portSuffix}/scim/v2`,
     notice: problem || newToken ? null : NOTICES[ctx.url.searchParams.get('notice') ?? ''] ?? null,
     error: problem?.error ?? null,
   }, chrome.shell), { status: problem?.status ?? (newToken ? 201 : 200) })
+}
+
+/** Whether every owner's address is in a domain the setting would cover: the form then warns to keep a session open. */
+async function ownersCovered(ctx: Context, orgId: string, domains: SsoDomainRow[], providers: { domain: string | null; enabled: number }[]): Promise<boolean> {
+  const covered = new Set(domains.filter((domain) => domain.verified_at !== null && providers.some((provider) => provider.enabled && provider.domain === domain.domain)).map((domain) => domain.domain))
+  if (!covered.size) return false
+  const { results } = await ctx.config.db.prepare("SELECT u.email FROM memberships m JOIN users u ON u.id = m.user_id WHERE m.org_id = ?1 AND m.role = 'OWNER'")
+    .bind(orgId).all<{ email: string }>()
+  return results.length > 0 && results.every((row) => covered.has(domainOf(row.email)))
 }
 
 export async function ssoSettings(ctx: Context): Promise<Response> {
@@ -145,7 +168,8 @@ export async function verifySsoDomain(ctx: Context, [orgId]: string[]): Promise<
   if (!records.includes(txtRecordValue(claim.token))) {
     return problem(`We didn't find the TXT record at ${txtRecordName(claim.domain)} yet. DNS changes can take a while to show; try again later.`, 409)
   }
-  if (!(await markDomainVerified(db, membership.org_id, claim.domain, session.user.id, ctx.now))) {
+  // The claim's token as read before the lookup: a claim removed and made again meanwhile has a new one.
+  if (!(await markDomainVerified(db, { orgId: membership.org_id, domain: claim.domain, token: claim.token, actorId: session.user.id, now: ctx.now }))) {
     return (await actorChanged(ctx, session, membership)) ?? problem('Another organization has already verified that domain.', 409)
   }
   log('sso_domain_verified', { org: membership.org_id, by: session.user.id })
@@ -158,7 +182,11 @@ export async function removeSsoDomain(ctx: Context, [orgId]: string[]): Promise<
   const { session, membership } = found
   const domain = normalizeDomain(field(ctx.form, 'domain'))
   if (!domain || !(await removeDomain(ctx.config.db, membership.org_id, domain, session.user.id))) {
-    return (await actorChanged(ctx, session, membership)) ?? notFoundPage(ctx)
+    const changed = await actorChanged(ctx, session, membership)
+    if (changed) return changed
+    // A domain's identity providers are deleted first, deliberately: every identity provider holds their ids.
+    const using = domain ? (await listProviders(ctx.config.db, membership.org_id)).filter((provider) => provider.domain === domain).length : 0
+    return using ? render(ctx, session, membership, { error: `Delete this domain's identity providers first: ${using} use it.`, status: 409 }) : notFoundPage(ctx)
   }
   log('sso_domain_removed', { org: membership.org_id, by: session.user.id })
   return backTo(ctx, 'sso', membership.org_id, 'domain-removed')
@@ -173,77 +201,200 @@ function httpsUrl(value: string): string | null {
   }
 }
 
-/** The connection a form asks for. Turning it on needs everything its protocol uses; off, it may be incomplete. */
-async function readConnection(ctx: Context, stored: { secret: boolean; certificates: boolean; issuer: string | null; clientId: string | null }): Promise<ConnectionInput | { problem: string }> {
+/** The organization's verified domains, for the Add page's choice and the first check of Add. */
+async function verifiedDomains(ctx: Context, orgId: string): Promise<string[]> {
+  return (await listDomains(ctx.config.db, orgId)).filter((domain) => domain.verified_at !== null).map((domain) => domain.domain)
+}
+
+/** Why an owner can't add a provider to this organization now, or null. */
+async function cantAdd(ctx: Context, orgId: string, protocol: 'saml' | 'oidc'): Promise<{ domains: string[]; problem: string | null }> {
+  const domains = await verifiedDomains(ctx, orgId)
+  if (!domains.length) return { domains, problem: NO_VERIFIED_DOMAIN }
+  if ((await listProviders(ctx.config.db, orgId)).length >= PROVIDER_LIMIT) return { domains, problem: PROVIDERS_FULL }
+  if (protocol === 'oidc' && !ctx.config.secretKey) return { domains, problem: NO_SECRET_KEY }
+  return { domains, problem: null }
+}
+
+async function renderAdd(ctx: Context, session: Session, membership: MembershipRow, add: { id: string; protocol: 'saml' | 'oidc'; domains: string[]; values?: AddProviderValues; problem?: Problem | null }): Promise<Response> {
+  const chrome = await frame(ctx, session, membership)
+  return htmlResponse(ssoAddProviderPage(ctx, session, {
+    orgId: membership.org_id,
+    orgName: membership.org_name,
+    role: membership.role,
+    active: chrome.active,
+    id: add.id,
+    protocol: add.protocol,
+    domains: add.domains,
+    details: providerDetails(ctx, add.id),
+    values: add.values ?? { name: '', domain: '', enabled: true, samlEntityId: '', samlSsoUrl: '', oidcIssuer: '', oidcClientId: '' },
+    notice: null,
+    error: add.problem?.error ?? null,
+  }, chrome.shell), { status: add.problem?.status ?? 200 })
+}
+
+/**
+ * GET /settings/sso/providers/new: the Add page. The provider's id exists before the provider does, since the identity
+ * provider needs our entity ID, ACS URL or redirect URI (which carry it) before it gives its own details, and a provider
+ * can't be edited afterwards. Reloading gives a new id; nothing is stored until Add.
+ */
+export async function newProviderForm(ctx: Context): Promise<Response> {
+  const found = await settingsOrg(ctx)
+  if (found instanceof Response) return found
+  const { session, membership } = found
+  if (!canManageSso(membership.role)) return notAllowed(ctx, session)
+  const protocol = ctx.url.searchParams.get('protocol')
+  if (protocol !== 'saml' && protocol !== 'oidc') return render(ctx, session, membership, { error: 'Choose SAML or OpenID Connect.', status: 400 })
+  const { domains, problem } = await cantAdd(ctx, membership.org_id, protocol)
+  if (problem) return render(ctx, session, membership, { error: problem, status: 409 })
+  return renderAdd(ctx, session, membership, { id: newId(), protocol, domains })
+}
+
+/** The provider a form asks for, complete, or why not (the page's values kept, never the secret or certificates). */
+async function readProvider(ctx: Context, id: string): Promise<{ input: ProviderInput } | { problem: string; values: AddProviderValues; protocol: 'saml' | 'oidc' } | { problem: string; values: null }> {
   const form = ctx.form
   const protocol = field(form, 'protocol')
-  if (protocol !== 'saml' && protocol !== 'oidc') return { problem: 'Choose SAML or OpenID Connect.' }
-  const defaultRole = field(form, 'default_role')
-  if (defaultRole !== 'EDITOR' && defaultRole !== 'VIEWER') return { problem: 'Choose the role new members get.' }
-  const enabled = field(form, 'enabled') === 'on'
-  const requireSso = field(form, 'require_sso') === 'on'
-  const text = (name: string, max: number) => truncate(cleanText(field(form, name)), max) || null
-  const samlEntityId = text('saml_entity_id', 500)
-  const samlSsoInput = text('saml_sso_url', 2000)
-  const samlSsoUrl = samlSsoInput ? httpsUrl(samlSsoInput) : null
-  if (samlSsoInput && !samlSsoUrl) return { problem: 'The identity provider\'s sign-in URL must be an https address.' }
-  const pem = field(form, 'saml_certificate').slice(0, 20000)
-  const samlCertificates = pem.trim() ? parseCertificates(pem) : null
-  if (pem.trim() && (!samlCertificates || samlCertificates.length > 2)) return { problem: 'Paste one or two certificates in PEM form (BEGIN CERTIFICATE … END CERTIFICATE).' }
-  const issuerInput = text('oidc_issuer', 500)
-  const oidcIssuer = issuerInput ? normalizeIssuer(issuerInput) : null
-  if (issuerInput && !oidcIssuer) return { problem: 'The issuer must be an https address without a query.' }
-  const oidcClientId = text('oidc_client_id', 500)
-  const secretInput = field(form, 'oidc_client_secret').trim().slice(0, 2000)
-  let oidcClientSecret: string | null = null
-  if (secretInput) {
-    if (!ctx.config.secretKey) return { problem: 'Client secrets can\'t be stored until the operator sets GATEWAY_SECRET_KEY.' }
-    oidcClientSecret = await seal(ctx.config.secretKey, 'oidc-client-secret', secretInput)
+  if (protocol !== 'saml' && protocol !== 'oidc') return { problem: 'Choose SAML or OpenID Connect.', values: null }
+  const text = (name: string, max: number) => truncate(cleanText(field(form, name)), max)
+  const values: AddProviderValues = {
+    name: text('name', 200),
+    domain: field(form, 'domain').trim().slice(0, 253),
+    enabled: field(form, 'enabled') === 'on',
+    samlEntityId: text('saml_entity_id', 500),
+    samlSsoUrl: text('saml_sso_url', 2000),
+    oidcIssuer: text('oidc_issuer', 500),
+    oidcClientId: text('oidc_client_id', 500),
   }
-  if (enabled && protocol === 'saml' && (!samlEntityId || !samlSsoUrl || (!samlCertificates && !stored.certificates))) {
-    return { problem: 'To turn SAML on, fill in the identity provider\'s entity ID, sign-in URL and certificate.' }
+  const kind: 'saml' | 'oidc' = protocol
+  const problem = (message: string) => ({ problem: message, values, protocol: kind })
+  const name = truncate(cleanText(field(form, 'name')), NAME_MAX + 1)
+  if (!name) return problem('Name the identity provider, such as Employees.')
+  if (name.length > NAME_MAX) return problem(`Keep the name to ${NAME_MAX} characters.`)
+  const domain = normalizeDomain(values.domain)
+  if (!domain) return problem('Choose the verified domain it signs in.')
+  let input: ProviderInput = {
+    id, protocol, name, domain, enabled: values.enabled, samlEntityId: null, samlSsoUrl: null, samlCertificates: null, oidcIssuer: null, oidcClientId: null,
+    oidcClientSecret: null,
   }
-  // A stored secret belongs to the issuer and client it was given for: changing either drops it (saveConnection), so
-  // a changed issuer can't receive the old secret at its token endpoint.
-  const secretKept = stored.secret && oidcIssuer === stored.issuer && oidcClientId === stored.clientId
-  if (protocol === 'oidc' && stored.secret && !secretKept && !oidcClientSecret && (oidcIssuer || oidcClientId)) {
-    return { problem: 'The issuer or client ID changed, so enter the client secret again.' }
+  if (protocol === 'saml') {
+    const samlSsoUrl = values.samlSsoUrl ? httpsUrl(values.samlSsoUrl) : null
+    const pem = field(form, 'saml_certificate').slice(0, 20000)
+    const samlCertificates = pem.trim() ? parseCertificates(pem) : null
+    if (!values.samlEntityId) return problem('Fill in the identity provider\'s entity ID.')
+    if (!samlSsoUrl) return problem('The identity provider\'s sign-in URL must be an https address.')
+    if (!samlCertificates || !samlCertificates.length || samlCertificates.length > 2) return problem('Paste one or two certificates in PEM form (BEGIN CERTIFICATE … END CERTIFICATE).')
+    input = { ...input, samlEntityId: values.samlEntityId, samlSsoUrl, samlCertificates }
+  } else {
+    const oidcIssuer = values.oidcIssuer ? normalizeIssuer(values.oidcIssuer) : null
+    const secret = field(form, 'oidc_client_secret').trim().slice(0, 2000)
+    if (!oidcIssuer) return problem('The issuer must be an https address without a query.')
+    if (!values.oidcClientId) return problem('Fill in the client ID.')
+    if (!secret) return problem('Fill in the client secret.')
+    if (!ctx.config.secretKey) return problem(NO_SECRET_KEY)
+    input = { ...input, oidcIssuer, oidcClientId: values.oidcClientId, oidcClientSecret: await seal(ctx.config.secretKey, 'oidc-client-secret', secret) }
   }
-  if (enabled && protocol === 'oidc' && (!oidcIssuer || !oidcClientId || (!oidcClientSecret && !secretKept))) {
-    return { problem: 'To turn OpenID Connect on, fill in the issuer, client ID and client secret.' }
-  }
-  return { protocol, enabled, requireSso, defaultRole, samlEntityId, samlSsoUrl, samlCertificates, oidcIssuer, oidcClientId, oidcClientSecret }
+  return { input }
 }
 
-export async function saveSsoConnection(ctx: Context, [orgId]: string[]): Promise<Response> {
+/**
+ * POST /orgs/<org>/sso/providers: adds a complete provider in one guarded statement (db/sso.ts addProvider). With no
+ * verified domain, it answers so before reading any field, so that refusal can be told apart from the role's, the
+ * Origin check's and a missing route's.
+ */
+export async function addSsoProvider(ctx: Context, [orgId]: string[]): Promise<Response> {
   const found = await ownerOf(ctx, orgId!)
   if (found instanceof Response) return found
   const { session, membership } = found
-  const db = ctx.config.db
-  const existing = await findConnection(db, membership.org_id)
-  const input = await readConnection(ctx, {
-    secret: Boolean(existing?.oidc_client_secret),
-    certificates: Boolean(existing?.saml_certificates),
-    issuer: existing?.oidc_issuer ?? null,
-    clientId: existing?.oidc_client_id ?? null,
-  })
-  if ('problem' in input) return render(ctx, session, membership, { error: input.problem, status: 400 })
-  if (!(await saveConnection(db, { id: existing?.id ?? newId(), orgId: membership.org_id, input, actorId: session.user.id, now: ctx.now }))) {
-    return (await actorChanged(ctx, session, membership)) ?? notFoundPage(ctx)
+  const refuse = (reason: string, error: string, status = 409) => {
+    log('sso_provider_refused', { org: membership.org_id, by: session.user.id, reason })
+    return render(ctx, session, membership, { error, status })
   }
-  log('sso_connection_saved', { org: membership.org_id, by: session.user.id, protocol: input.protocol, enabled: input.enabled, required: input.requireSso })
-  return backTo(ctx, 'sso', membership.org_id, 'connection-saved')
+  const domains = await verifiedDomains(ctx, membership.org_id)
+  if (!domains.length) return refuse('no_verified_domain', NO_VERIFIED_DOMAIN)
+  const id = field(ctx.form, 'id')
+  if (!isId(id)) return refuse('expired', EXPIRED)
+  const read = await readProvider(ctx, id)
+  if ('problem' in read) {
+    if (!read.values) return refuse('invalid', read.problem, 400)
+    log('sso_provider_refused', { org: membership.org_id, by: session.user.id, reason: 'invalid' })
+    return renderAdd(ctx, session, membership, { id, protocol: read.protocol, domains, values: read.values, problem: { error: read.problem, status: 400 } })
+  }
+  const { input } = read
+  if (!(await addProvider(ctx.config.db, { orgId: membership.org_id, input, actorId: session.user.id, now: ctx.now }))) {
+    const changed = await actorChanged(ctx, session, membership)
+    if (changed) return changed
+    if (await providerIdUsed(ctx.config.db, id)) return refuse('expired', EXPIRED)
+    const now = await verifiedDomains(ctx, membership.org_id)
+    if (!now.length) return refuse('no_verified_domain', NO_VERIFIED_DOMAIN)
+    if (!now.includes(input.domain)) return refuse('domain', 'Choose one of this organization\'s verified domains.')
+    const providers = await listProviders(ctx.config.db, membership.org_id)
+    if (providers.length >= PROVIDER_LIMIT) return refuse('limit', PROVIDERS_FULL)
+    return refuse('name', 'Another identity provider on that domain has this name. Choose another.')
+  }
+  log('sso_provider_added', { org: membership.org_id, by: session.user.id, provider: id, protocol: input.protocol, enabled: input.enabled })
+  return backTo(ctx, 'sso', membership.org_id, 'provider-added')
 }
 
-export async function deleteSsoConnection(ctx: Context, [orgId]: string[]): Promise<Response> {
+/** The OWNER and the provider of their organization a Disable, Enable or Delete names, or the response instead. */
+async function providerOf(ctx: Context, orgId: string, id: string) {
+  const found = await ownerOf(ctx, orgId)
+  if (found instanceof Response) return found
+  const provider = await findProvider(ctx.config.db, found.membership.org_id, id)
+  return provider ? { ...found, provider } : notFoundPage(ctx)
+}
+
+export async function disableSsoProvider(ctx: Context, [orgId, id]: string[]): Promise<Response> {
+  const found = await providerOf(ctx, orgId!, id!)
+  if (found instanceof Response) return found
+  const { session, membership, provider } = found
+  if (!(await disableProvider(ctx.config.db, membership.org_id, provider.id, session.user.id, ctx.now))) {
+    // Already off changes nothing; anything else is the actor's standing.
+    return (await actorChanged(ctx, session, membership)) ?? backTo(ctx, 'sso', membership.org_id, 'provider-disabled')
+  }
+  log('sso_provider_disabled', { org: membership.org_id, by: session.user.id, provider: provider.id })
+  return backTo(ctx, 'sso', membership.org_id, 'provider-disabled')
+}
+
+export async function enableSsoProvider(ctx: Context, [orgId, id]: string[]): Promise<Response> {
+  const found = await providerOf(ctx, orgId!, id!)
+  if (found instanceof Response) return found
+  const { session, membership, provider } = found
+  const problem = (error: string) => render(ctx, session, membership, { error, status: 409 })
+  if (provider.enabled) return backTo(ctx, 'sso', membership.org_id, 'provider-enabled')
+  if (!provider.domain) return problem(`${provider.name} isn't tied to a domain: add a new provider on a verified domain, then delete this one.`)
+  // Its settings can't change, so a provider missing any is replaced, not completed.
+  if (!connectionReady(provider)) return problem(`${provider.name} is missing settings, so it can't be turned on. Add a new provider instead.`)
+  if (!(await enableProvider(ctx.config.db, membership.org_id, provider.id, session.user.id, ctx.now))) {
+    return (await actorChanged(ctx, session, membership)) ?? problem(`${provider.domain} isn't verified by this organization any more, so its identity providers can't be turned on.`)
+  }
+  log('sso_provider_enabled', { org: membership.org_id, by: session.user.id, provider: provider.id })
+  return backTo(ctx, 'sso', membership.org_id, 'provider-enabled')
+}
+
+export async function deleteSsoProvider(ctx: Context, [orgId, id]: string[]): Promise<Response> {
+  const found = await providerOf(ctx, orgId!, id!)
+  if (found instanceof Response) return found
+  const { session, membership, provider } = found
+  if (!(await deleteProvider(ctx.config.db, membership.org_id, provider.id, session.user.id))) {
+    return (await actorChanged(ctx, session, membership)) ?? notFoundPage(ctx)
+  }
+  log('sso_provider_deleted', { org: membership.org_id, by: session.user.id, provider: provider.id })
+  return backTo(ctx, 'sso', membership.org_id, 'provider-deleted')
+}
+
+/** POST /orgs/<org>/sso/settings: the role for new members, and whether password and Google sign-in are off. */
+export async function saveSsoOrgSettings(ctx: Context, [orgId]: string[]): Promise<Response> {
   const found = await ownerOf(ctx, orgId!)
   if (found instanceof Response) return found
   const { session, membership } = found
-  if (!(await deleteConnection(ctx.config.db, membership.org_id, session.user.id))) {
-    return (await actorChanged(ctx, session, membership)) ?? notFoundPage(ctx)
+  const role = field(ctx.form, 'default_role')
+  if (role !== 'EDITOR' && role !== 'VIEWER') return render(ctx, session, membership, { error: 'Choose the role new members get.', status: 400 })
+  const required = field(ctx.form, 'sso_required') === 'on'
+  if (!(await saveSsoSettings(ctx.config.db, { orgId: membership.org_id, role, required, actorId: session.user.id }))) {
+    return (await actorChanged(ctx, session, membership))
+      ?? (required ? render(ctx, session, membership, { error: 'Turn on an identity provider first.', status: 409 }) : notFoundPage(ctx))
   }
-  log('sso_connection_deleted', { org: membership.org_id, by: session.user.id })
-  return backTo(ctx, 'sso', membership.org_id, 'connection-deleted')
+  log('sso_settings_saved', { org: membership.org_id, by: session.user.id, required, role })
+  return backTo(ctx, 'sso', membership.org_id, 'settings-saved')
 }
 
 /** Creates a SCIM token and shows it once, on the page this POST renders. */

@@ -93,11 +93,12 @@ On **Account** → **Security**, while two-step sign-in is on:
 ## Enterprise single sign-on
 
 Single sign-on lets your company's identity provider, such as Okta, Microsoft Entra ID or Google Workspace, sign people
-in to Insulin Apps with their work accounts. It works for addresses in e-mail domains your organization has verified.
-Only the organization's **owners** can set it up, under **Single sign-on** in the organization's settings
-(`https://insulinapps.com/settings/sso`).
+in to Insulin Apps with their work accounts. It works for addresses in e-mail domains your organization has verified,
+through identity providers you add for each domain. Only the organization's **owners** can set it up, under **Single
+sign-on** in the organization's settings (`https://insulinapps.com/settings/sso`). The page has four parts:
+**Domains**, **Sign-in settings**, **Identity providers** and **SCIM provisioning**.
 
-![The Single sign-on settings with Domains, Identity provider, What your identity provider needs and SCIM provisioning](/docs/assets/screenshots/platform-sso.png "Single sign-on settings")
+![The Single sign-on settings with Domains, Sign-in settings, Identity providers and SCIM provisioning](/docs/assets/screenshots/platform-sso.png "Single sign-on settings")
 
 ### Step 1: Verify your domain
 
@@ -112,81 +113,174 @@ Only the organization's **owners** can set it up, under **Single sign-on** in th
 | **TXT record value** | `insulin-apps-verification=` followed by the token shown on the page |
 
 One organization at a time can hold a verified domain. **Remove** takes a domain away; it also removes from the
-organization the members (other than owners) that SCIM added with addresses in that domain.
+organization the members (other than owners) that SCIM added with addresses in that domain. A domain that has identity
+providers, on or off, can't be removed: the page says "Delete this domain's identity providers first" and how many use
+it. Delete them, then remove the domain.
 
 A verified domain also lets an owner limit invitations to it: **Invite only my verified domains**, on the
 **Organization** page, off by default. See
 [Organizations and roles](/docs/platform/organizations-and-roles#who-can-be-invited).
 
-### Step 2: Connect your identity provider
+### Step 2: Add an identity provider
 
-Under **Identity provider**, choose the **Protocol** and the **Role for new members**, fill in the protocol's settings,
-and choose **Save**. You can save it switched off first, to get the addresses your identity provider needs.
+Under **Identity providers**, choose **Add SAML provider** or **Add OpenID Connect provider**. Each identity provider
+signs in people with addresses in one verified domain, which you choose when you add it. A domain can have several, for
+example one for employees and one for contractors.
 
-- **Role for new members**: **Viewer** or **Editor**. People who sign in through SSO and aren't members yet join with this
-  role. Owners and admins change it later on the People page.
-- **Turn single sign-on on**: shows your identity provider to people who choose **Sign in with SSO**.
-- **Require single sign-on for the verified domains**: password, Google, password reset, sign-up and confirmation links
-  are then refused for addresses in those domains. People see **Use single sign-on** and are sent to **Sign in with SSO**.
+- An organization has at most five identity providers, on or off. With five, the page says "At most 5 identity
+  providers. Delete one to add another."
+- Until a domain is verified, you can't add an identity provider: the page says "Verify a domain first: an identity
+  provider signs in addresses of one verified domain."
+- An identity provider can't be edited once it is added. To change one, see
+  [Changing a provider](#changing-a-provider).
 
-One organization has one connection. **Delete the connection** removes it.
+The Add page has two parts:
+
+- **1. In your identity provider**: the values to enter in your identity provider's app for Insulin Apps (see the
+  tables below). They contain the new provider's id, so keep the page open while you set up the app there: reloading
+  it gives a new id and new values.
+- **2. Here**: what Insulin Apps needs from your identity provider.
+  - **Name**: what people see when they choose how to sign in, such as "Employees". Up to 60 characters, and
+    different from the names of the domain's other identity providers. **The name is public**: anyone who types an
+    address at the domain on **Sign in with SSO** sees it, next to your organization's name.
+  - **Domain**: one of your organization's verified domains.
+  - The protocol's settings, below. Every one is required.
+  - **Turn it on now**: on unless you clear it. A provider that is off isn't offered to anyone until you turn it on.
+
+Then choose **Add identity provider**. The provider joins the **Identity providers** list, on or off as you chose.
 
 ### SAML 2.0 settings
 
-In your identity provider, create a SAML app with the values under **What your identity provider needs**:
+In your identity provider, create a SAML app with the values under **1. In your identity provider**:
 
 | Insulin Apps shows | Value |
 |---|---|
-| **Entity ID (audience)** | `https://insulinapps.com/sso/saml/<connection id>` |
-| **Assertion consumer service (ACS) URL** | `https://insulinapps.com/sso/saml/<connection id>/acs` |
-| **Metadata URL** | `https://insulinapps.com/sso/saml/<connection id>/metadata` |
+| **Entity ID (audience)** | `https://insulinapps.com/sso/saml/<provider id>` |
+| **Assertion consumer service (ACS) URL** | `https://insulinapps.com/sso/saml/<provider id>/acs` |
+| **Metadata URL** | `https://insulinapps.com/sso/saml/<provider id>/metadata` |
 | **Name ID format** | Email address |
 
-Then copy these from your identity provider into Insulin Apps:
+The metadata URL answers once the provider is added; until then, copy the **Service provider metadata** from the Add
+page.
+
+Then copy these from your identity provider into **2. Here**:
 
 - **Identity provider entity ID (issuer)**;
 - **Identity provider sign-in URL**: its single sign-on URL for the HTTP-Redirect binding;
-- **Signing certificate**: the certificate it signs with, in PEM form. During a certificate rotation, paste both the old
-  and the new one. Leave the box empty later to keep the saved certificates.
+- **Signing certificate**: the certificate it signs with, in PEM form. You can paste two: the current one and the next
+  one, if your identity provider publishes it ahead of a rotation (see [Changing a provider](#changing-a-provider)).
 
 What Insulin Apps expects of the SAML response:
 
 - sign-in starts from Insulin Apps (service-provider initiated), with an HTTP-Redirect request and an HTTP-POST response
   to the ACS URL;
-- the response or the assertion is signed with the configured certificate (RSA-SHA256), and the signature covers what
-  is read;
+- the response or the assertion is signed with one of the provider's certificates (RSA-SHA256), and the signature
+  covers what is read;
 - exactly one assertion, with the right audience, recipient, destination, issuer and validity window, answering the
-  request that was sent;
+  request that was sent, for an address in the provider's domain;
 - a response of at most 256 KB.
 
 ### OpenID Connect settings
 
-In your identity provider, create a web application that uses the authorization code flow, with the redirect URI shown
-under **What your identity provider needs**:
+In your identity provider, create a web application that uses the authorization code flow, with the redirect URI under
+**1. In your identity provider**:
 
 | Insulin Apps shows | Value |
 |---|---|
-| **Redirect URI (sign-in redirect URL)** | `https://insulinapps.com/sso/oidc/<connection id>/callback` |
+| **Redirect URI (sign-in redirect URL)** | `https://insulinapps.com/sso/oidc/<provider id>/callback` |
 
-Then copy these into Insulin Apps:
+Then copy these into **2. Here**:
 
 - **Issuer**, such as `https://login.example.com`. Its discovery document must be at
   `/.well-known/openid-configuration`.
-- **Client ID** and **Client secret**. The secret is stored encrypted and never shown again; leave it empty later to keep
-  it. Changing the issuer or the client ID drops the stored secret, so you enter it again.
+- **Client ID** and **Client secret**. The secret is stored encrypted and never shown again.
 
 Insulin Apps asks for the scopes `openid email profile`, uses PKCE and a nonce, and requires the ID token's
 `email_verified` claim to be true.
 
+> [!NOTE]
+> If the site's operator hasn't configured the key that encrypts secrets, you can't add an OpenID Connect provider:
+> **Add OpenID Connect provider** says why.
+
+### Turn a provider off, on, or delete it
+
+The **Identity providers** list shows every provider, oldest first: its name, with its domain, protocol and the day it
+was added; its **Status**, **On** or **Off**; and when it last signed someone in, under **Last used** (or **Never**).
+**Details**, under its name, shows again what your identity provider needs.
+
+- **Disable** turns a provider off. It is no longer offered on **Sign in with SSO**, and a sign-in through it that has
+  started but not finished, also one waiting for a two-step code, doesn't complete: the person starts again.
+- **Enable** turns it on again. A sign-in started before it was turned off still doesn't complete.
+- **Delete**, then **Delete** with the provider's name to confirm, removes it for good. Its id is never used again, so
+  the app you set up for it in your identity provider can't serve another provider.
+
+When a domain's last identity provider that is on is turned off or deleted, password and Google sign-in work again for
+that domain, even with [Turn off password and Google sign-in](#sign-in-settings) on.
+
+A provider marked **Not tied to a domain** was set up before identity providers belonged to one domain, in an
+organization that then had no verified domain or several. It can't be turned on: add a new provider on a verified
+domain, then delete this one.
+
+### Changing a provider
+
+An identity provider can't be edited. To change one, for a new signing certificate, client secret, issuer, sign-in URL
+or name, add a new provider and then delete the old one:
+
+1. Add the new provider on the same domain ([Step 2](#step-2-add-an-identity-provider)). It has a new id, so it needs
+   a new app, or a new redirect URI, in your identity provider.
+2. Check that it signs someone in: its **Last used** fills in. Meanwhile **Sign in with SSO** lists both, and their
+   names tell people which to choose.
+3. Delete the old provider.
+
+With five providers already, delete one before you add the new one.
+
+- **SAML signing certificates.** When you add a SAML provider, you can give two certificates: the current one and the
+  next one, if your identity provider publishes it ahead. The provider then keeps working across that rotation. For a
+  certificate you don't have yet, add a new provider when it comes.
+- **OpenID Connect client secrets.** Rotate a secret the same way: on the Add page, copy the new provider's redirect URI
+  into your app in the identity provider (or into a new app), create the new secret there, add the provider with it,
+  check it, then delete the old one.
+
+### Sign-in settings
+
+Under **Sign-in settings**, choose these and **Save**:
+
+- **Role for new members**: **Viewer** or **Editor**. People who join through single sign-on or SCIM get this role. It
+  applies to the next people who join, not to members already in the organization; owners and admins change someone's
+  role on the People page.
+- **Turn off password and Google sign-in**: password sign-in, Google, sign-up, password resets and confirmation links
+  are then refused for every address in each verified domain that has an identity provider turned on, members of your
+  organization or not. The card lists which domains it covers now, and which it doesn't because no identity provider
+  is on there. People with a covered address see **Use single sign-on**, which sends them to **Sign in with SSO** with
+  their address filled in. Addresses at other domains keep their password and Google.
+
+Under the setting, the card warns: "People with these addresses can then sign in only through your identity
+providers. If an identity provider stops working, only someone already signed in can turn this off." When every
+owner's address is covered, it also asks you to keep a session open while you check that single sign-on works.
+
+It can be turned on only while at least one identity provider is on; otherwise the page says "Turn on an identity
+provider first." Turning it on signs nobody out, and AI agents and API clients stay connected: the people it covers
+sign in through your identity providers the next time they sign in.
+
 ### How people sign in with SSO
 
 1. On **Sign in**, they choose **Sign in with SSO**, enter their **Work email address** and choose **Continue**.
-2. Insulin Apps finds the verified domain and sends them to your identity provider.
-3. After they sign in there, they are back on Insulin Apps, signed in, in your organization.
+2. On **Choose how to sign in**, Insulin Apps lists the identity providers that are on for their address's domain,
+   each with your organization's name and the provider's name, even when there is only one. They choose one with
+   **Continue**.
+3. They sign in at your identity provider, and come back to Insulin Apps.
+4. If they have turned on two-step sign-in, they enter its code. Then they are signed in, in your organization.
+
+An address whose domain has no identity provider turned on gets "There's no single sign-on for that address. Sign in
+with your password or Google instead." An identity provider signs in only addresses in its own domain: an answer for an
+address at another domain is refused, even one your organization also verified. If the provider is turned off or
+deleted while someone is signing in, that sign-in doesn't complete, also at the two-step code, and they start again.
 
 What happens to the account:
 
 - **No account yet**: one is created, confirmed, without a password.
+- **An account whose address was never confirmed**: it is confirmed, and its password is removed and its sessions
+  ended, so nobody who registered the address before can keep a way in.
 - **Not a member yet**: they join your organization with the **Role for new members**, and it becomes their active
   organization.
 - **An existing account with its own password or Google link**: they get an e-mail the first time they sign in through
@@ -209,6 +303,8 @@ SCIM lets your identity provider add and remove people in your organization auto
 
 The token list shows when each token was created and last used. **Revoke** stops a token at once.
 
+SCIM belongs to the organization, not to an identity provider: it keeps working while every identity provider is off.
+
 ### What SCIM supports
 
 | Endpoint | Operations |
@@ -223,8 +319,8 @@ A user has `userName` (the e-mail address), `name` (`formatted`, `givenName`, `f
 ### What SCIM does
 
 - **Only addresses in a currently verified domain**, for every read and every write.
-- **Creating a user** adds the person to the organization with the **Role for new members**. An address without an
-  account gets one, confirmed.
+- **Creating a user** adds the person to the organization with the organization's **Role for new members**, under
+  [Sign-in settings](#sign-in-settings). An address without an account gets one, confirmed.
 - **`active: false` or `DELETE`** removes the person from the organization (never its last owner) and ends their AI
   agents' access there. Their sessions stay, because they may belong to other organizations, but they can no longer act
   in this one. Your identity provider can still see them, so it can turn them back on.

@@ -28,8 +28,9 @@ Each return has seven steps:
    what else to add.
 4. **Deductions.** RRSP and FHSA contributions, working from home, child care and moving expenses, and what your
    slips already deduct.
-5. **Credits.** Tuition, medical expenses, donations, a single parent's child's net income (for the eligible dependant
-   amount), whether a resident of Nunavut over $60,000 was a single parent at any time in the year (for Nunavut's
+5. **Credits.** Tuition, medical expenses, donations, the net income of the dependant you claim the amount for an
+   eligible dependant for (Personal info asks whether you claim it, at any time in the year), whether a resident of
+   Nunavut over $60,000 was a single parent at any time in the year (for Nunavut's
    supplement on Form NU479), and what your slips already claim.
 6. **Confirm.** Every number AI read, to check against the papers. Save and continue on Income, Deductions and Credits
    confirms the forms that step showed, so Confirm lists first what is still to check.

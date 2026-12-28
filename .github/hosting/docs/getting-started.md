@@ -52,8 +52,9 @@ e-mail address, Google is linked to it, and from then on either way signs you in
 ### With your company's single sign-on
 
 If your company has set up single sign-on (SSO) with Insulin Apps, choose **Sign in** and then **Sign in with SSO**,
-enter your **Work email address** and choose **Continue**. You sign in with your company's identity provider, and you
-join your company's organization automatically. See [Sign-in and security](/docs/platform/sign-in-and-security) for how
+enter your **Work email address** and choose **Continue**. The page lists your company's identity providers for that
+address, each with your organization's name: choose **Continue** next to yours. You sign in with your company's identity
+provider, and you join your company's organization automatically. See [Sign-in and security](/docs/platform/sign-in-and-security) for how
 an owner sets this up.
 
 ![The Sign in page with Email address and Password fields, Continue with Google, and Sign in with SSO](/docs/assets/screenshots/platform-sign-in.png "Sign in")

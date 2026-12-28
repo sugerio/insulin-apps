@@ -13,6 +13,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":true,
 "hasStudentLoan":false,
@@ -73,7 +74,8 @@
 "hasOtherInterest":false,
 "medicaidWaiverPayments":false,
 "otherSchedule2Tax":false,
-"inmateWages":false
+"inmateWages":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

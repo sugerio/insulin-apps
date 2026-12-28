@@ -13,6 +13,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":true,
 "hasStudentLoan":false,
@@ -66,7 +67,8 @@
 "medicaidWaiverPayments":false,
 "otherSchedule2Tax":false,
 "notaryFees":false,
-"qbiLossCarryforward":false
+"qbiLossCarryforward":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

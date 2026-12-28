@@ -117,13 +117,13 @@ describe("the worksheet's answers on a US return", () => {
     registeredPartnerInCommunityState: false,
     partnerNotMarried: false,
     earlierMarriageInCommunityState: false,
-    hasValidSSN: true,
+    hasValidSSN: true, livedAbroadPartYear: false,
     hasHsa: false,
     hasIraContribution: false, hasRothContribution: false,
     hasItemized: false,
     canBeClaimed: false,
     isBlind: false,
-    estimatedPayments: "0",
+    estimatedPayments: "0", extensionPayment: "0",
   };
   const CALIFORNIA = { livedInCaliforniaAllYear: true, caEstimatedPayments: "0" };
 

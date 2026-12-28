@@ -93,6 +93,59 @@ export const taxBasics: DocTopic = {
       ),
     },
     {
+      id: "tuition",
+      title: "Tuition and transferring it",
+      body: (
+        <>
+          <p>
+            A college or university in Canada gives each student a T2202 with their eligible tuition fees and months of study. Fees paid to a
+            school outside Canada come on a TL11A, TL11C or TL11D instead. The student claims the tuition on their own return first. Of this
+            year's tuition, they can transfer what they don't need, up to $5,000 less what they used, to their spouse or common-law partner,
+            or to a parent or grandparent, and carry the rest forward to a later year.
+          </p>
+          <p>
+            The transfer is designated on the back of the T2202, on two lines: (1) the federal amount and (2) the provincial or territorial
+            amount. The two can differ, because each province's or territory's Schedule (S11) works out its own maximum: some add education
+            amounts, and its tax is not the federal tax. Line (2) is not for residents of Quebec, Alberta, Ontario or Saskatchewan on
+            December 31.
+          </p>
+          <InApp>
+            Credits asks the student for the federal amount, <b>Tuition to transfer to your spouse or partner</b>. In Nunavut, the Northwest
+            Territories, Yukon, New Brunswick, Newfoundland and Labrador, Nova Scotia and Prince Edward Island, wherever the schedule has an
+            amount to transfer, it also asks <b>Provincial or territorial tuition to transfer to your spouse or partner</b>: the most the
+            schedule allows, the federal amount up to that, or none, each shown with what it comes to. Another amount isn't handled. Until you
+            answer, the return takes the federal amount as an estimate and isn't printed. For a spouse or partner who lived in another
+            province or territory on December 31, special rules may apply, so the most the schedule allows isn't handled there. In British
+            Columbia and Manitoba, the app transfers all the schedule allows whenever you transfer tuition federally. A parent or grandparent
+            enters what the student designated to them: <b>Tuition transferred from a child or grandchild</b>, and its provincial or
+            territorial amount, asked even when the federal amount is $0.
+          </InApp>
+        </>
+      ),
+    },
+    {
+      id: "nunavut-single-parents",
+      title: "Nunavut's supplement for single parents",
+      body: (
+        <>
+          <p>
+            Nunavut's cost of living tax credit (Form NU479, line 47900 of the return) adds a supplement for a single parent whose adjusted net
+            income is more than $60,000: 2% of the amount over $60,000, up to $255.12. Nunavut's Income Tax Act counts you as a single parent if,
+            at any time in the year, both of these were true together: you weren't married or living common-law, or were living apart from your
+            spouse or partner because the relationship broke down (however recently); and you had custody and control of a child who was under
+            18 and depended on you entirely, or 18 or older and depended on you entirely because of a mental or physical infirmity. With shared
+            custody, you count only if you cared for the child at least half of the time. So a parent who married during the year, or whose
+            child turned 18, can still claim it, and having no spouse on December 31 isn't enough by itself.
+          </p>
+          <InApp>
+            Credits asks a resident of Nunavut whose adjusted net income is over $60,000 <b>Were you a single parent at any time in the year?</b>,
+            and nobody else. Until you answer, the return takes no as an estimate and isn't printed. The answer is only for this supplement: the
+            amount for an eligible dependant (line 30400) doesn't read it.
+          </InApp>
+        </>
+      ),
+    },
+    {
       id: "province",
       title: "Province of residence",
       body: (

@@ -173,6 +173,14 @@ describe("compiling rule files", () => {
     expect(compileError(withQuestions({ share: { type: "money", module: "income", parent: "status", ask: "Share" } }))).toContain("parent must be a yes/no question");
     expect(compileError(withQuestions({ kind: { type: "choice", ask: "Kind", options: ["a"], optionLabels: { b: "B" } } }))).toContain("optionLabels name the options");
     expect(compileError(withQuestions({ amount: { type: "money", ask: "Amount", note: "File a form" } }))).toContain("Only a yes/no question has a note");
+    // What an option of a choice comes to, shown with its words (the provincial tuition a student can transfer): a number,
+    // for options of the choice, about an adult.
+    const shown = loadRuleSet(compileRules(withQuestions({ kind: { type: "choice", ask: "Kind", options: ["a", "b"], optionAmounts: { a: "line.A.1", b: "0" } } }), hash));
+    expect(Object.keys(shown.questions.get("kind")!.optionAmounts!)).toEqual(["a", "b"]);
+    expect(compileError(withQuestions({ kind: { type: "choice", ask: "Kind", options: ["a"], optionAmounts: { b: "1" } } }))).toContain("optionAmounts name the options of a choice about an adult");
+    expect(compileError(withQuestions({ amount: { type: "money", ask: "Amount", optionAmounts: { a: "1" } } }))).toContain("optionAmounts name the options of a choice about an adult");
+    expect(compileError(withQuestions({ kind: { type: "choice", ask: "Kind", options: ["a"], dependant: true, optionAmounts: { a: "1" } } }))).toContain("optionAmounts name the options of a choice about an adult");
+    expect(compileError(withQuestions({ kind: { type: "choice", ask: "Kind", options: ["a"], optionAmounts: { a: "line.A.1 > 0" } } }))).toContain("An option's amount must be a number");
     // A part asked only for some options of a choice: the choice is a part of the same group, and the options its own.
     const kind = { type: "choice", module: "income", parent: "hasBusiness", ask: "Kind", options: ["shop", "farm"] };
     const acres = (askedWhen: object) => ({ ...group, kind, acres: { type: "count", module: "income", parent: "hasBusiness", ask: "Acres", askedWhen } });

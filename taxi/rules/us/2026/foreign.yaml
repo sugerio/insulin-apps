@@ -13,9 +13,10 @@ questions:
     ask: Income from Canada
     help: >-
       Wages from a Canadian employer (box 14 of your T4 slips), and interest or dividends paid in Canada (your T5
-      slips), including in a TFSA or RESP, which the United States taxes. Enter them in US dollars, converted at the
-      IRS's {year} yearly average rate for Canada, which the IRS posts after the year ends (Yearly Average Currency
-      Exchange Rates).
+      slips), including in a TFSA or RESP, which the United States taxes. If you lived in the United States for part of
+      {year}, enter all of {year}'s income from Canada, the months you lived in Canada included. Enter them in US
+      dollars, converted at the IRS's {year} yearly average rate for Canada, which the IRS posts after the year ends
+      (Yearly Average Currency Exchange Rates).
     default: false
   canadianWages:
     type: money

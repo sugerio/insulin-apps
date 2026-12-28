@@ -604,6 +604,17 @@ lines:
   F1040.26:
     label: Estimated tax payments
     formula: "line.US.ownEstimated + if(line.US.joint == 1, spouse.line.US.ownEstimated, 0)"
+  S3.10:
+    label: Amount paid with request for extension to file
+    formula: 'if(person.role == "self" or line.US.joint == 0, answer.extensionPayment, spouse.answer.extensionPayment)'
+    source: >-
+      Instructions for Form 1040 (2025), Schedule 3, line 10, p.117: the amount paid with Form 4868 or Form 2350, or the
+      payment made to get the automatic extension, without the fee charged for making it. Once per return: a joint
+      return takes the person preparing's answer, the couple's total ("If you and your spouse each filed a separate Form
+      4868 but later file a joint return ..., enter the total paid with both Forms 4868 on the appropriate line of your
+      joint return"), and a separate return its own person's ("you can enter the total amount paid with Form 4868 on
+      either of your separate returns. Or you and your spouse can divide the payment in any agreed amounts"): Form 4868
+      (2025 and 2026), p.2, How To Claim Credit for Payment Made With This Form
   S3.11:
     label: Excess social security tax withheld
     formula: "line.US.ownExcessSocialSecurity + if(line.US.joint == 1, spouse.line.US.ownExcessSocialSecurity, 0)"
@@ -611,9 +622,17 @@ lines:
   F1040.28:
     label: Additional child tax credit
     formula: "line.S8812.27"
+  S3.15:
+    label: Other payments and refundable credits on Schedule 3
+    formula: "line.S3.10 + line.S3.11"
+    source: >-
+      Schedule 3, line 15: lines 9 through 12 and 14, of which this app takes lines 10 and 11. It doesn't claim line 9's
+      net premium tax credit (Form 8962), line 12's credit for federal tax on fuels or line 13's other payments and
+      refundable credits (line 14): Finish names the credits it doesn't claim
   F1040.31:
     label: Credits and payments from Schedule 3
-    formula: "line.S3.11"
+    formula: "line.S3.15"
+    source: 'Form 1040, line 31: Schedule 3, line 15 (Instructions for Form 1040 (2025), Schedule 3, p.115: "Enter the amount on Schedule 3, line 15, on Form 1040 ... line 31")'
   F1040.32:
     label: Other payments and refundable credits
     formula: "line.F1040.27a + line.F1040.28 + line.F1040.29 + line.F1040.31"
@@ -647,7 +666,7 @@ lines:
       + line.SCOPE.ira + line.SCOPE.tips + line.SCOPE.dividends + line.SCOPE.socialSecurity + line.SCOPE.w2 + line.SCOPE.w2Form + line.SCOPE.selfEmployment + line.SCOPE.medicaidWaiver
       + line.SCOPE.separateSpouse + line.SCOPE.multipleSupport
       + line.SCOPE.schedule2 + line.SCOPE.disabilityPension + line.SCOPE.inmateWages
-      + line.SCOPE.qcd
+      + line.SCOPE.qcd + line.SCOPE.itemized
   SCOPE.residency:
     label: A nonresident or dual-status alien
     formula: >-

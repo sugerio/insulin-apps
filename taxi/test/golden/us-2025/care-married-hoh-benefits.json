@@ -24,7 +24,8 @@
 "careExpenses":"3000",
 "cantCareForSelf":false,
 "careAccountPaid":"3000",
-"releasedToOther":false
+"releasedToOther":false,
+"monthsWithYouInUS":"0"
 }
 }
 ]
@@ -35,6 +36,7 @@
 "hasTipsOrOvertime":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":false,
 "hasStudentLoan":false,

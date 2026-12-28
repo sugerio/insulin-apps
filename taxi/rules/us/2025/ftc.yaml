@@ -8,7 +8,13 @@
 # apportion when gross foreign income is over $5,000 (line 4b), qualified dividends or capital gains outside the
 # adjustment exception (line 16, and line 18's worksheet: those from any source count). The AMT foreign tax credit on
 # an AMT Form 1116 isn't worked out either: Form 6251 line 8 says so (amt.yaml). A carryover of unused foreign tax isn't
-# used or worked out (line 10).
+# used or worked out (line 10). Line 16's adjustments other than a category's loss (the audit's foreign-G7, SUG-8913): a
+# net loss from U.S. sources to allocate among the categories (F1116.usLoss), and loss accounts from earlier years to
+# recapture (foreignLossAccount), are refused (SCOPE.ftc). Canada's tax on U.S. interest and dividends isn't credited,
+# and the additional credit the treaty gives a U.S. citizen living in Canada for it (Pub. 514's worksheet) isn't worked
+# out: canadianInvestmentTax's help says so (foreign-G8), with the dividends on a 1099-DIV from a corporation outside the
+# United States, which are foreign income without foreign tax in box 7 too (foreign-G6). Form 1116's statements are
+# named on Finish (forms.yaml formsToAdd, foreign-G4).
 
 params:
   htkoRate:
@@ -53,7 +59,24 @@ questions:
     ask: Canadian income tax on that interest and those dividends, in US dollars
     help: >-
       The part of your {year} Canadian income tax that is on the interest and dividends above, divided by 1.398. Enter 0
-      if none.
+      if none. Canada's tax on interest and dividends from the United States (your Forms 1099) isn't credited here: a U.S.
+      citizen living in Canada may be able to take an additional foreign tax credit for it under the tax treaty (with the
+      worksheet near the end of Pub. 514), which this app doesn't work out. Dividends on a Form 1099-DIV from a
+      corporation organized outside the United States are generally foreign income on Form 1116, even without foreign tax
+      in its box 7: this app counts them as U.S. income, which can leave the credit smaller than it could be.
+  # Which 1099-B sales were made while living abroad (SUG-11452): a summary doesn't show when each sale was made, so it
+  # is asked of someone who lived both in the United States and abroad in the year and has 1099-B summaries
+  # (US.ownAbroadSales): in a state on December 31 and abroad for part of the year, or abroad on December 31 and in the
+  # United States for part of it. Stored only as this answer, never logged or counted.
+  brokerSalesWhileAbroad:
+    type: boolean
+    module: income
+    ask: Some of the sales on your Forms 1099-B were made while you lived outside the United States
+    help: >-
+      A sale made while your tax home (your main place of work) was outside the United States can be foreign income on
+      Form 1116, which this app doesn't work out yet. Answer No if you made every sale while you lived in the United
+      States.
+    default: false
   w2WagesWorkInCanada:
     type: money
     module: income
@@ -63,22 +86,41 @@ questions:
       Wages are from where the work is done: a US employer's wages for days you worked in Canada are Canadian income,
       credited for Canada's tax on them (add that tax to the tax on wages above). Enter 0 if you did all your work in the
       United States.
+  # Loss accounts from earlier years (the audit's foreign-G7, SUG-8913; Instructions for Form 1116, line 16, items 4 to
+  # 6): an overall foreign loss, a separate limitation loss or an overall domestic loss of an earlier year leaves an
+  # account that recharacterizes part of each later year's income until its balance is used, which this app doesn't
+  # work out. Asked of each adult only where the return has Form 1116 (SCOPE.ftc), on a joint return of both, as either
+  # spouse's earlier returns can have one; Yes is refused. Stored only as this answer: never copied to another field, a
+  # document or a table, never logged, and never in the usage report or AI reading.
+  foreignLossAccount:
+    type: boolean
+    module: credits
+    ask: You have an overall foreign loss, separate limitation loss or overall domestic loss account from an earlier year
+    help: >-
+      An earlier year leaves such an account when a loss of one source reduced the other's income: a foreign loss that
+      reduced your U.S. income, even in a year you didn't claim the foreign tax credit (an overall foreign loss), a loss in
+      one category, such as general (wages), that reduced another, such as passive (interest and dividends) (a separate
+      limitation loss), or a U.S. loss that reduced your foreign income (an overall domestic loss). Until its balance is
+      used up, part of each later year's income is treated as from the other source on Form 1116, line 16. Answer No if
+      none of your earlier returns had such a loss, or its account is used up.
+    default: false
 
 lines:
-  # Each person's Canadian income and tax, then the return's (both spouses' on a joint return).
+  # Each person's Canadian income and tax, then the return's (both spouses' on a joint return): of someone who lived
+  # outside the United States at some time in the year (foreign.yaml US.livedAbroad), the whole year's.
   US.ownGeneralForeign:
     label: This person's wages from work in Canada, in US dollars
     formula: >-
-      if(line.US.abroad == 1, if(answer.hasCanadianIncome, answer.canadianWages + if(W2.slips > 0, answer.w2WagesWorkInCanada, 0), 0), 0)
+      if(line.US.livedAbroad == 1, if(answer.hasCanadianIncome, answer.canadianWages + if(W2.slips > 0, answer.w2WagesWorkInCanada, 0), 0), 0)
   US.ownGeneralTax:
     label: This person's Canadian income tax on their wages, in US dollars
-    formula: "if(line.US.abroad == 1, if(answer.hasCanadianIncome, answer.canadianWagesTax, 0), 0)"
+    formula: "if(line.US.livedAbroad == 1, if(answer.hasCanadianIncome, answer.canadianWagesTax, 0), 0)"
   US.ownPassiveForeign:
     label: This person's interest and dividends paid in Canada, in US dollars
     formula: "line.US.ownCanadianInterest + line.US.ownCanadianDividends"
   US.ownPassiveTax:
     label: This person's Canadian income tax on their interest and dividends, in US dollars
-    formula: "if(line.US.abroad == 1, if(answer.hasCanadianIncome, answer.canadianInvestmentTax, 0), 0)"
+    formula: "if(line.US.livedAbroad == 1, if(answer.hasCanadianIncome, answer.canadianInvestmentTax, 0), 0)"
   US.generalForeign:
     label: Wages from work in Canada
     formula: "line.US.ownGeneralForeign + if(line.US.joint == 1, spouse.line.US.ownGeneralForeign, 0)"
@@ -259,6 +301,37 @@ lines:
     label: Foreign tax credit
     formula: "line.F1116.33"
     source: "Form 1116, line 35: line 33 less the reduction for international boycott operations (line 34, none)"
+  # A net loss from U.S. sources (foreign-G7, item 3): the categories' foreign income after its deductions (line 15, here
+  # line 7) adds up to more than the taxable income for the limit (line 18), so the U.S. income after its deductions is a
+  # loss. Line 16 allocates it among the categories in proportion to their foreign income, reducing it (so by at most
+  # that income), and later years treat part of the U.S. income as foreign: refused (SCOPE.ftc). With line 18 at least 0,
+  # this line is that allocated part: the whole U.S. loss, or the foreign income when the loss is larger; and 0 when the
+  # categories' income is no more than 0, as there is then nothing to allocate it to. Such a loss here is a capital loss
+  # (a carryover, or the sales of a spouse living in the United States), the qualified business income deduction
+  # (line 13a, on REIT dividends or the business of a spouse living in the United States) beyond the U.S. income it is
+  # on, interest allocated to U.S. income (lines 4a and 4b) beyond that income, or, from 2026, the cash gifts deducted
+  # without itemizing (Form 1040 line 12f) beyond what is left of the U.S. income: line 18 subtracts them and lines 3a and
+  # 3b don't take them, as a charitable deduction is apportioned by U.S.-source gross income alone. Without one, line 18
+  # is at least the foreign income, equal when all the income is foreign.
+  # The categories' line 7 add up to their gross income (line 3d) less the wages excluded on Form 2555 and their share of
+  # the deductions (line 3g), with or without the high-tax kickout, which moves passive income and its deductions to the
+  # general category together. Their share is taken here unrounded: rounding each category's line 3f to four places can
+  # move line 3g by up to 0.0001 of line 3c and make up a loss where the U.S. income is a few dollars, while a real loss
+  # of that size is still one. Rounding the share once to the cent, this line is more than 0 exactly when the real loss
+  # is at least half a cent (SCOPE.ftc).
+  F1116.usLoss:
+    label: Net loss from U.S. sources that line 16 allocates against the categories' foreign income
+    formula: >-
+      if(line.US.form1116 == 1, max(0, line.F1116P.3d + line.F1116G.3d - line.US.excludedForeign
+      - round(line.F1116.3c * if(line.F1116.3e > 0, min(1, (line.F1116P.3d + line.F1116G.3d) / line.F1116.3e), 0), 2)
+      - line.F1116.18), 0)
+    source: >-
+      i1116, line 16, 3. Allocation of U.S. losses: "If you have a net loss from U.S. sources, proportionately allocate
+      that loss among the separate categories of your foreign income. Reduce the income on line 15 ... by including (in
+      parentheses) on line 16 the allocable portion of any U.S. loss"; Pub. 514, U.S. losses: "the excess of (1) your
+      foreign source taxable income in all of your separate categories in the aggregate ... over (2) the amount computed
+      for purposes of line 18 of Form 1116"; 26 CFR 1.861-8(e)(12)(i): the charitable deduction is apportioned "on the
+      basis of the relative amounts of gross income from sources in the United States"
   F1116.unused:
     label: Foreign tax not credited this year (it carries back one year and forward ten)
     formula: "max(0, line.F1116P.14 - line.F1116P.24) + max(0, line.F1116G.14 - line.F1116G.24)"
@@ -278,21 +351,33 @@ lines:
       unsupported("Living outside the United States, the sales on your 1099-B can be foreign income on Form 1116: a gain is when you sold while your tax home was outside the United States and paid foreign tax of at least 10% of it, and a loss can be too. Canada's tax on gains can't be entered in this app, so it doesn't work out these sales yet"), 0)
       + if(line.US.joint == 1, if(spouse.line.US.ownAbroadSales == 1,
       unsupported("Living outside the United States, the sales on your spouse's 1099-B can be foreign income on Form 1116: a gain is when your spouse sold while their tax home was outside the United States and paid foreign tax of at least 10% of it, and a loss can be too. Canada's tax on gains can't be entered in this app, so it doesn't work out these sales yet"), 0), 0)
+      + if(line.F1116.usLoss > 0,
+      unsupported("This return has a net loss from U.S. sources: Form 1116, line 16, allocates it among the categories of foreign income in proportion to their income, and later years treat part of the U.S. income as foreign, which this app doesn't work out"), 0)
+      + if(line.US.form1116 == 1, if(answer.foreignLossAccount,
+      unsupported("You have an overall foreign loss, separate limitation loss or overall domestic loss account from an earlier year: part of this year's income is treated as from the other source on Form 1116, line 16, which this app doesn't work out"), 0)
+      + if(line.US.joint == 1, if(spouse.answer.foreignLossAccount,
+      unsupported("Your spouse has an overall foreign loss, separate limitation loss or overall domestic loss account from an earlier year: part of this year's income is treated as from the other source on Form 1116, line 16, which this app doesn't work out"), 0), 0), 0)
     source: >-
       Instructions for Form 1116, lines 3a, 4a, 4b, 16 and 18: what each condition above apportions or adjusts. For
       someone living outside the United States, Income From Sources Outside the United States: "Gain on the sale of
       nondepreciable personal property you sold while maintaining a tax home outside the United States", if a foreign
       tax of at least 10% of the gain was paid; a loss on such a sale is foreign source if that tax would have been paid
       had it been a gain (Schedule K-3, Nonresident). Canadian tax is asked only on wages, interest and dividends (canadianWagesTax,
-      canadianInvestmentTax), so a gain's tax can't be credited (the audit's foreign-G6, SUG-8913)
+      canadianInvestmentTax), so a gain's tax can't be credited (the audit's foreign-G6, SUG-8913). Line 16, items 3 to 6:
+      a net loss from U.S. sources is allocated among the categories, and an overall foreign loss, separate limitation
+      loss or overall domestic loss account recharacterizes part of the income of later years (foreign-G7)
   # The 1099-B sales of someone living outside the United States on December 31 (foreign-G6), every one of them, a loss
   # too: each sale's source turns on the tax home when it was sold and on the foreign tax on its gain, which a 1099-B
   # summary doesn't show, and a gain's or a loss's source can change Form 1116, or a credit for Canada's tax on a gain,
   # even when the sales net to a loss (the second opinion's finding). Sales not on a 1099-B are refused anyway
-  # (US.salesScope, hasOtherSales), and a capital gain distribution (1099-DIV box 2a) isn't a sale.
+  # (US.salesScope, hasOtherSales), and a capital gain distribution (1099-DIV box 2a) isn't a sale. Someone who also
+  # lived in the United States in the year (SUG-11452: livedInUsPartYear abroad on December 31, livedAbroadPartYear in a
+  # state) is asked whether any sale was made while abroad (brokerSalesWhileAbroad): only those are refused.
   US.ownAbroadSales:
     label: This person's 1099-B sales while living outside the United States, which this app doesn't work out (1 for yes)
-    formula: "if(line.US.abroad == 0, 0, if(line.US.ownBrokerSummaries == 0, 0, 1))"
+    formula: >-
+      if(line.US.livedAbroad == 0, 0, if(line.US.ownBrokerSummaries == 0, 0,
+      if(if(line.US.abroad == 1, answer.livedInUsPartYear, true), if(answer.brokerSalesWhileAbroad, 1, 0), 1)))
     source: >-
       i1116, Income From Sources Outside the United States (a gain on personal property sold while keeping a tax home
       outside the United States); 1099-B summaries for Form 8949 boxes A and D (boxes B and E are refused by

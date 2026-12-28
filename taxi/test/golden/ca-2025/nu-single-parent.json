@@ -85,7 +85,9 @@
 "qcMunicipalPoliticalContributions":"0",
 "died":"no",
 "cryptoDisposed":false,
-"sinStatus":"sin"
+"sinStatus":"sin",
+"childProvincialTuitionTransfer":"0",
+"nuSingleParent":true
 }
 },
 "slips":[

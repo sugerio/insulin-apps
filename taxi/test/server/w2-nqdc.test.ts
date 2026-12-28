@@ -47,6 +47,8 @@ async function florida(): Promise<{ ray: Person; key: string; revision: number }
       body: { revision: year.revision, maritalStatus: "single", adults: [{ personId: ray.id, province: "FL", residentAllYear: true }] },
     }),
   );
+  // In Florida all year: line 1a doesn't take income from Canada (foreign.yaml US.livedAbroad).
+  year = await json<TaxYear>(server.call("PUT", `/api/years/${year.key}/answers`, { body: { revision: year.revision, personId: ray.id, answers: { livedAbroadPartYear: false } } }));
   return { ray, key: year.key, revision: year.revision };
 }
 

@@ -17,6 +17,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":false,
 "hasStudentLoan":false,
@@ -60,7 +61,8 @@
 "hasMarketplace":false,
 "hasOtherInterest":false,
 "otherSchedule2Tax":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"livedAbroadPartYear":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -109,7 +111,8 @@
 "foreignTrust":false,
 "died":"no",
 "hasOtherInterest":false,
-"otherSchedule2Tax":false
+"otherSchedule2Tax":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

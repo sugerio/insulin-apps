@@ -81,9 +81,11 @@ describe("New York's 2026 forms", () => {
     for (const file of cases) {
       const input = golden(file.replace(/\.json$/, ""));
       const evaluation = new Evaluation(rules, input);
-      const notOut = formsNotOut(rules, evaluation, "p1").find((each) => each.agency === NEW_YORK);
-      expect(notOut?.forms, file).toEqual([IT201]);
-      for (const each of newYork(input)) printed.add(each.form.id);
+      // The case's New York return: a spouse's, when the first person lives in another state.
+      const person = input.people.find((each) => each.province === "NY")!.id;
+      const notOut = formsNotOut(rules, evaluation, person).find((each) => each.agency === NEW_YORK);
+      expect(notOut?.forms, `${file}, ${person}`).toEqual([IT201]);
+      for (const each of newYork(input, person)) printed.add(each.form.id);
     }
     // Between them the golden cases print each of the nine.
     expect([...printed].sort()).toEqual([...NINE].sort());

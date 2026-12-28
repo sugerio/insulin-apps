@@ -93,7 +93,12 @@ async function printed(personId: string): Promise<PageText[][]> {
   const response = await server.call("GET", `/api/years/2026-us/returns/${personId}/forms`);
   expect(response.status, await response.clone().text()).toBe(200);
   expect(response.headers.get("content-type")).toBe("application/pdf");
-  return textsOf(new Uint8Array(await response.arrayBuffer()));
+  const pages = await textsOf(new Uint8Array(await response.arrayBuffer()));
+  // The IRS's 2026 forms print first, on blank stand-ins (test/support/irs-2026.ts), from Form 1040: Arizona's pages
+  // come after them.
+  const first = pages.findIndex((texts) => texts.some((text) => text.text.startsWith("Source page")));
+  expect(first).toBeGreaterThanOrEqual(2);
+  return pages.slice(first);
 }
 
 /** Each printed page's form and source page ("140 p1", "SchA p1"), or "worksheet" for one of Taxi's own. */
@@ -170,7 +175,8 @@ describe("a 2026 Form 140 through the API", () => {
     expect(pages.slice(1, 4).map((page) => page.some((text) => text.text === "Chris Patel and Riya Patel"))).toEqual([true, true, true]);
     // The worksheet names no Arizona form as not out: Form 140 is printed before it.
     const worksheet = pages.slice(4).map((page) => page.map((text) => text.text).join(" ")).join(" ");
-    expect(worksheet).toContain("Before this worksheet are the forms that are out, filled in with what Taxi knows: Form 140, Arizona Resident Personal Income Tax Return.");
+    // The IRS's 2026 forms the return uses are out too, and print first (SUG-8864).
+    expect(worksheet).toMatch(/Before this worksheet are the forms that are out, filled in with what Taxi knows: Form 1040, U\.S\. Individual Income Tax Return, .*Form 140, Arizona Resident Personal Income Tax Return\./);
     expect(worksheet).not.toContain("Arizona Department of Revenue: Form 140");
     server.close();
     server = await startServer({ now: () => 1_798_761_600_000, forms: arizonaForms });

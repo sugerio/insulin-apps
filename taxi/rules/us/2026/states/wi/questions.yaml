@@ -150,11 +150,12 @@ questions:
   wiStillbirths:
     type: count
     module: about
-    max: 9
+    # At most 2 (Taxi Lead, card 9095ec17 on SUG-6889): the credit is at most $2,000, so a higher count never changes it.
+    max: 2
     ask: Stillbirths in Wisconsin in {year} with a report of fetal death
     help: >-
       Wisconsin's stillborn child credit: $1,000 a stillbirth, or $2,000 on a joint return, at most $2,000 (Form 1, line
-      15). Attach the fetal death report. On a joint return, for both of you. Enter 0 if none.
+      15). Attach the fetal death report. On a joint return, for both of you. Enter 0 if none, or 2 for 2 or more.
   wiBlindTransport:
     type: money
     module: credits

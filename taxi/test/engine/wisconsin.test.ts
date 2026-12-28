@@ -242,6 +242,12 @@ describe("Wisconsin's 2026 return (Form 1)", () => {
     for (const id of ["wiRentHeatIncluded", "wiHomePropertyTax", "wiUseTax", "wiHomesteadCredit", "wiStillbirths"]) expect(asked(joint, "p2"), id).not.toContain(id);
   });
 
+  it("stores a count of stillbirths only up to 2, where line 15's credit is already at its most (Taxi Lead, card 9095ec17)", () => {
+    expect(rules.questions.get("wiStillbirths")?.max).toBe(2);
+    expect(line(new Evaluation(rules, golden("wi-single-renter", { p1: { wiStillbirths: "1" } })), "WI1.15")).toBe("1000");
+    expect(line(new Evaluation(rules, golden("wi-single-renter", { p1: { wiStillbirths: "2" } })), "WI1.15")).toBe("2000");
+  });
+
   it("counts a dependent child's tuition, and a Wisconsin long-term carryover", () => {
     // A $9,000 tuition paid for a dependent child counts $8,030, under the phase-out ($59,000 of AGI).
     const input = golden("wi-hoh-two-children");

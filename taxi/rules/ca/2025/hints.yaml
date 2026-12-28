@@ -48,6 +48,22 @@ hints:
     amount: "line.S11.23"
     amountLabel: Tuition you can transfer
 
+  provincialTuitionTransfer:
+    kind: saving
+    title: Transfer the most provincial or territorial tuition you can to your spouse or partner
+    text: >-
+      Your province's or territory's Schedule (S11) lets you transfer more of this year's tuition to your spouse or
+      partner than you transfer now. Write it on line (2) of the designation on the back of your T2202. What you transfer
+      isn't carried forward to a later year of yours. The choice is saved as "Provincial or territorial tuition to
+      transfer to your spouse or partner" on Credits.
+    when: >-
+      line.SPOUSES.together == 1 and spouse.person.province == person.province and answer.provincialTuitionTransfer != "most"
+      and line.TUITION.provincialMost > 0
+    change:
+      answer.provincialTuitionTransfer: '"most"'
+    amount: "line.TUITION.provincialMost"
+    amountLabel: Provincial or territorial tuition you can transfer
+
   pensionSplit:
     kind: saving
     title: Split your pension income with your spouse or partner

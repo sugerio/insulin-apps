@@ -45,7 +45,55 @@ year, such as the RRSP deduction limit and unused amounts that can be carried fo
 You are married if you are legally married. You generally live common-law if you live with your partner in a conjugal
 relationship and either have lived together for at least 12 months in a row, or have a child together. The CRA's
 definition has more detail. For tax, the two are the same: the same credits, transfers and benefits. Each spouse files their own return, and some amounts, such as donations and medical
-expenses, can be claimed by either one.
+expenses, can be claimed by either one. You are separated once you have lived apart for at least 90 days because your
+relationship broke down, and from the day you started living apart; apart for less, you are still married or living
+common-law.
+
+## The amount for an eligible dependant
+
+The amount for an eligible dependant (line 30400 of the return, and line 58160 of your province's or territory's form)
+is for someone who, at any time in the year, had no spouse or common-law partner, or lived apart from them with neither
+supporting the other, and at that time supported a dependant in a home they kept and lived in with them. The dependant
+must have been their child, grandchild, brother or sister under 18 at that time, or older and dependent on them because
+of an impairment, or their parent or grandparent. It needn't still be true on December 31: a parent whose child turned
+18 during the year, who married during the year, or who lived apart from their spouse for part of it can claim it. It is
+claimed for one dependant, and once for a home; with shared custody, only the parent you agree on claims it, and if you
+don't agree, neither of you can. Someone required to pay support for the child can't claim it, with two exceptions.
+
+The amount is the basic personal amount, plus an amount for a dependant with an infirmity ($2,740 for 2026), less the
+dependant's net income for the whole year. For a dependant 18 or older with an infirmity, the Canada caregiver amount
+(line 30425) can add more. Someone who could claim both the spouse or partner amount (line 30300) and this one claims
+only one of them.
+
+In Taxi, Personal info asks it when you have a dependant in the year:
+
+- with no spouse or partner on December 31, whether at any time in the year a dependant lived with you in a home you kept
+  while you had no spouse or partner you lived with, supported, or were supported by;
+- with one, first whether you married or started living common-law in the year, or lived apart with neither of you
+  supporting the other;
+- with more than one dependant, which one you claim it for; for a dependant who isn't your child, how they are related;
+  and for one 18 or older at the end of the year, or who isn't your child, whether they depend on you because of an
+  impairment.
+
+Credits asks the dependant's net income for the whole year and, if you made support payments, whether you are required
+to pay support for them. Until you answer whether the conditions held, the return takes yes as an estimate and isn't
+printed, and an impairment you haven't answered counts as no. The amount isn't worked out until you say which dependant
+you claim it for, how a dependant who isn't your child is related, the dependant's net income and, if asked, whether you
+are required to pay support. With a spouse or
+partner on December 31 too, Taxi claims the larger of the spouse or partner amount and this one, each with its line
+30425, and a hint on Finish offers the other one when your province's or territory's amounts make it better. Your
+province's or territory's line 58160 follows the claim, even when line 30400 is $0 because of the dependant's income.
+
+Not worked out yet, and the return says so and stops: a dependant you are required to pay support for (the two
+exceptions); both of you claiming it for the same dependant; an eligible dependant 18 or older with an impairment,
+except in Yukon, Manitoba and Quebec, and a parent or grandparent 65 or older at the end of the year in Newfoundland and
+Labrador, Prince Edward Island, Nova Scotia, New Brunswick, Manitoba, Saskatchewan, Alberta, the Northwest Territories
+and Nunavut (your province's or territory's caregiver amount or amount for infirm dependants can be claimed for them
+too, less line 58160); and, in Yukon, Manitoba and Quebec, the Canada caregiver amount for other infirm dependants (line
+30450) beside an eligible dependant 18 or older with an impairment (line 30450 can't be claimed for the same person, and
+Taxi can't tell who you named there). In Manitoba, Taxi doesn't add the caregiver amount (line 58400) for an eligible
+dependant 18 or older with an impairment: it doesn't work that line out for anyone yet. In the year of a separation, a
+divorce or a death, it claims no spouse or partner amount (line 30300) for the time before, which may be allowed.
 
 ## Province of residence
 

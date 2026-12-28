@@ -166,12 +166,12 @@ lines:
   PE428.13:
     label: Prince Edward Island spouse or common-law partner amount
     formula: >-
-      round(if(line.HH.partner == 1, min(round(param.peSpouseMax * line.RES.factor, 2), max(0, round(param.peSpouseBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits)), 0), 2)
+      round(if(line.HH.partner == 1 and line.ED.claimed == 0, min(round(param.peSpouseMax * line.RES.factor, 2), max(0, round(param.peSpouseBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits)), 0), 2)
 
   PE428.16:
     label: Prince Edward Island amount for an eligible dependant
     formula: >-
-      round(if(line.HH.partner == 0 and family.childrenUnder18 > 0, min(round(param.peSpouseMax * line.RES.factor, 2), max(0, round(param.peSpouseBase * line.RES.factor, 2) - answer.dependantNetIncome)), 0), 2)
+      round(if(line.ED.claimed == 1, min(round(param.peSpouseMax * line.RES.factor, 2), max(0, round(param.peSpouseBase * line.RES.factor, 2) - answer.dependantNetIncome)), 0), 2)
     source: "PE428 lines 14 to 16: the base minus their net income, up to the maximum"
   # The amount for infirm dependants needs no shared home, unlike the caregiver amount (line 29), which the app can't
   # tell; so the infirm amount is claimed for an adult relative with an impairment.
@@ -315,9 +315,9 @@ lines:
     formula: >-
       param.peTaxReductionBasic + if(person.age >= 65, param.peTaxReductionAge, 0)
       + if(line.HH.partner == 1, param.peTaxReductionBasic, 0) + line.PE428.78
-      + if(line.PE428.16 > 0, param.peTaxReductionBasic, 0)
-      + param.peTaxReductionChild * max(0, family.childrenUnder19 - if(line.PE428.16 > 0, 1, 0))
-    source: "PE428 lines 75 to 81"
+      + if(line.HH.partner == 0 and line.PE428.16 > 0, param.peTaxReductionBasic, 0)
+      + param.peTaxReductionChild * max(0, family.childrenUnder19 - if(line.HH.partner == 0 and line.PE428.16 > 0, line.ED.under19, 0))
+    source: "PE428 lines 75 to 81. Line 79, for an eligible dependant, only without a spouse or partner (line 77), as PE s.32(2)(c); line 80's children leave out the one claimed on line 79"
   PE428.86:
     label: Prince Edward Island tax reduction clawback
     formula: "round(max(0, line.PE428.73 - param.peTaxReductionBase) * param.peTaxReductionRate, 2)"

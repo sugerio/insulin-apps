@@ -187,7 +187,8 @@ export const gettingStarted: DocTopic = {
             <li>
               <b>Credits.</b> Tuition (T2202, and unused tuition from last year), medical expenses and donations, and what your slips
               already claim, such as CPP and EI contributions. Uploaded donation and medical receipts are added; enter only what isn't on
-              one (0 if nothing). A single parent with a child under 18 adds the child's net income, which lowers the amount for an eligible dependant.
+              one (0 if nothing). Someone who claims the amount for an eligible dependant adds the dependant's net income for the whole year, which
+              lowers it (Personal info asks whether you claim it; see <DocLink to="tax-basics" section="eligible-dependant">The amount for an eligible dependant</DocLink>).
               A resident of Nunavut whose adjusted net income is over $60,000 says whether they were a single parent at any time in the year, for
               Nunavut's supplement (Form NU479). Only the amounts that can change the return appear.
             </li>

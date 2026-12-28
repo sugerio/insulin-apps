@@ -84,7 +84,8 @@
 "cryptoDisposed":false,
 "sinStatus":"sin",
 "nuSingleParent":true,
-"childProvincialTuitionTransfer":"0"
+"childProvincialTuitionTransfer":"0",
+"eligibleDependantInYear":true
 }
 },
 "slips":[{"id":"s1","person":"p1","type":"T5","issuer":"Example Northern Credit Union","boxes":{"13":"60001.00"}}]

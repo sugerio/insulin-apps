@@ -140,6 +140,22 @@ describe("New York's household credits on a separate return", () => {
     expect(Number(zero)).toBeGreaterThan(30);
     expect(line(answered(separate, "p1", { spouseNyFederalAgi: "-40000" }), "IT201.40")).toBe(zero);
   });
+
+  it("ask the spouse's dependents only once the two returns' total is in a table", () => {
+    // $35,000 of her own and the spouse's $100,000: over every table, so the count of people can't change a credit.
+    const over = answered(separate, "p1", { spouseNyFederalAgi: "100000", spouseNyDependents: undefined });
+    expect(askedOf(over, ["spouseNyFederalAgi", "spouseNyDependents"])).toEqual(["spouseNyFederalAgi"]);
+    expect(line(over, "IT201.40")).toBe("0");
+    // In New York City too, for line 48.
+    const city = answered(golden("nyc-separate-household-negative-spouse-agi"), "p1", { spouseNyFederalAgi: "100000", spouseNyDependents: undefined });
+    expect(askedOf(city, ["spouseNyFederalAgi", "spouseNyDependents"])).toEqual(["spouseNyFederalAgi"]);
+    expect([line(city, "IT201.40"), line(city, "IT201.48")]).toEqual(["0", "0"]);
+  });
+
+  it("add the spouse's AGI in whole dollars, as line 19 is", () => {
+    // -$9,999.60 is -$10,000 on the spouse's return: the total is $25,000, table 3's row up to $25,000.
+    expect(line(answered(separate, "p1", { spouseNyFederalAgi: "-9999.60" }), "IT201.40")).toBe(line(separate, "IT201.40"));
+  });
 });
 
 describe("Build America Bond interest", () => {
@@ -155,6 +171,48 @@ describe("Build America Bond interest", () => {
     const none = structuredClone(bond);
     none.slips = none.slips.filter((slip) => slip.type !== "INT");
     expect(askedOf(none, BAB)).toEqual([]);
+    // Single, federal AGI less all the interest over table 1's last paying row ($28,000): no credit either way.
+    const overTable1 = structuredClone(bond);
+    for (const box of ["1", "16"]) overTable1.slips.find((slip) => slip.type === "W2")!.boxes[box] = "29500";
+    expect(line(overTable1, "IT201.19")).toBe("30500");
+    expect(askedOf(overTable1, BAB)).toEqual([]);
+    // Nor within one row of the table: $21,000 to $22,000 is $40 whatever the interest is, in New York City too, where
+    // table 4 pays nothing over $12,500 and the care credit's decimal is 0.75 up to $25,000.
+    const oneRow = structuredClone(bond);
+    for (const box of ["1", "16"]) oneRow.slips.find((slip) => slip.type === "W2")!.boxes[box] = "21000";
+    expect(askedOf(oneRow, BAB)).toEqual([]);
+    const cityRow = answered(oneRow, "p1", { nyLocality: "nyc", nycLivingQuarters: undefined, yonkersLivingQuarters: false });
+    expect(line(cityRow, "NYS.nyc")).toBe("1");
+    expect(askedOf(cityRow, BAB)).toEqual([]);
+    // New York City, head of household with care paid for a child of 2: federal AGI less all the interest from $26,500 to
+    // $25,500 is one row of tables 2 and 5 but crosses rows of the care credit's decimal, so it is asked only with care
+    // paid; from $22,000 to $21,000 it is one row of every table and of the decimal, so it isn't.
+    const care = (agi: number, paid = true) => {
+      const input = answered(golden("nyc-care-build-america-bond"), "p1", { paidForCare: paid });
+      for (const box of ["1", "5", "16", "18"]) input.slips.find((slip) => slip.type === "W2")!.boxes[box] = String(agi - 1000);
+      return input;
+    };
+    expect(askedOf(care(30320), BAB)).toEqual(BAB);
+    expect(askedOf(care(26500), BAB)).toEqual(BAB);
+    expect(askedOf(care(26500, false), BAB)).toEqual([]);
+    expect(askedOf(care(22000), BAB)).toEqual([]);
+    // Nor for the care credit once the child is 9: the city's credit counts only children under 4.
+    const older = care(26500);
+    older.family.dependants[0]!.birthDate = "2017-02-02";
+    expect(askedOf(older, BAB)).toEqual([]);
+    // Nor of a separate filer who didn't live apart from the spouse, who gets no care credit (IT-216, line 14 is 0); living
+    // apart, the credit can change, so it is.
+    const separately = (apart: boolean): EngineInput => {
+      const input = care(30320);
+      input.family = { ...input.family, maritalStatus: "married", filingStatus: "separate" };
+      Object.assign(input.answers.p1!, { spouseNyFederalAgi: "0", spouseNyDependents: "0", livedApartLastSixMonths: apart, spouseItemizes: false });
+      Object.assign(input.answers.p1!, { separateSpouseBoxes: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false });
+      Object.assign(input.answers.p1!, { partnerNotMarried: false, spouseNonresidentAlien: false, legalSeparationApart: false, qualifiedOvertime: "0" });
+      return input;
+    };
+    expect(line(separately(false), "IT216.14")).toBe("0");
+    expect(askedOf(separately(false), BAB)).toEqual([]);
+    expect(askedOf(separately(true), BAB)).toEqual(BAB);
     // Someone another can claim gets no household credit.
     const claimable = answered(bond, "p1", { canBeClaimed: true });
     expect(line(claimable, "US.claimable")).toBe("1");
@@ -185,9 +243,41 @@ describe("Build America Bond interest", () => {
     expect(askedOf(answered(his, "p1", { canBeClaimed: true }), BAB, "p2")).toEqual([]);
   });
 
+  it("is asked of the spouse who has it on a joint return where the city's care credit can change", () => {
+    // New York City, married filing jointly, $21,000 and $8,000 of wages and a child of 2 with $3,000 of day care, which
+    // the person preparing says was paid; the spouse has $1,500 of interest in box 1. AGI $30,500 is over IT-216's
+    // $30,000, $29,000 less the interest isn't: the spouse is asked, and it pays the city's credit.
+    const input = golden("ny-nyc-joint-children");
+    for (const box of ["1", "5", "16", "18"]) input.slips[0]!.boxes[box] = "21000";
+    Object.assign(input.answers.p1!, { paidForCare: true, householdEmployer: false, priorYearCare: false, careBenefitsCarriedOver: "0", spouseNeedsCare: false });
+    Object.assign(input.answers.p1!, { careDisabledMonths: "0", careStudentMonths: "0", yonkersLivingQuarters: false });
+    Object.assign(input.answers.p2!, { paidForCare: false, spouseNeedsCare: false, careDisabledMonths: "0", careStudentMonths: "0", yonkersLivingQuarters: false });
+    Object.assign(input.family.dependants[0]!.answers!, { careExpenses: "3000", cantCareForSelf: false, careDisabledMonths: "0" });
+    Object.assign(input.family.dependants[1]!.answers!, { careExpenses: "0", cantCareForSelf: false, careDisabledMonths: "0" });
+    input.slips.push({ id: "p2-int", person: "p2", type: "INT", issuer: "Example Water Authority", boxes: { "1": "1500" } });
+    const withInterest = answered(input, "p2", { hasInterest: true });
+    expect(line(withInterest, "IT201.19")).toBe("30500");
+    expect(askedOf(withInterest, BAB, "p2")).toEqual(BAB);
+    expect(line(answered(withInterest, "p2", { nyBuildAmericaBondInterest: "1500" }), "IT216.24")).toBe("253");
+  });
+
+  it("asks no New York question of a separate spouse who doesn't live in New York, whose interest the other return reads", () => {
+    // Both returns here; the spouse lives in New Jersey and has $200 of interest in box 1.
+    const input = golden("nyc-separate-household-spouse-here-negative-agi");
+    input.people[1]!.province = "NJ";
+    for (const id of Object.keys(input.answers.p2!)) if (/^(ny|nyc|yonkers)/.test(id)) delete input.answers.p2![id];
+    input.slips.push({ id: "p2-int", person: "p2", type: "INT", issuer: "Example Bank", boxes: { "1": "200" } });
+    const theirs = answered(input, "p2", { hasInterest: true });
+    expect(askedOf(theirs, ["nyLocality", ...CITY], "p2")).toEqual([]);
+    expect(line(theirs, "IT201.40")).toBe("35");
+  });
+
   it("comes off federal AGI for the household credits", () => {
     expect([line(bond, "NYS.householdAgi"), line(bond, "IT201.40")]).toEqual(["27500", "20"]);
     expect(line(answered(bond, "p1", { nyBuildAmericaBondInterest: "0" }), "IT201.40")).toBe("0");
+    // In whole dollars, as line 19 is: $499.60 is $500, so $28,000 is table 1's row up to $28,000.
+    const cents = answered(bond, "p1", { nyBuildAmericaBondInterest: "499.60" });
+    expect([line(cents, "NYS.householdAgi"), line(cents, "IT201.40")]).toEqual(["28000", "20"]);
   });
 
   it("refuses an amount more than the taxable interest it is part of", () => {
@@ -195,6 +285,10 @@ describe("Build America Bond interest", () => {
       "Your Build America Bond interest is more than your taxable interest in box 1 of your Forms 1099-INT: it is a part of it. Check the amount on Income",
     ]);
     expect(refusedOf(bond)).toEqual([]);
+    // The answer as given is compared, not its whole dollars: all of $999.60 of interest is taken.
+    const cents = structuredClone(bond);
+    cents.slips.find((slip) => slip.type === "INT")!.boxes["1"] = "999.60";
+    expect(refusedOf(answered(cents, "p1", { nyBuildAmericaBondInterest: "999.60" }))).toEqual([]);
   });
 });
 

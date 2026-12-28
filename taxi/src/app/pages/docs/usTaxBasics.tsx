@@ -1189,7 +1189,7 @@ export const usTaxBasics: DocTopic = {
             with 184 days or more and that home, the city's tax is on your return. A resident of both cities, and spouses filing jointly who were
             residents of different places, stop the New York return. Filing separately, with your spouse's return not prepared here, Personal
             info asks your spouse's federal AGI whatever your own, and takes a loss with a minus sign (-5000). Income asks for Build America Bond
-            interest when you have taxable interest on a Form 1099-INT and federal AGI less it is $32,000 or less, where a credit can change.
+            interest when you have taxable interest on a Form 1099-INT and taking it off federal AGI could change a credit.
             When you itemize with cash gifts, Deductions asks whether some went to the New York Charitable Gifts Trust Fund: in New York City
             the New York return then stops, as Taxi doesn't work out the Line 47 worksheet; elsewhere nothing changes, and Finish and the
             worksheet say to fill in Form IT-196's line 16b by hand. Write the days in New York City on item E(2) of Form IT-201 yourself. Taxi

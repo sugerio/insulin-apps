@@ -1080,7 +1080,7 @@ year, and its tax is on your return. Write the days on item E(2) of Form IT-201 
 - The New York State tax from the Tax Table, the tax rate schedule, or the tax computation worksheets over $107,650 of
   New York AGI. The New York City tax from its own table and rate schedule.
 - Credits: the household credits, on federal AGI less any Build America Bond interest (Income asks for it when you
-  have taxable interest on a Form 1099-INT and federal AGI less it is $32,000 or less) and, filing separately, on both
+  have taxable interest on a Form 1099-INT and taking it off federal AGI could change a credit) and, filing separately, on both
   spouses' federal AGI, which can be 0 or less (Personal info takes your spouse's as a negative amount, with a minus
   sign, when their return isn't prepared here); the Empire State child credit ($1,000 for each child under 4, $330 for each child of 4
   to 16 for 2025 and $500 from 2026, Form IT-213); the earned income credits (30% of the federal credit for New York State, 10% to 30% for New York

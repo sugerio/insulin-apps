@@ -485,10 +485,6 @@ params:
       Instructions, item E, Note: "184 days or more (any part of a day is a day ...)"; Resident (p. 30): "spend 184 days
       or more in New York State", with New York City or Yonkers substituted for New York State (p. 31)
     value: 184
-  nysHouseholdAgiLimit:
-    label: Federal AGI over which no household credit table pays
-    source: "Instructions, lines 40 and 48, household credit tables 1 to 6: the last row of tables 2 and 3 is over $28,000 but not over $32,000"
-    value: 32000
   nycCareAge:
     label: Age under which a child's care counts for the New York City credit
     source: "IT-216, line 23: a child under 4 years old as of December 31"
@@ -1820,34 +1816,66 @@ lines:
     formula: "line.NYS.dependents + if(family.partnerInYear, spouse.line.NYS.dependents, answer.spouseNyDependents) + 2"
     source: "Instructions, line 40, table 3: the dependents on both returns plus one for you and one for your spouse"
   # Build America Bond interest (SUG-9143; figures SUG-9138 §C6). The household credits and New York City's child care
-  # credit read federal AGI less it, so it is asked only where that can pay one, of someone with interest in box 1 of a
-  # Form 1099-INT: whose federal AGI less all of it is $32,000 or less, if no one can claim them; filing separately, whose
-  # two returns' total less both spouses' box 1 interest is (a spouse another can claim too, while the other spouse's
-  # return here, which someone can't claim, reads it), or a New York City resident's own AGI less it $30,000 or less, with
-  # care paid (IT-216 gives no credit to someone another can claim). The spouse's answer on a joint return is theirs,
-  # asked the same.
+  # credit read federal AGI less it, so it is asked only where that can change one, of someone with interest in box 1 of
+  # a Form 1099-INT: where taking all of that interest off the AGI a credit reads changes the credit's table or the care
+  # credit's test or decimal. Every table pays less as AGI rises, so no smaller amount changes a credit that all of it
+  # leaves the same. Not of someone another can claim, who gets neither credit; filing separately, the two returns' total
+  # less both spouses' box 1 interest (a spouse another can claim too, while the other spouse's return here, which
+  # someone can't claim, reads it), or a New York City resident's own AGI for the care credit. The spouse's answer on a
+  # joint return is theirs, asked the same. In whole dollars, as line 19 is.
   NYS.ownInterestBox1:
     label: This person's taxable interest in box 1 of their Forms 1099-INT
     formula: "sum(INT.box1)"
   NYS.interestBox1:
-    label: The taxable interest in box 1 of the Forms 1099-INT on this return, and filing separately on the spouse's here
-    formula: "line.NYS.ownInterestBox1 + if(line.US.joint == 1 or (line.US.separate == 1 and family.partnerInYear), spouse.line.NYS.ownInterestBox1, 0)"
+    label: The taxable interest in box 1 of the Forms 1099-INT on this return, and filing separately on the spouse's here, in whole dollars
+    formula: "round(line.NYS.ownInterestBox1, 0) + if(line.US.joint == 1 or (line.US.separate == 1 and family.partnerInYear), round(spouse.line.NYS.ownInterestBox1, 0), 0)"
   NYS.separateAgiBefore:
     label: Federal AGI of both spouses filing separately, before Build America Bond interest is taken off
-    formula: "line.IT201.19 + if(family.partnerInYear, spouse.line.IT201.19, answer.spouseNyFederalAgi)"
+    formula: "line.IT201.19 + if(family.partnerInYear, spouse.line.IT201.19, round(answer.spouseNyFederalAgi, 0))"
+  NYS.babAgi:
+    label: Federal AGI the household credits read before Build America Bond interest is taken off
+    formula: "if(line.US.separate == 1, line.NYS.separateAgiBefore, line.IT201.19)"
+  NYS.babAgiLeast:
+    label: Federal AGI the household credits read less all the taxable interest in box 1
+    formula: "line.NYS.babAgi - line.NYS.interestBox1"
+  NYS.babTablesChange:
+    label: Taking all the taxable interest in box 1 off changes a household credit table's amount (1 for yes)
+    formula: >-
+      if(line.US.single == 1,
+      if(step(param.nysHouseholdSingle, line.NYS.babAgiLeast) != step(param.nysHouseholdSingle, line.NYS.babAgi)
+      or (line.NYS.nyc == 1 and step(param.nycHouseholdSingle, line.NYS.babAgiLeast) != step(param.nycHouseholdSingle, line.NYS.babAgi)), 1, 0),
+      if(step(param.nysHouseholdFirst, line.NYS.babAgiLeast) != step(param.nysHouseholdFirst, line.NYS.babAgi)
+      or step(param.nysHouseholdMore, line.NYS.babAgiLeast) != step(param.nysHouseholdMore, line.NYS.babAgi)
+      or (((line.NYS.files == 1 and line.NYS.nyc == 1) or (line.US.separate == 1 and family.partnerInYear and spouse.line.NYS.files == 1 and spouse.line.NYS.nyc == 1))
+      and step(param.nycHouseholdEach, line.NYS.babAgiLeast) != step(param.nycHouseholdEach, line.NYS.babAgi)), 1, 0))
+    source: "Instructions, line 40 (tables 1 to 3) and line 48 (tables 4 to 6), each paying less as federal AGI rises"
+  # Only with a New York State credit (IT-216, line 14) and a child under 4 the city's credit counts, care paid; a joint
+  # return's credit is worked out on the side of the person preparing, from their answers.
+  NYS.babCareChanges:
+    label: Taking all the taxable interest in box 1 off changes New York City's child care credit (1 for yes)
+    formula: >-
+      if(line.NYS.files == 0 or line.NYS.nyc == 0
+      or if(line.US.joint == 1 and person.role == "spouse", spouse.line.NYS.nycCareChildren, line.NYS.nycCareChildren) == 0
+      or if(line.US.joint == 1 and person.role == "spouse", spouse.line.IT216.14, line.IT216.14) == 0, 0,
+      if(line.IT201.19 - if(line.US.separate == 1, round(line.NYS.ownInterestBox1, 0), line.NYS.interestBox1) > param.nycCareAgiLimit, 0,
+      if(line.IT201.19 > param.nycCareAgiLimit or step(param.nycCareLimitation, line.IT201.19 - if(line.US.separate == 1, round(line.NYS.ownInterestBox1, 0), line.NYS.interestBox1))
+      != step(param.nycCareLimitation, line.IT201.19), 1, 0)))
+    source: "IT-216, line 23: no New York City credit over $30,000; IT-216-I, the limitation decimal paying less as FAGI rises"
   NYS.babAsked:
     label: Build America Bond interest can change this person's New York credits (1 for yes)
     formula: >-
       if(line.NYS.ownInterestBox1 <= 0, 0,
       if(line.US.separate == 1,
       if(line.US.claimable == 1 and (not family.partnerInYear or spouse.line.US.claimable == 1), 0,
-      if(line.NYS.separateAgiBefore - line.NYS.interestBox1 <= param.nysHouseholdAgiLimit, 1,
-      if(line.US.claimable == 0 and line.NYS.nyc == 1 and line.US.paidForCare == 1 and line.IT201.19 - line.NYS.ownInterestBox1 <= param.nycCareAgiLimit, 1, 0))),
-      if(line.US.claimable == 1, 0, if(line.IT201.19 - line.NYS.interestBox1 <= param.nysHouseholdAgiLimit, 1, 0))))
-    source: "Instructions, lines 40 and 48: no household credit over $32,000 (tables 2 and 3); IT-216, line 23: no New York City credit over $30,000"
-  NYS.ownBab:
-    label: This person's Build America Bond interest
+      max(line.NYS.babTablesChange, if(line.US.claimable == 0, line.NYS.babCareChanges, 0))),
+      if(line.US.claimable == 1, 0, max(line.NYS.babTablesChange, line.NYS.babCareChanges))))
+  # The answer as given, which NYSCOPE.bondInterest compares with the box 1 interest it is part of.
+  NYS.ownBabGiven:
+    label: This person's Build America Bond interest, as given
     formula: "if(line.NYS.babAsked == 1, answer.nyBuildAmericaBondInterest, 0)"
+  NYS.ownBab:
+    label: This person's Build America Bond interest, in whole dollars
+    formula: "round(line.NYS.ownBabGiven, 0)"
     source: "Instructions, item G, code A6: Build America Bond interest included in federal AGI (TSB-M-10(4)I)"
   NYS.babInterest:
     label: Build America Bond interest on this return
@@ -1863,7 +1891,7 @@ lines:
     label: Federal AGI of both spouses filing separately
     formula: >-
       line.IT201.19 - line.NYS.ownBab
-      + if(family.partnerInYear, spouse.line.IT201.19 - spouse.line.NYS.ownBab, answer.spouseNyFederalAgi)
+      + if(family.partnerInYear, spouse.line.IT201.19 - spouse.line.NYS.ownBab, round(answer.spouseNyFederalAgi, 0))
     source: >-
       Instructions, line 40, Note 4: the federal AGI total from both returns, each less its Build America Bond interest
       (for a spouse whose return isn't prepared here, the answer, which asks for it less that interest); Note 2: "This
@@ -1872,9 +1900,9 @@ lines:
     label: New York State household credit
     formula: >-
       if(line.US.claimable == 1, 0, if(line.US.single == 1, step(param.nysHouseholdSingle, line.NYS.householdAgi),
-      if(line.US.separate == 1,
+      if(line.US.separate == 1, if(step(param.nysHouseholdFirst, line.NYS.separateAgi) == 0, 0,
       round((step(param.nysHouseholdFirst, line.NYS.separateAgi) + step(param.nysHouseholdMore, line.NYS.separateAgi) * (min(line.NYS.separateSize, 7) - 1)) / 2, 0)
-      + round(step(param.nysHouseholdMore, line.NYS.separateAgi) / 2, 0) * max(0, line.NYS.separateSize - 7),
+      + round(step(param.nysHouseholdMore, line.NYS.separateAgi) / 2, 0) * max(0, line.NYS.separateSize - 7)),
       step(param.nysHouseholdFirst, line.NYS.householdAgi) + step(param.nysHouseholdMore, line.NYS.householdAgi) * (line.NYS.householdSize - 1))))
     source: >-
       Instructions, line 40: none if someone can claim you (item C); table 1 for Single, table 2 for the others by the
@@ -1916,9 +1944,9 @@ lines:
     label: New York City household credit
     formula: >-
       if(line.NYS.nyc == 0, 0, if(line.US.claimable == 1, 0, if(line.US.single == 1, step(param.nycHouseholdSingle, line.NYS.householdAgi),
-      if(line.US.separate == 1,
+      if(line.US.separate == 1, if(step(param.nycHouseholdEach, line.NYS.separateAgi) == 0, 0,
       round(step(param.nycHouseholdEach, line.NYS.separateAgi) * min(line.NYS.separateSize, 7) / 2, 0)
-      + round(step(param.nycHouseholdEach, line.NYS.separateAgi) / 2, 0) * max(0, line.NYS.separateSize - 7),
+      + round(step(param.nycHouseholdEach, line.NYS.separateAgi) / 2, 0) * max(0, line.NYS.separateSize - 7)),
       step(param.nycHouseholdEach, line.NYS.householdAgi) * line.NYS.householdSize))))
     source: >-
       Instructions, line 48: none if someone can claim you; table 4 for Single, table 5 by the people in the household,
@@ -2560,11 +2588,11 @@ lines:
   NYSCOPE.bondInterest:
     label: Build America Bond interest more than the taxable interest it is part of
     formula: >-
-      if(line.NYS.ownBab > line.NYS.ownInterestBox1,
+      if(line.NYS.ownBabGiven > line.NYS.ownInterestBox1,
       unsupported("Your Build America Bond interest is more than your taxable interest in box 1 of your Forms 1099-INT: it is a part of it. Check the amount on Income"), 0)
-      + if(line.US.joint == 1, if(spouse.line.NYS.ownBab > spouse.line.NYS.ownInterestBox1,
+      + if(line.US.joint == 1, if(spouse.line.NYS.ownBabGiven > spouse.line.NYS.ownInterestBox1,
       unsupported("Your spouse's Build America Bond interest is more than their taxable interest in box 1 of their Forms 1099-INT: it is a part of it. Check the amount on Income"), 0), 0)
-      + if(line.US.separate == 1 and family.partnerInYear, if(spouse.line.NYS.ownBab > spouse.line.NYS.ownInterestBox1,
+      + if(line.US.separate == 1 and family.partnerInYear, if(spouse.line.NYS.ownBabGiven > spouse.line.NYS.ownInterestBox1,
       unsupported("Your spouse's Build America Bond interest is more than their taxable interest in box 1 of their Forms 1099-INT: it is a part of it. Check the amount on Income"), 0), 0)
     source: "Instructions, item G, code A6: Build America Bond interest included in federal AGI, which is in box 1 of Form 1099-INT"
   NYSCOPE.realProperty:

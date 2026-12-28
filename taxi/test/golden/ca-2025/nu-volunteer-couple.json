@@ -94,7 +94,8 @@
 "died":"no",
 "cryptoDisposed":false,
 "sinStatus":"sin",
-"nuSingleParent":false
+"nuSingleParent":false,
+"maritalChangeInYear":false
 },
 "p2":{
 "hasDisability":true,
@@ -173,7 +174,8 @@
 "died":"no",
 "cryptoDisposed":false,
 "sinStatus":"sin",
-"childProvincialTuitionTransfer":"0"
+"childProvincialTuitionTransfer":"0",
+"maritalChangeInYear":false
 }
 },
 "slips":[

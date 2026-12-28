@@ -96,7 +96,8 @@
 "died":"no",
 "cryptoDisposed":false,
 "sinStatus":"sin",
-"childProvincialTuitionTransfer":"0"
+"childProvincialTuitionTransfer":"0",
+"maritalChangeInYear":false
 },
 "p2":{
 "rrspDeduction":"0",
@@ -177,7 +178,8 @@
 "died":"no",
 "cryptoDisposed":false,
 "sinStatus":"sin",
-"childProvincialTuitionTransfer":"0"
+"childProvincialTuitionTransfer":"0",
+"maritalChangeInYear":false
 }
 },
 "slips":[

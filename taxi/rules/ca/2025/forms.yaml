@@ -472,30 +472,36 @@ forms:
     title: Schedule 5, Amounts for a Spouse or Common-Law Partner and Dependants
     url: https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/5000-s5/5000-s5-25e.pdf
     # The schedule is for lines 30300, 30400, 30425 and 30450. Line 30500 is claimed on the return itself (page 6 has
-    # no boxes). The marital status change (55220, 55290) and the dependants' names, SIN and details stay blank.
+    # no boxes). The marital status change (55220, 55290) and the dependants' names, SIN and details stay blank: the
+    # person writes them, with the eligible dependant's relationship and whether they have an infirmity. Line 30300 or
+    # line 30400 is worked out, as the return claims one (federal.yaml ED.claimed), and line 30425 for that person.
     applies: "line.T1.30300 + line.T1.30400 + line.T1.30425 + line.T1.30450 > 0"
     fields:
       # Line 30300. Also worked out when only the caregiver amount (30425) is claimed: it starts from line 2 here. For a
       # part-year resident, line 1 (line 30000) and the $2,687 on line 2 are prorated, and their net income isn't.
-      "1": { value: line.T1.30000, when: "line.T1.30300 + line.T1.30425 > 0" }
-      "2": { value: "round(param.caregiverChildAmount * line.RES.factor, 2)", when: "line.T1.30300 + line.T1.30425 > 0 and answer.spouseInfirm" }
-      "3": { value: line.S5.3, when: "line.T1.30300 + line.T1.30425 > 0" }
-      "4": { value: line.HH.spouseIncomeForCredits, when: "line.T1.30300 + line.T1.30425 > 0" }
+      "1": { value: line.T1.30000, when: "line.ED.claimed == 0 and line.T1.30300 + line.T1.30425 > 0" }
+      "2": { value: "round(param.caregiverChildAmount * line.RES.factor, 2)", when: "line.ED.claimed == 0 and line.T1.30300 + line.T1.30425 > 0 and answer.spouseInfirm" }
+      "3": { value: line.S5.3, when: "line.ED.claimed == 0 and line.T1.30300 + line.T1.30425 > 0" }
+      "4": { value: line.HH.spouseIncomeForCredits, when: "line.ED.claimed == 0 and line.T1.30300 + line.T1.30425 > 0" }
       "5": line.T1.30300
-      # Line 30400: the app claims it for a child under 18 with no infirmity, so the infirmity amount (51100, line 2)
-      # is zero.
-      "p4:1": { value: line.T1.30000, when: "line.T1.30400 > 0" }
-      "p4:3": { value: line.T1.30000, when: "line.T1.30400 > 0" }
-      "p4:4": { value: answer.dependantNetIncome, when: "line.T1.30400 > 0" }
+      # Line 30400, with the infirmity amount (51100, line 2) for a dependant with an infirmity.
+      "p4:1": { value: line.T1.30000, when: "line.ED.claimed == 1" }
+      "p4:2": { value: "round(param.caregiverChildAmount * line.RES.factor, 2)", when: "line.ED.claimed == 1 and line.ED.addition == 1" }
+      "p4:3":
+        value: "line.T1.30000 + if(line.ED.addition == 1, round(param.caregiverChildAmount * line.RES.factor, 2), 0)"
+        when: "line.ED.claimed == 1"
+      "p4:4": { value: answer.dependantNetIncome, when: "line.ED.claimed == 1" }
       "p4:5": line.T1.30400
-      # Line 30425, for the spouse (the app's only case): worked out only when it gives an amount, as the form asks.
-      # Line 1 has $28,798 printed (so does line 30450's line 1): for a part-year resident it is prorated in line 3,
-      # with the $8,601 cap, as on the return.
-      "p4:2.2": { value: line.HH.spouseIncomeForCredits, when: "line.T1.30425 > 0" }
+      # Line 30425, for the spouse claimed on line 30300 or the eligible dependant 18 or older claimed on line 30400:
+      # worked out only when it gives an amount, as the form asks. Line 1 has $28,798 printed (so does line 30450's line
+      # 1): for a part-year resident it is prorated in line 3, with the $8,601 cap, as on the return.
+      "p4:2.2": { value: "if(line.ED.claimed == 1, answer.dependantNetIncome, line.HH.spouseIncomeForCredits)", when: "line.T1.30425 > 0" }
       "p4:3.2":
-        value: "min(round(param.caregiverMax * line.RES.factor, 2), max(0, round(param.caregiverBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits))"
+        value: >-
+          min(round(param.caregiverMax * line.RES.factor, 2), max(0, round(param.caregiverBase * line.RES.factor, 2)
+          - if(line.ED.claimed == 1, answer.dependantNetIncome, line.HH.spouseIncomeForCredits)))
         when: "line.T1.30425 > 0"
-      "p4:4.2": { value: line.T1.30300, when: "line.T1.30425 > 0" }
+      "p4:4.2": { value: "if(line.ED.claimed == 1, line.T1.30400, line.T1.30300)", when: "line.T1.30425 > 0" }
       "p4:5.2": line.T1.30425
       # Line 30450, for one dependant (the app handles one).
       "p5:2": { value: answer.infirmDependantIncome, when: "line.T1.30450 > 0" }
@@ -1075,9 +1081,9 @@ forms:
       # Part B – Ontario non-refundable tax credits
       "9": line.ON428.9
       "10": line.ON428.10
-      "12": "if(line.HH.partner == 1, line.HH.spouseIncomeForCredits, 0)"
+      "12": "if(line.HH.partner == 1 and line.ED.claimed == 0, line.HH.spouseIncomeForCredits, 0)"
       "13": line.ON428.13
-      "15": "if(line.HH.partner == 0 and family.childrenUnder18 > 0, answer.dependantNetIncome, 0)"
+      "15": "if(line.ED.claimed == 1, answer.dependantNetIncome, 0)"
       "16": line.ON428.16
       "17": line.ON428.17
       "18": line.ON428.18
@@ -1189,9 +1195,9 @@ forms:
       # Part B – British Columbia non-refundable tax credits
       "16": line.BC428.16
       "17": line.BC428.17
-      "19": "if(line.HH.partner == 1, line.HH.spouseIncomeForCredits, 0)"
+      "19": "if(line.HH.partner == 1 and line.ED.claimed == 0, line.HH.spouseIncomeForCredits, 0)"
       "20": line.BC428.20
-      "22": "if(line.HH.partner == 0 and family.childrenUnder18 > 0, answer.dependantNetIncome, 0)"
+      "22": "if(line.ED.claimed == 1, answer.dependantNetIncome, 0)"
       "23": line.BC428.23
       "24": line.BC428.24
       "25": line.BC428.25
@@ -1289,10 +1295,10 @@ forms:
       # to the right column: both boxes are filled.
       "16": line.AB428.16
       "17": line.AB428.17
-      "19": "if(line.HH.partner == 1, line.HH.spouseIncomeForCredits, 0)"
+      "19": "if(line.HH.partner == 1 and line.ED.claimed == 0, line.HH.spouseIncomeForCredits, 0)"
       "58120": line.AB428.20
       "20": line.AB428.20
-      "22": "if(line.HH.partner == 0 and family.childrenUnder18 > 0, answer.dependantNetIncome, 0)"
+      "22": "if(line.ED.claimed == 1, answer.dependantNetIncome, 0)"
       "58160": line.AB428.23
       "23": line.AB428.23
       "24": line.AB428.24
@@ -1380,10 +1386,10 @@ forms:
       # to the right column: both boxes are filled.
       "9": line.MB428.9
       "10": line.MB428.10
-      "12": "if(line.HH.partner == 1, line.HH.spouseIncomeForCredits, 0)"
+      "12": "if(line.HH.partner == 1 and line.ED.claimed == 0, line.HH.spouseIncomeForCredits, 0)"
       "58120": line.MB428.13
       "13": line.MB428.13
-      "15": "if(line.HH.partner == 0 and family.childrenUnder18 > 0, answer.dependantNetIncome, 0)"
+      "15": "if(line.ED.claimed == 1, answer.dependantNetIncome, 0)"
       "58160": line.MB428.16
       "16": line.MB428.16
       "17": line.MB428.17
@@ -1586,9 +1592,9 @@ forms:
       # write: its box is narrower than an amount's.
       "9": line.SK428.9
       "10": line.SK428.10
-      "12": "if(line.HH.partner == 1, line.HH.spouseIncomeForCredits, 0)"
+      "12": "if(line.HH.partner == 1 and line.ED.claimed == 0, line.HH.spouseIncomeForCredits, 0)"
       "13": line.SK428.13
-      "15": "if(line.HH.partner == 0 and family.childrenUnder18 > 0, answer.dependantNetIncome, 0)"
+      "15": "if(line.ED.claimed == 1, answer.dependantNetIncome, 0)"
       "16": line.SK428.16
       "17": line.SK428.17
       "18": line.SK428.18
@@ -1697,9 +1703,9 @@ forms:
       # Part B – New Brunswick non-refundable tax credits
       "9": line.NB428.9
       "10": line.NB428.10
-      "12": "if(line.HH.partner == 1, line.HH.spouseIncomeForCredits, 0)"
+      "12": "if(line.HH.partner == 1 and line.ED.claimed == 0, line.HH.spouseIncomeForCredits, 0)"
       "13": line.NB428.13
-      "15": "if(line.HH.partner == 0 and family.childrenUnder18 > 0, answer.dependantNetIncome, 0)"
+      "15": "if(line.ED.claimed == 1, answer.dependantNetIncome, 0)"
       "16": line.NB428.16
       "17": line.NB428.17
       "18": line.NB428.9 + line.NB428.10 + line.NB428.13 + line.NB428.16 + line.NB428.17
@@ -1837,9 +1843,9 @@ forms:
       # Part B – Newfoundland and Labrador non-refundable tax credits
       "16": line.NL428.16
       "17": line.NL428.17
-      "19": "if(line.HH.partner == 1, line.HH.spouseIncomeForCredits, 0)"
+      "19": "if(line.HH.partner == 1 and line.ED.claimed == 0, line.HH.spouseIncomeForCredits, 0)"
       "20": line.NL428.20
-      "22": "if(line.HH.partner == 0 and family.childrenUnder18 > 0, answer.dependantNetIncome, 0)"
+      "22": "if(line.ED.claimed == 1, answer.dependantNetIncome, 0)"
       "23": line.NL428.23
       "24": line.NL428.24
       "25": line.NL428.16 + line.NL428.17 + line.NL428.20 + line.NL428.23 + line.NL428.24
@@ -1993,9 +1999,9 @@ forms:
       # Part B – Nova Scotia non-refundable tax credits
       "9": line.NS428.9
       "10": line.NS428.10
-      "12": "if(line.HH.partner == 1, max(round(param.nsSpouseIncomeFloor * line.RES.factor, 2), line.HH.spouseIncomeForCredits), 0)"
+      "12": "if(line.HH.partner == 1 and line.ED.claimed == 0, max(round(param.nsSpouseIncomeFloor * line.RES.factor, 2), line.HH.spouseIncomeForCredits), 0)"
       "13": line.NS428.13
-      "15": "if(line.HH.partner == 0 and family.childrenUnder18 > 0, max(round(param.nsSpouseIncomeFloor * line.RES.factor, 2), answer.dependantNetIncome), 0)"
+      "15": "if(line.ED.claimed == 1, max(round(param.nsSpouseIncomeFloor * line.RES.factor, 2), answer.dependantNetIncome), 0)"
       "16": line.NS428.16
       "17": line.NS428.17
       # The months (box 58229) aren't written: that box is narrower than the layout assumes for a line code's box.
@@ -2148,9 +2154,9 @@ forms:
       # Part B – Prince Edward Island non-refundable tax credits
       "9": line.PE428.9
       "10": line.PE428.10
-      "12": "if(line.HH.partner == 1, line.HH.spouseIncomeForCredits, 0)"
+      "12": "if(line.HH.partner == 1 and line.ED.claimed == 0, line.HH.spouseIncomeForCredits, 0)"
       "13": line.PE428.13
-      "15": "if(line.HH.partner == 0 and family.childrenUnder18 > 0, answer.dependantNetIncome, 0)"
+      "15": "if(line.ED.claimed == 1, answer.dependantNetIncome, 0)"
       "16": line.PE428.16
       "17": line.PE428.17
       # The months (box 58229) aren't written: that box is narrower than the layout assumes for a line code's box.
@@ -2432,9 +2438,9 @@ forms:
       # Part B – Northwest Territories non-refundable tax credits
       "9": line.NT428.9
       "10": line.NT428.10
-      "12": "if(line.HH.partner == 1, line.HH.spouseIncomeForCredits, 0)"
+      "12": "if(line.HH.partner == 1 and line.ED.claimed == 0, line.HH.spouseIncomeForCredits, 0)"
       "13": line.NT428.13
-      "15": "if(line.HH.partner == 0 and family.childrenUnder18 > 0, answer.dependantNetIncome, 0)"
+      "15": "if(line.ED.claimed == 1, answer.dependantNetIncome, 0)"
       "16": line.NT428.16
       "17": line.NT428.17
       "18": line.NT428.9 + line.NT428.10 + line.NT428.13 + line.NT428.16 + line.NT428.17
@@ -2579,9 +2585,9 @@ forms:
       # holds a count, not an amount.
       "9": line.NU428.9
       "10": line.NU428.10
-      "12": "if(line.HH.partner == 1, line.HH.spouseIncomeForCredits, 0)"
+      "12": "if(line.HH.partner == 1 and line.ED.claimed == 0, line.HH.spouseIncomeForCredits, 0)"
       "13": line.NU428.13
-      "15": "if(line.HH.partner == 0 and family.childrenUnder18 > 0, answer.dependantNetIncome, 0)"
+      "15": "if(line.ED.claimed == 1, answer.dependantNetIncome, 0)"
       "16": line.NU428.16
       "17": line.NU428.17
       "18": line.NU428.18

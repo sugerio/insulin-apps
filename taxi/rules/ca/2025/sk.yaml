@@ -180,12 +180,12 @@ lines:
   SK428.13:
     label: Saskatchewan spouse or common-law partner amount
     formula: >-
-      round(if(line.HH.partner == 1, min(round(param.skSpouseMax * line.RES.factor, 2), max(0, round(param.skSpouseBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits)), 0), 2)
+      round(if(line.HH.partner == 1 and line.ED.claimed == 0, min(round(param.skSpouseMax * line.RES.factor, 2), max(0, round(param.skSpouseBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits)), 0), 2)
 
   SK428.16:
     label: Saskatchewan amount for an eligible dependant
     formula: >-
-      round(if(line.HH.partner == 0 and family.childrenUnder18 > 0, min(round(param.skSpouseMax * line.RES.factor, 2), max(0, round(param.skSpouseBase * line.RES.factor, 2) - answer.dependantNetIncome)), 0), 2)
+      round(if(line.ED.claimed == 1, min(round(param.skSpouseMax * line.RES.factor, 2), max(0, round(param.skSpouseBase * line.RES.factor, 2) - answer.dependantNetIncome)), 0), 2)
     source: "SK428 lines 14 to 16: the base minus their net income, up to the maximum"
   # An adult with an impairment who lives with you gets the larger caregiver amount (line 34) instead: no one claims
   # both for the same dependant. A spouse living elsewhere, whose SK428 Schedule SK(S2) reads, isn't asked where the
@@ -212,8 +212,8 @@ lines:
   SK428.18:
     label: Saskatchewan amount for dependent children born in {year-18} or later
     formula: >-
-      round((if(family.childrenUnder19 == 0, 0, if(line.SK.childClaimant == 1, param.skChildAmount * max(0, family.childrenUnder19 - if(line.SK428.16 > 0, 1, 0)), 0))) * line.RES.factor, 2)
-    source: "SK428 line 18 (58210): ${param.skChildAmount} a child, except a child claimed as an eligible dependant"
+      round((if(family.childrenUnder19 == 0, 0, if(line.SK.childClaimant == 1, param.skChildAmount * max(0, family.childrenUnder19 - if(line.SK428.16 > 0, line.ED.under19, 0)), 0))) * line.RES.factor, 2)
+    source: "SK428 line 18 (58210): ${param.skChildAmount} a child, except a child claimed as an eligible dependant (who is taken out only when they are one of them)"
   SK428.19:
     label: Saskatchewan senior supplementary amount
     formula: >-

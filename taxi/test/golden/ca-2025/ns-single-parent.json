@@ -6,8 +6,8 @@
 "family":{
 "maritalStatus":"single",
 "dependants":[
-{"id":"d1","name":"Riley Lee","birthDate":"2019-07-10"},
-{"id":"d2","name":"Casey Lee","birthDate":"2022-02-14"}
+{"id":"d1","name":"Riley Lee","birthDate":"2019-07-10","answers":{"eligibleDependant":true}},
+{"id":"d2","name":"Casey Lee","birthDate":"2022-02-14","answers":{"eligibleDependant":false}}
 ]
 },
 "answers":{
@@ -90,7 +90,8 @@
 "died":"no",
 "cryptoDisposed":false,
 "sinStatus":"sin",
-"childProvincialTuitionTransfer":"0"
+"childProvincialTuitionTransfer":"0",
+"eligibleDependantInYear":true
 }
 },
 "slips":[

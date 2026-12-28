@@ -181,6 +181,8 @@ describe("Build America Bond interest", () => {
     expect(askedOf(his, BAB, "p2")).toEqual(BAB);
     const total = line(his, "NYS.separateAgi");
     expect(line(answered(his, "p2", { nyBuildAmericaBondInterest: "1000" }), "NYS.separateAgi")).toBe(String(Number(total) - 1000));
+    // Both of them someone else can claim: neither return has a household credit, so it isn't asked.
+    expect(askedOf(answered(his, "p1", { canBeClaimed: true }), BAB, "p2")).toEqual([]);
   });
 
   it("comes off federal AGI for the household credits", () => {

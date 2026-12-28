@@ -1823,8 +1823,9 @@ lines:
   # credit read federal AGI less it, so it is asked only where that can pay one, of someone with interest in box 1 of a
   # Form 1099-INT: whose federal AGI less all of it is $32,000 or less, if no one can claim them; filing separately, whose
   # two returns' total less both spouses' box 1 interest is (a spouse another can claim too, while the other spouse's
-  # return here reads it), or a New York City resident's own AGI less it $30,000 or less, with care paid. The spouse's
-  # answer on a joint return is theirs, asked the same.
+  # return here, which someone can't claim, reads it), or a New York City resident's own AGI less it $30,000 or less, with
+  # care paid (IT-216 gives no credit to someone another can claim). The spouse's answer on a joint return is theirs,
+  # asked the same.
   NYS.ownInterestBox1:
     label: This person's taxable interest in box 1 of their Forms 1099-INT
     formula: "sum(INT.box1)"
@@ -1839,7 +1840,7 @@ lines:
     formula: >-
       if(line.NYS.ownInterestBox1 <= 0, 0,
       if(line.US.separate == 1,
-      if(line.US.claimable == 1 and not family.partnerInYear, 0,
+      if(line.US.claimable == 1 and (not family.partnerInYear or spouse.line.US.claimable == 1), 0,
       if(line.NYS.separateAgiBefore - line.NYS.interestBox1 <= param.nysHouseholdAgiLimit, 1,
       if(line.US.claimable == 0 and line.NYS.nyc == 1 and line.US.paidForCare == 1 and line.IT201.19 - line.NYS.ownInterestBox1 <= param.nycCareAgiLimit, 1, 0))),
       if(line.US.claimable == 1, 0, if(line.IT201.19 - line.NYS.interestBox1 <= param.nysHouseholdAgiLimit, 1, 0))))

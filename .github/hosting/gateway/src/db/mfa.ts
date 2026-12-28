@@ -1,5 +1,6 @@
 // Two-step sign-in: the user's TOTP state, recovery codes and pending sign-in challenges. Every rule that races (a code
 // used twice, a challenge answered twice, turning it on or off while the credentials change) is one statement or batch.
+import { signInCondition, type SignInCheck } from './sessions.ts'
 
 export interface MfaRow {
   email: string
@@ -21,6 +22,9 @@ export interface ChallengeRow {
   next: string
   /** The organization a single sign-on signs in to, made the session's active one. */
   active_org_id: string | null
+  /** For single sign-on: the provider, and its version, the code step waits on (null for one without a provider). */
+  sso_connection_id: string | null
+  sso_connection_version: number
   attempts: number
   expires_at: number
 }
@@ -160,19 +164,30 @@ export async function replaceRecoveryCodes(db: D1Database, userId: string, secre
   return (inserted?.meta.changes ?? 0) > 0
 }
 
+/**
+ * Stores a challenge for a sign-in whose first factor passed, only while the sign-in's condition holds (sessions.ts
+ * `signInCondition`: for single sign-on, the provider's authority on the account's stored address, recorded with the
+ * provider and its version; for every other method, requirement 4 not covering it). False when it stored nothing.
+ */
 export async function insertChallenge(db: D1Database, challenge: {
-  idHash: string; userId: string; credentialVersion: number; method: string; next: string; activeOrgId: string | null; now: number; expiresAt: number
-}): Promise<void> {
-  await db.prepare(
-    `INSERT INTO mfa_challenges (id_hash, user_id, credential_version, method, next, active_org_id, created_at, expires_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`,
+  idHash: string; userId: string; credentialVersion: number; method: SignInCheck['method']; next: string; activeOrgId: string | null; now: number
+  expiresAt: number; email: string; authority?: SignInCheck['authority']
+}): Promise<boolean> {
+  const sso = challenge.method === 'sso' ? challenge.authority ?? null : null
+  const condition = signInCondition({ method: challenge.method, email: challenge.email, authority: challenge.authority }, 11)
+  const result = await db.prepare(
+    `INSERT INTO mfa_challenges (id_hash, user_id, credential_version, method, next, active_org_id, created_at, expires_at, sso_connection_id,
+       sso_connection_version)
+     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10 FROM users WHERE id = ?2 AND ${condition.sql}`,
   ).bind(challenge.idHash, challenge.userId, challenge.credentialVersion, challenge.method, challenge.next, challenge.activeOrgId,
-    challenge.now, challenge.expiresAt).run()
+    challenge.now, challenge.expiresAt, sso?.provider ?? null, sso?.version ?? 0, ...condition.params).run()
+  return result.meta.changes > 0
 }
 
 export function findChallenge(db: D1Database, idHash: string, now: number): Promise<ChallengeRow | null> {
   return db.prepare(
-    `SELECT id_hash, user_id, credential_version, method, next, active_org_id, attempts, expires_at FROM mfa_challenges
+    `SELECT id_hash, user_id, credential_version, method, next, active_org_id, sso_connection_id, sso_connection_version, attempts, expires_at
+     FROM mfa_challenges
      WHERE id_hash = ?1 AND expires_at > ?2`,
   ).bind(idHash, now).first<ChallengeRow>()
 }

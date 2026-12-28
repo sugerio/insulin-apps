@@ -401,7 +401,10 @@ export interface OrgUsage {
   agents: number
   integrations: number
   verified_domains: number
-  sso: string | null
+  /** Identity providers, and how many are on; the organization's own setting. Never a provider's name, domain or settings. */
+  sso_providers: number
+  sso_enabled: number
+  sso_required: number
   scim_tokens: number
   mail_2d: number
 }
@@ -428,7 +431,9 @@ export async function orgDetail(db: D1Database, orgId: string, now: number): Pro
          (SELECT COUNT(*) FROM oauth_grants WHERE org_id = ?1 AND revoked_at IS NULL AND expires_at > ?2) AS agents,
          (SELECT COUNT(*) FROM integrations WHERE org_id = ?1) AS integrations,
          (SELECT COUNT(*) FROM sso_domains WHERE org_id = ?1 AND verified_at IS NOT NULL) AS verified_domains,
-         (SELECT protocol FROM sso_connections WHERE org_id = ?1 AND enabled = 1) AS sso,
+         (SELECT COUNT(*) FROM sso_connections WHERE org_id = ?1) AS sso_providers,
+         (SELECT COUNT(*) FROM sso_connections WHERE org_id = ?1 AND enabled = 1) AS sso_enabled,
+         (SELECT sso_required FROM orgs WHERE id = ?1) AS sso_required,
          (SELECT COUNT(*) FROM scim_tokens WHERE org_id = ?1) AS scim_tokens,
          (SELECT COUNT(*) FROM mail_log WHERE org_id = ?1 AND created_at >= ?3) AS mail_2d`,
     ).bind(orgId, now, now - 2 * DAY),

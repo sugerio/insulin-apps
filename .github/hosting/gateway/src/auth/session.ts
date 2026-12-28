@@ -3,7 +3,7 @@
 import type { Context } from '../context.ts'
 import { isToken, randomToken, sha256Hex } from '../crypto.ts'
 import { listMemberships } from '../db/orgs.ts'
-import { deleteSession, findSession, insertSession, setSessionOrg, touchSession, type SessionRow } from '../db/sessions.ts'
+import { deleteSession, findSession, insertSession, setSessionOrg, touchSession, type SessionRow, type SignInCheck } from '../db/sessions.ts'
 import { cookieValues, serializeCookie, type CookieOptions } from '../http/cookies.ts'
 import { isRole, type Role } from '../roles.ts'
 
@@ -78,9 +78,11 @@ export async function loadSession(ctx: Context): Promise<Session | null> {
 /**
  * Signs the user in with a brand-new session (never reusing one the browser presented), replacing any current one.
  * `credentialVersion` is the user's version when the request verified who they are; if it has changed since (a reset
- * landed in between), no session is created and this returns false.
+ * landed in between), no session is created and this returns false. A sign-in passes `signIn` (finishSignIn and the
+ * code step): its condition holds in the insert itself (db/sessions.ts), or there is no session either. The session
+ * re-issued after a credential change (auth/security.ts) isn't a sign-in and passes none.
  */
-export async function startSession(ctx: Context, user: { id: string; credential_version: number }, activeOrgId: string | null = null): Promise<boolean> {
+export async function startSession(ctx: Context, user: { id: string; credential_version: number }, activeOrgId: string | null = null, signIn?: SignInCheck): Promise<boolean> {
   for (const token of presentedTokens(ctx)) await deleteSession(ctx.config.db, await sha256Hex(token))
   const token = randomToken()
   const created = await insertSession(ctx.config.db, {
@@ -90,6 +92,7 @@ export async function startSession(ctx: Context, user: { id: string; credential_
     credentialVersion: user.credential_version,
     now: ctx.now,
     expiresAt: ctx.now + SESSION_TTL_MS,
+    signIn,
   })
   ctx.session = undefined
   if (!created) return false

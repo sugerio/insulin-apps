@@ -1,0 +1,141 @@
+# South Carolina's 2026 full-year resident return, Form SC1040 with the new Schedule ADJ and, with the earned income tax
+# credit, Form SC1040TC and Schedule TC-60 (Figures: South Carolina 2026 resident return (SC1040), SUG-9744; Build
+# SUG-11852). Act 110 of 2026 rewrote South Carolina's tax from {year}: it starts from federal adjusted gross income
+# (Form 1040 line 11a), adds and subtracts on Schedule ADJ, takes off the SCIAD (which phases out with federal AGI) and
+# $5,040 for each dependant, and taxes the rest at 1.99% and 5.21% less $966 (params.yaml), the shape of Illinois's and
+# North Carolina's returns. South Carolina follows the Internal Revenue Code as amended through December 31, 2024, without
+# P.L. 119-21 (12-6-40(A)(1)(a)).
+#
+# SCDOR's 2026 forms aren't out ("Forms will be available after January 1, 2027", [IIT]): every line follows the 2025 SC1040's
+# numbering, Schedule ADJ's items are named by what they are, and Finish names the forms as not out yet (formsNotOut,
+# below) until a layout build lists them.
+#
+# The short names in a source are these documents (read 2026-12-27 by SUG-9744; [SCDOR] is
+# https://dor.sc.gov/sites/dor/files/):
+#   [Act110] Act No. 110 of 2026 (H.4216), Sections 1 to 8, https://www.scstatehouse.gov/sess126_2025-2026/bills/4216.htm
+#   Code sections (12-6-40, 12-6-510 and so on): S.C. Code of Laws, Title 12, Chapter 6, as amended through the 2026
+#     session, https://www.scstatehouse.gov/code/t12c006.php; 12-54-250: Chapter 54, https://www.scstatehouse.gov/code/t12c054.php
+#   [IL26-20] SC Information Letter #26-20, Individual Income Tax Reform (August 31, 2026), [SCDOR]policies/IL26-20.pdf
+#   [IL26-23] SC Information Letter #26-23, the 2026 legislative changes, [SCDOR]policies/IL26-23.pdf
+#   [OBBBA] 2026 State Tax Guide to OBBBA's Impact on South Carolina (SCDOR, November 2026),
+#     [SCDOR]Documents/Policy%20Manuals/2026%20State%20Tax%20Guide%20to%20OBBBAS%20Impact%20on%20South%20Carolina.pdf
+#   [IIT] SCDOR, Individual Income Tax, https://dor.sc.gov/iit
+#   [B25] 2025 SC1040 Individual Income Tax Form and Instructions, [SCDOR]forms/IITPacket_2025.pdf, pages as printed
+#   [F25] SC1040 (Rev. 4/21/25), [SCDOR]forms/SC1040_2025.pdf; [TT25] 2025 SC1040TT, [SCDOR]forms/SC1040TT_2025.pdf;
+#     [TC25] SC1040TC (Rev. 3/21/25), [SCDOR]forms/SC1040TC_2025.pdf; [TC60] SC SCH.TC-60 (Rev. 5/8/23),
+#     [SCDOR]forms/TC60_2025.pdf; [V25] SC1040-V (Rev. 3/25/25), [SCDOR]forms/SC1040V_2025.pdf
+#   [LOI] SCDOR, 2026 Software Developer Letter of Intent, [SCDOR]SoftwareDeveloperForms/SCDOR-SD-LOI.pdf
+states:
+  SC:
+    name: South Carolina
+    files: SCR.files
+    form: Form SC1040
+    partYearForm: Form SC1040 with Schedule NR
+    credit: Form SC1040TC, credit code 100
+    agency: South Carolina Department of Revenue
+    site: dor.sc.gov
+    joint: SCR.joint
+    required: SCR.required
+    # Federal AGI, South Carolina income subject to tax, the tax, the credits, the tax after them, payments and the
+    # balance (Figures §7), on the return of a South Carolina resident (the person preparing's on a joint return).
+    result: [SC1040.1, SC1040.5, SC1040.6, SC1040.14, SC1040.15, SC1040.23, SC1040.30, SC1040.34]
+    resultWhen:
+      SC1040.1: &southCarolinaReturn "line.SCR.return == 1"
+      SC1040.5: *southCarolinaReturn
+      SC1040.6: *southCarolinaReturn
+      SC1040.14: *southCarolinaReturn
+      SC1040.15: *southCarolinaReturn
+      SC1040.23: *southCarolinaReturn
+      SC1040.30: *southCarolinaReturn
+      SC1040.34: *southCarolinaReturn
+    balance: { refund: SC1040.30, owing: SC1040.34 }
+    outcome: SCR.net
+    worksheet: [SC1040.1, SC1040.3, SC1040.4, SC1040.5, SC1040.6, SC1040.14, SC1040.23]
+    # How to file it (finish) is said once every form is out; what Taxi doesn't ask about (disclosures) is said after it,
+    # and alone while a form isn't out (SUG-10200). Finish's text (finish) and the worksheet's (mail, said once, joint or
+    # not) end with the caution Chengjun Yuan decided on SUG-4203 (2026-12-22), for South Carolina by SUG-9744 §9.1: in
+    # SCDOR's 2026 Software Developer Letter of Intent, software companies agree to "Submit all required computer
+    # generated South Carolina forms to the SCDOR for testing and approval" and "Not allow forms to be printed from
+    # software until fully approved by the SCDOR" (p. 14), it counts "PDFs produced by the SCDOR" among the ways software
+    # provides substitute forms (p. 3), and no exception is published. These are its developer program's own words, as
+    # Virginia's are in its letter of intent, which keeps the caution (Chengjun Yuan's card c2f39cee on SUG-10770).
+    finish: >-
+      After them comes South Carolina's Form SC1040 with Schedule ADJ, and Form SC1040TC with Schedule TC-60 when you
+      claim the earned income tax credit: sign it and mail it to the South Carolina Department of Revenue apart from the
+      federal return (the worksheet gives the address). The South Carolina Department of Revenue hasn't confirmed whether
+      a return printed this way (its own forms, filled in by Taxi) needs its approval.
+    # [B25] p. 38, lines 27 and 28: optional, and Taxi doesn't ask (Figures §7).
+    disclosures: >-
+      Taxi doesn't ask about applying a South Carolina refund to {nextYear}'s estimated tax (Form SC1040, line 27) or
+      about the check-off contributions (line 28, Schedule I-330): you can add them on the form yourself.
+    # What the person writes by hand (Figures §9): Taxi stores no SSN, address or account number. What goes with the
+    # SC1040: [B25] pp. 3, 19 and 42.
+    toDo:
+      alone: >-
+        South Carolina: Form SC1040 and its schedules come after the federal forms. Still to do by hand: your Social
+        Security number (or ITIN) and your address, your county code (from the instructions), each dependant's Social
+        Security number and relationship, your spouse's Social Security number beside filing status 3 if you're married
+        filing separately, the combat zone box if it applies, and line 35's choice of a refund by direct deposit or by
+        paper check (with your bank details on lines 36 and 37 for a deposit); then sign the SC1040. Attach your W-2s and
+        the 1099s that show South Carolina tax withheld to the front, and a complete copy of your federal return when it
+        has Schedule A, C, D or E, or when you file Form SC1040TC.
+      joint: >-
+        South Carolina: Form SC1040 and its schedules come after the federal forms. Still to do by hand: your Social
+        Security numbers (or ITINs) and your address, your county code (from the instructions), each dependant's Social
+        Security number and relationship, the combat zone box if it applies, and line 35's choice of a refund by direct
+        deposit or by paper check (with your bank details on lines 36 and 37 for a deposit); then sign the SC1040 (both
+        of you). Attach your W-2s and the 1099s that show South Carolina tax withheld to the front, and a complete copy
+        of your federal return when it has Schedule A, C, D or E, or when you file Form SC1040TC.
+    # What only some returns have left (Figures §8 and "The build: what it needs", Notes): each said on the worksheet,
+    # under South Carolina's name, while the forms aren't out too. The filing requirement is SCR.required's (print.ts).
+    notes:
+      # 12-6-545: an election Taxi doesn't make, not a refusal.
+      - line: SCR.selfEmployed
+        text: >-
+          If you have a business, South Carolina lets you elect a 3% rate on part of its income (Form I-335), which can
+          lower your tax. Taxi doesn't make that election.
+      - line: SCR.return
+        text: >-
+          South Carolina doesn't tax interest on U.S. obligations. Taxi subtracts only the interest in box 3 of your Forms
+          1099-INT; if a fund paid you dividends from U.S. Treasury securities, your South Carolina tax may be lower, and
+          Taxi can't add it to this return.
+      - line: SCR.itin
+        text: >-
+          If you have an ITIN instead of a Social Security number, write it where Form SC1040 and its schedules ask for
+          your Social Security number: South Carolina accepts it in its place.
+      - line: SCR.smallRefund
+        text: >-
+          The South Carolina Department of Revenue doesn't automatically issue a refund under $5: write to it if you want
+          yours.
+    # [IIT]; [F25] p. 3; [B25] pp. 1 and 10-11; [V25]: where to mail, the due date, the extension and the payment, sent
+    # with the return (no Form SC1040-V with a paper return).
+    mail: >-
+      Mail Form SC1040 by April 15, {nextYear}: with a balance due, to the Taxable Processing Center, PO Box 101105,
+      Columbia SC 29211-0105, with a check or money order payable to "SCDOR" sent with the return (don't mail the
+      payment separately with Form SC1040-V); otherwise (a refund, or nothing to pay) to the SC1040 Processing Center,
+      PO Box 101100, Columbia SC 29211-0100. An extension gives you until October 15, {nextYear} to file, but not to
+      pay, and SCDOR may charge a penalty for underpaid estimated tax, which Taxi doesn't work out. The South Carolina
+      Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs
+      its approval.
+
+# South Carolina's 2026 forms (Figures §9), named as not out yet by the South Carolina Department of Revenue until a year
+# lists them in `forms`: the SC1040 and Schedule ADJ (its Part 2 has the SCIAD and the dependants) always, and the
+# SC1040TC with Schedule TC-60 with the earned income tax credit. Daily planning creates the layout build when SCDOR posts
+# them (expected after January 1, {nextYear}).
+formsNotOut:
+  SC1040:
+    title: Form SC1040, Individual Income Tax Return
+    site: dor.sc.gov
+    applies: "line.SCR.return == 1"
+  SCADJ:
+    title: Schedule ADJ, South Carolina Adjustments Schedule
+    site: dor.sc.gov
+    applies: "line.SCR.return == 1"
+  SC1040TC:
+    title: Form SC1040TC, Tax Credits
+    site: dor.sc.gov
+    applies: "line.SCR.return == 1 and line.SCTC.60 > 0"
+  TC60:
+    title: Schedule TC-60, South Carolina Earned Income Tax Credit
+    site: dor.sc.gov
+    applies: "line.SCR.return == 1 and line.SCTC.60 > 0"

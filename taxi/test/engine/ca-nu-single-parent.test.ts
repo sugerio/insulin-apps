@@ -63,6 +63,17 @@ describe("Nunavut's supplement for single parents (NU479 lines 9 to 13)", () => 
       expect(Number(lower.evaluation.line("p1", "NU479.13").value)).toBe(0);
     });
 
+    it(`doesn't ask while line 5 can't be worked out yet, as before residency is said (${year})`, () => {
+      const { evaluation, person } = evaluate(year, (input) => {
+        input.people[0]!.residentAllYear = null;
+        delete input.answers.p1!.nuSingleParent;
+        interest("45000.00")(input);
+      });
+      expect(evaluation.line("p1", "NU479.5").status).toBe("missing");
+      expect(person.questions).not.toContain("nuSingleParent");
+      expect(person.estimates.map((estimate) => estimate.question)).not.toContain("nuSingleParent");
+    });
+
     it(`asks a few cents over $60,000 too, as the form's "more than $60,000" does, where 2% rounds to $0.00 (${year})`, () => {
       const { evaluation, person } = evaluate(year, (input) => (delete input.answers.p1!.nuSingleParent, interest("60000.20")(input)));
       expect(Number(evaluation.line("p1", "NU479.5").value)).toBe(60000.2);

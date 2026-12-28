@@ -356,10 +356,11 @@ lines:
     formula: "min(param.nuCostOfLivingMax, round(line.NU479.5 * param.nuCostOfLivingRate, 2))"
     source: "NU479 lines 6 to 8: 2% of adjusted net income, up to $1,500"
   # Nunavut's Act tests "at any time in the taxation year" (s.4.1(1.4) and (1.5)), not December 31, so the person says
-  # whether they were a single parent (nuSingleParent), asked only above the threshold, where it changes the return.
+  # whether they were a single parent (nuSingleParent), asked only above the threshold, where it changes the return. The
+  # nested if() asks nothing while line 5 is still missing (`and` would read the answer then).
   NU479.13:
     label: Cost of living supplement for single parents
-    formula: "if(line.NU479.5 > param.nuSingleParentThreshold and answer.nuSingleParent, min(param.nuSingleParentMax, round((line.NU479.5 - param.nuSingleParentThreshold) * param.nuSingleParentRate, 2)), 0)"
+    formula: "if(line.NU479.5 > param.nuSingleParentThreshold, if(answer.nuSingleParent, min(param.nuSingleParentMax, round((line.NU479.5 - param.nuSingleParentThreshold) * param.nuSingleParentRate, 2)), 0), 0)"
     source: "NU479 lines 9 to 13: a single parent at any time in {year} (Nunavut Income Tax Act s.4.1(1.4) and (1.5)) whose adjusted net income is over ${param.nuSingleParentThreshold}: {param.nuSingleParentRate%} of the excess, up to ${param.nuSingleParentMax}"
   NU479.14:
     label: Total cost of living tax credit

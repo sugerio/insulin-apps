@@ -156,10 +156,14 @@ describe("the six sectors question in the self-employment card", () => {
       await waitFor(async () => expect(await storedOf(server, "2026-ca")).toMatchObject({ selfEmploymentKind: chosen, ...(sectors === null ? {} : { qcHsfSectorBusiness: sectors }) }));
       if (sectors === null) expect(await storedOf(server, "2026-ca")).not.toHaveProperty("qcHsfSectorBusiness");
       await router.navigate(router.state.location.pathname.replace(/income$/, "finish"));
-      const before = await screen.findByRole("region", { name: "Before you file" });
-      expect(within(before).getAllByRole("listitem").map((item) => item.textContent ?? "")).toContain(MESSAGE);
-      const forms = screen.getByRole("region", { name: "Your forms" });
-      expect(within(forms).queryByRole("button", { name: /^Download/ })).toBeNull();
+      // The save's answer may reach the page once Finish is drawn from the results before it, which refuse nothing: wait
+      // for the results drawn again from the saved answers (SUG-11427's pattern).
+      await waitFor(() => {
+        const before = screen.getByRole("region", { name: "Before you file" });
+        expect(within(before).getAllByRole("listitem").map((item) => item.textContent ?? "")).toContain(MESSAGE);
+        const forms = screen.getByRole("region", { name: "Your forms" });
+        expect(within(forms).queryByRole("button", { name: /^Download/ })).toBeNull();
+      });
     });
   }
 });

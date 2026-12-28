@@ -15,7 +15,7 @@ import { renderApp } from "./support.tsx";
 
 /** Answers to every question a single New York server's return asks, as test/golden/us-2026/ny-tips-server.json gives them. */
 const ANSWERS = {
-  ...{ hasWages: true, hasInterest: false, hasTipsOrOvertime: true, canBeClaimed: false, isBlind: false, estimatedPayments: "0", hasCarLoan: false, hasSelfEmployment: false },
+  ...{ hasWages: true, hasInterest: false, hasTipsOrOvertime: true, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0", hasCarLoan: false, hasSelfEmployment: false },
   ...{ hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false },
   ...{ hasLossCarryover: false, hasHsa: false, hasIraContribution: false, hasItemized: false, hasOtherIncome: false, qualifiedOvertime: "0", hasValidSSN: true, paidForCare: false },
   ...{ livedInStateAllYear: true, nyLocality: "elsewhere", nyPublicRetirement: "0", nyOtherAdditions: false, nyOtherSubtractions: false, ny529: "0", nyEstimatedPayments: "0" },

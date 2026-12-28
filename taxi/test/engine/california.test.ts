@@ -46,7 +46,7 @@ const NO = {
   hasIraContribution: false, hasRothContribution: false,
   hasItemized: false,
   hasValidSSN: true,
-  estimatedPayments: "0",
+  estimatedPayments: "0", extensionPayment: "0",
 };
 /**
  * What a California resident answers that the federal return doesn't ask, or asks less often: FTB 3514 asks whether you

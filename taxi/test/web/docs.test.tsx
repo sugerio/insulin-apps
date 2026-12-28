@@ -689,6 +689,23 @@ describe("the in-app Docs", () => {
     expect(publicDocs).toMatch(/A qualified rollover from a 529 plan to a Roth IRA \(a direct transfer from a 529 account open more than 15 years, up to \$35,000 in a lifetime\)/);
   });
 
+  it("say where a payment made with an extension request goes, and that Credits asks it once for each return, in the app and in the public docs (SUG-8973)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    const where = /What you paid with Form 4868 or Form 2350, or to get the automatic extension, is a payment like tax withheld: it goes on Schedule 3, line 10, and from line 15 to Form 1040, line 31, without any fee you were charged for paying/;
+    const asked = /Credits asks what you paid with an extension request, beside estimated tax payments \(line 26\), once for each return: filing jointly, once for both of you, the total the two of you paid; filing separately, each return its own part/;
+    expect(text).toMatch(where);
+    expect(text).toMatch(asked);
+    const publicDocs = ["overview.md", "tax-basics.md"].map((page) => readFileSync(resolve(import.meta.dirname, "../../docs/public", page), "utf8").replace(/\s+/g, " ")).join(" ");
+    expect(publicDocs).toMatch(where);
+    expect(publicDocs.replaceAll("**", "")).toMatch(asked);
+    expect(publicDocs).toMatch(/what you paid with an extension request \(Form 4868 or Form 2350, or to get the automatic extension: Schedule 3, line 10, on Form 1040, line 31\), asked once for each return/);
+    // The hint that works the year out filed the other way counts it once too.
+    const howItWorks = readFileSync(resolve(import.meta.dirname, "../../docs/public/how-it-works.md"), "utf8").replace(/\s+/g, " ");
+    expect(howItWorks).toContain("What you paid with an extension request counts once either way: filed jointly, what each of you entered for your separate returns, together; filed separately, the joint return's amount, on your return.");
+  });
+
   it("say what the US return doesn't take of Schedule A and of car loan interest, and the VIN reminder, in the app and in the public docs (SUG-8981)", async () => {
     await renderApp("/docs/us-tax-basics");
     await screen.findByRole("heading", { level: 1, name: "US tax basics" });

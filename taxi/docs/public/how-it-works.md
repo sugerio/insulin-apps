@@ -149,7 +149,8 @@ The US hints are something to know, on the return of the person preparing when i
 - **Filing jointly or separately would cost less.** For a married couple, the engine works out the year again with the
   other filing status, from what is stored, and the hint shows only when the two of you would pay $1 or more less.
   Filed separately, both of you itemize or neither does, whichever costs the two of you less, and every dependant is
-  on your return. You change
+  on your return. What you paid with an extension request counts once either way: filed jointly, what each of you
+  entered for your separate returns, together; filed separately, the joint return's amount, on your return. You change
   the filing status on Personal info: it changes who is on each return, so the hint can't be applied for you. From
   2026, a question the year filed the other way asks that nobody has answered yet, Schedule 3-A's two, counts as No:
   its refunded part isn't counted. Where filing the other way would save only with a Yes on both, the hint says it may

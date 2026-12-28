@@ -1354,7 +1354,8 @@ describe("the law's changes for 2026", () => {
     expect(value(base, "S3A.6")).toBe("664");
     const fileJointly = (input: EngineInput) => findHints(rules, input).filter((hint) => hint.id === "fileJointly");
     expect(fileJointly(separate)).toEqual([
-      expect.objectContaining({ personId: "p1", title: "Filing jointly may raise your refund", effect: null, effectLabel: "Filing jointly saves", change: [] }),
+      // It changes none of Schedule 3-A's answers: only the extension payment, carried to the joint return (none here).
+      expect.objectContaining({ personId: "p1", title: "Filing jointly may raise your refund", effect: null, effectLabel: "Filing jointly saves", change: [{ personId: "p1", question: "extensionPayment", value: "0" }] }),
     ]);
     expect(fileJointly(separate)[0]!.text).toContain("Taxi asks about it if you switch");
     // No answer is kept: the separate returns still ask nothing about Schedule 3-A.
@@ -2002,7 +2003,7 @@ describe("The education credits for a married head of household without a joint 
       input.answers.p1 = { ...input.answers.p1, livedApartLastSixMonths: true } as EngineInput["answers"][string];
       delete input.answers.p1!.spouseNonresidentAlien;
       input.people.push({ id: "p2", role: "spouse", province: "FL", residentAllYear, name: "Kai Wells", birthDate: "1978-08-08" } as EngineInput["people"][number]);
-      input.answers.p2 = { ...NO, hasWages: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", hasValidSSN: true } as EngineInput["answers"][string];
+      input.answers.p2 = { ...NO, hasWages: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0", hasValidSSN: true } as EngineInput["answers"][string];
       return evaluate(input);
     };
     expect(lines(withSpouse(false), ["US.hoh", "US.livingApart", "US.hohNraSpouse", "US.educationAllowed", "S3.3", "F1040.29"])).toEqual({

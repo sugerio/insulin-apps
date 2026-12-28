@@ -61,7 +61,8 @@ you enter it, 0 included.
 **Tax years.** Taxi prepares 2025 and 2026 returns, for Canada and the United States. For 2026, that is the T1 with
 every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return (Form
 1040), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's
-PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Colorado's Form DR 0104 and South Carolina's Form SC1040 for their residents, worked out with the 2026 rules. A
+PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's
+NJ-1040, Colorado's Form DR 0104 and South Carolina's Form SC1040 for their residents, worked out with the 2026 rules. A
 new tax year opens one country at a time, once all of its rules for that country are in. Each year prints only on its
 own year's forms: while some of them aren't out yet, Finish names them by agency, and the download holds the forms
 that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms)
@@ -153,7 +154,12 @@ For 2026, Taxi prepares Pennsylvania's return (the PA-40) for a full-year Pennsy
 return, with tax forgiveness, the care credit and Pennsylvania's deductions, and names the local earned income tax
 return and Philadelphia's taxes, which it doesn't prepare. For 2026, Taxi also prepares Colorado's return (Form DR
 0104) for a full-year Colorado resident, from federal taxable income, with Colorado's refundable child tax, child care
-and earned income credits, and names the cities' occupational privilege taxes, which it doesn't prepare. For 2026, Taxi also prepares South Carolina's return (Form SC1040, with Schedule ADJ and, for the earned income tax credit, Form SC1040TC) for a full-year South Carolina resident: from federal adjusted gross income, at 1.99% up to $30,000 and 5.21% (less $966) from there, after its own deduction (the SCIAD, which shrinks as income rises) and $5,040 for each dependant, with its retirement, military retirement, age 65 and capital gain deductions and its care, two wage earner and earned income credits. See
+and earned income credits, and names the cities' occupational privilege taxes, which it doesn't prepare. For 2026, Taxi
+also prepares South Carolina's return (Form SC1040, with Schedule ADJ and, for the earned income tax credit, Form
+SC1040TC) for a full-year South Carolina resident: from federal adjusted gross income, at 1.99% up to $30,000 and 5.21%
+(less $966) from there, after its own deduction (the SCIAD, which shrinks as income rises) and $5,040 for each
+dependant, with its retirement, military retirement, age 65 and capital gain deductions and its care, two wage earner
+and earned income credits. See
 [Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
 
 For 2026, Taxi prepares Georgia's return (Form 500, with Schedule 1 and the IND-CR credit forms it needs) for a
@@ -229,7 +235,8 @@ still says what Taxi leaves out of the return that can change its amounts, and t
 notes on your return, with any steps they name. From 2026, box 20 of a W-2, the locality, is kept as printed for any
 place (a Pennsylvania municipality or school district, say); Taxi works out the tax of New York City and Yonkers only.
 
-Virginia, Ohio, Pennsylvania, Georgia, New Jersey, Colorado and South Carolina, like California and New York (below), approve returns or forms that
+Virginia, Ohio, Pennsylvania, Georgia, New Jersey, Colorado and South Carolina, like California and New York (below),
+approve returns or forms that
 software prints for them, and none says whether its own form, filled in by software, needs that approval. So once every 2026 form of the
 return is out, the state's and the IRS's, and Taxi prints them, Finish and the worksheet say so, once:
 

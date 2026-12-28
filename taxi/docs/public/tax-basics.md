@@ -182,14 +182,13 @@ state has its own return. Taxi prepares the federal one, and the state's for a r
 2026, of Virginia, Ohio, Pennsylvania, Georgia, Illinois, New Jersey or Colorado too), and prints them on the IRS's and
 the state's own forms. California's Franchise Tax Board and New York's Department of Taxation and Finance haven't
 confirmed whether a return printed this way (their own forms, filled in by Taxi) needs their approval: Finish and the
-worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of
-Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation and the Colorado Department of Revenue
+worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation and the Colorado Department of Revenue
 haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say so once
 every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the eight agencies
 approves returns or forms that software prints for it (Ohio's, Georgia's and Colorado's, paper returns with a 2D
 barcode, which Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For
-2026 Taxi prepares North Carolina's Form D-400 and Massachusetts's Form 1 too, without filling in the North Carolina and
-Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Massachusetts's Form 1, below).
+2026 Taxi prepares North Carolina's Form D-400 and Massachusetts's Form 1 too, without filling in the North Carolina and Massachusetts
+Departments of Revenue's forms (North Carolina's Form D-400 and Massachusetts's Form 1, below).
 
 - **The deadline.** The return and any tax you owe are due on April 15 of the year after the tax year, the regular due
   date. When a deadline falls on a Saturday, a Sunday or a legal holiday in the District of Columbia (Emancipation Day,
@@ -911,9 +910,7 @@ that is at least a tenth of your tax after credits (Form 540, line 48), it warns
 an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
 can bill you.
 
-In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's
-Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form
-D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040 and Colorado's Form DR 0104 for their
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040 and Colorado's Form DR 0104 for their
 residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
 yet, and Taxi prints only Virginia's, New Jersey's and New York's that are out yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
 California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the

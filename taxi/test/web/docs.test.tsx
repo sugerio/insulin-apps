@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 import { DOC_TOPICS } from "../../src/app/pages/docs/topics.ts";
 import { fileRoutes } from "../../src/app/shared/routes.ts";
 import { OTHER, OWNER, VIEWER } from "../support/server.ts";
+import { joinList } from "../../src/app/shared/docs/state-docs.ts";
+import { CAUTIONS } from "../support/state-caution.ts";
 import { LISTED } from "../support/state-list.ts";
 import { renderApp } from "./support.tsx";
 
@@ -426,13 +428,15 @@ describe("the in-app Docs", () => {
     expect(virginia).not.toContain("or to someone another taxpayer can claim");
   });
 
-  // California's, New York's, and for 2026 Virginia's, Ohio's, Pennsylvania's, Georgia's, New Jersey's and Colorado's
-  // agencies haven't confirmed whether a return printed on their own forms needs their approval, and the Docs say so where
-  // they say Taxi prints on them (SUG-8457, SUG-10757, SUG-7137, SUG-9752, SUG-6862): the last six once every 2026 form of
-  // the return is out and Taxi prints them, as Finish and the worksheet say nothing of filing a state's return before, while any form of it, the
-  // IRS's too, isn't out.
+  // California's, New York's, and for 2026 each other state's agency with a caution (test/support/state-caution.ts) haven't
+  // confirmed whether a return printed on their own forms needs their approval, and the Docs say so where they say Taxi
+  // prints on them (SUG-8457, SUG-10757, SUG-7137, SUG-9752, SUG-6862): the 2026 ones once every 2026 form of the return is
+  // out and Taxi prints them, as Finish and the worksheet say nothing of filing a state's return before, while any form of it, the
+  // IRS's too, isn't out. The sentence is built from CAUTIONS, so a state's caution needs no change here.
+  const agencyOf = (caution: string) => /^The (.+) hasn't confirmed/.exec(caution)![1]!;
+  const AGENCIES_2026 = Object.entries(CAUTIONS).filter(([code]) => code !== "CA" && code !== "NY").map(([, caution]) => `the ${agencyOf(caution)}`);
   const CAUTION = "California's Franchise Tax Board and New York's Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs their approval: Finish and the worksheet say so.";
-  const CAUTION_2026 = "The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation and the Colorado Department of Revenue haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say so once every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them.";
+  const CAUTION_2026 = `T${joinList(AGENCIES_2026).slice(1)} haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say so once every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them.`;
   const count = (text: string, part: string) => text.split(part).length - 1;
   it.each(["getting-started", "us-tax-basics"])("say on %s that California's, New York's, Virginia's, Ohio's, Pennsylvania's, Georgia's, New Jersey's and Colorado's agencies haven't confirmed whether a return printed this way needs their approval", async (slug) => {
     await renderApp(`/docs/${slug}`);
@@ -449,7 +453,7 @@ describe("the in-app Docs", () => {
     expect(count(page("tax-basics"), CAUTION)).toBe(1);
     expect(count(page("tax-basics"), CAUTION_2026)).toBe(1);
     for (const name of ["how-it-works", "overview"]) {
-      for (const agency of ["Franchise Tax Board", "New York State Department of Taxation and Finance", "Virginia Department of Taxation", "Ohio Department of Taxation", "Pennsylvania Department of Revenue", "Georgia Department of Revenue", "New Jersey Division of Taxation", "Colorado Department of Revenue"]) {
+      for (const agency of Object.values(CAUTIONS).map(agencyOf)) {
         const said = page(name).match(new RegExp(`[Tt]he ${agency} hasn't confirmed whether a return printed this way \\(its own forms, filled in by Taxi\\) needs its approval`, "g"));
         expect(said, `${name}: ${agency}`).toHaveLength(1);
       }

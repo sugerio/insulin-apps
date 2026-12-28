@@ -62,7 +62,8 @@
 "otherSchedule2Tax":false,
 "caMovingOrAlimony":false,
 "caBasisDifferences":false,
-"caWageDifferences":false
+"caWageDifferences":false,
+"itemizedNotTaken":"no"
 }
 },
 "slips":[]

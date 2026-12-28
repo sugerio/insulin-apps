@@ -55,7 +55,8 @@
 "foreignTrust":false,
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
-"inmateWages":false
+"inmateWages":false,
+"itemizedNotTaken":"no"
 },
 "p2":{
 "hasWages":false,

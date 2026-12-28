@@ -61,7 +61,7 @@ async function seed(server: TestServer, who: Who, answers: Record<string, string
     const child = { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, releasedToOther: false };
     year = await call<TaxYear>("PUT", `/api/years/${KEY}/answers`, { revision: year.revision, personId: emi.id, answers: child });
   }
-  const itemized = { itemMedical: "0", itemStateTax: "0", itemRealEstateTax: !hoh ? "0" : who === "hoh-at-standard" ? "2200" : "6000", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "0", itemNoncashGifts: "0", mortgageQualifies: "yes", mortgageSharedBorrower: "no", mortgageOverValue: "no" };
+  const itemized = { itemMedical: "0", itemStateTax: "0", itemRealEstateTax: !hoh ? "0" : who === "hoh-at-standard" ? "2200" : "6000", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "0", itemNoncashGifts: "0", mortgageQualifies: "yes", mortgageSharedBorrower: "no", mortgageOverValue: "no", itemizedNotTaken: "no" };
   const given = {
     ...{ hasWages: true, hasInterest: false, hasTipsOrOvertime: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0", hasCarLoan: false, hasSelfEmployment: false },
     ...{ hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false },

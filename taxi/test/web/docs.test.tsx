@@ -690,6 +690,25 @@ describe("the in-app Docs", () => {
     expect(howItWorks).toContain("What you paid with an extension request counts once either way: filed jointly, what each of you entered for your separate returns, together; filed separately, the joint return's amount, on your return.");
   });
 
+  it("say what the US return doesn't take of Schedule A and of car loan interest, and the VIN reminder, in the app and in the public docs (SUG-8981)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(text).toMatch(/Schedule A has other items too: general sales taxes instead of state and local income taxes, points not on a Form 1098, investment interest \(Form 4952\), gifts to charity carried over from an earlier year, a casualty or theft loss in a declared disaster \(Form 4684\), and other itemized deductions/);
+    expect(text).toMatch(/A net qualified disaster loss can also be added to the standard deduction without itemizing \(Schedule A, line 16 for 2025, lines 17b and 17c for 2026\)/);
+    expect(text).toMatch(/Answer Yes to itemizing for a net qualified disaster loss too, even if you take the standard deduction/);
+    expect(text).toMatch(/with a gross vehicle weight rating under 14,000 pounds, assembled in the United States and bought mostly for personal use, is deducted on Schedule 1-A, Part IV/);
+    expect(text).toMatch(/the interest on the part of the loan for liability insurance, a trailer or what was still owed on a car traded in \(negative equity\)/);
+    expect(text).toMatch(/whether they also paid interest on a loan for another car that qualifies, while its interest could raise the deduction \(under \$10,000 of interest, and an income the phase-out leaves some at\): Taxi doesn't fill in a second car's row yet/);
+    expect(text).toMatch(/remind you to write each car's VIN on Schedule 1-A \(line 22 for 2025, line 28 for 2026\)/);
+    const publicDocs = ["overview.md", "tax-basics.md"].map((page) => readFileSync(resolve(import.meta.dirname, "../../docs/public", page), "utf8").replace(/\s+/g, " ")).join(" ");
+    expect(publicDocs).toMatch(/Taxi doesn't take Schedule A's other items: general sales taxes instead of state and local income taxes/);
+    expect(publicDocs).toMatch(/lines 17b and 17c for 2026\)\. In Taxi, the itemized deductions card on Deductions asks whether you have one of them/);
+    expect(publicDocs).toMatch(/with itemized deductions, whether you have a Schedule A item Taxi doesn't take/);
+    expect(publicDocs).toMatch(/and with car loan interest that another car's could raise, whether you also paid interest on a loan for another car that qualifies/);
+    expect(publicDocs).toMatch(/Finish and the worksheet remind you to write each car's VIN on Schedule 1-A \(line 22 for 2025, line 28 for 2026\)/);
+  });
+
   it("say on Personal info how to count the months of someone who died in the tax year", async () => {
     await renderApp("/docs/profile");
     await screen.findByRole("heading", { level: 2, name: "About you and your dependants (a US year)" });

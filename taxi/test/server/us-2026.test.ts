@@ -1,7 +1,10 @@
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { Person, TaxYear } from "#shared";
+import type { Estimate, Person, TaxYear } from "#shared";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
+import { Evaluation } from "../../src/app/shared/engine/evaluate.ts";
+import { notesOf } from "../../src/app/shared/print.ts";
+import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 
 // A 2026 US return printed, the United States' 2026 being open (rules/index.ts): none of its forms is out, so the PDF
@@ -159,5 +162,54 @@ describe("a 2026 US return's foreign accounts and nondividend distributions", ()
     const partner = await finished(true);
     await nondividend(await spouse());
     expect((await printed(partner.id)).text).toContain("The nondividend distributions in box 3 of your spouse's Forms 1099-DIV aren't on this return: they lower their basis in the shares");
+  });
+});
+
+// The VIN of each car whose loan interest is deducted (SUG-8981; the audit's s1a23-G10, SUG-8913): Taxi never asks for
+// it, so Finish and the worksheet say to write it on Schedule 1-A, line 28, for the car of either spouse on a joint
+// return, and say nothing of it without a deduction.
+describe("a 2026 US return's car loan interest", () => {
+  beforeEach(async () => {
+    server = await startServer({ now: () => 1_798_761_600_000, forms: noForms });
+  });
+
+  const VIN =
+    "Schedule 1-A, line 28: write the vehicle identification number (VIN) of each car whose loan interest is deducted in column (i), on the row with that car's interest, and check Yes under it for (1), its original use, and (2), its final assembly in the United States. Taxi doesn't ask for the VIN";
+  const CAR = { hasCarLoan: true, carLoanInterest: "5000", carLoanQualifies: "yes", carLoanSecondCar: "no" };
+
+  /** Saves these answers on a person's return, and checks the return is still finished. */
+  async function answer(personId: string, answers: Record<string, string | boolean>) {
+    const year = await json<TaxYear>(server.call("GET", "/api/years/2026-us"));
+    const saved = await json<TaxYear>(server.call("PUT", "/api/years/2026-us/answers", { body: { revision: year.revision, personId, answers } }));
+    expect(saved.returns[0]!.steps.finish).toBe("done");
+  }
+
+  /** What Finish says of filing a return, as the page works it out from the estimate. */
+  async function finishNotes(personId: string): Promise<string[]> {
+    const rules = rulesFor("us", 2026)!;
+    const estimate = await json<Estimate>(server.call("GET", "/api/years/2026-us/estimate"));
+    return notesOf(rules, new Evaluation(rules, estimate.input), personId, "finish");
+  }
+
+  const spouse = async () => (await json<{ people: Person[] }>(server.call("GET", "/api/people"))).people.find((each) => each.relationship === "spouse")!.id;
+
+  it("says to write the VIN on line 28 on Finish and the worksheet, single, and nothing of it without a car", async () => {
+    const alex = await finished(false);
+    expect(await finishNotes(alex.id)).not.toContain(VIN);
+    expect((await printed(alex.id)).text).not.toContain("vehicle identification number");
+    await answer(alex.id, CAR);
+    expect(await finishNotes(alex.id)).toContain(VIN);
+    const { text, answers } = await printed(alex.id);
+    expect(text).toMatch(/Notes on filing .*Schedule 1-A, line 28: write the vehicle identification number/);
+    expect(text).toContain(VIN);
+    expect(answers).toContain("Interest on a loan for a new car: You also paid interest on a loan for another car that qualifies No");
+  });
+
+  it("says it on a joint return for the spouse's car", async () => {
+    const alex = await finished(true);
+    expect((await printed(alex.id)).text).not.toContain("vehicle identification number");
+    await answer(await spouse(), CAR);
+    expect(await finishNotes(alex.id)).toContain(VIN);
+    expect((await printed(alex.id)).text).toContain(VIN);
   });
 });

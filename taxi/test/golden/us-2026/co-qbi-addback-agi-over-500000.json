@@ -78,7 +78,8 @@
 "mortgageQualifies":"yes",
 "cashGiftsNot12f":"no",
 "mortgageSharedBorrower":"no",
-"mortgageOverValue":"no"
+"mortgageOverValue":"no",
+"itemizedNotTaken":"no"
 }
 },
 "slips":[

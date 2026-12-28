@@ -131,6 +131,10 @@ questions:
       (Schedule A). The app takes them instead of the standard deduction when they are larger. If they aren't, gifts to
       charity by cash, check or card still give a deduction of up to $1,000 ($2,000 filing jointly) on line 12f. The state
       and local income tax withheld on the forms you enter (W-2, 1099-INT, 1099-DIV, 1099-NEC and 1099-R) is counted for you.
+      Taxi doesn't take Schedule A's other items: general sales taxes instead of income taxes, points not on a Form 1098,
+      investment interest, gifts to charity carried over from an earlier year, a casualty or theft loss in a federally or
+      state-declared disaster, and other itemized deductions, such as gambling losses. The card asks about them. Answer Yes
+      for a net qualified disaster loss too, even if you take the standard deduction.
     default: false
   # 2025's, asked only when the return has mortgage interest or insurance premiums (Schedule A line 10 isn't 0), the only
   # case lines 8a and 8d read it: from 2026 everyone with gifts to charity adds Itemized deductions, so a donor without
@@ -214,6 +218,27 @@ questions:
     askedWhen: { question: cashGiftsNot12f, options: [yes] }
     ask: How much of your cash gifts went to them?
     help: Part of your gifts to charity by cash, check or card above, not more.
+  # 2025's, in the draft 2026 Schedule A's lines: the carryover is on line 14, a casualty or theft loss on line 16 (from
+  # a federally or state-declared disaster), and other itemized deductions on line 17, where a net qualified disaster loss
+  # is line 17b, and the standard deduction claimed with it line 17c (the draft instructions, lines 16, 17b and 17c;
+  # Taxi Lead on SUG-8981, from SUG-9324). Line 17c is for someone who doesn't itemize, whom hasItemized's help sends here.
+  itemizedNotTaken:
+    type: choice
+    module: deductions
+    parent: hasItemized
+    ask: You have another Schedule A item, listed below, that Taxi doesn't take
+    help: >-
+      General sales taxes instead of state and local income taxes (Schedule A, line 5a); points on a home loan not
+      shown on a Form 1098 (line 8c); investment interest (line 9, Form 4952); gifts to charity carried over from an
+      earlier year (line 14); a casualty or theft loss in a federally or state-declared disaster (line 16, Form 4684);
+      and other itemized deductions (line 17), such as gambling losses, or a net qualified disaster loss (line 17b),
+      which is added to the standard deduction there if you don't itemize (line 17c). If you have one of them, answer
+      Yes: Taxi can't prepare your return with it yet, and the return says so.
+    options: [no, yes]
+    optionLabels:
+      no: "No"
+      yes: "Yes"
+    default: "no"
 
 lines:
   # 2025's, with a source that quotes 2026's figures (its formula unchanged).
@@ -354,11 +379,25 @@ lines:
       a percentage limit is also exceeded: this app refuses cash gifts over theirs (line 11), and noncash gifts that may
       be over theirs (line 12)
 
+  # 2025's, naming the draft 2026 Schedule A's lines (itemizedNotTaken), read with the total as 2025's is.
+  SCOPE.itemized:
+    label: Schedule A items this app doesn't take
+    formula: >-
+      if(answer.hasItemized, if(answer.itemizedNotTaken == "yes",
+      unsupported("A Schedule A item this app doesn't work out yet: general sales taxes instead of income taxes (line 5a), points not on a Form 1098 (line 8c), investment interest (line 9, Form 4952), gifts to charity carried over from an earlier year (line 14), a casualty or theft loss (line 16, Form 4684), or another itemized deduction (line 17), a net qualified disaster loss with the standard deduction included (lines 17b and 17c)"), 0), 0)
+      + if(line.US.joint == 1, if(spouse.answer.hasItemized, if(spouse.answer.itemizedNotTaken == "yes",
+      unsupported("Your spouse has a Schedule A item this app doesn't work out yet: general sales taxes instead of income taxes (line 5a), points not on a Form 1098 (line 8c), investment interest (line 9, Form 4952), gifts to charity carried over from an earlier year (line 14), a casualty or theft loss (line 16, Form 4684), or another itemized deduction (line 17), a net qualified disaster loss with the standard deduction included (lines 17b and 17c)"), 0), 0), 0)
+    source: >-
+      Draft Schedule A, lines 5a (the general sales tax election), 8c, 9 (Form 4952), 14, 16 (Form 4684, "from a
+      federally or state-declared disaster") and 17, and the draft instructions, line 17c: someone who doesn't itemize
+      adds a net qualified disaster loss (line 17b) to the standard deduction there. None is taken: a Yes is refused (the
+      audit's sa6251-G7, SUG-8913)
+
   # The total and the limit in the 37% bracket (the Itemized Deduction Worksheet)
   ITEMW.1:
     label: Itemized deductions before the limit
-    formula: "line.SA.4 + line.SA.7 + line.SA.10 + line.SA.15"
-    source: "Draft instructions, Itemized Deduction Worksheet, line 1: Schedule A lines 4, 7, 10 and 15 (no casualty or other deductions, lines 16 and 17)"
+    formula: "line.SA.4 + line.SA.7 + line.SA.10 + line.SA.15 + line.SCOPE.itemized"
+    source: "Draft instructions, Itemized Deduction Worksheet, line 1: Schedule A lines 4, 7, 10 and 15 (no casualty or other deductions, lines 16 and 17: SCOPE.itemized refuses them)"
   # Lines 13a and 13b are read only when AGI is over the threshold, the only case where line 6 can be more than 0: a
   # refused QBI deduction then stays off a spouse's separate return, whose choice to itemize reads this one's Schedule A.
   ITEMW.6:

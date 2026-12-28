@@ -539,6 +539,19 @@ export const usTaxBasics: DocTopic = {
             changed with tips from your own business, move them to the business's tips on the tips card and print it again.
           </InApp>
           <p>
+            Interest on a loan taken out after 2024 for a new car, minivan, van, SUV, pickup truck or motorcycle with a gross vehicle weight
+            rating under 14,000 pounds, assembled in the United States and bought mostly for personal use, is deducted on Schedule 1-A, Part IV,
+            up to $10,000, and less from $100,000 of modified AGI ($200,000 jointly). It leaves out interest deducted on Schedule C, E or F, and
+            the interest on the part of the loan for liability insurance, a trailer or what was still owed on a car traded in (negative equity).
+            Each car's vehicle identification number (VIN) and interest go on a row of their own.
+          </p>
+          <InApp>
+            Deductions asks each person for one car's interest, and whether they also paid interest on a loan for another car that qualifies,
+            while its interest could raise the deduction (under $10,000 of interest, and an income the phase-out leaves some at): Taxi doesn't
+            fill in a second car's row yet, so a Yes is said on the return, which doesn't print. Finish and the worksheet remind you to write each
+            car's VIN on Schedule 1-A (line 22 for 2025, line 28 for 2026), as Taxi never asks for it.
+          </InApp>
+          <p>
             You itemize instead (Schedule A) when your mortgage interest, state and local taxes (up to $40,000 for 2025, or $20,000 filing
             separately or as head of household only because your spouse was a nonresident alien), gifts to charity and
             medical expenses over 7.5% of your income (all of them when that income is zero or less) add up to more. The state and local income tax is what was withheld during 2025, on your
@@ -551,6 +564,17 @@ export const usTaxBasics: DocTopic = {
             left out of your income, and count long-term care insurance premiums only up to a limit set by the covered person's age at the end
             of the year.
           </p>
+          <p>
+            Schedule A has other items too: general sales taxes instead of state and local income taxes, points not on a Form 1098, investment
+            interest (Form 4952), gifts to charity carried over from an earlier year, a casualty or theft loss in a declared disaster (Form 4684),
+            and other itemized deductions, such as gambling losses. A net qualified disaster loss can also be added to the standard deduction
+            without itemizing (Schedule A, line 16 for 2025, lines 17b and 17c for 2026).
+          </p>
+          <InApp>
+            the itemized deductions card on Deductions asks whether you have one of these, which Taxi doesn't take, and its help names each with
+            its line. Answer Yes to itemizing for a net qualified disaster loss too, even if you take the standard deduction. A Yes isn't worked
+            out yet, so the return says so and doesn't print.
+          </InApp>
           <InApp>
             enter the expenses under "Expenses you can itemize" on Deductions: the app takes the larger of the two. If you can take the
             standard deduction, you may still choose to itemize when the standard deduction is larger (the box on Schedule A, line 18 for 2025

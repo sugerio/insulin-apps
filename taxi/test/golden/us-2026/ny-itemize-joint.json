@@ -62,7 +62,8 @@
 "itemNoncashGifts":"0",
 "mortgageQualifies":"yes",
 "mortgageSharedBorrower":"no",
-"mortgageOverValue":"no"
+"mortgageOverValue":"no",
+"itemizedNotTaken":"no"
 },
 "p2":{
 "hasWages":false,

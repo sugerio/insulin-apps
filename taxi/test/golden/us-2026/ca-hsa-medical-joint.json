@@ -69,7 +69,8 @@
 "caMovingOrAlimony":false,
 "caWageDifferences":false,
 "caPriorYearAmt":false,
-"caBasisDifferences":false
+"caBasisDifferences":false,
+"itemizedNotTaken":"no"
 },
 "p2":{
 "hasWages":true,

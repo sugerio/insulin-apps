@@ -239,6 +239,9 @@ describe("the year in the US rule texts", () => {
         // mortgage insurance premiums, which California doesn't allow, subtracted in Schedule CA's column B (FTB's Summary,
         // sec. 70108; SUG-9483, the cut-off list)
         "SCA.17B",
+        // uniformed services retired pay and Survivor Benefit Plan annuities, subtracted on Schedule CA's line 5, column B
+        // (R&TC 17132.9 and 17132.10; Figures SUG-9209 §1)
+        "SCA.10B",
         // the Foster Youth Tax Credit's ages by the day before the birthday (Chengjun Yuan's decision on SUG-9324; SUG-9213)
         "CAL.ownFosterYouth",
         // NY-4, tips (line 31 in line 32); NY-5, New York's own care credit, and the city's share of it (the 2026 IT-216's

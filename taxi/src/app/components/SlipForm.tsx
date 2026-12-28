@@ -11,7 +11,7 @@ import { apiRequest, describeError, fieldIssues, saveFile } from "../api/client.
 import { byBox, formatBox } from "../lib/format.ts";
 import { normalizeAmount, sameBoxValue } from "../shared/amount.ts";
 import { rulesFor } from "../shared/rules/index.ts";
-import { neededBoxes, type SlipType } from "../shared/engine/rules.ts";
+import { askedShown, neededBoxes, type SlipType } from "../shared/engine/rules.ts";
 import { Banner, RefusedBanner } from "./Feedback.tsx";
 import { useYear } from "./YearFrame.tsx";
 
@@ -21,7 +21,8 @@ import { useYear } from "./YearFrame.tsx";
 /**
  * A slip's boxes: number, what it is, and the amount, as an input when it can be changed. Boxes AI wasn't sure of are
  * marked. After the printed boxes come those the person enters that aren't on the slip (SlipType.asked: a W-2's box NQ),
- * each with its help, marked needed while the slip needs it (neededBoxes).
+ * each with its help, marked needed while the slip needs it (neededBoxes); one the person picks (a 1099-R's box CA5B, what
+ * it pays) as its choices' words, and one with `shownWith` only where the return reads it (`read`, askedShown).
  */
 export function SlipBoxTable({
   slipType,
@@ -30,10 +31,13 @@ export function SlipBoxTable({
   onChange,
   disabled = false,
   issueFor = () => undefined,
+  read = [],
 }: {
   slipType: SlipType;
   boxes: Record<string, string>;
   unsure?: string[];
+  /** The asked boxes the slip's return reads (the estimate's `askedBoxes`, `R.CA5B`): one with `shownWith` is shown only then. */
+  read?: readonly string[];
   /** Without it the amounts are shown, not edited. */
   onChange?: (box: string, amount: string) => void;
   disabled?: boolean;
@@ -42,7 +46,7 @@ export function SlipBoxTable({
   const id = useId();
   const needed = neededBoxes(slipType, boxes);
   const printed = byBox(Object.entries(slipType.boxes).filter(([box]) => !(box in slipType.asked)));
-  const asked = Object.entries(slipType.boxes).filter(([box]) => box in slipType.asked);
+  const asked = Object.entries(slipType.boxes).filter(([box]) => box in slipType.asked && askedShown(slipType, box, boxes, read));
   return (
     <Table aria-label={`${slipType.id} boxes`}>
       <TableHeader>
@@ -71,7 +75,25 @@ export function SlipBoxTable({
                 {issue ? <p className="text-xs text-destructive">{issue}</p> : null}
               </TableCell>
               <TableCell className="text-right tabular-nums">
-                {onChange && slipType.codes[box] && slipType.otherNames.includes(box) ? (
+                {onChange && slipType.asked[box]?.choices ? (
+                  // A code the person picks (a 1099-R's box CA5B): its choices, in their words; left empty, none of them.
+                  <NativeSelect
+                    id={`${id}-${box}`}
+                    className="h-8"
+                    value={boxes[box] ?? ""}
+                    onChange={(event) => onChange(box, event.target.value)}
+                    disabled={disabled}
+                    aria-label={label}
+                    aria-invalid={issue ? true : undefined}
+                  >
+                    <NativeSelectOption value="">—</NativeSelectOption>
+                    {Object.entries(slipType.asked[box].choices).map(([code, words]) => (
+                      <NativeSelectOption key={code} value={code}>
+                        {words}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                ) : onChange && slipType.codes[box] && slipType.otherNames.includes(box) ? (
                   // A box that holds other names too (a W-2's box 20, the locality): its codes to pick from, or any name.
                   <>
                     <Input
@@ -131,6 +153,18 @@ export function SlipBoxTable({
       </TableBody>
     </Table>
   );
+}
+
+/**
+ * The asked boxes a person's return reads (the year's estimate, `askedBoxes`: R.CA5B). While the estimate loads again
+ * (the year was just saved), the ones it read last, so a choice on screen doesn't come and go meanwhile.
+ */
+export function useAskedBoxes(personId: string): readonly string[] {
+  const { estimate } = useYear();
+  const ready = estimate.status === "ready" ? (estimate.data.result.people.find((person) => person.personId === personId)?.askedBoxes ?? []) : undefined;
+  const [last, setLast] = useState<readonly string[]>(ready ?? []);
+  if (ready !== undefined && (ready.length !== last.length || ready.some((box, index) => box !== last[index]))) setLast(ready);
+  return ready ?? last;
 }
 
 /** Saves the file a slip came from, to check its amounts against; says why when it can't (deleted meanwhile, say). */
@@ -261,6 +295,7 @@ export function SlipForm({
 }) {
   const id = useId();
   const { year, replace } = useYear();
+  const read = useAskedBoxes(slip?.personId ?? personId);
   const types = [...rulesFor(year.country, year.year)!.slips.values()];
   const basis = slip?.updatedAt ?? null;
   const kept = host?.values?.basis === basis ? host.values : undefined;
@@ -398,6 +433,7 @@ export function SlipForm({
         }}
         disabled={disabled}
         issueFor={issueFor}
+        read={read}
       />
       {replaced ? <Banner kind="warning" title="Someone else changed this slip while you were changing it. It shows what is stored now: make your change again." /> : null}
       {inBanner ? <RefusedBanner title="The slip wasn't saved" error={error} unshown={unshown} /> : null}

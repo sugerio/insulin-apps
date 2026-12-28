@@ -3,7 +3,10 @@
 "input":{
 "year":2026,
 "people":[{"id":"p1","name":"Charlie Kilabuk","role":"self","birthDate":"1981-03-09","province":"NU"}],
-"family":{"maritalStatus":"single","dependants":[{"id":"d1","name":"Tasi Kilabuk","birthDate":"2008-07-15"}]},
+"family":{
+"maritalStatus":"single",
+"dependants":[{"id":"d1","name":"Tasi Kilabuk","birthDate":"2008-07-15","answers":{"eligibleDependantInfirm":false}}]
+},
 "answers":{
 "p1":{
 "rrspDeduction":"0",
@@ -84,7 +87,8 @@
 "cryptoDisposed":false,
 "sinStatus":"sin",
 "nuSingleParent":true,
-"childProvincialTuitionTransfer":"0"
+"childProvincialTuitionTransfer":"0",
+"eligibleDependantInYear":false
 }
 },
 "slips":[

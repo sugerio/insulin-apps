@@ -84,7 +84,8 @@
 "cryptoDisposed":false,
 "sinStatus":"sin",
 "nuSingleParent":false,
-"childProvincialTuitionTransfer":"0"
+"childProvincialTuitionTransfer":"0",
+"eligibleDependantInYear":true
 }
 },
 "slips":[

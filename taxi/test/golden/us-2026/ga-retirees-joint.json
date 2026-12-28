@@ -61,7 +61,8 @@
 "hasMarketplace":false,
 "hasOtherInterest":false,
 "otherSchedule2Tax":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"livedAbroadPartYear":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -111,7 +112,8 @@
 "died":"no",
 "hasOtherInterest":false,
 "otherSchedule2Tax":false,
-"rothConversion":false
+"rothConversion":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

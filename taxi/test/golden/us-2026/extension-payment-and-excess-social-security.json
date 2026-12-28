@@ -37,6 +37,7 @@
 "died":"no",
 "hasMarketplace":false,
 "hasValidSSN":true,
+"livedAbroadPartYear":false,
 "medicaidWaiverPayments":false,
 "hasOtherInterest":false,
 "foreignTrust":false,

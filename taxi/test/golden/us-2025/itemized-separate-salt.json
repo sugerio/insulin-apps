@@ -58,6 +58,7 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
+"livedAbroadPartYear":false,
 "itemizedNotTaken":"no"
 },
 "p2":{
@@ -107,6 +108,7 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
+"livedAbroadPartYear":false,
 "itemizedNotTaken":"no"
 }
 },

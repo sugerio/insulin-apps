@@ -67,7 +67,8 @@
 "foreignTrust":false,
 "otherSchedule2Tax":false,
 "canadianWagesWorkInUs":"no",
-"foreignLossAccount":false
+"foreignLossAccount":false,
+"livedInUsPartYear":false
 },
 "p2":{
 "hasWages":false,
@@ -119,7 +120,8 @@
 "foreignTrust":false,
 "otherSchedule2Tax":false,
 "canadianWagesWorkInUs":"no",
-"foreignLossAccount":false
+"foreignLossAccount":false,
+"livedInUsPartYear":false
 }
 },
 "slips":[{"id":"p1-int-0","person":"p1","type":"INT","issuer":"Example Savings Bank","boxes":{"1":"250000"}}]

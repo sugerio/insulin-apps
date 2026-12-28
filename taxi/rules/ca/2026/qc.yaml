@@ -19,9 +19,15 @@
 #     442,90 $; travailleurs autonomes 0,764 %, maximum 786,92 $) and "Revenu maximal assurable" (103 000 $ pour 2026).
 #     https://www.quebec.ca/entreprises-et-travailleurs-autonomes/administrer-gerer/embauche-gestion-personnel/assurance-parentale/revenu-maximal-assurable
 #   BUL258: Ministère des Finances du Québec, Bulletin d'information 2025-8 (November 25, 2025): p. 4 the QPP base
-#     rate for 2026, p. 6 the QPIP rates, p. 11 the health services fund deduction of farming, forestry and fishing
-#     income for 2026 and 2027 (announced; Bill 6 of the 43rd Legislature, 3rd session, s. 104, not enacted).
+#     rate for 2026, p. 6 the QPIP rates, pp. 9–11 (Tableau 3, notes 18 and 19) the health services fund deduction of
+#     an individual's net business income from farming, forestry and logging, fishing, sawmills and pulp mills for 2026
+#     and 2027 (announced; it lapsed with Bill 6 of the 43rd Legislature, 3rd session, s. 104, at the end of that
+#     Legislature, and no bill carries it as of 2026-12-22).
 #     https://cdn-contenu.quebec.ca/cdn-contenu/adm/min/finances/publications-adm/Bulletins/FR/BULFR_2025-8.pdf
+#   BUL261: Ministère des Finances du Québec, Bulletin d'information 2026-1 (January 28, 2026), p. 7: BUL258's
+#     announcement for individuals' health services fund contribution in 2026 and 2027 "demeure applicable dans sa
+#     totalité".
+#     https://cdn-contenu.quebec.ca/cdn-contenu/adm/min/finances/publications-adm/Bulletins/FR/BULFR_2026-1.pdf
 #   BUL262: Ministère des Finances du Québec, Bulletin d'information 2026-2 (April 17, 2026): a refundable tax credit
 #     for access to property from 2026 (announced; no bill found).
 #     https://cdn-contenu.quebec.ca/cdn-contenu/adm/min/finances/publications-adm/Bulletins/FR/BULFR_2026-2.pdf
@@ -134,23 +140,50 @@ questions:
   qcMunicipalPoliticalContributions: null
 
 lines:
-  # Two measures Quebec announced for 2026 that its 2026 forms will show, which this app doesn't work out yet: the
-  # return waits instead of leaving them out. Recheck both when the 2026 TP-1 and Schedule F are out.
-  # - The health services fund (Schedule F): for 2026 and 2027, an individual's net business income from farming or
-  #   fishing is deducted from the income subject to the contribution (BUL258 p. 11 and note 18).
+  # Two measures Quebec announced for 2026 that its 2026 forms may show, which this app doesn't work out yet: the
+  # return waits instead of leaving them out. Recheck both when the 2026 TP-1 and Schedule F are out (SUG-8326).
+  # - The health services fund (Schedule F): for 2026 and 2027, an individual deducts from the income subject to the
+  #   contribution their net business income from farming (NAICS 111 and 112), forestry and logging (113), fishing
+  #   (1141), sawmills other than shingle and shake mills (321111) and pulp mills (32211): BUL258 pp. 9–11, Tableau 3,
+  #   notes 18 and 19, kept by BUL261 p. 7. It lapsed with Bill 6 of the 43rd Legislature, 3rd session (s. 104), at the
+  #   end of that Legislature (its last session closed August 27, 2026); no bill carries it as of 2026-12-22, and R-5
+  #   s. 34.1.5 has no such paragraph (Taxi Tax Analyst's figures for SUG-8322). Refused rather than left out: farming
+  #   (T2042) and fishing (T2121) by their kind, and a business on Form T2125 by a Yes to qcHsfSectorBusiness, which is
+  #   read only where QC.hsfSectorAsked is 1 (below). Whatever Schedule F line 70 is: a narrowing to returns over
+  #   the $18,500 threshold was declined (SUG-8324).
   # - The refundable tax credit for access to property: 100% of the first $5,000 of transfer duties and 25% of the
   #   next $3,500 for a first home, or a home for a person with a disability, acquired after December 31, 2025
   #   (BUL262). The federal home buyers' amount (line 31270) is the sign of such a purchase. Quebec's first-time home
   #   buyers' credit (TP-1 line 396), not built in 2025 either, goes with it.
+  # Who is asked about the six sectors: a resident of Quebec on December 31 whose self-employment is on Form T2125, of
+  # any of its three kinds, since the kind is the person's own label (SUG-8322 figures, section 3). The question shows in
+  # the self-employment card while this is 1 (askedWhen), and QC.newMeasures reads its answer only then, so the page and
+  # the return agree. Each if() stops on a missing province or kind, so the return never reads the question before it
+  # applies. While the kind isn't chosen, the card can't tell yet and shows the question, as it shows any part whose line
+  # isn't worked out yet (ModuleStep lineOnScreen); farming or fishing hides it, and an answer saved meanwhile is read
+  # only once the kind is one of the three.
+  QC.hsfSectorAsked:
+    label: Whether the return asks if the business has farming, fishing, forestry, sawmill or pulp mill income (1 for yes)
+    formula: >-
+      if(person.province == "QC", if(answer.hasSelfEmployment, if(answer.selfEmploymentKind == "business"
+      or answer.selfEmploymentKind == "professional" or answer.selfEmploymentKind == "commission", 1, 0), 0), 0)
+    source: >-
+      Form T2125 carries business, professional and commission income alike (T1 lines 13500, 13700 and 13900), whatever
+      the activity, an active partner's share included (5000-G, line 12200); farming (T2042) and fishing (T2121) are
+      refused by their kind. The contribution is paid by a resident of Quebec on the last day of the year (R-5 s.
+      34.1.1). Taxi Tax Analyst's figures for SUG-8322, sections 3 and 4
   QC.newMeasures:
     label: Quebec measures for 2026 this app doesn't handle yet
     formula: >-
-      if(answer.hasSelfEmployment and (answer.selfEmploymentKind == "farming" or answer.selfEmploymentKind == "fishing"),
-      unsupported("For 2026 and 2027, Quebec deducts net income from a farming or fishing business from the income on which the contribution to the health services fund is paid (Schedule F). This app doesn't work it out on the Quebec return yet"),
+      if(answer.hasSelfEmployment and (answer.selfEmploymentKind == "farming" or answer.selfEmploymentKind == "fishing"
+      or if(line.QC.hsfSectorAsked == 1, answer.qcHsfSectorBusiness == "yes", false)),
+      unsupported("For 2026 and 2027, Québec announced that net income from farming, fishing, forestry and logging, sawmills (other than shingle and shake mills) and pulp mills will be left out of the income on which the health services fund contribution is paid (Schedule F). This app doesn't work it out on the Québec return yet"),
       if(answer.homeBuyers > 0 or (family.partnerInYear and line.HH.partner == 1 and spouse.answer.homeBuyers > 0),
       unsupported("Quebec's refundable tax credit for the transfer duties on a first home, or on a home for a person with a disability, bought from January 1, 2026, and its first-time home buyers' credit (line 396), aren't handled on the Quebec return by this app yet"),
       0))
-    source: "BUL258 p. 11 (Schedule F, line 68); BUL262 (a new line of the 2026 TP-1); TP-1 line 396"
+    source: >-
+      BUL258 pp. 9–11 (Tableau 3, notes 18 and 19) and BUL261 p. 7 (Schedule F, line 68; announced, lapsed with Bill 6
+      of the 43rd Legislature, 3rd session, s. 104); BUL262 (a new line of the 2026 TP-1); TP-1 line 396
   TP1.199:
     label: Total income
     formula: >-

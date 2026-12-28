@@ -54,7 +54,8 @@
 "hasOtherInterest":false,
 "foreignTrust":false,
 "hasForeignAccounts":false,
-"otherSchedule2Tax":false
+"otherSchedule2Tax":false,
+"livedAbroadPartYear":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -93,7 +94,8 @@
 "foreignTrust":false,
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
-"rothConversion":false
+"rothConversion":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

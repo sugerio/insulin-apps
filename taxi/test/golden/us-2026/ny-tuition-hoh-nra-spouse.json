@@ -76,7 +76,8 @@
 "partnerNotMarried":false,
 "paidHalfOfHome":true,
 "spouseNonresidentAlien":true,
-"nySpouseTuition":"6000"
+"nySpouseTuition":"6000",
+"livedAbroadPartYear":false
 }
 },
 "slips":[

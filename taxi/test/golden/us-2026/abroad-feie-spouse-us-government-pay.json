@@ -66,7 +66,8 @@
 "foreignTrust":false,
 "otherSchedule2Tax":false,
 "canadianWagesWorkInUs":"no",
-"foreignLossAccount":false
+"foreignLossAccount":false,
+"livedInUsPartYear":false
 },
 "p2":{
 "hasWages":true,

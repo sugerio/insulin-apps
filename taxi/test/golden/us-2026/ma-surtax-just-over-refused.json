@@ -60,7 +60,8 @@
 "ma529":"0",
 "maPriorOverpayment":"0",
 "maEstimatedPayments":"0",
-"maUseTax":"0"
+"maUseTax":"0",
+"livedAbroadPartYear":false
 }
 },
 "slips":[

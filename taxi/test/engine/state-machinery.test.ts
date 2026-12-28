@@ -50,7 +50,7 @@ const ANSWERS = {
   hasForeignAccounts: false,
   paidForCare: false,
   digitalAssets: false,
-  hasValidSSN: true,
+  hasValidSSN: true, livedAbroadPartYear: false,
   died: "no",
   livedInStateAllYear: true,
 };
@@ -254,7 +254,7 @@ describe("the shared state machinery for 2026", () => {
     // as the return says them: in the words of the state of the return the line is on.
     const placeholder = new RegExp(`\\{(${STATE_WORDS.join("|")})\\}`);
     const refusals = [...rules.lines.values()].filter((line) => placeholder.test(line.text)).map((line) => line.id);
-    expect(refusals).toEqual(["ST.scopeSpouse", "ST.scopeResidency", "ST.scopeOtherState"]);
+    expect(refusals).toEqual(["ST.scopeSpouse", "ST.scopeResidency", "ST.scopeOtherState", "ST.scopeCanadianWages"]);
     /** Every formula an explanation shows, through its inputs. */
     const formulas = (explanation: Explanation): string[] => [...(explanation.formula === undefined ? [] : [explanation.formula]), ...explanation.inputs.flatMap(formulas)];
     const wisconsin = single("ZZ", { slips: [...single("ZZ").slips, w2("w2", "p1", { "1": "20000", "5": "20000", "15": "WI", "16": "20000" })] });
@@ -443,6 +443,62 @@ describe("every 2026 state with a folder of its own", () => {
         expect(rules.states.find((each) => each.code === code)!.agency, `${year} ${code}: its agency and site, for its forms not out yet`).toBeDefined();
       }
     }
+  });
+});
+
+describe("wages from a Canadian employer on a 2026 state return", () => {
+  // Someone in a state on December 31 who lived outside the United States for part of the year, and still lived all of
+  // it in the state (their domicile), enters a Canadian employer's wages under Income from Canada (SUG-11452): no W-2
+  // shows them, so a return that takes its wages from box 16 of the W-2s alone would leave them out.
+  const rules = rulesFor("us", 2026)!;
+  const canadian: Answers = {
+    livedAbroadPartYear: true, usHomeHalfYear: true, hasCanadianIncome: true, canadianWages: "30000", canadianWagesTax: "0",
+    canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0", canadianInvestmentTax: "0",
+    canadianWagesWorkInUs: "no", w2WagesWorkInCanada: "0", claimForeignExclusion: false,
+  };
+  const boxes = (code: string) => ({ "1": "60000", "2": "6000", "4": "3720", "5": "60000", "6": "870", "15": code, "16": "60000", "17": "2500" });
+  const refusal = (code: string, whose: string) =>
+    `${whose} wages from a Canadian employer, entered under Income from Canada, aren't on a Form W-2: Taxi's ${rules.states.find((each) => each.code === code)!.name} return takes wages from box 16 of the Forms W-2 alone, and doesn't add them`;
+
+  it("refuses them on a return whose wages come from the Forms W-2 alone (Massachusetts, New Jersey and Pennsylvania), the person's and the spouse's", () => {
+    for (const code of ["MA", "NJ", "PA"]) {
+      expect(unhandled(rules, single(code, { answers: canadian, slips: [w2("w1", "p1", boxes(code))] })), code).toContain(refusal(code, "Your"));
+      expect(unhandled(rules, single(code, { slips: [w2("w1", "p1", boxes(code))] })), code).not.toContain(refusal(code, "Your"));
+      const couple = joint([code, code], {
+        answers: [{}, canadian],
+        slips: [w2("w1", "p1", boxes(code)), w2("w2", "p2", { ...boxes(code), "1": "40000", "16": "40000" })],
+      });
+      expect(unhandled(rules, couple), code).toContain(refusal(code, "Your spouse's"));
+    }
+  });
+
+  it("keeps them on a return that starts from federal adjusted gross income, as Georgia's does", () => {
+    const input = single("GA", { answers: canadian, slips: [w2("w1", "p1", boxes("GA"))] });
+    expect(unhandled(rules, input).filter((reason) => reason.includes("wages from a Canadian employer"))).toEqual([]);
+    expect(new Evaluation(rules, input).line("p1", "F1040.1z").value?.toString()).toBe("90000");
+  });
+
+  /** A golden case with one person's W-2 replaced by the same wages from a Canadian employer, entered under Income from Canada. */
+  const fromCanada = (file: string, personId: string): { before: EngineInput; after: EngineInput } => {
+    const before = (JSON.parse(readFileSync(join(APP_ROOT, "test/golden/us-2026", file), "utf8")) as { input: EngineInput }).input;
+    const slip = before.slips.find((each) => each.person === personId && each.type === "W2")!;
+    const answers = { ...before.answers, [personId]: { ...before.answers[personId], ...canadian, canadianWages: slip.boxes["1"]!, hasWages: false } };
+    return { before, after: { ...before, answers, slips: before.slips.filter((each) => each !== slip) } };
+  };
+  const lineOf = (input: EngineInput, personId: string, id: string) => new Evaluation(rules, input).line(personId, id).value?.toString();
+
+  it("counts them as earned income in Georgia's retirement income exclusion, as a W-2's wages", () => {
+    const { before, after } = fromCanada("ga-age-63-side-business.json", "p1");
+    expect(lineOf(after, "p1", "F1040.11a")).toBe(lineOf(before, "p1", "F1040.11a"));
+    for (const id of ["GA.ownEarned", "GARIE.1", "GARIE.17", "GA500.16"]) expect(lineOf(after, "p1", id), id).toBe(lineOf(before, "p1", id));
+    expect(unhandled(rules, after)).toEqual([]);
+  });
+
+  it("counts them as qualifying income for Ohio's joint filing credit, as a W-2's wages", () => {
+    const { before, after } = fromCanada("oh-joint-jfc-at-75000.json", "p2");
+    expect(lineOf(after, "p1", "F1040.11a")).toBe(lineOf(before, "p1", "F1040.11a"));
+    for (const id of ["OH.qualifyingSpouse", "OHCR.11"]) expect(lineOf(after, "p1", id), id).toBe(lineOf(before, "p1", id));
+    expect(lineOf(after, "p1", "OHCR.11")).not.toBe("0");
   });
 });
 

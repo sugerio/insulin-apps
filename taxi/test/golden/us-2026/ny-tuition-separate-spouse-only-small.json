@@ -56,7 +56,8 @@
 "partnerNotMarried":false,
 "spouseItemizes":false,
 "separateSpouseBoxes":false,
-"nySpouseTuition":"3000"
+"nySpouseTuition":"3000",
+"livedAbroadPartYear":false
 }
 },
 "slips":[

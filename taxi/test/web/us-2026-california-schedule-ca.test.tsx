@@ -53,7 +53,7 @@ async function seed(server: TestServer, unanswered: string[]) {
   taxYear = await call<TaxYear>("PUT", `/api/years/${key}/answers`, {
     revision: taxYear.revision,
     personId: lena.id,
-    answers: { hasWages: true, hasInterest: true, hasIraDistribution: true, hasValidSSN: true, livedInStateAllYear: true, caFullYearCoverage: true, caUseTax: "0" },
+    answers: { hasWages: true, hasInterest: true, hasIraDistribution: true, hasValidSSN: true, livedAbroadPartYear: false, livedInStateAllYear: true, caFullYearCoverage: true, caUseTax: "0" },
   });
   for (let round = 0; round < 4; round += 1) {
     const person = (await call<Estimate>("GET", `/api/years/${key}/estimate`)).result.people[0]!;

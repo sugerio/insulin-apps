@@ -48,7 +48,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedInStateAllYear":true,
-"hasValidSSN":true
+"hasValidSSN":true,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

@@ -1,13 +1,13 @@
 # What Taxi's 2026 NJ-1040 refuses (SUG-9736 §8): the shared refusals every state's return makes (line.ST.scope:
-# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
-# New Jersey's own. Each says which form or credit Taxi doesn't prepare, and stops the printing; line 54 (total tax due)
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), a Canadian employer's wages
+# (ST.scopeCanadianWages: line 15 takes the Forms W-2 alone), and New Jersey's own. Each says which form or credit Taxi doesn't prepare, and stops the printing; line 54 (total tax due)
 # adds them, as every return works it out. Hints and the golden cases leave them at 0 (test/engine/golden.test.ts,
 # ALWAYS_ZERO).
 lines:
   NJ.scope:
     label: Situations Taxi's New Jersey return doesn't handle
     formula: >-
-      if(line.NJ.files == 1, line.ST.scope + line.NJSCOPE.partner + line.NJSCOPE.other + line.NJSCOPE.hsa
+      if(line.NJ.files == 1, line.ST.scope + line.ST.scopeCanadianWages + line.NJSCOPE.partner + line.NJSCOPE.other + line.NJSCOPE.hsa
       + line.NJSCOPE.hcc + line.NJSCOPE.seniorFreeze + line.NJSCOPE.collegeSeparate + line.NJSCOPE.publicBenefit
       + line.NJSCOPE.eitcSeparated + line.NJSCOPE.hohSameHome, 0)
   NJSCOPE.partner:

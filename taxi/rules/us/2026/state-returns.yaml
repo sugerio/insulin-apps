@@ -76,3 +76,15 @@ lines:
     source: >-
       Each state's instructions: income another state taxes gives a credit for tax paid to that state on the resident
       return, unless an agreement between the two states (reciprocity) leaves the wages to the state of residence
+  # Not in ST.scope: only a state whose wages come from box 16 of the Forms W-2 alone adds it to its scope line
+  # (Massachusetts, New Jersey and Pennsylvania); one that starts from federal adjusted gross income already has them
+  # (Georgia's earned income and Ohio's joint filing credit's qualifying income take them as a W-2's wages too).
+  # A Canadian employer's wages are on Income from Canada, not a W-2, for someone who lived outside the United States
+  # for part of the year (foreign.yaml US.partYearAbroad, SUG-11452).
+  ST.scopeCanadianWages:
+    label: Wages from a Canadian employer, which the state's return takes only from Forms W-2
+    formula: >-
+      if(line.US.joint == 1 and spouse.person.province != person.province, 0,
+      if(line.US.ownCanadianWages > 0, unsupported("Your wages from a Canadian employer, entered under Income from Canada, aren't on a Form W-2: Taxi's {state} return takes wages from box 16 of the Forms W-2 alone, and doesn't add them"), 0)
+      + if(line.US.joint == 1, if(spouse.line.US.ownCanadianWages > 0, unsupported("Your spouse's wages from a Canadian employer, entered under Income from Canada, aren't on a Form W-2: Taxi's {state} return takes wages from box 16 of the Forms W-2 alone, and doesn't add them"), 0), 0))
+    source: "Each state's instructions: a resident's wages from every source are taxed, a foreign employer's included"

@@ -69,7 +69,8 @@
 "medicaidWaiverPayments":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"rothConversion":false
+"rothConversion":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

@@ -49,7 +49,8 @@
 "inmateWages":false,
 "qualifiedCharitableDistribution":false,
 "missedRmd":false,
-"rothConversion":false
+"rothConversion":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

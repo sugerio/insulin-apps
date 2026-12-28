@@ -89,7 +89,8 @@
 "itemNoncashGifts":"0",
 "mortgageQualifies":"yes",
 "mortgageSharedBorrower":"no",
-"mortgageOverValue":"no"
+"mortgageOverValue":"no",
+"livedAbroadPartYear":false
 },
 "p2":{
 "hasWages":true,
@@ -148,7 +149,8 @@
 "itemNoncashGifts":"0",
 "mortgageQualifies":"yes",
 "mortgageSharedBorrower":"no",
-"mortgageOverValue":"no"
+"mortgageOverValue":"no",
+"livedAbroadPartYear":false
 }
 },
 "slips":[

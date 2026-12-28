@@ -51,7 +51,8 @@
 "foreignTrust":false,
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
-"missedRmd":false
+"missedRmd":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

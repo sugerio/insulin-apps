@@ -78,7 +78,8 @@
 "foreignTrust":false,
 "otherSchedule2Tax":false,
 "canadianWagesWorkInUs":"no",
-"foreignLossAccount":false
+"foreignLossAccount":false,
+"livedInUsPartYear":false
 }
 },
 "slips":[]

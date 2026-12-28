@@ -61,7 +61,8 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"nySpouseTuition":"0"
+"nySpouseTuition":"0",
+"livedAbroadPartYear":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -114,7 +115,8 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"nySpouseTuition":"0"
+"nySpouseTuition":"0",
+"livedAbroadPartYear":false
 }
 },
 "slips":[

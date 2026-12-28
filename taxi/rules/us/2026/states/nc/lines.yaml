@@ -72,8 +72,8 @@ lines:
     formula: "if(line.NC.files == 1 and line.NC.ownTaxExemptInterest > 0, max(0, line.NC.ownTaxExemptInterest - answer.ncBondInterest), 0)"
     source: >-
       GS 105-153.5(c)(1); Schedule S (2025), line 1; D-401 (2025), p. 17: interest on other states' obligations not in
-      federal AGI, exempt-interest dividends included, except the part from North Carolina obligations; the part from
-      U.S. territories' bonds, which federal law exempts from state tax, is the person's to leave out too (SUG-7128 §3)
+      federal AGI, exempt-interest dividends included, except the part from North Carolina obligations; the U.S.
+      territories' bonds, which aren't a state's, are left out (Interest Income; PTB (2025), p. 179, a fund's share)
   NCS.1:
     label: "Schedule S, line 1: interest from obligations of states other than North Carolina"
     formula: "if(line.NC.return == 0, 0, round(line.NC.ownOtherStateInterest + if(line.NC.joint == 1, spouse.line.NC.ownOtherStateInterest, 0), 0))"

@@ -105,6 +105,92 @@ const names = (field: string): Record<string, IrsPlace> => ({ names: { field, la
  * the other boxes Taxi doesn't know stay for the person to fill in.
  */
 const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
+  // New Jersey's NJ-1040 (nj.gov): its fields' names don't say their line, so its amounts are read as rows of
+  // one-character boxes by the line number printed beside them (digitRows), but for lines 37a to 37c, printed as "37a"
+  // with no point and no number beside 37b and 37c, named by their first box. Lines 1 to 12 are its filing status ovals,
+  // the exemptions' ovals and the number of each, and each exemption's amount; line 14's table, the dependents' names
+  // and birth years (their SSNs, and the oval for one without health insurance, stay for the person).
+  NJ1040: {
+    single: { field: "Group1#1", label: "Group1" },
+    joint: { field: "Group1#2", label: "Group1" },
+    separate: { field: "Group1#3", label: "Group1" },
+    hoh: { field: "Group1#4", label: "Group1" },
+    qss: { field: "Group1#5", label: "Group1" },
+    regularYou: { field: "Check Box39", label: "Check Box39" },
+    regularSpouse: { field: "Check Box40", label: "Check Box40" },
+    seniorYou: { field: "Check Box41", label: "Check Box41" },
+    seniorSpouse: { field: "Check Box42", label: "Check Box42" },
+    blindYou: { field: "Check Box43", label: "Check Box43" },
+    blindSpouse: { field: "Check Box44", label: "Check Box44" },
+    veteranYou: { field: "Check Box45", label: "Check Box45" },
+    veteranSpouse: { field: "Check Box46", label: "Check Box46" },
+    regularCount: { field: "Domestic", label: "Domestic", count: true },
+    seniorCount: { field: "undefined_9", label: "undefined_9", count: true },
+    blindCount: { field: "undefined_10", label: "undefined_10", count: true },
+    veteranCount: { field: "undefined_11", label: "undefined_11", count: true },
+    // Lines 10 to 12 give each number two boxes: a count ends in the second, as line 6's in its one box.
+    childrenCount: { field: "undefined_12", label: "undefined_12", count: true },
+    otherCount: { field: "undefined_13", label: "undefined_13", count: true },
+    collegeCount: { field: "undefined_14", label: "undefined_14", count: true },
+    "6": { field: "x  1000", label: "x  1000", count: true },
+    "7": { field: "x  1000_2", label: "x  1000_2", count: true },
+    "8": { field: "x  1000_3", label: "x  1000_3", count: true },
+    "9": { field: "x  6000", label: "x  6000", count: true },
+    "10": { field: "x  1500", label: "x  1500", count: true },
+    "11": { field: "x  1500_2", label: "x  1500_2", count: true },
+    "12": { field: "x  1000_4", label: "x  1000_4", count: true },
+    ...Object.fromEntries([1, 2, 3, 4].map((row) => [`name@${row}`, { field: `Last Name First Name Middle Initial ${row}`, label: "Last Name First Name Middle Initial" }])),
+    "birthYear@1": { field: "Birth Year", label: "Birth Year", cells: ["Text60", "Text61", "Text62"] },
+    "birthYear@2": { field: "Text70", label: "Text70", cells: ["Text71", "Text72", "Text73"] },
+    "birthYear@3": { field: "Text80", label: "Text80", cells: ["Text81", "Text82", "Text83"] },
+    "birthYear@4": { field: "Text90", label: "Text90", cells: ["Text91", "Text92", "Text93"] },
+    "37a": { field: "38b Block", label: "38b Block", digits: true },
+    "37b": { field: "264", label: "264", digits: true },
+    "37c": { field: "271", label: "271", digits: true },
+    // Line 40b's ovals: homeowner, tenant or both, with line 40a.
+    homeowner: { field: "Group182#1", label: "Group182" },
+    tenant: { field: "Group182#2", label: "Group182" },
+    both: { field: "Group182#3", label: "Group182" },
+    // Page 1's digital-asset question (Yes, No); line 53c's oval for Schedule NJ-HCC enclosed; and the number of
+    // dependents 5 or younger, in the box before line 65's amount (a field named 64).
+    digitalAssetsYes: { field: "Groupda#1", label: "Groupda" },
+    digitalAssetsNo: { field: "Groupda#2", label: "Groupda" },
+    hccEnclosed: { field: "Check Box147", label: "Check Box147" },
+    ctcCount: { field: "64", label: "64", count: true },
+  },
+  // New Jersey's schedules (nj.gov): each amount's dollars in a wide box and its cents in a small one to its right
+  // (`cents`; Taxi Lead's answer Q1 on SUG-9752), by the fields' names, which don't say their line. NJ-BUS-1's line 4,
+  // the businesses netted (the rows of each business stay for the person); NJ-BUS-2's lines for a business and a loss
+  // carried forward (its partnership, S corporation and rent lines aren't in Taxi's scope), the percentage on line 10
+  // and again in line 11's text; NJ-DOP's lines 2 and 4 (line 1's transactions stay for the person); NJ-HCC's Part I.
+  NJBUS1: {
+    names: { field: "Names as shown on Form NJ1040", label: "Names as shown" },
+    "4": { field: "4_2", label: "4_2", cents: "Paty111ada44" },
+  },
+  NJBUS2: {
+    names: { field: "Name of Estate or Trust as shown on Form NJ1040", label: "as shown on Form NJ1040" },
+    "1a": { field: "4a", label: "4a", cents: "6b_2116446" },
+    "1b": { field: "1b", label: "1b", cents: "6b_2ewfSDFvzfqwajkg;8" },
+    "5b": { field: "5b", label: "5b", cents: "6b_2ewfSDFvz" },
+    "6a": { field: "5a", label: "5a", cents: "6b_2aa11ss12s1aa" },
+    "6b": { field: "6b", label: "6b", cents: "6b_2" },
+    "7": { field: "7", label: "7", cents: "6b_2aa11ss12s1" },
+    "8": { field: "8", label: "8", cents: "6b_2aa11ss12" },
+    "9": { field: "9", label: "9", cents: "6b_2aa11ss" },
+    "10": { field: "percentage", label: "percentage", count: true },
+    "11": { field: "Adjustment Percentage", label: "Adjustment Percentage", cents: "6b_2aa11" },
+    "11%": { field: "line 10", label: "line 10", count: true },
+    "12": { field: "fill_20", label: "fill_20", cents: "6b_2aa" },
+  },
+  NJDOP: {
+    names: { field: "Names as shown on Form NJ1040", label: "Names as shown" },
+    "2": { field: "Capital Gains Distributions_2", label: "Capital Gains Distributions_2", cents: "f7a" },
+    "4": { field: "Net Gains Add lines 1 2 and 3 Enter here and on line 19 If loss enter ZERO here and make no entry on line 19", label: "Net Gains", cents: "f9a" },
+  },
+  NJHCC: {
+    names: { field: "Names as shown on Form NJ1040", label: "Names as shown" },
+    covered: { field: "Group1#1", label: "Group1" },
+  },
   F1040: {
     firstName: { field: "f1_14[0]", label: "Your first name" },
     lastName: { field: "f1_15[0]", label: "Last name" },
@@ -598,6 +684,105 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
   },
 };
 
+/** IRS_PLACES's New York forms for a year whose PDFs name their fields as 2025's do, with a year's changes added. */
+const nyPlaces = (form: string, changes: Record<string, IrsPlace>): Record<string, IrsPlace> => ({ ...IRS_PLACES[form], ...changes });
+/** One student's row of Form IT-272's Part 1 (2026), named for who it is: line D's box for them, G's Yes, H and I. */
+const studentRow = (who: string, row: number, box: "Taxpayer" | "Spouse"): Record<string, IrsPlace> => ({
+  [`${who}FirstName`]: { field: `S${row}_first_name`, label: "first_name" },
+  [`${who}LastName`]: { field: `S${row}_last_name`, label: "last_name" },
+  [`${who}${box}`]: { field: `S${row}_dependent#${box === "Taxpayer" ? 1 : 2}`, label: "dependent" },
+  [`${who}Undergraduate`]: { field: `S${row}_undergrad#1`, label: "undergrad" },
+  [`${who}H`]: { field: `S${row}_expenses`, label: "expenses" },
+  [`${who}I`]: { field: `S${row}_lesser`, label: "lesser" },
+});
+
+/**
+ * A year's places for a form whose PDF names its fields differently from the year before's, by year, then form: the
+ * year's PDFs are placed by these, and earlier years' still by IRS_PLACES, so each year's layout can be measured again.
+ * New York's 2026 forms (SUG-9200): IT-196's box above line 40 is renamed; IT-2's box 8 is box 8a; IT-213's fields are
+ * all renamed, lines 1 and 3 small boxes for a number of children; IT-215 adds line 3's Yes and line 4's student and
+ * disability boxes; IT-216 is rebuilt (line A's box, line 1's count and table, line 2); IT-270 adds Part 1's boxes; and
+ * IT-225 is new to Taxi (its box for Form IT-201, and line 10a's code and amount).
+ */
+const IRS_PLACES_IN: Record<string, Record<string, Record<string, IrsPlace>>> = {
+  "2026": {
+    IT196: {
+      names: { field: "Name", label: "Name" },
+      incomeTaxes: { field: "Line5ab#1", label: "Line5ab" },
+      // The box above line 40 lists No first, then Yes (2025's had Yes first).
+      overLimitNo: { field: "Line40box#1", label: "Line40box" },
+      overLimitYes: { field: "Line40box#2", label: "Line40box" },
+    },
+    // Form IT-2: box 8 is box 8a, and each record's box 12a, with its code beside it (a comb of two cells written as text).
+    IT2: {
+      ...Object.fromEntries(
+        Object.entries(IRS_PLACES.IT2!).map(([key, place]) =>
+          key.startsWith("8@") ? [`8a${key.slice(1)}`, { ...place, field: place.field.replace(/Box_8$/, "Box_8a"), label: place.label.replace(/Box_8$/, "Box_8a") }] : [key, place],
+        ),
+      ),
+      ...Object.fromEntries(
+        ["", "2_"].flatMap((prefix, index) => [
+          [`12a@${index + 1}`, { field: `${prefix}Box_12a`, label: `${prefix}Box_12a` }],
+          [`12aCode@${index + 1}`, { field: `${prefix}12a_code`, label: `${prefix}12a_code`, text: true as const }],
+        ]),
+      ),
+    },
+    IT213: {
+      names: { field: "Your last name", label: "Your last name" },
+      "1": { field: "Line 1", label: "Line 1", count: true },
+      "3": { field: "Line 3", label: "Line 3", count: true },
+      ...columns("firstName", "First Name", [1, 2, 3, 4, 5, 6].map((row) => `First Name ${row}`)),
+      ...columns("lastName", "Last Name", [1, 2, 3, 4, 5, 6].map((row) => `Last Name ${row}`)),
+    },
+    IT215: nyPlaces("IT215", {
+      unmarriedYes: { field: "Line 2#1", label: "Line 2" },
+      ...columns("student", "ln34student", [1, 2, 3].map((row) => `ln34student${row}`)),
+      ...columns("disabled", "ln34disability", [1, 2, 3].map((row) => `ln34disability${row}`)),
+    }),
+    IT216: {
+      names: { field: "Your last name", label: "Your last name" },
+      separateApart: { field: "Married Filed", label: "Married Filed" },
+      "1": { field: "3 total qualifying persons", label: "3 total qualifying persons", count: true },
+      "2": { field: "Line2 dollars16", label: "Line2 dollars16" },
+      // Line 1's five rows: columns A, B and C, and column D's "Person with disability" box (columns E and F, the SSN or
+      // ITIN and the date of birth, stay for the person). The PDF names the second, fourth and fifth rows' expenses as
+      // the others, and their names "3 first name 216" to "516".
+      ...columns("firstName", "3 first name", [1, 2, 3, 4, 5].map((row) => `3 first name ${row}16`)),
+      ...columns("lastName", "3 last name", [1, 2, 3, 4, 5].map((row) => `3 last name ${row}16`)),
+      ...columns("expenses", "3 qualified expenses", [1, 2, 3, 4, 5].map((row) => `3 qualified expenses ${row}16`)),
+      ...columns("disabled", "disability", [1, 2, 3, 4, 5].map((row) => `disability ${row}16`)),
+    },
+    IT270: nyPlaces("IT270", {
+      ...Object.fromEntries(
+        ["A", "B", "C", "D", "E"].flatMap((item) => [
+          [`${item.toLowerCase()}Yes`, { field: `Line${item}#1`, label: `Line${item}` }],
+          [`${item.toLowerCase()}No`, { field: `Line${item}#2`, label: `Line${item}` }],
+        ]),
+      ),
+    }),
+    // Form IT-272's Part 1: three rows of a student each (S1_ to S3_), line D's three boxes in the order the form prints
+    // them (Taxpayer, Spouse, Dependent) and line G's Yes first. You are in the first row, your spouse in the first or
+    // the second (spouse1, spouse2), and the table of dependants in any of them.
+    IT272: nyPlaces("IT272", {
+      ...studentRow("you", 1, "Taxpayer"),
+      ...studentRow("spouse1", 1, "Spouse"),
+      ...studentRow("spouse2", 2, "Spouse"),
+      ...columns("firstName", "first_name", [1, 2, 3].map((row) => `S${row}_first_name`)),
+      ...columns("lastName", "last_name", [1, 2, 3].map((row) => `S${row}_last_name`)),
+      ...columns("dependent", "dependent", [1, 2, 3].map((row) => `S${row}_dependent#3`)),
+      ...columns("undergraduate", "undergrad", [1, 2, 3].map((row) => `S${row}_undergrad#1`)),
+      ...columns("expenses", "expenses", [1, 2, 3].map((row) => `S${row}_expenses`)),
+      ...columns("lesser", "lesser", [1, 2, 3].map((row) => `S${row}_lesser`)),
+    }),
+    IT225: {
+      names: { field: "Name on return", label: "Name on return" },
+      filedIT201: { field: "Return filed#1", label: "Return filed" },
+      "10aCode": { field: "10a_num", label: "10a_num", text: true },
+      "10a": { field: "10a_total", label: "10a_total" },
+    },
+  },
+};
+
 /**
  * The fields of an IRS, FTB or New York form that aren't amount rows (an unnamed comb, a text box not set to the
  * right) but whose line number a later page's row may still take, each with why that row isn't the field's line: by
@@ -639,6 +824,9 @@ if (!target || specs.length === 0 || specs.some((spec) => !/^[A-Z0-9]+(-fr)?=.+\
 }
 // Each form's layout goes beside its entry: a state's in its folder, the others in the year's own form-layout.yaml.
 const targetOf = formLayoutTarget(join(RULES_ROOT, target));
+// A form's IRS-style places: its year's own (IRS_PLACES_IN), or IRS_PLACES.
+const year = target.split("/")[1]!;
+const irsPlacesOf = (form: string) => IRS_PLACES_IN[year]?.[form] ?? IRS_PLACES[form];
 const layouts = new Map<string, Record<string, unknown>>();
 const layoutsIn = (file: string) => {
   if (!layouts.has(file)) layouts.set(file, existsSync(file) ? ((parse(readFileSync(file, "utf8")) as { formLayout?: Record<string, unknown> }).formLayout ?? {}) : {});
@@ -673,14 +861,16 @@ for (const spec of specs) {
     ...(entry.negative === "marked" ? { digitRows: items } : {}),
   };
   const measured = publishedOn(form, "irs.gov")
-    ? measureIrsForm(await readIrsFields(new Uint8Array(bytes)), IRS_PLACES[form], { exempt: IRS_EXEMPT[form], ...asked })
+    ? measureIrsForm(await readIrsFields(new Uint8Array(bytes)), irsPlacesOf(form), { exempt: IRS_EXEMPT[form], ...asked })
     : publishedOn(form, "ftb.ca.gov")
-      ? measureIrsForm(await readFtbFields(new Uint8Array(bytes)), IRS_PLACES[form], { lineOf: ftbLineOf, pagePrefix: true, skipAmbiguous: true, exempt: IRS_EXEMPT[form], ...asked })
+      ? measureIrsForm(await readFtbFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: ftbLineOf, pagePrefix: true, skipAmbiguous: true, exempt: IRS_EXEMPT[form], ...asked })
       : publishedOn(form, "tax.ny.gov")
-        ? measureIrsForm(await readNyFields(new Uint8Array(bytes)), IRS_PLACES[form], { lineOf: nyLineOf, exempt: IRS_EXEMPT[form], ...asked })
-        : publishedOn(form, "tax.virginia.gov")
-          ? measureIrsForm(await readFtbFields(new Uint8Array(bytes)), IRS_PLACES[form], { lineOf: vaLineOf, exempt: IRS_EXEMPT[form], ...asked })
-          : (publishedOn(form, "revenuquebec.ca") ? measureRqForm : measureForm)(items, shapes, placesOf(form));
+        ? measureIrsForm(await readNyFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: nyLineOf, exempt: IRS_EXEMPT[form], ...asked })
+        : publishedOn(form, "nj.gov")
+          ? measureIrsForm(await readNyFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: () => null, exempt: IRS_EXEMPT[form], ...asked })
+          : publishedOn(form, "tax.virginia.gov")
+            ? measureIrsForm(await readFtbFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: vaLineOf, exempt: IRS_EXEMPT[form], ...asked })
+            : (publishedOn(form, "revenuquebec.ca") ? measureRqForm : measureForm)(items, shapes, placesOf(form));
   layoutsIn(targetOf(form).file)[form] = { sha256: createHash("sha256").update(bytes).digest("hex"), pages: doc.numPages, ...measured };
   console.log(`form-layout: ${form}: ${doc.numPages} pages, ${Object.keys(measured.rows).length} rows, ${Object.keys(measured.columns ?? {}).length} rows with columns`);
 }

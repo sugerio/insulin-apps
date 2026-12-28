@@ -1,5 +1,7 @@
 import "./setup.ts";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import { ORIGIN, OWNER, type TestServer } from "../support/server.ts";
@@ -418,6 +420,75 @@ describe("the code G amounts asked as figures (incident SUG-8916 D3)", () => {
     expect(await storedOf(server, person)).not.toHaveProperty("rothIraRollover");
     expect(await missingOf(server)).toEqual(["nyGovernmentRothRollover", "rothIraRollover"]);
     expect(await printsOf(server, person)).toBe(409);
+  });
+});
+
+// New Jersey's property taxes and rent (rules/us/2026/states/nj/questions.yaml), asked as figures once the home is
+// answered: a tenant who leaves the rent blank used to get it saved as 0, the return complete with no property tax
+// deduction or credit and nothing said (PR #176's e2e, E12, B2). From the golden case nj-tenant-credit (a tenant paying
+// $10,000 of rent), with the rent unanswered; as a homeowner, the property taxes.
+describe("New Jersey's rent and property taxes, asked as figures (PR #176's e2e, B2)", () => {
+  const RENT = "Rent you paid for your main home for 2026 (your share)";
+  const PROPERTY_TAX = "Property taxes due and paid on your main home for 2026 (your share)";
+  const tenant = JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/nj-tenant-credit.json"), "utf8")) as {
+    input: { people: { name: string; birthDate: string }[]; answers: { p1: Answers }; slips: { type: string; issuer: string; boxes: Record<string, string> }[] };
+  };
+
+  async function openNewJersey(answers: Answers) {
+    let person!: Person;
+    const rendered = await renderApp("/returns", {
+      seed: async (server) => {
+        const [jo] = tenant.input.people;
+        person = await call<Person>(server, "POST", "/api/people", { name: jo!.name, relationship: "self", birthDate: jo!.birthDate });
+        let year = await call<TaxYear>(server, "POST", "/api/years", { year: 2026, country: "us", people: [person.id] });
+        year = await call<TaxYear>(server, "PUT", `/api/years/${KEY}/personal-info`, { revision: year.revision, maritalStatus: "single", adults: [{ personId: person.id, province: "NJ", residentAllYear: true }] });
+        for (const slip of tenant.input.slips) year = await call<TaxYear>(server, "POST", `/api/years/${KEY}/slips`, { revision: year.revision, personId: person.id, type: slip.type, issuer: slip.issuer, boxes: slip.boxes });
+        year = await call<TaxYear>(server, "PUT", `/api/years/${KEY}/answers`, { revision: year.revision, personId: person.id, answers });
+        await call(server, "POST", `/api/years/${KEY}/slips/confirm`, { revision: year.revision });
+      },
+    });
+    await waitFor(() => expect(rendered.router.state.location.pathname).toBe("/returns"));
+    await rendered.router.navigate(`/returns/${KEY}/${person.id}/deductions`);
+    await screen.findByRole("region", { name: "On your return" });
+    return { ...rendered, person };
+  }
+
+  it("is on Deductions for a tenant with nothing to add; left blank, Save and continue sends nothing for it, stays, and Finish and printing wait for it", async () => {
+    const { server, router, person } = await openNewJersey(without(tenant.input.answers.p1, "njRent"));
+    expect(within(screen.getByRole("region", { name: "On your return" })).getByRole("heading", { name: RENT })).toBeTruthy();
+    expect(field(RENT).value).toBe("");
+    expect(screen.queryByRole("button", { name: `Add ${RENT}` })).toBeNull();
+    expect(screen.queryByRole("button", { name: `Remove ${RENT}` })).toBeNull();
+    const saves = recordSaves();
+    await saveAndContinue();
+    await waitFor(() => expect(saves.sent).toHaveLength(1));
+    expect(saves.last()).not.toHaveProperty("njRent");
+    await waitFor(() => expect(document.activeElement).toBe(field(RENT)));
+    expect(router.state.location.pathname).toMatch(/\/deductions$/);
+    expect(markOf(RENT)).toContain(ENTER);
+    expect(await storedOf(server, person)).not.toHaveProperty("njRent");
+    expect(await missingOf(server)).toEqual(["njRent"]);
+    expect(await printsOf(server, person)).toBe(409);
+    expect(await beforeYouFile(router, person)).toContain(`Needed: ${RENT}.`);
+  });
+
+  it("asks a homeowner's property taxes the same way, and takes 0 typed as an answer", async () => {
+    const { server, router, person } = await openNewJersey({ ...without(tenant.input.answers.p1, "njRent"), njHomeStatus: "homeowner" });
+    expect(within(screen.getByRole("region", { name: "On your return" })).getByRole("heading", { name: PROPERTY_TAX })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: `Add ${PROPERTY_TAX}` })).toBeNull();
+    expect(screen.queryByLabelText(RENT)).toBeNull();
+    const saves = recordSaves();
+    await saveAndContinue();
+    await waitFor(() => expect(saves.sent).toHaveLength(1));
+    expect(saves.last()).not.toHaveProperty("njPropertyTax");
+    await waitFor(() => expect(document.activeElement).toBe(field(PROPERTY_TAX)));
+    expect(await missingOf(server)).toEqual(["njPropertyTax"]);
+    fireEvent.change(field(PROPERTY_TAX), { target: { value: "0" } });
+    await saveAndContinue();
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/\/credits$/));
+    expect(saves.last()).toMatchObject({ njPropertyTax: "0" });
+    expect(await missingOf(server)).toEqual([]);
+    expect(await storedOf(server, person)).toMatchObject({ njHomeStatus: "homeowner", njPropertyTax: "0" });
   });
 });
 

@@ -1,0 +1,96 @@
+# What Colorado's return asks a full-year resident, beyond the federal return's questions (Figures, SUG-9739, "Questions").
+# Each is asked only when a line reads it, so only of a Colorado resident, and most only when it matters. Each is the
+# person's own: on a joint DR 0104 each spouse answers theirs, and either spouse's Yes to a refusal refuses the return;
+# but coCollegeInvestMore, coEstimatedPayments and coOverpaymentApplied, which the person preparing answers for both.
+questions:
+  coBondInterest:
+    type: money
+    module: income
+    default: 0
+    ask: Of your tax-exempt interest (Form 1099-INT, box 8, and Form 1099-DIV, box 12), the part Colorado doesn't tax
+    help: >-
+      The interest from bonds of Colorado or its cities, counties and districts issued after April 1980, or of Puerto
+      Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands or American Samoa (bonds issued after October 16,
+      2004, and its industrial development bonds). Colorado taxes the rest, from other states' bonds (DR 0104, line 9).
+      Enter 0 if none of it is.
+  coCollegeInvest:
+    type: money
+    module: deductions
+    default: 0
+    ask: Your contributions in {year} to a CollegeInvest 529 college savings account
+    help: >-
+      Your own contributions, not your employer's or a rollover. Colorado subtracts up to ${param.coCollegeInvestLimit}
+      for each beneficiary (${param.coCollegeInvestLimitJoint} filing jointly) (DR 0104AD, line 10). You write the
+      account owner's name and account number on the form by hand.
+  coCollegeInvestMore:
+    type: boolean
+    module: deductions
+    ask: Your CollegeInvest contributions in {year} were for more than one beneficiary
+    help: >-
+      Colorado's limit is for each beneficiary, and it requires a return with contributions for more than one to be filed
+      electronically, which Taxi doesn't do. On a joint return, answer for both of you together.
+  coRetirementOther:
+    type: boolean
+    module: income
+    ask: >-
+      Any of your retirement income is military retirement pay before 55, railroad retirement, a PERA or DPS pension from
+      contributions made from 1984 to 1986, disability pay, or a pension or social security you received as a survivor
+      before 55
+    help: >-
+      Colorado subtracts these on its own terms (DR 0104AD, lines 3 to 8, 14 and 15), which Taxi doesn't work out. Taxi
+      subtracts the pensions, IRA distributions and social security on your federal return within Colorado's age limits.
+  coYoungWorker:
+    type: choice
+    module: credits
+    ask: In {year}, you were
+    options: [student, fosterOrHomeless, neither]
+    optionLabels:
+      student: A student at least half-time for at least 5 months
+      fosterOrHomeless: A former foster youth or a homeless youth
+      neither: Neither
+    help: >-
+      Colorado's earned income credit is open to some workers under 25 without a qualifying child, whom the federal
+      credit leaves out: from 19 if you weren't a student, at 24 if you were, and from 18 for a former foster youth or a
+      homeless youth (DR 0104TN, Section D). If you were a student and also a former foster youth or a homeless youth,
+      choose former foster youth or homeless youth.
+  coEstimatedPayments:
+    type: money
+    module: credits
+    default: 0
+    ask: Colorado estimated tax payments for {year}
+    help: >-
+      The payments you made with Form DR 0104EP for {year}, including one made in January {nextYear} (DR 0104, line 26).
+      On a joint return, both of yours.
+  coOverpaymentApplied:
+    type: money
+    module: credits
+    default: 0
+    ask: Your {lastYear} Colorado overpayment applied to {year}
+    help: >-
+      Line 41 of your {lastYear} DR 0104, the overpayment you asked to apply to {year}'s estimated tax (DR 0104, line 25).
+      On a joint return, both of yours.
+  coOtherAdditions:
+    type: boolean
+    module: income
+    ask: >-
+      You have another Colorado addition, such as a withdrawal from a CollegeInvest or Colorado ABLE account not used for
+      qualified expenses
+    help: Colorado adds these on DR 0104, lines 6, 7 and 9, which Taxi doesn't work out.
+  coOtherSubtractions:
+    type: boolean
+    module: deductions
+    ask: >-
+      You have another Colorado subtraction, such as contributions to a Colorado ABLE account, interest from U.S.
+      obligations received through a fund, or qualified reservation income
+    help: >-
+      Colorado subtracts these on DR 0104AD, which Taxi doesn't work out. Taxi subtracts the interest in box 3 of your
+      Forms 1099-INT, pensions and social security, CollegeInvest contributions and charitable gifts if you don't itemize.
+  coOtherCredits:
+    type: boolean
+    module: credits
+    ask: >-
+      You claim another Colorado tax credit, such as for business personal property tax, long-term care insurance, child
+      care contributions, an early childhood educator, an innovative motor vehicle or a conservation easement
+    help: >-
+      These are on DR 0104CR, which Taxi doesn't work out. Taxi works out Colorado's child tax credit, child care credit
+      and earned income credit.

@@ -1044,7 +1044,7 @@ lines:
       line.T1.10100 + line.T1.10400 + line.T1.11300 + line.T1.11400 + line.T1.11500 + line.T1.11600 + line.T1.11900 + line.T1.12000
       + line.T1.12100 + line.T1.12500 + line.T1.12600 + line.T1.12700 + line.T1.12800 + line.T1.12900 + line.T1.12905 + line.T1.12906
       + line.T1.13000 + line.T1.13010 + line.T1.13500 + line.T1.13700 + line.T1.13900 + line.T1.14100 + line.T1.14300 + line.T1.14700
-      + line.SCOPE.departure + line.SCOPE.died + line.SCOPE.crypto + line.SCOPE.establishment
+      + line.SCOPE.departure + line.SCOPE.died + line.SCOPE.crypto + line.SCOPE.establishment + line.SCOPE.logging
 
   # Leaving Canada: property other than Canadian real estate and registered plans is deemed sold on the day you left.
   SCOPE.departure:
@@ -1087,6 +1087,24 @@ lines:
     formula: >-
       if(answer.hasSelfEmployment and answer.businessOutsideProvince,
       unsupported("A business with a permanent establishment outside the province or territory where you lived at the end of {year} (or when you left Canada), or outside Canada, isn't handled by this app yet. Its income may have to be allocated on Form T2203, Provincial and Territorial Taxes for Multiple Jurisdictions, which replaces Form 428 and can add a federal surtax on income earned outside Canada or change the Quebec abatement. If you lived in Quebec and the establishment was elsewhere in Canada, Quebec's tax is worked out on form TP-22-V; if you lived elsewhere and it was in Quebec, you may also have to file a Quebec return, with form TP-25-V"), 0)
+  # The logging tax credits (figures for SUG-8384, sections 1d and 1e): the federal logging tax credit (row 133; 137 on
+  # the 5005-R), for logging tax paid to British Columbia or Quebec, British Columbia's logging tax credit (BC428 line
+  # 81, which "must be deducted") and Quebec's deduction for logging tax (Schedule E line 17, carried to TP-1 line 432)
+  # sit in the middle of the forms and need amounts this app doesn't ask. Not worked out: refused, with the words of the
+  # person's province, for a resident of Quebec on the TP-1 too (qc.yaml QC.scope). Read only of a resident of British
+  # Columbia or Quebec with self-employment or a property sale, so a yes saved before a move to another province, or
+  # before both were taken off, changes nothing. The province is an if() of its own, as an `and` goes on past a
+  # province not given yet: the question isn't asked until the province is known. Sources: Income Tax Act s. 127(1)
+  # and (2); Income Tax Regulations 700(3); Guide 5000-G (2025), page 46; BC Income Tax Act s. 19.1(2); Quebec Taxation
+  # Act ss. 1183 and 1184; Guide TP-1.G-V (2025), page 59.
+  SCOPE.logging:
+    label: The logging tax credits
+    formula: >-
+      if(person.province == "BC" or person.province == "QC",
+      if((answer.hasSelfEmployment or answer.soldProperty) and answer.loggingTax,
+      if(person.province == "QC",
+      unsupported("The logging tax credits aren't handled by this app yet: the federal logging tax credit (Step 5, Part C of your return), for logging tax paid to Quebec or British Columbia, and Quebec's deduction for logging tax (line 17 of Schedule E of the TP-1, carried to line 432)"),
+      unsupported("The logging tax credits aren't handled by this app yet: the federal logging tax credit (Step 5, Part C of your return), for logging tax paid to British Columbia or Quebec, and British Columbia's logging tax credit (line 81 of Form BC428)")), 0), 0)
 
   # Step 3 – Net income
   T1.20700:
@@ -1783,8 +1801,10 @@ lines:
     source: "The amount the student designates to you on their T2202"
   CHILD.provincialTuition:
     label: Provincial or territorial tuition transferred from a child or grandchild
-    formula: "if(answer.childTuitionTransfer == 0, 0, answer.childProvincialTuitionTransfer)"
-    source: "The amount on the student's T2202 for your province or territory, asked once a federal amount is transferred"
+    formula: "answer.childProvincialTuitionTransfer"
+    source: >-
+      Line (2) of the designation on the student's T2202 (Provincial or territorial amount), for line 58600 of your
+      Form 428. It can be designated with no federal amount (line 32400), so it is asked wherever Form 428 has line 58600
   T1.32600:
     label: Amounts transferred from your spouse or common-law partner
     formula: "if(line.HH.partner == 1 and family.partnerInYear, round(line.S2.13 * line.RES.factor, 2), 0)"
@@ -2295,6 +2315,19 @@ lines:
     label: Tuition transferred to your spouse or common-law partner
     formula: "if(line.HH.partner == 1 and family.partnerInYear and line.S11.8 > 0, min(answer.tuitionTransfer, line.S11.23), 0)"
     source: "Schedule 11 line 24: the amount you designate on your T2202, up to line 23"
+  # The provincial or territorial tuition a student can transfer, on the Schedule (S11) their spouse's or partner's
+  # Schedule (S2) reads (whatever the student's own province: each S2 reads its own schedule). What the choice of
+  # provincialTuitionTransfer shows its options with, and what its hint offers.
+  TUITION.provincialMost:
+    label: Provincial or territorial tuition you can transfer to your spouse or partner
+    formula: >-
+      if(line.HH.partner == 1 and family.partnerInYear, if(spouse.person.province == "NU", line.NUS11.23,
+      if(spouse.person.province == "NT", line.NTS11.19, if(spouse.person.province == "YT", line.YTS11.18,
+      if(spouse.person.province == "NB", line.NBS11.16, if(spouse.person.province == "NL", line.NLS11.19,
+      if(spouse.person.province == "NS", line.NSS11.19, if(spouse.person.province == "PE", line.PES11.19, 0))))))), 0)
+    source: >-
+      The maximum transferable amount of the Schedule (S11) of your spouse's or partner's province or territory: NU(S11)
+      line 23, NT(S11) line 19, YT(S11) line 18, NB(S11) line 16, or NL(S11), NS(S11) and PE(S11) line 19
 
   # The outcome of one return; hints add it up over the year's returns and compare with and without their change.
   RESULT.net:

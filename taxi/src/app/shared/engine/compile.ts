@@ -3,7 +3,7 @@ import { Dec } from "./decimal.ts";
 import { RuleError } from "./errors.ts";
 import { percentToDecimal } from "./formula.ts";
 import { byHandKey } from "./by-hand.ts";
-import { DEPENDANT_FACTS, FACT_LENGTHS, HINT_KINDS, MODULES, PERSONAL_FACTS, isRevenuQuebec, loadRuleSet, type CompiledRules } from "./rules.ts";
+import { DEPENDANT_FACTS, FACT_LENGTHS, HINT_KINDS, LISTED_AGENCIES, MODULES, PERSONAL_FACTS, isRevenuQuebec, listedAgencyOf, loadRuleSet, type CompiledRules } from "./rules.ts";
 import { assembleRules, formNotOut, type StatePart } from "./stored.ts";
 
 // Compiles a year's rule files into the JSON the app imports. A year is a folder of YAML files: `year.yaml` names the
@@ -79,12 +79,16 @@ const sourceQuestion = z.strictObject({
   identifier: z.boolean().optional(),
   /** An amount asked as a figure, never left as none by not adding it: see Question.required in rules.ts. */
   required: z.boolean().optional(),
+  /** Questions whose answers saving this one removes: see Question.replaces in rules.ts. */
+  replaces: z.array(z.string().min(1)).min(1).optional(),
   parent: z.string().min(1).optional(),
   askedWhen: z
     .union([z.strictObject({ question: z.string().min(1), options: z.array(z.string().min(1)).min(1) }), z.strictObject({ line: z.string().min(1) })])
     .optional(),
   note: z.string().min(1).optional(),
   optionLabels: z.record(z.string(), z.string().min(1)).optional(),
+  /** For a choice: by option, the amount it comes to, shown with its words: see Question.optionAmounts in rules.ts. */
+  optionAmounts: z.record(z.string(), z.string().min(1)).optional(),
   options: z.array(z.string()).optional(),
   max: z.number().int().min(1).optional(),
   /** What a what-if counts the question as while it has no answer, and the better answer: see Question.whatIf in rules.ts. */
@@ -104,9 +108,18 @@ const sourceSlip = z.strictObject({
   aliases: z.record(z.string(), z.record(z.string(), z.array(z.string().min(1)).min(1))).optional(),
   /** Amount boxes a question's help tells the person to lower from what is printed: rules.ts SlipType.lowered. */
   lowered: z.array(sourceNumber).optional(),
-  /** Boxes the person enters that aren't printed on the slip (a W-2's box NQ): rules.ts SlipType.asked. */
+  /** Boxes the person enters or picks that aren't printed on the slip (a W-2's box NQ, a 1099-R's CA5B): rules.ts SlipType.asked. */
   asked: z
-    .record(z.string(), z.strictObject({ help: z.string().min(1), neededWith: sourceNumber.optional(), atMost: sourceNumber.optional() }))
+    .record(
+      z.string(),
+      z.strictObject({
+        help: z.string().min(1),
+        neededWith: sourceNumber.optional(),
+        atMost: sourceNumber.optional(),
+        choices: z.record(z.string(), z.string().min(1)).optional(),
+        shownWith: sourceNumber.optional(),
+      }),
+    )
     .optional(),
   receipt: z.boolean().optional(),
   printedYears: z.array(z.number().int()).optional(),
@@ -132,9 +145,10 @@ const sourceFormula = z.string().min(1);
 /**
  * Where a form that writes its amounts unsigned (`negative: marked`) marks a negative one beside its line: a tick box
  * of its layout filled (`fill`: Virginia's LOSS box, Pennsylvania's LOSS oval) or with a "-" written in it (`minus`:
- * Ohio's sign box, "Place a '-' in the box if negative").
+ * Ohio's sign box, "Place a '-' in the box if negative"); or, on a form Taxi lists and doesn't draw on (`byHand`), an X
+ * marked in it (`cross`: Massachusetts's Form 1, "IF A LOSS, MARK AN X IN BOX"), which Taxi doesn't draw yet.
  */
-const sourceNegativeMark = z.union([z.strictObject({ fill: z.string().min(1) }), z.strictObject({ minus: z.string().min(1) })]);
+const sourceNegativeMark = z.union([z.strictObject({ fill: z.string().min(1) }), z.strictObject({ minus: z.string().min(1) }), z.strictObject({ cross: z.string().min(1) })]);
 /**
  * A form's field, by its row (or line code, or named place): an amount (a formula, or `value` with `when` and `zero`),
  * a whole number (`count`, with `digits` for the digits of a decimal written with their zeros, such as 075 of 0.075),
@@ -181,13 +195,18 @@ const sourceDependantField = z.union([
 /**
  * A field of a form's table of slips (Form IT-2's W-2 records), by its place's name (each column's place is
  * `<name>@<column>`): one of the slip's boxes (`box`: its amount, or its code written as text) or its issuer's name
- * (`issuer`), written when the slip's box `if.box` holds one of `if.is` (with `not`, none of them).
+ * (`issuer`), written when the slip's box `if.box` holds one of `if.is` (with `not`, none of them); or the form's
+ * own words (`write`, such as the code W beside a W-2's box 12 amount on Form IT-2), written when the slip's amount
+ * box `with` holds an amount.
  */
 const sourceSlipCondition = z.strictObject({ box: z.string().min(1), is: z.array(z.string().min(1)).min(1), not: z.literal(true).optional() });
 const sourceSlipField = z.union([
   z.strictObject({ box: z.string().min(1), if: sourceSlipCondition.optional() }),
   z.strictObject({ issuer: z.literal(true), if: sourceSlipCondition.optional() }),
+  z.strictObject({ write: z.string().min(1), with: z.string().min(1) }),
 ]);
+/** A word of a listed form: a text on a form in English only, in English and in French on one with a French version. */
+const sourceByHandWords = z.union([z.string().min(1), z.strictObject({ en: z.string().min(1), fr: z.string().min(1) })]);
 const sourceForm = z.strictObject({
   title: z.string().min(1),
   url: z.url(),
@@ -212,6 +231,13 @@ const sourceForm = z.strictObject({
   ticks: z.literal("oval").optional(),
   negative: z.literal("marked").optional(),
   /**
+   * The form's own amount style, over its agency's host's (forms.ts amountStyleOf), drawn or listed: a negative amount in
+   * `brackets` or with a `minus` sign (`sign`), and its thousands separated by commas or not (`separators`), as Wisconsin's
+   * Form 1 asks ("-3750", no commas). A form with `negative: marked` writes its amounts unsigned, so it sets no sign.
+   */
+  sign: z.enum(["brackets", "minus"]).optional(),
+  separators: z.boolean().optional(),
+  /**
    * The pages of the form's PDF Taxi prints, when not every one (Arizona's Form 140: "pages 1 and 2", then "page 3 and
    * 4 (if completed)" and "pages 5 and/or 6 (if completed)"), by the PDF's own page numbers: `never`, the pages it never
    * prints, and `ifCompleted`, the pages it prints only when it places something on them, in groups that print
@@ -224,14 +250,17 @@ const sourceForm = z.strictObject({
     })
     .optional(),
   /**
-   * Revenu Québec's forms, which Taxi lists for the person to copy by hand and never draws on (by-hand.ts): what each box
-   * named in words asks for (`boxes`, by the field's name) and each column's heading (`columns`, by the n of
-   * `<row>@<n>`), as the form words them, in English and in French. A Revenu Québec form needs it, and a label for each.
+   * The forms of an agency Taxi lists and never draws on (rules.ts LISTED_AGENCIES; by-hand.ts): what each box named in
+   * words asks for (`boxes`, by the field's or the negative mark's box name) and each column's heading (`columns`, by
+   * the n of `<row>@<n>`), as the form words them: on a form with a French version (Revenu Québec's) in English and in
+   * French (`{ en, fr }`), on another in English (a text). A listed US form's `notes` are what its list says of it
+   * besides (North Carolina's: leave out page 1). A listed agency's form needs it, and a word for each.
    */
   byHand: z
     .strictObject({
-      boxes: z.record(z.string(), z.strictObject({ en: z.string().min(1), fr: z.string().min(1) })).optional(),
-      columns: z.record(z.string(), z.strictObject({ en: z.string().min(1), fr: z.string().min(1) })).optional(),
+      boxes: z.record(z.string(), sourceByHandWords).optional(),
+      columns: z.record(z.string(), sourceByHandWords).optional(),
+      notes: z.array(z.string().min(1)).min(1).optional(),
     })
     .optional(),
   fields: z.record(z.string(), sourceField),
@@ -245,6 +274,11 @@ const sourceForm = z.strictObject({
       when: z.string().min(1).optional(),
       which: z.string().min(1),
       order: z.union([z.literal("youngest"), z.strictObject({ highest: z.string().min(1) })]).optional(),
+      /**
+       * The first column the dependants fill, worked out for the return (1 when it isn't given): the columns before it
+       * hold the return's own people, as the form's fields name them (Form IT-272's students: you, then your spouse).
+       */
+      start: z.string().min(1).optional(),
       columns: z.number().int().min(1),
       more: z.string().optional(),
       fields: z.record(z.string(), sourceDependantField),
@@ -263,13 +297,14 @@ const sourceForm = z.strictObject({
     .optional(),
   /**
    * The form's table of slips: the return's slips of one type or of several (the person's, and the spouse's too when
-   * `spouse` is yes), those whose box `which.box` holds one of `which.is` when it says so, one per column, as many as
-   * the form has columns; the others are named on the worksheet.
+   * `spouse` is yes), those whose box `which.box` holds one of `which.is` when it says so (with a list of such
+   * conditions, those that meet any of them), one per column, as many as the form has columns; the others are named on
+   * the worksheet.
    */
   slips: z
     .strictObject({
       type: z.union([z.string().min(1), z.array(z.string().min(1)).min(1)]),
-      which: sourceSlipCondition.optional(),
+      which: z.union([sourceSlipCondition, z.array(sourceSlipCondition).min(2)]).optional(),
       spouse: z.string().min(1).optional(),
       columns: z.number().int().min(1),
       fields: z.record(z.string(), sourceSlipField),
@@ -667,17 +702,26 @@ function compileYear(chain: SourceYear[], hash: (text: string) => string): { bas
       ? {}
       : {
           asked: Object.fromEntries(
-            Object.entries(asked).map(([box, { help, neededWith, atMost }]) => [
+            Object.entries(asked).map(([box, { help, neededWith, atMost, choices, shownWith }]) => [
               box,
-              { help, ...(neededWith === undefined ? {} : { neededWith: String(neededWith) }), ...(atMost === undefined ? {} : { atMost: String(atMost) }) },
+              {
+                help,
+                ...(neededWith === undefined ? {} : { neededWith: String(neededWith) }),
+                ...(atMost === undefined ? {} : { atMost: String(atMost) }),
+                ...(choices === undefined ? {} : { choices }),
+                ...(shownWith === undefined ? {} : { shownWith: String(shownWith) }),
+              },
             ]),
           ),
         }),
     receipt: slip.receipt ?? false,
     printedYears: slip.printedYears ?? [0],
   });
-  /** A form printed this year, placed by the layouts given: never on an earlier year's PDF (its address or SHA-256). */
-  const compileForm = (form: z.infer<typeof sourceForm>, id: string, layouts: Record<string, z.infer<typeof sourceLayout>>) => {
+  /**
+   * A form printed this year, placed by the layouts given: never on an earlier year's PDF (its address or SHA-256). A
+   * state's folder's form is of that state (`state`, its code).
+   */
+  const compileForm = (form: z.infer<typeof sourceForm>, id: string, layouts: Record<string, z.infer<typeof sourceLayout>>, state?: string) => {
     const fail = (message: string): never => {
       throw new RuleError({ file: where(`forms.${id}`), entry: `forms.${id}` }, message);
     };
@@ -685,7 +729,7 @@ function compileYear(chain: SourceYear[], hash: (text: string) => string): { bas
       const earlier = earlierUrls.get(url);
       if (earlier !== undefined) fail(`${url} is the ${earlier} form's address: a year prints only on its own year's PDF`);
     }
-    checkByHand(form, fail);
+    checkByHand(form, state, fail);
     const placed = placeForm(form, layouts[form.layout ?? id], fail);
     if (!form.french) return placed;
     // The French version has the same fields, in the same order, each at its place on that version's PDF.
@@ -783,7 +827,7 @@ function compileYear(chain: SourceYear[], hash: (text: string) => string): { bas
         hints: folder.hints,
         states: folder.states,
         formsToAdd: folder.formsToAdd,
-        forms: Object.fromEntries(forms.flatMap(([id, form]) => (form === null ? [] : [[id, compileForm(form, id, placedBy)]]))),
+        forms: Object.fromEntries(forms.flatMap(([id, form]) => (form === null ? [] : [[id, compileForm(form, id, placedBy, code)]]))),
         notOut: [...new Set([...forms, ...named].map(([id]) => id))].filter((id) => notOutIds.has(id)),
         ...(newForms.length === 0 ? {} : { formsNotOut: newForms }),
       };
@@ -793,19 +837,39 @@ function compileYear(chain: SourceYear[], hash: (text: string) => string): { bas
 }
 
 /**
- * Revenu Québec's forms are never drawn on, in any year (Chengjun Yuan's decision of 2026-12-22 on SUG-4203): Taxi lists
- * what goes on them, for the person to copy by hand onto Revenu Québec's own form. So a form on revenuquebec.ca is
- * refused without `byHand`, which only Revenu Québec's forms have, and `byHand` names every box its list can't name
- * by a line number, and every column's heading; a bracket table, which no Revenu Québec form has, isn't listed.
+ * The listed agencies' forms are never drawn on (rules.ts LISTED_AGENCIES): Revenu Québec's in any year (Chengjun Yuan's
+ * decision of 2026-12-22 on SUG-4203), for the person to copy by hand onto its own form; and, until each answers, the North
+ * Carolina, Massachusetts and Minnesota Departments of Revenue's (his decision of 2026-12-26 on SUG-10770), for the
+ * person to type into its own fill-in form. So a form on revenuquebec.ca, or a form of one of those states' folders
+ * (`state`), is refused without `byHand`, which only the listed agencies' forms have; a form of such a folder is on its
+ * agency's site, the check that it is the agency's (www.mass.gov also publishes other agencies' forms); and `byHand`
+ * names every box its list can't name by a line number, and every column's heading. A bracket table, which none of
+ * their forms has, isn't listed. A form not out yet (formsNotOut) has no layout, and isn't checked.
  */
-function checkByHand(form: z.infer<typeof sourceForm>, fail: (message: string) => never): void {
+function checkByHand(form: z.infer<typeof sourceForm>, state: string | undefined, fail: (message: string) => never): void {
   const revenuQuebec = isRevenuQuebec(form);
+  const folder = LISTED_AGENCIES.find((agency) => agency.state !== undefined && agency.state === state);
+  const agency = listedAgencyOf(form, state);
+  if (folder && agency !== folder) fail(`A form of states.${folder.state} is the ${folder.name}'s, published on ${folder.host}: ${form.url} isn't`);
   if (!form.byHand) {
     if (revenuQuebec) fail("Revenu Québec's forms are never drawn on: Taxi lists what goes on them, to copy by hand. Give the form byHand, with its boxes' and columns' words");
+    if (agency) fail(`The ${agency.name}'s forms are never drawn on until it answers: Taxi lists what goes on them, to type into its own fill-in form. Give the form byHand, with its boxes' and columns' words`);
     return;
   }
-  if (!revenuQuebec) fail("Only Revenu Québec's forms are copied by hand (byHand): Taxi draws on the others");
+  if (!agency) {
+    const typed = LISTED_AGENCIES.flatMap((each) => (each.state === undefined ? [] : [`states.${each.state}`]));
+    const states = [typed.slice(0, -1).join(", "), typed.at(-1)].filter(Boolean).join(" and ");
+    fail(`Only Revenu Québec's forms are copied by hand (byHand), and only the forms of ${states} on their agencies' sites are typed in from a list: Taxi draws on the others`);
+  }
   if ((form.tables ?? []).length > 0) fail("A form copied by hand has no bracket table: its list can't say which column each amount goes in");
+  // Words in French on a form with a French version (Revenu Québec's), and in English only on another.
+  for (const [kind, labels] of [["boxes", form.byHand.boxes ?? {}], ["columns", form.byHand.columns ?? {}]] as const) {
+    for (const [key, words] of Object.entries(labels)) {
+      if (form.french && typeof words === "string") fail(`byHand.${kind}.${key}: the form has a French version, so its words are in English and in French ({ en, fr })`);
+      if (!form.french && typeof words !== "string") fail(`byHand.${kind}.${key}: the form has no French version, so its words are in English only (a text)`);
+    }
+  }
+  if (form.byHand.notes && agency!.entry !== "typed") fail(`byHand.notes: the ${agency!.name}'s list has no notes of a form's own`);
   const columnsOf = (count: number) => Array.from({ length: count }, (_, index) => String(index + 1));
   const keys = [
     ...Object.keys(form.fields),
@@ -818,6 +882,13 @@ function checkByHand(form: z.infer<typeof sourceForm>, fail: (message: string) =
     const parts = byHandKey(key) ?? fail(`Field ${key}: a form copied by hand names a box by its line (199, 377.1, p3:199, 64#2, 1@2) or in words (lastName)`);
     if (parts.box !== undefined) boxes.add(parts.box);
     if (parts.column !== undefined) columns.add(parts.column);
+  }
+  // The box a loss is marked in, named in words as the list names it.
+  for (const [key, field] of Object.entries(form.fields)) {
+    if (typeof field !== "object" || !("negative" in field) || !field.negative) continue;
+    const box = Object.values(field.negative)[0]!;
+    if (byHandKey(box)?.box !== box) fail(`Row ${key} marks a loss in ${box}: a form copied by hand names that box in words (loss6a)`);
+    boxes.add(box);
   }
   for (const [kind, used, labels] of [["boxes", boxes, form.byHand.boxes ?? {}], ["columns", columns, form.byHand.columns ?? {}]] as const) {
     for (const key of used) if (!(key in labels)) fail(`byHand.${kind} has no words for ${key}, which its list names`);
@@ -837,17 +908,25 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
     const columns = layout!.columns?.[name] ?? fail(`Row ${name} has only one box (form-layout.yaml)`);
     return [page, columns[Number(column) - 1] ?? fail(`Row ${name} has ${columns.length} boxes, not ${column}`), y];
   };
-  // Revenu Québec's forms and their French versions are listed for the person to copy by hand, never drawn on as Taxi
-  // draws the others: how a form is written in is for a form Taxi draws on.
+  // Revenu Québec's forms and their French versions are listed for the person to copy by hand onto its blank form, which
+  // asks for nothing of the kind: how a form is written in is for a form Taxi draws on, and for a listed US form, whose
+  // entries are listed as its fill-in form takes them (by-hand.ts).
   if (form.capitals || form.ticks || form.negative) {
     if (form.french) fail("A form with a French version has no print settings (capitals, ticks, negative)");
-    if (form.byHand) fail("A form copied by hand has no print settings (capitals, ticks, negative)");
+    if (form.byHand && isRevenuQuebec(form)) fail("A form copied by hand has no print settings (capitals, ticks, negative)");
+  }
+  if (form.sign !== undefined || form.separators !== undefined) {
+    if (form.french) fail("A form with a French version has no amount style of its own (sign, separators)");
+    if (form.byHand && isRevenuQuebec(form)) fail("A form copied by hand has no amount style of its own (sign, separators)");
+    // Its amounts are unsigned, a negative one marked beside its line: a sign would be a second mark.
+    if (form.sign !== undefined && form.negative === "marked") fail(`The form writes its amounts unsigned (negative: marked), so it sets no sign for them (sign: ${form.sign})`);
   }
   if (form.printPages) {
     if (form.french) fail("A form with a French version prints every page: it has no printPages");
     if (form.byHand) fail("A form copied by hand is never printed: it has no printPages");
   }
   const ticks = placeTicks(form, layout!, fail);
+  const words = (each: z.infer<typeof sourceByHandWords>) => (typeof each === "string" ? { en: each } : each);
   const placed: CompiledRules["forms"][string] = {
     title: form.title,
     url: form.url,
@@ -859,7 +938,17 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
     ...(form.capitals ? { capitals: true as const } : {}),
     ...(form.ticks ? { ticks: form.ticks } : {}),
     ...(form.negative ? { negative: form.negative } : {}),
-    ...(form.byHand === undefined ? {} : { byHand: { boxes: form.byHand.boxes ?? {}, columns: form.byHand.columns ?? {} } }),
+    ...(form.sign ? { sign: form.sign } : {}),
+    ...(form.separators === undefined ? {} : { separators: form.separators }),
+    ...(form.byHand === undefined
+      ? {}
+      : {
+          byHand: {
+            boxes: mapValues(form.byHand.boxes ?? {}, words),
+            columns: mapValues(form.byHand.columns ?? {}, words),
+            ...(form.byHand.notes ? { notes: form.byHand.notes } : {}),
+          },
+        }),
     fields: Object.entries(form.fields).map(([key, field]): CompiledRules["forms"][string]["fields"][number] => {
       const spec = typeof field === "string" ? { value: field } : field;
       if ("text" in spec) {
@@ -1013,7 +1102,8 @@ type CompiledField = CompiledRules["forms"][string]["fields"][number];
 
 /**
  * A form's tick boxes as its settings place them: each one's centre, with its size on a form whose ticks are filled
- * ovals (refused when the layout didn't measure one), and the box or oval a negative amount is marked in.
+ * ovals (refused when the layout didn't measure one), and the box or oval a negative amount is marked in: on a listed
+ * form, with the box's name, which its list words as `byHand` does.
  */
 function placeTicks(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sourceLayout>, fail: (message: string) => never) {
   const at = (key: string) => layout.ticks?.[key] ?? fail(`The form has no tick box ${key} (form-layout.yaml)`);
@@ -1024,14 +1114,18 @@ function placeTicks(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sou
     return { page, x, y, width, height };
   };
   const negative = (key: string, mark: z.infer<typeof sourceNegativeMark>, line: number): NonNullable<CompiledField["negative"]> => {
-    const place = "fill" in mark ? mark.fill : mark.minus;
+    const place = "fill" in mark ? mark.fill : "minus" in mark ? mark.minus : mark.cross;
     if (form.negative !== "marked") fail(`Row ${key} marks a negative amount in ${place}, but the form writes its amounts with their sign: give the form negative: marked`);
+    // Drawing an X for a loss waits for the Massachusetts Department of Revenue's answer: only a listed form has one.
+    if ("cross" in mark && !form.byHand) fail(`Row ${key} marks a loss with an X in ${place}, which Taxi doesn't draw yet: only a form it lists (byHand) marks a loss so`);
     const [page, x, y, width, height] = at(place);
     // The box is beside its line: one on another page is the layout's mistake, not that line's box.
     if (page !== line) fail(`Row ${key} is on page ${line}, but its box for a negative amount, ${place}, is on page ${page}`);
-    if ("minus" in mark) return { mark: "minus", page, x, y };
+    const box = form.byHand ? { box: place } : {};
+    if ("minus" in mark) return { mark: "minus", page, x, y, ...box };
+    if ("cross" in mark) return { mark: "cross", page, x, y, ...box };
     if (width === undefined || height === undefined) fail(`Row ${key}'s box for a negative amount, ${place}, has no size to fill: measure the form with npm run form-layout`);
-    return { mark: "fill", page, x, y, width, height };
+    return { mark: "fill", page, x, y, width, height, ...box };
   };
   return { tick, negative };
 }
@@ -1087,6 +1181,7 @@ function placeDependants(
     ...(table.when === undefined ? {} : { when: table.when }),
     which: table.which,
     ...(table.order === undefined ? {} : { order: table.order }),
+    ...(table.start === undefined ? {} : { start: table.start }),
     columns: table.columns,
     ...(more ? { more } : {}),
     fields,
@@ -1104,8 +1199,8 @@ function placeSlips(
   for (let column = 1; column <= table.columns; column += 1) {
     for (const [name, spec] of Object.entries(table.fields)) {
       const key = `${name}@${column}`;
-      const source = "box" in spec ? { box: spec.box } : { issuer: true as const };
-      const condition = spec.if === undefined ? {} : { if: { box: spec.if.box, is: spec.if.is, ...(spec.if.not ? { not: true as const } : {}) } };
+      const source = "box" in spec ? { box: spec.box } : "issuer" in spec ? { issuer: true as const } : { write: spec.write, with: spec.with };
+      const condition = !("if" in spec) || spec.if === undefined ? {} : { if: slipCondition(spec.if) };
       const text = layout.text?.[key];
       if (text) {
         const [page, x, y, width] = text;
@@ -1119,12 +1214,15 @@ function placeSlips(
   }
   return {
     types: typeof table.type === "string" ? [table.type] : table.type,
-    ...(table.which === undefined ? {} : { which: { box: table.which.box, is: table.which.is, ...(table.which.not ? { not: true as const } : {}) } }),
+    ...(table.which === undefined ? {} : { which: Array.isArray(table.which) ? table.which.map(slipCondition) : slipCondition(table.which) }),
     ...(table.spouse === undefined ? {} : { spouse: table.spouse }),
     columns: table.columns,
     fields,
   };
 }
+
+/** A slip table's condition as compiled: its box and codes, and `not` only when it says so. */
+const slipCondition = (condition: z.infer<typeof sourceSlipCondition>) => ({ box: condition.box, is: condition.is, ...(condition.not ? { not: true as const } : {}) });
 
 function parse<T>(schema: z.ZodType<T>, file: SourceFile): T {
   const parsed = schema.safeParse(file.data ?? {});

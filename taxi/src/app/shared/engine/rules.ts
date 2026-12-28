@@ -127,12 +127,26 @@ export interface Question {
   /** For a choice: each option's words on screen. */
   optionLabels?: Record<string, string>;
   /**
+   * For a choice: by option, a formula worked out from the person's side, the amount that option comes to, shown with
+   * its words (the provincial tuition a student can transfer, the most or the federal amount). An option without one
+   * shows none: one Taxi refuses, say.
+   */
+  optionAmounts?: Record<string, Formula>;
+  /**
    * For an amount: one the return asks for as a figure, never left as none by not adding it. While the return asks it, it
    * is on its step like a choice: empty, it stays unanswered (the step and Finish wait for it); 0 is an answer. A question
    * with no default whose blank would be taken as 0 otherwise, such as the part of a Form 1099-R's code G that went to a
    * Roth IRA (Chengjun Yuan, 2026-12-25: a blank amount must not become 0).
    */
   required?: boolean;
+  /**
+   * The questions this one rewords: an answer to one of them meant something else, so the rules read none of them, the
+   * server refuses to save one (it may only be cleared), and saving this one removes theirs in the same batch
+   * (server/lib/returns.ts). New York's qualifying pension income after
+   * 59½ (nyQualifyingAfter59) replaces the income after 59½ it asked before (nyPensionAfter59; Chengjun Yuan's condition
+   * on SUG-9138's Q4). Each stays a question of the year, so an answer saved before isn't refused as unused.
+   */
+  replaces?: string[];
   /** Used, and the result marked an estimate, while the question has no answer. */
   default?: string | boolean;
   /** The default is the app's choice, not a guess: the result is complete without an answer (a hint may change it). */
@@ -193,7 +207,9 @@ export interface SlipType {
    * Boxes the person enters that aren't printed on the slip, so AI reading leaves them to the person: a W-2's box NQ, the
    * part of box 1 that is a pension from a nonqualified plan. Each has the help the slip's page shows; it is needed
    * (`neededBoxes`) on a slip whose box `neededWith` holds an amount other than 0, and can't be more than box `atMost`.
-   * Left empty where it isn't needed, it is 0.
+   * Left empty where it isn't needed, it is 0. Or a code box the person picks a code in, each with its words (`choices`):
+   * a 1099-R's box CA5B, what it pays (uniformed services retired pay, a Survivor Benefit Plan annuity), never needed, and
+   * left empty it matches no code.
    */
   asked: Record<string, AskedBox>;
   /** A receipt or notice rather than a numbered slip: its "boxes" are amounts with no number printed beside them. */
@@ -209,6 +225,13 @@ export interface AskedBox {
   help: string;
   neededWith?: string;
   atMost?: string;
+  /** For a code box: each of its codes' words on screen (a 1099-R's box CA5B: USRP is retired pay for my service in the uniformed services). */
+  choices?: Record<string, string>;
+  /**
+   * Shown only on a slip whose box `shownWith` holds an amount other than 0 or that already holds a choice, and only where the
+   * return reads it (`askedShown`): a 1099-R's box CA5B with an amount in box 2a, on a California return.
+   */
+  shownWith?: string;
 }
 
 /**
@@ -221,6 +244,19 @@ export function neededBoxes(slipType: Pick<SlipType, "asked"> | undefined, boxes
   return Object.entries(slipType?.asked ?? {})
     .filter(([box, asked]) => asked.neededWith !== undefined && (boxes[box] ?? "").trim() === "" && /[1-9]/.test(boxes[asked.neededWith] ?? ""))
     .map(([box]) => box);
+}
+
+/**
+ * Whether a slip's page shows an asked box: always, but one with `shownWith` (a 1099-R's box CA5B), only on a slip whose
+ * `shownWith` box holds an amount other than 0 (as typed: `9,000.`), and only where the return reads it: `read` is the
+ * return's `askedBoxes` (PersonResult), `R.CA5B`. A return that doesn't read it isn't changed by it, so it isn't asked.
+ * A choice already made stays shown, so it can be changed: it can refuse the return whatever the `shownWith` box holds
+ * (railroad retirement, CALSCOPE.militaryPay).
+ */
+export function askedShown(slipType: Pick<SlipType, "id" | "asked">, box: string, boxes: Record<string, string>, read: readonly string[]): boolean {
+  const asked = slipType.asked[box];
+  if (asked?.shownWith === undefined) return true;
+  return read.includes(`${slipType.id}.${box}`) && (/[1-9]/.test(boxes[asked.shownWith] ?? "") || (boxes[box] ?? "") !== "");
 }
 
 export const HINT_KINDS = ["saving", "info", "warning"] as const;
@@ -349,9 +385,13 @@ export type FormField =
 /**
  * Where a form that writes its amounts unsigned marks a negative one beside its line: a box or oval filled to its
  * `width` and `height` (Virginia's LOSS box, Pennsylvania's LOSS oval), or a "-" written in a sign box (Ohio's),
- * centred at x and y.
+ * centred at x and y; or, on a form Taxi lists and doesn't draw on (`byHand`), an X in a box (`cross`: Massachusetts's
+ * "IF A LOSS, MARK AN X IN BOX"), which Taxi doesn't draw yet. On a listed form, `box` is the box's name, which its
+ * `byHand` words name for the list.
  */
-export type NegativeMark = { mark: "fill"; page: number; x: number; y: number; width: number; height: number } | { mark: "minus"; page: number; x: number; y: number };
+export type NegativeMark = ({ mark: "fill"; page: number; x: number; y: number; width: number; height: number } | { mark: "minus" | "cross"; page: number; x: number; y: number }) & {
+  box?: string;
+};
 
 /**
  * An amount's cells measured one by one (New Jersey's, spaced unevenly around the commas and the decimal point its
@@ -391,6 +431,8 @@ export interface DependantTable {
   which: Formula;
   whichText: string;
   order?: { kind: "youngest" } | { kind: "highest"; formula: Formula; text: string };
+  /** The first column the dependants fill (compile.ts `start`), worked out for the return; 1 when it isn't given. */
+  start?: Formula;
   columns: number;
   more?: { page: number; x: number; y: number; width?: number; height?: number };
   fields: DependantField[];
@@ -416,20 +458,23 @@ export interface SlipTableField extends FieldPlace {
   kind: "amount" | "text";
   box?: string;
   issuer?: true;
+  /** The form's own words, written when the slip's amount box `with` holds an amount (compile.ts sourceSlipField). */
+  write?: string;
+  with?: string;
   width?: number;
   plain: boolean;
   if?: { box: string; is: string[]; not: boolean };
 }
 
 /**
- * A form's table of slips (Form IT-2's W-2 records): the return's slips of `types` whose box `which.box` holds one of
- * `which.is` (with `not`, none of them), the person's and, when `spouse` is yes for the return, the spouse's after
- * them, in the year's order, one per column, as many as the form has columns. The others are named on the worksheet,
- * for another copy of the form.
+ * A form's table of slips (Form IT-2's W-2 records): the return's slips of `types` that meet one of the conditions of
+ * `which`, a box `box` holding one of `is` (with `not`, none of them), the person's and, when `spouse` is yes for
+ * the return, the spouse's after them, in the year's order, one per column, as many as the form has columns. The others
+ * are named on the worksheet, for another copy of the form.
  */
 export interface SlipTable {
   types: string[];
-  which?: { box: string; is: string[]; not: boolean };
+  which?: { box: string; is: string[]; not: boolean }[];
   spouse?: Formula;
   spouseText?: string;
   columns: number;
@@ -487,30 +532,107 @@ export interface FormSpec extends FormVersion {
   ticks?: "oval";
   negative?: "marked";
   /**
+   * The form's own amount style, over its agency's host's (forms.ts styleOf): a negative amount in brackets or with a
+   * minus sign (`sign`), and the thousands separated by commas or not (`separators`). A form with `negative: marked`
+   * sets no sign.
+   */
+  sign?: "brackets" | "minus";
+  separators?: boolean;
+  /**
    * The pages of its PDF that don't always print, by the PDF's own numbers (compile.ts sourceForm): those it never
    * prints, and those it prints only when Taxi places something on one of a group's pages (forms.ts printedPages).
    */
   printPages?: { never: number[]; ifCompleted: number[][] };
   /**
-   * Revenu Québec's forms (revenuquebec.ca) are never drawn on: the return lists what goes on each, for the person to copy
-   * by hand onto the form (engine/by-hand.ts). What each box with a name instead of a line number asks for, and each
-   * column's heading (`<row>@<n>`), as the form words them, in English and in French.
+   * The forms of an agency Taxi never draws on (LISTED_AGENCIES): the return lists what goes on each, for the person to
+   * write onto the agency's own form (engine/by-hand.ts). What each box with a name instead of a line number asks for,
+   * and each column's heading (`<row>@<n>`), as the form words them (in French too on a form with a French version,
+   * Revenu Québec's), and what the list says of the form besides (`notes`, a US agency's).
    */
   byHand?: ByHandLabels;
 }
 
-/** The words a form copied by hand needs besides its line numbers, each in English and in French. */
+/** A word of a listed form, in English, and in French on a form with a French version. */
+export type ByHandWords = { en: string; fr?: string };
+
+/** The words a listed form needs besides its line numbers, and its own notes for the list. */
 export interface ByHandLabels {
-  boxes: Record<string, Record<FormLanguage, string>>;
-  columns: Record<string, Record<FormLanguage, string>>;
+  boxes: Record<string, ByHandWords>;
+  columns: Record<string, ByHandWords>;
+  notes?: string[];
+}
+
+/**
+ * An agency whose forms Taxi never draws on: for each of its forms a return needs, Taxi lists what goes where
+ * (engine/by-hand.ts), for the person to write onto the agency's own form. A US agency's forms are those of its state's
+ * folder (rules/us/<year>/states/<code>/), with their host as a check: www.mass.gov publishes other agencies' forms
+ * too. Revenu Québec's are known by their host alone.
+ */
+export interface ListedAgency {
+  /** As the list's title names it: "your 2026 North Carolina Department of Revenue forms". */
+  name: string;
+  /** The domain its forms are published under, or on a subdomain of: revenuquebec.ca, ncdor.gov. */
+  host: string;
+  /** The US state whose folder holds its forms; none for Revenu Québec. */
+  state?: string;
+  /**
+   * How the person writes the entries in: by hand, on its blank form printed (`hand`: Revenu Québec's), or typed into
+   * its own fill-in form, which they then print (`typed`).
+   */
+  entry: "hand" | "typed";
+}
+
+/**
+ * The agencies whose forms Taxi never draws on, each with its rule and the decision that it doesn't: the compiler
+ * refuses a form of theirs without `byHand`, and `byHand` on any other form (compile.ts checkByHand). Adding one, such as
+ * Colorado's Department of Revenue if its answer says its 2D-barcode rule reaches Taxi, takes one entry.
+ */
+export const LISTED_AGENCIES: readonly ListedAgency[] = [
+  // Its guide (TP-1.G (2025-12), p. 8) asks a return filled in with software and mailed for authorized software, the
+  // barcode page TPF-1.U, form TPF-1.W and an authorization number: Chengjun Yuan's decision of 2026-12-22 on SUG-4203,
+  // in any year, until Revenu Québec says whether software may fill in a TP-1 that is mailed.
+  { name: "Revenu Québec", host: "revenuquebec.ca", entry: "hand" },
+  // The three below, until each answers Taxi's letter (SUG-10856): Chengjun Yuan's decision of 2026-12-26 on SUG-10770,
+  // "where the agency's rule reaches any software, or says it may reject a software-produced return, we don't draw on
+  // its form until it answers". Their rules are in SUG-10763's figures, §1.1, §3.1 and §11.1.
+  // 17 NCAC 01C .0601 (c): "Any person who reproduces a form of the Department for use by a taxpayer shall submit a
+  // draft of the substitute form to the Department each year for approval."
+  { name: "North Carolina Department of Revenue", host: "ncdor.gov", state: "NC", entry: "typed" },
+  // TIR 21-9, §IV: "All Massachusetts tax preparation software developed for commercial or individual use must be
+  // approved by the Department", and "Returns submitted to the Department without the required 2D bar codes may be
+  // rejected".
+  { name: "Massachusetts Department of Revenue", host: "mass.gov", state: "MA", entry: "typed" },
+  // "Software Providers": "The Minnesota Department of Revenue must certify all software used to prepare Minnesota tax
+  // forms and schedules", and a provider of software for Individual Income Tax "must submit a Letter of Intent".
+  { name: "Minnesota Department of Revenue", host: "revenue.state.mn.us", state: "MN", entry: "typed" },
+];
+
+/** Whether a URL is on a domain or on a subdomain of it: revenuquebec.ca, www.revenuquebec.ca. */
+function onHost(url: string, domain: string): boolean {
+  const host = new URL(url).hostname;
+  return host === domain || host.endsWith(`.${domain}`);
+}
+
+/**
+ * The listed agency whose site a form is on (in English or in French), whatever its folder: for a listed form
+ * (`byHand`), its agency, as the compiler checked.
+ */
+export function agencyOnSite(form: { url: string; french?: { url: string } }): ListedAgency | undefined {
+  return LISTED_AGENCIES.find((agency) => [form.url, ...(form.french ? [form.french.url] : [])].some((url) => onHost(url, agency.host)));
+}
+
+/**
+ * The listed agency a form is of: Revenu Québec, by its site; a US agency, for a form of its state's folder (`state`,
+ * the folder's code) on its site.
+ */
+export function listedAgencyOf(form: { url: string; french?: { url: string } }, state?: string): ListedAgency | undefined {
+  const agency = agencyOnSite(form);
+  return agency && (agency.state === undefined || agency.state === state) ? agency : undefined;
 }
 
 /** Whether a form is Revenu Québec's: published on revenuquebec.ca (or a subdomain of it), in English or in French. */
 export function isRevenuQuebec(form: { url: string; french?: { url: string } }): boolean {
-  return [form.url, ...(form.french ? [form.french.url] : [])].some((url) => {
-    const host = new URL(url).hostname;
-    return host === "revenuquebec.ca" || host.endsWith(".revenuquebec.ca");
-  });
+  return [form.url, ...(form.french ? [form.french.url] : [])].some((url) => onHost(url, "revenuquebec.ca"));
 }
 
 /**
@@ -840,7 +962,15 @@ const compiledFieldSchema = z.strictObject({
   cells: z.number().int().min(1).optional(),
   /** An amount on a form that writes its amounts unsigned: the box or oval that marks it when it is negative. */
   negative: z
-    .strictObject({ mark: z.enum(["fill", "minus"]), page: z.number().int().min(1), x: z.number(), y: z.number(), width: z.number().optional(), height: z.number().optional() })
+    .strictObject({
+      mark: z.enum(["fill", "minus", "cross"]),
+      page: z.number().int().min(1),
+      x: z.number(),
+      y: z.number(),
+      width: z.number().optional(),
+      height: z.number().optional(),
+      box: z.string().optional(),
+    })
     .optional(),
   /** An amount in cells measured one by one: each dollar cell's centre, and each cents cell's (none: whole dollars). */
   digitCells: z.strictObject({ dollars: z.array(z.number()).min(1), cents: z.array(z.number()).min(1).optional() }).optional(),
@@ -866,6 +996,8 @@ const compiledSlipFieldSchema = z.strictObject({
   plain: z.boolean().optional(),
   box: z.string().optional(),
   issuer: z.literal(true).optional(),
+  write: z.string().optional(),
+  with: z.string().optional(),
   if: compiledSlipConditionSchema.optional(),
 });
 
@@ -903,11 +1035,13 @@ export const compiledRulesSchema = z.strictObject({
       dependant: z.boolean().optional(),
       identifier: z.boolean().optional(),
       required: z.boolean().optional(),
+      replaces: z.array(z.string()).optional(),
       options: z.array(z.string()).optional(),
       parent: z.string().optional(),
       askedWhen: z.union([z.strictObject({ question: z.string(), options: z.array(z.string()) }), z.strictObject({ line: z.string() })]).optional(),
       note: z.string().optional(),
       optionLabels: z.record(z.string(), z.string()).optional(),
+      optionAmounts: z.record(z.string(), z.string()).optional(),
       max: z.number().int().min(1).optional(),
       whatIf: z.strictObject({ counts: z.union([z.string(), z.boolean()]), atBest: z.union([z.string(), z.boolean()]) }).optional(),
     }),
@@ -989,12 +1123,15 @@ export const compiledRulesSchema = z.strictObject({
       capitals: z.literal(true).optional(),
       ticks: z.literal("oval").optional(),
       negative: z.literal("marked").optional(),
+      sign: z.enum(["brackets", "minus"]).optional(),
+      separators: z.boolean().optional(),
       /** The pages it never prints, and those it prints only when completed, in groups that print together. */
       printPages: z.strictObject({ never: z.array(z.number().int().min(1)), ifCompleted: z.array(z.array(z.number().int().min(1)).min(1)) }).optional(),
       byHand: z
         .strictObject({
-          boxes: z.record(z.string(), z.strictObject({ en: z.string(), fr: z.string() })),
-          columns: z.record(z.string(), z.strictObject({ en: z.string(), fr: z.string() })),
+          boxes: z.record(z.string(), z.strictObject({ en: z.string(), fr: z.string().optional() })),
+          columns: z.record(z.string(), z.strictObject({ en: z.string(), fr: z.string().optional() })),
+          notes: z.array(z.string()).optional(),
         })
         .optional(),
       fields: z.array(compiledFieldSchema),
@@ -1003,6 +1140,7 @@ export const compiledRulesSchema = z.strictObject({
           when: z.string().optional(),
           which: z.string(),
           order: z.union([z.literal("youngest"), z.strictObject({ highest: z.string() })]).optional(),
+          start: z.string().optional(),
           columns: z.number().int().min(1),
           more: z.union([z.tuple([z.number().int().min(1), z.number(), z.number()]), z.tuple([z.number().int().min(1), z.number(), z.number(), z.number(), z.number()])]).optional(),
           fields: z.array(compiledFieldSchema),
@@ -1018,7 +1156,7 @@ export const compiledRulesSchema = z.strictObject({
       slips: z
         .strictObject({
           types: z.array(z.string()).min(1),
-          which: compiledSlipConditionSchema.optional(),
+          which: z.union([compiledSlipConditionSchema, z.array(compiledSlipConditionSchema).min(2)]).optional(),
           spouse: z.string().optional(),
           columns: z.number().int().min(1),
           fields: z.array(compiledSlipFieldSchema),
@@ -1092,7 +1230,18 @@ export const compiledRulesSchema = z.strictObject({
       otherNames: z.array(z.string()).optional(),
       aliases: z.record(z.string(), z.record(z.string(), z.array(z.string()))).optional(),
       lowered: z.array(z.string()).optional(),
-      asked: z.record(z.string(), z.strictObject({ help: z.string(), neededWith: z.string().optional(), atMost: z.string().optional() })).optional(),
+      asked: z
+        .record(
+          z.string(),
+          z.strictObject({
+            help: z.string(),
+            neededWith: z.string().optional(),
+            atMost: z.string().optional(),
+            choices: z.record(z.string(), z.string()).optional(),
+            shownWith: z.string().optional(),
+          }),
+        )
+        .optional(),
       receipt: z.boolean(),
       printedYears: z.array(z.number().int()).min(1),
       name: z.string().optional(),
@@ -1166,9 +1315,10 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
   const tickSize = (field: z.infer<typeof compiledFieldSchema>) => (field.width === undefined || field.height === undefined ? {} : { width: field.width, height: field.height });
   const negativeMark = (where: string, mark: NonNullable<z.infer<typeof compiledFieldSchema>["negative"]>): NegativeMark => {
     const { page, x, y } = mark;
-    if (mark.mark === "minus") return { mark: "minus", page, x, y };
+    const box = mark.box === undefined ? {} : { box: mark.box };
+    if (mark.mark !== "fill") return { mark: mark.mark, page, x, y, ...box };
     if (mark.width === undefined || mark.height === undefined) fail(where, "A box filled for a negative amount has a size");
-    return { mark: "fill", page, x, y, width: mark.width!, height: mark.height! };
+    return { mark: "fill", page, x, y, width: mark.width!, height: mark.height!, ...box };
   };
   const lines = new Map<string, Line>();
   for (const [id, line] of Object.entries(compiled.lines)) {
@@ -1194,7 +1344,9 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
         ...(question.note === undefined ? {} : { note: text(entry, question.note) }),
         ...(question.optionLabels === undefined ? {} : { optionLabels: texts(entry, question.optionLabels) }),
       };
-      return [id, { id, ...question, ...words } satisfies Question];
+      const { optionAmounts, ...rest } = question;
+      const amounts = optionAmounts === undefined ? {} : { optionAmounts: Object.fromEntries(Object.entries(optionAmounts).map(([option, formula]) => [option, parse(entry, formula)])) };
+      return [id, { id, ...rest, ...words, ...amounts } satisfies Question];
     }),
   );
   const slips = new Map(
@@ -1204,7 +1356,12 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
         title: text(entry, slip.title),
         about: text(entry, slip.about),
         boxes: texts(entry, slip.boxes),
-        asked: Object.fromEntries(Object.entries(slip.asked ?? {}).map(([box, asked]) => [box, { ...asked, help: text(entry, asked.help) }])),
+        asked: Object.fromEntries(
+          Object.entries(slip.asked ?? {}).map(([box, asked]) => [
+            box,
+            { ...asked, help: text(entry, asked.help), ...(asked.choices === undefined ? {} : { choices: texts(entry, asked.choices) }) },
+          ]),
+        ),
         ...(slip.name === undefined ? {} : { name: text(entry, slip.name) }),
       };
       return [id, { id, ...slip, otherNames: slip.otherNames ?? [], aliases: slip.aliases ?? {}, lowered: slip.lowered ?? [], ...words } satisfies SlipType];
@@ -1248,8 +1405,23 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
     for (const [box, asked] of Object.entries(slip.asked)) {
       // An amount the person enters, compared with amounts: never a code, a count or a box that changes nothing.
       const amountBox = (each: string) => each in slip.boxes && !(each in slip.codes) && !slip.counts.includes(each);
-      if (!amountBox(box) || slip.informational.includes(box)) fail(`slips.${slip.id}`, `asked box ${box} must be one of its amount boxes, not informational`);
-      for (const other of [asked.neededWith, asked.atMost]) if (other !== undefined && (other === box || !amountBox(other))) fail(`slips.${slip.id}`, `asked box ${box}: ${other} isn't another of its amount boxes`);
+      if (box in slip.codes) {
+        // Or a code the person picks (a 1099-R's box CA5B), from its codes alone, each with its words; left empty it is
+        // no code, so it is never needed, and has no amount to cap.
+        const codes = slip.codes[box]!;
+        const words = Object.keys(asked.choices ?? {});
+        if (slip.otherNames.includes(box) || words.length !== codes.length || codes.some((code) => !words.includes(code))) {
+          fail(`slips.${slip.id}`, `asked code box ${box} gives the words of each of its codes, and only those, in choices`);
+        }
+        if (asked.neededWith !== undefined || asked.atMost !== undefined) fail(`slips.${slip.id}`, `asked code box ${box} is never needed or capped: left empty, it matches no code`);
+      } else {
+        if (!amountBox(box) || slip.informational.includes(box)) fail(`slips.${slip.id}`, `asked box ${box} must be one of its amount boxes, not informational`);
+        if (asked.choices !== undefined) fail(`slips.${slip.id}`, `asked box ${box} has choices, so it is a code box: give it its codes`);
+        for (const other of [asked.neededWith, asked.atMost]) if (other !== undefined && (other === box || !amountBox(other))) fail(`slips.${slip.id}`, `asked box ${box}: ${other} isn't another of its amount boxes`);
+      }
+      if (asked.shownWith !== undefined && (asked.shownWith === box || !amountBox(asked.shownWith))) {
+        fail(`slips.${slip.id}`, `asked box ${box}: shownWith ${asked.shownWith} isn't another of its amount boxes`);
+      }
     }
     for (const box of slip.lowered) {
       if (!(box in slip.boxes) || box in slip.codes || slip.counts.includes(box) || slip.informational.includes(box)) fail(`slips.${slip.id}`, `lowered box ${box} must be one of its amount boxes, not informational`);
@@ -1346,8 +1518,11 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
     forms: new Map(
       Object.entries(compiled.forms).map(([id, form]) => {
         const entry = `forms.${id}`;
-        // Revenu Québec's forms are never drawn on: one without the words for its list is refused here too (compile.ts).
+        // Revenu Québec's forms are never drawn on: one without the words for its list is refused here too (compile.ts);
+        // and a form listed is on a listed agency's site (which of a state's folders it is of, the compiler checked).
         if (!form.byHand && isRevenuQuebec(form)) fail(entry, "Revenu Québec's forms are never drawn on: this one has no byHand, the words for its list");
+        if (form.byHand && !agencyOnSite(form)) fail(entry, "Only a listed agency's forms are listed (byHand): this one is on no listed agency's site");
+        const words = ({ en, fr }: ByHandWords): ByHandWords => ({ en: text(`${entry}.byHand`, en), ...(fr === undefined ? {} : { fr: text(`${entry}.byHand`, fr) }) });
         const spec: FormSpec = {
           id,
           title: text(entry, form.title),
@@ -1361,13 +1536,16 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
           ...(form.capitals ? { capitals: true as const } : {}),
           ...(form.ticks ? { ticks: form.ticks } : {}),
           ...(form.negative ? { negative: form.negative } : {}),
+          ...(form.sign ? { sign: form.sign } : {}),
+          ...(form.separators === undefined ? {} : { separators: form.separators }),
           ...(form.printPages ? { printPages: form.printPages } : {}),
           ...(form.byHand === undefined
             ? {}
             : {
                 byHand: {
-                  boxes: Object.fromEntries(Object.entries(form.byHand.boxes).map(([key, { en, fr }]) => [key, { en: text(`${entry}.byHand`, en), fr: text(`${entry}.byHand`, fr) }])),
-                  columns: Object.fromEntries(Object.entries(form.byHand.columns).map(([key, { en, fr }]) => [key, { en: text(`${entry}.byHand`, en), fr: text(`${entry}.byHand`, fr) }])),
+                  boxes: Object.fromEntries(Object.entries(form.byHand.boxes).map(([key, each]) => [key, words(each)])),
+                  columns: Object.fromEntries(Object.entries(form.byHand.columns).map(([key, each]) => [key, words(each)])),
+                  ...(form.byHand.notes === undefined ? {} : { notes: form.byHand.notes.map((note) => text(`${entry}.byHand`, note)) }),
                 },
               }),
           fields: form.fields.map((field): FormField => {
@@ -1415,6 +1593,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
                   ...(form.dependants.when === undefined ? {} : { when: parse(`${entry}.dependants`, form.dependants.when) }),
                   which: parse(`${entry}.dependants`, form.dependants.which),
                   whichText: form.dependants.which,
+                  ...(form.dependants.start === undefined ? {} : { start: parse(`${entry}.dependants.start`, form.dependants.start) }),
                   ...(form.dependants.order === undefined
                     ? {}
                     : {
@@ -1467,7 +1646,9 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
             : {
                 slips: {
                   types: form.slips.types,
-                  ...(form.slips.which === undefined ? {} : { which: { box: form.slips.which.box, is: form.slips.which.is, not: form.slips.which.not ?? false } }),
+                  ...(form.slips.which === undefined
+                    ? {}
+                    : { which: [form.slips.which].flat().map((condition) => ({ box: condition.box, is: condition.is, not: condition.not ?? false })) }),
                   ...(form.slips.spouse === undefined ? {} : { spouse: parse(`${entry}.slips`, form.slips.spouse), spouseText: form.slips.spouse }),
                   columns: form.slips.columns,
                   fields: form.slips.fields.map(
@@ -1482,6 +1663,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
                       ...(field.width === undefined ? {} : { width: field.width }),
                       ...(field.box === undefined ? {} : { box: field.box }),
                       ...(field.issuer ? { issuer: true as const } : {}),
+                      ...(field.write === undefined ? {} : { write: field.write, with: field.with! }),
                       ...(field.if === undefined ? {} : { if: { box: field.if.box, is: field.if.is, not: field.if.not ?? false } }),
                     }),
                   ),
@@ -1762,7 +1944,21 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     if (question.optionLabels && (question.type !== "choice" || Object.keys(question.optionLabels).some((option) => !question.options!.includes(option)))) {
       fail(entry, "optionLabels name the options of a choice");
     }
+    if (question.optionAmounts) {
+      if (question.type !== "choice" || question.dependant || Object.keys(question.optionAmounts).some((option) => !question.options!.includes(option))) {
+        fail(entry, "optionAmounts name the options of a choice about an adult");
+      }
+      for (const formula of Object.values(question.optionAmounts)) {
+        if (formulaType(ruleSet, formula, (message, column) => fail(entry, message, column), new Set()) !== "number") fail(entry, "An option's amount must be a number");
+      }
+    }
     if (question.note !== undefined && question.type !== "boolean") fail(entry, "Only a yes/no question has a note");
+    for (const old of question.replaces ?? []) {
+      const replaced = ruleSet.questions.get(old);
+      if (!replaced || old === question.id || replaced.replaces !== undefined || Boolean(replaced.dependant) !== Boolean(question.dependant)) {
+        fail(entry, `replaces names another question of the year, asked of the same people, that replaces none: ${old}`);
+      }
+    }
   }
 
   // Each line's type, and the lines it reads (in its own return or the spouse's: both count toward a cycle).
@@ -1881,6 +2077,7 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
       if (form.french) fail(entry, "A form with a table of dependants has no French version");
       if (formulaType(ruleSet, table.which, at2(`${entry}.dependants`), new Set(), "dependant") !== "boolean") fail(`${entry}.dependants`, "which must be a yes/no value");
       if (table.when && formulaType(ruleSet, table.when, at2(`${entry}.dependants`), new Set()) !== "boolean") fail(`${entry}.dependants`, "when must be a yes/no value");
+      if (table.start && formulaType(ruleSet, table.start, at2(`${entry}.dependants.start`), new Set()) !== "number") fail(`${entry}.dependants.start`, "start must be a number");
       if (table.order?.kind === "highest" && formulaType(ruleSet, table.order.formula, at2(`${entry}.dependants.order`), new Set(), "dependant") !== "number") {
         fail(`${entry}.dependants.order`, "highest must be an amount");
       }
@@ -1917,7 +2114,7 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
           for (const each of condition.is) if (!codes.includes(each)) fail(at, `Box ${condition.box} of ${slip.id} has no code ${each}`);
         }
       };
-      if (table.which) checkCondition(where, table.which);
+      for (const condition of table.which ?? []) checkCondition(where, condition);
       for (const field of table.fields) {
         const at3 = `${where}.${field.key}`;
         if (field.page > form.pages) fail(at3, `The form has ${form.pages} pages`);
@@ -1928,6 +2125,9 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
             const code = field.box in slip.codes;
             if (field.kind === "text" && !code) fail(at3, `Box ${field.box} holds an amount: write it in an amount row`);
             if (field.kind === "amount" && code) fail(at3, `Box ${field.box} holds a code: write it in a text box`);
+          } else if (field.write !== undefined) {
+            if (field.kind !== "text") fail(at3, `The words ${field.write} go in a text box`);
+            if (!(field.with! in slip.boxes) || field.with! in slip.codes) fail(at3, `${slip.id} has no amount box ${field.with}`);
           } else if (field.kind !== "text") {
             fail(at3, "The issuer's name goes in a text box");
           }

@@ -167,8 +167,10 @@ export function fillForms(rules: RuleSet, evaluation: Evaluation, personId: stri
       fixed?: true,
       placed: { cell?: number; cells?: number; digitCells?: DigitCells; negative?: NegativeMark } = {},
     ) => {
-      if (value === null || (value.isZero() && !zero)) return;
+      if (value === null) return;
       const rounded = value.roundTo(decimals ?? 2, "HALF_UP");
+      // Rounded first: one that rounds to nothing is left blank, like a zero, unless the form asks for the zero.
+      if (rounded.isZero() && !zero) return;
       const { cell, cells, digitCells, negative } = placed;
       // A comb holds whole dollars, one digit per cell: an amount with cents or with more digits than it has cells is
       // refused, never rounded or cut to fit.
@@ -337,6 +339,10 @@ function fillDependants(
   if (table.when && evaluation.evaluate(personId, table.when).value !== true) return [];
   const taken = evaluation.dependantsOf(personId).filter((dependant) => evaluation.evaluate(dependant.id, table.which).value === true);
   type Taken = (typeof taken)[number];
+  // The columns before `start` hold the return's own people (the form's own fields): the dependants fill the others.
+  const startAt = table.start ? evaluation.evaluate(personId, table.start).value : null;
+  const first = startAt instanceof Dec ? Math.max(1, Number(startAt.roundTo(0, "HALF_UP").toString())) : 1;
+  const room = Math.max(0, table.columns - first + 1);
   // Sorted in place of the year's order, equal ones keeping it (Array.prototype.sort is stable): the youngest first, by
   // the latest birth date; or, only when they don't all fit, the highest amount first (one not worked out as 0).
   const amountOf = (formula: Formula, dependant: Taken) => {
@@ -347,7 +353,7 @@ function fillDependants(
   const listed =
     order?.kind === "youngest"
       ? [...taken].sort((one, two) => (one.birthDate === two.birthDate ? 0 : one.birthDate < two.birthDate ? 1 : -1))
-      : order?.kind === "highest" && taken.length > table.columns
+      : order?.kind === "highest" && taken.length > room
         ? taken
             .map((dependant) => ({ dependant, amount: amountOf(order.formula, dependant) }))
             .sort((one, two) => two.amount.cmp(one.amount))
@@ -366,12 +372,14 @@ function fillDependants(
     const { value, status } = evaluation.evaluate(dependant.id, field.formula);
     if (field.kind === "tick") return value === true && status === "complete" ? { kind: "tick" } : null;
     if (field.kind === "count") return value instanceof Dec && !value.isZero() ? { kind: "count", text: value.roundTo(0, "HALF_UP").toString() } : null;
-    if (field.kind !== "amount") return null;
-    return value instanceof Dec && (field.zero || !value.isZero()) ? { kind: "amount", value: value.roundTo(2, "HALF_UP") } : null;
+    if (field.kind !== "amount" || !(value instanceof Dec)) return null;
+    // Rounded first: one that rounds to nothing is left blank, like a zero, unless the form asks for the zero.
+    const rounded = value.roundTo(2, "HALF_UP");
+    return field.zero || !rounded.isZero() ? { kind: "amount", value: rounded } : null;
   };
-  listed.slice(0, table.columns).forEach((dependant, index) => {
+  listed.slice(0, room).forEach((dependant, index) => {
     for (const field of table.fields) {
-      if (field.column !== index + 1) continue;
+      if (field.column !== first + index) continue;
       const written = writtenBy(field, dependant);
       if (written === null) continue;
       const { key, page, x, y } = field;
@@ -387,10 +395,10 @@ function fillDependants(
       }
     }
   });
-  if (listed.length <= table.columns || (!table.more && !table.statement)) return [];
+  if (listed.length <= room || (!table.more && !table.statement)) return [];
   if (table.more) marks.push(write.tick("more", table.more));
   // Each one left out, with each column of the statement worked out as the table's first column would write it.
-  return listed.slice(table.columns).map((dependant) => ({
+  return listed.slice(room).map((dependant) => ({
     name: dependant.name,
     details: (table.statement?.columns ?? []).map(({ heading, field: key }) => {
       const field = key === undefined ? undefined : table.fields.find((each) => each.column === 1 && each.key === key);
@@ -424,14 +432,15 @@ function fillSlips(
   const held = (slip: { boxes: Record<string, string> }, condition: { box: string; is: string[]; not: boolean }) =>
     condition.is.includes(slip.boxes[condition.box] ?? "") !== condition.not;
   const listed = people.flatMap((person) =>
-    evaluation.input.slips.filter((slip) => slip.person === person && table.types.includes(slip.type) && (!table.which || held(slip, table.which))),
+    evaluation.input.slips.filter((slip) => slip.person === person && table.types.includes(slip.type) && (!table.which || table.which.some((condition) => held(slip, condition)))),
   );
   listed.slice(0, table.columns).forEach((slip, index) => {
     for (const field of table.fields) {
       if (field.column !== index + 1) continue;
       if (field.if && !held(slip, field.if)) continue;
       const { key, page, x, y } = field;
-      const written = field.issuer ? slip.issuer : slip.boxes[field.box!];
+      const words = field.write !== undefined && Dec.from(slip.boxes[field.with!] || "0").isZero() ? undefined : field.write;
+      const written = field.issuer ? slip.issuer : field.write !== undefined ? words : slip.boxes[field.box!];
       if (written === undefined || written === "") continue;
       if (field.kind === "text") {
         marks.push({ kind: "text", key, page, x, y, text: letters(written), ...(field.width === undefined ? {} : { width: field.width }) });
@@ -478,13 +487,26 @@ export function amountStyleOf(url: string): AmountStyle {
 }
 
 /**
- * How a form's amounts are written: its agency's host's style (amountStyleOf), but unsigned on a form whose own entry
- * says so (`negative: marked`: Virginia's, Ohio's and Pennsylvania's), its LOSS box or oval or its sign box beside the
- * line marked instead. The host's style keeps the punctuation.
+ * How a form's amounts are written, drawn or listed: its agency's host's style (amountStyleOf), but with the sign and
+ * the separators its own entry sets (`sign`, `separators`: Wisconsin's Form 1, North Carolina's and Minnesota's forms,
+ * a minus sign and no commas), and unsigned on a form whose own entry says so (`negative: marked`: Virginia's, Ohio's
+ * and Pennsylvania's), its LOSS box or oval or its sign box beside the line marked instead. A form that sets none of
+ * them keeps its host's style.
  */
-export function styleOf(form: Pick<FormSpec, "url" | "negative">): AmountStyle {
-  const style = amountStyleOf(form.url);
+export function styleOf(form: Pick<FormSpec, "url" | "negative" | "sign" | "separators">): AmountStyle {
+  const host = amountStyleOf(form.url);
+  const style: AmountStyle = { negative: form.sign ?? host.negative, separators: form.separators ?? host.separators };
   return form.negative === "marked" ? { ...style, negative: "marked" } : style;
+}
+
+/**
+ * How a form's amounts are written somewhere that marks no box for a loss (the worksheet's statement of the dependants a
+ * form has no room for): its own style (styleOf), with a negative amount signed as its agency's host signs it on a form
+ * that writes its amounts unsigned.
+ */
+export function signedStyleOf(form: Pick<FormSpec, "url" | "negative" | "sign" | "separators">): AmountStyle {
+  const style = styleOf(form);
+  return style.negative === "marked" ? { ...style, negative: amountStyleOf(form.url).negative } : style;
 }
 
 /** A whole number's digits, with thousands separators when the style has them: a space on a French form. */

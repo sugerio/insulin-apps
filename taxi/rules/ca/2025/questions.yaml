@@ -372,6 +372,37 @@ questions:
     askedWhen: { question: propertyUse, options: [principal_residence_some_years] }
     ask: Years it was your principal residence
     help: The years you designate it as your principal residence (Form T2091(IND), line 3). One more year is added for you.
+  # The logging tax credits (Taxi Tax Analyst's figures for SUG-8384, sections 1 and 1e): British Columbia's logging tax
+  # (Logging Tax Act, s. 2) and Quebec's (Taxation Act, Part VII, ss. 1179 and 1180) are the only ones the federal
+  # logging tax credit takes (Income Tax Regulations 700(3); T1 row 133, 5005-R row 137), with British Columbia's logging
+  # tax credit (BC Income Tax Act s. 19.1(2); BC428 line 81) and Quebec's deduction for logging tax (Taxation Act ss.
+  # 1183 and 1184; Schedule E line 17, carried to TP-1 line 432). None is worked out: a yes is refused (federal.yaml
+  # SCOPE.logging, and for a resident of Quebec qc.yaml QC.scope). Asked of a resident of British Columbia or Quebec on
+  # December 31 whose return has self-employment or a property sale (Taxi Lead's decision on the ruling's O3: what that
+  # misses only overstates the tax). Beside those groups rather than a part of one, as it is asked with either. No
+  # default: unanswered, the return isn't worked out. Only yes or no is stored, never an amount or a return.
+  loggingTax:
+    type: boolean
+    module: income
+    ask: Logging tax to British Columbia or Quebec
+    help: >-
+      Answer Yes if any of these applies to you:
+
+      - British Columbia's logging tax (Logging Tax Act; return FIN 542S, or FIN 542P for processors) is payable by you
+      for {year}. It is due on income from logging operations in British Columbia, however small: selling logs cut or
+      bought from standing timber there (trees or wood from your own land included), selling standing timber or the
+      right to cut it, or exporting or processing such logs, including your share of a partnership's.
+
+      - Quebec's logging tax (Logging Operations Return, form TPZ-1179-V) is payable by you for {year}. It applies to
+      income from logging operations in Quebec (cutting standing timber there, or buying forest products from it, when
+      they are sold; selling woodland, timber limits or cutting rights in Quebec) of more than $65,000; or to your share
+      of a partnership's, when the partnership's is more than $65,000. The $65,000 is less for a fiscal period shorter
+      than 12 months (yours, or the partnership's).
+
+      - An excess of Quebec logging tax from an earlier year is still to be deducted from your Quebec income tax.
+
+      Answer No if none of these applies: for example, you had no such income, or your logging tax return shows no tax
+      for {year} (a loss, say) and no earlier Quebec excess is left to deduct.
 
   hasRrspIncome:
     type: boolean
@@ -774,7 +805,8 @@ questions:
     type: money
     module: credits
     ask: Provincial or territorial tuition transferred from a child or grandchild
-    help: The provincial or territorial amount they designated to you on their T2202. It can differ from the federal amount, since some provinces add education amounts.
+    help: The provincial or territorial amount they designated to you on their T2202 (line (2) of the designation). It can differ from the federal amount, or be designated with no federal amount, since some provinces and territories add education amounts or leave the student a different amount to transfer.
+    default: 0
   hasOtherDependantMedical:
     type: boolean
     module: credits
@@ -908,7 +940,7 @@ questions:
     module: credits
     slip: T2202
     ask: Tuition at a college or university
-    help: A T2202 from each school, for {year}.
+    help: A T2202 from each school in Canada, for {year}. Fees paid to a school outside Canada, on a TL11A, TL11C or TL11D, aren't taken by this app.
   hasRl8:
     type: boolean
     module: credits
@@ -935,6 +967,29 @@ questions:
     ask: Tuition to transfer to your spouse or partner
     help: Up to $5,000 of this year's tuition, as designated on the back of your T2202.
     default: 0
+  # Line (2) of the T2202's designation, the provincial or territorial amount, for the S11 transfer lines of the
+  # provinces and territories whose Schedule (S11) and (S2) move it (NU, NT, YT, NB, NL, NS, PE). Asked of the student
+  # only where that schedule has an amount to transfer. Stores one of four words, never an amount (taxi-routine §4).
+  provincialTuitionTransfer:
+    type: choice
+    module: credits
+    ask: Provincial or territorial tuition to transfer to your spouse or partner
+    help: >-
+      Line (2) of the designation on the back of your T2202, the provincial or territorial amount. It can differ from the
+      federal amount on line (1): your province's or territory's Schedule (S11) works out its own maximum, from its own
+      amounts and tax. What you transfer, your spouse or partner claims on their Schedule (S2), and you don't carry it
+      forward to a later year. Write the same amount on your T2202.
+    options: [most, federal, none, other]
+    optionLabels:
+      most: The most this schedule allows
+      federal: The federal amount, up to this schedule's maximum
+      none: None
+      other: Another amount
+    optionAmounts:
+      most: "line.TUITION.provincialMost"
+      federal: "min(answer.tuitionTransfer, line.TUITION.provincialMost)"
+      none: "0"
+    default: federal
   medicalExpenses:
     type: money
     module: credits

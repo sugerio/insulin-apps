@@ -43,6 +43,8 @@ export const engineInputSchema = z.strictObject({
         answers: z.record(z.string(), z.union([z.string(), z.boolean()])).optional(),
         /** The adult whose return claims the dependant; left out, the person preparing's. */
         claimedBy: z.string().nullable().optional(),
+        /** Their relationship in the Profile: the person preparing's child, or another dependant. Left out, a child. */
+        relationship: z.enum(["child", "other_dependant"]).optional(),
       }),
     ),
   }),
@@ -456,12 +458,19 @@ export class Evaluation {
         ...(notes.length > 0 ? { notes } : {}),
       };
     }
-    // dependant.age, dependant.birthMonth, dependant.bornJanuary1, dependant.youngerThanYou, dependant.answer.<question>
+    // dependant.age, dependant.birthMonth, dependant.bornJanuary1, dependant.monthsUnder6, dependant.youngerThanYou,
+    // dependant.relationship, dependant.answer.<question>
+    if (rest[0] === "relationship") {
+      return { value: dependant.relationship ?? "child", status: "complete", label: `${dependant.name}: relationship in the Profile`, reads: [] };
+    }
     if (rest[0] === "age") {
       return { value: Dec.of(this.input.year - Number(dependant.birthDate.slice(0, 4))), status: "complete", label: `${dependant.name}: age on December 31`, reads: [] };
     }
     if (rest[0] === "birthMonth") {
       return { value: Dec.of(Number(dependant.birthDate.slice(5, 7))), status: "complete", label: `${dependant.name}: month of birth`, reads: [] };
+    }
+    if (rest[0] === "monthsUnder6") {
+      return { value: Dec.of(monthsUnder6(dependant.birthDate, this.input.year)), status: "complete", label: `${dependant.name}: months under 6`, reads: [] };
     }
     if (rest[0] === "bornJanuary1") {
       const january1 = dependant.birthDate.slice(5, 10) === "01-01" ? 1 : 0;
@@ -673,13 +682,7 @@ export class Evaluation {
         // the child claimed as an eligible dependant.
         const items = born
           .filter((dependant) => year - Number(dependant.birthDate.slice(0, 4)) < 18)
-          .map((dependant) => {
-            const sixth = `${Number(dependant.birthDate.slice(0, 4)) + 6}${dependant.birthDate.slice(4)}`;
-            const months = Array.from({ length: 12 }, (_, month) => `${year}-${String(month + 1).padStart(2, "0")}-01`).filter(
-              (first) => first >= dependant.birthDate && first < sixth,
-            ).length;
-            return { label: `Months ${dependant.name} was under 6`, value: Dec.of(months) };
-          });
+          .map((dependant) => ({ label: `Months ${dependant.name} was under 6`, value: Dec.of(monthsUnder6(dependant.birthDate, year)) }));
         return { value: items.map((item) => item.value), status: "complete", label: "Months each dependant under 18 was under 6", reads: [], items };
       }
       default:
@@ -832,6 +835,12 @@ export function moneyText(value: Dec | null): string {
   const rounded = value.roundTo(2, "HALF_UP");
   const [whole, fraction = ""] = rounded.abs().toString().split(".");
   return `${rounded.isNegative() ? "-" : ""}$${whole!.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}.${fraction.padEnd(2, "0")}`;
+}
+
+/** The months of the year on whose first day someone born on `birthDate` was born and not yet 6. */
+function monthsUnder6(birthDate: string, year: number): number {
+  const sixth = `${Number(birthDate.slice(0, 4)) + 6}${birthDate.slice(4)}`;
+  return Array.from({ length: 12 }, (_, month) => `${year}-${String(month + 1).padStart(2, "0")}-01`).filter((first) => first >= birthDate && first < sixth).length;
 }
 
 /** `T1.10100` → ["T1", "10100"]. */

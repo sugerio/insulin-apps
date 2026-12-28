@@ -500,9 +500,18 @@ function YearFacts({
             className={partner ? "grid gap-2 sm:grid-cols-2" : "grid gap-2 sm:grid-cols-4"}
           >
             {statuses.map((status) => (
-              <Choice key={status} value={status} label={year.country === "us" && status === "separated" ? "Legally separated" : MARITAL_STATUS_LABELS[status]} />
+              <Choice key={status} value={status} label={status === "separated" ? (year.country === "us" ? "Legally separated" : "Separated for 90 days or more") : MARITAL_STATUS_LABELS[status]} />
             ))}
           </RadioGroup>
+          {/* A Canadian return counts spouses or partners as separated only after 90 days apart because the relationship
+              broke down, from the day they started living apart (the CRA's marital status; ITA 248(1)): apart for less,
+              they are still married or living common-law, and Personal info asks about the time apart (SUG-11374). */}
+          {year.country === "ca" ? (
+            <p className="text-xs text-muted-foreground">
+              Separated means you have lived apart for at least 90 days because your relationship broke down; you count as separated from the day
+              you started living apart. Apart for less, you're still married or living common-law.
+            </p>
+          ) : null}
           {/* Which of the app's choices fits an annulment: the US return treats Divorced and Single alike, and Divorced asks
               about community property (rules/us/2025/community-property.yaml; SUG-7313, D5). */}
           {year.country === "us" && !partner ? <p className="text-xs text-muted-foreground">A marriage that ended in {year.year} by an annulment: choose Divorced.</p> : null}

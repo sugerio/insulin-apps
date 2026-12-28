@@ -154,12 +154,12 @@ lines:
   NT428.13:
     label: Northwest Territories spouse or common-law partner amount
     formula: >-
-      round(if(line.HH.partner == 1, max(0, round(param.ntSpouseBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits), 0), 2)
+      round(if(line.HH.partner == 1 and line.ED.claimed == 0, max(0, round(param.ntSpouseBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits), 0), 2)
 
   NT428.16:
     label: Northwest Territories amount for an eligible dependant
     formula: >-
-      round(if(line.HH.partner == 0 and family.childrenUnder18 > 0, max(0, round(param.ntSpouseBase * line.RES.factor, 2) - answer.dependantNetIncome), 0), 2)
+      round(if(line.ED.claimed == 1, max(0, round(param.ntSpouseBase * line.RES.factor, 2) - answer.dependantNetIncome), 0), 2)
     source: "NT428 lines 14 to 16: the base minus their net income"
   # The worksheet's infirm dependant amount, which needn't live with you, rather than the caregiver amount (line 27),
   # which needs a dependant living with you: the app doesn't ask where they live. One dependant, as line 30450.

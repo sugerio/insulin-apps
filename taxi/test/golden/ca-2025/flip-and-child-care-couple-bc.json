@@ -105,7 +105,8 @@
 "died":"no",
 "cryptoDisposed":false,
 "sinStatus":"sin",
-"childProvincialTuitionTransfer":"0"
+"childProvincialTuitionTransfer":"0",
+"maritalChangeInYear":false
 },
 "p2":{
 "hasSelfEmployment":false,
@@ -186,7 +187,8 @@
 "died":"no",
 "cryptoDisposed":false,
 "sinStatus":"sin",
-"childProvincialTuitionTransfer":"0"
+"childProvincialTuitionTransfer":"0",
+"maritalChangeInYear":false
 }
 },
 "slips":[

@@ -122,6 +122,18 @@ Report the split, for example `captable: browser (holder view) · api (a Viewer 
   verifying a domain (DNS-over-HTTPS); Google sign-in, SAML or OIDC against a real identity provider; a real AI
   client's connector. Those plans are `MANUAL`, unless the gateway's or the app's committed tests cover them with
   their stubs (Tier 1), and they go into the checks after the deploy.
+
+  For the gateway's single sign-on cases, two local-only fixtures stand in. A verified domain comes from
+  `node .github/hosting/gateway/scripts/dev-sso.mjs verify-domain --org <org id> --domain <domain> --state "$D/state"`,
+  after the run's Owner claims the domain on the Single sign-on page: it marks the claim verified in the run's local
+  D1 only, for a `.test` domain or `example.com`, `example.org`, `example.net` and their subdomains (use
+  `sso-<run id>.example.test`). A SAML identity provider comes from
+  `node .github/hosting/gateway/scripts/dev-sso.mjs idp --port 8799 --gateway https://insulinapps.localhost:8797`: a
+  stand-in at `https://idp.localhost:8799` on loopback, with a key made at start, that prints the entity ID, sign-in
+  URL and certificate to paste into the Add page and posts signed answers only to the local gateway's ACS (start it
+  with `run_in_background` and note it in `$D/started.md`). Run the stack with `https: true` for the SAML cases, so
+  the flow cookie is `__Host-` and `SameSite=None` as in production. OIDC sign-in (the Worker can't reach a local
+  identity provider) and domain verification over DNS stay `MANUAL`.
 - **Only CI/CD, docs wording or files outside every area changed:** every behavior is `none`, or the docs pages
   can be read on the local gateway. Skip to Phase 3, then Phase 5.
 

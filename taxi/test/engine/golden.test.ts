@@ -53,6 +53,8 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.selfEmployment": "notary public fees in a business: zero, or says so (us-2026 sbiz-notary-refused.json, joint-spouse-notary-refused.json)",
   "SCOPE.medicaidWaiver": "Medicaid waiver payments in W-2 wages or a business: zero, or says so (us-2026 medicaid-waiver-w2-refused.json, joint-spouse-medicaid-waiver-refused.json)",
   "SCOPE.qcd": "a qualified charitable distribution from an IRA: zero, or says so (us-2026 ira-qcd-refused.json, joint-spouse-qcd-refused.json)",
+  "SCOPE.rmd": "a required minimum distribution taken short: zero, or says so (us-2026 ira-missed-rmd-refused.json, joint-spouse-missed-rmd-refused.json)",
+  "SCOPE.scholarship": "a scholarship or grant that is taxable (Schedule 1, line 8r): zero, or says so (us-2026 scholarship-over-tuition-refused.json)",
   "SCOPE.itemized": "a Schedule A item the US return doesn't take (the sales tax election, points not on a Form 1098, investment interest, a carryover, a casualty or theft loss, other itemized deductions): zero, or says so (us-2026 itemized-not-taken-refused.json, joint-spouse-itemized-not-taken-refused.json, disaster-loss-standard-deduction-refused.json)",
   "SCOPE.separateSpouse": "a separate return whose spouse has boxes on line 12d (no income, no return, not anyone's dependent): zero, or says so (us-2026 separate-spouse-boxes-refused.json)",
   "SCOPE.multipleSupport": "a dependant claimed under a multiple support agreement (Form 2120): zero, or says so (us-2026 multiple-support-refused.json)",
@@ -110,6 +112,11 @@ const ALWAYS_ZERO: Record<string, string> = {
   "NYS.ownOtherLocalTax": "local tax withheld for a place other than New York City or Yonkers: zero, or NYSCOPE.withholding says so",
   "NYS.own1099Withheld": "New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC, which no New York form takes to line 72: zero, or NYSCOPE.withholding says so",
   "T1.46910": "the personal support workers tax credit (2026): zero, or says it isn't handled yet (test/engine/ca-2026.test.ts)",
+  // The amount for an eligible dependant (SUG-11520): each refusal is zero, or says so (test/engine/ca-eligible-dependant.test.ts).
+  "ED.scope": "the amount for an eligible dependant this app doesn't work out: zero, or says so",
+  "ED.shared": "both spouses claiming the amount for an eligible dependant for one dependant: zero, or ED.scope says so",
+  "EDX.shared": "both spouses claiming the amount for an eligible dependant for one dependant: zero, or ED.scope says so",
+  "EDD.both": "both spouses claiming the amount for an eligible dependant for this dependant: zero, or ED.scope says so",
   // A state's return Taxi prepares (2026, state-returns.yaml): each ST.scope line is zero, or says what that return doesn't
   // handle (test/engine/state-machinery.test.ts).
   "ST.scope": "situations the return of a state Taxi prepares doesn't handle: zero, or says so",
@@ -178,6 +185,15 @@ const ALWAYS_ZERO: Record<string, string> = {
   "GA.ownCapitalOpen": "a capital loss limit or carryover that could change the retirement income exclusion: 1 only where GASCOPE.capitalLoss says so (test/engine/georgia.test.ts)",
   "GA.splitChanges": "splitting income from property spouses own together could change the retirement income exclusion: 1 only where GASCOPE.jointlyOwned asks (test/engine/georgia.test.ts)",
   "GA.spouseRetDisabled": "the spouse's disability note on a joint return: no golden case has a disabled spouse under 62 (test/engine/georgia.test.ts)",
+  // Arizona (2026, rules/us/2026/states/az/scope.yaml): each AZSCOPE line is zero, or says what Form 140 doesn't handle
+  // (test/engine/arizona.test.ts).
+  "AZSCOPE.return": "situations Taxi's Arizona return doesn't handle: zero, or says so",
+  "AZSCOPE.separate": "a married person filing apart from their spouse in Arizona, a community property state: zero, or says so (az-married-filing-separately.json)",
+  "AZSCOPE.own": "Arizona additions, subtractions, exemptions and credits Form 140 doesn't cover: zero, or says so",
+  "AZSCOPE.creditForm": "an Arizona credit claimed with Form 301, by its form: zero, or says so",
+  "AZSCOPE.excise": "a household where someone else claims the credit for increased excise taxes too: zero, or says so",
+  "AZSCOPE.exciseJoint": "a joint return's credit for increased excise taxes where someone claims one spouse as a dependent: zero, or says so",
+  "AZSCOPE.care": "care given in one year and paid for in another, for line X: zero, or says so (az-care-paid-next-year.json)",
   // North Carolina (2026, rules/us/2026/states/nc/scope.yaml): each NCSCOPE line is zero, or says what the D-400 doesn't
   // handle (test/engine/north-carolina.test.ts checks each says so and stops the printing).
   "NCSCOPE.return": "situations Taxi's North Carolina return doesn't handle (ST.scope and North Carolina's refusals): zero, or says so",
@@ -238,6 +254,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // code-g-answers.test.ts.
     // Medical expenses paid with HSA money on Schedule CA line 4, column C (SUG-9149, incident SUG-9142 CA2): non-zero in
     // us-2026's ca-hsa-medical-*.json.
+    // A conversion of an IRA to a Roth IRA answered Yes (the audit's sch1-G8 (b), SUG-8977): non-zero in us-2026's
+    // joint-spouse-roth-conversion.json.
     // The 1099-B sales of someone living outside the United States (the audit's foreign-G6, SUG-9846): non-zero in
     // us-2026's abroad-1099b-gain-refused.json. Someone in a state on December 31 who lived abroad for part of the year
     // (SUG-11452): non-zero in us-2026's moved-to-us-*.json.
@@ -282,6 +300,7 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "DEP.nyCareAtin",
       "CAL.careNightSchool",
       "US.ownAbroadSales",
+      "US.ownRothConversion",
       "US.partYearAbroad",
       "F1116.usLoss",
       "S3.10",
@@ -311,6 +330,30 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "NYS.giftsTrustFundNote",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are us-2026's",
+  },
+  // Canada 2025: the amount for an eligible dependant at any time in the year (SUG-11520), a rule 2026 shares with 2025.
+  // Its golden cases are ca-2026's (the spouse's claim, the infirmity amount, line 30425 for an eligible dependant); 2025's
+  // cases carry the new answers.
+  "ca-2025": {
+    lines: only(
+      "ED.spouseInYear",
+      "ED.spousePursued",
+      "EDD.spouseMonths",
+      "EDX.months",
+      "EDD.bySpouse",
+      "EDD.infirm",
+      "EDD.addition",
+      "EDD.spouse",
+      "EDD.spouseAge",
+      "EDD.spouseKind",
+      "EDX.count",
+      "EDX.claim",
+      "EDX.age",
+      "EDX.kind",
+      "ED.addition",
+      "ED.care",
+    ),
+    why: "lines 2026 shares with 2025, whose golden cases are ca-2026's",
   },
   // US 2026: a dependant's lifetime learning credit on an ITIN applied for with no other benefit claimed for them (SUG-8920
   // item 2, 2025's refusal). It is 0 in 2026, where a dependent student's lifetime learning credit needs their own social

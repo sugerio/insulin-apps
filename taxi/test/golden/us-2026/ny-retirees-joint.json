@@ -60,6 +60,7 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "qualifiedCharitableDistribution":false,
+"rothConversion":false,
 "livedAbroadPartYear":false,
 "nyPensionQualifying":"30000",
 "nycLivingQuarters":false,

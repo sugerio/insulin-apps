@@ -866,6 +866,8 @@ describe("2025 US forms", () => {
     // A filer who can be claimed claims no child (Form 2441, line 2), but a parent who can't care for themselves still
     // counts: line 3a is the parent's $1,001, and line 23 has nothing for the child under 4.
     const claimable = withChildren(mixedAges.slice(0, 1), { canBeClaimed: true });
+    // Not a child whose parents live apart, whose custodial parent counts them even if they can be claimed (IRC 21(e)(5)).
+    claimable.family.dependants![0]!.answers = { ...claimable.family.dependants![0]!.answers, careSpecialRule: "no" };
     claimable.family.dependants!.push({
       id: "d2",
       name: "Rosa Ruiz",

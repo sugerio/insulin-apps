@@ -63,7 +63,8 @@
 "hasCanadianPension":false,
 "hasOtherForeignIncome":false,
 "hasForeignAssets8938":false,
-"usHomeHalfYear":false
+"usHomeHalfYear":false,
+"foreignLossAccount":false
 }
 },
 "slips":[]

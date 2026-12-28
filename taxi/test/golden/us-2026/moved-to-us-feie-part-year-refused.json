@@ -64,7 +64,8 @@
 "foreignBonaFide":false,
 "foreignPresence330":false,
 "usGovernmentPay":false,
-"livedAbroadPartYear":true
+"livedAbroadPartYear":true,
+"foreignLossAccount":false
 }
 },
 "slips":[

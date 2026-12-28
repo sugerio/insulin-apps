@@ -62,7 +62,8 @@
 "usGovernmentPay":false,
 "hasCanadianFunds":false,
 "hasCanadianPension":false,
-"hasOtherForeignIncome":false
+"hasOtherForeignIncome":false,
+"foreignLossAccount":false
 }
 },
 "slips":[

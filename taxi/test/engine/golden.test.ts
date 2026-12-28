@@ -239,6 +239,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // The 1099-B sales of someone living outside the United States (the audit's foreign-G6, SUG-9846): non-zero in
     // us-2026's abroad-1099b-gain-refused.json. Someone in a state on December 31 who lived abroad for part of the year
     // (SUG-11452): non-zero in us-2026's moved-to-us-*.json.
+    // A net loss from U.S. sources on Form 1116 (the audit's foreign-G7, item 3, SUG-8971): non-zero in us-2026's
+    // abroad-ftc-us-loss-refused.json.
     // The amount paid with an extension request, Schedule 3 line 10 (SUG-8973): non-zero in us-2026's
     // extension-payment-*.json; 2025's printed row of it is checked in test/server/us.test.ts.
     // New York's line 29 for a beneficiary (Form 1099-R code 4; SUG-9141, Figures SUG-9138 §B1): non-zero in us-2026's
@@ -274,6 +276,7 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "CAL.careNightSchool",
       "US.ownAbroadSales",
       "US.partYearAbroad",
+      "F1116.usLoss",
       "S3.10",
       "US.ownInheritedTaxable",
       "NYS.inheritedPensionBase",

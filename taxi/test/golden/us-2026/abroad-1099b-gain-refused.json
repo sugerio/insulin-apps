@@ -61,6 +61,8 @@
 "otherSchedule2Tax":false,
 "canadianWagesWorkInUs":"no",
 "brokerBasisCorrection":false,
+"foreignLossAccount":false,
+"exclusionEarlierYear":false,
 "livedInUsPartYear":false
 }
 },

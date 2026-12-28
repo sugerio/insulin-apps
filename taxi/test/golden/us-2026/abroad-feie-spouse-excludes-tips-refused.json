@@ -63,7 +63,8 @@
 "hasOtherInterest":false,
 "foreignTrust":false,
 "otherSchedule2Tax":false,
-"inmateWages":false
+"inmateWages":false,
+"foreignLossAccount":false
 },
 "p2":{
 "hasWages":false,
@@ -117,6 +118,7 @@
 "foreignTrust":false,
 "otherSchedule2Tax":false,
 "canadianWagesWorkInUs":"no",
+"foreignLossAccount":false,
 "livedInUsPartYear":false
 }
 },

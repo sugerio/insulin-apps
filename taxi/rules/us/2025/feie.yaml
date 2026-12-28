@@ -21,6 +21,12 @@
 # allocable to excluded pay isn't allowed, 26 U.S.C. 911(d)(6), and the instructions don't say how the two combine, so
 # the app refuses the combination, even when the tips or overtime aren't the excluded pay). The housing exclusion and
 # deduction aren't worked out (a benefit not taken).
+#
+# The tests' help says who may use each and that both need a tax home outside the United States (the audit's foreign-G11,
+# SUG-8913). The choice of the exclusion stays in effect until revoked by a statement attached to the return of the first
+# year it isn't claimed (i2555, "Once you choose to claim the exclusion(s)"): someone who doesn't claim it now is asked
+# whether they claimed it for an earlier year (exclusionEarlierYear, foreign-G12), and Finish names the statement
+# (forms.yaml formsToAdd.REVOKE2555).
 
 params:
   feieMax:
@@ -52,12 +58,18 @@ questions:
     ask: You were a bona fide resident of Canada for all of {year}
     help: >-
       Your home was in Canada for an uninterrupted period that includes all of {year}, and you didn't tell the Canadian
-      authorities you aren't a resident (Form 2555, Part II).
+      authorities you aren't a resident (Form 2555, Part II). Only a U.S. citizen, or a resident alien who is a citizen or
+      national of a country with an income tax treaty with the United States, such as Canada, can use this test. Either
+      test also needs your tax home in a foreign country: you have none for any time your abode, where you keep your
+      family, economic and personal ties, is in the United States.
   foreignPresence330:
     type: boolean
     module: income
     ask: You were in Canada or another foreign country at least 330 full days of {year}
-    help: The physical presence test (Form 2555, Part III), with {year} as its 12-month period.
+    help: >-
+      The physical presence test (Form 2555, Part III), with {year} as its 12-month period. U.S. citizens and all resident
+      aliens can use it. It also needs your tax home in a foreign country throughout: you have none for any time your
+      abode, where you keep your family, economic and personal ties, is in the United States.
   # Asked of each person who claims the exclusion, on their own return (US.ownFeieScope). Who is an employee of the
   # United States follows the common law (Matthews v. Commissioner, 92 T.C. 351 (1989)). A personal services contract
   # creates an employer-employee relationship with the government (FAR 37.104(a)), so its contractor usually is one, as
@@ -73,6 +85,24 @@ questions:
       instructions, Pub. 516). Pay from a private company isn't such pay, even when the company works under a contract
       with the U.S. Government: answer No. A personal services contract directly with a U.S. agency or embassy usually
       makes you its employee: answer Yes.
+  # The choice of the exclusion made for an earlier year and not revoked (foreign-G12; Form 2555, lines 6a and 6c): asked
+  # of someone with foreign earned income who doesn't claim the exclusion now, the first year of which needs a statement
+  # revoking it (forms.yaml formsToAdd.REVOKE2555). No one without foreign earned income is asked: the choice needn't be
+  # revoked for a year without any (i2555, Note). Pay as an employee of the U.S. Government isn't foreign earned income,
+  # but US.ownForeignEarned can't tell it from other wages here (usGovernmentPay is asked only with the exclusion), so
+  # the help tells someone whose wages are all such pay to answer No. Stored only as this answer: never copied to another
+  # field, a document or a table, never logged, and never in the usage report or AI reading.
+  exclusionEarlierYear:
+    type: boolean
+    module: income
+    ask: You claimed the foreign earned income exclusion for an earlier year, and haven't revoked that choice
+    help: >-
+      The choice stays in effect for later years until you revoke it. To stop claiming it for {year}, you revoke it with a
+      statement attached to this return; you then can't claim it again for your next 5 tax years without the IRS's
+      approval. Answer No if you never claimed it, or revoked it with a statement on an earlier year's return. Pay you
+      received as an employee of the U.S. Government, the armed forces included, isn't foreign earned income, and the
+      choice needn't be revoked for a year without any: if all your wages from work in Canada were such pay, answer No.
+    default: false
 
 lines:
   US.ownForeignEarned:

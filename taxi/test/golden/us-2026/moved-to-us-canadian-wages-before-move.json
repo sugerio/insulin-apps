@@ -61,7 +61,9 @@
 "hasCanadianPension":false,
 "hasOtherForeignIncome":false,
 "hasForeignAssets8938":false,
-"livedAbroadPartYear":true
+"livedAbroadPartYear":true,
+"foreignLossAccount":false,
+"exclusionEarlierYear":false
 }
 },
 "slips":[

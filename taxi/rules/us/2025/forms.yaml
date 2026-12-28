@@ -1708,6 +1708,43 @@ formsToAdd:
       because your foreign accounts and assets are over its threshold: list them on Form 8938 and attach it to your
       return
     applies: "line.US.foreignAssets8938 > 0"
+  # Form 1116's statements (the audit's foreign-G4, SUG-8913), once for the return, whose Form 1116 takes both spouses'
+  # income on a joint one: the deductions on lines 3a and 3b (Instructions for Form 1116, Lines 3a and 3b: "Attach a
+  # statement listing the separate expenses included on lines 3a and 3b"), which line 3a's standard deduction always
+  # fills; and the conversion of the Canadian amounts, all converted (Foreign Currency Conversion: "If you have to
+  # convert from foreign currency, attach a detailed explanation of how you figured the conversion rate"; Canadian tax
+  # accrued for the year is converted at the year's average rate).
+  F1116EXPENSES:
+    form: A statement of the deductions on Form 1116, lines 3a and 3b
+    why: >-
+      because Form 1116 is on this return: attach a statement listing each deduction included on lines 3a and 3b, such as
+      your standard deduction and each adjustment to income
+    applies: "line.US.form1116 == 1 and line.F1116.3c > 0"
+  F1116CURRENCY:
+    form: A statement of how the Canadian amounts on Form 1116 were converted into US dollars
+    why: >-
+      because Form 1116 is on this return with Canadian income and tax converted into US dollars: attach a detailed
+      explanation of how you figured the conversion rate. Canadian tax accrued for {year}, as Form 1116 takes it here, is
+      generally converted at the average exchange rate for {year}, such as the IRS's yearly average rate
+    applies: "line.US.form1116 == 1"
+  # The revocation of the foreign earned income exclusion (foreign-G12; i2555, "To revoke your choice, you must attach a
+  # statement to your return for the first year you don't wish to claim the exclusion(s)"): each spouse's own choice.
+  REVOKE2555:
+    form: A statement revoking your choice of the foreign earned income exclusion
+    why: >-
+      because you claimed the foreign earned income exclusion for an earlier year and don't claim it for {year}: the
+      choice stays in effect until you revoke it, so attach a statement to this return saying that you revoke it. You
+      then can't claim the exclusion for your next 5 tax years without the IRS's approval
+    applies: "if(line.US.ownForeignEarned > 0, if(answer.claimForeignExclusion, false, if(answer.exclusionEarlierYear, true, false)), false)"
+  REVOKE2555SPOUSE:
+    form: A statement revoking your spouse's choice of the foreign earned income exclusion
+    why: >-
+      because your spouse claimed the foreign earned income exclusion for an earlier year and doesn't claim it for
+      {year}: the choice stays in effect until it is revoked, so attach a statement to this return saying that your spouse
+      revokes it. Your spouse then can't claim the exclusion for their next 5 tax years without the IRS's approval
+    applies: >-
+      if(line.US.joint == 1, if(spouse.line.US.ownForeignEarned > 0, if(spouse.answer.claimForeignExclusion, false,
+      if(spouse.answer.exclusionEarlierYear, true, false)), false), false)
   STATENR:
     form: A state's nonresident or part-year resident return
     why: >-

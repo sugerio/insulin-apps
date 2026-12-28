@@ -115,9 +115,10 @@ computes is stored: each time a year is read, it computes again from what was en
 
 Some choices are the app's, not questions: on a US return filed separately with both spouses' returns here, whether
 both of you itemize or both take the standard deduction (federally, and on California's and New York's returns, each
-apart from the others; on New York's, only when neither spouse is considered unmarried under IRC 7703(b)). The engine works the
-year out each way and keeps the one where the two of you pay less in all (refunds less amounts owed, state returns
-included). Until both returns can be worked out, it takes whichever deducts more together.
+apart from the others; on New York's, only when both of you live in New York and neither is considered unmarried under
+IRC 7703(b)). The engine works the year out each way and keeps the one where the two of you pay less in all (refunds
+less amounts owed, state returns included). Until both returns can be worked out, it takes whichever deducts more
+together.
 
 Any number can be explained: its formula, the values that went into it, and so on down to the answers and the slip
 boxes. Money is computed exactly, without rounding errors, and rounded to the cent where the CRA rounds.
@@ -138,7 +139,8 @@ are kept, so **Undo** puts them back. If you later change one of the answers it 
 If it still saves something, it shows as a hint again, which you can apply or dismiss. Your newer answers stay. A dismissed hint can be shown again.
 
 The Canadian hints: claim both spouses' donations on one return; claim the family's medical expenses on one return (usually
-the lower income); transfer this year's tuition the student doesn't need to their spouse; deduct RRSP contributions in a
+the lower income); transfer this year's tuition the student doesn't need to their spouse, and the most of the provincial or
+territorial tuition the student's Schedule (S11) allows; deduct RRSP contributions in a
 later year when this year's income is in the lowest bracket; RRSP contributions over the limit; and interest without a
 T5. Moving claims between the returns works only when both spouses' returns are prepared here.
 
@@ -193,16 +195,17 @@ person without a SIN gets the same cover letter, proof of identity and pointer t
 an amount the CRA hasn't published for 2026 yet, such as the Canada workers benefit's for a resident of Quebec, Alberta
 or Nunavut with a lower income, it says so and can't be finished until it is.
 
-Not all of the IRS's and the states' 2026 forms are out yet either, and the 2026 rules list only Virginia's and New Jersey's:
+Not all of the IRS's and the states' 2026 forms are out yet either, and the 2026 rules list only Virginia's, New Jersey's
+and New York's that are out (below):
 a 2026 US return is worked out with the 2026 rules, every result line explained, and Finish and the worksheet name the
 forms not out yet by agency (the IRS's Form 1040 and the schedules and forms the return uses, with Schedule 3-A, new
 for 2026, for the refundable credits; California's Franchise Tax Board's Form 540 and its schedules; New York's
-Department of Taxation and Finance's Form IT-201 and its forms, with Form IT-225 for the tips subtraction of line 31;
+Department of Taxation and Finance's Form IT-201;
 Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400 and its schedules, in their
 web-fill versions, Massachusetts's Form 1, Illinois's Form IL-1040 and Colorado's Form DR 0104, by their own agencies). A form new in a year, which
 no earlier year has, is named the same way, by the agency that publishes it, until Taxi prints it.
 A finished 2026 US return downloads the worksheet alone until Taxi adds them, with Virginia's forms, filled in, for a
-Virginia return, and New Jersey's for a New Jersey return. California's 2026 AGI
+Virginia return, New Jersey's for a New Jersey return, and New York's that are out for a New York return. California's 2026 AGI
 limitation amounts aren't published yet: a California return they could change (a federal AGI over 2025's amounts) isn't
 worked out until they are, and their source, shown with the line that uses it and on the worksheet, says so.
 
@@ -315,7 +318,7 @@ left under Before you file, and the download is refused.
   then the order you entered them) and its box on line 2 is checked; the worksheet
   lists the others for the statement the IRS asks for, with columns (a), (c) and (d), and says to put your name and
   SSN on it. Column (b), the social security number, stays for you. Part III is printed whole, its zeros too, when
-  there are dependent care benefits for 2025 or carried over from 2024. Form IT-216's line 13, the New York
+  there are dependent care benefits for 2025 or carried over from 2024. The 2025 Form IT-216's line 13, the New York
   State limitation decimal for the New York AGI, is written with the three decimals of the limitation table in
   IT-216-I: 1.100, 1.099, 1.000 or 0.476, and line 14 multiplies by all three. Form IT-2 gets a
   record for each W-2, two to a form: the employer, boxes 1, 8, 10 and 11, and the state and local boxes. Form IT-1099-R
@@ -328,6 +331,24 @@ left under Before you file, and the download is refused.
   Department of Taxation and Finance hasn't confirmed whether a return printed this way (its own forms, filled in by
   Taxi) needs its approval: software vendors need its approval for the substitute forms they produce (its Publication
   75), which doesn't say whether its own form, filled in by software, is one.
+- A 2026 New York return prints on the nine 2026 forms the Department has put out, each when the return needs it, in
+  this order: Form IT-196, IT-225 (code S-145 on line 10a for the qualified tips of Form IT-201, line 31, with its totals),
+  IT-213, IT-215, IT-216, IT-270 and IT-272, then IT-2 and IT-1099-R. Form IT-201 isn't out for 2026 yet: Finish and the
+  worksheet name it as not out yet, and the return isn't ready to file until Taxi prints it. The 2026 forms also print
+  what 2025's left to the person: Form IT-215's line 3 (Yes on a separate return), line 4's Full-time student and Person
+  with disability boxes (as on Schedule EIC, lines 4a and 4b), its relationship only where one word is true (Child,
+  Foster child or Sibling; a grandchild's, niece's or nephew's is left to write) and line 8, the business income of
+  Earned Income Credit Worksheet B (Schedule C's net profit less the deductible part of self-employment tax); Form
+  IT-216's 2026 lines (line 1's count and table of qualifying individuals, lines 2 to 16, line 9 and line 18 to the fourth
+  decimal place), its line A on a separate return that meets the special conditions, and its New York City lines 17 to
+  21 only for a filer who qualifies for the city's credit; Form IT-270's Part 1, A to E; Form IT-272's Part 1, each
+  student with lines D, G, H and I (you, then your spouse, then each dependent), and the spouse's name on a separate
+  return; Form IT-196's gifts on lines 16a to 19, line 48 as 0 and the box above line 40 (over $209,850, for every filing
+  status); Form IT-2's box 8a and box 12a with code W, and its local boxes only for New York City or Yonkers; and a Form
+  IT-1099-R record for each 1099-R with New York State, New York City or Yonkers tax, its local boxes only for New York
+  City or Yonkers. A seventh qualifying child (Form IT-213), a sixth qualifying individual (Form IT-216) and a fourth
+  student (Form IT-272) are listed on the worksheet, for Form IT-213-ATT, the separate sheet and the statement each form
+  asks for.
 - A 2026 Virginia return prints on Virginia's own 2026 forms (Form 760, with Schedule ADJ and Virginia Schedule A when
   the return has them), written in as Virginia asks: whole dollars, each amount one digit
   to a box with no comma, a negative amount without a sign and the LOSS box beside its line filled, ovals filled, and

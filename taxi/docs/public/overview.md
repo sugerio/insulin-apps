@@ -66,8 +66,9 @@ new tax year opens one country at a time, once all of its rules for that country
 own year's forms: while some of them aren't out yet, Finish names them by agency, and the download holds the forms
 that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms)
 aren't out yet, nor are all of the IRS's, California's and New York's 2026 forms, and of the 2026 forms Taxi prints
-only Virginia's and New Jersey's yet: a 2026 return is worked out, but Finish names its forms as not out yet and the download is the
-worksheet alone, with Virginia's forms for a Virginia return and New Jersey's for a New Jersey return, until they are; once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by hand, as for
+only Virginia's, New Jersey's and New York's that are out (all but Form IT-201) yet: a 2026 return is worked out, but Finish
+names its forms as not out yet and the download is the worksheet alone, with Virginia's forms for a Virginia return, New
+Jersey's for a New Jersey return and New York's that are out for a New York return, until they are; once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by hand, as for
 2025. California's 2026 AGI limitation amounts aren't published yet either, so a California return they could change
 (a federal AGI over 2025's amounts, $252,203 filing single) isn't worked out until they are. A 2026 California return
 also asks with a yes or no about the Schedule CA (540) items Taxi doesn't work out (California-only itemized
@@ -97,6 +98,19 @@ The returns cover:
   accessibility amounts, adoption, student loan interest, the Canada workers benefit, and the credits of each
   province and territory.
 
+Tuition comes from the T2202 of each school in Canada; fees paid to a school outside Canada (TL11A, TL11C or TL11D)
+aren't taken. A student who transfers tuition to their spouse or common-law partner designates two amounts on the back
+of the T2202: (1) the federal amount and (2) the provincial or territorial amount, which can differ because each
+province's or territory's Schedule (S11) works out its own maximum. In Nunavut, the Northwest Territories, Yukon, New
+Brunswick, Newfoundland and Labrador, Nova Scotia and Prince Edward Island, Credits asks for line (2) wherever the
+schedule has an amount to transfer: the most the schedule allows, the federal amount up to that, or none, each shown
+with its amount (another amount is refused). Until it is answered, the return takes the federal amount as an estimate
+and isn't printed. The most the schedule allows is refused for a spouse who lived in another province or territory on
+December 31, where the T2202 says special rules may apply. In British Columbia and Manitoba, all the schedule allows is
+transferred whenever tuition is transferred federally. A parent or grandparent enters both amounts a student designated
+to them; the provincial or territorial one (line 58600 of Form 428) is asked even when the federal one is $0. Yukon's
+Schedule YT(S11) starts from the fees before the Canada training credit, as the form does.
+
 Taxi doesn't prepare a return for someone who has died, whether a final return or a return for the year before the
 death, and doesn't work out crypto-assets sold, traded, spent or given away. It doesn't handle a few rare cases either,
 such as property that is treated as sold when you leave Canada, and business and investment tax credits. Nor does it
@@ -122,9 +136,10 @@ with a paper return: a cover letter and a certified copy of a proof of identity 
 When you start a year, you choose Canada or the United States, and you can start the same year for the other too: a
 U.S. citizen living in Canada files both. A US year prepares the federal Form 1040 of a U.S. citizen or resident alien
 for the whole year, and Personal info asks each person's state on December 31, or Outside the United States. For a California resident, Taxi also prepares the California return (Form 540), and for a New York
-resident the New York return (Form IT-201). For 2026, it also prepares Virginia's return (Form 760, printed on Virginia's
-own 2026 forms), Ohio's (Form IT 1040), Pennsylvania's (PA-40) and New Jersey's (Form NJ-1040, printed on the Division of
-Taxation's own 2026 forms) for their full-year residents.
+resident the New York return (Form IT-201; for 2026, printed on New York's 2026 forms that are out, all but Form IT-201
+itself). For 2026, it also prepares Virginia's return (Form 760, printed on Virginia's own 2026 forms), Ohio's (Form IT
+1040), Pennsylvania's (PA-40) and New Jersey's (Form NJ-1040, printed on the Division of Taxation's own 2026 forms) for
+their full-year residents.
 For another state, Taxi prepares the federal return only, and says to file the state return with other software. A state with no income tax
 return (such as Texas or Florida) needs none.
 
@@ -164,7 +179,8 @@ For 2026, Taxi prepares Illinois's return (Form IL-1040, with Schedules M, IL-E/
 Illinois resident, with the federal return: the 4.95% tax on the federal AGI after Illinois's additions, subtractions
 and exemptions, with the retirement income subtraction, the Illinois earned income credit and child tax credit (with an
 ITIN too), and the property tax, K-12 education expense and volunteer emergency worker credits. It doesn't prepare
-Schedule NR, Schedule CR, Schedule 1299-C or the underpayment penalty (Form IL-2210), which the Illinois Department of
+Schedule NR, Schedule CR, Schedule 1299-C, the subtraction of interest on U.S. territories' bonds (Schedule M, line
+36), or the underpayment penalty (Form IL-2210), which the Illinois Department of
 Revenue works out and bills. A joint federal return gets a joint Illinois return: the separate returns an injured
 spouse may choose aren't offered. See [Tax basics](/docs/taxi/tax-basics#illinoiss-form-il-1040-2026).
 
@@ -964,14 +980,20 @@ where in New York you lived.
   husband and wife both required to file New York returns may itemize only if both do, unless one of them is a head of
   household considered unmarried under IRC 7703(b) (they lived apart from the other for the last 6 months of the year
   and paid over half the cost of the home their child lived in): then each takes the larger. Otherwise, filing
-  separately with both New York returns here, both of you itemize or neither does, whichever costs the two of you less;
-  a head of household married to a nonresident alien whose spouse's return isn't here and whose Form IT-196 is larger is
-  asked on Deductions whether the spouse is required to file a New York return, and whether they itemize on it, and
-  takes the New York standard deduction only when the spouse is required to file and takes it there; filing separately
-  with only your return here, the New York return itemizes when your federal return does. Form
-  IT-196 has no limit on property taxes, leaves out income taxes, uses a floor of 10% of federal AGI for medical expenses
-  (0 at an AGI of zero or less), and is limited at a high income. Taxi doesn't work out gifts to charity over 50% of
-  federal AGI: it says so (at an AGI of zero or less, for any gift). Each dependent gives a $1,000 exemption.
+  separately with both New York returns here and both of you in New York, both of you itemize or neither does,
+  whichever costs the two of you less. Married and not filing jointly (filing separately, or as a head of household
+  married to a nonresident alien) with your spouse's New York return not prepared here (their return isn't in the year,
+  or their state on December 31 isn't New York: Taxi prepares no New York return for them then, and never Form IT-203,
+  the return of a nonresident or a part-year resident), a return whose Form IT-196 is larger is asked on Deductions
+  whether the spouse is required to file a New York return and whether they itemize on it, or files as a head of
+  household considered unmarried under IRC 7703(b), and takes the New York standard deduction only when the spouse is
+  required to file and takes the New York standard deduction there; a return whose Form IT-196 isn't larger takes the
+  standard deduction without being asked. Taxi refuses the head of household answer when your spouse's return is in the
+  year, or you answered that your spouse was a nonresident alien, who can't file as head of household. Either way, the federal return's
+  choice doesn't decide New York's, and the answer changes nothing on the federal return. Form IT-196 has no limit on property taxes, leaves out income taxes,
+  uses a floor of 10% of federal AGI for medical expenses (0 at an AGI of zero or less), and is limited at a high
+  income. Taxi doesn't work out gifts to charity over 50% of federal AGI: it says so (at an AGI of zero or less, for any
+  gift). Each dependent gives a $1,000 exemption.
 - The New York State tax from the Tax Table, the tax rate schedule, or the tax computation worksheets over $107,650 of
   New York AGI. The New York City tax from its own table and rate schedule.
 - Credits: the household credits; the Empire State child credit ($1,000 for each child under 4, $330 for each child of 4
@@ -1021,12 +1043,27 @@ If you already mailed it and lines 72 to 80 of the new print differ from the ret
 return already filed with Form IT-201-X, the amended resident return, which Taxi doesn't prepare.
 
 **A New York return of a married person not filing jointly, printed earlier.** Taxi used to leave out of the college
-tuition credit what a married person filing separately, or as a head of household, paid for the spouse's courses, and a
-married head of household's New York return itemized whatever the spouse did. If you printed such a 2025 or 2026 New
-York return before this changed, answer the new questions (Credits, and Deductions when you itemize) and print it again:
-line 68 and the refund can be higher, or line 34 the standard deduction, with the tax and the refund or amount owed after
-it. If you already mailed it and they differ, a return already filed is corrected with Form IT-201-X, which Taxi doesn't
-prepare.
+tuition credit what a married person filing separately, or as a head of household, paid for the spouse's courses. It
+also used to choose New York's deduction without the rule that a husband and wife both required to file New York returns
+may itemize only if both do, in these cases:
+
+- a head of household married to a nonresident alien, not considered unmarried under IRC 7703(b), whose spouse's return
+  isn't here: Taxi took the larger deduction, whatever the spouse did;
+- married filing separately, with the spouse's return not here: Taxi took the federal return's choice, whatever Form
+  IT-196 and the spouse did;
+- married and not filing jointly, with the spouse's return here but the spouse not living in New York: Taxi took the
+  larger deduction, whatever the spouse did.
+
+And with both returns here and both of you in New York, when one of you is a head of household considered unmarried
+under IRC 7703(b), the spouse filing separately followed the choice for both of you (both itemize or neither, whichever
+costs the two of you less), when each of you takes the larger. If you printed such a 2025 or 2026 New York return before
+this changed, answer the new questions and print it again: on Personal info, "You and your spouse lived apart all of the
+last 6 months of the year" (a married head of household with a child), on Credits, the tuition you paid for your
+spouse's courses, and on Deductions, when your Form IT-196 is more than the standard deduction, whether your spouse is
+required to file a New York return. Line 68 and the refund can be higher, and line 34 higher or lower (the standard
+deduction where the return itemized, or Form IT-196 where it took the standard deduction), with the tax and the refund
+or amount owed after it. If you already mailed it and they differ, a return already filed is corrected with Form
+IT-201-X, which Taxi doesn't prepare.
 
 Taxi also used to add New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC to line 72, whether or not any amount
 had cents. It no longer does, and such a return isn't printed: Taxi says so instead. If a 2025 New York return you
@@ -1047,7 +1084,22 @@ cents, and the care credits after them (lines 14, 24 and 25, and line 64 of Form
 mailed it and those lines differ, a return already filed is corrected with Form IT-201-X, New York's amended resident
 return, which Taxi doesn't prepare.
 
-Line 13 of Form IT-216, the New York State limitation decimal for your New York AGI, is printed with the three decimals
+A 2026 New York return prints on the nine 2026 forms the Department of Taxation and Finance has put out, each that your
+return needs: Form IT-196 (itemized deductions), IT-225 (New York's modifications, for the qualified tips subtracted on
+Form IT-201, line 31), IT-213, IT-215, IT-216, IT-270 and IT-272 (the credits), and IT-2 and IT-1099-R (your W-2s and
+1099-Rs), in whole dollars. Form IT-201 itself isn't out for 2026 yet: **Finish** names it as not out yet, the return
+isn't ready to file, and Taxi adds it once it is out. On the 2026 forms Taxi also prints what it left to you on 2025's:
+on Form IT-215, line 3 (Yes on a separate return), line 4's Full-time student and Person with disability boxes as on
+Schedule EIC, and line 8, your business income from Earned Income Credit Worksheet B; on Form IT-216, New York's own
+credit on its 2026 lines, with its New York City lines only when you qualify for the city's credit; on Form IT-270, Part
+1's answers; on Form IT-272, each student in Part 1, and your spouse's name on a separate return; on Form IT-196, line
+48 as 0 and the box above line 40; on Form IT-2, box 12a with code W (your employer's contributions to a health savings
+account); and a Form IT-1099-R record for a 1099-R with only New York City or Yonkers tax withheld. A seventh child on
+Form IT-213, a sixth qualifying individual on Form IT-216 and a fourth student on Form IT-272 are listed on the
+worksheet, for Form IT-213-ATT, the separate sheet or the statement each form asks for. The relationship of a
+grandchild, niece or nephew on Form IT-215, line 4, is left for you to write, as on Schedule EIC.
+
+On the 2025 Form IT-216, line 13, the New York State limitation decimal for your New York AGI, is printed with the three decimals
 of the limitation table in the form's instructions: 1.100, 1.099, 1.000 or 0.476. If you printed a 2025 US return with
 New York's Form IT-216 before this changed, its line 13 is rounded to two decimals (1.10 for 1.099, 0.48 for 0.476, or
 1 for 1.000): print it again. The credit on line 14 doesn't change, as it was always worked out with all three.

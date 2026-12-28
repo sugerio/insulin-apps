@@ -82,6 +82,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "CALSCOPE.withholding": "state tax withheld for another state: zero, or says so",
   "CALSCOPE.coverage": "the health coverage penalty (FTB 3853): zero, or says so",
   "CALSCOPE.youngChild": "the Young Child Tax Credit with no earned income: zero, or says so",
+  "CALSCOPE.militaryPay": "a Form 1099-R marked as a Form RRB-1099-R, or as a former spouse's share of retired pay at or under the AGI limit: zero, or says so (us-2026 ca-railroad-retirement-refused.json, test/engine/ca-2026-military-retirement.test.ts)",
   "CALSCOPE.hsa": "medical expenses paid from an HSA that Schedule CA, Part II, line 4, column C doesn't take (some not counted under IRC 213, or the limitation's two readings): zero, or says so (us-2026 ca-hsa-medical-*-refused.json)",
   // 2026 (rules/us/2026/states/ca/schedule-ca.yaml): Schedule CA items asked as a yes/no and refused on a Yes (SUG-9214).
   "CALSCOPE.scheduleCa": "Schedule CA (540) items this app doesn't ask about: zero, or says so",

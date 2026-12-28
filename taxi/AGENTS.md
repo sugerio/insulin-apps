@@ -48,7 +48,8 @@ measured on its own year's PDF (the compiler refuses an earlier year's address o
 doesn't list are `formsNotOut`: Finish and the worksheet name them by agency, and the PDF holds the forms that are out
 and the worksheet. A form new in a year, which no earlier year lists, is named the same way from the year's own
 `formsNotOut` entries (its title, its publisher's `site` and when it `applies`; no layout, nothing printed), such as
-2026's Schedule 3-A and New York's Form IT-225, until a year lists it in `forms` (`test/engine/forms-not-out.test.ts`).
+2026's Schedule 3-A, until a year lists it in `forms`, as New York's 2026 folder lists Form IT-225
+(`test/engine/forms-not-out.test.ts`).
 
 ## Commands
 

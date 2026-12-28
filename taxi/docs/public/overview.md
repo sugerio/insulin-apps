@@ -964,14 +964,20 @@ where in New York you lived.
   husband and wife both required to file New York returns may itemize only if both do, unless one of them is a head of
   household considered unmarried under IRC 7703(b) (they lived apart from the other for the last 6 months of the year
   and paid over half the cost of the home their child lived in): then each takes the larger. Otherwise, filing
-  separately with both New York returns here, both of you itemize or neither does, whichever costs the two of you less;
-  a head of household married to a nonresident alien whose spouse's return isn't here and whose Form IT-196 is larger is
-  asked on Deductions whether the spouse is required to file a New York return, and whether they itemize on it, and
-  takes the New York standard deduction only when the spouse is required to file and takes it there; filing separately
-  with only your return here, the New York return itemizes when your federal return does. Form
-  IT-196 has no limit on property taxes, leaves out income taxes, uses a floor of 10% of federal AGI for medical expenses
-  (0 at an AGI of zero or less), and is limited at a high income. Taxi doesn't work out gifts to charity over 50% of
-  federal AGI: it says so (at an AGI of zero or less, for any gift). Each dependent gives a $1,000 exemption.
+  separately with both New York returns here and both of you in New York, both of you itemize or neither does,
+  whichever costs the two of you less. Married and not filing jointly (filing separately, or as a head of household
+  married to a nonresident alien) with your spouse's New York return not prepared here (their return isn't in the year,
+  or their state on December 31 isn't New York: Taxi prepares no New York return for them then, and never Form IT-203,
+  the return of a nonresident or a part-year resident), a return whose Form IT-196 is larger is asked on Deductions
+  whether the spouse is required to file a New York return and whether they itemize on it, or files as a head of
+  household considered unmarried under IRC 7703(b), and takes the New York standard deduction only when the spouse is
+  required to file and takes the New York standard deduction there; a return whose Form IT-196 isn't larger takes the
+  standard deduction without being asked. Taxi refuses the head of household answer when your spouse's return is in the
+  year, or you answered that your spouse was a nonresident alien, who can't file as head of household. Either way, the federal return's
+  choice doesn't decide New York's, and the answer changes nothing on the federal return. Form IT-196 has no limit on property taxes, leaves out income taxes,
+  uses a floor of 10% of federal AGI for medical expenses (0 at an AGI of zero or less), and is limited at a high
+  income. Taxi doesn't work out gifts to charity over 50% of federal AGI: it says so (at an AGI of zero or less, for any
+  gift). Each dependent gives a $1,000 exemption.
 - The New York State tax from the Tax Table, the tax rate schedule, or the tax computation worksheets over $107,650 of
   New York AGI. The New York City tax from its own table and rate schedule.
 - Credits: the household credits; the Empire State child credit ($1,000 for each child under 4, $330 for each child of 4
@@ -1021,12 +1027,27 @@ If you already mailed it and lines 72 to 80 of the new print differ from the ret
 return already filed with Form IT-201-X, the amended resident return, which Taxi doesn't prepare.
 
 **A New York return of a married person not filing jointly, printed earlier.** Taxi used to leave out of the college
-tuition credit what a married person filing separately, or as a head of household, paid for the spouse's courses, and a
-married head of household's New York return itemized whatever the spouse did. If you printed such a 2025 or 2026 New
-York return before this changed, answer the new questions (Credits, and Deductions when you itemize) and print it again:
-line 68 and the refund can be higher, or line 34 the standard deduction, with the tax and the refund or amount owed after
-it. If you already mailed it and they differ, a return already filed is corrected with Form IT-201-X, which Taxi doesn't
-prepare.
+tuition credit what a married person filing separately, or as a head of household, paid for the spouse's courses. It
+also used to choose New York's deduction without the rule that a husband and wife both required to file New York returns
+may itemize only if both do, in these cases:
+
+- a head of household married to a nonresident alien, not considered unmarried under IRC 7703(b), whose spouse's return
+  isn't here: Taxi took the larger deduction, whatever the spouse did;
+- married filing separately, with the spouse's return not here: Taxi took the federal return's choice, whatever Form
+  IT-196 and the spouse did;
+- married and not filing jointly, with the spouse's return here but the spouse not living in New York: Taxi took the
+  larger deduction, whatever the spouse did.
+
+And with both returns here and both of you in New York, when one of you is a head of household considered unmarried
+under IRC 7703(b), the spouse filing separately followed the choice for both of you (both itemize or neither, whichever
+costs the two of you less), when each of you takes the larger. If you printed such a 2025 or 2026 New York return before
+this changed, answer the new questions and print it again: on Personal info, "You and your spouse lived apart all of the
+last 6 months of the year" (a married head of household with a child), on Credits, the tuition you paid for your
+spouse's courses, and on Deductions, when your Form IT-196 is more than the standard deduction, whether your spouse is
+required to file a New York return. Line 68 and the refund can be higher, and line 34 higher or lower (the standard
+deduction where the return itemized, or Form IT-196 where it took the standard deduction), with the tax and the refund
+or amount owed after it. If you already mailed it and they differ, a return already filed is corrected with Form
+IT-201-X, which Taxi doesn't prepare.
 
 Taxi also used to add New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC to line 72, whether or not any amount
 had cents. It no longer does, and such a return isn't printed: Taxi says so instead. If a 2025 New York return you

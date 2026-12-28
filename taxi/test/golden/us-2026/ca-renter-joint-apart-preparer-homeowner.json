@@ -58,7 +58,8 @@
 "caMovingOrAlimony":false,
 "caWageDifferences":false,
 "caPriorYearAmt":false,
-"caBasisDifferences":false
+"caBasisDifferences":false,
+"livedAbroadPartYear":false
 },
 "p2":{
 "hasWages":true,
@@ -97,7 +98,8 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

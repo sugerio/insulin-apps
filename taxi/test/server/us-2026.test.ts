@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
@@ -29,7 +31,7 @@ const noForms: FormSource = {
   },
 };
 
-const ANSWERS = { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0" };
+const ANSWERS = { hasWages: true, hasInterest: false, hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, medicaidWaiverPayments: false, otherSchedule2Tax: false, inmateWages: false, qualifiedOpportunityFund: false, hasOtherInterest: false, foreignTrust: false, hasForeignAccounts: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasValidSSN: true, livedAbroadPartYear: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0" };
 
 const addPerson = (name: string, relationship: string, birthDate: string) => json<Person>(server.call("POST", "/api/people", { body: { name, relationship, birthDate } }), 201);
 
@@ -162,6 +164,93 @@ describe("a 2026 US return's foreign accounts and nondividend distributions", ()
     const partner = await finished(true);
     await nondividend(await spouse());
     expect((await printed(partner.id)).text).toContain("The nondividend distributions in box 3 of your spouse's Forms 1099-DIV aren't on this return: they lower their basis in the shares");
+  });
+});
+
+// Living in Canada with Form 1116 (SUG-8971; the audit's foreign-G4 and foreign-G12, SUG-8913): the worksheet names Form
+// 1116's statements, of lines 3a and 3b and of the currency conversion, and the statement revoking the exclusion claimed
+// for an earlier year, the person's own or the spouse's, on a single return and a joint one, and none of them otherwise.
+// The answers are the golden cases' (abroad-ftc-wages-interest-single.json, abroad-joint-credited-line7-under-line10.json).
+describe("a 2026 US return of someone living in Canada: Form 1116's statements and the exclusion's revocation", () => {
+  beforeEach(async () => {
+    server = await startServer({ now: () => 1_798_761_600_000, forms: noForms });
+  });
+
+  type Case = {
+    input: {
+      people: { name: string; birthDate: string }[];
+      answers: Record<string, Record<string, string | boolean>>;
+      slips: { person: string; type: string; issuer: string; boxes: Record<string, string> }[];
+    };
+  };
+  const goldenCase = (name: string) => JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026", `${name}.json`), "utf8")) as Case;
+
+  /** The golden case's return, finished through the API, with `changed` answers for each of its people ("p1", "p2"). */
+  async function abroad(name: string, changed: Record<string, Record<string, string | boolean>> = {}): Promise<Person[]> {
+    const { input } = goldenCase(name);
+    const people = [];
+    for (const [index, each] of input.people.entries()) people.push(await addPerson(each.name, index ? "spouse" : "self", each.birthDate));
+    let year = await json<TaxYear>(server.call("POST", "/api/years", { body: { year: 2026, country: "us", people: people.map((each) => each.id) } }), 201);
+    year = await json<TaxYear>(
+      server.call("PUT", "/api/years/2026-us/personal-info", {
+        body: {
+          revision: year.revision,
+          maritalStatus: people.length > 1 ? "married" : "single",
+          ...(people.length > 1 ? { filingStatus: "joint" } : {}),
+          adults: people.map((each) => ({ personId: each.id, province: "ABROAD", residentAllYear: true })),
+        },
+      }),
+    );
+    for (const slip of input.slips) {
+      const personId = people[Number(slip.person.slice(1)) - 1]!.id;
+      year = await json<TaxYear>(server.call("POST", "/api/years/2026-us/slips", { body: { revision: year.revision, personId, type: slip.type, issuer: slip.issuer, boxes: slip.boxes } }), 201);
+    }
+    for (const [index, each] of people.entries()) {
+      const id = `p${index + 1}`;
+      year = await json<TaxYear>(server.call("PUT", "/api/years/2026-us/answers", { body: { revision: year.revision, personId: each.id, answers: { ...input.answers[id], ...changed[id] } } }));
+    }
+    year = await json<TaxYear>(server.call("POST", "/api/years/2026-us/slips/confirm", { body: { revision: year.revision } }));
+    expect(year.returns[0]!.steps.finish).toBe("done");
+    return people;
+  }
+
+  const EXPENSES = "A statement of the deductions on Form 1116, lines 3a and 3b";
+  const CURRENCY = "A statement of how the Canadian amounts on Form 1116 were converted into US dollars";
+  const REVOKE = "A statement revoking your choice of the foreign earned income exclusion";
+  const REVOKE_SPOUSE = "A statement revoking your spouse's choice of the foreign earned income exclusion";
+
+  it("names Form 1116's statements, and the revocation for a Yes, single", async () => {
+    const [avery] = await abroad("abroad-ftc-wages-interest-single");
+    const { text } = await printed(avery!.id);
+    expect(text).toContain(EXPENSES);
+    expect(text).toContain("attach a statement listing each deduction included on lines 3a and 3b");
+    expect(text).toContain(CURRENCY);
+    expect(text).toContain("attach a detailed explanation of how you figured the conversion rate");
+    expect(text).not.toContain(REVOKE);
+    server.close();
+    server = await startServer({ now: () => 1_798_761_600_000, forms: noForms });
+    const [again] = await abroad("abroad-ftc-wages-interest-single", { p1: { exclusionEarlierYear: true } });
+    expect((await printed(again!.id)).text).toContain(`${REVOKE} because you claimed the foreign earned income exclusion for an earlier year and don't claim it for 2026`);
+  });
+
+  it("names them on a joint return, with the spouse's revocation", async () => {
+    const [jordan] = await abroad("abroad-joint-credited-line7-under-line10", { p2: { exclusionEarlierYear: true } });
+    const { text } = await printed(jordan!.id);
+    expect(text.split(EXPENSES).length - 1).toBe(1);
+    expect(text.split(CURRENCY).length - 1).toBe(1);
+    expect(text).toContain(REVOKE_SPOUSE);
+    expect(text).not.toContain(REVOKE);
+  });
+
+  it("names none of them without Form 1116", async () => {
+    const [avery] = await abroad("abroad-ftc-wages-interest-single", { p1: { canadianWagesTax: "0", canadianInvestmentTax: "0" } });
+    const { text } = await printed(avery!.id);
+    for (const statement of [EXPENSES, CURRENCY, REVOKE]) expect(text).not.toContain(statement);
+    server.close();
+    server = await startServer({ now: () => 1_798_761_600_000, forms: noForms });
+    const alex = await finished(true);
+    const home = (await printed(alex.id)).text;
+    for (const statement of [EXPENSES, CURRENCY, REVOKE, REVOKE_SPOUSE]) expect(home).not.toContain(statement);
   });
 });
 

@@ -119,6 +119,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "ST.scopeSpouse": "spouses filing jointly who lived in two states: zero, or says so",
   "ST.scopeResidency": "a part-year resident or nonresident of the state: zero, or says so",
   "ST.scopeOtherState": "wages or state tax withheld for another state: zero, or says so",
+  "ST.scopeCanadianWages": "a Canadian employer's wages on a return that takes wages from Forms W-2 alone: zero, or says so",
   // Pennsylvania (2026, rules/us/2026/states/pa/scope.yaml): each PASCOPE line is zero, or says what the PA-40 doesn't
   // handle (test/engine/pennsylvania.test.ts checks each says so and stops the printing).
   "PASCOPE.return": "situations Taxi's Pennsylvania return doesn't handle: zero, or says so",
@@ -241,7 +242,10 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // Medical expenses paid with HSA money on Schedule CA line 4, column C (SUG-9149, incident SUG-9142 CA2): non-zero in
     // us-2026's ca-hsa-medical-*.json.
     // The 1099-B sales of someone living outside the United States (the audit's foreign-G6, SUG-9846): non-zero in
-    // us-2026's abroad-1099b-gain-refused.json.
+    // us-2026's abroad-1099b-gain-refused.json. Someone in a state on December 31 who lived abroad for part of the year
+    // (SUG-11452): non-zero in us-2026's moved-to-us-*.json.
+    // A net loss from U.S. sources on Form 1116 (the audit's foreign-G7, item 3, SUG-8971): non-zero in us-2026's
+    // abroad-ftc-us-loss-refused.json.
     // The amount paid with an extension request, Schedule 3 line 10 (SUG-8973): non-zero in us-2026's
     // extension-payment-*.json; 2025's printed row of it is checked in test/server/us.test.ts.
     // New York's line 29 for a beneficiary (Form 1099-R code 4; SUG-9141, Figures SUG-9138 §B1): non-zero in us-2026's
@@ -276,6 +280,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "DEP.nyCareAtin",
       "CAL.careNightSchool",
       "US.ownAbroadSales",
+      "US.partYearAbroad",
+      "F1116.usLoss",
       "S3.10",
       "US.ownInheritedTaxable",
       "NYS.inheritedPensionBase",

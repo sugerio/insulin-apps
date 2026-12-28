@@ -76,6 +76,7 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "registeredPartnerInCommunityState":false,
+"livedAbroadPartYear":false,
 "itemizedNotTaken":"no"
 },
 "p2":{
@@ -142,6 +143,7 @@
 "heldCommunityProperty":false,
 "registeredPartnerInCommunityState":false,
 "gaUnbornDependents":"0",
+"livedAbroadPartYear":false,
 "itemizedNotTaken":"no"
 }
 },

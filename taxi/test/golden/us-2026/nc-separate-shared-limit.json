@@ -68,6 +68,7 @@
 "ncJointAccountHome":false,
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
+"livedAbroadPartYear":false,
 "itemizedNotTaken":"no"
 },
 "p2":{
@@ -127,6 +128,7 @@
 "ncUseTax":"0",
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
+"livedAbroadPartYear":false,
 "itemizedNotTaken":"no"
 }
 },

@@ -78,7 +78,8 @@
 "caMovingOrAlimony":false,
 "caWageDifferences":false,
 "caPriorYearAmt":false,
-"caBasisDifferences":false
+"caBasisDifferences":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

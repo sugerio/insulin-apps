@@ -45,7 +45,8 @@
 "qualifyingChildOfOther":"no",
 "hasForeignAccounts":false,
 "foreignTrust":false,
-"hasOtherInterest":false
+"hasOtherInterest":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

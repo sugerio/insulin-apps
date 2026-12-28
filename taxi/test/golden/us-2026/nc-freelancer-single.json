@@ -63,7 +63,8 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "livedInStateAllYear":true,
-"hasValidSSN":true
+"hasValidSSN":true,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

@@ -65,6 +65,7 @@
 "maExtensionPayment":"0",
 "maUseTax":"0",
 "maLossCarryover":false,
+"livedAbroadPartYear":false,
 "itemizedNotTaken":"no"
 }
 },

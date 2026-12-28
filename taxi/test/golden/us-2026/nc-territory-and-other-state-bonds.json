@@ -52,7 +52,8 @@
 "inmateWages":false,
 "livedInStateAllYear":true,
 "hasValidSSN":true,
-"ncBondInterest":"2000"
+"ncBondInterest":"2000",
+"livedAbroadPartYear":false
 }
 },
 "slips":[

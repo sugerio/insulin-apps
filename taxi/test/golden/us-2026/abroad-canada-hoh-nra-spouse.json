@@ -21,7 +21,8 @@
 "paidOwnSupport":false,
 "filedJointReturn":false,
 "citizenOrResident":true,
-"releasedToOther":false
+"releasedToOther":false,
+"monthsWithYouInUS":"0"
 }
 }
 ]
@@ -83,7 +84,9 @@
 "hasOtherInterest":false,
 "foreignTrust":false,
 "otherSchedule2Tax":false,
-"canadianWagesWorkInUs":"no"
+"canadianWagesWorkInUs":"no",
+"foreignLossAccount":false,
+"exclusionEarlierYear":false
 }
 },
 "slips":[]

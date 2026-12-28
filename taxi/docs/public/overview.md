@@ -286,7 +286,10 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   year (whoever claims the exclusion is asked whether any of the wages are pay as an employee of the U.S. Government,
   which can't be excluded). The earned income credit needs a main home in the United States; a spouse who wasn't a U.S.
   citizen or resident allows head of household, with the net investment income tax from $125,000 of modified AGI. Accounts and assets abroad add Schedule B, the FBAR and Form 8938 as forms to file, and
-  state tax withheld a state's nonresident return.
+  state tax withheld a state's nonresident return. With Form 1116, Finish names its statements to attach: the deductions
+  on lines 3a and 3b, and how the Canadian amounts were converted into US dollars. Someone with wages from work abroad
+  who doesn't claim the exclusion is asked whether they claimed it for an earlier year and haven't revoked it: Finish
+  then names the statement that revokes it.
 - Retirement income: IRA distributions and pensions on Form 1099-R, with the taxable amount in box 2a and the
   distribution code in box 7 (7a from 2026: codes 1, 2, 3, 4 and 7, and direct rollovers G and H). A direct rollover
   with code G is taxed by its box 2a: 0 when it went to another plan or a traditional IRA, the taxable amount when it
@@ -472,7 +475,11 @@ you file jointly with) was also liable for and paid, or on mortgages over the ho
 with a Form 1098), a spouse who was a full-time student or disabled on Form 2441's line 19 when you file separately
 with dependent care benefits (asked on Credits), a Canadian employer's wages for days worked in the United States
 (asked where Form 1116 or Form 2555 takes the Canadian wages), sales on a 1099-B of someone living outside the United
-States, a business loss, a
+States, an overall foreign loss, separate limitation loss or overall domestic loss account from an earlier year (asked
+on Credits of each adult of a return with Form 1116) and a net loss from U.S. sources with Form 1116 (both on its line
+16; from 2026, cash gifts deducted on Form 1040 line 12f make one when they are larger than what is left of the U.S.
+income), the additional foreign tax credit the treaty gives a U.S. citizen living in Canada for Canada's tax on U.S. interest
+and dividends (Pub. 514's worksheet), a business loss, a
 household employee (Schedule H), other income (unemployment,
 rent, alimony and the like: asked on Income), sales that need Form 8949 (among them a 1099-B with box 2's Ordinary,
 box 3's Collectibles or QOF, or box 7 checked, and shares from an employer plan or a sale on a 1099-B that needs a

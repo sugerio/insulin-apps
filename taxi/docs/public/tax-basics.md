@@ -338,8 +338,13 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   the credit whom you can't list as your dependent, and didn't release to their other parent, was married at the end of
   the year; whether a child who lived with
   you 6 months or less was adopted or placed with you during the year; and, when you (or your spouse, filing jointly)
-  lived outside the United States on December 31, a child's months with you in the United States, which Schedule EIC's
-  line 6 then shows.
+  lived outside the United States at some time in the year (on December 31, or for part of it), a child's months with
+  you in the United States, which Schedule EIC's line 6 then shows: full months, and at least 7 for more than half of
+  the year; 12 for a child born or who died during the year who was with you in the United States more than half of
+  the time they were alive; and at least 7 for one adopted or placed with you during the year who was with you in the
+  United States more than half of the time since. Someone who lived outside
+  the United States at some time in the year is asked whether their main home was in the United States for more than
+  half of it.
 - **Forms you get.** A Form W-2 from each employer, by January 31. When box 1 of a W-2 includes a pension or annuity
   from a nonqualified deferred compensation plan or a nongovernmental 457(b) plan (box 11 usually shows it), that part
   goes on Schedule 1, line 8t, not line 1a, and isn't earned income for the earned income credit or an IRA; the
@@ -1148,8 +1153,53 @@ Form 1116 and Form 2555 count apart from your foreign wages: where your Canadian
 whether part of yours were, and a Yes isn't worked out yet. A sale's gain is foreign income on Form 1116 if you sold
 while your tax home was outside the United States and paid foreign tax of at least 10% of it, a loss can be too, and
 Taxi doesn't take Canada's tax on gains: sales on a 1099-B aren't worked out yet for someone living outside the
-United States, and the return says so. A Canadian who
+United States, and the return says so. With Form 1116, Credits asks each adult whether they have an overall foreign
+loss, separate limitation loss or overall domestic loss account from an earlier year: part of the year's income is then
+treated as from the other source on line 16, which Taxi doesn't work out, nor a net loss from U.S. sources, which line 16
+allocates among the categories; the return says so. From 2026, the cash gifts you deduct without itemizing (Form 1040,
+line 12f) come off your U.S. income only: gifts larger than what is left of it after its share of the deductions make
+such a loss, even with no U.S. income at all. Finish names Form 1116's statements: the deductions on lines 3a and 3b,
+and how the Canadian amounts were converted into US dollars. Canada's tax on U.S. interest and dividends isn't
+credited, and the additional credit the treaty can give a U.S. citizen living in Canada for it (the worksheet in Pub.
+514) isn't worked out; dividends on a 1099-DIV from a corporation outside the United States are counted as U.S. income,
+which can leave the credit smaller. Form 2555's tests both need a tax home outside the United States (none while your
+abode is in the United States), and only a U.S. citizen, or a resident alien who is a citizen or national of a treaty
+country, can use the bona fide residence test. The exclusion stays chosen until revoked: someone with wages from work
+abroad who claimed it for an earlier year and doesn't claim it now is asked, and Finish names the statement that revokes
+it. A Canadian who
 isn't a U.S. citizen or resident and earns US income files Form 1040-NR, which Taxi doesn't prepare.
+
+### Moving to or from the United States during the year
+
+Someone who moves to or from the United States during the year, and is a U.S. citizen or resident alien all year,
+still reports the whole year's worldwide income, the income from Canada of the months before or after the move
+included, and credits Canada's tax on it on Form 1116. The earned income credit needs a main home in the United States
+(the 50 states and the District of Columbia) for more than half the year without a qualifying child, and a child who
+lived with you in the United States for more than half of it; a trip abroad isn't living there, and a member of the
+U.S. military on extended active duty abroad counts as living in the United States. The foreign earned income
+exclusion's qualifying period ends, or starts, with the move: a qualifying period of part of the year, whose exclusion
+is prorated by its days.
+
+In Taxi, someone in a state on December 31 chooses that state, and Personal info asks whether they lived outside the
+United States for part of the year. With Yes, Income asks about their income from Canada for the whole year, and the
+earned income credit asks where their main home was and a child's months with them in the United States, as for someone
+living abroad; Canada's funds, pensions and other countries' income are refused as for someone living abroad, and so is
+self-employment while they lived abroad (Income asks), and 1099-B sales made while they lived abroad (Income asks).
+Taxi's Massachusetts, New Jersey and Pennsylvania returns take wages from Forms W-2 alone, so they refuse a Canadian
+employer's wages. The foreign earned income exclusion is refused: its qualifying period ends at the move, so it is a
+qualifying period of part of the year, which Taxi doesn't work out. Someone living outside the United States on
+December 31 who claims the exclusion, or has 1099-B sales, is asked whether they lived in the United States for part of the year: a Yes refuses the
+exclusion the same way, and Income then asks whether any 1099-B sale was made while they lived abroad.
+
+Taxi used to take anyone in a state on December 31 as having lived in the United States all year: it gave the earned
+income credit without asking about the main home or a child's months in the United States, and had nowhere to enter
+income from Canada of the months before a move. For someone outside the United States on December 31 who had lived in
+the United States for part of the year, it applied a whole year's exclusion (365 days) on Form 2555 instead of
+refusing it. It also gave no earned income credit for a child born, who died, or adopted or placed during the year, when
+your main home wasn't in the United States for more than half of it. If you printed a US return before this changed and
+lived in the United States for only part of the year, or had such a child while living abroad, answer the new questions
+and print it again: the income, the exclusion, the foreign tax credit, the earned income credit and the refund or amount
+owed can change. A return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
 
 ### U.S. Government pay, and tips or overtime, with the exclusion
 

@@ -60,7 +60,10 @@
 "foreignTrust":false,
 "otherSchedule2Tax":false,
 "canadianWagesWorkInUs":"no",
-"brokerBasisCorrection":false
+"brokerBasisCorrection":false,
+"foreignLossAccount":false,
+"exclusionEarlierYear":false,
+"livedInUsPartYear":false
 }
 },
 "slips":[

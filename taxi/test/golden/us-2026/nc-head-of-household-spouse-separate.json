@@ -89,6 +89,7 @@
 "mortgageOverValue":"no",
 "livedApartLastSixMonths":true,
 "paidHalfOfHome":true,
+"livedAbroadPartYear":false,
 "itemizedNotTaken":"no"
 },
 "p2":{
@@ -145,7 +146,8 @@
 "inmateWages":false,
 "livedInStateAllYear":true,
 "hasValidSSN":true,
-"ncUseTax":"0"
+"ncUseTax":"0",
+"livedAbroadPartYear":false
 }
 },
 "slips":[

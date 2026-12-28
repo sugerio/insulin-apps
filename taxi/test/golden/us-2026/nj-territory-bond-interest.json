@@ -61,7 +61,8 @@
 "medicaidWaiverPayments":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"njExemptInterestNJ":"1000"
+"njExemptInterestNJ":"1000",
+"livedAbroadPartYear":false
 }
 },
 "slips":[

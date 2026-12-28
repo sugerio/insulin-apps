@@ -60,6 +60,7 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
+"livedAbroadPartYear":false,
 "itemizedNotTaken":"no"
 }
 },

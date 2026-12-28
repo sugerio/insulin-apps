@@ -177,9 +177,13 @@ function UsTaxNotes({ year }: { year: number }) {
         </p>
         <p>
           <b className="text-foreground">Residency.</b> This is the federal return of a U.S. citizen or resident alien for the whole year. A
-          nonresident or dual-status alien files Form 1040-NR, which the app doesn't prepare. A resident of {stateList} on
-          December 31 also gets that state's return; another state's isn't prepared. A U.S. citizen living in Canada answers Yes, and
-          chooses Outside the United States for the state: the return then takes your Canadian income, in US dollars.
+          nonresident alien files Form 1040-NR. A dual-status alien, a resident for only part of the year, files Form 1040 with a
+          dual-status statement if a resident on December 31, and Form 1040-NR otherwise. The app prepares none of these. A resident of{" "}
+          {stateList} on December 31 also gets that state's return; another state's isn't prepared. A U.S. citizen living in Canada on
+          December 31 answers Yes, and chooses Outside the United States for the state: the return then takes your Canadian income, in US
+          dollars. A U.S. citizen or resident alien who lived outside the United States for part of the year and in a state on December 31
+          chooses that state and answers Yes to "You lived outside the United States for part of the year": the return then asks about
+          their income from Canada and where their main home was.
         </p>
       </CardContent>
     </Card>
@@ -797,6 +801,8 @@ function AdultCard({
               Answer Yes for a nonresident spouse treated as a U.S. resident under the choice the two of you made for an earlier year, if it is
               still in effect. Then check the box on Form 1040 for a spouse treated as a resident and write their name: Taxi doesn't fill it in.
               Making that choice for {taxYear} takes a joint return with a statement you both sign, which Taxi doesn't prepare: answer No.
+              If you aren't a U.S. citizen and came to live in the United States in {taxYear}, Pub. 519, First Year of Residency, says from which
+              day you are a resident alien: unless it is January 1 (as when you were also a resident in {taxYear - 1}), answer No.
             </p>
           ) : null}
         </div>

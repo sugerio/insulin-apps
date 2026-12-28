@@ -59,7 +59,9 @@
 "nomineeAmounts":false,
 "foreignTrust":false,
 "otherSchedule2Tax":false,
-"canadianWagesWorkInUs":"no"
+"canadianWagesWorkInUs":"no",
+"foreignLossAccount":false,
+"livedInUsPartYear":false
 }
 },
 "slips":[

@@ -51,7 +51,8 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"livedInStateAllYear":true
+"livedInStateAllYear":true,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

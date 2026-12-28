@@ -45,19 +45,19 @@ const FSHARE =
   "California's exclusion of military retired pay (Schedule CA (540), line 5, column B) doesn't say whether it covers a former spouse's share paid under a court order, so this app doesn't work it out";
 
 describe("California 2026's exclusion of military retired pay and Survivor Benefit Plan annuities", () => {
-  it("asks what each 1099-R pays in F1's words: its five choices and its help", () => {
+  it("asks what each 1099-R pays in F1's words, as the tax check corrected them (SUG-11410, M1): its five choices and its help", () => {
     const type = rules.slips.get("R")!;
     expect(type.boxes.CA5B).toBe("What this 1099-R pays (California)");
     expect(type.asked.CA5B?.shownWith).toBe("2A");
     expect(type.asked.CA5B?.choices).toEqual({
       USRP: "Retired pay for my service in the uniformed services",
-      SBP: "A Survivor Benefit Plan annuity (Department of Defense)",
+      SBP: "A Survivor Benefit Plan annuity (uniformed services)",
       FSHARE: "My share, as a former spouse, of a service member's retired pay",
       RRB: "Railroad retirement (Form RRB-1099-R)",
       NONE: "None of these",
     });
     expect(type.asked.CA5B?.help).toBe(
-      "California doesn't tax up to $20,000 of retired pay for service in the uniformed services, and up to $20,000 of Survivor Benefit Plan annuities, when your federal AGI is $125,000 or less ($250,000 filing jointly or as a qualifying surviving spouse). On a joint return, the $20,000 of each type is for the two of you together. California doesn't tax railroad retirement at all. The uniformed services are the Armed Forces (the Coast Guard too), the National Guard on duty, and the commissioned corps of the Public Health Service and of NOAA. The payer shows which: DFAS, the Coast Guard, the Public Health Service or NOAA for retired pay; DFAS for a Survivor Benefit Plan annuity; the Railroad Retirement Board for a Form RRB-1099-R. A Retired Serviceman's Family Protection Plan annuity isn't a Survivor Benefit Plan annuity: choose None of these.",
+      "California doesn't tax up to $20,000 of retired pay for service in the uniformed services, and up to $20,000 of Survivor Benefit Plan annuities, when your federal AGI is $125,000 or less ($250,000 filing jointly or as a qualifying surviving spouse). On a joint return, the $20,000 of each type is for the two of you together. California doesn't tax railroad retirement at all. The uniformed services are the Armed Forces (the Coast Guard too), the Army and Air National Guard on active duty for training, inactive duty training or full-time National Guard duty, and the commissioned corps of the Public Health Service and of NOAA; a Survivor Benefit Plan annuity for service in any of them counts, a former spouse's included. Retired pay and Survivor Benefit Plan annuities come from DFAS or, for the Coast Guard, the Public Health Service and NOAA, from the Coast Guard's Pay and Personnel Center: retired pay is for your own service, and a Survivor Benefit Plan annuity is paid after the member's death. A Form RRB-1099-R comes from the Railroad Retirement Board. A Retired Serviceman's Family Protection Plan annuity isn't a Survivor Benefit Plan annuity: choose None of these.",
     );
     // A plan's 1099-R only: not an IRA's, which line 5 doesn't take; and 2025 keeps the gap (2026 first, 2026-12-23).
     expect("CA5B" in rules.slips.get("RIRA")!.boxes).toBe(false);
@@ -100,6 +100,9 @@ describe("California 2026's exclusion of military retired pay and Survivor Benef
     // isn't worked out either, as its taxable part is the Simplified Method's. A former spouse's share with $0 changes
     // nothing: none of it would be excluded.
     expect(refused(changed("ca-railroad-retirement-refused", { "p1-r-0": { "2A": "0" } }))).toEqual([["p1", [RRB]]]);
+    // Nor whether it has a box 1: a slip with only box 2a is found through box 2a (PR #174's e2e, E17), a spouse's too.
+    expect(refused(changed("ca-railroad-retirement-refused", { "p1-r-0": { 1: undefined } }))).toEqual([["p1", [RRB]]]);
+    expect(refused(changed("ca-military-retirees-joint", { "p2-r-0": { 1: undefined, CA5B: "RRB" } }))).toEqual([["p1", [RRB]], ["p2", []]]);
     expect(refused(changed("ca-military-retirement", { "p1-r-0": { "2A": "0", CA5B: "FSHARE" } }))).toEqual([["p1", []]]);
   });
 

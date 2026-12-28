@@ -15,7 +15,7 @@ const LABEL = "What this 1099-R pays (California)";
 const CHOICES = [
   "—",
   "Retired pay for my service in the uniformed services",
-  "A Survivor Benefit Plan annuity (Department of Defense)",
+  "A Survivor Benefit Plan annuity (uniformed services)",
   "My share, as a former spouse, of a service member's retired pay",
   "Railroad retirement (Form RRB-1099-R)",
   "None of these",

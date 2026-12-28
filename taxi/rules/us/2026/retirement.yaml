@@ -120,18 +120,21 @@ slips:
       CA5B:
         shownWith: 2A
         help: >-
-          California doesn't tax up to ${param.caMilitaryCap} of retired pay for service in the uniformed services, and up to
-          ${param.caMilitaryCap} of Survivor Benefit Plan annuities, when your federal AGI is ${param.caMilitaryAgiSingle} or less
-          (${param.caMilitaryAgiJoint} filing jointly or as a qualifying surviving spouse). On a joint return, the
-          ${param.caMilitaryCap} of each type is for the two of you together. California doesn't tax railroad retirement at
-          all. The uniformed services are the Armed Forces (the Coast Guard too), the National Guard on duty, and the
-          commissioned corps of the Public Health Service and of NOAA. The payer shows which: DFAS, the Coast Guard, the
-          Public Health Service or NOAA for retired pay; DFAS for a Survivor Benefit Plan annuity; the Railroad Retirement
-          Board for a Form RRB-1099-R. A Retired Serviceman's Family Protection Plan annuity isn't a Survivor Benefit Plan
-          annuity: choose None of these.
+          California doesn't tax up to ${param.caMilitaryCap} of retired pay for service in the uniformed services, and
+          up to ${param.caMilitaryCap} of Survivor Benefit Plan annuities, when your federal AGI is
+          ${param.caMilitaryAgiSingle} or less (${param.caMilitaryAgiJoint} filing jointly or as a qualifying surviving
+          spouse). On a joint return, the ${param.caMilitaryCap} of each type is for the two of you together. California
+          doesn't tax railroad retirement at all. The uniformed services are the Armed Forces (the Coast Guard too), the
+          Army and Air National Guard on active duty for training, inactive duty training or full-time National Guard
+          duty, and the commissioned corps of the Public Health Service and of NOAA; a Survivor Benefit Plan annuity for
+          service in any of them counts, a former spouse's included. Retired pay and Survivor Benefit Plan annuities
+          come from DFAS or, for the Coast Guard, the Public Health Service and NOAA, from the Coast Guard's Pay and
+          Personnel Center: retired pay is for your own service, and a Survivor Benefit Plan annuity is paid after the
+          member's death. A Form RRB-1099-R comes from the Railroad Retirement Board. A Retired Serviceman's Family
+          Protection Plan annuity isn't a Survivor Benefit Plan annuity: choose None of these.
         choices:
           USRP: Retired pay for my service in the uniformed services
-          SBP: A Survivor Benefit Plan annuity (Department of Defense)
+          SBP: A Survivor Benefit Plan annuity (uniformed services)
           FSHARE: My share, as a former spouse, of a service member's retired pay
           RRB: Railroad retirement (Form RRB-1099-R)
           NONE: None of these

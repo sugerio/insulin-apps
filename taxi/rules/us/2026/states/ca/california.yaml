@@ -800,14 +800,16 @@ lines:
   # A Form 1099-R marked as a Form RRB-1099-R: California subtracts its taxable part (Schedule CA instructions, line
   # 5a/5b), but a Form RRB-1099-R has no distribution code and no taxable amount for Taxi's 1099-R to carry, and its
   # taxable part is figured with the Simplified Method or the General Rule (IRS Pub. 575, "Form RRB-1099-R"), which Taxi
-  # doesn't work out: any 1099-R marked as one, whatever its box 2a holds. And a former spouse's share of retired pay
-  # under a court order, which no source says the exclusion covers or not (17132.9(a): "retirement pay received by a
-  # qualified taxpayer ... for service in the uniformed services"): only where the exclusion could apply, an amount in box
-  # 2a at or under the AGI limit (Figures SUG-9209 §1.2, §1.5).
+  # doesn't work out: any 1099-R marked as one, whatever its box 2a holds, found through box 1 or box 2a, as a slip may
+  # hold either one alone (PR #174's e2e, E17). And a former spouse's share of retired pay under a court order, which no
+  # source says the exclusion covers or not (17132.9(a): "retirement pay received by a qualified taxpayer ... for service
+  # in the uniformed services"): only where the exclusion could apply, an amount in box 2a at or under the AGI limit
+  # (Figures SUG-9209 §1.2, §1.5).
   CALSCOPE.militaryPay:
     label: Forms 1099-R whose California exclusion this app doesn't work out
     formula: >-
-      if(countWhere(R.box1, R.boxCA5B, "RRB") + if(line.US.joint == 1, countWhere(spouse.R.box1, spouse.R.boxCA5B, "RRB"), 0) > 0,
+      if(countWhere(R.box1, R.boxCA5B, "RRB") + countWhere(R.box2A, R.boxCA5B, "RRB")
+      + if(line.US.joint == 1, countWhere(spouse.R.box1, spouse.R.boxCA5B, "RRB") + countWhere(spouse.R.box2A, spouse.R.boxCA5B, "RRB"), 0) > 0,
       unsupported("A Form RRB-1099-R (railroad retirement from the Railroad Retirement Board) isn't worked out by this app: its taxable part is figured with the Simplified Method or the General Rule (IRS Publication 575), and California doesn't tax it (Schedule CA (540), line 5, column B)"),
       if(sumWhere(R.box2A, R.boxCA5B, "FSHARE") + if(line.US.joint == 1, sumWhere(spouse.R.box2A, spouse.R.boxCA5B, "FSHARE"), 0) > 0
       and line.F540.13 <= line.CAL.militaryAgiLimit,

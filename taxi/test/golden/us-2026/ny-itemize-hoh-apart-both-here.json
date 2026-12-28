@@ -91,7 +91,9 @@
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
 "livedAbroadPartYear":false,
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"priorYearCare":false,
+"priorDisallowedCtc":false
 },
 "p2":{
 "hasWages":true,

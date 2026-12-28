@@ -82,7 +82,10 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "qualifyingChildOfOther":"no",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"priorYearCare":false,
+"priorDisallowedEic":false,
+"priorDisallowedCtc":false
 }
 },
 "slips":[

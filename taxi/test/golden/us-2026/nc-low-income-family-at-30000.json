@@ -85,7 +85,10 @@
 "inmateWages":false,
 "livedInStateAllYear":true,
 "qualifyingChildOfOther":"no",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"priorYearCare":false,
+"priorDisallowedEic":false,
+"priorDisallowedCtc":false
 }
 },
 "slips":[

@@ -72,7 +72,7 @@ async function seed(server: TestServer, who: Who, answers: Record<string, string
     ...(single ? {} : { livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, partnerNotMarried: false }),
     ...(separate && !spouseInYear ? { spouseItemizes: false, separateSpouseBoxes: false } : {}),
     ...(interest > 0 ? itemized : {}),
-    ...(hoh ? { paidForCare: false, paidHalfOfHome: true, spouseNonresidentAlien: who !== "hoh-apart", livedApartLastSixMonths: who === "hoh-apart" } : {}),
+    ...(hoh ? { paidForCare: false, priorYearCare: false, priorDisallowedCtc: false, paidHalfOfHome: true, spouseNonresidentAlien: who !== "hoh-apart", livedApartLastSixMonths: who === "hoh-apart" } : {}),
     ...answers,
   };
   // An answer left out (null) is one the return was saved without.

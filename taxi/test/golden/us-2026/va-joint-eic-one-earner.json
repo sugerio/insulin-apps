@@ -80,7 +80,10 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "vaDependantClaims":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"priorYearCare":false,
+"priorDisallowedEic":false,
+"priorDisallowedCtc":false
 },
 "p2":{
 "hasWages":false,
@@ -117,7 +120,9 @@
 "foreignTrust":false,
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"priorDisallowedEic":false,
+"priorDisallowedCtc":false
 }
 },
 "slips":[

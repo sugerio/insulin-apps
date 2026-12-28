@@ -112,7 +112,8 @@
 "careStudentMonths":"0",
 "earlierMarriageInCommunityState":false,
 "publicBenefitEligibleJoint":"yes",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"priorDisallowedCtc":false
 },
 "p2":{
 "hasWages":true,
@@ -165,7 +166,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "careStudentMonths":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"priorDisallowedCtc":false
 }
 },
 "slips":[

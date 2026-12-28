@@ -88,7 +88,9 @@
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
 "livedAbroadPartYear":false,
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"priorYearCare":false,
+"priorDisallowedCtc":false
 }
 },
 "slips":[

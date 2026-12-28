@@ -98,7 +98,9 @@
 "caMovingOrAlimony":false,
 "caWageDifferences":false,
 "caBasisDifferences":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"priorDisallowedEic":false,
+"priorDisallowedCtc":false
 }
 },
 "slips":[

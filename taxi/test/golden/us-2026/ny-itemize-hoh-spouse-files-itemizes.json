@@ -90,7 +90,9 @@
 "mortgageOverValue":"no",
 "nySpouseNyReturn":"itemizes",
 "livedAbroadPartYear":false,
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"priorYearCare":false,
+"priorDisallowedCtc":false
 }
 },
 "slips":[

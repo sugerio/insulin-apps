@@ -36,7 +36,7 @@ async function seed(server: TestServer): Promise<void> {
   const boxes = { 1: "14000", 2: "0", 4: "868", 5: "14000", 6: "203", 7: "4000", 15: "NY", 16: "14000", 17: "150", "12TP": "4000" };
   year = await call<TaxYear>("POST", "/api/years/2026-us/slips", { revision: year.revision, personId: noor.id, type: "W2", issuer: "Lakeside Diner", boxes });
   // With the earned income credit of someone without a qualifying child, and Schedule 3-A's two questions answered Yes.
-  const credit = { qualifyingChildOfOther: "no", wantsPublicBenefit: "yes", publicBenefitEligible: "yes" };
+  const credit = { qualifyingChildOfOther: "no", wantsPublicBenefit: "yes", publicBenefitEligible: "yes", priorDisallowedEic: false };
   await call<TaxYear>("PUT", "/api/years/2026-us/answers", { revision: year.revision, personId: noor.id, answers: { ...ANSWERS, ...credit, qualifiedTips: "4000" } });
   // The return has a federal public benefit (Schedule 3-A, line 6) and New York's tips subtraction (IT-201, line 31).
   const estimate = (await (await server.call("GET", "/api/years/2026-us/estimate", { as: OWNER })).json()) as Estimate;

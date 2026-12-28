@@ -143,7 +143,10 @@
 "hasForeignAccounts":false,
 "foreignTrust":false,
 "hasOtherInterest":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"priorYearCare":false,
+"priorDisallowedEic":false,
+"priorDisallowedCtc":false
 }
 },
 "slips":[

@@ -78,7 +78,9 @@
 "caMovingOrAlimony":false,
 "caWageDifferences":false,
 "caBasisDifferences":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"priorYearCare":false,
+"priorDisallowedCtc":false
 },
 "p2":{
 "hasWages":false,
@@ -117,7 +119,8 @@
 "foreignTrust":false,
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"priorDisallowedCtc":false
 }
 },
 "slips":[

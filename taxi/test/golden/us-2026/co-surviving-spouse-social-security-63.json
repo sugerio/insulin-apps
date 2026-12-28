@@ -76,7 +76,9 @@
 "hasOtherInterest":false,
 "otherSchedule2Tax":false,
 "couldFileJointlyYearOfDeath":true,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"priorYearCare":false,
+"priorDisallowedCtc":false
 }
 },
 "slips":[

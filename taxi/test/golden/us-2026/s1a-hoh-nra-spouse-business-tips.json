@@ -92,7 +92,10 @@
 "foreignTrust":false,
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"priorYearCare":false,
+"careOwnBusinessBenefits":false,
+"priorDisallowedCtc":false
 }
 },
 "slips":[]

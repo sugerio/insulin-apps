@@ -88,7 +88,9 @@
 "itemCashGifts":"0",
 "itemNoncashGifts":"0",
 "livedAbroadPartYear":false,
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"priorYearCare":false,
+"priorDisallowedCtc":false
 },
 "p2":{
 "hasWages":true,

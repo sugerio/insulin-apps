@@ -108,7 +108,9 @@
 "maLossCarryover":false,
 "nomineeAmounts":false,
 "maExemptInterest":"2000",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"priorYearCare":false,
+"priorDisallowedCtc":false
 },
 "p2":{
 "hasWages":true,
@@ -148,7 +150,8 @@
 "inmateWages":false,
 "nomineeAmounts":false,
 "maExemptInterest":"500",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"priorDisallowedCtc":false
 }
 },
 "slips":[

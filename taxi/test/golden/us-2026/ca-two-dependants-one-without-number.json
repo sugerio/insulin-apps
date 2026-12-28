@@ -89,7 +89,9 @@
 "caWageDifferences":false,
 "caPriorYearAmt":false,
 "caBasisDifferences":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"priorYearCare":false,
+"priorDisallowedCtc":false
 }
 },
 "slips":[

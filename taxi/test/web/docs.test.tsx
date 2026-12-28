@@ -258,6 +258,28 @@ describe("the in-app Docs", () => {
     expect(us2026).not.toMatch(/For now, Taxi doesn't work out a 2026 care credit/);
   });
 
+  it("say when Taxi names Form 8862 or refuses a ban, and what Form 2441 asks that it doesn't work out, in the app and in the public docs (SUG-8979)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    const section = (title: string) => (screen.getByRole("heading", { level: 2, name: title }).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    const f8862 = ((await screen.findByRole("heading", { level: 2, name: "A credit the IRS disallowed before (Form 8862)" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    expect(f8862).toContain("Each covers only the credit that was disallowed, so Taxi asks, for each of the three the return claims and no other,");
+    expect(f8862).toContain("a notice of deficiency whose 90 days aren't over yet doesn't count. The lifetime learning credit asks nothing.");
+    expect(f8862).toContain("Taxi doesn't prepare a return that claims a credit during a ban, and says so, naming the credit and whose ban it is.");
+    expect(f8862).toContain("a child without a valid social security number on Schedule EIC is still a qualifying child, so this isn't offered then");
+    expect(f8862).toContain("Part II for the earned income credit, III for the child tax credits, IV for the American opportunity credit");
+    const care = section("Child and dependent care (Form 2441)");
+    expect(care).toContain("Care given the year before and paid for in the year (line 9b) is asked whenever a dependant lived with you or a W-2 has box 10");
+    expect(care).toContain("A plan whose yearly maximum is less than your box 10 and the grace period's benefits together makes line 21 that maximum");
+    expect(care).toContain("as a sole proprietor or a partner (lines 12, 22 and 24)");
+    // The public docs say the same: the tax basics' Form 8862, and the overview's care and Credits questions.
+    const basics = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ");
+    expect(basics).toContain("**A credit the IRS disallowed before (Form 8862).**");
+    expect(basics).toContain("a ban is refused, naming the credit and whose ban it is; the exceptions name nothing; otherwise Finish names one Form 8862 with Part I and each credit's part");
+    const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
+    expect(overview).toContain("Care given the year before and paid for in the year (line 9b) is asked whenever a dependant lived with you or a W-2 has box 10");
+    expect(overview).toContain("Credits also asks, for each of the earned income credit, the child tax credits (with the credit for other dependents) and the American opportunity credit the return claims,");
+  });
+
   it("say what California 2026 excludes of military retired pay and Survivor Benefit Plan annuities, and what each 1099-R asks, in the app and in the public docs (SUG-9212)", async () => {
     const said = [
       /From 2025 to 2029, California doesn't tax up to \$20,000 of retired pay for service in the uniformed services, and up to \$20,000 of Survivor Benefit Plan annuities, when federal AGI is \$125,000 or less \(\$250,000 filing jointly or as a qualifying surviving spouse\), on Schedule CA, line 5, column B; on a joint return, the \$20,000 of each type is for the two spouses together\. It doesn't tax railroad retirement either\./,

@@ -79,7 +79,8 @@
 "foreignTrust":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"livedInUsPartYear":false
+"livedInUsPartYear":false,
+"priorYearCare":false
 }
 },
 "slips":[

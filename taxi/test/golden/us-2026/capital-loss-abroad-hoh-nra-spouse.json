@@ -92,7 +92,9 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "exclusionEarlierYear":false,
-"livedInUsPartYear":false
+"livedInUsPartYear":false,
+"priorYearCare":false,
+"priorDisallowedCtc":false
 }
 },
 "slips":[

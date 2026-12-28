@@ -272,7 +272,7 @@ describe("Virginia's 2026 return", () => {
     // A federal earned income credit (Sam claims a child, and lived apart from Ana for the last 6 months; $20,000 against
     // $27,320 for three): R3(a) refuses on its own.
     input.family.dependants = [structuredClone(caseInput("va-joint-children.json").family.dependants[1]!)];
-    Object.assign(input.answers.p1!, { livedApartLastSixMonths: true, paidHalfOfHome: false, wantsPublicBenefit: "yes", publicBenefitEligible: "yes", qualifyingChildOfOther: "no" });
+    Object.assign(input.answers.p1!, { livedApartLastSixMonths: true, paidHalfOfHome: false, wantsPublicBenefit: "yes", publicBenefitEligible: "yes", qualifyingChildOfOther: "no", priorYearCare: false, priorDisallowedEic: false, priorDisallowedCtc: false });
     wages("p1", "20000", "VA");
     wages("p2", "10000", "NC");
     const eic = lines(["F1040.27a", "F1040.32b", "VAADJ.10", "VA.guideline"]);
@@ -739,7 +739,7 @@ describe("Virginia's 2026 return", () => {
     // or on your spouse's return"), so a yes on either return bars both.
     const input = caseInput("va-separate-under-guideline-eic-dependant-claims.json");
     input.family.dependants[1]!.claimedBy = "p2";
-    Object.assign(input.answers.p2!, { paidHalfOfHome: false, wantsPublicBenefit: "yes", publicBenefitEligible: "yes", qualifyingChildOfOther: "no", partnerNotMarried: false, vaDependantIncome: "0" });
+    Object.assign(input.answers.p2!, { paidHalfOfHome: false, wantsPublicBenefit: "yes", publicBenefitEligible: "yes", qualifyingChildOfOther: "no", partnerNotMarried: false, vaDependantIncome: "0", priorYearCare: false, priorDisallowedEic: false, priorDisallowedCtc: false });
     const lines = (personId: string) => ["VA.dependantClaimsAsked", "VA.barred", "VAADJ.17"].map((id) => new Evaluation(rules, input).line(personId, id).value?.toString());
     Object.assign(input.answers.p1!, { vaDependantClaims: false });
     Object.assign(input.answers.p2!, { vaDependantClaims: false });
@@ -859,7 +859,7 @@ describe("Virginia's 2026 return", () => {
     // wages give a federal credit of $2, whose 20% rounds to $0, so not asked; $130 give $10, a Virginia credit of $2.
     const refundOnly = caseInput("va-claimable-not-claimed.json");
     refundOnly.people[0]!.birthDate = "1996-05-05";
-    Object.assign(refundOnly.answers.p1!, { claimerRefundOnly: true, qualifyingChildOfOther: "no", wantsPublicBenefit: "yes", publicBenefitEligible: "yes" });
+    Object.assign(refundOnly.answers.p1!, { claimerRefundOnly: true, qualifyingChildOfOther: "no", wantsPublicBenefit: "yes", publicBenefitEligible: "yes", priorDisallowedEic: false });
     setWages(refundOnly, 40);
     notAsked(refundOnly, "a federal credit of $2");
     expect(lines(refundOnly, ["F1040.27a"])).toEqual(["2"]);
@@ -969,7 +969,7 @@ describe("Virginia's 2026 return", () => {
       for (const person of ["p1", "p2"]) {
         Object.assign(input.answers[person]!, {
           livedApartLastSixMonths: true, paidHalfOfHome: false, qualifyingChildOfOther: "no", wantsPublicBenefit: "yes", publicBenefitEligible: "yes",
-          paidForCare: false, paidForEducation: false, vaDependantIncome: "0",
+          paidForCare: false, paidForEducation: false, vaDependantIncome: "0", priorYearCare: false, priorDisallowedEic: false, priorDisallowedCtc: false,
         });
       }
       Object.assign(input.answers.p2!, { spouseItemizes: false, legalSeparationApart: false, vaDependantClaims: false });

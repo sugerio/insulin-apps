@@ -81,7 +81,9 @@
 "otherSchedule2Tax":false,
 "canadianWagesWorkInUs":"no",
 "foreignLossAccount":false,
-"exclusionEarlierYear":false
+"exclusionEarlierYear":false,
+"priorYearCare":false,
+"priorDisallowedCtc":false
 }
 },
 "slips":[]

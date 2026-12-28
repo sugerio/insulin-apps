@@ -84,7 +84,8 @@
 "hasOtherInterest":false,
 "foreignTrust":false,
 "otherSchedule2Tax":false,
-"exclusionEarlierYear":false
+"exclusionEarlierYear":false,
+"priorYearCare":false
 }
 },
 "slips":[]

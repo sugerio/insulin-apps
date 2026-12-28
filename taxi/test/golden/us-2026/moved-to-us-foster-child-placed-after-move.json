@@ -74,7 +74,10 @@
 "hasCanadianPension":false,
 "hasOtherForeignIncome":false,
 "livedAbroadPartYear":true,
-"usHomeHalfYear":false
+"usHomeHalfYear":false,
+"priorYearCare":false,
+"priorDisallowedEic":false,
+"priorDisallowedCtc":false
 }
 },
 "slips":[

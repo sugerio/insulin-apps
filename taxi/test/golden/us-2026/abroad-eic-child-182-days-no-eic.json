@@ -73,7 +73,9 @@
 "hasCanadianPension":false,
 "hasOtherForeignIncome":false,
 "usHomeHalfYear":false,
-"hasForeignAssets8938":false
+"hasForeignAssets8938":false,
+"priorYearCare":false,
+"priorDisallowedCtc":false
 }
 },
 "slips":[

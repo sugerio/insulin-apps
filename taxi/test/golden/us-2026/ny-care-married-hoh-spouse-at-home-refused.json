@@ -83,7 +83,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "nySpouseTuition":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"priorDisallowedCtc":false
 }
 },
 "slips":[

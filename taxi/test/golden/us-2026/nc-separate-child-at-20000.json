@@ -82,7 +82,10 @@
 "paidHalfOfHome":false,
 "qualifyingChildOfOther":"no",
 "qualifiedOvertime":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"priorYearCare":false,
+"priorDisallowedEic":false,
+"priorDisallowedCtc":false
 },
 "p2":{
 "hasWages":true,

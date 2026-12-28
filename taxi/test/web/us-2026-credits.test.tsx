@@ -37,6 +37,7 @@ async function seedRosa(server: TestServer): Promise<{ rosa: Person }> {
     ...{ hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false },
     ...{ hasLossCarryover: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasOtherIncome: false, paidForCare: false, paidHalfOfHome: true, hasValidSSN: true, livedAbroadPartYear: false },
     ...{ registeredPartnerInCommunityState: false, livedInCommunityState: false, digitalAssets: false, died: "no", hasMarketplace: false, qualifyingChildOfOther: "no" },
+    ...{ priorYearCare: false, priorDisallowedEic: false, priorDisallowedCtc: false },
   };
   year = await call<TaxYear>("PUT", `/api/years/${KEY}/answers`, { revision: year.revision, personId: rosa.id, answers });
   await call("POST", `/api/years/${KEY}/slips/confirm`, { revision: year.revision });

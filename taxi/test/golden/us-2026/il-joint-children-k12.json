@@ -107,7 +107,9 @@
 "inmateWages":false,
 "livedInStateAllYear":true,
 "ilK12OtherCustodian":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"priorYearCare":false,
+"priorDisallowedCtc":false
 },
 "p2":{
 "hasWages":true,
@@ -153,7 +155,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedInStateAllYear":true,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"priorDisallowedCtc":false
 }
 },
 "slips":[

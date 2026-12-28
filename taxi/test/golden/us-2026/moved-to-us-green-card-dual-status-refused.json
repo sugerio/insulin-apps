@@ -47,7 +47,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "wantsPublicBenefit":"yes",
-"publicBenefitEligible":"yes"
+"publicBenefitEligible":"yes",
+"priorDisallowedEic":false
 }
 },
 "slips":[

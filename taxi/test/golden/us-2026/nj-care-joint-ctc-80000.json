@@ -107,7 +107,8 @@
 "inmateWages":false,
 "careDisabledMonths":"0",
 "careStudentMonths":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"priorDisallowedCtc":false
 },
 "p2":{
 "hasWages":true,
@@ -159,7 +160,8 @@
 "inmateWages":false,
 "careDisabledMonths":"0",
 "careStudentMonths":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"priorDisallowedCtc":false
 }
 },
 "slips":[

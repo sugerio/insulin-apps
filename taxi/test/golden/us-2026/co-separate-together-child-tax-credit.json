@@ -92,7 +92,8 @@
 "coEstimatedPayments":"0",
 "coOverpaymentApplied":"0",
 "legalSeparationApart":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"priorDisallowedCtc":false
 },
 "p2":{
 "hasWages":true,

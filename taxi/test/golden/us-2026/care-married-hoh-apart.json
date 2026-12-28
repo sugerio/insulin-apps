@@ -90,7 +90,8 @@
 "hasOtherInterest":false,
 "foreignTrust":false,
 "otherSchedule2Tax":false,
-"exclusionEarlierYear":false
+"exclusionEarlierYear":false,
+"priorDisallowedCtc":false
 }
 },
 "slips":[]

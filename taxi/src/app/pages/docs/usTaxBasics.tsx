@@ -1118,14 +1118,14 @@ export const usTaxBasics: DocTopic = {
             used to choose New York's deduction without the rule that both spouses itemize or neither does: a head of household married to a
             nonresident alien whose spouse's return isn't here, and a married filer not filing jointly whose spouse's return is here but who
             doesn't live in New York, took the larger deduction; filing separately with the spouse's return not here, the New York return took
-            the federal return's choice; and with both returns here and both of you in New York, both of you itemized or neither even when one
-            of you is a head of household considered unmarried under IRC 7703(b). If you printed such a 2025 or 2026 New York return before this
-            changed, answer the new questions and print it again: on Personal info, whether you and your spouse lived apart all of the last 6
-            months of the year (a married head of household with a child), on Credits, the tuition you paid for your spouse's courses, and on
-            Deductions, when your New York itemized deductions are more than the standard deduction, whether your spouse is required to file a
-            New York return. Line 68 and the refund can be higher, and line 34 higher or lower, with the tax and the refund or amount owed after
-            it. If you already mailed it and they differ, New York corrects a return already filed with Form IT-201-X, the amended resident
-            return, which Taxi doesn't prepare.
+            the federal return's choice; and with both returns here and both of you in New York, when one of you is a head of household
+            considered unmarried under IRC 7703(b), the spouse filing separately followed the choice for both of you, when each of you takes the
+            larger. If you printed such a 2025 or 2026 New York return before this changed, answer the new questions and print it again: on
+            Personal info, whether you and your spouse lived apart all of the last 6 months of the year (a married head of household with a
+            child), on Credits, the tuition you paid for your spouse's courses, and on Deductions, when your New York itemized deductions are
+            more than the standard deduction, whether your spouse is required to file a New York return. Line 68 and the refund can be higher,
+            and line 34 higher or lower, with the tax and the refund or amount owed after it. If you already mailed it and they differ, New York
+            corrects a return already filed with Form IT-201-X, the amended resident return, which Taxi doesn't prepare.
           </InApp>
           <p>
             Each W-2 goes on Form IT-2 with the return, instead of the W-2 itself, and each 1099-R with New York tax withheld on Form IT-1099-R,

@@ -1038,15 +1038,16 @@ may itemize only if both do, in these cases:
 - married and not filing jointly, with the spouse's return here but the spouse not living in New York: Taxi took the
   larger deduction, whatever the spouse did.
 
-And with both returns here and both of you in New York, Taxi had both of you itemize or neither, even when one of you is
-a head of household considered unmarried under IRC 7703(b), when each of you takes the larger. If you printed such a
-2025 or 2026 New York return before this changed, answer the new questions and print it again: on Personal info, "You
-and your spouse lived apart all of the last 6 months of the year" (a married head of household with a child), on
-Credits, the tuition you paid for your spouse's courses, and on Deductions, when your Form IT-196 is more than the
-standard deduction, whether your spouse is required to file a New York return. Line 68 and the refund can be higher, and
-line 34 higher or lower (the standard deduction where the return itemized, or Form IT-196 where it took the standard
-deduction), with the tax and the refund or amount owed after it. If you already mailed it and they differ, a return
-already filed is corrected with Form IT-201-X, which Taxi doesn't prepare.
+And with both returns here and both of you in New York, when one of you is a head of household considered unmarried
+under IRC 7703(b), the spouse filing separately followed the choice for both of you (both itemize or neither, whichever
+costs the two of you less), when each of you takes the larger. If you printed such a 2025 or 2026 New York return before
+this changed, answer the new questions and print it again: on Personal info, "You and your spouse lived apart all of the
+last 6 months of the year" (a married head of household with a child), on Credits, the tuition you paid for your
+spouse's courses, and on Deductions, when your Form IT-196 is more than the standard deduction, whether your spouse is
+required to file a New York return. Line 68 and the refund can be higher, and line 34 higher or lower (the standard
+deduction where the return itemized, or Form IT-196 where it took the standard deduction), with the tax and the refund
+or amount owed after it. If you already mailed it and they differ, a return already filed is corrected with Form
+IT-201-X, which Taxi doesn't prepare.
 
 Taxi also used to add New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC to line 72, whether or not any amount
 had cents. It no longer does, and such a return isn't printed: Taxi says so instead. If a 2025 New York return you

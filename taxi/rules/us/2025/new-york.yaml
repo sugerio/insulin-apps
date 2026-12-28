@@ -1464,13 +1464,18 @@ lines:
     label: IT-196's deduction before subtraction F, the property tax credits and the limits of lines 40 and 46
     formula: "line.IT196.4 + round(line.SA.5b, 0) + line.IT196.7 + line.IT196.8 + line.IT196.15 + line.IT196.19"
     source: "IT-196, lines 4, 6 to 9, 15, 19, 40 to 42, 46 and 47; IT-196-I, lines 5 through 7 and line 41, F"
-  NYS.lowersAsked:
-    label: Subtraction F and the property tax credits can change the New York return (1 for yes)
+  NYS.lowersCanChange:
+    label: Subtraction F and the property tax credits can change the New York return worked out here (1 for yes)
     formula: >-
       if(line.NYS.files == 0, 0, if(line.IT201.19 > line.NYS.peaseFloor or line.NYS.itemizedAtMost > line.NYS.standard, 1,
       if((line.US.separate == 1 or line.US.marriedHoh == 1) and family.partnerInYear and spouse.person.province == "NY"
       and line.US.livingApart == 0 and spouse.line.US.livingApart == 0, 1, 0)))
     source: "Instructions, line 34: the larger of the standard deduction and Form IT-196 (NYS.itemizes)"
+  # A joint return is one return, worked out on the side of the person preparing, whose answers alone are asked there
+  # (IT-196 line 15's mortgage questions among them): the spouse's side reads it from there.
+  NYS.lowersAsked:
+    label: Subtraction F and the property tax credits can change the New York return (1 for yes)
+    formula: 'if(line.US.joint == 1 and person.role == "spouse", spouse.line.NYS.lowersCanChange, line.NYS.lowersCanChange)'
   NYS.ownPropertyTaxCredits:
     label: STAR credits and other New York property tax credits and rebates this person received
     formula: "if(answer.hasItemized and line.SA.5b > 0 and line.NYS.lowersAsked == 1, answer.nyPropertyTaxCredits, 0)"
@@ -2363,7 +2368,8 @@ formsToAdd:
       because you paid long-term care insurance premiums: New York gives a credit of 20% of the premiums for a
       qualified policy, up to $1,500, when your New York AGI is under $250,000 (Form IT-249, with Form IT-201-ATT and line
       42 of Form IT-201), which this app doesn't prepare. To claim it, get the form at tax.ny.gov, fill it in and attach
-      it with Form IT-201-ATT, and add the credit on line 42 of Form IT-201 before you sign
+      it with Form IT-201-ATT, add the credit on line 42 of Form IT-201, and work out the lines after it again, down to
+      your refund or the amount you owe, before you sign
     applies: 'line.NYS.files == 1 and (person.role == "self" or line.US.joint == 0) and line.NYS.ltcPremiums > 0'
 
 notes:

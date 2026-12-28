@@ -956,6 +956,12 @@ export const usTaxBasics: DocTopic = {
             took money out of an HSA for medical expenses, print it again, as lines 18 and 19 of Form 540 and the refund or amount owed can
             change.
           </InApp>
+          <InApp>
+            When you itemize, Deductions asks for the real estate taxes you paid to another country. Taxi used to leave them out of Schedule
+            CA: if you printed a California return with any, print it again, as lines 18 and 19 of Form 540 and the refund or amount owed can
+            change. The 2025 Schedule CA Taxi prints leaves them off line 6, column C, and line 7, column C, though line 17, column C,
+            includes them: write them on line 6 and add them to line 7, in column C, before you sign.
+          </InApp>
           <p>
             Schedule CA also takes in items the federal return treats differently: itemized deductions California still allows (job expenses
             your employer didn't pay back, tax preparation fees and investment expenses over 2% of federal AGI, a casualty, theft or disaster
@@ -1149,9 +1155,13 @@ export const usTaxBasics: DocTopic = {
             When you itemize, Deductions asks for the real estate taxes you paid to another country. It asks for your STAR credits and other
             New York property tax credits and rebates when you entered real estate taxes, and for the long-term care insurance premiums in
             your medical expenses when they are over the federal floor, each only when Form IT-196 could be more than the standard deduction
-            without them. Premiums more than your medical expenses stop the New York return until you correct them. Taxi doesn't prepare
+            without them, and whatever Form IT-196 comes to with a federal AGI over the amount where New York limits itemized deductions (line
+            40), or when you and your spouse don't file jointly and your spouse's New York return is prepared here, unless one of you is a head
+            of household considered unmarried under IRC 7703(b) (the two of you itemize or neither does). Premiums more than your medical expenses stop the New York return until you correct them. Taxi doesn't prepare
             Form IT-249: Finish and the worksheet name it when premiums are taken off. Taxi used to leave all three out of Form IT-196: if you
             printed a New York return with any of them, print it again, as line 34 of Form IT-201 and the refund or amount owed can change.
+            The 2025 Form IT-196 Taxi prints leaves line 8 blank, though line 9 includes it: write the foreign real estate tax there, with
+            "Foreign real estate tax" as its type, before you sign. The 2026 form prints both.
           </InApp>
           <InApp>
             Married and not filing jointly, Credits asks the tuition you paid for your spouse's courses (0 until you answer it). Filing

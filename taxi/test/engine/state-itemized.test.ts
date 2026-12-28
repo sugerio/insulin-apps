@@ -64,6 +64,30 @@ describe("New York's IT-196 and California's Schedule CA for state itemized dedu
     expect(askedOf(california)).toEqual(["foreignRealEstateTax"]);
   });
 
+  it("ask a married couple filing separately, both here in New York, whatever one return's IT-196 comes to", () => {
+    // Both itemize or neither does (NYS.itemizes): the spouse's $6,000 of real estate tax, under the $8,000 standard
+    // deduction, is still deducted when the other's $12,000 makes them itemize, so the spouse's STAR credit is asked and
+    // taken off.
+    const items = { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "0", itemNoncashGifts: "0", itemizedNotTaken: "no", foreignRealEstateTax: "0" };
+    const separate = structuredClone((JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/us-2026/ny-tuition-separate-both-here.json"), "utf8")) as { input: EngineInput }).input);
+    separate.answers.p1 = { ...separate.answers.p1!, ...items, itemRealEstateTax: "12000", nyPropertyTaxCredits: "0" };
+    separate.answers.p2 = { ...separate.answers.p2!, ...items, itemRealEstateTax: "6000", nyPropertyTaxCredits: "700" };
+    expect(line(separate, "NYS.itemizedAtMost", "p2")).toBe("6000");
+    expect(askedOf(separate, "p2")).toEqual(["foreignRealEstateTax", "nyPropertyTaxCredits"]);
+    expect(line(separate, "IT196.6", "p2")).toBe("5300");
+  });
+
+  it("add subtraction F after Worksheet 2's ratio over line 40's federal AGI, unscaled", () => {
+    // $400,000 of federal AGI: Worksheet 2 takes .0529 of subtraction A's $20,000 off it ($18,942), and F, .25 of
+    // Schedule A line 4's $10,000, is added whole: $21,442, not $21,310 with F scaled too.
+    const high = structuredClone(answered(longTermCare, "p1", { itemMedical: "40000", itemLongTermCare: "10000" }));
+    const wages = high.slips.find((slip) => slip.type === "W2")!.boxes;
+    Object.assign(wages, { "1": "400000", "16": "400000", "17": "20000" });
+    expect(line(high, "NYS.subtractionRatio")).toBe("0.0529");
+    expect(line(high, "NYS.ltcAdjustment")).toBe("2500");
+    expect(line(high, "IT196.41")).toBe("21442");
+  });
+
   it("round Worksheet 1's ratio to the fourth decimal place before multiplying by Schedule A line 4", () => {
     // $30,000 of medical expenses, $4,900 of them premiums: .163333 rounds to .1633, times line 4's $24,000 is $3,919.20.
     const input = answered(longTermCare, "p1", { itemMedical: "30000", itemLongTermCare: "4900" });
@@ -79,7 +103,7 @@ describe("New York's IT-196 and California's Schedule CA for state itemized dedu
     expect(named(longTermCare)).toEqual([
       {
         form: "Form IT-249, Claim for Long-Term Care Insurance Credit, with Form IT-201-ATT",
-        why: "because you paid long-term care insurance premiums: New York gives a credit of 20% of the premiums for a qualified policy, up to $1,500, when your New York AGI is under $250,000 (Form IT-249, with Form IT-201-ATT and line 42 of Form IT-201), which this app doesn't prepare. To claim it, get the form at tax.ny.gov, fill it in and attach it with Form IT-201-ATT, and add the credit on line 42 of Form IT-201 before you sign",
+        why: "because you paid long-term care insurance premiums: New York gives a credit of 20% of the premiums for a qualified policy, up to $1,500, when your New York AGI is under $250,000 (Form IT-249, with Form IT-201-ATT and line 42 of Form IT-201), which this app doesn't prepare. To claim it, get the form at tax.ny.gov, fill it in and attach it with Form IT-201-ATT, add the credit on line 42 of Form IT-201, and work out the lines after it again, down to your refund or the amount you owe, before you sign",
       },
     ]);
     expect(named(answered(longTermCare, "p1", { itemLongTermCare: "0" }))).toEqual([]);
@@ -119,6 +143,23 @@ describe("New York's IT-196 and California's Schedule CA for state itemized dedu
     expect(evaluation.line("p1", "IT196.6").value?.toString()).toBe("8000");
     // A credit over the real estate taxes: line 6 is 0, not less.
     expect(line(answered(star, "p1", { nyPropertyTaxCredits: "9500" }), "IT196.6")).toBe("0");
+  });
+
+  it("ask a joint return's mortgage questions of the person preparing only, as before, when the spouse itemizes too", () => {
+    // Her mortgage's Form 1098, with its answers on her side only: his side works out whether the credits and premiums
+    // can change the return from the one joint return, not from mortgage answers he is never asked.
+    const joint = jointLongTermCare();
+    joint.slips.push({ id: "p1-m1098-0", person: "p1", type: "F1098", issuer: "Example Home Lender", boxes: { "1": "12000", "2": "250000" } });
+    joint.answers.p1 = { ...joint.answers.p1!, mortgageQualifies: "yes", mortgageSharedBorrower: "no", mortgageOverValue: "no" };
+    const result = new Evaluation(rules, joint).result();
+    const his = result.people.find((each) => each.personId === "p2")!;
+    expect(his.questions.filter((id) => id.startsWith("mortgage"))).toEqual([]);
+    expect(his.missing).toEqual([]);
+    expect(askedOf(joint, "p2")).toEqual(["foreignRealEstateTax", "itemLongTermCare", "nyPropertyTaxCredits"]);
+    // His $500 STAR credit off their $8,500, and his premiums in subtraction F.
+    expect(line(joint, "IT196.6")).toBe("8000");
+    expect(line(joint, "NYS.ltcPremiums")).toBe("4000");
+    expect(new Evaluation(rules, joint).line("p1", "IT201.38").status).toBe("complete");
   });
 
   it("put the foreign real estate tax on IT-196 line 8 and Schedule CA line 6, column C, and back on Schedule P line 3, never on federal Schedule A", () => {

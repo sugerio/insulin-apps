@@ -65,26 +65,31 @@ states:
     # What the person writes by hand (SUG-9746 §9): Taxi stores no SSN, address, phone number or account number.
     toDo:
       alone: >-
-        Indiana: Form IT-40 and its schedules come after the federal forms. Still to do by hand, in capital letters: your
-        SSN and address on the IT-40; your principal residence on January 1 on Schedule CT-40 (no P.O. box); your
-        dependents' SSNs and months and days of birth on Schedule IN-DEP (and IN-DEP-A, with its boxes E and F); each withholding statement's row
-        on Schedule IN-W (Taxi printed its totals, lines 19 and 20); where they apply, the details Schedule 2 asks of your
-        rent or property tax, each deduction's or credit's name beside its code on Schedules 2 and 6, the gifts on Schedule
-        CC-40's Part 1, the contributions on Schedules IN-529 and IN-ABLE (lines 1 to 9), and Section B's letters on
-        Schedule IN-EIC; Schedule 7's line 2 (wages earned in Illinois, Kentucky, Michigan, Ohio, Pennsylvania or
-        Wisconsin, for information only), your phone number and e-mail, and your bank account for a direct deposit if you
-        want one; then sign the IT-40, and enclose your W-2s and the 1099s that show Indiana tax withheld.
-      joint: >-
-        Indiana: Form IT-40 and its schedules come after the federal forms. Still to do by hand, in capital letters: your
-        SSNs and address on the IT-40; your principal residence on January 1 on Schedule CT-40 (no P.O. box); your
-        dependents' SSNs and months and days of birth on Schedule IN-DEP (and IN-DEP-A, with its boxes E and F); each
-        withholding statement's row on Schedule IN-W (Taxi printed its totals, lines 19 and 20); where they apply, the
-        details Schedule 2 asks of your rent or property tax, each deduction's or credit's name beside its code on
-        Schedules 2 and 6, the gifts on Schedule CC-40's Part 1, the contributions on Schedules IN-529 and IN-ABLE (lines 1
-        to 9), and Section B's letters on Schedule IN-EIC; Schedule 7's line 2 (wages earned in Illinois, Kentucky,
-        Michigan, Ohio, Pennsylvania or Wisconsin, for information only), your phone numbers and e-mail, and your bank
-        account for a direct deposit if you want one; then sign the IT-40 (both of you), and enclose your W-2s and the 1099s
+        Indiana: Form IT-40 and its schedules come after the federal forms. Still to do by hand, in capital letters:
+        your SSN and address on the IT-40, and the 2-digit code of the county where you worked on January 1, {year}
+        (where you lived if you weren't working; 94 to 99 for Illinois, Kentucky, Michigan, Ohio, Pennsylvania or
+        Wisconsin, 00 for another state: the booklet lists them); your principal residence on January 1 on Schedule
+        CT-40 (no P.O. box); your dependents' SSNs and months and days of birth on Schedule IN-DEP (and IN-DEP-A, with
+        its boxes E and F); each withholding statement's row on Schedule IN-W (Taxi printed its totals, lines 19 and
+        20); where they apply, the details Schedule 2 asks of your rent or property tax, each deduction's or credit's
+        name beside its code on Schedules 2 and 6, the gifts on Schedule CC-40's Part 1, the contributions on Schedules
+        IN-529 and IN-ABLE (lines 1 to 9), and Section B's letters on Schedule IN-EIC; Schedule 7's line 2 if you worked
+        in one of those six states (the wages earned there, for information only), your phone number and e-mail, and
+        your bank account for a direct deposit if you want one; then sign the IT-40, and enclose your W-2s and the 1099s
         that show Indiana tax withheld.
+      joint: >-
+        Indiana: Form IT-40 and its schedules come after the federal forms. Still to do by hand, in capital letters:
+        your SSNs and address on the IT-40, and the 2-digit codes of the counties where each of you worked on January 1,
+        {year} (where you lived if you weren't working; 94 to 99 for Illinois, Kentucky, Michigan, Ohio, Pennsylvania or
+        Wisconsin, 00 for another state: the booklet lists them); your principal residence on January 1 on Schedule
+        CT-40 (no P.O. box); your dependents' SSNs and months and days of birth on Schedule IN-DEP (and IN-DEP-A, with
+        its boxes E and F); each withholding statement's row on Schedule IN-W (Taxi printed its totals, lines 19 and
+        20); where they apply, the details Schedule 2 asks of your rent or property tax, each deduction's or credit's
+        name beside its code on Schedules 2 and 6, the gifts on Schedule CC-40's Part 1, the contributions on Schedules
+        IN-529 and IN-ABLE (lines 1 to 9), and Section B's letters on Schedule IN-EIC; Schedule 7's line 2 if either of
+        you worked in one of those six states (the wages earned there, for information only), your phone numbers and
+        e-mail, and your bank account for a direct deposit if you want one; then sign the IT-40 (both of you), and
+        enclose your W-2s and the 1099s that show Indiana tax withheld.
     notes:
       # Married filing separately: the spouse's SSN goes in the IT-40's boxes, the spouse's name doesn't ([BK] p. 5).
       - line: IN.separate
@@ -111,14 +116,6 @@ states:
 # What an Indiana resident's return needs that Taxi doesn't fill in, on Finish and the worksheet, on the return of its
 # filer (a joint IT-40 is the person preparing's).
 formsToAdd:
-  # Schedule 7, line 2: wages earned in the six states the IT-40's county boxes code 94 to 99, for information only
-  # ([BK], Schedule 7, Line 2: Out-Of-State Income Information). Where someone worked on January 1 is printed only.
-  INSCH7WAGES:
-    form: Schedule 7, line 2, filled in by hand
-    why: >-
-      because you worked in Illinois, Kentucky, Michigan, Ohio, Pennsylvania or Wisconsin: write the wages you earned in
-      {year} in each of those states there. It is for information only and doesn't change your refund
-    applies: "line.IN.neighbourWages == 1"
   # Schedule 2, line 11: three entries (11a to 11c) on the form, the rest on a statement ("attach additional sheets if
   # necessary"; SUG-9746 §3.3): Taxi prints the first three by their codes' order, and names every code's amount here.
   INSCH2STATEMENT:

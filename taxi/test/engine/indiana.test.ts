@@ -76,7 +76,7 @@ describe("Indiana's 2026 IT-40", () => {
     // The use tax is asked of the return's filer only; the spouse is asked about their own money and their county.
     expect(self!.questions).toContain("inUseTax");
     expect(spouse!.questions).not.toContain("inUseTax");
-    expect(spouse!.questions).toEqual(expect.arrayContaining(["inCounty", "inWorkCounty", "inRent", "inPropertyTax", "in529", "inOtherAddBacks"]));
+    expect(spouse!.questions).toEqual(expect.arrayContaining(["inCounty", "inRent", "inPropertyTax", "in529", "inOtherAddBacks"]));
     // A Florida resident with the same W-2 gets no IT-40, and isn't asked Indiana's questions.
     const florida = golden("in-single-renter");
     florida.people[0]!.province = "FL";
@@ -196,12 +196,17 @@ describe("Indiana's 2026 IT-40", () => {
     const options = rules.questions.get("inCounty")!.options!;
     expect(options).toHaveLength(93);
     expect(new Set(options.map((code) => line(changed("in-single-renter", { p1: { inCounty: code } }), "IN.countyCode"))).size).toBe(93);
-    expect(rules.questions.get("inWorkCounty")!.options).toEqual(expect.arrayContaining(["00", "92", "94", "99"]));
-    // Printed only, and asked: in one of the six states coded 94 to 99, the worksheet says to fill in Schedule 7, line 2.
-    const ohio = changed("in-single-renter", { p1: { inWorkCounty: "97" } });
-    expect([line(ohio, "IN.workCountyCode"), line(ohio, "IN.neighbourWages"), line(golden("in-single-renter"), "IN.neighbourWages")]).toEqual(["97", "1", "0"]);
-    expect(questions(golden("in-single-renter"))).toContain("inWorkCounty");
-    expect(formsToAdd(rules, new Evaluation(rules, ohio), "p1").map((each) => each.form)).toContain("Schedule 7, line 2, filled in by hand");
+    // Where someone worked on January 1 is printed only and changes no amount, so Taxi doesn't ask or store it (Taxi
+    // Lead, SUG-11856): the to-do says to write its code on the IT-40 by hand, and Schedule 7's line 2 for the six
+    // states coded 94 to 99.
+    expect(rules.questions.has("inWorkCounty")).toBe(false);
+    expect(questions(golden("in-joint-children-private-school"), "p2").filter((id) => /work/i.test(id) && id.startsWith("in"))).toEqual([]);
+    const indiana = rules.states.find((state) => state.code === "IN")!;
+    for (const text of [indiana.toDo.alone, indiana.toDo.joint].map((each) => each.replace(/\s+/g, " "))) {
+      expect(text).toMatch(/2-digit codes? of the count(y|ies) where (you|each of you) worked on January 1, 2026 \(where you lived if you weren't working; 94 to 99 for Illinois, Kentucky, Michigan, Ohio, Pennsylvania or Wisconsin, 00 for another state/);
+      expect(text).toMatch(/Schedule 7's line 2 if (you|either of you) worked in one of those six states/);
+    }
+    expect(rules.formsToAdd.filter((each) => each.id === "INSCH7WAGES" || /Schedule 7, line 2/.test(each.form)).map((each) => each.id)).toEqual([]);
   });
 
   describe("the lines no golden case makes non-zero", () => {
@@ -286,6 +291,8 @@ describe("Indiana's 2026 IT-40", () => {
       // A negative Indiana AGI is written as it is: in-elderly-credit-joint, line 7 of -$4,200.
       expect(form(golden("in-elderly-credit-joint"), "IT40").amounts.find((each) => each.key === "7")!.value.toString()).toBe("-4200");
       expect(marks(golden("in-joint-children-private-school"), "IT40")).toMatchObject({ firstName: "CHRIS", lastName: "PATEL", spouseFirstName: "RIYA", countyLived: "29", spouseCountyLived: "29" });
+      // The counties where they worked are left for the person (states.IN.toDo).
+      expect(Object.keys(marks(golden("in-joint-children-private-school"), "IT40")).filter((key) => /worked/i.test(key))).toEqual([]);
       // A separate filer's spouse isn't named; the married filing separately box is ticked.
       expect(marks(golden("in-married-filing-separately"), "IT40")).not.toHaveProperty("spouseFirstName");
       expect(marks(golden("in-married-filing-separately"), "IT40")).toHaveProperty("separate", "X");

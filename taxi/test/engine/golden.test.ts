@@ -227,7 +227,6 @@ const ALWAYS_ZERO: Record<string, string> = {
   "INS6.6code3": "all three of Schedule 6 line 6's codes: no golden case has them (test/engine/indiana.test.ts)",
   "INS6.6amount3": "all three of Schedule 6 line 6's codes: no golden case has them (test/engine/indiana.test.ts)",
   "IN.penaltyNote": "an IT-40 owing $1,000 or more (Schedule IT-2210 named): no golden case owes that much (test/engine/indiana.test.ts)",
-  "IN.neighbourWages": "someone who worked in a state coded 94 to 99 on January 1 (Schedule 7, line 2, by hand): no golden case has one (test/engine/indiana.test.ts)",
 };
 
 /** A pattern that matches exactly these line ids. */

@@ -22,9 +22,10 @@
 # each form's comment names stay for the person (states.IN.toDo, state.yaml).
 forms:
   # Form IT-40: the names (the spouse's on a joint return only: "If filing a joint return, spouse's first name"), the
-  # married filing separately box, the 2-digit codes of the counties where you (and your spouse) lived and worked on
-  # January 1, and lines 1 to 26. Lines 17, 19a to 19d, 20, 24 and 25 stay blank (donations, amounts applied to 2027,
-  # the penalties: lines.yaml), and so do line 22's direct deposit boxes.
+  # married filing separately box, the 2-digit codes of the counties where you (and your spouse) lived on January 1, and
+  # lines 1 to 26. Lines 17, 19a to 19d, 20, 24 and 25 stay blank (donations, amounts applied to 2027, the penalties:
+  # lines.yaml), and so do line 22's direct deposit boxes and the counties where you worked, which Taxi doesn't ask
+  # (Taxi Lead, SUG-11856: the person writes them by hand, states.IN.toDo).
   IT40:
     title: Form IT-40, Indiana Full-Year Resident Individual Income Tax Return
     url: https://forms.in.gov/Download.aspx?id=17294
@@ -41,9 +42,7 @@ forms:
       separate: { tick: "line.US.separate == 1" }
       # Each code in two digits, 00 included ("Enter below the 2-digit county code numbers").
       countyLived: { count: line.IN.countyCode, digits: 2 }
-      countyWorked: { count: line.IN.workCountyCode, digits: 2 }
       spouseCountyLived: { count: line.IN.spouseCountyCode, digits: 2, when: "line.IN.joint == 1" }
-      spouseCountyWorked: { count: line.IN.spouseWorkCountyCode, digits: 2, when: "line.IN.joint == 1" }
       "1": line.IN40.1
       "2": line.IN40.2
       "3": line.IN40.3

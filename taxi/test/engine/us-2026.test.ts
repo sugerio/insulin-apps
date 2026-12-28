@@ -1354,7 +1354,8 @@ describe("the law's changes for 2026", () => {
     expect(value(base, "S3A.6")).toBe("664");
     const fileJointly = (input: EngineInput) => findHints(rules, input).filter((hint) => hint.id === "fileJointly");
     expect(fileJointly(separate)).toEqual([
-      expect.objectContaining({ personId: "p1", title: "Filing jointly may raise your refund", effect: null, effectLabel: "Filing jointly saves", change: [] }),
+      // It changes none of Schedule 3-A's answers: only the extension payment, carried to the joint return (none here).
+      expect.objectContaining({ personId: "p1", title: "Filing jointly may raise your refund", effect: null, effectLabel: "Filing jointly saves", change: [{ personId: "p1", question: "extensionPayment", value: "0" }] }),
     ]);
     expect(fileJointly(separate)[0]!.text).toContain("Taxi asks about it if you switch");
     // No answer is kept: the separate returns still ask nothing about Schedule 3-A.

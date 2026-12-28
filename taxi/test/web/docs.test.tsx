@@ -685,6 +685,9 @@ describe("the in-app Docs", () => {
     expect(publicDocs).toMatch(where);
     expect(publicDocs.replaceAll("**", "")).toMatch(asked);
     expect(publicDocs).toMatch(/what you paid with an extension request \(Form 4868 or Form 2350, or to get the automatic extension: Schedule 3, line 10, on Form 1040, line 31\), asked once for each return/);
+    // The hint that works the year out filed the other way counts it once too.
+    const howItWorks = readFileSync(resolve(import.meta.dirname, "../../docs/public/how-it-works.md"), "utf8").replace(/\s+/g, " ");
+    expect(howItWorks).toContain("What you paid with an extension request counts once either way: filed jointly, what each of you entered for your separate returns, together; filed separately, the joint return's amount, on your return.");
   });
 
   it("say on Personal info how to count the months of someone who died in the tax year", async () => {

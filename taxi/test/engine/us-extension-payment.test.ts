@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { findHints } from "../../src/app/shared/engine/hints.ts";
 import { formsNotOut } from "../../src/app/shared/print.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 
@@ -87,6 +88,28 @@ describe("the amount paid with an extension request (Schedule 3, line 10)", () =
     expect(asked(fromJoint, "p2")).toContain("extensionPayment");
     const estimates = new Evaluation(rules2026, fromJoint).result().people.find((each) => each.personId === "p2")!.estimates;
     expect(estimates.map((each) => each.question)).toContain("extensionPayment");
+  });
+
+  it("is carried across when a hint works the year out filed the other way, so a filing status's saving is never the payment", () => {
+    const couple = (filingStatus: string, p1: string, p2: string, spouseWages: string): EngineInput => {
+      const input = golden("married-filing-separately");
+      input.family = { ...input.family, filingStatus };
+      for (const [id, paid] of [["p1", p1], ["p2", p2]] as const) input.answers[id] = { ...input.answers[id], earlierMarriageInCommunityState: false, extensionPayment: paid };
+      input.slips = input.slips.map((slip) => (slip.person === "p2" && slip.type === "W2" ? { ...slip, boxes: { 1: spouseWages, 2: "0", 4: String(Number(spouseWages) * 0.062), 5: spouseWages, 6: String(Number(spouseWages) * 0.0145) } } : slip));
+      return input;
+    };
+    // 2025's hints are their own copy, with the same change.
+    for (const rules of [rules2026, rules2025]) {
+      const saving = (input: EngineInput, id: string) => findHints(rules, { ...input, year: rules.year }).find((hint) => hint.id === id)?.effect ?? null;
+      // Filed separately, each return claims its own part: filed jointly, the two parts are the couple's total, whoever paid.
+      const none = saving(couple("separate", "0", "0", "5000"), "fileJointly");
+      expect(none, `${rules.year}`).not.toBeNull();
+      for (const [p1, p2] of [["3000", "0"], ["0", "3000"], ["1500", "1500"]] as const) expect(saving(couple("separate", p1, p2, "5000"), "fileJointly"), `${rules.year}: ${p1} and ${p2}`).toBe(none);
+      // Filed jointly, the person preparing's answer is the couple's total, which filing separately can put on one return:
+      // a spouse's answer left from separate returns isn't added to it.
+      expect(saving(couple("joint", "3000", "0", "140000"), "fileSeparately"), `${rules.year}`).toBeNull();
+      expect(saving(couple("joint", "3000", "1000", "140000"), "fileSeparately"), `${rules.year}`).toBeNull();
+    }
   });
 
   it("says what goes in it and what doesn't, and estimated tax's help points to it", () => {

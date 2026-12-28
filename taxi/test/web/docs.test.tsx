@@ -690,6 +690,26 @@ describe("the in-app Docs", () => {
     expect(publicDocs).toMatch(/A qualified rollover from a 529 plan to a Roth IRA \(a direct transfer from a 529 account open more than 15 years into its beneficiary's own Roth IRA, of money other than the last 5 years' contributions and their earnings, up to \$35,000 in a lifetime\)/);
   });
 
+  it("say what the US return of someone living in Canada can't do with Form 1116 and Form 2555, in the app and in the public docs (SUG-8971)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    const publicDocs = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ");
+    for (const words of [text, publicDocs]) {
+      expect(words).toMatch(/With Form 1116, Credits asks each adult whether they have an overall foreign loss, separate limitation loss or overall domestic loss account from an earlier year/);
+      expect(words).toMatch(/nor a net loss from U\.S\. sources, which line 16 allocates among the categories; the return says so/);
+      expect(words).toMatch(/From 2026, the cash gifts you deduct without itemizing \(Form 1040, line 12f\) come off your U\.S\. income only: gifts larger than what is left of it after its share of the deductions make such a loss, even with no U\.S\. income at all/);
+      expect(words).toMatch(/Finish names Form 1116's statements: the deductions on lines 3a and 3b, and how the Canadian amounts were converted into US dollars/);
+      expect(words).toMatch(/the additional credit the treaty can give a U\.S\. citizen living in Canada for it \(the worksheet in Pub\. 514\) isn't worked out/);
+      expect(words).toMatch(/only a U\.S\. citizen, or a resident alien who is a citizen or national of a treaty country, can use the bona fide residence test/);
+      expect(words).toMatch(/someone with wages from work abroad who claimed it for an earlier year and doesn't claim it now is asked, and Finish names the statement that revokes it/);
+    }
+    const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
+    expect(overview).toMatch(/an overall foreign loss, separate limitation loss or overall domestic loss account from an earlier year \(asked on Credits of each adult of a return with Form 1116\) and a net loss from U\.S\. sources with Form 1116/);
+    expect(overview).toMatch(/With Form 1116, Finish names its statements to attach/);
+    expect(overview).toMatch(/\(both on its line 16; from 2026, cash gifts deducted on Form 1040 line 12f make one when they are larger than what is left of the U\.S\. income\)/);
+  });
+
   it("say where a payment made with an extension request goes, and that Credits asks it once for each return, in the app and in the public docs (SUG-8973)", async () => {
     await renderApp("/docs/us-tax-basics");
     await screen.findByRole("heading", { level: 1, name: "US tax basics" });

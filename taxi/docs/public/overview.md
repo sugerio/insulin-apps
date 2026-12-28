@@ -29,7 +29,8 @@ Each return has seven steps:
 4. **Deductions.** RRSP and FHSA contributions, working from home, child care and moving expenses, and what your
    slips already deduct.
 5. **Credits.** Tuition, medical expenses, donations, a single parent's child's net income (for the eligible dependant
-   amount), and what your slips already claim.
+   amount), whether a resident of Nunavut over $60,000 was a single parent at any time in the year (for Nunavut's
+   supplement on Form NU479), and what your slips already claim.
 6. **Confirm.** Every number AI read, to check against the papers. Save and continue on Income, Deductions and Credits
    confirms the forms that step showed, so Confirm lists first what is still to check.
 7. **Finish.** The refund or balance owing, what to check before filing, and hints: ways to pay less, such as claiming
@@ -110,6 +111,12 @@ December 31, where the T2202 says special rules may apply. In British Columbia a
 transferred whenever tuition is transferred federally. A parent or grandparent enters both amounts a student designated
 to them; the provincial or territorial one (line 58600 of Form 428) is asked even when the federal one is $0. Yukon's
 Schedule YT(S11) starts from the fees before the Canada training credit, as the form does.
+
+Nunavut's supplement for single parents (Form NU479, lines 9 to 13) goes to whoever was a single parent at any time in
+the year, as Nunavut's Income Tax Act says, not only to someone with no spouse on December 31 and a child under 18.
+Credits asks a resident of Nunavut whose adjusted net income is over $60,000, the only case where it can change the return;
+until it is answered, the return takes no as an estimate and isn't printed (see
+[Canadian tax basics](/docs/taxi/tax-basics#nunavuts-supplement-for-single-parents)).
 
 Taxi doesn't prepare a return for someone who has died, whether a final return or a return for the year before the
 death, and doesn't work out crypto-assets sold, traded, spent or given away. It doesn't handle a few rare cases either,
@@ -278,7 +285,10 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   year (whoever claims the exclusion is asked whether any of the wages are pay as an employee of the U.S. Government,
   which can't be excluded). The earned income credit needs a main home in the United States; a spouse who wasn't a U.S.
   citizen or resident allows head of household, with the net investment income tax from $125,000 of modified AGI. Accounts and assets abroad add Schedule B, the FBAR and Form 8938 as forms to file, and
-  state tax withheld a state's nonresident return.
+  state tax withheld a state's nonresident return. With Form 1116, Finish names its statements to attach: the deductions
+  on lines 3a and 3b, and how the Canadian amounts were converted into US dollars. Someone with wages from work abroad
+  who doesn't claim the exclusion is asked whether they claimed it for an earlier year and haven't revoked it: Finish
+  then names the statement that revokes it.
 - Retirement income: IRA distributions and pensions on Form 1099-R, with the taxable amount in box 2a and the
   distribution code in box 7 (7a from 2026: codes 1, 2, 3, 4 and 7, and direct rollovers G and H). A direct rollover
   with code G is taxed by its box 2a: 0 when it went to another plan or a traditional IRA, the taxable amount when it
@@ -469,7 +479,11 @@ you file jointly with) was also liable for and paid, or on mortgages over the ho
 with a Form 1098), a spouse who was a full-time student or disabled on Form 2441's line 19 when you file separately
 with dependent care benefits (asked on Credits), a Canadian employer's wages for days worked in the United States
 (asked where Form 1116 or Form 2555 takes the Canadian wages), sales on a 1099-B of someone living outside the United
-States, a business loss, a
+States, an overall foreign loss, separate limitation loss or overall domestic loss account from an earlier year (asked
+on Credits of each adult of a return with Form 1116) and a net loss from U.S. sources with Form 1116 (both on its line
+16; from 2026, cash gifts deducted on Form 1040 line 12f make one when they are larger than what is left of the U.S.
+income), the additional foreign tax credit the treaty gives a U.S. citizen living in Canada for Canada's tax on U.S. interest
+and dividends (Pub. 514's worksheet), a business loss, a
 household employee (Schedule H), other income (unemployment,
 rent, alimony and the like: asked on Income), sales that need Form 8949 (among them a 1099-B with box 2's Ordinary,
 box 3's Collectibles or QOF, or box 7 checked, and shares from an employer plan or a sale on a 1099-B that needs a

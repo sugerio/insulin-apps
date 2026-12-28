@@ -92,7 +92,8 @@
 "qcInstalmentsPaid":"0",
 "died":"no",
 "cryptoDisposed":false,
-"sinStatus":"sin"
+"sinStatus":"sin",
+"nuSingleParent":false
 },
 "p2":{
 "hasDisability":true,

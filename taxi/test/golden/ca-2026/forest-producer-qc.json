@@ -1,5 +1,5 @@
 {
-"about":"A certified forest producer in Quebec (SUG-8352 case F1): sawlogs and pulpwood from a certified 40-hectare woodlot sold to a Quebec sawmill, as a business (T2125), $80,000 of net income, and $40,000 deducted for 2022 for income averaging for forest producers still coming back (form TP-726.30-V). The forest producers question is Yes, so the Quebec return is refused; the federal return is self-employed-qc's, with the business income on line 13500 instead of the professional income on line 13700. Synthetic data.",
+"about":"A certified forest producer in Quebec (SUG-8352 case F1): sawlogs and pulpwood from a certified 40-hectare woodlot sold to a Quebec sawmill, as a business (T2125), $80,000 of net income, and $40,000 deducted for 2022 for income averaging for forest producers still coming back (form TP-726.30-V). The forest producers question is Yes, and so is the question on farming, fishing, forestry, sawmill or pulp mill income (SUG-8324), as a woodlot that sells timber is forestry (SUG-8322 case F3-1), so the Quebec return is refused by both (SUG-8352 case F8); the federal return is self-employed-qc's, with the business income on line 13500 instead of the professional income on line 13700. Synthetic data.",
 "input":{
 "year":2026,
 "people":[{"id":"p1","name":"Rémi Bouchard","role":"self","birthDate":"1984-12-01","province":"QC"}],
@@ -89,7 +89,8 @@
 "cryptoDisposed":false,
 "sinStatus":"sin",
 "cryptoHeld":false,
-"qcForestProducer":true
+"qcForestProducer":true,
+"qcHsfSectorBusiness":"yes"
 }
 },
 "slips":[]
@@ -168,7 +169,8 @@
 },
 "refused":{
 "p1":[
-"Quebec's measures for forest producers aren't handled on the Quebec return by this app yet: income averaging for forest producers (form TP-726.30-V: the deduction from taxable income on line 297, point 21, the amounts deducted in earlier years that must be added back on line 276, point 8, and their effect on the health services fund contribution, Schedule F) and the property tax refund for forest producers (line 462, point 05, Schedule E, Part C)"
+"Quebec's measures for forest producers aren't handled on the Quebec return by this app yet: income averaging for forest producers (form TP-726.30-V: the deduction from taxable income on line 297, point 21, the amounts deducted in earlier years that must be added back on line 276, point 8, and their effect on the health services fund contribution, Schedule F) and the property tax refund for forest producers (line 462, point 05, Schedule E, Part C)",
+"For 2026 and 2027, Québec announced that net income from farming, fishing, forestry and logging, sawmills (other than shingle and shake mills) and pulp mills will be left out of the income on which the health services fund contribution is paid (Schedule F). This app doesn't work it out on the Québec return yet"
 ]
 }
 }

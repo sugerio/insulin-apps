@@ -202,7 +202,7 @@ lines:
       if(line.HH.partner == 1 and (line.T1.23600 > line.HH.spouseNetIncome
       or (line.T1.23600 == line.HH.spouseNetIncome and person.role == "spouse")), 0,
       sum(family.childMonthsUnder6) - if(line.NS428.16 > 0, line.ED.months, 0)
-      - if(family.partnerInYear, if(spouse.line.ED.claimed == 1, spouse.line.ED.months, 0), 0))
+      - if(family.partnerInYear, if(spouse.line.ED.provincial > 0, spouse.line.ED.months, 0), 0))
     source: "NS428 line 58229: each month a child was under 6 on its first day; with a spouse or partner, only the one with the lower net income claims (with equal incomes, the person preparing)"
   NS428.18:
     label: Nova Scotia amount for young children

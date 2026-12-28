@@ -1734,6 +1734,10 @@ lines:
     label: Months under 6 of the dependant the person preparing claims the amount for an eligible dependant for (0 for another dependant)
     each: dependant
     formula: "if(line.EDD.bySelf == 1, dependant.monthsUnder6, 0)"
+  EDD.selfKind:
+    label: How the dependant the person preparing claims the amount for an eligible dependant for is related (as EDD.kind; 0 for another dependant)
+    each: dependant
+    formula: "if(line.EDD.bySelf == 1, line.EDD.kind, 0)"
   EDD.spouse:
     label: Their spouse's or partner's claim of the amount for an eligible dependant for them (0 none, 1 not eligible, 2 eligible, 4 with the infirmity amount)
     each: dependant
@@ -1746,6 +1750,10 @@ lines:
     label: Months under 6 of the dependant their spouse or partner claims the amount for an eligible dependant for (0 for another dependant)
     each: dependant
     formula: "if(line.EDD.bySpouse == 1, dependant.monthsUnder6, 0)"
+  EDD.spouseKind:
+    label: How the dependant their spouse or partner claims the amount for an eligible dependant for is related (as EDD.kind; 0 for another dependant)
+    each: dependant
+    formula: "if(line.EDD.bySpouse == 1, line.EDD.kind, 0)"
   # The dependants are on the person preparing's return, so a spouse's return reads its claim from there.
   EDX.count:
     label: Dependants your spouse or partner claims the amount for an eligible dependant for
@@ -1762,6 +1770,9 @@ lines:
   EDX.months:
     label: Months under 6 of the dependant your spouse or partner claims the amount for an eligible dependant for
     formula: "max(dependants.EDD.spouseMonths)"
+  EDX.kind:
+    label: How the dependant your spouse or partner claims the amount for an eligible dependant for is related (as EDD.kind)
+    formula: "max(dependants.EDD.spouseKind)"
   ED.count:
     label: Dependants you claim the amount for an eligible dependant for
     formula: 'if(person.role == "self", sum(dependants.EDD.bySelf), spouse.line.EDX.count)'
@@ -1780,6 +1791,9 @@ lines:
   ED.age:
     label: Age on December 31 of the dependant you claim the amount for an eligible dependant for
     formula: 'if(person.role == "self", max(dependants.EDD.selfAge), spouse.line.EDX.age)'
+  ED.kind:
+    label: How the dependant you claim the amount for an eligible dependant for is related (1 your child, 2 your grandchild, brother or sister, 3 your parent or grandparent)
+    formula: 'if(person.role == "self", max(dependants.EDD.selfKind), spouse.line.EDX.kind)'
   ED.months:
     label: Months under 6 of the dependant you claim the amount for an eligible dependant for
     formula: 'if(person.role == "self", max(dependants.EDD.selfMonths), spouse.line.EDX.months)'
@@ -1788,19 +1802,40 @@ lines:
     label: You claim the amount for an eligible dependant for a child born in {year-18} or later (1 for yes)
     formula: "if(line.ED.claimed == 1 and line.ED.age < 19, 1, 0)"
     source: "The children counted by Manitoba's family tax benefit (MB428-A line 9), MB479 line 16, Saskatchewan's amount for dependent children (line 58210) and the Nova Scotia and Prince Edward Island reductions for children: the eligible dependant is taken out of their count only when they are one of them"
+  # Read by the other spouse's child amounts, which leave out a child claimed on line 58160 (SK428 line 58210, NS428 line
+  # 58229, NU428 line 58230): only a Form 428 has that line.
+  ED.provincial:
+    label: Your province's or territory's amount for an eligible dependant (line 58160 of your Form 428)
+    formula: >-
+      if(person.province == "NL", line.NL428.23, if(person.province == "PE", line.PE428.16, if(person.province == "NS", line.NS428.16,
+      if(person.province == "NB", line.NB428.16, if(person.province == "ON", line.ON428.16, if(person.province == "MB", line.MB428.16,
+      if(person.province == "SK", line.SK428.16, if(person.province == "AB", line.AB428.23, if(person.province == "BC", line.BC428.23,
+      if(person.province == "YT", line.YT428.12, if(person.province == "NT", line.NT428.16, if(person.province == "NU", line.NU428.16, 0))))))))))))
+    source: "Line 58160 of the Form 428 of your province or territory. A resident of Quebec files none"
   # What this app doesn't work out when the amount is claimed (figures, SUG-11374 §4, §5 and §8; SUG-11520 item 4). Each
-  # is zero or says so.
+  # is zero or says so. Every province's and territory's worksheet for its Form 428 but Yukon's also gives its caregiver
+  # amount or amount for infirm dependants for the eligible dependant, less line 58160 (the worksheet's line 4): for one
+  # 18 or older with an impairment and, in the nine with line 58400, for a parent or grandparent 65 or older at the end
+  # of the year. Until a figures task covers them, both are refused (tax check SUG-11773, points 5 and 5b; Taxi Lead's
+  # decision on SUG-11771). Manitoba is left out of the first: its line 58200 beside line 58160 is always $0, and the
+  # app doesn't work out its line 58400 for anyone (mb.yaml MB428.17).
   ED.scope:
     label: Amount for an eligible dependant this app doesn't work out
     formula: >-
       if(line.ED.shared > 0, unsupported("Both of you claim the amount for an eligible dependant for the same dependant. Only one person can claim it for them, and if you can't agree, neither of you can (Schedule 5, line 30400)"),
       if(line.ED.eligible == 1 and answer.hasSupportPaid and answer.eligibleDependantSupport,
       unsupported("The amount for an eligible dependant for a child you are required to pay support for depends on exceptions this app doesn't work out yet (Schedule 5, line 30400)"),
+      if(line.ED.eligible == 1 and line.ED.addition == 1 and line.ED.age >= 18
+      and (person.province == "NL" or person.province == "PE" or person.province == "NS" or person.province == "NB" or person.province == "ON"
+      or person.province == "SK" or person.province == "AB" or person.province == "BC" or person.province == "NT" or person.province == "NU"),
+      unsupported("Your province's or territory's caregiver amount or amount for infirm dependants can also be claimed for the eligible dependant 18 or older with an impairment you claim line 58160 for, less that line (the worksheet for your Form 428), and this app doesn't work it out yet"),
+      if(line.ED.eligible == 1 and line.ED.kind == 3 and line.ED.age >= 65
+      and (person.province == "NL" or person.province == "PE" or person.province == "NS" or person.province == "NB" or person.province == "MB"
+      or person.province == "SK" or person.province == "AB" or person.province == "NT" or person.province == "NU"),
+      unsupported("Your province's or territory's caregiver amount (line 58400) can also be claimed for the parent or grandparent 65 or older you claim line 58160 for, less that line (the worksheet for your Form 428), and this app doesn't work it out yet"),
       if(line.ED.eligible == 1 and line.ED.addition == 1 and line.ED.age >= 18 and answer.hasInfirmDependant and answer.infirmDependants > 0,
-      if(person.province == "YT" or person.province == "QC",
       unsupported("The Canada caregiver amount for other infirm dependants (line 30450) can't be claimed for the dependant you claim the amount for an eligible dependant for, and this app can't tell whether the adult with an impairment you named is them: it doesn't work out the two together yet"),
-      unsupported("The Canada caregiver amount for other infirm dependants (line 30450) can't be claimed for the dependant you claim the amount for an eligible dependant for, and this app doesn't work out your province's or territory's amount for infirm dependants or caregiver amount for an adult eligible dependant with an impairment yet: it can't tell whether the adult with an impairment you named is them")),
-      0)))
+      0)))))
   ED.amount:
     label: Amount for an eligible dependant you could claim
     formula: >-

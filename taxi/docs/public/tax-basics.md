@@ -85,12 +85,15 @@ partner on December 31 too, Taxi claims the larger of the spouse or partner amou
 province's or territory's line 58160 follows the claim, even when line 30400 is $0 because of the dependant's income.
 
 Not worked out yet, and the return says so and stops: a dependant you are required to pay support for (the two
-exceptions); both of you claiming it for the same dependant; and the Canada caregiver amount for other infirm dependants
-(line 30450), or your province's or territory's amount for infirm dependants or caregiver amount, beside an eligible
-dependant 18 or older with an impairment (line 30450 can't be claimed for the same person, and Taxi can't tell who you
-named there). Taxi doesn't add your province's or territory's caregiver amount for the eligible dependant (Yukon's
-follows the federal one). In the year of a separation, a divorce or a death, it claims no spouse or partner amount (line
-30300) for the time before, which may be allowed.
+exceptions); both of you claiming it for the same dependant; an eligible dependant 18 or older with an impairment,
+except in Yukon, Manitoba and Quebec, and a parent or grandparent 65 or older at the end of the year in Newfoundland and
+Labrador, Prince Edward Island, Nova Scotia, New Brunswick, Manitoba, Saskatchewan, Alberta, the Northwest Territories
+and Nunavut (your province's or territory's caregiver amount or amount for infirm dependants can be claimed for them
+too, less line 58160); and, in Yukon, Manitoba and Quebec, the Canada caregiver amount for other infirm dependants (line
+30450) beside an eligible dependant 18 or older with an impairment (line 30450 can't be claimed for the same person, and
+Taxi can't tell who you named there). In Manitoba, Taxi doesn't add the caregiver amount (line 58400) for an eligible
+dependant 18 or older with an impairment: it doesn't work that line out for anyone yet. In the year of a separation, a
+divorce or a death, it claims no spouse or partner amount (line 30300) for the time before, which may be allowed.
 
 ## Province of residence
 

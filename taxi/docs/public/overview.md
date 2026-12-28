@@ -66,8 +66,9 @@ new tax year opens one country at a time, once all of its rules for that country
 own year's forms: while some of them aren't out yet, Finish names them by agency, and the download holds the forms
 that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms)
 aren't out yet, nor are all of the IRS's, California's and New York's 2026 forms, and of the 2026 forms Taxi prints
-only Virginia's and New Jersey's yet: a 2026 return is worked out, but Finish names its forms as not out yet and the download is the
-worksheet alone, with Virginia's forms for a Virginia return and New Jersey's for a New Jersey return, until they are; once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by hand, as for
+only Virginia's, New Jersey's and New York's that are out (all but Form IT-201) yet: a 2026 return is worked out, but Finish
+names its forms as not out yet and the download is the worksheet alone, with Virginia's forms for a Virginia return, New
+Jersey's for a New Jersey return and New York's that are out for a New York return, until they are; once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by hand, as for
 2025. California's 2026 AGI limitation amounts aren't published yet either, so a California return they could change
 (a federal AGI over 2025's amounts, $252,203 filing single) isn't worked out until they are. A 2026 California return
 also asks with a yes or no about the Schedule CA (540) items Taxi doesn't work out (California-only itemized
@@ -135,9 +136,10 @@ with a paper return: a cover letter and a certified copy of a proof of identity 
 When you start a year, you choose Canada or the United States, and you can start the same year for the other too: a
 U.S. citizen living in Canada files both. A US year prepares the federal Form 1040 of a U.S. citizen or resident alien
 for the whole year, and Personal info asks each person's state on December 31, or Outside the United States. For a California resident, Taxi also prepares the California return (Form 540), and for a New York
-resident the New York return (Form IT-201). For 2026, it also prepares Virginia's return (Form 760, printed on Virginia's
-own 2026 forms), Ohio's (Form IT 1040), Pennsylvania's (PA-40) and New Jersey's (Form NJ-1040, printed on the Division of
-Taxation's own 2026 forms) for their full-year residents.
+resident the New York return (Form IT-201; for 2026, printed on New York's 2026 forms that are out, all but Form IT-201
+itself). For 2026, it also prepares Virginia's return (Form 760, printed on Virginia's own 2026 forms), Ohio's (Form IT
+1040), Pennsylvania's (PA-40) and New Jersey's (Form NJ-1040, printed on the Division of Taxation's own 2026 forms) for
+their full-year residents.
 For another state, Taxi prepares the federal return only, and says to file the state return with other software. A state with no income tax
 return (such as Texas or Florida) needs none.
 
@@ -1087,7 +1089,22 @@ cents, and the care credits after them (lines 14, 24 and 25, and line 64 of Form
 mailed it and those lines differ, a return already filed is corrected with Form IT-201-X, New York's amended resident
 return, which Taxi doesn't prepare.
 
-Line 13 of Form IT-216, the New York State limitation decimal for your New York AGI, is printed with the three decimals
+A 2026 New York return prints on the nine 2026 forms the Department of Taxation and Finance has put out, each that your
+return needs: Form IT-196 (itemized deductions), IT-225 (New York's modifications, for the qualified tips subtracted on
+Form IT-201, line 31), IT-213, IT-215, IT-216, IT-270 and IT-272 (the credits), and IT-2 and IT-1099-R (your W-2s and
+1099-Rs), in whole dollars. Form IT-201 itself isn't out for 2026 yet: **Finish** names it as not out yet, the return
+isn't ready to file, and Taxi adds it once it is out. On the 2026 forms Taxi also prints what it left to you on 2025's:
+on Form IT-215, line 3 (Yes on a separate return), line 4's Full-time student and Person with disability boxes as on
+Schedule EIC, and line 8, your business income from Earned Income Credit Worksheet B; on Form IT-216, New York's own
+credit on its 2026 lines, with its New York City lines only when you qualify for the city's credit; on Form IT-270, Part
+1's answers; on Form IT-272, each student in Part 1, and your spouse's name on a separate return; on Form IT-196, line
+48 as 0 and the box above line 40; on Form IT-2, box 12a with code W (your employer's contributions to a health savings
+account); and a Form IT-1099-R record for a 1099-R with only New York City or Yonkers tax withheld. A seventh child on
+Form IT-213, a sixth qualifying individual on Form IT-216 and a fourth student on Form IT-272 are listed on the
+worksheet, for Form IT-213-ATT, the separate sheet or the statement each form asks for. The relationship of a
+grandchild, niece or nephew on Form IT-215, line 4, is left for you to write, as on Schedule EIC.
+
+On the 2025 Form IT-216, line 13, the New York State limitation decimal for your New York AGI, is printed with the three decimals
 of the limitation table in the form's instructions: 1.100, 1.099, 1.000 or 0.476. If you printed a 2025 US return with
 New York's Form IT-216 before this changed, its line 13 is rounded to two decimals (1.10 for 1.099, 0.48 for 0.476, or
 1 for 1.000): print it again. The credit on line 14 doesn't change, as it was always worked out with all three.

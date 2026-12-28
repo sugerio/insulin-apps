@@ -199,7 +199,9 @@ export interface SlipType {
    * Boxes the person enters that aren't printed on the slip, so AI reading leaves them to the person: a W-2's box NQ, the
    * part of box 1 that is a pension from a nonqualified plan. Each has the help the slip's page shows; it is needed
    * (`neededBoxes`) on a slip whose box `neededWith` holds an amount other than 0, and can't be more than box `atMost`.
-   * Left empty where it isn't needed, it is 0.
+   * Left empty where it isn't needed, it is 0. Or a code box the person picks a code in, each with its words (`choices`):
+   * a 1099-R's box CA5B, what it pays (uniformed services retired pay, a Survivor Benefit Plan annuity), never needed, and
+   * left empty it matches no code.
    */
   asked: Record<string, AskedBox>;
   /** A receipt or notice rather than a numbered slip: its "boxes" are amounts with no number printed beside them. */
@@ -215,6 +217,13 @@ export interface AskedBox {
   help: string;
   neededWith?: string;
   atMost?: string;
+  /** For a code box: each of its codes' words on screen (a 1099-R's box CA5B: USRP is retired pay for my service in the uniformed services). */
+  choices?: Record<string, string>;
+  /**
+   * Shown only on a slip whose box `shownWith` holds an amount other than 0 or that already holds a choice, and only where the
+   * return reads it (`askedShown`): a 1099-R's box CA5B with an amount in box 2a, on a California return.
+   */
+  shownWith?: string;
 }
 
 /**
@@ -227,6 +236,19 @@ export function neededBoxes(slipType: Pick<SlipType, "asked"> | undefined, boxes
   return Object.entries(slipType?.asked ?? {})
     .filter(([box, asked]) => asked.neededWith !== undefined && (boxes[box] ?? "").trim() === "" && /[1-9]/.test(boxes[asked.neededWith] ?? ""))
     .map(([box]) => box);
+}
+
+/**
+ * Whether a slip's page shows an asked box: always, but one with `shownWith` (a 1099-R's box CA5B), only on a slip whose
+ * `shownWith` box holds an amount other than 0 (as typed: `9,000.`), and only where the return reads it: `read` is the
+ * return's `askedBoxes` (PersonResult), `R.CA5B`. A return that doesn't read it isn't changed by it, so it isn't asked.
+ * A choice already made stays shown, so it can be changed: it can refuse the return whatever the `shownWith` box holds
+ * (railroad retirement, CALSCOPE.militaryPay).
+ */
+export function askedShown(slipType: Pick<SlipType, "id" | "asked">, box: string, boxes: Record<string, string>, read: readonly string[]): boolean {
+  const asked = slipType.asked[box];
+  if (asked?.shownWith === undefined) return true;
+  return read.includes(`${slipType.id}.${box}`) && (/[1-9]/.test(boxes[asked.shownWith] ?? "") || (boxes[box] ?? "") !== "");
 }
 
 export const HINT_KINDS = ["saving", "info", "warning"] as const;
@@ -401,6 +423,8 @@ export interface DependantTable {
   which: Formula;
   whichText: string;
   order?: { kind: "youngest" } | { kind: "highest"; formula: Formula; text: string };
+  /** The first column the dependants fill (compile.ts `start`), worked out for the return; 1 when it isn't given. */
+  start?: Formula;
   columns: number;
   more?: { page: number; x: number; y: number; width?: number; height?: number };
   fields: DependantField[];
@@ -426,20 +450,23 @@ export interface SlipTableField extends FieldPlace {
   kind: "amount" | "text";
   box?: string;
   issuer?: true;
+  /** The form's own words, written when the slip's amount box `with` holds an amount (compile.ts sourceSlipField). */
+  write?: string;
+  with?: string;
   width?: number;
   plain: boolean;
   if?: { box: string; is: string[]; not: boolean };
 }
 
 /**
- * A form's table of slips (Form IT-2's W-2 records): the return's slips of `types` whose box `which.box` holds one of
- * `which.is` (with `not`, none of them), the person's and, when `spouse` is yes for the return, the spouse's after
- * them, in the year's order, one per column, as many as the form has columns. The others are named on the worksheet,
- * for another copy of the form.
+ * A form's table of slips (Form IT-2's W-2 records): the return's slips of `types` that meet one of the conditions of
+ * `which`, a box `box` holding one of `is` (with `not`, none of them), the person's and, when `spouse` is yes for
+ * the return, the spouse's after them, in the year's order, one per column, as many as the form has columns. The others
+ * are named on the worksheet, for another copy of the form.
  */
 export interface SlipTable {
   types: string[];
-  which?: { box: string; is: string[]; not: boolean };
+  which?: { box: string; is: string[]; not: boolean }[];
   spouse?: Formula;
   spouseText?: string;
   columns: number;
@@ -961,6 +988,8 @@ const compiledSlipFieldSchema = z.strictObject({
   plain: z.boolean().optional(),
   box: z.string().optional(),
   issuer: z.literal(true).optional(),
+  write: z.string().optional(),
+  with: z.string().optional(),
   if: compiledSlipConditionSchema.optional(),
 });
 
@@ -1102,6 +1131,7 @@ export const compiledRulesSchema = z.strictObject({
           when: z.string().optional(),
           which: z.string(),
           order: z.union([z.literal("youngest"), z.strictObject({ highest: z.string() })]).optional(),
+          start: z.string().optional(),
           columns: z.number().int().min(1),
           more: z.union([z.tuple([z.number().int().min(1), z.number(), z.number()]), z.tuple([z.number().int().min(1), z.number(), z.number(), z.number(), z.number()])]).optional(),
           fields: z.array(compiledFieldSchema),
@@ -1117,7 +1147,7 @@ export const compiledRulesSchema = z.strictObject({
       slips: z
         .strictObject({
           types: z.array(z.string()).min(1),
-          which: compiledSlipConditionSchema.optional(),
+          which: z.union([compiledSlipConditionSchema, z.array(compiledSlipConditionSchema).min(2)]).optional(),
           spouse: z.string().optional(),
           columns: z.number().int().min(1),
           fields: z.array(compiledSlipFieldSchema),
@@ -1191,7 +1221,18 @@ export const compiledRulesSchema = z.strictObject({
       otherNames: z.array(z.string()).optional(),
       aliases: z.record(z.string(), z.record(z.string(), z.array(z.string()))).optional(),
       lowered: z.array(z.string()).optional(),
-      asked: z.record(z.string(), z.strictObject({ help: z.string(), neededWith: z.string().optional(), atMost: z.string().optional() })).optional(),
+      asked: z
+        .record(
+          z.string(),
+          z.strictObject({
+            help: z.string(),
+            neededWith: z.string().optional(),
+            atMost: z.string().optional(),
+            choices: z.record(z.string(), z.string()).optional(),
+            shownWith: z.string().optional(),
+          }),
+        )
+        .optional(),
       receipt: z.boolean(),
       printedYears: z.array(z.number().int()).min(1),
       name: z.string().optional(),
@@ -1306,7 +1347,12 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
         title: text(entry, slip.title),
         about: text(entry, slip.about),
         boxes: texts(entry, slip.boxes),
-        asked: Object.fromEntries(Object.entries(slip.asked ?? {}).map(([box, asked]) => [box, { ...asked, help: text(entry, asked.help) }])),
+        asked: Object.fromEntries(
+          Object.entries(slip.asked ?? {}).map(([box, asked]) => [
+            box,
+            { ...asked, help: text(entry, asked.help), ...(asked.choices === undefined ? {} : { choices: texts(entry, asked.choices) }) },
+          ]),
+        ),
         ...(slip.name === undefined ? {} : { name: text(entry, slip.name) }),
       };
       return [id, { id, ...slip, otherNames: slip.otherNames ?? [], aliases: slip.aliases ?? {}, lowered: slip.lowered ?? [], ...words } satisfies SlipType];
@@ -1350,8 +1396,23 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
     for (const [box, asked] of Object.entries(slip.asked)) {
       // An amount the person enters, compared with amounts: never a code, a count or a box that changes nothing.
       const amountBox = (each: string) => each in slip.boxes && !(each in slip.codes) && !slip.counts.includes(each);
-      if (!amountBox(box) || slip.informational.includes(box)) fail(`slips.${slip.id}`, `asked box ${box} must be one of its amount boxes, not informational`);
-      for (const other of [asked.neededWith, asked.atMost]) if (other !== undefined && (other === box || !amountBox(other))) fail(`slips.${slip.id}`, `asked box ${box}: ${other} isn't another of its amount boxes`);
+      if (box in slip.codes) {
+        // Or a code the person picks (a 1099-R's box CA5B), from its codes alone, each with its words; left empty it is
+        // no code, so it is never needed, and has no amount to cap.
+        const codes = slip.codes[box]!;
+        const words = Object.keys(asked.choices ?? {});
+        if (slip.otherNames.includes(box) || words.length !== codes.length || codes.some((code) => !words.includes(code))) {
+          fail(`slips.${slip.id}`, `asked code box ${box} gives the words of each of its codes, and only those, in choices`);
+        }
+        if (asked.neededWith !== undefined || asked.atMost !== undefined) fail(`slips.${slip.id}`, `asked code box ${box} is never needed or capped: left empty, it matches no code`);
+      } else {
+        if (!amountBox(box) || slip.informational.includes(box)) fail(`slips.${slip.id}`, `asked box ${box} must be one of its amount boxes, not informational`);
+        if (asked.choices !== undefined) fail(`slips.${slip.id}`, `asked box ${box} has choices, so it is a code box: give it its codes`);
+        for (const other of [asked.neededWith, asked.atMost]) if (other !== undefined && (other === box || !amountBox(other))) fail(`slips.${slip.id}`, `asked box ${box}: ${other} isn't another of its amount boxes`);
+      }
+      if (asked.shownWith !== undefined && (asked.shownWith === box || !amountBox(asked.shownWith))) {
+        fail(`slips.${slip.id}`, `asked box ${box}: shownWith ${asked.shownWith} isn't another of its amount boxes`);
+      }
     }
     for (const box of slip.lowered) {
       if (!(box in slip.boxes) || box in slip.codes || slip.counts.includes(box) || slip.informational.includes(box)) fail(`slips.${slip.id}`, `lowered box ${box} must be one of its amount boxes, not informational`);
@@ -1523,6 +1584,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
                   ...(form.dependants.when === undefined ? {} : { when: parse(`${entry}.dependants`, form.dependants.when) }),
                   which: parse(`${entry}.dependants`, form.dependants.which),
                   whichText: form.dependants.which,
+                  ...(form.dependants.start === undefined ? {} : { start: parse(`${entry}.dependants.start`, form.dependants.start) }),
                   ...(form.dependants.order === undefined
                     ? {}
                     : {
@@ -1575,7 +1637,9 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
             : {
                 slips: {
                   types: form.slips.types,
-                  ...(form.slips.which === undefined ? {} : { which: { box: form.slips.which.box, is: form.slips.which.is, not: form.slips.which.not ?? false } }),
+                  ...(form.slips.which === undefined
+                    ? {}
+                    : { which: [form.slips.which].flat().map((condition) => ({ box: condition.box, is: condition.is, not: condition.not ?? false })) }),
                   ...(form.slips.spouse === undefined ? {} : { spouse: parse(`${entry}.slips`, form.slips.spouse), spouseText: form.slips.spouse }),
                   columns: form.slips.columns,
                   fields: form.slips.fields.map(
@@ -1590,6 +1654,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
                       ...(field.width === undefined ? {} : { width: field.width }),
                       ...(field.box === undefined ? {} : { box: field.box }),
                       ...(field.issuer ? { issuer: true as const } : {}),
+                      ...(field.write === undefined ? {} : { write: field.write, with: field.with! }),
                       ...(field.if === undefined ? {} : { if: { box: field.if.box, is: field.if.is, not: field.if.not ?? false } }),
                     }),
                   ),
@@ -1997,6 +2062,7 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
       if (form.french) fail(entry, "A form with a table of dependants has no French version");
       if (formulaType(ruleSet, table.which, at2(`${entry}.dependants`), new Set(), "dependant") !== "boolean") fail(`${entry}.dependants`, "which must be a yes/no value");
       if (table.when && formulaType(ruleSet, table.when, at2(`${entry}.dependants`), new Set()) !== "boolean") fail(`${entry}.dependants`, "when must be a yes/no value");
+      if (table.start && formulaType(ruleSet, table.start, at2(`${entry}.dependants.start`), new Set()) !== "number") fail(`${entry}.dependants.start`, "start must be a number");
       if (table.order?.kind === "highest" && formulaType(ruleSet, table.order.formula, at2(`${entry}.dependants.order`), new Set(), "dependant") !== "number") {
         fail(`${entry}.dependants.order`, "highest must be an amount");
       }
@@ -2033,7 +2099,7 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
           for (const each of condition.is) if (!codes.includes(each)) fail(at, `Box ${condition.box} of ${slip.id} has no code ${each}`);
         }
       };
-      if (table.which) checkCondition(where, table.which);
+      for (const condition of table.which ?? []) checkCondition(where, condition);
       for (const field of table.fields) {
         const at3 = `${where}.${field.key}`;
         if (field.page > form.pages) fail(at3, `The form has ${form.pages} pages`);
@@ -2044,6 +2110,9 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
             const code = field.box in slip.codes;
             if (field.kind === "text" && !code) fail(at3, `Box ${field.box} holds an amount: write it in an amount row`);
             if (field.kind === "amount" && code) fail(at3, `Box ${field.box} holds a code: write it in a text box`);
+          } else if (field.write !== undefined) {
+            if (field.kind !== "text") fail(at3, `The words ${field.write} go in a text box`);
+            if (!(field.with! in slip.boxes) || field.with! in slip.codes) fail(at3, `${slip.id} has no amount box ${field.with}`);
           } else if (field.kind !== "text") {
             fail(at3, "The issuer's name goes in a text box");
           }

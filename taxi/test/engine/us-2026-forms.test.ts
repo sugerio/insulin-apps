@@ -51,7 +51,12 @@ describe("the IRS's 2026 forms", () => {
     const named = new Set<string>();
     for (const file of readdirSync(GOLDEN).filter((each) => each.endsWith(".json"))) {
       const input = golden(file.replace(/\.json$/, ""));
-      const irs = formsNotOut(rules, new Evaluation(rules, input), "p1").find((each) => each.agency === "IRS")?.forms ?? [];
+      const evaluation = new Evaluation(rules, input);
+      const irs = formsNotOut(rules, evaluation, "p1").find((each) => each.agency === "IRS")?.forms ?? [];
+      expect(NOT_OUT, file).toEqual(expect.arrayContaining(irs));
+      // Schedule 3-A on each return with an amount on Form 1040 line 27a, 28, 29 or 30 (its line 2), and on no other.
+      const line2 = evaluation.line("p1", "S3A.2").value;
+      if (line2 !== null) expect(irs.includes(NOT_OUT[2]!), file).toBe(line2.gt(0));
       for (const title of irs) named.add(title);
     }
     expect([...named].sort()).toEqual([...NOT_OUT].sort());
@@ -184,9 +189,11 @@ describe("the 2026 schedules", () => {
     const [passive, general] = [form(abroad, "F1116P")!, form(abroad, "F1116G")!];
     const filled = [passive, general].filter((each) => each.amounts.some((amount) => amount.key === "35"));
     expect(filled).toHaveLength(1);
-    for (const each of [passive, general]) {
-      expect(marks(each).dateA ?? "12/31/2026").toBe("12/31/2026");
+    // Each copy with Canadian tax dates it at the end of 2026, in column (l), and gives it in column (v) and (w).
+    expect([Number(line(abroad, "F1116P.9")), Number(line(abroad, "F1116G.9"))].every((tax) => tax > 0)).toBe(true);
+    for (const [each, id] of [[passive, "F1116P"], [general, "F1116G"]] as const) {
+      expect(marks(each).dateA, id).toBe("12/31/2026");
+      expect([amounts(each).otherTaxA, amounts(each).totalTaxA], id).toEqual([line(abroad, `${id}.9`), line(abroad, `${id}.9`)]);
     }
-    expect(amounts(passive).totalTaxA).toBe(line(abroad, "F1116P.9"));
   });
 });

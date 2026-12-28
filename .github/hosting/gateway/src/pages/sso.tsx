@@ -213,7 +213,7 @@ function SignInSettingsCard({ data }: { data: SsoPageData }) {
             checked={data.required}
             hint={
               <>
-                <span className="block">
+                <span className="block [overflow-wrap:anywhere]">
                   {covered.length ? `Covers ${covered.join(", ")}.` : "Covers no domain yet: turn on an identity provider first."}
                   {uncovered.length ? ` Doesn't cover ${uncovered.join(", ")}: no identity provider is on there.` : ""}
                 </span>
@@ -326,7 +326,7 @@ function ProvidersCard({ data }: { data: SsoPageData }) {
                 <TableRow key={provider.id}>
                   <TableCell className="align-top whitespace-normal">
                     <div className="font-medium [overflow-wrap:anywhere]">{provider.name}</div>
-                    <div className="text-xs text-muted-foreground">
+                    <div className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
                       {provider.domain ?? "Not tied to a domain"} · {provider.protocol === "saml" ? "SAML" : "OpenID Connect"} · Added {day(provider.created_at)}
                     </div>
                     {provider.domain === null ? (
@@ -368,7 +368,6 @@ function ProvidersCard({ data }: { data: SsoPageData }) {
                             action={`/orgs/${data.orgId}/sso/providers/${provider.id}/delete`}
                             variant="ghost"
                             size="sm"
-                            formClassName="max-w-full"
                             className={cn(destructiveGhost, "h-auto min-h-8 max-w-full py-1.5 text-left whitespace-normal [overflow-wrap:anywhere]")}
                           >
                             Delete {provider.name}
@@ -579,7 +578,7 @@ export function ssoListPage(ctx: Context, state: { email: string; returnTo: stri
   return page(ctx, { title: "Sign in with SSO" }, (
     <AuthCard
       title="Choose how to sign in"
-      description={`Single sign-on for ${state.email}`}
+      description={<span className="[overflow-wrap:anywhere]">{`Single sign-on for ${state.email}`}</span>}
       below={
         <p>
           <a href={withReturnTo("/sso", state.returnTo)}>Use another address</a>

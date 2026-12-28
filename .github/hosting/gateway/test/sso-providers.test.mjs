@@ -883,8 +883,9 @@ test('T34: Disable with another organization\'s provider id leaves that provider
   assert.equal(await challengeCount(challenge), 0)
 })
 
-test('E22: on a phone, a long one-word name wraps: the list and its Delete confirmation, the domains\' provider count and /sso\'s choices fit their tables and cards', async () => {
-  const domain = 'e22-wrap.test'
+test('E22: on a phone, long names, domains and addresses wrap: the list and its Delete confirmation, the domains\' provider count, Sign-in settings and /sso stay inside the page', async () => {
+  // No hyphen: a domain breaks only at hyphens, so one like this widened the Identity providers table at 390px.
+  const domain = 'subsidiary.engineering.e22corporation.test'
   const { owner, orgId } = await orgWithDomain(domain, 'E22 Robotics')
   // The longest name Add takes, with nowhere to break: at 390px it made /sso and the Identity providers table scroll sideways.
   const name = 'Acmeroboticsemployeesidentityproviderforeveryoneintheworldxx'
@@ -895,9 +896,11 @@ test('E22: on a phone, a long one-word name wraps: the list and its Delete confi
   const page = await owner.client.get(settingsUrl(orgId))
   assert.equal(page.status, 200)
   const row = listRow(page.text, id)
-  // The name breaks anywhere, so the Name column can be narrower than it (a table sizes columns to their longest word).
+  // The name and the line under it break anywhere, so the Name column can be narrower than them (a table sizes columns to their longest word).
   const nameClasses = new RegExp(`<div class="([^"]*)">${name}</div>`).exec(row)?.[1]
   assert.ok(nameClasses && has(nameClasses, '[overflow-wrap:anywhere]'), `the name: ${nameClasses}`)
+  const lineClasses = new RegExp(`<div class="([^"]*)">${domain.replaceAll('.', '\\.')} · SAML · Added `).exec(row)?.[1]
+  assert.ok(lineClasses && has(lineClasses, '[overflow-wrap:anywhere]'), `the domain line: ${lineClasses}`)
   // Delete's confirmation wraps, its button too, rather than widening the Actions column to the name's length.
   const confirmation = /<div class="([^"]*)"><span>Its identity provider can/.exec(row)?.[1]
   assert.ok(confirmation, 'the Delete confirmation')
@@ -909,11 +912,17 @@ test('E22: on a phone, a long one-word name wraps: the list and its Delete confi
   // The domains table's "1 identity provider" wraps too: the Status column kept it on one line, past a phone's width.
   const count = /<div class="([^"]*)">1 identity provider<\/div>/.exec(page.text)?.[1]
   assert.ok(count && has(count, 'whitespace-normal'), `the provider count: ${count}`)
+  // Sign-in settings' coverage line, in the checkbox's label: a flex item no narrower than its longest word.
+  const covers = new RegExp(`<span class="([^"]*)">Covers ${domain.replaceAll('.', '\\.')}\\.</span>`).exec(page.text)?.[1]
+  assert.ok(covers && has(covers, '[overflow-wrap:anywhere]'), `the coverage line: ${covers}`)
 
-  // /sso: the names may shrink and wrap, so Continue stays inside the card.
-  const list = await h.client().post(h.url('apex', '/sso'), { email: `ada@${domain}` })
+  // /sso: the names may shrink and wrap, so Continue stays inside the card; so does the address it lists them for.
+  const email = `ada.lovelace.engineering@${domain}`
+  const list = await h.client().post(h.url('apex', '/sso'), { email })
   assert.equal(list.status, 200, list.text.slice(0, 300))
   const names = new RegExp(`<span class="([^"]*)"><span class="font-medium">E22 Robotics</span><span class="[^"]*">${name}</span></span>`).exec(list.text)?.[1]
   assert.ok(names, 'the entry shows the organization and the provider')
   for (const wanted of ['min-w-0', '[overflow-wrap:anywhere]']) assert.ok(has(names, wanted), `/sso's names: ${wanted}`)
+  const forAddress = new RegExp(`<span class="([^"]*)">Single sign-on for ${email.replaceAll('.', '\\.')}</span>`).exec(list.text)?.[1]
+  assert.ok(forAddress && has(forAddress, '[overflow-wrap:anywhere]'), `/sso's address: ${forAddress}`)
 })

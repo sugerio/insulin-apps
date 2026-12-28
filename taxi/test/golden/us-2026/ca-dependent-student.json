@@ -55,7 +55,10 @@
 "caJointCustody":false,
 "caPriorYearAmt":false,
 "caBasisDifferences":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"parentAlive":true,
+"fullTimeStudentSelf":true,
+"earnedUnderHalfSupport":true
 }
 },
 "slips":[

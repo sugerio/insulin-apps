@@ -48,7 +48,10 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"parentAlive":true,
+"fullTimeStudentSelf":true,
+"earnedUnderHalfSupport":true
 }
 },
 "slips":[

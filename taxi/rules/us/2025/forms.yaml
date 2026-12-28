@@ -1076,6 +1076,8 @@ forms:
       "3": line.SP.3
       "14": line.SP.14
       "15": { value: line.SP.15, zero: true }
+      # Line 17, the AMTI exclusion, which the form prints in parentheses and line 19 subtracts.
+      "17": line.SP.17
       "18": line.SP.18
       "19": line.SP.21
       "21": line.SP.21

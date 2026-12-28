@@ -82,9 +82,11 @@ describe("the Foster Youth Tax Credit's ages for 2026: 18 to 25 by the day befor
 });
 
 describe("form FTB 3800: a child's unearned income taxable by California over $2,700 is refused", () => {
+  // Jo, 17, with a parent alive. The refusal is shared with 2025 (rules/us/2025/california.yaml) and asks Schedule P line
+  // 22's facts: a living parent, then 18's support test, or a full-time student from 19 (SUG-9229; figures SUG-9175 §3.4).
   const minor = golden("ca-ftb3800-other-state-bonds");
   const REFUSED =
-    "Unearned income taxable by California (interest, dividends, capital gains, pensions and the like, with California's changes such as interest from other states' bonds) over $2,700 for someone under 24 may be taxed at a parent's rate on form FTB 3800, which this app doesn't prepare";
+    "Unearned income taxable by California (interest, dividends, capital gains, pensions and the like, with California's changes such as interest from other states' bonds) over $2,700 for someone under 18, or 18, or a full-time student under 24, with a parent alive at the end of 2026, may be taxed at a parent's rate on form FTB 3800, which this app doesn't prepare";
   /** Jo's 1099-INT with `taxable` of interest and `otherStates` of another state's bond interest (box 8). */
   const interest = (taxable: string, otherStates: string) =>
     minor.slips.map((slip) => (slip.type === "INT" ? { ...slip, boxes: { 1: taxable, 8: otherStates } } : slip));
@@ -101,15 +103,44 @@ describe("form FTB 3800: a child's unearned income taxable by California over $2
     expect(value(over, "F540.64")).toBeNull();
   });
 
+  it("counts wages California adds (an employer's HSA contributions, Schedule CA line 1h) as earned income, not unearned", () => {
+    // $500 in box 12, code W of Jo's W-2: Form 540 line 17 is $6,200, and FTB 3800's unearned income stays $2,700.
+    // Not claimable here (a dependent's HSA contributions are an excess the federal return refuses), with the HSA's
+    // questions answered as ca-hsa-wages answers them, and FTB 3514's Step 4 e question.
+    const hsaAnswers = { hsaContributions: "0", hsaCoverage: "self", hsaAllYear: "yes", hsaNonMedical: "no", hsaDistributed: "no", hsaOtherCases: "no", hsaArcherMsa: "no", hsaEarnings: "0" };
+    const hsa = changed(
+      { ...minor, slips: interest("2000", "700").map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "12W": "500" } } : slip)) },
+      { p1: { canBeClaimed: false, qualifyingChildOfOther: "taxpayer", ...hsaAnswers } },
+    );
+    expect([value(hsa, "SCA.1h"), value(hsa, "F540.17"), value(hsa, "CAL.unearned")]).toEqual(["500", "6200", "2700"]);
+    expect(unhandled(hsa)).not.toContain(REFUSED);
+  });
+
   it("leaves it to the federal refusal (Form 8615) when the federal unearned income is over $2,700 too", () => {
     const both = { ...minor, slips: interest("2800", "1500") };
     expect(unhandled(both)).toHaveLength(1);
     expect(unhandled(both)[0]).toMatch(/Form 8615/);
   });
 
-  it("counts the ages by the day before the birthday: born January 1, 2003, 24 isn't refused; born January 2, 2003, 23 is", () => {
-    expect(unhandled(born(minor, "p1", "2003-01-01"))).toEqual([]);
-    expect(unhandled(born(minor, "p1", "2003-01-02"))).toEqual([REFUSED]);
+  it("counts the ages by the day before the birthday: born January 1, 2003, 24 isn't refused; born January 2, 2003, 23 is, as a full-time student", () => {
+    const student = { fullTimeStudentSelf: true, earnedUnderHalfSupport: true };
+    expect(unhandled(changed(born(minor, "p1", "2003-01-01"), { p1: student }))).toEqual([]);
+    expect(unhandled(changed(born(minor, "p1", "2003-01-02"), { p1: student }))).toEqual([REFUSED]);
+  });
+
+  it("is only for a child FTB 3800 covers: a parent alive, under 18, or 18 without earned income over half of their support, or a full-time student", () => {
+    // Both parents deceased at the end of the year: no FTB 3800 (and no limit on Schedule P line 22 either).
+    expect(unhandled(changed(minor, { p1: { parentAlive: false } }))).toEqual([]);
+    expect(value(changed(minor, { p1: { parentAlive: false } }), "CAL.ftb3800Child")).toBe("0");
+    // 18 (born January 1, 2009, by the day before the birthday): the support test decides.
+    const eighteen = born(minor, "p1", "2009-01-01");
+    expect(unhandled(changed(eighteen, { p1: { earnedUnderHalfSupport: true } }))).toEqual([REFUSED]);
+    expect(unhandled(changed(eighteen, { p1: { earnedUnderHalfSupport: false } }))).toEqual([]);
+    // 20: a full-time student is refused, whatever the support (FTB 3800's list states that test only at 18), and
+    // someone who isn't a student isn't.
+    const twenty = born(minor, "p1", "2006-05-05");
+    expect(unhandled(changed(twenty, { p1: { fullTimeStudentSelf: true, earnedUnderHalfSupport: false } }))).toEqual([REFUSED]);
+    expect(unhandled(changed(twenty, { p1: { fullTimeStudentSelf: false } }))).toEqual([]);
   });
 
   it("asks nothing new: the same questions as without the refusal", () => {

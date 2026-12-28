@@ -158,15 +158,19 @@ questions:
     ask: At least one of your parents was alive at the end of {year}
     help: >-
       With the American opportunity credit, someone under 24 who isn't filing jointly may get no refundable part of it
-      (Form 8863, line 7).
+      (Form 8863, line 7). On a California return, it also decides whether the alternative minimum tax exemption of
+      someone under 24 is limited (Schedule P (540), line 22, certain children under 24), and whether unearned income
+      may be taxed at a parent's rate (form FTB 3800).
   fullTimeStudentSelf:
     type: boolean
     module: about
     ask: You were a full-time student in at least 5 months of {year}
+  # "Not more than half" (Taxi Lead's decision on SUG-9175, card 4fd950c0): IRC 1(g)(2)(A)(ii)(II)'s "does not exceed
+  # one-half", the test of Form 8863 line 7, Schedule P line 22 and form FTB 3800 alike.
   earnedUnderHalfSupport:
     type: boolean
     module: about
-    ask: Your earned income was less than half of your support in {year}
+    ask: Your earned income was not more than half of your support in {year}
     help: >-
       Earned income is wages and self-employment income. Support is food, housing, clothing, medical care, education
       and the like, paid by you, your parents and others. A scholarship isn't support if you were a full-time student.

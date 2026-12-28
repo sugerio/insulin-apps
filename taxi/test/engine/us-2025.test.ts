@@ -510,8 +510,12 @@ describe("ages reached on the day before the birthday", () => {
   });
 
   it("limits a claimable student's California AMT exemption at 23, with the federal return refused for Form 8615", () => {
-    // Case 6d of the figures, born a day later: Schedule P line 22 is limited to earned income plus $9,750.
-    const evaluation = new Evaluation(rules, born(goldenInput("ca-claimable-interest-born-january-1-2002"), "2002-01-02"));
+    // Case 6d of the figures, born a day later: Schedule P line 22 is limited to earned income plus $9,750, for a
+    // full-time student with a parent alive whose earned income was not more than half of their support (SUG-9229).
+    // FTB 3800 leaves this return to the federal refusal: the federal unearned income is over $2,700 too.
+    const student = born(goldenInput("ca-claimable-interest-born-january-1-2002"), "2002-01-02");
+    student.answers.p1 = { ...student.answers.p1, parentAlive: true, fullTimeStudentSelf: true, earnedUnderHalfSupport: true };
+    const evaluation = new Evaluation(rules, student);
     expect(evaluation.line("p1", "F1040.24").status).not.toBe("complete");
     const california = { "SP.21": "30000", "SP.22": "14750", "SP.23": "15250", "SP.24": "1068", "SP.26": "689", "F540.61": "689", "F540.64": "1068", "F540.111": "1068" };
     expect(Object.fromEntries(Object.keys(california).map((id) => [id, evaluation.line("p1", id).value?.toString()]))).toEqual(california);

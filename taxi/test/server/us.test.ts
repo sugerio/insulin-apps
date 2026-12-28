@@ -1224,8 +1224,9 @@ describe("printing a US return", () => {
       const { alex } = await finished(spouse !== null, "CA", {
         birthDate: "2003-07-07",
         wages: spouse === null ? "14000" : "10000",
-        // Alone, FTB 3514 asks whether Alex could be someone else's qualifying child (Step 4 e), from 18.
-        answers: { fosterYouth: you, qualifyingChildOfOther: "no" },
+        // Alone, FTB 3514 asks whether Alex could be someone else's qualifying child (Step 4 e), from 18, and Schedule P
+        // line 22 asks about a living parent and being a full-time student, under 24 (SUG-9229).
+        answers: { fosterYouth: you, qualifyingChildOfOther: "no", parentAlive: true, fullTimeStudentSelf: false },
         spouse: { birthDate: "2002-08-08", wages: "4000", answers: { fosterYouth: spouse ?? false } },
       });
       const response = await server.call("GET", `/api/years/2025/returns/${alex.id}/forms`);

@@ -987,6 +987,16 @@ export const usTaxBasics: DocTopic = {
             country, which the federal return doesn't deduct and California does (Schedule CA, line 6, column C); Schedule P adds them back
             for the alternative minimum tax (line 3).
           </p>
+          <p>
+            California has an alternative minimum tax of its own (Schedule P): 7% of alternative minimum taxable income over an exemption,
+            owed where it is more than the regular tax. Someone with gross receipts of less than $1,000,000 from all their businesses (both
+            spouses' on a joint return) leaves the business's income out of it (line 17). For someone under 24 who doesn't file jointly, the
+            exemption is at most their earned income plus $9,750 ($10,000 for 2026) when at least one of their parents was alive at the end of
+            the year and they were under 18, or 18, or a full-time student, and, from 18, their earned income was not more than half of their
+            support (line 22); whether someone can claim them doesn't matter. The child and dependent care credit's decimal (form FTB 3506,
+            line 7) comes from FTB's own chart, read on the federal AGI in whole dollars, as Form 540, line 13 holds it: for 2025, .35 down to
+            .20; for 2026, one chart filing jointly (.50 down to .35) and one for the other filing statuses (.50 down to .22), up to $100,000.
+          </p>
           <InApp>
             When California itemizes and those expenses add to its medical deduction, Deductions asks whether all of them are ones Schedule A
             counts; if not, the return says so instead of giving a wrong amount. It says so too over the federal AGI where California limits
@@ -1116,8 +1126,25 @@ export const usTaxBasics: DocTopic = {
           </InApp>
           <p>
             California counts 65 or older for the senior exemption, 18 or older for its earned income tax credit, and under 24 for the AMT's
-            limit on a dependent's exemption from the day before the birthday too: born on January 1, you count a year older.
+            limit on the exemption of certain children from the day before the birthday too: born on January 1, you count a year older.
           </p>
+          <InApp>
+            For a California return of someone under 24 who doesn't file jointly, Personal info asks what Schedule P's line 22 needs, where
+            it can change that line: whether at least one of your parents was alive at the end of the year, then at 18 whether your earned
+            income was not more than half of your support, and from 19 whether you were a full-time student (and, for a student, the same
+            about support). Taxi doesn't prepare form FTB 3800, which taxes a child's unearned income at a parent's rate: the California
+            return of someone with a parent alive who was under 18, or 18 without earned income of more than half of their support, or a
+            full-time student of 19 to 23, not filing jointly, whose unearned income taxable by California is over $2,700, isn't worked out.
+            With Schedule C income, the instructions don't say whether your other deductions, adjustments and losses come off the business
+            income on line 17: Taxi works line 17 out both ways, and where the two give a different California alternative minimum tax or
+            care credit, the return says so and isn't printed. Taxi used to leave line 17 out, to limit line 22 for anyone under 24 whom
+            someone could claim, whatever the three conditions, to read FTB 3506's line 7 on the federal AGI with its cents, and to work out
+            a 2025 return that needs FTB 3800 without it: if you printed a 2025 California return with business income and a California
+            alternative minimum tax or care credit, with a California alternative minimum tax or unearned income taxable by California over
+            $2,700 at under 24, or with a care credit and a federal AGI with cents, open it and print it again, as the alternative minimum
+            tax (line 61), the care credit (line 40) and the refund or the amount you owe can change. A return already mailed is corrected
+            with Form 540 and Schedule X, which Taxi doesn't prepare.
+          </InApp>
           <p>
             Married couples in California, a community property state, can file jointly or separately. Filing separately, income either of
             you has while your home is there may be community income, divided with deductions and tax withheld between your two returns on
@@ -2078,7 +2105,8 @@ export const usTaxBasics: DocTopic = {
             <b>California and New York in 2026.</b> California indexes its amounts by 3.4% (a standard deduction of $5,900, or $11,800 filing
             jointly or as head of household; a personal exemption credit of $158 and a dependent exemption credit of $491). It follows the
             federal law as it was on January 1, 2025, so the 2026 federal changes don't reach Form 540, but one: its child and dependent care
-            credit, a share of the federal credit, uses the federal 2026 rate. It keeps the $5,000 limit on tax-free dependent care benefits
+            credit, a share of the federal credit, has its own 2026 charts on form FTB 3506, line 7, which follow the federal 2026 rates up to
+            its $100,000 limit, read on the federal AGI in whole dollars. It keeps the $5,000 limit on tax-free dependent care benefits
             ($2,500 married filing separately), so what the federal return leaves out over it is added to California income on Schedule CA,
             and FTB 3506 counts the care left after the $5,000. Its itemized deductions start from Schedule A before the 0.5% floor on gifts
             and the cut in the 37% bracket. The California earned income tax credit is for earned income and AGI under $34,051, and is at
@@ -2128,10 +2156,11 @@ export const usTaxBasics: DocTopic = {
             for Senior Head of Household (code 163) at 65 or older with California AGI of $102,006 or less (on a joint return, of each of you
             who is 65), and the credit for prior year alternative minimum tax (form FTB 3510) with no California alternative minimum tax for
             2026. A Yes to any of them stops the California return; the federal return is still worked out. Nor does Taxi prepare form FTB
-            3800: the California return of someone under 24, not filing jointly, whose unearned income taxable by California, with California's
-            changes such as interest from other states' bonds, is over $2,700 isn't worked out (over $2,700 on the federal return already stops
-            that one, as Form 8615 isn't prepared). The Foster Youth Tax Credit's ages, 18 to 25 at the end of the year, count by the day
-            before the birthday, as the California EITC's 18 does: born January 1, 2009, you are 18 at the end of 2026, and born January 1,
+            3800: the California return of someone not filing jointly, with a parent alive at the end of the year, who was under 18, or 18
+            without earned income of more than half of their support, or a full-time student of 19 to 23, whose unearned income taxable by
+            California, with California's changes such as interest from other states' bonds, is over $2,700 isn't worked out (over $2,700 on
+            the federal return already stops that one, as Form 8615 isn't prepared). The Foster Youth Tax Credit's ages, 18 to 25 at the end
+            of the year, count by the day before the birthday, as the California EITC's 18 does: born January 1, 2009, you are 18 at the end of 2026, and born January 1,
             2001, 26 (a 2025 return still counts them by the birthday). <b>Finish</b> says, where it could change your California earned
             income tax credit, when a W-2 shows wages in box 1 that its state boxes don't show as California wages (box 15 CA and box 16),
             which the California EITC doesn't count, and when a W-2's

@@ -99,9 +99,9 @@ export const taxBasics: DocTopic = {
         <>
           <p>
             A college or university in Canada gives each student a T2202 with their eligible tuition fees and months of study. Fees paid to a
-            school outside Canada come on a TL11A, TL11C or TL11D instead. The student claims the tuition on their own return first. Up to
-            $5,000 of this year's tuition they don't need, they can transfer to their spouse or common-law partner, or to a parent or
-            grandparent, and they carry the rest forward to a later year.
+            school outside Canada come on a TL11A, TL11C or TL11D instead. The student claims the tuition on their own return first. Of this
+            year's tuition, they can transfer what they don't need, up to $5,000 less what they used, to their spouse or common-law partner,
+            or to a parent or grandparent, and carry the rest forward to a later year.
           </p>
           <p>
             The transfer is designated on the back of the T2202, on two lines: (1) the federal amount and (2) the provincial or territorial

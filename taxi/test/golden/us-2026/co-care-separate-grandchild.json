@@ -1,5 +1,5 @@
 {
-"about":"Colorado, married filing separately with the care credit (Taxi Lead's Q1 on SUG-9739): married and living apart for the last 6 months of 2026, paying over half the cost of the home where their granddaughter of 4 lived all year, with $2,600 of care. A grandchild isn't a child under 152(f)(1), so the filer isn't considered unmarried (IRC 7703(b)(1)) and files separately (taxable income $19,900, tax $2,143), but the care credit's own test takes any qualifying person (IRC 21(e)(4)): 39% of $2,600 = $1,014. The earned income credit is allowed too (IRC 32(d)(2)(B), a separated spouse with a qualifying child): $2,488. On the Colorado return, a separate filer gets 70% of the federal care credit, $709.80 to $710 (39-22-119(1.7)(b); not the 2025 DR 0347's bar on a separate return), the child tax credit for a grandchild under 6 at the single tier, $600 (AGI $36,000; [CTC] pp. 1-2: married filing separately is a single filer, and a grandchild meets the relationship test; joint would be $1,200), and 25% of $2,488, $622. Line 1 $19,900 is in the table row $19,800 to $19,900 ($873). The spouse files separately, with no Colorado credit. Depends on SUG-4237: the federal care credit uses the 2026 rate, and Colorado takes 70% of it The granddaughter's grandparent (the filer) paid over half of her support, so the special rule for children whose parents live apart (IRC 21(e)(5)) doesn't apply: careSpecialRuleApplies is no.",
+"about":"Colorado, married filing separately with the care credit (Taxi Lead's Q1 on SUG-9739): married and living apart for the last 6 months of 2026, paying over half the cost of the home where their granddaughter of 4 lived all year, with $2,600 of care. A grandchild isn't a child under 152(f)(1), so the filer isn't considered unmarried (IRC 7703(b)(1)) and files separately (taxable income $19,900, tax $2,143), but the care credit's own test takes any qualifying person (IRC 21(e)(4)): 39% of $2,600 = $1,014. The earned income credit is allowed too (IRC 32(d)(2)(B), a separated spouse with a qualifying child): $2,488. On the Colorado return, a separate filer gets 70% of the federal care credit, $709.80 to $710 (39-22-119(1.7)(b); not the 2025 DR 0347's bar on a separate return), the child tax credit for a grandchild under 6 at the single tier, $600 (AGI $36,000; [CTC] pp. 1-2: married filing separately is a single filer, and a grandchild meets the relationship test; joint would be $1,200), and 25% of $2,488, $622. Line 1 $19,900 is in the table row $19,800 to $19,900 ($873). The spouse files separately, with no Colorado credit. Depends on SUG-4237: the federal care credit uses the 2026 rate, and Colorado takes 70% of it",
 "input":{
 "country":"us",
 "year":2026,
@@ -22,7 +22,6 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "careExpenses":"2600",
-"careSpecialRuleApplies":false,
 "cantCareForSelf":false,
 "releasedToOther":false
 }

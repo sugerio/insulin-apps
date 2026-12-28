@@ -39,7 +39,6 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.kiddie": "the kiddie tax: zero, or says so",
   "SCOPE.care": "a household employee (Schedule H), or 2024 care paid in 2025: zero, or says so",
   "DEP.careAccountOver": "care a dependent care account paid for someone, more than their care: zero, or SCOPE.care says so (test/engine/care-account.test.ts)",
-  "DEP.careOtherTaxpayer": "a grandchild, niece or nephew, brother or sister, or foster child whom the custodial parent's special rule makes only their custodial parent's (IRC 21(e)(5)): zero, or SCOPE.care says so (test/engine/care-custodial.test.ts)",
   "SCOPE.otherIncome": "other income (unemployment, rent and the like): zero, or says so",
   "SCOPE.investments": "1099-B summaries that need Form 8949: zero, or says so",
   "SCOPE.retirement": "Forms 1099-R this app doesn't work out: zero, or says so",

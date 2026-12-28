@@ -425,6 +425,8 @@ describe("the in-app Docs", () => {
     }
     // Virginia's, Ohio's, Pennsylvania's, Georgia's, New Jersey's, Arizona's and Colorado's once every 2026 form of the
     // return is out, the IRS's too, and Taxi prints them.
+    // The seven state agencies are counted where the list of them ends.
+    expect(page("how-it-works")).toContain("None of the seven says whether its own form, filled in by software, needs that approval.");
     expect(page("how-it-works")).toContain("Until every 2026 form of the return is out, the IRS's too, Finish and the worksheet don't say how to file the state's return or where to mail it. Once they are and Taxi prints them, Finish and the worksheet also say, once, what the state's agency hasn't confirmed:");
     expect(page("overview")).toContain("So once every 2026 form of the return is out, the state's and the IRS's, and Taxi prints them, Finish and the worksheet say so, once:");
   });

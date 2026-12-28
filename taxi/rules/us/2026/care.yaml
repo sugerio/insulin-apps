@@ -90,15 +90,11 @@ lines:
       if(answer.householdEmployer, unsupported("Household employment taxes for a household employee (Schedule H) aren't worked out by this app"), 0)
       + if(answer.priorYearCare, unsupported("Care given in {lastYear} and paid for in {year} adds to the credit on Form 2441 line 9b (Worksheet A), which this app doesn't work out yet"), 0)
       + if(sum(dependants.DEP.careAccountOver) > 0,
-      unsupported("The care a dependent care account paid for someone can't be more than their care: check it on their card on Personal info"), 0)
-      + if(sum(dependants.DEP.careOtherTaxpayer) > 0,
-      unsupported("Someone you entered as your grandchild, niece or nephew, brother or sister, or foster child, or as your stepchild while you don't file jointly with their parent, whose parents live apart, counts for the credit for child care only for their custodial parent (the special rule for children of divorced or separated parents, Form 2441): Taxi doesn't work out the credit without them yet"), 0))
+      unsupported("The care a dependent care account paid for someone can't be more than their care: check it on their card on Personal info"), 0))
     source: >-
       Instructions for Schedule H: cash wages to one employee at or over the year's threshold, or $1,000 in a calendar
       quarter; 2441 instructions, line 9b and Worksheet A. And care a dependent care account paid for someone, more than
-      their care (DEP.careAccountOver), which reads the answer for each qualifying person when Part III applies. And a
-      qualifying person the custodial parent's special rule makes only their custodial parent's (DEP.careOtherTaxpayer;
-      26 USC §21(e)(5), "not the qualifying individual of any other taxpayer")
+      their care (DEP.careAccountOver), which reads the answer for each qualifying person when Part III applies
 
 questions:
   # 2025's, without 2025's Schedule H threshold ($2,800), which the figures for 2026 don't give.

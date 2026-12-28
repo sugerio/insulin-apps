@@ -138,8 +138,7 @@ export const usTaxBasics: DocTopic = {
             over half of their support and had custody of them more than half the year, counts only for their custodial parent, released or not:
             even if they lived with the custodial parent half the year or less, or the custodial parent can be claimed as someone else's
             dependent. They never count for the other parent, even one they lived with more than half the year (in the year their parents
-            divorce or separate, if they lived with both before, the custodial parent is the one they lived with more nights after it), or for
-            anyone else, such as a grandparent, brother or sister they lived with, or a stepparent who doesn't file jointly with their parent.
+            divorce or separate, if they lived with both before, the custodial parent is the one they lived with more nights after it).
           </p>
           <InApp>
             Personal info asks about a parent who lived with you half the year or less whether they are your father or mother, and whether you paid
@@ -147,10 +146,8 @@ export const usTaxBasics: DocTopic = {
             you, and the release's conditions; whether a dependant lived more than half the year with someone else who could count them as a
             qualifying child; and about your child, whether you released them to their other parent. When you paid for the care of your child
             under 13, or who can't care for themselves, it also asks whether the special rule for a child whose parents live apart applies, and
-            which parent is their custodial parent (or that you're their stepparent, not filing jointly with their parent, which Taxi can't
-            prepare yet): if they lived with you less than all year and weren't released by you or to you, or if you can
-            be claimed as a dependent and they can care for themselves. Of a grandchild, niece or nephew, brother or sister, or foster child who counts for that credit, it asks
-            whether the special rule applies: if it does, Taxi can't prepare your return yet. Finish names Form 8332, or the decree's pages,
+            which parent is their custodial parent: if they lived with you less than all year and weren't released by you or to you, or if you can
+            be claimed as a dependent and they can care for themselves. Finish names Form 8332, or the decree's pages,
             to attach; for a decree or agreement made before 1985, nothing is attached, and Finish says to keep it with proof that you or your
             spouse paid at least $600 of the child's support. The app doesn't check the tie-breaker rules for a qualifying child someone else could
             also claim.
@@ -178,8 +175,7 @@ export const usTaxBasics: DocTopic = {
             their other parent was their custodial parent. If you printed a 2025 or 2026 US return before this changed with the credit for child
             care, or without it, for such a child, answer the new question on their card and print it again: Form 2441, Schedule 3 and the refund
             or amount owed can change, and so can the New York, California and Arizona returns, whose care credits or subtraction start from Form
-            2441. A return already filed is corrected with Form 1040-X, which Taxi doesn't prepare. Taxi also counted a grandchild, niece or
-            nephew, brother or sister, or foster child whom the rule makes only their custodial parent's: their card now asks whether it applies, and if it does, Taxi can't prepare the return yet.
+            2441. A return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
           </InApp>
           <p>
             A dependent must be a U.S. citizen, U.S. national or U.S. resident alien, or a resident of Canada or Mexico (a child adopted by a

@@ -374,7 +374,7 @@ left under Before you file, and the download is refused.
     Taxi) needs its approval: it approves substitute tax forms that software generates (form DR 4694), and its 2026
     handbook asks for a 2D barcode on a DR 0104 filed on paper using tax software, which Taxi doesn't add.
 
-  None of the six says whether its own form, filled in by software, needs that approval.
+  None of the seven says whether its own form, filled in by software, needs that approval.
 - A 2026 North Carolina return isn't printed on the North Carolina Department of Revenue's forms: the Department's
   rules require its approval before tax software uses them ("Any person who reproduces a form of the Department for use
   by a taxpayer", 17 NCAC 01C .0601), so Taxi doesn't fill them in until the Department answers whether they reach

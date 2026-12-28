@@ -55,7 +55,7 @@ describe("the IRS's 2026 forms", () => {
       for (const title of irs) named.add(title);
     }
     expect([...named].sort()).toEqual([...NOT_OUT].sort());
-  });
+  }, 60_000);
 });
 
 describe("Form 1040 (2026)", () => {

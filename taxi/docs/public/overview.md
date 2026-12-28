@@ -853,9 +853,11 @@ For a person who lived in California all year, Taxi also prepares Form 540, from
 - Schedule CA (540): what California taxes differently. It subtracts social security benefits and interest on U.S.
   savings bonds and Treasury obligations. It adds the tax-exempt interest California taxes: you say how much of yours it
   doesn't tax (from bonds of California or its cities, counties and districts, or of Puerto Rico, Guam, the U.S. Virgin
-  Islands or the Northern Mariana Islands, and a fund's part from them or U.S. obligations when at least half of its
-  assets were in them at the end of each quarter), and the rest is added, other states' bonds and American Samoa's
-  included. It also adds the health savings account: the HSA deduction, your employer's contributions and what the HSA
+  Islands, the Northern Mariana Islands or American Samoa, whose bonds issued after October 16, 2004 and industrial
+  development bonds no state may tax, and a fund's part from them or U.S. obligations when at least half of its assets
+  were in them at the end of each quarter), and the rest is added, other states' bonds and American Samoa's other bonds
+  issued before October 17, 2004 included. The worksheet asks you to check an answer given before Taxi asked about
+  American Samoa's bonds. It also adds the health savings account: the HSA deduction, your employer's contributions and what the HSA
   earned. Itemized deductions leave out the state income tax and have no $40,000 limit. They add real estate taxes paid
   to another country, which the federal return doesn't deduct and California does (line 6, column C, asked on
   Deductions of whoever itemizes; Schedule P's line 3 adds them back for the alternative minimum tax). Taxi used to
@@ -1009,8 +1011,12 @@ For a person who lived in New York State all year, Taxi also prepares Form IT-20
 the New York City tax for a New York City resident and the Yonkers surcharge for a Yonkers resident. Personal info asks
 where in New York you lived.
 
-- Additions and subtractions: interest from other states' bonds is added (you say how much is from New York bonds), and
-  414(h) retirement contributions of a public employee. Social security benefits, interest on U.S. obligations, a
+- Additions and subtractions: interest from other states' and the District of Columbia's bonds is added, not from New
+  York's or the U.S. territories' (Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands, and American
+  Samoa's issued after October 16, 2004 and its industrial development bonds): you say how much of your tax-exempt
+  interest is from those, a fund's share included, and the worksheet asks you to check an answer given before Taxi
+  asked about the territories' bonds. 414(h) retirement contributions of a public employee are added too. Social
+  security benefits, interest on U.S. obligations, a
   government pension (of New York State or a New York local government, certain New York public authorities, the
   federal government, a U.S. territory or possession, or the District of Columbia), and New York 529 contributions (up
   to $5,000, or $10,000 on a joint return whichever of you contributed) are

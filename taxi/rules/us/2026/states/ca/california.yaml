@@ -174,6 +174,13 @@ states:
           line 7a, column C for a gain or column B for a loss: if your HSA's statement shows one, move that part there.
           For a gain, on a return without a capital loss, the total stays the same; otherwise Schedule D (540) may
           change it (Schedule CA (540) instructions, lines 2 and 7a)
+      # caBondInterest asks for American Samoa's bonds too since SUG-11275 (incident SUG-10842 CA-AS), as 2025's entry
+      # says (rules/us/2025/states.yaml).
+      - line: CAL.territoryNote
+        text: >-
+          Taxi now asks for all the tax-exempt interest California doesn't tax, American Samoa's bonds issued after
+          October 16, 2004 and its industrial development bonds included. If you answered before, check your answer on
+          Income.
     mail: >-
       Mail Form 540 to the Franchise Tax Board in its own envelope, not with the federal return you send the IRS: with a
       payment, to PO Box 942867, Sacramento CA 94267-0001; otherwise to PO Box 942840, Sacramento CA 94240-0001. Or file

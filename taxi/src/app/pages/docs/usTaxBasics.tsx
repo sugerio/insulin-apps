@@ -966,8 +966,10 @@ export const usTaxBasics: DocTopic = {
             A full-year resident of California files Form 540 with the Franchise Tax Board (FTB), by the same April 15 deadline. It starts from
             the federal AGI. Schedule CA then takes out what California doesn't tax, such as social security benefits and Treasury interest, and
             adds what it taxes and the federal return doesn't, such as interest on other states' bonds and health savings accounts. Tax-exempt
-            interest from California's own bonds, and from the bonds of Puerto Rico, Guam, the U.S. Virgin Islands and the Northern Mariana
-            Islands, isn't added: no state may tax the territories' bonds. American Samoa's are added.
+            interest from California's own bonds, and from the bonds of Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands
+            and American Samoa, isn't added: no state may tax the territories' bonds (for American Samoa, bonds issued after October 16, 2004, and
+            its industrial development bonds). American Samoa's other bonds, issued before October 17, 2004, are added. The worksheet asks you
+            to check an answer given before Taxi asked about American Samoa's bonds.
           </p>
           <p>
             California has its own standard deduction ($5,706, or $11,412 jointly or as head of household) and its own tax rates, from 1% to
@@ -1144,7 +1146,10 @@ export const usTaxBasics: DocTopic = {
         <>
           <p>
             A full-year resident of New York State files Form IT-201 with the Department of Taxation and Finance, by the same April 15 deadline. It
-            starts from the federal AGI. New York adds interest on other states' bonds, and subtracts what it doesn't tax, such as social security
+            starts from the federal AGI. New York adds interest on other states' and the District of Columbia's bonds, not on New York's or the
+            U.S. territories' (Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands, and American Samoa's issued after
+            October 16, 2004 and its industrial development bonds), and the worksheet asks you to check an answer given before Taxi asked about
+            the territories' bonds. It subtracts what it doesn't tax, such as social security
             benefits, interest on U.S. bonds and New York State, local and federal government pensions (not a government 457 deferred compensation
             plan, or the part of a pension from a supplemental annuity funded through salary reduction, unless the Tax Department lists the plan as
             a local government plan, such as the New York City Teachers' Retirement System's 403(b) plan). Someone 59½ or older can exclude up to

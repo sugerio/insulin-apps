@@ -820,14 +820,25 @@ questions:
     module: about
     ask: Dependents your spouse claims on their own {year} return
     help: The household credit counts the people on both returns (Form IT-201, line 40). Enter 0 if they claim none.
+  # The federally tax-exempt interest New York doesn't add back on line 20 (incident SUG-10842 NY1, figures SUG-10843
+  # §1; the key is the one stored, whose earlier meaning, New York's bonds, is part of this one): New York's own (Tax Law
+  # 612(b)(1)), the bonds of Puerto Rico, Guam, the U.S. Virgin Islands and the Northern Mariana Islands, which no State
+  # may tax (48 USC 745, 1423a and 1403; the Covenant with the Northern Mariana Islands, section 607(a)), American Samoa's
+  # issued after October 16, 2004 (48 USC 1670(b), Pub. L. 108-326, section 2) and its industrial development bonds
+  # (48 USC 1670, since 1984), and a fund's share from them, with no 50% test (TSB-A-91(11)I). American Samoa's other
+  # bonds issued on or before October 16, 2004 stay in what line 20 adds, and so do other states' and the District of
+  # Columbia's (Chengjun Yuan, 2026-12-27, card b69f9002 on SUG-10842). The worksheet asks to check an answer given before
+  # (NYS.territoryNote).
   nyBondInterest:
     type: money
     module: income
-    ask: Tax-exempt interest from New York bonds
+    ask: Tax-exempt interest New York doesn't tax
     help: >-
       Of your tax-exempt interest (box 8 of your 1099-INT and box 12 of your 1099-DIV), the part from bonds of New York
-      State or its local governments, or from a fund's New York bonds (the fund's year-end statement says how much).
-      New York taxes the rest (Form IT-201, line 20).
+      State or its local governments, or of Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands or
+      American Samoa (bonds issued after October 16, 2004, and its industrial development bonds), including a fund's
+      share from such bonds (its year-end statement gives its income by state or territory). New York taxes the rest,
+      including interest from other states' bonds and the District of Columbia's (Form IT-201, line 20).
   nyPublicRetirement:
     type: money
     module: income
@@ -1205,10 +1216,27 @@ lines:
     source: "Instructions, line 18: federal Form 1040, line 10 (here line 17 less line 19, so the lines add up in whole dollars)"
 
   # New York additions (lines 20 to 24)
+  # An answer over the person's own tax-exempt interest is an error, which max(0, …) hid: refused, as California's is
+  # (SUG-10843 §1.2). The question is asked, and read, only with tax-exempt interest.
   NYS.ownOtherStateBondInterest:
-    label: This person's tax-exempt interest not from New York bonds
-    formula: "if(line.US.ownExemptInterest == 0, 0, max(0, line.US.ownExemptInterest - answer.nyBondInterest))"
-    source: "Instructions, line 20: interest on bonds of other states and their local governments, and from funds that hold them"
+    label: This person's tax-exempt interest New York taxes
+    formula: >-
+      if(line.US.ownExemptInterest == 0, 0, if(answer.nyBondInterest > line.US.ownExemptInterest,
+      unsupported("The tax-exempt interest New York doesn't tax can't be more than your tax-exempt interest (box 8 of your 1099-INT and box 12 of your 1099-DIV): check it on Income"),
+      line.US.ownExemptInterest - answer.nyBondInterest))
+    source: >-
+      Instructions, line 20; Tax Law 612(b)(1): other states' and the District of Columbia's bonds, and a fund's share from
+      them; not New York's, nor Puerto Rico's, Guam's, the U.S. Virgin Islands', the Northern Mariana Islands' or American
+      Samoa's (48 USC 745, 1423a, 1403, 1670(b) for American Samoa's issued after October 16, 2004, by Pub. L. 108-326,
+      and 1670 for its industrial development bonds since 1984; Covenant 607(a); TSB-A-91(11)I)
+  # nyBondInterest asks for the territories' bonds too since SUG-11275, so an answer given before may leave them out:
+  # the worksheet says so on a New York return with tax-exempt interest, either spouse's on a joint one, which prints
+  # from the person preparing's (incident SUG-10842 NY1). Nothing is stored.
+  NYS.territoryNote:
+    label: The New York return has tax-exempt interest, so the worksheet asks to check the answer on the bonds New York doesn't tax (1 for yes)
+    formula: >-
+      if(line.NYS.files == 1 and (person.role == "self" or line.US.joint == 0) and (line.US.ownExemptInterest > 0
+      or (line.US.joint == 1 and spouse.line.US.ownExemptInterest > 0)), 1, 0)
   IT201.20:
     label: Interest income on state and local bonds and obligations
     formula: "round(line.NYS.ownOtherStateBondInterest + if(line.US.joint == 1, spouse.line.NYS.ownOtherStateBondInterest, 0), 0)"

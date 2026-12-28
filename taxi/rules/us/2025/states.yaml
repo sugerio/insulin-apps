@@ -83,6 +83,13 @@ states:
           verify your eligibility for the credit (consent is optional, and each of you may only consent for yourself).
           For each of you who doesn't check it, attach to this return a letter issued by a county or state agency
           confirming that person's status as a foster youth at or after age 13, or other proof of that status.
+      # caBondInterest asks for American Samoa's bonds too since SUG-11275 (incident SUG-10842 CA-AS): a return
+      # answered before is asked to check (california.yaml, CAL.territoryNote).
+      - line: CAL.territoryNote
+        text: >-
+          Taxi now asks for all the tax-exempt interest California doesn't tax, American Samoa's bonds issued after
+          October 16, 2004 and its industrial development bonds included. If you answered before, check your answer on
+          Income.
     mail: >-
       Mail Form 540 to the Franchise Tax Board, separately from the federal return: with a payment, to PO Box 942867,
       Sacramento CA 94267-0001; otherwise to PO Box 942840, Sacramento CA 94240-0001. Or file it free online with
@@ -146,6 +153,13 @@ states:
           dependent care plan's maximum as $5,000 ($2,500 if married filing separately), the most a plan may exclude.
           If your plan's maximum is less than your {year} benefits (box 10) and the {lastYear} benefits used in the grace period
           together, use the plan's maximum on line 11 instead, which can change lines 3b, 5 and 14.
+      # nyBondInterest asks for the territories' bonds too since SUG-11275 (incident SUG-10842 NY1): a return answered
+      # before is asked to check (new-york.yaml, NYS.territoryNote).
+      - line: NYS.territoryNote
+        text: >-
+          Taxi now asks for all the tax-exempt interest New York doesn't tax, U.S. territory bonds included (Puerto Rico,
+          Guam, the U.S. Virgin Islands, the Northern Mariana Islands, and American Samoa's issued after October 16, 2004
+          and its industrial development bonds). If you answered before, check your answer on Income.
     mail: >-
       Mail Form IT-201 to the New York State Department of Taxation and Finance, separately from the federal return:
       with a payment (and Form IT-201-V), to State Processing Center, PO Box 15555, Albany NY 12212-5555; otherwise to

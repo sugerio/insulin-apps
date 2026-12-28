@@ -21,7 +21,7 @@ vi.mock("../../src/app/shared/rules/index.ts", async (actual) => {
 const SEPARATE_SPOUSE =
   "Filing separately, your spouse's boxes on Form 1040, line 12d (born before January 2, 1962, or blind) count when your spouse had no income, isn't filing a return and can't be claimed as a dependent, which this app doesn't work out yet";
 const RESIDENT_HELP =
-  "Answer Yes for a nonresident spouse treated as a U.S. resident under the choice the two of you made for an earlier year, if it is still in effect. Then check the box on Form 1040 for a spouse treated as a resident and write their name: Taxi doesn't fill it in. Making that choice for 2026 takes a joint return with a statement you both sign, which Taxi doesn't prepare: answer No. If you came to live in the United States in 2026, Pub. 519, First Year of Residency, says from which day you are a resident alien: unless it is January 1 (as when you were also a resident in 2025), answer No.";
+  "Answer Yes for a nonresident spouse treated as a U.S. resident under the choice the two of you made for an earlier year, if it is still in effect. Then check the box on Form 1040 for a spouse treated as a resident and write their name: Taxi doesn't fill it in. Making that choice for 2026 takes a joint return with a statement you both sign, which Taxi doesn't prepare: answer No. If you aren't a U.S. citizen and came to live in the United States in 2026, Pub. 519, First Year of Residency, says from which day you are a resident alien: unless it is January 1 (as when you were also a resident in 2025), answer No.";
 
 /** No form is downloaded here: a refused return prints nothing. */
 const noForms: FormSource = {

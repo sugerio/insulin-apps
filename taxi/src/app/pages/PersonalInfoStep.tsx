@@ -792,8 +792,8 @@ function AdultCard({
               Answer Yes for a nonresident spouse treated as a U.S. resident under the choice the two of you made for an earlier year, if it is
               still in effect. Then check the box on Form 1040 for a spouse treated as a resident and write their name: Taxi doesn't fill it in.
               Making that choice for {taxYear} takes a joint return with a statement you both sign, which Taxi doesn't prepare: answer No.
-              If you came to live in the United States in {taxYear}, Pub. 519, First Year of Residency, says from which day you are a resident
-              alien: unless it is January 1 (as when you were also a resident in {taxYear - 1}), answer No.
+              If you aren't a U.S. citizen and came to live in the United States in {taxYear}, Pub. 519, First Year of Residency, says from which
+              day you are a resident alien: unless it is January 1 (as when you were also a resident in {taxYear - 1}), answer No.
             </p>
           ) : null}
         </div>

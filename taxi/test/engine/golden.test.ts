@@ -113,6 +113,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "ST.scopeSpouse": "spouses filing jointly who lived in two states: zero, or says so",
   "ST.scopeResidency": "a part-year resident or nonresident of the state: zero, or says so",
   "ST.scopeOtherState": "wages or state tax withheld for another state: zero, or says so",
+  "ST.scopeCanadianWages": "a Canadian employer's wages on a return that takes wages from Forms W-2 alone: zero, or says so",
   // Pennsylvania (2026, rules/us/2026/states/pa/scope.yaml): each PASCOPE line is zero, or says what the PA-40 doesn't
   // handle (test/engine/pennsylvania.test.ts checks each says so and stops the printing).
   "PASCOPE.return": "situations Taxi's Pennsylvania return doesn't handle: zero, or says so",

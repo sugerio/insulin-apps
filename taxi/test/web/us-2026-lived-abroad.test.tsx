@@ -63,6 +63,9 @@ describe("living outside the United States for part of 2026", () => {
     await router.navigate(`/returns/${seeded.key}/${seeded.morgan.id}/personal`);
     const livedAbroad = await screen.findByRole("radiogroup", { name: LIVED_ABROAD });
     expect(within(livedAbroad).getByRole("radio", { name: "No" }).getAttribute("aria-checked")).toBe("true");
+    // A U.S. citizen who moved from Canada is a citizen all year: the first year of residency's No is only for an alien.
+    const residency = document.getElementById(screen.getByRole("radiogroup", { name: "A U.S. citizen or resident alien all year?" }).getAttribute("aria-describedby")!)!;
+    expect(residency.textContent).toContain("If you aren't a U.S. citizen and came to live in the United States in 2026");
     // No: neither the main home nor the income from Canada is asked, and the credit without a child is given.
     expect(question(MAIN_HOME)).toBeNull();
     expect(question(LIVED_IN_US)).toBeNull();

@@ -1,5 +1,5 @@
 {
-"about":"Synthetic (SUG-11452, M2's placement rule): U.S. citizen, single, 32, who lived in Canada with no income until August 31, 2026 and moved to Texas on September 1 (main home in the United States 122 days); a foster child (8, U.S. citizen, SSN) was placed with them by a state agency on October 1, 2026 and lived with them in Texas since. A child placed for foster care in the year is treated as having lived with you in the United States for more than half of it when they did for more than half of the time since (draft 2026 Instructions for Form 1040, line 27a, Exception to time lived with you, p. 47; Pub. 596 (2026), Residency test): entered as 12 months, so she is a qualifying child. W-2 $18,000, nothing withheld: head of household, one-child earned income credit $4,427, additional child tax credit $1,700, refund $6,127",
+"about":"Synthetic (SUG-11452, M2's placement rule): U.S. citizen, single, 32, who lived in Canada with no income until August 31, 2026 and moved to Texas on September 1 (main home in the United States 122 days); a foster child (8, U.S. citizen, SSN) was placed with them by a state agency on October 1, 2026 and lived with them in Texas since. A child placed for foster care in the year is treated as having lived with you in the United States for more than half of it when they did for more than half of the time since (draft 2026 Instructions for Form 1040, line 27a, Exception to time lived with you, p. 47; Pub. 596 (2026), Residency test): 3 months since, entered as 7 (Schedule EIC (2026) line 6: more than half of the year but less than 7 months), so she is a qualifying child. W-2 $18,000, nothing withheld: head of household, one-child earned income credit $4,427, additional child tax credit $1,700, refund $6,127",
 "input":{
 "country":"us",
 "year":2026,
@@ -22,7 +22,7 @@
 "citizenOrResident":true,
 "releasedToOther":false,
 "placedInYear":"entireTime",
-"monthsWithYouInUS":"12"
+"monthsWithYouInUS":"7"
 }
 }
 ]

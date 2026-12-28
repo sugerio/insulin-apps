@@ -208,10 +208,13 @@ questions:
   # A qualifying child lived with you in the United States (figures, SUG-8925 §B7.2): asked of a dependant when you, or
   # your spouse filing jointly, lived outside the United States at some time in the year (US.eicAbroad: on December 31,
   # or for part of the year, SUG-11452), once the dependant is otherwise a qualifying child for the credit (DEP.eicInUS).
-  # A child born in the year counts the months since their birth (or 12 when more than half of the time since was with
-  # you in the United States: a month count can miss it, as for one born on November 30 who came on December 1); one who
-  # died, or was adopted or placed with you, in the year is entered as monthsWithYou is (12 or 7 when more than half of
-  # the time alive, or since, was with you in the United States).
+  # Entered as Schedule EIC line 6 counts it (tax check SUG-11663): full months, and at least 7 for more than half of
+  # the year (a child who came on July 1 has 184 days in 6 whole months; a partial month counted could pass one who had
+  # half the year or less). A child born or who died in the year is entered as 12 when more than half of the time alive
+  # was with you in the United States (a month count can miss it, as for one born on November 30 who came on December
+  # 1); one adopted or placed in the year is entered as at least 7 when more than half of the time since was (decision
+  # O3, as forms.yaml prints for someone in the United States all year). Each is an extra way to qualify: a stepchild
+  # with you all year who is adopted in the year keeps their 12 months.
   monthsWithYouInUS:
     type: count
     module: about
@@ -223,12 +226,11 @@ questions:
       child only if they lived with you in the United States for more than half of {year}. Count time away at school, in
       hospital or on vacation as time with you. Time a member of the U.S. military spent on extended active duty outside
       the United States counts as time in the United States. Filing jointly, count the months they lived in the United
-      States with either of you. For a child born in {year}, count the months since their birth that they lived with you
-      in the United States, the month they were born included, or enter 12 if they lived with you in the United States
-      for more than half of the time since their birth. For a child who died in {year}, or whom you adopted or
-      who was placed with you for adoption or as a foster child in {year}, only the time they were alive, or since, counts:
-      enter 12 if they lived with you in the United States all of that time, 7 if more than half of it but not all, and
-      otherwise the months they lived with you in the United States.
+      States with either of you. Count full months only, and if they lived with you in the United States for more than
+      half of {year} (183 days or more), enter at least 7. A child born or who died in {year} also counts when they lived
+      with you in the United States for more than half of the time they were alive in {year}: enter 12. A child you
+      adopted, or who was placed with you for adoption or as a foster child, in {year} also counts when they lived with
+      you in the United States for more than half of the time since: enter at least 7.
 
 lines:
   # A qualifying child for the EIC (figures, SUG-8925 §B3.2): relationship, age (younger than you unless disabled), and
@@ -285,8 +287,8 @@ lines:
       military on extended active duty abroad count as in the United States, IRC 32(c)(4))
   # A child born in the year lived with you in the United States for more than half of it when they did for more than
   # half of the time they were alive, the birth month counted (as DEP.monthsWithYou): Schedule EIC, line 6, then says
-  # 12. A child who died, or adopted or placed in the year, is entered as 12 or 7 (monthsWithYouInUS's help), as
-  # monthsWithYou is.
+  # 12. A child who died in the year is entered as 12 then too, and one adopted or placed in the year as at least 7
+  # (monthsWithYouInUS's help).
   DEP.eicMonthsInUS:
     each: dependant
     label: Months they lived with you in the United States, a child born in {year} counting as all year

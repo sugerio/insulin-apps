@@ -1101,19 +1101,31 @@ export const usTaxBasics: DocTopic = {
             separate return, it counts only the tuition you paid, for yourself, your spouse or a dependent you claim.
           </p>
           <InApp>
-            Married and not filing jointly, Credits asks the tuition you paid for your spouse's courses (0 until you answer it). A head of
-            household married to a nonresident alien, not considered unmarried under IRC 7703(b), whose New York itemized deductions are more
-            than the standard deduction, and whose spouse's return isn't prepared here, is asked on Deductions whether the spouse is required to
-            file a New York return, and whether they itemize on it: if they take the standard deduction, so does your New York return. Filing
-            separately with both returns prepared here and both of you in New York, unless either of you is considered unmarried under IRC
-            7703(b), both itemize or neither does, whichever costs the two of you less.
+            Married and not filing jointly, Credits asks the tuition you paid for your spouse's courses (0 until you answer it). Filing
+            separately, or as a head of household married to a nonresident alien, when your spouse's New York return isn't prepared here (their
+            return isn't in the year, or their state on December 31 isn't New York: Taxi never prepares Form IT-203, the return of a nonresident
+            or a part-year resident) and your New York itemized deductions are more than the standard deduction, Deductions asks whether the
+            spouse is required to file a New York return and whether they itemize on it, or files as a head of household considered unmarried
+            under IRC 7703(b): if they are required to file and take the New York standard deduction, so does your New York return. It isn't
+            asked when your answers, or your spouse's return here, already show that one of you is considered unmarried under IRC 7703(b),
+            when each of you takes the larger. Taxi refuses the head of household answer when your spouse's return is in the year, or you
+            answered that your spouse was a nonresident alien, who can't file as head of household. Your federal return's choice doesn't decide New York's, and
+            the answer changes nothing on your federal return. Filing separately with both returns prepared here and both of you in New York,
+            unless either of you is considered unmarried under IRC 7703(b), both itemize or neither does, whichever costs the two of you less.
           </InApp>
           <InApp>
-            Taxi used to leave out of the college tuition credit what a married person not filing jointly paid for the spouse's courses, and a
-            married head of household's New York return itemized whatever the spouse did. If you printed such a 2025 or 2026 New York return
-            before this changed, answer the new questions and print it again: line 68 and the refund can be higher, or line 34 the standard
-            deduction, with the tax and the refund or amount owed after it. If you already mailed it and they differ, New York corrects a return
-            already filed with Form IT-201-X, the amended resident return, which Taxi doesn't prepare.
+            Taxi used to leave out of the college tuition credit what a married person not filing jointly paid for the spouse's courses. It also
+            used to choose New York's deduction without the rule that both spouses itemize or neither does: a head of household married to a
+            nonresident alien whose spouse's return isn't here, and a married filer not filing jointly whose spouse's return is here but who
+            doesn't live in New York, took the larger deduction; filing separately with the spouse's return not here, the New York return took
+            the federal return's choice; and with both returns here and both of you in New York, when one of you is a head of household
+            considered unmarried under IRC 7703(b), the spouse filing separately followed the choice for both of you, when each of you takes the
+            larger. If you printed such a 2025 or 2026 New York return before this changed, answer the new questions and print it again: on
+            Personal info, whether you and your spouse lived apart all of the last 6 months of the year (a married head of household with a
+            child), on Credits, the tuition you paid for your spouse's courses, and on Deductions, when your New York itemized deductions are
+            more than the standard deduction, whether your spouse is required to file a New York return. Line 68 and the refund can be higher,
+            and line 34 higher or lower, with the tax and the refund or amount owed after it. If you already mailed it and they differ, New York
+            corrects a return already filed with Form IT-201-X, the amended resident return, which Taxi doesn't prepare.
           </InApp>
           <p>
             Each W-2 goes on Form IT-2 with the return, instead of the W-2 itself, and each 1099-R with New York tax withheld on Form IT-1099-R,
@@ -1449,7 +1461,10 @@ export const usTaxBasics: DocTopic = {
             Pennsylvania doesn't start from the federal return. Its PA-40 taxes eight classes of income it defines itself, among them
             compensation (box 16 of a W-2, with 401(k) contributions, tips and overtime), interest (other states' bond interest too), dividends
             with capital gain distributions, business income and gains on sales, at one rate (3.07% for 2026), with no standard deduction,
-            exemptions or itemized deductions. A loss in one class reduces no other, and one spouse's loss never reduces the other's income.
+            exemptions or itemized deductions. It doesn't tax interest from Pennsylvania's own bonds and the U.S. Government's (PA Schedule A,
+            lines 6 and 7), nor, as federal law lets no state tax it, from bonds of Puerto Rico, Guam, the U.S. Virgin Islands, the Northern
+            Mariana Islands or American Samoa (its bonds issued after October 16, 2004, and its industrial development bonds), which Taxi takes
+            off on line 8 as interest on U.S. territory obligations. A loss in one class reduces no other, and one spouse's loss never reduces the other's income.
             Social security, retirement benefits received after retiring under an employer's plan and IRA distributions from age 59½ aren't
             taxed. Tax forgiveness (Schedule SP) cancels some or all of the tax at low incomes, counting the income Pennsylvania doesn't tax
             too; the child and dependent care credit (Schedule DC) is worked out at the federal percentages of 2022, for someone who gets the
@@ -1461,7 +1476,10 @@ export const usTaxBasics: DocTopic = {
             For 2026, for a full-year Pennsylvania resident, Taxi prepares the PA-40 with the federal return, including tax forgiveness (Schedule SP), the child and dependent care credit, and the 529, ABLE,
             HSA and student loan deductions. It doesn't prepare part-year or nonresident returns, the credit for tax paid to another state,
             unreimbursed employee expenses or restricted tax credits, and says so. It only estimates the Working Pennsylvanians Tax Credit,
-            beside the return, as the Department works it out. Taxi tells you about, but doesn't prepare, the local earned income tax return
+            beside the return, as the Department works it out. With tax-exempt interest (box 8 of a 1099-INT), <b>Income</b> asks how much
+            of it is from Pennsylvania's bonds and how much from U.S. territories' bonds: Taxi takes both off PA Schedule A (lines 6 and 8),
+            and counts both for tax forgiveness, as Schedule SP requires. A return started before Taxi asked about the territories' bonds
+            has that question left to answer on Income, and Finish waits for it. Taxi tells you about, but doesn't prepare, the local earned income tax return
             you file with your local tax collector, and Philadelphia's Wage, School Income and Net Profits Taxes: it asks whether you lived in
             Philadelphia. Until the Department of Revenue publishes the 2026 PA-40 (expected from late January 2027), <b>Finish</b> names it as
             not out yet.

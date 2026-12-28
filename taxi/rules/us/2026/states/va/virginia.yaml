@@ -233,6 +233,8 @@ params:
     source: "Schedule A, limited itemized deduction worksheet, line 4: 80% of line 3"
 
 questions:
+  # Virginia adds only other states' obligations (Va. Code 58.1-322.01(1)), so no U.S. territory's, American Samoa's of
+  # any date included: the help says so (SUG-11273 §6, incident SUG-10842 VA1). The ask is unchanged.
   vaOtherStateInterest:
     type: money
     module: income
@@ -241,7 +243,8 @@ questions:
       Of your tax-exempt interest and exempt-interest dividends (box 8 of your 1099-INT and box 12 of your 1099-DIV),
       the part from bonds of states other than Virginia and their cities and counties, including that share of a fund's
       exempt-interest dividends (the fund's year-end statement says how much). Virginia adds it back (Schedule ADJ,
-      line 1). Interest from Virginia's own bonds isn't added. Enter 0 if none.
+      line 1). Interest from Virginia's own bonds isn't added, nor interest from bonds of Puerto Rico, Guam, the U.S.
+      Virgin Islands, the Northern Mariana Islands or American Samoa, which aren't states. Enter 0 if none.
     default: 0
   vaSubtractions:
     type: boolean
@@ -626,7 +629,9 @@ lines:
   VA.ownAddition:
     label: This person's tax-exempt interest from other states' bonds (Schedule ADJ, line 1)
     formula: "if(line.VA.files == 0, 0, if(line.US.ownExemptInterest > 0, round(min(answer.vaOtherStateInterest, line.US.ownExemptInterest), 0), 0))"
-    source: "Instructions, p.19, Schedule ADJ line 1: interest on obligations of other states and their political subdivisions, exempt federally"
+    source: >-
+      Instructions, p.19, Schedule ADJ line 1: interest on obligations of other states and their political subdivisions,
+      exempt federally; Va. Code 58.1-322.01(1): obligations of any state other than Virginia, not the U.S. territories'
   VA.ownTreasury:
     label: This person's U.S. Treasury interest (Form 1099-INT, box 3)
     formula: "round(sum(INT.box3), 0)"

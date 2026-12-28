@@ -87,7 +87,8 @@
 "mortgageQualifies":"yes",
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
-"nySpouseNyReturn":"standard"
+"nySpouseNyReturn":"standard",
+"itemizedNotTaken":"no"
 }
 },
 "slips":[

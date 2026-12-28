@@ -539,6 +539,19 @@ export const usTaxBasics: DocTopic = {
             changed with tips from your own business, move them to the business's tips on the tips card and print it again.
           </InApp>
           <p>
+            Interest on a loan taken out after 2024 for a new car, minivan, van, SUV, pickup truck or motorcycle with a gross vehicle weight
+            rating under 14,000 pounds, assembled in the United States and bought mostly for personal use, is deducted on Schedule 1-A, Part IV,
+            up to $10,000, and less from $100,000 of modified AGI ($200,000 jointly). It leaves out interest deducted on Schedule C, E or F, and
+            the interest on the part of the loan for liability insurance, a trailer or what was still owed on a car traded in (negative equity).
+            Each car's vehicle identification number (VIN) and interest go on a row of their own.
+          </p>
+          <InApp>
+            Deductions asks each person for one car's interest, and whether they also paid interest on a loan for another car that qualifies,
+            while its interest could raise the deduction (under $10,000 of interest, and an income the phase-out leaves some at): Taxi doesn't
+            fill in a second car's row yet, so a Yes is said on the return, which doesn't print. Finish and the worksheet remind you to write each
+            car's VIN on Schedule 1-A (line 22 for 2025, line 28 for 2026), as Taxi never asks for it.
+          </InApp>
+          <p>
             You itemize instead (Schedule A) when your mortgage interest, state and local taxes (up to $40,000 for 2025, or $20,000 filing
             separately or as head of household only because your spouse was a nonresident alien), gifts to charity and
             medical expenses over 7.5% of your income (all of them when that income is zero or less) add up to more. The state and local income tax is what was withheld during 2025, on your
@@ -551,6 +564,17 @@ export const usTaxBasics: DocTopic = {
             left out of your income, and count long-term care insurance premiums only up to a limit set by the covered person's age at the end
             of the year.
           </p>
+          <p>
+            Schedule A has other items too: general sales taxes instead of state and local income taxes, points not on a Form 1098, investment
+            interest (Form 4952), gifts to charity carried over from an earlier year, a casualty or theft loss in a declared disaster (Form 4684),
+            and other itemized deductions, such as gambling losses. A net qualified disaster loss can also be added to the standard deduction
+            without itemizing (Schedule A, line 16 for 2025, lines 17b and 17c for 2026).
+          </p>
+          <InApp>
+            the itemized deductions card on Deductions asks whether you have one of these, which Taxi doesn't take, and its help names each with
+            its line. Answer Yes to itemizing for a net qualified disaster loss too, even if you take the standard deduction. A Yes isn't worked
+            out yet, so the return says so and doesn't print.
+          </InApp>
           <InApp>
             enter the expenses under "Expenses you can itemize" on Deductions: the app takes the larger of the two. If you can take the
             standard deduction, you may still choose to itemize when the standard deduction is larger (the box on Schedule A, line 18 for 2025
@@ -1075,14 +1099,28 @@ export const usTaxBasics: DocTopic = {
             benefits, interest on U.S. bonds and New York State, local and federal government pensions (not a government 457 deferred compensation
             plan, or the part of a pension from a supplemental annuity funded through salary reduction, unless the Tax Department lists the plan as
             a local government plan, such as the New York City Teachers' Retirement System's 403(b) plan). Someone 59½ or older can exclude up to
-            $20,000 of other pension and IRA income, periodic 457 distributions included, but not a direct rollover to a Roth IRA or a Roth account,
+            $20,000 of their own qualifying pension, annuity and IRA income, which Income asks for (someone who turned 59½ during the year, the
+            part received after that day): a pension's periodic payments, an IRA's payments, lump sums included, and periodic distributions from a
+            401(k), a 403(b) an employer bought, a government 457 plan or a cafeteria plan, but not a lump sum from one of those plans, an annuity
+            bought with your own money, payments to a former spouse under a QDRO, a direct rollover to a Roth IRA or a Roth account,
             or employer contributions made Roth (code G on Form 1099-R), which stay taxed, unless a government plan whose pension New York
             subtracts on line 26 (of New York State or a New York local government, certain New York public authorities, the federal
             government, a U.S. territory or possession, or the District of Columbia) made the rollover: that is subtracted on line 26, and
             Income asks how much of box 2a it
             is, kept apart from the government pension you enter (an amount left empty is never taken as 0). Counting an in-plan Roth rollover
             in such a plan there, and keeping such a plan's employer contributions made Roth taxed, is Taxi's reading: New York hasn't ruled on
-            either. Contributions to New York's 529 college savings program
+            either. Pension or IRA income received as a beneficiary (code 4 on Form 1099-R) counts by the person who died, whatever your own age:
+            Income asks when they turned 59½, or would have, the part of it that qualifies, and where it can change the exclusion, your share of
+            what they left to all their beneficiaries and any exclusion they took on their own New York return that year. Your exclusion on it is
+            your share of their $20,000 less what they took, and your own and theirs together stay within $20,000. A government pension you
+            received as a beneficiary goes on line 26, as your own would: Taxi takes line 26 off your pension and IRA income as a whole, not off
+            your own or what you inherited first, and each qualifying amount you enter leaves it out. Taxi keeps your answers only, nothing about
+            the person who died, and doesn't prepare the New York return of someone with such income from more than one person (unless all their
+            pension and IRA income is a government pension on line 26). A qualifying amount more than what it is part of, or the qualifying
+            amounts together more than what line 26 leaves, stops the return until it is corrected. Someone who turned 59½ during the year and
+            answered the earlier question, the income received after that day, is asked
+            again for the qualifying part, and their return doesn't print until it is answered. Contributions to New York's 529
+            college savings program
             are subtracted too: up to $5,000, or $10,000 on a joint return whichever spouse put the money in.
           </p>
           <p>
@@ -1175,7 +1213,22 @@ export const usTaxBasics: DocTopic = {
             with Form IT-201-X, New York's amended resident return, which Taxi doesn't prepare.
           </InApp>
           <InApp>
-            Line 13 of Form IT-216, the New York State limitation decimal for your New York AGI, is printed with the three decimals of the
+            A 2026 New York return prints on the nine 2026 forms the Department of Taxation and Finance has put out, each that your return
+            needs: Form IT-196 (itemized deductions), IT-225 (New York's modifications, for the qualified tips subtracted on Form IT-201, line
+            31), IT-213, IT-215, IT-216, IT-270 and IT-272 (the credits), and IT-2 and IT-1099-R (your W-2s and 1099-Rs), in whole dollars.
+            Form IT-201 itself isn't out for 2026 yet: <b>Finish</b> names it as not out yet, the return isn't ready to file, and Taxi adds it
+            once it is out. On the 2026 forms Taxi also prints what it left to you on 2025's: on Form IT-215, line 3 (Yes on a separate return),
+            line 4's Full-time student and Person with disability boxes as on Schedule EIC, and line 8, your business income from Earned Income
+            Credit Worksheet B; on Form IT-216, New York's own credit on its 2026 lines, with its New York City lines only when you qualify for
+            the city's credit; on Form IT-270, Part 1's answers; on Form IT-272, each student in Part 1, and your spouse's name on a separate
+            return; on Form IT-196, line 48 as 0 and the box above line 40; on Form IT-2, box 12a with code W (your employer's contributions to
+            a health savings account); and a Form IT-1099-R record for a 1099-R with only New York City or Yonkers tax withheld. A seventh child
+            on Form IT-213, a sixth qualifying individual on Form IT-216 and a fourth student on Form IT-272 are listed on the worksheet, for
+            Form IT-213-ATT, the separate sheet or the statement each form asks for. The relationship of a grandchild, niece or nephew on Form
+            IT-215, line 4, is left for you to write, as on Schedule EIC.
+          </InApp>
+          <InApp>
+            On the 2025 Form IT-216, line 13, the New York State limitation decimal for your New York AGI, is printed with the three decimals of the
             limitation table in the form's instructions: 1.100, 1.099, 1.000 or 0.476. If you printed a 2025 US return with Form IT-216 before
             this changed, its line 13 is rounded to two decimals (1.10 for 1.099, 0.48 for 0.476, or 1 for 1.000): print it again. The credit on
             line 14 doesn't change, as it was always worked out with all three.
@@ -1394,7 +1447,8 @@ export const usTaxBasics: DocTopic = {
         <>
           <p>
             A full-year resident of Ohio generally files Form IT 1040 with the Ohio Department of Taxation, by the same April 15 deadline.
-            It starts from the federal AGI. Ohio adds interest on other states' bonds, and deducts what it doesn't tax, such as social
+            It starts from the federal AGI. Ohio adds interest on other states' bonds (not on Ohio's or the U.S. territories'), and deducts
+            what it doesn't tax, such as social
             security benefits, interest on U.S. bonds, military pay earned while stationed outside Ohio and military retirement pay,
             contributions to a 529 college savings plan (up to $4,000 a year for each beneficiary) and medical and health care expenses it
             allows. Business income, such as a Schedule C profit, is deducted up to $250,000 ($125,000 married filing separately), and what
@@ -1417,7 +1471,8 @@ export const usTaxBasics: DocTopic = {
             works out the tax from your federal AGI, with Ohio's deductions for social security, U.S. bond interest, military pay and
             retirement, 529 contributions and medical expenses, and the retirement income, senior citizen, child care, exemption, joint
             filing and earned income credits. It asks, on Income, Deductions and Credits, what your Ohio return needs and what it can't
-            handle. It doesn't prepare a part-year or nonresident return, the resident credit for tax paid to another state (Form IT RC),
+            handle: with tax-exempt interest, how much of it is from Ohio's or U.S. territories' bonds, which Ohio doesn't add on the
+            Schedule of Adjustments' line 1, and the worksheet asks you to check an answer given before Taxi named the territories' bonds. It doesn't prepare a part-year or nonresident return, the resident credit for tax paid to another state (Form IT RC),
             the business income of a business you own through a partnership or corporation, or credits claimed with a certificate, and it
             stops if you took a lump sum credit on an earlier return, or if a pension from a nonqualified deferred compensation plan or a
             nongovernmental 457 plan on a W-2 could change the retirement income credit: the return says so, and isn't printed. Nor does it
@@ -1535,8 +1590,8 @@ export const usTaxBasics: DocTopic = {
           <p>
             A full-year Georgia resident files Form 500 with the Georgia Department of Revenue, by the same April 15 deadline, when they must
             file a federal return, have income Georgia taxes that the federal return doesn't, or have more income than Georgia's standard
-            deduction, or to get back Georgia tax withheld. Georgia starts from the federal AGI. It adds interest on other states' bonds, and
-            subtracts social security benefits, interest on U.S. bonds, Path2College 529 contributions, a retirement income exclusion from age
+            deduction, or to get back Georgia tax withheld. Georgia starts from the federal AGI. It adds interest on other states' bonds (not
+            on the U.S. territories' bonds that federal law exempts), and subtracts social security benefits, interest on U.S. bonds, Path2College 529 contributions, a retirement income exclusion from age
             62 (up to $35,000, or $65,000 from 65, counting up to $5,000 of earned income), or under 62 for someone permanently and totally
             disabled, a military retirement exclusion under 62, and from 2026 to 2028 up to $1,750 of overtime and up to $1,750 of cash tips
             for each person. It then takes its standard deduction ($15,000, or $30,000 filing jointly, with nothing more at 65 or for
@@ -1550,7 +1605,8 @@ export const usTaxBasics: DocTopic = {
           <InApp>
             For 2026, for a full-year Georgia resident, Taxi prepares Form 500 with Schedule 1 and the IND-CR credit forms it needs (202 and
             215), from your federal return, with the adjustments, deductions and credits above. It asks, on Income, Deductions and Credits,
-            what your Georgia return needs. It doesn't prepare a part-year or nonresident return (Schedule 3), the credit for tax paid to
+            what your Georgia return needs: with tax-exempt interest, how much of it Georgia doesn't tax, from Georgia's or U.S. territories'
+            bonds, and the worksheet asks you to check an answer given before Taxi asked about the territories' bonds. It doesn't prepare a part-year or nonresident return (Schedule 3), the credit for tax paid to
             another state, Georgia's other additions and subtractions, the credits that can only be filed electronically (Schedule 2), other
             IND-CR credits, the low income credit of a married person who doesn't file jointly where it could lower the tax, other states'
             income taxes among state and local taxes over Georgia's limit or cut by the federal limit, a qualifying surviving spouse's state
@@ -1573,8 +1629,8 @@ export const usTaxBasics: DocTopic = {
             household, $25,500 married filing jointly or qualifying surviving spouse, for 2026; $0 filing separately when the spouse
             itemizes), or to get back North Carolina tax withheld.
             The filing status is the federal return's. North Carolina starts from federal adjusted gross income, so the federal deductions
-            for tips, overtime, car loan interest and seniors (Schedule 1-A) don't lower its tax. Schedule S adds other states' bond interest,
-            and deducts taxable social security, interest on U.S. bonds, Bailey retirement benefits (from a government plan you were vested
+            for tips, overtime, car loan interest and seniors (Schedule 1-A) don't lower its tax. Schedule S adds other states' bond interest
+            (not North Carolina's or U.S. territories'), and deducts taxable social security, interest on U.S. bonds, Bailey retirement benefits (from a government plan you were vested
             in by August 12, 1989) and retired pay from the uniformed services. Then come the child deduction, up to $3,000 for each child the
             federal child tax credit is allowed for, by federal AGI, and the larger of the standard deduction (none more for age or
             blindness) and North Carolina's own itemized deductions: mortgage interest and real estate taxes together up to $20,000, shared
@@ -1611,7 +1667,8 @@ export const usTaxBasics: DocTopic = {
           <p>
             Massachusetts doesn't start from federal AGI. Its Form 1 taxes three parts of income it defines itself: Part B (wages from box
             16 of a W-2, tips and overtime included, pensions, interest from Massachusetts banks, a business, and IRA distributions above the
-            contributions it already taxed) at 5%; Part A (other interest, other states' bond interest too, and dividends at 5%, short-term
+            contributions it already taxed) at 5%; Part A (other interest, other states' bond interest too but not Massachusetts's or the U.S.
+            territories' that federal law exempts, and dividends at 5%, short-term
             capital gains at 8.5%); and Part C (long-term capital gains) at 5%. Social security isn't taxed. There is no standard deduction
             and no itemized deductions: Massachusetts allows its own, such as social security, Medicare and government retirement contributions up to $2,000 a person, half the rent
             of your home up to $4,000, commuting costs, its college savings plans and the federal charitable deduction, and exemptions
@@ -1631,7 +1688,9 @@ export const usTaxBasics: DocTopic = {
             own in a multi-family or mixed-use building or on more than an acre, or after a move within Massachusetts, credits on Schedule
             CMS, a pension from another state's government, or a W-2 whose Massachusetts wages (box 16) are less than its box 1, and says
             so; nor a separate return when you lived with your spouse and
-            prepare only yours. Taxi doesn't fill in the Department's forms. Until the Massachusetts Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from mass.gov, then print, sign and mail those forms, not Taxi's list. Until the Department publishes its final 2026 forms
+            prepare only yours. With tax-exempt interest, <b>Income</b> asks how much of it is from Massachusetts's or U.S. territories'
+            bonds, which Massachusetts doesn't tax (Schedule B, line 6a), and the worksheet asks you to check an answer given before Taxi
+            asked about the territories' bonds. Taxi doesn't fill in the Department's forms. Until the Massachusetts Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from mass.gov, then print, sign and mail those forms, not Taxi's list. Until the Department publishes its final 2026 forms
             (expected in mid to late January 2027), <b>Finish</b> names Form 1 as not out yet.
           </InApp>
         </>
@@ -1647,7 +1706,9 @@ export const usTaxBasics: DocTopic = {
             federal return, or when their Illinois base income is more than their exemptions, and may file to get back Illinois tax withheld
             or the Illinois earned income credit. Illinois starts from the federal AGI, adds interest the federal return doesn't tax, and
             subtracts social security and the taxable IRA and qualified plan distributions, contributions to Bright Start, Bright Directions
-            and College Illinois accounts (up to $10,000, or $20,000 filing jointly), military pay and interest on U.S. bonds. It has no
+            and College Illinois accounts (up to $10,000, or $20,000 filing jointly), military pay and interest on U.S. bonds. Interest on
+            the U.S. territories' bonds that federal law exempts, which Illinois subtracts too (Schedule M, line 36), isn't worked out yet. It
+            has no
             standard or itemized deduction: each filer, a spouse filing jointly and each dependent has an exemption of $2,925 for 2026 (a
             filer someone else can claim as a dependent gets theirs only with a base income of $2,925 or less, or $5,850 for a couple who
             both can be claimed), with $1,000 more for each of you who is 65 or older and each who is blind, and none at a federal AGI over
@@ -1663,7 +1724,8 @@ export const usTaxBasics: DocTopic = {
             subtraction, the Illinois earned income credit and child tax credit (with an ITIN too), and the property tax, K-12 education
             expense and volunteer emergency worker credits. It asks, on Personal info, Income, Deductions and Credits, what your Illinois return needs and
             what it can't handle. It doesn't prepare a part-year or nonresident return (Schedule NR), the credit for tax paid to another state
-            (Schedule CR), Illinois's other additions and subtractions, retirement income Illinois treats apart from the federal return's,
+            (Schedule CR), Illinois's other additions and subtractions (interest on U.S. territories' bonds, Schedule M line 36, among them:
+            with tax-exempt interest, the worksheet says so), retirement income Illinois treats apart from the federal return's,
             credits claimed with a certificate (Schedule 1299-C), use tax over $600 ($1,200 filing jointly), which is paid on Form ST-44, or
             K-12 expenses on both spouses' separate returns: the return says so, and isn't printed. The same goes for K-12 expenses another
             parent or legal guardian of the same pupils also claims on their own return, for a filer someone can claim as a dependent but
@@ -1686,7 +1748,8 @@ export const usTaxBasics: DocTopic = {
             A full-year Virginia resident files Form 760 with the Virginia Department of Taxation when their Virginia adjusted gross income
             (VAGI) is at least $11,950 ($23,900 for a couple filing jointly), or to get back Virginia tax withheld. Virginia starts from
             federal adjusted gross income, so tips, overtime and the federal seniors' deduction don't lower Virginia's tax: they come off
-            below it. It adds the tax-exempt interest of other states' bonds and subtracts U.S. Treasury interest and taxable social
+            below it. It adds the tax-exempt interest of other states' bonds (not Virginia's or U.S. territories') and subtracts U.S.
+            Treasury interest and taxable social
             security benefits. Someone 65 or older may take an age deduction of up to $12,000, less as income rises. For 2026, the standard
             deduction is $8,750 ($17,500 filing jointly), each exemption $930 and each 65 or older or blind box $800 more, and the tax is 2%
             to 5.75%. A couple filing jointly gets a spouse tax adjustment of up to $259. A family at or under the poverty guideline can get a
@@ -1873,7 +1936,11 @@ export const usTaxBasics: DocTopic = {
             ($2,500 married filing separately), so what the federal return leaves out over it is added to California income on Schedule CA,
             and FTB 3506 counts the care left after the $5,000. Its itemized deductions start from Schedule A before the 0.5% floor on gifts
             and the cut in the 37% bracket. The California earned income tax credit is for earned income and AGI under $34,051, and is at
-            least $1 for anyone who qualifies; the Young Child and Foster Youth Tax Credits are up to $1,229.
+            least $1 for anyone who qualifies; the Young Child and Foster Youth Tax Credits are up to $1,229. From 2025 to 2029, California
+            doesn't tax up to $20,000 of retired pay for service in the uniformed services, and up to $20,000 of Survivor Benefit Plan
+            annuities, when federal AGI is $125,000 or less ($250,000 filing jointly or as a qualifying surviving spouse), on Schedule CA,
+            line 5, column B; on a joint return, the $20,000 of each type is for the two spouses together. It doesn't tax railroad retirement
+            either.
           </p>
           <p>
             New York lowers its first five rates by 0.1 point (3.90% to 5.90%) and subtracts the federal deduction for qualified tips, up to
@@ -1890,7 +1957,13 @@ export const usTaxBasics: DocTopic = {
             For a 2026 California or New York return, Personal info asks once whether you lived all of 2026 in the state you lived in on
             December 31, and a W-2 with wages or tax for another state stops it, as for any state's return. Taxi gives the 2026 Empire State
             child credit, $500 for a child of 4 to 16. California doesn't allow the mortgage insurance
-            premiums of a Form 1098's box 5: a California return that itemizes takes them out on Schedule CA. California's 2026 AGI limitation amounts aren't published yet, so Taxi
+            premiums of a Form 1098's box 5: a California return that itemizes takes them out on Schedule CA. On a 2026 California return,
+            each Form 1099-R from a pension or plan with an amount in box 2a asks what it pays: retired pay for your service in the uniformed
+            services, a Survivor Benefit Plan annuity, your share as a former spouse of a service member's retired pay, railroad retirement
+            (a Form RRB-1099-R), or none of these; left empty, it is none of these. Taxi subtracts the first two, up to $20,000 of each. It
+            doesn't work out a Form RRB-1099-R, or a former spouse's share with federal AGI at or under the limit, which the law doesn't say
+            the exclusion covers: the return says so, and isn't printed. Taxi's 2025 California return doesn't ask it, and subtracts none of
+            them. California's 2026 AGI limitation amounts aren't published yet, so Taxi
             doesn't prepare a California return with a federal AGI over 2025's amounts ($252,203, or $504,411 filing jointly and $378,310 as
             head of household) until they are. A New York return with care expenses isn't worked out where its care credit may differ from
             what Taxi can work out: for a married head of household who didn't
@@ -1925,13 +1998,12 @@ export const usTaxBasics: DocTopic = {
             <b>Returns</b> offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT
             1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New
             Jersey's NJ-1040 and Colorado's Form DR 0104 for their residents, worked out with the 2026 rules and these changes. Not all of the
-            IRS's and these states' 2026 forms are out yet, and Taxi prints only Virginia's and New Jersey's yet: <b>Finish</b> says the return isn't ready to file and names each form that isn't out by agency
+            IRS's and these states' 2026 forms are out yet, and Taxi prints only Virginia's, New Jersey's and New York's that are out yet: <b>Finish</b> says the return isn't ready to file and names each form that isn't out by agency
             (the IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the
             Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois and Colorado Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the
             earned income credit, the additional child tax credit or the refundable American opportunity credit (Form 1040, line 27a, 28 or
-            29), and New York's Form IT-225 when it subtracts qualified tips (Form IT-201, line 31). The
-            download is the worksheet alone, with Virginia's forms for a Virginia return and New Jersey's for a New Jersey return,
-            until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published
+            29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return and New
+            York's that are out for a New York return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published
             yet: a California return they could change isn't worked out until they are, and their source, shown in why a line is what it is
             and on the worksheet, says so. Taxi asks
             Schedule 3-A's two questions in the IRS's words on <b>Credits</b>, only when line 6 is more than 0: "Do you want to receive your

@@ -71,7 +71,8 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
-"registeredPartnerInCommunityState":false
+"registeredPartnerInCommunityState":false,
+"carLoanSecondCar":"no"
 },
 "p2":{
 "hasWages":true,

@@ -12,7 +12,7 @@ import { ApiError, apiRequest, describeError, fieldIssues } from "../api/client.
 import { useMe } from "../auth/AuthProvider.tsx";
 import { AmountField, cleanAmount } from "../components/AmountField.tsx";
 import { Banner, RefusedBanner, ResourceView } from "../components/Feedback.tsx";
-import { OriginalFile, SlipBoxTable, SlipForm, slipChange, type SlipFormHost, type SlipValues } from "../components/SlipForm.tsx";
+import { OriginalFile, SlipBoxTable, SlipForm, slipChange, useAskedBoxes, type SlipFormHost, type SlipValues } from "../components/SlipForm.tsx";
 import { StepLayout } from "../components/StepLayout.tsx";
 import { SuggestionNote } from "../components/SuggestionNote.tsx";
 import { stepPath, useReturn, useYear } from "../components/YearFrame.tsx";
@@ -1122,6 +1122,7 @@ function FoundSlip({
   hostOf: HostOf;
 }) {
   const { year } = useYear();
+  const read = useAskedBoxes(slip.personId);
   const panel = useId();
   const slipType = rulesFor(year.country, year.year)!.slips.get(slip.type)!;
   const confirmed = slip.status === "confirmed";
@@ -1141,7 +1142,7 @@ function FoundSlip({
       </div>
       {open ? (
         <div id={panel} className="flex flex-col gap-3 pt-2 pb-3 pl-6">
-          {editable ? <SlipForm personId={slip.personId} slip={slip} host={hostOf(`slip:${slip.id}`)} inline /> : <SlipBoxTable slipType={slipType} boxes={slip.boxes} unsure={confirmed ? [] : slip.unsure} />}
+          {editable ? <SlipForm personId={slip.personId} slip={slip} host={hostOf(`slip:${slip.id}`)} inline /> : <SlipBoxTable slipType={slipType} boxes={slip.boxes} unsure={confirmed ? [] : slip.unsure} read={read} />}
           {slip.documentId ? <OriginalFile year={year.key} documentId={slip.documentId} /> : null}
         </div>
       ) : null}

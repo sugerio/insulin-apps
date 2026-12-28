@@ -9,7 +9,7 @@ import { printedReturn } from "../../src/app/server/lib/forms.ts";
 import { compileRules, type SourceYear } from "../../src/app/shared/engine/compile.ts";
 import { RuleError } from "../../src/app/shared/engine/errors.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
-import { personalFacts } from "../../src/app/shared/engine/forms.ts";
+import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import { loadRuleSet, type CompiledRules, type RuleSet } from "../../src/app/shared/engine/rules.ts";
 import { readStoredRules, rulesFromFiles, storeRules, storedContent } from "../../src/app/shared/engine/stored.ts";
 import { formsNotOut } from "../../src/app/shared/print.ts";
@@ -19,10 +19,10 @@ import { APP_ROOT, compileNamed, readChain, storedTexts } from "../../scripts/ru
 // A form new in a year (`formsNotOut`, SUG-10546): a year's rules, or a state's folder, can name a form that is new in
 // that year and that Taxi doesn't print yet, with its title, its publisher's site and the returns it applies to. It has
 // no layout and prints nothing: Finish and the worksheet name it among the forms not out yet, by its agency, after the
-// forms of the year before that the year doesn't print, until a year lists it in `forms`. 2026 names two: Schedule 3-A
+// forms of the year before that the year doesn't print, until a year lists it in `forms`. 2026 named two: Schedule 3-A
 // (Form 1040) for a return that claims a refundable credit (an amount on Form 1040 line 27a, 28, 29 or 30: its line 2
-// over 0), and New York's Form IT-225 for one with the tips subtraction (Form IT-201, line 31). People and amounts are
-// fictional.
+// over 0), which it still names, and New York's Form IT-225 for one with the tips subtraction (Form IT-201, line 31),
+// which 2026's New York folder prints from SUG-9200 and names no more. People and amounts are fictional.
 
 const hash = (text: string) => `h${text.length}`;
 
@@ -277,6 +277,11 @@ describe("2026's forms new in the year", () => {
   const NEW_YORK = "New York State Department of Taxation and Finance";
   /** The forms not out yet a return names, by agency. */
   const named = (on: RuleSet, input: EngineInput) => Object.fromEntries(formsNotOut(on, new Evaluation(on, input), "p1").map(({ agency, forms }) => [agency, forms]));
+  /** The forms the person's PDF prints. */
+  const printedForms = (input: EngineInput) => {
+    const evaluation = new Evaluation(rules, input);
+    return fillForms(rules, evaluation, "p1", personalFacts(evaluation.input, "p1")).map((each) => each.form.id);
+  };
   /** The worksheet's "Forms not out yet" rows of the person's return. */
   function worksheetNotOut(input: EngineInput): string[] {
     const evaluation = new Evaluation(rules, input);
@@ -318,33 +323,35 @@ describe("2026's forms new in the year", () => {
     expect(worksheetNotOut(server)).not.toContain(`IRS: ${SCHEDULE_3A}`);
   });
 
-  it("name Form IT-225 among New York's forms not out yet on a New York return with the tips subtraction (line 31), on Finish's list and the worksheet", () => {
+  it("print Form IT-225 on a New York return with the tips subtraction (line 31), and name it no more, with Form IT-201 named once", () => {
     const input = golden("ny-tips-server");
     expect(new Evaluation(rules, input).line("p1", "IT201.31").value?.toString()).toBe("9000");
-    expect(named(rules, input)[NEW_YORK]).toEqual(expect.arrayContaining(["Form IT-201, Resident Income Tax Return (New York State)", IT225]));
-    expect(worksheetNotOut(input)).toContain(`${NEW_YORK}: ${IT225}`);
-    // Without tips, line 31 is 0 and IT-225 isn't named.
+    expect(printedForms(input)).toContain("IT225");
+    // Form IT-201 isn't out for 2026 (SUG-9200, part B): named once, and IT-225 not at all.
+    expect(named(rules, input)[NEW_YORK]).toEqual(["Form IT-201, Resident Income Tax Return (New York State)"]);
+    expect(worksheetNotOut(input).filter((row) => row.startsWith(NEW_YORK))).toEqual([`${NEW_YORK}: Form IT-201, Resident Income Tax Return (New York State)`]);
+    // Without tips, line 31 is 0 and IT-225 isn't printed.
     const noTips: EngineInput = {
       ...input,
       answers: { p1: { ...input.answers.p1, hasTipsOrOvertime: false, qualifiedTips: "0" } },
       slips: input.slips.map((slip) => ({ ...slip, boxes: Object.fromEntries(Object.entries(slip.boxes).filter(([box]) => box !== "12TP" && box !== "7")) })),
     };
     expect(new Evaluation(rules, noTips).line("p1", "IT201.31").value?.toString()).toBe("0");
-    expect(named(rules, noTips)[NEW_YORK]).not.toContain(IT225);
-    expect(worksheetNotOut(noTips)).not.toContain(`${NEW_YORK}: ${IT225}`);
+    expect(printedForms(noTips)).not.toContain("IT225");
     // Nor on a return with no New York return: the same server in Florida.
     const florida = { ...input, people: input.people.map((person) => ({ ...person, province: "FL" })) };
+    expect(printedForms(florida)).not.toContain("IT225");
     expect(Object.values(named(rules, florida)).flat()).not.toContain(IT225);
   });
 
-  it("name them on a joint return, the person preparing's, for the couple's credits or either spouse's tips", () => {
+  it("name Schedule 3-A, and print Form IT-225, on a joint return, the person preparing's, for the couple's credits or either spouse's tips", () => {
     // A joint return in Florida with the earned income credit: Schedule 3-A's line 6 is the joint return's.
     const joint = golden("eic-joint-agi-above-earned");
     expect(new Evaluation(rules, joint).line("p1", "S3A.6").value?.toString()).toBe("5749");
     expect(named(rules, joint).IRS).toContain(SCHEDULE_3A);
     // A joint New York return where only the spouse has tips: line 31 subtracts them on the joint return.
     const newYork = golden("ny-nyc-joint-children");
-    expect(named(rules, newYork)[NEW_YORK]).not.toContain(IT225);
+    expect(printedForms(newYork)).not.toContain("IT225");
     const spouseTips: EngineInput = {
       ...newYork,
       answers: {
@@ -354,10 +361,11 @@ describe("2026's forms new in the year", () => {
       slips: newYork.slips.map((slip) => (slip.person === "p2" && slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, 7: "3000", "12TP": "3000" } } : slip)),
     };
     expect(new Evaluation(rules, spouseTips).line("p1", "IT201.31").value?.toString()).toBe("3000");
-    expect(named(rules, spouseTips)[NEW_YORK]).toContain(IT225);
+    expect(printedForms(spouseTips)).toContain("IT225");
+    expect(named(rules, spouseTips)[NEW_YORK]).not.toContain(IT225);
   });
 
-  it("stop being named once 2026 lists them in its forms, each with its layout", () => {
+  it("stop being named once 2026 lists them in its forms, each with its layout: Schedule 3-A, as Form IT-225 already is", () => {
     const chain = readChain("us-2026");
     const dir = chain.at(-1)!.dir;
     /** Form `id` printed by 2026 on a stand-in 2026 PDF of one page, in the file at `path` of its folder. */
@@ -374,21 +382,19 @@ describe("2026's forms new in the year", () => {
             files: [
               ...chain.at(-1)!.files,
               printing("forms-test.yaml", "S3A", SCHEDULE_3A, "https://www.irs.gov/pub/irs-pdf/f1040s3a.pdf", "line.S3A.2 > 0", "6"),
-              printing("states/ny/forms-test.yaml", "IT225", IT225, "https://www.tax.ny.gov/pdf/2026/inc/it225_2026_fill_in.pdf", "line.NYS.files == 1 and line.IT201.31 != 0", "31"),
             ],
           },
         ],
         hash,
       ),
     );
-    // Beside the forms 2026 already prints (Virginia's, SUG-10759, and New Jersey's, rules/us/2026/states/nj/forms.yaml),
-    // the two it lists here.
-    expect([...printed.forms.keys()].filter((id) => !rules.forms.has(id))).toEqual(["S3A", "IT225"]);
+    // Beside the forms 2026 already prints (Virginia's, SUG-10759, New Jersey's, rules/us/2026/states/nj/forms.yaml, and
+    // New York's, SUG-9200), the one it lists here.
+    expect([...printed.forms.keys()].filter((id) => !rules.forms.has(id))).toEqual(["S3A"]);
     expect(printed.formsNotOut.map((each) => each.id)).not.toContain("S3A");
-    expect(printed.formsNotOut.map((each) => each.id)).not.toContain("IT225");
     expect(named(printed, golden("eic-one-child-phase-in")).IRS).not.toContain(SCHEDULE_3A);
-    expect(named(printed, golden("ny-tips-server"))[NEW_YORK]).not.toContain(IT225);
-    // Before, each is named once.
-    expect(rules.formsNotOut.filter((each) => each.id === "S3A" || each.id === "IT225").map((each) => each.title)).toEqual([SCHEDULE_3A, IT225]);
+    // Before, it is named once; Form IT-225 is printed by New York's folder, with its layout, and named no more.
+    expect(rules.formsNotOut.filter((each) => each.id === "S3A" || each.id === "IT225").map((each) => each.title)).toEqual([SCHEDULE_3A]);
+    expect(rules.forms.get("IT225")?.url).toBe("https://www.tax.ny.gov/pdf/2026/inc/it225_2026_fill_in.pdf");
   });
 });

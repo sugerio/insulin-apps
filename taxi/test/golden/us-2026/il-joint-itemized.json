@@ -68,7 +68,8 @@
 "inmateWages":false,
 "livedInStateAllYear":true,
 "mortgageSharedBorrower":"no",
-"mortgageOverValue":"no"
+"mortgageOverValue":"no",
+"itemizedNotTaken":"no"
 },
 "p2":{
 "hasWages":true,

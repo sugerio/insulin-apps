@@ -2,14 +2,14 @@ import { DocLink, InApp, type DocTopic } from "./parts.tsx";
 
 // Docs › US tax basics: the background a person needs to prepare a US federal return, and the state returns Taxi
 // prepares: California's, New York's, Virginia's, Ohio's, Pennsylvania's, Georgia's, North Carolina's, Massachusetts's,
-// Illinois's and Colorado's.
+// Illinois's, Colorado's and Louisiana's.
 // General information.
 
 export const usTaxBasics: DocTopic = {
   slug: "us-tax-basics",
   title: "US tax basics",
   summary:
-    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201, Virginia's Form 760 (2026), Ohio's Form IT 1040 (2026), Georgia's Form 500 (2026), Washington's capital gains excise tax, Pennsylvania's PA-40, New Jersey's NJ-1040 (2026), North Carolina's Form D-400 (2026), Massachusetts's Form 1 (2026), Illinois's Form IL-1040 (2026) and Colorado's Form DR 0104 (2026), in plain words.",
+    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201, Virginia's Form 760 (2026), Ohio's Form IT 1040 (2026), Georgia's Form 500 (2026), Washington's capital gains excise tax, Pennsylvania's PA-40, New Jersey's NJ-1040 (2026), North Carolina's Form D-400 (2026), Massachusetts's Form 1 (2026), Illinois's Form IL-1040 (2026), Colorado's Form DR 0104 (2026) and Louisiana's Form IT-540 (2026), in plain words.",
   group: "tax",
   generalInformation: "us",
   sections: [
@@ -27,9 +27,9 @@ export const usTaxBasics: DocTopic = {
             resident, and prints them on the IRS's and the state's own forms to sign and mail. California's Franchise Tax Board and New York's
             Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs
             their approval: Finish and the worksheet say so. For 2026, it also prepares Virginia's Form 760, Ohio's Form IT 1040,
-            Pennsylvania's PA-40, Georgia's Form 500, Illinois's Form IL-1040, New Jersey's NJ-1040 and Colorado's Form DR 0104 for their
+            Pennsylvania's PA-40, Georgia's Form 500, Illinois's Form IL-1040, New Jersey's NJ-1040, Colorado's Form DR 0104 and Louisiana's Form IT-540 for their
             residents. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia
-            Department of Revenue, the New Jersey Division of Taxation and the Colorado Department of Revenue haven't confirmed whether a return
+            Department of Revenue, the New Jersey Division of Taxation, the Colorado Department of Revenue and the Louisiana Department of Revenue haven't confirmed whether a return
             printed this way needs their approval either: Finish and the worksheet say
             so once every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. For 2026 it prepares North Carolina's
             Form D-400 too, without filling in the North Carolina Department of Revenue's forms: see{" "}
@@ -1931,6 +1931,38 @@ export const usTaxBasics: DocTopic = {
       ),
     },
     {
+      id: "louisiana-it-540",
+      title: "Louisiana's Form IT-540 (2026)",
+      body: (
+        <>
+          <p>
+            A full-year Louisiana resident files Form IT-540 with the Louisiana Department of Revenue when they must file a federal return, by
+            May 15 (May 17, 2027 for 2026, as May 15 is a Saturday), with an automatic extension to November 15 to file, not to pay. Louisiana
+            starts from federal adjusted gross income, adds interest from other states' bonds, exempts interest on U.S. obligations, social
+            security, federal and Louisiana public pensions and, from 65, up to $12,324 of other retirement income for each of you (Schedule
+            E), takes off its standard deduction ($12,838, or $25,676 for a couple, a head of household or a qualifying surviving spouse) and,
+            for someone who itemizes federally, medical expenses over the federal standard deduction, and taxes the rest at 3%. Someone who
+            doesn't have to file a federal return owes no Louisiana income tax, and files only to get back the tax withheld and the refundable
+            credits. Its earned income credit (5% of the federal credit) is paid out beyond the tax, and so is its child care credit at federal
+            AGI of $25,000 or less (half the federal credit before its tax limit); above that, the child care credit (30%, 10% or at most $25
+            of the federal credit) comes off the tax only (Schedule J), and what's left carries forward five years.
+          </p>
+          <InApp>
+            For 2026, for a full-year Louisiana resident, Taxi prepares Form IT-540, with Schedule E and Schedule J when you need them, works
+            out Louisiana's earned income and child care credits, and works out whether you must file a federal return from your income, your
+            age and whether someone can claim you, asking where it needs to. It asks, on Income, Deductions and Credits, what your Louisiana
+            return needs and what it can't work out. It doesn't prepare a part-year or nonresident return (IT-540B), the credit for taxes paid
+            to another state, Louisiana's other additions, exemptions and credits (START and ABLE accounts, school expenses, the school
+            readiness credit and the like), the road usage fee of an electric or hybrid vehicle, a separate return of a married couple, which
+            Louisiana's community property rules divide, a return whose federal earned income credit comes with refundable credits given back
+            on Schedule 3-A, or a return whose federal filing requirement Taxi can't tell (sales on 1099-B summaries, or a joint return with
+            someone who can be claimed, under the federal threshold), and says so. Until the Department publishes the 2026 IT-540 (from January
+            2027), <b>Finish</b> names it and its schedules and worksheets as not out yet, and the worksheet holds its lines.
+          </InApp>
+        </>
+      ),
+    },
+    {
       id: "other-state-wages",
       title: "Wages in another state",
       body: (
@@ -2086,10 +2118,10 @@ export const usTaxBasics: DocTopic = {
           <InApp>
             <b>Returns</b> offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT
             1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New
-            Jersey's NJ-1040 and Colorado's Form DR 0104 for their residents, worked out with the 2026 rules and these changes. Not all of the
+            Jersey's NJ-1040, Colorado's Form DR 0104 and Louisiana's Form IT-540 for their residents, worked out with the 2026 rules and these changes. Not all of the
             IRS's and these states' 2026 forms are out yet, and Taxi prints only Virginia's, New Jersey's and New York's that are out yet: <b>Finish</b> says the return isn't ready to file and names each form that isn't out by agency
             (the IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the
-            Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois and Colorado Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the
+            Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado and Louisiana Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the
             earned income credit, the additional child tax credit or the refundable American opportunity credit (Form 1040, line 27a, 28 or
             29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return and New
             York's that are out for a New York return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published

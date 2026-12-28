@@ -177,8 +177,8 @@ country, saying Taxi doesn't prepare that year's returns there yet, and while it
 Taxi prepares. Today 2025 and 2026 are open for Canada and the United States. For 2026, that is Canada's federal
 return, every province and territory, and Quebec's TP-1; and the United States' federal return, with California's
 Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500,
-North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Colorado's Form DR
-0104 and South Carolina's Form SC1040 for their residents.
+North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140,
+Colorado's Form DR 0104 and South Carolina's Form SC1040 for their residents.
 
 A year's rules extend the year before's and list only what changed, except its forms: a year prints only the forms it
 lists itself, each checked against its own year's PDF by its SHA-256, and never on an earlier year's PDF. The agencies
@@ -196,8 +196,8 @@ person without a SIN gets the same cover letter, proof of identity and pointer t
 an amount the CRA hasn't published for 2026 yet, such as the Canada workers benefit's for a resident of Quebec, Alberta
 or Nunavut with a lower income, it says so and can't be finished until it is.
 
-Not all of the IRS's and the states' 2026 forms are out yet either, and the 2026 rules list only Virginia's, New Jersey's
-and New York's that are out (below):
+Not all of the IRS's and the states' 2026 forms are out yet either, and the 2026 rules list only Virginia's, New Jersey's,
+New York's that are out (below) and Arizona's:
 a 2026 US return is worked out with the 2026 rules, every result line explained, and Finish and the worksheet name the
 forms not out yet by agency (the IRS's Form 1040 and the schedules and forms the return uses, with Schedule 3-A, new
 for 2026, for the refundable credits; California's Franchise Tax Board's Form 540 and its schedules; New York's
@@ -207,7 +207,7 @@ web-fill versions, Massachusetts's Form 1, Illinois's Form IL-1040, Colorado's F
 SC1040 with Schedule ADJ, by their own agencies). A form new in a year, which
 no earlier year has, is named the same way, by the agency that publishes it, until Taxi prints it.
 A finished 2026 US return downloads the worksheet alone until Taxi adds them, with Virginia's forms, filled in, for a
-Virginia return, New Jersey's for a New Jersey return, and New York's that are out for a New York return. California's 2026 AGI
+Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, and Arizona's for an Arizona return. California's 2026 AGI
 limitation amounts aren't published yet: a California return they could change (a federal AGI over 2025's amounts) isn't
 worked out until they are, and their source, shown with the line that uses it and on the worksheet, says so.
 
@@ -363,10 +363,15 @@ left under Before you file, and the download is refused.
   printing. Its schedules (NJ-BUS-1, NJ-BUS-2, NJ-DOP and NJ-HCC) have each amount's dollars and cents in boxes of their
   own; Taxi prints their totals, and the worksheet says what's left to write: each business's row on NJ-BUS-1, each
   sale on NJ-DOP's line 1, and on the NJ-1040 a qualifying widow(er)'s year of the spouse's death (line 5), or the
-  spouse's social security number of someone filing separately (line 3). An Ohio, Pennsylvania, Georgia, Colorado or
-  South Carolina return isn't printed on the state's own forms until its 2026 forms are out and Taxi adds them: until
-  then Finish and
-  the worksheet name them as not out yet. Until every 2026 form of the return is
+  spouse's social security number of someone filing separately (line 3). A 2026 Arizona
+  return prints on the Arizona Department of Revenue's own Form 140, out since December 15, 2026, in whole dollars (the
+  form prints the "00"), with "0" on lines 20 to 23 where there is nothing, and the number in boxes 8 to 10b, never a
+  check mark: pages 1 and 2 always, pages 3 and 4 together when either has something on it (the charitable increase on
+  page 3, dependents past the third on page 4), and page 6 when it has the other subtractions; page 5, the other
+  additions, which Taxi refuses, never. Arizona's Schedule A prints when Arizona itemizes and it changes the federal
+  amount. An Ohio, Pennsylvania, Georgia, Colorado or South Carolina return isn't printed on the state's own forms until
+  its 2026 forms are out and Taxi adds them: until then Finish and the worksheet name them as not out yet. Until every
+  2026 form of the return is
   out, the IRS's too, Finish and the worksheet don't say how to file the state's return or where to mail it. Once they
   are and Taxi prints them, Finish and the worksheet also say, once, what the state's agency hasn't confirmed:
   - the Virginia Department of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in by
@@ -383,6 +388,9 @@ left under Before you file, and the download is refused.
     Electronic Returns Letter of Intent), and Taxi adds none;
   - the New Jersey Division of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in by
     Taxi) needs its approval: it approves software to produce its paper NJ-1040 after testing it;
+  - the Arizona Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by
+    Taxi) needs its approval: it asks that locally-produced or computer-generated forms be approved in advance (its GTP
+    96-2);
   - the Colorado Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by
     Taxi) needs its approval: it approves substitute tax forms that software generates (form DR 4694), and its 2026
     handbook asks for a 2D barcode on a DR 0104 filed on paper using tax software, which Taxi doesn't add;
@@ -391,7 +399,7 @@ left under Before you file, and the download is refused.
     its approval, and not to let forms be printed until it approves them (its 2026 Software Developer Letter of Intent),
     which counts its own PDFs, supplied by software, among the ways of providing them.
 
-  None of the seven says whether its own form, filled in by software, needs that approval.
+  None of the eight says whether its own form, filled in by software, needs that approval.
 - A 2026 North Carolina return isn't printed on the North Carolina Department of Revenue's forms: the Department's
   rules require its approval before tax software uses them ("Any person who reproduces a form of the Department for use
   by a taxpayer", 17 NCAC 01C .0601), so Taxi doesn't fill them in until the Department answers whether they reach

@@ -97,6 +97,19 @@ The returns cover:
   accessibility amounts, adoption, student loan interest, the Canada workers benefit, and the credits of each
   province and territory.
 
+Tuition comes from the T2202 of each school in Canada; fees paid to a school outside Canada (TL11A, TL11C or TL11D)
+aren't taken. A student who transfers tuition to their spouse or common-law partner designates two amounts on the back
+of the T2202: (1) the federal amount and (2) the provincial or territorial amount, which can differ because each
+province's or territory's Schedule (S11) works out its own maximum. In Nunavut, the Northwest Territories, Yukon, New
+Brunswick, Newfoundland and Labrador, Nova Scotia and Prince Edward Island, Credits asks for line (2) wherever the
+schedule has an amount to transfer: the most the schedule allows, the federal amount up to that, or none, each shown
+with its amount (another amount is refused). Until it is answered, the return takes the federal amount as an estimate
+and isn't printed. The most the schedule allows is refused for a spouse who lived in another province or territory on
+December 31, where the T2202 says special rules may apply. In British Columbia and Manitoba, all the schedule allows is
+transferred whenever tuition is transferred federally. A parent or grandparent enters both amounts a student designated
+to them; the provincial or territorial one (line 58600 of Form 428) is asked even when the federal one is $0. Yukon's
+Schedule YT(S11) starts from the fees before the Canada training credit, as the form does.
+
 Taxi doesn't prepare a return for someone who has died, whether a final return or a return for the year before the
 death, and doesn't work out crypto-assets sold, traded, spent or given away. It doesn't handle a few rare cases either,
 such as property that is treated as sold when you leave Canada, and business and investment tax credits. Nor does it

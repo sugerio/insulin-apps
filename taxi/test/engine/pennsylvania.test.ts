@@ -5,6 +5,7 @@ import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evalua
 import type { RuleSet } from "../../src/app/shared/engine/rules.ts";
 import { balancesOf } from "../../src/app/shared/estimate.ts";
 import { formsNotOut, formsToAdd, notesOf, printBlockers } from "../../src/app/shared/print.ts";
+import { leftInModule } from "../../src/app/shared/progress.ts";
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { APP_ROOT } from "../../scripts/rules-source.ts";
@@ -176,6 +177,104 @@ describe("Pennsylvania's 2026 PA-40", () => {
     expect(unhandled(input, "p1").filter((text) => text.startsWith("Tax forgiveness"))).toEqual([]);
     const evaluation = new Evaluation(rules, input);
     expect([evaluation.line("p1", "PA40.12").value?.toString(), evaluation.line("p1", "PA40.21").value?.toString()]).toEqual(["307", "0"]);
+  });
+
+  // Incident SUG-10842, PA1 (SUG-10843 §2): the U.S. territories' bond interest is on PA Schedule A line 2 with the rest of
+  // box 8, and comes off on line 8 from its own question; Schedule SP still counts it. The amounts are the golden cases'
+  // (pa-territory-*.json).
+  describe("takes the U.S. territories' bond interest off on PA Schedule A line 8", () => {
+    const TERRITORIES = "paExemptInterestTerritories";
+    const asked = (input: EngineInput) =>
+      Object.fromEntries(new Evaluation(rules, input).result().people.map((person) => [person.personId, person.questions.includes(TERRITORIES)]));
+    const bond = (person: string, amount: string): InputSlip => ({ id: `${person}-int-9`, person, type: "INT", issuer: "Example Securities", boxes: { "8": amount } });
+
+    it("asks for it only on a Pennsylvania return with tax-exempt interest (box 8), and only of a Pennsylvania resident", () => {
+      expect(asked(golden("pa-single"))).toEqual({ p1: false });
+      expect(asked(golden("pa-territory-and-other-state-bonds"))).toEqual({ p1: true });
+      // A Florida resident with the same slips files no PA-40.
+      const florida = golden("pa-territory-and-other-state-bonds");
+      florida.people[0]!.province = "FL";
+      for (const id of Object.keys(florida.answers.p1!)) if (/^pa[A-Z0-9]/.test(id)) delete florida.answers.p1![id];
+      expect(asked(florida)).toEqual({ p1: false });
+      // Separate returns: a spouse in Pennsylvania with box 8 is asked on their own PA-40; one living in New Jersey isn't.
+      const separate = changed("pa-territory-bond-interest-separate", { add: [bond("p2", "400")], answers: { p2: { hasInterest: true, nomineeAmounts: false, paExemptInterestPa: "0" } } });
+      expect(asked(separate)).toEqual({ p1: true, p2: true });
+      separate.people[1]!.province = "NJ";
+      separate.slips = separate.slips.map((slip) => (slip.person === "p2" && slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "NJ" } } : slip));
+      for (const id of Object.keys(separate.answers.p2!)) if (/^pa[A-Z0-9]/.test(id)) delete separate.answers.p2![id];
+      expect(asked(separate)).toEqual({ p1: true, p2: false });
+      // Pennsylvania's question names Puerto Rico; New Jersey's own questions may name U.S. territory bonds too.
+      expect(blockers(separate).p2!.filter((text) => /Pennsylvania|Puerto Rico/.test(text))).toEqual([]);
+      // A joint PA-40: each spouse is asked about their own box 8.
+      expect(asked(golden("pa-retirees-joint"))).toEqual({ p1: true, p2: false });
+      expect(asked(changed("pa-retirees-joint", { add: [bond("p2", "800")], answers: { p2: { hasInterest: true, nomineeAmounts: false } } }))).toEqual({ p1: true, p2: true });
+    });
+
+    it("takes a joint return's spouse's own off on their Schedule A, and counts it for tax forgiveness", () => {
+      const before = new Evaluation(rules, golden("pa-retirees-joint"));
+      // The spouse's $800 of box 8: $600 from Guam's bonds, and $200 from another state's, taxed.
+      const input = changed("pa-retirees-joint", {
+        add: [bond("p2", "800")],
+        answers: { p2: { hasInterest: true, nomineeAmounts: false, paExemptInterestPa: "0", [TERRITORIES]: "600" } },
+      });
+      const after = new Evaluation(rules, input);
+      const spouse = after.result().people.find((person) => person.personId === "p2")!;
+      expect([spouse.estimates, spouse.missing, spouse.unhandled]).toEqual([[], [], []]);
+      expect(["PAA.2", "PAA.8", "PAA.9", "PAA.16"].map((id) => after.line("p2", id).value?.toString())).toEqual(["800", "600", "600", "200"]);
+      // The joint PA-40 taxes the other $200 (line 2: $3,000 and $200); Schedule SP line 2 counts the $600: $3,000 and $600.
+      expect(["PA40.2", "PA.spExempt", "PASP.2", "PASP.11"].map((id) => [before.line("p1", id).value?.toString(), after.line("p1", id).value?.toString()])).toEqual([
+        ["3000", "3200"],
+        ["3000", "3600"],
+        ["3000", "3600"],
+        ["6000", "6800"],
+      ]);
+      for (const id of ["PA40.12", "PA40.21", "PA40.28"]) expect(after.line("p1", id).status, id).toBe("complete");
+    });
+
+    it("refuses Pennsylvania's and the territories' parts together over box 8, and stops the printing", () => {
+      const message = "The interest from Pennsylvania's and U.S. territories' bonds can't be more than your tax-exempt interest (Form 1099-INT, box 8): check it on Income";
+      const over = changed("pa-territory-and-other-state-bonds", { answers: { p1: { paExemptInterestPa: "1500.01" } } });
+      expect(unhandled(over)).toEqual([message]);
+      expect(blockers(over).p1).toContain(message);
+      expect(new Evaluation(rules, over).line("p1", "PA40.28").value).toBeNull();
+      // $1,500 and $1,500 are all of box 8: not refused.
+      const all = new Evaluation(rules, changed("pa-territory-and-other-state-bonds", { answers: { p1: { paExemptInterestPa: "1500" } } }));
+      expect(["PAA.6", "PAA.8", "PAA.10"].map((id) => all.line("p1", id).value?.toString())).toEqual(["1500", "1500", "120"]);
+      // $100.50 and $100.50 of $201, each rounded to the dollar: line 8 takes only what line 6 leaves of line 2, so lines 9
+      // and 10 hold all of box 8 and the taxable interest, and Schedule SP counts $201, not $202.
+      const halves = new Evaluation(rules, changed("pa-territory-and-other-state-bonds", {
+        slips: golden("pa-territory-and-other-state-bonds").slips.map((slip) => (slip.boxes["8"] ? { ...slip, boxes: { "8": "201" } } : slip)),
+        answers: { p1: { paExemptInterestPa: "100.50", [TERRITORIES]: "100.50" } },
+      }));
+      expect(["PAA.2", "PAA.6", "PAA.8", "PAA.9", "PAA.10", "PA.spExempt"].map((id) => halves.line("p1", id).value?.toString())).toEqual(["201", "101", "100", "201", "120", "201"]);
+      // A spouse's own, on a joint PA-40: refused on their return, and named on the one Finish prints.
+      const spouse = changed("pa-retirees-joint", {
+        add: [bond("p2", "800")],
+        answers: { p2: { hasInterest: true, nomineeAmounts: false, paExemptInterestPa: "300", [TERRITORIES]: "600" } },
+      });
+      expect(unhandled(spouse, "p2")).toEqual([message]);
+      expect(blockers(spouse).p1).toContain(`Spouse: ${message}`);
+      expect(new Evaluation(rules, spouse).line("p1", "PA40.28").value).toBeNull();
+    });
+
+    it("leaves a return whose answers came before the question with it to answer: Income and Finish wait for it", () => {
+      const input = golden("pa-territory-and-other-state-bonds");
+      delete input.answers.p1![TERRITORIES];
+      const evaluation = new Evaluation(rules, input);
+      const person = evaluation.result().people[0]!;
+      const question = rules.questions.get(TERRITORIES)!;
+      // Its default, 0, stands in: the tax as before this fix, marked an estimate.
+      expect(person.estimates).toEqual([{ question: TERRITORIES, ask: question.ask, assumed: "0" }]);
+      expect(["PAA.8", "PA40.2", "PA40.12"].map((id) => [evaluation.line("p1", id).value?.toString(), evaluation.line("p1", id).status])).toEqual([
+        ["0", "estimate"],
+        ["2620", "estimate"],
+        ["1247", "estimate"],
+      ]);
+      // The Income step isn't done while it is unanswered, and Finish names it before printing.
+      const slips = input.slips.map((slip) => ({ ...slip, personId: slip.person, status: "confirmed" as const, source: "manual" as const, documentId: null, unsure: [], confirmedAt: 1, updatedAt: 1 }));
+      expect(leftInModule(rules, "income", input.answers.p1!, slips, person.questions)).toEqual([{ question: TERRITORIES, ask: question.ask, reason: "unanswered" }]);
+      expect(blockers(input).p1).toEqual([expect.stringMatching(/^Not answered yet: Of your tax-exempt interest \(Form 1099-INT, box 8\), the part from bonds of Puerto Rico/)]);
+    });
   });
 
   describe("refuses what it doesn't prepare, and stops the printing", () => {

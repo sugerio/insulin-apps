@@ -66,8 +66,9 @@ code in lower case (`states/il/`), in any `.yaml` files there:
   and public Docs speak of the state, its item in each list of the states, its paragraph or section, and its caution or
   listed-forms sentence. The pages place every state's fragments in order, so adding a state needs no edit of a shared
   page: `npm run docs` rewrites the public pages, which are kept in git for the gateway, and a conflict in one is
-  resolved by running it again. A later year's folder for the state replaces it with its own `docs.md`
-  (`src/app/shared/docs/state-docs.ts` has the format; `taxi/AGENTS.md`, "A state's Docs").
+  resolved by running it again, once any edit made in the page itself is moved into its template or a state's
+  `docs.md`. A later year's folder for the state replaces it with its own `docs.md` (`src/app/shared/docs/state-docs.ts`
+  has the format; `taxi/AGENTS.md`, "A state's Docs").
 
 **How a form is written in.** A form's amounts follow its agency's host (`amountStyleOf` in
 `src/app/shared/engine/forms.ts`: brackets and commas, or New York's minus sign and no commas) unless its entry in

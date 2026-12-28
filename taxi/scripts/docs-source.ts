@@ -71,6 +71,17 @@ export function expandTemplate(template: string, file: string, slots: ReadonlyMa
   }).join("\n");
 }
 
+/**
+ * Why public pages fail the check, and how to bring them up to date. npm run docs rewrites a page whole, so an edit made in
+ * the page itself, by hand or brought in by a merge of a branch from before the templates, is lost unless it moves first.
+ */
+export function stalePagesMessage(names: readonly string[]): string {
+  const one = names.length === 1;
+  return `${names.map((name) => `docs/public/${name}`).join(", ")} ${one ? "isn't" : "aren't"} what docs/templates/ and the states' docs files make. ` +
+    `npm run docs rewrites ${one ? "it" : "them"} from those, so first move any edit made in the page itself (yours, or one a merge brought in) ` +
+    "into its template in docs/templates/ or the state's docs.md (Washington's: docs/fragments.md); then run npm run docs and check git diff docs/public";
+}
+
 /** The public pages the templates make, by file name, and the slots they place. */
 export function publicDocs(): { pages: Map<string, string>; used: Set<string>; slots: Map<string, StateFragment[]> } {
   const slots = collectStateDocs(stateDocsFiles());

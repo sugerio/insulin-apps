@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { collectStateDocs, countWord, joinList, latestDocsFiles, parseStateDocs } from "../../src/app/shared/docs/state-docs.ts";
-import { expandTemplate, PUBLIC_ROOT, publicDocs, stateDocsFiles } from "../../scripts/docs-source.ts";
+import { expandTemplate, PUBLIC_ROOT, publicDocs, stalePagesMessage, stateDocsFiles } from "../../scripts/docs-source.ts";
 
 // Each state's Docs text is in its own rules folder (rules/us/<year>/states/<code>/docs.md), and the pages place it
 // (Chengjun Yuan's decision of 2026-12-28, SUG-11535): the public pages from docs/templates/ by `npm run docs`, the
@@ -28,8 +28,18 @@ describe("each state's Docs text", () => {
     expect([...pages.keys()].sort()).toEqual(["how-it-works.md", "overview.md", "tax-basics.md"]);
     for (const [name, text] of pages) {
       expect(text, name).not.toMatch(/\{\{|@@/);
-      expect(readFileSync(join(PUBLIC_ROOT, name), "utf8") === text, `docs/public/${name} isn't what npm run docs writes`).toBe(true);
+      expect(readFileSync(join(PUBLIC_ROOT, name), "utf8"), stalePagesMessage([name])).toBe(text);
     }
+  });
+
+  // A page out of date because someone edited it by hand, or a merge of a branch from before the templates brought such
+  // an edit in, loses that edit when npm run docs rewrites it: the message says to move it into the template first.
+  it("says, of a public page that isn't what npm run docs writes, to move an edit made in the page into its template or the state's docs.md before running it", () => {
+    const message = stalePagesMessage(["overview.md"]);
+    expect(message).toMatch(/^docs\/public\/overview\.md isn't what docs\/templates\/ and the states' docs files make/);
+    expect(message).toMatch(/move any edit made in the page itself \(yours, or one a merge brought in\) into its template in docs\/templates\/ or the state's docs\.md \(Washington's: docs\/fragments\.md\)/);
+    expect(message).toMatch(/then run npm run docs and check git diff docs\/public$/);
+    expect(stalePagesMessage(["overview.md", "tax-basics.md"])).toMatch(/^docs\/public\/overview\.md, docs\/public\/tax-basics\.md aren't what/);
   });
 
   // A slot counts as placed when a template's directive or a call of the states.tsx helpers in an in-app page names it.

@@ -179,7 +179,8 @@ For 2026, Taxi prepares Illinois's return (Form IL-1040, with Schedules M, IL-E/
 Illinois resident, with the federal return: the 4.95% tax on the federal AGI after Illinois's additions, subtractions
 and exemptions, with the retirement income subtraction, the Illinois earned income credit and child tax credit (with an
 ITIN too), and the property tax, K-12 education expense and volunteer emergency worker credits. It doesn't prepare
-Schedule NR, Schedule CR, Schedule 1299-C or the underpayment penalty (Form IL-2210), which the Illinois Department of
+Schedule NR, Schedule CR, Schedule 1299-C, the subtraction of interest on U.S. territories' bonds (Schedule M, line
+36), or the underpayment penalty (Form IL-2210), which the Illinois Department of
 Revenue works out and bills. A joint federal return gets a joint Illinois return: the separate returns an injured
 spouse may choose aren't offered. See [Tax basics](/docs/taxi/tax-basics#illinoiss-form-il-1040-2026).
 
@@ -971,15 +972,31 @@ where in New York you lived.
   subtracted. The government pension leaves out the part from working for another employer (such as a private
   university) or from a supplemental annuity funded through salary reduction (but not the plans the Tax Department lists
   as local government plans, such as the New York City Teachers' Retirement System's 403(b) plan), and distributions
-  from a government 457 deferred compensation plan. Someone who was 59½ or older can exclude up to $20,000 of other
-  pension and IRA income, periodic 457 distributions included, but not a direct rollover to a Roth IRA or a Roth
-  account, or employer contributions made Roth (code G on Form 1099-R), which stay taxed, unless a government plan whose
+  from a government 457 deferred compensation plan. Someone who was 59½ or older can exclude up to $20,000 of their own
+  qualifying pension, annuity and IRA income, which Income asks for (someone who turned 59½ during the year, the part
+  received after that day): a pension's periodic payments, an IRA's payments, lump sums included, and periodic
+  distributions from a 401(k), a 403(b) an employer bought, a government 457 plan or a cafeteria plan, but not a lump sum
+  from one of those plans, an annuity bought with your own money, payments to a former spouse under a QDRO, a direct
+  rollover to a Roth IRA or a Roth account, or employer contributions made Roth (code G on Form 1099-R), which stay taxed, unless a government plan whose
   pension New York subtracts on line 26 (of New York State or a New York local government, certain New York public
   authorities, the federal government, a U.S. territory or possession, or the District of Columbia) made the rollover:
   that is subtracted on line 26,
   and Income asks how much of box 2a it is, kept apart from the government pension (an amount left empty is never taken
   as 0). Counting an in-plan Roth rollover in such a plan there, and keeping such a plan's employer contributions made
   Roth taxed, is Taxi's reading: New York hasn't ruled on either.
+- New York's pension exclusion for a beneficiary: pension or IRA income received as a beneficiary (code 4 on Form 1099-R)
+  counts by the person who died, whatever your own age (Form IT-201, line 29). Income asks when they turned 59½, or
+  would have, the part of it that qualifies, and where it can change the exclusion, your share of what they left to all
+  their beneficiaries and any exclusion they took on their own New York return that year. Your exclusion on it is your
+  share of their $20,000 less what they took, and your own and theirs together stay within $20,000. A government pension
+  you received as a beneficiary goes on line 26, as your own would: Taxi takes line 26 off your pension and IRA income as
+  a whole, not off your own or what you inherited first, and each qualifying amount you enter leaves it out. Taxi keeps
+  your answers only, nothing about the person who died, and doesn't prepare the New York return of someone with such
+  income from more than one person (unless all their pension and IRA income is a government pension on line 26). A
+  qualifying amount more than what it is part of, or the qualifying amounts together more than what line 26 leaves,
+  stops the return until it is corrected. Someone who turned 59½ during the year and answered the earlier
+  question, the income received after that day, is asked again for the qualifying part, and their return doesn't print
+  until it is answered.
 - The New York standard deduction ($8,000, $16,050 jointly, $11,200 as head of household, $3,100 for someone another
   person can claim), or Form IT-196 itemized deductions when they are larger, whatever the federal return does. A
   husband and wife both required to file New York returns may itemize only if both do, unless one of them is a head of

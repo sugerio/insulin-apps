@@ -165,7 +165,7 @@ export function orgDetailPage(ctx: Context, session: OperatorSession, data: OrgD
           <div><dt className="text-muted-foreground">AI agents</dt><dd className="tabular-nums">{count(usage.agents)}</dd></div>
           <div><dt className="text-muted-foreground">Stored credentials</dt><dd className="tabular-nums">{count(usage.integrations)}</dd></div>
           <div><dt className="text-muted-foreground">Verified domains</dt><dd className="tabular-nums">{count(usage.verified_domains)}</dd></div>
-          <div><dt className="text-muted-foreground">Single sign-on</dt><dd>{usage.sso ? usage.sso.toUpperCase() : "Off"}</dd></div>
+          <div><dt className="text-muted-foreground">Single sign-on</dt><dd>{usage.sso_providers ? `${usage.sso_enabled} of ${usage.sso_providers} identity providers on${usage.sso_required ? "; password and Google off" : ""}` : "Off"}</dd></div>
           <div><dt className="text-muted-foreground">SCIM tokens</dt><dd className="tabular-nums">{count(usage.scim_tokens)}</dd></div>
           <div><dt className="text-muted-foreground">Mail, last 48 hours</dt><dd className="tabular-nums">{count(usage.mail_2d)}</dd></div>
         </dl>

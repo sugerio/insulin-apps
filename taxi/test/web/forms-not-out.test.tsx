@@ -8,9 +8,10 @@ import { OWNER, type TestServer } from "../support/server.ts";
 import { renderApp } from "./support.tsx";
 
 // Finish for a 2026 US return names the forms new in 2026 that aren't out yet with the year before's, each under its
-// agency (SUG-10546): Schedule 3-A (Form 1040) among the IRS's, for a refundable credit (its line 2 over 0), and
-// Form IT-225 among New York's, for the tips subtraction (Form IT-201, line 31). The real rules and the real year gate:
-// nothing here is mocked. The person, the employer and the amounts are fictional.
+// agency (SUG-10546): Schedule 3-A (Form 1040) among the IRS's, for a refundable credit (its line 2 over 0). Form
+// IT-225, for the tips subtraction (Form IT-201, line 31), was named among New York's until 2026's New York folder
+// printed it (SUG-9200): only Form IT-201 is named there now. The real rules and the real year gate: nothing here is
+// mocked. The person, the employer and the amounts are fictional.
 
 /** Answers to every question a single New York server's return asks, as test/golden/us-2026/ny-tips-server.json gives them. */
 const ANSWERS = {
@@ -45,15 +46,19 @@ async function seed(server: TestServer): Promise<void> {
 }
 
 describe("Finish for a 2026 US return with forms new in 2026", () => {
-  it("names Schedule 3-A among the IRS's forms not out yet, and Form IT-225 among New York's", async () => {
+  it("names Schedule 3-A among the IRS's forms not out yet, and among New York's only Form IT-201, now that Form IT-225 prints", async () => {
     await renderApp("/returns/2026-us/finish", { seed });
     const forms = await screen.findByRole("region", { name: "Your forms" });
+    // A New York return isn't ready to file while Form IT-201 isn't out, though it needs none of IT-196, IT-213, IT-215,
+    // IT-216, IT-270, IT-272 or IT-1099-R, and New York's forms that are out print (SUG-9200).
+    expect(forms.textContent).toContain("Not ready to file yet.");
+    expect(forms.textContent).toContain("The download has the forms that are out, filled in, and a worksheet");
     const notOut = within(forms).getByRole("list", { name: "Forms not out yet" });
     const irs = within(notOut).getByText(/^IRS:/).textContent!;
     expect(irs).toMatch(/^IRS: Form 1040, /);
     expect(irs.split("; ")).toContain("Schedule 3-A (Form 1040), Federal Public Benefit");
     const newYork = within(notOut).getByText(/^New York State Department of Taxation and Finance:/).textContent!;
-    expect(newYork.split(": ").slice(1).join(": ").split("; ")).toEqual(expect.arrayContaining(["Form IT-201, Resident Income Tax Return (New York State)", "Form IT-225, New York State Modifications"]));
+    expect(newYork.split(": ").slice(1).join(": ").split("; ")).toEqual(["Form IT-201, Resident Income Tax Return (New York State)"]);
     // Each form is named once.
     for (const text of [irs, newYork]) {
       const named = text.split(": ").slice(1).join(": ").split("; ");

@@ -558,19 +558,26 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   Pennsylvania doesn't start from the federal return. Its PA-40 taxes eight classes of income it defines itself, among
   them compensation (box 16 of a W-2, with 401(k) contributions, tips and overtime), interest (other states' bond
   interest too), dividends with capital gain distributions, business income and gains on sales, at one rate (3.07% for
-  2026), with no standard deduction, exemptions or itemized deductions. A loss in one class reduces no other, and one
-  spouse's loss never reduces the other's income. Social security, retirement benefits received after retiring under an
-  employer's plan and IRA distributions from age 59½ aren't taxed. Tax forgiveness (Schedule SP) cancels some or all of
-  the tax at low incomes; the child and dependent care credit is worked out at the federal percentages of 2022; and the
-  Working Pennsylvanians Tax Credit, 10% of the federal earned income credit, is worked out by the Department of Revenue.
-  A resident with wages or self-employment income also files a local earned income tax return with the local tax
-  collector, outside Philadelphia; a Philadelphia resident owes the City's Wage Tax and School Income Tax instead.
-  In Taxi, for 2026, a full-year resident gets the PA-40 with the federal return,
-  including tax forgiveness, the care credit, and the 529, ABLE, HSA and student loan deductions. It doesn't prepare
-  part-year or nonresident returns, the credit for tax paid to another state, unreimbursed employee expenses or
-  restricted tax credits, and says so. It only estimates the Working Pennsylvanians Tax Credit. Taxi tells you about,
-  but doesn't prepare, the local earned income tax return and Philadelphia's Wage, School Income and Net Profits Taxes.
-  Until the 2026 PA-40 is out (expected from late January 2027), Finish names it as not out yet.
+  2026), with no standard deduction, exemptions or itemized deductions. It doesn't tax interest from Pennsylvania's own
+  bonds and the U.S. Government's (PA Schedule A, lines 6 and 7), nor, as federal law lets no state tax it, from bonds
+  of Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands or American Samoa (its bonds issued after
+  October 16, 2004, and its industrial development bonds), which Taxi takes off on line 8 as interest on U.S. territory
+  obligations. A loss in one class reduces no other, and one spouse's loss never reduces the other's income. Social
+  security, retirement benefits received after retiring under an employer's plan and IRA distributions from age 59½
+  aren't taxed. Tax forgiveness (Schedule SP) cancels some or all of the tax at low incomes, counting the interest
+  Pennsylvania doesn't tax, the territories' too; the child and dependent care credit is worked out at the federal
+  percentages of 2022; and the Working Pennsylvanians Tax Credit, 10% of the federal earned income credit, is worked out
+  by the Department of Revenue. A resident with wages or self-employment income also files a local earned income tax
+  return with the local tax collector, outside Philadelphia; a Philadelphia resident owes the City's Wage Tax and School
+  Income Tax instead. In Taxi, for 2026, a full-year resident gets the PA-40 with the federal return, including tax
+  forgiveness, the care credit, and the 529, ABLE, HSA and student loan deductions. It doesn't prepare part-year or
+  nonresident returns, the credit for tax paid to another state, unreimbursed employee expenses or restricted tax
+  credits, and says so. It only estimates the Working Pennsylvanians Tax Credit. With tax-exempt interest (box 8 of a
+  1099-INT), Income asks how much of it is from Pennsylvania's bonds and how much from U.S. territories' bonds: Taxi
+  takes both off PA Schedule A (lines 6 and 8) and counts both for tax forgiveness. A return started before Taxi asked
+  about the territories' bonds has that question left to answer on Income, and Finish waits for it. Taxi tells you
+  about, but doesn't prepare, the local earned income tax return and Philadelphia's Wage, School Income and Net Profits
+  Taxes. Until the 2026 PA-40 is out (expected from late January 2027), Finish names it as not out yet.
 - **New Jersey's NJ-1040.**
   New Jersey doesn't start from the federal return either. Its NJ-1040 taxes the categories of income its law defines,
   from everywhere: wages (box 16 of a W-2, with tips, overtime and contributions to retirement plans other than a
@@ -751,7 +758,10 @@ benefits ($2,500 married filing separately), so what the federal return leaves o
 income on Schedule CA, and FTB 3506 counts the care left after the $5,000. Its itemized deductions start from Schedule A
 before the 0.5% floor on gifts and the cut in the 37% bracket. The California earned income tax credit is for earned
 income and AGI under $34,051, and is at least $1 for anyone who qualifies; the Young Child and Foster Youth Tax Credits
-are up to $1,229.
+are up to $1,229. From 2025 to 2029, California doesn't tax up to $20,000 of retired pay for service in the uniformed
+services, and up to $20,000 of Survivor Benefit Plan annuities, when federal AGI is $125,000 or less ($250,000 filing
+jointly or as a qualifying surviving spouse), on Schedule CA, line 5, column B; on a joint return, the $20,000 of each
+type is for the two spouses together. It doesn't tax railroad retirement either.
 
 New York lowers its first five rates by 0.1 point (3.90% to 5.90%) and subtracts the federal deduction for qualified
 tips, up to $25,000. Its child and dependent care credit is its own from 2026, refundable: 55% of the care with New York
@@ -767,7 +777,13 @@ in each zone. The Empire State child credit is $500 for each child of 4 to 16 in
 In Taxi, a 2026 California or New York return asks once, on Personal info, whether you lived all of 2026 in the state
 you lived in on December 31, and a W-2 with wages or tax for another state stops it, as for any state's return. Taxi
 gives the 2026 Empire State child credit, $500 for a child of 4 to 16. California doesn't allow
-the mortgage insurance premiums of a Form 1098's box 5: a California return that itemizes takes them out on Schedule CA. California's 2026 AGI
+the mortgage insurance premiums of a Form 1098's box 5: a California return that itemizes takes them out on Schedule CA. On a 2026
+California return, each Form 1099-R from a pension or plan with an amount in box 2a asks what it pays: retired pay for
+your service in the uniformed services, a Survivor Benefit Plan annuity, your share as a former spouse of a service
+member's retired pay, railroad retirement (a Form RRB-1099-R), or none of these; left empty, it is none of these. Taxi
+subtracts the first two, up to $20,000 of each. It doesn't work out a Form RRB-1099-R, or a former spouse's share with
+federal AGI at or under the limit, which the law doesn't say the exclusion covers: the return says so, and isn't printed.
+Taxi's 2025 California return doesn't ask it, and subtracts none of them. California's 2026 AGI
 limitation amounts aren't published yet, so Taxi doesn't prepare a California return with a federal AGI over 2025's
 amounts ($252,203, or $504,411 filing jointly and $378,310 as head of household) until they are. A 2026 California
 return also asks with a yes or no about the Schedule CA (540) items Taxi doesn't work out, each only where it can change
@@ -835,11 +851,11 @@ In Taxi, **Returns** offers 2026 for the United States: the federal return, with
 Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form
 D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040 and Colorado's Form DR 0104 for their
 residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
-yet, and Taxi prints only Virginia's and New Jersey's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
+yet, and Taxi prints only Virginia's, New Jersey's and New York's that are out yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
 California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the
 Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois and Colorado Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
-1040, line 27a, 28 or 29), and New York's Form IT-225 when it subtracts qualified tips (Form IT-201, line 31). The download is the worksheet alone, with Virginia's forms for a Virginia return and New Jersey's for a New Jersey return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
+1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return and New York's that are out for a New York return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says
 so. Taxi asks Schedule 3-A's two questions in the IRS's words on **Credits**, only when line 6 is more than 0: "Do
 you want to receive your federal public benefit?" and, after a Yes, "Are you or your spouse a U.S. citizen, U.S.

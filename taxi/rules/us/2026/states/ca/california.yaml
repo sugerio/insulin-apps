@@ -26,6 +26,9 @@
 #   R&TC: the California Revenue and Taxation Code, https://leginfo.legislature.ca.gov
 #   Schedule P instructions (2026): FTB, 2026 Instructions for Schedule P (540).
 #     https://www.ftb.ca.gov/forms/2026/2026-540-p-instructions.html
+#   Pub. 1001: FTB Pub. 1001 (2025), Supplemental Guidelines to California Adjustments.
+#     https://www.ftb.ca.gov/forms/2025/2025-1001-publication.pdf
+#   Pub. 1032: FTB Pub. 1032 (2025), Tax Information for Military Personnel. https://www.ftb.ca.gov/forms/2025/2025-1032-publication.pdf
 #   3800 instructions (2026): FTB, 2026 Instructions for Form FTB 3800. https://www.ftb.ca.gov/forms/2026/2026-3800-instructions.html
 #   3510 instructions (2026): FTB, 2026 Instructions for Form FTB 3510. https://www.ftb.ca.gov/forms/2026/2026-3510-instructions.html
 
@@ -414,6 +417,31 @@ params:
     source: "3514 Booklet, FTB 3514 line 38: $43.16 when both taxpayer and spouse/RDP claim the FYTC, two decimal places, do not round"
     value: 43.16
 
+  # Military retired pay and Survivor Benefit Plan annuities (Schedule CA (540), line 5, column B), for taxable years 2025
+  # to 2029 (R&TC 17132.9 and 17132.10, added by SB 132, Stats. 2025, Ch. 17, secs. 12 and 13). Unchanged for 2026: SB
+  # 1407, which would have raised both to $40,000 from 2026, was held in Assembly Appropriations on August 13, 2026
+  # (Figures SUG-9209 §1.1).
+  caMilitaryCap:
+    label: Most of each type, uniformed services retired pay and Survivor Benefit Plan annuities, California excludes
+    source: >-
+      R&TC 17132.9(a): "retirement pay received by a qualified taxpayer during the taxable year, not to exceed twenty
+      thousand dollars ($20,000), from the federal government for service in the uniformed services"; R&TC 17132.10(a):
+      annuity payments under a Survivor Benefit Plan, "not to exceed twenty thousand dollars ($20,000)"; Schedule CA
+      instructions, line 5a/5b: "not to exceed $20,000 for each type of payments"
+    value: 20000
+  caMilitaryAgiSingle:
+    label: Federal AGI at or under which military retired pay and Survivor Benefit Plan annuities are excluded
+    source: >-
+      R&TC 17132.9(b)(1)(B), and 17132.10(b)(1) the same: a qualified taxpayer's "adjusted gross income, as required to be
+      shown on the federal tax return for the same taxable year, does not exceed" $125,000; over it nothing is excluded
+    value: 125000
+  caMilitaryAgiJoint:
+    label: The same, filing jointly or as a qualifying surviving spouse
+    source: >-
+      R&TC 17132.9(b)(1)(A), and 17132.10(b)(1) the same: $250,000 for "a surviving spouse or spouses filing a joint
+      return" (R&TC 17046: a surviving spouse is IRC 2(a)'s, a qualifying surviving spouse)
+    value: 250000
+
   # What Form 540 has that Taxi doesn't work out (Figures: SUG-9209 §2): its conditions, and the amounts their words name.
   caKiddieThreshold:
     label: Unearned income taxable by California over which a child's may be taxed at a parent's rate (form FTB 3800)
@@ -525,6 +553,43 @@ lines:
   SCA.10C:
     label: Income additions
     formula: "line.SCA.1h + line.SCA.1e + line.SCA.2C"
+  # Line 5, column B: uniformed services retired pay and Survivor Benefit Plan annuities, up to $20,000 of each type for
+  # the return, when federal AGI is at or under the limit: each Form 1099-R whose box CA5B the person marked as one
+  # (retirement.yaml; left empty, it is neither). On a joint return the $20,000 of each type is for the two spouses
+  # together, as FTB's instructions and publications say (Figures SUG-9209 §1.1). Railroad retirement, which California
+  # doesn't tax either, and a former spouse's share are refused (CALSCOPE.militaryPay).
+  CAL.ownUniformedPay:
+    label: Uniformed services retired pay on this person's Forms 1099-R, box 2a
+    formula: 'sumWhere(R.box2A, R.boxCA5B, "USRP")'
+    source: >-
+      Schedule CA instructions, line 5a/5b, column B: "the taxable payment amount" of retired pay included in column A,
+      box 2a of each Form 1099-R marked as retired pay for service in the uniformed services: the Armed Forces, the
+      National Guard on duty, and the commissioned corps of the Public Health Service and of NOAA (R&TC 17132.9(b)(2))
+  CAL.ownSbp:
+    label: Survivor Benefit Plan annuities on this person's Forms 1099-R, box 2a
+    formula: 'sumWhere(R.box2A, R.boxCA5B, "SBP")'
+    source: >-
+      Schedule CA instructions, line 5a/5b, column B: box 2a of each Form 1099-R marked as an annuity under a Department
+      of Defense Survivor Benefit Plan (10 U.S.C. 1447 to 1455), received as the surviving spouse or other named
+      beneficiary (R&TC 17132.10(b))
+  CAL.militaryAgiLimit:
+    label: Federal AGI at or under which military retired pay and Survivor Benefit Plan annuities are excluded
+    formula: "if(line.US.jointRates == 1, param.caMilitaryAgiJoint, param.caMilitaryAgiSingle)"
+    source: "R&TC 17132.9(b)(1) and 17132.10(b)(1): ${param.caMilitaryAgiJoint} for a qualifying surviving spouse or spouses filing jointly, ${param.caMilitaryAgiSingle} for anyone else"
+  SCA.5B:
+    label: Military retired pay and Survivor Benefit Plan annuities, subtracted
+    formula: >-
+      if(line.F540.13 > line.CAL.militaryAgiLimit, 0,
+      min(param.caMilitaryCap, round(line.CAL.ownUniformedPay + if(line.US.joint == 1, spouse.line.CAL.ownUniformedPay, 0), 0))
+      + min(param.caMilitaryCap, round(line.CAL.ownSbp + if(line.US.joint == 1, spouse.line.CAL.ownSbp, 0), 0)))
+    source: >-
+      Schedule CA instructions, line 5a/5b, column B: "not to exceed $20,000 for each type of payments", and "The
+      exclusion is capped at $20,000 for a surviving spouse, spouses filing a joint return, and any other individual who
+      did not exceed the federal AGI limits" (Pub. 1001, p. 9, and Pub. 1032, p. 3, the same); R&TC 17132.9 and 17132.10:
+      over the AGI limit, the person isn't a qualified taxpayer, so nothing is excluded
+  SCA.10B:
+    label: Income subtractions
+    formula: "line.SCA.2B + line.SCA.5B + line.SCA.6B"
 
   # Deductions: Schedule CA (540), Part II. Column A is federal Schedule A before the 0.5% floor on gifts and the new
   # limit on itemized deductions, which California doesn't follow.
@@ -731,7 +796,25 @@ lines:
     label: California situations this app doesn't handle yet
     formula: >-
       line.ST.scope + line.CALSCOPE.coverage + line.CALSCOPE.youngChild + line.CALSCOPE.hsa + line.CALSCOPE.agiLimitation
-      + line.CALSCOPE.kiddie + line.CALSCOPE.credits + line.CALSCOPE.scheduleCa
+      + line.CALSCOPE.militaryPay + line.CALSCOPE.kiddie + line.CALSCOPE.credits + line.CALSCOPE.scheduleCa
+  # A Form 1099-R marked as a Form RRB-1099-R: California subtracts its taxable part (Schedule CA instructions, line
+  # 5a/5b), but a Form RRB-1099-R has no distribution code and no taxable amount for Taxi's 1099-R to carry, and its
+  # taxable part is figured with the Simplified Method or the General Rule (IRS Pub. 575, "Form RRB-1099-R"), which Taxi
+  # doesn't work out: any 1099-R marked as one, whatever its box 2a holds, found through box 1 or box 2a, as a slip may
+  # hold either one alone (PR #174's e2e, E17). And a former spouse's share of retired pay under a court order, which no
+  # source says the exclusion covers or not (17132.9(a): "retirement pay received by a qualified taxpayer ... for service
+  # in the uniformed services"): only where the exclusion could apply, an amount in box 2a at or under the AGI limit
+  # (Figures SUG-9209 §1.2, §1.5).
+  CALSCOPE.militaryPay:
+    label: Forms 1099-R whose California exclusion this app doesn't work out
+    formula: >-
+      if(countWhere(R.box1, R.boxCA5B, "RRB") + countWhere(R.box2A, R.boxCA5B, "RRB")
+      + if(line.US.joint == 1, countWhere(spouse.R.box1, spouse.R.boxCA5B, "RRB") + countWhere(spouse.R.box2A, spouse.R.boxCA5B, "RRB"), 0) > 0,
+      unsupported("A Form RRB-1099-R (railroad retirement from the Railroad Retirement Board) isn't worked out by this app: its taxable part is figured with the Simplified Method or the General Rule (IRS Publication 575), and California doesn't tax it (Schedule CA (540), line 5, column B)"),
+      if(sumWhere(R.box2A, R.boxCA5B, "FSHARE") + if(line.US.joint == 1, sumWhere(spouse.R.box2A, spouse.R.boxCA5B, "FSHARE"), 0) > 0
+      and line.F540.13 <= line.CAL.militaryAgiLimit,
+      unsupported("California's exclusion of military retired pay (Schedule CA (540), line 5, column B) doesn't say whether it covers a former spouse's share paid under a court order, so this app doesn't work it out"),
+      0))
   # Form FTB 3800 (f540-G13), from what Taxi knows: a child's unearned income taxable by California, FTB 3800's own
   # measure (line 1's worksheet: Form 540, line 17, less earned income), so the federal unearned income with Schedule CA's
   # additions and subtractions, such as another state's bond interest (SCA.2C). Where the federal one is over its own

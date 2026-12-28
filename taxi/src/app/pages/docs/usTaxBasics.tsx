@@ -1104,19 +1104,31 @@ export const usTaxBasics: DocTopic = {
             separate return, it counts only the tuition you paid, for yourself, your spouse or a dependent you claim.
           </p>
           <InApp>
-            Married and not filing jointly, Credits asks the tuition you paid for your spouse's courses (0 until you answer it). A head of
-            household married to a nonresident alien, not considered unmarried under IRC 7703(b), whose New York itemized deductions are more
-            than the standard deduction, and whose spouse's return isn't prepared here, is asked on Deductions whether the spouse is required to
-            file a New York return, and whether they itemize on it: if they take the standard deduction, so does your New York return. Filing
-            separately with both returns prepared here and both of you in New York, unless either of you is considered unmarried under IRC
-            7703(b), both itemize or neither does, whichever costs the two of you less.
+            Married and not filing jointly, Credits asks the tuition you paid for your spouse's courses (0 until you answer it). Filing
+            separately, or as a head of household married to a nonresident alien, when your spouse's New York return isn't prepared here (their
+            return isn't in the year, or their state on December 31 isn't New York: Taxi never prepares Form IT-203, the return of a nonresident
+            or a part-year resident) and your New York itemized deductions are more than the standard deduction, Deductions asks whether the
+            spouse is required to file a New York return and whether they itemize on it, or files as a head of household considered unmarried
+            under IRC 7703(b): if they are required to file and take the New York standard deduction, so does your New York return. It isn't
+            asked when your answers, or your spouse's return here, already show that one of you is considered unmarried under IRC 7703(b),
+            when each of you takes the larger. Taxi refuses the head of household answer when your spouse's return is in the year, or you
+            answered that your spouse was a nonresident alien, who can't file as head of household. Your federal return's choice doesn't decide New York's, and
+            the answer changes nothing on your federal return. Filing separately with both returns prepared here and both of you in New York,
+            unless either of you is considered unmarried under IRC 7703(b), both itemize or neither does, whichever costs the two of you less.
           </InApp>
           <InApp>
-            Taxi used to leave out of the college tuition credit what a married person not filing jointly paid for the spouse's courses, and a
-            married head of household's New York return itemized whatever the spouse did. If you printed such a 2025 or 2026 New York return
-            before this changed, answer the new questions and print it again: line 68 and the refund can be higher, or line 34 the standard
-            deduction, with the tax and the refund or amount owed after it. If you already mailed it and they differ, New York corrects a return
-            already filed with Form IT-201-X, the amended resident return, which Taxi doesn't prepare.
+            Taxi used to leave out of the college tuition credit what a married person not filing jointly paid for the spouse's courses. It also
+            used to choose New York's deduction without the rule that both spouses itemize or neither does: a head of household married to a
+            nonresident alien whose spouse's return isn't here, and a married filer not filing jointly whose spouse's return is here but who
+            doesn't live in New York, took the larger deduction; filing separately with the spouse's return not here, the New York return took
+            the federal return's choice; and with both returns here and both of you in New York, when one of you is a head of household
+            considered unmarried under IRC 7703(b), the spouse filing separately followed the choice for both of you, when each of you takes the
+            larger. If you printed such a 2025 or 2026 New York return before this changed, answer the new questions and print it again: on
+            Personal info, whether you and your spouse lived apart all of the last 6 months of the year (a married head of household with a
+            child), on Credits, the tuition you paid for your spouse's courses, and on Deductions, when your New York itemized deductions are
+            more than the standard deduction, whether your spouse is required to file a New York return. Line 68 and the refund can be higher,
+            and line 34 higher or lower, with the tax and the refund or amount owed after it. If you already mailed it and they differ, New York
+            corrects a return already filed with Form IT-201-X, the amended resident return, which Taxi doesn't prepare.
           </InApp>
           <p>
             Each W-2 goes on Form IT-2 with the return, instead of the W-2 itself, and each 1099-R with New York tax withheld on Form IT-1099-R,
@@ -1166,7 +1178,22 @@ export const usTaxBasics: DocTopic = {
             with Form IT-201-X, New York's amended resident return, which Taxi doesn't prepare.
           </InApp>
           <InApp>
-            Line 13 of Form IT-216, the New York State limitation decimal for your New York AGI, is printed with the three decimals of the
+            A 2026 New York return prints on the nine 2026 forms the Department of Taxation and Finance has put out, each that your return
+            needs: Form IT-196 (itemized deductions), IT-225 (New York's modifications, for the qualified tips subtracted on Form IT-201, line
+            31), IT-213, IT-215, IT-216, IT-270 and IT-272 (the credits), and IT-2 and IT-1099-R (your W-2s and 1099-Rs), in whole dollars.
+            Form IT-201 itself isn't out for 2026 yet: <b>Finish</b> names it as not out yet, the return isn't ready to file, and Taxi adds it
+            once it is out. On the 2026 forms Taxi also prints what it left to you on 2025's: on Form IT-215, line 3 (Yes on a separate return),
+            line 4's Full-time student and Person with disability boxes as on Schedule EIC, and line 8, your business income from Earned Income
+            Credit Worksheet B; on Form IT-216, New York's own credit on its 2026 lines, with its New York City lines only when you qualify for
+            the city's credit; on Form IT-270, Part 1's answers; on Form IT-272, each student in Part 1, and your spouse's name on a separate
+            return; on Form IT-196, line 48 as 0 and the box above line 40; on Form IT-2, box 12a with code W (your employer's contributions to
+            a health savings account); and a Form IT-1099-R record for a 1099-R with only New York City or Yonkers tax withheld. A seventh child
+            on Form IT-213, a sixth qualifying individual on Form IT-216 and a fourth student on Form IT-272 are listed on the worksheet, for
+            Form IT-213-ATT, the separate sheet or the statement each form asks for. The relationship of a grandchild, niece or nephew on Form
+            IT-215, line 4, is left for you to write, as on Schedule EIC.
+          </InApp>
+          <InApp>
+            On the 2025 Form IT-216, line 13, the New York State limitation decimal for your New York AGI, is printed with the three decimals of the
             limitation table in the form's instructions: 1.100, 1.099, 1.000 or 0.476. If you printed a 2025 US return with Form IT-216 before
             this changed, its line 13 is rounded to two decimals (1.10 for 1.099, 0.48 for 0.476, or 1 for 1.000): print it again. The credit on
             line 14 doesn't change, as it was always worked out with all three.
@@ -1452,7 +1479,10 @@ export const usTaxBasics: DocTopic = {
             Pennsylvania doesn't start from the federal return. Its PA-40 taxes eight classes of income it defines itself, among them
             compensation (box 16 of a W-2, with 401(k) contributions, tips and overtime), interest (other states' bond interest too), dividends
             with capital gain distributions, business income and gains on sales, at one rate (3.07% for 2026), with no standard deduction,
-            exemptions or itemized deductions. A loss in one class reduces no other, and one spouse's loss never reduces the other's income.
+            exemptions or itemized deductions. It doesn't tax interest from Pennsylvania's own bonds and the U.S. Government's (PA Schedule A,
+            lines 6 and 7), nor, as federal law lets no state tax it, from bonds of Puerto Rico, Guam, the U.S. Virgin Islands, the Northern
+            Mariana Islands or American Samoa (its bonds issued after October 16, 2004, and its industrial development bonds), which Taxi takes
+            off on line 8 as interest on U.S. territory obligations. A loss in one class reduces no other, and one spouse's loss never reduces the other's income.
             Social security, retirement benefits received after retiring under an employer's plan and IRA distributions from age 59½ aren't
             taxed. Tax forgiveness (Schedule SP) cancels some or all of the tax at low incomes, counting the income Pennsylvania doesn't tax
             too; the child and dependent care credit (Schedule DC) is worked out at the federal percentages of 2022, for someone who gets the
@@ -1464,7 +1494,10 @@ export const usTaxBasics: DocTopic = {
             For 2026, for a full-year Pennsylvania resident, Taxi prepares the PA-40 with the federal return, including tax forgiveness (Schedule SP), the child and dependent care credit, and the 529, ABLE,
             HSA and student loan deductions. It doesn't prepare part-year or nonresident returns, the credit for tax paid to another state,
             unreimbursed employee expenses or restricted tax credits, and says so. It only estimates the Working Pennsylvanians Tax Credit,
-            beside the return, as the Department works it out. Taxi tells you about, but doesn't prepare, the local earned income tax return
+            beside the return, as the Department works it out. With tax-exempt interest (box 8 of a 1099-INT), <b>Income</b> asks how much
+            of it is from Pennsylvania's bonds and how much from U.S. territories' bonds: Taxi takes both off PA Schedule A (lines 6 and 8),
+            and counts both for tax forgiveness, as Schedule SP requires. A return started before Taxi asked about the territories' bonds
+            has that question left to answer on Income, and Finish waits for it. Taxi tells you about, but doesn't prepare, the local earned income tax return
             you file with your local tax collector, and Philadelphia's Wage, School Income and Net Profits Taxes: it asks whether you lived in
             Philadelphia. Until the Department of Revenue publishes the 2026 PA-40 (expected from late January 2027), <b>Finish</b> names it as
             not out yet.
@@ -1858,7 +1891,11 @@ export const usTaxBasics: DocTopic = {
             ($2,500 married filing separately), so what the federal return leaves out over it is added to California income on Schedule CA,
             and FTB 3506 counts the care left after the $5,000. Its itemized deductions start from Schedule A before the 0.5% floor on gifts
             and the cut in the 37% bracket. The California earned income tax credit is for earned income and AGI under $34,051, and is at
-            least $1 for anyone who qualifies; the Young Child and Foster Youth Tax Credits are up to $1,229.
+            least $1 for anyone who qualifies; the Young Child and Foster Youth Tax Credits are up to $1,229. From 2025 to 2029, California
+            doesn't tax up to $20,000 of retired pay for service in the uniformed services, and up to $20,000 of Survivor Benefit Plan
+            annuities, when federal AGI is $125,000 or less ($250,000 filing jointly or as a qualifying surviving spouse), on Schedule CA,
+            line 5, column B; on a joint return, the $20,000 of each type is for the two spouses together. It doesn't tax railroad retirement
+            either.
           </p>
           <p>
             New York lowers its first five rates by 0.1 point (3.90% to 5.90%) and subtracts the federal deduction for qualified tips, up to
@@ -1875,7 +1912,13 @@ export const usTaxBasics: DocTopic = {
             For a 2026 California or New York return, Personal info asks once whether you lived all of 2026 in the state you lived in on
             December 31, and a W-2 with wages or tax for another state stops it, as for any state's return. Taxi gives the 2026 Empire State
             child credit, $500 for a child of 4 to 16. California doesn't allow the mortgage insurance
-            premiums of a Form 1098's box 5: a California return that itemizes takes them out on Schedule CA. California's 2026 AGI limitation amounts aren't published yet, so Taxi
+            premiums of a Form 1098's box 5: a California return that itemizes takes them out on Schedule CA. On a 2026 California return,
+            each Form 1099-R from a pension or plan with an amount in box 2a asks what it pays: retired pay for your service in the uniformed
+            services, a Survivor Benefit Plan annuity, your share as a former spouse of a service member's retired pay, railroad retirement
+            (a Form RRB-1099-R), or none of these; left empty, it is none of these. Taxi subtracts the first two, up to $20,000 of each. It
+            doesn't work out a Form RRB-1099-R, or a former spouse's share with federal AGI at or under the limit, which the law doesn't say
+            the exclusion covers: the return says so, and isn't printed. Taxi's 2025 California return doesn't ask it, and subtracts none of
+            them. California's 2026 AGI limitation amounts aren't published yet, so Taxi
             doesn't prepare a California return with a federal AGI over 2025's amounts ($252,203, or $504,411 filing jointly and $378,310 as
             head of household) until they are. A New York return with care expenses isn't worked out where its care credit may differ from
             what Taxi can work out: for a married head of household who didn't
@@ -1910,13 +1953,12 @@ export const usTaxBasics: DocTopic = {
             <b>Returns</b> offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT
             1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New
             Jersey's NJ-1040 and Colorado's Form DR 0104 for their residents, worked out with the 2026 rules and these changes. Not all of the
-            IRS's and these states' 2026 forms are out yet, and Taxi prints only Virginia's and New Jersey's yet: <b>Finish</b> says the return isn't ready to file and names each form that isn't out by agency
+            IRS's and these states' 2026 forms are out yet, and Taxi prints only Virginia's, New Jersey's and New York's that are out yet: <b>Finish</b> says the return isn't ready to file and names each form that isn't out by agency
             (the IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the
             Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois and Colorado Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the
             earned income credit, the additional child tax credit or the refundable American opportunity credit (Form 1040, line 27a, 28 or
-            29), and New York's Form IT-225 when it subtracts qualified tips (Form IT-201, line 31). The
-            download is the worksheet alone, with Virginia's forms for a Virginia return and New Jersey's for a New Jersey return,
-            until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published
+            29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return and New
+            York's that are out for a New York return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published
             yet: a California return they could change isn't worked out until they are, and their source, shown in why a line is what it is
             and on the worksheet, says so. Taxi asks
             Schedule 3-A's two questions in the IRS's words on <b>Credits</b>, only when line 6 is more than 0: "Do you want to receive your

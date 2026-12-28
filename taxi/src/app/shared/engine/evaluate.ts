@@ -98,6 +98,11 @@ export interface PersonResult {
    * another return doesn't.
    */
   questions: string[];
+  /**
+   * The boxes the person enters or picks, not printed on a slip (SlipType.asked), that a result line reads for this
+   * person, as `<slip>.<box>`: a slip's page asks one with `shownWith` (a 1099-R's R.CA5B) only where it is read.
+   */
+  askedBoxes: string[];
 }
 /** What the rules asked about one dependant, in the year's returns. */
 export interface DependantResult {
@@ -381,7 +386,12 @@ export class Evaluation {
         const slipQuestions = [...this.rules.questions.values()]
           .filter((question) => question.slip !== undefined && slipsRead.has(question.slip) && !asked.includes(question.id))
           .map((question) => question.id);
-        return { personId: person.id, lines, missing, estimates, unhandled, questions: [...asked, ...slipQuestions] };
+        const askedBoxes = [...this.rules.slips.values()].flatMap((type) =>
+          Object.keys(type.asked)
+            .filter((box) => reached.has(`${person.id}:${type.id}.box${box}`))
+            .map((box) => `${type.id}.${box}`),
+        );
+        return { personId: person.id, lines, missing, estimates, unhandled, questions: [...asked, ...slipQuestions], askedBoxes };
       }),
       // What the returns asked about each dependant, by the dependant.
       dependants: this.claimedDependants().map((dependant) => {
@@ -598,6 +608,13 @@ export class Evaluation {
         const mine = this.input.slips.filter((each) => each.person === personId && each.type === slip.id);
         if (rest[0] === "slips") return { value: Dec.of(mine.length), status: "complete", label: `${slip.id} slips`, reads: [] };
         const box = rest[0]!.slice("box".length);
+        // A code box the person picks (SlipType.asked, a 1099-R's box CA5B) is read with the amount box beside it, so a
+        // return names it among those it reads: its value is the code on each slip that has one, as why a line is what it
+        // is shows it.
+        if (box in slip.codes) {
+          const codes = mine.map((each) => each.boxes[box] ?? "").filter((code) => code !== "");
+          return { value: codes.join(", "), status: "complete", label: `${slip.id} box ${box}: ${slip.boxes[box]}`, reads: [] };
+        }
         // A code box is read only through sumWhere, sumRoundedWhere, sumMinWhere and countWhere, from its amount boxes'
         // slips: it has no amounts.
         const items = mine
@@ -733,7 +750,7 @@ export class Evaluation {
           const named = formula.args.slice(2).map((arg) => (arg.kind === "string" ? arg.value : evaluate(arg)));
           if (named.some((each) => typeof each !== "string" && each.value === null)) return MISSING;
           const codes = named.map((each) => (typeof each === "string" ? each : String(each.value)));
-          reads.push(amountKey);
+          reads.push(amountKey, ...this.askedCode(personId, codePath));
           const node = this.node(amountKey);
           if (node.value === null) return MISSING;
           const kept = (node.items ?? []).filter((item) => codes.includes(item.boxes?.[codeBox] ?? ""));
@@ -753,7 +770,7 @@ export class Evaluation {
           const named = formula.args.slice(3).map((arg) => (arg.kind === "string" ? arg.value : evaluate(arg)));
           if (named.some((each) => typeof each !== "string" && each.value === null)) return MISSING;
           const codes = named.map((each) => (typeof each === "string" ? each : String(each.value)));
-          reads.push(amountKey, capKey);
+          reads.push(amountKey, capKey, ...this.askedCode(personId, codePath));
           const amount = this.node(amountKey);
           const cap = this.node(capKey);
           if (amount.value === null || cap.value === null) return MISSING;
@@ -773,6 +790,12 @@ export class Evaluation {
         return { value: call(formula.name, args.map((arg) => arg.value!)), status: worst(...args.map((arg) => arg.status)) };
       }
     }
+  }
+
+  /** A code box's key, when it is a box the person picks (SlipType.asked, a 1099-R's CA5B): read, so the return names it. */
+  private askedCode(personId: string, codePath: string[]): string[] {
+    const slip = this.rules.slips.get(codePath[codePath.length - 2]!);
+    return slip?.asked[codePath[codePath.length - 1]!.slice("box".length)] === undefined ? [] : [this.key(personId, codePath)];
   }
 
   /** `viewer` is the person whose return is explained: the other person's values are named `spouse.`. */

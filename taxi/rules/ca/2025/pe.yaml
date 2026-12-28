@@ -395,13 +395,16 @@ lines:
     label: Prince Edward Island tuition and education amounts transferred to your spouse or common-law partner
     formula: >-
       if(line.HH.partner == 1 and family.partnerInYear and line.PES11.5 > 0 and line.PES11.19 > 0,
+      if(spouse.person.province != "PE", min(answer.tuitionTransfer, line.PES11.19),
       if(answer.provincialTuitionTransfer == "most", if(spouse.person.province == person.province, line.PES11.19,
       unsupported("Transferring the most your Schedule PE(S11) allows to a spouse or partner who lived in another province or territory on December 31 isn't handled by this app: the T2202 says special rules may apply. Choose the federal amount or none, or prepare both returns yourself")),
       if(answer.provincialTuitionTransfer == "federal", min(answer.tuitionTransfer, line.PES11.19),
-      if(answer.provincialTuitionTransfer == "none", 0, unsupported("Another amount of provincial or territorial tuition to transfer to your spouse or partner isn't handled by this app: designate it on your T2202 and prepare both returns yourself")))), 0)
+      if(answer.provincialTuitionTransfer == "none", 0, unsupported("Another amount of provincial or territorial tuition to transfer to your spouse or partner isn't handled by this app: designate it on your T2202 and prepare both returns yourself"))))), 0)
     source: >-
       PE(S11) line 20: the provincial amount you designate on your T2202 (line (2) of the designation), up to
-      line 19: the most line 19 allows, the federal amount up to it, or none, as you answer
+      line 19: the most line 19 allows, the federal amount up to it, or none, as you answer. With a spouse or partner in
+      another province or territory, whose Schedule (S2) doesn't read this one, the federal amount up to line 19, as
+      before the question
 
   # Schedule PE(S2) – Prince Edward Island amounts transferred from your spouse (read from their PE428, as if they lived
   # here)

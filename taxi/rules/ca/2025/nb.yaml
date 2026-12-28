@@ -403,13 +403,16 @@ lines:
     label: New Brunswick tuition transferred to your spouse or common-law partner
     formula: >-
       if(line.HH.partner == 1 and family.partnerInYear and line.NBS11.2 > 0 and line.NBS11.16 > 0,
+      if(spouse.person.province != "NB", min(answer.tuitionTransfer, line.NBS11.16),
       if(answer.provincialTuitionTransfer == "most", if(spouse.person.province == person.province, line.NBS11.16,
       unsupported("Transferring the most your Schedule NB(S11) allows to a spouse or partner who lived in another province or territory on December 31 isn't handled by this app: the T2202 says special rules may apply. Choose the federal amount or none, or prepare both returns yourself")),
       if(answer.provincialTuitionTransfer == "federal", min(answer.tuitionTransfer, line.NBS11.16),
-      if(answer.provincialTuitionTransfer == "none", 0, unsupported("Another amount of provincial or territorial tuition to transfer to your spouse or partner isn't handled by this app: designate it on your T2202 and prepare both returns yourself")))), 0)
+      if(answer.provincialTuitionTransfer == "none", 0, unsupported("Another amount of provincial or territorial tuition to transfer to your spouse or partner isn't handled by this app: designate it on your T2202 and prepare both returns yourself"))))), 0)
     source: >-
       NB(S11) line 17: the provincial amount you designate on your T2202 (line (2) of the designation), up to
-      line 16: the most line 16 allows, the federal amount up to it, or none, as you answer
+      line 16: the most line 16 allows, the federal amount up to it, or none, as you answer. With a spouse or partner in
+      another province or territory, whose Schedule (S2) doesn't read this one, the federal amount up to line 16, as
+      before the question
 
   # Schedule NB(S2) – New Brunswick amounts transferred from your spouse (read from their NB428, worked out with New
   # Brunswick's rules whatever their province, as the schedule asks)

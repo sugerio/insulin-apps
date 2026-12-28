@@ -342,15 +342,28 @@ function ModuleForm({
     const value = evaluation.line(person.id, question.suggest).value;
     return value && !value.isZero() ? value.toString() : null;
   };
-  /** What each option of a choice comes to on this return, where the rules say (the tuition a student can transfer). */
+  /**
+   * What each option of a choice comes to on this return, where the rules say (the tuition a student can transfer), with
+   * the page's answers as a save would store them: an amount typed on the page and not saved yet counts.
+   */
   const optionAmountsOf = (question: Question): Record<string, string> => {
     if (!question.optionAmounts || !result) return {};
-    return Object.fromEntries(
-      Object.entries(question.optionAmounts).flatMap(([option, formula]) => {
-        const { value } = evaluation.evaluate(person.id, formula);
-        return value instanceof Dec ? [[option, formatMoney(value.toString())]] : [];
-      }),
-    );
+    try {
+      const mine: Record<string, string | boolean> = { ...given };
+      for (const [id, value] of Object.entries(answersToSave()[person.id]!)) {
+        if (value === null) delete mine[id];
+        else mine[id] = value;
+      }
+      const onScreen = new Evaluation(rules, { ...estimate.input, answers: { ...estimate.input.answers, [person.id]: mine } });
+      return Object.fromEntries(
+        Object.entries(question.optionAmounts).flatMap(([option, formula]) => {
+          const { value } = onScreen.evaluate(person.id, formula);
+          return value instanceof Dec ? [[option, formatMoney(value.toString())]] : [];
+        }),
+      );
+    } catch {
+      return {};
+    }
   };
   const receiptsOf = (question: Question) => (question.receipts ? slipsOf(question.receipts) : []);
   const partsOf = (question: Question) => [...rules.questions.values()].filter((part) => part.parent === question.id);

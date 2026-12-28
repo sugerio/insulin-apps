@@ -76,6 +76,19 @@ describe("the provincial or territorial tuition transferred to a spouse, on Cred
     });
   });
 
+  it("shows each option's amount with the page's amounts as typed, before they are saved", async () => {
+    let couple!: { noa: Person; kai: Person };
+    const { router } = await renderApp("/returns", { seed: async (s) => void (couple = await seed(s)) });
+    await waitFor(() => expect(router.state.location.pathname).toBe("/returns"));
+    await router.navigate(`/returns/${KEY}/${couple.kai.id}/credits`);
+    const choice = (await screen.findByRole("combobox", { name: ASK })) as HTMLSelectElement;
+    const federal = () => within(choice).getAllByRole("option")[2]!.textContent;
+    expect(federal()).toBe("The federal amount, up to this schedule's maximum: $2,000.00");
+    // The federal amount Kai designates, changed and not saved yet: the option says what it would move.
+    fireEvent.change(screen.getByRole("textbox", { name: "Tuition to transfer to your spouse or partner" }), { target: { value: "1500" } });
+    await waitFor(() => expect(federal()).toBe("The federal amount, up to this schedule's maximum: $1,500.00"));
+  });
+
   it("doesn't ask the spouse who has no tuition to transfer", async () => {
     let couple!: { noa: Person; kai: Person };
     const { router } = await renderApp("/returns", { seed: async (s) => void (couple = await seed(s)) });

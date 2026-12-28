@@ -1967,7 +1967,7 @@ export const usTaxBasics: DocTopic = {
             dependant. Taxi works out
             South Carolina's retirement, military retirement and age 65 deductions, the 44% capital gain deduction, and
             the child and
-            dependent care, two wage earner and earned income credits. It asks, on Income, Deductions and Credits, what
+            dependent care, two wage earner and earned income credits. It asks, on Personal info, Income, Deductions and Credits, what
             your South Carolina
             return needs and what it can't work out. It doesn't prepare a part-year or nonresident return (Schedule NR),
             the credit for

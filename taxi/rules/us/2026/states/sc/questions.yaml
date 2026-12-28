@@ -36,16 +36,20 @@ questions:
     help: >-
       South Carolina deducts ${param.scSubsistencePerDay} for each regular workday as a subsistence allowance (Schedule
       ADJ). Your employer gives the number of days. Enter 0 if this isn't your job.
+  # Figures §3: Guard and Reserve retirement is refused with the other subtractions (R-SC2) and a surviving spouse's
+  # retirement income with R-SC3, so neither is military retirement pay here.
   scMilitaryRetirement:
     type: money
     module: income
     default: 0
     ask: Of the taxable pensions on your Forms 1099-R, the part that is military retirement pay
     help: >-
-      Retired pay from the U.S. armed forces, the National Guard or the Reserves, and Survivor Benefit Plan payments as a
-      retiree's beneficiary. South Carolina deducts all of it on Schedule ADJ; it uses up your
-      ${param.scRetirementUnder65} retirement deduction (${param.scRetirement65} from 65) and the
-      ${param.scAge65Deduction} age 65 deduction first. Enter the taxable amount (box 2a), or 0 if none.
+      Retired pay from the U.S. armed forces for your own service. South Carolina deducts all of it on Schedule ADJ; it
+      uses up your ${param.scRetirementUnder65} retirement deduction (${param.scRetirement65} from 65) and the
+      ${param.scAge65Deduction} age 65 deduction first. National Guard or Reserve retirement, and military retirement you
+      receive as a surviving spouse, aren't entered here: they are among South Carolina's other subtractions and the
+      retirement income it treats apart, which Taxi asks about on their own and doesn't work out. Enter the taxable
+      amount (box 2a), or 0 if none.
   scRetirementOther:
     type: boolean
     module: income

@@ -355,6 +355,8 @@ describe("the in-app Docs", () => {
     const section = ((await screen.findByRole("heading", { level: 2, name: "South Carolina's Form SC1040 (2026)" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
     for (const each of said) expect(section).toMatch(each);
     expect(section).toMatch(/Until the Department publishes the 2026 SC1040 and its schedules \(from January 2027\), Finish names them as not out yet/);
+    // The subsistence allowance's workdays are asked on Personal info (module about), as Illinois's question is.
+    expect(section).toMatch(/It asks, on Personal info, Income, Deductions and Credits, what your South Carolina return needs/);
     const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8");
     const start = markdown.indexOf("- **South Carolina's Form SC1040 (2026).**");
     expect(start).toBeGreaterThan(0);

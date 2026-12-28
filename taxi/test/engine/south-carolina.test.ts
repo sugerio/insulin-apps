@@ -137,6 +137,70 @@ describe("South Carolina's 2026 return (Form SC1040)", () => {
     }
   });
 
+  // Figures §3: up to $3,000 of the person's own qualified retirement income under 65, $10,000 from the year they reach 65
+  // (born before January 1, 1962), with the $15,000 age 65 deduction less it; not an early distribution (code 1) or a
+  // beneficiary's (code 4). Every golden case with a Form 1099-R is 65 or older, where the age 65 deduction brings the two
+  // back to $15,000 whatever the retirement deduction is.
+  it("deducts $3,000 of retirement income under 65 and $10,000 from the year a person reaches 65, without early or beneficiary distributions", () => {
+    const retiree = (birthDate: string, slips: Record<string, string>[]) => {
+      const input = golden("sc-military-retiree", { p1: { scMilitaryRetirement: "0" } });
+      const pension = input.slips[0]!;
+      return {
+        ...input,
+        people: input.people.map((person) => ({ ...person, birthDate })),
+        slips: slips.map((boxes, index) => ({ ...pension, id: `${pension.id}-${index}`, boxes: { ...pension.boxes, "4": "0", "14": "0", ...boxes } })),
+      };
+    };
+    const pension = (amount: string, code: string) => ({ "1": amount, "2A": amount, "16": amount, "7A": code });
+    // Born in 1970, 56 in 2026: $3,000 of an $80,000 pension, and no age 65 deduction.
+    const under65 = retiree("1970-06-15", [pension("80000", "7")]);
+    expect(lineOf(under65, "SCADJ.retirementYou")).toBe("3000");
+    expect(lineOf(under65, "SCADJ.age65You")).toBe("0");
+    expect(lineOf(under65, "SCR.filingThreshold")).toBe("15000");
+    // Born December 31, 1961, 65 in 2026: $10,000, the age 65 deduction of $5,000 and the larger filing threshold; born
+    // January 1, 1962, 64: neither.
+    const turns65 = retiree("1961-12-31", [pension("80000", "7")]);
+    expect(lineOf(turns65, "SCADJ.retirementYou")).toBe("10000");
+    expect(lineOf(turns65, "SCADJ.age65You")).toBe("5000");
+    expect(lineOf(turns65, "SCR.filingThreshold")).toBe("30000");
+    const turns64 = retiree("1962-01-01", [pension("80000", "7")]);
+    expect(lineOf(turns64, "SCADJ.retirementYou")).toBe("3000");
+    expect(lineOf(turns64, "SCADJ.age65You")).toBe("0");
+    // The cap is less the military retirement deduction as Schedule ADJ prints it, in whole dollars: $1,000.50 of military
+    // pay is $1,001, which leaves $1,999 of the $3,000, not $2,000.
+    const military = golden("sc-military-retiree", { p1: { scMilitaryRetirement: "1000.50" } });
+    const withMilitary = { ...retiree("1970-06-15", [pension("10000", "7")]), answers: military.answers };
+    expect(lineOf(withMilitary, "SCADJ.militaryYou")).toBe("1001");
+    expect(lineOf(withMilitary, "SCADJ.retirementYou")).toBe("1999");
+    // A $2,000 pension beside $5,000 taken early (code 1) or as a beneficiary (code 4): only the $2,000 counts.
+    expect(lineOf(retiree("1970-06-15", [pension("2000", "7"), pension("5000", "1")]), "SCADJ.retirementYou")).toBe("2000");
+    expect(lineOf(retiree("1970-06-15", [pension("2000", "7"), pension("5000", "4")]), "SCADJ.retirementYou")).toBe("2000");
+  });
+
+  // Figures §3: 44% of net capital gain, net long-term gain less net short-term loss (Schedule D lines 15 and 16), and none
+  // with a net long-term loss. The joint case has a short-term gain, where line 15 alone gives the same.
+  it("deducts 44% of the long-term gain less a short-term loss, and nothing with a long-term loss", () => {
+    const sales = (shortTerm: [string, string], longTerm: [string, string]) => {
+      const input = golden("sc-capital-gains-joint");
+      return {
+        ...input,
+        slips: input.slips.map((slip) =>
+          slip.type !== "B" ? slip : { ...slip, boxes: { ...slip.boxes, ...(slip.boxes.CAT === "A" ? { "1D": shortTerm[0], "1E": shortTerm[1] } : { "1D": longTerm[0], "1E": longTerm[1] }) } },
+        ),
+      };
+    };
+    // A $5,000 short-term loss against $21,000 of long-term gain (with $1,000 of capital gain distributions): 44% of $16,000.
+    const shortLoss = sales(["10000", "15000"], ["50000", "30000"]);
+    expect(lineOf(shortLoss, "SD.15")).toBe("21000");
+    expect(lineOf(shortLoss, "SD.16")).toBe("16000");
+    expect(lineOf(shortLoss, "SCADJ.capitalGain")).toBe("7040");
+    // A $3,000 net long-term loss with a $5,000 short-term gain: no deduction.
+    const longLoss = sales(["20000", "15000"], ["30000", "34000"]);
+    expect(lineOf(longLoss, "SD.15")).toBe("-3000");
+    expect(lineOf(longLoss, "SD.16")).toBe("2000");
+    expect(lineOf(longLoss, "SCADJ.capitalGain")).toBe("0");
+  });
+
   it("reduces the SCIAD with federal AGI, the reduction rounded down to $10, and leaves none from $95,000 single", () => {
     // $15,000 × $54,999 / $55,000 = $14,999.73, down to $14,990: a SCIAD of $10.
     expect(lineOf(golden("sc-sciad-single-94999"), "SCADJ.sciad")).toBe("10");
@@ -171,6 +235,16 @@ describe("South Carolina's 2026 return (Form SC1040)", () => {
     expect(rules.questions.get("scOtherStateInterest")!.help).toContain(
       "nor bonds of Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands or American Samoa, which aren't a state's",
     );
+  });
+
+  // Figures §3: National Guard and Reserve retirement is one of the other subtractions (R-SC2), and a surviving spouse's
+  // retirement income is treated apart (R-SC3), so the military retirement question doesn't take either in.
+  it("keeps out of the military retirement deduction what R-SC2 and R-SC3 refuse: Guard or Reserve retirement and a surviving spouse's", () => {
+    const help = rules.questions.get("scMilitaryRetirement")!.help!;
+    expect(help).not.toMatch(/Survivor Benefit Plan|beneficiary/);
+    expect(help).toContain("National Guard or Reserve retirement, and military retirement you receive as a surviving spouse, aren't entered here");
+    expect(rules.questions.get("scOtherSubtractions")!.help).toContain("National Guard or Reserve pay or retirement");
+    expect(rules.questions.get("scRetirementOther")!.ask).toContain("a plan you receive from as a surviving spouse");
   });
 
   // Figures §8, R-SC1 to R-SC4 and R-SC7: each stops the printing, the person's own and, filing jointly, the spouse's.

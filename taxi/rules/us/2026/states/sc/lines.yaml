@@ -173,9 +173,9 @@ lines:
   SCR.ownRetirement:
     label: This person's retirement income deduction
     formula: >-
-      min(max(0, if(person.age >= param.scAge, param.scRetirement65, param.scRetirementUnder65) - line.SCR.ownMilitary),
+      min(max(0, if(person.age >= param.scAge, param.scRetirement65, param.scRetirementUnder65) - round(line.SCR.ownMilitary, 0)),
       line.SCR.ownQualifiedRetirement)
-    source: "12-6-1170(A)(1), (C); [B25] pp. 26-27, worksheet p-1: up to $3,000, or $10,000 from the year the person reaches 65, less their military retirement deduction"
+    source: "12-6-1170(A)(1), (C); [B25] pp. 26-27, worksheet p-1: up to $3,000, or $10,000 from the year the person reaches 65, less their military retirement deduction (Schedule ADJ's, in whole dollars)"
   SCR.ownAge65:
     label: This person's age 65 deduction
     formula: >-

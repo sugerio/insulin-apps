@@ -26,6 +26,11 @@
 #   TIR 26-4: Massachusetts Conformity to Certain Provisions in Public Law No. 119-21 (June 23, 2026); TIR 26-6: Annual
 #     Update of Real Estate Tax Credit for Certain Persons Age 65 and Older (November 17, 2026), mass.gov
 #   The surtax page: "Massachusetts 4% Surtax on Taxable Income", mass.gov (updated June 1, 2026)
+#   LR 93-12: Letter Ruling 93-12, a fund's "Possessions Obligations" (Puerto Rico, Guam, the U.S. Virgin Islands),
+#     https://www.mass.gov/letter-ruling/letter-ruling-93-12-classification-of-a-mutual-fund-structure-known-as-a-hub-and-spoke
+#   48 USC: the U.S. Code, title 48, §745 (Puerto Rico), §1423a (Guam), §1403 (the U.S. Virgin Islands) and §1670(b)
+#     (American Samoa: bonds issued after October 16, 2004, Pub. L. 108-326, and its industrial development bonds), and
+#     the Covenant with the Northern Mariana Islands, §607(a) (read 2026-12-27, SUG-11273)
 states:
   MA:
     name: Massachusetts
@@ -75,6 +80,13 @@ states:
         address on Schedule CB, and each payer's identification number on Schedule 62-WH; then print the forms in black
         ink, sign Form 1 (both of you), and enclose Schedule HC, each schedule you file, and your Forms W-2 and the other
         forms that show Massachusetts tax withheld.
+    # maExemptInterest asks for the territories' bonds too since SUG-11276 (SUG-11273 §7).
+    notes:
+      - line: MA.territoryNote
+        text: >-
+          Taxi now asks for all the tax-exempt interest Massachusetts doesn't tax, U.S. territory bonds included (Puerto
+          Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands and American Samoa). If you answered before,
+          check your answer on Income.
     # Form 1 (draft 2026), lines 54 and 55; Instructions (draft 2026), p. 19 (to check on the final 2026 instructions).
     mail: >-
       Mail the Form 1 you filled in on the Department's fill-in form by April 15, {nextYear}, typing your names, SSNs and

@@ -1304,11 +1304,10 @@ export const usTaxBasics: DocTopic = {
           </p>
           <InApp>
             someone in a state on December 31 chooses that state, and Personal info asks whether they lived outside the United States for part of
-            the year. With Yes, Income asks about their income from Canada for the whole year, and the earned income credit asks where their main
-            home was and a child's months with them in the United States, as for someone living abroad; Canada's funds, pensions and other
-            countries' income are refused as for someone living abroad, and so is self-employment while they lived abroad (Income asks), and
-            1099-B sales made while they lived abroad (Income asks). Taxi's Massachusetts, New Jersey and Pennsylvania returns take wages from
-            Forms W-2 alone, so they refuse a Canadian employer's wages. The foreign earned income exclusion is refused: its qualifying period
+            the year. With Yes, the earned income credit asks where their main home was and a child's months with them in the United States, as
+            for someone living abroad; self-employment while they lived abroad is refused (Income asks), and so are 1099-B sales made while they
+            lived abroad (Income asks). Their income from Canada for the whole year is asked on Income, as of everyone in a state (below). The
+            foreign earned income exclusion is refused: its qualifying period
             ends at the move, so it is a qualifying period of part of the year, which Taxi doesn't work out. Someone living outside the United
             States on December 31 who claims the exclusion, or has 1099-B sales, is asked whether they lived in the United States for part of the year: a
             Yes refuses the exclusion the same way, and Income then asks whether any 1099-B sale was made while they lived abroad.
@@ -1322,6 +1321,44 @@ export const usTaxBasics: DocTopic = {
             you printed a US return before this changed and lived in the United States for only part of the year, or had such a child while
             living abroad, answer the new questions and print it again: the income, the exclusion, the foreign tax credit, the earned income
             credit and the refund or amount owed can change. A return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
+          </InApp>
+          <p>
+            A U.S. citizen or resident alien who lives in the United States all year also reports income from outside it, unless a law or a
+            tax treaty exempts it: interest and dividends from a Canadian bank or company, a Canadian employer's wages, pay for days worked
+            abroad. Canada's tax on it is credited on Form 1116, up to the US tax on that income, but only the tax the treaty allows: Canada
+            doesn't tax ordinary interest paid to a U.S. resident, and takes at most 15% of portfolio dividends (Articles X and XI). What it
+            withheld above that (25% when the payer didn't have your Form NR301) isn't credited, whether or not you claim it back from the
+            CRA. Pay is income of where the work is done: a Canadian or other foreign employer's pay for work you did from home in the
+            United States is U.S. income, and can be subject to U.S. social security and Medicare tax. CPP and OAS paid to a U.S. resident
+            are taxed as U.S. social security benefits (Article XVIII(5)). A mutual fund or ETF organized outside the United States is
+            usually a passive foreign investment company (Form 8621 each year you hold it, even with no income), and 10% or more of a
+            foreign company may need Form 5471. Someone whose home is in the United States has no tax home abroad, so no foreign earned
+            income exclusion (Form 2555).
+          </p>
+          <InApp>
+            Income asks each adult in a state on December 31, after a move too, and whatever they answered about living outside the United
+            States, whether they had income from Canada or another country in the year (pay from a foreign employer or for work done there, a
+            pension, CPP or OAS included), foreign mutual funds or ETFs outside an RRSP or RRIF, or 10% or more of a foreign company. With Yes,
+            it asks what someone living abroad is asked: the Canadian income (wages, interest and dividends, with the non-resident tax on your
+            NR4 slips, and the part of a W-2's wages for days worked in Canada), Canadian pensions, Canadian funds, and other income from
+            outside the United States or from a foreign employer. The income goes on lines 1a, 2b, 3a and 3b, Canada's tax is credited on Form
+            1116 (its country of residence the United States), and the credit without Form 1116 for foreign tax on Forms 1099 isn't taken.
+            Whenever you have Canadian wages, Income asks whether part of them was for work done in the United States. Taxi refuses, and says
+            so: Canadian pensions, RRSP and RRIF payments, CPP and OAS; Canadian funds; other income from outside the United States, funds
+            organized in another country and 10% of a foreign company; a foreign employer's pay for work done in the United States; and Canada's
+            tax above the treaty's rate, for which you enter only 15% of the dividends and none on the interest. The exclusion isn't asked. On
+            the 2026 state returns, California, Colorado, Illinois, Ohio and Virginia take the income from the federal return; Georgia counts
+            interest and dividends paid in Canada in its retirement income exclusion; Massachusetts (line 3), New Jersey (line 15) and
+            Pennsylvania (line 1a) add a Canadian employer's wages, Pennsylvania's Finish naming the evidence it asks for (your pay stubs or T4
+            slips, and a statement naming the employer and why there is no W-2), and New York's worksheet says to add the wages to Form IT-2.
+            Massachusetts may credit the Canadian tax the federal credit doesn't use, New York a province's tax on wages it doesn't use, and
+            North Carolina any Canadian tax: Taxi doesn't work out those credits, so those returns are refused.
+          </InApp>
+          <InApp>
+            Taxi used to ask someone in a state all year nothing about income from outside the United States: it left their income from
+            Canada off the return, with no refusal. If you printed such a US return before this changed, answer the new question on Income
+            and print it again: the income, the foreign tax credit and the refund or amount owed can change. A return already filed is
+            corrected with Form 1040-X, which Taxi doesn't prepare.
           </InApp>
           <InApp>
             pay you received as an employee of the U.S. Government (a federal agency, an embassy or consulate, the armed forces, or a military

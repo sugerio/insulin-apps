@@ -105,6 +105,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "NYSCOPE.realProperty": "the real property tax credit (Form IT-214): zero, or says so",
   "NYSCOPE.care": "a married head of household's New York care credit, which isn't settled: zero, or says so (test/engine/new-york.test.ts)",
   "NYSCOPE.pension": "a pension from a nonqualified plan (Schedule 1, line 8t) at 59½ or older, with the line 29 exclusion under $20,000, income as the beneficiary of more than one person, and line 29's amounts more than what they are part of: zero, or says so (w2-box11-nqdc-new-york-59-refused.json, ny-beneficiary-several-decedents-refused.json, new-york.test.ts)",
+  "NYSCOPE.canadaTax": "a Canadian province's tax on wages the federal foreign tax credit leaves unused (Form IT-112-C): zero, or says so (us-2026 ny-commuter-canadian-wages-province-tax-refused.json)",
   "NYS.ownOtherLocalTax": "local tax withheld for a place other than New York City or Yonkers: zero, or NYSCOPE.withholding says so",
   "NYS.own1099Withheld": "New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC, which no New York form takes to line 72: zero, or NYSCOPE.withholding says so",
   "T1.46910": "the personal support workers tax credit (2026): zero, or says it isn't handled yet (test/engine/ca-2026.test.ts)",
@@ -184,6 +185,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "NCSCOPE.credits": "a North Carolina tax credit (Form D-400TC): zero, or says so",
   "NCSCOPE.limit": "the $20,000 limit spouses filing separately share, which Taxi can't divide: zero, or says so",
   "NCSCOPE.retirement": "Bailey or uniformed services benefits over the pensions, or North Carolina bond interest over the tax-exempt interest: zero, or says so",
+  "NCSCOPE.canadaTax": "Canada's tax on income from Canada, which North Carolina may credit (Form D-400TC, Part 1): zero, or says so (test/engine/us-2026-foreign-income-states.test.ts)",
   // Massachusetts (2026, rules/us/2026/states/ma/scope.yaml): each MASCOPE line is zero, or says what Form 1 doesn't
   // handle (test/engine/massachusetts.test.ts checks each says so and stops the printing).
   "MASCOPE.return": "situations Taxi's Massachusetts return doesn't handle: zero, or says so",
@@ -195,6 +197,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "MASCOPE.other": "Massachusetts items Form 1 doesn't cover (Schedule CMS credits and the rest): zero, or says so",
   "MASCOPE.gifts": "gifts to charity over 50% of federal AGI (Schedule Y line 9c): zero, or says so (ma-gifts-over-half-of-agi-refused.json)",
   "MASCOPE.circuitBreaker": "a circuit breaker for part of a building or more than an acre, or more than one home: zero, or says so (ma-senior-moved-refused.json)",
+  "MASCOPE.canadaTax": "Canada's tax on income from Canada the federal foreign tax credit leaves unused (Form 1, line 30, code FC): zero, or says so (test/engine/us-2026-foreign-income-states.test.ts)",
   // Colorado (2026, rules/us/2026/states/co/scope.yaml): each COSCOPE line is zero, or says what the DR 0104 doesn't
   // handle (test/engine/colorado.test.ts checks each says so and stops the printing).
   "COSCOPE.return": "situations Taxi's Colorado return doesn't handle: zero, or says so",

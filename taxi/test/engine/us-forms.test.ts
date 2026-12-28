@@ -548,7 +548,7 @@ describe("2025 US forms", () => {
     const separate = {
       ...joint,
       family: { maritalStatus: "married", filingStatus: "separate", dependants: [] },
-      answers: { p1: { ...self, spouseItemizes: false, partnerNotMarried: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, livedAbroadPartYear: false }, p2: { livedAbroadPartYear: false } },
+      answers: { p1: { ...self, spouseItemizes: false, partnerNotMarried: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false }, p2: { livedAbroadPartYear: false, hasForeignIncomeOrFunds: false } },
     } as Golden["input"];
     const alone = formOf(print(separate), "F8995");
     expect(["qbi1", "2"].map((key) => at(alone, key))).toEqual(["11152.22", "11152.22"]);

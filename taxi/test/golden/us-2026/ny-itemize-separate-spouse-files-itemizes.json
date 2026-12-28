@@ -68,7 +68,8 @@
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
 "nySpouseNyReturn":"itemizes",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

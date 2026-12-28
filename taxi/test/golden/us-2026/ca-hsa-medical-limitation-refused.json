@@ -71,6 +71,7 @@
 "caPriorYearAmt":false,
 "caBasisDifferences":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "itemizedNotTaken":"no"
 }
 },

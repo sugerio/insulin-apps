@@ -133,8 +133,9 @@ person's own forms for the state they lived in on December 31 (`ST.ownWithheld`,
 `person.province` as a code), and the refusals every state's return makes, which its own scope line adds
 (`line.ST.scope`, as California's Form 540 adds `CALSCOPE.return`): a part-year resident or nonresident, asked as
 `livedInStateAllYear`; wages or state tax withheld for another state, or for none named; and spouses filing jointly who
-lived in two states. A state whose wages come from box 16 of the Forms W-2 alone also adds `line.ST.scopeCanadianWages`,
-which refuses a Canadian employer's wages entered under Income from Canada. An `unsupported()` reason there names the state of its return from its entry: `{state}`,
+lived in two states. A state whose wages come from box 16 of the Forms W-2 alone adds a Canadian employer's wages entered
+under Income from Canada (`line.US.ownCanadianWages`) to them, as Massachusetts, New Jersey and Pennsylvania do, or
+refuses them with `line.ST.scopeCanadianWages`. An `unsupported()` reason there names the state of its return from its entry: `{state}`,
 `{stateForm}`, `{partYearForm}`, `{stateCredit}` and `{stateAgreements}` (rules.ts STATE_WORDS).
 
 `npm run rules` compiles each state's folder to a file of its own, `src/app/shared/rules/us-<year>-<code>.json`,

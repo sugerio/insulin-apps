@@ -37,6 +37,7 @@
 "hasMarketplace":false,
 "hasValidSSN":true,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasSelfEmployment":false,
 "paidForCare":false,
 "registeredPartnerInCommunityState":false,

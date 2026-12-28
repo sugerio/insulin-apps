@@ -62,7 +62,8 @@
 "hasOtherInterest":false,
 "otherSchedule2Tax":false,
 "earlierMarriageInCommunityState":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -112,7 +113,8 @@
 "died":"no",
 "hasOtherInterest":false,
 "otherSchedule2Tax":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

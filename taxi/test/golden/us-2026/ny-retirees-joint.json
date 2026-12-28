@@ -61,6 +61,7 @@
 "otherSchedule2Tax":false,
 "qualifiedCharitableDistribution":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "nyPensionQualifying":"30000"
 },
 "p2":{
@@ -104,7 +105,8 @@
 "foreignTrust":false,
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

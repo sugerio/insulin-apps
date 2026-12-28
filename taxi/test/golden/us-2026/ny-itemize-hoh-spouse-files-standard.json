@@ -90,6 +90,7 @@
 "mortgageOverValue":"no",
 "nySpouseNyReturn":"standard",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "itemizedNotTaken":"no"
 }
 },

@@ -898,18 +898,130 @@ questions:
       salary reduction (a plan the Tax Department lists counts in full, though), money from a government deferred
       compensation plan (IRC 457), and employer contributions you chose to make Roth. Don't count any of it again in your
       government pension for line 26. Enter 0 if none of it is.
+  # Line 29's questions (Figures SUG-9138 §B1, §B2 and §Q4; approved by Chengjun Yuan, 2026-12-25): the qualifying part
+  # of the person's own pensions, annuities and IRA distributions, asked by their own 59½, and what they received as a
+  # beneficiary (code 4), by the decedent's. Each is read where it can change line 29 (NYS.ownQualifying,
+  # NYS.inheritedQualifying and NYS.ownPensionExclusion): the own part with taxable income of the person's own (codes 1,
+  # 2, 3 and 7), the decedent's 59½ and the inherited part with code 4 income, each only while line 26 leaves some of
+  # their pension and IRA income (NYS.ownPensionPool; tax check SUG-11513, F1), and the share and the decedent's own
+  # exclusion only where they can change line 29 (NYS.inheritedShareAsked). None is more than the amount it is part of,
+  # nor the two parts together more than what line 26 leaves (NYSCOPE.pension).
+  nyPensionQualifying:
+    type: money
+    module: income
+    required: true
+    ask: Of your own pensions, annuities and IRA distributions, the taxable part that qualifies for New York's pension exclusion
+    help: >-
+      New York excludes up to ${param.nysPensionExclusion} of your own qualifying pension, annuity and IRA income (Form
+      IT-201, line 29). It qualifies: a pension's periodic payments for work you did as an employee; an IRA's periodic and
+      lump-sum payments; periodic payments from a 401(k), a 403(b) your employer bought, a government 457 plan or a
+      cafeteria plan; a Keogh (HR-10) plan's periodic payments, or its lump sum when you don't use Form 4972. It doesn't:
+      a lump sum or other payment that isn't periodic from a 401(k), 403(b), 457 or cafeteria plan; payments to you under
+      a qualified domestic relations order (QDRO) or a New York court's order as the employee's spouse or former spouse;
+      an annuity you bought with your own money from an insurance company or other financial institution; payments that
+      come from contributions made after you retired; employer contributions you designated to a Roth account under the
+      SECURE 2.0 Act. "Total distribution" checked in box 2b often means a lump sum. Leave out the government pension
+      you entered for line 26, a Form 1099-R with code G (a direct rollover to a Roth IRA or a Roth account, or employer
+      contributions made Roth), and a Form 1099-R with code 4, which you received as a beneficiary: it is asked apart.
+      Enter the whole taxable amount if all of it qualifies.
+  # The reworded question for someone who turned 59½ in the year. It has a key of its own, so an answer to the old one
+  # (nyPensionAfter59: all the income received after 59½) isn't read as the qualifying part: the return asks it again,
+  # and doesn't print until it is answered (Chengjun Yuan's condition on SUG-9138's Q4). Saving it removes the old one.
+  nyQualifyingAfter59:
+    type: money
+    module: income
+    required: true
+    replaces: [nyPensionAfter59]
+    ask: Your qualifying pension, annuity and IRA income received after you turned 59½
+    help: >-
+      You turned 59½ during {year}, so New York excludes only the qualifying pension, annuity and IRA income paid to you
+      after that day, up to ${param.nysPensionExclusion} (Form IT-201, line 29). It qualifies: a pension's periodic
+      payments for work you did as an employee; an IRA's periodic and lump-sum payments; periodic payments from a 401(k),
+      a 403(b) your employer bought, a government 457 plan or a cafeteria plan; a Keogh (HR-10) plan's periodic payments,
+      or its lump sum when you don't use Form 4972. It doesn't: a lump sum or other payment that isn't periodic from a
+      401(k), 403(b), 457 or cafeteria plan; payments to you under a qualified domestic relations order (QDRO) or a New
+      York court's order as the employee's spouse or former spouse; an annuity you bought with your own money from an
+      insurance company or other financial institution; payments that come from contributions made after you retired;
+      employer contributions you designated to a Roth account under the SECURE 2.0 Act. "Total distribution" checked in
+      box 2b often means a lump sum. Leave out the government pension you entered for line 26, a Form 1099-R with code G
+      (a direct rollover to a Roth IRA or a Roth account, or employer contributions made Roth), and a Form 1099-R with
+      code 4, which you received as a beneficiary: it is asked apart. Enter the whole taxable amount if all of it
+      qualifies.
+  # Asked before line 29 took only the qualifying part: read by nothing now. Kept as a question so an answer saved before
+  # isn't refused as one the year doesn't use; saving nyQualifyingAfter59 removes it.
   nyPensionAfter59:
     type: money
     module: income
     ask: Your taxable pension and IRA income received after you turned 59½
+  # What the person received as a beneficiary (Form 1099-R, code 4): a group the rules put on the return themselves, as
+  # they read its parts without asking whether it applies. The code says the income is inherited, so nothing asks it.
+  nyInherited:
+    type: boolean
+    module: income
+    ask: Pension or IRA income you received as a beneficiary (Form 1099-R, code 4)
     help: >-
-      You turned 59½ during {year}, so New York excludes only the pension, annuity and IRA income paid to you after that
-      day, up to $20,000 (Form IT-201, line 29). Leave out the government pension you entered for line 26. The taxable
-      amount of a Form 1099-R with code G (a direct rollover to a Roth IRA or a Roth account, or employer contributions
-      made Roth) doesn't count either: leave it out too. Periodic distributions from a government deferred compensation
-      plan (IRC 457), and periodic payments from your own contributions to a supplemental annuity plan funded through
-      salary reduction, aren't a government pension: include them here, unless they are from a plan you entered for line
-      26, such as the New York City Teachers' Retirement System's 403(b) plan.
+      A Form 1099-R with distribution code 4 (death) was paid to you as a beneficiary. New York's pension exclusion then
+      follows the person who died: you may take it if they would have been entitled to it had they lived, whatever your
+      own age (Form IT-201, line 29). Nothing about them is kept but your answers here: never their name, number or
+      dates.
+  nyDecedent59:
+    type: choice
+    module: income
+    parent: nyInherited
+    ask: When the person whose pension or IRA you received as a beneficiary turned 59½, or would have
+    help: >-
+      If they died before turning 59½, answer when they would have. If you received pensions or IRAs from more than one
+      person as their beneficiary, choose the last answer.
+    options: [before, during, after, several]
+    optionLabels:
+      before: Before {year}
+      during: During {year}
+      after: After {year}
+      several: I received them as the beneficiary of more than one person
+  nyInheritedQualifying:
+    type: money
+    module: income
+    required: true
+    parent: nyInherited
+    askedWhen: { question: nyDecedent59, options: [before] }
+    ask: Of what you received as their beneficiary, the taxable part that qualifies for New York's pension exclusion
+    help: &inheritedQualifyingHelp >-
+      It qualifies as it would have for them: a pension's periodic payments for work they did as an employee; an IRA's
+      periodic and lump-sum payments; periodic payments from a 401(k), a 403(b) their employer bought, a government 457
+      plan or a cafeteria plan; a Keogh (HR-10) plan's periodic payments, or its lump sum without Form 4972. It doesn't: a
+      lump sum or other payment that isn't periodic from a 401(k), 403(b), 457 or cafeteria plan; an annuity they bought
+      with their own money from an insurance company or other financial institution; payments that come from
+      contributions made after they retired; employer contributions designated to a Roth account under the SECURE 2.0
+      Act. A death benefit an employer paid outside a pension or retirement plan (also code 4) doesn't qualify. Leave out
+      a government pension you entered for line 26. Enter the whole taxable amount if all of it qualifies.
+  nyDecedentAfter59:
+    type: money
+    module: income
+    required: true
+    parent: nyInherited
+    askedWhen: { question: nyDecedent59, options: [during] }
+    ask: Of what you received as their beneficiary, the qualifying taxable part paid after the day they would have turned 59½
+    help: *inheritedQualifyingHelp
+  nyBeneficiaryShare:
+    type: percent
+    module: income
+    parent: nyInherited
+    askedWhen: { line: NYS.inheritedShareAsked }
+    ask: Your share of the pensions, annuities and IRAs they left to all their beneficiaries
+    help: >-
+      By value: what you inherited from their pensions, annuities and IRAs, divided by what all their beneficiaries
+      inherited from them. Enter 100 if you were the only one. New York shares their ${param.nysPensionExclusion} out
+      this way.
+  nyDecedentExclusion:
+    type: money
+    module: income
+    required: true
+    parent: nyInherited
+    askedWhen: { line: NYS.inheritedShareAsked }
+    ask: Pension exclusion they took on their own {year} New York return
+    help: >-
+      Only if they died in {year}: the part of line 29 their final New York return subtracted. Enter 0 if they died
+      before {year}, or took none.
   nyOtherSubtractions:
     type: boolean
     module: income
@@ -1171,15 +1283,85 @@ lines:
     label: This person turned 59½ during {year} (1 for yes)
     formula: "if(line.NYS.ownAge59Before == 1, 0, if(person.age == 60 or (person.age == 59 and person.birthMonth <= 6), 1, 0))"
     source: "Instructions, line 29: if you became 59½ during {year}, only the amount you received after"
+  # Line 29 takes the person's own pensions apart from what they received as a beneficiary (Figures SUG-9138 §B1): their
+  # own (codes 1, 2, 3 and 7) by their own 59½, the beneficiary's (code 4) by the decedent's, whatever the person's age.
+  # Line 26 takes a government pension received as an employee or as a beneficiary, and the one answer doesn't say
+  # which: so it comes off neither part, but off the two together (NYS.ownPensionPool). Each qualifying answer already
+  # leaves line 26 out (tax check SUG-11513, F1, correcting §B1's own-first order).
+  NYS.ownPensionBase:
+    label: This person's own taxable pensions, annuities and IRA distributions, other than those received as a beneficiary
+    formula: "max(0, line.NYS.ownRetirementIncome - line.US.ownInheritedTaxable)"
+    source: >-
+      Instructions, line 29: the qualifying pension and annuity income included in federal AGI; box 2a with code 1, 2, 3
+      or 7 (code 4 is a beneficiary's: NYS.inheritedPensionBase)
+  NYS.inheritedPensionBase:
+    label: This person's taxable pensions, annuities and IRA distributions received as a beneficiary (code 4)
+    formula: "line.US.ownInheritedTaxable"
+    source: >-
+      Instructions, line 29, Beneficiaries: "you may make this subtraction if the decedent would have been entitled to
+      it, had the decedent continued to live, regardless of your age"; box 2a with code 4 (US.ownInheritedTaxable)
+  NYS.ownPensionPool:
+    label: This person's taxable pensions, annuities and IRA distributions, less their government pension (line 26)
+    formula: "line.NYS.ownRetirementIncome - line.NYS.ownGovernmentPension"
+    source: >-
+      Instructions, line 26: a government pension received "as an officer, employee, or beneficiary of an officer or
+      employee"; line 29: pension and annuity income "that was not from a New York State or local government pension
+      plan or federal government pension plan"
+  NYS.ownQualifying:
+    label: This person's own qualifying pension and annuity income
+    formula: >-
+      if(line.NYS.ownPensionBase == 0 or line.NYS.ownPensionPool == 0, 0,
+      if(line.NYS.ownAge59Before == 1, min(answer.nyPensionQualifying, line.NYS.ownPensionBase),
+      if(line.NYS.ownAge59During == 1, min(answer.nyQualifyingAfter59, line.NYS.ownPensionBase), 0)))
+    source: >-
+      Instructions, line 29: "If Yes, and you were 59½ before January 1, {year}, enter the qualifying pension and
+      annuity income included in your {year} federal adjusted gross income ... If you became 59½ during {year}, enter
+      only the amount you received after you became 59½"; qualifying: periodic payments for services performed as an
+      employee before retiring, an IRA's periodic and lump-sum payments, periodic distributions from a government 457
+      plan, an employer's 403(b) annuity, a cafeteria plan or a 401(k), a Keogh plan's periodic payments or its lump sum
+      without Form 4972, but not payments derived from contributions made after retiring; not a QDRO or New York DRO
+      payee's distributions, an annuity bought with your own funds, or employer contributions designated as Roth under
+      the SECURE 2.0 Act (Figures SUG-9138 §B2: the person gives the qualifying part)
+  NYS.inheritedQualifying:
+    label: This person's qualifying pension and annuity income received as a beneficiary
+    formula: >-
+      if(line.NYS.inheritedPensionBase == 0 or line.NYS.ownPensionPool == 0, 0,
+      if(answer.nyDecedent59 == "before", min(answer.nyInheritedQualifying, line.NYS.inheritedPensionBase),
+      if(answer.nyDecedent59 == "during", min(answer.nyDecedentAfter59, line.NYS.inheritedPensionBase), 0)))
+    source: >-
+      Instructions, line 29, Beneficiaries: the decedent's entitlement, "regardless of your age. If the decedent would
+      have become 59½ during {year}, enter only the amount received after the decedent would have become 59½"; a
+      beneficiary of more than one person is refused (NYSCOPE.pension)
+  NYS.ownPart:
+    label: The part of line 29 this person's own qualifying income takes, within the limit and what line 26 leaves
+    formula: "min(param.nysPensionExclusion, line.NYS.ownQualifying, line.NYS.ownPensionPool)"
+  # The decedent's share and own exclusion change line 29 only with a qualifying inherited part, while the person's own
+  # leaves room under the limit and under what line 26 leaves: only then are they asked (nyBeneficiaryShare's and
+  # nyDecedentExclusion's askedWhen).
+  NYS.inheritedShareAsked:
+    label: This person's share of the decedent's exclusion can change their line 29 (1 for yes)
+    formula: >-
+      if(line.NYS.inheritedQualifying > 0 and line.NYS.ownPart < param.nysPensionExclusion
+      and line.NYS.ownPart < line.NYS.ownPensionPool, 1, 0)
+  NYS.inheritedCap:
+    label: The part of the decedent's exclusion this person may take as a beneficiary
+    formula: "max(0, param.nysPensionExclusion * answer.nyBeneficiaryShare / 100 - answer.nyDecedentExclusion)"
+    source: >-
+      Instructions, line 29, Beneficiaries: the decedent's $20,000 is allocated "by multiplying $20,000 by a fraction
+      whose numerator is the value of the pensions and annuities inherited by the beneficiary, and whose denominator is
+      the total value inherited by all beneficiaries", and "If any portion of this exclusion was subtracted on the
+      decedent's personal income tax return, you must first reduce the amount you are eligible to claim by the same
+      amount" (the share less the decedent's whole use: Taxi Lead's decision, SUG-11300, Figures SUG-9138 §B1)
   NYS.ownPensionExclusion:
     label: This person's pension and annuity income exclusion
     formula: >-
-      if(line.NYS.ownRetirementIncome - line.NYS.ownGovernmentPension <= 0, 0,
-      if(line.NYS.ownAge59Before == 1, min(param.nysPensionExclusion, line.NYS.ownRetirementIncome - line.NYS.ownGovernmentPension),
-      if(line.NYS.ownAge59During == 1, min(param.nysPensionExclusion, line.NYS.ownRetirementIncome - line.NYS.ownGovernmentPension, answer.nyPensionAfter59), 0)))
+      min(param.nysPensionExclusion, line.NYS.ownPart
+      + if(line.NYS.inheritedShareAsked == 1, min(line.NYS.inheritedQualifying, line.NYS.inheritedCap, line.NYS.ownPensionPool - line.NYS.ownPart), 0))
     source: >-
-      Instructions, line 29: periodic payments and IRA distributions included in federal AGI, other than a government
-      pension on line 26, up to $20,000 for each spouse on their own income
+      Instructions, line 29: up to $20,000 for each spouse on their own income ("$20,000 limit: You may not take a
+      pension and annuity income exclusion that exceeds $20,000, regardless of the source of the income"), and as a
+      beneficiary up to their share ("The total amount of the taxpayer's ... exclusion that can be applied against the
+      ... income received as a beneficiary is limited to the taxpayer's share")
   IT201.29:
     label: Pension and annuity income exclusion
     formula: "round(line.NYS.ownPensionExclusion + if(line.US.joint == 1, spouse.line.NYS.ownPensionExclusion, 0), 0)"
@@ -1269,16 +1451,65 @@ lines:
   IT196.5:
     label: State and local income taxes
     formula: "round(line.SA.5a, 0)"
+  # Subtraction F and the property tax credits (SUG-9144, Fix D of incident SUG-9136; figures SUG-9138 §D8, §D9) only
+  # lower line 49, so each is asked only where New York may itemize with it taken as 0 (Chengjun Yuan's condition on
+  # SUG-9138's Q4). NYS.itemizedAtMost is line 49 with neither: lines 4, 6 to 8, 15 and 19, which is line 42 with no
+  # limitation (line 9 less subtraction A, line 5), and line 46 only lowers it. So it is line 49 itself up to $100,000
+  # of New York AGI, and above it at least line 49. Over line 40's federal AGI, where Worksheet 2's ratio, rounded to four
+  # places, can leave line 42 a few dollars over it, both are asked whatever it is, as they are of a married couple not
+  # filing jointly, both returns here and both in New York, neither living apart: both itemize or neither does, which can
+  # follow the spouse's IT-196 or the couple's choice (NYS.itemizes, Tax Law 615(b)(1)). Either can ask where the answers
+  # turn out not to change line 34, never the other way round.
+  NYS.itemizedAtMost:
+    label: IT-196's deduction before subtraction F, the property tax credits and the limits of lines 40 and 46
+    formula: "line.IT196.4 + round(line.SA.5b, 0) + line.IT196.7 + line.IT196.8 + line.IT196.15 + line.IT196.19"
+    source: "IT-196, lines 4, 6 to 9, 15, 19, 40 to 42, 46 and 47; IT-196-I, lines 5 through 7 and line 41, F"
+  NYS.lowersCanChange:
+    label: Subtraction F and the property tax credits can change the New York return worked out here (1 for yes)
+    formula: >-
+      if(line.NYS.files == 0, 0, if(line.IT201.19 > line.NYS.peaseFloor or line.NYS.itemizedAtMost > line.NYS.standard, 1,
+      if((line.US.separate == 1 or line.US.marriedHoh == 1) and family.partnerInYear and spouse.person.province == "NY"
+      and line.US.livingApart == 0 and spouse.line.US.livingApart == 0, 1, 0)))
+    source: "Instructions, line 34: the larger of the standard deduction and Form IT-196 (NYS.itemizes)"
+  # A joint return is one return, worked out on the side of the person preparing, whose answers alone are asked there
+  # (IT-196 line 15's mortgage questions among them): the spouse's side reads it from there.
+  NYS.lowersAsked:
+    label: Subtraction F and the property tax credits can change the New York return (1 for yes)
+    formula: 'if(line.US.joint == 1 and person.role == "spouse", spouse.line.NYS.lowersCanChange, line.NYS.lowersCanChange)'
+  # The case nyPropertyTaxCredits is read in, and asked in the itemized card (its askedWhen): real estate taxes on
+  # federal Schedule A, on a return that may itemize with the credits taken as 0.
+  NYS.propertyTaxCreditsAsked:
+    label: The property tax credits can change this person's New York return (1 for yes)
+    formula: "if(line.SA.5b > 0 and line.NYS.lowersAsked == 1, 1, 0)"
+  NYS.ownPropertyTaxCredits:
+    label: STAR credits and other New York property tax credits and rebates this person received
+    formula: "if(answer.hasItemized and line.NYS.propertyTaxCreditsAsked == 1, answer.nyPropertyTaxCredits, 0)"
+    source: >-
+      IT-196-I, lines 5 through 7: "you must reduce the amount of real estate taxes reported on line 6 by the total amount
+      of credit claimed and rebate received"; tax.ny.gov, How to report your property tax credit on your income tax
+      return: "reduce your itemized deduction for real estate taxes paid by the total amount of any STAR credit received
+      during the tax year"
   IT196.6:
     label: State and local real estate taxes
-    formula: "round(line.SA.5b, 0)"
+    formula: "max(0, round(line.SA.5b, 0) - round(line.NYS.ownPropertyTaxCredits + if(line.US.joint == 1, spouse.line.NYS.ownPropertyTaxCredits, 0), 0))"
+    source: >-
+      IT-196, line 6: federal Schedule A's real estate taxes, less the STAR credit and the other property tax credits and
+      rebates received in the year (IT-196-I, lines 5 through 7), and never below 0
   IT196.7:
     label: State and local personal property taxes
     formula: "round(line.SA.5c, 0)"
+  IT196.8:
+    label: Foreign real estate taxes
+    formula: "round(line.US.foreignRealEstateTax, 0)"
+    source: >-
+      IT-196-I, line 8: "foreign real estate taxes you paid on real estate you own that was not used for business, but
+      only if the taxes are assessed uniformly at a comparable rate on all real property throughout the community and the
+      proceeds are used for general community or governmental purposes" (the question's help); no other taxes from federal
+      Schedule A line 6, which Taxi doesn't take
   IT196.9:
     label: Taxes you paid
-    formula: "line.IT196.5 + line.IT196.6 + line.IT196.7"
-    source: "IT-196, line 9: lines 5 to 8, with no $40,000 limit (no other taxes, line 8)"
+    formula: "line.IT196.5 + line.IT196.6 + line.IT196.7 + line.IT196.8"
+    source: "IT-196, line 9: lines 5 to 8, with no $40,000 limit"
   IT196.10:
     label: Home mortgage interest and points on Form 1098
     formula: "round(line.SA.8a, 0)"
@@ -1321,12 +1552,43 @@ lines:
     label: Share of IT-196's deductions the line 40 limitation took away
     formula: "if(line.NYS.peaseReduction == 0, 0, round(line.NYS.peaseReduction / (line.NYS.peaseTotal - line.IT196.4), 4))"
     source: "IT-196-I, line 41, Worksheet 2, lines 1 to 3: line 9 of the Line 40 worksheet divided by its line 3, rounded to the fourth decimal place"
-  IT196.41:
-    label: State and local income taxes, subtracted
-    formula: "if(line.IT201.19 <= line.NYS.peaseFloor, line.IT196.5, line.IT196.5 - round(line.IT196.5 * line.NYS.subtractionRatio, 0))"
+  # Subtraction F's Worksheet 1 (IT-196-I, line 41): the premiums (line 1) over Schedule A line 1 (line 2), rounded to
+  # the fourth decimal place (line 3), times Schedule A line 4 (line 5). Schedule A's lines are the as-if ones for
+  # someone who takes the federal standard deduction (Taxi Lead's answer to SUG-9138's Q1), which Taxi works out from the
+  # itemized answers either way. The premiums are read, and asked in the itemized card (itemLongTermCare's askedWhen),
+  # only with medical expenses of this person's own over Schedule A's floor, on a return that may itemize with them taken
+  # as 0.
+  NYS.longTermCareAsked:
+    label: Subtraction F can change this person's New York return (1 for yes)
+    formula: "if(line.US.ownMedical > 0 and line.SA.4 > 0 and line.NYS.lowersAsked == 1, 1, 0)"
+  NYS.ownLongTermCare:
+    label: Long-term care insurance premiums this person included in their medical expenses
+    formula: "if(answer.hasItemized and line.NYS.longTermCareAsked == 1, answer.itemLongTermCare, 0)"
     source: >-
-      IT-196-I, line 41, A: state and local income taxes from line 5; over Table 1's federal AGI (the Line 40 worksheet's
-      amounts), Worksheet 2: line 5 less line 5 times the ratio (lines 4 to 8, with no subtractions B to F)
+      IT-196-I, line 41, Worksheet 1, line 1: the long-term care insurance premiums included on federal Schedule A, line 1
+      (no more than the medical expenses they are part of: NYSCOPE.itemized)
+  NYS.ltcPremiums:
+    label: Long-term care insurance premiums included on federal Schedule A, line 1
+    formula: "line.NYS.ownLongTermCare + if(line.US.joint == 1, spouse.line.NYS.ownLongTermCare, 0)"
+    source: "IT-196-I, line 41, Worksheet 1, line 1: yours, and your spouse's on a joint return"
+  NYS.ltcRatio:
+    label: Long-term care premiums as a share of federal Schedule A line 1
+    formula: "if(line.SA.1 == 0, 0, round(line.NYS.ltcPremiums / line.SA.1, 4))"
+    source: "IT-196-I, line 41, Worksheet 1, lines 1 to 3: line 1 divided by line 2 (federal Schedule A, line 1), rounded to the fourth decimal place"
+  NYS.ltcAdjustment:
+    label: Long-term care premiums deducted federally, subtraction F
+    formula: "round(line.SA.4 * line.NYS.ltcRatio, 0)"
+    source: "IT-196-I, line 41, Worksheet 1, lines 4 and 5: federal Schedule A, line 4, multiplied by line 3"
+  IT196.41:
+    label: Subtraction adjustments
+    formula: >-
+      if(line.IT201.19 <= line.NYS.peaseFloor, line.IT196.5, line.IT196.5 - round(line.IT196.5 * line.NYS.subtractionRatio, 0))
+      + line.NYS.ltcAdjustment
+    source: >-
+      IT-196-I, line 41: A, state and local income taxes from line 5; over Table 1's federal AGI (the Line 40 worksheet's
+      amounts), Worksheet 2: line 5 less line 5 times the ratio (lines 4 to 8), to which line 10 adds Worksheet 1's line
+      5 unchanged; and F, long-term care insurance premiums to the extent deducted in determining federal taxable income
+      (Worksheet 1, line 5). No subtractions B to E
   IT196.42:
     label: Total itemized deductions less the subtraction adjustments
     formula: "line.IT196.40 - line.IT196.41"
@@ -1988,7 +2250,7 @@ lines:
     label: New York situations this app doesn't handle yet
     formula: >-
       line.NYSCOPE.residency + line.NYSCOPE.locality + line.NYSCOPE.adjustments + line.NYSCOPE.withholding
-      + line.NYSCOPE.mctmt + line.NYSCOPE.realProperty + line.NYSCOPE.care + line.NYSCOPE.pension
+      + line.NYSCOPE.mctmt + line.NYSCOPE.realProperty + line.NYSCOPE.care + line.NYSCOPE.pension + line.NYSCOPE.itemized
   NYSCOPE.residency:
     label: A nonresident or part-year resident of New York
     formula: >-
@@ -2043,22 +2305,82 @@ lines:
   # Line 29 counts periodic payments from an employer plan for services before retiring, and not a lump sum: a pension
   # from a nonqualified deferred compensation or nongovernmental 457 plan (federal Schedule 1, line 8t) can count, which
   # this app doesn't work out yet. It can change the return only when that person's exclusion is still under $20,000
-  # (Tax Law 612(c)(3-a); TSB-A-10(1)I; Taxi Lead's decision, Figures SUG-8919 D4).
+  # (Tax Law 612(c)(3-a); TSB-A-10(1)I; Taxi Lead's decision, Figures SUG-8919 D4). A beneficiary of more than one
+  # person would need each decedent's share and own use, so it is refused (Figures SUG-9138 §B1); and no qualifying part
+  # is more than the amount it is part of, nor the two parts together more than what line 26 leaves (NYS.ownPensionPool),
+  # nor the decedent's own exclusion more than the limit (Chengjun Yuan's input checks on SUG-9138's Q4; tax check
+  # SUG-11513), each refused until corrected, as SCOPE.dividends refuses a 1099-DIV's box 1b over box 1a.
   NYSCOPE.pension:
-    label: A pension from a nonqualified plan at 59½ or older, with the pension and annuity exclusion under its limit
+    label: >-
+      Line 29 cases this app doesn't work out: a pension from a nonqualified plan at 59½ or older with the exclusion
+      under its limit, or income as the beneficiary of more than one person; and its amounts that don't fit together
     formula: >-
       if(line.US.ownNqdcPension > 0, if((line.NYS.ownAge59Before == 1 or line.NYS.ownAge59During == 1) and line.NYS.ownPensionExclusion < param.nysPensionExclusion,
       unsupported("You were 59½ or older and received a pension or annuity from a nonqualified deferred compensation plan or a nongovernmental 457 plan (Schedule 1, line 8t): whether it counts toward New York's pension and annuity income exclusion (Form IT-201, line 29) isn't worked out by this app"), 0), 0)
       + if(line.US.joint == 1, if(spouse.line.US.ownNqdcPension > 0, if((spouse.line.NYS.ownAge59Before == 1 or spouse.line.NYS.ownAge59During == 1)
       and spouse.line.NYS.ownPensionExclusion < param.nysPensionExclusion,
       unsupported("Your spouse was 59½ or older and received a pension or annuity from a nonqualified deferred compensation plan or a nongovernmental 457 plan (Schedule 1, line 8t): whether it counts toward New York's pension and annuity income exclusion (Form IT-201, line 29) isn't worked out by this app"), 0), 0), 0)
+      + if(line.NYS.inheritedPensionBase > 0 and line.NYS.ownPensionPool > 0, if(answer.nyDecedent59 == "several",
+      unsupported("You received pension or IRA income as the beneficiary of more than one person: New York's pension exclusion is then worked out for each of them (Form IT-201, line 29), which this app doesn't do"), 0), 0)
+      + if(line.NYS.ownPensionBase > 0 and line.NYS.ownPensionPool > 0 and line.NYS.ownAge59Before == 1, if(answer.nyPensionQualifying > line.NYS.ownPensionBase,
+      unsupported("Your qualifying pension, annuity and IRA income for New York's pension exclusion is more than your own taxable pensions, annuities and IRA distributions: it is a part of them. Check the amount on Income"), 0), 0)
+      + if(line.NYS.ownPensionBase > 0 and line.NYS.ownPensionPool > 0 and line.NYS.ownAge59During == 1, if(answer.nyQualifyingAfter59 > line.NYS.ownPensionBase,
+      unsupported("Your qualifying pension, annuity and IRA income received after you turned 59½ is more than your own taxable pensions, annuities and IRA distributions: it is a part of them. Check the amount on Income"), 0), 0)
+      + if(line.NYS.inheritedPensionBase > 0 and line.NYS.ownPensionPool > 0, if(answer.nyDecedent59 == "before", if(answer.nyInheritedQualifying > line.NYS.inheritedPensionBase,
+      unsupported("The qualifying part of what you received as a beneficiary is more than the taxable amount of your Forms 1099-R with code 4: it is a part of it. Check the amount on Income"), 0),
+      if(answer.nyDecedent59 == "during", if(answer.nyDecedentAfter59 > line.NYS.inheritedPensionBase,
+      unsupported("The qualifying part of what you received as a beneficiary after the day the person who died would have turned 59½ is more than the taxable amount of your Forms 1099-R with code 4: it is a part of it. Check the amount on Income"), 0), 0)), 0)
+      + if(line.NYS.ownQualifying + line.NYS.inheritedQualifying > line.NYS.ownPensionPool,
+      unsupported("Your qualifying pension, annuity and IRA income for New York's pension exclusion, your own and what you received as a beneficiary, comes to more than your taxable pensions, annuities and IRA distributions less your government pension on line 26: it is a part of them. Check the amounts on Income"), 0)
+      + if(line.NYS.inheritedShareAsked == 1, if(answer.nyDecedentExclusion > param.nysPensionExclusion,
+      unsupported("The pension exclusion the person you received pension or IRA income from as a beneficiary took on their own New York return is more than ${param.nysPensionExclusion}, line 29's limit: check the amount on Income"), 0), 0)
+      + if(line.US.joint == 1,
+      if(spouse.line.NYS.inheritedPensionBase > 0 and spouse.line.NYS.ownPensionPool > 0, if(spouse.answer.nyDecedent59 == "several",
+      unsupported("Your spouse received pension or IRA income as the beneficiary of more than one person: New York's pension exclusion is then worked out for each of them (Form IT-201, line 29), which this app doesn't do"), 0), 0)
+      + if(spouse.line.NYS.ownPensionBase > 0 and spouse.line.NYS.ownPensionPool > 0 and spouse.line.NYS.ownAge59Before == 1, if(spouse.answer.nyPensionQualifying > spouse.line.NYS.ownPensionBase,
+      unsupported("Your spouse's qualifying pension, annuity and IRA income for New York's pension exclusion is more than your spouse's own taxable pensions, annuities and IRA distributions: it is a part of them. Check the amount on Income"), 0), 0)
+      + if(spouse.line.NYS.ownPensionBase > 0 and spouse.line.NYS.ownPensionPool > 0 and spouse.line.NYS.ownAge59During == 1, if(spouse.answer.nyQualifyingAfter59 > spouse.line.NYS.ownPensionBase,
+      unsupported("Your spouse's qualifying pension, annuity and IRA income received after they turned 59½ is more than your spouse's own taxable pensions, annuities and IRA distributions: it is a part of them. Check the amount on Income"), 0), 0)
+      + if(spouse.line.NYS.inheritedPensionBase > 0 and spouse.line.NYS.ownPensionPool > 0, if(spouse.answer.nyDecedent59 == "before", if(spouse.answer.nyInheritedQualifying > spouse.line.NYS.inheritedPensionBase,
+      unsupported("The qualifying part of what your spouse received as a beneficiary is more than the taxable amount of your spouse's Forms 1099-R with code 4: it is a part of it. Check the amount on Income"), 0),
+      if(spouse.answer.nyDecedent59 == "during", if(spouse.answer.nyDecedentAfter59 > spouse.line.NYS.inheritedPensionBase,
+      unsupported("The qualifying part of what your spouse received as a beneficiary after the day the person who died would have turned 59½ is more than the taxable amount of your spouse's Forms 1099-R with code 4: it is a part of it. Check the amount on Income"), 0), 0)), 0)
+      + if(spouse.line.NYS.ownQualifying + spouse.line.NYS.inheritedQualifying > spouse.line.NYS.ownPensionPool,
+      unsupported("Your spouse's qualifying pension, annuity and IRA income for New York's pension exclusion, their own and what they received as a beneficiary, comes to more than your spouse's taxable pensions, annuities and IRA distributions less your spouse's government pension on line 26: it is a part of them. Check the amounts on Income"), 0)
+      + if(spouse.line.NYS.inheritedShareAsked == 1, if(spouse.answer.nyDecedentExclusion > param.nysPensionExclusion,
+      unsupported("The pension exclusion the person your spouse received pension or IRA income from as a beneficiary took on their own New York return is more than ${param.nysPensionExclusion}, line 29's limit: check the amount on Income"), 0), 0), 0)
     source: "Instructions, line 29: periodic payments for services performed as an employee before retiring, up to $20,000 for each person 59½ or older"
+  # SUG-9144 (Chengjun Yuan's input checks on SUG-9138's Q4): no long-term care premiums larger than the medical
+  # expenses they are part of, for each spouse.
+  NYSCOPE.itemized:
+    label: IT-196 amounts that don't fit together
+    formula: >-
+      if(line.NYS.ownLongTermCare > line.US.ownMedical,
+      unsupported("Your premiums for long-term care insurance are more than your medical and dental expenses: they are a part of them. Check the amount on Deductions"), 0)
+      + if(line.US.joint == 1, if(spouse.line.NYS.ownLongTermCare > spouse.line.US.ownMedical,
+      unsupported("Your spouse's premiums for long-term care insurance are more than your spouse's medical and dental expenses: they are a part of them. Check the amount on Deductions"), 0), 0)
+    source: "IT-196-I, line 41, Worksheet 1, line 1: premiums included on federal Schedule A, line 1, a part of the medical expenses"
   NYSCOPE.realProperty:
     label: The real property tax credit
     formula: >-
       if(line.IT201.19 > 18000, 0, if(answer.nyRealPropertyCredit,
       unsupported("With federal AGI of $18,000 or less and a New York home, you may get the real property tax credit (Form IT-214), which this app doesn't work out"), 0))
     source: "IT-214-I: household gross income of $18,000 or less"
+
+formsToAdd:
+  # Form IT-249, the long-term care insurance credit (SUG-9144; figures SUG-9138 §D8): named, not prepared. It is 20% of
+  # the premiums for a qualified policy, up to $1,500, with New York AGI under $250,000, nonrefundable and carried forward
+  # (IT-249-I), and "you may claim" it, so the return is right without it. Working it out needs questions of its own: all
+  # the premiums paid, the policy's approval and last year's carryover.
+  IT249:
+    form: Form IT-249, Claim for Long-Term Care Insurance Credit, with Form IT-201-ATT
+    why: >-
+      because you paid long-term care insurance premiums: New York gives a credit of 20% of the premiums for a
+      qualified policy, up to $1,500, when your New York AGI is under $250,000 (Form IT-249, with Form IT-201-ATT and line
+      42 of Form IT-201), which this app doesn't prepare. To claim it, get the form at tax.ny.gov, fill it in and attach
+      it with Form IT-201-ATT, add the credit on line 42 of Form IT-201, and work out the lines after it again, down to
+      your refund or the amount you owe, before you sign
+    applies: 'line.NYS.files == 1 and (person.role == "self" or line.US.joint == 0) and line.NYS.ltcPremiums > 0'
 
 notes:
   # New York's care credit lost for a number (IT-216-I, Line 3 column E; NYS.careNumbers): said where the credit would

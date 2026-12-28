@@ -45,6 +45,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":false,
 "hasStudentLoan":false,
@@ -83,7 +84,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedInStateAllYear":true,
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"livedAbroadPartYear":false
 }
 },
 "slips":[

@@ -16,6 +16,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":false,
 "hasStudentLoan":false,
@@ -62,7 +63,9 @@
 "hasOtherInterest":false,
 "foreignTrust":false,
 "otherSchedule2Tax":false,
-"canadianWagesWorkInUs":"no"
+"canadianWagesWorkInUs":"no",
+"foreignLossAccount":false,
+"exclusionEarlierYear":false
 },
 "p2":{
 "hasWages":false,
@@ -111,7 +114,9 @@
 "hasOtherInterest":false,
 "foreignTrust":false,
 "otherSchedule2Tax":false,
-"canadianWagesWorkInUs":"no"
+"canadianWagesWorkInUs":"no",
+"foreignLossAccount":false,
+"exclusionEarlierYear":false
 }
 },
 "slips":[]

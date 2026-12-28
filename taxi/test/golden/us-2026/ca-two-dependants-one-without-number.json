@@ -48,6 +48,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":false,
 "hasStudentLoan":false,
@@ -87,7 +88,8 @@
 "caMovingOrAlimony":false,
 "caWageDifferences":false,
 "caPriorYearAmt":false,
-"caBasisDifferences":false
+"caBasisDifferences":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

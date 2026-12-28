@@ -1,0 +1,427 @@
+# New York's 2026 forms Taxi prints (SUG-9200, part A): the nine the New York State Department of Taxation and Finance
+# has posted for 2026 as fill-in PDFs, each started from 2025's entry (rules/us/2025/forms.yaml) and checked row by row
+# against its 2026 form and instructions. Their addresses are each form's 2026 fill-in PDF; npm run form-layout placed
+# each from its fields (form-layout.yaml, beside this file), and pinned the SHA-256 of the file fetched on 2026-12-27.
+# A row is the line its field's name says ("Line33", "6 dollars15", nyLineOf); the other places are named in
+# scripts/form-layout.ts. Each amount is a line of the rules, or one worked out from such lines, never a figure.
+#
+# Form IT-201 itself isn't out for 2026 (its fill-in PDF is a page saying "This form is not yet available for the 2026
+# tax year"): it is named among the Department's forms not out yet, and a New York return stays "Not ready to file yet",
+# until a later build prints it (SUG-9200, part B). The forms here read IT-201's lines, which the 2026 rules work out,
+# never its layout. They print after the federal forms in the order the instructions list them ("other forms, including Form
+# IT-196, Form IT-225 ...", then "Form IT-2 (and Forms IT-1099-R ...)", IT-201-I (2026), Step 11), the credit forms in
+# their numbers' order, as 2025's.
+#
+# Whole dollars, as New York asks ("enter whole dollar amounts only", IT-201-I (2026), Entering whole dollar amounts):
+# each form's cents ".00" are preprinted. The SSNs, dates of birth, addresses and identifying numbers stay for the person
+# (states.NY.toDo, new-york.yaml).
+
+forms:
+  IT196:
+    title: Form IT-196, New York Resident, Nonresident, and Part-Year Resident Itemized Deductions
+    url: https://www.tax.ny.gov/pdf/2026/inc/it196_2026_fill_in.pdf
+    applies: "line.NYS.files == 1 and line.NYS.itemizes == 1"
+    wholeDollars: true
+    fields:
+      names: { text: returnNames }
+      "1": line.IT196.1
+      "2": line.IT201.19
+      "3": line.IT196.3
+      "4": line.IT196.4
+      incomeTaxes: { tick: "line.IT196.5 > 0" }
+      "5": line.IT196.5
+      "6": line.IT196.6
+      "7": line.IT196.7
+      # Line 8, other taxes ("list type and amount"): the real estate taxes paid to another country (IT196.8; SUG-9144),
+      # their type written in the box after the words. Taxi takes no other taxes of federal Schedule A, line 6.
+      otherTaxesType: { write: Foreign real estate tax, when: "line.IT196.8 > 0" }
+      "8": line.IT196.8
+      "9": line.IT196.9
+      "10": line.IT196.10
+      "15": line.IT196.15
+      # Gifts to charity (IT-196 (2026), page 2): 16a by cash or check (federal Schedule A, line 11) and 16c other than by
+      # cash or check (line 12), each in whole dollars; no carryover (16d), which this app doesn't take; line 17 their
+      # total; 18a federal AGI and 18b 0.5% of it, in whole dollars; line 19 line 17 less line 18b, blank if line 18b is
+      # more (IT196.19). Line 16b, the gifts to the New York Charitable Gifts Trust Fund included in 16a, stays for the
+      # person: this app doesn't ask it.
+      16a: line.IT196.16
+      16c: line.IT196.17
+      "17": "line.IT196.16 + line.IT196.17"
+      18a: { value: line.IT201.19, when: "line.IT196.16 + line.IT196.17 > 0" }
+      18b: { value: "round(max(0, line.IT201.19) * param.nysGiftFloor, 0)", when: "line.IT196.16 + line.IT196.17 > 0" }
+      "19": line.IT196.19
+      # "Is Form IT-201 or IT-203, line 19, over $209,850?", for every filing status (IT-196 (2026), page 3; N12 of
+      # SUG-9139): the figure printed is the separate filers' limit (param.nysPeaseSeparate), whose source quotes the box.
+      # Line 40's limit, worked out below it, is still each filing status's own (NYS.peaseFloor).
+      overLimitYes: { tick: "line.IT201.19 > param.nysPeaseSeparate" }
+      overLimitNo: { tick: "line.IT201.19 <= param.nysPeaseSeparate" }
+      "40": line.IT196.40
+      "41": line.IT196.41
+      "42": line.IT196.42
+      "45": line.IT196.45
+      "46": line.IT196.46
+      "47": line.IT196.47
+      # Line 48, the college tuition itemized deduction, for an IT-201 filer: this app claims the college tuition credit
+      # (Form IT-272) and never the deduction, so it is 0, written as 0 (O12 of the 2025 audit, it201b-G10: "enter 0").
+      "48": { value: "0", zero: true }
+      "49": line.IT196.49
+
+  # Form IT-225 carries line 31's tips subtraction (IT201.31) from 2026: code S-145 on Schedule B, Part 1, line 10a,
+  # column A, its total on lines 11, 13 and 18, and the box for Form IT-201 marked (IT-225 (2026); IT-225-I (2026), code
+  # S-145). Column B is for nonresidents and part-year residents (Form IT-203), and Schedule A has no addition this app
+  # works out.
+  IT225:
+    title: Form IT-225, New York State Modifications
+    url: https://www.tax.ny.gov/pdf/2026/inc/it225_2026_fill_in.pdf
+    applies: "line.NYS.files == 1 and line.IT201.31 != 0"
+    wholeDollars: true
+    fields:
+      names: { text: returnNames }
+      filedIT201: { tick: "line.NYS.files == 1" }
+      10aCode: { write: "145" }
+      10a: line.IT201.31
+      "11": line.IT201.31
+      "13": line.IT201.31
+      "18": line.IT201.31
+
+  IT213:
+    title: Form IT-213, Claim for Empire State Child Credit
+    url: https://www.tax.ny.gov/pdf/2026/inc/it213_2026_fill_in.pdf
+    applies: "line.NYS.files == 1 and line.IT213.9 > 0"
+    wholeDollars: true
+    fields:
+      names: { text: returnNames }
+      # Lines 1 and 3 are numbers of children, in small boxes with no cents; the others are amounts, their ".00"
+      # preprinted (IT-213 (2026): line 4 multiplies line 3 by 500, IT213.4). Line 7 under the filing status's amount:
+      # "If yes, enter 0".
+      "1": { count: line.IT213.1 }
+      "2": line.IT213.2
+      "3": { count: line.IT213.3 }
+      "4": line.IT213.4
+      "5": line.IT213.5
+      "6": line.IT213.6
+      "7": { value: line.IT213.7, zero: true }
+      "8": line.IT213.8
+      "9": line.IT213.9
+    # Part 2: each qualifying child's first and last name, the six the form has rows for in the year's order (the SSN or
+    # ITIN and the date of birth stay for the person to write). A seventh and the others: "Use Form IT-213-ATT if you
+    # have additional children to report" (IT-213 (2026), Part 2), on the worksheet's sheet for it (SUG-8799).
+    dependants:
+      which: "line.DEP.esccChild == 1"
+      columns: 6
+      fields:
+        firstName: { text: firstName }
+        lastName: { text: lastName }
+      statement:
+        title: Form IT-213-ATT, Claim for Empire State Child Credit Attachment, for your other qualifying children
+        note: >-
+          Form IT-213's Part 2 has room for six qualifying children: list the others on Form IT-213-ATT (Department of
+          Taxation and Finance, tax.ny.gov), with your name and social security number at its top, and submit it with
+          Form IT-213. Lines 1 and 3 of Form IT-213 already count them.
+        columns:
+          - { heading: "First name", field: firstName }
+          - { heading: "Last name", field: lastName }
+          - { heading: "SSN or ITIN" }
+          - { heading: "Date of birth" }
+
+  IT215:
+    title: Form IT-215, Claim for Earned Income Credit (New York State and New York City)
+    url: https://www.tax.ny.gov/pdf/2026/inc/it215_2026_fill_in.pdf
+    applies: "line.NYS.files == 1 and line.IT215.10 > 0"
+    wholeDollars: true
+    fields:
+      names: { text: returnNames }
+      claimedYes: { tick: "line.IT215.10 > 0" }
+      investmentNo: { tick: "line.IT215.10 > 0" }
+      # Line 3: "Is your federal filing status Married filing separate and do you meet the requirements to be considered
+      # unmarried for the purposes of the earned income credit?": Yes on a separate return, where the federal credit was
+      # claimed as one who meets them; No on any other (O17 of the 2025 audit, escc-eic-G5).
+      unmarriedYes: { tick: "line.IT215.10 > 0 and line.US.separate == 1" }
+      unmarriedNo: { tick: "line.IT215.10 > 0 and line.US.separate == 0" }
+      childrenYes: { tick: "line.US.eicChildren > 0" }
+      childrenNo: { tick: "line.US.eicChildren == 0" }
+      irsFiguresNo: { tick: "line.IT215.10 > 0" }
+      "6": line.IT201.1
+      # Line 8, business income or loss: Earned Income Credit Worksheet B's lines 1e, 2c and 3, which for what this app
+      # prepares are Schedule C's net profit (Schedule 1, line 3) less the deductible part of self-employment tax
+      # (Schedule 1, line 15), both spouses' on a joint return, in whole dollars (SUG-9188's figures, §3). The EIN beside
+      # it stays for the person.
+      "8": "round(line.S1.3 - line.S1.15, 0)"
+      "9": line.IT201.19
+      "10": line.IT215.10
+      "12": line.IT215.12
+      "13": { value: line.IT215.13, zero: true }
+      "14": line.IT201.40
+      "15": line.IT215.15
+      "16": line.IT215.16
+      B1: line.IT201.39
+      B5: { value: line.IT215.13, zero: true }
+      "27": line.IT201.70
+    # Line 4: up to three of the children on federal Schedule EIC (their SSN and date of birth stay for the person), each
+    # with their relationship where one word is true of every relationship the answer covers (SUG-9188's figures, §4:
+    # Child, Foster child, Sibling; a grandchild, niece or nephew is left for the person to write), and the Full-time
+    # student and Person with disability boxes as on Schedule EIC, lines 4a and 4b ("only if you checked Yes in the same
+    # box on your federal Schedule EIC"; O18 of the 2025 audit, escc-eic-G6).
+    dependants:
+      which: "line.DEP.eicChild == 1"
+      columns: 3
+      fields:
+        firstName: { text: firstName }
+        lastName: { text: lastName }
+        relationship: { choice: relationship, labels: { child: Child, foster: Foster child, sibling: Sibling } }
+        months: { count: line.DEP.monthsWithYou }
+        student: { tick: "dependant.age >= 19 and dependant.age < 24 and dependant.youngerThanYou == 1 and dependant.answer.fullTimeStudent" }
+        disabled: { tick: "line.DEP.ageTest == 1 and not (dependant.age < 19 and dependant.youngerThanYou == 1) and not (dependant.age < 24 and dependant.youngerThanYou == 1 and dependant.answer.fullTimeStudent)" }
+
+  # Form IT-216 for 2026 is New York's own credit (Tax Law 606(c-2); new-york.yaml, NY-5): line 1 counts the qualifying
+  # individuals and lists them, line 2 is their expenses, lines 3 to 6 the limitation, lines 7 to 10 the rate, line 11
+  # the credit before the reduction over $750,000 of New York AGI (lines 12 to 15), and line 16 the New York State
+  # credit (IT216.14). Lines 17 to 21 are the New York City credit, for a resident of the city whose federal AGI is
+  # $30,000 or less with a qualifying individual under 4 (IT216.24); a filer who doesn't qualify leaves them blank
+  # (SUG-7051). Lines 22 to 27 are for a part-year resident of the city, whom this app doesn't prepare.
+  IT216:
+    title: Form IT-216, Claim for Child and Dependent Care Credit (New York State and New York City)
+    url: https://www.tax.ny.gov/pdf/2026/inc/it216_2026_fill_in.pdf
+    applies: "line.NYS.files == 1 and line.IT216.25 > 0"
+    wholeDollars: true
+    fields:
+      names: { text: returnNames }
+      # Line A: "If your New York State filing status is Married filing separate return, you must meet special conditions
+      # to claim this credit ... If you meet these requirements, mark an X in the box": the conditions of IRC 21(e)(4),
+      # living apart (US.careUnmarried), which a separate return claiming the credit meets (O20 of the 2025 audit,
+      # care-tuition-G3, on the 2026 form).
+      separateApart: { tick: "line.US.separate == 1 and line.US.careUnmarried == 1" }
+      "1": { count: line.IT216.1 }
+      "2": line.NYS.careExpensesPaid
+      "3": line.NYS.careLimit
+      # Lines 4 and 5: your earned income, and your spouse's filing jointly (line 4's again otherwise), each in whole
+      # dollars as NYS.careEarned works them out; line 6 the smallest of lines 2 to 5.
+      "4": "max(0, round(line.US.ownEarned + line.US.careTaxableSelf, 0))"
+      "5": >-
+        if(line.US.joint == 1, max(0, round(spouse.line.US.ownEarned + line.F2441.26 - line.US.careTaxableSelf, 0)),
+        max(0, round(line.US.ownEarned + line.US.careTaxableSelf, 0)))
+      "6": "min(line.NYS.careExpensesPaid, line.NYS.careLimit, line.NYS.careEarned)"
+      "7": { value: line.IT201.33, zero: true }
+      # "If line 7 is $15,000 or less, skip lines 8 and 9, and enter 0.55 on line 10." Line 9 is rounded to the fourth
+      # decimal place, in a box with no printed point; line 10 is the rate (NYS.careRate), as worked out.
+      "8": { value: "line.IT201.33 - param.nysCareRateStart", when: "line.IT201.33 > param.nysCareRateStart" }
+      "9": { value: "round((line.IT201.33 - param.nysCareRateStart) * param.nysCareRateStep, 4)", decimals: 4, fixed: true, when: "line.IT201.33 > param.nysCareRateStart" }
+      "10": { value: line.NYS.careRate, decimals: 4 }
+      "11": "round(min(line.NYS.careExpensesPaid, line.NYS.careLimit, line.NYS.careEarned) * line.NYS.careRate, 0)"
+      # "If line 7 is $750,000 or less, skip lines 12 through 15 and enter the amount from line 11 on line 16."
+      "12": { value: "line.IT201.33 - param.nysCareReductionStart", when: "line.IT201.33 > param.nysCareReductionStart" }
+      "13": { value: "floor(line.IT201.33 - param.nysCareReductionStart, 1000)", when: "line.IT201.33 > param.nysCareReductionStart" }
+      "14": { count: "floor(line.IT201.33 - param.nysCareReductionStart, 1000) / 1000", when: "line.IT201.33 > param.nysCareReductionStart" }
+      "15": { value: "floor(line.IT201.33 - param.nysCareReductionStart, 1000) / 1000 * param.nysCareReduction", when: "line.IT201.33 > param.nysCareReductionStart" }
+      "16": { value: line.IT216.14, zero: true }
+      # The New York City credit, only for a filer who qualifies for it (IT-216 (2026), page 2: "Complete this section only
+      # if you were a resident of New York City ... and your federal adjusted gross income (FAGI) is $30,000 or less and
+      # you listed a qualifying individual under 4 years old as of December 31 on line 1").
+      "17": { value: line.IT216.23, when: &nycCredit "line.NYS.nyc == 1 and line.IT201.19 <= param.nycCareAgiLimit and line.NYS.nycCareChildren > 0" }
+      "18": { value: line.NYS.nycCareShare, decimals: 4, fixed: true, when: *nycCredit }
+      "19": { value: line.NYS.nycCareStateShare, when: *nycCredit, zero: true }
+      "20": { value: line.NYS.nycCareDecimal, decimals: 4, when: *nycCredit }
+      "21": { value: line.IT216.24, when: *nycCredit, zero: true }
+    # Line 1: "List in order from youngest to oldest" each qualifying individual New York counts (DEP.nyCareQualifies),
+    # care paid or not, the youngest first by the latest birth date (born the same day, in the year's order: Taxi's
+    # choice). Column C is what was paid for each in whole dollars without what a dependent care account paid, which
+    # line 2 totals ("enter 0" for one with none); column D's "Person with disability" is marked for one who can't care
+    # for themselves. Five on the form; with more, the instructions ask for the others on a separate sheet in the same
+    # format, which the worksheet gives. Columns E and F, the SSN or ITIN and the date of birth, stay for the person, as
+    # do the care providers (line B).
+    dependants:
+      when: "line.US.paidForCare == 1"
+      which: "line.DEP.nyCareQualifies == 1"
+      order: youngest
+      columns: 5
+      fields:
+        firstName: { text: firstName }
+        lastName: { text: lastName }
+        expenses: { value: line.DEP.nyCareExpenses, zero: true }
+        disabled: { tick: "line.DEP.careDisabled == 1" }
+      statement:
+        title: A separate sheet with your other qualifying individuals, submitted with Form IT-216
+        note: >-
+          Form IT-216's line 1 has room for five qualifying individuals, youngest first: list the others, still youngest
+          first, on a separate sheet of paper in the same format as line 1 (columns A to F), below. Write your name and
+          social security number on the sheet and submit it with Form IT-216. Line 1's count and line 2 already include
+          them.
+        columns:
+          - { heading: "A, first name", field: firstName }
+          - { heading: "B, last name", field: lastName }
+          - { heading: "C, qualified expenses paid", field: expenses }
+          - { heading: "D, person with disability", field: disabled }
+          - { heading: "E, SSN or ITIN" }
+          - { heading: "F, date of birth" }
+
+  IT270:
+    title: Form IT-270, New York City Income Tax Elimination Credit
+    url: https://www.tax.ny.gov/pdf/2026/inc/it270_2026_fill_in.pdf
+    applies: "line.NYS.files == 1 and line.IT270.11 > 0"
+    wholeDollars: true
+    fields:
+      names: { text: returnNames }
+      # Part 1, Eligibility, A to E (O15 of the 2025 audit, nyc-G8), as IT270.11 tests them: A, at least one dependent on
+      # item H; B, line 54 zero; C, federal AGI more than $5,000 over the threshold; D, investment income over $10,000;
+      # and E, a New York City or New York State pass-through entity tax credit, which this app never claims.
+      aYes: { tick: "line.NYS.dependents > 0" }
+      aNo: { tick: "line.NYS.dependents == 0" }
+      bYes: { tick: "line.IT201.54 == 0" }
+      bNo: { tick: "line.IT201.54 != 0" }
+      cYes: { tick: "line.IT270.3 > param.nycEliminationRange" }
+      cNo: { tick: "line.IT270.3 <= param.nycEliminationRange" }
+      dYes: { tick: "line.NYS.investmentIncome > param.nycEliminationInvestment" }
+      dNo: { tick: "line.NYS.investmentIncome <= param.nycEliminationInvestment" }
+      eNo: { tick: "line.IT270.11 > 0" }
+      "1": line.IT201.19
+      "2": line.IT270.2
+      "3": { value: line.IT270.3, zero: true }
+      "4": "param.nycEliminationRange - line.IT270.3"
+      # "Divide line 4 by 5,000 and enter the percentage (as a decimal rounded to the fourth decimal place)", in a box
+      # with no printed point: all four decimals, 1.0000 for the whole credit.
+      "5": { value: line.IT270.5, decimals: 4, fixed: true }
+      "6": line.IT201.54
+      # Line 7, the refundable New York City care credit, "from Form IT-216, line 21 or 27".
+      "7": line.IT216.24
+      "8": line.IT201.70
+      "9": "line.IT216.24 + line.IT201.70"
+      "10": line.IT270.10
+      "11": line.IT270.11
+
+  IT272:
+    title: Form IT-272, Claim for College Tuition Credit or Itemized Deduction
+    url: https://www.tax.ny.gov/pdf/2026/inc/it272_2026_fill_in.pdf
+    applies: "line.NYS.files == 1 and line.IT272.credit > 0"
+    wholeDollars: true
+    fields:
+      names: { text: name }
+      # "If you are married and filing separate New York State returns, you must also enter your spouse's name" (IT-272
+      # (2026), page 1; O21 of the 2025 audit, care-tuition-G5).
+      spouseNames: { text: spouseName, when: "line.US.joint == 1 or line.US.separate == 1" }
+      notClaimed: { tick: "line.US.claimable == 0" }
+      resident: { tick: "line.NYS.files == 1" }
+      # Part 1, A to I for each eligible student, three on the form (O22 of the 2025 audit, care-tuition-G6): you, then
+      # your spouse, then each dependent (the table below, from the row after them). Line D marks who the student is
+      # (Taxpayer, Spouse or Dependent, IT-272-I (2026), Line D); line G is Yes, as this app counts undergraduate tuition
+      # only; line H is the tuition paid and line I the lesser of it and $10,000, each in whole dollars. Their SSNs and
+      # dates of birth, and the college's EIN and name (E and F), stay for the person.
+      youFirstName: { text: firstName, when: &you "line.NYS.ownTuition > 0" }
+      youLastName: { text: lastName, when: *you }
+      youTaxpayer: { tick: *you }
+      youUndergraduate: { tick: *you }
+      youH: { value: "round(answer.nyTuition, 0)", when: *you }
+      youI: { value: "round(line.NYS.ownTuition, 0)", when: *you }
+      # Your spouse: on a joint return their own tuition; married and not filing jointly, what you paid for their courses
+      # (as IT272.3 counts it). In the first row when you aren't a student, the second when you are.
+      spouse1FirstName: { text: spouseFirstName, when: &spouse1 'line.NYS.ownTuition == 0 and if(line.US.joint == 1, spouse.line.NYS.ownTuition, if(family.maritalStatus == "married", min(answer.nySpouseTuition, param.tuitionStudentLimit), 0)) > 0' }
+      spouse1LastName: { text: spouseLastName, when: *spouse1 }
+      spouse1Spouse: { tick: *spouse1 }
+      spouse1Undergraduate: { tick: *spouse1 }
+      spouse1H: { value: &spouseH 'round(if(line.US.joint == 1, spouse.answer.nyTuition, answer.nySpouseTuition), 0)', when: *spouse1 }
+      spouse1I: { value: &spouseI 'round(if(line.US.joint == 1, spouse.line.NYS.ownTuition, if(family.maritalStatus == "married", min(answer.nySpouseTuition, param.tuitionStudentLimit), 0)), 0)', when: *spouse1 }
+      spouse2FirstName: { text: spouseFirstName, when: &spouse2 'line.NYS.ownTuition > 0 and if(line.US.joint == 1, spouse.line.NYS.ownTuition, if(family.maritalStatus == "married", min(answer.nySpouseTuition, param.tuitionStudentLimit), 0)) > 0' }
+      spouse2LastName: { text: spouseLastName, when: *spouse2 }
+      spouse2Spouse: { tick: *spouse2 }
+      spouse2Undergraduate: { tick: *spouse2 }
+      spouse2H: { value: *spouseH, when: *spouse2 }
+      spouse2I: { value: *spouseI, when: *spouse2 }
+      "3": line.IT272.3
+      "5": { value: line.IT272.credit, when: "line.IT272.3 < param.tuitionSmall" }
+      "6": { value: line.IT272.3, when: "line.IT272.3 >= param.tuitionSmall" }
+      "7": { value: line.IT272.credit, when: "line.IT272.3 >= param.tuitionSmall" }
+    # Each dependent you claim with tuition you paid, in the rows after yours and your spouse's; more than three students,
+    # "submit with your return a statement in the same format with the required identifying information for the
+    # additional eligible students" (IT-272-I (2026), Part 1), which the worksheet gives. Line 3 already counts them.
+    dependants:
+      when: "line.US.claimsDependants == 1"
+      which: "line.DEP.nyTuition > 0"
+      start: 'if(line.NYS.ownTuition > 0, 2, 1) + if(if(line.US.joint == 1, spouse.line.NYS.ownTuition, if(family.maritalStatus == "married", min(answer.nySpouseTuition, param.tuitionStudentLimit), 0)) > 0, 1, 0)'
+      columns: 3
+      fields:
+        firstName: { text: firstName }
+        lastName: { text: lastName }
+        dependent: { tick: "line.DEP.nyTuition > 0" }
+        undergraduate: { tick: "line.DEP.nyTuition > 0" }
+        expenses: "round(dependant.answer.nyStudentTuition, 0)"
+        lesser: "round(line.DEP.nyTuition, 0)"
+      statement:
+        title: A statement of your other eligible students, submitted with Form IT-272
+        note: >-
+          Form IT-272's Part 1 has room for three eligible students: list the others in the same format (A to I) on a
+          statement, below, with your name and social security number, and submit it with your return. Line 3 already
+          counts them.
+        columns:
+          - { heading: "A, first name", field: firstName }
+          - { heading: "A, last name", field: lastName }
+          - { heading: "B, social security number" }
+          - { heading: "C, date of birth" }
+          - { heading: "D, dependent", field: dependent }
+          - { heading: "E and F, the college's EIN and name" }
+          - { heading: "G, undergraduate tuition", field: undergraduate }
+          - { heading: "H, qualified college tuition expenses", field: expenses }
+          - { heading: "I, the lesser of H and $10,000", field: lesser }
+
+  # Form IT-2: a W-2 record for each W-2, the spouse's after yours filing jointly (two on a form: the others go on another
+  # copy, which the worksheet says). The SSN, the employer's EIN and address stay for the person. Box 8 is box 8a from
+  # 2026 (allocated tips), with box 8b for the tipped occupation codes beside it.
+  IT2:
+    title: Form IT-2, Summary of W-2 Statements
+    url: https://www.tax.ny.gov/pdf/2026/inc/it2_2026_fill_in.pdf
+    applies: "line.NYS.files == 1 and count(W2.box1) + if(line.US.joint == 1, spouse.line.NYS.ownW2s, 0) > 0"
+    wholeDollars: true
+    fields: {}
+    slips:
+      type: W2
+      spouse: "line.US.joint == 1"
+      columns: 2
+      fields:
+        employer: { issuer: true }
+        "1": { box: "1" }
+        8a: { box: "8" }
+        "10": { box: "10" }
+        "11": { box: "11" }
+        # Box 12a: an employer's contributions to a health savings account (W-2 box 12, code W), with its code, as the
+        # federal W-2 shows it (O28 of the 2025 audit, payments-G7). Box 12's other codes, boxes 12b to 12d and 14, and box
+        # 8b stay for the person.
+        12a: { box: "12W" }
+        12aCode: { write: "W", with: "12W" }
+        16a: { box: "16", if: { box: "15", is: [NY] } }
+        17a: { box: "17", if: { box: "15", is: [NY] } }
+        15b: { box: "15", if: { box: "15", is: [NY], not: true } }
+        16b: { box: "16", if: { box: "15", is: [NY], not: true } }
+        17b: { box: "17", if: { box: "15", is: [NY], not: true } }
+        # Boxes 18 to 20 only for New York City or Yonkers: "Do not enter locality information from any other state"
+        # (IT-2 (2026), page 2; N6 of SUG-9139).
+        18a: { box: "18", if: { box: "20", is: [NYC, YONKERS] } }
+        19a: { box: "19", if: { box: "20", is: [NYC, YONKERS] } }
+        20a: { box: "20", if: { box: "20", is: [NYC, YONKERS] } }
+
+  # Form IT-1099-R: a record for each Form 1099-R with New York State, New York City or Yonkers tax withheld (three on a
+  # form; IT-1099-R (2026), page 2; N5 of SUG-9139): one with NY in box 15, or with New York City or Yonkers in box 18.
+  # It prints the 1099-R's own box numbers (its box 7, the distribution code, is box 7a of the 2026 1099-R); the keys
+  # are its fill-in fields' names (Box 12a Dollar), which place the rows: 12a is box 14, the state tax withheld, and 14
+  # box 16, the state distribution, both for New York only; 15a box 17, the local tax, the locality box 18, and 17a box
+  # 19, the local distribution, for New York City or Yonkers only (N6). Each amount is written in whole dollars, as on
+  # Form IT-2 (zeros preprinted).
+  IT1099R:
+    title: Form IT-1099-R, Summary of Federal Form 1099-R Statements
+    url: https://www.tax.ny.gov/pdf/2026/inc/it1099r_2026_fill_in.pdf
+    applies: "line.NYS.files == 1 and line.NYS.ownRetirementSlips + if(line.US.joint == 1, spouse.line.NYS.ownRetirementSlips, 0) > 0"
+    wholeDollars: true
+    fields:
+      names: { text: returnNames }
+    slips:
+      type: [RIRA, R]
+      which: [{ box: "15", is: [NY] }, { box: "18", is: [NYC, YONKERS] }]
+      spouse: "line.US.joint == 1"
+      columns: 3
+      fields:
+        payer: { issuer: true }
+        "1": { box: "1" }
+        2a: { box: "2A" }
+        code: { box: "7A" }
+        12a: { box: "14", if: { box: "15", is: [NY] } }
+        "14": { box: "16", if: { box: "15", is: [NY] } }
+        15a: { box: "17", if: { box: "18", is: [NYC, YONKERS] } }
+        locality: { box: "18", if: { box: "18", is: [NYC, YONKERS] } }
+        17a: { box: "19", if: { box: "18", is: [NYC, YONKERS] } }

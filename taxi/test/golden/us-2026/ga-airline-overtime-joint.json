@@ -16,6 +16,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"2000",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":false,
 "hasStudentLoan":false,
@@ -64,7 +65,8 @@
 "medicaidWaiverPayments":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"livedAbroadPartYear":false
 },
 "p2":{
 "hasWages":true,
@@ -117,7 +119,8 @@
 "nomineeAmounts":false,
 "medicaidWaiverPayments":false,
 "otherSchedule2Tax":false,
-"inmateWages":false
+"inmateWages":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

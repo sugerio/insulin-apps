@@ -33,10 +33,10 @@ const ANSWERS = {
   hasHsa: false,
   hasIraContribution: false, hasRothContribution: false,
   hasItemized: false,
-  hasValidSSN: true,
+  hasValidSSN: true, livedAbroadPartYear: false,
   canBeClaimed: false,
   isBlind: false,
-  estimatedPayments: "0",
+  estimatedPayments: "0", extensionPayment: "0",
   livedInNewYorkAllYear: true,
   nyLocality: "nyc",
   nySalesTax: "0",
@@ -139,3 +139,36 @@ export const NY_RECORDS = {
     },
   },
 } as const;
+
+/** What a 2026 New York return asks beyond what the slips above need answered (2026's questions; no New York City school credit change). */
+const ANSWERS_2026 = {
+  ...Object.fromEntries(Object.entries(ANSWERS).filter(([id]) => id !== "livedInNewYorkAllYear")),
+  livedInStateAllYear: true,
+  nyRealPropertyCredit: false,
+  nyBondInterest: "0",
+  hasOtherInterest: false,
+  nomineeAmounts: false,
+  otherSchedule2Tax: false,
+  qualifiedCharitableDistribution: false,
+  indirectRollover: false,
+  iraBasis: false,
+};
+
+/**
+ * The same couple's 2026 return, for New York's 2026 Forms IT-2 and IT-1099-R (SUG-9200): Alex's W-2 with allocated tips
+ * (box 8, box 8a on the 2026 IT-2) and an employer's HSA contribution (box 12, code W: IT-2's box 12a), and each 1099-R's
+ * distribution code in box 7a, as the 2026 1099-R has it. Sam's 1099-R has New York City tax withheld and no state (N5
+ * of SUG-9139): it takes a record of its own, with its local boxes only.
+ */
+export function nySlipsReturn2026(): EngineInput {
+  const slips = NY_SLIPS.map((slip) => ({ ...slip, boxes: { ...slip.boxes } }));
+  for (const slip of slips) {
+    if (slip.type !== "W2" && "7" in slip.boxes) {
+      slip.boxes["7A"] = slip.boxes[7]!;
+      delete slip.boxes[7];
+    }
+  }
+  Object.assign(slips.find((slip) => slip.id === "w-alex")!.boxes, { 8: "250.60", "12W": "1500.40" });
+  slips.find((slip) => slip.id === "r-sam")!.boxes = { 1: "8000.99", "2A": "8000.99", "7A": "7", 17: "160.50", 18: "NYC", 19: "8000.99" };
+  return { ...nySlipsReturn(), year: 2026, answers: { p1: { ...ANSWERS_2026 }, p2: { ...ANSWERS_2026 } }, slips };
+}

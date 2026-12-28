@@ -1,6 +1,8 @@
 // Where a verified identity becomes a session. Every way of signing in (password, Google, a reset link, a confirmation
 // link, enterprise SSO) ends here, so what applies to all of them (the second factor, DESIGN.md §5.1) is in one place.
 import type { Context } from '../context.ts'
+import type { SignInCheck } from '../db/sessions.ts'
+import type { SignInAuthority } from '../db/sso.ts'
 import { findUserById } from '../db/users.ts'
 import { redirect } from '../http/response.ts'
 import { afterPost } from '../pages/status.tsx'
@@ -11,12 +13,20 @@ import { unavailable } from './standing.ts'
 
 export type SignInMethod = 'password' | 'google' | 'reset' | 'verify' | 'sso'
 
+/** Single sign-on's provider, at the version the sign-in started under, and the answer when it lost its authority. */
+export interface SsoSignIn {
+  authority: SignInAuthority
+  refused: () => Response
+}
+
 /**
  * Signs `user` in under the credential version the request verified and continues to `next` (a redirect after a GET,
  * afterPost after a POST). `changed` answers when the credentials changed meanwhile and no session was created.
  *
- * An address whose organization requires its single sign-on signs in no other way: checked here against the account's
- * stored address, whatever matched the account (a Google account is found by its subject, not its address).
+ * An address an organization turned off password and Google sign-in for signs in no other way than its single
+ * sign-on: checked here against the account's stored address, whatever matched the account (a Google account is found
+ * by its subject, not its address), and again in the session's or challenge's insert, so a setting turned on in
+ * between still grants nothing. Single sign-on (`sso`) needs its provider's authority in that insert instead.
  *
  * With two-step sign-in on, there is no session yet: the browser gets a challenge to answer with a code (auth/mfa.ts).
  * That holds for every method, single sign-on included: the organization that verified a domain controls its
@@ -25,13 +35,23 @@ export type SignInMethod = 'password' | 'google' | 'reset' | 'verify' | 'sso'
  * have it on yet, but an older link must not get around it either. `activeOrgId` makes that organization the session's
  * active one (single sign-on signs in to its organization).
  */
-export async function finishSignIn(ctx: Context, user: { id: string; credential_version: number }, method: SignInMethod, next: string, changed: () => Response, activeOrgId: string | null = null): Promise<Response> {
+export async function finishSignIn(ctx: Context, user: { id: string; credential_version: number }, method: SignInMethod, next: string, changed: () => Response, activeOrgId: string | null = null, sso: SsoSignIn | null = null): Promise<Response> {
   const account = await findUserById(ctx.config.db, user.id)
   const refused = unavailable(ctx, account)
   if (refused) return refused
   if (method !== 'sso' && account && await ssoRequired(ctx, account.email)) return ssoRequiredResponse(ctx, account.email, null)
-  if (await mfaEnabled(ctx.config.db, user.id)) return startChallenge(ctx, user, method, next, activeOrgId)
-  if (!(await startSession(ctx, user, activeOrgId))) return changed()
+  const check: SignInCheck = { method, email: account?.email ?? '', authority: sso?.authority ?? null }
+  // Nothing was created: say why, as it is now.
+  const notCreated = async (): Promise<Response> => {
+    const now = await findUserById(ctx.config.db, user.id)
+    if (!now || now.credential_version !== user.credential_version) return changed()
+    const standing = unavailable(ctx, now)
+    if (standing) return standing
+    if (method === 'sso') return sso ? sso.refused() : changed()
+    if (await ssoRequired(ctx, now.email)) return ssoRequiredResponse(ctx, now.email, null)
+    return changed()
+  }
+  if (await mfaEnabled(ctx.config.db, user.id)) return (await startChallenge(ctx, user, check, next, activeOrgId)) ?? notCreated()
+  if (!(await startSession(ctx, user, activeOrgId, check))) return notCreated()
   return ctx.request.method === 'GET' ? redirect(next, 302) : afterPost(ctx, next)
 }
-

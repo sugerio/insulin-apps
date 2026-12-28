@@ -19,11 +19,12 @@
 //
 // What the run does: signs up (confirming through the captured-mail page), creates an organization, adds a custom role,
 // invites people with an organization role and with specific apps, accepts an invitation, stores a credential, creates
-// two OAuth clients and rotates one's secret, connects an MCP client, imports Cap Table's own spreadsheet template
-// filled with a fictional company, opens its dashboard, cap table and holder view, uploads an Esign template, places
-// its fields, sends an envelope and signs it, captures Knowledge (knowledge-screenshots.mjs: collections, asking,
-// sources, sharing, history, Needs attention, Health), then creates a second organization under the same email domain,
-// which reaches the limit of two, so the next one is a request to support. Light mode, a 1280 x 800 viewport.
+// two OAuth clients and rotates one's secret, verifies a domain and adds two identity providers, connects an MCP
+// client, imports Cap Table's own spreadsheet template filled with a fictional company, opens its dashboard, cap table
+// and holder view, uploads an Esign template, places its fields, sends an envelope and signs it, captures Knowledge
+// (knowledge-screenshots.mjs: collections, asking, sources, sharing, history, Needs attention, Health), then creates a
+// second organization under the same email domain, which reaches the limit of two, so the next one is a request to
+// support. Light mode, a 1280 x 800 viewport.
 //
 // The run is local and offline except for Cloudflare's Turnstile widget, which the sign-up and sign-in forms load (the
 // local config uses Cloudflare's always-passing test keys). It serves the stack over https, with wrangler's
@@ -37,16 +38,22 @@
 // Completed locally. esign-completed.png is a labelled placeholder, drawn by this script, until it is captured from a
 // deployment.
 //
-// Nor can a domain be verified: the gateway checks the DNS TXT record over DNS-over-HTTPS at a fixed address
+// Nor can DNS verify a domain: the gateway checks the DNS TXT record over DNS-over-HTTPS at a fixed address
 // (cloudflare-dns.com), and `wrangler dev` has no way to answer the Worker's outbound fetches with a stub (the tests do,
-// through Miniflare's outboundService). platform-organization.png therefore shows the Invitations card as an owner sees
-// it before any domain is verified.
+// through Miniflare's outboundService). So the run claims example.com on the page and marks the claim verified with the
+// gateway's local fixture (`node scripts/dev-sso.mjs verify-domain`, which writes only this run's local D1, and only
+// for example.* and .test domains), then adds two identity providers with synthetic values for platform-sso.png: a SAML
+// one, with a certificate made for the run by the tests' stand-in identity provider, and an OpenID Connect one.
+// platform-organization.png is taken before that, so it shows the Invitations card as an owner sees it before any
+// domain is verified.
+import { execFile } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
 import { copyFile, mkdtemp, mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { request as httpsRequest } from 'node:https'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { promisify } from 'node:util'
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import { chromium } from 'playwright-core'
 
@@ -58,6 +65,8 @@ const { startDev, wrangler } = await import(pathToFileURL(join(gatewayDir, 'scri
 const { appsFromArgs, COMPATIBILITY_DATE } = await import(pathToFileURL(join(gatewayDir, 'scripts', 'app-config.mjs')).href)
 const { engineWorkerName } = await import(pathToFileURL(join(repositoryDir, '.github', 'scripts', 'engine.mjs')).href)
 const { captureKnowledge, startControlRelay } = await import(pathToFileURL(join(docsDir, 'knowledge-screenshots.mjs')).href)
+// A key and self-signed certificate for the SAML identity provider on platform-sso.png (synthetic, made for each run).
+const { makeIdentityProviderKey } = await import(pathToFileURL(join(gatewayDir, 'test', 'helpers', 'saml-idp.mjs')).href)
 
 const argument = (name, fallback) => {
   const at = process.argv.indexOf(name)
@@ -431,11 +440,37 @@ async function main() {
 
       await page.goto(`${APEX}/account/security`)
       await shot(page, 'platform-security')
-      await page.goto(`${APEX}/settings/sso?org=${orgId}`)
-      await shot(page, 'platform-sso')
-      // The Organization tab, with the Invitations card as it is before a domain is verified (see the top of the file).
+      // The Organization tab, with the Invitations card as it is before a domain is verified: the next step verifies one.
       await page.goto(`${APEX}/settings/organization?org=${orgId}`)
       await shot(page, 'platform-organization')
+
+      // Single sign-on (see the top of the file): example.com claimed on the page, marked verified by the local fixture,
+      // then two identity providers added through the Add page, Employees (SAML, on) and Contractors (OpenID Connect,
+      // off). Every value is synthetic; the client secret is sealed by the local gateway and never shown again.
+      await page.goto(`${APEX}/settings/sso?org=${orgId}`)
+      await page.fill('form[action$="/sso/domains"] input[name="domain"]', 'example.com')
+      await page.click('form[action$="/sso/domains"] button[type="submit"]')
+      await page.waitForURL((url) => url.pathname === '/settings/sso' && url.searchParams.get('notice') === 'domain-claimed')
+      await promisify(execFile)(process.execPath, [
+        join(gatewayDir, 'scripts', 'dev-sso.mjs'), 'verify-domain', '--org', orgId, '--domain', 'example.com',
+        '--state', state, '--config', join(gatewayDir, '.dev', 'gateway.wrangler.json'),
+      ], { cwd: gatewayDir })
+      const providers = [
+        { protocol: 'saml', name: 'Employees', enabled: true, fields: { saml_entity_id: 'https://idp.example.com/saml', saml_sso_url: 'https://idp.example.com/sso', saml_certificate: makeIdentityProviderKey('Example identity provider').certificate } },
+        { protocol: 'oidc', name: 'Contractors', enabled: false, fields: { oidc_issuer: 'https://login.example.com', oidc_client_id: 'insulin-apps', oidc_client_secret: 'local-screenshots-not-a-secret' } },
+      ]
+      for (const provider of providers) {
+        await page.goto(`${APEX}/settings/sso/providers/new?org=${orgId}&protocol=${provider.protocol}`)
+        const form = page.locator('form[action$="/sso/providers"]')
+        await form.locator('input[name="name"]').fill(provider.name)
+        await form.locator('select[name="domain"]').selectOption('example.com')
+        for (const [field, value] of Object.entries(provider.fields)) await form.locator(`[name="${field}"]`).fill(value)
+        await form.locator('input[name="enabled"]').setChecked(provider.enabled)
+        await form.locator('button[type="submit"]').click()
+        await page.waitForURL((url) => url.pathname === '/settings/sso' && url.searchParams.get('notice') === 'provider-added')
+      }
+      await page.goto(`${APEX}/settings/sso?org=${orgId}`)
+      await shot(page, 'platform-sso', { fullPage: true })
 
       // An MCP client: dynamic registration, then the consent page in the browser, then Account → AI agents.
       const callback = 'http://127.0.0.1:33418/callback'

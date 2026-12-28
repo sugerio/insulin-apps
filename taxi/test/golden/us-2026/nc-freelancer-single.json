@@ -13,6 +13,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":true,
 "hasStudentLoan":false,
@@ -62,7 +63,8 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "livedInStateAllYear":true,
-"hasValidSSN":true
+"hasValidSSN":true,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

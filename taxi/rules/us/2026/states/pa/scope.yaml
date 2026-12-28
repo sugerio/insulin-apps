@@ -1,13 +1,13 @@
 # What Taxi's 2026 PA-40 refuses (SUG-7127 §8): the shared refusals every state's return makes (line.ST.scope:
-# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
-# Pennsylvania's own. Each says which form or credit Taxi doesn't prepare, and stops the printing; the PA-40's tax
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), a Canadian employer's wages
+# (ST.scopeCanadianWages: line 1a takes the Forms W-2 alone), and Pennsylvania's own. Each says which form or credit Taxi doesn't prepare, and stops the printing; the PA-40's tax
 # (line 12) adds them, as tax forgiveness (line 21) adds PASCOPE.forgiveness. Hints and the golden cases leave them at 0
 # (test/engine/golden.test.ts, ALWAYS_ZERO).
 lines:
   PASCOPE.return:
     label: Situations Taxi's Pennsylvania return doesn't handle
     formula: >-
-      if(line.PA.files == 1, line.ST.scope + line.PASCOPE.w2 + line.PASCOPE.earlyDistribution + line.PASCOPE.pension
+      if(line.PA.files == 1, line.ST.scope + line.ST.scopeCanadianWages + line.PASCOPE.w2 + line.PASCOPE.earlyDistribution + line.PASCOPE.pension
       + line.PASCOPE.separate + line.PASCOPE.other, 0)
   PASCOPE.w2:
     label: A Form W-2 without Pennsylvania wages (box 16)

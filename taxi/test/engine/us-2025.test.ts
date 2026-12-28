@@ -58,8 +58,8 @@ function oneW2(options: {
       })),
     },
     answers: {
-      p1: { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, spouseItemizes: false, hasValidSSN: true, paidHalfOfHome: true, paidForCare: false, qualifyingChildOfOther: "no", ...options.answers },
-      ...(options.joint ? { p2: { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasValidSSN: true, ...options.spouseAnswers } } : {}),
+      p1: { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, spouseItemizes: false, hasValidSSN: true, livedAbroadPartYear: false, paidHalfOfHome: true, paidForCare: false, qualifyingChildOfOther: "no", ...options.answers },
+      ...(options.joint ? { p2: { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasValidSSN: true, livedAbroadPartYear: false, ...options.spouseAnswers } } : {}),
     },
     slips: [
       {
@@ -192,7 +192,7 @@ describe("the 2025 US rules", () => {
       const separate = (livedApart: boolean) => {
         const input = withCare({ wages: "30000", married: true, box10: "5000", expenses: "4000", answers: { livedApartLastSixMonths: livedApart, careBenefitsCarriedOver: "0", careBenefitsForfeited: "0" } });
         input.people.push({ id: "p2", name: "Sam", role: "spouse", birthDate: "1991-06-06", province: "FL", residentAllYear: true });
-        input.answers.p2 = { hasTipsOrOvertime: false, spouseItemizes: false };
+        input.answers.p2 = { hasTipsOrOvertime: false, spouseItemizes: false, livedAbroadPartYear: false };
         input.slips.push({ id: "s", person: "p2", type: "W2", issuer: "Initech", boxes: { 1: "20000", 2: "0", 5: "20000", 6: "290" } });
         return input;
       };
@@ -1604,6 +1604,7 @@ describe("filing status where the person qualifies (SUG-8914 A1, A2, A3 and A6)"
     // (whose own return this app refuses), had $30,000 of Canadian wages, which aren't part of their U.S. gross income.
     const input = goldenInput("care-married-hoh-benefits");
     input.people[0]!.province = "FL";
+    input.answers.p1!.livedAbroadPartYear = false;
     input.people.push({ id: "p2", name: "Robin", role: "spouse", birthDate: "1990-04-04", province: "ABROAD", residentAllYear: false });
     input.answers.p2 = { ...input.answers.p1, hasWages: false, hasCanadianIncome: true, canadianWages: "30000" };
     input.answers.p1!.careSpouseEarned = "0";
@@ -1766,5 +1767,78 @@ describe("the earned income credit's steps and the qualifying child (SUG-8924, F
     };
     expect(line(brother("p1"), "DEP.ageTest", "d1")).toBe("1");
     expect(line(brother("p2"), "DEP.ageTest", "d1")).toBe("0");
+  });
+});
+
+describe("line 27c left blank where the line 27a instructions stop the credit without checking it, in 2025 and 2026 (PR #127's F12, SUG-11341)", () => {
+  // US.eic27c (eic.yaml), which 2026 inherits. Each case meets every test the instructions take before the one it is
+  // about, so that test alone stops the credit; its control differs only in that fact, and a later step then checks the
+  // box. A case fails if its test checks the box, or if the test is left out.
+  const rules2026 = rulesFor("us", 2026)!;
+  /** Lines of the person preparing, with 2025's rules and with 2026's. */
+  const inBothYears = (input: EngineInput, ids: string[]) =>
+    [rules, rules2026].map((set) => {
+      const evaluation = new Evaluation(set, { ...input, year: set.year });
+      return ids.map((id) => evaluation.line("p1", id).value?.toString());
+    });
+  const lines27 = (input: EngineInput) => inBothYears(input, ["F1040.27a", "US.eic27c"]);
+  const BLANK = [["0", "0"], ["0", "0"]];
+  const CHECKED = [["0", "1"], ["0", "1"]];
+
+  it("leaves it blank filing Form 2555: \"Are you filing Form 2555 (relating to foreign earned income)? Yes. You can't take the credit.\" (Step 1, question 3)", () => {
+    // A U.S. citizen of 46 (47 in 2026), single, a bona fide resident of Canada all year, whose only income is $12,000
+    // of Canadian wages: AGI is under the limit, with a valid SSN, and all of the wages are excluded on Form 2555.
+    const abroad = (exclude: boolean) => {
+      const input = goldenInput("abroad-feie-hoh");
+      input.family.dependants = [];
+      input.answers.p1 = { ...input.answers.p1, canadianWages: "12000", canadianWagesTax: "0", canadianInterest: "0", canadianInvestmentTax: "0", claimForeignExclusion: exclude };
+      return input;
+    };
+    expect(lines27(abroad(true))).toEqual(BLANK);
+    // Not excluded, the credit stops at Step 4, question 3, which checks the box: their main home wasn't in the United
+    // States for more than half of the year.
+    expect(lines27(abroad(false))).toEqual(CHECKED);
+  });
+
+  it("leaves it blank with investment income over the limit: \"Is your investment income more than $11,950? Yes.\" and \"Are you filing Form 4797 (relating to sales of business property)? No. You can't take the credit.\" (Step 2, questions 2 and 3)", () => {
+    // Someone of 67 (68 in 2026) with $4,000 of wages and $12,500 of interest: AGI of $16,500 is under the limit
+    // without a child ($19,104; $19,540 in 2026), with a valid SSN and no Form 2555, and the interest is over the limit
+    // ($11,950; $12,200 in 2026). Taxi files no Form 4797.
+    const retired = (interest: string) => oneW2({ wages: "4000", interest, birthDate: "1958-03-03" });
+    expect(lines27(retired("12500"))).toEqual(BLANK);
+    // With $11,000 of interest, the credit stops at the age test (Step 4, question 2), which checks the box (Pub. 596,
+    // Rule 11; decision O5).
+    expect(lines27(retired("11000"))).toEqual(CHECKED);
+  });
+
+  it("leaves it blank married, not filing jointly, without a qualifying child: \"Are you a married taxpayer whose filing status is married filing separately or head of household? Yes. You can't take the credit.\" (Step 4, question 1)", () => {
+    // Alex, 23 (24 in 2026), with $8,000 of wages, and Sam, 34 (35), with none, file separately, both returns here,
+    // both U.S. residents all year: AGI is under the limit, with a valid SSN, no Form 2555, no nonresident alien spouse
+    // and no investment income. (With the spouse's return not prepared here, whether they were a nonresident alien is
+    // asked only of someone abroad or someone who could be head of household: unasked, the box stays blank before this
+    // question.)
+    const couple = oneW2({ wages: "8000", joint: true, birthDate: "2002-06-06" });
+    couple.family.filingStatus = "separate";
+    expect(lines27(couple)).toEqual(BLANK);
+    // Alex single: the credit stops at the age test, which checks the box.
+    expect(lines27(oneW2({ wages: "8000", birthDate: "2002-06-06" }))).toEqual(CHECKED);
+    // A married head of household, 67 (68 in 2026), apart from their spouse (a U.S. resident) for the last 6 months,
+    // keeping up the home of their son of 22 (23 in 2026), who isn't a student: a qualifying relative, so not a
+    // qualifying child for the credit, who makes them considered unmarried for head of household, not for the credit.
+    const parent = (maritalStatus: string, answers: Record<string, string | boolean>) => {
+      const input = oneW2({ wages: "9000", married: maritalStatus === "married", maritalStatus, hoh: true, birthDate: "1958-03-03", answers: { paidHalfOfHome: true, ...answers } });
+      input.family.dependants[0] = {
+        id: "d0",
+        name: "Kai",
+        birthDate: "2003-04-04",
+        answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, fullTimeStudent: false, disabled: false, grossIncome: "0", supportedByYou: true, livedWithOther: "no", releasedToOther: false },
+      };
+      return input;
+    };
+    const married = parent("married", { spouseNonresidentAlien: false, livedApartLastSixMonths: true, separateSpouseBoxes: false });
+    expect(inBothYears(married, ["US.hoh"])).toEqual([["1"], ["1"]]);
+    expect(lines27(married)).toEqual(BLANK);
+    // Divorced, the credit stops at the age test, which checks the box.
+    expect(lines27(parent("divorced", {}))).toEqual(CHECKED);
   });
 });

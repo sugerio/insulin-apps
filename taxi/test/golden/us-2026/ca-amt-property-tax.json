@@ -13,6 +13,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":false,
 "hasStudentLoan":false,
@@ -61,7 +62,10 @@
 "caMovingOrAlimony":false,
 "caWageDifferences":false,
 "caJointCustody":false,
-"caBasisDifferences":false
+"caBasisDifferences":false,
+"foreignRealEstateTax":"0",
+"livedAbroadPartYear":false,
+"itemizedNotTaken":"no"
 }
 },
 "slips":[

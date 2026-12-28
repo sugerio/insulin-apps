@@ -37,10 +37,13 @@ export async function saveAnswers(db: Db, caller: Caller, year: YearRef, input: 
   if (!dependant) checkAdult(view, input.personId, "personId");
   const rules = rulesFor(view.country, year.year)!;
   const issues: { path: string; message: string }[] = [];
+  // A question another one rewords (Question.replaces) is cleared, never answered: its answer meant something else.
+  const rewordedBy = new Map([...rules.questions.values()].flatMap((question) => (question.replaces ?? []).map((old): [string, string] => [old, question.id])));
   for (const [id, value] of Object.entries(input.answers)) {
     const question = rules.questions.get(id);
     const path = `answers.${id}`;
     if (!question) issues.push({ path, message: "Not a question of this year" });
+    else if (rewordedBy.has(id) && value !== null) issues.push({ path, message: `Reworded: answer ${rewordedBy.get(id)} instead` });
     else if (Boolean(question.dependant) !== dependant) issues.push({ path, message: dependant ? "Not a question about a dependant" : "A question about a dependant" });
     else if (value === null) continue;
     else if (question.best) issues.push({ path, message: "The app makes this choice: it works out the year each way and keeps the better one" });
@@ -56,9 +59,16 @@ export async function saveAnswers(db: Db, caller: Caller, year: YearRef, input: 
     }
   }
   if (issues.length > 0) throw new ApiError("validation_failed", "Some answers don't fit their questions", issues);
+  // An answer to a question this one rewords (Question.replaces) meant something else: it goes when this one is saved.
+  const replaced = Object.entries(input.answers)
+    .filter(([, value]) => value !== null)
+    .flatMap(([id]) => rules.questions.get(id)!.replaces ?? [])
+    .filter((old) => !(old in input.answers));
+  // (One sent as null is cleared by its own statement.)
   await runGuarded(db, [
     bumpRevision(db, caller.owner, row.id, input.revision, now),
     ...Object.entries(input.answers).map(([question, value]) => answerStatement(db, caller.owner, row.id, input.personId, question, value, now)),
+    ...replaced.map((old) => answerStatement(db, caller.owner, row.id, input.personId, old, null, now)),
     audit(db, caller, "answers.saved", row.id, now),
   ]);
   return getYear(db, caller.owner, year);

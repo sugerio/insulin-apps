@@ -7,7 +7,7 @@ import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import type { FormSpec, RuleSet } from "../../src/app/shared/engine/rules.ts";
 import type { Country } from "../../src/app/shared/people.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
-import { nySlipsReturn } from "../support/ny-slips.ts";
+import { nySlipsReturn, nySlipsReturn2026 } from "../support/ny-slips.ts";
 
 // Every amount Taxi places on a whole-dollar form (`wholeDollars` in forms.yaml: California's and New York's, which
 // print their own cents) is whole, unless its field declares `decimals` (a ratio, which the rules accept only with 3 to
@@ -106,6 +106,24 @@ function minnesotaW2s(): Case {
   return { name: "Minnesota's Schedule M1W with five W-2s", rules: rulesFor("us", 2026)!, input };
 }
 
+/**
+ * us-2026/ny-student-tuition with four students of Dana's own, the tuition paid with cents, and none of Dana's: Form
+ * IT-272's three rows of Part 1 (2026), from the first, and one more on its statement.
+ */
+function tuitionStudents(): Case {
+  const { input } = JSON.parse(readFileSync(join(ROOT, "us-2026/ny-student-tuition.json"), "utf8")) as { input: EngineInput };
+  const sam = input.family.dependants[0]!;
+  input.answers.p1!.nyTuition = "0";
+  input.family.dependants = ["8000.50", "6000.49", "12000", "4000.75"].map((paid, index) => ({
+    ...sam,
+    id: `d${index + 1}`,
+    name: ["Sam Rowe", "Tia Rowe", "Uma Rowe", "Val Rowe"][index]!,
+    birthDate: `200${4 + index}-09-09`,
+    answers: { ...sam.answers, nyStudentTuition: paid },
+  }));
+  return { name: "Form IT-272 with four students' tuition paid with cents", rules: rulesFor("us", 2026)!, input };
+}
+
 type Path = "lines" | "counts" | "dependants" | "brackets" | "slips";
 
 /** How a form places a number at a key: an ordinary row, a whole number, a table of dependants, of brackets or of slips. */
@@ -139,17 +157,23 @@ describe("amounts on a whole-dollar form", () => {
   const targeted: Case[] = [
     { name: "New York's IT-2 and IT-1099-R, every record", rules: rulesFor("us", 2025)!, input: nySlipsReturn() },
     { name: "New York's IT-2 with another state's tax withheld", rules: rulesFor("us", 2025)!, input: otherState },
+    { name: "New York's 2026 IT-2 and IT-1099-R, every record", rules: rulesFor("us", 2026)!, input: nySlipsReturn2026() },
     itemisedCare(),
     minnesotaW2s(),
+    tuitionStudents(),
   ];
   const cases = [...goldens, ...targeted, ...[...goldens, ...targeted].flatMap((each) => ["a", "b"].map((seed) => withCents(each, seed)))];
   const found = new Map<string, string>();
+  /** The rule sets each place with cents was found in: a known exception is settled only where it was found. */
+  const foundIn = new Map<string, Set<RuleSet>>();
   const reached = new Map<Path, Set<string>>();
   let checked = 0;
-  const check = (place: string, path: Path, value: Dec, where: string) => {
+  const check = (place: string, path: Path, value: Dec, where: string, rules: RuleSet) => {
     reached.set(path, (reached.get(path) ?? new Set()).add(place));
     checked += 1;
-    if (!value.isInteger() && !found.has(place)) found.set(place, `${value.toString()} (${where})`);
+    if (value.isInteger()) return;
+    if (!found.has(place)) found.set(place, `${value.toString()} (${where})`);
+    foundIn.set(place, (foundIn.get(place) ?? new Set()).add(rules));
   };
   for (const each of cases) {
     const evaluation = new Evaluation(each.rules, each.input);
@@ -159,14 +183,14 @@ describe("amounts on a whole-dollar form", () => {
       for (const { form, amounts } of fillForms(each.rules, evaluation, person, personalFacts(evaluation.input, person, { joint }))) {
         if (!form.wholeDollars) continue;
         const paths = pathsOf(form);
-        for (const amount of amounts) if (amount.decimals === undefined) check(`${form.id} ${amount.key}`, paths.get(amount.key)!, amount.value, where);
+        for (const amount of amounts) if (amount.decimals === undefined) check(`${form.id} ${amount.key}`, paths.get(amount.key)!, amount.value, where, each.rules);
         // A whole number is rounded where it is placed, so its value must be whole before that: each row's, and each
         // dependant's in the form's table.
         const side = form.side === "spouse" ? (evaluation.spouse(person) ?? person) : person;
         for (const field of form.fields) {
           if (field.kind !== "count" || (field.when && evaluation.evaluate(side, field.when.formula).value !== true)) continue;
           const { value } = evaluation.evaluate(side, field.formula);
-          if (value instanceof Dec && (!value.isZero() || field.digits !== undefined)) check(`${form.id} ${field.key}`, "counts", value, where);
+          if (value instanceof Dec && (!value.isZero() || field.digits !== undefined)) check(`${form.id} ${field.key}`, "counts", value, where, each.rules);
         }
         const table = form.dependants;
         if (!table || (table.when && evaluation.evaluate(person, table.when).value !== true)) continue;
@@ -176,7 +200,7 @@ describe("amounts on a whole-dollar form", () => {
             if (field.kind !== "count" || field.column !== index + 1) continue;
             if (field.when && evaluation.evaluate(person, field.when.formula).value !== true) continue;
             const { value } = evaluation.evaluate(dependant.id, field.formula);
-            if (value instanceof Dec && !value.isZero()) check(`${form.id} ${field.key}`, "dependants", value, where);
+            if (value instanceof Dec && !value.isZero()) check(`${form.id} ${field.key}`, "dependants", value, where, each.rules);
           }
         }
       }
@@ -185,10 +209,11 @@ describe("amounts on a whole-dollar form", () => {
 
   it("are whole, but for the ones a field declares decimals for and the known exceptions", () => {
     expect(checked).toBeGreaterThan(1000);
-    // A known exception whose field now declares its decimals is settled: it isn't expected any more.
+    // A known exception whose field now declares its decimals, in the years it was found in, is settled: it isn't
+    // expected any more. (2026's Form IT-216 declares its line 10's; 2025's doesn't.)
     const declared = (place: string) => {
       const [id, key] = place.split(" ");
-      return ruleSets.some((rules) => rules.forms.get(id!)?.fields.some((field) => field.key === key && field.kind === "amount" && field.decimals !== undefined));
+      return [...(foundIn.get(place) ?? ruleSets)].some((rules) => rules.forms.get(id!)?.fields.some((field) => field.key === key && field.kind === "amount" && field.decimals !== undefined));
     };
     expect([...found.entries()].filter(([place]) => !(place in KNOWN)).map(([place, example]) => `${place}: ${example}`)).toEqual([]);
     expect([...found.keys()].sort()).toEqual(Object.keys(KNOWN).filter((place) => !declared(place)).sort());

@@ -21,7 +21,7 @@ const NO = {
   hasSocialSecurity: false, hasOtherIncome: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false,
   spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false,
   earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, canBeClaimed: false, isBlind: false,
-  hasValidSSN: true, estimatedPayments: "0", hasOtherForeignIncome: false, hasCanadianFunds: false, hasCanadianPension: false,
+  hasValidSSN: true, estimatedPayments: "0", extensionPayment: "0", hasOtherForeignIncome: false, hasCanadianFunds: false, hasCanadianPension: false,
   hasForeignAccounts: false, hasForeignAssets8938: false, usHomeHalfYear: false, paidHalfOfHome: false,
 };
 /** Canadian wages, excluded or not, with no Canadian interest or dividends. */

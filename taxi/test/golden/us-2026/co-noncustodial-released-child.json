@@ -41,6 +41,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":false,
 "hasStudentLoan":false,
@@ -86,7 +87,8 @@
 "coOtherCredits":false,
 "coEstimatedPayments":"0",
 "coOverpaymentApplied":"0",
-"qualifyingChildOfOther":"no"
+"qualifyingChildOfOther":"no",
+"livedAbroadPartYear":false
 }
 },
 "slips":[

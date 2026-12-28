@@ -16,6 +16,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":false,
 "hasStudentLoan":false,
@@ -65,7 +66,8 @@
 "inmateWages":false,
 "nomineeAmounts":false,
 "paExemptInterestPa":"0",
-"paExemptInterestTerritories":"3000"
+"paExemptInterestTerritories":"3000",
+"livedAbroadPartYear":false
 },
 "p2":{
 "hasWages":true,
@@ -74,6 +76,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":false,
 "hasStudentLoan":false,
@@ -117,7 +120,8 @@
 "foreignTrust":false,
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
-"inmateWages":false
+"inmateWages":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

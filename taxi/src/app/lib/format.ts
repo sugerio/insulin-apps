@@ -45,8 +45,13 @@ export function formatMoney(value: string): string {
 }
 
 /** A slip box as printed: a code as it is, a count (months of study) as a number, an amount as money. */
-export function formatBox(slipType: { counts: string[]; codes?: Record<string, string[]> } | undefined, box: string, value: string): string {
-  if (slipType?.codes?.[box]) return value;
+export function formatBox(
+  slipType: { counts: string[]; codes?: Record<string, string[]>; asked?: Record<string, { choices?: Record<string, string> }> } | undefined,
+  box: string,
+  value: string,
+): string {
+  // A code the person picks (a 1099-R's box CA5B) reads as its words.
+  if (slipType?.codes?.[box]) return slipType.asked?.[box]?.choices?.[value] ?? value;
   return slipType?.counts.includes(box) ? GROUPED.format(Number(value)) : formatMoney(value);
 }
 

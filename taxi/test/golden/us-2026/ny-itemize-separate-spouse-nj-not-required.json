@@ -16,6 +16,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":false,
 "hasStudentLoan":false,
@@ -67,7 +68,9 @@
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
 "partnerNotMarried":false,
-"nySpouseNyReturn":"no"
+"nySpouseNyReturn":"no",
+"foreignRealEstateTax":"0",
+"livedAbroadPartYear":false
 },
 "p2":{
 "hasWages":true,
@@ -76,6 +79,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":false,
 "hasStudentLoan":false,
@@ -106,7 +110,8 @@
 "inmateWages":false,
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
-"heldCommunityProperty":false
+"heldCommunityProperty":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

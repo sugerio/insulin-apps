@@ -37,6 +37,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":false,
 "hasStudentLoan":false,
@@ -88,7 +89,8 @@
 "coOtherSubtractions":false,
 "coOtherCredits":false,
 "coEstimatedPayments":"0",
-"coOverpaymentApplied":"0"
+"coOverpaymentApplied":"0",
+"livedAbroadPartYear":false
 },
 "p2":{
 "hasWages":true,
@@ -97,6 +99,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":false,
 "hasStudentLoan":false,
@@ -138,7 +141,8 @@
 "coOtherSubtractions":false,
 "coOtherCredits":false,
 "coEstimatedPayments":"0",
-"coOverpaymentApplied":"0"
+"coOverpaymentApplied":"0",
+"livedAbroadPartYear":false
 }
 },
 "slips":[

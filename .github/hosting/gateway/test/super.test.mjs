@@ -10,7 +10,7 @@ import { LOOPBACK, appToken, connect, registerClient, rpc } from './helpers/oaut
 import { insertGrantWithCode, redeemCode, touchGrant, touchServiceAccount } from '../src/db/oauth.ts'
 import { changeRole, deleteOrg, leaveOrg, removeMember, renameOrg, setAppAccess } from '../src/db/orgs.ts'
 import { insertInvitation, revokeInvitation } from '../src/db/invitations.ts'
-import { joinOrg, joinOrgByScim } from '../src/db/sso.ts'
+import { joinOrgByScim, joinOrgBySso } from '../src/db/sso.ts'
 import { PLAN, headroom, isWarning, parseSnapshot } from '../src/super/cloudflare.ts'
 import { base32Decode, hotp, timeStep } from '../src/auth/totp.ts'
 import { authorizeUrl, form, openConsent, pkce } from './helpers/oauth.mjs'
@@ -211,6 +211,45 @@ test('operators read; only admins change a standing or create an organization', 
   const noReason = await admin.post(h.url('apex', `/super/orgs/${orgId}/status`), { status: 'suspended', reason: ' ' })
   assert.equal(noReason.status, 400)
   assert.match(noReason.text, /Give a reason/)
+})
+
+test('T25: an organization\'s page counts its identity providers and shows its sign-in setting, never a provider\'s name, domain or settings', async () => {
+  const { orgId } = await orgWithMember()
+  const reader = await operator()
+  const usage = async () => {
+    const page = await reader.get(h.url('apex', `/super/orgs/${orgId}`))
+    assert.equal(page.status, 200)
+    return { html: page.text, text: page.text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ') }
+  }
+  assert.match((await usage()).text, /Single sign-on Off\b/, 'no provider yet')
+  // Three providers on two verified domains, two of them on; every value synthetic and none of it for the console.
+  const now = Date.now()
+  for (const domain of ['console-hidden.test', 'console-hidden-two.test']) {
+    await h.sql('INSERT INTO sso_domains (org_id, domain, token, created_at, verified_at) VALUES (?1, ?2, ?3, ?4, ?4)', orgId, domain, 'synthetic-token', now)
+  }
+  for (const [name, domain, protocol, enabled] of [
+    ['Secret Provider Name', 'console-hidden.test', 'saml', 1],
+    ['Another Secret Name', 'console-hidden-two.test', 'oidc', 1],
+    ['Third Secret Name', 'console-hidden.test', 'saml', 0],
+  ]) {
+    await h.sql(`INSERT INTO sso_connections (id, org_id, domain, name, protocol, enabled, require_sso, default_role, saml_entity_id, saml_sso_url,
+        saml_certificates, oidc_issuer, oidc_client_id, oidc_client_secret, created_at, updated_at)
+      VALUES (?1, ?2, ?3, ?4, ?5, ?6, 0, 'VIEWER', ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?13)`,
+    randomUUID(), orgId, domain, name, protocol, enabled,
+    protocol === 'saml' ? 'https://secret-idp.example.test/saml' : null, protocol === 'saml' ? 'https://secret-idp.example.test/sso' : null,
+    protocol === 'saml' ? JSON.stringify([IDP_KEY.certificate]) : null, protocol === 'oidc' ? 'https://secret-issuer.example.test' : null,
+    protocol === 'oidc' ? 'secret-client-id' : null, protocol === 'oidc' ? 'v1.synthetic-sealed-secret' : null, now)
+  }
+  const off = await usage()
+  assert.match(off.text, /Single sign-on 2 of 3 identity providers on\b/)
+  assert.doesNotMatch(off.text, /password and Google off/, 'the setting is off')
+  // The organization's setting on.
+  await h.sql('UPDATE orgs SET sso_required = 1 WHERE id = ?1', orgId)
+  const on = await usage()
+  assert.match(on.text, /Single sign-on 2 of 3 identity providers on\s*;\s*password and Google off/)
+  for (const secret of ['Secret Provider Name', 'Another Secret Name', 'Third Secret Name', 'console-hidden', 'secret-idp', 'secret-issuer', 'secret-client-id', 'synthetic-sealed-secret', 'BEGIN CERTIFICATE']) {
+    assert.ok(!on.html.includes(secret), `never shown: ${secret}`)
+  }
 })
 
 test('a suspended organization gives its people nothing, at once, and reinstating gives it back', async () => {
@@ -1019,7 +1058,13 @@ test("a suspended organization's SCIM token, integration proxy, API client and i
   const { owner, member, orgId } = await orgWithMember()
   // SCIM, with a token from the settings page and a verified domain.
   await h.sql("INSERT INTO sso_domains (org_id, domain, token, created_at, verified_at) VALUES (?1, 'suspended-scim.test', 'synthetic-token', ?2, ?2)", orgId, Date.now())
-  const scimCreated = await owner.client.post(h.url('apex', `/orgs/${orgId}/sso/scim-tokens`), { name: 'Test IdP' })
+  // And an identity provider on that domain, on, for single sign-on's joining below.
+  const provider = randomUUID()
+  await h.sql(`INSERT INTO sso_connections (id, org_id, domain, name, protocol, enabled, require_sso, default_role, saml_entity_id, saml_sso_url,
+      saml_certificates, created_at, updated_at)
+    VALUES (?1, ?2, 'suspended-scim.test', 'Employees', 'saml', 1, 0, 'VIEWER', 'https://idp.example.test/saml', 'https://idp.example.test/sso', json_array(?3), ?4, ?4)`,
+  provider, orgId, IDP_KEY.certificate, Date.now())
+  const scimCreated =await owner.client.post(h.url('apex', `/orgs/${orgId}/sso/scim-tokens`), { name: 'Test IdP' })
   assert.equal(scimCreated.status, 201)
   const scimToken = /<code[^>]*>([A-Za-z0-9_-]{43})<\/code>/.exec(scimCreated.text)[1]
   const scim = (method, path, body) => h.client().request(h.url('apex', `/scim/v2${path}`), {
@@ -1038,7 +1083,8 @@ test("a suspended organization's SCIM token, integration proxy, API client and i
   const issued = await credentials()
   assert.equal(issued.status, 200)
   const apiToken = issued.json.access_token
-  const invitee = await h.user({ name: 'Later Invitee' })
+  // At the verified domain, so its provider could sign them in but for the suspension.
+  const invitee = await h.user({ name: 'Later Invitee', email: 'later.invitee@suspended-scim.test' })
   assert.equal((await owner.client.post(h.url('apex', `/orgs/${orgId}/invitations`), { email: invitee.email, role: 'VIEWER' })).status, 303)
   const link = await h.link(invitee.email, '/invitations/')
   const outbound = []
@@ -1059,7 +1105,9 @@ test("a suspended organization's SCIM token, integration proxy, API client and i
     assert.equal((await h.client().request(h.url('captable', '/api/echo'), { headers: { Authorization: `Bearer ${apiToken}` } })).status, 401, 'an API client\'s token')
     assert.notEqual((await invitee.client.post(`${link}/accept`, {})).status, 303, 'accepting an invitation')
     assert.equal((await h.sql('SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?1 AND user_id = ?2', orgId, invitee.id))[0].n, 0)
-    assert.equal(await joinOrg(h.db, orgId, invitee.id, 'VIEWER', Date.now(), 1000), false, 'single sign-on joining')
+    assert.equal(await joinOrgBySso(h.db, {
+      orgId, userId: invitee.id, email: invitee.email, role: 'VIEWER', authority: { provider, version: 0 }, now: Date.now(), limit: 1000,
+    }), 'refused', 'single sign-on joining')
     await h.sql("INSERT INTO users (id, email, name, email_verified_at, created_at, updated_at) VALUES ('00000000-0000-4000-8000-00000000510e', 'scim@suspended-scim.test', 'Scim Person', 0, 0, 0)")
     assert.equal(await joinOrgByScim(h.db, orgId, '00000000-0000-4000-8000-00000000510e', 'VIEWER', Date.now(), 1000), false, 'SCIM joining')
     assert.equal((await member.client.post(h.url('apex', '/orgs/switch'), { org_id: orgId })).status, 404, 'switching to it')

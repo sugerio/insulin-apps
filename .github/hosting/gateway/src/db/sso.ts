@@ -1,6 +1,9 @@
-// Enterprise SSO and SCIM (DESIGN.md §7): verified domains, the identity-provider connection, pending sign-ins, SCIM
-// tokens and the people SCIM provisioned. An owner's changes re-check the OWNER role in their own statement.
+// Enterprise SSO and SCIM (DESIGN.md §7): verified domains, the identity providers on them, pending sign-ins, SCIM
+// tokens and the people SCIM provisioned. An owner's changes re-check the OWNER role in their own statement; every
+// statement on the way from an identity provider's answer to a session carries the provider's authority.
+import { domainOf } from '../owner-domain.ts'
 import { owner } from './grants.ts'
+import type { UserRow } from './users.ts'
 
 export interface SsoDomainRow {
   org_id: string
@@ -10,13 +13,16 @@ export interface SsoDomainRow {
   verified_at: number | null
 }
 
+/** An identity provider: a row of sso_connections, which keeps its name and its ids from before providers. */
 export interface SsoConnectionRow {
   id: string
   org_id: string
+  /** The verified domain it signs in, as domainOf writes it; null for an untied connection from before 0013. */
+  domain: string | null
+  /** Shown to owners and, while it is on, on /sso to anyone who types an address at its domain. */
+  name: string
   protocol: 'saml' | 'oidc'
   enabled: number
-  require_sso: number
-  default_role: 'EDITOR' | 'VIEWER'
   saml_entity_id: string | null
   saml_sso_url: string | null
   /** JSON array of PEM certificates. */
@@ -25,6 +31,9 @@ export interface SsoConnectionRow {
   oidc_client_id: string | null
   /** Sealed with GATEWAY_SECRET_KEY ('oidc-client-secret'). */
   oidc_client_secret: string | null
+  /** Raised by every Disable and Enable: a sign-in started under another version can't finish. */
+  version: number
+  last_used_at: number | null
   created_at: number
   updated_at: number
 }
@@ -41,10 +50,60 @@ export interface PendingSignIn {
   nonce: string | null
   verifier: string | null
   return_to: string | null
+  /** The domain of the address typed on /sso; null for a sign-in the previous release started. */
+  domain: string | null
+  /** The provider's version when the sign-in started. */
+  provider_version: number
 }
 
+/** The provider a sign-in goes through, at the version it started under. */
+export interface SignInAuthority {
+  provider: string
+  version: number
+}
+
+/** The organization's own single sign-on settings. */
+export interface SsoOrgSettings {
+  sso_required: number
+  sso_default_role: 'EDITOR' | 'VIEWER'
+}
+
+/** The most identity providers an organization may have, on or off. */
+export const PROVIDER_LIMIT = 5
+
 // Domains are compared in the form domainOf writes (lower case, punycode); it lives with the owner-domain rules.
-export { domainOf } from '../owner-domain.ts'
+export { domainOf }
+
+/**
+ * PROVIDER_AUTHORITY, with its parameters numbered from `at`: the provider is on and hasn't been turned off since the
+ * sign-in started (the same version), its organization is active, and the domain of `email` (the address the
+ * statement acts on) is the provider's domain, verified by that organization now. The domain is domainOf(email), never
+ * derived in SQL: an address keeps an internationalized domain as typed, while domains are stored in punycode.
+ */
+export function providerAuthority(authority: SignInAuthority, email: string, at: number): { sql: string; params: [string, number, string] } {
+  return {
+    sql: `EXISTS (SELECT 1 FROM sso_connections pa_c
+      JOIN orgs pa_o ON pa_o.id = pa_c.org_id AND pa_o.status = 'active'
+      JOIN sso_domains pa_d ON pa_d.org_id = pa_c.org_id AND pa_d.domain = pa_c.domain AND pa_d.verified_at IS NOT NULL
+      WHERE pa_c.id = ?${at} AND pa_c.version = ?${at + 1} AND pa_c.enabled = 1 AND pa_c.domain = ?${at + 2})`,
+    params: [authority.provider, authority.version, domainOf(email)],
+  }
+}
+
+/** Requirement 4 covers the domain bound at ?`at`: its organization turned off password and Google sign-in for it. */
+function ssoRequiredSql(at: number): string {
+  return `SELECT 1 FROM sso_domains rq_d JOIN orgs rq_o ON rq_o.id = rq_d.org_id AND rq_o.sso_required = 1
+    WHERE rq_d.domain = ?${at} AND rq_d.verified_at IS NOT NULL
+      AND EXISTS (SELECT 1 FROM sso_connections rq_c WHERE rq_c.org_id = rq_d.org_id AND rq_c.domain = rq_d.domain AND rq_c.enabled = 1)`
+}
+
+/**
+ * Requirement 4 doesn't cover `email`, as a condition with its parameter at `at`, for a sign-in's session and challenge
+ * inserts: a setting turned on after the last check still grants nothing. The domain is domainOf(email).
+ */
+export function notSsoRequired(email: string, at: number): { sql: string; params: [string] } {
+  return { sql: `NOT EXISTS (${ssoRequiredSql(at)})`, params: [domainOf(email)] }
+}
 
 export async function listDomains(db: D1Database, orgId: string): Promise<SsoDomainRow[]> {
   const { results } = await db.prepare('SELECT org_id, domain, token, created_at, verified_at FROM sso_domains WHERE org_id = ?1 ORDER BY domain')
@@ -70,11 +129,15 @@ export async function claimDomain(db: D1Database, claim: { orgId: string; domain
   return result.meta.changes > 0
 }
 
-/** Marks a claimed domain verified while the actor is an OWNER; false when another organization verified it first. */
-export async function markDomainVerified(db: D1Database, orgId: string, domain: string, actorId: string, now: number): Promise<boolean> {
+/**
+ * Marks a claimed domain verified while the actor is an OWNER and the claim still has the token whose DNS record was
+ * found (a claim removed and made again during the lookup has a new one); false otherwise, or when another
+ * organization verified it first.
+ */
+export async function markDomainVerified(db: D1Database, verify: { orgId: string; domain: string; token: string; actorId: string; now: number }): Promise<boolean> {
   const result = await db.prepare(
-    `UPDATE OR IGNORE sso_domains SET verified_at = ?3 WHERE org_id = ?1 AND domain = ?2 AND verified_at IS NULL AND ${owner('?1', '?4')}`,
-  ).bind(orgId, domain, now, actorId).run()
+    `UPDATE OR IGNORE sso_domains SET verified_at = ?3 WHERE org_id = ?1 AND domain = ?2 AND token = ?5 AND verified_at IS NULL AND ${owner('?1', '?4')}`,
+  ).bind(verify.orgId, verify.domain, verify.now, verify.actorId, verify.token).run()
   return result.meta.changes > 0
 }
 
@@ -82,22 +145,26 @@ export async function markDomainVerified(db: D1Database, orgId: string, domain: 
 const PROVISIONED_IN_DOMAIN = `SELECT s.user_id FROM scim_users s JOIN users u ON u.id = s.user_id
   WHERE s.org_id = ?1 AND substr(u.email, instr(u.email, '@') + 1) = ?2`
 
+/** Domain ?2 of organization ?1 has no identity provider (SQL): only then can it be removed. */
+const NO_PROVIDERS = 'NOT EXISTS (SELECT 1 FROM sso_connections c WHERE c.org_id = ?1 AND c.domain = ?2)'
+
 /**
- * Removes a claimed domain while the actor is an OWNER. With it go the people SCIM provisioned on it: their membership
- * (never an OWNER's, so never the last one) and their SCIM link, in the same batch, so the identity provider keeps no
- * hold on addresses the organization no longer vouches for.
+ * Removes a claimed domain while the actor is an OWNER and the domain has no identity provider (they are deleted
+ * first, deliberately). With it go the people SCIM provisioned on it: their membership (never an OWNER's, so never the
+ * last one) and their SCIM link, in the same batch, so the identity provider keeps no hold on addresses the
+ * organization no longer vouches for.
  */
 export async function removeDomain(db: D1Database, orgId: string, domain: string, actorId: string): Promise<boolean> {
   const [, , removed] = await db.batch([
     db.prepare(
       `DELETE FROM memberships WHERE org_id = ?1 AND role <> 'OWNER' AND user_id IN (${PROVISIONED_IN_DOMAIN})
-         AND EXISTS (SELECT 1 FROM sso_domains d WHERE d.org_id = ?1 AND d.domain = ?2) AND ${owner('?1', '?3')}`,
+         AND EXISTS (SELECT 1 FROM sso_domains d WHERE d.org_id = ?1 AND d.domain = ?2) AND ${NO_PROVIDERS} AND ${owner('?1', '?3')}`,
     ).bind(orgId, domain, actorId),
     db.prepare(
       `DELETE FROM scim_users WHERE org_id = ?1 AND user_id IN (${PROVISIONED_IN_DOMAIN})
-         AND EXISTS (SELECT 1 FROM sso_domains d WHERE d.org_id = ?1 AND d.domain = ?2) AND ${owner('?1', '?3')}`,
+         AND EXISTS (SELECT 1 FROM sso_domains d WHERE d.org_id = ?1 AND d.domain = ?2) AND ${NO_PROVIDERS} AND ${owner('?1', '?3')}`,
     ).bind(orgId, domain, actorId),
-    db.prepare(`DELETE FROM sso_domains WHERE org_id = ?1 AND domain = ?2 AND ${owner('?1', '?3')}`).bind(orgId, domain, actorId),
+    db.prepare(`DELETE FROM sso_domains WHERE org_id = ?1 AND domain = ?2 AND ${NO_PROVIDERS} AND ${owner('?1', '?3')}`).bind(orgId, domain, actorId),
   ])
   return (removed?.meta.changes ?? 0) > 0
 }
@@ -109,98 +176,194 @@ export async function isVerifiedDomain(db: D1Database, orgId: string, domain: st
   return row !== null
 }
 
-const CONNECTION_COLUMNS = `id, org_id, protocol, enabled, require_sso, default_role, saml_entity_id, saml_sso_url, saml_certificates,
-  oidc_issuer, oidc_client_id, oidc_client_secret, created_at, updated_at`
+const CONNECTION_COLUMNS = ['id', 'org_id', 'domain', 'name', 'protocol', 'enabled', 'saml_entity_id', 'saml_sso_url', 'saml_certificates',
+  'oidc_issuer', 'oidc_client_id', 'oidc_client_secret', 'version', 'last_used_at', 'created_at', 'updated_at']
+const COLUMNS = CONNECTION_COLUMNS.join(', ')
+const C_COLUMNS = CONNECTION_COLUMNS.map((column) => `c.${column}`).join(', ')
 
-export function findConnection(db: D1Database, orgId: string): Promise<SsoConnectionRow | null> {
-  return db.prepare(`SELECT ${CONNECTION_COLUMNS} FROM sso_connections WHERE org_id = ?1`).bind(orgId).first<SsoConnectionRow>()
+/** The organization's identity providers, oldest first. */
+export async function listProviders(db: D1Database, orgId: string): Promise<SsoConnectionRow[]> {
+  const { results } = await db.prepare(`SELECT ${COLUMNS} FROM sso_connections WHERE org_id = ?1 ORDER BY created_at, id`)
+    .bind(orgId).all<SsoConnectionRow>()
+  return results
+}
+
+export function findProvider(db: D1Database, orgId: string, id: string): Promise<SsoConnectionRow | null> {
+  return db.prepare(`SELECT ${COLUMNS} FROM sso_connections WHERE id = ?1 AND org_id = ?2`).bind(id, orgId).first<SsoConnectionRow>()
 }
 
 export function findConnectionById(db: D1Database, id: string): Promise<SsoConnectionRow | null> {
-  return db.prepare(`SELECT ${CONNECTION_COLUMNS} FROM sso_connections WHERE id = ?1`).bind(id).first<SsoConnectionRow>()
+  return db.prepare(`SELECT ${COLUMNS} FROM sso_connections WHERE id = ?1`).bind(id).first<SsoConnectionRow>()
 }
 
-/** The enabled connection of the organization that holds `domain` verified, if any. */
-export function connectionForDomain(db: D1Database, domain: string): Promise<SsoConnectionRow | null> {
+/** An enabled provider on /sso's list, with the name of the organization that verified its domain. */
+export interface ListedProvider extends SsoConnectionRow {
+  org_name: string
+}
+
+/**
+ * The enabled providers of `domain`, by the domain alone (never by account), each with its organization's name: the
+ * organization that holds the domain verified now.
+ */
+export async function providersForDomain(db: D1Database, domain: string): Promise<ListedProvider[]> {
+  const { results } = await db.prepare(
+    `SELECT ${C_COLUMNS}, o.name AS org_name FROM sso_domains d JOIN orgs o ON o.id = d.org_id
+     JOIN sso_connections c ON c.org_id = d.org_id AND c.domain = d.domain AND c.enabled = 1
+     WHERE d.domain = ?1 AND d.verified_at IS NOT NULL ORDER BY c.created_at, c.id`,
+  ).bind(domain).all<ListedProvider>()
+  return results
+}
+
+/**
+ * Provider `id` when it is on and belongs to `domain` (the typed address's), verified by its organization now: the
+ * second check when someone chooses a provider from the list.
+ */
+export function providerForAddress(db: D1Database, id: string, domain: string): Promise<SsoConnectionRow | null> {
   return db.prepare(
-    `SELECT ${CONNECTION_COLUMNS.split(',').map((column) => `c.${column.trim()}`).join(', ')}
-     FROM sso_domains d JOIN sso_connections c ON c.org_id = d.org_id
-     WHERE d.domain = ?1 AND d.verified_at IS NOT NULL AND c.enabled = 1`,
-  ).bind(domain).first<SsoConnectionRow>()
+    `SELECT ${C_COLUMNS} FROM sso_connections c
+     JOIN sso_domains d ON d.org_id = c.org_id AND d.domain = c.domain AND d.verified_at IS NOT NULL
+     WHERE c.id = ?1 AND c.domain = ?2 AND c.enabled = 1`,
+  ).bind(id, domain).first<SsoConnectionRow>()
 }
 
-/** Whether an organization requires its single sign-on for addresses in `domain`. */
-export async function ssoRequiredForDomain(db: D1Database, domain: string): Promise<boolean> {
-  const row = await db.prepare(
-    `SELECT 1 AS found FROM sso_domains d JOIN sso_connections c ON c.org_id = d.org_id
-     WHERE d.domain = ?1 AND d.verified_at IS NOT NULL AND c.enabled = 1 AND c.require_sso = 1`,
-  ).bind(domain).first<{ found: number }>()
-  return row !== null
-}
-
-export interface ConnectionInput {
+export interface ProviderInput {
+  id: string
   protocol: 'saml' | 'oidc'
+  name: string
+  domain: string
   enabled: boolean
-  requireSso: boolean
-  defaultRole: 'EDITOR' | 'VIEWER'
   samlEntityId: string | null
   samlSsoUrl: string | null
-  /** Null keeps the stored ones. */
   samlCertificates: string[] | null
   oidcIssuer: string | null
   oidcClientId: string | null
-  /** Sealed; null keeps the stored one. */
+  /** Sealed. */
   oidcClientSecret: string | null
 }
 
-/** Creates or replaces the organization's connection while the actor is an OWNER. */
-export async function saveConnection(db: D1Database, save: { id: string; orgId: string; input: ConnectionInput; actorId: string; now: number }): Promise<boolean> {
-  const { input } = save
+/**
+ * Adds an identity provider, complete, in one statement: while the actor is an OWNER, the domain is verified by this
+ * organization now, the organization has fewer than five, and the id was never used (nor retired). The role column
+ * the previous release reads gets the organization's role. False when any of that fails, or the name is taken on the
+ * domain.
+ */
+export async function addProvider(db: D1Database, add: { orgId: string; input: ProviderInput; actorId: string; now: number }): Promise<boolean> {
+  const { input } = add
   const result = await db.prepare(
-    `INSERT INTO sso_connections (id, org_id, protocol, enabled, require_sso, default_role, saml_entity_id, saml_sso_url,
+    `INSERT INTO sso_connections (id, org_id, domain, name, protocol, enabled, require_sso, default_role, saml_entity_id, saml_sso_url,
        saml_certificates, oidc_issuer, oidc_client_id, oidc_client_secret, created_by, created_at, updated_at)
-     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?14 WHERE ${owner('?2', '?13')}
-     ON CONFLICT (org_id) DO UPDATE SET protocol = excluded.protocol, enabled = excluded.enabled,
-       require_sso = excluded.require_sso, default_role = excluded.default_role, saml_entity_id = excluded.saml_entity_id,
-       saml_sso_url = excluded.saml_sso_url,
-       saml_certificates = COALESCE(excluded.saml_certificates, sso_connections.saml_certificates), oidc_issuer = excluded.oidc_issuer,
-       oidc_client_id = excluded.oidc_client_id,
-       oidc_client_secret = CASE
-         WHEN excluded.oidc_client_secret IS NOT NULL THEN excluded.oidc_client_secret
-         WHEN sso_connections.oidc_issuer IS excluded.oidc_issuer AND sso_connections.oidc_client_id IS excluded.oidc_client_id
-           THEN sso_connections.oidc_client_secret
-         ELSE NULL END,
-       updated_at = excluded.updated_at`,
+     SELECT ?1, ?2, ?3, ?4, ?5, ?6, 0, o.sso_default_role, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?14 FROM orgs o
+     WHERE o.id = ?2 AND ${owner('?2', '?13')}
+       AND EXISTS (SELECT 1 FROM sso_domains d WHERE d.org_id = ?2 AND d.domain = ?3 AND d.verified_at IS NOT NULL)
+       AND (SELECT COUNT(*) FROM sso_connections c WHERE c.org_id = ?2) < ?15
+       AND NOT EXISTS (SELECT 1 FROM sso_retired_connections r WHERE r.id = ?1)
+     ON CONFLICT DO NOTHING`,
   ).bind(
-    save.id, save.orgId, input.protocol, input.enabled ? 1 : 0, input.requireSso ? 1 : 0, input.defaultRole, input.samlEntityId,
-    input.samlSsoUrl, input.samlCertificates ? JSON.stringify(input.samlCertificates) : null, input.oidcIssuer, input.oidcClientId,
-    input.oidcClientSecret, save.actorId, save.now,
+    input.id, add.orgId, input.domain, input.name, input.protocol, input.enabled ? 1 : 0, input.samlEntityId, input.samlSsoUrl,
+    input.samlCertificates ? JSON.stringify(input.samlCertificates) : null, input.oidcIssuer, input.oidcClientId, input.oidcClientSecret,
+    add.actorId, add.now, PROVIDER_LIMIT,
   ).run()
   return result.meta.changes > 0
 }
 
-export async function deleteConnection(db: D1Database, orgId: string, actorId: string): Promise<boolean> {
-  const result = await db.prepare(`DELETE FROM sso_connections WHERE org_id = ?1 AND ${owner('?1', '?2')}`).bind(orgId, actorId).run()
-  return result.meta.changes > 0
-}
-
-export async function insertPendingSignIn(db: D1Database, pending: {
-  idHash: string; connectionId: string; bindingHash: string; nonce: string | null; verifier: string | null; returnTo: string | null; now: number; expiresAt: number
-}): Promise<void> {
-  await db.prepare(
-    `INSERT INTO sso_requests (id_hash, connection_id, binding_hash, nonce, verifier, return_to, created_at, expires_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`,
-  ).bind(pending.idHash, pending.connectionId, pending.bindingHash, pending.nonce, pending.verifier, pending.returnTo, pending.now, pending.expiresAt).run()
+/** Whether `id` is, or was, a provider's id anywhere: Add never takes it again. */
+export async function providerIdUsed(db: D1Database, id: string): Promise<boolean> {
+  const row = await db.prepare(
+    'SELECT 1 AS found FROM sso_connections WHERE id = ?1 UNION ALL SELECT 1 FROM sso_retired_connections WHERE id = ?1 LIMIT 1',
+  ).bind(id).first<{ found: number }>()
+  return row !== null
 }
 
 /**
- * Uses up a pending sign-in: it must be this connection's, unexpired, and tied to the browser's flow cookie. One
- * statement, so a replayed response or callback finds nothing.
+ * Turns a provider off, in one batch: it raises the version and deletes its pending sign-ins and waiting code steps.
+ * Each statement proves the provider is this organization's, so an owner posting another organization's provider id
+ * (public in /sso's forms) touches nothing of it. False when nothing changed (already off, or not allowed).
+ */
+export async function disableProvider(db: D1Database, orgId: string, id: string, actorId: string, now: number): Promise<boolean> {
+  const ours = `EXISTS (SELECT 1 FROM sso_connections c WHERE c.id = ?2 AND c.org_id = ?1) AND ${owner('?1', '?3')}`
+  const [disabled] = await db.batch([
+    db.prepare(
+      `UPDATE sso_connections SET enabled = 0, version = version + 1, updated_at = ?4
+       WHERE id = ?2 AND org_id = ?1 AND enabled = 1 AND ${owner('?1', '?3')}`,
+    ).bind(orgId, id, actorId, now),
+    db.prepare(`DELETE FROM sso_requests WHERE connection_id = ?2 AND ${ours}`).bind(orgId, id, actorId),
+    db.prepare(`DELETE FROM mfa_challenges WHERE sso_connection_id = ?2 AND ${ours}`).bind(orgId, id, actorId),
+  ])
+  return (disabled?.meta.changes ?? 0) > 0
+}
+
+/**
+ * Turns a provider on, raising its version, while it is tied to a domain this organization holds verified now and
+ * the actor is an OWNER. The caller has checked that its stored settings are complete (they can't change).
+ */
+export async function enableProvider(db: D1Database, orgId: string, id: string, actorId: string, now: number): Promise<boolean> {
+  const result = await db.prepare(
+    `UPDATE sso_connections SET enabled = 1, version = version + 1, updated_at = ?4
+     WHERE id = ?2 AND org_id = ?1 AND enabled = 0 AND domain IS NOT NULL
+       AND EXISTS (SELECT 1 FROM sso_domains d WHERE d.org_id = ?1 AND d.domain = sso_connections.domain AND d.verified_at IS NOT NULL)
+       AND ${owner('?1', '?3')}`,
+  ).bind(orgId, id, actorId, now).run()
+  return result.meta.changes > 0
+}
+
+/** Deletes a provider: its pending sign-ins and waiting code steps go by the cascade, and a trigger retires its id. */
+export async function deleteProvider(db: D1Database, orgId: string, id: string, actorId: string): Promise<boolean> {
+  const result = await db.prepare(`DELETE FROM sso_connections WHERE id = ?2 AND org_id = ?1 AND ${owner('?1', '?3')}`).bind(orgId, id, actorId).run()
+  return result.meta.changes > 0
+}
+
+export function ssoOrgSettings(db: D1Database, orgId: string): Promise<SsoOrgSettings | null> {
+  return db.prepare('SELECT sso_required, sso_default_role FROM orgs WHERE id = ?1').bind(orgId).first<SsoOrgSettings>()
+}
+
+/**
+ * Saves the organization's role for new members and requirement 4's setting while the actor is an OWNER. Only turning
+ * the setting on needs an enabled provider on a verified domain, so an owner can still change the role while the
+ * setting is on and covers nothing.
+ */
+export async function saveSsoSettings(db: D1Database, save: { orgId: string; role: 'EDITOR' | 'VIEWER'; required: boolean; actorId: string }): Promise<boolean> {
+  const result = await db.prepare(
+    `UPDATE orgs SET sso_default_role = ?2, sso_required = ?3 WHERE id = ?1 AND ${owner('?1', '?4')}
+       AND (?3 = 0 OR sso_required = 1 OR EXISTS (SELECT 1 FROM sso_connections c
+         JOIN sso_domains d ON d.org_id = c.org_id AND d.domain = c.domain AND d.verified_at IS NOT NULL
+         WHERE c.org_id = ?1 AND c.enabled = 1))`,
+  ).bind(save.orgId, save.role, save.required ? 1 : 0, save.actorId).run()
+  return result.meta.changes > 0
+}
+
+/** Whether requirement 4 covers addresses in `domain`: the domain alone, so it says nothing about accounts. */
+export async function ssoRequiredForDomain(db: D1Database, domain: string): Promise<boolean> {
+  const row = await db.prepare(ssoRequiredSql(1)).bind(domain).first()
+  return row !== null
+}
+
+export async function insertPendingSignIn(db: D1Database, pending: {
+  idHash: string; connectionId: string; domain: string | null; providerVersion: number; bindingHash: string; nonce: string | null
+  verifier: string | null; returnTo: string | null; now: number; expiresAt: number
+}): Promise<void> {
+  await db.prepare(
+    `INSERT INTO sso_requests (id_hash, connection_id, domain, provider_version, binding_hash, nonce, verifier, return_to, created_at, expires_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)`,
+  ).bind(pending.idHash, pending.connectionId, pending.domain, pending.providerVersion, pending.bindingHash, pending.nonce, pending.verifier,
+    pending.returnTo, pending.now, pending.expiresAt).run()
+}
+
+/**
+ * Uses up a pending sign-in: it must be this provider's, unexpired and tied to the browser's flow cookie, and the
+ * provider must still be on at the version the sign-in started under, its organization active and its domain verified
+ * by that organization (the domain the sign-in recorded, when it recorded one). One statement, so a replayed response
+ * or callback finds nothing. It returns the version for the rest of the sign-in.
  */
 export function consumePendingSignIn(db: D1Database, idHash: string, connectionId: string, bindingHash: string, now: number): Promise<PendingSignIn | null> {
   return db.prepare(
-    `DELETE FROM sso_requests WHERE id_hash = ?1 AND connection_id = ?2 AND binding_hash = ?3 AND expires_at > ?4
-     RETURNING nonce, verifier, return_to`,
+    `DELETE FROM sso_requests
+     WHERE id_hash = ?1 AND connection_id = ?2 AND binding_hash = ?3 AND expires_at > ?4
+       AND EXISTS (SELECT 1 FROM sso_connections c
+                   JOIN sso_domains d ON d.org_id = c.org_id AND d.domain = c.domain AND d.verified_at IS NOT NULL
+                   JOIN orgs o ON o.id = c.org_id AND o.status = 'active'
+                   WHERE c.id = ?2 AND c.enabled = 1 AND c.version = sso_requests.provider_version
+                     AND (sso_requests.domain IS NULL OR sso_requests.domain = c.domain))
+     RETURNING nonce, verifier, return_to, domain, provider_version`,
   ).bind(idHash, connectionId, bindingHash, now).first<PendingSignIn>()
 }
 
@@ -240,20 +403,67 @@ export async function useScimToken(db: D1Database, tokenHash: string, now: numbe
 }
 
 /**
- * Adds a member with `role` while the organization has fewer than `limit` members; an existing member keeps their
- * role. True when they are a member afterwards.
+ * The account work after single sign-on came through, for the address the identity provider vouched for, as one batch
+ * under the provider's authority (each statement carries it, so all of it happens or none): a new address gets an
+ * account, confirmed now and without a password; an account whose address was never confirmed is confirmed, and,
+ * since someone else may have chosen its password, its sessions and e-mail links end, its password goes and its
+ * version rises. An account already confirmed isn't changed. Returns the account as it is afterwards: none, or one
+ * still unconfirmed, means the authority failed.
  */
-export async function joinOrg(db: D1Database, orgId: string, userId: string, role: 'EDITOR' | 'VIEWER', now: number, limit: number): Promise<boolean> {
-  const [, member] = await db.batch([
+export async function accountBySso(db: D1Database, work: { provider: string; version: number; email: string; name: string; id: string; now: number }): Promise<{ user: UserRow | null; created: boolean; confirmed: boolean }> {
+  const authority = { provider: work.provider, version: work.version }
+  const unconfirmed = 'SELECT id FROM users WHERE email = ?1 AND email_verified_at IS NULL'
+  const guard = providerAuthority(authority, work.email, 2)
+  const [created, , , confirmed, current] = await db.batch([
+    db.prepare(
+      `INSERT INTO users (id, email, name, password_hash, email_verified_at, google_sub, created_at, updated_at)
+       SELECT ?5, ?1, ?6, NULL, ?7, NULL, ?7, ?7 WHERE ${guard.sql}
+       ON CONFLICT DO NOTHING`,
+    ).bind(work.email, ...guard.params, work.id, work.name, work.now),
+    db.prepare(`DELETE FROM sessions WHERE user_id = (${unconfirmed}) AND ${guard.sql}`).bind(work.email, ...guard.params),
+    db.prepare(`DELETE FROM email_tokens WHERE user_id = (${unconfirmed}) AND ${guard.sql}`).bind(work.email, ...guard.params),
+    db.prepare(
+      `UPDATE users SET password_hash = NULL, credential_version = credential_version + 1, email_verified_at = ?5, updated_at = ?5
+       WHERE email = ?1 AND email_verified_at IS NULL AND ${guard.sql}`,
+    ).bind(work.email, ...guard.params, work.now),
+    db.prepare('SELECT * FROM users WHERE email = ?1').bind(work.email),
+  ])
+  return {
+    user: (current?.results[0] as UserRow | undefined) ?? null,
+    created: (created?.meta.changes ?? 0) > 0,
+    confirmed: (confirmed?.meta.changes ?? 0) > 0,
+  }
+}
+
+/**
+ * Adds a member through single sign-on with `role`, under the provider's authority (on the person's stored address)
+ * and while the organization has fewer than `limit` members; an existing member keeps their role. 'member' while the
+ * authority still holds and they are a member, 'refused' when the authority is gone (also for an existing member),
+ * 'full' at the member limit.
+ */
+export async function joinOrgBySso(db: D1Database, join: { orgId: string; userId: string; email: string; role: 'EDITOR' | 'VIEWER'; authority: SignInAuthority; now: number; limit: number }): Promise<'member' | 'refused' | 'full'> {
+  // The provider is this organization's, and the person's stored address is the one the authority was checked on.
+  const insert = providerAuthority(join.authority, join.email, 7)
+  const still = providerAuthority(join.authority, join.email, 4)
+  const now = providerAuthority(join.authority, join.email, 4)
+  const ours = (provider: string) => `EXISTS (SELECT 1 FROM sso_connections jc WHERE jc.id = ${provider} AND jc.org_id = ?1)`
+  const [, member, authorized] = await db.batch([
     db.prepare(
       `INSERT INTO memberships (org_id, user_id, role, created_at, updated_at)
        SELECT ?1, ?2, ?3, ?4, ?4 WHERE (SELECT COUNT(*) FROM memberships m WHERE m.org_id = ?1) < ?5
          AND EXISTS (SELECT 1 FROM orgs o WHERE o.id = ?1 AND o.status = 'active')
+         AND EXISTS (SELECT 1 FROM users u WHERE u.id = ?2 AND u.email = ?6) AND ${ours('?7')} AND ${insert.sql}
        ON CONFLICT DO NOTHING`,
-    ).bind(orgId, userId, role, now, limit),
-    db.prepare('SELECT 1 AS found FROM memberships WHERE org_id = ?1 AND user_id = ?2').bind(orgId, userId),
+    ).bind(join.orgId, join.userId, join.role, join.now, join.limit, join.email, ...insert.params),
+    db.prepare(
+      `SELECT 1 AS found FROM memberships WHERE org_id = ?1 AND user_id = ?2
+         AND EXISTS (SELECT 1 FROM users u WHERE u.id = ?2 AND u.email = ?3) AND ${ours('?4')} AND ${still.sql}`,
+    ).bind(join.orgId, join.userId, join.email, ...still.params),
+    db.prepare(`SELECT (EXISTS (SELECT 1 FROM users u WHERE u.id = ?2 AND u.email = ?3) AND ${ours('?4')} AND ${now.sql}) AS ok`)
+      .bind(join.orgId, join.userId, join.email, ...now.params),
   ])
-  return (member?.results.length ?? 0) > 0
+  if ((member?.results.length ?? 0) > 0) return 'member'
+  return (authorized?.results[0] as { ok: number } | undefined)?.ok ? 'full' : 'refused'
 }
 
 /**
@@ -277,13 +487,29 @@ export async function joinOrgByScim(db: D1Database, orgId: string, userId: strin
 }
 
 /**
- * Notes an existing account's first sign-in through single sign-on: true once, for an account with a password or a
- * Google link (the person is then told by e-mail); false for one made by single sign-on, or already noted.
+ * Notes an existing account's first sign-in through single sign-on, under the provider's authority: true once, for an
+ * account with a password or a Google link (the person is then told by e-mail); false for one made by single sign-on,
+ * one already noted, or when the authority is gone (nothing is recorded, nothing sent; the next guarded insert decides).
  */
-export async function markSsoLinked(db: D1Database, userId: string, now: number): Promise<boolean> {
+export async function markSsoLinked(db: D1Database, link: { userId: string; email: string; authority: SignInAuthority; now: number }): Promise<boolean> {
+  const guard = providerAuthority(link.authority, link.email, 4)
   const result = await db.prepare(
-    `UPDATE users SET sso_linked_at = ?2 WHERE id = ?1 AND sso_linked_at IS NULL AND (password_hash IS NOT NULL OR google_sub IS NOT NULL)`,
-  ).bind(userId, now).run()
+    `UPDATE users SET sso_linked_at = ?3 WHERE id = ?1 AND email = ?2 AND sso_linked_at IS NULL
+       AND (password_hash IS NOT NULL OR google_sub IS NOT NULL) AND ${guard.sql}`,
+  ).bind(link.userId, link.email, link.now, ...guard.params).run()
+  return result.meta.changes > 0
+}
+
+/**
+ * Notes that the provider signed someone in (at most once a minute), under its authority, so a provider turned off
+ * shows no use after it. Decides nothing.
+ */
+export async function touchProviderUse(db: D1Database, use: { authority: SignInAuthority; email: string; now: number }): Promise<boolean> {
+  const guard = providerAuthority(use.authority, use.email, 2)
+  const result = await db.prepare(
+    `UPDATE sso_connections SET last_used_at = ?1
+     WHERE id = ?2 AND (last_used_at IS NULL OR ?1 - last_used_at >= 60000) AND ${guard.sql}`,
+  ).bind(use.now, ...guard.params).run()
   return result.meta.changes > 0
 }
 

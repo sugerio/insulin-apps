@@ -18,6 +18,7 @@ const result = (personId: string, overrides: Partial<PersonResult> = {}): Person
   estimates: [],
   unhandled: [],
   questions: [],
+  askedBoxes: [],
   ...overrides,
 });
 const slip = (personId: string, status: Slip["status"]): Slip => ({

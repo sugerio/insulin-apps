@@ -196,3 +196,12 @@ notes:
       deducted only up to the amount the W-2 shows with code TT. If their W-2 is wrong, they can ask their employer for a
       corrected one
     applies: "line.US.joint == 1 and spouse.answer.hasTipsOrOvertime and spouse.answer.hasValidSSN and spouse.answer.qualifiedOvertime > spouse.line.US.boxOvertime"
+  # 2025's, on the 2026 form's line 28, whose rows also ask, for each car, whether its original use started with you
+  # and whether its final assembly was in the United States (Schedule 1-A (2026), line 28, (1) and (2)): the car's
+  # conditions asked on Deductions (carLoanQualifies) say Yes to both.
+  CARLOANVIN:
+    text: >-
+      Schedule 1-A, line 28: write the vehicle identification number (VIN) of each car whose loan interest is deducted in
+      column (i), on the row with that car's interest, and check Yes under it for (1), its original use, and (2), its final
+      assembly in the United States. Taxi doesn't ask for the VIN
+    applies: '(person.role == "self" or line.US.joint == 0) and line.S1A.30 > 0'

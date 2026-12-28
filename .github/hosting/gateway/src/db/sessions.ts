@@ -1,3 +1,5 @@
+import { notSsoRequired, providerAuthority, type SignInAuthority } from './sso.ts'
+
 export interface SessionRow {
   id_hash: string
   user_id: string
@@ -29,9 +31,37 @@ export function findSession(db: D1Database, idHash: string, now: number): Promis
 }
 
 /**
+ * What a sign-in's session or challenge insert must still find true (DESIGN.md §7): for single sign-on, the provider's
+ * authority on the account's stored address `email`; for every other method, that requirement 4 doesn't cover it.
+ */
+export interface SignInCheck {
+  method: 'password' | 'google' | 'reset' | 'verify' | 'sso'
+  /** The account's stored address. */
+  email: string
+  /** Single sign-on's provider and the version the sign-in started under. */
+  authority?: SignInAuthority | null
+}
+
+/**
+ * The sign-in's condition on the users row (?2 is its id), with its parameters numbered from `at`: single sign-on
+ * without a provider is refused.
+ */
+export function signInCondition(check: SignInCheck, at: number): { sql: string; params: (string | number)[] } {
+  if (check.method === 'sso') {
+    if (!check.authority) return { sql: '0', params: [] }
+    const guard = providerAuthority(check.authority, check.email, at + 1)
+    return { sql: `email = ?${at} AND ${guard.sql}`, params: [check.email, ...guard.params] }
+  }
+  const guard = notSsoRequired(check.email, at + 1)
+  return { sql: `email = ?${at} AND ${guard.sql}`, params: [check.email, ...guard.params] }
+}
+
+/**
  * Creates a session under the credential version the sign-in verified, only if that is still the user's version and
  * the account is active: a password reset, a suspension or a disabling (DESIGN.md §11.3) that lands between the check
- * and this insert means no session. False in that case. The sign-in counts as activity.
+ * and this insert means no session. A sign-in (`signIn`) also needs its condition to hold in the same statement, so a
+ * provider turned off, or requirement 4 turned on, a moment before still grants nothing; the session re-issued after a
+ * credential change isn't a sign-in and has none. False in that case. The sign-in counts as activity.
  */
 export async function insertSession(db: D1Database, session: {
   idHash: string
@@ -40,12 +70,14 @@ export async function insertSession(db: D1Database, session: {
   credentialVersion: number
   now: number
   expiresAt: number
+  signIn?: SignInCheck
 }): Promise<boolean> {
+  const condition = session.signIn ? signInCondition(session.signIn, 7) : { sql: '1', params: [] }
   const [result] = await db.batch([
     db.prepare(
       `INSERT INTO sessions (id_hash, user_id, active_org_id, credential_version, created_at, last_seen_at, expires_at)
-       SELECT ?1, ?2, ?3, ?4, ?5, ?5, ?6 FROM users WHERE id = ?2 AND credential_version = ?4 AND status = 'active'`,
-    ).bind(session.idHash, session.userId, session.activeOrgId, session.credentialVersion, session.now, session.expiresAt),
+       SELECT ?1, ?2, ?3, ?4, ?5, ?5, ?6 FROM users WHERE id = ?2 AND credential_version = ?4 AND status = 'active' AND ${condition.sql}`,
+    ).bind(session.idHash, session.userId, session.activeOrgId, session.credentialVersion, session.now, session.expiresAt, ...condition.params),
     db.prepare('UPDATE users SET last_active_at = ?2 WHERE id = ?1 AND EXISTS (SELECT 1 FROM sessions WHERE id_hash = ?3)')
       .bind(session.userId, session.now, session.idHash),
     activeOrgStamp(db, session.idHash, session.now),

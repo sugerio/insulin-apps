@@ -108,9 +108,10 @@ export const gettingStarted: DocTopic = {
             Franchise Tax Board, New York's Department of Taxation and Finance, the CRA, Revenu Québec, or a state's own agency, for a state whose
             rules come before its forms), and the download holds the forms that are out and the worksheet. The 2026 Canadian forms (the T1, the
             TP-1 and the provincial and territorial forms) aren't out yet, nor are all of the IRS's, California's and New York's 2026 forms, and
-            of the 2026 forms Taxi prints only Virginia's and New Jersey's yet: a 2026 return is worked out with its year's rules, but Finish names
-            its forms as not out yet, and the download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a
-            New Jersey return and the list of Minnesota's entries for a Minnesota return, until they are. Once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by
+            of the 2026 forms Taxi prints only Virginia's, New Jersey's and those of New York's that are out (all but Form IT-201) yet: a 2026
+            return is worked out with its year's rules, but Finish names its forms as not out yet, and the download is the worksheet alone, with
+            Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return and the list
+            of Minnesota's entries for a Minnesota return, until they are. Once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by
             hand, as for 2025: Taxi doesn't fill them in. California's 2026 AGI limitation amounts aren't published yet either, so a
             California return they could change (a federal AGI over 2025's amounts, $252,203 filing single) isn't worked out until
             they are. Don't file until every form is out. See{" "}
@@ -167,7 +168,11 @@ export const gettingStarted: DocTopic = {
               of the year, or outside Canada. No answer is assumed, so the return isn't worked out until you answer (saving Income without adding
               it answers no), and a yes isn't handled yet. For a resident of British Columbia or Quebec whose return has self-employment or a
               sale of real estate, Income asks the same way whether British Columbia's or Quebec's logging tax is payable by you for the year, or
-              an earlier year's Quebec logging tax is still to be deducted. For a Quebec resident whose T4s show
+              an earlier year's Quebec logging tax is still to be deducted. On a 2026 Quebec return, the self-employment card of a business, a
+              profession or commission sales also asks whether any of the business's income is from farming, fishing, forestry or logging, or a
+              sawmill or pulp mill (it shows until you choose the kind of income, and goes if you choose farming or fishing). It stays
+              unanswered until you choose No or Yes, so the Quebec return waits for it, and a yes isn't handled yet. For a Quebec resident whose
+              T4s show
               more employment income than their RL-1s, Income also asks for the benefits Quebec doesn't tax, such as a monthly public transit
               pass your employer provided for getting to work: it is in T4 box 14 but not in RL-1 box A. Enter the whole difference, to the
               cent, if all of it is such benefits; Finish points back to this question when the slips still don't match.
@@ -186,7 +191,8 @@ export const gettingStarted: DocTopic = {
               <b>Credits.</b> Tuition (T2202, and unused tuition from last year), medical expenses and donations, and what your slips
               already claim, such as CPP and EI contributions. Uploaded donation and medical receipts are added; enter only what isn't on
               one (0 if nothing). A single parent with a child under 18 adds the child's net income, which lowers the amount for an eligible dependant.
-              Only the amounts that can change the return appear.
+              A resident of Nunavut whose adjusted net income is over $60,000 says whether they were a single parent at any time in the year, for
+              Nunavut's supplement (Form NU479). Only the amounts that can change the return appear.
             </li>
             <li>
               <b>Confirm.</b> The slips (T4, T5, T3, T5008, T2202), receipts and notices of assessment, read by AI or entered. Check each one against the paper slip (a

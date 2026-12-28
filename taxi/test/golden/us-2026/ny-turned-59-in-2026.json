@@ -13,6 +13,7 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
+"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":false,
 "hasStudentLoan":false,
@@ -43,7 +44,7 @@
 "nySalesTax":"0",
 "nyGovernmentPension":"0",
 "nyRealPropertyCredit":false,
-"nyPensionAfter59":"6000",
+"nyQualifyingAfter59":"6000",
 "registeredPartnerInCommunityState":false,
 "digitalAssets":false,
 "hasValidSSN":true,
@@ -54,7 +55,9 @@
 "foreignTrust":false,
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
-"inmateWages":false
+"inmateWages":false,
+"rothConversion":false,
+"livedAbroadPartYear":false
 }
 },
 "slips":[

@@ -149,5 +149,25 @@ questions:
       Estimated tax you paid for {year}, and any {lastYear} refund you applied to {year} (Form 1040, line 26). If you and
       your spouse paid joint estimated tax and now file separately, divide it as the two of you agree; if you can't agree,
       in proportion to each one's tax on your separate returns. If you divorced in {year} and paid joint estimated tax
-      with your former spouse, write your former spouse's social security number on line 26 yourself.
+      with your former spouse, write your former spouse's social security number on line 26 yourself. A payment made
+      with an extension request (Form 4868 or Form 2350) goes in Paid with an extension request instead.
+    default: 0
+  # The amount paid with an extension request (SUG-8973, from the audit's gaps, SUG-8913: f1040-G15 = s1a23-G4; Chengjun
+  # Yuan's approval of 2026-12-25, card 3a090758): Schedule 3, line 10. Asked once per return, not per spouse: a joint
+  # return reads the person preparing's answer, for the couple, and a separate return its own person's (federal.yaml
+  # S3.10), so changing the filing status never counts an answer twice. Stored only as this answer: never copied to
+  # another field, a document or a table, never logged, never in the usage report, and never sent to AI reading.
+  extensionPayment:
+    type: money
+    module: credits
+    ask: Paid with an extension request (Form 4868 or Form 2350)
+    # Instructions for Form 1040 (2025), Schedule 3, line 10, p.117; Form 4868 (2025 and 2026), p.2, How To Claim
+    # Credit for Payment Made With This Form.
+    help: >-
+      What you paid with Form 4868 or Form 2350 to get more time to file your {year} return, or the payment you made to
+      get the automatic extension (Schedule 3, line 10). Leave out any fee you were charged for making the payment, and
+      estimated tax for {year}, which goes in Estimated tax payments (Form 1040, line 26). Filing jointly, enter it once,
+      for both of you: the total the two of you paid with your Forms 4868, whether you filed one together or one each.
+      Filing separately after paying with a joint Form 4868, enter on each return the part it claims: the whole payment
+      on one of your returns, or the payment divided between them as the two of you agree.
     default: 0

@@ -224,7 +224,9 @@ jobs:
           RELEASE_VERSION: ${{ inputs.version }}
           RELEASE_COMMIT: ${{ needs.release.outputs.commit }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          # A private setting (.github/hosting/README.md, "Private settings"): its secret, else its variable until a
+          # person moves it.
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
           SITE_DOMAIN: ${{ vars.SITE_DOMAIN || 'insulinapps.com' }}
           # The address an app's limit messages name (SUGER_SUPPORT_EMAIL). Optional.
           SUPPORT_EMAIL: ${{ vars.SUPPORT_EMAIL }}
@@ -232,6 +234,9 @@ jobs:
           GATEWAY_SECRET_KEY: ${{ secrets.GATEWAY_SECRET_KEY }}
           # The environment's secrets and variables, from which the deploy picks only the names the app declares in
           # its package.json (insulin.secrets). Only this step sees them; the build ran in its own job, without them.
+          # GitHub prints this step's env, masking every secret of the job (toJSON(secrets) sends them all) by value,
+          # whole, line by line and JSON-escaped: so a private setting still a variable shows here as *** only while its
+          # secret holds the same value. The deploy warns, by name, about each one still a variable.
           APP_SECRETS_JSON: ${{ toJSON(secrets) }}
           APP_VARS_JSON: ${{ toJSON(vars) }}
 
@@ -271,7 +276,6 @@ jobs:
           RELEASE_VERSION: ${{ inputs.version }}
           RELEASE_COMMIT: ${{ needs.release.outputs.commit }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           SITE_DOMAIN: ${{ vars.SITE_DOMAIN || 'insulinapps.com' }}
           GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
@@ -280,10 +284,31 @@ jobs:
           GATEWAY_SECRET_KEY: ${{ secrets.GATEWAY_SECRET_KEY }}
           EMAIL_FROM: ${{ vars.EMAIL_FROM }}
           SUPPORT_EMAIL: ${{ vars.SUPPORT_EMAIL }}
-          ORG_REQUEST_EMAIL: ${{ vars.ORG_REQUEST_EMAIL }}
-          SUPER_SAML_IDP_ENTITY_ID: ${{ vars.SUPER_SAML_IDP_ENTITY_ID }}
-          SUPER_SAML_IDP_SSO_URL: ${{ vars.SUPER_SAML_IDP_SSO_URL }}
-          SUPER_SAML_IDP_CERT: ${{ vars.SUPER_SAML_IDP_CERT }}
-          SUPER_GOOGLE_GROUP: ${{ vars.SUPER_GOOGLE_GROUP }}
-          SUPER_ADMIN_EMAILS: ${{ vars.SUPER_ADMIN_EMAILS }}
           SUPER_CLOUDFLARE_API_TOKEN: ${{ secrets.SUPER_CLOUDFLARE_API_TOKEN }}
+          # The private settings (.github/hosting/README.md, "Private settings"), each from the environment's secret of
+          # its name, which GitHub masks in this log, else from a variable of that name until a person moves it, which
+          # this log shows. With a secret, the variable's value never reaches this step.
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+          ORG_REQUEST_EMAIL: ${{ secrets.ORG_REQUEST_EMAIL || vars.ORG_REQUEST_EMAIL }}
+          SUPER_SAML_IDP_ENTITY_ID: ${{ secrets.SUPER_SAML_IDP_ENTITY_ID || vars.SUPER_SAML_IDP_ENTITY_ID }}
+          SUPER_SAML_IDP_SSO_URL: ${{ secrets.SUPER_SAML_IDP_SSO_URL || vars.SUPER_SAML_IDP_SSO_URL }}
+          SUPER_SAML_IDP_CERT: ${{ secrets.SUPER_SAML_IDP_CERT || vars.SUPER_SAML_IDP_CERT }}
+          SUPER_GOOGLE_GROUP: ${{ secrets.SUPER_GOOGLE_GROUP || vars.SUPER_GOOGLE_GROUP }}
+          SUPER_ADMIN_EMAILS: ${{ secrets.SUPER_ADMIN_EMAILS || vars.SUPER_ADMIN_EMAILS }}
+          # Which of them are set as secrets and which as variables, by name only, for the deploy's warnings.
+          PRIVATE_SECRETS: >-
+            ${{ secrets.CLOUDFLARE_ACCOUNT_ID && 'CLOUDFLARE_ACCOUNT_ID' }}
+            ${{ secrets.ORG_REQUEST_EMAIL && 'ORG_REQUEST_EMAIL' }}
+            ${{ secrets.SUPER_SAML_IDP_ENTITY_ID && 'SUPER_SAML_IDP_ENTITY_ID' }}
+            ${{ secrets.SUPER_SAML_IDP_SSO_URL && 'SUPER_SAML_IDP_SSO_URL' }}
+            ${{ secrets.SUPER_SAML_IDP_CERT && 'SUPER_SAML_IDP_CERT' }}
+            ${{ secrets.SUPER_GOOGLE_GROUP && 'SUPER_GOOGLE_GROUP' }}
+            ${{ secrets.SUPER_ADMIN_EMAILS && 'SUPER_ADMIN_EMAILS' }}
+          PRIVATE_VARIABLES: >-
+            ${{ vars.CLOUDFLARE_ACCOUNT_ID && 'CLOUDFLARE_ACCOUNT_ID' }}
+            ${{ vars.ORG_REQUEST_EMAIL && 'ORG_REQUEST_EMAIL' }}
+            ${{ vars.SUPER_SAML_IDP_ENTITY_ID && 'SUPER_SAML_IDP_ENTITY_ID' }}
+            ${{ vars.SUPER_SAML_IDP_SSO_URL && 'SUPER_SAML_IDP_SSO_URL' }}
+            ${{ vars.SUPER_SAML_IDP_CERT && 'SUPER_SAML_IDP_CERT' }}
+            ${{ vars.SUPER_GOOGLE_GROUP && 'SUPER_GOOGLE_GROUP' }}
+            ${{ vars.SUPER_ADMIN_EMAILS && 'SUPER_ADMIN_EMAILS' }}

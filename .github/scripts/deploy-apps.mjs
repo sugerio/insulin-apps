@@ -50,10 +50,20 @@ const COMPATIBILITY_DATE = '2026-10-13'
 const GATEWAY_REQUIRED_SETTINGS = ['TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET_KEY', 'EMAIL_FROM']
 // The whole GitHub environment, as JSON, from which an app's declared secrets are picked (appSecretValues).
 const ENVIRONMENT_JSON_SETTINGS = ['APP_SECRETS_JSON', 'APP_VARS_JSON']
-const SECRET_SETTINGS = [
-  'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'GOOGLE_CLIENT_SECRET', 'TURNSTILE_SECRET_KEY', 'GATEWAY_SECRET_KEY', 'SUPER_CLOUDFLARE_API_TOKEN',
-  ...ENVIRONMENT_JSON_SETTINGS,
+// The settings kept private (.github/hosting/README.md, "Private settings"): secrets of the production environment,
+// which GitHub masks in a job's log, where it prints a variable. deploy-release.yml takes each from its secret, else
+// from a variable of its name until a person moves it, which the deploy warns about (privateSettingWarnings).
+export const PRIVATE_SETTINGS = [
+  'CLOUDFLARE_ACCOUNT_ID', 'ORG_REQUEST_EMAIL', 'SUPER_SAML_IDP_ENTITY_ID', 'SUPER_SAML_IDP_SSO_URL', 'SUPER_SAML_IDP_CERT',
+  'SUPER_GOOGLE_GROUP', 'SUPER_ADMIN_EMAILS',
 ]
+// What the gateway's Worker gets of them, as secrets (gatewayPrivateSecrets): the account as SUPER_CLOUDFLARE_ACCOUNT_ID.
+export const GATEWAY_PRIVATE_SECRETS = [...PRIVATE_SETTINGS.filter((name) => name !== 'CLOUDFLARE_ACCOUNT_ID'), 'SUPER_CLOUDFLARE_ACCOUNT_ID']
+// Every setting whose value no output may show (redactedValues).
+const REDACTED_SETTINGS = [
+  'CLOUDFLARE_API_TOKEN', 'GOOGLE_CLIENT_SECRET', 'TURNSTILE_SECRET_KEY', 'GATEWAY_SECRET_KEY', 'SUPER_CLOUDFLARE_API_TOKEN', ...PRIVATE_SETTINGS,
+]
+const SECRET_SETTINGS = [...REDACTED_SETTINGS, ...ENVIRONMENT_JSON_SETTINGS]
 const CLOUDFLARE_API = 'https://api.cloudflare.com/client/v4'
 // How long the registry credential for pushing an engine's image lasts: longer than the deploy job may run, so a large
 // dependency layer finishes uploading (Wrangler's own credential lasts 15 minutes). deploy-release.yml's deploy job
@@ -112,11 +122,11 @@ export function readSettings(environment = process.env, { gateway = true } = {})
     turnstileSiteKey: environment.TURNSTILE_SITE_KEY.trim(),
     turnstileSecretKey: environment.TURNSTILE_SECRET_KEY.trim(),
     emailFrom: environment.EMAIL_FROM.trim(),
-    // Where requests for more organizations go (DESIGN.md §3.1); optional, like SUPPORT_EMAIL.
+    // Where requests for more organizations go (DESIGN.md §3.1); optional, like SUPPORT_EMAIL, and private.
     orgRequestEmail: environment.ORG_REQUEST_EMAIL?.trim() ?? '',
     // The operator console (DESIGN.md §11): its Google Workspace SAML app, the operators' group and the admins, all
-    // GitHub variables (the gateway turns the console off unless the first four are set), and a read-only Cloudflare
-    // API token, a secret, for its resource snapshot. All optional.
+    // private settings (the gateway turns the console off unless the first four are set), and a read-only Cloudflare
+    // API token for its resource snapshot. All optional, and all secrets of the gateway's Worker (gatewayPrivateSecrets).
     superSamlIdpEntityId: environment.SUPER_SAML_IDP_ENTITY_ID?.trim() ?? '',
     superSamlIdpSsoUrl: environment.SUPER_SAML_IDP_SSO_URL?.trim() ?? '',
     superSamlIdpCert: environment.SUPER_SAML_IDP_CERT?.trim() ?? '',
@@ -155,19 +165,8 @@ export function appToken(gatewaySecretKey, app) {
  * secret. Either error names the variable, never a value, and is thrown before anything is built or migrated.
  */
 export function appSecretValues(app, environment) {
-  const read = (name) => {
-    const text = environment[name]?.trim()
-    if (!text) return {}
-    let value
-    try {
-      value = JSON.parse(text)
-    } catch {
-      throw new Error(`${name} is not valid JSON`)
-    }
-    return value && typeof value === 'object' && !Array.isArray(value) ? value : {}
-  }
-  const secrets = read('APP_SECRETS_JSON')
-  const vars = read('APP_VARS_JSON')
+  const secrets = environmentJson(environment, 'APP_SECRETS_JSON')
+  const vars = environmentJson(environment, 'APP_VARS_JSON')
   const values = {}
   const missing = []
   for (const name of app.secrets ?? []) {
@@ -183,6 +182,81 @@ export function appSecretValues(app, environment) {
     values[name] = secrets[name]
   }
   return { values, missing }
+}
+
+/** One of the environment's JSON settings (ENVIRONMENT_JSON_SETTINGS) as an object; a malformed one is reported without its contents. */
+function environmentJson(environment, name) {
+  const text = environment[name]?.trim()
+  if (!text) return {}
+  let value
+  try {
+    value = JSON.parse(text)
+  } catch {
+    throw new Error(`${name} is not valid JSON`)
+  }
+  return value && typeof value === 'object' && !Array.isArray(value) ? value : {}
+}
+
+/**
+ * Which private settings (PRIVATE_SETTINGS) the GitHub environment sets as a secret and which as a variable, by name
+ * only. An app's deploy step has the whole environment as JSON (APP_SECRETS_JSON, APP_VARS_JSON), which also tells a
+ * variable whose value isn't its secret's (`differing`); the gateway's has the names deploy-release.yml lists
+ * (PRIVATE_SECRETS, PRIVATE_VARIABLES), since it never gets a variable's value beside its secret.
+ */
+export function privateSettingSources(environment) {
+  if (ENVIRONMENT_JSON_SETTINGS.some((name) => environment[name]?.trim())) {
+    const [secrets, vars] = ENVIRONMENT_JSON_SETTINGS.map((name) => environmentJson(environment, name))
+    const set = (values, name) => typeof values[name] === 'string' && values[name] !== ''
+    // GitHub masks a secret's value whole and line by line, trimmed: a variable that differs only in that is masked too.
+    const lines = (value) => value.split(/\r?\n|\r/).map((line) => line.trim()).filter(Boolean).join('\n')
+    return {
+      secrets: PRIVATE_SETTINGS.filter((name) => set(secrets, name)),
+      variables: PRIVATE_SETTINGS.filter((name) => set(vars, name)),
+      differing: PRIVATE_SETTINGS.filter((name) => set(secrets, name) && set(vars, name) && lines(secrets[name]) !== lines(vars[name])),
+    }
+  }
+  const listed = (name) => PRIVATE_SETTINGS.filter((setting) => (environment[name] ?? '').split(/\s+/).includes(setting))
+  return { secrets: listed('PRIVATE_SECRETS'), variables: listed('PRIVATE_VARIABLES'), differing: [] }
+}
+
+/**
+ * A warning for each private setting that is still a variable of the environment, naming it, never its value: beside
+ * its secret, which the deploy uses, the variable is to be deleted (now, when its value differs, since GitHub masks
+ * only the secret's); alone, its value shows in the job's log until a person moves it.
+ */
+export function privateSettingWarnings({ secrets = [], variables = [], differing = [] }) {
+  const where = '(.github/hosting/README.md, "Private settings").'
+  return PRIVATE_SETTINGS.filter((name) => variables.includes(name)).map((name) => {
+    if (differing.includes(name)) {
+      return `${name} has a variable of the production environment with another value than its secret, so this job's log showed the variable's value: GitHub masks only a secret's. The deploy uses the secret. Delete the variable now ${where}`
+    }
+    if (secrets.includes(name)) return `${name} is set as a secret and as a variable of the production environment; the deploy uses the secret. Delete the variable ${where}`
+    return `${name} is a variable of the production environment, which this job's log shows; the deploy uses it until it moves. Create a secret of the same name with its value, then delete the variable ${where}`
+  })
+}
+
+/**
+ * Every value no output of the deploy may show (CommandRunner, main): the deploy's secrets and the private settings,
+ * each whole, line by line (the PEM of SUPER_SAML_IDP_CERT) and, for SUPER_ADMIN_EMAILS, address by address, so no part
+ * of one reaches a log on its own; in an app's step, the private settings' copies in the environment's JSON too, a
+ * variable's other value included. Longest first, so a value is hidden whole before its parts.
+ */
+export function redactedValues(environment) {
+  let copies = []
+  try {
+    copies = ENVIRONMENT_JSON_SETTINGS.flatMap((json) => Object.entries(environmentJson(environment, json)).filter(([name]) => PRIVATE_SETTINGS.includes(name)))
+  } catch {
+    // A malformed JSON setting fails the deploy, without its contents (appSecretValues).
+  }
+  const parts = [...REDACTED_SETTINGS.map((name) => [name, environment[name]]), ...copies].flatMap(([name, value]) => {
+    if (typeof value !== 'string') return []
+    return [
+      value.trim(),
+      ...value.split(/\r?\n|\r/).map((line) => line.trim()),
+      ...(name === 'SUPER_ADMIN_EMAILS' ? value.split(/[\s,]+/) : []),
+    ]
+  })
+  return [...new Set(parts.filter(Boolean))].sort((left, right) => right.length - left.length)
 }
 
 /**
@@ -437,6 +511,8 @@ export function buildGatewayConfig({ root, apps, settings, databaseId }) {
     // The public docs' images (Workers Static Assets). run_worker_first sends every request to the gateway first, so
     // the directory is reachable only through the binding, which the gateway serves at /docs/assets/* alone.
     assets: { directory: resolve(root, '.github', 'hosting', 'docs', 'assets'), binding: 'DOCS_ASSETS', run_worker_first: true },
+    // The public settings only. Wrangler prints each var's value in the deploy's log; the private settings go with the
+    // deploy as secrets (gatewayPrivateSecrets), which it shows as "(hidden)".
     vars: {
       SITE_DOMAIN: settings.siteDomain,
       ...siteAppVariables(siteApps),
@@ -444,16 +520,26 @@ export function buildGatewayConfig({ root, apps, settings, databaseId }) {
       TURNSTILE_SITE_KEY: settings.turnstileSiteKey,
       EMAIL_FROM: settings.emailFrom,
       SUPPORT_EMAIL: settings.supportEmail,
-      ORG_REQUEST_EMAIL: settings.orgRequestEmail,
-      SUPER_SAML_IDP_ENTITY_ID: settings.superSamlIdpEntityId,
-      SUPER_SAML_IDP_SSO_URL: settings.superSamlIdpSsoUrl,
-      SUPER_SAML_IDP_CERT: settings.superSamlIdpCert,
-      SUPER_GOOGLE_GROUP: settings.superGoogleGroup,
-      SUPER_ADMIN_EMAILS: settings.superAdminEmails,
-      // The account the console's token reads: the one the platform deploys to.
-      ...(settings.superCloudflareApiToken ? { SUPER_CLOUDFLARE_ACCOUNT_ID: settings.cloudflareAccountId } : {}),
     },
   }
+}
+
+/**
+ * The gateway's private settings as the Worker secrets its deploy uploads (GATEWAY_PRIVATE_SECRETS): each one that is
+ * set, and the account the console's Cloudflare token reads (the one the platform deploys to) only with that token.
+ * The gateway reads them from its env as it read the vars they were; one no longer set is deleted (deployApps).
+ */
+export function gatewayPrivateSecrets(settings) {
+  const secrets = {
+    ORG_REQUEST_EMAIL: settings.orgRequestEmail,
+    SUPER_SAML_IDP_ENTITY_ID: settings.superSamlIdpEntityId,
+    SUPER_SAML_IDP_SSO_URL: settings.superSamlIdpSsoUrl,
+    SUPER_SAML_IDP_CERT: settings.superSamlIdpCert,
+    SUPER_GOOGLE_GROUP: settings.superGoogleGroup,
+    SUPER_ADMIN_EMAILS: settings.superAdminEmails,
+    SUPER_CLOUDFLARE_ACCOUNT_ID: settings.superCloudflareApiToken ? settings.cloudflareAccountId : '',
+  }
+  return Object.fromEntries(Object.entries(secrets).filter(([, value]) => value))
 }
 
 export async function deployApps({
@@ -489,6 +575,8 @@ export async function deployApps({
     process.stdout.write('::notice::Deploy is not configured; skipping\n')
     return { skipped: true }
   }
+  // Each private setting still a variable of the environment, by name (privateSettingWarnings).
+  for (const warning of privateSettingWarnings(privateSettingSources(environment))) process.stdout.write(`::warning::${warning}\n`)
 
   const release = releaseArguments(environment)
   const { apps, selectedApps } = await findApps(root, only)
@@ -519,11 +607,10 @@ export async function deployApps({
     CLOUDFLARE_API_TOKEN: settings.cloudflareApiToken,
     CLOUDFLARE_ACCOUNT_ID: settings.cloudflareAccountId,
   }
-  delete childEnvironment.GOOGLE_CLIENT_SECRET
-  delete childEnvironment.TURNSTILE_SECRET_KEY
-  delete childEnvironment.GATEWAY_SECRET_KEY
-  delete childEnvironment.SUPER_CLOUDFLARE_API_TOKEN
-  for (const name of ENVIRONMENT_JSON_SETTINGS) delete childEnvironment[name]
+  // The commands get the account and the token they act with, and no other setting: the secrets go in a file.
+  for (const name of [...SECRET_SETTINGS, 'SUPER_CLOUDFLARE_ACCOUNT_ID']) {
+    if (name !== 'CLOUDFLARE_API_TOKEN' && name !== 'CLOUDFLARE_ACCOUNT_ID') delete childEnvironment[name]
+  }
 
   const appTokens = new Map(settings.gatewaySecretKey ? apps.map(({ name }) => [name, appToken(settings.gatewaySecretKey, name)]) : [])
   const appSecrets = new Map(appsToDeploy.map((app) => [app.name, appSecretValues(app, environment)]))
@@ -534,7 +621,7 @@ export async function deployApps({
     dryRun,
     spawn,
     secrets: [
-      settings.cloudflareApiToken, settings.googleClientSecret, settings.turnstileSecretKey, settings.gatewaySecretKey, settings.superCloudflareApiToken,
+      ...redactedValues(environment),
       ...appTokens.values(),
       ...[...appSecrets.values()].flatMap(({ values }) => Object.values(values)),
     ].filter(Boolean),
@@ -657,7 +744,10 @@ export async function deployApps({
       TURNSTILE_SECRET_KEY: settings.turnstileSecretKey,
       ...(settings.gatewaySecretKey ? { GATEWAY_SECRET_KEY: settings.gatewaySecretKey } : {}),
       ...(settings.superCloudflareApiToken ? { SUPER_CLOUDFLARE_API_TOKEN: settings.superCloudflareApiToken } : {}),
+      ...gatewayPrivateSecrets(settings),
     }
+    // Wrangler 4.149 makes each secret of the file a secret_text binding of the version it uploads and keeps only the
+    // previous version's secrets, never its vars: the first deploy with a private setting as a secret replaces its var.
     deployWithSecrets(runner, wrangler, gatewayConfigPath, secretValues, { cwd: root, env: childEnvironment, dryRun, release })
     const secretList = runner.run(wrangler, ['secret', 'list', '--config', gatewayConfigPath], {
       cwd: root,
@@ -665,15 +755,28 @@ export async function deployApps({
       capture: true,
     })
     if (!dryRun) assertNoSiteEnvSecret(secretList.stdout)
+    // A private setting no longer set: Wrangler never deletes a secret its deploy leaves out, so the deploy deletes it
+    // once the new version is out, and unset still means off, as a var left empty did (the console, its admins).
+    const held = dryRun ? null : heldSecrets(secretList.stdout)
+    for (const name of GATEWAY_PRIVATE_SECRETS.filter((name) => !Object.hasOwn(secretValues, name))) {
+      if (dryRun || held.includes(name)) {
+        runner.run(wrangler, ['secret', 'delete', name, '--config', gatewayConfigPath], {
+          cwd: root,
+          env: childEnvironment,
+          ...(dryRun ? { condition: `the gateway holds the secret ${name}` } : {}),
+        })
+      }
+    }
   }
 
   if (dryRun) {
-    writeJson(join(outputDirectory, 'plan.json'), {
+    // Nothing above records a private value; hiding them here too keeps a later change from writing one to the plan.
+    writeJson(join(outputDirectory, 'plan.json'), redactAll({
       dryRun: true,
       apps: appsToDeploy.map(({ name }) => name),
       gateway: deployGateway,
       commands: runner.plan,
-    })
+    }, runner.secrets))
   }
   writeSummary(environment.GITHUB_STEP_SUMMARY, settings.siteDomain, deployGateway ? apps : appsToDeploy)
 
@@ -843,7 +946,9 @@ export async function ensureBucket({ fetchImpl, apiToken, accountId, name }) {
 async function engineImageReference({ runner, cloudflare, app, tag, archive, dryRun, env }) {
   const repository = engineImageRepository(app.name)
   const local = `${repository}:${tag}`
-  const remote = `${REGISTRY}/${cloudflare.accountId}/${repository}`
+  // A dry run's plan and engine config name the account by a placeholder: its id is a private setting. A deploy's
+  // config, never printed, holds it, as the push and the digest it pins need it.
+  const remote = `${REGISTRY}/${dryRun ? '<account>' : cloudflare.accountId}/${repository}`
   if (dryRun) {
     const environment = ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID']
     runner.record('cloudflare-api', ['registry-credential', REGISTRY, `${REGISTRY_CREDENTIAL_MINUTES} minutes`, 'push', 'pull'], { environment })
@@ -1126,10 +1231,11 @@ class CommandRunner {
       if (stderr) process.stderr.write(stderr)
       throw new Error(`${basename(command)} ${args.slice(0, 2).join(' ')} failed with exit code ${result.status}`)
     }
-    if (!capture) {
-      if (stdout) process.stdout.write(stdout)
-      if (stderr) process.stderr.write(stderr)
-    }
+    // What a caller captures, it parses (a JSON list, an id) and never prints: as the command wrote it, since hiding a
+    // value in it could change what it says (an operators' group named like a Worker or a database).
+    if (capture) return { stdout: result.stdout ?? '', stderr: result.stderr ?? '' }
+    if (stdout) process.stdout.write(stdout)
+    if (stderr) process.stderr.write(stderr)
     return { stdout, stderr }
   }
 
@@ -1334,6 +1440,13 @@ export async function removeAppPublicAccess({ fetchImpl, apiToken, accountId, si
 }
 
 export function assertNoSiteEnvSecret(output) {
+  if (heldSecrets(output).includes('SITE_ENV')) {
+    throw new Error('Remote gateway secret SITE_ENV is forbidden; delete it with `wrangler secret delete SITE_ENV`')
+  }
+}
+
+/** The names of a Worker's secrets, from `wrangler secret list` (JSON). */
+function heldSecrets(output) {
   let secrets
   try {
     secrets = JSON.parse(output)
@@ -1343,9 +1456,7 @@ export function assertNoSiteEnvSecret(output) {
   if (!Array.isArray(secrets) || secrets.some((secret) => !secret || typeof secret.name !== 'string')) {
     throw new Error('Wrangler returned an invalid secret list')
   }
-  if (secrets.some(({ name }) => name === 'SITE_ENV')) {
-    throw new Error('Remote gateway secret SITE_ENV is forbidden; delete it with `wrangler secret delete SITE_ENV`')
-  }
+  return secrets.map(({ name }) => name)
 }
 
 async function listCloudflareResults(fetchImpl, apiToken, path) {
@@ -1354,7 +1465,7 @@ async function listCloudflareResults(fetchImpl, apiToken, path) {
   while (true) {
     const separator = path.includes('?') ? '&' : '?'
     const envelope = await cloudflareRequest(fetchImpl, apiToken, `${path}${separator}page=${page}&per_page=100`)
-    if (!Array.isArray(envelope.result)) throw new Error(`Cloudflare API returned a non-list result for ${path.split('?')[0]}`)
+    if (!Array.isArray(envelope.result)) throw new Error(`Cloudflare API returned a non-list result for ${withoutAccount(path)}`)
     results.push(...envelope.result)
     const totalPages = envelope.result_info?.total_pages
     if (totalPages === undefined) break
@@ -1384,7 +1495,7 @@ async function cloudflareRequest(fetchImpl, apiToken, path, { method = 'GET', bo
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     })
   } catch (error) {
-    throw new Error(`Cloudflare API request failed for ${method} ${path.split('?')[0]}: ${error.message}`)
+    throw new Error(`Cloudflare API request failed for ${method} ${withoutAccount(path)}: ${withoutAccount(path, error.message)}`)
   }
 
   if (allowNotFound && response.status === 404) return null
@@ -1392,15 +1503,25 @@ async function cloudflareRequest(fetchImpl, apiToken, path, { method = 'GET', bo
   try {
     envelope = await response.json()
   } catch {
-    throw new Error(`Cloudflare API returned invalid JSON for ${method} ${path.split('?')[0]}`)
+    throw new Error(`Cloudflare API returned invalid JSON for ${method} ${withoutAccount(path)}`)
   }
   if (!response.ok || !envelope || envelope.success !== true || !Object.hasOwn(envelope, 'result')) {
     const errors = Array.isArray(envelope?.errors)
       ? envelope.errors.map((error) => error?.message || error?.code).filter(Boolean).join('; ')
       : ''
-    throw new Error(`Cloudflare API rejected ${method} ${path.split('?')[0]}${errors ? `: ${errors}` : ''}`)
+    throw new Error(`Cloudflare API rejected ${method} ${withoutAccount(path)}${errors ? `: ${withoutAccount(path, String(errors))}` : ''}`)
   }
   return envelope
+}
+
+/**
+ * A Cloudflare API path as an error names it, without its query; or `text`, what Cloudflare or the network said about
+ * it. Either way the account it names is <account>: its id is a private setting, and Cloudflare repeats it.
+ */
+function withoutAccount(path, text = path.split('?')[0]) {
+  const account = path.match(/^\/accounts\/([^/?]+)/)?.[1]
+  if (!account) return text
+  return [account, decodeURIComponent(account)].reduce((result, id) => result.replaceAll(id, '<account>'), text)
 }
 
 function assertSubdomainResult(result) {
@@ -1479,6 +1600,14 @@ function redact(value, secrets) {
   return output
 }
 
+/** Every string in a value redacted, its structure kept. */
+function redactAll(value, secrets) {
+  if (typeof value === 'string') return redact(value, secrets)
+  if (Array.isArray(value)) return value.map((item) => redactAll(item, secrets))
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, redactAll(item, secrets)]))
+  return value
+}
+
 export function parseArguments(args) {
   const options = {}
   for (let index = 0; index < args.length; index += 1) {
@@ -1517,11 +1646,7 @@ async function main() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   main().catch((error) => {
-    const secrets = [
-      process.env.CLOUDFLARE_API_TOKEN, process.env.GOOGLE_CLIENT_SECRET, process.env.TURNSTILE_SECRET_KEY, process.env.GATEWAY_SECRET_KEY,
-      process.env.SUPER_CLOUDFLARE_API_TOKEN,
-    ]
-    process.stderr.write(`deploy-apps: ${redact(error.message, secrets.filter(Boolean))}\n`)
+    process.stderr.write(`deploy-apps: ${redact(error.message, redactedValues(process.env))}\n`)
     process.exitCode = 1
   })
 }

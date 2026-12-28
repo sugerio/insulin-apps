@@ -681,7 +681,7 @@ describe("the in-app Docs", () => {
     const said = [
       /Income asks each adult in a state on December 31, after a move too, and whatever they answered about living outside the United States, whether they had income from Canada or another country in the year/,
       /Canada doesn't tax ordinary interest paid to a U\.S\. resident, and takes at most 15% of portfolio dividends \(Articles X and XI\)/,
-      /and Canada's tax above the treaty's rate, for which you enter only 15% of the dividends and none on the interest/,
+      /Canada's tax above the treaty's rate, for which you enter only 15% of the dividends and none on the interest/,
       /Massachusetts \(line 3\), New Jersey \(line 15\) and Pennsylvania \(line 1a\) add a Canadian employer's wages/,
       /Taxi used to ask someone in a state all year nothing about income from outside the United States/,
     ];
@@ -693,6 +693,22 @@ describe("the in-app Docs", () => {
     for (const docs of [text, publicDocs]) {
       expect(docs).not.toMatch(/With Yes, Income asks about their income from Canada for the whole year/);
       expect(docs).not.toMatch(/so they refuse a Canadian employer's wages/);
+    }
+  });
+
+  it("say that the treaty rate's refusal and the exclusion not asked are for someone in the United States all year, not after a move, in the app and in the public docs (SUG-11455)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    const publicDocs = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ");
+    for (const docs of [text, publicDocs]) {
+      expect(docs).toMatch(/and, for someone in the United States all year, Canada's tax above the treaty's rate/);
+      expect(docs).toMatch(/Someone in the United States all year isn't asked about the exclusion; after a move it is refused, as above\./);
+      expect(docs).not.toMatch(/The exclusion isn't asked\./);
+      // Someone living in Canada is refused the wider other income too.
+      expect(docs).toMatch(
+        /self-employment abroad, income from a third country, a foreign employer's pay for work done in the United States, funds organized outside Canada and the United States, and 10% or more of a foreign company aren't worked out: the return says so/,
+      );
     }
   });
 

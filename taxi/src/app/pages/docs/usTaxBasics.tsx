@@ -1273,7 +1273,8 @@ export const usTaxBasics: DocTopic = {
             out, the panel brings nothing over and says why. A spouse who isn't a U.S. citizen or resident
             lets you file as head of household with a qualifying person; the net investment income tax then starts at married filing separately's
             $125,000 of modified AGI, not $200,000 (Form 8960 instructions, line 14). Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian funds,
-            self-employment abroad and income from a third country aren't worked out: the return says so. Wages are from where the work is
+            self-employment abroad, income from a third country, a foreign employer's pay for work done in the United States, funds organized
+            outside Canada and the United States, and 10% or more of a foreign company aren't worked out: the return says so. Wages are from where the work is
             done, so a Canadian employer's wages for days you worked in the United States are U.S. income, which Form 1116 and Form 2555 count
             apart from your foreign wages: where your Canadian wages go on either form, Income asks whether part of yours were, each spouse
             about their own, and Taxi doesn't split them yet, so a Yes is said on the return. Living outside the United States, a sale's gain
@@ -1345,8 +1346,9 @@ export const usTaxBasics: DocTopic = {
             1116 (its country of residence the United States), and the credit without Form 1116 for foreign tax on Forms 1099 isn't taken.
             Whenever you have Canadian wages, Income asks whether part of them was for work done in the United States. Taxi refuses, and says
             so: Canadian pensions, RRSP and RRIF payments, CPP and OAS; Canadian funds; other income from outside the United States, funds
-            organized in another country and 10% of a foreign company; a foreign employer's pay for work done in the United States; and Canada's
-            tax above the treaty's rate, for which you enter only 15% of the dividends and none on the interest. The exclusion isn't asked. On
+            organized in another country and 10% of a foreign company; a foreign employer's pay for work done in the United States; and, for
+            someone in the United States all year, Canada's tax above the treaty's rate, for which you enter only 15% of the dividends and none
+            on the interest. Someone in the United States all year isn't asked about the exclusion; after a move it is refused, as above. On
             the 2026 state returns, California, Colorado, Illinois, Ohio and Virginia take the income from the federal return; Georgia counts
             interest and dividends paid in Canada in its retirement income exclusion; Massachusetts (line 3), New Jersey (line 15) and
             Pennsylvania (line 1a) add a Canadian employer's wages, Pennsylvania's Finish naming the evidence it asks for (your pay stubs or T4

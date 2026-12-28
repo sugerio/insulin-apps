@@ -127,6 +127,12 @@ export interface Question {
   /** For a choice: each option's words on screen. */
   optionLabels?: Record<string, string>;
   /**
+   * For a choice: by option, a formula worked out from the person's side, the amount that option comes to, shown with
+   * its words (the provincial tuition a student can transfer, the most or the federal amount). An option without one
+   * shows none: one Taxi refuses, say.
+   */
+  optionAmounts?: Record<string, Formula>;
+  /**
    * For an amount: one the return asks for as a figure, never left as none by not adding it. While the return asks it, it
    * is on its step like a choice: empty, it stays unanswered (the step and Finish wait for it); 0 is an answer. A question
    * with no default whose blank would be taken as 0 otherwise, such as the part of a Form 1099-R's code G that went to a
@@ -999,6 +1005,7 @@ export const compiledRulesSchema = z.strictObject({
       askedWhen: z.union([z.strictObject({ question: z.string(), options: z.array(z.string()) }), z.strictObject({ line: z.string() })]).optional(),
       note: z.string().optional(),
       optionLabels: z.record(z.string(), z.string()).optional(),
+      optionAmounts: z.record(z.string(), z.string()).optional(),
       max: z.number().int().min(1).optional(),
       whatIf: z.strictObject({ counts: z.union([z.string(), z.boolean()]), atBest: z.union([z.string(), z.boolean()]) }).optional(),
     }),
@@ -1289,7 +1296,9 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
         ...(question.note === undefined ? {} : { note: text(entry, question.note) }),
         ...(question.optionLabels === undefined ? {} : { optionLabels: texts(entry, question.optionLabels) }),
       };
-      return [id, { id, ...question, ...words } satisfies Question];
+      const { optionAmounts, ...rest } = question;
+      const amounts = optionAmounts === undefined ? {} : { optionAmounts: Object.fromEntries(Object.entries(optionAmounts).map(([option, formula]) => [option, parse(entry, formula)])) };
+      return [id, { id, ...rest, ...words, ...amounts } satisfies Question];
     }),
   );
   const slips = new Map(
@@ -1862,6 +1871,14 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     }
     if (question.optionLabels && (question.type !== "choice" || Object.keys(question.optionLabels).some((option) => !question.options!.includes(option)))) {
       fail(entry, "optionLabels name the options of a choice");
+    }
+    if (question.optionAmounts) {
+      if (question.type !== "choice" || question.dependant || Object.keys(question.optionAmounts).some((option) => !question.options!.includes(option))) {
+        fail(entry, "optionAmounts name the options of a choice about an adult");
+      }
+      for (const formula of Object.values(question.optionAmounts)) {
+        if (formulaType(ruleSet, formula, (message, column) => fail(entry, message, column), new Set()) !== "number") fail(entry, "An option's amount must be a number");
+      }
     }
     if (question.note !== undefined && question.type !== "boolean") fail(entry, "Only a yes/no question has a note");
   }

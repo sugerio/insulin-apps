@@ -24,8 +24,9 @@ lines:
     source: "Instructions (2025), p. 4, Who Must File a PA Tax Return?: more than $33 of PA gross taxable income, or a loss from any transaction"
 
   # PA Schedule A, Interest Income (this person's own): Pennsylvania taxes other states' bond interest (box 8) and not
-  # U.S. or Pennsylvania obligations (box 3, and the Pennsylvania part of box 8). Lines 3, 5, 8 and 11 to 15 stay 0 here:
-  # the federal return refuses what would fill them.
+  # U.S. or Pennsylvania obligations (box 3, and the Pennsylvania part of box 8), nor the U.S. territories' (the
+  # territories' part of box 8, line 8). Lines 3, 5 and 11 to 15 stay 0 here: the federal return refuses what would fill
+  # them.
   PAA.1:
     label: "PA Schedule A, line 1: taxable interest (federal Form 1040, line 2b, this person's)"
     formula: "round(line.US.ownTaxableInterest, 0)"
@@ -47,9 +48,30 @@ lines:
     label: "PA Schedule A, line 7: interest on U.S. obligations (Form 1099-INT, box 3)"
     formula: "round(sum(INT.box3), 0)"
     source: "Schedule A (2025), line 7"
+  # The territories' bonds (SUG-10843 §2.1, incident SUG-10842 PA1): federal law bars every state from taxing their
+  # interest, which line 2 includes (only exempt-interest dividends are kept off it). Line 6 is Pennsylvania's own
+  # obligations and line 7 the U.S. Government's, so it comes off on line 8, "any other adjustments that decrease PA
+  # interest income", with its description. Asked only on a Pennsylvania return, as PAA.6; Pennsylvania's and the
+  # territories' parts together can't be more than box 8. Each is rounded to the dollar, so this one is no more than line 2
+  # less line 6: two parts of $100.50 in $201 are $101 and $100, and line 10 never drops below line 1.
+  PA.ownTerritoryInterest:
+    label: This person's interest on U.S. territory obligations (Form 1099-INT, box 8)
+    formula: >-
+      if(line.PA.files == 1 and sum(INT.box8) > 0, if(answer.paExemptInterestPa + answer.paExemptInterestTerritories > sum(INT.box8),
+      unsupported("The interest from Pennsylvania's and U.S. territories' bonds can't be more than your tax-exempt interest (Form 1099-INT, box 8): check it on Income"),
+      min(round(answer.paExemptInterestTerritories, 0), line.PAA.2 - line.PAA.6)), 0)
+  PAA.8:
+    label: "PA Schedule A, line 8: other reduction adjustments (interest on U.S. territory obligations)"
+    formula: "line.PA.ownTerritoryInterest"
+    source: >-
+      Schedule A (2025), line 8: "Enter any other adjustments that decrease PA interest income and provide a description
+      of the amounts", its description "Interest on U.S. territory obligations"; PIT Bulletin 2024-01; 48 USC 745 (Puerto
+      Rico), 1423a (Guam), 1403 (U.S. Virgin Islands) and 1670(b) (American Samoa, bonds issued after October 16, 2004, by
+      Pub. L. 108-326; its industrial development bonds, under 1670 since 1984); the Covenant with the Northern Mariana
+      Islands, 607(a)
   PAA.9:
     label: "PA Schedule A, line 9: interest Pennsylvania doesn't tax"
-    formula: "line.PAA.6 + line.PAA.7"
+    formula: "line.PAA.6 + line.PAA.7 + line.PAA.8"
   PAA.10:
     label: "PA Schedule A, line 10: line 4 less line 9"
     formula: "line.PAA.4 - line.PAA.9"
@@ -324,8 +346,16 @@ lines:
     formula: "line.PA40.9 + line.PA.spExempt + round(line.PA.spDeathDistributions, 0)"
   PA.spExempt:
     label: Interest and dividends Pennsylvania doesn't tax, for tax forgiveness
-    formula: "line.PAA.6 + line.PAA.7 + line.PAB.3 + if(line.PA.joint == 1, spouse.line.PAA.6 + spouse.line.PAA.7 + spouse.line.PAB.3, 0)"
-    source: "Schedule SP (2025), line 2: PA Schedule A lines 6 and 7, and the U.S. and Pennsylvania part of dividends"
+    # The territories' interest, not all of Schedule A line 8: a later adjustment there may not be income at all
+    # (SUG-10843 §2.1).
+    formula: >-
+      line.PAA.6 + line.PAA.7 + line.PA.ownTerritoryInterest + line.PAB.3 + if(line.PA.joint == 1, spouse.line.PAA.6
+      + spouse.line.PAA.7 + spouse.line.PA.ownTerritoryInterest + spouse.line.PAB.3, 0)
+    source: >-
+      Schedule SP (2025), line 2: PA Schedule A lines 6 and 7, and the U.S. and Pennsylvania part of dividends; its
+      instructions, lines 2 to 10: income not reported as taxable on the PA-40 that PA law requires for tax forgiveness;
+      Instructions (2025), pp. 31 and 32, PA Schedule A: "You must include PA tax-exempt interest in Eligibility Income",
+      so the U.S. territories' interest on line 8 too
   PA.spDeathDistributions:
     label: Death distributions on Forms 1099-R (code 4), for tax forgiveness
     formula: >-

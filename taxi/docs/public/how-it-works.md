@@ -115,9 +115,10 @@ computes is stored: each time a year is read, it computes again from what was en
 
 Some choices are the app's, not questions: on a US return filed separately with both spouses' returns here, whether
 both of you itemize or both take the standard deduction (federally, and on California's and New York's returns, each
-apart from the others; on New York's, only when neither spouse is considered unmarried under IRC 7703(b)). The engine works the
-year out each way and keeps the one where the two of you pay less in all (refunds less amounts owed, state returns
-included). Until both returns can be worked out, it takes whichever deducts more together.
+apart from the others; on New York's, only when both of you live in New York and neither is considered unmarried under
+IRC 7703(b)). The engine works the year out each way and keeps the one where the two of you pay less in all (refunds
+less amounts owed, state returns included). Until both returns can be worked out, it takes whichever deducts more
+together.
 
 Any number can be explained: its formula, the values that went into it, and so on down to the answers and the slip
 boxes. Money is computed exactly, without rounding errors, and rounded to the cent where the CRA rounds.
@@ -138,7 +139,8 @@ are kept, so **Undo** puts them back. If you later change one of the answers it 
 If it still saves something, it shows as a hint again, which you can apply or dismiss. Your newer answers stay. A dismissed hint can be shown again.
 
 The Canadian hints: claim both spouses' donations on one return; claim the family's medical expenses on one return (usually
-the lower income); transfer this year's tuition the student doesn't need to their spouse; deduct RRSP contributions in a
+the lower income); transfer this year's tuition the student doesn't need to their spouse, and the most of the provincial or
+territorial tuition the student's Schedule (S11) allows; deduct RRSP contributions in a
 later year when this year's income is in the lowest bracket; RRSP contributions over the limit; and interest without a
 T5. Moving claims between the returns works only when both spouses' returns are prepared here.
 

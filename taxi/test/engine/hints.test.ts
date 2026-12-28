@@ -143,6 +143,41 @@ describe("2025 hints", () => {
   });
 });
 
+describe("the provincial or territorial tuition hint (2026)", () => {
+  // The Nunavut couple of test/golden/ca-2026/nu-tuition-to-spouse-territorial.json: Kai can transfer $5,000 of Nunavut
+  // amounts (NU(S11) line 23) but only the federal $2,000 moves while the answer is "federal". With all $5,000, Noa's
+  // Nunavut tax is $120.00 less: $3,000 × 4% (the figures of SUG-11340).
+  const ca2026 = rulesFor("ca", 2026)!;
+  const golden = (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/ca-2026/nu-tuition-to-spouse-territorial.json"), "utf8")) as { input: EngineInput }).input;
+  const withChoice = (choice: string | undefined, studentProvince = "NU"): EngineInput => {
+    const input = structuredClone(golden);
+    if (choice === undefined) delete input.answers.p2!.provincialTuitionTransfer;
+    else input.answers.p2!.provincialTuitionTransfer = choice;
+    input.people = input.people.map((person) => (person.id === "p2" ? { ...person, province: studentProvince } : person));
+    return input;
+  };
+  const hint = (input: EngineInput) => findHints(ca2026, input).filter((each) => each.id === "provincialTuitionTransfer");
+
+  it("offers the most the schedule allows, from the federal amount or none: $120.00 by hand", () => {
+    for (const choice of ["federal", "none", undefined]) {
+      expect(hint(withChoice(choice)), String(choice)).toEqual([
+        expect.objectContaining({
+          personId: "p2",
+          change: [{ personId: "p2", question: "provincialTuitionTransfer", value: "most" }],
+          amount: { label: "Provincial or territorial tuition you can transfer", value: "5000" },
+        }),
+      ]);
+    }
+    expect(hint(withChoice("federal"))[0]!.effect).toBe("120");
+    expect(hint(withChoice("none"))[0]!.effect).toBe("200");
+  });
+
+  it("offers nothing once the most is chosen, or to a couple in different provinces or territories", () => {
+    expect(hint(withChoice("most"))).toEqual([]);
+    expect(hint(withChoice("federal", "NT"))).toEqual([]);
+  });
+});
+
 describe("hint rules", () => {
   const year = (hints: unknown, extra: Record<string, unknown> = {}) => [
     {

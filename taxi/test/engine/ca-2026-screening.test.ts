@@ -6,8 +6,9 @@ import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evalua
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 
 // What the 2025 Canadian return can't do (SUG-4242: a death, a disposition of crypto-assets; SUG-8380: Quebec's measures
-// for forest producers), on a 2026 return: its golden cases (test/golden/ca-2026/, those with `refused`) give each
-// refusal's message, and none of them prints.
+// for forest producers; SUG-11375: a provincial or territorial tuition transfer to a spouse Taxi doesn't take), on a 2026
+// return: its golden cases (test/golden/ca-2026/, those with `refused`) give each refusal's message, and none of them
+// prints.
 
 const rules = rulesFor("ca", 2026)!;
 const ROOT = resolve(import.meta.dirname, "../golden/ca-2026");
@@ -17,11 +18,19 @@ const refusals = readdirSync(ROOT)
   .filter(({ golden }) => golden.refused !== undefined);
 
 describe("the 2026 Canadian return's screening refusals", () => {
-  it("are the six of SUG-4242 and the forest producer of SUG-8380, carried to 2026", () => {
+  it("are the six of SUG-4242 and the forest producer of SUG-8380, carried to 2026, and SUG-11375's tuition transfers", () => {
     expect(refusals.map(({ file }) => file).sort()).toEqual(
-      ["crypto-disposed-on", "crypto-disposed-qc", "died-after-year-on", "died-after-year-qc", "died-in-year-on", "died-in-year-qc", "forest-producer-qc"].map(
-        (name) => `${name}.json`,
-      ),
+      [
+        "crypto-disposed-on",
+        "crypto-disposed-qc",
+        "died-after-year-on",
+        "died-after-year-qc",
+        "died-in-year-on",
+        "died-in-year-qc",
+        "forest-producer-qc",
+        "nt-tuition-to-spouse-in-nunavut-most-refused",
+        "nu-tuition-to-spouse-other-refused",
+      ].map((name) => `${name}.json`),
     );
   });
 
@@ -35,7 +44,9 @@ describe("the 2026 Canadian return's screening refusals", () => {
           expect(blockers).toContain(message);
           expect(message).not.toMatch(/2025/);
         }
-        expect(person.lines.some((line) => line.status !== "complete")).toBe(true);
+        // A line of the year's returns isn't worked out: the refused return's own, or, for tuition transferred to a
+        // spouse, the spouse's (their Schedule (S2) reads the refused line; the student's own lines don't).
+        expect(evaluation.result().people.some((each) => each.lines.some((line) => line.status !== "complete"))).toBe(true);
       }
     });
   }

@@ -365,11 +365,13 @@ rule is the app's to enforce, for its own roles, not owner- or admin-only.
 - **Google** (the platform's OAuth client), callback `https://insulinapps.com/auth/google/callback`.
 - **MFA with an authenticator app (TOTP).** Turned on under Account → Security with a QR code and a code from the app;
   ten single-use recovery codes are shown once. Turning it on needs the current password (or, for an account without
-  one, a sign-in in the last ten minutes), so a stolen session can't put the thief's authenticator on the account. While
-  it is on, every sign-in, password, Google, a reset link or enterprise SSO alike, asks for a code (or a recovery code)
-  before a session exists. Codes are RFC 6238, SHA-1, 6 digits, 30 seconds, ±1 step, and a used step is never accepted
-  twice. Ten wrong app codes in a row, across sign-ins, pause app codes for an hour (recovery codes still work) and
-  e-mail the person once. The secret is stored encrypted (AES-256-GCM with `GATEWAY_SECRET_KEY`).
+  one, a sign-in in the last ten minutes), so a stolen session can't put the thief's authenticator on the account. The
+  secret being set up is shown to, and confirmed in, only the session that started the setup, so another session can't
+  copy it; any session can cancel the setup or start one that replaces it. While it is on, every sign-in, password,
+  Google, a reset link or enterprise SSO alike, asks for a code (or a recovery code) before a session exists. Codes are
+  RFC 6238, SHA-1, 6 digits, 30 seconds, ±1 step, and a used step is never accepted twice. Ten wrong app codes in a row,
+  across sign-ins, pause app codes for an hour (recovery codes still work) and e-mail the person once. The secret is
+  stored encrypted (AES-256-GCM with `GATEWAY_SECRET_KEY`).
 - **Enterprise SSO** (§7): SAML 2.0 or OpenID Connect for an organization's verified e-mail domains. It asks for the
   code too: the organization that verified a domain controls its mailboxes and so could already reset a password, and
   with MFA applied to its identity provider as well, single sign-on is no weaker a way in than a reset.

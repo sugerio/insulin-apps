@@ -313,7 +313,7 @@ params:
     value: 55%
   ccaRiipFactor:
     label: Extra share of {year} additions allowed under the reaccelerated investment incentive
-    source: "T2125 and T776 Area A, note 8, and Guide T4002, column 17 (proposed changes the CRA applies for 2025): 1/2 for the remaining reaccelerated investment incentive properties (acquired after 2024). Class 50 has 9/11, in its formula"
+    source: "T2125 and T776 Area A, note 8, and Guide T4002, column 17: 1/2 for the remaining reaccelerated investment incentive properties (acquired after 2024; Income Tax Regulations 1100(2), element A.1(a)(i), enacted by Bill C-15, S.C. 2026, c. 3, s. 103(12)). Class 50 has 9/11, in its formula"
     value: 50%
   ccaHalfYearOnSale:
     label: Share of a sold class 10.1 vehicle's balance that gets capital cost allowance
@@ -831,12 +831,16 @@ lines:
     source: "Form T776, line 9946 (amount 6): amount 5 less the capital cost allowance claimed"
   # Form T776 – rental income. Its capital cost allowance (Area A) is worked out for one class (questions.yaml says why).
   # Every 2025 addition is taken as acquired and put in use in 2025: a reaccelerated investment incentive property, so
-  # the half-year rule (column 18) doesn't apply and column 17 adds half of the net additions.
+  # the half-year rule (column 18) doesn't apply and column 17 adds half of the net additions. A class 1 building in a
+  # separate class, a manufacturing building bought or built in the year, or a new purpose-built rental isn't worked out
+  # (questions.yaml rentalBuildingSeparateClass): line 9936 is refused and, as for more than one class, lines 9947 and
+  # column 24 are 0.
   T776.9947:
     label: Recaptured capital cost allowance
     formula: >-
-      if(answer.hasRentalIncome, if(answer.rentalCcaClass == "none" or answer.rentalCcaClass == "several", 0,
-      max(0, -line.T776A.7)), 0)
+      if(answer.hasRentalIncome, if(answer.rentalCcaClass == "none" or answer.rentalCcaClass == "several"
+      or (answer.rentalCcaClass == "class1" and (answer.rentalManufacturingBuilding == "yes"
+      or answer.rentalBuildingSeparateClass == "yes" or answer.rentalPurposeBuilt == "yes")), 0, max(0, -line.T776A.7)), 0)
     source: "Form T776, line 9947, and Area A, note 3: a negative column 7 is added to income"
   T776.5:
     label: Net rental income before capital cost allowance
@@ -869,11 +873,20 @@ lines:
     formula: >-
       if(answer.hasRentalIncome, if(answer.rentalCcaClass == "none", 0, if(answer.rentalCcaClass == "several",
       unsupported("Capital cost allowance for more than one class of rental property isn't handled by this app yet"),
-      min(line.T776A.21, max(0, line.T776.5), if(answer.rentalCcaLimit > 0, answer.rentalCcaLimit, line.T776A.21)))), 0)
-    source: "Form T776, Area A, column 23, and line 9936: up to the available allowance, as much as asked, and never making or increasing a rental loss (Guide T4036, Limits on CCA)"
+      if(answer.rentalCcaClass == "class1" and answer.rentalManufacturingBuilding == "yes",
+      unsupported("A manufacturing or processing building bought or built in {year} isn't handled by this app yet: any choice of a separate class for it must be made on this return (Income Tax Regulations 1101(5b.1)), and its first-year deduction of up to 100% (1100(1)(a.1)(i)) isn't worked out"),
+      if(answer.rentalCcaClass == "class1" and answer.rentalBuildingSeparateClass == "yes",
+      unsupported("A rental building in a class of its own under Income Tax Regulations 1101(5b.1) isn't handled by this app yet: its extra 6% or 2% allowance, the first-year deduction for a manufacturing building and the recapture when its use changes aren't worked out"),
+      if(answer.rentalCcaClass == "class1" and answer.rentalPurposeBuilt == "yes",
+      unsupported("A new purpose-built rental building isn't handled by this app yet: its class of its own (Income Tax Regulations 1101(1ac.1)) and its extra 6% allowance (1100(1)(a.4)) aren't worked out"),
+      min(line.T776A.21, max(0, line.T776.5), if(answer.rentalCcaLimit > 0, answer.rentalCcaLimit, line.T776A.21))))))), 0)
+    source: "Form T776, Area A, column 23, and line 9936: up to the available allowance, as much as asked, and never making or increasing a rental loss (Guide T4036, Limits on CCA). Class 1 at 4% only: a building in a separate class (Income Tax Regulations 1101(5b.1)), a manufacturing building bought or built in {year} and a new purpose-built rental (1101(1ac.1)) aren't worked out"
   T776A.24:
     label: Rental class, undepreciated capital cost at the end of the year
-    formula: 'if(answer.hasRentalIncome, if(answer.rentalCcaClass == "none" or answer.rentalCcaClass == "several", 0, max(0, line.T776A.7 - line.T776.9936)), 0)'
+    formula: >-
+      if(answer.hasRentalIncome, if(answer.rentalCcaClass == "none" or answer.rentalCcaClass == "several"
+      or (answer.rentalCcaClass == "class1" and (answer.rentalManufacturingBuilding == "yes"
+      or answer.rentalBuildingSeparateClass == "yes" or answer.rentalPurposeBuilt == "yes")), 0, max(0, line.T776A.7 - line.T776.9936)), 0)
     source: "Form T776, Area A, column 24: column 7 less the allowance claimed; zero after a recapture. Next year's column 2"
   T1.12700:
     label: Taxable capital gains
@@ -973,12 +986,15 @@ lines:
 
   # Capital cost allowance of the person's own business (Area A of T2125, T2042 or T2121, which share its columns),
   # for one class. As for rentals, every 2025 addition is a reaccelerated investment incentive property: column 17 adds
-  # half of the net additions (9/11 for class 50) and column 18, the half-year rule, is zero.
+  # half of the net additions (9/11 for class 50) and column 18, the half-year rule, is zero. A class 1 building in a
+  # separate class, or a manufacturing building bought or built in the year, isn't worked out (questions.yaml
+  # businessBuildingSeparateClass): line 9936 is refused and, as for more than one class, line 8230 and column 22 are 0.
   T2125.8230:
     label: Recaptured capital cost allowance
     formula: >-
       if(answer.hasSelfEmployment, if(answer.businessCcaClass == "none" or answer.businessCcaClass == "several"
-      or answer.businessCcaClass == "class10_1", 0, max(0, -line.T2125A.7)), 0)
+      or answer.businessCcaClass == "class10_1" or (answer.businessCcaClass == "class1"
+      and (answer.businessManufacturingBuilding == "yes" or answer.businessBuildingSeparateClass == "yes")), 0, max(0, -line.T2125A.7)), 0)
     source: "Form T2125, Area A, note 3, line 8230 (line 9600 of T2042 and T2121): a negative column 7 is income. It doesn't apply to class 10.1"
   T2125A.7:
     label: Business class, undepreciated capital cost after additions and dispositions
@@ -1016,13 +1032,18 @@ lines:
     formula: >-
       if(answer.hasSelfEmployment, if(answer.businessCcaClass == "none", 0, if(answer.businessCcaClass == "several",
       unsupported("Capital cost allowance for more than one class of business property isn't handled by this app yet"),
-      round(line.T2125A.21 * (100 - answer.businessCcaPersonalUse) / 100, 2))), 0)
-    source: "Form T2125, line 9936: amount ii of Area A (column 21) less its personal part"
+      if(answer.businessCcaClass == "class1" and answer.businessManufacturingBuilding == "yes",
+      unsupported("A manufacturing or processing building bought or built in {year} isn't handled by this app yet: any choice of a separate class for it must be made on this return (Income Tax Regulations 1101(5b.1)), and its first-year deduction of up to 100% (1100(1)(a.1)(i)) isn't worked out"),
+      if(answer.businessCcaClass == "class1" and answer.businessBuildingSeparateClass == "yes",
+      unsupported("A building in a class of its own under Income Tax Regulations 1101(5b.1) isn't handled by this app yet: its extra 6% or 2% allowance, the first-year deduction for a manufacturing building and the recapture when its use changes aren't worked out"),
+      round(line.T2125A.21 * (100 - answer.businessCcaPersonalUse) / 100, 2))))), 0)
+    source: "Form T2125, line 9936: amount ii of Area A (column 21) less its personal part. Class 1 at 4% only: a building in a separate class (Income Tax Regulations 1101(5b.1)) and a manufacturing building bought or built in {year} aren't worked out"
   T2125A.22:
     label: Business class, undepreciated capital cost at the end of the year
     formula: >-
       if(answer.hasSelfEmployment, if(answer.businessCcaClass == "none" or answer.businessCcaClass == "several"
-      or (answer.businessCcaClass == "class10_1" and answer.businessCcaDispositions > 0), 0,
+      or (answer.businessCcaClass == "class10_1" and answer.businessCcaDispositions > 0) or (answer.businessCcaClass == "class1"
+      and (answer.businessManufacturingBuilding == "yes" or answer.businessBuildingSeparateClass == "yes")), 0,
       max(0, line.T2125A.7 - line.T2125A.21)), 0)
     source: "Form T2125, Area A, column 22: column 7 less column 21; zero after a recapture or once a class 10.1 car is sold. Next year's column 2"
   T1.14400:

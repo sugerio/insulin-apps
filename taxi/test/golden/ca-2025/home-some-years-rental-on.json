@@ -94,7 +94,10 @@
 "qcMunicipalPoliticalContributions":"0",
 "died":"no",
 "cryptoDisposed":false,
-"sinStatus":"sin"
+"sinStatus":"sin",
+"rentalBuildingSeparateClass":"no",
+"rentalManufacturingBuilding":"no",
+"rentalPurposeBuilt":"no"
 }
 },
 "slips":[

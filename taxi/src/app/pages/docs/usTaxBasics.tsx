@@ -1175,7 +1175,22 @@ export const usTaxBasics: DocTopic = {
             with Form IT-201-X, New York's amended resident return, which Taxi doesn't prepare.
           </InApp>
           <InApp>
-            Line 13 of Form IT-216, the New York State limitation decimal for your New York AGI, is printed with the three decimals of the
+            A 2026 New York return prints on the nine 2026 forms the Department of Taxation and Finance has put out, each that your return
+            needs: Form IT-196 (itemized deductions), IT-225 (New York's modifications, for the qualified tips subtracted on Form IT-201, line
+            31), IT-213, IT-215, IT-216, IT-270 and IT-272 (the credits), and IT-2 and IT-1099-R (your W-2s and 1099-Rs), in whole dollars.
+            Form IT-201 itself isn't out for 2026 yet: <b>Finish</b> names it as not out yet, the return isn't ready to file, and Taxi adds it
+            once it is out. On the 2026 forms Taxi also prints what it left to you on 2025's: on Form IT-215, line 3 (Yes on a separate return),
+            line 4's Full-time student and Person with disability boxes as on Schedule EIC, and line 8, your business income from Earned Income
+            Credit Worksheet B; on Form IT-216, New York's own credit on its 2026 lines, with its New York City lines only when you qualify for
+            the city's credit; on Form IT-270, Part 1's answers; on Form IT-272, each student in Part 1, and your spouse's name on a separate
+            return; on Form IT-196, line 48 as 0 and the box above line 40; on Form IT-2, box 12a with code W (your employer's contributions to
+            a health savings account); and a Form IT-1099-R record for a 1099-R with only New York City or Yonkers tax withheld. A seventh child
+            on Form IT-213, a sixth qualifying individual on Form IT-216 and a fourth student on Form IT-272 are listed on the worksheet, for
+            Form IT-213-ATT, the separate sheet or the statement each form asks for. The relationship of a grandchild, niece or nephew on Form
+            IT-215, line 4, is left for you to write, as on Schedule EIC.
+          </InApp>
+          <InApp>
+            On the 2025 Form IT-216, line 13, the New York State limitation decimal for your New York AGI, is printed with the three decimals of the
             limitation table in the form's instructions: 1.100, 1.099, 1.000 or 0.476. If you printed a 2025 US return with Form IT-216 before
             this changed, its line 13 is rounded to two decimals (1.10 for 1.099, 0.48 for 0.476, or 1 for 1.000): print it again. The credit on
             line 14 doesn't change, as it was always worked out with all three.
@@ -1935,13 +1950,12 @@ export const usTaxBasics: DocTopic = {
             <b>Returns</b> offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT
             1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New
             Jersey's NJ-1040 and Colorado's Form DR 0104 for their residents, worked out with the 2026 rules and these changes. Not all of the
-            IRS's and these states' 2026 forms are out yet, and Taxi prints only Virginia's and New Jersey's yet: <b>Finish</b> says the return isn't ready to file and names each form that isn't out by agency
+            IRS's and these states' 2026 forms are out yet, and Taxi prints only Virginia's, New Jersey's and New York's that are out yet: <b>Finish</b> says the return isn't ready to file and names each form that isn't out by agency
             (the IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the
             Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois and Colorado Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it claims the
             earned income credit, the additional child tax credit or the refundable American opportunity credit (Form 1040, line 27a, 28 or
-            29), and New York's Form IT-225 when it subtracts qualified tips (Form IT-201, line 31). The
-            download is the worksheet alone, with Virginia's forms for a Virginia return and New Jersey's for a New Jersey return,
-            until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published
+            29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return and New
+            York's that are out for a New York return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published
             yet: a California return they could change isn't worked out until they are, and their source, shown in why a line is what it is
             and on the worksheet, says so. Taxi asks
             Schedule 3-A's two questions in the IRS's words on <b>Credits</b>, only when line 6 is more than 0: "Do you want to receive your

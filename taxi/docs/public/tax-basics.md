@@ -331,8 +331,9 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   the loan and paid interest on it, as each of you then deducts only your share, and whether the mortgages on a home add
   up to more than its fair market value (Pub. 936); a Yes to either isn't worked out yet. A Form 1098-T from a college:
   a scholarship or grant is tax free only for a degree candidate, and only for what paid tuition and course-related
-  expenses, so where box 5 of your Forms 1098-T is more than box 1, Taxi asks whether some of it paid for room, board or
-  other costs, and a Yes isn't worked out yet (Schedule 1, line 8r). A Form 1098-E from a lender that received $600 or
+  expenses, so where box 5 of your Forms 1098-T is more than box 1, Taxi asks whether some of it is taxable (it paid for
+  room, board or other costs, or you weren't working toward a degree), and a Yes isn't worked out yet (Schedule 1, line
+  8r). A Form 1098-E from a lender that received $600 or
   more of student loan interest.
 - **Other taxes and credits.** Schedule 2 adds taxes other than the income tax, and Schedule 3 takes credits other than
   those on Form 1040 itself. Taxi works out self-employment tax, the alternative minimum tax, the net investment income
@@ -386,7 +387,8 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   deducted but share the limit, which is reduced for them as the modified AGI rises over $150,000 ($236,000 filing
   jointly), a modified AGI that leaves out income from converting an IRA, or rolling a plan over, to a Roth IRA (a
   conversion goes on Form 8606, Part II). A qualified rollover from a 529 plan to a Roth IRA (a direct transfer from a
-  529 account open more than 15 years, up to $35,000 in a lifetime) counts toward the same yearly limit, with the Roth
+  529 account open more than 15 years into its beneficiary's own Roth IRA, of money other than the last 5 years'
+  contributions and their earnings, up to $35,000 in a lifetime) counts toward the same yearly limit, with the Roth
   contributions in box 10 of Form 5498, but the income limit doesn't reduce it. Filing jointly, the spouse with less compensation has the spousal limit: the
   dollar limit or both compensations less the other spouse's traditional and Roth contributions. Money over a limit is
   an excess contribution, taxed 6% a year on Form 5329 unless taken out with its earnings by the due date; the earnings

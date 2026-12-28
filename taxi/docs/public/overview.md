@@ -463,8 +463,8 @@ the employer's minimum retirement age (earned income on line 1h), Forms RRB-1099
 Retirement Board, another tax you owe on Schedule 2 (asked on Credits), a qualified charitable distribution from an IRA
 (asked of someone 70½ or older with a taxed IRA distribution), a required minimum distribution taken short (Form 5329,
 Part IX: asked of someone who reached 73 by the end of the year before, with a Form 1099-R or traditional IRA
-contributions), scholarships or grants that paid for room, board or other costs (Schedule 1, line 8r: asked where box 5
-of the Forms 1098-T is more than box 1), mortgage interest on a loan someone else (not a spouse
+contributions), taxable scholarships or grants, which paid for room, board or other costs or went to someone not
+working toward a degree (Schedule 1, line 8r: asked where box 5 of the Forms 1098-T is more than box 1), mortgage interest on a loan someone else (not a spouse
 you file jointly with) was also liable for and paid, or on mortgages over the home's fair market value (both asked
 with a Form 1098), a spouse who was a full-time student or disabled on Form 2441's line 19 when you file separately
 with dependent care benefits (asked on Credits), a Canadian employer's wages for days worked in the United States

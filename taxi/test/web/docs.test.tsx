@@ -680,13 +680,14 @@ describe("the in-app Docs", () => {
     expect(text).toMatch(/A conversion of an IRA to a Roth IRA doesn't show on the 1099-R either .* a Yes names Form 8606, Part II, on Finish/);
     expect(text).toMatch(/Money an IRA paid straight into an employer's plan \(code G on the IRA's 1099-R\) is a rollover .* Finish names it/);
     expect(text).toMatch(/a required minimum distribution from an IRA or a plan that you took short owes a tax on Form 5329, Part IX/);
-    expect(text).toMatch(/where box 5 of a person's Forms 1098-T is more than box 1, Income asks whether some of it paid for room, board or other costs/);
-    expect(text).toMatch(/A qualified rollover from a 529 plan to a Roth IRA .* counts toward the same yearly limit, .* but the income limit doesn't reduce it/);
+    expect(text).toMatch(/where box 5 of a person's Forms 1098-T is more than box 1, Income asks whether some of it is taxable \(it paid for room, board or other costs, or the student wasn't working toward a degree\)/);
+    expect(text).toMatch(/A qualified rollover from a 529 plan to a Roth IRA \(a direct transfer from a 529 account open more than 15 years into its beneficiary's own Roth IRA, of money other than the last 5 years' contributions and their earnings, up to \$35,000 in a lifetime\) counts toward the same yearly limit, .* but the income limit doesn't reduce it/);
     const publicDocs = ["overview.md", "tax-basics.md"].map((page) => readFileSync(resolve(import.meta.dirname, "../../docs/public", page), "utf8").replace(/\s+/g, " ")).join(" ");
     expect(publicDocs).toMatch(/a required minimum distribution taken short \(Form 5329, Part IX: asked of someone who reached 73 by the end of the year before/);
-    expect(publicDocs).toMatch(/scholarships or grants that paid for room, board or other costs \(Schedule 1, line 8r: asked where box 5 of the Forms 1098-T is more than box 1\)/);
+    expect(publicDocs).toMatch(/taxable scholarships or grants, which paid for room, board or other costs or went to someone not working toward a degree \(Schedule 1, line 8r: asked where box 5 of the Forms 1098-T is more than box 1\)/);
+    expect(publicDocs).toMatch(/Taxi asks whether some of it is taxable \(it paid for room, board or other costs, or you weren't working toward a degree\)/);
     expect(publicDocs).toMatch(/A conversion of an IRA to a Roth IRA doesn't show on the 1099-R either \(code 2 or 7, as any distribution\): Taxi asks, and Finish names Form 8606, Part II/);
-    expect(publicDocs).toMatch(/A qualified rollover from a 529 plan to a Roth IRA \(a direct transfer from a 529 account open more than 15 years, up to \$35,000 in a lifetime\)/);
+    expect(publicDocs).toMatch(/A qualified rollover from a 529 plan to a Roth IRA \(a direct transfer from a 529 account open more than 15 years into its beneficiary's own Roth IRA, of money other than the last 5 years' contributions and their earnings, up to \$35,000 in a lifetime\)/);
   });
 
   it("say where a payment made with an extension request goes, and that Credits asks it once for each return, in the app and in the public docs (SUG-8973)", async () => {

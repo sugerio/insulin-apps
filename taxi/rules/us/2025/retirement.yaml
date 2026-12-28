@@ -233,7 +233,9 @@ questions:
   # IX): April 1 of the year after the year someone reaches 73 for the first, December 31 for each later one. So a
   # return owes it only for someone who reached 73 by the end of the year before (older than param.rmdAge on December
   # 31), and it is asked only of such a person with an IRA or a plan this app knows of: a Form 1099-R, or traditional IRA
-  # contributions (SCOPE.rmd). Yes is refused. The excess contributions Form 5329 also takes are US.ownIraScope's.
+  # contributions (SCOPE.rmd). Yes is refused. The excess contributions Form 5329 also takes are US.ownIraScope's. Each
+  # IRA's amount is worked out on its own, but their total can come from any of the IRAs the person owns (Instructions for
+  # Form 5329 (2026), lines 53a and 53b; Pub. 590-B, p. 12), which the help says; a plan's comes from that plan.
   # Stored only as this answer: never copied to another field, a document or a table, never logged, and never in the
   # usage report.
   missedRmd:
@@ -241,10 +243,11 @@ questions:
     module: income
     ask: You took less than a required minimum distribution from an IRA or retirement plan that was due in {year}
     help: >-
-      From the year you reach {param.rmdAge}, you must take a minimum amount each year out of each traditional, SEP or
-      SIMPLE IRA and each employer's retirement plan, but not out of a Roth IRA of your own or a Roth account in a plan
-      while you are alive. The first one, for the year you reach
-      {param.rmdAge}, is due by April 1 of the year after; each later one by December 31. A plan may let you wait until
+      From the year you reach {param.rmdAge}, you must take a minimum amount each year out of your traditional, SEP and
+      SIMPLE IRAs and out of each employer's retirement plan, but not out of a Roth IRA of your own or a Roth account in a
+      plan while you are alive. Each IRA's amount is worked out on its own, but their total can be taken from any one or
+      more of the IRAs you own. The first minimum distribution, for the year you reach {param.rmdAge}, is due by April 1
+      of the year after; each later one by December 31. A plan may let you wait until
       you retire if you still work for its employer and own no more than 5% of it. Your IRA's trustee or your plan can
       tell you the amount. A distribution taken short owes an additional tax on Form 5329, Part IX.
     default: false

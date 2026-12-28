@@ -62,7 +62,7 @@ describe("a required minimum distribution taken short on the 2026 return", () =>
     const { server, router } = await renderApp("/returns/2026-us/income", { seed: (s) => seed(s, "1951-03-15", ["missedRmd"]), server: { forms: noForms } });
     const add = await screen.findByRole("region", { name: "Add to your return" });
     const button = within(add).getByRole("button", { name: `Add ${ASK}` });
-    expect(button.textContent).toContain("The first one, for the year you reach 73, is due by April 1 of the year after; each later one by December 31.");
+    expect(button.textContent).toContain("The first minimum distribution, for the year you reach 73, is due by April 1 of the year after; each later one by December 31.");
     fireEvent.click(button);
     await clickWhenEnabled(pageSave);
     await waitFor(async () => expect(await storedOf(server)).toMatchObject({ missedRmd: true }));

@@ -435,8 +435,8 @@ export const usTaxBasics: DocTopic = {
               either credit only on a joint return, or as head of household when they lived apart from their spouse with their child and the
               spouse wasn't a nonresident alien at any time in the year (below). A scholarship or grant is tax free only for a degree candidate,
               and only for what paid tuition and course-related expenses: where box 5 of a person's Forms 1098-T is more than box 1, Income
-              asks whether some of it paid for room, board or other costs, and Taxi doesn't work out Schedule 1, line 8r yet, so a Yes is said
-              on the return.
+              asks whether some of it is taxable (it paid for room, board or other costs, or the student wasn't working toward a degree), and
+              Taxi doesn't work out Schedule 1, line 8r yet, so a Yes is said on the return.
             </li>
             <li>
               <b>Form 1098-E:</b> interest a lender received on a student loan, sent when it was $600 or more.
@@ -662,8 +662,9 @@ export const usTaxBasics: DocTopic = {
             year, and it is reduced, down to nothing, as your modified AGI rises over $150,000 ($236,000 filing jointly, from $0 filing
             separately when you lived together at some time in the year). That modified AGI leaves out the income from converting an IRA,
             or rolling a plan over, to a Roth IRA (Pub. 590-A, Worksheet 2-1, line 2); a conversion is reported on Form 8606, Part II. A
-            qualified rollover from a 529 plan to a Roth IRA (a direct transfer from a 529 account open more than 15 years, up to $35,000 in a
-            lifetime) counts toward the same yearly limit, and the Roth IRA's Form 5498 shows it with the contributions, in box 10, but the
+            qualified rollover from a 529 plan to a Roth IRA (a direct transfer from a 529 account open more than 15 years into its
+            beneficiary's own Roth IRA, of money other than the last 5 years' contributions and their earnings, up to $35,000 in a lifetime)
+            counts toward the same yearly limit, and the Roth IRA's Form 5498 shows it with the contributions, in box 10, but the
             income limit doesn't reduce it.
           </p>
           <p>

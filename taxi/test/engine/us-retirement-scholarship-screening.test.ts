@@ -184,6 +184,19 @@ describe("a required minimum distribution taken short (sch1-G9)", () => {
     expect(unhandled(withAnswers(in2025(rmd), { missedRmd: true }), "p1", rules2025)).toEqual([RMD.replace("2026", "2025")]);
   });
 
+  it("says in its help that the IRAs' amounts can be taken from any of them, in 2025 and 2026", () => {
+    // Instructions for Form 5329 (2026), lines 53a and 53b, and Pub. 590-B, p. 12: each IRA's amount is worked out on its
+    // own, but their total can come from any one or more of the IRAs, so taking nothing from one isn't a shortfall.
+    for (const year of [rules2026, rules2025]) {
+      const help = year.questions.get("missedRmd")!.help ?? "";
+      expect(help, `${year.year}`).toContain("Each IRA's amount is worked out on its own, but their total can be taken from any one or more of the IRAs you own.");
+      expect(help).not.toContain("out of each traditional");
+      // A plan's amount still comes from that plan, and the IRAs' total only from the IRAs the person owns.
+      expect(help).toContain("out of your traditional, SEP and SIMPLE IRAs and out of each employer's retirement plan");
+      expect(help).toContain("can be taken from any one or more of the IRAs you own. The first minimum distribution, for the year you reach 73, is due");
+    }
+  });
+
   it("refuses a Yes in the person's own words or the spouse's, and a No leaves the lines as they were", () => {
     expect(unhandled(golden("ira-missed-rmd-refused"))).toEqual([RMD]);
     expect(unhandled(golden("joint-spouse-missed-rmd-refused"), "p1")).toEqual([RMD_SPOUSE]);
@@ -235,6 +248,14 @@ describe("a scholarship over the tuition (sch1-G15)", () => {
     expect(asked(in2025(scholarship), "p1", rules2025)).toContain("scholarshipTaxable");
   });
 
+  it("asks in words that cover a student not working toward a degree, as its help and its refusal do, in 2025 and 2026", () => {
+    for (const year of [rules2026, rules2025]) {
+      const question = year.questions.get("scholarshipTaxable")!;
+      expect(question.ask, `${year.year}`).toBe("Some of the scholarships or grants on your Forms 1098-T are taxable: they paid for room, board or other costs that aren't tuition and course-related expenses, or you weren't working toward a degree");
+      expect(question.help).toContain("and so is all of it if you weren't working toward a degree: then answer Yes. Leave out any part a Form W-2 already counts in box 1.");
+    }
+  });
+
   it("refuses a Yes in the person's own words or the spouse's, and a No leaves the lines as they were", () => {
     const scholarship = golden("scholarship-over-tuition-refused");
     expect(unhandled(scholarship)).toEqual([SCHOLARSHIP]);
@@ -270,14 +291,14 @@ describe("a qualified rollover from a 529 plan to a Roth IRA (tax check SUG-9911
     for (const year of [rules2026, rules2025]) {
       const has = year.questions.get("hasRothContribution")!.help ?? "";
       expect(has, `${year.year} hasRothContribution`).toContain("Not a rollover or a conversion, except a qualified rollover from a 529 plan to a Roth IRA, which counts here");
-      expect(has).toContain("a direct transfer from a 529 account open more than 15 years, within the yearly IRA limit and a $35,000 lifetime limit");
+      expect(has).toContain("a direct transfer from a 529 account open more than 15 years into its beneficiary's own Roth IRA, of money other than the last 5 years' contributions and their earnings, within the yearly IRA limit and a $35,000 lifetime limit");
       expect(year.params.get("qtpRothLifetimeLimit")?.value?.toString()).toBe("35000");
       expect(year.questions.get("rothContribution")!.help, `${year.year} rothContribution`).toContain("Box 10 also holds a qualified rollover from a 529 plan to a Roth IRA: include it.");
       // The phase-out refusal, in its 4 forms, each in the person's and the spouse's words.
       const own = year.lines.get("US.ownIraScope")!.text;
       const spouse = year.lines.get("US.spouseIraScope")!.text;
-      expect(count(own, "This income limit doesn't reduce a qualified rollover from a 529 plan to a Roth IRA, which your Roth IRA contributions include"), `${year.year} own`).toBe(4);
-      expect(count(spouse, "This income limit doesn't reduce a qualified rollover from a 529 plan to a Roth IRA, which your spouse's Roth IRA contributions include"), `${year.year} spouse`).toBe(4);
+      expect(count(own, "If your Roth IRA contributions include a qualified rollover from a 529 plan to a Roth IRA (box 10 of the Roth IRA's Form 5498), this income limit doesn't reduce that part"), `${year.year} own`).toBe(4);
+      expect(count(spouse, "If your spouse's Roth IRA contributions include a qualified rollover from a 529 plan to a Roth IRA (box 10 of the Roth IRA's Form 5498), this income limit doesn't reduce that part"), `${year.year} spouse`).toBe(4);
     }
   });
 });

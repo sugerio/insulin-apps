@@ -208,13 +208,15 @@ questions:
   scholarshipTaxable:
     type: boolean
     module: income
-    ask: Some of the scholarships or grants on your Forms 1098-T paid for room, board or other costs that aren't tuition and course-related expenses
+    ask: >-
+      Some of the scholarships or grants on your Forms 1098-T are taxable: they paid for room, board or other costs that
+      aren't tuition and course-related expenses, or you weren't working toward a degree
     help: >-
       Your Forms 1098-T show more scholarships and grants (box 5) than payments for tuition and fees (box 1). A
       scholarship or grant is tax free only if you were working toward a degree, and only for what it paid of tuition
       and fees to enroll or attend and the fees, books, supplies and equipment your courses required. What paid for room,
       board, travel or other costs is taxable, and so is all of it if you weren't working toward a degree: then answer
-      Yes. A Form W-2 that already counts it in box 1 isn't asked about here.
+      Yes. Leave out any part a Form W-2 already counts in box 1.
     default: false
 
   # Deductions

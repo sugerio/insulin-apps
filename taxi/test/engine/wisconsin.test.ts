@@ -171,6 +171,8 @@ describe("Wisconsin's 2026 return (Form 1)", () => {
       const input = golden("wi-retiree-subtraction-over-homestead", { p1: { wiNonqualifiedRetirement: "3500" } });
       expect(asked(input)).toContain("wiNonqualifiedRetirement");
       expect(asked(golden("wi-single-renter"))).not.toContain("wiNonqualifiedRetirement");
+      // Schedule SB instructions, line 16: income from a qualified retirement plan or an IRA, which an employer's plan isn't always.
+      expect(rules.questions.get("wiNonqualifiedRetirement")!.ask).toBe("Of your taxable IRA and pension income, the part not from a qualified retirement plan or an IRA");
       const evaluation = new Evaluation(rules, input);
       expect([line(evaluation, "WI.ownNonqualified"), line(evaluation, "WI.risAvailable"), line(evaluation, "WISB.16")]).toEqual(["3500", "20000", "20000"]);
     });
@@ -223,6 +225,54 @@ describe("Wisconsin's 2026 return (Form 1)", () => {
     expect(line(evaluation, "WIAD.2")).toBe("3000");
     const forms = fillForms(rules, evaluation, "p1", personalFacts(input, "p1")).map((each) => each.form.id).filter((id) => id.startsWith("WI"));
     expect(forms).toEqual(["WI1", "WIAD", "WIWD"]);
+  });
+
+  it("prints Schedule WD for sales that net to zero, which Schedule D reports", () => {
+    // A $1,000 short-term gain and a $1,000 long-term loss: line 18 and Part IV are 0, but every amount on Schedule D
+    // goes on Schedule WD (Schedule WD instructions, p. 1).
+    const input = golden("wi-capital-gains-joint");
+    input.slips = input.slips.map((slip) =>
+      slip.id === "p1-b-0" ? { ...slip, boxes: { ...slip.boxes, "1D": "16000", "1E": "15000" } }
+      : slip.id === "p1-b-1" ? { ...slip, boxes: { ...slip.boxes, "1D": "29000", "1E": "30000" } }
+      : slip.type === "DIV" ? { ...slip, boxes: { ...slip.boxes, "2A": "0" } } : slip);
+    const evaluation = new Evaluation(rules, input);
+    expect(["WIWD.1a", "WIWD.9a", "WIWD.18", "WI.capitalDifference"].map((id) => line(evaluation, id))).toEqual(["1000", "-1000", "0", "0"]);
+    expect(fillForms(rules, evaluation, "p1", personalFacts(input, "p1")).map((each) => each.form.id)).toContain("WIWD");
+    // A worthless security (no proceeds, a $1,000 cost) and a $1,000 capital gain distribution: no proceeds, and 0 again.
+    const worthless = golden("wi-capital-gains-joint");
+    worthless.slips = worthless.slips
+      .filter((slip) => slip.id !== "p1-b-1")
+      .map((slip) => (slip.id === "p1-b-0" ? { ...slip, boxes: { ...slip.boxes, "1D": "0", "1E": "1000" } } : slip));
+    const offset = new Evaluation(rules, worthless);
+    expect(["WIWD.1a", "WIWD.14", "WIWD.18", "WI.capitalDifference"].map((id) => line(offset, id))).toEqual(["-1000", "1000", "0", "0"]);
+    expect(fillForms(rules, offset, "p1", personalFacts(worthless, "p1")).map((each) => each.form.id)).toContain("WIWD");
+  });
+
+  it("asks a Wisconsin capital loss carryover also of someone with no federal one, and deducts it", () => {
+    // Wisconsin allowed $500 of net capital loss a year before 2023 (Wis. Stat. 71.05(10)(c)), so its carryover can
+    // remain after the federal one is used up (Publication 103). No federal carryover and a $2,000 Wisconsin one:
+    // Schedule WD deducts $2,000 on Schedule SB, line 5, and the tax is $1,481, not $1,578.
+    const federally = { hasLossCarryover: false, shortLossCarryover: "0" };
+    const none = golden("wi-capital-loss-carryover", { p1: federally });
+    expect(asked(none)).toContain("wiHasLossCarryover");
+    expect(asked(none)).not.toContain("wiShortCarryover");
+    expect(line(new Evaluation(rules, none), "WI1.12")).toBe("1578");
+    const input = golden("wi-capital-loss-carryover", { p1: { ...federally, wiHasLossCarryover: true } });
+    expect(asked(input)).toEqual(expect.arrayContaining(["wiShortCarryover", "wiLongCarryover"]));
+    const evaluation = new Evaluation(rules, input);
+    expect(["WIWD.7", "WIWD.18", "WIWD.28", "WISB.5", "WI1.7", "WI1.12"].map((id) => line(evaluation, id))).toEqual(["-2000", "-2000", "2000", "2000", "48000", "1481"]);
+    const forms = fillForms(rules, evaluation, "p1", personalFacts(input, "p1")).map((each) => each.form.id).filter((id) => id.startsWith("WI"));
+    expect(forms).toEqual(["WI1", "WISB", "WIWD"]);
+    // A long-term one alone, the same way: Schedule WD, line 16.
+    const long = new Evaluation(rules, golden("wi-capital-loss-carryover", { p1: { ...federally, wiHasLossCarryover: true, wiShortCarryover: "0", wiLongCarryover: "2000" } }));
+    expect(["WI.ownLongCarryover", "WIWD.16", "WIWD.18", "WISB.5", "WI1.12"].map((id) => line(long, id))).toEqual(["2000", "-2000", "-2000", "2000", "1481"]);
+    // With a federal carryover, the federal answer asks the Wisconsin amounts, and the Wisconsin yes/no isn't asked.
+    expect(asked(golden("wi-capital-loss-carryover"))).not.toContain("wiHasLossCarryover");
+    // On a joint return, a joint carryover is entered once, not by each spouse.
+    expect(rules.questions.get("wiHasLossCarryover")!.help!.replace(/\s+/g, " ")).toMatch(/On a joint return, a carryover from a joint 2025 return is entered once/);
+    for (const id of ["wiShortCarryover", "wiLongCarryover"]) {
+      expect(rules.questions.get(id)!.help!.replace(/\s+/g, " "), id).toMatch(/On a joint return, a joint carryover is entered on one of your returns only/);
+    }
   });
 
   it("asks a joint return's veteran for the property taxes on the home of both spouses, once", () => {
@@ -449,5 +499,38 @@ describe("Wisconsin's 2026 return (Form 1)", () => {
     expect(line(new Evaluation(rules, added), "WI.required")).toBe("1");
     // Someone another person can claim: $3,000 of wages, under $13,960 and with no unearned income.
     expect(line(new Evaluation(rules, golden("wi-dependent-student-tuition")), "WI.required")).toBe("0");
+  });
+
+  it("counts a Canadian employer's wages in gross income for the filing requirement, and not military retirement pay", () => {
+    // $15,000 of wages from a Canadian employer, on federal line 1a but on no W-2, and a $1,000 pension from a
+    // nonqualified plan in a W-2's box 1, which line 1a leaves out for Schedule 1, line 8t: $16,000, over the single $14,660.
+    const canadian = golden("wi-single-renter", {
+      p1: {
+        hasInterest: false, livedAbroadPartYear: true, hasCanadianIncome: true, canadianWages: "15000", canadianInterest: "0", canadianDividends: "0",
+        canadianQualifiedDividends: "0", canadianWagesTax: "0", canadianInvestmentTax: "0", hasCanadianFunds: false, hasCanadianPension: false,
+        claimForeignExclusion: false, hasOtherForeignIncome: false, w2WagesWorkInCanada: "0",
+      },
+    });
+    canadian.slips = [{ id: "p1-w2-0", person: "p1", type: "W2", issuer: "Old Works", boxes: { "1": "1000", NQ: "1000", "15": "WI", "16": "1000" } }];
+    const abroad = new Evaluation(rules, canadian);
+    expect(["F1040.1a", "S1.8t", "WI1.3w", "WI.grossIncome", "WI.required"].map((id) => line(abroad, id))).toEqual(["15000", "1000", "1000", "16000", "1"]);
+    // Military retirement pay is exempt from Wisconsin tax (Wis. Stat. 71.05(1)(am) and (an)), so it isn't gross income:
+    // $30,000 of it alone, at 58, doesn't require the return.
+    const military = new Evaluation(rules, golden("wi-military-retirement"));
+    expect([line(military, "WISB.12"), line(military, "WI.grossIncome"), line(military, "WI.required")]).toEqual(["30000", "0", "0"]);
+  });
+
+  it("counts the earned income on line 7 in the standard deduction worksheet for dependents", () => {
+    // $3,000 of wages, $500 of Trump account contributions Schedule I adds back, $1,000 of active-duty pay Schedule SB
+    // subtracts: $2,500 of earned income on line 7, so $2,950 (Form 1 instructions, p. 15, worksheet line 1).
+    const input = golden("wi-dependent-student-tuition", { p1: { wiMilitaryPay: "1000" } });
+    input.slips = input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "12TA": "500" } } : slip));
+    const evaluation = new Evaluation(rules, input);
+    expect(["WISI.1i", "WISB.18", "WI.earned", "WI1.8"].map((id) => line(evaluation, id))).toEqual(["500", "1000", "2500", "2950"]);
+    // $70,000 of wages, $7,500 of dependent care benefits and $6,000 of care: $1,500 taxable on federal line 1e, and
+    // Schedule I adds back the $1,000 Wisconsin's $5,000 exclusion leaves: $72,500.
+    const care = golden("wi-care-benefits-over-5000");
+    care.family = { ...care.family, dependants: care.family.dependants.map((each) => ({ ...each, answers: { ...each.answers, careExpenses: "6000" } })) };
+    expect(["F1040.1e", "WISI.1h", "WI.earned"].map((id) => line(new Evaluation(rules, care), id))).toEqual(["1500", "1000", "72500"]);
   });
 });

@@ -72,7 +72,7 @@ lines:
     formula: "if(line.WI.files == 1 and sum(W2.box1) > 0, min(answer.wiMilitaryPay, sum(W2.box1)), 0)"
     source: "[SB-I] p. 8, line 18; [STAT] 71.05(6)(b)56 and 57m"
   WI.ownNonqualified:
-    label: This person's taxable IRA and pension income not from an employer's retirement plan or an IRA
+    label: This person's taxable IRA and pension income not from a qualified retirement plan or an IRA
     formula: >-
       if(line.WI.files == 1 and person.ageDayBefore >= param.wiSmallRetirementAge
       and line.US.ownIraTaxable + line.US.ownPensionTaxable > 0, answer.wiNonqualifiedRetirement, 0)
@@ -313,13 +313,13 @@ lines:
     formula: "line.WI.medical + line.WI.longTermCare + line.WI.tuition"
 
   # Schedule WD (SUG-9741 §3.5): Taxi's Schedule D has lines 1a, 8a and 13, and Wisconsin's own carryovers from its
-  # {lastYear} Schedule WD.
+  # {lastYear} Schedule WD, asked with a federal carryover or, without one, a Wisconsin one (wiHasLossCarryover).
   WI.ownShortCarryover:
     label: This person's Wisconsin short-term capital loss carryover from {lastYear}
-    formula: "if(line.WI.files == 1 and answer.hasLossCarryover, answer.wiShortCarryover, 0)"
+    formula: "if(line.WI.files == 1 and (answer.hasLossCarryover or answer.wiHasLossCarryover), answer.wiShortCarryover, 0)"
   WI.ownLongCarryover:
     label: This person's Wisconsin long-term capital loss carryover from {lastYear}
-    formula: "if(line.WI.files == 1 and answer.hasLossCarryover, answer.wiLongCarryover, 0)"
+    formula: "if(line.WI.files == 1 and (answer.hasLossCarryover or answer.wiHasLossCarryover), answer.wiLongCarryover, 0)"
   WIWD.1a:
     label: "Schedule WD, line 1a: short-term gain or loss from federal Schedule D, line 1a"
     formula: "if(line.WI.return == 1, round(line.SD.1ah, 0), 0)"
@@ -468,8 +468,11 @@ lines:
   WI.earned:
     label: Earned income included in line 7, for the standard deduction worksheet for dependents
     formula: >-
-      round(line.US.ownWages + max(0, line.SC.31) + if(line.WI.joint == 1, spouse.line.US.ownWages + max(0, spouse.line.SC.31), 0), 0)
-    source: "[F1-I] p. 15, worksheet line 1: wages, salaries, tips, professional fees"
+      round(line.US.ownWages + max(0, line.SC.31) + if(line.WI.joint == 1, spouse.line.US.ownWages + max(0, spouse.line.SC.31), 0)
+      + line.F1040.1e, 0) + line.WISI.1h + line.WISI.1i - line.WISB.18
+    source: >-
+      [F1-I] p. 15, worksheet line 1: wages, salaries, tips, professional fees "included on line 7 of Form 1", so with the
+      taxable dependent care benefits and Schedule I's wage add-backs, and without the active-duty pay Schedule SB subtracts
   WI1.8:
     label: Standard deduction
     formula: >-
@@ -822,16 +825,22 @@ lines:
   WI.grossIncome:
     label: Gross income for Wisconsin's filing requirement
     formula: >-
-      if(line.WI.return == 0, 0, line.WI1.3w + line.F1040.2b - line.WISB.2
-      + line.F1040.3b + max(0, line.SD.1ah) + max(0, line.SD.8ah) + line.SD.13 + line.F1040.4b + line.F1040.5b + line.SC.7
-      + if(line.WI.joint == 1, spouse.line.SC.7, 0) + line.WIAD.1)
+      if(line.WI.return == 0, 0, line.WI.grossWages + line.F1040.2b - line.WISB.2
+      + line.F1040.3b + max(0, line.SD.1ah) + max(0, line.SD.8ah) + line.SD.13 + line.F1040.4b + line.F1040.5b - line.WISB.12
+      + line.SC.7 + if(line.WI.joint == 1, spouse.line.SC.7, 0) + line.WIAD.1)
     source: >-
-      [F1-I] p. 3: "all income (before deducting expenses) reportable to Wisconsin", leaving out social security and U.S.
-      government interest; the retirement income subtraction doesn't reduce it ([QA]). Its wages are line 3w's, with the
-      taxable dependent care benefits and Schedule I's wage add-backs
+      [F1-I] p. 3: "all income (before deducting expenses) reportable to Wisconsin", leaving out what Wisconsin exempts:
+      social security, U.S. government interest, and military and uniformed services retirement pay (Wis. Stat.
+      71.05(1)(am) and (an)); the retirement income subtraction doesn't reduce it ([QA])
+  WI.grossWages:
+    label: Wages in gross income for the filing requirement
+    formula: "if(line.WI.return == 1, round(line.F1040.1z + line.S1.8t, 0) + line.WISI.1h + line.WISI.1i, 0)"
+    source: >-
+      Every employer's wages: the W-2 wages of line 3 and a Canadian employer's on federal line 1a, with the taxable
+      dependent care benefits and Schedule I's wage add-backs
   WI.earnedGross:
     label: Earned gross income, for the filing requirement of someone another person can claim
-    formula: "line.WI1.3w + line.SC.7 + if(line.WI.joint == 1, spouse.line.SC.7, 0)"
+    formula: "line.WI.grossWages + line.SC.7 + if(line.WI.joint == 1, spouse.line.SC.7, 0)"
   WI.filingThreshold:
     label: Gross income from which Wisconsin requires this return
     formula: >-

@@ -208,7 +208,7 @@ describe("Wisconsin's forms as drawn", () => {
     expect(row(pages, "WI1", "31")).toEqual(["164", "4089", "4"]);
   });
 
-  it("writes a loss with a minus sign on Schedule WD, printed only with a capital gain or loss or Part IV's adjustment", async () => {
+  it("writes a loss with a minus sign on Schedule WD, printed only with a sale on Schedule D, a Wisconsin carryover or Part IV's adjustment", async () => {
     const { forms, pages } = await drawn("wi-capital-loss-carryover");
     expect(forms).toEqual(["WI1", "WIAD", "WIWD"]);
     expect(row(pages, "WIWD", "7")).toEqual(["-2000"]);

@@ -52,6 +52,7 @@
 "livedInStateAllYear":true,
 "wiExemptInterest":"3000",
 "wiUsGovDividends":"0",
+"wiHasLossCarryover":false,
 "wiShortCarryover":"0",
 "wiLongCarryover":"0",
 "wiMedicalInsurance":"0",

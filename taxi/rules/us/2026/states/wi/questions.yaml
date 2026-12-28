@@ -37,6 +37,19 @@ questions:
       Interest on U.S. Treasury bills, notes and bonds a mutual fund passed on to you, as its year-end statement says.
       Not Ginnie Mae or other "guaranteed" securities. Wisconsin subtracts it, with the interest in box 3 of your Forms
       1099-INT (Schedule SB, line 2). Enter 0 if none.
+  # A Wisconsin carryover can remain after the federal one is used up, so the Wisconsin amounts below are asked also of
+  # someone with no federal carryover who says Yes here (Taxi Lead, card e64127c4 on SUG-11916).
+  wiHasLossCarryover:
+    type: boolean
+    module: income
+    ask: A Wisconsin capital loss carried over from {lastYear}, though none carries over on your federal return
+    help: >-
+      Wisconsin allowed only $500 of net capital loss a year before 2023 ($3,000 since), so a loss can still carry over
+      for Wisconsin after the federal carryover is used up (Wisconsin Publication 103). Look at Part V of your {lastYear}
+      Wisconsin Schedule WD: answer Yes if it shows a short-term (line 34) or long-term (line 39) carryover to {year}. On a
+      joint return, a carryover from a joint {lastYear} return is entered once: by the spouse who entered the federal
+      carryover, or by one of you if neither did.
+    default: false
   wiShortCarryover:
     type: money
     module: income
@@ -44,15 +57,16 @@ questions:
     ask: Your Wisconsin short-term capital loss carryover from {lastYear}
     help: >-
       From line 34 of your {lastYear} Wisconsin Schedule WD, as a positive amount. Wisconsin limits capital losses also
-      by your ordinary income, so its carryover can differ from the federal one. Enter 0 if none.
+      by your ordinary income, so its carryover can differ from the federal one. On a joint return, a joint carryover is
+      entered on one of your returns only. Enter 0 if none.
   wiLongCarryover:
     type: money
     module: income
     default: 0
     ask: Your Wisconsin long-term capital loss carryover from {lastYear}
     help: >-
-      From line 39 of your {lastYear} Wisconsin Schedule WD, as a positive amount. It can differ from the federal one.
-      Enter 0 if none.
+      From line 39 of your {lastYear} Wisconsin Schedule WD, as a positive amount. It can differ from the federal one. On
+      a joint return, a joint carryover is entered on one of your returns only. Enter 0 if none.
   wiMedicalInsurance:
     type: money
     module: deductions
@@ -129,10 +143,11 @@ questions:
     type: money
     module: income
     default: 0
-    ask: Of your taxable IRA and pension income, the part not from an employer's retirement plan or an IRA
+    ask: Of your taxable IRA and pension income, the part not from a qualified retirement plan or an IRA
     help: >-
-      For example an annuity you bought yourself, a life insurance contract or a charitable gift annuity, even on a Form
-      1099-R. Wisconsin's retirement income subtractions leave it out: the one for people 67 or older (Schedule SB, line
+      Qualified plans include an employer's pension, 401(k), 403(b) and governmental 457 plans; a nonqualified deferred
+      compensation plan isn't one. Other examples: an annuity you bought yourself, a life insurance contract or a
+      charitable gift annuity, even on a Form 1099-R. Wisconsin's retirement income subtractions leave it out: the one for people 67 or older (Schedule SB, line
       16) and the $5,000 one for people 65 or older (line 17). Enter 0 if none.
   wiAbleContributions:
     type: money

@@ -67,7 +67,7 @@ states:
       alone: >-
         Indiana: Form IT-40 and its schedules come after the federal forms. Still to do by hand, in capital letters: your
         SSN and address on the IT-40; your principal residence on January 1 on Schedule CT-40 (no P.O. box); your
-        dependents' SSNs and months and days of birth on Schedule IN-DEP (and IN-DEP-A); each withholding statement's row
+        dependents' SSNs and months and days of birth on Schedule IN-DEP (and IN-DEP-A, with its boxes E and F); each withholding statement's row
         on Schedule IN-W (Taxi printed its totals, lines 19 and 20); where they apply, the details Schedule 2 asks of your
         rent or property tax, each deduction's or credit's name beside its code on Schedules 2 and 6, the gifts on Schedule
         CC-40's Part 1, the contributions on Schedules IN-529 and IN-ABLE (lines 1 to 9), and Section B's letters on
@@ -89,13 +89,6 @@ states:
       # Married filing separately: the spouse's SSN goes in the IT-40's boxes, the spouse's name doesn't ([BK] p. 5).
       - line: IN.separate
         text: "Indiana: on the IT-40, write your spouse's social security number beside yours; Taxi checked the married filing separately box."
-      # Schedule 2 prints three of line 11's deductions (11a to 11c); the rest go on a statement ("attach additional
-      # sheets if necessary").
-      - line: IN.codesStatement
-        text: >-
-          Indiana: you have more than three deductions on Schedule 2, line 11. Taxi printed the first three on lines 11a to
-          11c and the total of them all on line 11: list the others, each with its code and amount, on a statement
-          you attach right after Schedule 2.
       # [BK] pp. 8-10: DOR computes the underpayment penalty; estimated tax for next year when more than $1,000 is owed.
       - line: IN.penaltyNote
         text: >-
@@ -126,3 +119,15 @@ formsToAdd:
       because you worked in Illinois, Kentucky, Michigan, Ohio, Pennsylvania or Wisconsin: write the wages you earned in
       {year} in each of those states there. It is for information only and doesn't change your refund
     applies: "line.IN.neighbourWages == 1"
+  # Schedule 2, line 11: three entries (11a to 11c) on the form, the rest on a statement ("attach additional sheets if
+  # necessary"; SUG-9746 §3.3): Taxi prints the first three by their codes' order, and names every code's amount here.
+  INSCH2STATEMENT:
+    form: A statement of your other Schedule 2 deductions, attached right after Schedule 2
+    why: >-
+      because you have more than three deductions on Schedule 2, line 11, which has room for three: Taxi printed the first
+      three on lines 11a to 11c, and line 12 adds them all. Your line 11 deductions are code 601 (civil service annuity)
+      {line.INS2.601}, 608 (long-term care premiums) {line.INS2.608}, 621 (National Guard and reserve pay)
+      {line.INS2.621}, 632 (military retirement) {line.INS2.632}, 643 (health care sharing ministry) {line.INS2.643}, 647
+      (overtime) {line.INS2.647}, 648 (car loan interest) {line.INS2.648} and 649 (tips) {line.INS2.649}: list each of the
+      others with an amount, its code and its amount, on the statement
+    applies: "line.IN.codesStatement == 1"

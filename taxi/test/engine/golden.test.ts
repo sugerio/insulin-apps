@@ -223,7 +223,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "IN.ownExemptNotAdded": "tax-exempt interest Indiana doesn't add back (Indiana's own, before 2012, the territories'): no golden case has one (test/engine/indiana.test.ts)",
   "IN.ownGuardPay": "National Guard pay on the filer's own W-2: in-military-joint.json has it on the spouse's, which INS2.621 adds (test/engine/indiana.test.ts)",
   "IN.spouseBlind": "a blind spouse on a joint IT-40: no golden case has one (test/engine/indiana.test.ts)",
-  "IN.codesStatement": "more than three Schedule 2 line 11 codes, listed on a statement: no golden case has one (test/engine/indiana.test.ts)",
+  "IN.codesStatement": "more than three Schedule 2 line 11 codes, the rest listed on a statement (a form to add): no golden case has one (test/engine/indiana.test.ts)",
   "INS6.6code3": "all three of Schedule 6 line 6's codes: no golden case has them (test/engine/indiana.test.ts)",
   "INS6.6amount3": "all three of Schedule 6 line 6's codes: no golden case has them (test/engine/indiana.test.ts)",
   "IN.penaltyNote": "an IT-40 owing $1,000 or more (Schedule IT-2210 named): no golden case owes that much (test/engine/indiana.test.ts)",

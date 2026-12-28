@@ -6,7 +6,7 @@ import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evalua
 import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
 import type { RuleSet } from "../../src/app/shared/engine/rules.ts";
 import { balancesOf } from "../../src/app/shared/estimate.ts";
-import { printBlockers } from "../../src/app/shared/print.ts";
+import { formsToAdd, printBlockers } from "../../src/app/shared/print.ts";
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { APP_ROOT } from "../../scripts/rules-source.ts";
@@ -201,6 +201,7 @@ describe("Indiana's 2026 IT-40", () => {
     const ohio = changed("in-single-renter", { p1: { inWorkCounty: "97" } });
     expect([line(ohio, "IN.workCountyCode"), line(ohio, "IN.neighbourWages"), line(golden("in-single-renter"), "IN.neighbourWages")]).toEqual(["97", "1", "0"]);
     expect(questions(golden("in-single-renter"))).toContain("inWorkCounty");
+    expect(formsToAdd(rules, new Evaluation(rules, ohio), "p1").map((each) => each.form)).toContain("Schedule 7, line 2, filled in by hand");
   });
 
   describe("the lines no golden case makes non-zero", () => {
@@ -229,6 +230,11 @@ describe("Indiana's 2026 IT-40", () => {
       ]);
       const four = changed("in-civil-service-annuity", { p1: { inMilitaryRetirement: "1000" } });
       expect(["INS2.11code3", "INS2.11amount3", "INS2.11", "IN.codesStatement"].map((id) => line(four, id))).toEqual(["632", "1000", "19100", "1"]);
+      // The statement names every code's amount, as a form to add.
+      const statement = formsToAdd(rules, new Evaluation(rules, four), "p1").find((each) => each.form.startsWith("A statement of your other Schedule 2 deductions"));
+      expect(statement?.why).toContain("code 601 (civil service annuity) $16,000.00, 608 (long-term care premiums) $1,200.00");
+      expect(statement?.why).toContain("643 (health care sharing ministry) $900.00");
+      expect(formsToAdd(rules, new Evaluation(rules, golden("in-civil-service-annuity")), "p1").map((each) => each.form)).not.toContain(statement!.form);
     });
 
     it("Schedule 6, line 6's three codes, and the combined limit on line 8 reducing the last ones first", () => {

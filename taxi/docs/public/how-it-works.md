@@ -196,17 +196,24 @@ person without a SIN gets the same cover letter, proof of identity and pointer t
 an amount the CRA hasn't published for 2026 yet, such as the Canada workers benefit's for a resident of Quebec, Alberta
 or Nunavut with a lower income, it says so and can't be finished until it is.
 
-Not all of the IRS's and the states' 2026 forms are out yet either, and the 2026 rules list only Virginia's, New Jersey's,
-New York's that are out (below) and Arizona's:
+Not all of the IRS's and the states' 2026 forms are out yet either. The 2026 rules list the IRS's 2026 forms that were
+final on December 28, 2026 (Form 1040 and Schedules 1, 1-A, 2, 3, C, D, SE, EIC and 8812, and Forms 1116, 2441, 6251,
+2555, 8863, 8889, 8959 and 8960, each measured on its own 2026 PDF), and Virginia's, New Jersey's, New York's that are
+out (below) and Arizona's:
 a 2026 US return is worked out with the 2026 rules, every result line explained, and Finish and the worksheet name the
-forms not out yet by agency (the IRS's Form 1040 and the schedules and forms the return uses, with Schedule 3-A, new
-for 2026, for the refundable credits; California's Franchise Tax Board's Form 540 and its schedules; New York's
-Department of Taxation and Finance's Form IT-201;
+forms not out yet by agency (the IRS's Schedule A and Form 8995, and Schedule 3-A, new for 2026, for the refundable
+credits; California's Franchise Tax Board's Form 540 and its schedules; New York's Department of Taxation and Finance's
+Form IT-201;
 Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400 and its schedules, in their
 web-fill versions, Massachusetts's Form 1, Illinois's Form IL-1040 and Colorado's Form DR 0104, by their own agencies). A form new in a year, which
 no earlier year has, is named the same way, by the agency that publishes it, until Taxi prints it.
-A finished 2026 US return downloads the worksheet alone until Taxi adds them, with Virginia's forms, filled in, for a
-Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, and Arizona's for an Arizona return. California's 2026 AGI
+A finished 2026 US return downloads the IRS's 2026 forms it uses, filled in, with Virginia's forms for a Virginia return,
+New Jersey's for a New Jersey return, New York's that are out for a New York return, and Arizona's for an Arizona return,
+then the worksheet; a form not out yet is named there until Taxi adds it. On Form 1040, Taxi ticks Yes to the new
+question about work authorization for each adult with a social security number valid for employment, and leaves both
+boxes blank otherwise; Finish says which, for the person to confirm or tick before signing. On Schedule 1-A, it writes
+the totals of the tips and overtime (lines 5, 7 and 17) and leaves the rows that list each employer or business to the
+person, as Finish and the worksheet say. California's 2026 AGI
 limitation amounts aren't published yet: a California return they could change (a federal AGI over 2025's amounts) isn't
 worked out until they are, and their source, shown with the line that uses it and on the worksheet, says so.
 

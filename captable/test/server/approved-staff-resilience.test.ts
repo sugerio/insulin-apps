@@ -3,7 +3,7 @@ import type { api } from '../../src/app/shared/index.ts'
 import type { MembersEnv } from '../../src/app/server/lib/access/members.ts'
 import { runTick } from '../../src/app/server/lib/jobs/tick.ts'
 import { consoleHeaders, type ConsoleIdentity } from '../support/server-harness.ts'
-import { ADMIN_EMAIL, getJson, ledgerHarness, OWNER_EMAIL, READER_EMAIL, type Identity, type LedgerHarness } from '../support/ledger-helpers.ts'
+import { ADMIN_EMAIL, getJson, ledgerHarness, OWNER_EMAIL, READER_EMAIL, sendApi, type Identity, type LedgerHarness } from '../support/ledger-helpers.ts'
 import { memberPlatform } from '../support/member-platform.ts'
 
 // A failed approved-staff check (lib/access/approved-staff.ts `checkSeenPerson`) never fails a person's request and never
@@ -86,7 +86,7 @@ describe('a failed approved-staff check', () => {
     expect(checker.calls).toEqual(['user-ida'])
     const lines = failures(logged)
     // The class, as a fixed label: not the message, nor the name the error carries.
-    expect(lines.map((line) => JSON.parse(line) as unknown)).toEqual([{ event: 'approved_staff_check_failed', orgId: l.orgId, error: 'TypeError' }])
+    expect(lines.map((line) => JSON.parse(line) as unknown)).toEqual([{ event: 'approved_staff_check_failed', orgId: l.orgId, errorClass: 'TypeError' }])
     expect(lines.join('\n')).not.toContain('@')
     expect(lines.join('\n')).not.toContain('user-ida')
     expect(await accessNotices(l)).toEqual([])
@@ -105,6 +105,24 @@ describe('a failed approved-staff check', () => {
     expect(await accessNotices(l)).toEqual([[ADMIN_EMAIL, IDA_EMAIL], [OWNER_EMAIL, IDA_EMAIL]])
     const keys = await l.db.prepare("SELECT dedupe_key FROM notifications WHERE org_id = ? AND type = 'ops.access_changed' ORDER BY dedupe_key").bind(l.orgId).all<{ dedupe_key: string }>()
     expect(keys.results.map((row) => row.dedupe_key)).toEqual([`access-changed:user-ida:${firstSeen}:${ADMIN_EMAIL}`, `access-changed:user-ida:${firstSeen}:${OWNER_EMAIL}`])
+  })
+
+  it('is the only failure caught: a recording batch that fails still fails the request, and nothing is checked', async () => {
+    const l = await ledgerHarness()
+    await saveList(l, APPROVED)
+    // The batch itself fails, as a write D1 refuses would.
+    await l.db.prepare(
+      "CREATE TRIGGER test_seen_fails BEFORE INSERT ON seen_members WHEN NEW.user_id = 'user-ida' BEGIN SELECT RAISE(ABORT, 'recording failed'); END",
+    ).run()
+    checker.calls.length = 0
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const logged = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const response = await sendApi('GET', '/api/me', staffMember('user-ida', IDA_EMAIL), undefined, {}, { allowInternal: true })
+    expect(response.status).toBe(500)
+    expect(await response.json()).toMatchObject({ error: { code: 'internal' } })
+    expect(await seenRow(l, 'user-ida')).toBeNull()
+    expect(checker.calls).toEqual([])
+    expect(failures(logged)).toEqual([])
   })
 
   it("on the tick, doesn't stop the next person's check, from member events or a resync", async () => {
@@ -127,7 +145,7 @@ describe('a failed approved-staff check', () => {
     expect((await tick(l, platform.env)).jobs['member-events']).toEqual({ status: 'ok' })
     expect(checker.calls).toEqual([QUINN, SKY])
     expect(await accessNotices(l)).toEqual([[ADMIN_EMAIL, 'sky@example.test'], [OWNER_EMAIL, 'sky@example.test']])
-    expect(failures(logged).map((line) => JSON.parse(line) as unknown)).toEqual([{ event: 'approved_staff_check_failed', orgId: l.orgId, error: 'TypeError' }])
+    expect(failures(logged).map((line) => JSON.parse(line) as unknown)).toEqual([{ event: 'approved_staff_check_failed', orgId: l.orgId, errorClass: 'TypeError' }])
     const cursor = JSON.parse((await l.db.prepare("SELECT cursor FROM job_cursors WHERE job = 'member-events' AND org_id = ''").first<string>('cursor'))!)
     expect(cursor).toEqual({ since: '2', resync: null })
 

@@ -84,7 +84,7 @@ async function checkRecorded(db: D1Database, now: number, orgId: string, userId:
   try {
     await checkSeenPerson(db, now, orgId, userId);
   } catch (error) {
-    log("approved_staff_check_failed", { orgId, error: errorClass(error) });
+    log("approved_staff_check_failed", { orgId, errorClass: errorClass(error) });
   }
 }
 

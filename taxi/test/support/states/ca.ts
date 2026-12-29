@@ -13,6 +13,7 @@ export default {
   docs: {
     returnForm: "California's Form 540",
     "app.us-tax-basics.notOutAgencies": "California's Franchise Tax Board,",
+    canadaFromFederal: "California",
   },
   writtenYears: {
     "questions.caMovingOrAlimony": "alimony under an agreement made on or before December 31, 2025: FTB's date",

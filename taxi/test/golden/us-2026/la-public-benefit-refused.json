@@ -79,6 +79,7 @@
 "inmateWages":false,
 "livedInStateAllYear":true,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "laOtherStateInterest":"0",
 "laUsObligationDividends":"0",
 "laUsePurchases":"0",

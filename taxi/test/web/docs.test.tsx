@@ -757,6 +757,64 @@ describe("the in-app Docs", () => {
     expect(publicDocs).toMatch(/whether the mortgages on a home add up to more than its fair market value \(Pub\. 936\)/);
   });
 
+  it("say that Income asks everyone in a state about income from Canada or another country, and what it refuses, in the app and in the public docs (SUG-11455)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    const publicDocs = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ");
+    const said = [
+      /Income asks each adult in a state on December 31, after a move too, and whatever they answered about living outside the United States, whether they had income from Canada or another country in the year/,
+      /Canada doesn't tax ordinary interest paid to a U\.S\. resident, and takes at most 15% of portfolio dividends \(Articles X and XI\)/,
+      /Canada's tax above the treaty's rate, for which you enter only 15% of the dividends and none on the interest/,
+      /Pennsylvania's Finish naming the evidence it asks for \(your pay stubs, which your T4 slips may go with, and a statement naming the employer and why there is no W-2\)/,
+      /Taxi used to ask someone in a state all year nothing about income from outside the United States/,
+    ];
+    for (const each of said) {
+      expect(text).toMatch(each);
+      expect(publicDocs).toMatch(each);
+    }
+    // Each state that adds a Canadian employer's wages says so, with its line (its fixture's canadaWages).
+    for (const docs of [text, publicDocs]) expect(docs).toContain(`${docsList("canadaWages")} add a Canadian employer's wages`);
+    // The move no longer opens the card alone, and Massachusetts, New Jersey and Pennsylvania no longer refuse the wages.
+    for (const docs of [text, publicDocs]) {
+      expect(docs).not.toMatch(/With Yes, Income asks about their income from Canada for the whole year/);
+      expect(docs).not.toMatch(/so they refuse a Canadian employer's wages/);
+    }
+  });
+
+  it("say that the treaty rate's refusal and the exclusion not asked are for someone in the United States all year, not after a move, in the app and in the public docs (SUG-11455)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    const publicDocs = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ");
+    for (const docs of [text, publicDocs]) {
+      expect(docs).toMatch(/and, for someone in the United States all year, Canada's tax above the treaty's rate/);
+      expect(docs).toMatch(/Someone in the United States all year isn't asked about the exclusion; after a move it is refused, as above\./);
+      expect(docs).not.toMatch(/The exclusion isn't asked\./);
+      // Someone living in Canada is refused the wider other income too.
+      expect(docs).toMatch(
+        /self-employment abroad, income from a third country, a foreign employer's pay for work done in the United States, funds organized outside Canada and the United States, and 10% or more of a foreign company aren't worked out: the return says so/,
+      );
+    }
+  });
+
+  it("say what the 2026 Arizona and South Carolina returns do with income from Canada, in the app and in the public docs (SUG-11455, tax check SUG-12164)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    const publicDocs = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ");
+    // Each state says in its own docs.md what its return does with the income, and its fixture gives its item in each of
+    // these lists (test/support/states/) where its docs file fills it (state-fixtures.test.ts); these lines check the items.
+    for (const docs of [text, publicDocs]) {
+      expect(docs).toContain(
+        `On the 2026 state returns, ${docsList("canadaFromFederal")} take the income from the federal return; ${docsList("canadaOwnRule", "run")} ${docsList("canadaWages")} add`,
+      );
+      expect(docs).toContain(
+        `${docsList("canadaCreditUnused")} may credit the Canadian tax the federal credit doesn't use, ${docsList("canadaCreditProvince")} a province's tax on wages (Minnesota and New York only what the federal credit doesn't use), and ${docsList("canadaCreditAny")} any Canadian tax: Taxi doesn't work out those credits, so those returns are refused.`,
+      );
+    }
+  });
+
   it("say what the US return asks and names about a Roth conversion, a rollover into a plan, a required minimum distribution, a scholarship and a 529 rollover, in the app and in the public docs (SUG-8977)", async () => {
     await renderApp("/docs/us-tax-basics");
     await screen.findByRole("heading", { level: 1, name: "US tax basics" });

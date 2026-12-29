@@ -58,7 +58,7 @@
 "maEstimatedPayments":"0",
 "maExtensionPayment":"0",
 "maLossCarryover":false,
-"foreignIncomeBeyond1099":false,
+"hasForeignIncomeOrFunds":false,
 "qbiLossCarryforward":false,
 "reitShortHeld":false,
 "maExemptInterest":"360",

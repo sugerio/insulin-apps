@@ -80,6 +80,7 @@
 "scOtherSubtractions":false,
 "scOtherCredits":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0"
 }
 },

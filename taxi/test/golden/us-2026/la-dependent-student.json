@@ -34,6 +34,7 @@
 "paidForCare":false,
 "livedInStateAllYear":true,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
 "registeredPartnerInCommunityState":false,

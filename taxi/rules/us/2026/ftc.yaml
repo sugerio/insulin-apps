@@ -33,7 +33,10 @@ questions:
     ask: Canadian income tax on that interest and those dividends, in US dollars
     help: >-
       The part of your {year} Canadian income tax that is on the interest and dividends above, converted at the IRS's
-      {year} yearly average rate. Enter 0 if none. Canada's tax on interest and dividends from the United States (your
+      {year} yearly average rate. Enter 0 if none. Living in the United States: the non-resident tax Canada withheld
+      (your NR4 slips), at most {param.canadaTreatyDividendRate%} of the dividends. Canada doesn't tax ordinary interest
+      paid to a U.S. resident, and what it withheld above the treaty's rate can be claimed back from the CRA (Canada–US
+      tax treaty, Articles X and XI). Canada's tax on interest and dividends from the United States (your
       Forms 1099) isn't credited here: a U.S. citizen living in Canada may be able to take an additional foreign tax
       credit for it under the tax treaty (with the worksheet near the end of Pub. 514), which this app doesn't work out.
       Dividends on a Form 1099-DIV from a corporation organized outside the United States are generally foreign income on

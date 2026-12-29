@@ -53,6 +53,7 @@
 "caWageDifferences":false,
 "caBasisDifferences":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAccounts":false,
 "foreignTrust":false,
 "hasOtherInterest":false,

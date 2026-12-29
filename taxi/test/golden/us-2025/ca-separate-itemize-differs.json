@@ -61,6 +61,7 @@
 "mortgageOverValue":"no",
 "foreignRealEstateTax":"0",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "itemizedNotTaken":"no"
 },
 "p2":{
@@ -112,6 +113,7 @@
 "otherSchedule2Tax":false,
 "foreignRealEstateTax":"0",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "itemizedNotTaken":"no"
 }
 },

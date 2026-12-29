@@ -63,7 +63,10 @@ export async function countRecoveryCodes(db: D1Database, userId: string): Promis
   return row?.count ?? 0
 }
 
-/** Keeps a sealed secret for setting up, while two-step sign-in is off and the credentials are the verified ones. */
+/**
+ * Keeps a sealed secret for setting up (sealed for the session that started it, auth/security.ts), replacing any other,
+ * while two-step sign-in is off and the credentials are the verified ones.
+ */
 export async function setPendingSecret(db: D1Database, userId: string, sealed: string, verifiedVersion: number, now: number): Promise<boolean> {
   const result = await db.prepare(
     'UPDATE users SET totp_pending = ?2, updated_at = ?4 WHERE id = ?1 AND totp_secret IS NULL AND credential_version = ?3',
@@ -87,26 +90,29 @@ function newVersion(result: D1Result | undefined): number | null {
 }
 
 /**
- * Turns two-step sign-in on with the pending secret the request confirmed a code for: the secret moves in, the code's
- * step counts as used, the recovery codes are replaced, and the credential version rises (every session ends; the
- * caller starts a fresh one for this browser). Only while the pending secret and the credential version are still the
- * ones the request read. Returns the new version, or null.
+ * Turns two-step sign-in on with the pending secret the request confirmed a code for: `secret`, the same secret sealed
+ * again for signing in, moves in, the code's step counts as used, the recovery codes are replaced, and the credential
+ * version rises (every session ends; the caller starts a fresh one for this browser). Only while the pending secret and
+ * the credential version are still the ones the request read. Returns the new version, or null.
  */
-export async function enableMfa(db: D1Database, change: { userId: string; pending: string; verifiedVersion: number; step: number; codeHashes: string[]; now: number }): Promise<number | null> {
-  // The sealed secret is unique (a random IV), so "the user's secret is this one" tells later statements the first won.
+export async function enableMfa(db: D1Database, change: {
+  userId: string; pending: string; secret: string; verifiedVersion: number; step: number; codeHashes: string[]; now: number
+}): Promise<number | null> {
+  // The sealed secret is unique (a random IV, sealed anew by each request), so "the user's secret is this one" tells
+  // later statements the first won.
   const [enabled] = await db.batch([
     db.prepare(
-      `UPDATE users SET totp_secret = totp_pending, totp_pending = NULL, totp_enabled_at = ?4, totp_last_step = ?5,
+      `UPDATE users SET totp_secret = ?6, totp_pending = NULL, totp_enabled_at = ?4, totp_last_step = ?5,
          credential_version = credential_version + 1, updated_at = ?4
        WHERE id = ?1 AND totp_secret IS NULL AND totp_pending = ?2 AND credential_version = ?3
        RETURNING credential_version`,
-    ).bind(change.userId, change.pending, change.verifiedVersion, change.now, change.step),
+    ).bind(change.userId, change.pending, change.verifiedVersion, change.now, change.step, change.secret),
     db.prepare('DELETE FROM mfa_recovery_codes WHERE user_id = ?1 AND (SELECT totp_secret FROM users WHERE id = ?1) = ?2')
-      .bind(change.userId, change.pending),
+      .bind(change.userId, change.secret),
     db.prepare(
       `INSERT INTO mfa_recovery_codes (user_id, code_hash, created_at)
        SELECT ?1, value, ?3 FROM json_each(?4) WHERE (SELECT totp_secret FROM users WHERE id = ?1) = ?2`,
-    ).bind(change.userId, change.pending, change.now, JSON.stringify(change.codeHashes)),
+    ).bind(change.userId, change.secret, change.now, JSON.stringify(change.codeHashes)),
     staleSessions(db, change.userId),
   ])
   return newVersion(enabled)

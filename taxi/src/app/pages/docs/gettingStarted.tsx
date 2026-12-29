@@ -1,7 +1,23 @@
 import { DocLink, DocTable, type DocTopic } from "./parts.tsx";
+import { capitalized, stateList, stateRun, stateText } from "./states.tsx";
 
 // Docs › Getting started: what the app does, the seven steps of a tax year, who can do what, and what it stores.
 // Sharing and roles in depth are in Docs › Sharing and access (sharing.tsx).
+//
+// Each US state's own words are in its docs file, rules/us/<year>/states/<code>/docs.md, placed here by states.tsx, so a
+// state's pull request doesn't change this page. A state gives each slot that holds it:
+//
+//   returnForm                     its return form, "Colorado's Form DR 0104", for the list of every 2026 state return
+//                                  (Tax years)
+//   app.filledReturnForms          the same, for a state Taxi prepares from 2026 on its own forms, filled in
+//   app.getting-started.printedOn  "New Jersey's on the Division of Taxation's own 2026 forms (...)", for such a state whose
+//                                  2026 forms Taxi prints (the first in order says "printed on")
+//   approvalAgencies               "the Colorado Department of Revenue", for such a state whose agency hasn't confirmed
+//                                  whether a return printed this way needs its approval
+//   listedPossessive               "North Carolina's", for a state whose entries Taxi lists instead of filling in its forms
+//   app.getting-started.listedSentences  its sentences, for such a state
+//   app.getting-started.printedForms  "Virginia's", for a state whose 2026 forms Taxi prints (Tax years)
+//   printedDownload                "Virginia's forms for a Virginia return", the same (Tax years)
 
 export const gettingStarted: DocTopic = {
   slug: "getting-started",
@@ -29,7 +45,7 @@ export const gettingStarted: DocTopic = {
             forms, filled in, to sign and mail. You can also copy the numbers into certified tax software. Taxi doesn't fill in Revenu Québec's
             forms: for a TP-1 you get a list of what to write on each line of Revenu Québec's own TP-1 and schedules, to copy onto them by hand,
             or you file with software Revenu Québec has authorized. A US return downloads on the IRS's own forms, to sign and mail to the IRS,
-            and a state's return on that state's (below). For North Carolina's and Massachusetts's 2026 returns, Taxi does what it does for the
+            and a state's return on that state's (below). For {stateList("listedPossessive")} 2026 returns, Taxi does what it does for the
             TP-1, and will for Minnesota's when it prepares it: it lists each entry instead of filling in the form, for you to type into the
             agency's own fill-in forms, once those forms are out. It lists them until each agency says whether its rules for tax software let
             Taxi fill in its forms, and you mail the agency's forms, not the list.
@@ -52,22 +68,10 @@ export const gettingStarted: DocTopic = {
             (New York's amounts with a minus sign for a loss and no commas, as New York asks). California's Franchise Tax Board and New York's
             Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs
             their approval: Finish and the worksheet say so.
-            For 2026, it also prepares Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, Illinois's
-            Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104 and South Carolina's Form SC1040 for their full-year
-            residents, Virginia's printed on its own 2026 forms as Virginia asks (in whole dollars, one digit to a box, a loss with its LOSS box
-            filled) and New Jersey's on the Division of Taxation's own 2026 forms (one digit to a box, with the cents in theirs). The Virginia
-            Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue,
-            the New Jersey Division of Taxation, the Arizona Department of Revenue, the Colorado Department of Revenue and the South Carolina
-            Department of Revenue haven't confirmed
+            For 2026, it also prepares {stateList("app.filledReturnForms")} for their full-year residents,{" "}
+            {stateList("app.getting-started.printedOn")}. {capitalized(stateText("approvalAgencies"))} haven't confirmed
             whether a return printed this way needs their approval either: Finish and the worksheet say so once every 2026 form of the return,
-            the state's and the IRS's, is out and Taxi prints them.
-            It also prepares North Carolina's Form D-400 for 2026, without filling in the North Carolina Department of Revenue's forms, as its
-            rules require its approval before tax software uses them. Until the North Carolina Department of Revenue says whether its rules for
-            tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from
-            ncdor.gov, then print, sign and mail those forms, not Taxi's list. Finish and the worksheet say so once North Carolina's 2026 forms are
-            out.
-            For 2026, it also prepares Massachusetts's Form 1 for a full-year resident, but doesn't fill in the Massachusetts Department of
-            Revenue's forms. Until the Massachusetts Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from mass.gov, then print, sign and mail those forms, not Taxi's list. Until its final 2026 forms are out, Finish names Form 1 as not out yet.
+            the state's and the IRS's, is out and Taxi prints them. {stateRun("app.getting-started.listedSentences")}{" "}
             For another state, it prepares the federal return only. A state's return is a full-year resident's: it says so, and isn't printed,
             for a part-year resident or nonresident, state tax withheld for another state, or a couple filing jointly who lived in two states. For a
             Washington resident, Finish says when Washington's capital gains excise tax return, which Taxi doesn't prepare, is due (from
@@ -96,20 +100,17 @@ export const gettingStarted: DocTopic = {
           </p>
           <p>
             <b>Tax years:</b> Taxi prepares 2025 and 2026 returns, for Canada and for the United States. For 2026, that is the T1 with every
-            province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return (Form 1040), with California's
-            Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North
-            Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form
-            DR 0104 and South Carolina's Form SC1040 for their residents, worked out with the 2026 rules. A new tax year opens one country at a time,
+            province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return (Form 1040), with{" "}
+            {stateList("returnForm")} for their residents, worked out with the 2026 rules. A new tax year opens one country at a time,
             once all of its rules for that country are in: until then <b>Returns</b> doesn't offer it there. Each year prints only on its own
             year's forms, never on an earlier year's. The agencies put out a year's forms from December to February, so while some of the forms
             your return needs aren't out yet, <b>Finish</b> says it isn't ready to file and names each one by agency (the IRS, California's
             Franchise Tax Board, New York's Department of Taxation and Finance, the CRA, Revenu Québec, or a state's own agency, for a state whose
             rules come before its forms), and the download holds the forms that are out and the worksheet. The 2026 Canadian forms (the T1, the
             TP-1 and the provincial and territorial forms) aren't out yet, nor are all of the IRS's, California's and New York's 2026 forms, and
-            of the 2026 forms Taxi prints only Virginia's, New Jersey's, those of New York's that are out (all but Form IT-201) and Arizona's yet: a 2026
-            return is worked out with its year's rules, but Finish names its forms as not out yet, and the download is the worksheet alone, with
-            Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return and Arizona's Form 140 for an Arizona return, until
-            they are. Once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by
+            of the 2026 forms Taxi prints only {stateList("app.getting-started.printedForms")} yet: a 2026
+            return is worked out with its year's rules, but Finish names its forms as not out yet, and the download is the worksheet alone, with{" "}
+            {stateList("printedDownload")}, until they are. Once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by
             hand, as for 2025: Taxi doesn't fill them in. California's 2026 AGI limitation amounts aren't published yet either, so a
             California return they could change (a federal AGI over 2025's amounts, $252,203 filing single) isn't worked out until
             they are. Don't file until every form is out. See{" "}

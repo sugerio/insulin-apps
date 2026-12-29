@@ -61,17 +61,13 @@ you enter it, 0 included.
 
 **Tax years.** Taxi prepares 2025 and 2026 returns, for Canada and the United States. For 2026, that is the T1 with
 every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return (Form
-1040), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's
-PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's
-NJ-1040, Arizona's Form 140, Colorado's Form DR 0104 and South Carolina's Form SC1040 for their residents, worked out
-with the 2026 rules. A
+1040), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104 and South Carolina's Form SC1040 for their residents, worked out with the 2026 rules. A
 new tax year opens one country at a time, once all of its rules for that country are in. Each year prints only on its
 own year's forms: while some of them aren't out yet, Finish names them by agency, and the download holds the forms
 that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms)
 aren't out yet, nor are all of the IRS's, California's and New York's 2026 forms, and of the 2026 forms Taxi prints
 only Virginia's, New Jersey's, New York's that are out (all but Form IT-201) and Arizona's yet: a 2026 return is worked out, but Finish
-names its forms as not out yet and the download is the worksheet alone, with Virginia's forms for a Virginia return, New
-Jersey's for a New Jersey return, New York's that are out for a New York return and Arizona's Form 140 for an Arizona return, until they are; once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by hand, as for
+names its forms as not out yet and the download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return and Arizona's Form 140 for an Arizona return, until they are; once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by hand, as for
 2025. California's 2026 AGI limitation amounts aren't published yet either, so a California return they could change
 (a federal AGI over 2025's amounts, $252,203 filing single) isn't worked out until they are. A 2026 California return
 also asks with a yes or no about the Schedule CA (540) items Taxi doesn't work out (California-only itemized
@@ -111,7 +107,10 @@ with its amount (another amount is refused). Until it is answered, the return ta
 and isn't printed. The most the schedule allows is refused for a spouse who lived in another province or territory on
 December 31, where the T2202 says special rules may apply. In British Columbia and Manitoba, all the schedule allows is
 transferred whenever tuition is transferred federally. A parent or grandparent enters both amounts a student designated
-to them; the provincial or territorial one (line 58600 of Form 428) is asked even when the federal one is $0. Yukon's
+to them; the provincial or territorial one (line 58600 of Form 428) is asked even when the federal one is $0, except in
+Manitoba, where line 58600 needs a federal amount from the same student (Manitoba's Income Tax Act, section 4.6(15)):
+there it is asked only with a federal amount, and the parent or grandparent enters only the Manitoba amounts of the
+students who also transferred a federal amount, as Taxi takes one total and can't check each student. Yukon's
 Schedule YT(S11) starts from the fees before the Canada training credit, as the form does.
 
 Nunavut's supplement for single parents (Form NU479, lines 9 to 13) goes to whoever was a single parent at any time in
@@ -146,22 +145,12 @@ When you start a year, you choose Canada or the United States, and you can start
 U.S. citizen living in Canada files both. A US year prepares the federal Form 1040 of a U.S. citizen or resident alien
 for the whole year, and Personal info asks each person's state on December 31, or Outside the United States. For a California resident, Taxi also prepares the California return (Form 540), and for a New York
 resident the New York return (Form IT-201; for 2026, printed on New York's 2026 forms that are out, all but Form IT-201
-itself). For 2026, it also prepares Virginia's return (Form 760, printed on Virginia's own 2026 forms), Ohio's (Form IT
-1040), Pennsylvania's (PA-40), New Jersey's (Form NJ-1040, printed on the Division of Taxation's own 2026 forms) and Arizona's (Form 140, printed on the Arizona Department of Revenue's own 2026 forms) for
+itself). For 2026, it also prepares Virginia's return (Form 760, printed on Virginia's own 2026 forms), Ohio's (Form IT 1040), Pennsylvania's (PA-40), New Jersey's (Form NJ-1040, printed on the Division of Taxation's own 2026 forms) and Arizona's (Form 140, printed on the Arizona Department of Revenue's own 2026 forms) for
 their full-year residents.
 For another state, Taxi prepares the federal return only, and says to file the state return with other software. A state with no income tax
 return (such as Texas or Florida) needs none.
 
-For 2026, Taxi prepares Pennsylvania's return (the PA-40) for a full-year Pennsylvania resident, with the federal
-return, with tax forgiveness, the care credit and Pennsylvania's deductions, and names the local earned income tax
-return and Philadelphia's taxes, which it doesn't prepare. For 2026, Taxi also prepares Colorado's return (Form DR
-0104) for a full-year Colorado resident, from federal taxable income, with Colorado's refundable child tax, child care
-and earned income credits, and names the cities' occupational privilege taxes, which it doesn't prepare. For 2026, Taxi
-also prepares South Carolina's return (Form SC1040, with Schedule ADJ and, for the earned income tax credit, Form
-SC1040TC) for a full-year South Carolina resident: from federal adjusted gross income, at 1.99% up to $30,000 and 5.21%
-(less $966) from there, after its own deduction (the SCIAD, which shrinks as income rises) and $5,040 for each
-dependant, with its retirement, military retirement, age 65 and capital gain deductions and its care, two wage earner
-and earned income credits. See
+For 2026, Taxi prepares Pennsylvania's return (the PA-40) for a full-year Pennsylvania resident, with the federal return, with tax forgiveness, the care credit and Pennsylvania's deductions, and names the local earned income tax return and Philadelphia's taxes, which it doesn't prepare. For 2026, Taxi also prepares Colorado's return (Form DR 0104) for a full-year Colorado resident, from federal taxable income, with Colorado's refundable child tax, child care and earned income credits, and names the cities' occupational privilege taxes, which it doesn't prepare. For 2026, Taxi also prepares South Carolina's return (Form SC1040, with Schedule ADJ and, for the earned income tax credit, Form SC1040TC) for a full-year South Carolina resident: from federal adjusted gross income, at 1.99% up to $30,000 and 5.21% (less $966) from there, after its own deduction (the SCIAD, which shrinks as income rises) and $5,040 for each dependant, with its retirement, military retirement, age 65 and capital gain deductions and its care, two wage earner and earned income credits. See
 [Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
 
 For 2026, Taxi prepares Georgia's return (Form 500, with Schedule 1 and the IND-CR credit forms it needs) for a
@@ -249,9 +238,9 @@ still says what Taxi leaves out of the return that can change its amounts, and t
 notes on your return, with any steps they name. From 2026, box 20 of a W-2, the locality, is kept as printed for any
 place (a Pennsylvania municipality or school district, say); Taxi works out the tax of New York City and Yonkers only.
 
-Virginia, Ohio, Pennsylvania, Georgia, New Jersey, Arizona, Colorado and South Carolina, like California and New York
-(below), approve returns or forms that software prints for them, and none says whether its own form, filled in by
-software, needs that approval. So once every 2026 form of the
+Virginia, Ohio, Pennsylvania, Georgia, New Jersey, Arizona, Colorado and South Carolina, like California and New York (below), approve returns or
+forms that
+software prints for them, and none says whether its own form, filled in by software, needs that approval. So once every 2026 form of the
 return is out, the state's and the IRS's, and Taxi prints them, Finish and the worksheet say so, once:
 
 - the Virginia Department of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in by

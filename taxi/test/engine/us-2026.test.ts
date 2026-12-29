@@ -2329,6 +2329,8 @@ describe("The Code's married amounts for a married head of household through a n
       "lines US.mortgageDebtSeparate": "mortgage debt",
       "lines US.mortgageInsuranceLeft": "from 2026, mortgage insurance",
       "lines US.amtBandSeparate": "the AMT's 26% band",
+      // 2026 only (rules/us/2026/states/ks/): the spouse K.S.A. 79-32,265 reads for Kansas's credits (SUG-12278).
+      "lines KSR.spouseSsn": "from 2026, in Kansas, whether your spouse's social security number counts for its credits",
     };
     /** Each entry of a rule set, as `<section> <id>`, with a formula that reads US.marriedNotJoint. */
     const readers = (ruleSet: typeof rules) => {
@@ -2345,13 +2347,15 @@ describe("The Code's married amounts for a married head of household through a n
       walk(ruleSet, "");
       return [...found].sort();
     };
-    expect(readers(rules2025)).toEqual(Object.keys(named).filter((key) => key !== "lines US.mortgageInsuranceLeft" && key !== "notes OVERTIMECAP").sort());
+    expect(readers(rules2025)).toEqual(
+      Object.keys(named).filter((key) => key !== "lines US.mortgageInsuranceLeft" && key !== "notes OVERTIMECAP" && key !== "lines KSR.spouseSsn").sort(),
+    );
     expect(readers(rules)).toEqual(Object.keys(named).sort());
     for (const ruleSet of [rules2025, rules]) {
       const help = ruleSet.questions.get("livedApartLastSixMonths")!.help ?? "";
       expect(help).not.toMatch(/education/);
       expect(help).toContain(
-        "Filing separately, it can make you considered unmarried, so head of household with a child of yours who lived with you; it also decides the earned income credit and the credit for child care. As head of household, it decides the deductions for seniors, tips and overtime, which a married person takes only on a joint return, and whether married filing separately's limits apply to you: on state and local taxes, capital losses, mortgage debt and, from 2026, mortgage insurance, and on the AMT's 26% band; in New York, whether you may itemize without your spouse.",
+        "Filing separately, it can make you considered unmarried, so head of household with a child of yours who lived with you; it also decides the earned income credit and the credit for child care. As head of household, it decides the deductions for seniors, tips and overtime, which a married person takes only on a joint return, and whether married filing separately's limits apply to you: on state and local taxes, capital losses, mortgage debt and, from 2026, mortgage insurance, and on the AMT's 26% band; in New York, whether you may itemize without your spouse; and from 2026, in Kansas, whether your spouse's social security number counts for its credits.",
       );
       for (const [reader, words] of Object.entries(named)) expect(help, reader).toContain(words);
     }

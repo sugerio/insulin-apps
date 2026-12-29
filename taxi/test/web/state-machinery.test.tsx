@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { Person, SlipList, TaxYear } from "#shared";
 import type { TestServer } from "../support/server.ts";
+import { stateFixture, stateFolders } from "../support/state-fixtures.ts";
 import { renderApp } from "./support.tsx";
 
 // The shared state machinery of 2026 in the browser (SUG-7132), the United States' 2026 being open (rules/index.ts),
@@ -32,7 +33,10 @@ describe("a 2026 US year", () => {
     await renderApp("/returns/2026-us", { seed: async (server) => void (await seed(server)) });
     expect(await screen.findByRole("heading", { name: "Personal info" })).toBeTruthy();
     const state = screen.getByLabelText("State on December 31") as HTMLSelectElement;
-    expect(within(state).getByRole("group", { name: "State return prepared here too" }).textContent).toBe("ArizonaCaliforniaColoradoGeorgiaIllinoisMassachusettsMinnesotaNorth CarolinaNew JerseyNew YorkOhioPennsylvaniaSouth CarolinaVirginiaVermontWisconsin");
+    // Every state with a 2026 folder, by its name in its fixture (test/support/states/), and the test state as Vermont, in
+    // the order of their codes.
+    const prepared = [...stateFolders(2026), "VT"].sort().map((code) => (code === "VT" ? "Vermont" : stateFixture(code).name));
+    expect(within(state).getByRole("group", { name: "State return prepared here too" }).textContent).toBe(prepared.join(""));
     expect(within(within(state).getByRole("group", { name: "Federal return only" })).queryByRole("option", { name: "Vermont" })).toBeNull();
     // Pennsylvania has a folder of its own for 2026 (rules/us/2026/states/pa/); Oregon has none.
     expect(screen.queryByText(/Taxi prepares your federal return only/)).toBeNull();

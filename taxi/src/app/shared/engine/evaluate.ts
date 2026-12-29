@@ -965,7 +965,8 @@ function wholeDollars(name: string, what: string, amount: Dec): void {
 /**
  * The table's shape, so that its tax never falls as the amount rises: whole-dollar rows from 0 to a limit that is a
  * whole number of rows (so every row is taxed below the limit), each taxed inside the row, on a schedule of whole-dollar
- * steps and rates of 0 or more, with a last open row, whose tax never falls from one row to the next.
+ * steps going up and rates of 0 or more, only its last row open (as the rules' own check of a schedule says), whose tax
+ * never falls from one row to the next.
  */
 function checkTable(name: string, rows: BracketRow[], table: TaxTable): void {
   wholeDollars(name, "the table's limit", table.limit);
@@ -974,9 +975,10 @@ function checkTable(name: string, rows: BracketRow[], table: TaxTable): void {
   const shape =
     table.width.isPositive() && table.limit.gte(table.width) && table.limit.isMultipleOf(table.width) && !table.from.isNegative() &&
     !table.below.isNegative() && table.below.lt(table.width) && !table.above.isNegative() && table.above.lt(table.width) &&
-    rows.length > 0 && rows[rows.length - 1]!.upTo === null &&
-    rows.every((row) => !row.rate.isNegative() && !row.base?.isNegative() && (row.upTo === null || row.upTo.isInteger()));
-  if (!shape) throw new EngineError("ENGINE_FUNCTION", `${name} takes rows of a positive width to a limit of whole rows, taxed inside each row, on a schedule of whole-dollar steps and rates of 0 or more with a last open row`);
+    rows.length > 0 &&
+    rows.every((row, at) => (row.upTo === null) === (at === rows.length - 1) && !row.rate.isNegative() && !row.base?.isNegative() &&
+      (row.upTo === null || (row.upTo.isInteger() && row.upTo.gt(at === 0 ? Dec.ZERO : rows[at - 1]!.upTo!))));
+  if (!shape) throw new EngineError("ENGINE_FUNCTION", `${name} takes rows of a positive width to a limit of whole rows, taxed inside each row, on a schedule of whole-dollar steps going up and rates of 0 or more, only its last row open`);
   // A form's base for each row (bracket's first way): none may start below where the row before it ends.
   if (rows.every((row) => row.base !== undefined)) {
     let floor = Dec.ZERO;

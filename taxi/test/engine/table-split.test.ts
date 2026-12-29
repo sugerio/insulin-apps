@@ -83,13 +83,17 @@ describe("tableTax", () => {
     expect(() => tableTax(PLAIN.rows, Dec.from("100.5"), PLAIN.table)).toThrow(/whole dollars/);
     expect(() => tableTax(PLAIN.rows, Dec.of(100), { ...PLAIN.table, width: Dec.ZERO })).toThrow(/rows of a positive width/);
     expect(() => tableTax(PLAIN.rows, Dec.of(100), { ...PLAIN.table, below: Dec.of(20) })).toThrow(/taxed inside each row/);
-    expect(() => tableTax(PLAIN.rows.slice(0, 2), Dec.of(100), PLAIN.table)).toThrow(/a last open row/);
+    expect(() => tableTax(PLAIN.rows.slice(0, 2), Dec.of(100), PLAIN.table)).toThrow(/only its last row open/);
     // A last row cut short by the limit would be taxed past it, more than the limit's own tax: the tax would fall.
     expect(() => tableTax(PLAIN.rows, Dec.of(100), { ...PLAIN.table, limit: Dec.of(50010) })).toThrow(/a limit of whole rows/);
     expect(() => tableTax([{ upTo: Dec.from("20000.5"), rate: Dec.from("0.05") }, { upTo: null, rate: Dec.from("0.07") }], Dec.of(100), PLAIN.table)).toThrow(/whole-dollar steps/);
     // A form's base below where the row before it ends: $1,000 at $20,000, then a row starting at $900.
     const falling = [{ upTo: Dec.of(20000), rate: Dec.from("0.05"), base: Dec.ZERO }, { upTo: null, rate: Dec.from("0.07"), base: Dec.of(900) }];
     expect(() => tableTax(falling, Dec.of(100), PLAIN.table)).toThrow(/never falls/);
+    // Steps out of order: a row from $20 down to $10 would pass the bases' check and let the tax fall from $20 to $0.
+    const unordered = [{ upTo: Dec.of(20), rate: Dec.ONE, base: Dec.ZERO }, { upTo: Dec.of(10), rate: Dec.of(2), base: Dec.of(20) }, { upTo: null, rate: Dec.ZERO, base: Dec.ZERO }];
+    expect(() => lowestSplit(unordered, Dec.of(2), Dec.of(21), Dec.of(22), { limit: Dec.ONE, width: Dec.ONE, below: Dec.ZERO, from: Dec.ZERO, above: Dec.ZERO })).toThrow(/steps going up/);
+    expect(() => tableTax([{ upTo: null, rate: Dec.ONE }, { upTo: null, rate: Dec.ONE }], Dec.of(100), PLAIN.table)).toThrow(/only its last row open/);
   });
 });
 
@@ -146,14 +150,10 @@ describe("lowestSplit", () => {
     expect([splitOf(PLAIN, 30000, -200, 10000), PLAIN.brute(30000, -200, 10000)]).toEqual([0, 0]);
   });
 
-  it("splits a total of any size, trying no more shares than its stretches need", () => {
-    // Ten million dollars between two columns over the limit: a few hundred shares tried, the same as every share's.
-    const at = splitOf(PLAIN, 10000000, 15000000, 12000000);
-    expect(at).toBeGreaterThanOrEqual(0);
-    for (const share of [at - 1, at + 1]) {
-      const sum = (s: number) => PLAIN.tax(15000000 - s) + PLAIN.tax(12000000 - (10000000 - s));
-      expect(sum(share)).toBeGreaterThanOrEqual(sum(at));
-    }
+  it("splits a total of any size exactly, trying no more shares than its stretches need", () => {
+    // Two million dollars between two columns over the limit: a few hundred shares tried, the same as every share's.
+    expect(splitOf(PLAIN, 2000000, 3000000, 2400000)).toBe(PLAIN.brute(2000000, 3000000, 2400000));
+    expect(splitOf(ODD, 2000000, 2100000, 2600000)).toBe(ODD.brute(2000000, 2100000, 2600000));
   });
 
   it("refuses a table whose rates repeat too slowly to search, rather than guess", () => {

@@ -63,7 +63,9 @@ lines:
     source: "[D40-25] line 4; D.C. Code 47-1803.02(b)(1): Form 1040, line 11a"
   DC.ownOtherStateInterest:
     label: This person's interest from bonds of other states (asked with tax-exempt interest)
-    formula: "if(line.DCR.files == 1 and sum(INT.box8) + sum(DIV.box12) > 0, round(answer.dcOtherStateInterest, 0), 0)"
+    formula: >-
+      if(line.DCR.files == 1 and sum(INT.box8) + sum(DIV.box12) > 0, min(round(answer.dcOtherStateInterest, 0),
+      round(sum(INT.box8) + sum(DIV.box12), 0)), 0)
     source: >-
       D.C. Code 47-1803.02(a)(1)(B)(ii); [B25] p. 4: other states' and their subdivisions' bonds, not DC's, the U.S.
       territories', or DC Water's, WMATA's and the DC Housing Finance Agency's
@@ -94,7 +96,7 @@ lines:
   DC.ownUsInterest:
     label: This person's interest and fund dividends from U.S. obligations
     formula: >-
-      if(line.DCR.files == 1, round(sum(INT.box3) + if(count(DIV.box1A) > 0, answer.dcUsObligationDividends, 0), 0), 0)
+      if(line.DCR.files == 1, round(sum(INT.box3) + if(count(DIV.box1A) > 0, min(answer.dcUsObligationDividends, sum(DIV.box1A)), 0), 0), 0)
     source: >-
       D.C. Code 47-1803.02(a)(2)(A): "interest and dividend income on obligations or securities of the United States";
       [SI25] Calculation B, line 1: Form 1099-INT box 3, and a fund's dividends from U.S. obligations

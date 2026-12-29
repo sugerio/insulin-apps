@@ -136,6 +136,13 @@ describe("the District of Columbia's 2026 Form D-40", () => {
     expect(asked(golden("dc-tax-table-top"))).not.toContain("dcPropertyTaxCredit");
   });
 
+  it("takes the other states' bond interest up to the tax-exempt interest on the slips, and a fund's U.S. dividends up to its dividends", () => {
+    // Taxi Lead's approval of the answers (SUG-12327's card 8bf58be8, Q1): $900 of boxes 8 and 12, $500 of box 1a.
+    const over = changed("dc-interest-modifications", { answers: { p1: { dcOtherStateInterest: "5000", dcUsObligationDividends: "5000" } } });
+    const usInterest = Number(line(golden("dc-interest-modifications"), "DCSI.B1")) - 200;
+    expect([line(over, "DCSI.A7"), line(over, "DCSI.B1")]).toEqual(["900", String(usInterest + 500)]);
+  });
+
   it("names no U.S. territory's bonds among those it adds, and says a claimed dependant has no DC earned income tax credit", () => {
     expect(rules.questions.get("dcOtherStateInterest")!.help).toMatch(/Puerto Rico, Guam, the U\.S\. Virgin\s+Islands, American Samoa and the Northern Mariana Islands\) aren't added/);
     // Claimed (filing status 4): the full $15,000 and no credit; claimable but not claimed: single, and the federal tests

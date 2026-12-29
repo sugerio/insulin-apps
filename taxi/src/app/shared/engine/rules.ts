@@ -596,7 +596,7 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // barcode page TPF-1.U, form TPF-1.W and an authorization number: Chengjun Yuan's decision of 2026-12-22 on SUG-4203,
   // in any year, until Revenu Québec says whether software may fill in a TP-1 that is mailed.
   { name: "Revenu Québec", host: "revenuquebec.ca", entry: "hand" },
-  // The three below, until each answers Taxi's letter (SUG-10856): Chengjun Yuan's decision of 2026-12-26 on SUG-10770,
+  // The four below, until each answers Taxi's letter (SUG-10856): Chengjun Yuan's decision of 2026-12-26 on SUG-10770,
   // "where the agency's rule reaches any software, or says it may reject a software-produced return, we don't draw on
   // its form until it answers". Their rules are in SUG-10763's figures, §1.1, §3.1 and §11.1.
   // 17 NCAC 01C .0601 (c): "Any person who reproduces a form of the Department for use by a taxpayer shall submit a
@@ -609,6 +609,11 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // "Software Providers": "The Minnesota Department of Revenue must certify all software used to prepare Minnesota tax
   // forms and schedules", and a provider of software for Individual Income Tax "must submit a Letter of Intent".
   { name: "Minnesota Department of Revenue", host: "revenue.state.mn.us", state: "MN", entry: "typed" },
+  // Form 5629, Guidelines for Substitute and Reproduced Tax Forms (Revised 12-2020): "Software developers intending to
+  // reproduce Missouri forms must register with the Department by completing (Form 4349)", and "Developers using
+  // reproduced forms that have been assigned a 1D barcode by the Department, must alter the barcode to include their NACTP
+  // vendor code". Taxi Lead's answer Q1 on SUG-9745 (card 2c8a0188), under Chengjun Yuan's rule (SUG-10770, card c2f39cee).
+  { name: "Missouri Department of Revenue", host: "dor.mo.gov", state: "MO", entry: "typed" },
 ];
 
 /** Whether a URL is on a domain or on a subdomain of it: revenuquebec.ca, www.revenuquebec.ca. */

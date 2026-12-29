@@ -1,0 +1,399 @@
+# What goes where on Missouri's 2026 forms (SUG-9745 §9, §9.1): form-layout.yaml says where, measured by npm run
+# form-layout from the Missouri Department of Revenue's fill-in PDFs (never committed). Taxi never draws on them: the
+# Missouri Department of Revenue is a listed agency (engine/rules.ts LISTED_AGENCIES; Taxi Lead's answer Q1 on SUG-9745
+# under Chengjun Yuan's rule on SUG-10770), so the return's PDF lists each entry for the person to type into DOR's own
+# fill-in forms (engine/by-hand.ts), with each form's `byHand` words. These are DOR's "Print Only" forms, not its
+# calculating ones, which print a 2-D barcode and go to other P.O. boxes (SUG-9745 §9).
+#
+# How the list writes each entry (SUG-9745 §9.1.5): whole dollars ([I] p. 4, "Rounding is required on your tax return");
+# a minus sign and no commas (`41250`, `-3750`: Form 5695's and MO-WFTC's amount fields refuse a comma, and the others
+# accept either); the zeros the form asks for, lines 1Y and 1S, 7Y and 7S, 9, 12 and 26 (each S column only on a combined
+# return); line 32's 100 in each column. A box is ticked ("Tick the box"); none is an oval, and nothing is in capitals.
+# Each form is listed only when it has a line: MO-A when any of its lines isn't 0, Form 5695 when MO-A line 13 is, MO-PTS
+# (and MO-CRP for a renter) with a property tax credit, MO-WFTC with the Working Family Tax Credit. Columns Y and S are
+# boxes named in words (`line1Y`), as Minnesota's columns are. The names, Social Security numbers, addresses and dates of
+# birth at the top of each form are for the person to type (states.MO.toDo).
+forms:
+  MO1040:
+    title: Form MO-1040, Individual Income Tax Return (Long Form)
+    url: https://dor.mo.gov/forms/MO-1040%20Print%20Only_2026.pdf
+    applies: "line.MO.return == 1"
+    wholeDollars: true
+    sign: minus
+    separators: false
+    fields:
+      "6": line.MO1040.6
+      "8": line.MO1040.8
+      "9": { value: line.MO1040.9, zero: true }
+      "10": line.MO1040.10
+      "11": line.MO1040.11
+      "12": { value: line.MO1040.12, zero: true }
+      "13": line.MO1040.13
+      "14": line.MO1040.14
+      "15": line.MO1040.15
+      "16": line.MO1040.16
+      "17": line.MO1040.17
+      "18": line.MO1040.18
+      "19": line.MO1040.19
+      "25": line.MO1040.25
+      "26": { value: line.MO1040.26, zero: true }
+      "36": line.MO1040.36
+      "37": line.MO1040.37
+      "38": line.MO1040.38
+      "43": line.MO1040.43
+      "44": line.MO1040.44
+      "45": line.MO1040.45
+      "49": line.MO1040.49
+      "53": line.MO1040.53
+      "54": line.MO1040.54
+      "56": line.MO1040.56
+      single: { tick: "line.US.single == 1 and line.MO.claimable == 0" }
+      claimed: { tick: "line.MO.claimable == 1" }
+      combined: { tick: "line.MO.combined == 1" }
+      separate: { tick: "line.US.separate == 1 and line.MO.claimable == 0" }
+      hoh: { tick: "line.US.hoh == 1 and line.MO.claimable == 0" }
+      widow: { tick: "line.US.qss == 1 and line.MO.claimable == 0" }
+      age62Y: { tick: "person.age >= param.moSocialSecurityAge and person.ageDayBefore < param.moPtcAge" }
+      age62S: { tick: "line.MO.combined == 1 and spouse.person.age >= param.moSocialSecurityAge and spouse.person.ageDayBefore < param.moPtcAge" }
+      age65Y: { tick: "person.ageDayBefore >= param.moPtcAge" }
+      age65S: { tick: "line.MO.combined == 1 and spouse.person.ageDayBefore >= param.moPtcAge" }
+      blindY: { tick: "answer.isBlind" }
+      blindS: { tick: "line.MO.combined == 1 and spouse.answer.isBlind" }
+      federalReturn: { tick: "line.MO.return == 1" }
+      line1Y: { value: line.MO1040.1Y, zero: true }
+      line1S: { value: line.MO1040.1S, when: "line.MO.combined == 1", zero: true }
+      line2Y: line.MO1040.2Y
+      line2S: line.MO1040.2S
+      line3Y: line.MO1040.3Y
+      line3S: line.MO1040.3S
+      line4Y: line.MO1040.4Y
+      line4S: line.MO1040.4S
+      line5Y: line.MO1040.5Y
+      line5S: line.MO1040.5S
+      line7Y: { value: line.MO1040.7Y, zero: true }
+      line7S: { value: line.MO1040.7S, when: "line.MO.combined == 1", zero: true }
+      line27Y: line.MO1040.27Y
+      line27S: line.MO1040.27S
+      line29Y: line.MO1040.29Y
+      line29S: line.MO1040.29S
+      line30Y: line.MO1040.30Y
+      line30S: line.MO1040.30S
+      line32Y: line.MO1040.32Y
+      line32S: line.MO1040.32S
+      line33Y: line.MO1040.33Y
+      line33S: line.MO1040.33S
+      line35Y: line.MO1040.35Y
+      line35S: line.MO1040.35S
+    byHand:
+      boxes:
+        single: "Filing status: Single"
+        claimed: "Filing status: Claimed as a Dependent"
+        combined: "Filing status: Married Filing Combined"
+        separate: "Filing status: Married Filing Separately"
+        hoh: "Filing status: Head of Household"
+        widow: "Filing status: Qualifying Widow(er)"
+        age62Y: "Yourself: Age 62 through 64"
+        age62S: "Spouse: Age 62 through 64"
+        age65Y: "Yourself: Age 65 or Older"
+        age65S: "Spouse: Age 65 or Older"
+        blindY: "Yourself: Blind"
+        blindS: "Spouse: Blind"
+        federalReturn: "Federal return attached"
+        line1Y: "Line 1Y, federal adjusted gross income (yourself)"
+        line1S: "Line 1S, federal adjusted gross income (spouse)"
+        line2Y: "Line 2Y, total additions (yourself)"
+        line2S: "Line 2S, total additions (spouse)"
+        line3Y: "Line 3Y, total income (yourself)"
+        line3S: "Line 3S, total income (spouse)"
+        line4Y: "Line 4Y, total subtractions (yourself)"
+        line4S: "Line 4S, total subtractions (spouse)"
+        line5Y: "Line 5Y, Missouri adjusted gross income (yourself)"
+        line5S: "Line 5S, Missouri adjusted gross income (spouse)"
+        line7Y: "Line 7Y, income percentage (yourself), before the form's %"
+        line7S: "Line 7S, income percentage (spouse), before the form's %"
+        line27Y: "Line 27Y, line 26 times line 7Y"
+        line27S: "Line 27S, line 26 times line 7S"
+        line29Y: "Line 29Y, taxable income (yourself)"
+        line29S: "Line 29S, taxable income (spouse)"
+        line30Y: "Line 30Y, tax (yourself)"
+        line30S: "Line 30S, tax (spouse)"
+        line32Y: "Line 32Y, Missouri income percentage (yourself), before the form's %"
+        line32S: "Line 32S, Missouri income percentage (spouse), before the form's %"
+        line33Y: "Line 33Y, balance (yourself)"
+        line33S: "Line 33S, balance (spouse)"
+        line35Y: "Line 35Y, subtotal (yourself)"
+        line35S: "Line 35S, subtotal (spouse)"
+      columns: {}
+      notes:
+        - "Print in black ink only, and don't staple."
+  MOA:
+    title: Form MO-A, Individual Income Tax Adjustments
+    url: https://dor.mo.gov/forms/MO-A_2026.pdf
+    applies: "line.MO.return == 1 and line.MO.adjustmentsListed == 1"
+    wholeDollars: true
+    sign: minus
+    separators: false
+    fields:
+      line1Y: line.MOA.1Y
+      line1S: line.MOA.1S
+      line7Y: line.MOA.7Y
+      line7S: line.MOA.7S
+      line8Y: line.MOA.8Y
+      line8S: line.MOA.8S
+      line10Y: line.MOA.10Y
+      line10S: line.MOA.10S
+      line12Y: line.MOA.12Y
+      line12S: line.MOA.12S
+      line13Y: line.MOA.13Y
+      line13S: line.MOA.13S
+      line15Y: line.MOA.15Y
+      line15S: line.MOA.15S
+      line17Y: line.MOA.17Y
+      line17S: line.MOA.17S
+      line18Y: line.MOA.18Y
+      line18S: line.MOA.18S
+      line19Y: line.MOA.19Y
+      line19S: line.MOA.19S
+      itemized1: line.MOA2.1
+      itemized2: line.MOA2.2
+      itemized3: line.MOA2.3
+      itemized6: line.MOA2.6
+      itemized7: line.MOA2.7
+      itemized8: line.MOA2.8
+      itemized9: line.MOA2.9
+      itemized10: line.MOA2.10
+      itemized11: line.MOA2.11
+      itemized12: line.MOA2.12
+      worksheet1: line.MOA2W.1
+      worksheet2: line.MOA2W.2
+      worksheet3: line.MOA2W.3
+      worksheet4: line.MOA2W.4
+      worksheet5: line.MOA2W.5
+      worksheet6: line.MOA2W.6
+      worksheet7: line.MOA2W.7
+      a1Y: line.MOA3.A1Y
+      a1S: line.MOA3.A1S
+      a2Y: line.MOA3.A2Y
+      a2S: line.MOA3.A2S
+      a3Y: line.MOA3.A3Y
+      a3S: line.MOA3.A3S
+      a4Y: line.MOA3.A4Y
+      a4S: line.MOA3.A4S
+      a5: line.MOA3.A5
+      b1: line.MOA3.B1
+      b2: line.MOA3.B2
+      b3: line.MOA3.B3
+      b4: line.MOA3.B4
+      b5: line.MOA3.B5
+      b6Y: line.MOA3.B6Y
+      b6S: line.MOA3.B6S
+      b7Y: line.MOA3.B7Y
+      b7S: line.MOA3.B7S
+      b8: line.MOA3.B8
+      b9: line.MOA3.B9
+      c1Y: line.MOA3.C1Y
+      c1S: line.MOA3.C1S
+      c3Y: line.MOA3.C3Y
+      c3S: line.MOA3.C3S
+      c4: line.MOA3.C4
+      d: line.MOA3.D
+    byHand:
+      boxes:
+        line1Y: "Part 1, line 1Y, interest on state and local obligations other than Missouri (yourself)"
+        line1S: "Part 1, line 1S, interest on state and local obligations other than Missouri (spouse)"
+        line7Y: "Part 1, line 7Y, total additions (yourself)"
+        line7S: "Part 1, line 7S, total additions (spouse)"
+        line8Y: "Part 1, line 8Y, interest from exempt federal obligations (yourself)"
+        line8S: "Part 1, line 8S, interest from exempt federal obligations (spouse)"
+        line10Y: "Part 1, line 10Y, military retirement benefits (yourself)"
+        line10S: "Part 1, line 10S, military retirement benefits (spouse)"
+        line12Y: "Part 1, line 12Y, exempt contributions to a 529 plan (yourself)"
+        line12S: "Part 1, line 12S, exempt contributions to a 529 plan (spouse)"
+        line13Y: "Part 1, line 13Y, qualified health insurance premiums (yourself)"
+        line13S: "Part 1, line 13S, qualified health insurance premiums (spouse)"
+        line15Y: "Part 1, line 15Y, exempt contributions to an ABLE account (yourself)"
+        line15S: "Part 1, line 15S, exempt contributions to an ABLE account (spouse)"
+        line17Y: "Part 1, line 17Y, business income deduction (yourself)"
+        line17S: "Part 1, line 17S, business income deduction (spouse)"
+        line18Y: "Part 1, line 18Y, capital gain (yourself)"
+        line18S: "Part 1, line 18S, capital gain (spouse)"
+        line19Y: "Part 1, line 19Y, total subtractions (yourself)"
+        line19S: "Part 1, line 19S, total subtractions (spouse)"
+        itemized1: "Part 2, line 1, federal itemized deductions"
+        itemized2: "Part 2, line 2, social security tax (yourself)"
+        itemized3: "Part 2, line 3, social security tax (spouse)"
+        itemized6: "Part 2, line 6, Medicare tax"
+        itemized7: "Part 2, line 7, self-employment tax"
+        itemized8: "Part 2, line 8, total"
+        itemized9: "Part 2, line 9, state and local income taxes"
+        itemized10: "Part 2, line 10, earnings taxes"
+        itemized11: "Part 2, line 11, net state income taxes"
+        itemized12: "Part 2, line 12, Missouri itemized deductions"
+        worksheet1: "Part 2, Net State Income Taxes worksheet, line 1, state and local taxes (federal Schedule A, line 5d)"
+        worksheet2: "Part 2, Net State Income Taxes worksheet, line 2, state and local income taxes (line 5a)"
+        worksheet3: "Part 2, Net State Income Taxes worksheet, line 3, earnings taxes in line 2"
+        worksheet4: "Part 2, Net State Income Taxes worksheet, line 4, line 2 less line 3"
+        worksheet5: "Part 2, Net State Income Taxes worksheet, line 5, line 4 divided by line 1, as a percentage"
+        worksheet6: "Part 2, Net State Income Taxes worksheet, line 6, Schedule A, line 5e"
+        worksheet7: "Part 2, Net State Income Taxes worksheet, line 7, net state income taxes"
+        a1Y: "Part 3, Section A, line 1Y, taxable public pension (yourself)"
+        a1S: "Part 3, Section A, line 1S, taxable public pension (spouse)"
+        a2Y: "Part 3, Section A, line 2Y (yourself)"
+        a2S: "Part 3, Section A, line 2S (spouse)"
+        a3Y: "Part 3, Section A, line 3Y (yourself)"
+        a3S: "Part 3, Section A, line 3S (spouse)"
+        a4Y: "Part 3, Section A, line 4Y (yourself)"
+        a4S: "Part 3, Section A, line 4S (spouse)"
+        a5: "Part 3, Section A, line 5, total public pension"
+        b1: "Part 3, Section B, line 1, Missouri adjusted gross income"
+        b2: "Part 3, Section B, line 2, taxable social security benefits"
+        b3: "Part 3, Section B, line 3"
+        b4: "Part 3, Section B, line 4, the amount for your filing status"
+        b5: "Part 3, Section B, line 5"
+        b6Y: "Part 3, Section B, line 6Y, taxable private pension (yourself)"
+        b6S: "Part 3, Section B, line 6S, taxable private pension (spouse)"
+        b7Y: "Part 3, Section B, line 7Y (yourself)"
+        b7S: "Part 3, Section B, line 7S (spouse)"
+        b8: "Part 3, Section B, line 8"
+        b9: "Part 3, Section B, line 9, total private pension"
+        c1Y: "Part 3, Section C, line 1Y, taxable social security benefits (yourself)"
+        c1S: "Part 3, Section C, line 1S, taxable social security benefits (spouse)"
+        c3Y: "Part 3, Section C, line 3Y (yourself)"
+        c3S: "Part 3, Section C, line 3S (spouse)"
+        c4: "Part 3, Section C, line 4, total social security"
+        d: "Part 3, Section D, total pension and social security exemptions"
+      columns: {}
+      notes:
+        - "The Department of Revenue's fill-in Form MO-A uses one field for line 6 and line 15 (in each column), for Part 3's Section A line 1S and Section B line 6S, and for Part 2's line 10 and the worksheet's line 3, so typing one fills in the other with the same amount. After printing, cross out the amount the form repeated where Taxi's list has none (Taxi's line 6 is always 0), and write the list's amount by hand where the two differ."
+  MO5695:
+    title: Form 5695, Qualified Health Insurance Premiums Worksheet for Form MO-A
+    url: https://dor.mo.gov/forms/5695.pdf
+    applies: "line.MO.return == 1 and line.MO.premiumsListed == 1"
+    wholeDollars: true
+    sign: minus
+    separators: false
+    fields:
+      "1": line.MO5695.1
+      "2": line.MO5695.2
+      "3": line.MO5695.3
+      "8": line.MO5695.8
+      "10": line.MO5695.10
+      "11": line.MO5695.11
+      "12": line.MO5695.12
+      "13": line.MO5695.13
+      "14": line.MO5695.14
+      "15": line.MO5695.15
+      "16": line.MO5695.16
+      line4Y: line.MO5695.4Y
+      line4S: line.MO5695.4S
+      line5Y: line.MO5695.5Y
+      line5S: line.MO5695.5S
+      line6Y: line.MO5695.6Y
+      line6S: line.MO5695.6S
+      line7Y: line.MO5695.7Y
+      line7S: line.MO5695.7S
+      line9Y: line.MO5695.9Y
+      line9S: line.MO5695.9S
+      line17Y: line.MO5695.17Y
+      line17S: line.MO5695.17S
+    byHand:
+      boxes:
+        line4Y: "Line 4Y (yourself)"
+        line4S: "Line 4S (spouse)"
+        line5Y: "Line 5Y (yourself)"
+        line5S: "Line 5S (spouse)"
+        line6Y: "Line 6Y (yourself)"
+        line6S: "Line 6S (spouse)"
+        line7Y: "Line 7Y (yourself)"
+        line7S: "Line 7S (spouse)"
+        line9Y: "Line 9Y, your percentage (yourself)"
+        line9S: "Line 9S, your spouse's percentage"
+        line17Y: "Line 17Y (yourself)"
+        line17S: "Line 17S (spouse)"
+      columns: {}
+  MOPTS:
+    title: Form MO-PTS, Property Tax Credit Schedule
+    url: https://dor.mo.gov/forms/MO-PTS_2026.pdf
+    applies: "line.MO.return == 1 and line.MO1040.43 > 0"
+    wholeDollars: true
+    sign: minus
+    separators: false
+    fields:
+      "1": line.MOPTS.1
+      "2": line.MOPTS.2
+      "3": line.MOPTS.3
+      "5": line.MOPTS.5
+      "6": line.MOPTS.6
+      "7": line.MOPTS.7
+      "8": line.MOPTS.8
+      "9": line.MOPTS.9
+      "10": line.MOPTS.10
+      "11": line.MOPTS.11
+      "12": line.MOPTS.12
+      "13": line.MOPTS.13
+      "14": line.MOPTS.14
+      qualA: { tick: "line.MO.ageQualifies == 1" }
+      single: { tick: "line.MO.combined == 0 and line.US.separate == 0" }
+      combined: { tick: "line.MO.combined == 1" }
+      apart: { tick: "line.US.separate == 1" }
+    byHand:
+      boxes:
+        qualA: "Qualifications: A. 65 years of age or older"
+        single: "Filing status: Single"
+        combined: "Filing status: Married - Filing Combined"
+        apart: "Filing status: Married - Living Separate for Entire Year"
+      columns: {}
+  MOCRP:
+    title: Form MO-CRP, Certification of Rent Paid
+    url: https://dor.mo.gov/forms/MO-CRP_2026.pdf
+    applies: "line.MO.return == 1 and line.MO1040.43 > 0 and line.MO.renter == 1"
+    wholeDollars: true
+    sign: minus
+    separators: false
+    fields:
+      "6": line.MOCRP.6
+      "7": line.MOCRP.7
+      "8": line.MOCRP.8
+      "9": line.MOCRP.9
+      typeA: { tick: 'answer.moRentKind == "home"' }
+      typeB: { tick: 'answer.moRentKind == "lot"' }
+      typeE: { tick: 'answer.moRentKind == "hotel"' }
+      typeG: { tick: 'answer.moRentKind == "shared1" or answer.moRentKind == "shared2" or answer.moRentKind == "shared3"' }
+      shared1: { tick: 'answer.moRentKind == "shared1"' }
+      shared2: { tick: 'answer.moRentKind == "shared2"' }
+      shared3: { tick: 'answer.moRentKind == "shared3"' }
+    byHand:
+      boxes:
+        typeA: "Line 7: A. Apartment, House, Mobile Home, or Duplex"
+        typeB: "Line 7: B. Mobile Home Lot"
+        typeE: "Line 7: E. Hotel"
+        typeG: "Line 7: G. Shared Residence"
+        shared1: "Line 7, G: 1 (50%)"
+        shared2: "Line 7, G: 2 (33%)"
+        shared3: "Line 7, G: 3 (25%)"
+      columns: {}
+  MOWFTC:
+    title: Form MO-WFTC, Missouri Working Family Tax Credit
+    url: https://dor.mo.gov/forms/MO-WFTC_2026.pdf
+    applies: "line.MO.return == 1 and line.MO1040.44 > 0"
+    wholeDollars: true
+    sign: minus
+    separators: false
+    fields:
+      "5": line.MOWFTC.5
+      "6": line.MOWFTC.6
+      "7": line.MOWFTC.7
+      "8": line.MOWFTC.8
+      "9": line.MOWFTC.9
+      "10": line.MOWFTC.10
+      line1Yes: { tick: "line.MO.wftc == 1" }
+      line2No: { tick: "line.MO.wftc == 1" }
+      line3No: { tick: "line.MO.wftc == 1" }
+    byHand:
+      boxes:
+        line1Yes: "Line 1: Yes"
+        line2No: "Line 2: No"
+        line3No: "Line 3: No"
+      columns: {}
+      notes:
+        - "Type the entries on page 1. Page 2 is the instructions."

@@ -1,0 +1,404 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { byHandList, byHandWhere, byHandWrite } from "../../src/app/shared/engine/by-hand.ts";
+import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { fillForms, personalFacts } from "../../src/app/shared/engine/forms.ts";
+import { loadRuleSet } from "../../src/app/shared/engine/rules.ts";
+import { balancesOf } from "../../src/app/shared/estimate.ts";
+import { notesOf, printBlockers, stateJoint } from "../../src/app/shared/print.ts";
+import type { Slip } from "../../src/app/shared/returns.ts";
+import { compiledRulesFor, rulesFor } from "../../src/app/shared/rules/index.ts";
+import { stateToDo } from "../../src/app/server/lib/forms.ts";
+import { APP_ROOT } from "../../scripts/rules-source.ts";
+
+// Missouri's 2026 resident return (rules/us/2026/states/mo/, SUG-12187, from SUG-9745's figures): what its golden cases
+// don't show. Each of Missouri's own refusals (R-MO1 to R-MO8, and R-MO9 and R-MO10 until SUG-12186 is decided) stops the
+// printing, the person's and, on a combined return, the spouse's; the filing requirement holds at its edges; a combined
+// return splits federal AGI by each spouse's own income and taxes each share on its own; its questions are asked only
+// where they change the return; and its six forms are listed, never drawn on.
+
+const rules = rulesFor("us", 2026)!;
+const missouri = rules.states.find((state) => state.code === "MO")!;
+type Answers = Record<string, string | boolean>;
+
+/** A golden case's input, with some of each adult's answers changed. */
+function golden(name: string, answers: Record<string, Answers> = {}): EngineInput {
+  const { input } = JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput };
+  return { ...input, answers: Object.fromEntries(Object.entries(input.answers).map(([id, given]) => [id, { ...given, ...answers[id] }])) };
+}
+
+/** A golden case's input with a person's birth date changed. */
+function born(input: EngineInput, personId: string, birthDate: string): EngineInput {
+  return { ...input, people: input.people.map((person) => (person.id === personId ? { ...person, birthDate } : person)) };
+}
+
+/** Each slip of the input as a year holds it, confirmed: printBlockers reads them. */
+const confirmed = (input: EngineInput): Slip[] =>
+  input.slips.map((slip) => ({
+    id: slip.id,
+    personId: slip.person,
+    type: slip.type,
+    issuer: slip.issuer,
+    boxes: slip.boxes,
+    status: "confirmed",
+    source: "manual",
+    documentId: null,
+    unsure: [],
+    confirmedAt: 1,
+    updatedAt: 1,
+  }));
+
+/** What stands between each adult's return and its printing (Finish's "Before you file"), by person. */
+function blockers(input: EngineInput): Record<string, string[]> {
+  const result = new Evaluation(rules, input).result();
+  const year = { rules, issues: [], answers: input.answers, slips: confirmed(input) };
+  const couple = input.family.filingStatus === "joint";
+  return Object.fromEntries(
+    result.people.map((person) => {
+      const other = result.people.find((each) => each.personId !== person.personId);
+      const spouse = other ? { name: "Spouse", result: other, joint: couple } : undefined;
+      return [person.personId, printBlockers(year, person, spouse).map((blocker) => blocker.text)];
+    }),
+  );
+}
+
+const unhandled = (input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.unhandled;
+const asked = (input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.questions;
+const lineOf = (input: EngineInput, id: string, personId = "p1") => new Evaluation(rules, input).line(personId, id).value?.toString() ?? null;
+
+/** Missouri's forms the person's return lists, each with its entries: where (without its page), and what to type. */
+function listedForms(input: EngineInput, personId = "p1") {
+  const evaluation = new Evaluation(rules, input);
+  const filled = fillForms(rules, evaluation, personId, personalFacts(input, personId));
+  return Object.fromEntries(
+    byHandList(filled)
+      .filter((form) => form.form.url.includes("dor.mo.gov"))
+      .map((form) => [form.form.id, Object.fromEntries(form.rows.map((row) => [byHandWhere(row, "en").replace(/^Page \d+, /, ""), byHandWrite(row, "en")]))]),
+  );
+}
+
+const SSDI = "Missouri exempts social security disability benefits at any age (Form MO-A, Part 3, line 2), and Taxi doesn't ask about them yet, so Taxi doesn't prepare your Missouri Form MO-1040 when someone under 62 has taxable social security benefits";
+const PTC =
+  "Missouri's property tax credit (Form MO-PTS) is also for people under 65 who are 100% disabled, 100% disabled veterans, or 60 or older and receiving surviving spouse benefits, and it changes the Working Family Tax Credit. Taxi doesn't ask about that yet, so it doesn't prepare your Missouri Form MO-1040";
+
+/** The tax (line 36), which a refusal leaves unworked, and the balance from it. */
+const STOPPED = ["MO1040.36", "MO1040.49", "MO1040.53", "MO1040.54", "MO1040.56"];
+
+describe("Missouri's 2026 return (Form MO-1040)", () => {
+  it("is prepared beside the federal return for a Missouri resident, with its balance, and none for another state's", () => {
+    const evaluation = new Evaluation(rules, golden("mo-single-wages"));
+    const person = evaluation.result().people[0]!;
+    expect(balancesOf(rules, person.lines).map((balance) => [balance.name, balance.refund.value, balance.owing.value])).toEqual([
+      ["Federal", expect.any(String), expect.any(String)],
+      ["Missouri", "183", "0"],
+    ]);
+    expect(evaluation.line("p1", "MO.net").value?.toString()).toBe("183");
+    // Living in Kansas: no Missouri return, and no Missouri question asked.
+    const kansas = golden("mo-single-wages");
+    kansas.people = kansas.people.map((each) => ({ ...each, province: "KS" }));
+    kansas.slips = kansas.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "KS" } } : slip));
+    const elsewhere = new Evaluation(rules, kansas).result().people[0]!;
+    expect(balancesOf(rules, elsewhere.lines).map((balance) => balance.name)).toEqual(["Federal"]);
+    expect(elsewhere.questions.filter((id) => id.startsWith("mo"))).toEqual([]);
+  });
+
+  it("puts a combined MO-1040 on the return of the person preparing, the spouse's amounts in column S", () => {
+    const evaluation = new Evaluation(rules, golden("mo-joint-children"));
+    expect(evaluation.line("p1", "MO1040.1S").value?.toString()).toBe("30000");
+    expect(evaluation.line("p2", "MO.return").value?.toString()).toBe("0");
+    for (const id of ["MO1040.1Y", "MO1040.6", "MO1040.36", "MO1040.53"]) expect(evaluation.line("p2", id).value?.toString(), id).toBe("0");
+    expect(balancesOf(rules, evaluation.result().people[1]!.lines).map((balance) => balance.name)).not.toContain("Missouri");
+  });
+
+  it("taxes each spouse's share on its own at the Tax Chart, which a couple with unequal incomes pays less on", () => {
+    // mo-joint-children: line 26 $87,543 split 75% and 25% (SUG-9745 §10.3): $65,657 and $21,886, taxed $2,905 and $848.
+    const input = golden("mo-joint-children");
+    expect([lineOf(input, "MO1040.7Y"), lineOf(input, "MO1040.7S")]).toEqual(["75", "25"]);
+    expect([lineOf(input, "MO1040.27Y"), lineOf(input, "MO1040.27S")]).toEqual(["65657", "21886"]);
+    expect([lineOf(input, "MO1040.30Y"), lineOf(input, "MO1040.30S")]).toEqual(["2905", "848"]);
+    expect(lineOf(input, "MO1040.36")).toBe("3753");
+    // The whole of line 26 on one chart would be $263 + 4.7% of $78,107 = $3,934.03: each share's own brackets save $181.
+    expect(Math.round(263 + 0.047 * (87543 - 9436))).toBe(3934);
+  });
+
+  it("gives line 1 to the other spouse when one spouse's own federal income is negative", () => {
+    // mo-joint-children without the spouse's W-2, and a $5,000 loss on the spouse's own 1099-B: the joint return takes
+    // $3,000 of it (line 7a), all the spouse's, so the spouse's separate federal AGI is -$3,000: $0 on line 1S, and the
+    // whole joint AGI on line 1Y ([I] p. 6, the table there).
+    const input = golden("mo-joint-children", { p2: { hasWages: false, hasBrokerSales: true } });
+    input.slips = [
+      ...input.slips.filter((slip) => !(slip.person === "p2" && slip.type === "W2")),
+      { id: "p2-b-0", person: "p2", type: "B", issuer: "Example Brokerage", boxes: { CAT: "D", "1D": "1000", "1E": "6000" } },
+    ];
+    expect(lineOf(input, "F1040.7a")).toBe("-3000");
+    expect(lineOf(input, "MO.spouseShare")).toBe("-3000");
+    expect(lineOf(input, "MO1040.1S")).toBe("0");
+    expect(lineOf(input, "MO1040.1Y")).toBe(lineOf(input, "MO.agi"));
+    expect(lineOf(input, "MO1040.1Y")).toBe("87000");
+    expect([lineOf(input, "MO1040.7Y"), lineOf(input, "MO1040.7S")]).toEqual(["100", "0"]);
+    // Line 1S's $0 is listed, as the form asks ("enter $0 on Line 1Y or Line 1S for the spouse with negative separate FAGI").
+    expect(listedForms(input).MO1040!["Line 1S, federal adjusted gross income (spouse)"]).toBe("0");
+  });
+
+  it("asks a question of its own only where it changes the return", () => {
+    const single = asked(golden("mo-single-wages"));
+    // No tax-exempt interest, dividends, pension or social security: none of their questions.
+    for (const id of ["moExemptInterest", "moUsGovDividends", "moMilitaryRetirement", "moPublicPension", "moSsPremiums", "moPremiumsInMedical"]) {
+      expect(single, id).not.toContain(id);
+    }
+    // Within the owners' $42,200 limit ($40,120 of Missouri AGI, single): the home is asked, and nothing else of the credit
+    // until it is rented or owned. Over every limit ($120,000, combined), not even the home.
+    expect(single).toContain("moHome");
+    const combined = asked(golden("mo-joint-children"));
+    for (const id of ["moHome", "moRent", "moRentKind", "moPropertyTax", "moVeteranBenefits", "moPublicAssistance", "moPtsOtherIncome", "livedApartAllYear"]) {
+      expect(single.filter((each) => each !== "moHome"), id).not.toContain(id);
+      expect(combined, id).not.toContain(id);
+    }
+    for (const id of ["moOtherAdditions", "moOtherSubtractions", "moOtherDeductions", "moOtherCredits", "moOtherPremiums", "mo529", "moAble", "moEstimatedPayments"]) {
+      expect(single, id).toContain(id);
+    }
+    expect(asked(golden("mo-senior-blind-interest"))).toContain("moExemptInterest");
+    expect(asked(golden("mo-public-pension-cap"))).toEqual(expect.arrayContaining(["moMilitaryRetirement", "moPublicPension", "moSsPremiums"]));
+    // A renter within the limits is asked what was rented, and an owner the real estate tax, not the rent.
+    expect(asked(golden("mo-ptc-senior-renter"))).toEqual(expect.arrayContaining(["moHome", "moRent", "moRentKind", "moPublicAssistance"]));
+    expect(asked(golden("mo-ptc-senior-renter"))).not.toContain("moPropertyTax");
+    expect(asked(golden("mo-ptc-owners-joint"))).toContain("moPropertyTax");
+    expect(asked(golden("mo-ptc-owners-joint"))).not.toContain("moRent");
+    // The disability answers wait on SUG-12186: no rule asks them.
+    expect(rules.questions.has("moSsDisability")).toBe(false);
+    expect(rules.questions.has("moPtcQualifies")).toBe(false);
+  });
+
+  it("says U.S. territory bonds aren't added, as the other states' help does (SUG-11276)", () => {
+    const question = rules.questions.get("moExemptInterest")!;
+    expect(question.ask).toContain("Puerto Rico, Guam, the U.S. Virgin Islands or American Samoa");
+    expect(question.help).toContain("federal law exempts from every state's tax");
+    expect(rules.questions.get("moVeteranBenefits")!.help).toContain("Leave out payments for a 100% service-connected disability");
+  });
+
+  // Figures §8, R-MO1 to R-MO4: each stops the printing, the person's own and, on a combined return, the spouse's.
+  const refusals: [string, string, string][] = [
+    ["R-MO1", "moOtherAdditions", "You have a Missouri addition to income Taxi doesn't work out (Form MO-A, Part 1, lines 2 to 6), so Taxi doesn't prepare your Missouri Form MO-1040"],
+    ["R-MO2", "moOtherSubtractions", "You have a Missouri subtraction from income Taxi doesn't work out (Form MO-A, Part 1, lines 9, 11, 14 or 16), so Taxi doesn't prepare your Missouri Form MO-1040"],
+    ["R-MO3", "moOtherDeductions", "You claim a Missouri deduction Taxi doesn't work out (Form MO-1040, line 21 or 24), so Taxi doesn't prepare your Missouri Form MO-1040"],
+    ["R-MO4", "moOtherCredits", "You claim a Missouri credit on Form MO-TC, which Taxi doesn't prepare, so Taxi doesn't prepare your Missouri Form MO-1040"],
+  ];
+  for (const [id, question, words] of refusals) {
+    for (const who of ["p1", "p2"]) {
+      it(`refuses ${id} for ${who === "p1" ? "the person preparing" : "the spouse"} on a combined return, and stops the printing`, () => {
+        const before = golden("mo-joint-children");
+        expect(unhandled(before)).toEqual([]);
+        expect(asked(before, who)).toContain(question);
+        const input = golden("mo-joint-children", { [who]: { [question]: true } });
+        expect(unhandled(input)).toEqual([words]);
+        expect(blockers(input).p1).toContain(words);
+        for (const line of STOPPED) expect(lineOf(input, line), line).toBeNull();
+      });
+    }
+  }
+
+  it("refuses a federal return that gives back refundable credits on Schedule 3-A with an earned income credit (R-MO5)", () => {
+    const input = golden("mo-public-benefit-eic-refused");
+    const reason =
+      "Your federal return gives back refundable credits on Schedule 3-A (Form 1040 line 32b), and Missouri hasn't said how its federal income tax deduction (line 9) and its Working Family Tax Credit read the earned income credit then: Taxi doesn't prepare this Missouri return yet";
+    expect(unhandled(input)).toContain(reason);
+    expect(blockers(input).p1).toContain(reason);
+    expect(lineOf(input, "MO1040.36")).toBeNull();
+  });
+
+  it("refuses a home owned for part of the year and rented for part (R-MO6), and rent Form MO-CRP doesn't work out (R-MO8)", () => {
+    const both = golden("mo-ptc-senior-renter", { p1: { moHome: "both" } });
+    const reason = "You owned your home for part of 2026 and rented for part of it: Taxi doesn't work out Missouri's property tax credit (Form MO-PTS) for that";
+    expect(unhandled(both)).toEqual([reason]);
+    expect(blockers(both).p1).toContain(reason);
+    for (const line of STOPPED) expect(lineOf(both, line), line).toBeNull();
+    const other = golden("mo-ptc-senior-renter", { p1: { moRentKind: "other" } });
+    const rent = "Your rent was for a nursing home, boarding home, residential care facility, a hotel with meals, or low-income housing: Taxi doesn't work out Missouri's Form MO-CRP for that";
+    expect(unhandled(other)).toEqual([rent]);
+    expect(blockers(other).p1).toContain(rent);
+    expect(lineOf(other, "MO1040.36")).toBeNull();
+    // A mobile home lot or a hotel room without meals counts at 100%, as the home itself; a home shared with 2 others at 33%.
+    for (const kind of ["lot", "hotel"]) expect(lineOf(golden("mo-ptc-senior-renter", { p1: { moRentKind: kind } }), "MO1040.43"), kind).toBe("642");
+    expect(lineOf(golden("mo-ptc-senior-renter", { p1: { moRentKind: "shared2" } }), "MOCRP.7")).toBe("33");
+  });
+
+  it("refuses a married person's property tax credit without a combined return, unless they lived apart all year (R-MO7)", () => {
+    // mo-separate-eic-no-wftc's p1: married filing separately, $20,000 of Missouri AGI, within the renters' $38,200 limit.
+    const reason =
+      "You are married and didn't live apart from your spouse all of 2026: your Missouri property tax credit (Form MO-PTS) is then a combined claim with your spouse's income, which Taxi doesn't prepare when you don't file a combined return";
+    const renter = (apart: boolean) => golden("mo-separate-eic-no-wftc", { p1: { moHome: "rented", moRent: "6000", livedApartAllYear: apart } });
+    expect(asked(renter(false))).toContain("livedApartAllYear");
+    expect(unhandled(renter(false))).toContain(reason);
+    expect(blockers(renter(false)).p1).toContain(reason);
+    expect(lineOf(renter(false), "MO1040.36")).toBeNull();
+    expect(unhandled(renter(true))).not.toContain(reason);
+    // The federal question, in the same words: Missouri stores no answer of its own for it.
+    expect(rules.questions.get("livedApartAllYear")!.ask).toBe("You and your spouse lived apart all of 2026");
+    expect(rules.questions.has("moLivedApartAllYear")).toBe(false);
+  });
+
+  it("refuses taxable social security of someone under 62 until the disability answer is decided (R-MO9, SUG-12186)", () => {
+    // Born in 1976: 50 on December 31, 2026, with $2,000 of taxable benefits.
+    const input = golden("mo-ssdi-under-62");
+    expect(unhandled(input)).toEqual([SSDI]);
+    expect(blockers(input).p1).toContain(SSDI);
+    for (const line of STOPPED) expect(lineOf(input, line), line).toBeNull();
+    // At 62 on December 31 (born in 1964), the benefits are exempt and nothing is refused; nor at 65.
+    expect(unhandled(born(input, "p1", "1964-12-31"))).toEqual([]);
+    expect(lineOf(born(input, "p1", "1964-12-31"), "MOA3.C1Y")).toBe("2000");
+    expect(unhandled(born(input, "p1", "1965-01-01"))).toEqual([SSDI]);
+    expect(unhandled(born(input, "p1", "1961-06-01"))).toEqual([]);
+    // On a combined return, only the benefits in a column of someone under 62 refuse: mo-retirees-joint's 70 and 68 aren't.
+    expect(unhandled(golden("mo-retirees-joint"))).toEqual([]);
+    expect(unhandled(born(golden("mo-retirees-joint"), "p2", "1970-01-01"))).toEqual([SSDI]);
+  });
+
+  it("refuses a property tax credit someone under 65 may qualify for until its qualifications are decided (R-MO10, SUG-12186)", () => {
+    // mo-wftc-after-ptc: 100% disabled under the figures, renting, $12,000 of wages; worked out as if qualifying, $1,055.
+    const input = golden("mo-wftc-after-ptc");
+    expect(lineOf(input, "MOPTS.14")).toBe("1055");
+    expect(unhandled(input)).toEqual([PTC]);
+    expect(blockers(input).p1).toContain(PTC);
+    for (const line of ["MO1040.44", ...STOPPED]) expect(lineOf(input, line), line).toBeNull();
+    // At 62, still under 65: refused. At 65 (born in 1961), qualification A: the credit, and no refusal.
+    expect(unhandled(born(input, "p1", "1964-06-01"))).toEqual([PTC]);
+    expect(unhandled(born(input, "p1", "1961-06-01"))).toEqual([]);
+    expect(lineOf(born(input, "p1", "1961-06-01"), "MO1040.43")).toBe("1055");
+    // With no rent or ownership, nothing to refuse.
+    expect(unhandled(golden("mo-wftc-after-ptc", { p1: { moHome: "neither" } }))).toEqual([]);
+    // Over the limits, the credit is $0 whatever the qualification: nothing is refused.
+    const over = golden("mo-wftc-after-ptc", { p1: { moPtsOtherIncome: "40000" } });
+    expect(lineOf(over, "MOPTS.14")).toBe("0");
+    expect(unhandled(over)).toEqual([]);
+  });
+
+  it("refuses what every state's return refuses, in Missouri's words", () => {
+    const partYear = golden("mo-single-wages", { p1: { livedInStateAllYear: false } });
+    expect(unhandled(partYear)).toEqual(["You didn't live in Missouri all of 2026: you file Form MO-1040 with Form MO-NRI (or Form MO-CR), which Taxi doesn't prepare"]);
+    expect(lineOf(partYear, "MO1040.36")).toBeNull();
+    const otherState = golden("mo-single-wages");
+    otherState.slips = otherState.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "KS" } } : slip));
+    expect(unhandled(otherState).join("\n")).toContain("Taxi doesn't work out the credit for tax paid to another state (Form MO-CR (Form MO-1040, line 31)) on your Missouri return");
+    // Missouri has no reciprocity agreement.
+    expect(unhandled(otherState).join("\n")).not.toContain("reciprocity");
+    // A joint return of spouses who lived in two states.
+    const twoStates = golden("mo-joint-children");
+    twoStates.people = twoStates.people.map((person) => (person.id === "p2" ? { ...person, province: "KS" } : person));
+    expect(unhandled(twoStates).join("\n")).toContain("Missouri");
+    expect(lineOf(twoStates, "MO1040.36")).toBeNull();
+  });
+
+  describe("its filing requirement (SUG-9745 §1)", () => {
+    /** mo-single-wages with these wages and a $5,000 gain on a 1099-B, which Missouri subtracts: the federal return is required. */
+    const withWages = (wages: string) => {
+      const input = golden("mo-single-wages", { p1: { hasBrokerSales: true } });
+      input.slips = [
+        ...input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": wages, "3": wages, "5": wages, "16": wages } } : slip)),
+        { id: "p1-b-0", person: "p1", type: "B", issuer: "Example Brokerage", boxes: { CAT: "D", "1D": "15000", "1E": "10000" } },
+      ];
+      return input;
+    };
+
+    it("asks for the return from Missouri adjusted gross income of the standard deduction, and not a dollar under it", () => {
+      // With $120 of interest: $15,979 of wages is $16,099 of Missouri AGI, $15,980 the $16,100 standard deduction.
+      expect(lineOf(withWages("15979"), "MO1040.6")).toBe("16099");
+      expect(lineOf(withWages("15979"), "MO.federalRequired")).toBe("1");
+      expect(lineOf(withWages("15979"), "MO.required")).toBe("0");
+      expect(lineOf(withWages("15980"), "MO1040.6")).toBe("16100");
+      expect(lineOf(withWages("15980"), "MO.required")).toBe("1");
+      // Not when the federal return isn't required: the same Missouri AGI from wages alone ($16,100 is required federally).
+      expect(lineOf(golden("mo-single-wages"), "MO.required")).toBe("1");
+    });
+
+    it("asks for it from $1,200 of Missouri adjusted gross income, and not a dollar under it", () => {
+      // The standard deduction is at least $1,350 (a dependant's), so $1,200 decides only where it would be less: tried on
+      // the rules with no standard deduction, so the test fails without the $1,200 rule.
+      const compiled = compiledRulesFor("us", 2026)!;
+      const noStandard = loadRuleSet({ ...compiled, lines: { ...compiled.lines, "US.standard": { ...compiled.lines["US.standard"]!, formula: "0" } } });
+      const at = (wages: string) => new Evaluation(noStandard, withWages(wages)).line("p1", "MO.required").value?.toString();
+      expect(new Evaluation(noStandard, withWages("1079")).line("p1", "MO1040.6").value?.toString()).toBe("1199");
+      expect(at("1079")).toBe("0");
+      expect(at("1080")).toBe("1");
+      // On the real rules, both are under the standard deduction.
+      expect(lineOf(withWages("1080"), "MO.required")).toBe("0");
+    });
+
+    it("says on Finish that Missouri doesn't require it, but that filing gets the withholding and the property tax credit back", () => {
+      // The shared machinery's sentence (print.ts), in Missouri's words: its refundable credit is the property tax credit.
+      const sentence =
+        "Missouri's filing requirement doesn't ask you to file Form MO-1040 for 2026: Taxi prepared it all the same. File it to get back Missouri tax withheld, or a refundable Missouri credit, on it";
+      expect(notesOf(rules, new Evaluation(rules, withWages("15979")), "p1", "finish")).toContain(sentence);
+      expect(notesOf(rules, new Evaluation(rules, withWages("15980")), "p1", "finish")).not.toContain(sentence);
+    });
+  });
+
+  describe("its forms, listed for DOR's own fill-in forms", () => {
+    it("lists each form only when it has a line, and draws none of them", () => {
+      expect(Object.keys(listedForms(golden("mo-single-wages")))).toEqual(["MO1040"]);
+      expect(Object.keys(listedForms(golden("mo-ptc-senior-renter")))).toEqual(["MO1040", "MOA", "MOPTS", "MOCRP"]);
+      expect(Object.keys(listedForms(golden("mo-health-premiums")))).toEqual(["MO1040", "MOA", "MO5695"]);
+      expect(Object.keys(listedForms(golden("mo-eic-two-children")))).toEqual(["MO1040", "MOWFTC"]);
+      for (const form of [...rules.forms.values()].filter((each) => each.url.includes("dor.mo.gov"))) {
+        expect(form.byHand, form.id).toBeDefined();
+        expect(form.printPages, form.id).toBeUndefined();
+      }
+      // The spouse of a combined return has no Missouri form of their own.
+      expect(listedForms(golden("mo-joint-children"), "p2")).toEqual({});
+    });
+
+    it("writes whole dollars with a minus sign and no commas, the zeros the form asks for, and line 32's 100 in each column", () => {
+      const combined = listedForms(golden("mo-joint-children")).MO1040!;
+      expect(combined["Line 1Y, federal adjusted gross income (yourself)"]).toBe("90000");
+      expect(combined["Line 32Y, Missouri income percentage (yourself), before the form's %"]).toBe("100");
+      expect(combined["Line 32S, Missouri income percentage (spouse), before the form's %"]).toBe("100");
+      expect(combined["Filing status: Married Filing Combined"]).toBe("Tick the box");
+      expect(combined["Federal return attached"]).toBe("Tick the box");
+      // Lines 9 and 26 at 0: the form asks for "0" (mo-eic-one-child: no tax after the earned income credit).
+      const zeros = listedForms(golden("mo-eic-one-child")).MO1040!;
+      for (const where of ["line 9", "line 26"]) expect(zeros[where], where).toBe("0");
+      // Line 12's percentage is entered whatever line 11 is (SUG-9745 §4.2).
+      expect(zeros["line 12"]).toBe("35");
+      // Not combined: no column S, not even its zeros.
+      const alone = listedForms(golden("mo-single-wages")).MO1040!;
+      expect(Object.keys(alone).filter((key) => key.includes("(spouse)"))).toEqual([]);
+      expect(alone["Line 1Y, federal adjusted gross income (yourself)"]).toBe("40120");
+      expect(Object.values(alone).every((value) => !value.includes(","))).toBe(true);
+    });
+
+    it("ticks the boxes Taxi knows, the property tax credit's qualification and rental type among them", () => {
+      const renter = listedForms(golden("mo-ptc-senior-renter"));
+      expect(renter.MOPTS!["Qualifications: A. 65 years of age or older"]).toBe("Tick the box");
+      expect(renter.MOPTS!["Filing status: Single"]).toBe("Tick the box");
+      expect(renter.MOCRP!["Line 7: A. Apartment, House, Mobile Home, or Duplex"]).toBe("Tick the box");
+      expect(renter.MO1040!["Yourself: Age 65 or Older"]).toBe("Tick the box");
+      const wftc = listedForms(golden("mo-eic-two-children")).MOWFTC!;
+      expect([wftc["Line 1: Yes"], wftc["Line 2: No"], wftc["Line 3: No"]]).toEqual(["Tick the box", "Tick the box", "Tick the box"]);
+    });
+  });
+
+  it("says on the worksheet what is left to do by hand, alone and combined, and where and when to mail it", () => {
+    const toDo = (input: EngineInput) => {
+      const evaluation = new Evaluation(rules, input);
+      const line = (id: string) => evaluation.line("p1", id).value;
+      return stateToDo(missouri, stateJoint(missouri, input.family.filingStatus === "joint", line), line);
+    };
+    expect(toDo(golden("mo-single-wages"))[0]).toBe(missouri.toDo.alone);
+    expect(toDo(golden("mo-joint-children"))[0]).toBe(missouri.toDo.joint);
+    for (const text of [missouri.toDo.alone, missouri.toDo.joint, missouri.mail, missouri.finish, missouri.disclosures]) expect(text).not.toMatch(/[{}]/);
+    expect(missouri.mail).toContain("April 15, 2027");
+    expect(missouri.mail).toContain("P.O. Box 2800, Jefferson City, MO 65105-2800");
+    expect(missouri.mail).toContain("P.O. Box 329, Jefferson City, MO 65105-0329");
+    expect(missouri.mail).toContain("P.O. Box 500, Jefferson City, MO");
+    expect(missouri.mail).toContain("Form MO-60");
+    expect(missouri.finish).toContain("Kansas City Form RD-109, St. Louis Form E-1");
+    // Its notes where they apply: the property tax credit's documents, the Working Family Tax Credit's Schedule EIC, MO-2210.
+    const notes = (name: string) => toDo(golden(name)).slice(1).join("\n");
+    expect(notes("mo-ptc-senior-renter")).toContain("Form 5674");
+    expect(notes("mo-single-wages")).not.toContain("Form 5674");
+    expect(notes("mo-eic-two-children")).toContain("Schedule EIC");
+    expect(notes("mo-itemized-joint")).toContain("Schedule A");
+    expect(notes("mo-married-filing-separately")).toContain("Form MO-2210");
+    expect(notes("mo-single-wages")).not.toContain("Form MO-2210");
+  });
+});

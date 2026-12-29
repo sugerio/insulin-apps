@@ -9,7 +9,8 @@ import { ANY_LISTED, LISTED, LISTED_YEARS, listed } from "../support/state-list.
 // Finish's text (`finish`) and once on the worksheet (`mail`, said once for a return alone or joint), as its last
 // sentence, in every year that prepares it: each in its 2026 folder (rules/us/2026/states/nc/, ma/). No other state's
 // text, and no other text of these states, says it, and a listed state's entry has no caution
-// (test/support/state-caution.ts): its forms aren't filled in. Minnesota's build adds its state.
+// (test/support/state-caution.ts): its forms aren't filled in. Missouri's (SUG-12187) is in its 2026 folder too
+// (rules/us/2026/states/mo/). Minnesota's build adds its state.
 
 const count = (text: string | undefined, part: string) => (text ?? "").split(part).length - 1;
 
@@ -61,12 +62,18 @@ describe("the sentence on a listed state's return", () => {
     });
   }
 
-  it("is on no form a listed state's year prints: its forms aren't out, and Taxi won't fill them in", () => {
+  // Missouri's 2026 forms are out (SUG-12187): a listed state's form in its year's rules is listed (byHand), never drawn
+  // on; North Carolina's and Massachusetts's aren't out.
+  it("is said of every form a listed state's year has: each is listed (byHand), never drawn on", () => {
     const rules = rulesFor("us", 2026)!;
-    for (const code of Object.keys(LISTED)) {
+    const host = (url: string) => new URL(url).hostname;
+    const formsOf = (code: string) => {
       const state = rules.states.find((each) => each.code === code)!;
-      const host = (url: string) => new URL(url).hostname;
-      expect([...rules.forms.values()].filter((form) => host(form.url) === state.site || host(form.url).endsWith(`.${state.site}`)).map((form) => form.id)).toEqual([]);
-    }
+      return [...rules.forms.values()].filter((form) => host(form.url) === state.site || host(form.url).endsWith(`.${state.site}`));
+    };
+    for (const code of Object.keys(LISTED)) for (const form of formsOf(code)) expect(form.byHand, `${code} ${form.id}`).toBeDefined();
+    expect(formsOf("MO").map((form) => form.id)).toEqual(["MO1040", "MOA", "MO5695", "MOPTS", "MOCRP", "MOWFTC"]);
+    expect(formsOf("NC")).toEqual([]);
+    expect(formsOf("MA")).toEqual([]);
   });
 });

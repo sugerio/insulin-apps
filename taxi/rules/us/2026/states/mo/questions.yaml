@@ -178,9 +178,11 @@ questions:
     module: credits
     default: home
     ask: What you rented
-    options: [home, shared1, shared2, shared3, other]
+    options: [home, lot, hotel, shared1, shared2, shared3, other]
     optionLabels:
-      home: An apartment, house, mobile home or duplex, a mobile home lot, or a hotel room without meals, for yourself
+      home: An apartment, house, mobile home or duplex, for yourself
+      lot: A mobile home lot
+      hotel: A hotel room, without meals
       shared1: A home shared with 1 other person, who isn't your spouse
       shared2: A home shared with 2 other people
       shared3: A home shared with 3 other people

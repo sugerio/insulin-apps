@@ -866,7 +866,13 @@ lines:
     formula: "line.MO1040.54"
     source: "[I] p. 12, line 56: line 54 plus line 55, the underpayment penalty, which Taxi doesn't work out (Finish says so)"
 
-  # What the worksheet says only of some returns (state.yaml, notes).
+  # Which listed forms the return has (forms.yaml), and what the worksheet says only of some returns (state.yaml, notes).
+  MO.adjustmentsListed:
+    label: Form MO-A has a line that isn't 0 (1 for yes)
+    formula: >-
+      if(line.MOA.7Y + line.MOA.7S + line.MOA.19Y + line.MOA.19S > 0 or line.MO.itemizes == 1
+      or line.MOA3.A1Y + line.MOA3.A1S + line.MOA3.B6Y + line.MOA3.B6S + line.MOA3.C1Y + line.MOA3.C1S > 0, 1, 0)
+    source: "SUG-9745 §9: each form is listed only when it has a line"
   MO.premiumsListed:
     label: Form 5695 is on the return (1 for yes)
     formula: "if(line.MOA.13Y + line.MOA.13S > 0, 1, 0)"

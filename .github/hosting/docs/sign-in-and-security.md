@@ -323,9 +323,18 @@ A user has `userName` (the e-mail address), `name` (`formatted`, `givenName`, `f
 
 ### What SCIM does
 
-- **Only addresses in a currently verified domain**, for every read and every write.
+- **Only addresses in a currently verified domain**, for every read and every write that adds someone. A domain is
+  compared in its ASCII (punycode) form, so a person whose address uses an internationalized domain's Unicode form,
+  such as `ida@bücher.example`, is in the verified domain `xn--bcher-kva.example`.
+- **Any spelling of an address finds the person.** The filter `userName eq "…"` finds the same member whether the
+  domain is written in ASCII (punycode) or in Unicode, and `PUT` and `PATCH` accept either spelling as the unchanged
+  `userName`. SCIM shows `userName` with the domain in ASCII, except for an address over 254 characters in that form,
+  or one of two accounts that already use the same address in different forms, which it shows as stored.
 - **Creating a user** adds the person to the organization with the organization's **Role for new members**, under
-  [Sign-in settings](#sign-in-settings). An address without an account gets one, confirmed.
+  [Sign-in settings](#sign-in-settings). Send the address with its domain in ASCII (punycode). An address that already
+  has an account, in any spelling, gets that account; one without gets a new account, confirmed. If two accounts already
+  use the address in different forms, creating answers `409` (`uniqueness`): ask the operators. A `503` with
+  `Retry-After` means the service is finishing an update to how it matches addresses: try again a minute later.
 - **`active: false` or `DELETE`** removes the person from the organization (never its last owner) and ends their AI
   agents' access there. Their sessions stay, because they may belong to other organizations, but they can no longer act
   in this one. Your identity provider can still see them, so it can turn them back on.

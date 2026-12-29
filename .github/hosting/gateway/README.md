@@ -38,7 +38,7 @@ inline SVG), `xml-crypto` with `@xmldom/xmldom` (SAML signatures, which need the
 | `src/db/` | D1 queries, one module per table group; every race-sensitive rule is a single statement or batch |
 | `src/auth/` | sessions, email and password accounts, Google sign-in, the account page; `sign-in.ts`, where every sign-in becomes a session; `standing.ts`, which refuses an account the operators suspended or disabled; `totp.ts` (RFC 6238 codes, recovery codes), `mfa.ts` (the second step at `/login/mfa`) and `security.ts` (Account → Security at `/account/security`) |
 | `src/roles.ts` | organization roles, app roles, permissions and who may give what |
-| `src/owner-domain.ts` | owner domains (registrable domain, or a provider address in Gmail's form), the public mail providers, and the strict check `allow-orgs.mjs` and the request to support apply; pure, so the script imports it too |
+| `src/owner-domain.ts` | owner domains (registrable domain, or a provider address in Gmail's form), the public mail providers, the strict check `allow-orgs.mjs` and the request to support apply, `domainOf` and `emailKey` (the key accounts are matched by: an internationalized domain in punycode); pure, so the script imports it too |
 | `src/access.ts` | someone's role and permissions in one app, from their organization role or their grant (or, in a personal app, their own: DESIGN.md §2.6); every way into an app ends here |
 | `src/orgs/` | organizations and the settings pages (`orgs.ts`), invitations, custom roles (`custom-roles.ts`), an app's people page (`app-users.ts`), every OAuth client of the organization (`oauth-clients.ts`), access in forms and words (`access-forms.ts`) |
 | `src/proxy.ts` | the app proxy: identity headers, header and cookie stripping, the account bar on HTML; a personal app's requests go on for the person, with no organization (`proxyPersonal`) |
@@ -364,7 +364,9 @@ Disable, Enable, Delete and `/sso/start`'s checks work, and choosing an OpenID C
   another site), so its request is single use and bound to a host-only `__Host-insulin_sso` cookie
   (`SameSite=None`), and the signature must cover the element that is read. Responses over 256 KB or nested deeper
   than 64 elements are refused before parsing. SCIM has its own JSON dispatch with per-organization bearer tokens, and
-  reaches only addresses in a currently verified domain. The organization's "Turn off password and Google sign-in"
+  reaches only addresses whose key's domain is currently verified; the account work (`accountByScim`, one batch, the
+  same shape as `accountBySso`), the join and the link carry its authority (`scimAuthority` in `db/sso.ts`: the token
+  still the organization's, the organization active, the domain verified now). The organization's "Turn off password and Google sign-in"
   (`orgs.sso_required`, which replaced the connection's "Require SSO") covers each verified domain with an enabled
   provider; it is checked early in each form, again in `finishSignIn` and the code step (`src/sso/required.ts`)
   against the account's stored address, and in the sign-in's challenge and session inserts. Domain verification and
@@ -514,6 +516,18 @@ Disable, Enable, Delete and `/sso/start`'s checks work, and choosing an OpenID C
   someone has to fix, such as `turnstile_misconfigured` (siteverify's `invalid-input-secret`: every form fails), is
   written at error level. The deploy keeps these lines in Workers Logs (`observability`), and nothing else: no
   invocation logs, and query strings redacted.
+- **Address keys** (DESIGN.md §5.1). `users.email_key` is `emailKey(email)`: the address with an internationalized
+  domain in punycode, beside the address as typed, which stays what apps receive. Matching an address goes through
+  `resolveAddress` (`db/users.ts`): the confirmed account with that exact address, else the one confirmed account with
+  its key, else the exact address's unconfirmed account; two confirmed holders are a pair, logged by id and never
+  chosen between. Uniqueness is a guarded rule, not an index (accounts that already shared a key can't be told apart
+  in SQL): `keyGuards` gives each statement that inserts or confirms an account READY (no row with the same local part
+  is still without a key, a range on `users.email` from `local@` to `localA`) and FREE (no confirmed account holds the
+  key), and an account already confirmed keeps every operation on its own row. A confirmation or reset link is used
+  in one batch with its write (`useLink`), so a second submission or a delayed one changes nothing. SQL can't write
+  punycode, so migration 0014 keys only addresses whose domain is in ASCII; `fillEmailKeys` keys the rest, and what the
+  previous release writes during the deploy, 500 rows a run after every POST (beside the retention cleanup) and on
+  every cron trigger, logging counts only. Until it has, those writes answer "Try again in a minute".
 - **Retention.** Expired sessions, used or expired links, mail-log rows older than two days, apps' hourly usage
   reports past three days and daily ones past 400, member events past 90 days, and the console's expired sessions and
   sign-ins, job records past a week and Cloudflare snapshots past 90 days are deleted in batches of at most 200 per table after each POST

@@ -375,6 +375,23 @@ rule is the app's to enforce, for its own roles, not owner- or admin-only.
 - **Enterprise SSO** (§7): SAML 2.0 or OpenID Connect for an organization's verified e-mail domains. It asks for the
   code too: the organization that verified a domain controls its mailboxes and so could already reset a password, and
   with MFA applied to its identity provider as well, single sign-on is no weaker a way in than a reset.
+- **One account per address, in any spelling of its domain.** An address is stored as it was typed (lower case, an
+  internationalized domain as written), and that stored address is what apps receive (§2.4) and where mail goes. Beside
+  it, `users.email_key` holds the address with its domain in punycode (`emailKey`: a domain written in printable ASCII
+  is its own key, never parsed; any other goes through the URL host parser, only when it is a plain hostname), so
+  `ida@bücher.example`, its NFD form and `ida@xn--bcher-kva.example` are one key; the local part is never changed.
+  Password sign-in, sign-up, confirmation, resend, forgotten passwords, Google, single sign-on, invitations, SCIM and
+  the console's account search resolve an address the same way: the confirmed account with exactly that address; else
+  the one confirmed account holding its key; else the unconfirmed account with exactly that address. A confirmed
+  account owns its key: no other account becomes, or is created, confirmed with it (every statement that confirms or
+  inserts an account checks it), and a confirmation or reset link that would do so is used up and changes nothing
+  else ("This address already has an account"). An unconfirmed account owns only its own spelling, so another spelling
+  never confirms, joins or signs in to it. Two confirmed accounts that already shared a key before this rule (a
+  *pair*) are never merged or chosen between: each keeps its exact spelling, and any other spelling reaches neither.
+  Migration 0014 keys every address whose domain is in ASCII; the gateway keys the rest, 500 a run, after
+  state-changing requests and every five minutes. Until every address with the same local part has its key, a write
+  that would create or confirm an account answers "Try again in a minute" (SCIM: 503 with `Retry-After`), and a
+  lookup counts only the exact spelling.
 
 ### 5.2 MCP clients (Claude, Codex, Gemini, opencode, …)
 
@@ -604,7 +621,10 @@ organization and that the organization is active.
   more (what it granted before stays), and the person starts again. An unknown address gets an account (confirmed, no
   password); someone who isn't a member joins with the organization's role, and the organization becomes the active
   one. An existing account with its own password or Google link is told by e-mail the first time it signs in this
-  way. Domains are compared in punycode, the form `domainOf` writes.
+  way. Domains are compared in punycode, the form `domainOf` writes. The asserted address reaches its account as §5.1
+  says (another spelling of an existing confirmed account signs in to that account, under its stored address; a pair
+  without the exact spelling is refused with its own message); the account work stays one batch with no read before
+  its writes.
 - **Password and Google sign-in off.** The organization's setting `orgs.sso_required` (**Turn off password and Google
   sign-in**, on **Sign-in settings**) replaced the connection's "require SSO". While it is on, it covers every
   address, member or not, in each of the organization's verified domains that has an enabled identity provider; a
@@ -621,7 +641,17 @@ organization and that the organization is active.
   out while its identity provider fails. It still holds while the organization is suspended (§11.3).
 - **SCIM 2.0** at `https://insulinapps.com/scim/v2` with a bearer token the owner creates (shown once): `Users`
   (list with `userName eq`, create, read, replace, patch, delete), `ServiceProviderConfig`, `ResourceTypes`, `Schemas`.
-  Only addresses in a currently verified domain, for every read and write; joining checks that in the same statement.
+  Only addresses whose key's domain (punycode) is currently verified, for every read and for every write that grants
+  something: the account work, the join and the link each carry SCIM's authority (the token still the organization's,
+  the organization active, the domain verified by it now) in their own statement. Renaming, removing and unlinking a
+  person by id don't recheck it. A person is found by any spelling of their address (§5.1): `userName eq` in punycode,
+  in Unicode or in another normalization finds the same member, and `PUT` and `PATCH` accept such a spelling as the
+  unchanged `userName`. `userName` and `emails[0].value` show the address with its domain in ASCII (the key) for the
+  only confirmed account holding it, when it is at most 254 characters; otherwise the stored address, so the members
+  of a pair keep distinct values. Creating takes an address written with its domain in ASCII, refuses a pair (409
+  `uniqueness`), and does the account work in one batch keyed by the key with no read before its writes: a new
+  account, or the confirmation of the same spelling's unconfirmed account (its password, sessions and links go), or
+  the address's existing confirmed account; it answers 201 only when it created the person's SCIM link.
   Creating adds the person with the organization's role for new members; `active: false` or delete removes them from
   the organization (never its last owner), which also ends their AI agents' grants there; their sessions stay, since
   they may belong to other organizations, but they can no longer act in this one. SCIM belongs to the organization,
@@ -1022,6 +1052,7 @@ All in the gateway's D1 database; migrations are forward-only.
 | `0011_operator_console` | `status`, `status_reason`, `status_changed_at` and `last_active_at` on `users` and `orgs`, and `orgs.created_by_operator` (§11.2–11.4); `app_metrics_hourly` and `app_metrics_daily` (§8.6); `super_operators`, `super_sessions`, `super_saml_requests`, `super_audit`, `super_jobs` and `super_cloudflare_snapshots` (§11) |
 | `0012_limits_and_members` | `app_limit_catalog`, `app_limit_defaults` and `org_app_limits`, each change stamped with the next number of `app_limit_sequence`, and `org_app_limit_changes`, each organization's latest change in an app (§8.8, §11.7); `app_orgs`, where each app is used (filled for the organizations that already used it, §8.9), with a trigger that sends an organization's overrides to an app it starts using; `member_events` and `member_events_pruned`, with the triggers on memberships, app grants, custom roles, API clients and organizations that write the events (§8.9); `member_event_moves`, a move to specific apps open only within the batch that makes it, which its grants join |
 | `0013_sso_providers` | `sso_connections` and `sso_requests` rebuilt (the pending sign-ins' table dropped first, so dropping the old `sso_connections` cascades to nothing; every id and pending sign-in kept): `sso_connections` no longer one per organization, with `domain` (a foreign key to its organization's claim in `sso_domains`), `name`, `version` and `last_used_at`, each existing connection tied to its organization's one verified domain or else kept off and untied; `sso_requests.domain` and `provider_version`; `orgs.sso_required` (set where an enabled connection required SSO) and `orgs.sso_default_role` (the connection's role, else Viewer); `mfa_challenges.sso_connection_id` and `sso_connection_version`, with the single sign-on code steps waiting then bound to their connection; `sso_retired_connections`, written by the trigger `sso_connections_retire` on every delete; the trigger `sso_domains_unverified` (§7). `require_sso` and `default_role` stay on `sso_connections`, unused, for the previous release during the deploy |
+| `0014_email_key` | `users.email_key`, the address with its domain in punycode that accounts are matched by (§5.1), filled by the migration for every address whose domain is in ASCII and by the gateway for the rest; a non-unique index on it (two confirmed accounts may already share a key) |
 
 ## 10. Configuration added
 

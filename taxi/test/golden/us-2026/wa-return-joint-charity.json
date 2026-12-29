@@ -62,7 +62,8 @@
 "waOtherCredits":false,
 "livedAbroadPartYear":false,
 "itemizedNotTaken":"no",
-"extensionPayment":"0"
+"extensionPayment":"0",
+"hasForeignIncomeOrFunds":false
 },
 "p2":{
 "hasWages":false,
@@ -114,7 +115,8 @@
 "waOtherExemptions":false,
 "waOtherCredits":false,
 "livedAbroadPartYear":false,
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

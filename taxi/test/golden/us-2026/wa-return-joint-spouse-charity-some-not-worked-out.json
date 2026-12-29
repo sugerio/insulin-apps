@@ -60,7 +60,8 @@
 "waCharity":"all",
 "livedAbroadPartYear":false,
 "itemizedNotTaken":"no",
-"extensionPayment":"0"
+"extensionPayment":"0",
+"hasForeignIncomeOrFunds":false
 },
 "p2":{
 "hasWages":false,
@@ -110,7 +111,8 @@
 "livedInStateAllYear":true,
 "waCharity":"some",
 "livedAbroadPartYear":false,
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

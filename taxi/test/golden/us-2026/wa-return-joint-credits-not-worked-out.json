@@ -52,7 +52,8 @@
 "waOtherExemptions":false,
 "waOtherCredits":true,
 "livedAbroadPartYear":false,
-"extensionPayment":"0"
+"extensionPayment":"0",
+"hasForeignIncomeOrFunds":false
 },
 "p2":{
 "hasWages":false,
@@ -93,7 +94,8 @@
 "inmateWages":false,
 "livedInStateAllYear":true,
 "waOtherExemptions":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

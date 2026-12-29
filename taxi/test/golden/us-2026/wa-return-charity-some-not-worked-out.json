@@ -57,7 +57,8 @@
 "waCharity":"some",
 "livedAbroadPartYear":false,
 "itemizedNotTaken":"no",
-"extensionPayment":"0"
+"extensionPayment":"0",
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

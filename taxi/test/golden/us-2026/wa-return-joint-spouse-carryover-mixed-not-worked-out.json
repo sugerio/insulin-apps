@@ -53,7 +53,8 @@
 "livedInStateAllYear":true,
 "waCarryover":"washington",
 "livedAbroadPartYear":false,
-"extensionPayment":"0"
+"extensionPayment":"0",
+"hasForeignIncomeOrFunds":false
 },
 "p2":{
 "hasWages":false,
@@ -96,7 +97,8 @@
 "longLossCarryover":"20000",
 "livedInStateAllYear":true,
 "waCarryover":"mixed",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

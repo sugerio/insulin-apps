@@ -32,6 +32,8 @@ describe("Utah's Docs", () => {
     const section = ((await screen.findByRole("heading", { level: 2, name: "Utah's Form TC-40 (2026)" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
     for (const each of said) expect(section).toMatch(each);
     expect(section).toMatch(/the injured spouse allocation \(federal Form 8379\) isn't offered/);
+    // Where its questions are: utOtherSubtractions is asked on Deductions (questions.yaml, module: deductions).
+    expect(section).toMatch(/It asks, on Income, Deductions and Credits, what your Utah return needs and what it can't work out/);
     const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8");
     const start = markdown.indexOf("- **Utah's Form TC-40.**");
     expect(start).toBeGreaterThan(0);

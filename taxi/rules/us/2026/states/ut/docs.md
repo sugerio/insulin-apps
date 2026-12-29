@@ -115,7 +115,7 @@ Form TC-150. It starts from your federal adjusted gross income, adds interest fr
 interest, and works out the 4.45% tax less Utah's taxpayer tax credit. It includes the earned income tax credit, the child tax
 credit for children under 6, the social security benefits, retirement and military retirement credits (the retirement credit when
 it is larger than the other two together), the health benefit plan credit, the my529 credit and the at-home parent credit. It asks,
-on Income and Credits, what your Utah return needs and what it can't work out. It doesn't prepare a part-year or nonresident return
+on Income, Deductions and Credits, what your Utah return needs and what it can't work out. It doesn't prepare a part-year or nonresident return
 (Schedule TC-40_B), the credit for income tax paid to another state (Form TC-40_S), Utah's other additions, subtractions or
 credits, a health benefit plan credit changed by last year's premium tax credit, or separate Utah returns for a couple who files
 jointly federally, and says so; a joint return gets a joint TC-40, and the injured spouse allocation (federal Form 8379) isn't

@@ -51,8 +51,10 @@ lines:
     source: "40-18-19(a)(9) ([HB341]); [BK] p. 8"
   ALSCOPE.foreignTax:
     label: Income tax paid to another country (Schedule OC, Section B; R-AL7)
-    # On a Form 1099 (1099-INT box 6, 1099-DIV box 7), or Canadian tax entered under Income from Canada by someone who
-    # lived there part of the year (SUG-11009 §3.5: "refused when there's foreign tax").
+    # On a Form 1099 (1099-INT box 6, 1099-DIV box 7), or Canadian tax entered under Income from Canada by anyone asked
+    # about it: someone abroad, or in Alabama with hasForeignIncomeOrFunds's Yes (US.foreignIncomeAsked, SUG-11455).
+    # SUG-11009 §3.5: "refused when there's foreign tax". This is Alabama's line for Canada's tax (taxi/AGENTS.md's
+    # <ST>SCOPE.canadaTax), as Alabama may credit any of it.
     formula: >-
       if(sum(INT.box6) + sum(DIV.box7) + line.US.ownGeneralTax + line.US.ownPassiveTax
       + if(line.AL.joint == 1, sum(spouse.INT.box6) + sum(spouse.DIV.box7) + spouse.line.US.ownGeneralTax + spouse.line.US.ownPassiveTax, 0) > 0,

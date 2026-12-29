@@ -76,6 +76,13 @@ Alabama
 @@ notOutDepartmentOfRevenue
 Alabama
 
+@@ canadaOwnRule
+Alabama's Form 40 takes interest and dividends paid in Canada from the federal return, and refuses a Canadian employer's
+wages, which it takes from the Forms W-2 alone;
+
+@@ canadaCreditAny order=0
+Alabama
+
 @@ app.filledReturnForms
 Alabama's Form 40
 

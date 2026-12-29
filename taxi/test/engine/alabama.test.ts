@@ -286,6 +286,26 @@ describe("Alabama's 2026 return (Form 40)", () => {
     expect(lineOf(canada, "AL40.17")).toBeNull();
   });
 
+  it("takes income from Canada of someone in Alabama all year (SUG-11455): interest and dividends from the federal return, a Canadian employer's wages and Canada's tax refused", () => {
+    const card = (amounts: Answers): Answers => ({
+      hasForeignIncomeOrFunds: true, hasCanadianIncome: true, hasCanadianPension: false, hasCanadianFunds: false, hasOtherForeignIncome: false,
+      canadianWages: "0", canadianWagesTax: "0", canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0",
+      canadianInvestmentTax: "0", w2WagesWorkInCanada: "0", canadianWagesWorkInUs: "no", foreignLossAccount: false, ...amounts,
+    });
+    const base = golden("al-single-wages-interest");
+    expect(asked(base)).toContain("hasForeignIncomeOrFunds");
+    // Interest and dividends paid in Canada are on Form 1040, lines 2b and 3b, and so on Form 40, line 6.
+    const investments = golden("al-single-wages-interest", { p1: card({ canadianInterest: "1000", canadianDividends: "500", canadianQualifiedDividends: "500" }) });
+    expect(unhandled(investments)).toEqual([]);
+    expect(Number(lineOf(investments, "AL40.6")) - Number(lineOf(base, "AL40.6"))).toBe(1500);
+    // Canada's 15% on the dividends: Alabama may credit it (Schedule OC, Section B), which Taxi doesn't work out (R-AL7).
+    refusedOnce(golden("al-single-wages-interest", { p1: card({ canadianDividends: "500", canadianQualifiedDividends: "500", canadianInvestmentTax: "75" }) }), R[7]);
+    // A Canadian employer's wages, which no W-2 shows, and the spouse's on a joint return.
+    const wagesOnly = "Your wages from a Canadian employer, entered under Income from Canada, aren't on a Form W-2: Taxi's Alabama return takes wages from box 16 of the Forms W-2 alone, and doesn't add them";
+    refusedOnce(golden("al-single-wages-interest", { p1: card({ canadianWages: "6000" }) }), wagesOnly);
+    refusedOnce(golden("al-joint-children", { p2: card({ canadianWages: "6000" }) }), wagesOnly.replace("Your wages", "Your spouse's wages"));
+  });
+
   it("asks about the filing requirement's amounts by Alabama filing status: each amount less $1 is under it, the amount itself is required", () => {
     const at = (name: string, personId: string, amount: number) => lineOf(wages(golden(name), personId, amount), "AL.required", personId);
     // Single: $4,500 (al-dependent-student, a W-2 alone).

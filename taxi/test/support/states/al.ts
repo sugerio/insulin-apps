@@ -12,6 +12,8 @@ export default {
   docs: {
     returnForm: "Alabama's Form 40",
     notOutDepartmentOfRevenue: "Alabama",
+    canadaOwnRule: "Alabama's Form 40 takes interest and dividends paid in Canada from the federal return, and refuses a Canadian employer's wages, which it takes from the Forms W-2 alone;",
+    canadaCreditAny: "Alabama",
   },
   alwaysZero: {
     // Alabama (2026, rules/us/2026/states/al/): each ALSCOPE line is zero, or says what the Form 40 doesn't handle

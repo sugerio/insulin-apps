@@ -111,9 +111,11 @@ states:
           gives their rent together, so write each home's own on its form) and your Forms SSA-1099 (your spouse's too,
           when your spouse's age qualifies you). For a 100% disabled veteran, include the letter from the Department of
           Veterans Affairs; for someone 100% disabled who has no Form SSA-1099, the Social Security Administration's
-          letter. Include your paid real estate tax receipt if you own your home (for a mobile home taxed as personal
-          property, its paid personal property tax receipt, with Form 948), or Form 5674 (Verification of Rent Paid) if
-          your landlord doesn't fill in Form MO-CRP, and mail the return to P.O. Box 2800.
+          letter. Include your paid real estate tax receipt if you own your home (with the Assessor's Certification, Form
+          948, for a home on more than five acres; for a mobile home taxed as personal property, its paid personal
+          property tax receipt, with Form 948), or, for each home you rented, a Form 5674 (Verification of Rent Paid)
+          that your landlord completes and signs for the year, with its Form MO-CRP, and mail the return to P.O. Box
+          2800.
       - line: MO.wftcFiled
         text: With the Working Family Tax Credit, include federal Schedule EIC.
       - line: MO.owes

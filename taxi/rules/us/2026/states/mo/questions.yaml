@@ -225,10 +225,12 @@ questions:
     ask: Real estate tax you paid for {year} on your home (for a mobile home taxed as personal property, its tax)
     help: >-
       The tax for {year} only, on the home you owned and lived in: your share (on a combined return, yours and your
-      spouse's together), less any part for business use. Not
-      special assessments, penalties or interest, nor the tax on vehicles and other items on a personal property tax
-      receipt. Keep the paid receipt (Form MO-PTS, line 11). For a mobile home taxed as personal property, the
-      Assessor's Certification (Form 948) goes with it.
+      spouse's together), less any part for business use. Not special assessments (such as a sewer lateral), penalties,
+      service charges or interest, nor the tax on vehicles and other items on a personal property tax receipt. Keep the
+      paid receipt (Form MO-PTS, line 11). For a home on more than five acres, only the tax on the home and up to five
+      acres used for it counts: your county assessor fills in the Assessor's Certification (Form 948), and you enter its
+      line 6, less any part for business use. For a mobile home taxed as personal property, enter line 4 of its mobile
+      home section. Form 948 goes with the receipt.
   moRent:
     type: money
     module: credits
@@ -237,8 +239,8 @@ questions:
     help: >-
       The rent itself (Form MO-CRP, line 6), not deposits, utilities you paid apart or other fees. For a home you shared
       with others (not your spouse or your children under 18), the whole rent everyone paid for it: Taxi takes your part.
-      Your landlord fills in
-      Form MO-CRP's address and phone, or you attach Form 5674 (Verification of Rent Paid).
+      You type your landlord's name, address and phone on Form MO-CRP; your landlord completes and signs Form 5674
+      (Verification of Rent Paid), which goes with it.
   moRentKind:
     type: choice
     module: credits
@@ -270,9 +272,10 @@ questions:
       Leave them all out for a veteran 100% disabled entirely as a result of military service, or less than 100%
       disabled but unable to do any substantial gainful work because of impairments resulting entirely from military
       service that have lasted, or are expected to last, at least 12 months or to end in death (attach the letter from
-      the Department of Veterans Affairs). A surviving spouse receiving social security whose late spouse was 100%
-      disabled as a result of military service includes them all. On a combined return, include your spouse's. Enter 0
-      if none.
+      the Department of Veterans Affairs), and leave out your own too when your spouse is such a veteran (not after your
+      spouse's death: a surviving spouse includes them). A surviving spouse receiving social security whose late spouse
+      was 100% disabled as a result of military service includes them all. On a combined return, include your spouse's,
+      by the same rules. Enter 0 if none.
   moPublicAssistance:
     type: money
     module: credits

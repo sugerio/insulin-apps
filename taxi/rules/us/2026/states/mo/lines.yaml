@@ -828,7 +828,10 @@ lines:
     source: >-
       [F] MO-PTS line 5; [I] p. 18, line 5: none of a veteran's payments and benefits when the veteran is 100% disabled
       entirely as a result of military service, or unable to engage in substantial gainful activity because of
-      impairments resulting entirely from it (tax check SUG-12556, M12)
+      impairments resulting entirely from it, but all of them for a surviving spouse receiving social security whose
+      spouse was 100% disabled as a result of military service (tax check SUG-12556, M12); RSMo 135.010(5)(a): none of
+      the claimant's own either while the claimant is "a spouse of a one hundred percent service-connected, disabled
+      veteran" (tax check SUG-12613, M15)
   MOPTS.6:
     label: "MO-PTS, line 6: public assistance, SSI, child support and TANF"
     formula: "if(line.MO.ptsClaim == 1, round(answer.moPublicAssistance, 0), 0)"

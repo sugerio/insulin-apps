@@ -277,6 +277,12 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
     expect(help).toContain("or less than 100% disabled but unable to do any substantial gainful work because of impairments resulting entirely from military service");
     expect(help).toContain("A surviving spouse receiving social security whose late spouse was 100% disabled as a result of military service includes them all");
     expect(rules.lines.get("MOPTS.5")!.source).toContain("or unable to engage in substantial gainful activity because of impairments resulting entirely from it");
+    // RSMo 135.010(5)(a) also leaves out the payments of "a spouse of a one hundred percent service-connected, disabled
+    // veteran", while the veteran lives; [I] p. 18 has a surviving spouse include them (SUG-12613, M15 and its nit).
+    expect(help).toContain("and leave out your own too when your spouse is such a veteran (not after your spouse's death: a surviving spouse includes them)");
+    expect(help).toContain("On a combined return, include your spouse's, by the same rules");
+    expect(rules.lines.get("MOPTS.5")!.source).toContain("all of them for a surviving spouse receiving social security");
+    expect(rules.lines.get("MOPTS.5")!.source).toContain("RSMo 135.010(5)(a)");
   });
 
   it("asks a mobile home's personal property tax with the real estate tax, and names Form 948 (MO-PTS line 11)", () => {
@@ -284,10 +290,17 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
     const question = rules.questions.get("moPropertyTax")!;
     expect(question.ask).toBe("Real estate tax you paid for 2026 on your home (for a mobile home taxed as personal property, its tax)");
     expect(question.help).toContain("nor the tax on vehicles and other items on a personal property tax receipt");
-    expect(question.help).toContain("the Assessor's Certification (Form 948) goes with it");
+    expect(question.help).toContain("your county assessor fills in the Assessor's Certification (Form 948)");
+    expect(question.help).toContain("Form 948 goes with the receipt");
     const note = missouri.notes!.find((each) => each.line === "MO.ptcFiled")!.text;
     expect(note).toContain("for a mobile home taxed as personal property, its paid personal property tax receipt, with Form 948");
-    expect(question.help).not.toContain("five acres");
+    // [I] p. 19, line 11 and Form 948: on more than five acres only the home and up to five acres count, Form 948's line 6
+    // (its line 4 for a mobile home), and service charges are left out like penalties (SUG-12613, M14 and M17).
+    expect(question.help).toContain("For a home on more than five acres, only the tax on the home and up to five acres used for it counts");
+    expect(question.help).toContain("enter its line 6, less any part for business use");
+    expect(question.help).toContain("For a mobile home taxed as personal property, enter line 4 of its mobile home section");
+    expect(question.help).toContain("Not special assessments (such as a sewer lateral), penalties, service charges or interest");
+    expect(note).toContain("with the Assessor's Certification, Form 948, for a home on more than five acres");
     // One Form MO-CRP for each rented home ([I] p. 19, line 12), and the spouse's documents when the spouse's age
     // qualifies a claim that isn't combined (qualification A, RSMo 135.010(1)).
     expect(note).toContain("one Form MO-CRP for each home you rented: Taxi's list gives their rent together, so write each home's own on its form");
@@ -357,6 +370,12 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
     const shared = golden("mo-ptc-senior-renter", { p1: { moRentKind: "shared1", moRent: "12000" } });
     expect(["MOCRP.6", "MOCRP.7", "MOCRP.8", "MOCRP.9", "MOPTS.12"].map((id) => lineOf(shared, id))).toEqual(["12000", "50", "6000", "1200", "1055"]);
     expect(rules.questions.get("moRent")!.help).toContain("the whole rent everyone paid for it: Taxi takes your part");
+    // Form 5674 goes with every Form MO-CRP, completed and signed by the landlord each year ([I] p. 19, line 12; [CRP]
+    // line 6; Form 5674): not an alternative (SUG-12613, M16).
+    expect(rules.questions.get("moRent")!.help).toContain("You type your landlord's name, address and phone on Form MO-CRP; your landlord completes and signs Form 5674 (Verification of Rent Paid), which goes with it");
+    const rentNote = missouri.notes!.find((each) => each.line === "MO.ptcFiled")!.text;
+    expect(rentNote).toContain("or, for each home you rented, a Form 5674 (Verification of Rent Paid) that your landlord completes and signs for the year, with its Form MO-CRP");
+    expect(rentNote).not.toContain("if your landlord doesn't fill in Form MO-CRP");
     expect(rules.questions.get("moRentKind")!.optionLabels!.other).toContain("Shared with 4 or more others");
     // A Form MO-CRP for each rented home, each with its own percentage ([I] pp. 19-20): homes of more than one kind in the
     // year are "other", refused (SUG-12556, M11).

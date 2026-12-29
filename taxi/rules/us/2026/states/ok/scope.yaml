@@ -74,12 +74,12 @@ lines:
   # Income to Federal Adjusted Gross Income" (line 6 and line 3: line 7 divided by line 1, at most 100%). SUG-11010 took
   # the ratio as 100% without out-of-state income; the form prorates whenever line 7 is less than line 1 (a subtraction
   # on Schedule 511-A, such as social security or U.S. interest). The percentage's precision isn't given, so the build
-  # refuses it until Taxi Lead and the tax check settle it (listed in the PR).
+  # refuses it (Taxi Lead, card 66564a58: a Figures task sources the precision, then a Fix computes and prints it).
   OKSCOPE.prorate:
     label: A child care/child tax credit or earned income credit that Oklahoma prorates
     formula: >-
       if(line.F511.7 < line.F511.1 and line.OKF.5 + line.OKG.2 > 0,
-      unsupported("Your Oklahoma adjusted gross income (Form 511, line 7) is less than your federal adjusted gross income (line 1), so Oklahoma prorates its child care/child tax credit and earned income credit by their ratio (Schedule 511-F, line 6, and Schedule 511-G, line 3), which Taxi doesn't work out yet: Taxi doesn't prepare this Oklahoma return yet"), 0)
+      unsupported("Your Oklahoma adjusted gross income (Form 511, line 7) is less than your federal adjusted gross income (line 1), so Oklahoma prorates its child care/child tax credit and earned income credit to Oklahoma's share of your income (Schedule 511-F, line 6, and Schedule 511-G, line 3), and Taxi doesn't prorate them yet: Taxi doesn't prepare this Oklahoma return yet"), 0)
     source: "[F26] Schedules 511-F (line 6) and 511-G (line 3); [P26] p. 23: \"Complete Schedule 511-F if your Oklahoma AGI (Form 511, line 7) is less than your Federal AGI (Form 511, line 1). Your Oklahoma child care/child tax credit must be prorated\""
   # R-OK9 and R-OK10, interim (SUG-12289, until Chengjun Yuan approves okDisabled and okSalesTaxBarred on SUG-12240): Form
   # 538-S line 15 adds them, so the credit and the balance aren't worked out where Taxi would have to ask. R-OK9 where a

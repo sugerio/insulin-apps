@@ -330,7 +330,7 @@ describe("Oklahoma's 2026 return (Form 511)", () => {
     const prorated = golden("ok-eic-family", { p1: { hasInterest: true } });
     prorated.slips = [...prorated.slips, { id: "p1-int-0", person: "p1", type: "INT", issuer: "Treasury Direct", boxes: { "3": "100" } }];
     expect(Number(lineOf(prorated, "F511.7"))).toBeLessThan(Number(lineOf(prorated, "F511.1")));
-    const reasons = unhandled(prorated).filter((reason) => reason.includes("Oklahoma prorates its child care/child tax credit and earned income credit"));
+    const reasons = unhandled(prorated).filter((reason) => reason.includes("Oklahoma prorates its child care/child tax credit and earned income credit to Oklahoma's share of your income"));
     expect(reasons).toHaveLength(1);
     expect(blockers(prorated).p1).toContain(reasons[0]);
     expect(lineOf(prorated, "F511.14")).toBeNull();

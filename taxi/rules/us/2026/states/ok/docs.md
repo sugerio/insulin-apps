@@ -59,9 +59,9 @@ Oklahoma Tax Commission's guidelines for software ask.
 
 @@ how-it-works.printsOwnForms
 A 2026 Oklahoma return prints on the Oklahoma Tax Commission's own 2026 forms: Form 511 with the schedule pages the
-  return uses (Schedules 511-A to 511-D, 511-F and 511-G), Form 511-EIC with the Oklahoma earned income credit and Form
-  538-S with the sales tax relief credit, written in as the Commission's guidelines for software ask: whole dollars, a
-  minus sign for a negative amount, no commas, and capitals.
+  return uses (Schedules 511-A to 511-D, 511-F and 511-G) and Form 511-EIC with the Oklahoma earned income credit,
+  written in as the Commission's guidelines for software ask: whole dollars, a minus sign for a negative amount, no
+  commas, and capitals. Taxi doesn't yet prepare a return that claims the sales tax relief credit (Form 538-S).
 
 @@ how-it-works.approvalItems
   - the Oklahoma Tax Commission hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi)
@@ -137,8 +137,8 @@ approval.
 Oklahoma's Form 511
 
 @@ app.getting-started.printedOn
-Oklahoma's on the Oklahoma Tax Commission's own 2026 forms (Form 511 and its schedules, Form 511-EIC and Form 538-S, in
-whole dollars, a negative amount with a minus sign and no commas)
+Oklahoma's on the Oklahoma Tax Commission's own 2026 forms (Form 511 and its schedules and Form 511-EIC, in whole
+dollars, a negative amount with a minus sign and no commas; Form 538-S's sales tax relief credit isn't prepared yet)
 
 @@ app.getting-started.printedForms order=1200
 Oklahoma's

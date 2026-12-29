@@ -258,6 +258,10 @@ describe("Oklahoma's 2026 return (Form 511)", () => {
     expect(lineOf(golden("ok-itemized-joint"), "F511.19")).toBe("140");
     expect(lineOf(golden("ok-joint-children", { p1: { okUseTax: "table" } }), "F511.19")).toBe("67");
     expect(lineOf(golden("ok-joint-children"), "OKR.noUseTax")).toBe("1");
+    // From $54,670, 0.056% of $56,242 is $31.4955: rounded once, to $31 ([P26] p. 3: round only the final total).
+    const rate = withWages("ok-single", "56122");
+    expect(lineOf(rate, "F511.1")).toBe("56242");
+    expect(lineOf(rate, "F511.19")).toBe("31");
   });
 
   // SUG-11010 §8: each stops the printing, the person's own and, filing jointly, the spouse's, said once.
@@ -474,6 +478,34 @@ describe("Oklahoma's 2026 return (Form 511)", () => {
     expect(lineOf(sales, "OK538S.11")).toBe("5000");
     expect(lineOf(sales, "OK538S.14")).toBe("20000");
     expect(lineOf(sales, "OKR.grossIncome")).toBe("20000");
+  });
+
+  it("counts each 1099-B summary's gain, not net of another summary's loss in its category", () => {
+    // Two brokers' box A summaries, a $5,000 gain and a $2,000 loss: Form 1040 line 7 is $3,000, but the gains are $5,000.
+    const sales = golden("ok-low-income", { p1: { hasBrokerSales: true } });
+    sales.slips = [
+      ...sales.slips,
+      { id: "p1-b-0", person: "p1", type: "B", issuer: "Red River Brokerage", boxes: { CAT: "A", "1D": "6000", "1E": "1000" } },
+      { id: "p1-b-1", person: "p1", type: "B", issuer: "Cimarron Securities", boxes: { CAT: "A", "1D": "1000", "1E": "3000" } },
+    ];
+    expect(lineOf(sales, "F1040.7a")).toBe("3000");
+    expect(lineOf(sales, "OK538S.11")).toBe("5000");
+    expect(lineOf(sales, "OKR.grossIncome")).toBe("20000");
+  });
+
+  it("asks spouses filing separately whether they lived apart all year only where Form 538-S's credit can be", () => {
+    const without = (name: string): EngineInput => {
+      const input = golden(name);
+      return { ...input, answers: Object.fromEntries(Object.entries(input.answers).map(([id, given]) => [id, Object.fromEntries(Object.entries(given).filter(([key]) => key !== "livedApartAllYear"))])) };
+    };
+    // Each spouse's own income is over $50,000 ($140,000 and $52,000): no credit either way, so neither is asked, and
+    // each household's income is their own.
+    const over = without("ok-separate");
+    for (const id of ["p1", "p2"]) expect(asked(over, id), id).not.toContain("livedApartAllYear");
+    expect(["p1", "p2"].map((id) => lineOf(over, "OK538S.14", id))).toEqual(["140000", "52000"]);
+    for (const id of ["p1", "p2"]) expect(blockers(over)[id]!.join("\n"), id).not.toMatch(/lived apart/);
+    // Within $50,000, with an exemption, it changes the household's income: asked.
+    expect(asked(without("ok-separate-low-income"))).toContain("livedApartAllYear");
   });
 
   it("asks the household's other income only where the sales tax relief credit can be", () => {

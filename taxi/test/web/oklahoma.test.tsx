@@ -54,11 +54,13 @@ describe("Oklahoma's Docs", () => {
     // How it works says how Oklahoma's forms print.
     const howItWorks = readFileSync(resolve(import.meta.dirname, "../../docs/public/how-it-works.md"), "utf8").replace(/\s+/g, " ");
     expect(howItWorks).toMatch(/Oklahoma's are whole dollars, with a minus sign before a negative amount, no commas and words in capitals, as the Oklahoma Tax Commission's guidelines for software ask\./);
-    expect(howItWorks).toMatch(/A 2026 Oklahoma return prints on the Oklahoma Tax Commission's own 2026 forms: Form 511 with the schedule pages the return uses \(Schedules 511-A to 511-D, 511-F and 511-G\), Form 511-EIC with the Oklahoma earned income credit and Form 538-S with the sales tax relief credit/);
-    // Getting started says Taxi prints it on the Commission's own forms.
+    expect(howItWorks).toMatch(/A 2026 Oklahoma return prints on the Oklahoma Tax Commission's own 2026 forms: Form 511 with the schedule pages the return uses \(Schedules 511-A to 511-D, 511-F and 511-G\) and Form 511-EIC with the Oklahoma earned income credit, written in as the Commission's guidelines for software ask: whole dollars, a minus sign for a negative amount, no commas, and capitals\. Taxi doesn't yet prepare a return that claims the sales tax relief credit \(Form 538-S\)\./);
+    // Until the interim refusals go (R-OK9, R-OK10), no page says Form 538-S prints with the credit.
+    expect(howItWorks).not.toMatch(/Form 538-S with the sales tax relief credit/);
+    // Getting started says Taxi prints it on the Commission's own forms, and not yet Form 538-S's credit.
     cleanup();
     await renderApp("/docs/getting-started");
     await screen.findByRole("heading", { level: 1, name: "Getting started" });
-    expect((screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ")).toContain("Oklahoma's on the Oklahoma Tax Commission's own 2026 forms (Form 511 and its schedules, Form 511-EIC and Form 538-S, in whole dollars, a negative amount with a minus sign and no commas)");
+    expect((screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ")).toContain("Oklahoma's on the Oklahoma Tax Commission's own 2026 forms (Form 511 and its schedules and Form 511-EIC, in whole dollars, a negative amount with a minus sign and no commas; Form 538-S's sales tax relief credit isn't prepared yet)");
   });
 });

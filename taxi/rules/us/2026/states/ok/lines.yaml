@@ -44,13 +44,14 @@ lines:
     source: "[P26] pp. 9-10: \"If you claimed the standard deduction on your federal return, you must claim the Oklahoma standard deduction\"; a federal itemizer takes Schedule 511-D"
   # The filing requirement (SUG-11010 §1): gross income over Chart A's amount for the status, or Chart B's for someone
   # another can claim. It doesn't change the tax: where it is 0, Finish says the return isn't required (print.ts).
-  # The gains of the sales, not net of the losses: each 1099-B category's gain (box A short-term, box D long-term: a
-  # summary is the finest Taxi holds) and the capital gain distributions, without the carryovers (SUG-11010 §1 and open
-  # point 7).
+  # The gains of the sales, not net of the losses: each 1099-B summary's gain (a box A or box D summary: the finest Taxi
+  # holds), so neither another summary's loss nor the other category's offsets it, and the capital gain distributions,
+  # without the carryovers (SUG-11010 §1 and open point 7). A summary's proceeds less the smaller of its proceeds and its
+  # cost is its gain, or 0 (sumMinWhere).
   OKR.ownGains:
-    label: This person's gains from sales, not net of losses (each 1099-B category's gain, and capital gain distributions)
+    label: This person's gains from sales, not net of losses (each 1099-B summary's gain, and capital gain distributions)
     formula: >-
-      max(0, line.US.ownShortProceeds - line.US.ownShortCost) + max(0, line.US.ownLongProceeds - line.US.ownLongCost)
+      sumWhere(B.box1D, B.boxCAT, "A", "D") - sumMinWhere(B.box1D, B.box1E, B.boxCAT, "A", "D")
       + line.US.ownCapitalGainDistributions
     source: "[S26] line 11: \"gross (positive) income from ... gains from the sale or exchange of property\"; [P26] p. 4 (gross income); SUG-11010 open point 7"
   OKR.grossIncome:
@@ -397,7 +398,7 @@ lines:
     label: Use tax from the Use Tax Table (0.056% of federal AGI from $54,670)
     formula: >-
       if(line.OKR.return == 1 and answer.okUseTax == "table", if(line.F511.1 < 0, 0,
-      if(line.F511.1 < param.okUseTaxTableTop, step(param.okUseTaxTable, line.F511.1), round(round(line.F511.1 * param.okUseTaxRate, 2), 0))), 0)
+      if(line.F511.1 < param.okUseTaxTableTop, step(param.okUseTaxTable, line.F511.1), round(line.F511.1 * param.okUseTaxRate, 0))), 0)
     source: "[P26] pp. 11-12: the Use Tax Table on federal AGI (line 1), or 0.056% of it from $54,670"
   OKR.noUseTax:
     label: No use tax is due (line 19's box; 1 for yes)
@@ -442,10 +443,14 @@ lines:
       line.OK538S.ownWages + line.F1040.2a + line.F1040.2b + line.F1040.3b + line.F1040.6a + line.F1040.4b + line.F1040.5b
       + line.OKR.ownGains + line.SC.7
     source: "[S26] Part 3, lines 1, 2, 4, 6, 11 and 12"
+  # Read only where the credit can be, as line 13's other income: an exemption to multiply, and this return's own lines
+  # within the higher limit (above it, the spouse's income can't bring a credit, so livedApartAllYear isn't asked).
   OK538S.spouse:
     label: The spouse's gross income, on a separate return whose spouse's return Taxi prepares, unless they lived apart all year
     formula: >-
-      if(line.OKR.return == 1 and line.OKR.joint == 0 and family.maritalStatus == "married" and family.partnerInYear,
+      if(line.OKR.return == 1 and line.OKR.joint == 0 and family.maritalStatus == "married" and family.partnerInYear
+      and line.OK538S.D > 0 and line.OK538S.1 + line.OK538S.2 + line.OK538S.4 + line.OK538S.6 + line.OK538S.11
+      + line.OK538S.12 <= param.okSalesTaxLimitHigh,
       if(answer.livedApartAllYear, 0, spouse.line.OK538S.ownGross), 0)
     source: "[S26] p. 3: \"the total amount of gross income received by ALL persons living in the same household\" (SUG-11010 §10.1, 2)"
   OK538S.1:

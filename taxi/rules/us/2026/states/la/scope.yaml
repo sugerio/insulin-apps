@@ -1,0 +1,72 @@
+# What Taxi's 2026 IT-540 refuses (SUG-9748 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), the
+# federal return's refusal of a married person filing separately in a community property state (SCOPE.communityProperty:
+# the IT-540 starts from that AGI), and Louisiana's own, R-LA1 to R-LA5, and what the federal filing requirement can't
+# tell (LASCOPE.federal). Each says which form or credit Taxi doesn't work out, and stops the printing: line 13, which
+# both the return of someone a federal return is required of and the one of someone it isn't reach, adds them. A question
+# is each person's own, and on a joint return either spouse's Yes refuses. Hints and the golden cases leave them at 0
+# (test/engine/golden.test.ts, ALWAYS_ZERO).
+lines:
+  LASCOPE.return:
+    label: Situations Taxi's Louisiana return doesn't handle
+    formula: >-
+      if(line.LAR.return == 0, 0, line.ST.scope + line.SCOPE.communityProperty + line.LASCOPE.additions
+      + line.LASCOPE.exemptions + line.LASCOPE.credits + line.LASCOPE.roadFee + line.LASCOPE.publicBenefit
+      + line.LASCOPE.federal)
+  LASCOPE.additions:
+    label: Another Louisiana addition (Schedule E, lines 2B to 2E; R-LA1)
+    formula: >-
+      if(answer.laOtherAdditions or (line.LAR.joint == 1 and spouse.answer.laOtherAdditions),
+      unsupported("Louisiana adds back some income on its Schedule E that Taxi doesn't work out: START or START K12 contributions refunded to you, money taken from an ABLE account or a Louisiana medical savings account for other than its purposes, a pass-through entity's loss, or federal depreciation on property you fully expensed on an earlier Louisiana return"), 0)
+    source: "F25 Schedule E, lines 2B to 2E; R.S. 47:293(9)(a)(xxviii); I25 pp. 5-6"
+  LASCOPE.exemptions:
+    label: Another Louisiana exemption (Schedule E, codes 08E to 34E and 49E; R-LA2)
+    formula: >-
+      if(answer.laOtherExemptions or (line.LAR.joint == 1 and spouse.answer.laOtherExemptions),
+      unsupported("Louisiana exempts some income on its Schedule E that Taxi doesn't work out: contributions to a START, START K12, ABLE or Louisiana medical savings account, military pay earned outside Louisiana, income of a tribal member living on the reservation, Road Home or Fortify Homes grants, the recreation volunteer or volunteer firefighter exclusion, a retrofitting deduction, the school tuition, home-schooling or public school expense deductions, a foster care or private adoption, a digital nomad's wages, permanent total disability income, a terminal illness hardship distribution, or a pass-through entity's income or taxes"), 0)
+    source: "I25 pp. 6-9, codes 08E to 32E, 34E and 49E; R.S. 47:293(9)(a); 47:44.1(B); RIB26-025"
+  LASCOPE.credits:
+    label: Another Louisiana credit (lines 15, 17, 21 and 26, Schedules C, F, I and J; R-LA3)
+    formula: >-
+      if(answer.laOtherCredits or (line.LAR.joint == 1 and spouse.answer.laOtherCredits),
+      unsupported("Louisiana credits other than the earned income and child care credits aren't worked out by Taxi: the school readiness credit for a child at a Quality Start facility (Form R-10614), child care, school readiness and other tax credits carried forward from earlier years (an overpayment credited from {lastYear} is asked apart), and the credits on Schedules C, F, I and J (such as the fortified roof, firearm safety device, donations to school tuition organizations or public schools, stillborn child and adoption credits)"), 0)
+    source: "F25 Schedules C, F, I and J; I25 pp. 4-14; RIB25-029; RIB25-031"
+  LASCOPE.roadFee:
+    label: The electric and hybrid vehicle road usage fee (line 23B; R-LA4)
+    formula: >-
+      if(answer.laRoadUsageFee or (line.LAR.joint == 1 and spouse.answer.laRoadUsageFee),
+      unsupported("You owned or leased an electric or hybrid vehicle registered and operated in Louisiana in {year}: its road usage fee is figured on Form R-19000A, which Taxi doesn't prepare"), 0)
+    source: "I25 p. 3, Line 23B; R.S. 32:461"
+  # A product limitation, as Virginia's R4 (Taxi Lead, 2026-12-20): no source requires it. LDR's 2025 worksheet reads
+  # Form 1040 line 27a; with Schedule 3-A giving part of the credits back, which figure applies isn't said.
+  LASCOPE.publicBenefit:
+    label: The federal earned income credit with Schedule 3-A's credits given back (R-LA5)
+    formula: >-
+      if(line.F1040.27a > 0 and line.F1040.32b > 0,
+      unsupported("Your federal return gives back refundable credits on Schedule 3-A (Form 1040 line 32b), and Louisiana hasn't said which earned income credit its 5% credit starts from in that case: Taxi doesn't prepare this Louisiana return yet"), 0)
+    source: "R.S. 47:297.8 (\"for which the individual is eligible\"); F25 p. 15 (line 27a); SUG-9748 §8, open point 5"
+  # Where Taxi's facts can't say whether a federal return is required, which decides whether Louisiana's income tax is due
+  # (LAR.federalRequired), each only where the rest doesn't require one: a joint return with someone who can be claimed as a
+  # dependant, whom Chart B's rows don't settle; sales on 1099-B summaries, whose gross income counts each sale's gain before
+  # the losses the summary nets, only where Charts A or B could be met with each summary's whole proceeds counted as gain
+  # (LAR.saleGainMore; tax check SUG-12158 S1, narrowed by Taxi Lead on SUG-12113); and, where neither refuses, a main home
+  # sold at a gain section 121 excludes, which counts (26 U.S.C. 6012(c); M1, the question approved there). Product
+  # limitations, not in SUG-9748 §8: listed for Taxi Lead in the PR.
+  LASCOPE.federal:
+    label: Whether a federal return is required can't be told from what Taxi knows
+    formula: >-
+      if(line.LAR.federalRequired == 1, 0,
+      if(line.US.joint == 1 and line.US.claimable == 1,
+      unsupported("Filing jointly with someone who can be claimed as a dependent, whether a federal return is required, and with it whether Louisiana's income tax is due, isn't worked out by Taxi: Taxi doesn't prepare this Louisiana return yet"), 0)
+      + if(line.LAR.saleGainMore > 0 and (if(line.US.separate == 1, line.LAR.gross + line.LAR.saleGainMore >= param.laFederalFloor,
+      if(line.US.joint == 0 and answer.canBeClaimed,
+      line.LAR.unearned + line.LAR.saleGainMore > param.dependentMinimum + line.US.ownBoxes * param.additionalUnmarried
+      or line.LAR.grossOther + line.LAR.saleGainMore + line.F1040.6b > max(param.dependentMinimum,
+      min(line.US.dependentEarned, param.standardSingle - param.dependentEarnedAdd) + param.dependentEarnedAdd)
+      + line.US.ownBoxes * param.additionalUnmarried,
+      line.LAR.grossMost >= line.LAR.threshold or (line.US.joint == 1 and line.US.claimable == 0
+      and line.LAR.grossMost >= param.laFederalFloor and answer.jointApartAtYearEnd)))),
+      unsupported("Whether a federal return is required counts the gain of each sale on your 1099-Bs, not reduced by the losses their summaries net, so Taxi can't tell whether one is required, and with it whether Louisiana's income tax is due: Taxi doesn't prepare this Louisiana return yet"),
+      if(line.US.joint == 1 and line.US.claimable == 1, 0, if(answer.laExcludedHomeSale,
+      unsupported("Whether a federal return is required counts the gain on the sale of your main home even when you exclude it, so Taxi can't tell whether one is required, and with it whether Louisiana's income tax is due: Taxi doesn't prepare this Louisiana return yet"), 0))))
+    source: "R.S. 47:101(A)(1); I1040 pp. 12-13, Charts A and B (gross income counts each gain, not reduced by losses, and a main home's excluded gain); 26 U.S.C. 6012(c)"

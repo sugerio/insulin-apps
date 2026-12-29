@@ -289,6 +289,12 @@ describe("Form IT-216 (2026)", () => {
     expect([cityLines(olderForm), amounts(olderForm)["16"] !== undefined]).toEqual([[], true]);
   });
 
+  it("prints the city's lines when federal AGI less Build America Bond interest is $30,000 or less (SUG-9143)", () => {
+    // nyc-care-build-america-bond: line 19 $30,320, less $1,000 of the interest $29,320 (IT216.24 $150).
+    const it216 = form(golden("nyc-care-build-america-bond"), "IT216")!;
+    expect(amounts(it216)["21"]).toBe("150");
+  });
+
   it("marks line A only for a separate return that meets the special conditions (O20): not a married head of household's", () => {
     // Line A is for a New York filing status of Married filing separate return that meets IRC 21(e)(4) (living apart
     // the last six months, paying over half the cost of the home): the field marks it then. Taxi files such a filer

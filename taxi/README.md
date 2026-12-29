@@ -20,12 +20,10 @@ uploaded slips read by AI (or typed in), income, deductions, credits, the result
 ## What it does today
 
 - **Tax years.** Start a year: 2025 or 2026, for Canada or the United States. For 2026, the T1, TP-1 and provincial
-  forms aren't out yet, nor are all of the IRS's, California's and New York's, and of the 2026 forms Taxi prints only
-  Virginia's, New Jersey's, New York's that are out (all but Form IT-201) and Arizona's yet: a 2026 return is worked out
-  with the 2026 rules, Finish names those forms, and it downloads the worksheet alone, with Virginia's forms for a
-  Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return and Arizona's
-  Form 140 (with Arizona Schedule A) for an Arizona return, until they are. California's 2026 AGI limitation
-  amounts aren't published yet: a California return they could change is refused until they are, and their source says
+  forms aren't out yet, nor are all of the IRS's and the states', and of the 2026 forms Taxi prints only some states'
+  yet (the Docs name them): a 2026 return is worked out with the 2026 rules, Finish names the forms that aren't out, and
+  it downloads the worksheet alone, with those states' forms for their returns, until they are. California's 2026 AGI
+  limitation amounts aren't published yet: a California return they could change is refused until they are, and their source says
   so. You
   and your spouse or partner each have a return; the app shows one person at a time, with a switcher to the other (on a
   US joint return too: each spouse's steps show their own content, and the result is the joint return's). Each return
@@ -131,14 +129,13 @@ tax credits), with its own refund or amount owed; for a New York resident it add
 Table, rates and tax computation worksheets, the household credits, IT-213, IT-215, IT-216, IT-270 and IT-272, the
 New York City tax and credits, the Yonkers surcharge and the MCTMT, printed with Form IT-2 for 2025, and for 2026 on
 the nine 2026 forms New York has put out (Forms IT-196, IT-225, IT-213, IT-215, IT-216, IT-270, IT-272, IT-2 and
-IT-1099-R, `states/ny/forms.yaml`), with Form IT-201 named as not out yet until it is. For 2026 it also prepares Virginia's Form 760 (`rules/us/2026/states/va/`, printed on Virginia's own
-2026 Form 760, Schedule ADJ and Schedule A: whole dollars one digit to a box, a loss with its LOSS box filled, filled
-ovals), Ohio's Form IT 1040 (`states/oh/`), Pennsylvania's PA-40 (`states/pa/`), Georgia's Form 500 (`states/ga/`),
-Illinois's Form IL-1040 (`states/il/`), New Jersey's NJ-1040, printed on the Division of Taxation's own forms
-(`states/nj/`), Arizona's Form 140, printed on the Arizona Department of Revenue's own 2026 Form 140 and Arizona
-Schedule A (`states/az/`: whole dollars, the counts of boxes 8 to 10b as numbers), Colorado's Form DR 0104
-(`states/co/`) and South Carolina's Form SC1040 (`states/sc/`) for a full-year resident, and North Carolina's Form D-400 (`states/nc/`) and Massachusetts's Form 1
-(`states/ma/`), their entries listed for each agency's own fill-in forms, not printed.
+IT-1099-R, `states/ny/forms.yaml`), with Form IT-201 named as not out yet until it is. For 2026 it also prepares the return of
+each state with a folder in `rules/us/2026/states/` (`states/<code>/`: its rules, its forms and its Docs text) for a
+full-year resident: printed on the state's own forms once they are out and Taxi adds them, named as not out yet until
+then; or, for a state whose agency's forms Taxi doesn't fill in until the agency answers (`LISTED_AGENCIES`,
+`src/app/shared/engine/rules.ts`), with the entries listed for the agency's own fill-in forms, not printed. The Docs
+(Getting started and US tax basics, and the public docs' overview and tax basics) name each of these returns and what
+it covers.
 Another state's return isn't prepared. A U.S. citizen living in Canada (the state "Outside the United States", `rules/us/2025/foreign.yaml`) enters
 Canadian wages, interest and dividends in US dollars, and gets the foreign tax credit for the Canadian tax on Form 1116
 (`ftc.yaml`: general and passive categories, the high-tax kickout, printed) or the foreign earned income exclusion on

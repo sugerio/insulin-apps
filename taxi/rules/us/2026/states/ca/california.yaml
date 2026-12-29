@@ -174,6 +174,14 @@ states:
           line 7a, column C for a gain or column B for a loss: if your HSA's statement shows one, move that part there.
           For a gain, on a return without a capital loss, the total stays the same; otherwise Schedule D (540) may
           change it (Schedule CA (540) instructions, lines 2 and 7a)
+      # caBondInterest asks for American Samoa's bonds too since SUG-11275 (incident SUG-10842 CA-AS), as 2025's entry
+      # says (rules/us/2025/states.yaml).
+      - line: CAL.territoryNote
+        text: >-
+          Taxi now asks for all the tax-exempt interest California doesn't tax, American Samoa's bonds issued after
+          October 16, 2004 and its industrial development bonds included, which no state may tax (48 USC 1670(b) and
+          1670), though the Schedule CA instructions list them among the interest California adds (line 2, column C). If
+          you answered before, check your answer on Income.
     mail: >-
       Mail Form 540 to the Franchise Tax Board in its own envelope, not with the federal return you send the IRS: with a
       payment, to PO Box 942867, Sacramento CA 94267-0001; otherwise to PO Box 942840, Sacramento CA 94240-0001. Or file
@@ -286,6 +294,69 @@ params:
     label: Most dependent care benefits California excludes, married filing separately with the spouse's earned income
     source: "Summary, sec. 70404; IRC 129(a)(2)(A) as of January 1, 2025: $2,500 for a married individual filing a separate return"
     value: 2500
+  # FTB 3506, line 7's two 2026 charts, by the California filing status, read on Form 540 line 13 (F3506.7). Each ends
+  # "100,000, No limit: Stop. You do not qualify for this credit", which F3506.12 does already (caCareAgiLimit); the rate
+  # 0 keeps the chart as FTB prints it.
+  caCareAgiRates:
+    label: Decimal amount of form FTB 3506, line 7, by federal AGI (Form 540, line 13), filing status other than married filing jointly
+    source: >-
+      3506 instructions (2026), line 7, "any other California filing status": .50 up to $15,000, then .01 less for each
+      $2,000 to .36 over $41,000 but not over $43,000; .35 to $75,000; .01 less for each $2,000 to .23 over $97,000 but
+      not over $99,000; .22 to $100,000; over $100,000, stop
+    value:
+      - { upTo: 15000, rate: 50% }
+      - { upTo: 17000, rate: 49% }
+      - { upTo: 19000, rate: 48% }
+      - { upTo: 21000, rate: 47% }
+      - { upTo: 23000, rate: 46% }
+      - { upTo: 25000, rate: 45% }
+      - { upTo: 27000, rate: 44% }
+      - { upTo: 29000, rate: 43% }
+      - { upTo: 31000, rate: 42% }
+      - { upTo: 33000, rate: 41% }
+      - { upTo: 35000, rate: 40% }
+      - { upTo: 37000, rate: 39% }
+      - { upTo: 39000, rate: 38% }
+      - { upTo: 41000, rate: 37% }
+      - { upTo: 43000, rate: 36% }
+      - { upTo: 75000, rate: 35% }
+      - { upTo: 77000, rate: 34% }
+      - { upTo: 79000, rate: 33% }
+      - { upTo: 81000, rate: 32% }
+      - { upTo: 83000, rate: 31% }
+      - { upTo: 85000, rate: 30% }
+      - { upTo: 87000, rate: 29% }
+      - { upTo: 89000, rate: 28% }
+      - { upTo: 91000, rate: 27% }
+      - { upTo: 93000, rate: 26% }
+      - { upTo: 95000, rate: 25% }
+      - { upTo: 97000, rate: 24% }
+      - { upTo: 99000, rate: 23% }
+      - { upTo: 100000, rate: 22% }
+      - { rate: 0% }
+  caCareAgiRatesJoint:
+    label: Decimal amount of form FTB 3506, line 7, by federal AGI (Form 540, line 13), married filing jointly
+    source: >-
+      3506 instructions (2026), line 7, "married/RDP filing jointly": .50 up to $15,000, then .01 less for each $2,000 to
+      .36 over $41,000 but not over $43,000; .35 to $100,000; over $100,000, stop
+    value:
+      - { upTo: 15000, rate: 50% }
+      - { upTo: 17000, rate: 49% }
+      - { upTo: 19000, rate: 48% }
+      - { upTo: 21000, rate: 47% }
+      - { upTo: 23000, rate: 46% }
+      - { upTo: 25000, rate: 45% }
+      - { upTo: 27000, rate: 44% }
+      - { upTo: 29000, rate: 43% }
+      - { upTo: 31000, rate: 42% }
+      - { upTo: 33000, rate: 41% }
+      - { upTo: 35000, rate: 40% }
+      - { upTo: 37000, rate: 39% }
+      - { upTo: 39000, rate: 38% }
+      - { upTo: 41000, rate: 37% }
+      - { upTo: 43000, rate: 36% }
+      - { upTo: 100000, rate: 35% }
+      - { rate: 0% }
 
   # Schedule P (540)'s 2026 AMT amounts (SUG-9483 §3).
   caAmtExemptionSingle:
@@ -519,6 +590,17 @@ questions:
       alternative minimum tax for {year}. Your {lastYear} form FTB 3510 shows a carryover. The federal credit for an
       earlier year's alternative minimum tax is on Form 8801, which this app doesn't prepare either.
     default: false
+  # {lastYear}'s (rules/us/2025/california.yaml), with 2026's other wages California adds (CAL.earned).
+  caEarnedNotOverHalfSupport:
+    type: boolean
+    module: about
+    ask: Your earned income was not more than half of your support in {year}
+    help: >-
+      Schedule P (540), line 22, and form FTB 3800 ask it. Earned income is wages, tips, self-employment income and other
+      pay for work you did, including pay California taxes that the federal return doesn't, such as your employer's
+      contributions to your HSA and dependent care benefits over California's ${param.caCareBenefitsMax}. Support is
+      food, housing, clothing, medical care, education and the like, paid by you, your parents and others. A scholarship
+      isn't support if you were a full-time student.
 
 lines:
   # Exemption credits (lines 7 to 11): the years 2026's Booklet will name.
@@ -646,20 +728,20 @@ lines:
       each row's tax is the tax on the middle of the row ($50 above the row's start), to the nearest dollar, which every
       row of the 2026 Tax Table matches (SUG-4232, §4)
 
-  # Schedule P (540): the Certain January 1 Birthdays rule, for 2026.
+  # Schedule P (540): {lastYear}'s line 22 (rules/us/2025/california.yaml), with 2026's child amount and Certain January 1
+  # Birthdays rule in its source.
   SP.22:
     label: Exemption amount
-    formula: >-
-      if(line.US.joint == 0 and line.US.claimable == 1 and person.ageDayBefore < 24,
-      min(max(0, line.CAL.amtExemptionFull - round(max(0, line.SP.21 - line.CAL.amtPhaseOut) * param.caAmtPhaseOutRate, 0)), param.caAmtChildAmount + round(line.US.earnedIncome, 0)),
-      max(0, line.CAL.amtExemptionFull - round(max(0, line.SP.21 - line.CAL.amtPhaseOut) * param.caAmtPhaseOutRate, 0)))
+    formula: "if(line.CAL.amtExemption <= line.CAL.childCap, line.CAL.amtExemption, if(line.CAL.certainChild == 1, line.CAL.childCap, line.CAL.amtExemption))"
     source: >-
-      Schedule P instructions, line 22 and the Exemption Worksheet: 25% of AMTI over the threshold off the exemption; for
-      someone under 24 whom another can claim (not on a joint return), at most earned income plus $10,000. Born on
-      January 1, 2003, someone is considered to be age 24 at the end of {year} (Certain January 1 Birthdays)
+      Schedule P instructions (2026), line 22, Certain Children Under Age 24, and the Exemption Worksheet: 25% of AMTI
+      over the threshold off the exemption; at most earned income plus $10,000 for someone not filing jointly, with a
+      parent alive at the end of {year}, who was under 18, or 18, or a full-time student over 18 and under 24, without
+      earned income of more than half of their support (18 and over). Born on January 1, 2003, someone is considered to
+      be age 24 at the end of {year} (Certain January 1 Birthdays)
 
-  # Form FTB 3506. Line 7 takes the federal decimal, so 2026's federal rate (California follows IRC 21 for the year:
-  # Summary, sec. 70405, "Yes, with modifications"). With dependent care benefits, Part III works with California's
+  # Form FTB 3506. Line 7 is {lastYear}'s formula (rules/us/2025/california.yaml) on 2026's two charts (caCareAgiRates,
+  # caCareAgiRatesJoint), read on Form 540 line 13. With dependent care benefits, Part III works with California's
   # $5,000 exclusion. Without them, line 3 is {lastYear}'s: the care of the qualifying persons FTB 3506 counts (F3506.2,
   # rules/us/2025/california.yaml: federal line 2's, less a dependent whose ITIN is applied for; Chengjun Yuan's answer
   # on SUG-9142, incident SUG-8918's Fix B), at most $3,000 or $6,000 by their count. With Part III, a dependent applying
@@ -673,16 +755,6 @@ lines:
       FTB 3506, line 3: the care of the persons on line 2, at most $3,000 for one qualifying person or $6,000 for two or
       more; with dependent care benefits, FTB 3506 Part III with California's exclusion (Summary, sec. 70404): the
       smaller of $3,000 or $6,000 less the benefits California excludes, and the expenses less those benefits
-  F3506.7:
-    label: Decimal amount for federal AGI
-    formula: "line.F2441.8"
-    source: >-
-      3506 instructions, line 7: the federal decimal for federal AGI (R&TC 17052.6(a); Summary, sec. 70405), 2026's .50
-      down to .35, then to .20 over $75,000 ($150,000 jointly). The 2026 chart is keyed to the California filing status
-      and stops at $100,000, the credit's limit; the two filing statuses agree on every California return Taxi prepares,
-      as it refuses registered domestic partners in California (community-property.yaml). Row by row it is the same as
-      FTB's 2026 charts up to $100,000, but those are read on Form 540 line 13 in whole dollars, so at a row's edge the
-      decimal can differ by .01 (SUG-9175 §4) until FTB 3506 line 7 has charts of its own (SUG-9229)
   # {lastYear}'s, with Fix B's refusals (rules/us/2025/california.yaml): Part IV with a dependent applying for an ITIN
   # on federal line 2, and a spouse's student months partly only at a night school.
   F3506.12:
@@ -797,6 +869,7 @@ lines:
     formula: >-
       line.ST.scope + line.CALSCOPE.coverage + line.CALSCOPE.youngChild + line.CALSCOPE.hsa + line.CALSCOPE.agiLimitation
       + line.CALSCOPE.militaryPay + line.CALSCOPE.kiddie + line.CALSCOPE.credits + line.CALSCOPE.scheduleCa
+      + line.CALSCOPE.amtiExclusion
   # A Form 1099-R marked as a Form RRB-1099-R: California subtracts its taxable part (Schedule CA instructions, line
   # 5a/5b), but a Form RRB-1099-R has no distribution code and no taxable amount for Taxi's 1099-R to carry, and its
   # taxable part is figured with the Simplified Method or the General Rule (IRS Pub. 575, "Form RRB-1099-R"), which Taxi
@@ -815,29 +888,19 @@ lines:
       and line.F540.13 <= line.CAL.militaryAgiLimit,
       unsupported("California's exclusion of military retired pay (Schedule CA (540), line 5, column B) doesn't say whether it covers a former spouse's share paid under a court order, so this app doesn't work it out"),
       0))
-  # Form FTB 3800 (f540-G13), from what Taxi knows: a child's unearned income taxable by California, FTB 3800's own
-  # measure (line 1's worksheet: Form 540, line 17, less earned income), so the federal unearned income with Schedule CA's
-  # additions and subtractions, such as another state's bond interest (SCA.2C). Where the federal one is over its own
-  # $2,700, SCOPE.kiddie refuses the federal return already. Like SCOPE.kiddie, it asks nothing of a student, support or
-  # a living parent: it may refuse someone of 19 to 23 whom FTB 3800 doesn't cover, which its words say with "may".
-  CAL.unearned:
-    label: Unearned income taxable by California
-    formula: "max(0, line.F540.17 - round(line.US.earnedIncome, 0))"
+  # Form FTB 3800 (f540-G13) is {lastYear}'s refusal (CALSCOPE.kiddie, rules/us/2025/california.yaml: Fix B, SUG-9229),
+  # with 2026's $2,700 (caKiddieThreshold, above): a child born on January 1, 2009, is 18 at the end of 2026, and one
+  # born on January 1, 2003, 24 (3800 instructions (2026), Purpose), by the day before the birthday as there. California's
+  # earned income, which it and Schedule P line 22 take, adds 2026's other wages too: dependent care benefits over
+  # California's $5,000 (SCA.1e).
+  CAL.earned:
+    label: Earned income for Schedule P line 22 and form FTB 3800
+    formula: "round(line.US.earnedIncome, 0) + line.SCA.1h + line.SCA.1e"
     source: >-
-      3800 instructions (2026), line 1: "the child's adjusted gross income from Form 540, line 17" less "the child's earned
-      income", including "unearned income that was not taxed on the child's federal tax return but is taxable under
-      California law"
-  CALSCOPE.kiddie:
-    label: A child's unearned income taxable by California taxed at a parent's rate (form FTB 3800)
-    formula: >-
-      if(line.CAL.files == 1 and line.US.joint == 0 and person.ageDayBefore < 24 and line.US.unearnedIncome <= param.kiddieThreshold
-      and line.CAL.unearned > param.caKiddieThreshold,
-      unsupported("Unearned income taxable by California (interest, dividends, capital gains, pensions and the like, with California's changes such as interest from other states' bonds) over ${param.caKiddieThreshold} for someone under 24 may be taxed at a parent's rate on form FTB 3800, which this app doesn't prepare"), 0)
-    source: >-
-      3800 instructions (2026), Purpose: "The child is age 18 and under or a full-time student under age 24 at the end of
-      2026. A child born on January 1, 2009, is considered to be age 18 at the end of 2026. A child born on January 1,
-      2003, is considered to be age 24 at the end of 2026", with unearned income taxable by California of more than
-      $2,700, and not filing a joint return
+      Schedule P instructions (2026), Exemption Worksheet, line 8: "Earned income includes wages, tips, and other payments
+      received for personal services performed"; 3800 instructions (2026), line 1: "the child's earned income (wages,
+      tips, and other payments received for personal services performed)"; Schedule CA, line 1h (an employer's HSA
+      contribution) and line 1e (dependent care benefits over California's $5,000), in column C
   # Form 540, line 43's credits (f540-G14, f540-G15, f540-G18), each asked only where it could change the tax: Joint
   # Custody Head of Household on a Single return (it isn't for head of household, joint or qualifying surviving spouse
   # returns, and Taxi doesn't prepare a California resident's separate one: SCOPE.communityProperty), Senior Head of

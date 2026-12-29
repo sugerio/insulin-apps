@@ -1,0 +1,813 @@
+# Minnesota's 2026 figures (SUG-9743 §1 to §7 and §13), from DOR's December 2026 editions (state.yaml names the
+# documents). Amounts in whole dollars; rates as printed.
+params:
+  # Line 10: the rate schedules ([M1-I] p. 39), with the amount each prints for its bracket's start; the tax table below
+  # $90,000 is the schedule at the middle of its row (SUG-9743 §5.1: 3,600 of 3,604 cells checked, the $0-$20 row 0).
+  mnRatesSingle:
+    label: Minnesota tax rate schedule, single
+    source: "[M1-I] p. 39, Schedule I (single): 5.35% to $33,310; $1,782.09 plus 6.80% to $109,430; $6,958.25 plus 7.85% to $203,150; $14,315.27 plus 9.85% over"
+    value:
+      - { upTo: 33310, rate: 5.35%, base: 0 }
+      - { upTo: 109430, rate: 6.8%, base: 1782.09 }
+      - { upTo: 203150, rate: 7.85%, base: 6958.25 }
+      - { rate: 9.85%, base: 14315.27 }
+  mnRatesJoint:
+    label: Minnesota tax rate schedule, married filing jointly and qualifying surviving spouse
+    source: "[M1-I] p. 39, Schedule II: 5.35% to $48,700; $2,605.45 plus 6.80% to $193,480; $12,450.49 plus 7.85% to $337,930; $23,789.82 plus 9.85% over"
+    value:
+      - { upTo: 48700, rate: 5.35%, base: 0 }
+      - { upTo: 193480, rate: 6.8%, base: 2605.45 }
+      - { upTo: 337930, rate: 7.85%, base: 12450.49 }
+      - { rate: 9.85%, base: 23789.82 }
+  mnRatesSeparate:
+    label: Minnesota tax rate schedule, married filing separately
+    source: "[M1-I] p. 39, Schedule III: 5.35% to $24,350; $1,302.73 plus 6.80% to $96,740; $6,225.25 plus 7.85% to $168,965; $11,894.91 plus 9.85% over"
+    value:
+      - { upTo: 24350, rate: 5.35%, base: 0 }
+      - { upTo: 96740, rate: 6.8%, base: 1302.73 }
+      - { upTo: 168965, rate: 7.85%, base: 6225.25 }
+      - { rate: 9.85%, base: 11894.91 }
+  mnRatesHead:
+    label: Minnesota tax rate schedule, head of household
+    source: "[M1-I] p. 39, Schedule IV: 5.35% to $41,010; $2,194.04 plus 6.80% to $164,800; $10,611.76 plus 7.85% to $270,060; $18,874.67 plus 9.85% over"
+    value:
+      - { upTo: 41010, rate: 5.35%, base: 0 }
+      - { upTo: 164800, rate: 6.8%, base: 2194.04 }
+      - { upTo: 270060, rate: 7.85%, base: 10611.76 }
+      - { rate: 9.85%, base: 18874.67 }
+  # Schedule M1MA's table (pp. 3-4) is Part 2's formula at its row's and column's middles with the rates themselves
+  # (SUG-9743 §6.1: 2,160 of 2,160 cells checked): the brackets without their printed amounts.
+  mnRatesSingleExact:
+    label: Minnesota's single rates, bracket by bracket, for the marriage credit's table
+    source: "[M1-I] p. 39; [M1MA] pp. 3-4, the Table for Line 8, which is Part 2's formula at its rows' and columns' middles"
+    value:
+      - { upTo: 33310, rate: 5.35% }
+      - { upTo: 109430, rate: 6.8% }
+      - { upTo: 203150, rate: 7.85% }
+      - { rate: 9.85% }
+  mnRatesJointExact:
+    label: Minnesota's joint rates, bracket by bracket, for the marriage credit's table
+    source: "[M1-I] p. 39; [M1MA] pp. 3-4"
+    value:
+      - { upTo: 48700, rate: 5.35% }
+      - { upTo: 193480, rate: 6.8% }
+      - { upTo: 337930, rate: 7.85% }
+      - { rate: 9.85% }
+  mnTaxTableLimit:
+    label: Minnesota taxable income from which line 10 uses the rate schedules instead of the tax table
+    source: "[M1-I] p. 15, line 10, and pp. 32-39: the tax table to $90,000, the schedules from $90,000"
+    value: 90000
+  mnTaxTableRow:
+    label: Width of a row of Minnesota's tax table
+    source: "[M1-I] pp. 32-38: rows of $100 from $100"
+    value: 100
+  mnTaxTableFirst:
+    label: Minnesota taxable income under which the tax table prints 0
+    source: "[M1-I] p. 32: the row $0 to $20 prints 0"
+    value: 20
+  mnTaxTableSecond:
+    label: Middle of the tax table's row from $20 to $100
+    source: "[M1-I] p. 32: the row $20 to $100"
+    value: 60
+
+  # Line 4: the standard deduction ([M1-I] pp. 12-14; [PR]).
+  mnStandardSingle:
+    label: Minnesota standard deduction, single and married filing separately
+    source: "[M1-I] p. 13, Standard Deduction Table for Line 4; [PR]"
+    value: 15300
+  mnStandardJoint:
+    label: Minnesota standard deduction, married filing jointly and qualifying surviving spouse
+    source: "[M1-I] p. 13; [PR]"
+    value: 30600
+  mnStandardHead:
+    label: Minnesota standard deduction, head of household
+    source: "[M1-I] p. 13; [PR]"
+    value: 23000
+  mnStandardBox:
+    label: Minnesota standard deduction added for each box (65 or older, blind), single and head of household
+    source: "[M1-I] p. 13, the table: $17,300 and $19,300 single, $25,000 and $27,000 head of household"
+    value: 2000
+  mnStandardBoxMarried:
+    label: Minnesota standard deduction added for each box (65 or older, blind), married and qualifying surviving spouse
+    source: "[M1-I] p. 13, the table: $1,600 a box"
+    value: 1600
+  mnSeniorAge:
+    label: Age on December 31, {year}, reached the day before the birthday, from which someone is 65 or older for Minnesota
+    source: "[M1-I] pp. 12 and 15: born before January 2, {year-64}"
+    value: 65
+  mnDependentEarnedFloor:
+    label: Earned income above which a dependent's standard deduction is earned income plus $350
+    source: "[M1-I] p. 13, Worksheet for Line 4, step 1: more than $950"
+    value: 950
+  mnDependentEarnedAdd:
+    label: Added to a dependent's earned income for their standard deduction
+    source: "[M1-I] p. 13, Worksheet for Line 4, step 1"
+    value: 350
+  mnDependentMinimum:
+    label: A dependent's smallest standard deduction
+    source: "[M1-I] p. 13, Worksheet for Line 4, step 1: $1,300"
+    value: 1300
+  mnLimitStart:
+    label: AGI over which the standard deduction and Schedule M1SA are limited
+    source: "[M1-I] p. 14, Worksheet A for Line 4; [M1SA] p. 9, line 28"
+    value: 244400
+  mnLimitStartSeparate:
+    label: AGI over which the standard deduction and Schedule M1SA are limited, married filing separately
+    source: "[M1-I] p. 14; [M1SA] p. 9"
+    value: 122200
+  mnLimitCap:
+    label: Most of the AGI over the start that Worksheet A's 3% reads
+    source: "[M1-I] p. 14, Worksheet A, step 2: at most $93,400"
+    value: 93400
+  mnLimitCapSeparate:
+    label: Most of the AGI over the start that Worksheet A's 3% reads, married filing separately
+    source: "[M1-I] p. 14, Worksheet A, step 2: at most $46,700"
+    value: 46700
+  mnLimitTop:
+    label: AGI over which Worksheet A adds 10%
+    source: "[M1-I] p. 14, Worksheet A, step 4"
+    value: 337800
+  mnLimitTopSeparate:
+    label: AGI over which Worksheet A adds 10%, married filing separately
+    source: "[M1-I] p. 14, Worksheet A, step 4"
+    value: 168900
+  mnLimitRate:
+    label: Worksheet A's rate on the AGI over the start
+    source: "[M1-I] p. 14, Worksheet A, step 3"
+    value: 3%
+  mnLimitTopRate:
+    label: Worksheet A's rate on the AGI over the top
+    source: "[M1-I] p. 14, Worksheet A, step 5"
+    value: 10%
+  mnLimitWorksheetB:
+    label: AGI over which Worksheet B takes 80% of the deduction
+    source: "[M1-I] p. 14, Worksheet B for Line 4; [M1SA] p. 9, Worksheet B for Line 28: AGI over $1,107,750"
+    value: 1107750
+  mnLimitMost:
+    label: Most of the deduction Worksheet A takes away
+    source: "[M1-I] p. 14, Worksheet A, step 8, and Worksheet B (over $1,107,750, 80% too, which Worksheet A then reaches): 80%"
+    value: 80%
+
+  # Line 5: the dependent exemptions ([M1-I] p. 14, Worksheet for Line 5).
+  mnExemption:
+    label: Minnesota dependent exemption, each
+    source: "[M1-I] p. 14, Worksheet for Line 5, step 2; [PR]"
+    value: 5300
+  mnExemptionStartSingle:
+    label: AGI over which the dependent exemptions are reduced, single
+    source: "[M1-I] p. 14, Worksheet for Line 5, step 5"
+    value: 244500
+  mnExemptionStartJoint:
+    label: AGI over which the dependent exemptions are reduced, married filing jointly and qualifying surviving spouse
+    source: "[M1-I] p. 14, step 5"
+    value: 366700
+  mnExemptionStartHead:
+    label: AGI over which the dependent exemptions are reduced, head of household
+    source: "[M1-I] p. 14, step 5"
+    value: 305600
+  mnExemptionStartSeparate:
+    label: AGI over which the dependent exemptions are reduced, married filing separately
+    source: "[M1-I] p. 14, step 5"
+    value: 183350
+  mnExemptionSpan:
+    label: AGI over the start at which the dependent exemptions are 0
+    source: "[M1-I] p. 14, step 6: more than $122,500"
+    value: 122500
+  mnExemptionSpanSeparate:
+    label: AGI over the start at which the dependent exemptions are 0, married filing separately
+    source: "[M1-I] p. 14, step 6: more than $61,250"
+    value: 61250
+  mnExemptionStep:
+    label: Each part of the AGI over the start that takes 2% of the exemptions
+    source: "[M1-I] p. 14, step 7: each $2,500 or part"
+    value: 2500
+  mnExemptionStepSeparate:
+    label: Each part of the AGI over the start that takes 2% of the exemptions, married filing separately
+    source: "[M1-I] p. 14, step 7: each $1,250 or part"
+    value: 1250
+  mnExemptionStepRate:
+    label: The exemptions taken away for each step
+    source: "[M1-I] p. 14, step 8: 2%"
+    value: 2%
+
+  # Schedule M1SA ([M1SA] pp. 3-9).
+  mnMedicalFloor:
+    label: Share of AGI medical expenses must pass on Schedule M1SA
+    source: "[M1SA] line 3: 10% of line 1"
+    value: 10%
+  mnPropertyTaxCap:
+    label: Most real estate and personal property taxes on Schedule M1SA
+    source: "[M1SA] line 8: $10,000"
+    value: 10000
+  mnPropertyTaxCapSeparate:
+    label: Most real estate and personal property taxes on Schedule M1SA, married filing separately
+    source: "[M1SA] line 8: $5,000"
+    value: 5000
+  mnGiftFloor:
+    label: Share of AGI gifts to charity must pass on Schedule M1SA, and for the charitable subtraction
+    source: "[M1SA] line 19: 1% of line 1; [M1M] p. 4, Worksheet for Line 13"
+    value: 1%
+  mnCharityFloor:
+    label: Gifts, over the 1% floor, that give no charitable subtraction
+    source: "[M1M] p. 4, Worksheet for Line 13: $500"
+    value: 500
+  mnCharityRate:
+    label: Share of the gifts over $500 subtracted
+    source: "[M1M] p. 4, Worksheet for Line 13: 50%"
+    value: 50%
+
+  # Schedule M1M line 14: social security ([M1M] pp. 4-5).
+  mnSsThresholdSingle:
+    label: AGI under which taxable social security is subtracted in full, single and head of household
+    source: "[M1M] p. 4, line 14"
+    value: 86410
+  mnSsThresholdJoint:
+    label: AGI under which taxable social security is subtracted in full, married filing jointly and qualifying surviving spouse
+    source: "[M1M] p. 4, line 14"
+    value: 110780
+  mnSsThresholdSeparate:
+    label: AGI under which taxable social security is subtracted in full, married filing separately
+    source: "[M1M] p. 4, line 14"
+    value: 55390
+  mnSsStep:
+    label: Each part of the AGI over the threshold that takes 10% of the subtraction
+    source: "[M1M] p. 5, Worksheet for Line 14, step 4: each $4,000 or part, at most 10"
+    value: 4000
+  mnSsStepSeparate:
+    label: Each part of the AGI over the threshold that takes 10% of the subtraction, married filing separately
+    source: "[M1M] p. 5, step 4: each $2,000 or part"
+    value: 2000
+  mnSsStepRate:
+    label: Subtraction taken away for each step
+    source: "[M1M] p. 5, step 5: 10%"
+    value: 10%
+  mnSsAltStartSingle:
+    label: Alternative method's income over which the subtraction goes down, single and head of household
+    source: "[M1M] p. 5, step 21"
+    value: 69250
+  mnSsAltStartJoint:
+    label: Alternative method's income over which the subtraction goes down, married filing jointly and qualifying surviving spouse
+    source: "[M1M] p. 5, step 21"
+    value: 88630
+  mnSsAltStartSeparate:
+    label: Alternative method's income over which the subtraction goes down, married filing separately
+    source: "[M1M] p. 5, step 21"
+    value: 44315
+  mnSsAltMaxSingle:
+    label: Alternative method's largest subtraction, single and head of household
+    source: "[M1M] p. 5, step 22"
+    value: 4560
+  mnSsAltMaxJoint:
+    label: Alternative method's largest subtraction, married filing jointly and qualifying surviving spouse
+    source: "[M1M] p. 5, step 22"
+    value: 5840
+  mnSsAltMaxSeparate:
+    label: Alternative method's largest subtraction, married filing separately
+    source: "[M1M] p. 5, step 22"
+    value: 2920
+  mnSsAltRate:
+    label: Alternative method's reduction rate
+    source: "[M1M] p. 5, step 23: 20%"
+    value: 20%
+
+  # Schedule M1ED and M1M line 15: K-12 education ([M1ED]; [M1M] pp. 5-6; [M1REF] p. 2).
+  mnK12CreditRate:
+    label: K-12 education credit, as a share of the expenses
+    source: "[M1ED] line 10: 75%"
+    value: 75%
+  mnK12CreditMax:
+    label: Largest K-12 education credit for each qualifying child
+    source: "[M1ED] line 11: $1,500"
+    value: 1500
+  mnK12Computer:
+    label: Most computer hardware and educational software counted for the credit, and again for the subtraction
+    source: "[M1ED] line 8; [M1M] p. 6, Worksheet for Line 15, step 2: $200"
+    value: 200
+  mnK12CreditStart:
+    label: AGI over which the K-12 education credit is reduced
+    source: "[M1ED] Worksheet for Line 11: $77,550"
+    value: 77550
+  mnK12CreditRateOne:
+    label: K-12 credit's reduction rate with one qualifying child
+    source: "[M1ED] Worksheet for Line 11: 25%"
+    value: 25%
+  mnK12CreditRateMore:
+    label: K-12 credit's reduction rate with two or more qualifying children
+    source: "[M1ED] Worksheet for Line 11: 50%"
+    value: 50%
+  mnK12CreditLimit:
+    label: AGI from which there is no K-12 education credit, with one or two qualifying children
+    source: "[M1REF] p. 2; [M1ED] p. 2: $83,550"
+    value: 83550
+  mnK12CreditLimitThree:
+    label: AGI from which there is no K-12 education credit, with three qualifying children
+    source: "[M1REF] p. 2; [M1ED] p. 2: $86,550"
+    value: 86550
+  mnK12CreditLimitStep:
+    label: Added to that AGI for each qualifying child over three
+    source: "[M1REF] p. 2; [M1ED] p. 2: $89,550 for four, $92,550 for five, plus $3,000 a child over six"
+    value: 3000
+  mnK12SubK6:
+    label: Most K-12 education expenses subtracted for a child in kindergarten to grade 6
+    source: "[M1M] p. 6, line 15: $1,625"
+    value: 1625
+  mnK12Sub712:
+    label: Most K-12 education expenses subtracted for a child in grades 7 to 12
+    source: "[M1M] p. 6, line 15: $2,500"
+    value: 2500
+  mnK12Unused:
+    label: Expenses the K-12 credit used, for each dollar of credit
+    source: "[M1M] p. 6, Worksheet for Line 15, step 5: line 12 of Schedule M1ED times 1.333"
+    value: 1.333
+
+  # Schedule M1529 ([M1529]; [M1C] p. 3).
+  mn529Max:
+    label: Largest 529 subtraction
+    source: "[M1529] line 4: $1,500"
+    value: 1500
+  mn529MaxJoint:
+    label: Largest 529 subtraction, married filing jointly
+    source: "[M1529] line 4: $3,000"
+    value: 3000
+  mn529CreditRate:
+    label: 529 credit, as a share of the contributions less distributions
+    source: "[M1529] Worksheet for Line 5, step 2: 50%"
+    value: 50%
+  mn529CreditMax:
+    label: Largest 529 credit
+    source: "[M1529] Worksheet for Line 5: $500"
+    value: 500
+  mn529CreditStart:
+    label: AGI over which the 529 credit is reduced
+    source: "[M1529] Worksheet for Line 5: $98,410"
+    value: 98410
+  mn529CreditRate2:
+    label: 529 credit's reduction rate, other than married filing jointly
+    source: "[M1529] Worksheet for Line 5: 2%"
+    value: 2%
+  mn529CreditRateJoint:
+    label: 529 credit's reduction rate, married filing jointly
+    source: "[M1529] Worksheet for Line 5: 1%"
+    value: 1%
+  mn529CreditFlatStart:
+    label: AGI from which a joint 529 credit stays at $250
+    source: "[M1529] Worksheet for Line 5: $123,410"
+    value: 123410
+  mn529CreditFlat:
+    label: Joint 529 credit between those AGIs
+    source: "[M1529] Worksheet for Line 5: $250"
+    value: 250
+  mn529CreditFlatEnd:
+    label: AGI over which a joint 529 credit goes down again
+    source: "[M1529] Worksheet for Line 5: $177,140"
+    value: 177140
+
+  # Schedule M1R ([M1R]; [M1M] p. 6).
+  mnM1rSingle:
+    label: Schedule M1R line 1, single, head of household and qualifying surviving spouse
+    source: "[M1R] line 1: $9,600"
+    value: 9600
+  mnM1rJoint:
+    label: Schedule M1R line 1, married filing jointly
+    source: "[M1R] line 1: $12,000"
+    value: 12000
+  mnM1rSeparate:
+    label: Schedule M1R line 1, married filing separately
+    source: "[M1R] line 1: $6,000"
+    value: 6000
+  mnM1rFloor:
+    label: Schedule M1R line 10, single, head of household, qualifying surviving spouse, and joint with one 65 or older
+    source: "[M1R] line 10: $14,500"
+    value: 14500
+  mnM1rFloorBoth:
+    label: Schedule M1R line 10, married filing jointly, both 65 or older
+    source: "[M1R] line 10: $18,000"
+    value: 18000
+  mnM1rFloorSeparate:
+    label: Schedule M1R line 10, married filing separately
+    source: "[M1R] line 10: $9,000"
+    value: 9000
+  mnM1rRate:
+    label: Schedule M1R line 12's share of line 11
+    source: "[M1R] line 12: 50%"
+    value: 50%
+
+  # Schedule M1QPEN ([M1QPEN]).
+  mnQpenMax:
+    label: Most qualified public pension subtracted
+    source: "[M1QPEN] line 2: $13,850"
+    value: 13850
+  mnQpenMaxJoint:
+    label: Most qualified public pension subtracted, married filing jointly and qualifying surviving spouse
+    source: "[M1QPEN] line 2: $27,690"
+    value: 27690
+  mnQpenStep:
+    label: Each part of the AGI over line 5 that takes 10% of the subtraction
+    source: "[M1QPEN] line 7: each $2,000 or part"
+    value: 2000
+  mnQpenStepRate:
+    label: Subtraction taken away for each step
+    source: "[M1QPEN] line 8: 10%"
+    value: 10%
+
+  # Schedule M1MT ([M1MT]).
+  mnAmtExemptionSingle:
+    label: Minnesota AMT exemption, single and head of household
+    source: "[M1MT] line 21: $73,100"
+    value: 73100
+  mnAmtExemptionJoint:
+    label: Minnesota AMT exemption, married filing jointly and qualifying surviving spouse
+    source: "[M1MT] line 21: $97,470"
+    value: 97470
+  mnAmtExemptionSeparate:
+    label: Minnesota AMT exemption, married filing separately
+    source: "[M1MT] line 21: $48,740"
+    value: 48740
+  mnAmtPhaseSingle:
+    label: Income over which the AMT exemption is reduced, single and head of household
+    source: "[M1MT] line 22: $112,500"
+    value: 112500
+  mnAmtPhaseJoint:
+    label: Income over which the AMT exemption is reduced, married filing jointly and qualifying surviving spouse
+    source: "[M1MT] line 22: $150,000"
+    value: 150000
+  mnAmtPhaseSeparate:
+    label: Income over which the AMT exemption is reduced, married filing separately
+    source: "[M1MT] line 22: $75,000"
+    value: 75000
+  mnAmtPhaseRate:
+    label: AMT exemption taken away, as a share of the income over that
+    source: "[M1MT] line 24: 25%"
+    value: 25%
+  mnAmtRate:
+    label: Minnesota alternative minimum tax rate
+    source: "[M1MT] line 27: 6.75%"
+    value: 6.75%
+
+  # Schedule M1MA ([M1MA] pp. 1-4).
+  mnMarriageFloor:
+    label: Smaller spouse's income below which there is no marriage credit
+    source: "[M1MA] line 6: at least $31,000"
+    value: 31000
+  mnMarriageTaxable:
+    label: Minnesota taxable income below which there is no marriage credit
+    source: "[M1MA] line 7: at least $49,000"
+    value: 49000
+  mnMarriageTable:
+    label: Smaller spouse's income from which Part 2 replaces the table
+    source: "[M1MA] line 8: $125,000"
+    value: 125000
+  mnMarriageRow:
+    label: Width of the marriage credit table's rows (line 6)
+    source: "[M1MA] pp. 3-4: $1,000"
+    value: 1000
+  mnMarriageColumn:
+    label: Width of the marriage credit table's columns (line 7)
+    source: "[M1MA] pp. 3-4: $10,000 from $49,000"
+    value: 10000
+  mnMarriageLastColumn:
+    label: Line 7 from which the marriage credit table's last column applies
+    source: "[M1MA] p. 4: \"$339,000 & Over\""
+    value: 339000
+  mnMarriageStandard:
+    label: Subtracted from the smaller income in Part 2
+    source: "[M1MA] line 11: $15,300"
+    value: 15300
+  mnMarriageMax:
+    label: Largest marriage credit
+    source: "[M1MA] line 19: $1,894"
+    value: 1894
+
+  # Schedule M1C ([M1C]; [M1LTI]; [M1SLC]).
+  mnLtcRate:
+    label: Long-term care insurance credit, as a share of the premiums not deducted
+    source: "[M1LTI] line 6: 25%"
+    value: 25%
+  mnLtcMax:
+    label: Largest long-term care insurance credit for each person
+    source: "[M1LTI] line 7: $100"
+    value: 100
+  mnPastMilitary:
+    label: Credit for past military service, each
+    source: "[M1C] p. 2, line 4: $750"
+    value: 750
+  mnPastMilitaryStart:
+    label: AGI over which the credit for past military service is reduced
+    source: "[M1C] p. 2, line 4 worksheet: $30,000"
+    value: 30000
+  mnPastMilitaryRate:
+    label: Reduction rate of the credit for past military service
+    source: "[M1C] p. 2, line 4 worksheet: 10%"
+    value: 10%
+  mnPastMilitaryLimit:
+    label: AGI from which there is no credit for past military service
+    source: "[M1C] p. 2, line 4: less than $37,500"
+    value: 37500
+  mnSlcFloor:
+    label: Student loan credit's AGI floor
+    source: "[M1SLC] line 3: $10,000"
+    value: 10000
+  mnSlcRate:
+    label: Student loan credit's rate on the AGI over the floor
+    source: "[M1SLC] line 4: 10%"
+    value: 10%
+  mnSlcLoanMax:
+    label: Most of the original loan the student loan credit counts
+    source: "[M1SLC] line 7: $5,000"
+    value: 5000
+  mnSlcLoanRate:
+    label: Share of the original loan the student loan credit counts
+    source: "[M1SLC] line 8: 10%"
+    value: 10%
+  mnSlcMax:
+    label: Largest student loan credit for each person
+    source: "[M1SLC] line 13: $500"
+    value: 500
+
+  # Schedule M1CD ([M1CD]).
+  mnCareRateMax:
+    label: Child and dependent care credit's decimal up to the first AGI band
+    source: "[M1CD] Table 3: .35 for AGI of $15,000 or less"
+    value: 35%
+  mnCareRateMin:
+    label: Child and dependent care credit's lowest decimal
+    source: "[M1CD] Table 3: .20 over $43,000"
+    value: 20%
+  mnCareRateStep:
+    label: Decimal taken off for each AGI band
+    source: "[M1CD] Table 3: .01 for each $2,000 or part over $15,000"
+    value: 1%
+  mnCareRateStart:
+    label: AGI up to which the decimal is .35
+    source: "[M1CD] Table 3"
+    value: 15000
+  mnCareRateBand:
+    label: Width of each AGI band
+    source: "[M1CD] Table 3"
+    value: 2000
+  mnCarePhaseStart:
+    label: AGI over which the child and dependent care credit is reduced
+    source: "[M1CD] line 8: $65,610"
+    value: 65610
+  mnCarePhaseRate:
+    label: Child and dependent care credit's reduction rate
+    source: "[M1CD] line 8: 5%"
+    value: 5%
+
+  # Schedules M1CWFC and M1DQC ([M1CWFC]; [M1DQC]).
+  mnCwfcEarned:
+    label: Earned income the working family credit counts
+    source: "[M1CWFC] line 3: $9,690"
+    value: 9690
+  mnCwfcRate:
+    label: Working family credit, as a share of that earned income
+    source: "[M1CWFC] line 4: 4%"
+    value: 4%
+  mnCwfcOlderOne:
+    label: Working family credit for one qualifying older child
+    source: "[M1CWFC] line 5: $1,020"
+    value: 1020
+  mnCwfcOlderTwo:
+    label: Working family credit for two qualifying older children
+    source: "[M1CWFC] line 5: $2,330"
+    value: 2330
+  mnCwfcOlderThree:
+    label: Working family credit for three or more qualifying older children
+    source: "[M1CWFC] line 5: $2,770"
+    value: 2770
+  mnChildCredit:
+    label: Minnesota child tax credit for each qualifying child
+    source: "[M1CWFC] line 8: $1,800"
+    value: 1800
+  mnChildAge:
+    label: Age at the end of {year} a qualifying child for the child tax credit must be under
+    source: "[M1DQC] p. 2: under 18 at the end of {year}"
+    value: 18
+  mnCwfcStart:
+    label: Income over which the two credits are reduced
+    source: "[M1CWFC] line 11: $32,680"
+    value: 32680
+  mnCwfcStartJoint:
+    label: Income over which the two credits are reduced, married filing jointly
+    source: "[M1CWFC] line 11: $38,770"
+    value: 38770
+  mnCwfcPhaseRate:
+    label: The two credits' reduction rate
+    source: "[M1CWFC] line 13: 12%"
+    value: 12%
+  mnCwfcPhaseRateOlder:
+    label: The two credits' reduction rate with qualifying older children only
+    source: "[M1CWFC] line 13: 9% with an amount on line 5 and none on line 8"
+    value: 9%
+  mnCwfcInvestment:
+    label: Most investment income for the child and working family credits
+    source: "[M1CWFC] p. 3: $12,200"
+    value: 12200
+  mnCwfcAgeMin:
+    label: Youngest age at the end of {year} for the working family credit without a qualifying child
+    source: "[M1CWFC] p. 3: 19 to 64"
+    value: 19
+  mnCwfcAgeMax:
+    label: Oldest age at the end of {year} for the working family credit without a qualifying child
+    source: "[M1CWFC] p. 3: 19 to 64"
+    value: 64
+  mnOlderChildAge:
+    label: Age at the end of {year} a qualifying older child who isn't a student or disabled must be under
+    source: "[M1DQC] p. 3, step 5: under 19"
+    value: 19
+  mnOlderStudentAge:
+    label: Age at the end of {year} a qualifying older child who is a full-time student must be under
+    source: "[M1DQC] p. 3, step 5: under 24"
+    value: 24
+
+  # Schedule M1RENT ([M1RENT]; [M1-I] pp. 19, 27-31).
+  mnRentRate:
+    label: Share of the rent that counts as property tax
+    source: "[M1RENT] line 12: 17%"
+    value: 17%
+  mnRentAged:
+    label: Subtracted from household income for 65 or older or disabled
+    source: "[M1RENT] line 6: $5,300"
+    value: 5300
+  mnRentDependants:
+    label: Subtracted from household income for the dependents, by their number (1 to 5 or more)
+    source: "[M1RENT] line 7: 1 $7,420, 2 $14,310, 3 $20,670, 4 $26,500, 5 or more $31,800"
+    value:
+      - { upTo: 0, rate: 0 }
+      - { upTo: 1, rate: 7420 }
+      - { upTo: 2, rate: 14310 }
+      - { upTo: 3, rate: 20670 }
+      - { upTo: 4, rate: 26500 }
+      - { rate: 31800 }
+  mnRentLimit:
+    label: Household income from which there is no renter's credit
+    source: "[M1-I] p. 31: $79,330 and up, not eligible"
+    value: 79330
+  mnRentWorksheet:
+    label: Line 12 from which the Renter's Worksheet replaces the table
+    source: "[M1-I] p. 31: $2,500 or more"
+    value: 2500
+  mnRentColumn:
+    label: Width of the renter's credit table's columns (line 12)
+    source: "[M1-I] pp. 27-31: $25"
+    value: 25
+  # The Renter's Worksheet's table ([M1-I] p. 31): by household income, "at least" a row's start and "less than" its end
+  # (the row ends below are the next row's start), step 3's decimal, step 6's and step 8's maximum.
+  mnRentShareIncome:
+    label: Renter's Worksheet step 3's decimal, by household income
+    source: "[M1-I] p. 31, the Renter's Worksheet table, step 3"
+    value:
+      - { upTo: 9060, rate: 0.010 }
+      - { upTo: 11320, rate: 0.011 }
+      - { upTo: 15880, rate: 0.012 }
+      - { upTo: 20410, rate: 0.013 }
+      - { upTo: 24920, rate: 0.014 }
+      - { upTo: 29470, rate: 0.015 }
+      - { upTo: 31740, rate: 0.016 }
+      - { upTo: 34000, rate: 0.017 }
+      - { upTo: 38540, rate: 0.018 }
+      - { upTo: 40800, rate: 0.019 }
+      - { rate: 0.020 }
+  mnRentShareCredit:
+    label: Renter's Worksheet step 6's decimal, by household income
+    source: "[M1-I] p. 31, the Renter's Worksheet table, step 6"
+    value:
+      - { upTo: 6820, rate: 0.95 }
+      - { upTo: 15880, rate: 0.90 }
+      - { upTo: 22670, rate: 0.85 }
+      - { upTo: 31740, rate: 0.80 }
+      - { upTo: 38540, rate: 0.75 }
+      - { upTo: 47590, rate: 0.70 }
+      - { upTo: 54390, rate: 0.65 }
+      - { upTo: 63470, rate: 0.60 }
+      - { upTo: 70280, rate: 0.55 }
+      - { rate: 0.50 }
+  mnRentMax:
+    label: Renter's Worksheet step 8's maximum, by household income
+    source: "[M1-I] p. 31, the Renter's Worksheet table, step 8"
+    value:
+      - { upTo: 9060, rate: 2780 }
+      - { upTo: 11320, rate: 2700 }
+      - { upTo: 15880, rate: 2640 }
+      - { upTo: 20410, rate: 2560 }
+      - { upTo: 22670, rate: 2490 }
+      - { upTo: 24920, rate: 2430 }
+      - { upTo: 29470, rate: 2360 }
+      - { upTo: 63470, rate: 2290 }
+      - { upTo: 65720, rate: 2080 }
+      - { upTo: 68000, rate: 1870 }
+      - { upTo: 70280, rate: 1590 }
+      - { upTo: 72530, rate: 1390 }
+      - { upTo: 74810, rate: 1250 }
+      - { upTo: 77070, rate: 690 }
+      - { rate: 270 }
+  # The renter's credit table's household income rows ([M1-I] pp. 27-31), finer than the worksheet's: each row's start,
+  # by the row its income is in ("at least" the start, "less than" the next row's), for the row's middle.
+  mnRentRowStart:
+    label: Start of the renter's credit table's household income row
+    source: "[M1-I] pp. 27-31, the Renter's Credit table's rows (SUG-9743 §6.4: 2,766 of 2,766 cells checked)"
+    value:
+      - { upTo: 2260, rate: 0 }
+      - { upTo: 4540, rate: 2260 }
+      - { upTo: 6820, rate: 4540 }
+      - { upTo: 9060, rate: 6820 }
+      - { upTo: 11320, rate: 9060 }
+      - { upTo: 13600, rate: 11320 }
+      - { upTo: 15880, rate: 13600 }
+      - { upTo: 18130, rate: 15880 }
+      - { upTo: 20410, rate: 18130 }
+      - { upTo: 22670, rate: 20410 }
+      - { upTo: 24920, rate: 22670 }
+      - { upTo: 27200, rate: 24920 }
+      - { upTo: 29470, rate: 27200 }
+      - { upTo: 31740, rate: 29470 }
+      - { upTo: 34000, rate: 31740 }
+      - { upTo: 36260, rate: 34000 }
+      - { upTo: 38540, rate: 36260 }
+      - { upTo: 40800, rate: 38540 }
+      - { upTo: 43070, rate: 40800 }
+      - { upTo: 45330, rate: 43070 }
+      - { upTo: 47590, rate: 45330 }
+      - { upTo: 49870, rate: 47590 }
+      - { upTo: 52130, rate: 49870 }
+      - { upTo: 54390, rate: 52130 }
+      - { upTo: 56660, rate: 54390 }
+      - { upTo: 58930, rate: 56660 }
+      - { upTo: 61200, rate: 58930 }
+      - { upTo: 63470, rate: 61200 }
+      - { upTo: 65720, rate: 63470 }
+      - { upTo: 68000, rate: 65720 }
+      - { upTo: 70280, rate: 68000 }
+      - { upTo: 72530, rate: 70280 }
+      - { upTo: 74810, rate: 72530 }
+      - { upTo: 77070, rate: 74810 }
+      - { rate: 77070 }
+  mnRentRowEnd:
+    label: End of the renter's credit table's household income row
+    source: "[M1-I] pp. 27-31, the Renter's Credit table's rows"
+    value:
+      - { upTo: 2260, rate: 2260 }
+      - { upTo: 4540, rate: 4540 }
+      - { upTo: 6820, rate: 6820 }
+      - { upTo: 9060, rate: 9060 }
+      - { upTo: 11320, rate: 11320 }
+      - { upTo: 13600, rate: 13600 }
+      - { upTo: 15880, rate: 15880 }
+      - { upTo: 18130, rate: 18130 }
+      - { upTo: 20410, rate: 20410 }
+      - { upTo: 22670, rate: 22670 }
+      - { upTo: 24920, rate: 24920 }
+      - { upTo: 27200, rate: 27200 }
+      - { upTo: 29470, rate: 29470 }
+      - { upTo: 31740, rate: 31740 }
+      - { upTo: 34000, rate: 34000 }
+      - { upTo: 36260, rate: 36260 }
+      - { upTo: 38540, rate: 38540 }
+      - { upTo: 40800, rate: 40800 }
+      - { upTo: 43070, rate: 43070 }
+      - { upTo: 45330, rate: 45330 }
+      - { upTo: 47590, rate: 47590 }
+      - { upTo: 49870, rate: 49870 }
+      - { upTo: 52130, rate: 52130 }
+      - { upTo: 54390, rate: 54390 }
+      - { upTo: 56660, rate: 56660 }
+      - { upTo: 58930, rate: 58930 }
+      - { upTo: 61200, rate: 61200 }
+      - { upTo: 63470, rate: 63470 }
+      - { upTo: 65720, rate: 65720 }
+      - { upTo: 68000, rate: 68000 }
+      - { upTo: 70280, rate: 70280 }
+      - { upTo: 72530, rate: 72530 }
+      - { upTo: 74810, rate: 74810 }
+      - { upTo: 77070, rate: 77070 }
+      - { rate: 79330 }
+  mnStillborn:
+    label: Credit for parents of stillborn children, each
+    source: "[M1PSC] line 7: $2,000"
+    value: 2000
+
+  # The balance and the filing requirement ([M1-I] pp. 6 and 21).
+  mnNiitLimit:
+    label: Net investment income over which Minnesota's net investment income tax applies
+    source: "[M1-I] pp. 16-17, line 14a: Schedule NIIT, net investment income over $1,000,000"
+    value: 1000000
+  mnPenaltyNotice:
+    label: Amount owed from which Schedule M15's penalty may apply
+    source: "[M1-I] p. 21, line 27: line 26 of $500 or more"
+    value: 500
+  mnFilingSingle:
+    label: Income from which a single full-year resident under 65 must file Form M1
+    source: "[M1-I] p. 6, Who Must File: $15,300 single; $2,000 more 65 or older"
+    value: 15300
+  mnFilingHead:
+    label: Income from which a head of household under 65 must file Form M1
+    source: "[M1-I] p. 6: $23,000; $2,000 more 65 or older"
+    value: 23000
+  mnFilingJoint:
+    label: Income from which a married couple filing jointly, or a qualifying surviving spouse, both under 65 must file
+    source: "[M1-I] p. 6: $30,600; $1,600 more for each 65 or older"
+    value: 30600
+  mnFilingSeparate:
+    label: Income from which a married person filing separately must file Form M1
+    source: "[M1-I] p. 6: $5"
+    value: 5

@@ -1,0 +1,143 @@
+# What the District of Columbia's return asks a full-year resident, beyond the federal return's questions (SUG-11028, The
+# build: what it needs, Questions). Each is asked only when a line reads it, so only of a DC resident, and most only when
+# they matter: the bond interest with tax-exempt interest, the fund dividends with a Form 1099-DIV, the survivor benefits
+# at 62 with a pension, the joint accounts on a joint federal return, the franchise return with a business. On a joint or
+# combined D-40 each spouse answers their own amounts and the yes/no refusals (either Yes refuses); the coverage, the
+# property tax credit and the child care credit are asked of the person preparing, for the return.
+questions:
+  # DC adds other states' bonds only (D.C. Code 47-1803.02(a)(1)(B)(ii)), so no U.S. territory's: the help names all
+  # five (the territory-bond ruling, SUG-10842, SUG-11276).
+  dcOtherStateInterest:
+    type: money
+    module: income
+    default: 0
+    ask: Of your tax-exempt interest, the part from bonds of states other than the District of Columbia, or of their cities and authorities
+    help: >-
+      Of your tax-exempt interest and exempt-interest dividends (box 8 of your 1099-INT and box 12 of your 1099-DIV), the
+      part from bonds of other states and their cities, counties and authorities, including that share of a fund's
+      exempt-interest dividends (your broker's or the fund's year-end statement shows it by state). The District of
+      Columbia adds it to your income (DC Schedule I, Calculation A, line 7). Bonds of the District of Columbia, of DC
+      Water, WMATA and the DC Housing Finance Agency, and of the U.S. territories (Puerto Rico, Guam, the U.S. Virgin
+      Islands, American Samoa and the Northern Mariana Islands) aren't added. Enter 0 if none of it is.
+  dcUsObligationDividends:
+    type: money
+    module: income
+    default: 0
+    ask: Dividends from a fund that it reports as income from U.S. government obligations
+    help: >-
+      A mutual fund's year-end statement may say what part of its dividends came from U.S. Treasury bills, notes, bonds
+      or savings bonds. The District of Columbia subtracts it, with the U.S. Treasury interest Taxi takes from box 3 of
+      your 1099-INT (DC Schedule I, Calculation B, line 1). Fannie Mae, Ginnie Mae and Freddie Mac interest isn't from a
+      U.S. obligation. Enter 0 if none.
+  dcCollegeSavings:
+    type: money
+    module: deductions
+    default: 0
+    ask: Your contributions in {year} to DC College Savings Plan accounts you own
+    help: >-
+      With any contributions of the last five years over the $4,000 a year you could subtract then and haven't yet. The
+      District of Columbia subtracts up to $4,000 for each account owner (DC Schedule I, Calculation B, line 6); on a
+      joint return each of you answers for your own accounts. Enter 0 if none.
+  dcSurvivorBenefits:
+    type: money
+    module: income
+    default: 0
+    ask: Of the taxable pensions on your Forms 1099-R, survivor benefits from the District of Columbia or the federal government
+    help: >-
+      Survivor benefits you receive from a DC government or federal government retirement plan, after the death of the
+      employee or retiree. The District of Columbia subtracts them in full at 62 or older (Form D-40, line 12). Social
+      Security survivor benefits aren't these. Enter the taxable amount (box 2a), or 0.
+  dcEstimatedPayments:
+    type: money
+    module: credits
+    default: 0
+    ask: District of Columbia estimated tax paid for {year}
+    help: >-
+      Your payments of {year} DC estimated tax (Form D-40ES), including any made in January {nextYear}, and a {lastYear}
+      DC overpayment you applied to {year} (Form D-40, line 32). Filing separately, only your own. Enter 0 if none.
+  dcExtensionPayment:
+    type: money
+    module: credits
+    default: 0
+    ask: Paid with Form FR-127 for {year}
+    help: >-
+      The amount you paid with your DC extension request, Form FR-127 (Form D-40, line 33). Enter 0 if you didn't file
+      one.
+  # Approved by Taxi Lead (SUG-11028, card 750de991, Q3): DC's own rule, half of joint accounts' income in each column.
+  dcJointAccountIncome:
+    type: money
+    module: income
+    default: 0
+    ask: Of the interest, dividends and capital gains on your own forms, the part from accounts you hold jointly with your spouse
+    help: >-
+      The District of Columbia lets a married couple file separately on the same return (Calculation J on DC Schedule S),
+      each spouse taxed on their own income, with half of the income of accounts in both names. Taxi compares it with a
+      joint DC return and moves half of this amount to your spouse's column. Enter 0 if none of your forms are for joint
+      accounts.
+  # D-40 line 3's own question: coverage only, no default (SUG-11028 §7; R-DC4).
+  dcFullYearCoverage:
+    type: boolean
+    module: credits
+    ask: You, your spouse and everyone you can claim had qualifying health care coverage every month of {year}
+    help: >-
+      Form D-40 asks it on line 3. Answer No if anyone was without coverage, or relied on an exemption, for any month:
+      that is worked out or claimed on DC Schedule HSR, which Taxi doesn't prepare.
+  dcPropertyTaxCredit:
+    type: boolean
+    module: credits
+    default: false
+    ask: You'll claim the District of Columbia's homeowner and renter property tax credit (Schedule H)
+    help: >-
+      For DC residents who rent or own their home, with the tax filing unit's federal adjusted gross income at most
+      $67,600, or $92,100 at 70 or older: up to $1,475 for {year}. Taxi doesn't prepare Schedule H; you can file it by
+      itself.
+  dcKeepChildCare:
+    type: boolean
+    module: credits
+    default: false
+    ask: You'll claim the District of Columbia's Keep Child Care Affordable Tax Credit (Schedule ELC)
+    help: >-
+      For care of a child under 4 on September 30, {year}, who isn't in DC's subsidized child care program, with DC
+      taxable income at most $184,300 ($92,100 married filing separately): up to $1,225 a child. Taxi doesn't prepare
+      Schedule ELC.
+  # Asked with a business whose gross income is over $12,000; no default (SUG-11028 §8; R-DC7).
+  dcFranchiseReturn:
+    type: boolean
+    module: income
+    ask: Your business must file the District of Columbia's unincorporated business franchise tax return (Form D-30) for {year}
+    help: >-
+      A business in the District usually must, with these exceptions in the Form D-30 instructions: gross income of
+      $12,000 or less, a profession that can incorporate only as a professional corporation, or more than 80% of its
+      gross income from your own personal services where capital isn't a material income-producing factor. Taxi doesn't
+      prepare Form D-30.
+  dcOtherAdditions:
+    type: boolean
+    module: income
+    default: false
+    ask: You have another amount the District of Columbia adds to your income
+    help: >-
+      Such as franchise tax deducted on a federal business return, a lump-sum distribution averaged on Form 4972, bonus
+      depreciation or a section 179 expense over DC's limit, deductions passed through from an S corporation, a DC
+      unincorporated business loss over $12,000, or a recapture of a DC College Savings Plan deduction (Form D-40, line 5,
+      or DC Schedule I, Calculation A). Taxi doesn't work these out. Other states' bond interest isn't one: Taxi adds it.
+  dcOtherSubtractions:
+    type: boolean
+    module: deductions
+    default: false
+    ask: You have another amount the District of Columbia subtracts from your income
+    help: >-
+      Such as income taxed on a DC franchise or fiduciary return, the disability income exclusion (Form D-2440), a
+      child's income reported on Form 8814, a DC teacher's classroom or tuition expenses, up to $10,000 for a person the
+      Social Security Administration found disabled, or a capital gain from a DC qualified opportunity fund (Form D-40,
+      line 11, or DC Schedule I, Calculation B, lines 2 to 5, 7a and 8 to 15). Taxi doesn't work these out. U.S. Treasury
+      interest, DC College Savings Plan contributions, taxable social security and government survivor benefits aren't:
+      Taxi subtracts them.
+  dcOtherCredits:
+    type: boolean
+    module: credits
+    default: false
+    ask: You claim another District of Columbia credit (DC Schedule U, or the non-custodial parent's credit on Schedule N)
+    help: >-
+      Such as the alternative fuel credits, the DC low-income housing tax credit, the DHCD housing provider credit, the
+      credit for franchise taxes paid, or the non-custodial parent's earned income credit. Taxi doesn't prepare Schedule U
+      or Schedule N. For the credit for tax paid to another state, Taxi checks the state on each of your forms.

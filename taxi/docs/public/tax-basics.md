@@ -235,8 +235,8 @@ haven't confirmed whether a return printed this way needs their approval either:
 every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the eleven agencies
 approves returns or forms that software prints for it (Ohio's, Georgia's and Colorado's, paper returns with a 2D
 barcode, which Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For
-2026 Taxi prepares North Carolina's Form D-400, Massachusetts's Form 1 and Minnesota's Form M1 too, without filling in the North Carolina, Massachusetts and Minnesota
-Departments of Revenue's forms (North Carolina's Form D-400, Massachusetts's Form 1 and Minnesota's Form M1, below).
+2026 Taxi prepares North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1 and the District of Columbia's Form D-40 too, without filling in the North Carolina, Massachusetts and Minnesota
+Departments of Revenue's forms or the District of Columbia's Office of Tax and Revenue's (North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1 and the District of Columbia's Form D-40, below).
 
 - **The deadline.** The return and any tax you owe are due on April 15 of the year after the tax year, the regular due
   date. When a deadline falls on a Saturday, a Sunday or a legal holiday in the District of Columbia (Emancipation Day,
@@ -913,6 +913,42 @@ Departments of Revenue's forms (North Carolina's Form D-400, Massachusetts's For
   $15,000 or more, which South Carolina says to file and pay electronically, and says so; and it doesn't make the 3%
   election for business income (Form I-335). Until the Department publishes the 2026 SC1040 and its schedules (from
   January 2027), Finish names them as not out yet.
+- **The District of Columbia's Form D-40.**
+  A full-year DC resident files Form D-40 with the Office of Tax and Revenue by April 15 when their gross income is at
+  least DC's basic standard deduction for their filing status ($15,000 single, married filing separately or claimed as a
+  dependent, $22,500 head of household, $30,000 married filing jointly, separately on the same return or qualifying
+  widow(er), for 2026), even without a federal return, or to get back DC tax withheld and the earned income tax credit.
+  DC starts from federal adjusted gross income, adds other states' bond interest (not DC's or U.S. territories'), and
+  subtracts taxable social security, DC and federal government survivor benefits at 62 or older, interest on U.S. bonds
+  and a fund's dividends from them, and up to $4,000 of DC College Savings Plan contributions for each account owner.
+  The deduction is the same type as on the federal return: DC's own standard deduction, with $1,650 or $2,050 more for
+  each box for 65 or older and blind, or your federal itemized deductions without state and local income taxes and with
+  your real estate taxes in full, reduced over $200,000 of DC adjusted gross income; for 2026, DC adds the federal
+  deductions for tips, overtime, car loan interest and seniors (Schedule 1-A). One rate schedule, from 4% to 10.75%,
+  taxes every filing status, from the tax table up to $100,000. A married couple filing jointly federally may file a
+  joint D-40, or married filing separately on the same return, each spouse taxed on their own income at the rates, with
+  the deduction divided between them as they wish. DC's credit for child and dependent care is 32% of the federal credit
+  before its tax limit, and its earned income tax credit 85% of the federal credit with a qualifying child, ITIN filers
+  and children with an ITIN included, or DC's own, up to $664, without one. DC has no child tax credit for 2026.
+  In Taxi, for 2026, a full-year resident gets Form D-40, with Schedules S and I when they apply: the additions and
+  subtractions above, the standard or itemized deduction as federally, the tax, and both credits. For a couple filing
+  jointly federally, Taxi compares the joint D-40 with married filing separately on the same return (Calculation J),
+  dividing the deduction so your total tax is the lowest, and files whichever costs less (the joint return on a tie); it
+  files the joint return without comparing where something the comparison needs isn't settled, which the worksheet
+  says. Someone claimed as a dependent files as "Dependent claimed by someone else", with no DC earned income tax credit.
+  The Office of Tax and Revenue hasn't published its 2026 tax table or its 2026 phase-out amount for the credit without a
+  qualifying child yet: line 20 is Taxi's estimate from the published rates up to $100,000 of taxable income, which the
+  worksheet says, and a return claiming that credit with income between $22,021 and $39,999 isn't worked out until the
+  amount is published. It doesn't prepare a part-year or nonresident return, DC Schedule U's credits (including the
+  credit for tax paid to another state), the homeowner and renter property tax credit (Schedule H), the Keep Child Care
+  Affordable Tax Credit (Schedule ELC), the health care shared responsibility payment (Schedule HSR), other Schedule I
+  additions or subtractions, or the unincorporated business franchise tax return (Form D-30); it doesn't work out
+  underpayment interest (Form D-2210), and it doesn't ask about the contributions on line 41. Taxi doesn't fill in the
+  Office's forms, as its rules require every tax software provider to register and its substitute forms to be approved.
+  Until the Office of Tax and Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each
+  entry instead: type them into the Office's own fill-in forms from otr.cfo.dc.gov, then print, sign and mail those
+  forms, not Taxi's list. Its 2026 forms aren't out yet (the Office posted 2025's in February 2026): Finish names Form
+  D-40 and its schedules by the Office of Tax and Revenue.
 - **Community property.**
   In Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington and Wisconsin, income a married
   couple, or registered domestic partners with a home in California, Nevada or Washington, has while their permanent
@@ -1076,10 +1112,10 @@ that is at least a tenth of your tax after credits (Form 540, line 48), it warns
 an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
 can bill you.
 
-In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1 and South Carolina's Form SC1040 for their
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, South Carolina's Form SC1040 and the District of Columbia's Form D-40 for their
 residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
 yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out, Arizona's and Wisconsin's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
-California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the
+California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation and the District of Columbia's Office of Tax and Revenue, the
 Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado and South Carolina Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
 1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Wisconsin's for a Wisconsin return and the list of Minnesota's entries for a Minnesota return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could

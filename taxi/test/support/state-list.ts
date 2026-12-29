@@ -7,12 +7,16 @@ import { STATES } from "./state-fixtures.ts";
 // into the agency's own fill-in forms, as for Revenu Québec. Each listed state's agency and site, and why, are in its
 // fixture (test/support/states/<code>.ts), as `listed`.
 
-/** The sentence for an agency, by its name and its site: "the North Carolina Department of Revenue", "ncdor.gov". */
-export const listed = (agency: string, site: string) =>
-  `Until ${agency} says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from ${site}, then print, sign and mail those forms, not Taxi's list.`;
+/**
+ * The sentence for an agency, by its name, its site and its own noun: "the North Carolina Department of Revenue",
+ * "ncdor.gov" (a Department, by default); "the Office of Tax and Revenue", "otr.cfo.dc.gov", "Office" (Taxi Lead's noun
+ * fix, SUG-12327).
+ */
+export const listed = (agency: string, site: string, noun = "Department") =>
+  `Until ${agency} says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the ${noun}'s own fill-in forms from ${site}, then print, sign and mail those forms, not Taxi's list.`;
 
 /** Each listed state's sentence, by its code. */
-export const LISTED: Readonly<Record<string, string>> = Object.fromEntries(STATES.flatMap((state) => (state.listed ? [[state.code, listed(state.listed.agency, state.listed.site)]] : [])));
+export const LISTED: Readonly<Record<string, string>> = Object.fromEntries(STATES.flatMap((state) => (state.listed ? [[state.code, listed(state.listed.agency, state.listed.site, state.listed.noun)]] : [])));
 
 /** The years whose rules have each listed state's entry, by its code. */
 export const LISTED_YEARS: Readonly<Record<string, readonly number[]>> = Object.fromEntries(STATES.flatMap((state) => (state.listed ? [[state.code, state.years]] : [])));

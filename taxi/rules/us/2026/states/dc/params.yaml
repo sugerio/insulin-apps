@@ -1,0 +1,123 @@
+# The District of Columbia's 2026 figures (SUG-11028, revision 2, "Params (2026)"), each with its source (state.yaml
+# names the documents). OTR's 2026 booklet and tax table aren't out: the amounts come from its Notice of 2026 tax changes
+# [N26] and the D.C. Code as D.C. Law 26-189 amends it; the table's rule is the 2025 table's, on rates unchanged since
+# 2022 (open point 1). The additional standard deduction and the EITC's federal amounts are Taxi's federal params
+# (federal.yaml, eic.yaml): DC takes section 63(c)(3)'s and section 32's own.
+params:
+  dcBasic:
+    label: DC basic standard deduction, single, married filing separately or dependent claimed by someone else
+    source: "D.C. Code 47-1801.04(3A)(A)(ii) (no increase for 2026: the base year is 2025, (3A)(B)); [N26]; [B25] p. 13: $15,000"
+    value: 15000
+  dcBasicHead:
+    label: DC basic standard deduction, head of household
+    source: "D.C. Code 47-1801.04(3A)(A)(ii); [N26]: $22,500"
+    value: 22500
+  dcBasicJoint:
+    label: DC basic standard deduction, married filing jointly, separately on the same return, or qualifying widow(er)
+    source: "D.C. Code 47-1801.04(3A)(A)(ii); [N26]: $30,000"
+    value: 30000
+  dcItemizedLimit:
+    label: DC adjusted gross income over which itemized deductions are reduced
+    source: "D.C. Code 47-1803.04(c)(2)(B)(i); [B25] p. 20, Calculation F: $200,000"
+    value: 200000
+  dcItemizedLimitSeparate:
+    label: DC adjusted gross income over which itemized deductions are reduced, married filing separately
+    source: "D.C. Code 47-1803.04(c)(2)(B)(i); [B25] p. 20, Calculation F: $100,000 if married filing separately"
+    value: 100000
+  dcItemizedRate:
+    label: Reduction of itemized deductions, as a share of DC adjusted gross income over the limit
+    source: "D.C. Code 47-1803.04(c)(2): \"reduced by 5% of the excess\"; [B25] p. 20, Calculation F, line l"
+    value: 5%
+  dcRates:
+    label: DC tax rate schedule (Calculation I), the same for every filing status
+    source: >-
+      D.C. Code 47-1806.03(a)(11), "taxable years beginning after December 31, 2021"; [RATES]; [B25] p. 20, Calculation
+      I: 4% to $10,000, $400 + 6% to $40,000, $2,200 + 6.5% to $60,000, $3,500 + 8.5% to $250,000, $19,650 + 9.25% to
+      $500,000, $42,775 + 9.75% to $1,000,000, $91,525 + 10.75% over
+    value:
+      - { upTo: 10000, rate: 4%, base: 0 }
+      - { upTo: 40000, rate: 6%, base: 400 }
+      - { upTo: 60000, rate: 6.5%, base: 2200 }
+      - { upTo: 250000, rate: 8.5%, base: 3500 }
+      - { upTo: 500000, rate: 9.25%, base: 19650 }
+      - { upTo: 1000000, rate: 9.75%, base: 42775 }
+      - { rate: 10.75%, base: 91525 }
+  dcTableLimit:
+    label: DC taxable income from which the tax is Calculation I's, not the tax table's
+    source: >-
+      [B25] p. 21, line 20: "If Line 19 is $100,000 or less, use the tax tables ... If Line 19 is more than $100,000, use
+      Calculation I"; the table's last row is $99,950 to $99,999 (pp. 93-102), so $100,000 is Calculation I's (open point 1)
+    value: 100000
+  dcTableRow:
+    label: Width of a row of the DC tax table
+    source: "[B25] pp. 93-102: rows of $50 from $0 to $99,999; the first, $0 to $49, is $0"
+    value: 50
+  dcTableMiddle:
+    label: Income past a row's start at which the DC tax table taxes the row, below the anchor's change
+    source: "[B25] pp. 93-102, all 1,196 rows below $60,000: the tax at the row's midpoint, rounded to the dollar (SUG-11028 §5)"
+    value: 25
+  dcTableQuarter:
+    label: Income past a row's start at which the DC tax table taxes the row, from the anchor's change
+    source: "[B25] pp. 93-102, all 800 rows from $60,000: the tax on the row's start plus $12.50 of income, rounded (SUG-11028 §5)"
+    value: 12.5
+  dcTableAnchorFrom:
+    label: DC taxable income from which the tax table's rows are taxed at a quarter of the row
+    source: "[B25] pp. 93-102: the row $60,000 to $60,049 is $3,501, not the midpoint's $3,502 (SUG-11028 §5)"
+    value: 60000
+  dcCareRate:
+    label: DC child and dependent care credit, as a share of the federal credit before its tax limit
+    source: >-
+      D.C. Code 47-1806.04(c)(1), (3): 32% of the federal credit "regardless of the amount of the credit actually used to
+      offset federal tax liability"; [B25] p. 21, line 21 (Form 2441 line 9c, which is line 9a as Taxi refuses 9b)
+    value: 32%
+  dcEitcRate:
+    label: DC earned income tax credit with a qualifying child, as a share of the federal credit
+    source: "D.C. Code 47-1806.04(f)(1)(B-2)(ii) (D.C. Law 26-189 sec. 7112(i)): 85% for 2026 to 2028; [N26]"
+    value: 85%
+  dcEitcNoChildPhaseRate:
+    label: Phase-out rate of the DC earned income tax credit without a qualifying child
+    source: "D.C. Code 47-1806.04(f)(1)(C)(ii): \"8.48% of so much of the adjusted gross income (or, if greater, the earned income)\"; [B25] p. 26"
+    value: 8.48%
+  # Taxi Lead's answer Q1 on SUG-11028 (card 750de991): until OTR publishes the 2026 phase-out amount of 47-1806.04(f)(1)(C)
+  # (W1; $23,288 for 2025, [B25] p. 26), the credit without a qualifying child is refused where that amount can change it
+  # (R-DC8, scope.yaml). When the 2026 booklet gives it, a param dcEitcNoChildPhaseStart takes it, and these two go
+  # (open point 6).
+  dcEitcNoChildBandFloor:
+    label: Income for the DC credit without a qualifying child over which its unpublished phase-out amount can change it (interim)
+    source: >-
+      SUG-11028 §6, "W1 and the interim refusal": the lowest 2026 amount any reading of 47-1806.04(f)(1)(C)(ii) gives,
+      $17,235 x 319.53 / 250.09 = $22,020.47 (a 2015 base, ORA's Washington Area Average CPI); at or under it nothing
+      "exceeds" the amount
+    value: 22020
+  dcEitcNoChildBandTop:
+    label: Income for the DC credit without a qualifying child from which no 2026 phase-out amount leaves any of it (interim)
+    source: "SUG-11028 §6: at $40,000 the credit is 0 for any 2026 amount up to $32,169 (40,000 - 664 / 0.0848)"
+    value: 40000
+  dcCollegeSavings:
+    label: DC College Savings Plan contributions subtracted, at most, for each account owner
+    source: "D.C. Code 47-4509(a); [SI25] Calculation B, line 6: \"maximum $4,000 per person, $8,000 for joint filers if each is an account owner\""
+    value: 4000
+  dcSurvivorAge:
+    label: Age at the end of the year from which DC and federal government survivor benefits are subtracted
+    source: "D.C. Code 47-1803.02(a)(2)(N)(ii); [B25] p. 20, line 12: a survivor 62 or older"
+    value: 62
+  dcScheduleHIncome:
+    label: Federal adjusted gross income up to which the DC property tax credit (Schedule H) can apply
+    source: "[N26]: Schedule H's 2026 income limit for claimants 70 or older, $92,100 ($67,600 under 70); [B25] p. 16"
+    value: 92100
+  dcFranchiseIncome:
+    label: Business gross income over which the unincorporated business franchise tax return (Form D-30) may be required
+    source: "[D30-25] pp. 5-6: not required with gross income of $12,000 or less"
+    value: 12000
+  dcKeepChildCareAge:
+    label: Age on September 30 under which a child counts for the Keep Child Care Affordable Tax Credit
+    source: "D.C. Code 47-1806.15; [B25] p. 16 and the Schedule ELC instructions: a child under 4 on September 30"
+    value: 4
+  dcFederalCopy:
+    label: Gross income over which OTR may ask for a copy of the federal return, single, head of household, widow(er) or separate
+    source: "[B25] pp. 4, 9, 15; OTR Tax Notice 2025-01: $500,000"
+    value: 500000
+  dcFederalCopyJoint:
+    label: Gross income over which OTR may ask for a copy of the federal return, joint or separate on the same return
+    source: "[B25] pp. 4, 9, 15; OTR Tax Notice 2025-01: $1,000,000"
+    value: 1000000

@@ -62,10 +62,11 @@ export interface StateFixture {
   caution?: string;
   /**
    * Its agency, whose forms Taxi lists for the person to type into the agency's own fill-in forms and never draws on
-   * (engine/rules.ts LISTED_AGENCIES; Chengjun Yuan's decision of 2026-12-26 on SUG-10770), by name and site; and the
-   * ids of its forms in the latest year's rules, none while they aren't out.
+   * (engine/rules.ts LISTED_AGENCIES; Chengjun Yuan's decision of 2026-12-26 on SUG-10770), by name and site; the noun
+   * its sentence names the agency's own fill-in forms by, "Department" unless it says another ("Office": the District of
+   * Columbia's Office of Tax and Revenue); and the ids of its forms in the latest year's rules, none while they aren't out.
    */
-  listed?: { agency: string; site: string; forms: readonly string[] };
+  listed?: { agency: string; site: string; noun?: string; forms: readonly string[] };
   /** Its item in each list of the states that test/web/docs.test.tsx checks, as the Docs say it. */
   docs: { returnForm: string } & Partial<Record<DocsSlot, string>>;
   /** Its lines no golden case makes non-zero, and why that is fine (test/engine/golden.test.ts ALWAYS_ZERO). */

@@ -1,0 +1,154 @@
+# The District of Columbia's 2026 full-year resident return, Form D-40 with DC Schedules I and S (Figures: District of
+# Columbia 2026 resident return (Form D-40), SUG-11028, revision 2; Build SUG-12327). It starts from federal adjusted gross
+# income (Form 1040 line 11a), as Illinois's does, with Schedule I's additions and subtractions, social security and
+# government survivor benefits; DC's own standard deduction or Calculation F's itemized deductions, with the federal
+# Schedule 1-A deductions DC allows from 2026; one rate schedule, by the tax table to $100,000, as South Carolina's; and,
+# for a joint federal return, the joint D-40 or married filing separately on the same return (Calculation J), whichever
+# costs less. It reads these federal lines: Form 1040 lines 1z, 6b, 7, 9, 11a, 13b and 27a, Schedule 1 lines 3 and 21,
+# Form 2441 line 9a, Schedule A (lines 4, 5b, 7 and the total), the boxes of line 12d (US.boxes), the EIC Table's tests
+# and amounts (eic.yaml), and the state tax withheld on the person's own forms (ST.ownWithheld).
+#
+# OTR's 2026 forms, booklet and tax table aren't out (expected about mid-February 2027; the 2025 booklet came on
+# February 11, 2026): every line follows the 2025 D-40 family's numbering, Finish names the forms as not out yet
+# (formsNotOut, below), and line 20 comes from the 2025 table's rule on the rates unchanged since 2022 (provisional:
+# DCR.provisional's note).
+#
+# Taxi doesn't fill in the Office of Tax and Revenue's forms (SUG-11028 §9.1): OTR's Software Developer Information page
+# says "All software providers who offer tax preparation software for electronic and paper tax forms are required to
+# register", and a substitute form must be "approved in advance by the Office of Tax and Revenue" ([B25] p. 8). That
+# reaches any software, where Chengjun Yuan's rule of 2026-12-26 on SUG-10770 (card c2f39cee) lists an agency's forms
+# until it answers Taxi's letter (SUG-10856). Taxi lists each entry for the person to type into OTR's own fill-in forms,
+# as for North Carolina; Finish's text (finish) and the worksheet's (mail, said once, joint or not) end with the sentence
+# that says so (test/support/state-list.ts), with the Office's own noun.
+#
+# The short names in a source are these documents (read 2026-12-29 by Taxi Tax Analyst; SHA-256 in SUG-11028, Sources):
+#   [N26]: OTR, Notice of Oct. 1, 2026, Tax Changes (November 23, 2026), https://otr.cfo.dc.gov/release/notice-oct-1-2026-tax-changes
+#   [B25]: OTR, 2025 D-40 booklet, District of Columbia (DC) Individual Income Tax Forms and Instructions (posted
+#     February 11, 2026), https://otr.cfo.dc.gov/sites/default/files/dc/sites/otr/publication/attachments/2025_D40_Book_082026_v1.pdf
+#   [D40-25], [SS25], [SI25]: the 2025 Form D-40, Schedule S and Schedule I, on OTR's publication pages
+#   [D30-25]: OTR, 2025 Form D-30 booklet (Unincorporated Business Franchise Tax), pp. 5-6
+#   [SDI]: OTR, Software Developer Information, https://otr.cfo.dc.gov/page/software-developer-information
+#   [RATES]: OTR, DC Individual and Fiduciary Income Tax Rates, https://otr.cfo.dc.gov/page/dc-individual-and-fiduciary-income-tax-rates
+#   D.C. Code: the Code of the District of Columbia, Title 47, current through D.C. Law 26-189 (October 2, 2026),
+#     https://code.dccouncil.gov/us/dc/council/code/sections/<section>
+states:
+  DC:
+    name: District of Columbia
+    files: DCR.files
+    # DC files a part-year resident on the same D-40, with its part-year oval and Calculations C and D ([B25] pp. 17-18).
+    form: Form D-40
+    partYearForm: Form D-40 (part-year)
+    # stateCredit writes "the credit for tax paid to another state (DC Schedule U, Part 1a, line 1; Calculation K)".
+    credit: DC Schedule U, Part 1a, line 1; Calculation K
+    agency: Office of Tax and Revenue
+    site: otr.cfo.dc.gov
+    joint: DCR.joint
+    required: DCR.required
+    # Federal AGI, DC AGI, taxable income, the tax, the total tax, the payments and the balance (SUG-11028, The build),
+    # on the D-40's filer: the person preparing's on a joint or combined D-40.
+    result: [D40.4, D40.16, D40.19, D40.20, D40.26, D40.36, D40.42, D40.43]
+    resultWhen:
+      D40.4: &districtReturn "line.DCR.return == 1"
+      D40.16: *districtReturn
+      D40.19: *districtReturn
+      D40.20: *districtReturn
+      D40.26: *districtReturn
+      D40.36: *districtReturn
+      D40.42: *districtReturn
+      D40.43: *districtReturn
+    balance: { refund: D40.43, owing: D40.42 }
+    outcome: DCR.net
+    worksheet: [D40.16, D40.18, D40.19, D40.20, D40.21, D40.27d, D40.27e, D40.36]
+    # [B25] pp. 9 and 15: what goes with the D-40, and the payment voucher; the sentence Taxi's list ends with.
+    finish: >-
+      After them comes the District of Columbia's Form D-40, with Schedule S and Schedule I when you have them, filed with
+      the Office of Tax and Revenue apart from the federal return (the worksheet gives the address). Until the Office of
+      Tax and Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead:
+      type them into the Office's own fill-in forms from otr.cfo.dc.gov, then print, sign and mail those forms, not
+      Taxi's list.
+    # SUG-11028 §7: what Taxi doesn't work out or ask, and the table's provisional figure (said while the forms aren't
+    # out, as Finish does).
+    disclosures: >-
+      Taxi doesn't work out underestimating interest (Form D-2210, D-40 line 40): the Office of Tax and Revenue works it
+      out when it processes your return and tells you, or you can complete Form D-2210 yourself. Taxi doesn't ask about
+      the contributions of DC Schedule U Part II (D-40 line 41) or applying a refund to {nextYear} (line 39): you can add
+      them on the form yourself. If your DC taxable income is $100,000 or less: Form D-40, line 20: the Office of Tax
+      and Revenue hasn't published its {year} tax table yet, so this figure is Taxi's estimate from the published rates;
+      it may change by a few dollars when the Office of Tax and Revenue publishes it.
+    # SUG-11028, The build, toDo: what the person types in that Taxi doesn't store ([B25] pp. 9, 11-13, 15, 21-22).
+    toDo:
+      alone: >-
+        District of Columbia: Form D-40 and its schedules come after the federal forms, as a list of what to type into the
+        Office of Tax and Revenue's fill-in forms. Also type in what Taxi doesn't have: your taxpayer identification number
+        and date of birth, your address, and on Schedule S your dependants' numbers and dates of birth; filing
+        separately, your spouse's name and number. Choose your refund (direct deposit, with your account numbers, a
+        prepaid card or a check), the 1099-G e-delivery oval, a third party designee if you want one, and, with a DC
+        earned income tax credit of $1,200 or more, whether to take it in monthly payments (the oval on line 27). Then
+        sign Form D-40, and staple the W-2s and 1099s that show DC tax withheld to its front.
+      joint: >-
+        District of Columbia: Form D-40 and its schedules come after the federal forms, as a list of what to type into the
+        Office of Tax and Revenue's fill-in forms. Also type in what Taxi doesn't have: your taxpayer identification numbers
+        and dates of birth, your address, and on Schedule S your dependants' numbers and dates of birth. Choose your
+        refund (direct deposit, with your account numbers, a prepaid card or a check), the 1099-G e-delivery oval, a third
+        party designee if you want one, the injured spouse oval (Form DC-8379) if it applies, and, with a DC earned income
+        tax credit of $1,200 or more, whether to take it in monthly payments (the oval on line 27). Then sign Form D-40
+        (both of you), and staple the W-2s and 1099s that show DC tax withheld to its front.
+    notes:
+      # SUG-11028 §2: Calculation J compared with the joint return (Taxi Lead's answer Q2 on SUG-11028).
+      - line: DCR.combined
+        text: >-
+          Taxi prepared married filing separately on the same return (Calculation J on DC Schedule S), which costs less
+          than a joint DC return; it split the deduction (line f) between you so your total tax is the lowest.
+      - line: DCR.jointKept
+        text: >-
+          Taxi compared married filing separately on the same return (Calculation J) with a joint DC return, and prepared
+          the joint return, which costs no more.
+      - line: DCR.notCompared
+        text: >-
+          Taxi prepared a joint DC return and didn't compare married filing separately on the same return (Calculation J),
+          because something it needs isn't settled for that status: an amount held only jointly, the itemized deductions'
+          limitation over $100,000, a net capital loss, or a student loan interest deduction you both paid that its limit
+          reduced. You may still compare it yourself.
+      # Open point 1: the 2026 table isn't out, so line 20 (and Calculation J's taxes) are built by the 2025 table's rule.
+      - line: DCR.provisional
+        text: >-
+          Form D-40, line 20: the Office of Tax and Revenue hasn't published its {year} tax table yet, so this figure is
+          Taxi's estimate from the published rates; it may change by a few dollars when the Office of Tax and Revenue
+          publishes it.
+      # [B25] pp. 4, 9, 15; OTR Tax Notice 2025-01: a copy of the federal return when OTR asks, over these amounts.
+      - line: DCR.federalCopy
+        text: >-
+          With your gross income over $500,000 ($1,000,000 on a joint or combined D-40), the Office of Tax and Revenue may
+          ask for an electronic copy of your federal return: keep it ready to upload.
+    # [B25] pp. 8, 9 and 15; [MAIL]: the two addresses, the due date, the voucher, one return per envelope.
+    mail: >-
+      Mail the District of Columbia forms by April 15, {nextYear}: with a payment, to the Office of Tax and Revenue, PO
+      Box 96169, Washington, DC 20090-6169; with a refund or nothing to pay, to the Office of Tax and Revenue, PO Box
+      96145, Washington, DC 20090-6145. Put no more than one return in an envelope. To pay the amount on line 42, send
+      Form D-40P with a check or money order payable to the DC Treasurer, not attached to the return, or pay online.
+      Form FR-127 extends the time to file by six months, not the time to pay. Put Schedules S and I behind the D-40,
+      in its upper left corner. Until the Office of Tax and Revenue says whether its rules for tax software let Taxi
+      fill in its forms, Taxi lists each entry instead: type them into the Office's own fill-in forms from
+      otr.cfo.dc.gov, then print, sign and mail those forms, not Taxi's list.
+
+# The District of Columbia's 2026 forms (SUG-11028 §9), named as not out yet by the Office of Tax and Revenue until a year
+# lists them in `forms`: OTR's Individual Income Tax Forms page lists only tax year 2025's. Schedule S goes with the D-40
+# for dependants, a head of household or qualifying widow(er), an additional standard deduction or Calculation J, and
+# Schedule I when line 6 or line 14 isn't 0; Form D-40P with a balance due.
+formsNotOut:
+  D40:
+    title: Form D-40, Individual Income Tax Return (fill-in version)
+    site: otr.cfo.dc.gov
+    applies: "line.DCR.return == 1"
+  DCS:
+    title: DC Schedule S, Supplemental Information and Dependents
+    site: otr.cfo.dc.gov
+    applies: "line.DCR.scheduleS == 1"
+  DCI:
+    title: DC Schedule I, Additions to and Subtractions from Federal Adjusted Gross Income
+    site: otr.cfo.dc.gov
+    applies: "line.DCR.return == 1 and (line.D40.6 != 0 or line.D40.14 != 0)"
+  D40P:
+    title: Form D-40P, Payment Voucher
+    site: otr.cfo.dc.gov
+    applies: "line.DCR.return == 1 and line.D40.42 > 0"

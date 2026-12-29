@@ -34,12 +34,13 @@ function listed(compiled: ReturnType<typeof compileListed>, answers: Record<stri
 }
 
 describe("the agencies whose forms Taxi lists", () => {
-  it("are Revenu Québec, and the North Carolina, Massachusetts and Minnesota Departments of Revenue by their states", () => {
+  it("are Revenu Québec, the North Carolina, Massachusetts and Minnesota Departments of Revenue and the District of Columbia's Office of Tax and Revenue, by their states", () => {
     expect(LISTED_AGENCIES.map(({ name, host, state, entry }) => [name, host, state, entry])).toEqual([
       ["Revenu Québec", "revenuquebec.ca", undefined, "hand"],
       ["North Carolina Department of Revenue", "ncdor.gov", "NC", "typed"],
       ["Massachusetts Department of Revenue", "mass.gov", "MA", "typed"],
       ["Minnesota Department of Revenue", "revenue.state.mn.us", "MN", "typed"],
+      ["Office of Tax and Revenue", "otr.cfo.dc.gov", "DC", "typed"],
     ]);
   });
 
@@ -78,7 +79,7 @@ describe("a listed agency's form is never drawn on, and no other form is listed"
   });
 
   it("refuses byHand on another agency's form, a mass.gov form of another agency included", () => {
-    const only = /forms\.S1: Only Revenu Québec's forms are copied by hand \(byHand\), and only the forms of states\.NC, states\.MA and states\.MN on their agencies' sites are typed in from a list: Taxi draws on the others/;
+    const only = /forms\.S1: Only Revenu Québec's forms are copied by hand \(byHand\), and only the forms of states\.NC, states\.MA, states\.MN and states\.DC on their agencies' sites are typed in from a list: Taxi draws on the others/;
     // In no state's folder, as a form of another Massachusetts agency would be; in a state's that isn't listed; on irs.gov.
     expect(refusal(() => compileListed({ folder: null, url: SITES.MA }))).toMatch(only);
     expect(refusal(() => compileListed({ folder: "ZZ", url: SITES.MA }))).toMatch(only);

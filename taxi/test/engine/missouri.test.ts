@@ -257,13 +257,19 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
     expect(blockers(both).p1).toContain(reason);
     for (const line of STOPPED) expect(lineOf(both, line), line).toBeNull();
     const other = golden("mo-ptc-senior-renter", { p1: { moRentKind: "other" } });
-    const rent = "Your rent was for a nursing home, boarding home, residential care facility, a hotel with meals, or low-income housing: Taxi doesn't work out Missouri's Form MO-CRP for that";
+    const rent = "Your rent was for a home shared with 4 or more other people, a nursing home, boarding home, residential care facility, a hotel with meals, or low-income housing: Taxi doesn't work out Missouri's Form MO-CRP for that";
     expect(unhandled(other)).toEqual([rent]);
     expect(blockers(other).p1).toContain(rent);
     expect(lineOf(other, "MO1040.36")).toBeNull();
-    // A mobile home lot or a hotel room without meals counts at 100%, as the home itself; a home shared with 2 others at 33%.
-    for (const kind of ["lot", "hotel"]) expect(lineOf(golden("mo-ptc-senior-renter", { p1: { moRentKind: kind } }), "MO1040.43"), kind).toBe("642");
+    // A hotel room without meals counts at 100%, as the home itself; a home shared with 2 others at 33%.
+    expect(lineOf(golden("mo-ptc-senior-renter", { p1: { moRentKind: "hotel" } }), "MO1040.43")).toBe("642");
     expect(lineOf(golden("mo-ptc-senior-renter", { p1: { moRentKind: "shared2" } }), "MOCRP.7")).toBe("33");
+    // A shared home's line 6 is the whole rent ([I] p. 20, Step 3): two friends' $12,000 is $6,000 at 50%, so $1,200 at
+    // 20%, and line 12 is the $1,055 cap (SUG-12239, M5). 4 or more others have no box: "other", refused.
+    const shared = golden("mo-ptc-senior-renter", { p1: { moRentKind: "shared1", moRent: "12000" } });
+    expect(["MOCRP.6", "MOCRP.7", "MOCRP.8", "MOCRP.9", "MOPTS.12"].map((id) => lineOf(shared, id))).toEqual(["12000", "50", "6000", "1200", "1055"]);
+    expect(rules.questions.get("moRent")!.help).toContain("the whole rent everyone paid for it: Taxi takes your part");
+    expect(rules.questions.get("moRentKind")!.optionLabels!.other).toContain("Shared with 4 or more others");
     // Over the renters' $38,200 limit (within the owners' $42,200, so the home is asked), no credit can be due whatever was
     // rented: such rent refuses nothing. $15,000 more household income makes line 10 $41,500.
     const over = golden("mo-ptc-senior-renter", { p1: { moRentKind: "other", moPtsOtherIncome: "15000" } });

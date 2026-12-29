@@ -206,9 +206,11 @@ questions:
     type: money
     module: credits
     default: 0
-    ask: Rent you paid in {year} for your home
+    ask: Rent paid for your home in {year} (for a shared home, the whole rent)
     help: >-
-      The rent itself (Form MO-CRP, line 6), not deposits, utilities you paid apart or other fees. Your landlord fills in
+      The rent itself (Form MO-CRP, line 6), not deposits, utilities you paid apart or other fees. For a home you shared
+      with others (not your spouse or your children under 18), the whole rent everyone paid for it: Taxi takes your part.
+      Your landlord fills in
       Form MO-CRP's address and phone, or you attach Form 5674 (Verification of Rent Paid).
   moRentKind:
     type: choice
@@ -223,10 +225,11 @@ questions:
       shared1: A home shared with 1 other person, not counting your spouse or your children under 18
       shared2: A home shared with 2 other people, not counting your spouse or your children under 18
       shared3: A home shared with 3 other people, not counting your spouse or your children under 18
-      other: A nursing home, boarding home or residential care facility, a hotel with meals, or low-income housing
+      other: Shared with 4 or more others, a nursing or boarding home, a care facility, a hotel with meals, or low-income housing
     help: >-
-      Form MO-CRP, line 7: a shared home counts your part of the rent. Taxi doesn't work out the property tax credit for
-      a nursing home, boarding home, residential care facility, a hotel with meals or low-income housing, nor for the
+      Form MO-CRP, line 7: for a shared home, Taxi takes your part of the whole rent (50%, 33% or 25%). Taxi doesn't work
+      out the property tax credit for a home shared with 4 or more others, a nursing home, boarding home, residential care
+      facility, a hotel with meals or low-income housing, nor for the
       lot of a mobile home you own, which Missouri treats as an owner's claim.
   moVeteranBenefits:
     type: money

@@ -60,11 +60,11 @@ lines:
       [I] p. 18, Helpful Hints: "If you are married and lived together for any part of the year, and are eligible to file
       a joint federal income tax return, you must file married filing combined and include all household income"
   MOSCOPE.rentKind:
-    label: Rent for a nursing home, boarding home, a hotel with meals or low-income housing (R-MO8)
+    label: Rent for a home shared with 4 or more others, a nursing home, boarding home, a hotel with meals or low-income housing (R-MO8)
     formula: >-
       if(line.MO.renter == 1 and line.MOPTS.10 <= line.MO.ptsLimit, if(answer.moRentKind == "other",
-      unsupported("Your rent was for a nursing home, boarding home, residential care facility, a hotel with meals, or low-income housing: Taxi doesn't work out Missouri's Form MO-CRP for that"), 0), 0)
-    source: "[F] MO-CRP line 7, C, D, E (with meals) and F"
+      unsupported("Your rent was for a home shared with 4 or more other people, a nursing home, boarding home, residential care facility, a hotel with meals, or low-income housing: Taxi doesn't work out Missouri's Form MO-CRP for that"), 0), 0)
+    source: "[F] MO-CRP line 7, C, D, E (with meals) and F, and G, which has no box for 4 or more others (tax check SUG-12239, M5)"
   MOSCOPE.spouseAge:
     label: A married person's property tax credit, not filing combined, without the spouse's birth date (R-MO11)
     formula: >-

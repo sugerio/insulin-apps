@@ -834,7 +834,9 @@ lines:
     formula: >-
       if(line.MO.renter == 0, 0, if(answer.moRentKind == "shared1", 50, if(answer.moRentKind == "shared2", 33,
       if(answer.moRentKind == "shared3", 25, 100))))
-    source: "[F] MO-CRP line 7: 100% (A, B, E); a shared residence (G) 50%, 33% or 25% with 1, 2 or 3 others"
+    source: >-
+      [F] MO-CRP line 7: 100% (A, B, E); a shared residence (G) 50%, 33% or 25% with 1, 2 or 3 others, of the whole rent on
+      line 6 ([I] p. 20, Step 3: "enter the total rent on Form MO-CRP, Line 6")
   MOCRP.8:
     label: "MO-CRP, line 8: rent times the percentage"
     formula: "round(line.MOCRP.6 * line.MOCRP.7 / 100, 0)"

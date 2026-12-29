@@ -247,6 +247,17 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCR.ownItin": "an ITIN in place of a Social Security number, for South Carolina's note: no golden case has one (test/engine/south-carolina.test.ts)",
   "SCR.itin": "the note to write an ITIN where the SC1040 asks for a Social Security number: no golden case has one (test/engine/south-carolina.test.ts)",
   "SCR.smallRefund": "a South Carolina refund under $5, which SCDOR doesn't issue by itself: no golden case has one (test/engine/south-carolina.test.ts)",
+  // Iowa (2026, rules/us/2026/states/ia/scope.yaml): each IASCOPE line is zero, or says what the IA 1040 doesn't handle
+  // (SUG-11015 §8); test/engine/iowa.test.ts makes each refuse.
+  "IASCOPE.return": "situations Taxi's Iowa return doesn't handle (ST.scope and Iowa's refusals): zero, or says so",
+  "IASCOPE.retirement": "retirement income Iowa excludes before 55 on other grounds (Schedule 1 lines 4 and 7): zero, or says so (ia-pension-under-55-refused.json)",
+  "IASCOPE.additions": "other Iowa additions (Schedule 1 lines 3, 10 and 11): zero, or says so",
+  "IASCOPE.subtractions": "other Iowa subtractions (Schedule 1 lines 2B, 6, 8 and 16 to 19): zero, or says so",
+  "IASCOPE.credits": "other Iowa credits (lines 10, 17, 23, 24's early childhood credit and 26): zero, or says so",
+  "IASCOPE.healthInsurance": "health insurance premiums partly in the federal medical deduction (Schedule 1 line 15's ratio): zero, or says so",
+  "IASCOPE.spouse": "a separate return or a married head of household whose spouse's net income could change Iowa's low-income rules: zero, or says so",
+  "IASCOPE.foreign": "foreign tax paid, for Iowa's out-of-state tax credit (IA 130): zero, or says so",
+  "IA.spouseBlind": "a spouse who is blind on a joint IA 1040 (Step 3b): no golden case has one (test/engine/iowa.test.ts)",
 };
 
 /** A pattern that matches exactly these line ids. */

@@ -206,9 +206,9 @@ describe("the in-app Docs", () => {
     const paragraph = (await screen.findAllByText(/^Tax years:/, { selector: "b" }))[0]!.closest("p")!;
     const years = paragraph.textContent ?? "";
     expect(years).toMatch(/Taxi prepares 2025 and 2026 returns, for Canada and for the United States/);
-    expect(years.replace(/\s+/g, " ")).toMatch(/For 2026, that is the T1 with every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return \(Form 1040\), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104 and South Carolina's Form SC1040 for their residents, worked out with the 2026 rules/);
-    expect(years.replace(/\s+/g, " ")).toMatch(/nor are all of the IRS's, California's and New York's 2026 forms, and of the 2026 forms Taxi prints only Virginia's, New Jersey's, those of New York's that are out \(all but Form IT-201\) and Arizona's yet/);
-    expect(years.replace(/\s+/g, " ")).toMatch(/a 2026 return is worked out with its year's rules, but Finish names its forms as not out yet, and the download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return and Arizona's Form 140 for an Arizona return, until they are/);
+    expect(years.replace(/\s+/g, " ")).toMatch(/For 2026, that is the T1 with every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return \(Form 1040\), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, South Carolina's Form SC1040 and Iowa's Form IA 1040 for their residents, worked out with the 2026 rules/);
+    expect(years.replace(/\s+/g, " ")).toMatch(/nor are all of the IRS's, California's and New York's 2026 forms, and of the 2026 forms Taxi prints only Virginia's, New Jersey's, those of New York's that are out \(all but Form IT-201\), Arizona's and Iowa's yet/);
+    expect(years.replace(/\s+/g, " ")).toMatch(/a 2026 return is worked out with its year's rules, but Finish names its forms as not out yet, and the download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return and Iowa's Form IA 1040 for an Iowa return, until they are/);
     expect(years.replace(/\s+/g, " ")).toMatch(/California's 2026 AGI limitation amounts aren't published yet either, so a California return they could change \(a federal AGI over 2025's amounts, \$252,203 filing single\) isn't worked out until they are/);
     // Nothing says a country's 2026 isn't offered.
     expect(years).not.toMatch(/as for the United States' 2026/);
@@ -221,8 +221,8 @@ describe("the in-app Docs", () => {
     await renderApp("/docs/us-tax-basics");
     const section = (await screen.findByRole("heading", { level: 2, name: "2026 US returns" })).closest("section")!;
     const text = section.textContent ?? "";
-    expect(text.replace(/\s+/g, " ")).toMatch(/Returns offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104 and South Carolina's Form SC1040 for their residents, worked out with the 2026 rules and these changes/);
-    expect(text.replace(/\s+/g, " ")).toMatch(/Finish says the return isn't ready to file and names each form that isn't out by agency \(the IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado and South Carolina Departments of Revenue\), with the forms new in 2026 your return needs: Schedule 3-A when it claims the earned income credit, the additional child tax credit or the refundable American opportunity credit \(Form 1040, line 27a, 28 or 29\)\. The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return and Arizona's Form 140 for an Arizona return, until they are/);
+    expect(text.replace(/\s+/g, " ")).toMatch(/Returns offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, South Carolina's Form SC1040 and Iowa's Form IA 1040 for their residents, worked out with the 2026 rules and these changes/);
+    expect(text.replace(/\s+/g, " ")).toMatch(/Finish says the return isn't ready to file and names each form that isn't out by agency \(the IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado and South Carolina Departments of Revenue\), with the forms new in 2026 your return needs: Schedule 3-A when it claims the earned income credit, the additional child tax credit or the refundable American opportunity credit \(Form 1040, line 27a, 28 or 29\)\. The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return and Iowa's Form IA 1040 for an Iowa return, until they are/);
     expect(text.replace(/\s+/g, " ")).toMatch(/California's 2026 AGI limitation amounts aren't published yet: a California return they could change isn't worked out until they are/);
     expect(text).not.toMatch(/alternative minimum tax amounts \(Schedule P\)/);
     expect(text.replace(/\s+/g, " ")).toMatch(/so Taxi doesn't prepare a California return with a federal AGI over 2025's amounts \(\$252,203, or \$504,411 filing jointly and \$378,310 as head of household\) until they are/);
@@ -323,13 +323,13 @@ describe("the in-app Docs", () => {
     expect(howItWorks).toMatch(/Virginia's are whole dollars, one digit to a box with no comma, and a negative one has no sign but the LOSS box beside its line filled; its ovals are filled, not marked with an X/);
     expect(howItWorks).toMatch(/A 2026 Virginia return prints on Virginia's own 2026 forms \(Form 760, with Schedule ADJ and Virginia Schedule A when the return has them\)/);
     expect(howItWorks).not.toMatch(/A 2026 Virginia, Ohio or Pennsylvania return isn't printed/);
-    // The API's docs and catalog say what the download of a Virginia, New Jersey or Arizona return holds, and that each
+    // The API's docs and catalog say what the download of a Virginia, New Jersey, Arizona or Iowa return holds, and that each
     // state's site can be why it's refused.
     const api = readFileSync(resolve(import.meta.dirname, "../../docs/public/api.md"), "utf8").replace(/\s+/g, " ");
-    expect(api).toMatch(/a 2026 return, Canadian or US, is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out \(all but Form IT-201\) for a New York return and Arizona's for an Arizona return, as Taxi prints on no other 2026 form yet/);
-    for (const text of [api, fileRoutes.returnForms.summary]) expect(text).toMatch(/503,? when canada\.ca, irs\.gov, ftb\.ca\.gov, tax\.ny\.gov, tax\.virginia\.gov, nj\.gov or azdor\.gov doesn't answer/);
-    expect(api).toMatch(/\(503, when canada\.ca, irs\.gov, ftb\.ca\.gov, tax\.ny\.gov, tax\.virginia\.gov, nj\.gov or azdor\.gov doesn't answer/);
-    expect(fileRoutes.returnForms.summary).toMatch(/for a resident of New York Form IT-201, for a resident of Virginia Form 760, for a resident of New Jersey Form NJ-1040 and for a resident of Arizona Form 140 \(from 2026\), with their schedules/);
+    expect(api).toMatch(/a 2026 return, Canadian or US, is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out \(all but Form IT-201\) for a New York return, Arizona's for an Arizona return and Iowa's for an Iowa return, as Taxi prints on no other 2026 form yet/);
+    for (const text of [api, fileRoutes.returnForms.summary]) expect(text).toMatch(/503,? when canada\.ca, irs\.gov, ftb\.ca\.gov, tax\.ny\.gov, tax\.virginia\.gov, nj\.gov, azdor\.gov or revenue\.iowa\.gov doesn't answer/);
+    expect(api).toMatch(/\(503, when canada\.ca, irs\.gov, ftb\.ca\.gov, tax\.ny\.gov, tax\.virginia\.gov, nj\.gov, azdor\.gov or revenue\.iowa\.gov doesn't answer/);
+    expect(fileRoutes.returnForms.summary).toMatch(/for a resident of New York Form IT-201, for a resident of Virginia Form 760, for a resident of New Jersey Form NJ-1040, for a resident of Arizona Form 140 and for a resident of Iowa Form IA 1040 \(from 2026\), with their schedules/);
   });
 
   it("say what Virginia's return asks about a spouse whose return Taxi doesn't read, and what it refuses, in the app and in the public docs (SUG-10595)", async () => {
@@ -378,6 +378,60 @@ describe("the in-app Docs", () => {
     expect(start).toBeGreaterThan(0);
     const bullet = markdown.slice(start, markdown.indexOf("\n- **", start + 1)).replace(/\s+/g, " ");
     for (const each of said) expect(bullet).toMatch(each);
+  });
+
+  // Iowa's return prints on the Department's own fill-in IA 1040, which Iowa lets be used without its approval (Iowa
+  // Administrative Code 701—8.3(2)(a), SUG-11015 §9.1): its Docs give no caution, and say what the return covers, what
+  // it doesn't prepare, and that Personal info asks the county and school district (SUG-11015 §11).
+  it("say what Iowa's 2026 return covers and doesn't prepare, printed on the Department's own IA 1040 with no caution, in the app and in the public docs (SUG-11015)", async () => {
+    const said = [
+      /on the Iowa Department of Revenue's own 2026 fill-in IA 1040: Iowa lets an exact copy of a Department form be used without its approval \(Iowa Administrative Code 701—8\.3\(2\)\(a\)\)/,
+      /starts from your federal taxable income, adds and subtracts what Iowa treats differently \(it doesn't tax social security, or retirement income once you're 55, and it subtracts College Savings Iowa contributions and, at 65, health insurance premiums\), works out the 3\.8% tax or Iowa's low-income exemption, alternate tax or tax reduction, the exemption and K-12 tuition credits, your school district's surtax and your county's EMS surtax, and Iowa's refundable earned income and child care credits/,
+      /asks the Iowa county and school district you lived in on December 31 \(not where your children go to school\): it sets the school district surtax and the EMS surtax, and Taxi prints the county and school district numbers on the IA 1040/,
+      /doesn't prepare a part-year or nonresident return \(IA 126\), the out-of-state tax credit \(IA 130\), the capital gain deduction \(IA 100\), or the credits on the IA 148 schedule/,
+      /the retirement income Iowa excludes on other grounds \(a disabled person's or a survivor's before 55, military retirement pay or railroad retirement\), health insurance premiums partly in your federal medical deduction, or a separate return whose low-income exemption or alternate tax needs the income of a spouse who isn't in Taxi: the return says so, and isn't printed/,
+      /in Appanoose, Cass, Pocahontas, Sac, Shelby and Winnebago counties a 1% emergency medical services \(EMS\) surtax/,
+      /Iowa's 2026 return is due April 30, 2027\. There is no extension to ask for: with 90% of the tax paid by April 30, the return is on time until November 1, 2027/,
+      /mail it to Iowa Income Tax Document Processing, PO Box 9187, Des Moines IA 50306-9187, with the IA 1040V and a check payable to "Iowa Department of Revenue" for what you owe/,
+    ];
+    await renderApp("/docs/us-tax-basics");
+    const section = ((await screen.findByRole("heading", { level: 2, name: "Iowa's Form IA 1040 (2026)" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    for (const each of said) expect(section).toMatch(each);
+    expect(section).not.toContain("hasn't confirmed whether a return printed this way");
+    const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8");
+    const start = markdown.indexOf("## Iowa's Form IA 1040 (2026)");
+    expect(start).toBeGreaterThan(0);
+    const iowa = markdown.slice(start, markdown.indexOf("\n## ", start + 1)).replace(/\s+/g, " ");
+    for (const each of said) expect(iowa).toMatch(each);
+    expect(iowa).not.toContain("hasn't confirmed whether a return printed this way");
+
+    // Getting started says how the return prints, and names no Iowa agency among those that haven't confirmed.
+    cleanup();
+    await renderApp("/docs/getting-started");
+    await screen.findByRole("heading", { level: 1 });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    expect(text).toContain("and Iowa's on the Iowa Department of Revenue's own 2026 forms (with the numbers of your county and school district)");
+    expect(text).not.toMatch(/Iowa Department of Revenue[^.]* haven't confirmed/);
+
+    // The public overview and how it works describe the return and how it prints, with no caution for it.
+    const page = (name: string) => readFileSync(resolve(import.meta.dirname, `../../docs/public/${name}.md`), "utf8").replace(/\s+/g, " ");
+    expect(page("overview")).toContain("For a full-year Iowa resident, Taxi prepares Form IA 1040 with its Schedule 1, and prints it on the Iowa Department of Revenue's own 2026 fill-in IA 1040.");
+    expect(page("overview")).toContain("It doesn't prepare a part-year or nonresident return (IA 126), the out-of-state tax credit (IA 130), the capital gain deduction (IA 100), or the credits on the IA 148 schedule. See [Tax basics](/docs/taxi/tax-basics#iowas-form-ia-1040-2026).");
+    expect(page("how-it-works")).toContain("A 2026 Iowa return prints on the Iowa Department of Revenue's own 2026 fill-in Form IA 1040, all six pages (its Schedule 1 on page 5)");
+    expect(page("how-it-works")).toContain("so Finish and the worksheet say nothing of approval for an Iowa return.");
+    for (const name of ["overview", "how-it-works", "tax-basics"]) expect(page(name), name).not.toMatch(/Iowa Department of Revenue[^.]* (hasn't|haven't) confirmed/);
+  });
+
+  // Iowa's school district (iaSchoolDistrict) is a code of the place a person lived (Chengjun Yuan's condition on
+  // SUG-12019): what Taxi stores says so beside "never a home address", in the app and in the public docs.
+  it("say, where they list what Taxi stores, that it asks a state's code of the place you lived, never an address: Iowa's county and school district (SUG-12019)", async () => {
+    const said = /Where a state's tax depends on the place you lived, Taxi asks only for that place's code as the state's form asks it, never an address: [^.]*Iowa's county and school district on December 31, for its school district and EMS surtaxes\./;
+    await renderApp("/docs/getting-started");
+    const section = ((await screen.findByRole("heading", { level: 2, name: "What the app stores" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    expect(section).toMatch(new RegExp(`a social insurance number \\(SIN\\), a home address or bank details\\. You write those on the paper return when you sign it\\. ${said.source}`));
+    const page = (name: string) => readFileSync(resolve(import.meta.dirname, `../../docs/public/${name}.md`), "utf8").replace(/\s+/g, " ");
+    expect(page("how-it-works")).toMatch(new RegExp(`Taxi never asks for a SIN, a home address or bank details, and none of its fields holds them\\. ${said.source}`));
+    expect(page("overview")).toMatch(new RegExp(`You write those on the paper return when you sign it\\. ${said.source}`));
   });
 
   it("say what Illinois's 2026 return covers and what it refuses, with no word of approval, in the app and in the public docs (SUG-7133)", async () => {
@@ -605,9 +659,9 @@ describe("the in-app Docs", () => {
     expect(readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ")).toContain(SAID);
   });
 
-  it("say in the public overview that Taxi prepares New Jersey's and Arizona's 2026 returns, before the states it prepares only the federal return for", () => {
+  it("say in the public overview that Taxi prepares New Jersey's, Arizona's and Iowa's 2026 returns, before the states it prepares only the federal return for", () => {
     const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
-    expect(overview).toMatch(/For 2026, it also prepares Virginia's return \(Form 760, printed on Virginia's own 2026 forms\), Ohio's \(Form IT 1040\), Pennsylvania's \(PA-40\), New Jersey's \(Form NJ-1040, printed on the Division of Taxation's own 2026 forms\) and Arizona's \(Form 140, printed on the Arizona Department of Revenue's own 2026 forms\) for their full-year residents\. For another state, Taxi prepares the federal return only/);
+    expect(overview).toMatch(/For 2026, it also prepares Virginia's return \(Form 760, printed on Virginia's own 2026 forms\), Ohio's \(Form IT 1040\), Pennsylvania's \(PA-40\), New Jersey's \(Form NJ-1040, printed on the Division of Taxation's own 2026 forms\), Arizona's \(Form 140, printed on the Arizona Department of Revenue's own 2026 forms\) and Iowa's \(Form IA 1040, printed on the Iowa Department of Revenue's own 2026 forms\) for their full-year residents\. For another state, Taxi prepares the federal return only/);
   });
 
   it("give the glossary's yearly US amounts for each year Returns offers, not 2025's alone", async () => {

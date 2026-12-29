@@ -1,0 +1,80 @@
+# Iowa's 2026 full-year resident return, Form IA 1040 with its Schedule 1 (Figures: Iowa 2026 resident return (IA
+# 1040), with the school district and EMS surtaxes, SUG-11015, revision 2; Build SUG-12280). It starts from federal
+# taxable income, adds and subtracts what Iowa treats differently, and taxes the rest at a flat 3.8% (params.yaml),
+# unless Iowa's low-income exemption, alternate tax or tax reduction gives less; then the exemption and tuition credits,
+# the school district and county EMS surtaxes on line 19, and the refundable child care and earned income credits. Every
+# line follows the 2026 IA 1040's numbering (41-001, 06/05/2026 and 09/25/2026), printed on IDR's own fill-in form
+# (forms.yaml).
+#
+# The short names in a source are these documents (read 2026-12-28 by SUG-11015; revenue.iowa.gov):
+#   [EXP26] 1040 Expanded Instructions, "Instruction Year: 2026",
+#     https://revenue.iowa.gov/taxes/tax-guidance/individual-income-tax/1040-expanded-instructions/ and its pages
+#   [EXP25] the same site's pages still labelled "Instruction Year: 2025" (Schedule 1, lines 21 to 37), their figures
+#     rolled to 2026 from the 2026 form, the 2026 What's New page and the Iowa Code 2027 (SUG-11015, open point 4)
+#   [41-145] 2026 Iowa Alternate Tax Worksheet, https://revenue.iowa.gov/media/4648/download
+#   [41-146] 2026 Iowa Income Tax Reduction Worksheet, https://revenue.iowa.gov/media/4649/download
+#   [41-027] 2026 Iowa Counties, School District Numbers, Income Surtax Rates, https://revenue.iowa.gov/media/4644/download
+#   [IA130] 2026 IA 130, media/4647; [IA148] 2026 IA 148, media/4676; [ES26] 2026 IA 1040ES instructions, media/2725
+#   Iowa Code: the Iowa Code 2027 (legis.iowa.gov, which holds the 2026 session's acts), chapters 257, 422 and 422D
+states:
+  IA:
+    name: Iowa
+    files: IA.files
+    form: Form IA 1040
+    partYearForm: Form IA 1040 with Form IA 126
+    credit: form IA 130, Iowa Out-of-State Tax Credit
+    agency: Iowa Department of Revenue
+    site: revenue.iowa.gov
+    joint: IA.joint
+    required: IA.required
+    # Federal taxable income, the modifications, Iowa taxable income, the tax, the surtax, the total tax, payments and
+    # the balance, on the return of an Iowa resident (the person preparing's on a joint return).
+    result: [IA1040.2, IA1040.3, IA1040.4, IA1040.5, IA1040.19, IA1040.22, IA1040.30, IA1040.32, IA1040.37]
+    resultWhen:
+      IA1040.2: &iowaReturn "line.IA.return == 1"
+      IA1040.3: *iowaReturn
+      IA1040.4: *iowaReturn
+      IA1040.5: *iowaReturn
+      IA1040.19: *iowaReturn
+      IA1040.22: *iowaReturn
+      IA1040.30: *iowaReturn
+      IA1040.32: *iowaReturn
+      IA1040.37: *iowaReturn
+    balance: { refund: IA1040.32, owing: IA1040.37 }
+    outcome: IA.net
+    worksheet: [IA1040.2, IA1040.3, IA1040.4, IA1040.5, IA1040.11, IA1040.19, IA1040.22, IA1040.30]
+    # No caution sentence (SUG-4203's): IAC 701—8.3(2)(a) lets "an exact copy of a department form" be used "without
+    # prior approval of the department" (SUG-11015 §9.1, the verdict). The build keeps to its conditions: IDR's public
+    # fill-in IA 1040 only (media/4642), nothing on a page but the entries (its barcode and corner squares kept), black
+    # ink, and whole dollars with "00" in each cents box (test/engine/iowa-print.test.ts).
+    finish: >-
+      After them comes Iowa's Form IA 1040, with its Schedule 1 on page 5: sign it and mail it to the Iowa Department of
+      Revenue (the worksheet gives the address).
+    # What Taxi leaves out that can change the Iowa amounts (SUG-11015 §7, §8 "Not refusals" and §11): said on Finish
+    # while the forms aren't out too.
+    disclosures: >-
+      Your Iowa return leaves out the penalty for underpaying estimated tax (Form IA 2210, from {year} only when your
+      tax is $1,000 or more), which the Iowa Department of Revenue works out and bills, the contributions to the Fish
+      and Wildlife and Child Abuse Prevention funds (line 21) and an overpayment applied to {nextYear} (line 33), which
+      you can add on the form. A joint federal return gets a joint IA 1040.
+    # What the person writes by hand (SUG-11015 §9): Taxi stores no SSN, address, birth date, licence or bank details.
+    toDo:
+      alone: >-
+        Iowa: the IA 1040 comes after the federal forms. Still to do by hand: your Social Security number (or ITIN) on
+        page 1 and at the top of each page after it, your address and date of birth, filing separately your spouse's
+        Social Security number and date of birth (Step 1), each dependent's Social Security number, as head of household
+        or a qualifying surviving spouse the name of a qualifying person who isn't your dependent (Step 2), your phone
+        and driver's license number on page 6, and direct deposit (line 32) if you want it; then sign it. Include a copy
+        of your federal return, and the W-2s and 1099s that show Iowa tax withheld.
+      joint: >-
+        Iowa: the IA 1040 comes after the federal forms. Still to do by hand: your Social Security numbers (or ITINs) on
+        page 1 and, the first of you named there, at the top of each page after it, your address and dates of birth,
+        each dependent's Social Security number, your phone and driver's license numbers on page 6, and direct deposit
+        (line 32) if you want it; then sign it (both of you). Include a copy of your federal return, and the W-2s and
+        1099s that show Iowa tax withheld.
+    # IA 1040 (2026) p. 6, and [EXP25] "Mailing Address for Returns and Payments" and "Extension Requests", rolled a year.
+    mail: >-
+      Mail the IA 1040 by April 30, {nextYear}, to Iowa Income Tax Document Processing, PO Box 9187, Des Moines IA
+      50306-9187, with a payment if you owe: the IA 1040V voucher and a check payable to "Iowa Department of Revenue".
+      There is no extension to ask for: if at least 90% of your tax is paid by April 30, your return is on time until
+      October 31, {nextYear} (the next business day when that falls on a weekend), with interest on what is left to pay.

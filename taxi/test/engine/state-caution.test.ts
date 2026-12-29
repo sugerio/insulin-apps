@@ -34,7 +34,8 @@ describe("the caution on a state's return", () => {
     }
 
     it(`is in no other state's ${year} entry, and in nothing else of the year`, () => {
-      // Every state of the year without a caution (none in 2026 until Illinois's folder, which gets none, SUG-7133).
+      // Every state of the year without a caution (none in 2026 until Illinois's folder, which gets none, SUG-7133; nor
+      // does Iowa's, SUG-11015).
       const others = rules.states.filter((each) => !CAUTION_YEARS[each.code as keyof typeof CAUTIONS]?.includes(year));
       for (const state of others) {
         for (const text of [state.finish, state.mail, state.toDo.alone, state.toDo.joint, state.disclosures, ...state.notes.map((note) => note.text)]) {
@@ -46,6 +47,15 @@ describe("the caution on a state's return", () => {
       for (const form of rules.forms.values()) expect(count(form.title, "hasn't confirmed whether"), form.id).toBe(0);
     });
   }
+
+  // Iowa's return prints on the Department's own IA 1040, which Iowa Administrative Code 701—8.3(2)(a) lets be used
+  // without its approval (SUG-11015 §9.1): its entry is there, and says no caution.
+  it("is in neither Finish's text nor the worksheet's of Iowa's 2026 entry", () => {
+    const iowa = rulesFor("us", 2026)!.states.find((each) => each.code === "IA");
+    expect(iowa).toBeDefined();
+    expect(Object.keys(CAUTIONS)).not.toContain("IA");
+    for (const text of [iowa!.finish, iowa!.mail, iowa!.toDo.alone, iowa!.toDo.joint, iowa!.disclosures]) expect(count(text, ANY_CAUTION)).toBe(0);
+  });
 
   it("is in no Canadian year's rules, which prepare no state's return", () => {
     for (const year of [2025, 2026]) expect(rulesFor("ca", year)!.states).toEqual([]);

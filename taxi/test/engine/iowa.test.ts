@@ -110,10 +110,10 @@ describe("Iowa's 2026 return (Form IA 1040)", () => {
 
   it("gives each of the 736 county and school district rows of IDR's 2026 table its total rate and its numbers", () => {
     const question = rules.questions.get("iaSchoolDistrict")!;
-    expect(question.options).toEqual(SURTAX.map((row) => `${row.county}-${row.district}`));
+    expect(question.options).toEqual(SURTAX.map((row) => `c${row.county}-d${row.district}`));
     const base = golden("ia-single-wages-interest");
     for (const row of SURTAX) {
-      const value = `${row.county}-${row.district}`;
+      const value = `c${row.county}-d${row.district}`;
       expect(question.optionLabels?.[value], value).toBe(`${row.countyName} County (${row.county}): ${row.districtName} (${row.district})`);
       const evaluation = new Evaluation(rules, { ...base, answers: { p1: { ...base.answers.p1, iaSchoolDistrict: value } } });
       const line = (id: string) => evaluation.line("p1", id).value?.toString();
@@ -126,7 +126,7 @@ describe("Iowa's 2026 return (Form IA 1040)", () => {
     }
     // Pocahontas's Albert City-Truesdale: no school surtax, the county's 1% EMS surtax (5% of line 18's $873 is the golden
     // case's $44; 1% is $9).
-    const pocahontas = golden("ia-single-wages-interest", { p1: { iaSchoolDistrict: "76-0072" } });
+    const pocahontas = golden("ia-single-wages-interest", { p1: { iaSchoolDistrict: "c76-d0072" } });
     expect([lineOf(pocahontas, "IA.surtaxRate"), lineOf(pocahontas, "IA1040.18"), lineOf(pocahontas, "IA1040.19")]).toEqual(["1", "873", "9"]);
   });
 
@@ -134,7 +134,7 @@ describe("Iowa's 2026 return (Form IA 1040)", () => {
     // ia-retirees-joint lives in Atlantic (Cass: 10% and the 1% EMS surtax) and is exempt; so is a claimed dependant under
     // $5,000, moved to Postville's 20%.
     expect([lineOf(golden("ia-retirees-joint"), "IA.exempt"), lineOf(golden("ia-retirees-joint"), "IA.surtaxRate"), lineOf(golden("ia-retirees-joint"), "IA1040.19")]).toEqual(["1", "11", "0"]);
-    const postville = golden("ia-dependent-claimed-under-5000", { p1: { iaSchoolDistrict: "03-5310" } });
+    const postville = golden("ia-dependent-claimed-under-5000", { p1: { iaSchoolDistrict: "c03-d5310" } });
     expect(SURTAX.find((row) => row.county === "03" && row.district === "5310")?.total).toBe(20);
     expect([lineOf(postville, "IA.exempt"), lineOf(postville, "IA.surtaxRate"), lineOf(postville, "IA1040.19"), lineOf(postville, "IA1040.22")]).toEqual(["1", "20", "0", "0"]);
   });

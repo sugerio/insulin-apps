@@ -1,0 +1,63 @@
+# What Taxi's 2026 IA 1040 refuses (SUG-11015 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
+# Iowa's own, R-IA1 to R-IA7. Each says which form or credit Taxi doesn't prepare, and stops the printing: IA.exempt
+# adds them (lines.yaml), which lines 5 and 8 read on every return, exempt or not, and the filing requirement's note too.
+# A question is each person's own, and on a joint return either spouse's Yes refuses. Hints and the golden cases leave
+# them at 0 (test/engine/golden.test.ts, ALWAYS_ZERO).
+lines:
+  IASCOPE.return:
+    label: Situations Taxi's Iowa return doesn't handle
+    formula: >-
+      if(line.IA.return == 1, line.ST.scope + line.IASCOPE.retirement + line.IASCOPE.additions + line.IASCOPE.subtractions
+      + line.IASCOPE.credits + line.IASCOPE.healthInsurance + line.IASCOPE.spouse + line.IASCOPE.foreign, 0)
+  # R-IA1: asked of someone under 55 on December 31 with a Form 1099-R (each spouse's own on a joint return).
+  IA.ownRetirementOther:
+    label: This person's retirement income Iowa excludes on grounds Taxi doesn't work out (1 for yes)
+    formula: "if(person.age < param.iaRetirementAge, if(count(R.box1) + count(RIRA.box1) > 0, if(answer.iaRetirementUnder55, 1, 0), 0), 0)"
+  IASCOPE.retirement:
+    label: Retirement income Iowa excludes before 55 on other grounds (R-IA1)
+    formula: >-
+      if(line.IA.ownRetirementOther + if(line.IA.joint == 1, spouse.line.IA.ownRetirementOther, 0) > 0,
+      unsupported("Iowa excludes some retirement income received before 55 (a disabled person's, or a surviving spouse's or survivor's), and military retirement pay and railroad retirement at any age (IA 1040 Schedule 1, lines 4 and 7), which Taxi doesn't work out"), 0)
+    source: "IA 1040 Schedule 1 lines 4 and 7 ([EXP25]); Iowa Code 422.7(19) to (21): Taxi excludes only the pensions and IRA distributions of someone 55 or older"
+  IASCOPE.additions:
+    label: Other Iowa additions (R-IA2)
+    formula: >-
+      if(answer.iaOtherAdditions or (line.IA.joint == 1 and spouse.answer.iaOtherAdditions),
+      unsupported("Other Iowa additions (IA 1040 Schedule 1, lines 3, 10 and 11), such as a withdrawal from an Iowa 529, ABLE or FirstHome Iowa account not used for qualified expenses, aren't worked out by Taxi"), 0)
+    source: "IA 1040 Schedule 1 lines 3, 10 and 11 ([EXP25])"
+  IASCOPE.subtractions:
+    label: Other Iowa subtractions (R-IA3)
+    formula: >-
+      if(answer.iaOtherSubtractions or (line.IA.joint == 1 and spouse.answer.iaOtherSubtractions),
+      unsupported("Other Iowa subtractions (IA 1040 Schedule 1, lines 2, 6, 8, 16 to 19), such as active duty military pay, the Iowa capital gain deduction (IA 100), the disability income exclusion (IA 2440), an Iowa ABLE or FirstHome Iowa contribution, or interest from U.S. obligations received through a fund, aren't worked out by Taxi"), 0)
+    source: "IA 1040 Schedule 1 lines 2B, 6, 8 and 16 to 19 ([EXP25])"
+  IASCOPE.credits:
+    label: Other Iowa credits (R-IA4)
+    formula: >-
+      if(answer.iaOtherCredits or (line.IA.joint == 1 and spouse.answer.iaOtherCredits),
+      unsupported("Other Iowa credits, such as the early childhood development credit, the volunteer firefighter, EMS and reserve peace officer credit, the fuel tax credit (IA 4136) or the credits on the IA 148 Tax Credits Schedule, aren't worked out by Taxi"), 0)
+    source: "IA 1040 ({year}) lines 10, 17, 23, 24 (the early childhood development credit) and 26; [IA148]"
+  IASCOPE.healthInsurance:
+    label: Health insurance premiums partly in the federal medical deduction (R-IA5)
+    formula: >-
+      if(line.IAS1.15 > 0 and line.SA.1 > 0,
+      unsupported("Part of your health insurance premiums is in your federal medical deduction (Schedule A, line 1); Iowa's health insurance deduction then takes only a share of them (IA 1040 Schedule 1, line 15), which Taxi doesn't work out"), 0)
+    source: "IA 1040 Schedule 1 line 15 instructions ([EXP25]): the premiums in Schedule A's medical expenses, by its ratio"
+  # R-IA6: a separate return whose spouse's Iowa net income Taxi doesn't have, or a married head of household, where the
+  # couple's net income could change the result: own net income at or under the exemption's amount, or the alternate tax
+  # on own net income less than the regular tax. Combined income can only raise the test, so nowhere else can it.
+  IASCOPE.spouse:
+    label: Your spouse's net income, which Iowa's low-income rules count and Taxi doesn't have (R-IA6)
+    formula: >-
+      if(line.IA.return == 1 and ((line.US.separate == 1 and line.IA.separateCouple == 0) or line.US.marriedHoh == 1),
+      if(line.IA.netIncome <= line.IA.threshold
+      or round((line.IA.netIncome - line.IA.altThreshold) * param.iaAltRate, 0) < line.IA.regular,
+      unsupported("Iowa's low-income exemption and alternate tax count your spouse's income too, even on separate returns (IA 1040 Step 2 and the Alternate Tax Worksheet, 41-145), and Taxi doesn't have it"), 0), 0)
+    source: "Iowa Code 422.5(2)(a), (b): \"it is immaterial whether they file a joint return or separate returns\"; [41-145] lines 7 to 11; IA 1040 ({year}) Step 2"
+  IASCOPE.foreign:
+    label: Foreign tax paid, for Iowa's out-of-state tax credit (R-IA7)
+    formula: >-
+      if(sum(DIV.box7) + sum(INT.box6) + if(line.IA.joint == 1, sum(spouse.DIV.box7) + sum(spouse.INT.box6), 0) > 0 or line.S3.1 > 0,
+      unsupported("Iowa gives a credit for tax paid to a foreign country, a fund's too (form IA 130, Iowa Out-of-State Tax Credit), which Taxi doesn't work out"), 0)
+    source: "[IA130] instructions: \"Separate IA 130s are not required for foreign taxes paid by mutual funds\"; [EXP26] line 15"

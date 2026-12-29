@@ -988,9 +988,10 @@ Departments of Revenue's forms or the Utah State Tax Commission's (North Carolin
   TC-150: the 4.45% tax on your federal adjusted gross income after Utah's addition and subtraction, less the taxpayer
   tax credit, and the earned income tax, child tax, social security benefits, retirement (when it is larger than the
   social security and military retirement credits together) and military retirement, health benefit plan, my529 and
-  at-home parent credits. It asks on Income and Credits for what they need: other states' bond interest with tax-exempt
-  interest, military retirement pay with a pension, the my529 credit from Form TC-675H, health insurance you bought, use
-  tax and prepayments. It doesn't prepare a part-year or nonresident return (Schedule TC-40_B), the credit for income
+  at-home parent credits. It asks on Personal info, Income and Credits for what they need: other states' bond interest
+  with tax-exempt interest, military retirement pay with a pension, the my529 credit from Form TC-675H, health insurance
+  you bought, use tax and prepayments, and whether you're the legal guardian or foster parent of a grandchild or other
+  child born in the year. It doesn't prepare a part-year or nonresident return (Schedule TC-40_B), the credit for income
   tax paid to another state (Form TC-40_S), other Utah additions, subtractions or credits, a health benefit plan credit
   changed by last year's premium tax credit, or separate Utah returns for a couple who files jointly federally, and says
   so; and it doesn't ask about voluntary contributions, a my529 deposit of your refund or a refund applied to next year,

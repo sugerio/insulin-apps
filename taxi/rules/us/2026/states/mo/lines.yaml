@@ -87,10 +87,12 @@ lines:
     formula: >-
       if(line.MO.files == 1 and line.US.ownExemptInterest > 0, max(0, round(line.US.ownExemptInterest - answer.moExemptInterest, 0)), 0)
     source: >-
-      [I] p. 12, line 1: interest on obligations of states and their political subdivisions other than Missouri, a fund's
-      share included (Form 1099-INT box 8, Form 1099-DIV box 12), less Missouri's own and the U.S. territories', which
-      aren't a state's (48 U.S.C. 745, 1423a, 1403; the Covenant with the Northern Mariana Islands, section 607(a);
-      American Samoa's whatever their date, as 12 CSR 10-2.150(1) lists them all exempt)
+      [I] p. 12, line 1, and RSMo 143.121.2(2): the interest excluded by 26 U.S.C. 103, a fund's share included (Form
+      1099-INT box 8, Form 1099-DIV box 12), less Missouri's own and the U.S. territories' to the extent federal law
+      exempts them from Missouri's tax (RSMo 143.121.3(1); 12 CSR 10-2.155(4)(A)): Puerto Rico's, Guam's, the U.S. Virgin
+      Islands' and the Northern Mariana Islands' (48 U.S.C. 745, 1423a, 1403; the Covenant, section 607(a)), and American
+      Samoa's issued after October 16, 2004, and its industrial development bonds (48 U.S.C. 1670(b); Pub. L. 108-326,
+      section 2)
   MO.ownUsInterest:
     label: This person's interest from U.S. obligations (Form MO-A, line 8)
     formula: >-
@@ -732,7 +734,7 @@ lines:
   # Forms MO-PTS and MO-CRP, the property tax credit (Figures §6.1). Someone who qualifies, who rented or owned and lived in
   # their Missouri home all year, with household income within the limits. Qualification A (65 or older) comes from the
   # birth date, the claimant's or the spouse's: on a claim that isn't combined, the spouse's when both returns are prepared
-  # together (RSMo 135.010(2), "the claimant or spouse"; tax check SUG-12239, point 5). B to D (100% disabled veteran,
+  # together (RSMo 135.010(1), "the claimant or spouse"; tax check SUG-12239, point 5). B to D (100% disabled veteran,
   # 100% disabled, 60 or older with surviving spouse benefits) come from moPtcQualifies, asked only when no one counted for
   # A is 65 or older and the home was rented or owned, its income within the limit for it, a renter's or the owners'
   # (Chengjun Yuan's approval, SUG-12186, card 5d50bf23). It has no default: until it is answered, the credit and the
@@ -744,7 +746,7 @@ lines:
       if(line.MO.return == 1 and (person.age >= param.moPtcAge or (line.MO.combined == 1 and spouse.person.age >= param.moPtcAge)
       or (line.MO.combined == 0 and family.maritalStatus == "married" and family.partnerInYear and spouse.person.age >= param.moPtcAge)), 1, 0)
     source: >-
-      RSMo 135.010(2): no credit "unless the claimant or spouse has attained the age of sixty-five on or before the last day
+      RSMo 135.010(1): no credit "unless the claimant or spouse has attained the age of sixty-five on or before the last day
       of the calendar year"; [F] MO-PTS, Qualification A
   MO.otherAsked:
     label: "Under 65, the home rented or owned within the limit for it: the qualifications B to D are asked (1 for yes)"
@@ -754,7 +756,7 @@ lines:
   MO.otherQualifies:
     label: "Under 65, qualifies for the property tax credit as a 100% disabled veteran, 100% disabled, or 60 or older with surviving spouse benefits (B to D; 1 for yes)"
     formula: 'if(line.MO.otherAsked == 1, if(answer.moPtcQualifies == "none", 0, 1), 0)'
-    source: "[F] MO-PTS, Qualifications B, C and D; [I] pp. 17-18; RSMo 135.010(2): B and C for \"the claimant or spouse\""
+    source: "[F] MO-PTS, Qualifications B, C and D; [I] pp. 17-18; RSMo 135.010(1): B and C for \"the claimant or spouse\""
   MO.ptsQualifies:
     label: Someone on the return qualifies for the property tax credit (A to D; 1 for yes)
     formula: "if(line.MO.ageQualifies == 1 or line.MO.otherQualifies == 1, 1, 0)"
@@ -775,7 +777,7 @@ lines:
       [I] p. 18, line 7: "Only the portion of the nonbusiness loss that actually reduced FAGI down to $0 ... must be added
       back"; its table: ($5,000) and $2,000 give $0, ($5,000) and $7,000 give $2,000, $5,000 and $3,000 give $3,000
   # A married person not filing combined is screened by the combined claim's limits: one who lived with the spouse at any
-  # time in the year claims combined (RSMo 135.010(2); R-MO7), and the spouse's income may be low (tax check SUG-12239,
+  # time in the year claims combined (RSMo 135.010(1); R-MO7), and the spouse's income may be low (tax check SUG-12239,
   # M3). Only a spouse whose own household income is below $0 could bring a couple within a limit above that.
   MO.ptsCombinedTest:
     label: "The property tax credit's screen uses the combined claim's limits: a combined return, or a married person (1 for yes)"
@@ -823,7 +825,10 @@ lines:
   MOPTS.5:
     label: "MO-PTS, line 5: veterans payments and benefits"
     formula: "if(line.MO.ptsClaim == 1, round(answer.moVeteranBenefits, 0), 0)"
-    source: "[F] MO-PTS line 5: not payments for a 100% service-connected disability"
+    source: >-
+      [F] MO-PTS line 5; [I] p. 18, line 5: none of a veteran's payments and benefits when the veteran is 100% disabled
+      entirely as a result of military service, or unable to engage in substantial gainful activity because of
+      impairments resulting entirely from it (tax check SUG-12556, M12)
   MOPTS.6:
     label: "MO-PTS, line 6: public assistance, SSI, child support and TANF"
     formula: "if(line.MO.ptsClaim == 1, round(answer.moPublicAssistance, 0), 0)"

@@ -34,7 +34,7 @@ export default {
     "MOSCOPE.publicBenefit": "refundable credits given back on Schedule 3-A with an earned income credit: zero, or says so (mo-public-benefit-eic-refused.json)",
     "MOSCOPE.ownedAndRented": "a home owned for part of the year and rented for part of it (MO-PTS): zero, or says so",
     "MOSCOPE.livedTogether": "a married person's property tax credit without a combined return or living apart all year: zero, or says so",
-    "MOSCOPE.rentKind": "rent for a home shared with 4 or more others, a nursing home, boarding home, a hotel with meals or low-income housing (MO-CRP): zero, or says so",
+    "MOSCOPE.rentKind": "rent for a home shared with 4 or more others, a nursing home, boarding home, a hotel with meals, low-income housing, or homes of more than one kind (MO-CRP): zero, or says so",
     "MOSCOPE.mobileHomeLot": "rent for the lot of a mobile home the person owns (MO-PTS lines 11 and 12, owners' chart): zero, or says so",
     "MOSCOPE.spouseAge": "a married person's property tax credit without a combined return or the spouse's birth date (MO-PTS, qualification A): zero, or says so",
   },

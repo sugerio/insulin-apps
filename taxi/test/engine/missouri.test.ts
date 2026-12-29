@@ -229,15 +229,17 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
 
   it("asks for every U.S. territory's bonds among those MO-A line 1 doesn't add, and adds other states' (incident SUG-10842)", () => {
     const question = rules.questions.get("moExemptInterest")!;
-    const territories = "Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands or American Samoa";
+    // Line 1 adds what 26 U.S.C. 103 excludes but a territory's bonds as far as federal law exempts them from Missouri's
+    // tax (RSMo 143.121.2(2), 3(1)): American Samoa's only from October 17, 2004, and its industrial development bonds
+    // (48 USC 1670(b); Pub. L. 108-326, section 2). Its other bonds are added, as other states' are (SUG-12556, M6).
+    const territories =
+      "Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands or American Samoa (bonds issued after October 16, 2004, and its industrial development bonds)";
     expect(question.ask).toContain(`bonds of Missouri or its cities, counties and districts, or of ${territories}`);
     expect(question.help).toContain(territories);
     expect(question.help).toContain("including that share of a fund's exempt-interest dividends");
-    // Line 1 adds only the interest on other states' and their subdivisions' bonds ([I] p. 12). A territory isn't a state,
-    // so none of its bonds are added, American Samoa's whatever their date: the help gives no date, and doesn't say federal
-    // law exempts them all, which for American Samoa it does only for bonds issued after October 16, 2004 (48 USC 1670(b)).
-    expect(question.help).toContain("Missouri adds back only the interest on bonds of other states and their cities, counties and districts");
-    expect(question.help).not.toMatch(/2004|federal law/);
+    expect(question.help).toContain(
+      "Missouri adds back the rest on Form MO-A, line 1: the interest on bonds of other states and their cities, counties and districts, and on American Samoa's other bonds",
+    );
 
     // $1,000 of tax-exempt interest, on a 1099-INT (box 8) or, for a fund, a 1099-DIV (box 12), and the answer given.
     const added = (box: "8" | "12", answer: string) => {
@@ -253,17 +255,44 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
     // wording above is what keeps a territory's bonds out. Northern Mariana Islands bonds (the Covenant, section 607(a)),
     // all of it: nothing added.
     expect(added("8", "1000")).toEqual(["0", "0"]);
-    // $700 from an American Samoa bond issued in 2001, which isn't another state's, and $300 from an Illinois bond: the
-    // $300 added.
+    // $700 from an American Samoa bond issued in 2005, and $300 from an Illinois bond: the $300 added.
     expect(added("8", "700")).toEqual(["300", "300"]);
     // A fund's exempt-interest dividends, $400 of them from Puerto Rico's bonds and $600 from other states': $600 added.
     expect(added("12", "400")).toEqual(["600", "600"]);
     // Another state's bond: all of it added.
     expect(added("8", "0")).toEqual(["1000", "1000"]);
+    // An American Samoa general obligation bond issued in 2001, $1,000 of interest, which the help leaves out of the
+    // answer: all of it added (the tax check's case): line 6 $31,000, line 26 $10,704, the tax $323 ($263 + 4.7% of
+    // $1,268) and the refund $277.
+    const samoa = golden("mo-senior-blind-interest", { p1: { moExemptInterest: "0" } });
+    samoa.slips = [samoa.slips[0]!, { id: "p1-int-0", person: "p1", type: "INT", issuer: "Harbor Securities", boxes: { "8": "1000" } }];
+    expect(["MOA.1Y", "MO1040.6", "MO1040.26", "MO1040.36", "MO1040.53"].map((id) => lineOf(samoa, id))).toEqual(["1000", "31000", "10704", "323", "277"]);
   });
 
   it("leaves a 100% service-connected disability out of the veterans' payments (MO-PTS line 5)", () => {
-    expect(rules.questions.get("moVeteranBenefits")!.help).toContain("Leave out payments for a 100% service-connected disability");
+    // [I] p. 18, line 5: all of the veteran's payments and benefits, also for a veteran rated under 100% who can't work
+    // because of impairments entirely from military service; a surviving spouse receiving social security includes them.
+    const help = rules.questions.get("moVeteranBenefits")!.help!;
+    expect(help).toContain("Leave them all out for a veteran 100% disabled entirely as a result of military service");
+    expect(help).toContain("or less than 100% disabled but unable to do any substantial gainful work because of impairments resulting entirely from military service");
+    expect(help).toContain("A surviving spouse receiving social security whose late spouse was 100% disabled as a result of military service includes them all");
+    expect(rules.lines.get("MOPTS.5")!.source).toContain("or unable to engage in substantial gainful activity because of impairments resulting entirely from it");
+  });
+
+  it("asks a mobile home's personal property tax with the real estate tax, and names Form 948 (MO-PTS line 11)", () => {
+    // [I] p. 19, line 11: a mobile home classified as personal property claims its tax, with the Assessor's Certification.
+    const question = rules.questions.get("moPropertyTax")!;
+    expect(question.ask).toBe("Real estate tax you paid for 2026 on your home (for a mobile home taxed as personal property, its tax)");
+    expect(question.help).toContain("nor the tax on vehicles and other items on a personal property tax receipt");
+    expect(question.help).toContain("the Assessor's Certification (Form 948) goes with it");
+    const note = missouri.notes!.find((each) => each.line === "MO.ptcFiled")!.text;
+    expect(note).toContain("for a mobile home taxed as personal property, its paid personal property tax receipt, with Form 948");
+    expect(question.help).not.toContain("five acres");
+    // One Form MO-CRP for each rented home ([I] p. 19, line 12), and the spouse's documents when the spouse's age
+    // qualifies a claim that isn't combined (qualification A, RSMo 135.010(1)).
+    expect(note).toContain("one Form MO-CRP for each home you rented: Taxi's list gives their rent together, so write each home's own on its form");
+    expect(note).toContain("SSA-1099 (your spouse's too, when your spouse's age qualifies you)");
+    expect(missouri.toDo!.alone).toContain("on Form MO-PTS, your date of birth (and your spouse's, when your spouse's age qualifies you)");
   });
 
   it("asks the person preparing a combined return for both spouses' amounts where the return's own line reads one answer", () => {
@@ -316,7 +345,7 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
     expect(blockers(both).p1).toContain(reason);
     for (const line of STOPPED) expect(lineOf(both, line), line).toBeNull();
     const other = golden("mo-ptc-senior-renter", { p1: { moRentKind: "other" } });
-    const rent = "Your rent was for a home shared with 4 or more other people, a nursing home, boarding home, residential care facility, a hotel with meals, or low-income housing: Taxi doesn't work out Missouri's Form MO-CRP for that";
+    const rent = "Your rent was for a home shared with 4 or more other people, a nursing home, boarding home, residential care facility, a hotel with meals, or low-income housing, or for homes of more than one kind in 2026: Taxi doesn't work out Missouri's Form MO-CRP for that";
     expect(unhandled(other)).toEqual([rent]);
     expect(blockers(other).p1).toContain(rent);
     expect(lineOf(other, "MO1040.36")).toBeNull();
@@ -329,6 +358,15 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
     expect(["MOCRP.6", "MOCRP.7", "MOCRP.8", "MOCRP.9", "MOPTS.12"].map((id) => lineOf(shared, id))).toEqual(["12000", "50", "6000", "1200", "1055"]);
     expect(rules.questions.get("moRent")!.help).toContain("the whole rent everyone paid for it: Taxi takes your part");
     expect(rules.questions.get("moRentKind")!.optionLabels!.other).toContain("Shared with 4 or more others");
+    // A Form MO-CRP for each rented home, each with its own percentage ([I] pp. 19-20): homes of more than one kind in the
+    // year are "other", refused (SUG-12556, M11).
+    // The label prints on one line of the worksheet, so the help says the rest: a residential care facility, and "2 kinds"
+    // being homes of more than one kind in the year.
+    expect(rules.questions.get("moRentKind")!.optionLabels!.other).toBe(
+      "Shared with 4 or more others, a nursing or boarding home, a hotel with meals, low-income housing, or 2 kinds of home",
+    );
+    expect(rules.questions.get("moRentKind")!.help).toContain("a nursing home, boarding home, residential care facility");
+    expect(rules.questions.get("moRentKind")!.help).toContain("Missouri takes each home's part on a Form MO-CRP of its own, which Taxi doesn't work out: choose the last option");
     // Over the renters' $38,200 limit (within the owners' $42,200, so the home is asked), no credit can be due whatever was
     // rented: such rent refuses nothing. $15,000 more household income makes line 10 $41,500.
     const over = golden("mo-ptc-senior-renter", { p1: { moRentKind: "other", moPtsOtherIncome: "15000" } });
@@ -352,6 +390,9 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
     expect(blockers(renter(false)).p1).toContain(reason);
     expect(lineOf(renter(false), "MO1040.36")).toBeNull();
     expect(unhandled(renter(true))).not.toContain(reason);
+    // The spouse's surviving spouse benefits at 60 count on the combined claim a couple who lived together must make, so
+    // they reach this refusal (SUG-12556, M8).
+    expect(unhandled(renter(false, "survivingSpouse60"))).toContain(reason);
     // Not qualifying for the credit, there is no claim to refuse, and the question isn't asked.
     expect(unhandled(renter(false, "none"))).toEqual([]);
     expect(asked(renter(false, "none"))).not.toContain("livedApartAllYear");
@@ -362,7 +403,7 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
 
   it("counts the spouse's age for qualification A on a claim that isn't combined, and refuses without it (R-MO11)", () => {
     // mo-separate-eic-no-wftc's p1: married filing separately, 33, $20,000 of Missouri AGI, renting within the renters'
-    // $38,200 limit, with the spouse's own return in Taxi (p2, 32). RSMo 135.010(2): "the claimant or spouse".
+    // $38,200 limit, with the spouse's own return in Taxi (p2, 32). RSMo 135.010(1): "the claimant or spouse".
     const renter = (spouseBorn: string, answers: Answers = {}) =>
       born(golden("mo-separate-eic-no-wftc", { p1: { moHome: "rented", moRent: "6000", livedApartAllYear: true, ...answers } }), "p2", spouseBorn);
     const disabled = renter("1994-11-11", { moPtcQualifies: "disabled" });
@@ -385,8 +426,12 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
     const unknown = renter("1962-06-01");
     delete unknown.answers.p1!.moPtcQualifies;
     expect(lineOf(unknown, "MO1040.43")).toBeNull();
-    // Surviving spouse benefits count only for the claimant, or either spouse on a combined return (RSMo 135.010(2)).
-    expect(rules.questions.get("moPtcQualifies")!.optionLabels!.survivingSpouse60).toContain("yourself, unless you file a combined return");
+    // Surviving spouse benefits count for the claimant: on a combined claim either spouse's, which a couple who lived
+    // together at any time in the year must make (RSMo 135.010(1); R-MO7).
+    expect(rules.questions.get("moPtcQualifies")!.optionLabels!.survivingSpouse60).toContain(
+      "(you, or your spouse on a combined return or if you ever lived together in 2026)",
+    );
+    expect(rules.questions.get("moPtcQualifies")!.help).toContain("surviving spouse benefits count for you, or for either of you on a combined return or if you lived together at any time in 2026");
     // A renter whose income is over even the combined renters' limit ($45,000 less $2,800 is over $41,000), the spouse 65:
     // no credit can be due, so the combined claim isn't refused (R-MO7) and nothing more of the credit is asked.
     const over = renter("1961-06-01", { livedApartAllYear: false });
@@ -419,18 +464,23 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
     expect(unhandled(alone({ moHome: "neither", moPtcQualifies: "none" }))).toEqual([]);
     // Living apart all year, the claim is their own, within the single renters' $38,200: at $40,000 no credit can be due
     // whatever the spouse's age, so nothing is refused; living together, a combined claim could be, so it is.
-    const richer = (apart: boolean) => {
+    const richer = (apart: boolean, wages = "40000") => {
       const each = alone({ moPtcQualifies: "none", livedApartAllYear: apart });
-      each.slips = each.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": "40000", "5": "40000", "16": "40000" } } : slip));
+      each.slips = each.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": wages, "5": wages, "16": wages } } : slip));
       return each;
     };
     expect(unhandled(richer(true))).toEqual([]);
     expect(unhandled(richer(false))).toEqual([reason]);
     // A mobile home's lot is an owner's claim, within the single owners' $42,200 (R-MO12): at $40,000 a spouse 65 or older
     // could make one due, so "none" is refused for a lot, though not for a home.
-    const lot = richer(true);
-    lot.answers.p1 = { ...lot.answers.p1, moRentKind: "lot" };
-    expect(unhandled(lot)).toEqual([reason]);
+    const lot = (wages = "40000") => {
+      const each = richer(true, wages);
+      each.answers.p1 = { ...each.answers.p1, moRentKind: "lot" };
+      return each;
+    };
+    expect(unhandled(lot())).toEqual([reason]);
+    expect(unhandled(lot("42000"))).toEqual([reason]);
+    expect(unhandled(lot("42500"))).toEqual([]);
   });
 
   it("asks the Kansas City or St. Louis earnings tax paid directly only of someone itemizing with state and local income tax paid (SUG-12239, M4)", () => {
@@ -626,10 +676,10 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
     expect(lineOf(between("rented"), "MO1040.43")).toBe("0");
     expect(asked(between("owned"))).toContain("moPtcQualifies");
     // Over the owners' limit, neither the home nor the qualification: $45,000 of wages, and the $60,000 of
-    // mo-ptc-separate-lived-together-refused.
+    // mo-ptc-separate-lived-together-over-limit.
     const over = golden("mo-wftc-after-ptc");
     over.slips = over.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": "45000", "5": "45000", "16": "45000" } } : slip));
-    for (const each of [over, golden("mo-ptc-separate-lived-together-refused")]) {
+    for (const each of [over, golden("mo-ptc-separate-lived-together-over-limit")]) {
       expect(asked(each)).not.toContain("moHome");
       expect(asked(each)).not.toContain("moPtcQualifies");
       expect(lineOf(each, "MO1040.43")).toBe("0");

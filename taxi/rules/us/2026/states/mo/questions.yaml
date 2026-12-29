@@ -12,27 +12,29 @@
 # and the home was rented or owned within the limits. Whether a married couple lived apart all year (R-MO7) is the federal
 # question livedApartAllYear (rules/us/2025/retirement.yaml), with the same words.
 questions:
-  # Missouri adds only other states' and their cities' bonds (MO-A line 1, as [I] p. 12 gives it), so neither its own
-  # nor a U.S. territory's are added: Puerto Rico's, Guam's, the U.S. Virgin Islands' and the Northern Mariana Islands'
-  # (48 U.S.C. 745, 1423a, 1403; the Covenant, section 607(a)), and American Samoa's, which aren't a state's, whatever
-  # their date: Missouri's rule under RSMo 143.121, 12 CSR 10-2.150(1), lists Puerto Rico's, American Samoa's, Guam's, the
-  # Northern Mariana Islands' and the Virgin Islands' obligations as exempt, with no date (SUG-11276; incident SUG-10842).
-  # Federal law bars a state's tax on American Samoa's only for bonds issued after October 16, 2004, and its industrial
-  # development bonds (48 U.S.C. 1670(b), 1670), so the help doesn't say federal law exempts them all.
+  # MO-A line 1 adds the interest federal law excludes (26 U.S.C. 103), but Missouri's own bonds' and those of the
+  # United States' territories "to the extent exempt from Missouri income taxes pursuant to the laws of the United States"
+  # (RSMo 143.121.2(2) and 3(1); 12 CSR 10-2.155(4)(A) for Puerto Rico's): Puerto Rico's, Guam's, the U.S. Virgin
+  # Islands' and the Northern Mariana Islands' (48 U.S.C. 745, 1423a, 1403; the Covenant, section 607(a)), and American
+  # Samoa's issued after October 16, 2004, and its industrial development bonds (48 U.S.C. 1670(b); Pub. L. 108-326,
+  # section 2). Its other bonds are added, as other states' are. 12 CSR 10-2.150(1)'s list of the territories' bonds was
+  # deleted in 2025 (tax check SUG-12556, M6; SUG-11276; incident SUG-10842).
   moExemptInterest:
     type: money
     module: income
     default: 0
     ask: >-
       Of your tax-exempt interest, the part from bonds of Missouri or its cities, counties and districts, or of Puerto
-      Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands or American Samoa
+      Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands or American Samoa (bonds issued after October 16,
+      2004, and its industrial development bonds)
     help: >-
       Of your tax-exempt interest and exempt-interest dividends (box 8 of your 1099-INT and box 12 of your 1099-DIV),
       the part from bonds of Missouri and its cities, counties and districts, and from bonds of Puerto Rico, Guam, the
-      U.S. Virgin Islands, the Northern Mariana Islands or American Samoa, including that share of a fund's
-      exempt-interest dividends (your broker's or the fund's year-end statement shows it by state). Missouri adds back
-      only the interest on bonds of other states and their cities, counties and districts, on Form MO-A, line 1. Enter 0
-      if none of it is.
+      U.S. Virgin Islands, the Northern Mariana Islands or American Samoa (bonds issued after October 16, 2004, and its
+      industrial development bonds), including that share of a fund's exempt-interest dividends (your broker's or the
+      fund's year-end statement shows it by state). Missouri adds back the rest on Form MO-A, line 1: the interest on
+      bonds of other states and their cities, counties and districts, and on American Samoa's other bonds. Enter 0 if
+      none of it is.
   moUsGovDividends:
     type: money
     module: income
@@ -192,7 +194,9 @@ questions:
   # A status answer (SUG-12186): asked only when no one counted for qualification A (from the birth date, the spouse's
   # too: MO.ageQualifies) is 65 or older and the home was rented or owned, within the limit for it (MO.otherAsked). No
   # default: an unknown qualification is never "none", so the credit waits for the answer. B and C are the claimant's or
-  # the spouse's, on a combined claim or not (RSMo 135.010(2)).
+  # the spouse's, on a combined claim or not (RSMo 135.010(1)). D is the claimant's: on a combined claim either spouse's,
+  # which a couple who lived together at any time in the year must make (R-MO7 refuses theirs not made combined; tax
+  # check SUG-12556, M8).
   moPtcQualifies:
     type: choice
     module: credits
@@ -201,12 +205,15 @@ questions:
     optionLabels:
       disabledVeteran: A 100% disabled veteran, as a result of military service
       disabled: 100% disabled
-      survivingSpouse60: 60 or older, and received surviving spouse benefits (yourself, unless you file a combined return)
+      survivingSpouse60: >-
+        60 or older with surviving spouse benefits (you, or your spouse on a combined return or if you ever lived
+        together in {year})
       none: None of these
     help: >-
       Under {param.moPtcAge}, Missouri's property tax credit is only for someone who is one of these, or whose spouse
       is a 100% disabled veteran or 100% disabled, whether or not you file a combined return (Form MO-PTS,
-      qualifications B to D); surviving spouse benefits count only for you, or on a combined return for either of you.
+      qualifications B to D); surviving spouse benefits count for you, or for either of you on a combined return or if
+      you lived together at any time in {year}.
       100% disabled means unable to do any substantial
       gainful work because of a physical or mental condition that has lasted, or is expected to last, at least 12 months
       or to end in death. Include the letter from the Department of Veterans Affairs (B), the Social Security
@@ -215,11 +222,13 @@ questions:
     type: money
     module: credits
     default: 0
-    ask: Real estate tax you paid for {year} on your home
+    ask: Real estate tax you paid for {year} on your home (for a mobile home taxed as personal property, its tax)
     help: >-
       The tax for {year} only, on the home you owned and lived in: your share (on a combined return, yours and your
       spouse's together), less any part for business use. Not
-      special assessments, penalties or interest. Keep the paid receipt (Form MO-PTS, line 11).
+      special assessments, penalties or interest, nor the tax on vehicles and other items on a personal property tax
+      receipt. Keep the paid receipt (Form MO-PTS, line 11). For a mobile home taxed as personal property, the
+      Assessor's Certification (Form 948) goes with it.
   moRent:
     type: money
     module: credits
@@ -243,20 +252,27 @@ questions:
       shared1: A home shared with 1 other person, not counting your spouse or your children under 18
       shared2: A home shared with 2 other people, not counting your spouse or your children under 18
       shared3: A home shared with 3 other people, not counting your spouse or your children under 18
-      other: Shared with 4 or more others, a nursing or boarding home, a care facility, a hotel with meals, or low-income housing
+      other: Shared with 4 or more others, a nursing or boarding home, a hotel with meals, low-income housing, or 2 kinds of home
     help: >-
       Form MO-CRP, line 7: for a shared home, Taxi takes your part of the whole rent (50%, 33% or 25%). Taxi doesn't work
       out the property tax credit for a home shared with 4 or more others, a nursing home, boarding home, residential care
       facility, a hotel with meals or low-income housing, nor for the
-      lot of a mobile home you own, which Missouri treats as an owner's claim.
+      lot of a mobile home you own, which Missouri treats as an owner's claim. If you rented homes of more than one kind
+      in {year} (a shared home for part of the year and a home of your own for the rest), Missouri takes each home's part
+      on a Form MO-CRP of its own, which Taxi doesn't work out: choose the last option.
   moVeteranBenefits:
     type: money
     module: credits
     default: 0
     ask: Veterans payments and benefits you received in {year}
     help: >-
-      Form MO-PTS, line 5. Leave out payments for a 100% service-connected disability. On a combined return, include
-      your spouse's. Enter 0 if none.
+      Form MO-PTS, line 5: education and training allowances, disability compensation, grants and insurance proceeds.
+      Leave them all out for a veteran 100% disabled entirely as a result of military service, or less than 100%
+      disabled but unable to do any substantial gainful work because of impairments resulting entirely from military
+      service that have lasted, or are expected to last, at least 12 months or to end in death (attach the letter from
+      the Department of Veterans Affairs). A surviving spouse receiving social security whose late spouse was 100%
+      disabled as a result of military service includes them all. On a combined return, include your spouse's. Enter 0
+      if none.
   moPublicAssistance:
     type: money
     module: credits

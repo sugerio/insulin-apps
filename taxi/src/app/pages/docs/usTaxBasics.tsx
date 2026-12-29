@@ -151,11 +151,21 @@ export const usTaxBasics: DocTopic = {
             household, the earned income credit or the credit for child care: the custodial parent may still claim them, each under its own
             tests, and a child who makes them head of household without being their dependent is named on page 1 of Form 1040.
           </p>
+          <p>
+            For the credit for child care, a child under 13, or who can't care for themselves, whose parents live apart this way, together paid
+            over half of their support and had custody of them more than half the year, counts only for their custodial parent, released or not:
+            even if they lived with the custodial parent half the year or less, or the custodial parent can be claimed as someone else's
+            dependent. They never count for the other parent, even one they lived with more than half the year (in the year their parents
+            divorce or separate, if they lived with both before, the custodial parent is the one they lived with more nights after it).
+          </p>
           <InApp>
             Personal info asks about a parent who lived with you half the year or less whether they are your father or mother, and whether you paid
             over half the cost of their home; about your child who lived with you half the year or less, whether their other parent released them to
             you, and the release's conditions; whether a dependant lived more than half the year with someone else who could count them as a
-            qualifying child; and about your child, whether you released them to their other parent. Finish names Form 8332, or the decree's pages,
+            qualifying child; and about your child, whether you released them to their other parent. When you paid for the care of your child
+            under 13, or who can't care for themselves, it also asks whether the special rule for a child whose parents live apart applies, and
+            which parent is their custodial parent: if they lived with you less than all year and weren't released by you or to you, or if you can
+            be claimed as a dependent and they can care for themselves. Finish names Form 8332, or the decree's pages,
             to attach; for a decree or agreement made before 1985, nothing is attached, and Finish says to keep it with proof that you or your
             spouse paid at least $600 of the child's support. The app doesn't check the tie-breaker rules for a qualifying child someone else could
             also claim.
@@ -176,6 +186,14 @@ export const usTaxBasics: DocTopic = {
             also born in 2025). A grandparent or stepparent who lived with you until they died makes you head of household only when their months
             say so. If you already mailed it and the amounts differ, a return already filed is corrected with Form 1040-X (and New York's Form
             IT-201-X, or California's Form 540 with Schedule X), which Taxi doesn't prepare.
+          </InApp>
+          <InApp>
+            Taxi used to leave out of the credit for child care the child of a custodial parent they lived with half the year or less, and the
+            child under 13 of a parent who can be claimed as a dependent, and to count a child who lived with you more than half the year when
+            their other parent was their custodial parent. If you printed a 2025 or 2026 US return before this changed with the credit for child
+            care, or without it, for such a child, answer the new question on their card and print it again: Form 2441, Schedule 3 and the refund
+            or amount owed can change, and so can the New York, California and Arizona returns, whose care credits or subtraction start from Form
+            2441. A return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
           </InApp>
           <p>
             A dependent must be a U.S. citizen, U.S. national or U.S. resident alien, or a resident of Canada or Mexico (a child adopted by a

@@ -23,7 +23,8 @@
 "careExpenses":"3000",
 "cantCareForSelf":true,
 "releasedToOther":false,
-"childMarried":false
+"childMarried":false,
+"careSpecialRule":"no"
 }
 }
 ]

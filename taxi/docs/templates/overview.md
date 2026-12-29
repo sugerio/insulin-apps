@@ -66,7 +66,7 @@ new tax year opens one country at a time, once all of its rules for that country
 own year's forms: while some of them aren't out yet, Finish names them by agency, and the download holds the forms
 that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms)
 aren't out yet, nor are all of the IRS's, California's and New York's 2026 forms, and of the 2026 forms Taxi prints
-only {{list printed}} (all but Form IT-201) yet: a 2026 return is worked out, but Finish
+only {{list overview.printed}} yet: a 2026 return is worked out, but Finish
 names its forms as not out yet and the download is the worksheet alone, with {{list printedDownload}}, until they are; once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by hand, as for
 2025. California's 2026 AGI limitation amounts aren't published yet either, so a California return they could change
 (a federal AGI over 2025's amounts, $252,203 filing single) isn't worked out until they are. A 2026 California return

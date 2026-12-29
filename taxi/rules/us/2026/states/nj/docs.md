@@ -18,6 +18,9 @@ New Jersey
 @@ approvalAgencies
 the New Jersey Division of Taxation
 
+@@ overview.printed
+New Jersey's
+
 @@ overview.alsoPrepares
 New Jersey's (Form NJ-1040, printed on the Division of Taxation's own 2026 forms)
 
@@ -40,6 +43,9 @@ NJ property tax relief applications, which are filed separately.
 @@ overview.approvalItems
 - the New Jersey Division of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in by
   Taxi) needs its approval: it approves software to produce its paper NJ-1040 after testing it
+
+@@ how-it-works.printed
+New Jersey's
 
 @@ how-it-works.printedDownload
 New Jersey's for a New Jersey return

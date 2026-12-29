@@ -18,6 +18,9 @@ Virginia
 @@ approvalAgencies
 the Virginia Department of Taxation
 
+@@ overview.printed
+Virginia's
+
 @@ overview.alsoPrepares
 Virginia's return (Form 760, printed on Virginia's own 2026 forms)
 
@@ -25,6 +28,9 @@ Virginia's return (Form 760, printed on Virginia's own 2026 forms)
 - the Virginia Department of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in by
   Taxi) needs its approval: software companies agree to submit their computer-generated Virginia forms for its
   approval, and not to let them be printed until it approves them (its 2026 Tax Software Provider Letter of Intent)
+
+@@ how-it-works.printed
+Virginia's
 
 @@ how-it-works.printedDownload
 Virginia's forms, filled in, for a Virginia return

@@ -12,6 +12,9 @@ New York's that are out
 @@ printedDownload order=900
 New York's that are out for a New York return
 
+@@ overview.printed order=900
+New York's that are out (all but Form IT-201)
+
 @@ overview.stateParts
 ### New York
 
@@ -214,6 +217,9 @@ the separate sheet New York asks for: each one's columns A to D as the form woul
 you. Write your name and SSN on the sheet and submit it with Form IT-216; line 3's count and line 3a already include
 them. Columns E and F (each person's social security number and date of birth) stay for you to fill in, on the form and
 on the sheet.
+
+@@ how-it-works.printed order=900
+New York's that are out (below)
 
 @@ how-it-works.printedDownload order=900
 New York's that are out for a New York return

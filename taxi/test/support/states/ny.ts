@@ -1,0 +1,36 @@
+import type { StateFixture } from "../state-fixtures.ts";
+
+// New York: its 2025 return (rules/us/2025/new-york.yaml, declared in rules/us/2025/states.yaml) and its 2026 rules, in
+// their own folder (rules/us/2026/states/ny/, SUG-4238, from SUG-4232's figures and SUG-9483's recheck), which replace
+// 2025's entry.
+export default {
+  code: "NY",
+  name: "New York",
+  task: "SUG-4238 (its 2026 folder; figures SUG-4232, SUG-9483)",
+  years: [2025, 2026],
+  files: ["us/2025/new-york.yaml"],
+  // The Department of Taxation and Finance approves the forms software prints (its Pub 75, SUG-8457).
+  caution: "The New York State Department of Taxation and Finance hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
+  docs: {
+    returnForm: "New York's Form IT-201",
+    "app.us-tax-basics.notOutAgencies": "New York's Department of Taxation and Finance,",
+    "app.getting-started.printedForms": "those of New York's that are out (all but Form IT-201)",
+    printedDownload: "New York's that are out for a New York return",
+  },
+  alwaysZero: {
+    // New York: each NYSCOPE line is zero, or says what the New York return doesn't handle (test/engine/new-york.test.ts).
+    "NYSCOPE.return": "situations the New York return doesn't handle yet: zero, or says so",
+    "NYSCOPE.careIndividuals": "someone New York's 2026 care credit may count differently from Form 2441: zero, or says so (ny-care-*-refused.json)",
+    "NYSCOPE.residency": "a nonresident or part-year resident of New York (Form IT-203): zero, or says so",
+    "NYSCOPE.locality": "a part-year New York City or Yonkers resident, or spouses in different places: zero, or says so",
+    "NYSCOPE.adjustments": "other New York additions and subtractions (Form IT-225): zero, or says so",
+    "NYSCOPE.withholding": "state or local tax withheld for another state or place, or New York tax on a 1099-INT, 1099-DIV or 1099-NEC: zero, or says so",
+    "NYSCOPE.mctmt": "self-employment earnings inside and outside the MCTMT zones (Form IT-203-A): zero, or says so",
+    "NYSCOPE.realProperty": "the real property tax credit (Form IT-214): zero, or says so",
+    "NYSCOPE.itemized": "IT-196's long-term care premiums over the medical expenses they are part of: zero, or says so (test/engine/new-york.test.ts)",
+    "NYSCOPE.care": "a married head of household's New York care credit, which isn't settled: zero, or says so (test/engine/new-york.test.ts)",
+    "NYSCOPE.pension": "a pension from a nonqualified plan (Schedule 1, line 8t) at 59½ or older, with the line 29 exclusion under $20,000, income as the beneficiary of more than one person, and line 29's amounts more than what they are part of: zero, or says so (w2-box11-nqdc-new-york-59-refused.json, ny-beneficiary-several-decedents-refused.json, new-york.test.ts)",
+    "NYS.ownOtherLocalTax": "local tax withheld for a place other than New York City or Yonkers: zero, or NYSCOPE.withholding says so",
+    "NYS.own1099Withheld": "New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC, which no New York form takes to line 72: zero, or NYSCOPE.withholding says so",
+  },
+} satisfies StateFixture;

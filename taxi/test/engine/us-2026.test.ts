@@ -11,6 +11,7 @@ import { formsToAdd, notesOf } from "../../src/app/shared/print.ts";
 import { partApplies } from "../../src/app/shared/progress.ts";
 import { compiledRulesFor, isOpen, openYears, rulesFor, storedRuleFiles } from "../../src/app/shared/rules/index.ts";
 import { readYear, RULES_ROOT } from "../../scripts/rules-source.ts";
+import { STATES } from "../support/state-fixtures.ts";
 
 // The 2026 US federal rules (rules/us/2026/, extending 2025) against the figures of SUG-4230 (Figures: US federal
 // 2026): each figure that changes, every row of the IRS's draft 2026 Tax Table and EIC Table, what the return says it
@@ -40,8 +41,6 @@ function reasons(formula: Formula): string[] {
 
 /** Schedule CA's items the 2026 California return asks as a yes/no (rules/us/2026/states/ca/schedule-ca.yaml, SUG-9214). */
 const SCHEDULE_CA = { caOnlyItemized: false, caMovingOrAlimony: false, caUsObligations: false, caWageDifferences: false, caBasisDifferences: false };
-/** Colorado's questions with no default, for a Colorado resident from 2026 (rules/us/2026/states/co/, SUG-6862): each No. */
-const COLORADO = { livedInStateAllYear: true, coOtherAdditions: false, coOtherSubtractions: false, coOtherCredits: false };
 
 const NO = { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasValidSSN: true, livedAbroadPartYear: false };
 
@@ -559,8 +558,13 @@ describe("community property in 2026", () => {
       later.year = 2026;
       // A California return asks Schedule CA's items too from 2026 (schedule-ca.yaml, SUG-9214): each answered No.
       for (const answers of Object.values(later.answers)) Object.assign(answers, SCHEDULE_CA);
-      // A Colorado resident gets Colorado's return from 2026 (cp-divorced-2025-account-from-arizona), and its questions.
-      for (const person of later.people) if (person.province === "CO") Object.assign((later.answers[person.id] ??= {}), COLORADO);
+      // A resident of a state whose return 2026 prepares gets it, and its questions: each answered as the state's fixture
+      // says (`rerun`; Colorado's for cp-divorced-2025-account-from-arizona).
+      const rerunOf = (personId: string) => STATES.find((state) => state.code === later.people.find((each) => each.id === personId)?.province)?.rerun;
+      for (const person of later.people) {
+        const answers = rerunOf(person.id)?.answers;
+        if (answers) Object.assign((later.answers[person.id] ??= {}), answers);
+      }
       const before = new Evaluation(rules2025, input).result();
       const after = new Evaluation(rules, later).result();
       for (const person of after.people) {
@@ -573,8 +577,8 @@ describe("community property in 2026", () => {
         const asked = before.people.find((each) => each.personId === person.personId)!.questions;
         expect(asked.length, person.personId).toBeGreaterThan(0);
         const asked2026 = asked.map((id) => (id === "livedInCaliforniaAllYear" ? "livedInStateAllYear" : id));
-        const colorado = later.people.find((each) => each.id === person.personId)?.province === "CO";
-        const own2026 = person.questions.filter((id) => !(id in SCHEDULE_CA) && !(colorado && (id in COLORADO || /^co[A-Z]/.test(id))));
+        const rerun = rerunOf(person.personId);
+        const own2026 = person.questions.filter((id) => !(id in SCHEDULE_CA) && !(rerun && (id in rerun.answers || rerun.questions.test(id))));
         const credits = own2026.filter((id) => ["caJointCustody", "caSeniorHeadOfHousehold", "caPriorYearAmt"].includes(id));
         expect(own2026.sort(), person.personId).toEqual([...new Set([...asked2026, "hasTipsOrOvertime", ...credits])].sort());
       }

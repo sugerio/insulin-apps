@@ -419,11 +419,11 @@ describe("the in-app Docs", () => {
     for (const each of said) expect(bullet).toMatch(each);
   });
 
-  it("say what New Mexico's 2026 return covers and doesn't prepare, the rebate refused for now and the tax an estimate, in the app and in the public docs (SUG-12328)", async () => {
+  it("say what New Mexico's 2026 return covers and doesn't prepare, who the rebate leaves out and the tax an estimate, in the app and in the public docs (SUG-12328)", async () => {
     const said = [
       /Taxi prepares Form PIT-1 with Schedules PIT-ADJ and PIT-RC\. New Mexico starts from your federal adjusted gross income and your federal standard or itemized deduction\. It then subtracts \$4,000 for each dependant after the first \(heads of household and couples\), its low- and middle-income exemption, and the exemptions for being 65 or older or blind \(subject to income limits\), your taxable social security \(if your AGI is at most \$100,000, or \$150,000 for a couple, a head of household or a surviving spouse\), up to \$30,000 of military retirement pay and up to \$2,500 of capital gains, and taxes the rest at 1\.5% to 5\.9%/,
-      /Taxi works out the working families tax credit \(25% of your federal earned income credit, even if your ITIN, or an age of 18 to 24, kept you from the federal credit\), the child income tax credit and the medical care credit for persons 65 or older/,
-      /doesn't prepare a part-year or nonresident return, a separate return or a married head of household's \(New Mexico is a community property state\), the property tax rebates, the child day care credit or the business-related credits, or, until it asks who was away from New Mexico or in a public institution for more than six months, a return with the low income comprehensive tax rebate, and says so/,
+      /Taxi works out the working families tax credit \(25% of your federal earned income credit, even if your ITIN, or an age of 18 to 24, kept you from the federal credit\), the child income tax credit, the low income comprehensive tax rebate \(leaving out a spouse who was away from New Mexico or an inmate of a public institution for more than six months, and dependants who weren't residents\) and the medical care credit for persons 65 or older/,
+      /doesn't prepare a part-year or nonresident return, a separate return or a married head of household's \(New Mexico is a community property state\), the property tax rebates, the child day care credit or the business-related credits, or the rebate on a joint return when only the spouse preparing it was away or an inmate for that long, and says so/,
     ];
     await renderApp("/docs/us-tax-basics");
     const section = ((await screen.findByRole("heading", { level: 2, name: "New Mexico's Form PIT-1 (2026)" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");

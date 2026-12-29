@@ -17,7 +17,7 @@ For 2026, Taxi also prepares New Mexico's return (Form PIT-1, with Schedules PIT
 Mexico resident: from federal adjusted gross income and the federal standard or itemized deduction, less $4,000 for
 each dependant after the first, its low- and middle-income exemption and its exemptions for being 65 or older or
 blind, taxable social security, military retirement pay and capital gains, at 1.5% to 5.9%, with its working families
-tax credit, child income tax credit and medical care credit for persons 65 or older.
+tax credit, child income tax credit, low income comprehensive tax rebate and medical care credit for persons 65 or older.
 
 @@ overview.approvalItems
 - the New Mexico Taxation and Revenue Department hasn't confirmed whether a return printed this way (its own forms,
@@ -61,12 +61,14 @@ New Mexico
   at most $100,000, or $150,000 for a couple, a head of household or a surviving spouse), up to $30,000 of military
   retirement pay and up to $2,500 of capital gains, and taxes the rest at 1.5% to 5.9%. Taxi works out the working
   families tax credit (25% of your federal earned income credit, even if your ITIN, or an age of 18 to 24, kept you from
-  the federal credit), the child income tax credit and the medical care credit for persons 65 or older. It doesn't
-  prepare a part-year or nonresident return, a separate return or a married head of household's (New Mexico is a
-  community property state), the property tax rebates, the child day care credit or the business-related credits, or,
-  until it asks who was away from New Mexico or in a public institution for more than six months, a return with the low
-  income comprehensive tax rebate, and says so. Until the Department publishes the 2026 PIT-1, its schedules and its tax
-  rate table, Finish names them as not out yet, and the tax is Taxi's estimate from the published rates.
+  the federal credit), the child income tax credit, the low income comprehensive tax rebate (leaving out a spouse who
+  was away from New Mexico or an inmate of a public institution for more than six months, and dependants who weren't
+  residents) and the medical care credit for persons 65 or older. It doesn't prepare a part-year or nonresident return,
+  a separate return or a married head of household's (New Mexico is a community property state), the property tax
+  rebates, the child day care credit or the business-related credits, or the rebate on a joint return when only the
+  spouse preparing it was away or an inmate for that long, and says so. Until the Department publishes the 2026 PIT-1,
+  its schedules and its tax rate table, Finish names them as not out yet, and the tax is Taxi's estimate from the
+  published rates.
 
 @@ notOutAgency
 the New Mexico Taxation and Revenue Department
@@ -104,11 +106,12 @@ after the first (heads of household and couples), its low- and middle-income exe
 or blind (subject to income limits), your taxable social security (if your AGI is at most $100,000, or $150,000 for a couple, a
 head of household or a surviving spouse), up to $30,000 of military retirement pay and up to $2,500 of capital gains, and taxes
 the rest at 1.5% to 5.9%. Taxi works out the working families tax credit (25% of your federal earned income credit, even if your
-ITIN, or an age of 18 to 24, kept you from the federal credit), the child income tax credit and the medical care credit for
-persons 65 or older. It asks, on Income, Deductions and Credits, what your New Mexico return needs and what it can't work out. It
-doesn't prepare a part-year or nonresident return, a separate return or a married head of household's (New Mexico is a community
-property state), the property tax rebates, the child day care credit or the business-related credits, or, until it asks who was
-away from New Mexico or in a public institution for more than six months, a return with the low income comprehensive tax rebate,
-and says so. Until the Department publishes the 2026 PIT-1, its schedules and its tax rate table (expected from January 2027),
+ITIN, or an age of 18 to 24, kept you from the federal credit), the child income tax credit, the low income comprehensive tax rebate
+(leaving out a spouse who was away from New Mexico or an inmate of a public institution for more than six months, and dependants
+who weren't residents) and the medical care credit for persons 65 or older. It asks, on Personal info, Income, Deductions and
+Credits, what your New Mexico return needs and what it can't work out. It doesn't prepare a part-year or nonresident return, a
+separate return or a married head of household's (New Mexico is a community property state), the property tax rebates, the child
+day care credit or the business-related credits, or the rebate on a joint return when only the spouse preparing it was away or an
+inmate for that long, and says so. Until the Department publishes the 2026 PIT-1, its schedules and its tax rate table (expected from January 2027),
 **Finish** names them as not out yet, and the worksheet holds their lines; the tax is Taxi's estimate from the published rates,
 and the worksheet says so.

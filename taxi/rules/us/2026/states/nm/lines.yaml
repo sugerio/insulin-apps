@@ -400,13 +400,46 @@ lines:
   RC.1:
     label: "PIT-RC, line 1: exemptions (PIT-1, line 5)"
     formula: "line.PIT1.5"
-  # Until Chengjun Yuan approves the rebate's status answers (who was outside New Mexico or an inmate more than six
-  # months, dependants who weren't residents), line 2a is 0 and a return with a rebate is refused (R-NM6,
-  # NMSCOPE.rebate).
+  # Line 2a, the household members who don't qualify ([RC25] p. RC-3): "You or your spouse must meet the general
+  # qualifications ... or all members of your household do not qualify"; "If either you or your spouse meet the general
+  # qualifications, but not both, then the non-qualifying spouse is not eligible"; and "Dependents who are non-residents
+  # of New Mexico DO NOT qualify". A filer qualifies who was in New Mexico at least six months and wasn't an inmate of a
+  # public institution more than six months (7-2-14(B); statements B and D), and who can't be claimed (statement C; a
+  # spouse who can be claimed isn't on line 5, NMR.ownClaimable). Chengjun Yuan approved the three answers (card
+  # 89fa6a0a on SUG-12240). They are asked only where the rebate can be over 0 with the whole modified gross income
+  # (line 13, which doesn't read them). Where the person preparing doesn't qualify on a joint return and the spouse does,
+  # Taxi refuses the return (NMSCOPE.rebate, R-NM6) rather than work out the spouse's own claim.
+  NMR.statusAsked:
+    label: The rebate can be over 0 with line 13's modified gross income, so its status tests are asked (1 for yes)
+    formula: "if(line.NMR.rebateAsked == 1 and line.RC.13 <= param.nmRebateLimit, 1, 0)"
+  NMR.selfOut:
+    label: The person preparing was outside New Mexico, or an inmate of a public institution, more than six months (1 for yes)
+    formula: "if(line.NMR.statusAsked == 1 and (answer.nmAbsent6Months or answer.nmInmate6Months), 1, 0)"
+    source: "7-2-14(B); [RC25] p. RC-2, Section 1's statements B and D"
+  NMR.spouseOut:
+    label: The spouse filing jointly, counted on line 5, was outside New Mexico or an inmate more than six months (1 for yes)
+    formula: >-
+      if(line.NMR.statusAsked == 1 and line.NMR.joint == 1 and spouse.line.NMR.ownClaimable == 0
+      and (spouse.answer.nmAbsent6Months or spouse.answer.nmInmate6Months), 1, 0)
+    source: "7-2-14(B); [RC25] p. RC-2, Section 1's statements B and D, the spouse's column"
+  NMR.householdOut:
+    label: No filer on the return qualifies for the rebate (1 for yes)
+    formula: >-
+      if(line.NMR.selfOut == 1 and (line.NMR.joint == 0 or spouse.line.NMR.ownClaimable == 1 or line.NMR.spouseOut == 1), 1, 0)
+    source: "[RC25] p. RC-3: \"You or your spouse must meet the general qualifications ... or all members of your household do not qualify\""
+  # Asked once, of the person preparing, where there are dependants and the rebate can be over 0; at most the dependants
+  # on line 5.
+  NMR.nonresidentDependants:
+    label: Dependants on the return who weren't New Mexico residents
+    formula: >-
+      if(line.NMR.statusAsked == 1 and line.NMR.selfOut == 0 and line.NMR.dependants > 0,
+      min(answer.nmNonresidentDependants, line.NMR.dependants), 0)
+    source: "7-2-14(C): exemptions \"for each individual included in the return who is domiciled in New Mexico\"; [RC25] p. RC-3, line 2a"
   RC.2a:
     label: "PIT-RC, line 2a: household members who don't qualify"
-    formula: "0"
-    source: "7-2-14(B), (C); [RC25] p. RC-3: not asked yet, so a rebate is refused (R-NM6)"
+    formula: >-
+      if(line.NMR.householdOut == 1, line.RC.1, line.NMR.nonresidentDependants + line.NMR.spouseOut + line.NMR.selfOut)
+    source: "7-2-14(B), (C); [RC25] p. RC-3, line 2a and its Example 1"
   RC.2b:
     label: "PIT-RC, line 2b: line 1 less line 2a"
     formula: "max(0, line.RC.1 - line.RC.2a)"
@@ -469,12 +502,13 @@ lines:
     formula: >-
       line.RC.4 + line.RC.5 + line.RC.8 + line.NMR.gainsKnown
       + if(line.NMR.return == 1, round(line.F1040.2a, 0) + round(line.F1040.2b, 0) + round(line.F1040.3b, 0), 0)
-  # The rebate's questions are asked only where it can be over 0: someone who isn't a dependant, with exemptions, and
-  # what the federal return holds not over $36,000. On a joint return the person preparing answers for the household.
+  # The rebate's questions are asked only where it can be over 0: someone who isn't a dependant (so line 1 counts them,
+  # and has an exemption), with what the federal return holds not over $36,000. On a joint return the person preparing
+  # answers for the household, and each spouse their own status tests (line 2a).
   NMR.rebateAsked:
-    label: The low income comprehensive tax rebate can be over 0, so its income questions are asked (1 for yes)
+    label: The low income comprehensive tax rebate can be over 0, so its questions are asked (1 for yes)
     formula: >-
-      if(line.NMR.return == 1 and line.NMR.ownClaimable == 0 and line.RC.3 > 0 and line.NMR.incomeKnown <= param.nmRebateLimit, 1, 0)
+      if(line.NMR.return == 1 and line.NMR.ownClaimable == 0 and line.NMR.incomeKnown <= param.nmRebateLimit, 1, 0)
     source: "7-2-14(A), (D); [RC25] Section 1, statement C: not a dependant; modified gross income up to $36,000"
   RC.6:
     label: "PIT-RC, line 6: workers' compensation"
@@ -512,13 +546,11 @@ lines:
   RC.13a:
     label: "PIT-RC, line 13a: exemptions (line 3)"
     formula: "line.RC.3"
-  # Section 2: the low income comprehensive tax rebate (7-2-14), worked out as if everyone on the return qualified. Until
-  # its status answers are approved, a rebate over 0 is refused (NMSCOPE.rebate, R-NM6), so line 14 is 0 or not worked
-  # out.
+  # Section 2: the low income comprehensive tax rebate (7-2-14), none where no filer qualifies (line 2a).
   NMR.rebate:
-    label: Low income comprehensive tax rebate, as if everyone on the return qualified
+    label: Low income comprehensive tax rebate
     formula: >-
-      if(line.NMR.rebateAsked == 0 or line.RC.13 > param.nmRebateLimit, 0,
+      if(line.NMR.rebateAsked == 0 or line.NMR.householdOut == 1 or line.RC.13a == 0 or line.RC.13 > param.nmRebateLimit, 0,
       if(line.RC.13a == 1, step(param.nmRebate1, line.RC.13), if(line.RC.13a == 2, step(param.nmRebate2, line.RC.13),
       if(line.RC.13a == 3, step(param.nmRebate3, line.RC.13), if(line.RC.13a == 4, step(param.nmRebate4, line.RC.13),
       if(line.RC.13a == 5, step(param.nmRebate5, line.RC.13), step(param.nmRebate6, line.RC.13)))))))

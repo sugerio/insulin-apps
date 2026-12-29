@@ -83,12 +83,15 @@
 "nmMilitaryRetirement":"0",
 "nmTeacherSupplies":"0",
 "nmMedical65":false,
+"nmAbsent6Months":false,
+"nmInmate6Months":false,
 "nmEstimatedPayments":"0",
 "nmExtensionPayment":"0",
 "nmOtherAdditions":false,
 "nmOtherDeductions":false,
 "nmOtherCredits":false,
 "nm529":"0",
+"nmNonresidentDependants":"0",
 "nmWorkersComp":"0",
 "nmPublicAssistance":"0",
 "nmExcludedGain":"0",
@@ -222,8 +225,7 @@
 },
 "refused":{
 "p1":[
-"Your federal return gives back refundable credits on Schedule 3-A (Form 1040 line 32b), and New Mexico hasn't said whether its working families tax credit (25% of the federal earned income credit) starts from the credit before or after that: Taxi doesn't prepare this New Mexico return yet",
-"New Mexico's low income comprehensive tax rebate (Schedule PIT-RC, line 14) leaves out anyone outside New Mexico for more than six months of 2026 or an inmate of a public institution for more than six months, and dependants who weren't New Mexico residents. Taxi doesn't ask about that yet, so it doesn't prepare your New Mexico Form PIT-1"
+"Your federal return gives back refundable credits on Schedule 3-A (Form 1040 line 32b), and New Mexico hasn't said whether its working families tax credit (25% of the federal earned income credit) starts from the credit before or after that: Taxi doesn't prepare this New Mexico return yet"
 ]
 }
 }

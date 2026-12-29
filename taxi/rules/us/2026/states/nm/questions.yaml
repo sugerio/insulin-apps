@@ -2,10 +2,11 @@
 # Each is asked only when a line reads it, so only of a New Mexico resident, and most only when they matter: the bond
 # interest with tax-exempt interest, the fund dividends with a Form 1099-DIV, active duty pay with a W-2, military
 # retirement with a taxable pension, the medical care question when someone on the return is 65 or older, the teachers'
-# supplies of someone who isn't a dependant, and the rebate's income only where the rebate can be over 0. Each is the
-# person's own: on a joint PIT-1 each spouse answers theirs, summed or, for a refusal, either spouse's Yes refuses; but
-# the 529 contributions and the rebate's household income, which the person preparing answers once for the return, for the couple and their dependants. None
-# is a number that identifies anyone, and none goes in a log or a usage count.
+# supplies of someone who isn't a dependant, and the rebate's income and status tests only where the rebate can be over 0.
+# Each is the person's own: on a joint PIT-1 each spouse answers theirs, summed or, for a refusal, either spouse's Yes
+# refuses; but the 529 contributions, the rebate's household income and its nonresident dependants, which the person
+# preparing answers once for the return, for the couple and their dependants. None is a number that identifies anyone,
+# and none goes in a log or a usage count.
 questions:
   # New Mexico adds all tax-exempt interest back (PIT-ADJ line 1) and takes its own and the U.S. territories' out again
   # (line 7), so the territories are named here (SUG-10842, SUG-11276).
@@ -124,6 +125,36 @@ questions:
       dependants' own income (what isn't already on your federal return). New Mexico counts it in the income its low income comprehensive tax rebate looks at
       (Schedule PIT-RC). Not loans, SNAP or WIC, medical care payments, rent subsidies, energy assistance, rebates and
       credits, or free room and board. Enter 0 if none.
+  # The rebate's status tests (7-2-14(B), (C); [RC25] pp. RC-2, RC-3, Section 1's statements B and D and line 2a),
+  # approved by Chengjun Yuan (card 89fa6a0a on SUG-12240, 2026-12-29): each spouse's presence and time as an inmate, and
+  # the dependants who weren't residents, asked only where the rebate can be over 0 (NMR.rebateAsked). Each stores only
+  # the answer.
+  nmAbsent6Months:
+    type: boolean
+    module: about
+    default: false
+    ask: You were outside New Mexico for more than six months of {year}
+    help: >-
+      New Mexico's low income comprehensive tax rebate (Schedule PIT-RC) needs you to have been in New Mexico for at least
+      six months of the year. On a joint return, a spouse who wasn't doesn't count for it, and if neither of you was,
+      there is no rebate.
+  nmInmate6Months:
+    type: boolean
+    module: about
+    default: false
+    ask: You were an inmate of a public institution for more than six months of {year}
+    help: >-
+      New Mexico's low income comprehensive tax rebate (Schedule PIT-RC) leaves out someone who was. On a joint return, a
+      spouse who was doesn't count for it, and if both of you were, there is no rebate.
+  nmNonresidentDependants:
+    type: count
+    module: about
+    default: 0
+    ask: How many of the dependants on your return weren't New Mexico residents in {year}
+    help: >-
+      They don't count for New Mexico's low income comprehensive tax rebate (Schedule PIT-RC, line 2a). A dependant who
+      lives in New Mexico but was away, at school for example, is still a resident and counts. Enter 0 if all of them
+      were residents.
   nmEstimatedPayments:
     type: money
     module: credits
@@ -172,6 +203,5 @@ questions:
       Such as the property tax rebate for persons 65 or older, the additional low income property tax rebate, the child
       day care credit, the special needs adopted child tax credit, or a business-related credit (Schedule PIT-CR). Taxi
       doesn't work these out. The working families tax credit, the child income tax credit and the medical care credit for
-      persons 65 or older aren't: Taxi works them out. The low income comprehensive tax rebate isn't either, but until
-      Taxi asks who was away from New Mexico or in a public institution for more than six months, a return with one
-      isn't prepared. For the credit for taxes paid to another state, Taxi checks the state on each of your forms.
+      persons 65 or older aren't, nor is the low income comprehensive tax rebate: Taxi works them out. For the credit for
+      taxes paid to another state, Taxi checks the state on each of your forms.

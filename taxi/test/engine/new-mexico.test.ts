@@ -13,9 +13,9 @@ import { APP_ROOT } from "../../scripts/rules-source.ts";
 // cases don't show. Each of New Mexico's own refusals (R-NM1 to R-NM6) stops the printing, the person's and, on a joint
 // return, the spouse's, and so do the shared three and the federal community property refusal; the filing requirement,
 // the tax table and the exemptions hold at their edges; the working families tax credit takes the federal credit an ITIN
-// or an age of 18 to 24 kept the filer from; its questions are asked only where they change the return; its forms are
-// named by the New Mexico Taxation and Revenue Department while they aren't out, with the provisional tax said; and its
-// notes are said where they apply.
+// or an age of 18 to 24 kept the filer from; the low income comprehensive tax rebate counts out whoever doesn't qualify
+// for it; its questions are asked only where they change the return; its forms are named by the New Mexico Taxation and
+// Revenue Department while they aren't out, with the provisional tax said; and its notes are said where they apply.
 
 const rules = rulesFor("us", 2026)!;
 const newMexico = rules.states.find((state) => state.code === "NM")!;
@@ -79,7 +79,7 @@ function toDo(input: EngineInput): string[] {
 const PROVISIONAL =
   "Form PIT-1, line 18: the New Mexico Taxation and Revenue Department hasn't published its 2026 tax rate table yet, so this figure is Taxi's estimate from the published rates; it may change by a few dollars when the New Mexico Taxation and Revenue Department publishes it.";
 const REBATE =
-  "New Mexico's low income comprehensive tax rebate (Schedule PIT-RC, line 14) leaves out anyone outside New Mexico for more than six months of 2026 or an inmate of a public institution for more than six months, and dependants who weren't New Mexico residents. Taxi doesn't ask about that yet, so it doesn't prepare your New Mexico Form PIT-1";
+  "You were outside New Mexico or an inmate of a public institution for more than six months of 2026 and your spouse wasn't, so New Mexico's low income comprehensive tax rebate (Schedule PIT-RC, line 14) may still be your spouse's to claim on your joint return. Taxi doesn't work that out yet, so it doesn't prepare your New Mexico Form PIT-1";
 
 describe("New Mexico's 2026 return (Form PIT-1)", () => {
   it("is prepared beside the federal return for a New Mexico resident, with its balance, and none for another state's", () => {
@@ -224,17 +224,15 @@ describe("New Mexico's 2026 return (Form PIT-1)", () => {
   });
 
   it("takes the federal earned income credit an ITIN, or an age of 18 to 24, kept the filer from, with line 25b marked", () => {
-    // SUG-11018's wouldBeEic: $422 at $14,000 without the SSN test, $1,849 with a child, $664 at 22 and $9,000. nm-itin and
-    // nm-young-no-child have a rebate too, refused for now (R-NM6), so their credit is read on line 25a and its base;
-    // nm-itin-hoh-child has none ($40,000 of modified gross income), so its credit, $462, is worked out.
-    for (const [name, base] of [["nm-itin", "422"], ["nm-itin-hoh-child", "1849"], ["nm-young-no-child", "664"]] as const) {
+    // SUG-11018's wouldBeEic: $422 at $14,000 without the SSN test, $1,849 with a child, $664 at 22 and $9,000; the credit
+    // is 25% of it.
+    for (const [name, base, credit] of [["nm-itin", "422", "106"], ["nm-itin-hoh-child", "1849", "462"], ["nm-young-no-child", "664", "166"]] as const) {
       expect(lineOf(golden(name), "F1040.27a"), name).toBe("0");
       expect(lineOf(golden(name), "NMR.wftcBase"), name).toBe(base);
       expect(lineOf(golden(name), "PIT1.25a"), name).toBe(base);
       expect(lineOf(golden(name), "PIT1.25b"), name).toBe("1");
+      expect(lineOf(golden(name), "PIT1.25"), name).toBe(credit);
     }
-    expect(lineOf(golden("nm-itin-hoh-child"), "PIT1.25")).toBe("462");
-    expect(lineOf(golden("nm-itin"), "PIT1.25")).toBeNull();
     // The federal credit itself: line 25b blank.
     expect(lineOf(golden("nm-hoh-care"), "PIT1.25a")).toBe("1849");
     expect(lineOf(golden("nm-hoh-care"), "PIT1.25b")).toBe("0");
@@ -279,9 +277,29 @@ describe("New Mexico's 2026 return (Form PIT-1)", () => {
     expect(asked(golden("nm-medical-65"), "p2")).not.toContain("nmMedical65");
     expect(asked(golden("nm-medical-65", { p1: { nmMedical65: false } }), "p2")).toContain("nmMedical65");
     expect(asked(golden("nm-joint-children"))).not.toContain("nmMedical65");
-    // The rebate's income is asked where the rebate can be over 0, of the person preparing only.
+    // The rebate's income is asked where the rebate can be over 0, of the person preparing only; its status tests of each
+    // spouse, and its nonresident dependants of the person preparing where there are dependants.
     expect(asked(golden("nm-low-income"))).toEqual(expect.arrayContaining(["nmWorkersComp", "nmPublicAssistance", "nmExcludedGain", "nmGifts", "nmOtherIncome"]));
     expect(asked(golden("nm-joint-rebate-spouse-inmate"), "p2")).not.toContain("nmGifts");
+    expect(asked(golden("nm-low-income"))).toEqual(expect.arrayContaining(["nmAbsent6Months", "nmInmate6Months"]));
+    expect(asked(golden("nm-low-income"))).not.toContain("nmNonresidentDependants");
+    expect(asked(golden("nm-eic-family"))).toContain("nmNonresidentDependants");
+    expect(asked(golden("nm-joint-rebate-spouse-inmate"), "p2")).toEqual(expect.arrayContaining(["nmAbsent6Months", "nmInmate6Months"]));
+    expect(asked(golden("nm-joint-rebate-spouse-inmate"), "p2")).not.toContain("nmNonresidentDependants");
+    for (const id of ["nmAbsent6Months", "nmInmate6Months", "nmNonresidentDependants"]) {
+      // Over $36,000 the federal return holds, or a dependant: no rebate, so none of them.
+      expect(single, id).not.toContain(id);
+      expect(asked(golden("nm-joint-children")), id).not.toContain(id);
+      expect(asked(golden("nm-joint-children"), "p2"), id).not.toContain(id);
+      expect(asked(golden("nm-claimable-claimed")), id).not.toContain(id);
+    }
+    // The person preparing away more than six months, alone: no rebate, so its dependants aren't asked, nor the inmate
+    // question, which can't change that.
+    expect(asked(golden("nm-eic-family", { p1: { nmAbsent6Months: true } }))).not.toContain("nmNonresidentDependants");
+    expect(asked(golden("nm-low-income", { p1: { nmAbsent6Months: true } }))).not.toContain("nmInmate6Months");
+    // Modified gross income over $36,000 by the income answers: no rebate, so no status test.
+    for (const id of ["nmAbsent6Months", "nmInmate6Months"]) expect(asked(golden("nm-low-income", { p1: { nmOtherIncome: "21001" } })), id).not.toContain(id);
+    expect(asked(golden("nm-eic-family", { p1: { nmOtherIncome: "6001" } }))).not.toContain("nmNonresidentDependants");
     // A dependant: no rebate, so no question about it, and no teachers' deduction.
     for (const id of ["nmGifts", "nmTeacherSupplies"]) expect(asked(golden("nm-claimable-claimed")), id).not.toContain(id);
     // On a joint return the 529 contributions are the person preparing's to give, once.
@@ -370,24 +388,108 @@ describe("New Mexico's 2026 return (Form PIT-1)", () => {
     expect(unhandled(golden("nm-eic-family")).filter((reason) => reason.includes(words))).toEqual([]);
   });
 
-  it("refuses a return with a low income comprehensive tax rebate (R-NM6) until its status answers are approved, and only one", () => {
-    // $15,000 of modified gross income, one exemption: $124, as if everyone qualified.
-    const input = golden("nm-low-income");
-    expect(lineOf(input, "NMR.rebate")).toBe("124");
+  // The rebate's status tests (7-2-14(B), (C); [RC25] p. RC-3), Chengjun Yuan's approval on SUG-12240 (card 89fa6a0a).
+  // The amounts are SUG-11018 §6's 2026 table: at $30,000 of modified gross income $47, $65 and $94 for 1, 2 and 3
+  // exemptions; at $21,000, $94 and $124 for 1 and 2.
+  it("counts out of the rebate a spouse who was away or an inmate more than six months, and dependants who weren't residents", () => {
+    // nm-joint-rebate-spouse-inmate: without the spouse's answer, both count (2 exemptions, $124); with it, one ($94).
+    const both = golden("nm-joint-rebate-spouse-inmate", { p2: { nmInmate6Months: false } });
+    expect(lineOf(both, "RC.2a")).toBe("0");
+    expect(lineOf(both, "RC.13a")).toBe("2");
+    expect(lineOf(both, "RC.14")).toBe("124");
+    expect(lineOf(golden("nm-joint-rebate-spouse-inmate"), "RC.14")).toBe("94");
+    // Away more than six months counts the spouse out the same way.
+    const away = golden("nm-joint-rebate-spouse-inmate", { p2: { nmInmate6Months: false, nmAbsent6Months: true } });
+    expect(lineOf(away, "RC.2a")).toBe("1");
+    expect(lineOf(away, "RC.14")).toBe("94");
+    expect(unhandled(away)).toEqual([]);
+    // nm-eic-family: 3 exemptions, $94; one dependant not a resident, 2 ($65); more than the dependants, at most both ($47).
+    expect(lineOf(golden("nm-eic-family"), "RC.14")).toBe("94");
+    const one = golden("nm-eic-family", { p1: { nmNonresidentDependants: "1" } });
+    expect(lineOf(one, "RC.2a")).toBe("1");
+    expect(lineOf(one, "RC.14")).toBe("65");
+    const five = golden("nm-eic-family", { p1: { nmNonresidentDependants: "5" } });
+    expect(lineOf(five, "RC.2a")).toBe("2");
+    expect(lineOf(five, "RC.14")).toBe("47");
+  });
+
+  // [RC25] p. RC-3, line 2a's Example 1: a couple with children, one spouse out of state seven months; then both. Here
+  // nm-joint-children at $20,000 and $10,000 of wages: 5 exemptions, $30,000 of modified gross income ($136; 4, $118).
+  // The federal earned income credit it now has asks for Schedule 3-A's public benefit: kept.
+  function lowJoint(answers: Record<string, Answers> = {}): EngineInput {
+    const input = wages("nm-joint-children", "20000");
+    const federal: Record<string, Answers> = { p1: { wantsPublicBenefit: "yes", publicBenefitEligibleJoint: "yes" } };
+    return {
+      ...input,
+      answers: Object.fromEntries(Object.entries(input.answers).map(([id, given]) => [id, { ...given, ...federal[id], ...answers[id] }])),
+      slips: input.slips.map((slip) => (slip.type === "W2" && slip.person === "p2" ? { ...slip, boxes: { ...slip.boxes, "1": "10000", "3": "10000", "5": "10000", "16": "10000" } } : slip)),
+    };
+  }
+
+  it("follows line 2a's Example 1: one spouse out of New Mexico counts out alone, both count out everyone", () => {
+    expect(lineOf(lowJoint(), "RC.13")).toBe("30000");
+    expect(lineOf(lowJoint(), "RC.1")).toBe("5");
+    expect(lineOf(lowJoint(), "RC.14")).toBe("136");
+    // One spouse away: line 2a is 1, line 2b 4, $118.
+    const one = lowJoint({ p2: { nmAbsent6Months: true } });
+    expect(lineOf(one, "RC.2a")).toBe("1");
+    expect(lineOf(one, "RC.2b")).toBe("4");
+    expect(lineOf(one, "RC.14")).toBe("118");
+    expect(unhandled(one)).toEqual([]);
+    // Both away: line 2a is 5, line 2b 0, no rebate, and the dependants aren't asked.
+    const both = lowJoint({ p1: { nmAbsent6Months: true }, p2: { nmAbsent6Months: true } });
+    expect(lineOf(both, "RC.2a")).toBe("5");
+    expect(lineOf(both, "RC.2b")).toBe("0");
+    expect(lineOf(both, "RC.14")).toBe("0");
+    expect(unhandled(both)).toEqual([]);
+    expect(asked(both)).not.toContain("nmNonresidentDependants");
+    // A spouse who can be claimed isn't on line 5 (nor are the children: a couple who can be claimed claims no
+    // dependant), so isn't counted out again on line 2a, and isn't asked the status tests: 1 exemption, $47.
+    const claimable = lowJoint({ p2: { canBeClaimed: true } });
+    expect(lineOf(claimable, "RC.1")).toBe("1");
+    expect(lineOf(claimable, "RC.2a")).toBe("0");
+    expect(lineOf(claimable, "RC.14")).toBe("47");
+    for (const id of ["nmAbsent6Months", "nmInmate6Months"]) expect(asked(claimable, "p2"), id).not.toContain(id);
+    // The person preparing away, the spouse claimable: neither qualifies, so no rebate and no refusal.
+    const neither = lowJoint({ p1: { nmAbsent6Months: true }, p2: { canBeClaimed: true } });
+    expect(lineOf(neither, "RC.14")).toBe("0");
+    expect(unhandled(neither)).toEqual([]);
+  });
+
+  it("gives no rebate where no filer qualifies, alone or both spouses, and nothing else changes", () => {
+    // nm-low-income, away more than six months or an inmate: no rebate ($124), so $124 less refund; line 2a is everyone.
+    for (const answer of ["nmAbsent6Months", "nmInmate6Months"]) {
+      const input = golden("nm-low-income", { p1: { [answer]: true } });
+      expect(lineOf(input, "RC.2a"), answer).toBe("1");
+      expect(lineOf(input, "RC.2b"), answer).toBe("0");
+      expect(lineOf(input, "RC.14"), answer).toBe("0");
+      expect(lineOf(input, "PIT1.25"), answer).toBe("86");
+      expect(lineOf(input, "PIT1.42"), answer).toBe("236");
+      expect(unhandled(input), answer).toEqual([]);
+    }
+    // Both spouses: neither qualifies, so none.
+    const neither = golden("nm-joint-rebate-spouse-inmate", { p1: { nmAbsent6Months: true } });
+    expect(lineOf(neither, "RC.2a")).toBe("2");
+    expect(lineOf(neither, "RC.14")).toBe("0");
+    expect(unhandled(neither)).toEqual([]);
+  });
+
+  it("refuses a joint return whose person preparing doesn't qualify for the rebate and whose spouse does (R-NM6), and only one", () => {
+    const input = golden("nm-joint-rebate-spouse-inmate", { p1: { nmAbsent6Months: true }, p2: { nmInmate6Months: false } });
     expect(unhandled(input)).toEqual([REBATE]);
     expect(blockers(input).p1).toContain(REBATE);
     for (const line of ["PIT1.18", "RC.14", "PIT1.24", "PIT1.25", "PIT1.42"]) expect(lineOf(input, line), line).toBeNull();
-    // Where the rebate is 0 (modified gross income over $36,000, or a dependant), nothing is refused.
-    for (const name of ["nm-single", "nm-lmi-single-36667", "nm-claimable-claimed", "nm-dependent-student"]) {
-      expect(lineOf(golden(name), "NMR.rebate"), name).toBe("0");
-      expect(unhandled(golden(name)), name).toEqual([]);
-    }
-    // Over $36,000 by the answers alone: other income of $21,001 lifts $15,000 of wages past it.
-    const more = golden("nm-low-income", { p1: { nmOtherIncome: "21001" } });
-    expect(lineOf(more, "RC.13")).toBe("36001");
-    expect(unhandled(more)).toEqual([]);
-    // The status questions aren't asked yet.
-    for (const id of ["nmAbsent6Months", "nmInmate6Months", "nmNonresidentDependants"]) expect(rules.questions.has(id), id).toBe(false);
+    // Lines 5 to 17 and the modified gross income stand.
+    expect(lineOf(input, "PIT1.17")).toBe("0");
+    expect(lineOf(input, "RC.13")).toBe("21000");
+    // An inmate the same way.
+    expect(unhandled(golden("nm-joint-rebate-spouse-inmate", { p1: { nmInmate6Months: true }, p2: { nmInmate6Months: false } }))).toEqual([REBATE]);
+    // Where no rebate can be paid, nothing is refused: modified gross income over $36,000 by the answers, where the status
+    // tests aren't asked, or the household's over it already (nm-joint-children, where none of the questions is asked).
+    const over = golden("nm-joint-rebate-spouse-inmate", { p1: { nmAbsent6Months: true, nmOtherIncome: "15001" }, p2: { nmInmate6Months: false } });
+    expect(unhandled(over)).toEqual([]);
+    expect(asked(over)).not.toContain("nmAbsent6Months");
+    expect(unhandled(golden("nm-joint-children", { p1: { nmAbsent6Months: true } }))).toEqual([]);
   });
 
   it("refuses what every state's return refuses, in New Mexico's words", () => {

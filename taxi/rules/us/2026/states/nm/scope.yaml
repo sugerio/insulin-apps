@@ -48,13 +48,15 @@ lines:
       if(line.F1040.27a > 0 and line.F1040.32b > 0,
       unsupported("Your federal return gives back refundable credits on Schedule 3-A (Form 1040 line 32b), and New Mexico hasn't said whether its working families tax credit (25% of the federal earned income credit) starts from the credit before or after that: Taxi doesn't prepare this New Mexico return yet"), 0)
     source: "7-2-18.15(A), (E); Figures open point 2"
-  # R-NM6, until Chengjun Yuan approves the rebate's status answers (SUG-12328): the rebate leaves out anyone outside
-  # New Mexico or an inmate of a public institution more than six months, and nonresident dependants (7-2-14(B), (C)),
-  # which Taxi doesn't ask yet, so a return whose rebate would be over 0 as if everyone qualified is refused. It reads
-  # its own helper line, not the scope line, so there is no cycle.
+  # R-NM6: on a joint return, the person preparing was outside New Mexico or an inmate of a public institution more than
+  # six months and the spouse qualifies. TRD's instructions let that spouse claim the rebate without the person preparing
+  # ("If you were an inmate and your spouse was not an inmate, your spouse may still qualify to claim rebates or
+  # credits", [RC25] p. RC-3), but the figures (SUG-11018) don't work that claim out, so Taxi refuses the return where a
+  # rebate could be over 0 (NMR.selfOut is asked only there) rather than give none (listed for Taxi Lead, SUG-12328). It
+  # reads the rebate's helper lines, not the scope line, so there is no cycle.
   NMSCOPE.rebate:
-    label: A low income comprehensive tax rebate, whose residency and presence tests Taxi doesn't ask yet (R-NM6)
+    label: A low income comprehensive tax rebate that only the spouse filing jointly may qualify for (R-NM6)
     formula: >-
-      if(line.NMR.rebate > 0,
-      unsupported("New Mexico's low income comprehensive tax rebate (Schedule PIT-RC, line 14) leaves out anyone outside New Mexico for more than six months of {year} or an inmate of a public institution for more than six months, and dependants who weren't New Mexico residents. Taxi doesn't ask about that yet, so it doesn't prepare your New Mexico Form PIT-1"), 0)
-    source: "7-2-14(B), (C); [RC25] p. RC-3"
+      if(line.NMR.selfOut == 1 and line.NMR.householdOut == 0,
+      unsupported("You were outside New Mexico or an inmate of a public institution for more than six months of {year} and your spouse wasn't, so New Mexico's low income comprehensive tax rebate (Schedule PIT-RC, line 14) may still be your spouse's to claim on your joint return. Taxi doesn't work that out yet, so it doesn't prepare your New Mexico Form PIT-1"), 0)
+    source: "7-2-14(B); [RC25] pp. RC-2, RC-3"

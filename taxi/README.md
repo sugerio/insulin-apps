@@ -141,7 +141,8 @@ Schedule A (`states/az/`: whole dollars, the counts of boxes 8 to 10b as numbers
 (`states/co/`), Wisconsin's Form 1, printed on the Wisconsin Department of Revenue's own forms with Schedules I,
 AD, SB, WD and WI-2441 (`states/wi/`), and South Carolina's Form SC1040 (`states/sc/`) for a full-year resident, and
 North Carolina's Form D-400 (`states/nc/`) and Massachusetts's Form 1 (`states/ma/`), their entries listed for each
-agency's own fill-in forms, not printed.
+agency's own fill-in forms, not printed, and West Virginia's Form IT-140 with Schedule M, the Tax Credit Recap Schedule and
+Schedule FTC-1 (`states/wv/`), its entries listed to write by hand on the West Virginia Tax Division's own forms.
 Another state's return isn't prepared. A U.S. citizen living in Canada (the state "Outside the United States", `rules/us/2025/foreign.yaml`) enters
 Canadian wages, interest and dividends in US dollars, and gets the foreign tax credit for the Canadian tax on Form 1116
 (`ftc.yaml`: general and passive categories, the high-tax kickout, printed) or the foreign earned income exclusion on

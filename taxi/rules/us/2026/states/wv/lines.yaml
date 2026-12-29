@@ -1,0 +1,541 @@
+# West Virginia's 2026 Form IT-140, Schedule M, Schedule FTC-1 and the Tax Credit Recap Schedule (SUG-11021 §1 to §7),
+# on the 2025 forms' line numbers: the Tax Division's 2026 forms aren't out yet.
+#
+# Whose lines: the IT-140 and its schedules are on the return's filer (WV.return): the person preparing on a joint
+# IT-140, and each spouse on separate ones. The spouse of a joint return has them at 0. Schedule M has a column for each
+# spouse of a joint return: column A the person preparing's own amounts (WVM.<line>A), column B the spouse's (WVM.<line>B),
+# both on the person preparing's return; a return of one person has column A only.
+#
+# Whole dollars ("Round off amounts to WHOLE DOLLARS – NO CENTS", [BK] p. 16): federal AGI is rounded once on line 1,
+# and each line that takes a federal amount or totals slips or answers is rounded once, half a dollar up; a product (a
+# rate, a percentage) is worked exactly before it is rounded ([BK] p. 35, "Round to nearest whole dollar").
+lines:
+  # The hooks the shared machinery reads (states.WV, state.yaml), and which return a line is on.
+  WV.files:
+    label: A West Virginia return is filed with this one (1 for yes)
+    formula: 'if(person.province == "WV" or (line.US.joint == 1 and spouse.person.province == "WV"), 1, 0)'
+    source: "[BK] p. 17: Form IT-140 is a full-year resident's (ST.scope refuses part-year residents and nonresidents, Schedule A)"
+  WV.joint:
+    label: West Virginia's return is a joint one (1 for yes)
+    formula: "line.US.joint"
+    source: >-
+      [BK] p. 19: "If you filed a joint federal return, you may elect to file your state return as either 'Married Filing
+      Jointly' ... or as 'Married Filing Separately'"; Taxi follows the federal choice (SUG-11021 §2), and separate
+      federal returns "MUST file separate state returns"
+  WV.return:
+    label: This person's West Virginia return, theirs alone or the joint one (1 for yes)
+    formula: 'if(line.WV.files == 1 and (person.role == "self" or line.WV.joint == 0), 1, 0)'
+  # The filing requirement (SUG-11021 §1): a federal return required, or West Virginia AGI over the exemptions. The
+  # federal test is Colorado's (CO.required, Chart A's gross income read only where it is clear): someone who can be
+  # claimed, a separate return, business income, a loss on line 7 or 8, any Form 1099-B or capital loss carryover, the
+  # foreign earned income exclusion, a tax on Schedule 2 or the AMT, or an HSA distribution count as required.
+  WV.federalRequired:
+    label: The federal return is required (1 for yes)
+    formula: >-
+      if(line.WV.return == 0, 0,
+      if(line.US.claimable == 1 or line.US.separate == 1 or line.S1.3 != 0 or line.F1040.7a < 0 or line.F1040.8 < 0
+      or line.F1040.17 > 0 or line.F1040.23 > 0 or line.US.feie == 1 or line.SD.6 + line.SD.14 > 0
+      or line.F8889.14a + if(line.WV.joint == 1, spouse.line.F8889.14a, 0) > 0
+      or count(B.box1D) + if(line.WV.joint == 1, count(spouse.B.box1D), 0) > 0, 1,
+      if(line.F1040.9 >= line.WV.federalThreshold, 1, 0)))
+    source: >-
+      §11-21-51(a)(1) ([C51]): "Every resident individual required to file a federal income tax return"; the federal
+      requirement as CO.required reads it (Draft 2026 Instructions for Form 1040, Chart A, B and C)
+  WV.federalThreshold:
+    label: The federal filing requirement's gross income for the filing status and age (Chart A)
+    formula: >-
+      if(line.WV.return == 0, 0, line.US.basicStandard
+      + (if(person.ageDayBefore >= 65, 1, 0) + if(line.WV.joint == 1, if(spouse.person.ageDayBefore >= 65, 1, 0), 0))
+      * if(line.US.single == 1 or line.US.hoh == 1, param.additionalUnmarried, param.additionalMarried))
+    source: >-
+      Draft 2026 Instructions for Form 1040, Chart A: the basic standard deduction, with the additional amount for each
+      spouse 65 or older (as CO.filingThreshold)
+  WV.required:
+    label: West Virginia requires this IT-140 (1 for yes)
+    formula: "if(line.WV.return == 0, 0, if(line.WV.federalRequired == 1 or line.WV140.4 > line.WV140.6, 1, 0))"
+    source: >-
+      §11-21-51(a)(1) ([C51]): a resident "required to file a federal income tax return for the taxable year, or having
+      West Virginia adjusted gross income for the taxable year ... in excess of the sum of his or her West Virginia
+      personal exemptions"; [BK] p. 17, Who must file
+  WV.net:
+    label: West Virginia refund less the amount owed
+    formula: "line.WV140.28 - line.WV140.24"
+  # 65 or older at the end of the year (§11-21-12(c)(9): "has attained the age of 65 on or before the last day of the
+  # taxable year"), an age reached the day before the birthday (§11-21-9(a)'s federal meanings): born on or before
+  # January 1, 1962 for 2026.
+  WV.senior:
+    label: This person is 65 or older at the end of the year (1 for yes)
+    formula: "if(person.ageDayBefore >= 65, 1, 0)"
+    source: "§11-21-12(c)(9) ([C12]); §11-21-9(a) ([C9]); 26 CFR 1.151-1(c)(2): an age is attained the day before the birthday"
+  # A widow or widower whose spouse died in one of the two years before (the federal answers: spouseDiedIn2023Or2024,
+  # which 2026 asks as 2024 or 2025), not remarried: box (d)'s extra exemption (§11-21-16(c)), and line 48 the year after
+  # the death, which Taxi doesn't ask the year for yet (R-WV6, scope.yaml).
+  WV.recentWidow:
+    label: Your spouse died in one of the two years before this one, and you haven't remarried (1 for yes)
+    formula: 'if(family.maritalStatus == "widowed", if(answer.spouseDiedIn2025, 0, if(answer.spouseDiedIn2023Or2024, 1, 0)), 0)'
+    source: >-
+      §11-21-16(c) ([C16]); [BK] pp. 21, 24: "A surviving spouse may claim an additional exemption for the two (2) taxable
+      years following the year in which the spouse died, provided he/she has not remarried before the end of the taxable
+      year"
+
+  # Filing status ([BK] pp. 19, 24: "generally the same filing status shown on your federal return"; §11-21-4j(a): a
+  # head of household federally, a married one too, is head of household here).
+  WV140.status:
+    label: "Filing status (1 single, 2 head of household, 3 married filing jointly, 4 married filing separately, 5 widow(er) with a dependent child)"
+    formula: >-
+      if(line.WV.return == 0, 0, if(line.US.joint == 1, 3, if(line.US.separate == 1, 4, if(line.US.hoh == 1, 2,
+      if(line.US.qss == 1, 5, 1)))))
+    source: "[BK] pp. 19, 24; §11-21-4j(a) ([C4j]); IT-140 (2025), Filing status"
+
+  # Exemptions (IT-140 boxes (a) to (e), line 6; SUG-11021 §4.1): West Virginia keeps the personal exemptions "under the
+  # same rules applicable under federal law in prior years" ([BK] p. 19; §11-21-9(f)).
+  WV140.exA:
+    label: "Exemption box (a): yourself, if you can't be claimed as a dependent on another person's return"
+    formula: "if(line.WV.return == 0, 0, if(answer.canBeClaimed, 0, 1))"
+    source: "[BK] pp. 1, 24: \"Enter '1' ... for yourself if you cannot be claimed as a dependent on another person's return\""
+  WV140.exB:
+    label: "Exemption box (b): your spouse, on a joint return, if they can't be claimed as a dependent"
+    formula: "if(line.WV.return == 0, 0, if(line.WV.joint == 1, if(spouse.answer.canBeClaimed, 0, 1), 0))"
+    source: "[BK] p. 24: \"only if your filing status is married filing jointly and your spouse can't be claimed as a dependent on another person's return\""
+  WV140.exC:
+    label: "Exemption box (c): your dependants"
+    formula: "if(line.WV.return == 0, 0, if(answer.canBeClaimed, 0, sum(dependants.DEP.listed)))"
+    source: >-
+      [BK] p. 24: "the number of eligible dependents"; "You cannot claim any dependents if you can be claimed as a
+      dependent": the dependants the return claims federally with their number (DEP.listed), as the exemption before
+      2018 needed it (IRC 151(e); §11-21-9(f)); on a separate return, those that spouse claims (SUG-11021 §4.1)
+  WV140.exD:
+    label: "Exemption box (d): surviving spouse"
+    formula: "if(line.WV.return == 0, 0, line.WV.recentWidow)"
+    source: "§11-21-16(c) ([C16]); [BK] pp. 21, 24"
+  WV140.exE:
+    label: "Exemption box (e): total exemptions"
+    formula: "line.WV140.exA + line.WV140.exB + line.WV140.exC + line.WV140.exD"
+    source: "IT-140 (2025), box (e): a + b + c + d"
+
+  # Schedule M, subtractions (lines 29 to 50), each person's own amounts (SUG-11021 §3.2). Lines 30, 31 and 35 to 46 are
+  # refused (wvOtherSubtractions, WVSCOPE.subtractions) or don't arise from what Taxi takes.
+  WV.own29:
+    label: This person's interest and dividends from U.S. obligations, and federally taxed West Virginia bond interest (Schedule M, line 29)
+    formula: >-
+      if(line.WV.files == 0, 0, round(sum(INT.box3) + if(answer.hasInterest or answer.hasDividends, answer.wvUsObligationIncome, 0), 0))
+    source: >-
+      §11-21-12(c)(1), (2) ([C12]); [BK] p. 26, line 29: "obligations of the United States and its possessions ...
+      United States Savings Bonds and federal interest dividends paid to shareholders of a regulated investment company
+      ... interest earned on West Virginia bonds which are subject to federal tax": Form 1099-INT box 3, and the answer
+  WV.own32:
+    label: This person's military retirement (Schedule M, line 32)
+    formula: "if(line.WV.files == 1 and line.US.ownPensionTaxable > 0, round(min(answer.wvMilitaryRetirement, line.US.ownPensionTaxable), 0), 0)"
+    source: >-
+      §11-21-12(c)(7)(C) ([C12]); [BK] p. 26, line 32: "the taxable amount reported on your federal return of military
+      retirement income, including survivorship annuities, from the regular Armed Forces, Reserves, and National Guard";
+      at most the person's taxable pensions (Form 1099-R box 2a)
+  WV.own33:
+    label: This person's West Virginia teachers' and public employees' and federal retirement subtracted (Schedule M, line 33)
+    formula: >-
+      if(line.WV.files == 1 and line.US.ownPensionTaxable > 0, min(param.wvPublicRetirementCap,
+      round(min(answer.wvPublicRetirement, max(0, line.US.ownPensionTaxable - answer.wvMilitaryRetirement)), 0)), 0)
+    source: >-
+      §11-21-12(c)(5) ([C12]); [BK] p. 26, line 33: (a) West Virginia Teachers' and Public Employees' Retirement, (b)
+      federal retirement systems (4 U.S.C. §111): "Combined amounts of 33a and 33b must not exceed $2,000"; at most the
+      person's taxable pensions besides military retirement
+  # A person's own share of federal AGI (line 47's (c) and line 48), the rule of SUG-11021 §3.2: their wages, taxable
+  # interest and ordinary dividends, the taxable part of their own Forms 1099-R and their Schedule C less half their
+  # self-employment tax, less their own IRA and HSA deductions; with their share of line 34 (on the return's filer).
+  WV.own:
+    label: This person's own income in federal adjusted gross income, before their social security
+    formula: >-
+      if(line.WV.files == 0, 0, line.US.ownWages + line.US.ownTaxableInterest + line.US.ownOrdinaryDividends
+      + line.US.ownIraTaxable + line.US.ownPensionTaxable + line.SC.31 - line.SE.13 - line.US.ownIraDeduction - line.F8889.13)
+    source: >-
+      [BK] pp. 26-27: "ONLY THE INCOME OF THE SPOUSE WHO MEETS THE ELIGIBILITY REQUIREMENTS QUALIFIES"; "each spouse
+      should use the total income multiplied by the relative percentage of ownership"; the sources give no rule for the
+      rest of federal AGI (SUG-11021 §3.2, a reading)
+  # Line 34 on a joint return, split by each spouse's net benefits (SSA-1099 box 5): column A's share rounded, column B
+  # the rest (SUG-11021 §12.1 point 3). The whole of line 6b is subtracted in 2026, at any income.
+  WVM.29A:
+    label: "Schedule M, line 29: interest and dividends from U.S. and West Virginia obligations (column A)"
+    formula: "if(line.WV.return == 0, 0, line.WV.own29)"
+  WVM.29B:
+    label: "Schedule M, line 29: interest and dividends from U.S. and West Virginia obligations (column B, your spouse)"
+    formula: "if(line.WV.return == 0 or line.WV.joint == 0, 0, spouse.line.WV.own29)"
+  WVM.32A:
+    label: "Schedule M, line 32: military retirement (column A)"
+    formula: "if(line.WV.return == 0, 0, line.WV.own32)"
+  WVM.32B:
+    label: "Schedule M, line 32: military retirement (column B, your spouse)"
+    formula: "if(line.WV.return == 0 or line.WV.joint == 0, 0, spouse.line.WV.own32)"
+  WVM.33A:
+    label: "Schedule M, line 33: West Virginia teachers' and public employees' and federal retirement (column A)"
+    formula: "if(line.WV.return == 0, 0, line.WV.own33)"
+  WVM.33B:
+    label: "Schedule M, line 33: West Virginia teachers' and public employees' and federal retirement (column B, your spouse)"
+    formula: "if(line.WV.return == 0 or line.WV.joint == 0, 0, spouse.line.WV.own33)"
+  WV.benefitsA:
+    label: Net social security benefits of column A's person, for splitting line 34 (at least 0)
+    formula: "max(0, line.US.ownBenefits)"
+  WV.benefitsB:
+    label: Net social security benefits of column B's person, for splitting line 34 (at least 0)
+    formula: "if(line.WV.joint == 1, max(0, spouse.line.US.ownBenefits), 0)"
+  WVM.34A:
+    label: "Schedule M, line 34: social security benefits in federal adjusted gross income (column A)"
+    formula: >-
+      if(line.WV.return == 0, 0, if(line.WV.joint == 0, round(line.F1040.6b * param.wvSocialSecurityShare, 0),
+      if(line.WV.benefitsA + line.WV.benefitsB > 0,
+      round(line.F1040.6b * param.wvSocialSecurityShare * line.WV.benefitsA / (line.WV.benefitsA + line.WV.benefitsB), 0), 0)))
+    source: >-
+      §11-21-12(c)(8)(A), (B), (E), (F) ([C12]): in 2026, 100% at any federal AGI; [BK] p. 26, line 34; on a joint
+      return, split by each spouse's net benefits (SSA-1099 box 5), a reading (SUG-11021 §12.1 point 3)
+  WVM.34B:
+    label: "Schedule M, line 34: social security benefits in federal adjusted gross income (column B, your spouse)"
+    formula: "if(line.WV.return == 0 or line.WV.joint == 0, 0, round(line.F1040.6b * param.wvSocialSecurityShare, 0) - line.WVM.34A)"
+  WV.sub29to34A:
+    label: Schedule M, lines 29 to 34 (column A)
+    formula: "line.WVM.29A + line.WVM.32A + line.WVM.33A + line.WVM.34A"
+  WV.sub29to34B:
+    label: Schedule M, lines 29 to 34 (column B)
+    formula: "line.WVM.29B + line.WVM.32B + line.WVM.33B + line.WVM.34B"
+  # Each spouse's share of federal AGI (SUG-11021 §3.2): their own income, and the rest of federal AGI (a capital gain or
+  # a limited loss, student loan interest, anything tied to neither) in proportion to what each has of their own, or half
+  # each when neither has any; column A's share rounded, column B's the rest of line 1, so the two add up to it.
+  WV.ownA:
+    label: Column A's own income in federal adjusted gross income, with their share of line 34
+    formula: "line.WV.own + line.WVM.34A"
+  WV.ownB:
+    label: Column B's own income in federal adjusted gross income, with their share of line 34
+    formula: "if(line.WV.joint == 1, spouse.line.WV.own + line.WVM.34B, 0)"
+  WV.shareA:
+    label: Column A's share of federal adjusted gross income
+    formula: >-
+      if(line.WV.return == 0, 0, if(line.WV.joint == 0, line.WV140.1,
+      if(max(0, line.WV.ownA) + max(0, line.WV.ownB) > 0,
+      round(line.WV.ownA + (line.F1040.11a - line.WV.ownA - line.WV.ownB) * max(0, line.WV.ownA) / (max(0, line.WV.ownA) + max(0, line.WV.ownB)), 0),
+      round(line.WV.ownA + (line.F1040.11a - line.WV.ownA - line.WV.ownB) / 2, 0))))
+    source: "SUG-11021 §3.2, steps 1 to 3 (a reading: the sources split only jointly owned income, by ownership)"
+  WV.shareB:
+    label: Column B's share of federal adjusted gross income
+    formula: "if(line.WV.return == 0 or line.WV.joint == 0, 0, line.WV140.1 - line.WV.shareA)"
+  # Line 47, the senior citizen or disability deduction, for each person 65 or older (SUG-11021 §3.2): (c) the person's
+  # income, at most $8,000; (d) their lines 29 to 34; (c) less (d), not below 0. Someone under 65 certified permanently
+  # and totally disabled qualifies too, which Taxi doesn't ask yet (R-WV5 refuses the returns it could change).
+  WVM.47cA:
+    label: "Schedule M, line 47(c): income, not over $8,000 (column A)"
+    formula: "if(line.WV.return == 0, 0, if(line.WV.senior == 1, max(0, min(param.wvSeniorModification, line.WV.shareA)), 0))"
+    source: "§11-21-12(c)(9) ([C12]); [BK] pp. 27-28: \"Income not included in lines 35 to 46 (NOT TO EXCEED $8000)\", and the worked example"
+  WVM.47dA:
+    label: "Schedule M, line 47(d): lines 29 to 34 (column A)"
+    formula: "if(line.WV.return == 0, 0, if(line.WV.senior == 1, line.WV.sub29to34A, 0))"
+    source: "[BK] pp. 27-28: \"Add lines 29 through 34\""
+  WVM.47A:
+    label: "Schedule M, line 47: senior citizen or disability deduction (column A)"
+    formula: "max(0, line.WVM.47cA - line.WVM.47dA)"
+    source: "[BK] p. 27: line (c) less line (d); if less than zero, zero"
+  WVM.47cB:
+    label: "Schedule M, line 47(c): income, not over $8,000 (column B, your spouse)"
+    formula: >-
+      if(line.WV.return == 0 or line.WV.joint == 0, 0,
+      if(spouse.line.WV.senior == 1, max(0, min(param.wvSeniorModification, line.WV.shareB)), 0))
+    source: "§11-21-12(c)(9) ([C12]); [BK] pp. 27-28: \"ONLY THE INCOME OF THE SPOUSE WHO MEETS THE ELIGIBILITY REQUIREMENTS QUALIFIES\""
+  WVM.47dB:
+    label: "Schedule M, line 47(d): lines 29 to 34 (column B, your spouse)"
+    formula: "if(line.WV.return == 0 or line.WV.joint == 0, 0, if(spouse.line.WV.senior == 1, line.WV.sub29to34B, 0))"
+  WVM.47B:
+    label: "Schedule M, line 47: senior citizen or disability deduction (column B, your spouse)"
+    formula: "max(0, line.WVM.47cB - line.WVM.47dB)"
+  # Line 48, the surviving spouse deduction, the year after the death of a spouse who was 65 or older or disabled
+  # (§11-21-12(c)(10)): an unmarried filer's only. Taxi doesn't ask the year of the death yet, nor the spouse's age or
+  # disability (Chengjun Yuan's decision, SUG-12240): a return it would be over 0 on is refused (R-WV6, WV.survivorCould),
+  # so it is 0 on every return Taxi prepares.
+  WV.survivorCould:
+    label: The surviving spouse deduction, were your spouse 65 or older and died last year (Schedule M, line 48)
+    formula: >-
+      if(line.WV.return == 0 or line.WV.joint == 1 or line.WV.recentWidow == 0, 0,
+      max(0, min(param.wvSeniorModification, line.WV.shareA) - line.WV.sub29to34A - line.WVM.47A))
+    source: >-
+      §11-21-12(c)(10) ([C12]); [BK] p. 28: "a one-time subtraction ... of up to $8,000 for the taxable year following the
+      year of the spouse's death"; "The combined total of Line 49 and 50 can not exceed $8,000" (lines 47 and 48)
+  WVM.48A:
+    label: "Schedule M, line 48: surviving spouse deduction"
+    formula: "0"
+    source: >-
+      §11-21-12(c)(10) ([C12]); [BK] p. 28: 0 on every return Taxi prepares, as it refuses one where the deduction may be
+      over 0 (R-WV6) until it asks the year of the death
+  WVM.49A:
+    label: "Schedule M, line 49: total subtractions (column A)"
+    formula: "line.WV.sub29to34A + line.WVM.47A + line.WVM.48A"
+    source: "Schedule M (2025), line 49: lines 29 through 48"
+  WVM.49B:
+    label: "Schedule M, line 49: total subtractions (column B, your spouse)"
+    formula: "line.WV.sub29to34B + line.WVM.47B"
+  WVM.50:
+    label: "Schedule M, line 50: total subtractions, both columns"
+    formula: "line.WVM.49A + line.WVM.49B"
+    source: "Schedule M (2025), line 50: 49A plus 49B, to Form IT-140 line 3"
+
+  # Schedule M, additions (lines 51 to 59): other states' bond interest (line 52); lines 51 and 53 to 58 are refused
+  # (wvOtherAdditions, WVSCOPE.additions) or don't arise from what Taxi takes (SUG-11021 §3.3).
+  WV.ownTaxExempt:
+    label: This person's tax-exempt interest and exempt-interest dividends (Form 1099-INT box 8, Form 1099-DIV box 12)
+    formula: "sum(INT.box8) + sum(DIV.box12)"
+  WV.ownExemptState:
+    label: Of this person's tax-exempt interest, the part from West Virginia, U.S. territory or compact bonds
+    formula: "if(line.WV.files == 1 and line.WV.ownTaxExempt > 0, min(answer.wvExemptStateInterest, line.WV.ownTaxExempt), 0)"
+  WVM.52:
+    label: "Schedule M, line 52: interest on other states' and their localities' bonds"
+    formula: >-
+      if(line.WV.return == 0, 0, max(0, round(line.WV.ownTaxExempt - line.WV.ownExemptState
+      + if(line.WV.joint == 1, spouse.line.WV.ownTaxExempt - spouse.line.WV.ownExemptState, 0), 0)))
+    source: >-
+      §11-21-12(b)(1) ([C12]): "obligations of any state other than this state or of a political subdivision of any
+      other state unless created by compact or agreement to which this state is a party" (a U.S. territory isn't a
+      state); [BK] p. 29, line 52; the return's total rounded once
+  WVM.59:
+    label: "Schedule M, line 59: total additions"
+    formula: "line.WVM.52"
+    source: "Schedule M (2025), line 59: lines 51 to 58, to Form IT-140 line 2"
+
+  # Form IT-140, lines 1 to 7.
+  WV140.1:
+    label: Federal adjusted gross income
+    formula: "if(line.WV.return == 0, 0, round(line.F1040.11a, 0))"
+    source: "[BK] p. 24, line 1: \"your federal adjusted gross income as shown on Federal Form 1040\" (line 11a); it can be negative"
+  WV140.2:
+    label: Additions to income (Schedule M, line 59)
+    formula: "line.WVM.59"
+  WV140.3:
+    label: Subtractions from income (Schedule M, line 50)
+    formula: "line.WVM.50"
+  WV140.4:
+    label: West Virginia adjusted gross income
+    formula: "line.WV140.1 + line.WV140.2 - line.WV140.3"
+    source: "IT-140 (2025), line 4: line 1 plus line 2 less line 3; it can be negative"
+  # The low-income earned income exclusion (§11-21-10; [BK] p. 29, worksheet): with federal AGI of $10,000 or less
+  # ($5,000 married filing separately), the smaller of federal AGI, earned income and that limit. Earned income is
+  # wages and other employee pay (Form 1040 line 1z) and net earnings from self-employment, Schedule SE line 3 less the
+  # deduction for half the self-employment tax (§11-21-10(c), the words of IRC 32(c)(2)(A)); no pension or annuity.
+  WV.earned:
+    label: Earned income for the low-income exclusion
+    formula: >-
+      if(line.WV.return == 0, 0, line.F1040.1z + line.SC.31 - line.SE.13
+      + if(line.WV.joint == 1, spouse.line.SC.31 - spouse.line.SE.13, 0))
+    source: >-
+      §11-21-10(c) ([C10]): "(A) Wages, salaries, tips, and other employee compensation; plus (B) The amount of the
+      taxpayer's net earnings from self-employment ... determined with regard to the deduction allowed ... under Section
+      164"; "No amount received as pension or annuity"; [BK] p. 29, worksheet line B
+  WV.exclusionLimit:
+    label: The low-income earned income exclusion's limit for the filing status
+    formula: "if(line.US.separate == 1, param.wvExclusionSeparate, param.wvExclusion)"
+  WV140.5:
+    label: Low-income earned income exclusion
+    formula: >-
+      if(line.WV.return == 0, 0, if(line.WV140.1 <= line.WV.exclusionLimit,
+      max(0, min(line.WV140.1, round(line.WV.earned, 0), line.WV.exclusionLimit)), 0))
+    source: >-
+      §11-21-10(a), (b) ([C10]); [BK] p. 29: "Enter the smaller of the amounts shown on Line A, Line B, or Line C"; "This
+      exclusion may be taken even if you are claimed as a dependent"
+  WV140.6:
+    label: Total exemptions
+    formula: "if(line.WV.return == 0, 0, if(line.WV140.exE == 0, param.wvNoExemption, line.WV140.exE * param.wvExemption))"
+    source: "§11-21-16 ([C16]); IT-140 (2025), line 6: box (e) times $2,000; \"If box e is zero, enter $500\""
+  WV140.7:
+    label: West Virginia taxable income
+    formula: "max(0, line.WV140.4 - line.WV140.5 - line.WV140.6)"
+    source: "IT-140 (2025), line 7: line 4 less lines 5 and 6, \"IF LESS THAN ZERO, ENTER ZERO\""
+
+  # Line 8, the tax (SUG-11021 §5.2): the Tax Table under $100,000 (by its rule: a row's tax is Rate Schedule I at the
+  # row's middle, rounded to the dollar), Rate Schedule I from $100,000, and Rate Schedule II always on a separate return.
+  # The 2026 table isn't published: its rows are the 2025 table's rule at 2026's rates, which revision 2 of the figures
+  # checks row by row once the Tax Division posts it.
+  WV.tableRow:
+    label: Middle of the Tax Table's row for West Virginia taxable income
+    # Rows of $25 below $100, $100 below $25,000, $60 from $25,000 (counted from it) below $40,000, and $50 from there.
+    formula: >-
+      if(line.WV140.7 < param.wvTableNarrowTo, floor(line.WV140.7, 25) + 12.5,
+      if(line.WV140.7 < param.wvTableHundredsTo, floor(line.WV140.7, 100) + 50,
+      if(line.WV140.7 < param.wvTableSixtiesTo, floor(line.WV140.7 - param.wvTableHundredsTo, 60) + param.wvTableHundredsTo + 30,
+      floor(line.WV140.7, 50) + 25)))
+    source: >-
+      [BK] pp. 36-42; [TT]: rows of $25 from $25 to $100, $100 to $25,000, $60 to $40,000 and $50 to $100,000, "At least"
+      and "But less than"; each row taxed at its middle (SUG-11021 §5.2: all 1,702 rows of the 2025 table)
+  WV.taxMethod:
+    label: How line 8 is worked out (1 the Tax Table, 2 a rate schedule)
+    formula: "if(line.WV.return == 0, 0, if(line.US.separate == 1 or line.WV140.7 >= param.wvTableLimit, 2, 1))"
+    source: "[BK] pp. 24-25: status 4 \"MUST use RATE SCHEDULE II\"; under $100,000 the Tax Table, \"over $100,000, use Rate Schedule I\""
+  WV.tax:
+    label: West Virginia tax on West Virginia taxable income
+    formula: >-
+      if(line.WV.return == 0, 0, if(line.US.separate == 1, round(bracket(param.wvRatesSeparate, line.WV140.7), 0),
+      if(line.WV140.7 >= param.wvTableLimit, round(bracket(param.wvRates, line.WV140.7), 0),
+      if(line.WV140.7 < param.wvTableStart, 0, round(bracket(param.wvRates, line.WV.tableRow), 0)))))
+    source: "§11-21-4j(a), (b) ([C4j]); [BK] pp. 24-25, 35-42: \"Round to nearest whole dollar\""
+  # What the return doesn't handle stops the printing here (WVSCOPE.return, scope.yaml), as South Carolina's line 6.
+  WV140.8:
+    label: Total tax
+    formula: "if(line.WV.return == 1, line.WV.tax + line.WVSCOPE.return, 0)"
+    source: "IT-140 (2025), line 8: the Tax Table or a rate schedule"
+
+  # Schedule FTC-1, the Family Tax Credit (Tax Credit Recap Schedule line 2; SUG-11021 §6.1).
+  WVFTC.4:
+    label: "Schedule FTC-1, line 4: modified federal adjusted gross income"
+    formula: "if(line.WV.return == 0, 0, line.WV140.1 + line.WV140.2 + max(0, round(line.F1040.2a, 0) - line.WVM.52))"
+    source: >-
+      FTC-1 (2025), lines 1 to 4 ([FTC1]): federal AGI, the increasing modifications (IT-140 line 2), and "Tax-exempt
+      interest reported on federal tax return (enter the amount shown on Federal Form 1040 that is not already included
+      on line 2 of Form IT-140)"
+  WVFTC.5:
+    label: "Schedule FTC-1, line 5: family size"
+    formula: "line.WV140.exA + line.WV140.exB + line.WV140.exC"
+    source: >-
+      §11-21-22a ([C22a]): "the total number of exemptions that may be legally claimed ... family size shall not include
+      the additional exemption that may be claimed by a surviving spouse"; FTC-1 (2025), line 5: boxes (a), (b) and (c)
+  WV.guideline:
+    label: The poverty guideline the Family Tax Credit is measured against
+    formula: >-
+      if(line.WV.return == 0 or line.WVFTC.5 == 0, 0, step(param.wvPoverty, line.WVFTC.5)
+      * if(line.US.separate == 1, param.wvSeparateGuideline, 1))
+    source: "§11-21-22b ([C22b]); FTC-1 (2025), line 6 (8 for more than 8), Table 1, and Table 2 for married filing separately"
+  WVFTC.6:
+    label: "Schedule FTC-1, line 6: the Family Tax Credit's percentage"
+    formula: >-
+      if(line.WV.return == 0 or line.WVFTC.5 == 0 or line.F6251.11 > 0, 0,
+      if(line.WVFTC.4 <= line.WV.guideline, param.wvFtcFull,
+      max(0, param.wvFtcFull - param.wvFtcBandPoints * if(line.US.separate == 1,
+      floor(line.WVFTC.4 - line.WV.guideline - 1, 150) / 150 + 1, floor(line.WVFTC.4 - line.WV.guideline - 1, 300) / 300 + 1))))
+    source: >-
+      §11-21-22, -22b ([C22b]): 100% at or below the guideline, 10 points less for each band of $300 over it ($150 and
+      half the guideline married filing separately; "does not exceed",
+      each band's upper end included), none past the ninth; "Individuals who file their income tax return with zero
+      exemptions cannot claim the credit. Persons who pay the federal alternative minimum tax are not eligible" (FTC-1,
+      Form 6251 line 11)
+  WVFTC.8:
+    label: "Schedule FTC-1, line 8: Family Tax Credit"
+    formula: "if(line.WV.return == 0, 0, round(line.WV140.8 * line.WVFTC.6 / 100, 0))"
+    source: "FTC-1 (2025), lines 7 and 8: the tax on IT-140 line 8 times the percentage"
+  WVRECAP.2:
+    label: "Tax Credit Recap Schedule, line 2: Family Tax Credit (Schedule FTC-1)"
+    formula: "line.WVFTC.8"
+  WVRECAP.18:
+    label: "Tax Credit Recap Schedule, line 18: child and dependent care credit"
+    formula: "if(line.WV.return == 0, 0, round(line.S3.2 * param.wvCareCreditRate, 0))"
+    source: >-
+      §11-21-26 ([C26]): "50 percent of the federal child and dependent care tax credit allowed to the person under the
+      provisions of 26 U.S.C. § 21" (Schedule 3, line 2); [BK] p. 15: "Paper filers will need to submit the federal Form 2441"
+  WVRECAP.27:
+    label: "Tax Credit Recap Schedule, line 27: total credits"
+    formula: "line.WVRECAP.2 + line.WVRECAP.18"
+    source: "Tax Credit Recap Schedule (2025), line 27: lines 1 to 26 (line 1 and lines 3 to 17 and 19 to 26 refused, R-WV3)"
+
+  # Form IT-140, lines 9 to 28 (SUG-11021 §7).
+  WV140.9:
+    label: Total credits (Tax Credit Recap Schedule)
+    formula: "line.WVRECAP.27"
+  WV140.10:
+    label: Tax after credits
+    formula: "max(0, line.WV140.8 - line.WV140.9)"
+    source: "IT-140 (2025), line 10: line 8 less line 9, not below zero (the credits are nonrefundable)"
+  WV140.11:
+    label: Overpayment previously refunded or credited (amended return)
+    formula: "0"
+    source: "IT-140 (2025), line 11: an amended return's only"
+  WV140.12:
+    label: Penalty due from Form IT-210
+    formula: "0"
+    source: "[BK] pp. 22, 25: Taxi doesn't work out Form IT-210; the Tax Division bills a penalty on underpaid estimated tax (disclosures)"
+  WV140.13:
+    label: West Virginia use tax (Schedule UT)
+    formula: "if(line.WV.return == 0, 0, round(answer.wvUseTax, 0))"
+    source: "[BK] pp. 2, 43-44 ([UT]): once per return, the person preparing's answer on a joint one"
+  WV140.14:
+    label: Total tax and use tax
+    formula: "line.WV140.10 + line.WV140.11 + line.WV140.12 + line.WV140.13"
+    source: "IT-140 (2025), line 14: lines 10 to 13"
+  WV140.15:
+    label: West Virginia income tax withheld
+    formula: "if(line.WV.return == 0, 0, round(line.ST.ownWithheld + if(line.WV.joint == 1, spouse.line.ST.ownWithheld, 0), 0))"
+    source: >-
+      [BK] pp. 23, 25, line 15: "the total amount of West Virginia tax withheld as shown on your withholding documents.
+      If you are filing a joint return, be sure to include any withholding for your spouse" (state-returns.yaml)
+  WV.ownEstimated:
+    label: This person's West Virginia estimated tax payments
+    formula: "if(line.WV.files == 1, answer.wvEstimatedPayments, 0)"
+  WV140.16:
+    label: Estimated tax payments and payments with an extension
+    formula: "if(line.WV.return == 0, 0, round(line.WV.ownEstimated + if(line.WV.joint == 1, spouse.line.WV.ownEstimated, 0), 0))"
+    source: "[BK] p. 25, line 16: \"estimated tax payments paid by you (and your spouse) ... Include any ... overpayment you carried forward ... and any payment made with your [WV 4868]\""
+  WV140.17:
+    label: Credit for non-family adoption
+    formula: "0"
+    source: "IT-140 (2025), line 17: refused (R-WV3)"
+  WV140.18:
+    label: Senior Citizen Tax Credit (Form SCTC-A)
+    formula: "0"
+    source: "IT-140 (2025), line 18: refused (R-WV4)"
+  WV140.19:
+    label: Homestead Excess Property Tax Credit (Schedule HEPTC-1)
+    formula: "0"
+    source: "IT-140 (2025), line 19: refused (R-WV4)"
+  WV140.20:
+    label: Build WV property value adjustment credit (Schedule PVA-2)
+    formula: "0"
+    source: "IT-140 (2025), line 20: refused (R-WV4)"
+  WV.ownMotorVehicle:
+    label: This person's motor vehicle property tax adjustment credit (their MV-1 letter)
+    formula: "if(line.WV.files == 1, answer.wvMotorVehicleCredit, 0)"
+  WV140.21A:
+    label: Motor vehicle property tax adjustment credit
+    formula: "if(line.WV.return == 0, 0, round(line.WV.ownMotorVehicle + if(line.WV.joint == 1, spouse.line.WV.ownMotorVehicle, 0), 0))"
+    source: >-
+      [TSD454] (Rev. January 2026): "From the MV-1 letter received, taxpayers should enter the 'Eligible Amount Paid on
+      Time' on their personal income tax return (IT-140), Line 21(A)"; refundable
+  WV140.21B:
+    label: Disabled veterans' real property tax credit (DV-1)
+    formula: "0"
+    source: "IT-140 (2025), line 21B: refused (R-WV4)"
+  WV140.21C:
+    label: Small business property tax credit (SB-1)
+    formula: "0"
+    source: "IT-140 (2025), line 21C: refused (R-WV4)"
+  WV140.21:
+    label: Property tax credits
+    formula: "line.WV140.21A + line.WV140.21B + line.WV140.21C"
+    source: "IT-140 (2025), line 21: lines 21A to 21C"
+  WV140.22:
+    label: Amount paid with the original return (amended return)
+    formula: "0"
+    source: "IT-140 (2025), line 22: an amended return's only"
+  WV140.23:
+    label: Total payments and credits
+    formula: >-
+      line.WV140.15 + line.WV140.16 + line.WV140.17 + line.WV140.18 + line.WV140.19 + line.WV140.20 + line.WV140.21
+      + line.WV140.22
+    source: "IT-140 (2025), line 23: lines 15 to 22"
+  WV140.24:
+    label: Balance due
+    formula: "max(0, line.WV140.14 - line.WV140.23)"
+    source: "IT-140 (2025), line 24: line 14 less line 23, when line 14 is more (no penalty or interest: the Tax Division bills them)"
+  WV140.25:
+    label: Overpayment
+    formula: "max(0, line.WV140.23 - line.WV140.14)"
+  WV140.26:
+    label: Donations to the funds Form IT-140 lists
+    formula: "0"
+    source: "IT-140 (2025), line 26: voluntary, and not asked (disclosures)"
+  WV140.27:
+    label: Overpayment credited to next year's estimated tax
+    formula: "0"
+    source: "IT-140 (2025), line 27: not asked (disclosures)"
+  WV140.28:
+    label: Refund
+    formula: "line.WV140.25 - line.WV140.26 - line.WV140.27"
+    source: "IT-140 (2025), line 28: line 25 less lines 26 and 27"
+
+  # What some returns have left to do (states.WV.notes, state.yaml), each 1 on the return it is said on.
+  WV.seniorNote:
+    label: This West Virginia return takes the senior citizen deduction's income on Schedule M, line 47 (1 for yes)
+    formula: "if(line.WVM.47cA + line.WVM.47cB > 0, 1, 0)"
+  WV.careNote:
+    label: This West Virginia return claims the child and dependent care credit (1 for yes)
+    formula: "if(line.WVRECAP.18 > 0, 1, 0)"
+  WV.motorVehicleNote:
+    label: This West Virginia return claims the motor vehicle property tax adjustment credit (1 for yes)
+    formula: "if(line.WV140.21A > 0, 1, 0)"

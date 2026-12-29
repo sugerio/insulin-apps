@@ -262,6 +262,29 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCR.ownItin": "an ITIN in place of a Social Security number, for South Carolina's note: no golden case has one (test/engine/south-carolina.test.ts)",
   "SCR.itin": "the note to write an ITIN where the SC1040 asks for a Social Security number: no golden case has one (test/engine/south-carolina.test.ts)",
   "SCR.smallRefund": "a South Carolina refund under $5, which SCDOR doesn't issue by itself: no golden case has one (test/engine/south-carolina.test.ts)",
+  // West Virginia (2026, rules/us/2026/states/wv/): each WVSCOPE line is zero, or says what Form IT-140 doesn't handle
+  // (test/engine/west-virginia.test.ts checks each says so and stops the printing), and the IT-140's lines that are 0 in
+  // Taxi's scope (Figures SUG-11021 §10.3). Schedule M's lines 30, 31, 35 to 46, 51 and 53 to 58 and the Recap's lines
+  // other than 2, 18 and 27 aren't lines of Taxi's: every one of them is refused (R-WV1 to R-WV4).
+  "WVSCOPE.return": "situations Taxi's West Virginia return doesn't handle (ST.scope and West Virginia's refusals): zero, or says so",
+  "WVSCOPE.subtractions": "another West Virginia subtraction (Schedule M, R-WV1): zero, or says so (wv-other-subtractions-refused.json)",
+  "WVSCOPE.additions": "another West Virginia addition (Schedule M, R-WV2): zero, or says so (wv-other-additions-refused.json)",
+  "WVSCOPE.credits": "another West Virginia credit (the Tax Credit Recap Schedule, R-WV3): zero, or says so (wv-other-credits-refused.json)",
+  "WVSCOPE.propertyTax": "a West Virginia credit for property tax (R-WV4): zero, or says so (wv-property-tax-credits-refused.json)",
+  "WVSCOPE.disabled": "someone under 65 with social security benefits or a disability pension, until Taxi asks whether they are disabled (R-WV5): zero, or says so",
+  "WVSCOPE.survivor": "a surviving spouse whose deduction may be over 0, until Taxi asks the year of the death (R-WV6): zero, or says so (wv-qss.json, wv-surviving-spouse-deduction.json)",
+  "WVM.48A": "the surviving spouse deduction: 0 until Taxi asks the year of the death, as R-WV6 refuses a return it may be over 0 on",
+  "WV140.11": "an overpayment previously refunded or credited: an amended return's only",
+  "WV140.12": "the penalty for underpaid estimated tax (Form IT-210): the Tax Division bills it",
+  "WV140.17": "the non-family adoption credit: refused (R-WV3)",
+  "WV140.18": "the Senior Citizen Tax Credit (SCTC-A): refused (R-WV4)",
+  "WV140.19": "the Homestead Excess Property Tax Credit (HEPTC-1): refused (R-WV4)",
+  "WV140.20": "the Build WV property value adjustment credit (PVA-2): refused (R-WV4)",
+  "WV140.21B": "the disabled veterans' real property tax credit (DV-1): refused (R-WV4)",
+  "WV140.21C": "the small business property tax credit (SB-1): refused (R-WV4)",
+  "WV140.22": "the amount paid with the original return: an amended return's only",
+  "WV140.26": "donations: voluntary, not asked (disclosures)",
+  "WV140.27": "an overpayment credited to next year's estimated tax: not asked (disclosures)",
 };
 
 /** A pattern that matches exactly these line ids. */

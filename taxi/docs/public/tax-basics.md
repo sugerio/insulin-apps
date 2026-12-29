@@ -235,8 +235,8 @@ haven't confirmed whether a return printed this way needs their approval either:
 every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the eleven agencies
 approves returns or forms that software prints for it (Ohio's, Georgia's and Colorado's, paper returns with a 2D
 barcode, which Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For
-2026 Taxi prepares North Carolina's Form D-400 and Massachusetts's Form 1 too, without filling in the North Carolina and Massachusetts
-Departments of Revenue's forms (North Carolina's Form D-400 and Massachusetts's Form 1, below).
+2026 Taxi prepares North Carolina's Form D-400, Massachusetts's Form 1 and West Virginia's Form IT-140 too, without filling in the North Carolina and Massachusetts
+Departments of Revenue's forms or the West Virginia Tax Division's (North Carolina's Form D-400, Massachusetts's Form 1 and West Virginia's Form IT-140, below).
 
 - **The deadline.** The return and any tax you owe are due on April 15 of the year after the tax year, the regular due
   date. When a deadline falls on a Saturday, a Sunday or a legal holiday in the District of Columbia (Emancipation Day,
@@ -887,6 +887,34 @@ Departments of Revenue's forms (North Carolina's Form D-400 and Massachusetts's 
   $15,000 or more, which South Carolina says to file and pay electronically, and says so; and it doesn't make the 3%
   election for business income (Form I-335). Until the Department publishes the 2026 SC1040 and its schedules (from
   January 2027), Finish names them as not out yet.
+- **West Virginia's Form IT-140.**
+  A full-year West Virginia resident files Form IT-140 with the West Virginia Tax Division by April 15 when they must
+  file a federal return, or when their West Virginia adjusted gross income is more than their exemptions, or to get back
+  West Virginia tax withheld. The filing status is the federal return's, and a married person who files as head of household federally files as head of household; a couple filing jointly federally may also file separate West Virginia returns. West Virginia starts from federal adjusted gross income, so the
+  federal deductions for tips, overtime, car loan interest and seniors (Schedule 1-A) don't lower its tax, and it has no
+  standard deduction and no itemized deductions. Schedule M subtracts social security benefits (all of them, for 2026),
+  interest on U.S. bonds, military retirement, up to $2,000 a person of a West Virginia teachers' or public employees'
+  or federal pension, and up to $8,000 of the income of each person 65 or older (less those subtractions), and adds
+  other states' bond interest (not West Virginia's or U.S. territories'). With federal AGI of $10,000 or less ($5,000
+  married filing separately) the earned income is excluded up to that amount, and each exemption takes off $2,000 ($500
+  for someone with none, who can be claimed as a dependant). The tax is 2.11% to 4.58% for 2026 (cut 5% by SB 392), from the Tax Table under $100,000 and Rate Schedule I from $100,000; a married person filing separately always uses Rate Schedule II, with brackets half as wide. The Family Tax Credit takes off all or part of the tax of a family whose
+  income is near or below the federal poverty guideline, the child and dependent care credit is half the federal one,
+  and the motor vehicle property tax credit is the amount on your MV-1 letter, refunded if it is more than the tax. West
+  Virginia has no earned income credit or child tax credit.
+  In Taxi, for 2026, a full-year resident gets Form IT-140 with Schedule M, the Tax Credit Recap Schedule and Schedule
+  FTC-1 where they apply: a joint IT-140 when you file jointly federally (Taxi doesn't prepare separate West Virginia returns for you then), with each spouse's subtractions in a column of their own, and separate ones when you file separately. It doesn't prepare a part-year or nonresident return (Schedule
+  A), the credit for tax paid to another state (Schedule E), the property tax credits (the Senior Citizen Tax Credit,
+  the Homestead Excess Property Tax Credit and the others), West Virginia's other credits, subtractions and additions,
+  or the penalty for underpaid estimated tax (Form IT-210), and says so. Until Taxi asks whether someone under 65 was
+  certified permanently and totally disabled, it doesn't prepare a return where someone under 65 has social security
+  benefits or a disability pension; and until it asks the year a spouse died, it doesn't prepare the return of a
+  surviving spouse whose deduction for the year after the death could be more than $0. Taxi doesn't fill in the
+  Division's forms, as its rules require its approval before tax software makes them. Until the West Virginia Tax
+  Division says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: write them
+  on the Tax Division's own forms from tax.wv.gov, in black ink and capital letters, then sign and mail those forms, not
+  Taxi's list. Its 2026 forms and Tax Table aren't out yet (the Division expects them in January 2027): Finish names
+  Form IT-140 and its schedules by the West Virginia Tax Division, and the tax under $100,000 is the 2025 table's rule at
+  2026's rates until the Division publishes its table.
 - **Community property.**
   In Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington and Wisconsin, income a married
   couple, or registered domestic partners with a home in California, Nevada or Washington, has while their permanent
@@ -1050,10 +1078,10 @@ that is at least a tenth of your tax after credits (Form 540, line 48), it warns
 an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
 can bill you.
 
-In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1 and South Carolina's Form SC1040 for their
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, South Carolina's Form SC1040 and West Virginia's Form IT-140 for their
 residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
 yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out, Arizona's and Wisconsin's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
-California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the
+California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation and the West Virginia Tax Division, the
 Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado and South Carolina Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
 1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return and Wisconsin's for a Wisconsin return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could

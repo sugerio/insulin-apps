@@ -175,7 +175,7 @@ federal return, and each state, province and territory Taxi prepares. Until then
 country, starting it is refused, and every path that names it is refused: while the year is open in the other
 country, saying Taxi doesn't prepare that year's returns there yet, and while it is open in neither, naming the years
 Taxi prepares. Today 2025 and 2026 are open for Canada and the United States. For 2026, that is Canada's federal
-return, every province and territory, and Quebec's TP-1; and the United States' federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1 and South Carolina's Form SC1040 for their residents.
+return, every province and territory, and Quebec's TP-1; and the United States' federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, South Carolina's Form SC1040 and West Virginia's Form IT-140 for their residents.
 
 A year's rules extend the year before's and list only what changed, except its forms: a year prints only the forms it
 lists itself, each checked against its own year's PDF by its SHA-256, and never on an earlier year's PDF. The agencies
@@ -198,7 +198,7 @@ a 2026 US return is worked out with the 2026 rules, every result line explained,
 forms not out yet by agency (the IRS's Form 1040 and the schedules and forms the return uses, with Schedule 3-A, new
 for 2026, for the refundable credits; California's Franchise Tax Board's Form 540 and its schedules; New York's
 Department of Taxation and Finance's Form IT-201;
-Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400 and its schedules, in their web-fill versions, Massachusetts's Form 1, Illinois's Form IL-1040, Colorado's Form DR 0104 and South Carolina's Form SC1040 with Schedule ADJ, by their own agencies). A form new in a year, which
+Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400 and its schedules, in their web-fill versions, Massachusetts's Form 1, Illinois's Form IL-1040, Colorado's Form DR 0104, South Carolina's Form SC1040 with Schedule ADJ and West Virginia's Form IT-140 and its schedules, by their own agencies). A form new in a year, which
 no earlier year has, is named the same way, by the agency that publishes it, until Taxi prints it.
 A finished 2026 US return downloads the worksheet alone until Taxi adds them, with Virginia's forms, filled in, for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's for an Arizona return, and Wisconsin's for a Wisconsin return. California's 2026 AGI
 limitation amounts aren't published yet: a California return they could change (a federal AGI over 2025's amounts) isn't
@@ -392,6 +392,14 @@ left under Before you file, and the download is refused.
 - A 2026 Illinois return isn't printed on Illinois's own forms until its final 2026 forms are out (expected in
   January 2027) and Taxi adds them: until then Finish and the worksheet name Form IL-1040 as not out yet, by the
   Illinois Department of Revenue, and don't say how to file it or where to mail it.
+- A 2026 West Virginia return isn't printed on the West Virginia Tax Division's forms: the Division's rules require
+  its approval before tax software makes them ("All software developers must receive approval by the Tax Division to
+  develop substitute tax forms", every year), so Taxi doesn't fill them in until the Division answers whether they reach
+  Taxi, and its 2025 forms have no fill-in fields. Until the West Virginia Tax Division says whether its rules for tax
+  software let Taxi fill in its forms, Taxi lists each entry instead: write them on the Tax Division's own forms from
+  tax.wv.gov, in black ink and capital letters, then sign and mail those forms, not Taxi's list. Finish and the
+  worksheet say so, and where to mail the forms, once West Virginia's 2026 forms are out; until then they name Form
+  IT-140 and its schedules as not out yet.
 - A form the return needs that Taxi doesn't print is named under "Forms to fill in yourself", on Finish and on the
   worksheet: for a US return, Schedule B when the taxable interest or the ordinary dividends are more than $1,500, or when
   you, or your spouse on a joint return, had a financial account outside the United States; Revenu Québec's Schedule D (the solidarity tax credit) for a resident of Quebec; Schedule 6 for residents

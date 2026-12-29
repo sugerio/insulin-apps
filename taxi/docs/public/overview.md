@@ -61,7 +61,7 @@ you enter it, 0 included.
 
 **Tax years.** Taxi prepares 2025 and 2026 returns, for Canada and the United States. For 2026, that is the T1 with
 every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return (Form
-1040), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1 and South Carolina's Form SC1040 for their residents, worked out with the 2026 rules. A
+1040), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, South Carolina's Form SC1040 and West Virginia's Form IT-140 for their residents, worked out with the 2026 rules. A
 new tax year opens one country at a time, once all of its rules for that country are in. Each year prints only on its
 own year's forms: while some of them aren't out yet, Finish names them by agency, and the download holds the forms
 that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms)
@@ -226,6 +226,19 @@ subtraction, so the app compares the two). Your Schedule PS and Schedule CS are 
 Married couples who file separately aren't prepared, because Wisconsin's marital property law may divide their income
 between them. Interest from bonds of Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands and
 American Samoa isn't taxed by Wisconsin, as federal law bars any state from taxing it. See
+[Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
+
+For 2026, Taxi prepares West Virginia's return (Form IT-140, with Schedule M, the Tax Credit Recap Schedule and Schedule
+FTC-1 where they apply) for a full-year West Virginia resident, from the federal adjusted gross income: it subtracts what
+West Virginia doesn't tax (social security, military retirement, U.S. savings bond interest, up to $2,000 of a West
+Virginia or federal public pension, and up to $8,000 of income for people 65 or older), adds other states' bond
+interest, takes off $2,000 for each exemption, and taxes the rest at 2026's rates (2.11% to 4.58%), with the Family Tax
+Credit, the child and dependent care credit and the motor vehicle property tax credit from your MV-1 letter. It doesn't
+fill in the West Virginia Tax Division's forms, as the Division's rules require its approval before tax software makes
+them (its Substitute Tax Form Requirements). Until the West Virginia Tax Division says whether its rules for tax
+software let Taxi fill in its forms, Taxi lists each entry instead: write them on the Tax Division's own forms from
+tax.wv.gov, in black ink and capital letters, then sign and mail those forms, not Taxi's list. Finish and the worksheet
+say so once its 2026 forms are out; until then Finish names them as not out yet, by the West Virginia Tax Division. See
 [Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
 
 **State returns.** A state's return is prepared beside the federal one for a full-year resident of a state whose rules

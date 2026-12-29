@@ -59,6 +59,7 @@
 "otherSchedule2Tax":false,
 "livedInStateAllYear":true,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938JointUs":false
 },
 "p2":{
@@ -105,7 +106,9 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "livedInStateAllYear":true,
-"livedAbroadPartYear":false
+"rothConversion":false,
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

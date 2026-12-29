@@ -58,6 +58,7 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "itemizedNotTaken":"no",
 "hasForeignAssets8938JointUs":false
 },
@@ -102,6 +103,7 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "itemizedNotTaken":"no"
 }
 },

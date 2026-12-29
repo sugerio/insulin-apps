@@ -58,6 +58,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
+"yonkersLivingQuarters":false,
 "hasForeignAssets8938JointUs":false
 },
 "p2":{
@@ -107,7 +109,9 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedAbroadPartYear":false,
-"nyPensionQualifying":"12000"
+"hasForeignIncomeOrFunds":false,
+"nyPensionQualifying":"12000",
+"yonkersLivingQuarters":false
 }
 },
 "slips":[

@@ -104,6 +104,7 @@
 "careDisabledMonths":"0",
 "careStudentMonths":"0",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938JointUs":false
 },
 "p2":{
@@ -152,7 +153,8 @@
 "inmateWages":false,
 "careDisabledMonths":"0",
 "careStudentMonths":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

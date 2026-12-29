@@ -47,6 +47,7 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedAbroadPartYear":true,
+"hasForeignIncomeOrFunds":true,
 "hasCanadianIncome":true,
 "canadianWages":"110000",
 "canadianWagesTax":"24000",

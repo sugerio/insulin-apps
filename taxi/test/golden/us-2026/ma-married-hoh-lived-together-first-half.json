@@ -102,6 +102,7 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938Us":false
 }
 },

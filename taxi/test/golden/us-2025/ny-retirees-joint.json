@@ -60,8 +60,12 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "qualifiedCharitableDistribution":false,
+"rothConversion":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "nyPensionQualifying":"30000",
+"nycLivingQuarters":false,
+"yonkersLivingQuarters":false,
 "hasForeignAssets8938JointUs":false
 },
 "p2":{
@@ -105,7 +109,10 @@
 "foreignTrust":false,
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
+"nycLivingQuarters":false,
+"yonkersLivingQuarters":false
 }
 },
 "slips":[

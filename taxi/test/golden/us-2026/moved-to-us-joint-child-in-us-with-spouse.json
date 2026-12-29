@@ -76,6 +76,7 @@
 "hasCanadianPension":false,
 "hasOtherForeignIncome":false,
 "livedAbroadPartYear":true,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938JointUs":false
 },
 "p2":{
@@ -119,7 +120,8 @@
 "hasCanadianFunds":false,
 "hasCanadianPension":false,
 "hasOtherForeignIncome":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

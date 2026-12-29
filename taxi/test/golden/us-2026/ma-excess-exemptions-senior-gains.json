@@ -67,6 +67,7 @@
 "maExtensionPayment":"0",
 "maUseTax":"0",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938Us":false
 }
 },

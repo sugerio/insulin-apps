@@ -59,6 +59,7 @@
 "paExemptInterestPa":"0",
 "paExemptInterestTerritories":"3000",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938Us":false
 }
 },

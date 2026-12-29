@@ -131,6 +131,10 @@ describe("the 2025 care credit with a dependent care account (SUG-8394)", () => 
     const input = golden("ny-hoh-carryover-no-box10");
     input.family.dependants[0]!.answers!.monthsWithYou = "3";
     input.family.dependants[0]!.answers!.placedInYear = "no";
+    // Their other parent is their custodial parent and released nothing to the filer (IRC 21(e)(5)), so the care isn't
+    // for a qualifying person either way.
+    input.family.dependants[0]!.answers!.releasedToYou = "no";
+    input.family.dependants[0]!.answers!.careSpecialRule = "other";
     input.answers.p1!.paidHalfOfHome = false;
     delete input.family.dependants[0]!.answers!.careAccountPaid;
     const evaluation = new Evaluation(rules, input);

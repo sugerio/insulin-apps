@@ -56,7 +56,10 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "nyPensionQualifying":"8000",
+"nycLivingQuarters":false,
+"yonkersLivingQuarters":false,
 "hasForeignAssets8938Us":false
 }
 },

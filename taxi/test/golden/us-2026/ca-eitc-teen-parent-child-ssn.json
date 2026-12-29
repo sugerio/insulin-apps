@@ -75,6 +75,8 @@
 "caWageDifferences":false,
 "caBasisDifferences":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
+"parentAlive":true,
 "hasForeignAssets8938Us":false
 }
 },

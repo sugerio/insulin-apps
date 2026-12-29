@@ -38,6 +38,7 @@
 "hasMarketplace":false,
 "hasValidSSN":true,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "medicaidWaiverPayments":false,
 "hasOtherInterest":false,
 "foreignTrust":false,

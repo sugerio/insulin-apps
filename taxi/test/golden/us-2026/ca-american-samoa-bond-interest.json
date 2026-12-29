@@ -1,5 +1,5 @@
 {
-"about":"California, 2026, single with $60,000 of wages and $3,000 of tax-exempt interest: $1,000 from American Samoa bonds, which California taxes (Schedule CA instructions, line 2, column C), $500 from Guam's and $500 from California's, which it doesn't, and $1,000 from Illinois's: column C adds $2,000. The California amounts after line 17 are left out: the case pins the lines incident SUG-9142's fix changes",
+"about":"California, 2026, single with $60,000 of wages and $3,000 of tax-exempt interest: $1,000 from an American Samoa bond issued in 2015, $500 from Guam's and $500 from California's, which California doesn't tax (48 USC 1670(b), for American Samoa obligations issued after October 16, 2004, and 1423a), and $1,000 from Illinois's: column C adds $1,000. The California amounts after line 17 are left out (incident SUG-10842; was SUG-9142's case, which taxed American Samoa's by the Schedule CA instructions)",
 "input":{
 "country":"us",
 "year":2026,
@@ -13,7 +13,6 @@
 "canBeClaimed":false,
 "isBlind":false,
 "estimatedPayments":"0",
-"extensionPayment":"0",
 "hasCarLoan":false,
 "hasSelfEmployment":false,
 "hasStudentLoan":false,
@@ -42,7 +41,7 @@
 "hasValidSSN":true,
 "died":"no",
 "hasMarketplace":false,
-"caBondInterest":"1000",
+"caBondInterest":"2000",
 "medicaidWaiverPayments":false,
 "hasOtherInterest":false,
 "nomineeAmounts":false,
@@ -50,6 +49,7 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
+"extensionPayment":"0",
 "caOnlyItemized":false,
 "caMovingOrAlimony":false,
 "caWageDifferences":false,
@@ -57,6 +57,7 @@
 "caPriorYearAmt":false,
 "caBasisDifferences":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938Us":false
 }
 },
@@ -75,11 +76,11 @@
 "p1":{
 "F1040.2a":"3000",
 "F1040.11a":"60000",
-"SCA.2C":"2000",
+"SCA.2C":"1000",
 "F540.13":"60000",
 "F540.14":"0",
-"F540.16":"2000",
-"F540.17":"62000",
+"F540.16":"1000",
+"F540.17":"61000",
 "F3514.4":"3000"
 }
 }

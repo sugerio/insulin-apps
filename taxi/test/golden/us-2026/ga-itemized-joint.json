@@ -75,6 +75,7 @@
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "itemizedNotTaken":"no",
 "hasForeignAssets8938JointUs":false
 },
@@ -126,7 +127,8 @@
 "medicaidWaiverPayments":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

@@ -83,6 +83,7 @@
 "qualifyingChildOfOther":"no",
 "qualifiedOvertime":"0",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938Us":false
 },
 "p2":{
@@ -133,6 +134,7 @@
 "hasValidSSN":true,
 "ncUseTax":"0",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938Us":false
 }
 },

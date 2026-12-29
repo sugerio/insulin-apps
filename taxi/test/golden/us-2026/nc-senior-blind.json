@@ -52,6 +52,7 @@
 "inmateWages":false,
 "livedInStateAllYear":true,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938Us":false
 }
 },

@@ -68,6 +68,7 @@
 "inmateWages":false,
 "hsaArcherMsa":"no",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938Us":false
 }
 },

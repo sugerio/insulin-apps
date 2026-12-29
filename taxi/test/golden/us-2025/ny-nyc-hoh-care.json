@@ -79,6 +79,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
+"yonkersLivingQuarters":false,
 "hasForeignAssets8938Us":false
 }
 },

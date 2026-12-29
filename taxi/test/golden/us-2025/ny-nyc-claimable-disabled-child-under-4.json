@@ -21,7 +21,8 @@
 "careExpenses":"3000",
 "cantCareForSelf":true,
 "releasedToOther":false,
-"childMarried":false
+"childMarried":false,
+"careSpecialRule":"no"
 }
 }
 ]
@@ -81,6 +82,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
+"yonkersLivingQuarters":false,
 "hasForeignAssets8938Us":false
 }
 },

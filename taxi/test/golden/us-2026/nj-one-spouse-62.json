@@ -65,6 +65,7 @@
 "nomineeAmounts":false,
 "otherSchedule2Tax":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938JointUs":false
 },
 "p2":{
@@ -116,7 +117,8 @@
 "hasOtherInterest":false,
 "nomineeAmounts":false,
 "otherSchedule2Tax":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

@@ -67,7 +67,7 @@
 "medicaidWaiverPayments":false,
 "livedApartLastSixMonths":true,
 "spouseNonresidentAlien":false,
-"foreignIncomeBeyond1099":false,
+"hasForeignIncomeOrFunds":false,
 "hasOtherInterest":false,
 "nomineeAmounts":false,
 "foreignTrust":false,

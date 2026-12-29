@@ -68,6 +68,7 @@
 "paExemptInterestPa":"0",
 "paExemptInterestTerritories":"3000",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938Us":false
 },
 "p2":{
@@ -123,6 +124,7 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938Us":false
 }
 },

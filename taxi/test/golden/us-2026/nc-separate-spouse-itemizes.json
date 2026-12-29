@@ -66,6 +66,7 @@
 "cashGiftsNot12f":"no",
 "hasValidSSN":true,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "itemizedNotTaken":"no",
 "hasForeignAssets8938Us":false
 },
@@ -124,6 +125,7 @@
 "hasValidSSN":true,
 "ncUseTax":"0",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "itemizedNotTaken":"no",
 "hasForeignAssets8938Us":false
 }

@@ -59,6 +59,7 @@
 "livedInStateAllYear":true,
 "qualifyingChildOfOther":"taxpayer",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938Us":false
 }
 },

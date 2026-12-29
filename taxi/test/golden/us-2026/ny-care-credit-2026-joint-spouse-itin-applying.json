@@ -105,6 +105,9 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
+"nycLivingQuarters":false,
+"yonkersLivingQuarters":false,
 "hasForeignAssets8938JointUs":false
 },
 "p2":{
@@ -154,7 +157,10 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "tin":"applying",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
+"nycLivingQuarters":false,
+"yonkersLivingQuarters":false
 }
 },
 "slips":[

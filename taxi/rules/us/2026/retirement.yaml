@@ -214,3 +214,21 @@ lines:
       Instructions, line 1h: "Disability pensions shown on Form 1099-R if you haven't reached the minimum retirement age
       set by your employer", and lines 5a and 5b (they go on line 1h instead; draft 2026 edition, pp. 28 and 31);
       Instructions for Forms 1099-R and 5498 (2026), Guide to Distribution Codes: code 3, Disability, in box 7a
+  # 2025's, reading box 7a (rothConversion, the audit's sch1-G8 (b); tax check SUG-9911, G1).
+  US.ownRothConversion:
+    label: This person converted an IRA distribution to a Roth IRA (1 for yes)
+    formula: 'if(sumWhere(RIRA.box1, RIRA.box7A, "2", "7") > 0, if(answer.rothConversion, 1, 0), 0)'
+    source: >-
+      Instructions for Form 8606, Who Must File: you converted an amount from a traditional, SEP or SIMPLE IRA to a Roth
+      IRA in {year} (Part II); Instructions for Forms 1099-R and 5498 (2026), IRAs other than Roth IRAs and Reporting Roth
+      IRA conversions, p. 3: box 2b on every distribution from an IRA other than a Roth IRA, and code 2 or 7 in box 7a for
+      a conversion
+  # 2025's, reading box 7a (the audit's sch1-G12).
+  US.ownIraToPlan:
+    label: This person's IRA paid a distribution directly into an employer's plan (1 for yes)
+    formula: 'if(countWhere(RIRA.box1, RIRA.box7A, "G") > 0, 1, 0)'
+    source: >-
+      Instructions, lines 4a and 4b, Exception 1: "If you rolled over the distribution into a qualified plan or you made
+      the rollover in {nextYear}, include a statement explaining what you did" (draft 2026 edition, p. 31); Instructions
+      for Forms 1099-R and 5498 (2026), Guide to Distribution Codes, code G in box 7a: "Also use code G for a direct
+      payment from an IRA to an accepting employer plan" (p. 20)

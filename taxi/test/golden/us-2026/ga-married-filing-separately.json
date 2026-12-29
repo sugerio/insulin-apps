@@ -69,6 +69,7 @@
 "heldCommunityProperty":false,
 "registeredPartnerInCommunityState":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938Us":false
 },
 "p2":{
@@ -130,6 +131,7 @@
 "registeredPartnerInCommunityState":false,
 "gaUnbornDependents":"0",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938Us":false
 }
 },

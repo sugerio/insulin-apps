@@ -60,6 +60,7 @@ Run from `taxi/` unless noted.
 | After any TypeScript change | `npm run typecheck` |
 | Before you finish, and after every behaviour change | `npm test` (Vitest: `test/server`, `test/shared` and `test/engine` on Node, `test/web` under jsdom against the real server in-process) |
 | After changing anything under `rules/` | `npm run rules` (checks the YAML and writes `src/app/shared/rules/<country>-<year>.json` in its stored form, with `<country>-<year>-<state>.json` for each state's folder; it fails, naming the file, when a rule folder doesn't compile; `-- --check` only compiles). The JSON isn't kept in git (`.gitignore`): `npm run dev`, `typecheck`, `test`, `build`, `rules:try` and `sample-slips` run `npm run rules` first, so never commit it |
+| After changing a page template (`docs/templates/`), a state's `docs.md` or `docs/fragments.md` | `npm run docs` (writes `docs/public/overview.md`, `tax-basics.md` and `how-it-works.md` from their templates and the states' Docs text, "A state's Docs" below; `-- --check` writes nothing). The gateway reads those pages from git, so they are kept there, but never edited by hand: `test/shared/state-docs.test.ts` fails on one that isn't what `npm run docs` writes. It rewrites each page whole, so an edit made in the page itself (by hand, or brought in by a merge of a branch from before the templates, SUG-11535) is lost unless it first moves into the page's template or the state's `docs.md` (Washington's: `docs/fragments.md`): when the test fails, read its diff for such lines. On a merge conflict in one, resolve its template and the docs files (moving such edits), run `npm run docs` and take what it writes |
 | After adding or changing a golden case | `npm run golden` (writes every case in `test/golden/` in the golden form, its content unchanged; a test fails on a case in any other layout) |
 | On a merge conflict in a golden case or a compiled rule set | Resolve each conflicting golden case keeping both sides' changes (a case one side only rewrote in the golden form: take the other side's content), run `npm run golden`, and check that `git diff origin/main -- test/golden` holds only your changes; a compiled rule set in a conflict (a branch from before it left git) is resolved as deleted: `git rm` it |
 | To try AI reading in the dev server | Start it with `ANTHROPIC_API_KEY` set in the environment (dev server only; on Insulin Apps the key is the app's secret `TAXI_ANTHROPIC_API_KEY`, `insulin.secrets`). Without it, uploads are stored and say AI reading isn't set up |
@@ -86,10 +87,12 @@ Run from `taxi/` unless noted.
 | `src/app/db/` | `schema.ts`, `client.ts`, `migrations/` (generated) |
 | `src/app/router.tsx`, `src/app/pages/`, `src/app/components/` | The React app: Returns (`/returns`, with Start a year), Profile (`/profile`, the people), Sharing (`/sharing`), one person's return (`/returns/:year/:personId/:step`, by the year's key, framed by `YearFrame.tsx`: the year, its estimate and slips, the open return and the switcher; an old `/returns/:year/:step` link, or a bare year, opens at the year's key), Docs; `PeopleEditor.tsx` holds the people list and the picker of who is in a year |
 | `src/app/components/AppLayout.tsx`, `src/app/lib/navigation.ts`, `lib/platform.ts`, `lib/profile.ts` | The shell: the navigation, Docs and Settings (its level 2: Sharing, then the settings pages `/__insulin/me` gives, `settingsPages`), the profile switcher in the organization switcher's place, and the person; `lib/navigation.ts` parses the manifest (`NAVIGATION`) and splits it into level 1 and Settings' items; `lib/profile.ts` keeps the profile chosen in this browser and adds `?profile=` to API calls |
-| `src/app/pages/docs/`, `components/Docs.tsx` | The in-app Docs: one static TSX file per topic |
-| `docs/public/` | The public docs at `insulinapps.com/docs/taxi/` |
+| `src/app/pages/docs/`, `components/Docs.tsx` | The in-app Docs: one static TSX file per topic; `states.tsx` places the states' Docs text in them |
+| `docs/public/` | The public docs at `insulinapps.com/docs/taxi/`: overview, tax basics and how it works are written from `docs/templates/` by `npm run docs` |
+| `docs/templates/`, `docs/fragments.md`, `rules/us/<year>/states/<code>/docs.md` | The public pages that speak of the states, with a `{{…}}` where each slot's states go (`scripts/docs-source.ts`); each state's Docs text, by slot (`src/app/shared/docs/state-docs.ts`); Washington's, which has no rules folder |
 | `test/server/stored-size.test.ts` | Taxi's size budget: the files the platform stores, counted as `check-insulin-app.mjs` counts them, stay within 24 MiB and 2,900 files, under Taxi's allowance of 25 MiB and 3,000 files (`insulin.storage` in `package.json`). A change that crosses it makes the stored files smaller first, or brings a new measured forecast |
 | `test/support/server.ts`, `test/web/support.tsx` | The real server on an in-memory D1 with the platform's headers; the whole React app rendered against it |
+| `test/support/states/`, `test/support/state-fixtures.ts` | Each US state's test fixture, `<code>.ts`, which the shared tests build their lists of the states from ("A US state's rules") |
 
 ## A US state's rules
 
@@ -109,17 +112,49 @@ at once. A state's rules for a year are in `rules/us/<year>/states/<code>/` (`st
 - from 2026, the shared machinery (`rules/us/2026/state-returns.yaml`): its withholding from the person's own forms
   (`ST.ownWithheld`, `ST.ownWages`), and its refusals, which its scope line adds (`line.ST.scope`): a part-year
   resident or nonresident (the question `livedInStateAllYear`), income another state taxes, and spouses filing jointly
-  who lived in two states; a state whose wages come from the Forms W-2 alone also adds `line.ST.scopeCanadianWages` (a
-  Canadian employer's wages, which no W-2 shows). Their words name the state from its entry (`{state}`, `{partYearForm}`, `{stateCredit}`,
-  `{stateAgreements}`: rules.ts STATE_WORDS). `test/engine/state-machinery.test.ts` checks every state folder reads
+  who lived in two states; a state whose wages come from the Forms W-2 alone adds a Canadian employer's wages, which no
+  W-2 shows (`line.US.ownCanadianWages`), or refuses them with `line.ST.scopeCanadianWages`. Their words name the state from its entry (`{state}`, `{partYearForm}`, `{stateCredit}`,
+  `{stateAgreements}`: rules.ts STATE_WORDS). A full-year resident's income from Canada reaches every state's return
+  (through federal AGI, or those wages), so a state that credits income tax paid to Canada or a province refuses it with
+  a line of its own, `<ST>SCOPE.canadaTax` added to its scope (as Massachusetts, North Carolina, New York, Arizona and
+  South Carolina do), as its `Figures:` task decides; its `docs.md` says which with a `canada…` fragment, which
+  `test/shared/state-docs.test.ts` asks of every state. `test/engine/state-machinery.test.ts` checks every state folder reads
   `ST.scope`, with Zephyr (`test/fixtures/state-machinery/`), a test state, as the example.
+
+**A state's Docs** are in its folder too, `docs.md` (Chengjun Yuan's decision of 2026-12-28, SUG-11535): front matter
+with its code and its `order` among the states, then a fragment for each place the Docs speak of it, `@@ <slot>` and its
+text: its item in each list of the states ("California's Form 540, …, and Colorado's Form DR 0104" is `returnForm`), its
+paragraph, item or section on each page, and its caution (`overview.approvalItems`, SUG-4203) or the sentence saying
+Taxi lists its entries. The public pages place the slots from `docs/templates/` (`npm run docs`), the in-app pages with
+`states.tsx` (`stateList("returnForm")`; each page's opening comment lists its slots). A slot named for a page
+(`overview.`, `app.us-tax-basics.`) is that page's; one without is said the same way on several pages. So a state's
+Docs need no hand edit of a shared page, only `npm run docs`'s rewrite of the public pages: copy the nearest state's
+`docs.md` (Virginia's for a return printed on the state's own forms, North Carolina's for one Taxi lists) and give each
+fragment that applies. `test/shared/state-docs.test.ts` checks every state folder has one and every fragment is placed.
 
 `npm run rules` compiles the folder to a file of its own (`src/app/shared/rules/us-<year>-il.json`), added to the year's
 by `rulesFor`; the year's result lines and balances get the state's after their own, by code. Personal info's state
 picker and its messages, and the state's notes and mailing on Finish and the worksheet, come from the year's `states`
 (`preparedStates`); a state without an entry gets the federal return only, as before. To add a state: its folder, from
-its `Figures:` task's figures and golden cases, then `npm run rules`. `rules/README.md` has the details, and
-`test/fixtures/state-files/` two fictional states as an example (`test/engine/state-files.test.ts`).
+its `Figures:` task's figures and golden cases, then `npm run rules`; its `docs.md`, then `npm run docs`; and its test
+fixture, `test/support/states/<code>.ts` (below). `rules/README.md` has the details, and `test/fixtures/state-files/` two
+fictional states as an example (`test/engine/state-files.test.ts`).
+
+**A state's test fixture** (SUG-11885): what the shared tests expect of the state, written by hand, never read from the
+rules or the Docs it checks: its name, its task, the years whose rules have its entry, the caution on its return or the
+agency whose forms Taxi lists, its item in each list of the states the Docs give, and its lines no golden case makes
+non-zero (`test/support/state-fixtures.ts` says what each is for). The shared tests that check every state build their
+lists from the fixtures: `test/support/state-caution.ts` and `state-list.ts`, `test/engine/golden.test.ts`,
+`us-2026.test.ts` and `us-years.test.ts`, `test/web/docs.test.tsx`, `state-machinery.test.tsx` and `us-2026.test.tsx`;
+`test/engine/state-fixtures.test.ts` checks every state Taxi prepares has one, and only those. So a state's build adds
+its folder, its fixture, its golden cases and its own tests (`test/engine/<state>.test.ts`, `test/server/<state>.test.ts`,
+and `test/web/<state>.test.tsx` for its Docs, as South Carolina's), edits no other shared file, `README.md` included, and
+changes only the three public pages `npm run docs` writes. But a state printed on its own forms is also named, with
+its agency and its forms' site, where the forms route says whose forms it prints, which no fixture gives:
+`publisherOf` (`src/app/server/lib/forms.ts`), the route's summary (`src/app/shared/routes.ts`), `docs/public/api.md`,
+and their test in `test/web/docs.test.tsx`. What a state is the first to need (a new place in the Docs'
+templates, an agency added to `LISTED_AGENCIES`, a form's fields placed in `scripts/form-layout.ts`) is a change of the
+shared code like any other.
 
 California and New York for 2025 stay in `california.yaml` and `new-york.yaml`, declared in `rules/us/2025/states.yaml`;
 `year.yaml` lists their result lines and balances too, the same way (the compiler checks it). A 2026 folder for either
@@ -205,9 +240,10 @@ Every Insulin app ships a **Docs** entry in its navigation:
 - tests cover the Docs entry for each role and every topic rendering (`test/web/docs.test.tsx`).
 
 Taxi's Docs are `src/app/pages/docs/` and `src/app/components/Docs.tsx`. The public docs at
-`https://insulinapps.com/docs/taxi/` are `docs/public/*.md` (front matter `title`, `description`, `order`);
-update the page that describes a behaviour in the same change, then run `npm run check:docs` in
-`.github/hosting/gateway/` (the gateway renders the pages itself, so nothing generated is committed).
+`https://insulinapps.com/docs/taxi/` are `docs/public/*.md` (front matter `title`, `description`, `order`), of which
+`overview.md`, `tax-basics.md` and `how-it-works.md` are written from `docs/templates/` and the states' `docs.md` by
+`npm run docs` (edit those, never the page); update the page that describes a behaviour in the same change, then run `npm run check:docs` in
+`.github/hosting/gateway/` (the gateway renders the pages itself, so its rendering is never committed; the three pages `npm run docs` writes are).
 
 ## UI and navigation
 

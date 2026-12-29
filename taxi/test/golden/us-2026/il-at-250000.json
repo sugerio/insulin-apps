@@ -60,6 +60,7 @@
 "livedInStateAllYear":true,
 "ilK12OtherCustodian":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938Us":false
 }
 },

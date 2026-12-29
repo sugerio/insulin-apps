@@ -94,6 +94,7 @@
 "earlierMarriageInCommunityState":false,
 "publicBenefitEligibleJoint":"yes",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938JointUs":false
 },
 "p2":{
@@ -147,7 +148,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "careStudentMonths":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

@@ -53,6 +53,7 @@
 "hasOtherForeignIncome":false,
 "brokerSalesWhileAbroad":true,
 "livedAbroadPartYear":true,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938Us":false
 }
 },

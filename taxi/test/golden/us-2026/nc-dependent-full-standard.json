@@ -50,6 +50,7 @@
 "livedInStateAllYear":true,
 "hasValidSSN":true,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938Us":false
 }
 },

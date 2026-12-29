@@ -77,6 +77,10 @@
 "caWageDifferences":false,
 "caBasisDifferences":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
+"parentAlive":true,
+"fullTimeStudentSelf":true,
+"caEarnedNotOverHalfSupport":false,
 "hasForeignAssets8938Us":false
 }
 },

@@ -58,6 +58,7 @@
 "unreportedTips":"no",
 "maLossCarryover":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938Us":false
 }
 },

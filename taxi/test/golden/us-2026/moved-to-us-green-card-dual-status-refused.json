@@ -48,6 +48,7 @@
 "inmateWages":false,
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938Us":false
 }
 },

@@ -1,0 +1,301 @@
+# What Wisconsin's return asks a full-year resident, beyond the federal return's questions (SUG-9741 §13, Questions).
+# Each is asked only when a line reads it, so only of a Wisconsin resident, and most only when it matters. Each is the
+# person's own: on a joint Form 1 each spouse answers theirs, and either spouse's Yes to a refusal refuses the return;
+# but the home's (rent, property taxes, use tax, stillbirths, the homestead credit and whether it was filed by itself)
+# and mortgage interest outside Wisconsin, which the person preparing answers for both.
+questions:
+  # The app's choice (Taxi Lead's answer, SUG-9741 §12.1 Q1): it works out the return with the retirement income
+  # subtraction and without it, and claims it only when that leaves the person better off; on a tie, not.
+  wiClaimRetirementSubtraction:
+    type: boolean
+    ask: Claim Wisconsin's retirement income subtraction (Schedule SB, line 16) instead of the Wisconsin credits it rules out
+    help: >-
+      The app's choice: it works out your Wisconsin return both ways and keeps the one that leaves you better off (your
+      refund less any amount owed). Wisconsin doesn't allow both the subtraction and the credits on Form 1, lines 13 to
+      21 and 31 to 36 (Schedule SB instructions, line 16).
+    default: false
+    decision: true
+    best: true
+
+  wiExemptInterest:
+    type: money
+    module: income
+    default: 0
+    ask: Of your tax-exempt interest (Form 1099-INT, box 8, and Form 1099-DIV, box 12), the part Wisconsin doesn't tax either
+    help: >-
+      Interest from bonds of Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands or American Samoa
+      (bonds issued after October 16, 2004, and its industrial development bonds), which federal law bars any state from
+      taxing, and the Wisconsin bonds Schedule AD's instructions list (such as some housing, redevelopment and authority
+      bonds), directly or through a fund. Wisconsin taxes the rest: other states' bonds and its own other municipal
+      bonds (Schedule AD, line 1). Enter 0 if none of it is.
+  wiUsGovDividends:
+    type: money
+    module: income
+    default: 0
+    ask: Of your ordinary dividends (Form 1099-DIV, box 1a), the part a fund told you came from U.S. government obligations
+    help: >-
+      Interest on U.S. Treasury bills, notes and bonds a mutual fund passed on to you, as its year-end statement says.
+      Not Ginnie Mae or other "guaranteed" securities. Wisconsin subtracts it, with the interest in box 3 of your Forms
+      1099-INT (Schedule SB, line 2). Enter 0 if none.
+  # A Wisconsin carryover can remain after the federal one is used up, so the Wisconsin amounts below are asked also of
+  # someone with no federal carryover who says Yes here (Taxi Lead, card e64127c4 on SUG-11916).
+  wiHasLossCarryover:
+    type: boolean
+    module: income
+    ask: A Wisconsin capital loss carried over from {lastYear}, though none carries over on your federal return
+    help: >-
+      Wisconsin allowed only $500 of net capital loss a year before 2023 ($3,000 since), so a loss can still carry over
+      for Wisconsin after the federal carryover is used up (Wisconsin Publication 103). Look at Part V of your {lastYear}
+      Wisconsin Schedule WD: answer Yes if it shows a short-term (line 34) or long-term (line 39) carryover to {year}. On a
+      joint return, a carryover from a joint {lastYear} return is entered once: by the spouse who entered the federal
+      carryover, or by one of you if neither did.
+    default: false
+  wiShortCarryover:
+    type: money
+    module: income
+    default: 0
+    ask: Your Wisconsin short-term capital loss carryover from {lastYear}
+    help: >-
+      From line 34 of your {lastYear} Wisconsin Schedule WD, as a positive amount. Wisconsin limits capital losses also
+      by your ordinary income, so its carryover can differ from the federal one. On a joint return, a joint carryover is
+      entered on one of your returns only. Filing your own return for {year} after a joint return for the year of the
+      loss, or if your spouse died before {year}: only your part of it (Schedule WD instructions). Enter 0 if none.
+  wiLongCarryover:
+    type: money
+    module: income
+    default: 0
+    ask: Your Wisconsin long-term capital loss carryover from {lastYear}
+    help: >-
+      From line 39 of your {lastYear} Wisconsin Schedule WD, as a positive amount. It can differ from the federal one. On
+      a joint return, a joint carryover is entered on one of your returns only. Filing your own return for {year} after a
+      joint return for the year of the loss, or if your spouse died before {year}: only your part of it (Schedule WD
+      instructions). Enter 0 if none.
+  wiMedicalInsurance:
+    type: money
+    module: deductions
+    default: 0
+    ask: Medical care insurance premiums you paid in {year} with money already taxed, for you, your spouse and your dependents
+    help: >-
+      Medicare Parts B and D count. Not premiums an employer paid, premiums paid before tax through payroll or a
+      cafeteria plan, the amounts in box 12 of your W-2 with code DD, or premiums paid from an HSA (Schedule SB, line 6).
+      Enter 0 if none.
+  wiLongTermCare:
+    type: money
+    module: deductions
+    default: 0
+    ask: Long-term care insurance premiums you paid in {year} for a policy covering you or your spouse
+    help: >-
+      Not Medicare supplement policies or continuing care contracts (Schedule SB, line 7). Enter 0 if none.
+  wiTuition:
+    type: money
+    module: deductions
+    default: 0
+    ask: >-
+      Tuition and required fees you paid in {year} for your own classes at a Wisconsin university, college or technical
+      college (or in Minnesota under reciprocity)
+    help: >-
+      Not room and board, and not amounts paid by scholarships, grants, an employer or an Edvest account. At most
+      ${param.wiTuitionLimit} a student counts; the subtraction goes down above ${param.wiTuitionStart} of income
+      (${param.wiTuitionStartJoint} filing jointly) (Schedule SB, line 8). Enter 0 if none.
+  wiStudentTuition:
+    type: money
+    module: about
+    dependant: true
+    default: 0
+    ask: >-
+      Tuition and required fees you paid in {year} for this child's classes at a Wisconsin university, college or
+      technical college (or in Minnesota under reciprocity)
+    help: >-
+      For your dependent child (a son, daughter, stepchild, adopted or foster child). Not room and board, and not amounts paid by scholarships, grants or an Edvest account. At
+      most ${param.wiTuitionLimit} a student counts (Schedule SB, line 8). Enter 0 if none.
+  wiPrivateSchoolSubtraction:
+    type: money
+    module: deductions
+    default: 0
+    ask: Private school tuition subtraction from your own Schedule PS, line 3
+    help: >-
+      Schedule PS's own rules decide it (up to $4,000 an elementary and $10,000 a secondary pupil), so there is no overall
+      cap here; attach your Schedule PS to Form 1 (Schedule SB, line 9). On a joint return, your joint schedule's line,
+      entered on one of your returns only. In whole dollars; enter 0 if none.
+  wiCollegeSavingsSubtraction:
+    type: money
+    module: deductions
+    default: 0
+    ask: Edvest or Tomorrow's Scholar subtraction from your own Schedule CS, line 10
+    help: >-
+      Schedule CS's own rules decide it, carryovers included (up to $5,280 a beneficiary), so there is no overall cap
+      here; attach your Schedule CS to Form 1 (Schedule SB, line 10). On a joint return, your joint schedule's line,
+      entered on one of your returns only. In whole dollars; enter 0 if none.
+  wiMilitaryRetirement:
+    type: money
+    module: income
+    default: 0
+    ask: Of your Forms 1099-R, the U.S. military or uniformed services retirement pay
+    help: >-
+      Retirement pay from the U.S. armed forces (DFAS), the Coast Guard, NOAA or the Public Health Service, which
+      Wisconsin doesn't tax (Schedule SB, line 12). Enter 0 if none.
+  wiMilitaryPay:
+    type: money
+    module: income
+    default: 0
+    ask: Of your W-2 wages, the pay for active duty in the U.S. Armed Forces
+    help: >-
+      Basic, special and incentive pay, and from {year} National Guard and Reserve inactive-duty training pay too, which
+      Wisconsin doesn't tax (Schedule SB, line 18). Enter 0 if none.
+  wiNonqualifiedRetirement:
+    type: money
+    module: income
+    default: 0
+    ask: Of your taxable IRA and pension income, the part not from a qualified retirement plan or an IRA
+    help: >-
+      Qualified plans include an employer's pension, 401(k), 403(b) and governmental 457 plans; a nonqualified deferred
+      compensation plan isn't one. Other examples: an annuity you bought yourself, a life insurance contract or a
+      charitable gift annuity, even on a Form 1099-R. Wisconsin's retirement income subtractions leave it out: the one for people 67 or older (Schedule SB, line
+      16) and the $5,000 one for people 65 or older (line 17). Enter 0 if none.
+  wiAbleContributions:
+    type: money
+    module: deductions
+    default: 0
+    ask: Your contributions in {year} to an ABLE account
+    help: >-
+      At most $19,000 for each account counts, from everyone together (Schedule SB, line 21). Enter 0 if none.
+  wiInterestNotAllowed:
+    type: money
+    module: deductions
+    default: 0
+    ask: Of your mortgage interest, the part on a second home outside Wisconsin, or on a boat
+    help: >-
+      Wisconsin's itemized deduction credit leaves it out, and mortgage insurance premiums too, which Taxi takes out
+      itself (Form 1, Schedule 1, line 2). On a joint return, for both of you. Enter 0 if none.
+  wiStillbirths:
+    type: count
+    module: about
+    # At most 2 (Taxi Lead, card 9095ec17 on SUG-6889): the credit is at most $2,000, so a higher count never changes it.
+    max: 2
+    ask: Stillbirths in Wisconsin in {year} with a report of fetal death
+    help: >-
+      Wisconsin's stillborn child credit: $1,000 a stillbirth, or $2,000 on a joint return, at most $2,000 (Form 1, line
+      15). Attach the fetal death report. On a joint return, for both of you. Enter 0 if none, or 2 for 2 or more.
+  wiBlindTransport:
+    type: money
+    module: credits
+    default: 0
+    ask: What you paid in {year} for transit, paratransit, taxis or ride-sharing between your home and your work
+    help: >-
+      Wisconsin's blind worker transportation services credit is half of up to ${param.wiBlindWorkerLimit} of it (Form 1,
+      line 16). Not amounts reimbursed or paid from an ABLE account. Enter 0 if none.
+  wiRentHeatIncluded:
+    type: money
+    module: credits
+    default: 0
+    ask: Rent you paid in {year} for your main home in Wisconsin, with heat included
+    help: >-
+      Your share only, less food and services the rent pays for; not for tax-exempt housing. It gives the renter's
+      school property tax credit (Form 1, line 17a). On a joint return, for both of you. Enter 0 if none.
+  wiRentHeatNotIncluded:
+    type: money
+    module: credits
+    default: 0
+    ask: Rent you paid in {year} for your main home in Wisconsin, with heat not included
+    help: >-
+      Your share only, less food and services; not for tax-exempt housing (Form 1, line 17a). On a joint return, for both
+      of you. Enter 0 if none.
+  wiHomePropertyTax:
+    type: money
+    module: credits
+    default: 0
+    ask: Property taxes paid in {year} on your home in Wisconsin
+    help: >-
+      Not special assessments or charges; your share if you own it with others. It gives the homeowner's school property
+      tax credit (Form 1, line 17b); with the renter's, at most $300. On a joint return, for both of you. Enter 0 if none.
+  # Claimed, the veterans credit rules out the school property tax credit, whose questions are on the same step (Credits):
+  # it assumes No until answered, so they are asked with it, not only after a Save (e2e T17 on SUG-12020).
+  wiVeteranCredit:
+    type: boolean
+    module: credits
+    default: false
+    ask: >-
+      The Wisconsin Department of Veterans Affairs certified you for the veterans and surviving spouses property tax credit
+    help: >-
+      A veteran with a 100% service-connected disability rating (or individual unemployability), or their unremarried
+      surviving spouse, certified by WDVA (Form 1, line 35). Claimed for property taxes on your home, it rules out the
+      school property tax and homestead credits.
+  wiVeteranPropertyTax:
+    type: money
+    module: credits
+    default: 0
+    ask: Property taxes you paid in {year} on your principal dwelling in Wisconsin
+    help: >-
+      Up to one acre of land; the Form 1 instructions' worksheets work out the share for more. On a joint return, the
+      property taxes on the home paid by both of you (the credit is on all of your combined share); if your spouse is
+      certified too, enter them on one of your returns only. Attach your property tax bill and proof of payment (Form 1,
+      line 35).
+  wiHomesteadCredit:
+    type: money
+    module: credits
+    default: 0
+    ask: Homestead credit from your own Schedule H (line 19) or H-EZ (line 14)
+    help: >-
+      Schedule H's own rules decide whether you qualify and how much (at most ${param.wiHomesteadMax}). Its line 7 (H-EZ
+      line 4) is your Form 1 line 7: if the app claims the retirement income subtraction, use the line 7 the worksheet
+      shows without it. Leave this 0 if you don't claim the credit, or if you (or your spouse) filed or will file the claim
+      by itself. Schedule H says to carry its line 19 to Form 1 line 33; on the {year} Form 1 it is line 34. In whole
+      dollars.
+  wiHomesteadFiledAlone:
+    type: boolean
+    module: credits
+    ask: You (or your spouse) filed, or will file, a {year} Wisconsin homestead credit claim (Schedule H or H-EZ) by itself
+    help: >-
+      Sent to the Department of Revenue on its own, not with this return: for example with WisTax, which can't file Form 1
+      and Schedule H together. A homestead credit claim can't go with Wisconsin's retirement income subtraction (Schedule
+      H, question h). So with Yes, this return doesn't claim the subtraction and doesn't put the credit on line 34 again.
+      Answer Yes only for a claim you have filed or will file: with Yes and no claim, you get neither. If you haven't filed
+      it yet, you can file it with this return instead: enter its credit above, and the app keeps whichever is worth
+      more. Filed together, the homestead refund also comes sooner (Schedule H instructions, C.1).
+  wiEstimatedPayments:
+    type: money
+    module: credits
+    default: 0
+    ask: Wisconsin estimated tax you paid for {year}, and your {lastYear} overpayment applied to it
+    help: Paid with Form 1-ES, with an extension, or carried from your {lastYear} return (Form 1, line 30). Enter 0 if none.
+  wiUseTax:
+    type: money
+    module: credits
+    default: 0
+    ask: Wisconsin sales and use tax you owe on {year} purchases made without sales tax
+    help: >-
+      Due on things bought online, by mail or out of state without Wisconsin sales tax: 5% state tax plus your county's
+      0.5% (Milwaukee County 0.9%; none in Waukesha and Winnebago), and 2% more in the city of Milwaukee (Form 1, line
+      24). Enter 0 if you owe none, and check the line's box on the form by hand.
+  wiOtherAdditions:
+    type: boolean
+    module: income
+    ask: >-
+      You have another Wisconsin addition to income, such as a withdrawal from an Edvest or ABLE account not used for
+      qualified expenses
+    help: >-
+      Also a federal net operating loss deduction, a lump sum taxed on Form 4972, an employer's payments of your student
+      loans, combat pay excluded for a qualified hazardous duty area, a basis difference, or an addition for a credit
+      (Schedule AD and Schedule I). Taxi doesn't work these out: answer Yes and it says so. Tax-exempt interest, dependent
+      care benefits over $5,000 and Trump account contributions are added already. On a joint return, answer for
+      yourself.
+  wiOtherSubtractions:
+    type: boolean
+    module: deductions
+    ask: >-
+      You have another Wisconsin subtraction from income, such as railroad retirement benefits or a pension for membership
+      in a Wisconsin or federal retirement system before 1964
+    help: >-
+      Also a combat-zone death, adoption expenses, the disability income exclusion (Schedule 2440W), a Wisconsin net
+      operating loss, Native American income from the reservation, organ donation expenses, moving expenses, a pre-2011
+      HSA balance withdrawn, a loss from financial exploitation or a Wisconsin qualified opportunity fund (Schedule SB).
+      Taxi doesn't work these out: answer Yes and it says so. On a joint return, answer for yourself.
+  wiOtherCredits:
+    type: boolean
+    module: credits
+    ask: You claim a Wisconsin credit on Schedule CR, the farmland preservation credit, or the repayment credit
+    help: >-
+      Schedule CR's credits (business, research, historic rehabilitation, angel or early-stage investment, film, rail,
+      low-income housing and their carryforwards), farmland preservation (Schedule FC or FC-A) and the repayment credit
+      (Form 1, lines 20, 32, 33 and 36). Taxi doesn't work them out: answer Yes and it says so. On a joint return, answer
+      for yourself.

@@ -55,8 +55,11 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
+"rothConversion":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "nyPensionQualifying":"40000",
+"nycLivingQuarters":false,
 "hasForeignAssets8938Us":false
 }
 },

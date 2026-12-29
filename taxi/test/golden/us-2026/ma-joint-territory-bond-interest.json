@@ -109,6 +109,7 @@
 "nomineeAmounts":false,
 "maExemptInterest":"2000",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938JointUs":false
 },
 "p2":{
@@ -149,7 +150,8 @@
 "inmateWages":false,
 "nomineeAmounts":false,
 "maExemptInterest":"500",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

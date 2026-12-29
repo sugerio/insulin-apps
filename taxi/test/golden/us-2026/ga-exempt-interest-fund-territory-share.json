@@ -45,7 +45,7 @@
 "gaJointlyOwned":false,
 "gaUnbornDependents":"0",
 "livedInStateAllYear":true,
-"foreignIncomeBeyond1099":false,
+"hasForeignIncomeOrFunds":false,
 "registeredPartnerInCommunityState":false,
 "digitalAssets":false,
 "hasRothContribution":false,

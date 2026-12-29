@@ -1,0 +1,448 @@
+# South Carolina's 2026 SC1040, its new Schedule ADJ and the SC1040TC (Figures, SUG-9744 §3 to §7). The 2026 forms aren't
+# out yet: the SC1040's ids follow the 2025 form's line numbers where the line surely survives, and Schedule ADJ's name
+# each item by what it is, until a layout build places them on the 2026 forms. The return starts from federal adjusted
+# gross income, adds Schedule ADJ's additions, subtracts its subtractions, the SCIAD and the dependent exemption, and taxes
+# the rest at two rates, from the tax table below $100,000 (params.yaml). It reads these federal lines: F1040.11a (line
+# 1 and the SCIAD), F1040.9, F1040.6b and F1040.7a (the filing requirement, the social security subtraction), Form 1099-INT
+# boxes 3 and 8 and Form 1099-DIV box 12 (US.ownExemptInterest), Form 2441 lines 2, 4, 5, 6, 15, 20, 25 and 27 with
+# US.careExpenses, US.careUnmarried and US.carePartIII (the care benefits addback and the care credit), W-2 box 12 code TA
+# (the Trump account addback), SD.15 and SD.16 (the capital gain deduction), US.ownIraTaxable, US.ownPensionTaxable,
+# US.ownEarlyDistribution and Form 1099-R box 7a code 4 (the retirement deductions), DEP.listed (the dependants),
+# US.ownEarned and US.ownIraDeduction (the two wage earner credit), F1040.27a (the earned income tax credit), US.hasHsa
+# (R-SC7) and ST.ownWithheld with W-2 boxes 15 and 17 (lines 16 and 20).
+#
+# Whose lines: the SC1040 and its schedules are on the return's filer (SCR.return): the person preparing on a joint
+# return, which adds the spouse's amounts, and each spouse on separate ones. "You" and "Spouse" on Schedule ADJ are the
+# person preparing and their spouse on a joint return. Every line is in whole dollars ([B25] p. 11, "Round cents to the
+# nearest whole dollar"): each one that takes a federal amount or sums slips or answers is rounded once, 50 cents up.
+lines:
+  # The hooks the shared machinery reads (states.SC, state.yaml), and which return a line is on.
+  SCR.files:
+    label: A South Carolina return is filed with this one (1 for yes)
+    formula: 'if(person.province == "SC" or (line.US.joint == 1 and spouse.person.province == "SC"), 1, 0)'
+    source: "[B25] pp. 8-9: Form SC1040 is a full-year resident's (ST.scope refuses the rest)"
+  SCR.joint:
+    label: The SC1040 is a joint one (1 for yes)
+    formula: "line.US.joint"
+    source: "[B25] p. 20: \"Choose the same filing status that you used on your federal return\""
+  SCR.return:
+    label: This person's SC1040, theirs alone or the joint one (1 for yes)
+    formula: 'if(line.SCR.files == 1 and (person.role == "self" or line.SCR.joint == 0), 1, 0)'
+  # The filing requirement (Figures §1): South Carolina gross income over the SCIAD's unreduced amount for the filing
+  # status, plus $15,000 for each taxpayer 65 or older. Taxi has no gross income line: Form 1040 line 9 with Schedule
+  # ADJ's additions, less taxable social security and U.S. obligation interest, stands in for it. It understates gross
+  # income where receipts or gains come before expenses and losses (a business, any Form 1099-B, a loss, a capital loss
+  # carried over), so a return with any of them is taken as required, as North Carolina's NC.required does, and Finish
+  # never says South Carolina doesn't ask for a return it does.
+  SCR.required:
+    label: South Carolina requires this SC1040 (1 for yes)
+    formula: >-
+      if(line.SCR.return == 0, 0, if(line.SCR.grossIncome > line.SCR.filingThreshold
+      or answer.hasSelfEmployment or line.F1040.7a < 0 or line.SD.6 + line.SD.14 > 0 or count(B.box1D) > 0
+      or (line.SCR.joint == 1 and (spouse.answer.hasSelfEmployment or count(spouse.B.box1D) > 0)), 1, 0))
+    source: >-
+      12-6-4910(1)(a), (b) ([Act110] sec. 4); [IL26-20] p. 4: South Carolina gross income more than $15,000 single or
+      married filing separately, $22,500 head of household, $30,000 married filing jointly or surviving spouse, plus
+      $15,000 for each taxpayer 65 or older; under it, a return is filed to get back South Carolina tax withheld ([B25]
+      p. 8)
+  SCR.grossIncome:
+    label: South Carolina gross income, as near as the federal return shows it
+    formula: >-
+      if(line.SCR.return == 0, 0, line.F1040.9 + line.SCR.ownOtherStateInterest + max(0, line.F2441.25 - line.SCR.careExcluded)
+      + sum(W2.box12TA) - line.F1040.6b - sum(INT.box3)
+      + if(line.SCR.joint == 1, spouse.line.SCR.ownOtherStateInterest + sum(spouse.W2.box12TA) - sum(spouse.INT.box3), 0))
+    source: >-
+      12-6-1120: federal gross income with South Carolina's modifications, without social security (12-6-1120(4)) or
+      U.S. obligation interest, and with other states' bond interest (12-6-1120(1)) and the benefits and contributions
+      Schedule ADJ adds back, each before it is rounded, so the test is on the amounts themselves
+  SCR.filingThreshold:
+    label: South Carolina gross income over which a return is required, for the filing status and age
+    formula: >-
+      if(line.SCR.return == 0, 0, line.SCR.sciadBase
+      + param.scFilingAge65 * (if(person.age >= param.scAge, 1, 0) + if(line.SCR.joint == 1, if(spouse.person.age >= param.scAge, 1, 0), 0)))
+    source: "12-6-4910(1)(a), (b): the SCIAD for the filing status, unreduced, \"without regard to a reduction for the retirement income deduction\""
+  SCR.net:
+    label: South Carolina refund, less the amount owed
+    formula: "line.SC1040.30 - line.SC1040.34"
+  # What the worksheet says only of some returns (state.yaml, notes).
+  SCR.selfEmployed:
+    label: A South Carolina return with self-employment income (1 for yes)
+    formula: "if(line.SCR.return == 0, 0, if(answer.hasSelfEmployment or (line.SCR.joint == 1 and spouse.answer.hasSelfEmployment), 1, 0))"
+  SCR.ownItin:
+    label: This person has an ITIN instead of a Social Security number (1 for yes)
+    formula: 'if(line.SCR.files == 0, 0, if(answer.hasValidSSN, 0, if(answer.tin == "itin" or answer.tin == "renewing" or answer.tin == "applying", 1, 0)))'
+  SCR.itin:
+    label: You (or your spouse, filing jointly) have an ITIN instead of a Social Security number (1 for yes)
+    formula: "if(line.SCR.return == 0, 0, if(line.SCR.ownItin == 1, 1, if(line.SCR.joint == 1, spouse.line.SCR.ownItin, 0)))"
+    source: "[B25] p. 20: \"South Carolina will accept this number in place of an SSN\""
+  SCR.smallRefund:
+    label: A South Carolina refund under $5, which SCDOR doesn't issue by itself (1 for yes)
+    formula: "if(line.SCR.return == 1 and line.SC1040.30 > 0 and line.SC1040.30 < 5, 1, 0)"
+    source: "[B25] p. 38, line 30: \"We will not automatically issue a refund under $5\""
+
+  # SC1040, lines 1 to 5: South Carolina income subject to tax. A result line (states.SC's result) has a plain label: the
+  # worksheet adds the form and the line (server/lib/forms.ts).
+  SC1040.1:
+    label: Federal adjusted gross income
+    formula: "if(line.SCR.return == 1, round(line.F1040.11a, 0), 0)"
+    source: "12-6-50(21) ([Act110] sec. 2); [IL26-20] p. 3: federal adjusted gross income (Form 1040 line 11a), negative if it is"
+  SC1040.2:
+    label: "SC1040, line 2: additions (Schedule ADJ)"
+    formula: "line.SCADJ.additions"
+  SC1040.3:
+    label: Federal adjusted gross income with the additions
+    formula: "line.SC1040.1 + line.SC1040.2"
+  SC1040.4:
+    label: Subtractions and deductions
+    formula: "line.SCADJ.subtractions + line.SCADJ.deductions"
+    source: "[F25] line 4; [IIT]: the SCIAD and the dependent exemption are on Schedule ADJ, Part 2"
+  SC1040.5:
+    label: Income subject to tax
+    formula: "max(0, line.SC1040.3 - line.SC1040.4)"
+    source: "[F25] line 5: line 3 less line 4, \"If less than zero, enter zero\""
+
+  # Schedule ADJ, additions (Figures §3). The rest of South Carolina's additions are refused (scOtherAdditions, R-SC1).
+  SCR.ownOtherStateInterest:
+    label: This person's interest from bonds of states other than South Carolina
+    formula: "if(line.SCR.files == 1 and line.US.ownExemptInterest > 0, min(answer.scOtherStateInterest, line.US.ownExemptInterest), 0)"
+    source: >-
+      12-6-1120(1); [B25] p. 22, line d: interest on obligations of other states and their political subdivisions, a
+      fund's share included, not more than the tax-exempt interest (Form 1099-INT box 8, Form 1099-DIV box 12); not the
+      U.S. territories' bonds, which aren't a state's
+  SCADJ.otherStateInterest:
+    label: "Schedule ADJ: interest from other states' bonds"
+    formula: "if(line.SCR.return == 1, round(line.SCR.ownOtherStateInterest + if(line.SCR.joint == 1, spouse.line.SCR.ownOtherStateInterest, 0), 0), 0)"
+  # South Carolina keeps IRC 129's $5,000 ($2,500) exclusion of dependent care benefits (the Code as of December 31, 2024),
+  # with Form 2441 line 21's test of a separate return by a married individual, so what the federal $7,500 excluded over
+  # it is added back, as California's CAL.careExcluded.
+  SCR.careExcluded:
+    label: Dependent care benefits South Carolina excludes
+    formula: >-
+      if(line.F2441.15 == 0, 0, min(line.F2441.20, if(line.US.separate == 1 or line.US.marriedHoh == 1,
+      if(line.US.careUnmarried == 1, param.scCareBenefitsMax, param.scCareBenefitsMaxSeparate), param.scCareBenefitsMax)))
+    source: >-
+      Federal Form 2441, lines 15 to 25, with IRC 129(a)(2)(A) and (C) as amended through December 31, 2024: the
+      smallest of the benefits, the expenses and the earned income (line 20), and $5,000 ($2,500 on a separate return by
+      a married individual, married filing separately or a married head of household not treated as unmarried)
+  SCADJ.careBenefits:
+    label: "Schedule ADJ: dependent care benefits over South Carolina's exclusion"
+    formula: "if(line.SCR.return == 1, round(max(0, line.F2441.25 - line.SCR.careExcluded), 0), 0)"
+    source: "[OBBBA] p. 4, II.A.4: \"The increased exclusion amounts must be added back\"; 12-6-40(A)(1)(a)"
+  SCADJ.trumpAccount:
+    label: "Schedule ADJ: employer contributions to Trump accounts (Form W-2, box 12, code TA)"
+    formula: "if(line.SCR.return == 1, round(sum(W2.box12TA) + if(line.SCR.joint == 1, sum(spouse.W2.box12TA), 0), 0), 0)"
+    source: >-
+      [OBBBA] p. 6, II.A.13: "employer contributions to a Trump Account ... should be added back"; over $2,500 is refused
+      federally (screening.yaml)
+  SCADJ.additions:
+    label: "Schedule ADJ: total additions"
+    formula: "line.SCADJ.otherStateInterest + line.SCADJ.careBenefits + line.SCADJ.trumpAccount"
+
+  # Schedule ADJ, subtractions (Figures §3). The rest are refused (scOtherSubtractions, R-SC2; scRetirementOther, R-SC3).
+  SCADJ.usInterest:
+    label: "Schedule ADJ: interest from U.S. obligations (Form 1099-INT, box 3)"
+    formula: "if(line.SCR.return == 1, round(sum(INT.box3) + if(line.SCR.joint == 1, sum(spouse.INT.box3), 0), 0), 0)"
+    source: >-
+      12-6-1120(1); [B25] pp. 25-26, line m: savings bonds, Treasury notes and bills, not Fannie Mae, Freddie Mac or
+      Ginnie Mae; a fund's dividends from U.S. obligations aren't subtracted (a note says so)
+  SCADJ.socialSecurity:
+    label: "Schedule ADJ: taxable social security and railroad retirement (Form 1040, line 6b)"
+    formula: "if(line.SCR.return == 1, round(line.F1040.6b, 0), 0)"
+    source: "12-6-1120(4); [B25] p. 26, line o"
+  SCADJ.capitalGain:
+    label: "Schedule ADJ: 44% of net capital gain"
+    formula: "if(line.SCR.return == 1, round(param.scCapitalGainShare * max(0, min(line.SD.15, line.SD.16)), 0), 0)"
+    source: >-
+      12-6-1150(A); [B25] pp. 24-25, line i: net long-term capital gain less net short-term capital loss (Schedule D
+      lines 15 and 16, which hold the capital gain distributions with or without a Schedule D), times 44%
+  # The retirement, military retirement and age 65 deductions are each person's (12-6-1170, -1171): on a joint return,
+  # the person preparing's ("You") and their spouse's.
+  SCR.ownMilitary:
+    label: This person's military retirement pay South Carolina deducts
+    formula: "if(line.SCR.files == 1 and line.US.ownPensionTaxable > 0, min(answer.scMilitaryRetirement, line.US.ownPensionTaxable), 0)"
+    source: "12-6-1171(A), (B); [B25] p. 28, lines p-4 and p-5: all military retirement income, not more than the taxable pensions"
+  SCR.ownQualifiedRetirement:
+    label: This person's own qualified retirement income, without early distributions, a beneficiary's or military retirement pay
+    formula: >-
+      if(line.SCR.files == 0, 0, max(0, line.US.ownIraTaxable + line.US.ownPensionTaxable - line.US.ownEarlyDistribution
+      - sumWhere(RIRA.box2A, RIRA.box7A, "4") - sumWhere(R.box2A, R.box7A, "4") - line.SCR.ownMilitary))
+    source: >-
+      12-6-1170(A)(2), (C); [B25] pp. 26-27, worksheet p-1: income from the person's own IRC 401, 403, 408, 457 or
+      government plan, not income "subject to a penalty for premature distribution" (code 1: the federal return refuses
+      an exception claimed on Form 5329) nor a surviving spouse's (code 4, refused by R-SC3)
+  SCR.ownRetirement:
+    label: This person's retirement income deduction
+    formula: >-
+      min(max(0, if(person.age >= param.scAge, param.scRetirement65, param.scRetirementUnder65) - round(line.SCR.ownMilitary, 0)),
+      line.SCR.ownQualifiedRetirement)
+    source: "12-6-1170(A)(1), (C); [B25] pp. 26-27, worksheet p-1: up to $3,000, or $10,000 from the year the person reaches 65, less their military retirement deduction (Schedule ADJ's, in whole dollars)"
+  SCR.ownAge65:
+    label: This person's age 65 deduction
+    formula: >-
+      if(person.age >= param.scAge, max(0, param.scAge65Deduction - round(line.SCR.ownRetirement, 0) - round(line.SCR.ownMilitary, 0)), 0)
+    source: "12-6-1170(B), (C); [B25] pp. 28-29, worksheets q-1 and q-2: $15,000 from the year the person reaches 65, less their retirement and military retirement deductions"
+  SCADJ.retirementYou:
+    label: "Schedule ADJ: retirement income deduction, you"
+    formula: "if(line.SCR.return == 1, round(line.SCR.ownRetirement, 0), 0)"
+  SCADJ.retirementSpouse:
+    label: "Schedule ADJ: retirement income deduction, your spouse"
+    formula: "if(line.SCR.return == 1 and line.SCR.joint == 1, round(spouse.line.SCR.ownRetirement, 0), 0)"
+  SCADJ.militaryYou:
+    label: "Schedule ADJ: military retirement deduction, you"
+    formula: "if(line.SCR.return == 1, round(line.SCR.ownMilitary, 0), 0)"
+  SCADJ.militarySpouse:
+    label: "Schedule ADJ: military retirement deduction, your spouse"
+    formula: "if(line.SCR.return == 1 and line.SCR.joint == 1, round(spouse.line.SCR.ownMilitary, 0), 0)"
+  SCADJ.age65You:
+    label: "Schedule ADJ: age 65 deduction, you"
+    formula: "if(line.SCR.return == 1, line.SCR.ownAge65, 0)"
+  SCADJ.age65Spouse:
+    label: "Schedule ADJ: age 65 deduction, your spouse"
+    formula: "if(line.SCR.return == 1 and line.SCR.joint == 1, spouse.line.SCR.ownAge65, 0)"
+  SCADJ.subsistence:
+    label: "Schedule ADJ: subsistence allowance"
+    formula: >-
+      if(line.SCR.return == 1, param.scSubsistencePerDay * (answer.scSubsistenceDays
+      + if(line.SCR.joint == 1, spouse.answer.scSubsistenceDays, 0)), 0)
+    source: "12-6-1140(6); [B25] p. 29, line s: $16 for each regular workday of a law enforcement officer, full-time firefighter or full-time EMS worker"
+  SCADJ.college529:
+    label: "Schedule ADJ: Future Scholar and Tuition Prepayment Program contributions"
+    formula: "if(line.SCR.return == 1, round(answer.sc529 + if(line.SCR.joint == 1, spouse.answer.sc529, 0), 0), 0)"
+    source: "12-6-1140(11); [B25] p. 25, line k: all of it, Future Scholar contributions to April 15 of the next year"
+  DEP.scUnder6:
+    each: dependant
+    label: A dependant under 6 for South Carolina's deduction (1 for yes)
+    formula: "if(line.DEP.listed == 1 and dependant.age < param.scUnder6Age, 1, 0)"
+    source: "12-6-1160; [B25] pp. 29-30, line t: a dependant claimed on the federal return who isn't yet 6 on December 31"
+  SCADJ.under6:
+    label: "Schedule ADJ: dependants under 6"
+    formula: "if(line.SCR.return == 1, param.scDependentExemption * sum(dependants.DEP.scUnder6), 0)"
+    source: "12-6-1160; [IIT]: $5,040 for each"
+  SCADJ.subtractions:
+    label: "Schedule ADJ: total subtractions"
+    formula: >-
+      line.SCADJ.usInterest + line.SCADJ.socialSecurity + line.SCADJ.capitalGain + line.SCADJ.retirementYou
+      + line.SCADJ.retirementSpouse + line.SCADJ.militaryYou + line.SCADJ.militarySpouse + line.SCADJ.age65You
+      + line.SCADJ.age65Spouse + line.SCADJ.subsistence + line.SCADJ.college529 + line.SCADJ.under6
+
+  # Schedule ADJ, Part 2: the SCIAD, by the federal filing status, reduced as federal AGI (line 1) rises, the reduction
+  # rounded down to $10 (so the SCIAD rounds up), and the dependent exemption (Figures §4).
+  SCR.sciadBase:
+    label: The SCIAD for the filing status, before its reduction
+    formula: "if(line.US.single == 1 or line.US.separate == 1, param.scSciadSingle, if(line.US.hoh == 1, param.scSciadHoh, param.scSciadJoint))"
+    source: "12-6-1140(15)(a): $15,000 single or married filing separately, $22,500 head of household, $30,000 married filing jointly or surviving spouse"
+  SCR.sciadStart:
+    label: Federal adjusted gross income from which the SCIAD is reduced, for the filing status
+    formula: "if(line.US.single == 1 or line.US.separate == 1, param.scSciadStartSingle, if(line.US.hoh == 1, param.scSciadStartHoh, param.scSciadStartJoint))"
+  SCR.sciadSpan:
+    label: Federal adjusted gross income over the start that leaves no SCIAD, for the filing status
+    formula: "if(line.US.single == 1 or line.US.separate == 1, param.scSciadSpanSingle, if(line.US.hoh == 1, param.scSciadSpanHoh, param.scSciadSpanJoint))"
+  SCR.sciadReduction:
+    label: The SCIAD's reduction, rounded down to $10
+    formula: >-
+      if(line.SC1040.1 <= line.SCR.sciadStart, 0, if(line.SC1040.1 - line.SCR.sciadStart >= line.SCR.sciadSpan, line.SCR.sciadBase,
+      floor(line.SCR.sciadBase * (line.SC1040.1 - line.SCR.sciadStart) / line.SCR.sciadSpan, 10)))
+    source: >-
+      12-6-1140(15)(b), (c) ([Act110] sec. 3); [IL26-20] pp. 3-4: the SCIAD times the AGI over the start divided by the
+      span, none left once the fraction is 1 or more; "Any reduction amount which is not a multiplier of ten dollars must be rounded to the next lowest ten dollars"
+  SCADJ.sciad:
+    label: "Schedule ADJ: South Carolina Income Adjusted Deduction (SCIAD)"
+    formula: "if(line.SCR.return == 1, line.SCR.sciadBase - line.SCR.sciadReduction, 0)"
+  SCADJ.dependants:
+    label: "Schedule ADJ: dependent exemption"
+    formula: "if(line.SCR.return == 1, param.scDependentExemption * sum(dependants.DEP.listed), 0)"
+    source: >-
+      12-6-1140(13); [IIT]: $5,040 for each dependant claimed on the federal return (Schedule ADJ, Part 2, line b); on
+      separate returns, each spouse's own
+  SCADJ.deductions:
+    label: "Schedule ADJ: SCIAD and dependent exemption"
+    formula: "line.SCADJ.sciad + line.SCADJ.dependants"
+
+  # SC1040, line 6: the tax. Below $100,000 it is the tax table's, as SCDOR builds it (Figures §5): rows $50 wide below
+  # $7,000 and $100 wide from $7,000, each the rate schedule at the row's midpoint, rounded to the dollar (all 1,070 rows
+  # of the 2025 SC1040TT are). From $100,000, the rate schedule on line 5, rounded. SCDOR's 2026 table isn't out: the
+  # PR's tax check compares the rows whose rounding is a tie.
+  SCR.tableRow:
+    label: Middle of the tax table's row for South Carolina income subject to tax
+    formula: >-
+      if(line.SC1040.5 < param.scTableNarrowBelow, floor(line.SC1040.5, 50) + 25, floor(line.SC1040.5, 100) + 50)
+    source: "[TT25], the 2025 SC1040TT (and the 2023 and 2024 tables): rows $50 wide below $7,000 and $100 wide from $7,000, each taxed at its midpoint (Figures §5, open point 2)"
+  SCR.tax:
+    label: South Carolina tax on South Carolina income subject to tax
+    formula: >-
+      if(line.SC1040.5 <= 0, 0, max(0, round(bracket(param.scRates,
+      if(line.SC1040.5 < param.scTableLimit, line.SCR.tableRow, line.SC1040.5)), 0)))
+    source: >-
+      12-6-510(C)(1), (D) ([Act110] sec. 1); [IIT]: "Use the 2026 Tax Tables (SC1040TT) to determine your tax"; [B25] p.
+      32, line 6: the tax table under $100,000, the rate schedule from $100,000
+  # The tax adds the refusals (SCSCOPE.return, scope.yaml), so a return Taxi doesn't prepare isn't worked out from here.
+  SC1040.6:
+    label: Tax
+    formula: "if(line.SCR.return == 1, line.SCR.tax + line.SCSCOPE.return, 0)"
+  SC1040.7:
+    label: "SC1040, line 7: tax on a lump-sum distribution (SC4972)"
+    formula: "0"
+    source: "[F25] line 7: Form SC4972 isn't in Taxi's scope (the federal return refuses Form 4972)"
+  SC1040.8:
+    label: "SC1040, line 8: tax on active trade or business income (I-335)"
+    formula: "0"
+    source: "[F25] line 8; 12-6-545: Taxi doesn't make the 3% election (a note says so)"
+  SC1040.9:
+    label: "SC1040, line 9: tax on a catastrophe savings account withdrawal"
+    formula: "0"
+    source: "[F25] line 9: refused with the other additions (R-SC1)"
+  SC1040.10:
+    label: "SC1040, line 10: total South Carolina tax"
+    formula: "line.SC1040.6 + line.SC1040.7 + line.SC1040.8 + line.SC1040.9"
+
+  # SC1040, lines 11 to 15: the nonrefundable credits (Figures §6).
+  # Line 11, the child and dependent care credit: 7% of the IRC 21 expenses (Form 2441 line 6), none filing separately (a
+  # separate filer living apart is refused, R-SC6) or where the federal credit's joint-return test bars it. With
+  # dependent care benefits, Part III is worked again with South Carolina's exclusion.
+  SCR.careBase:
+    label: Care expenses South Carolina's 7% credit is worked on
+    formula: >-
+      if(line.SCR.return == 0 or line.US.separate == 1, 0, if(line.US.careExpenses > 0 and line.F2441.2 > 0 and line.US.careUnmarried == 1,
+      if(line.US.carePartIII == 1, max(0, min(max(0, line.F2441.27 - line.SCR.careExcluded), max(0, line.US.careExpenses - line.SCR.careExcluded),
+      line.F2441.4, line.F2441.5)), line.F2441.6), 0))
+    source: >-
+      12-6-3380 ("computed as provided in Internal Revenue Code Section 21"); [B25] p. 33, line 11: "You cannot claim this
+      credit if your filing status is Married Filing Separately"; Form 2441 lines 27 to 31 and 3 to 6 with South
+      Carolina's exclusion (SCR.careExcluded) in line 25's place
+  SCR.careCredit:
+    label: South Carolina child and dependent care credit
+    formula: "round(param.scCareRate * line.SCR.careBase, 0)"
+  # Lines 11 and 12, like the tax, add the refusals: a return Taxi doesn't prepare isn't worked out from line 6 on.
+  SC1040.11:
+    label: "SC1040, line 11: child and dependent care credit"
+    formula: "line.SCR.careCredit + line.SCSCOPE.return"
+  # Line 12, the two wage earner credit: on a joint return where both spouses have qualified earned income, 0.7% of the
+  # lower one's, at most $50,000 counted.
+  SCR.ownQualifiedEarned:
+    label: This person's qualified earned income for the two wage earner credit
+    formula: >-
+      line.US.ownEarned - line.US.ownIraDeduction
+      - if(line.SCR.joint == 1 and line.US.ownEarned > 0 and spouse.line.US.ownEarned > 0, answer.scWagesFromSpouse, 0)
+    source: >-
+      12-6-3330(C); [B25] pp. 33-34 and its worksheet: wages and self-employment profit less the deductible part of
+      self-employment tax and the IRA deduction, not pay from the spouse's business (12-6-3330(C)(2)(a)(iv)); Taxi's
+      federal scope has no SEP, SIMPLE, self-employed health insurance or sub-pay repayment
+  SCR.twoWage:
+    label: South Carolina two wage earner credit
+    formula: >-
+      if(line.SCR.return == 1 and line.SCR.joint == 1, if(line.SCR.ownQualifiedEarned > 0 and spouse.line.SCR.ownQualifiedEarned > 0,
+      round(param.scTwoWageRate * min(param.scTwoWageCap, line.SCR.ownQualifiedEarned, spouse.line.SCR.ownQualifiedEarned), 0), 0), 0)
+    source: "12-6-3330(A), (B): married filing jointly, both with South Carolina earned income"
+  SC1040.12:
+    label: "SC1040, line 12: two wage earner credit"
+    formula: "line.SCR.twoWage + line.SCSCOPE.return"
+  # Line 13, the SC1040TC's credits: the earned income tax credit (code 060, Schedule TC-60), 125% of the federal one, at
+  # most $200, limited by line 18 to the tax before lines 11 and 12 ([TC25] lines 16 to 18).
+  SCTC.60:
+    label: "SC1040TC: South Carolina earned income tax credit (code 060, Schedule TC-60)"
+    formula: "if(line.SCR.return == 1, min(param.scEitcMax, round(param.scEitcRate * line.F1040.27a, 0)), 0)"
+    source: "12-6-3632 ([Act110] sec. 7); [IL26-20] p. 4; [TC60]: 125% of the federal earned income credit (Form 1040 line 27a), at most $200"
+  SCTC.16:
+    label: "SC1040TC, line 16: total nonrefundable credits"
+    formula: "line.SCTC.60"
+  SCTC.17:
+    label: "SC1040TC, line 17: tax (SC1040, line 10)"
+    formula: "if(line.SCR.return == 1, line.SC1040.10, 0)"
+  SCTC.18:
+    label: "SC1040TC, line 18: credits allowed (the smaller of lines 16 and 17)"
+    formula: "min(line.SCTC.16, line.SCTC.17)"
+    source: "[TC25] lines 16 to 18"
+  SC1040.13:
+    label: "SC1040, line 13: nonrefundable credits (SC1040TC, line 18)"
+    formula: "line.SCTC.18"
+  SC1040.14:
+    label: Credits
+    formula: "line.SC1040.11 + line.SC1040.12 + line.SC1040.13"
+  SC1040.15:
+    label: Tax after credits
+    formula: "max(0, line.SC1040.10 - line.SC1040.14)"
+    source: "[F25] line 15: line 10 less line 14, \"If line 14 is more than line 10, enter zero\""
+
+  # SC1040, lines 16 to 34: payments and the balance (Figures §7). Lines 19, 21, 22, 27, 28, 32 and 33 are 0 in Taxi's
+  # scope.
+  SCR.ownW2Withheld:
+    label: South Carolina tax withheld on this person's Forms W-2
+    formula: "sumWhere(W2.box17, W2.box15, person.province)"
+    source: "Form W-2, boxes 15 and 17: the W-2 part of ST.ownWithheld"
+  SC1040.16:
+    label: "SC1040, line 16: South Carolina tax withheld (Forms W-2)"
+    formula: "if(line.SCR.return == 1, round(line.SCR.ownW2Withheld + if(line.SCR.joint == 1, spouse.line.SCR.ownW2Withheld, 0), 0), 0)"
+    source: "[B25] p. 35, line 16: W-2 box 17 where box 15 is SC"
+  SC1040.17:
+    label: "SC1040, line 17: estimated tax payments"
+    formula: "if(line.SCR.return == 1, round(answer.scEstimatedPayments + if(line.SCR.joint == 1, spouse.answer.scEstimatedPayments, 0), 0), 0)"
+    source: "[B25] p. 35, line 17: {year} SC1040ES payments, with a {lastYear} overpayment applied"
+  SC1040.18:
+    label: "SC1040, line 18: paid with an extension"
+    formula: "if(line.SCR.return == 1, round(answer.scExtensionPayment + if(line.SCR.joint == 1, spouse.answer.scExtensionPayment, 0), 0), 0)"
+    source: "[B25] p. 35, line 18"
+  SC1040.19:
+    label: "SC1040, line 19: nonresident sale of real estate (I-290)"
+    formula: "0"
+    source: "[B25] p. 35, line 19: a nonresident's"
+  SC1040.20:
+    label: "SC1040, line 20: other South Carolina withholding (Forms 1099)"
+    formula: >-
+      if(line.SCR.return == 1, round(line.ST.ownWithheld - line.SCR.ownW2Withheld
+      + if(line.SCR.joint == 1, spouse.line.ST.ownWithheld - spouse.line.SCR.ownW2Withheld, 0), 0), 0)
+    source: "[B25] pp. 35-36, line 20: South Carolina tax withheld on Forms 1099-R, 1099-INT, 1099-DIV and 1099-NEC"
+  SC1040.21:
+    label: "SC1040, line 21: tuition tax credit (I-319)"
+    formula: "0"
+    source: "[B25] p. 36, line 21: refused (R-SC4)"
+  SC1040.22:
+    label: "SC1040, line 22: other refundable credits (I-360, I-361, I-333, I-334)"
+    formula: "0"
+    source: "[B25] p. 36, lines 22a to 22d: refused (R-SC4)"
+  SC1040.23:
+    label: Payments
+    formula: "line.SC1040.16 + line.SC1040.17 + line.SC1040.18 + line.SC1040.19 + line.SC1040.20 + line.SC1040.21 + line.SC1040.22"
+  SC1040.24:
+    label: "SC1040, line 24: overpayment"
+    formula: "max(0, line.SC1040.23 - line.SC1040.15)"
+  SC1040.25:
+    label: "SC1040, line 25: tax due"
+    formula: "max(0, line.SC1040.15 - line.SC1040.23)"
+  # Like every line from 24 on, the use tax is worked out only where the tax is: the refusals stop the return there.
+  SC1040.26:
+    label: "SC1040, line 26: use tax"
+    formula: "if(line.SCR.return == 1, round(answer.scUseTax, 0) + line.SCSCOPE.return, 0)"
+    source: >-
+      [B25] pp. 9-10, 37-38; [F25] line 26: tax on purchases from out of state without South Carolina tax, at 6% plus the
+      county's rate; with none, the box certifying that no use tax is due is checked
+  SC1040.27:
+    label: "SC1040, line 27: overpayment credited to next year's estimated tax"
+    formula: "0"
+    source: "[B25] p. 38, line 27: left to the person (state.yaml, disclosures)"
+  SC1040.28:
+    label: "SC1040, line 28: contributions for check-offs (I-330)"
+    formula: "0"
+    source: "[B25] p. 38, line 28: left to the person (state.yaml, disclosures)"
+  SC1040.29:
+    label: "SC1040, line 29: use tax, credits forward and check-offs"
+    formula: "line.SC1040.26 + line.SC1040.27 + line.SC1040.28"
+  SC1040.30:
+    label: Refund
+    formula: "max(0, line.SC1040.24 - line.SC1040.29)"
+    source: "[B25] p. 38, line 30"
+  SC1040.31:
+    label: "SC1040, line 31: tax due with the use tax and the rest"
+    formula: "max(0, line.SC1040.25 + line.SC1040.29 - line.SC1040.24)"
+    source: "[B25] p. 38, line 31: line 25 plus line 29, or line 29 less line 24 when line 29 is more"
+  SC1040.32:
+    label: "SC1040, line 32: late filing and payment penalties and interest"
+    formula: "0"
+    source: "[B25] p. 39, line 32: SCDOR figures them"
+  SC1040.33:
+    label: "SC1040, line 33: underpayment of estimated tax (SC2210)"
+    formula: "0"
+    source: "[B25] p. 39, line 33: SCDOR figures it"
+  SC1040.34:
+    label: Amount you owe
+    formula: "line.SC1040.31 + line.SC1040.32 + line.SC1040.33"
+    source: "[B25] p. 39, line 34"

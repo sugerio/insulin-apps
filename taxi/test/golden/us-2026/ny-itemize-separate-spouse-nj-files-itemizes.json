@@ -69,7 +69,11 @@
 "mortgageOverValue":"no",
 "partnerNotMarried":false,
 "nySpouseNyReturn":"itemizes",
+"foreignRealEstateTax":"0",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
+"nycLivingQuarters":false,
+"yonkersLivingQuarters":false,
 "hasForeignAssets8938Us":false
 },
 "p2":{
@@ -112,6 +116,7 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938Us":false
 }
 },

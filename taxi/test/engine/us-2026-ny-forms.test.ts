@@ -121,6 +121,21 @@ describe("Form IT-196 (2026)", () => {
     expect(evaluation.line("p1", "NYS.peaseReduction").value?.toString()).toBe("0");
     expect(marks(form(between, "IT196")!)).toMatchObject({ overLimitYes: "X" });
   });
+
+  it("prints line 6 less the STAR credit, line 8's foreign real estate tax with its type, and line 41 with subtraction F (SUG-9144)", () => {
+    // ny-itemized-star-credit: $9,000 of real estate tax less a $700 STAR credit, and no other taxes on line 8.
+    const star = form(golden("ny-itemized-star-credit"), "IT196")!;
+    expect([amounts(star)["6"], amounts(star)["8"], amounts(star)["9"]]).toEqual(["8300", undefined, "12800"]);
+    expect(marks(star).otherTaxesType).toBeUndefined();
+    // ny-itemized-foreign-real-estate-tax: $2,500 of tax on a cottage in Canada, "list type and amount".
+    const foreign = form(golden("ny-itemized-foreign-real-estate-tax"), "IT196")!;
+    expect([amounts(foreign)["6"], amounts(foreign)["8"], amounts(foreign)["9"]]).toEqual(["6000", "2500", "13000"]);
+    expect(marks(foreign)).toMatchObject({ otherTaxesType: "Foreign real estate tax" });
+    expect(foreign.marks.find((each) => each.key === "otherTaxesType")).toMatchObject({ page: 1, width: 87 });
+    // ny-itemized-long-term-care: subtraction A, $4,000, and F, .2500 of Schedule A line 4's $6,000.
+    const longTermCare = amounts(form(golden("ny-itemized-long-term-care"), "IT196")!);
+    expect([longTermCare["40"], longTermCare["41"], longTermCare["42"], longTermCare["49"]]).toEqual(["16500", "5500", "11000", "11000"]);
+  });
 });
 
 describe("Form IT-213 (2026)", () => {
@@ -272,6 +287,12 @@ describe("Form IT-216 (2026)", () => {
     older.family.dependants[0]!.birthDate = "2022-02-02";
     const olderForm = form(older, "IT216")!;
     expect([cityLines(olderForm), amounts(olderForm)["16"] !== undefined]).toEqual([[], true]);
+  });
+
+  it("prints the city's lines when federal AGI less Build America Bond interest is $30,000 or less (SUG-9143)", () => {
+    // nyc-care-build-america-bond: line 19 $30,320, less $1,000 of the interest $29,320 (IT216.24 $150).
+    const it216 = form(golden("nyc-care-build-america-bond"), "IT216")!;
+    expect(amounts(it216)["21"]).toBe("150");
   });
 
   it("marks line A only for a separate return that meets the special conditions (O20): not a married head of household's", () => {

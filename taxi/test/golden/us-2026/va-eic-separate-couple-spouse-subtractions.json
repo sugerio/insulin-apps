@@ -86,6 +86,7 @@
 "foreignTrust":false,
 "hasOtherInterest":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938Us":false
 },
 "p2":{
@@ -139,6 +140,7 @@
 "foreignTrust":false,
 "hasOtherInterest":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938Us":false
 }
 },

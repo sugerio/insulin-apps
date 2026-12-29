@@ -63,6 +63,7 @@
 "hasOtherInterest":false,
 "otherSchedule2Tax":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938JointUs":false
 },
 "p2":{
@@ -116,7 +117,8 @@
 "njPensionContributory":false,
 "njMilitaryPension":"0",
 "njJointInterestDividends":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

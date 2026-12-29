@@ -60,8 +60,14 @@
 "inmateWages":false,
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
+"nyPropertyTaxCredits":"0",
+"foreignRealEstateTax":"0",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "itemizedNotTaken":"no",
+"nycLivingQuarters":false,
+"yonkersLivingQuarters":false,
+"nyGiftsTrustFund":"no",
 "hasForeignAssets8938Us":false
 }
 },

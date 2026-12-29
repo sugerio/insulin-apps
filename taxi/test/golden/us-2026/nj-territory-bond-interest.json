@@ -63,6 +63,7 @@
 "inmateWages":false,
 "njExemptInterestNJ":"1000",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938Us":false
 }
 },

@@ -47,6 +47,7 @@
 "foreignTrust":false,
 "hasOtherInterest":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938Us":false
 }
 },

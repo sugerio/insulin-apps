@@ -78,6 +78,7 @@
 "qualifyingChildOfOther":"no",
 "nomineeAmounts":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938Us":false
 }
 },

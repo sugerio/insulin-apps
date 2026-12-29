@@ -54,6 +54,7 @@
 "hasValidSSN":true,
 "ncBondInterest":"2000",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938Us":false
 }
 },

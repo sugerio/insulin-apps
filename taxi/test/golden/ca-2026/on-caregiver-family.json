@@ -97,7 +97,8 @@
 "qcInstalmentsPaid":"0",
 "died":"no",
 "cryptoDisposed":false,
-"sinStatus":"sin"
+"sinStatus":"sin",
+"maritalChangeInYear":false
 },
 "p2":{
 "hasChildCare":true,
@@ -177,7 +178,8 @@
 "qcInstalmentsPaid":"0",
 "died":"no",
 "cryptoDisposed":false,
-"sinStatus":"sin"
+"sinStatus":"sin",
+"maritalChangeInYear":false
 }
 },
 "slips":[

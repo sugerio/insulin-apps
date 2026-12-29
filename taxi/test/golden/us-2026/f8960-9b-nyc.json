@@ -66,8 +66,11 @@
 "inmateWages":false,
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
+"foreignRealEstateTax":"0",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "itemizedNotTaken":"no",
+"yonkersLivingQuarters":false,
 "hasForeignAssets8938Us":false
 }
 },

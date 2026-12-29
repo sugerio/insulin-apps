@@ -91,6 +91,7 @@
 "coEstimatedPayments":"0",
 "coOverpaymentApplied":"0",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938Us":false
 },
 "p2":{
@@ -144,6 +145,7 @@
 "coEstimatedPayments":"0",
 "coOverpaymentApplied":"0",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938Us":false
 }
 },

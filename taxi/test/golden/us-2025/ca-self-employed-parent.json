@@ -83,6 +83,7 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938Us":false
 }
 },
@@ -152,7 +153,8 @@
 "F540.91":"0",
 "F540.115":"575",
 "F540.111":"0",
-"SP.21":"20446",
+"SP.17":"20446",
+"SP.21":"0",
 "SP.24":"0",
 "F3514.19":"20446"
 }

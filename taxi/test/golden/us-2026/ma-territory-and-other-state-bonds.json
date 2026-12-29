@@ -60,6 +60,7 @@
 "maLossCarryover":false,
 "maExemptInterest":"2000",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938Us":false
 }
 },

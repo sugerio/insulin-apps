@@ -60,7 +60,9 @@
 "otherSchedule2Tax":false,
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
+"foreignRealEstateTax":"0",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "itemizedNotTaken":"no",
 "hasForeignAssets8938Us":false
 },
@@ -112,7 +114,9 @@
 "foreignTrust":false,
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
+"foreignRealEstateTax":"0",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "itemizedNotTaken":"no",
 "hasForeignAssets8938Us":false
 }

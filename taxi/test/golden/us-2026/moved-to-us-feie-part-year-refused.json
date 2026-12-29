@@ -64,6 +64,7 @@
 "foreignPresence330":false,
 "usGovernmentPay":false,
 "livedAbroadPartYear":true,
+"hasForeignIncomeOrFunds":true,
 "foreignLossAccount":false,
 "hasForeignAssets8938Us":false
 }

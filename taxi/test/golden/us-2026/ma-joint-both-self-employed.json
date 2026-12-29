@@ -75,6 +75,7 @@
 "maUseTax":"0",
 "maLossCarryover":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938JointUs":false
 },
 "p2":{
@@ -128,7 +129,8 @@
 "medicaidWaiverPayments":false,
 "otherSchedule2Tax":false,
 "maCommuterCosts":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

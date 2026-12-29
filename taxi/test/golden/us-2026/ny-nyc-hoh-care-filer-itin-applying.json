@@ -82,6 +82,8 @@
 "inmateWages":false,
 "tin":"applying",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
+"yonkersLivingQuarters":false,
 "hasForeignAssets8938Us":false
 }
 },

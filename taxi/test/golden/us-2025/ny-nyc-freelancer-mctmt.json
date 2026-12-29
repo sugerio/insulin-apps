@@ -70,6 +70,8 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
+"yonkersLivingQuarters":false,
 "hasForeignAssets8938Us":false
 }
 },

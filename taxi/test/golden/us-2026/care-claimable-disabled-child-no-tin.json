@@ -21,7 +21,8 @@
 "careExpenses":"3000",
 "cantCareForSelf":true,
 "dependantTin":"none",
-"releasedToOther":false
+"releasedToOther":false,
+"careSpecialRule":"no"
 }
 }
 ]
@@ -70,6 +71,7 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "hasForeignAssets8938Us":false
 }
 },

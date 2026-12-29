@@ -426,6 +426,11 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
     };
     expect(unhandled(richer(true))).toEqual([]);
     expect(unhandled(richer(false))).toEqual([reason]);
+    // A mobile home's lot is an owner's claim, within the single owners' $42,200 (R-MO12): at $40,000 a spouse 65 or older
+    // could make one due, so "none" is refused for a lot, though not for a home.
+    const lot = richer(true);
+    lot.answers.p1 = { ...lot.answers.p1, moRentKind: "lot" };
+    expect(unhandled(lot)).toEqual([reason]);
   });
 
   it("asks the Kansas City or St. Louis earnings tax paid directly only of someone itemizing with state and local income tax paid (SUG-12239, M4)", () => {
@@ -475,6 +480,11 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
     expect(unhandled(married(true))).toEqual([]);
     expect(unhandled(married(false))).toEqual([reason]);
     expect(rules.questions.get("moRentKind")!.optionLabels!.lot).toBe("The lot of a mobile home you own");
+    // The owner of a mobile home on a rented lot answers that they rented, so that the lot reaches this refusal: "owned"
+    // would work out the credit from the home's tax alone, without the lot's rent (MO-PTS line 12).
+    const home = rules.questions.get("moHome")!.optionLabels!;
+    expect(home.rented).toContain("or rented the lot of a mobile home I own");
+    expect(home.owned).toContain("not a mobile home on a rented lot");
   });
 
   it("screens a married person's property tax credit without a combined return by the combined claim's limits (SUG-12239, M3)", () => {

@@ -181,8 +181,8 @@ questions:
     ask: Your home in Missouri in {year}
     options: [rented, owned, both, neither]
     optionLabels:
-      rented: I rented it all year
-      owned: I owned it and lived in it all year
+      rented: I rented it all year, or rented the lot of a mobile home I own
+      owned: I owned it and lived in it all year (not a mobile home on a rented lot)
       both: I owned it for part of the year and rented for part of it
       neither: Neither (I lived with someone else, or in a home that isn't taxed)
     help: >-

@@ -83,8 +83,8 @@ Mississippi
 @@ notOutDepartmentOfRevenue
 Mississippi
 
-@@ w2Alone order=150
-Mississippi
+@@ canadaOwnRule
+Mississippi takes the interest and dividends from the federal return, and refuses a Canadian employer's wages, as it takes wages from Forms W-2 alone;
 
 @@ app.getting-started.listedSentences
 It also prepares Mississippi's Form 80-105 for 2026, without filling in the Mississippi Department of Revenue's forms, as its rules

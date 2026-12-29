@@ -15,6 +15,7 @@ export default {
     notOutDepartmentOfRevenue: "Mississippi",
     listedPossessive: "Mississippi's",
     "how-it-works.listedNotOut": "Mississippi's",
+    canadaOwnRule: "Mississippi takes the interest and dividends from the federal return, and refuses a Canadian employer's wages, as it takes wages from Forms W-2 alone;",
   },
   alwaysZero: {
     // Mississippi (2026, rules/us/2026/states/ms/scope.yaml): each MSSCOPE line is zero, or says what the Form 80-105

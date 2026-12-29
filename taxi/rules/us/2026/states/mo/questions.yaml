@@ -12,21 +12,26 @@
 # and the home was rented or owned within the limits. Whether a married couple lived apart all year (R-MO7) is the federal
 # question livedApartAllYear (rules/us/2025/retirement.yaml), with the same words.
 questions:
-  # Missouri adds other states' and their cities' bonds (MO-A line 1). U.S. territory bonds are exempt from every state's
-  # tax by federal law (48 U.S.C. 745, 1423a, 1403), so they aren't added either (SUG-11276).
+  # Missouri adds only other states' and their cities' bonds (MO-A line 1, as [I] p. 12 gives it), so neither its own
+  # nor a U.S. territory's are added: Puerto Rico's, Guam's, the U.S. Virgin Islands' and the Northern Mariana Islands'
+  # (48 U.S.C. 745, 1423a, 1403; the Covenant, section 607(a)), and American Samoa's, which aren't a state's, whatever
+  # their date (SUG-11276; incident SUG-10842). Federal law bars a state's tax on American Samoa's only for bonds issued after
+  # October 16, 2004, and its industrial development bonds (48 U.S.C. 1670(b), 1670), so the help doesn't say it exempts
+  # them all.
   moExemptInterest:
     type: money
     module: income
     default: 0
     ask: >-
-      Of your tax-exempt interest, the part from Missouri's own bonds, or those of Puerto Rico, Guam, the U.S. Virgin
-      Islands or American Samoa
+      Of your tax-exempt interest, the part from bonds of Missouri or its cities, counties and districts, or of Puerto
+      Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands or American Samoa
     help: >-
       Of your tax-exempt interest and exempt-interest dividends (box 8 of your 1099-INT and box 12 of your 1099-DIV),
       the part from bonds of Missouri and its cities, counties and districts, and from bonds of Puerto Rico, Guam, the
-      U.S. Virgin Islands or American Samoa, which federal law exempts from every state's tax (your broker's or the
-      fund's year-end statement shows it by state). Missouri adds the rest, other states' and their cities' bonds, on
-      Form MO-A, line 1. Enter 0 if none of it is.
+      U.S. Virgin Islands, the Northern Mariana Islands or American Samoa, including that share of a fund's
+      exempt-interest dividends (your broker's or the fund's year-end statement shows it by state). Missouri adds back
+      only the interest on bonds of other states and their cities, counties and districts, on Form MO-A, line 1. Enter 0
+      if none of it is.
   moUsGovDividends:
     type: money
     module: income

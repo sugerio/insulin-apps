@@ -200,10 +200,42 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
     for (const id of ["moSsDisability", "moPtcQualifies"]) expect(single, id).not.toContain(id);
   });
 
-  it("says U.S. territory bonds aren't added, as the other states' help does (SUG-11276)", () => {
+  it("asks for every U.S. territory's bonds among those MO-A line 1 doesn't add, and adds other states' (incident SUG-10842)", () => {
     const question = rules.questions.get("moExemptInterest")!;
-    expect(question.ask).toContain("Puerto Rico, Guam, the U.S. Virgin Islands or American Samoa");
-    expect(question.help).toContain("federal law exempts from every state's tax");
+    const territories = "Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands or American Samoa";
+    expect(question.ask).toContain(`bonds of Missouri or its cities, counties and districts, or of ${territories}`);
+    expect(question.help).toContain(territories);
+    expect(question.help).toContain("including that share of a fund's exempt-interest dividends");
+    // Line 1 adds only the interest on other states' and their subdivisions' bonds ([I] p. 12). A territory isn't a state,
+    // so none of its bonds are added, American Samoa's whatever their date: the help gives no date, and doesn't say federal
+    // law exempts them all, which for American Samoa it does only for bonds issued after October 16, 2004 (48 USC 1670(b)).
+    expect(question.help).toContain("Missouri adds back only the interest on bonds of other states and their cities, counties and districts");
+    expect(question.help).not.toMatch(/2004|federal law/);
+
+    // $1,000 of tax-exempt interest, on a 1099-INT (box 8) or, for a fund, a 1099-DIV (box 12), and the answer given.
+    const added = (box: "8" | "12", answer: string) => {
+      const input = golden("mo-senior-blind-interest", { p1: { moExemptInterest: answer, hasDividends: box === "12" } });
+      input.slips =
+        box === "8"
+          ? [input.slips[0]!, { id: "p1-int-0", person: "p1", type: "INT", issuer: "Harbor Securities", boxes: { "8": "1000" } }]
+          : [input.slips[0]!, { id: "p1-div-0", person: "p1", type: "DIV", issuer: "Harbor Funds", boxes: { "12": "1000" } }];
+      expect(asked(input)).toContain("moExemptInterest");
+      return [lineOf(input, "MOA.1Y"), lineOf(input, "MOA.7Y")];
+    };
+    // Taxi reads only the answer, not who issued each bond, so these check what the answer the help asks for adds; the
+    // wording above is what keeps a territory's bonds out. Northern Mariana Islands bonds (the Covenant, section 607(a)),
+    // all of it: nothing added.
+    expect(added("8", "1000")).toEqual(["0", "0"]);
+    // $700 from an American Samoa bond issued in 2001, which isn't another state's, and $300 from an Illinois bond: the
+    // $300 added.
+    expect(added("8", "700")).toEqual(["300", "300"]);
+    // A fund's exempt-interest dividends, $400 of them from Puerto Rico's bonds and $600 from other states': $600 added.
+    expect(added("12", "400")).toEqual(["600", "600"]);
+    // Another state's bond: all of it added.
+    expect(added("8", "0")).toEqual(["1000", "1000"]);
+  });
+
+  it("leaves a 100% service-connected disability out of the veterans' payments (MO-PTS line 5)", () => {
     expect(rules.questions.get("moVeteranBenefits")!.help).toContain("Leave out payments for a 100% service-connected disability");
   });
 

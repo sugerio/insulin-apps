@@ -242,6 +242,30 @@ const ALWAYS_ZERO: Record<string, string> = {
   "INS6.6code3": "all three of Schedule 6 line 6's codes: no golden case has them (test/engine/indiana.test.ts)",
   "INS6.6amount3": "all three of Schedule 6 line 6's codes: no golden case has them (test/engine/indiana.test.ts)",
   "IN.penaltyNote": "an IT-40 owing $1,000 or more (Schedule IT-2210 named): no golden case owes that much (test/engine/indiana.test.ts)",
+  // Minnesota (2026, rules/us/2026/states/mn/scope.yaml): each MNSCOPE line is zero, or says what Form M1 doesn't handle
+  // (test/engine/minnesota.test.ts checks each says so and stops the list). Form M1's lines always 0 in Taxi's scope
+  // (SUG-9743 §10.4) are left blank on the list.
+  "MNSCOPE.marriedHoh": "a married person filing as head of household because the spouse was a nonresident alien: zero, or says so",
+  "MNSCOPE.return": "situations Taxi's Minnesota return doesn't handle (ST.scope and Minnesota's refusals): zero, or says so",
+  "MNSCOPE.additions": "another Minnesota addition (Schedule M1M lines 3 to 11, Schedule M1MB): zero, or says so (mn-other-addition-refused.json)",
+  "MNSCOPE.subtractions": "another Minnesota subtraction (Schedule M1M, Schedule M1MB): zero, or says so",
+  "MNSCOPE.credits": "another Minnesota credit (Schedule M1C lines 5 to 18, Schedule M1REF lines 6 to 13): zero, or says so",
+  "MNSCOPE.deductions": "a Minnesota itemized deduction Schedule M1SA's lines 13, 17 and 22 to 26 hold: zero, or says so",
+  "MNSCOPE.advance": "advance payments of the Minnesota child tax credit: zero, or says so (mn-advance-ctc-refused.json)",
+  "MNSCOPE.canada": "income a Canadian province or territory taxed (Schedule M1CR): zero, or says so",
+  "MNSCOPE.rent": "a renter's credit with rent paid by Medical Assistance, a care facility or spouses apart: zero, or says so (mn-renter-special-refused.json)",
+  "MNSCOPE.rentMarried": "a married person's renter's credit on a return that isn't joint: zero, or says so",
+  "MNSCOPE.rentDivorced": "a renter's credit of someone divorced or separated in the year after living with the spouse: zero, or says so",
+  "MNSCOPE.rentHomeowner": "a renter's credit of someone who owned a home on January 2 of the next year: zero, or says so",
+  "MNSCOPE.disabled": "Schedule M1R's subtraction for someone under 65 who is disabled: zero, or says so",
+  "MNSCOPE.amt": "private activity bond interest with other states' bond interest (Schedule M1MT line 5): zero, or says so",
+  "MNSCOPE.military": "the military retirement subtraction with the credit for past military service: zero, or says so",
+  "MNSCOPE.niit": "Minnesota's net investment income tax (Schedule NIIT): zero, or says so",
+  "MN1.6": "a taxable state income tax refund is refused on the federal return",
+  "MN1.14a": "M1HOME, the M1529 recapture, M1LS and the net investment income tax are refused (R-MN1, R-MN11)",
+  "MN1.14b": "advance child tax credit payments are refused (R-MN5)",
+  "MN1.18": "the Nongame Wildlife Fund donation isn't asked: the person may add it on the form",
+  "MN1.27": "Schedule M15's penalty isn't worked out: Finish names Schedule M15 (formsToAdd.M15)",
   // Wisconsin (2026, rules/us/2026/states/wi/scope.yaml): each WISCOPE line is zero, or says what Form 1 doesn't handle
   // (test/engine/wisconsin.test.ts checks each says so and stops the printing).
   "WISCOPE.return": "situations Taxi's Wisconsin return doesn't handle: zero, or says so",

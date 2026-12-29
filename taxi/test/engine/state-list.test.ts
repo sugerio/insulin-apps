@@ -61,12 +61,17 @@ describe("the sentence on a listed state's return", () => {
     });
   }
 
-  it("is on no form a listed state's year prints: its forms aren't out, and Taxi won't fill them in", () => {
+  // Minnesota's 2026 forms are out (SUG-6875): a listed state's form in its year's rules is listed, never printed (F10 on
+  // SUG-10860's #166).
+  it("is said of every form a listed state's year has: each is listed (byHand), never drawn on", () => {
     const rules = rulesFor("us", 2026)!;
     for (const code of Object.keys(LISTED)) {
       const state = rules.states.find((each) => each.code === code)!;
       const host = (url: string) => new URL(url).hostname;
-      expect([...rules.forms.values()].filter((form) => host(form.url) === state.site || host(form.url).endsWith(`.${state.site}`)).map((form) => form.id)).toEqual([]);
+      for (const form of [...rules.forms.values()].filter((each) => host(each.url) === state.site || host(each.url).endsWith(`.${state.site}`))) {
+        expect(form.byHand, `${code} ${form.id}`).toBeDefined();
+      }
     }
+    expect([...rules.forms.values()].filter((form) => new URL(form.url).hostname.endsWith("revenue.state.mn.us")).length).toBe(19);
   });
 });

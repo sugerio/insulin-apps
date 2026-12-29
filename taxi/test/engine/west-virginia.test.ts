@@ -204,17 +204,38 @@ describe("West Virginia's 2026 return (Form IT-140)", () => {
     expect(lineOf(younger, "WVM.47B")).toBe("0");
     younger.people = younger.people.map((person) => (person.role === "spouse" ? { ...person, birthDate: "1962-01-01" } : person));
     expect(lineOf(younger, "WVM.47B")).toBe("8000");
-    // The rest of federal AGI, what SUG-11021 §3.2 counts as neither spouse's own (a capital loss), goes to each in
-    // proportion to their own income (step 2): $42,000 and $3,000 of own income, $3,000 of loss, so p2's share is $3,000
-    // less $200, and line 47B $2,800 less line 29's $1,000.
-    const broker = (gain: number): Slip["boxes"] => ({ CAT: "A", "1D": String(10000 + gain), "1E": "10000" });
+    // Joint income is divided by ownership ([BK] p. 27; SUG-11021 §3.2 step 1, revision 2). A capital loss on p1's own
+    // Form 1099-B is p1's: p2's share stays their $3,000, and line 47B is $3,000 less line 29's $1,000.
+    const broker = (person: string, gain: number) => ({ id: `${person}-b-0`, person, type: "B", issuer: "Big Broker", boxes: { CAT: "A", "1D": String(10000 + gain), "1E": "10000" } });
+    const shares = (input: EngineInput) => ["WV140.1", "WV.shareA", "WV.shareB", "WVM.47A", "WVM.47B"].map((id) => lineOf(input, id));
     const loss = golden("wv-joint-seniors", { p1: { hasBrokerSales: true } });
-    loss.slips = [...loss.slips, { id: "p1-b-0", person: "p1", type: "B", issuer: "Big Broker", boxes: broker(-3000) }];
-    expect(["WV140.1", "WV.shareA", "WV.shareB", "WVM.47A", "WVM.47B"].map((id) => lineOf(loss, id))).toEqual(["42000", "39200", "2800", "8000", "1800"]);
-    // Neither spouse with income of their own: half each.
+    loss.slips = [...loss.slips, broker("p1", -3000)];
+    expect(shares(loss)).toEqual(["42000", "39000", "3000", "8000", "2000"]);
+    // p1's $10,000 gain is p1's alone, though p2 has no income of their own: line 47A takes $8,000 of it, 47B nothing.
     const gain = golden("wv-joint-seniors", { p1: { hasWages: false, hasBrokerSales: true }, p2: { hasInterest: false } });
-    gain.slips = [{ id: "p1-b-0", person: "p1", type: "B", issuer: "Big Broker", boxes: broker(10000) }];
-    expect(["WV140.1", "WV.shareA", "WV.shareB", "WVM.47A", "WVM.47B"].map((id) => lineOf(gain, id))).toEqual(["10000", "5000", "5000", "5000", "5000"]);
+    gain.slips = [broker("p1", 10000)];
+    expect(shares(gain)).toEqual(["10000", "10000", "0", "8000", "0"]);
+    // When the $3,000 limit cuts a net loss, the loss not allowed comes off the spouse whose own is a loss: p1's $2,000 gain
+    // and p2's $10,000 loss, line 7a -$3,000, are +$2,000 and -$5,000, so p2's share is $3,000 less $5,000.
+    const limited = golden("wv-joint-seniors", { p1: { hasBrokerSales: true }, p2: { hasBrokerSales: true } });
+    limited.slips = [...limited.slips, broker("p1", 2000), broker("p2", -10000)];
+    expect(["F1040.7a", "WV.capitalA", "WV.capitalB"].map((id) => lineOf(limited, id))).toEqual(["-3000", "2000", "-5000"]);
+    expect(shares(limited)).toEqual(["42000", "44000", "-2000", "8000", "0"]);
+    // Both with losses, $6,000 and $2,000: the $5,000 not allowed comes off them three to one.
+    const losses = golden("wv-joint-seniors", { p1: { hasBrokerSales: true }, p2: { hasBrokerSales: true } });
+    losses.slips = [...losses.slips, broker("p1", -6000), broker("p2", -2000)];
+    expect(["F1040.7a", "WV.capitalA", "WV.capitalB"].map((id) => lineOf(losses, id))).toEqual(["-3000", "-2250", "-750"]);
+    // p1's student loan interest comes off p1's share alone; p2's nonqualified-plan pension (Schedule 1 line 8t, from their
+    // own W-2) is p2's; and taxable dependent care benefits (line 1e) follow each one's W-2 box 10, here p1's.
+    const loan = golden("wv-joint-seniors", { p1: { hasStudentLoan: true, studentLoanInterest: "1000" } });
+    expect([lineOf(loan, "S1.21"), ...shares(loan)]).toEqual(["1000", "44000", "41000", "3000", "8000", "2000"]);
+    const plan = golden("wv-joint-seniors", { p2: { hasWages: true } });
+    plan.slips = [...plan.slips, { id: "p2-w2-0", person: "p2", type: "W2", issuer: "Old Co", boxes: { "1": "4000", "11": "4000", NQ: "4000", "15": "WV", "16": "4000" } }];
+    expect([lineOf(plan, "S1.8t"), ...shares(plan)]).toEqual(["4000", "49000", "42000", "7000", "8000", "6000"]);
+    const months = { careStudentMonths: "0", careDisabledMonths: "0" };
+    const care = golden("wv-joint-seniors", { p1: months, p2: months });
+    care.slips = care.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "10": "2000" } } : slip));
+    expect([lineOf(care, "F1040.1e"), ...shares(care)]).toEqual(["2000", "47000", "44000", "3000", "8000", "2000"]);
     // A spouse's own income counts their Schedule C less half their self-employment tax (step 1): $5,000 less $353.24, so
     // nothing is left over and p2's share is federal AGI's $46,647 less p1's $42,000.
     const business = selfEmployed(golden("wv-joint-seniors", { p2: { hasInterest: false } }), "p2", "5000");

@@ -140,14 +140,16 @@ lines:
       §11-21-12(c)(5) ([C12]); [BK] p. 26, line 33: (a) West Virginia Teachers' and Public Employees' Retirement, (b)
       federal retirement systems (4 U.S.C. §111): "Combined amounts of 33a and 33b must not exceed $2,000"; at most the
       person's taxable pensions besides military retirement
-  # A person's own share of federal AGI (line 47's (c) and line 48), the rule of SUG-11021 §3.2: their wages, taxable
-  # interest and ordinary dividends, the taxable part of their own Forms 1099-R and their Schedule C less half their
-  # self-employment tax, less their own IRA and HSA deductions; with their share of line 34 (on the return's filer).
+  # A person's own share of federal AGI (line 47's (c) and line 48), the rule of SUG-11021 §3.2 (revision 2): their wages,
+  # taxable interest and ordinary dividends, the taxable part of their own Forms 1099-R, their nonqualified-plan pension
+  # (Schedule 1 line 8t) and their Schedule C less half their self-employment tax, less their own IRA and HSA deductions;
+  # with, on the return's filer, their share of line 34 and, by ownership, of lines 7a and 1e and Schedule 1 line 21.
   WV.own:
     label: This person's own income in federal adjusted gross income, before their social security
     formula: >-
       if(line.WV.files == 0, 0, line.US.ownWages + line.US.ownTaxableInterest + line.US.ownOrdinaryDividends
-      + line.US.ownIraTaxable + line.US.ownPensionTaxable + line.SC.31 - line.SE.13 - line.US.ownIraDeduction - line.F8889.13)
+      + line.US.ownIraTaxable + line.US.ownPensionTaxable + line.US.ownNqdcPension + line.SC.31 - line.SE.13
+      - line.US.ownIraDeduction - line.F8889.13)
     source: >-
       [BK] pp. 26-27: "ONLY THE INCOME OF THE SPOUSE WHO MEETS THE ELIGIBILITY REQUIREMENTS QUALIFIES"; "each spouse
       should use the total income multiplied by the relative percentage of ownership"; the sources give no rule for the
@@ -196,15 +198,52 @@ lines:
   WV.sub29to34B:
     label: Schedule M, lines 29 to 34 (column B)
     formula: "line.WVM.29B + line.WVM.32B + line.WVM.33B + line.WVM.34B"
-  # Each spouse's share of federal AGI (SUG-11021 §3.2): their own income, and the rest of federal AGI (a capital gain or
-  # a limited loss, student loan interest, anything tied to neither) in proportion to what each has of their own, or half
-  # each when neither has any; column A's share rounded, column B's the rest of line 1, so the two add up to it.
+  # Joint income divided by ownership ([BK] p. 27; SUG-11021 §3.2 step 1, revision 2). Line 7a: without Schedule D, each
+  # one's own capital gain distributions; with it, each one's own net gain or loss (their Forms 1099-B, distributions and
+  # carryovers), and when the $3,000 limit cuts a net loss, the loss not allowed comes off the spouses whose own is a loss,
+  # in proportion to their losses (a reading: the sources say only "ownership"). Line 1e in proportion to each one's
+  # dependent care benefits (W-2 box 10), and Schedule 1 line 21 to each one's student loan interest.
+  WV.ownCapital:
+    label: This person's own net capital gain or loss on Schedule D (their Forms 1099-B and capital gain distributions, less their carryovers)
+    formula: >-
+      if(line.WV.files == 0, 0, line.US.ownShortProceeds - line.US.ownShortCost - line.US.ownCarryoverShort
+      + line.US.ownLongProceeds - line.US.ownLongCost + line.US.ownCapitalGainDistributions - line.US.ownCarryoverLong)
+  WV.capitalA:
+    label: Column A's share of Form 1040 line 7a
+    formula: >-
+      if(line.WV.return == 0 or line.WV.joint == 0, 0, if(line.US.scheduleD == 0, line.US.ownCapitalGainDistributions,
+      line.WV.ownCapital + if(max(0, 0 - line.WV.ownCapital) + max(0, 0 - spouse.line.WV.ownCapital) > 0,
+      (line.F1040.7a - line.WV.ownCapital - spouse.line.WV.ownCapital) * max(0, 0 - line.WV.ownCapital)
+      / (max(0, 0 - line.WV.ownCapital) + max(0, 0 - spouse.line.WV.ownCapital)), 0)))
+    source: "[BK] p. 27, line 47: \"Joint income must be divided between spouses with regard to their respective percentage of ownership\"; SUG-11021 §3.2"
+  WV.capitalB:
+    label: Column B's share of Form 1040 line 7a
+    formula: "if(line.WV.return == 0 or line.WV.joint == 0, 0, line.F1040.7a - line.WV.capitalA)"
+  WV.careA:
+    label: Column A's share of Form 1040 line 1e (taxable dependent care benefits)
+    formula: >-
+      if(line.WV.return == 0 or line.WV.joint == 0 or line.F1040.1e == 0, 0,
+      line.F1040.1e * line.US.ownCareBenefits / (line.US.ownCareBenefits + spouse.line.US.ownCareBenefits))
+  WV.careB:
+    label: Column B's share of Form 1040 line 1e (taxable dependent care benefits)
+    formula: "if(line.WV.return == 0 or line.WV.joint == 0, 0, line.F1040.1e - line.WV.careA)"
+  WV.loanA:
+    label: Column A's share of the student loan interest deduction (Schedule 1 line 21)
+    formula: >-
+      if(line.WV.return == 0 or line.WV.joint == 0 or line.S1.21 == 0, 0,
+      line.S1.21 * line.US.ownStudentLoan / (line.US.ownStudentLoan + spouse.line.US.ownStudentLoan))
+  WV.loanB:
+    label: Column B's share of the student loan interest deduction (Schedule 1 line 21)
+    formula: "if(line.WV.return == 0 or line.WV.joint == 0, 0, line.S1.21 - line.WV.loanA)"
+  # Each spouse's share of federal AGI (SUG-11021 §3.2): their own income, and the rest of federal AGI (what nothing ties
+  # to one of them, and the cents of rounding) in proportion to what each has of their own, or half each when neither has
+  # any; column A's share rounded, column B's the rest of line 1, so the two add up to it.
   WV.ownA:
     label: Column A's own income in federal adjusted gross income, with their share of line 34
-    formula: "line.WV.own + line.WVM.34A"
+    formula: "line.WV.own + line.WVM.34A + line.WV.capitalA + line.WV.careA - line.WV.loanA"
   WV.ownB:
     label: Column B's own income in federal adjusted gross income, with their share of line 34
-    formula: "if(line.WV.joint == 1, spouse.line.WV.own + line.WVM.34B, 0)"
+    formula: "if(line.WV.joint == 1, spouse.line.WV.own + line.WVM.34B + line.WV.capitalB + line.WV.careB - line.WV.loanB, 0)"
   WV.shareA:
     label: Column A's share of federal adjusted gross income
     formula: >-

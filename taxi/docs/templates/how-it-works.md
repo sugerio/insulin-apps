@@ -1,0 +1,382 @@
+---
+title: How Taxi works
+description: What Taxi stores, how profiles are kept apart, how it computes a return, how saves stay consistent, the usage it reports to Insulin Apps, and its limits.
+order: 5
+---
+
+This page explains what happens behind Taxi's pages. It is for people who want to know what is stored and how,
+and for AI agents answering questions about the app.
+
+## What is stored
+
+Taxi keeps its own database. Each person has one profile, kept under the e-mail address they sign in with (in lower
+case), with:
+
+- **People:** name, relationship and birth date.
+- **Tax years:** for each year and country, who is in it, the marital status on December 31, and a revision number that
+  changes with each save. A profile can hold the same year for Canada and the United States, each a year of its own.
+  Both returns are prepared together when your spouse is in the year.
+- **Returns:** for each adult and year, the province (a US year: the state, or outside the United States) on December 31
+  and whether they lived in the country all year.
+- **Slips:** each adult's slips for the year, box by box as printed, and whether someone confirmed them against the
+  paper slip (who and when).
+- **Answers:** each adult's answers to the year's questions, such as an RRSP deduction or whether they had rental
+  income.
+- **Uploaded files:** each file uploaded for a year, kept as it was uploaded, with its name, size and fingerprint
+  (SHA-256), and what reading it found. Slips read from a file link to it.
+- **Shares:** the address of each person the profile is shared with, their role, who shared it and when.
+- **History:** who made each change and when.
+
+Every read and write is scoped to the open profile: your own, or one shared with you, which Taxi checks against its
+shares on every request. Nobody reaches a profile through an organization: no organization's role counts in Taxi.
+
+Taxi never asks for a SIN, a home address or bank details, and none of its fields holds them. An uploaded file is kept
+as it was uploaded, so the SIN and address printed on a slip are in it. Deleting the file removes it, and so does a
+new version of it that Taxi reads.
+
+## How AI reads a slip
+
+Each uploaded file (PDF, PNG or JPEG, up to 10 MiB) is sent on its own to Anthropic's Claude, with Insulin Apps' own
+Anthropic key for Taxi, which Insulin Apps keeps as one of the app's secrets. AI reads up to 100 files a day for each
+profile, so that everyone using the one key gets their turn. Every file it reads counts, whatever becomes of it (read
+again, replaced by one of the same name, not saved because its slips are already in the year, or deleted); past that, a
+file is stored but not read, and says so.
+Without the key, files are stored but not read, and slips can be typed in by hand.
+
+With the file, Claude gets the year, the names of the people in the year, the slip types the app reads with their
+boxes, and notes on reading the documents of the year's country (`reading` in `year.yaml`). On a US year these are
+Forms W-2, 1099-INT, 1099-DIV, 1099-B, 1099-R, 1099-NEC, SSA-1099, 1098, 1098-T and 1098-E. A box that holds a code,
+not an amount (a 1099-R's distribution code, the part of Form 8949 a 1099-B summary is for, a 1099-B's checked Ordinary,
+Collectibles, QOF or box 7 checkbox), is kept only when the
+code is one the form can have; any other is marked for a person to enter at Confirm. A box the form doesn't print, which
+the person enters (on a W-2, how much of box 1 is a pension from a nonqualified plan), isn't asked of it, and anything
+it returns there is dropped. It answers in a fixed shape: each slip's type, the name on it, the
+issuer, its boxes and the boxes it couldn't read clearly. It is told never to return an identification number (a
+social insurance, social security or employer identification number), and no field of the answer can hold one. Taxi then checks the answer itself: only known
+slip types and boxes are kept, amounts must be numbers (with no sign: a futures 1099-B's loss in boxes 8 to 11 is read without
+it, which is enough for Taxi to say it can't take those boxes yet), a slip for another year is left out (the message says which),
+and a slip already in the year, or printed twice in the file, isn't added again. Slips are never merged: a reading is
+left out when it adds nothing to a slip already here (or to a fuller copy in the same file) of the same type, person
+and issuer, that is, it has at least one amount, each of its amounts is on that slip with the same value, and each box
+it couldn't read is one that slip has. Any other reading is added as a slip of its own, even a fuller or a blurred
+copy, since two partly read slips of one issuer can be different slips. When it may be the same slip as another (same
+type, person and issuer, and no box holding different amounts), the message says so, and Confirm marks it for the
+person to remove one or keep both. The boxes a question's help tells the person to lower from what is printed (a US
+1099-DIV's boxes 1b and 7, a 1099-INT's box 6) aren't compared, so an edited slip and a copy as printed are still
+marked. Receipts are never matched: two can hold the same amount from the same place.
+Claude gives a file one year, so a file holding documents of different years (a T4 and last year's notice of
+assessment, say) is best uploaded one document at a time. Each slip goes to the adult whose name is on it. A slip
+naming someone else in the year, such as a child's T4, isn't added, since they have no return here, and the message
+says whose it is; a receipt for them, such as a child's medical receipt, stays in the return it was uploaded in. A
+slip whose name matches no one in the year stays there too, marked to check whose it is. Every slip read this way
+starts unconfirmed: someone checks it against the paper slip, on the Income, Deductions or Credits step that shows it
+(each slip shows open there; Save and continue saves any changes and confirms the slips the step shows; a slip
+removed there leaves its file on Upload) or at Confirm, where **Download the original file** saves the
+file it was read from (on Upload documents, a file's name downloads it). A box AI wasn't sure of is marked; one it
+couldn't read at all shows as couldn't be read, and the slip can't be confirmed until that box is entered (0 when it
+is blank on the paper slip). Saving the slip's other boxes leaves it marked.
+
+Receipts and last year's notice of assessment are read the same way: RRSP contribution receipts (the contributions made
+after the previous year's RRSP deadline, up to the year's own, 60 days after the year ends), official donation
+receipts, medical receipts, and the notice of assessment for the year before. Donation and medical
+receipts are added to the amounts claimed; what is entered by hand is what isn't on an uploaded receipt. RRSP receipts
+and the notice of assessment give a starting amount for the RRSP deduction (the contributions, up to the deduction
+limit) and for unused tuition, which the person checks and saves. Two receipts with the same amount from the same place
+are both kept: a receipt is skipped only when the same file is uploaded again.
+
+A file with the name of one already in the same return is a new version, changed or not: once it is read into slips,
+it replaces the earlier file and every slip read from it (those start unconfirmed again). If the new version can't be
+read into slips, the earlier one is kept. Files of the same name in two people's returns don't replace each other. A
+file with the same content (its SHA-256) as one under another name isn't read or saved again, and files uploaded or
+read again at the same time are checked against each other too. A file and its slips are saved together once all of it
+is stored, so an upload that fails part-way changes nothing. A file that couldn't be read can be read again from what
+was stored. Deleting a file deletes every slip read from it, confirmed or not, in whichever return it is; slips typed
+in by hand stay.
+
+## How a return is computed
+
+All tax knowledge is in rule files, one folder per country and year: the year's numbers (rates, brackets, amounts),
+each return line as a formula, the questions a formula can ask, and the slip types with their boxes. Each number names
+its source. The rules for a new year list only what changed from the year before. A note that quotes an amount or a
+birth year names the number it quotes, so the notes a new year keeps give its own: a 2026 return's give 2026's amounts,
+such as the income where the age amount starts to go down, and its birth years (born in 1961 or earlier for the age
+amount). The rules are part of the app's code, checked when it is built, and every change to them is reviewed.
+
+A formula reads like the CRA's worksheet line, for example `min(param.canadaEmploymentAmount, line.T1.10100)`. Formulas
+use a small, fixed set of operations, and the engine reads them itself: a rule file can't run code.
+
+The engine computes all of a year's returns together, because a couple's returns depend on each other. Nothing it
+computes is stored: each time a year is read, it computes again from what was entered. Each number is:
+
+- **Complete:** everything it needs was entered.
+- **Estimated:** a question it needs has no answer yet, so the question's usual answer was used (for example, no RRSP
+  deduction).
+- **Missing:** a question it needs has no answer and no usual answer.
+
+Some choices are the app's, not questions: on a US return filed separately with both spouses' returns here, whether
+both of you itemize or both take the standard deduction (federally, and on California's and New York's returns, each
+apart from the others; on New York's, only when both of you live in New York and neither is considered unmarried under
+IRC 7703(b)). The engine works the year out each way and keeps the one where the two of you pay less in all (refunds
+less amounts owed, state returns included). Until both returns can be worked out, it takes whichever deducts more
+together.
+
+Any number can be explained: its formula, the values that went into it, and so on down to the answers and the slip
+boxes. Money is computed exactly, without rounding errors, and rounded to the cent where the CRA rounds.
+
+## Hints
+
+Hints are checks on each return, in `rules/<country>/<year>/hints.yaml` next to the other rules. A hint shows when its condition
+holds for the return. It is one of:
+
+- **A saving:** a change of answers, such as claiming both spouses' donations on one return. The engine computes both
+  returns again with the change, and the hint shows only when the combined refund, less any balance owing, of the year's returns goes up by
+  $1 or more. The saving shown is that difference, never an estimate.
+- **Something to know or check:** for example, that interest is taxable even without a T5, or that RRSP contributions
+  are over the limit on last year's notice of assessment plus $2,000.
+
+Applying a saving saves its answers, so the return explains the change like any other answer. The answers it changed
+are kept, so **Undo** puts them back. If you later change one of the answers it set, the saving is no longer applied.
+If it still saves something, it shows as a hint again, which you can apply or dismiss. Your newer answers stay. A dismissed hint can be shown again.
+
+The Canadian hints: claim both spouses' donations on one return; claim the family's medical expenses on one return (usually
+the lower income); transfer this year's tuition the student doesn't need to their spouse, and the most of the provincial or
+territorial tuition the student's Schedule (S11) allows; deduct RRSP contributions in a
+later year when this year's income is in the lowest bracket; RRSP contributions over the limit; and interest without a
+T5. Moving claims between the returns works only when both spouses' returns are prepared here.
+
+The US hints are something to know, on the return of the person preparing when it is a joint return:
+
+- **Filing jointly or separately would cost less.** For a married couple, the engine works out the year again with the
+  other filing status, from what is stored, and the hint shows only when the two of you would pay $1 or more less.
+  Filed separately, both of you itemize or neither does, whichever costs the two of you less, and every dependant is
+  on your return. What you paid with an extension request counts once either way: filed jointly, what each of you
+  entered for your separate returns, together; filed separately, the joint return's amount, on your return. You change
+  the filing status on Personal info: it changes who is on each return, so the hint can't be applied for you. From
+  2026, a question the year filed the other way asks that nobody has answered yet, Schedule 3-A's two, counts as No:
+  its refunded part isn't counted. Where filing the other way would save only with a Yes on both, the hint says it may
+  raise your refund, with no amount, and Taxi asks the questions if you switch. The choice to itemize or not counts them
+  the same way. From 2026, the hint about filing jointly also says when filing separately keeps the earned income credit
+  and the care credit, for spouses who lived apart.
+- **A penalty for paying too little during the year** (Form 2210), when the amount owed is $1,000 or more and more
+  than a tenth of the tax on the return. The app doesn't work out the penalty.
+- **Interest without a 1099-INT**, which is taxable even when no form was sent.
+- **Your spouse must itemize on their California return too.** Filing separately with only your return here, when your
+  California return itemizes and you haven't said your spouse itemizes on theirs: if your spouse files a California
+  return, they must itemize on it as well (Form 540, line 18).
+- **Tax withheld on 1099s, counted for you.** When a 1099-INT, 1099-DIV, 1099-NEC or 1099-R shows state or local tax
+  withheld and you also entered state and local income tax you paid, a reminder not to include that withholding in it:
+  the question used to ask for the tax not on a W-2.
+
+## Tax years and their forms
+
+A tax year opens one country at a time. A year's rules (`rules/<country>/<year>/`) arrive over several releases, so a
+year Taxi has rules for isn't offered until it is open for that country, once all of its rules there are in: the
+federal return, and each state, province and territory Taxi prepares. Until then Returns doesn't offer it in that
+country, starting it is refused, and every path that names it is refused: while the year is open in the other
+country, saying Taxi doesn't prepare that year's returns there yet, and while it is open in neither, naming the years
+Taxi prepares. Today 2025 and 2026 are open for Canada and the United States. For 2026, that is Canada's federal
+return, every province and territory, and Quebec's TP-1; and the United States' federal return, with {{list returnForm}} for their residents.
+
+A year's rules extend the year before's and list only what changed, except its forms: a year prints only the forms it
+lists itself, each checked against its own year's PDF by its SHA-256, and never on an earlier year's PDF. The agencies
+put out a year's forms from December to February. While a form the return needs isn't out yet for its year, Finish
+says the return isn't ready to file and names each such form by agency (the IRS, California's Franchise Tax Board, New
+York's Department of Taxation and Finance, the CRA, Revenu Québec, or another state's own agency). The download then holds the forms that are out,
+filled in, and the worksheet, which names the missing forms first; with none out, it is the worksheet alone. Don't file
+until every form is out. None of the 2026 Canadian forms is out yet: a 2026 Canadian return is worked out with the 2026
+rules, every result line explained, and Finish and the worksheet name the forms not out yet by agency (the CRA's T1, its
+schedules and the provincial and territorial forms; Revenu Québec's TP-1 and its schedules). A finished 2026 return
+downloads the worksheet alone, with no form, until they are out; once Revenu Québec's 2026 forms are out, it lists what
+to copy onto them by hand, as for 2025 (below), as Taxi fills in none of Revenu Québec's forms. What a 2025 Canadian return can't do it can't do for
+2026 either (a return for someone who has died, a disposition of crypto-assets), in the 2026 return's own words, and a
+person without a SIN gets the same cover letter, proof of identity and pointer to Form T1261. Where a 2026 return needs
+an amount the CRA hasn't published for 2026 yet, such as the Canada workers benefit's for a resident of Quebec, Alberta
+or Nunavut with a lower income, it says so and can't be finished until it is.
+
+Not all of the IRS's and the states' 2026 forms are out yet either, and the 2026 rules list only {{list how-it-works.printed}}:
+a 2026 US return is worked out with the 2026 rules, every result line explained, and Finish and the worksheet name the
+forms not out yet by agency (the IRS's Form 1040 and the schedules and forms the return uses, with Schedule 3-A, new
+for 2026, for the refundable credits; California's Franchise Tax Board's Form 540 and its schedules; New York's
+Department of Taxation and Finance's Form IT-201;
+{{list how-it-works.notOut}}, by their own agencies). A form new in a year, which
+no earlier year has, is named the same way, by the agency that publishes it, until Taxi prints it.
+A finished 2026 US return downloads the worksheet alone until Taxi adds them, with {{list how-it-works.printedDownload serial}}. California's 2026 AGI
+limitation amounts aren't published yet: a California return they could change (a federal AGI over 2025's amounts) isn't
+worked out until they are, and their source, shown with the line that uses it and on the worksheet, says so.
+
+## The CRA's forms
+
+A finished return downloads as one PDF: the CRA's own T1, the schedules and forms the return uses (such as Schedule 9,
+Schedule 11, Form T2125 or Form T778, each only when it applies), the provincial forms, then a worksheet. Finished means
+nothing is left on Personal info (the marital status, the province on December 31 and whether the person lived in
+Canada all year are given), every slip is there and confirmed (a kind of income added without its slip is missing),
+every line is worked out from answers, and nothing is left that the app doesn't handle. Until then Finish lists what is
+left under Before you file, and the download is refused.
+
+- The forms are the CRA's print versions. The first time anyone prints a return on a form, Taxi downloads it from
+  canada.ca and keeps it in its database, one copy for everyone. It checks each file against the one it was measured on, and refuses to fill
+  a form the CRA has changed, rather than write amounts in the wrong places. When canada.ca doesn't send a form within
+  15 seconds, the print is refused with a message to try again later. Finish says the forms
+  are being prepared while they are, and shows that message if they can't be. The PDF is saved as a file, not opened in
+  a new tab: the app can run in a frame inside Insulin Apps, which opens none.
+- Each amount is written in its box, by row number, from the same lines as the estimate, in black ink. A box that is
+  zero is left blank. A negative amount is in brackets on the CRA's, the IRS's and California's forms, and has a minus
+  sign on New York's, and in the list for Revenu Québec's; New York's amounts have no commas either, as its instructions ask.
+  {{run how-it-works.printStyle}} The tax
+  bracket tables are filled in the column of your bracket. A number of children or months is written as a whole number.
+- The PDF asks to be printed at actual size (its print scaling is set to none), not shrunk to fit the paper, so each box
+  stays where the agency drew it: keep that setting when you print.
+- A name or employer too long for its box is written smaller, but never below 8 points, the smallest the IRS allows on
+  a form. One that still doesn't fit is left blank, and the worksheet lists it under "Still to do by hand", with its
+  form, page and box, for you to write in.
+- Text prints as you typed it: in Helvetica, and the letters Helvetica lacks (Polish, Czech or Vietnamese letters,
+  Greek, Cyrillic) in Noto Sans, a font Taxi includes. Taxi can't print other scripts, such as Chinese, Japanese or
+  Korean writing, Arabic, Hebrew, Armenian, Georgian, Thai or the scripts of India, or emoji: a box on a form with such
+  a character is left blank and listed under "Still to do by hand", and the worksheet and the list for Revenu Québec's
+  forms show each such character as ◌, and say so under their title.
+- Step 1 of the T1 gets the name (split at its last space into first and last name), date of birth, marital status,
+  province of residence, the spouse's or partner's first name and net income, and the foreign property answer. Taxi
+  never asks for a social insurance number, an address or bank details, so those boxes stay blank.
+- A couple's returns read each other (the spouse amount reads the other's net income), so what is left on the other
+  person's Personal info, their slips not confirmed or missing, and what the app doesn't handle on their return hold
+  this return's forms too, as does a question left on their return that a line of this one waits on. On a joint return,
+  every question left on the spouse's part holds the forms, even one no line reads (which number the spouse has, which
+  decides Form W-7 and where the return is mailed). Finish names each under the other person, with a link to it.
+- A row Taxi doesn't know (a dependant's details, each expense category, a property's address) is left blank. The
+  worksheet lists the slips, the answers the return uses ("Answers this return uses"; on a joint return, each spouse's
+  under their name), the hints applied and every line with its formula. It never lists an answer about which number a
+  person has, nor about a registered domestic partnership, a partner who isn't a spouse or an earlier marriage. Nor does
+  it list an answer the return doesn't read: one kept from an earlier run in another state or province, one under a
+  question answered no, or one only your spouse's or partner's own return reads. Each stays saved. The first two change
+  nothing, and the steps don't show them until a return asks their question again; the last changes the other return,
+  and your steps still show it. Each answer or amount is on the right, beside its question; one too long to fit there
+  goes on a line of its own under the question (on more than one line if it needs them), never over it. A question and
+  its answer go on the same page, unless together they are longer than a page.
+- A US return prints on the IRS's own forms: Form 1040, then each schedule and form the return uses, in the order the
+  IRS asks them attached (Schedules 1, 1-A, 2, 3, A, C, D and SE, Form 1116 for each category, Forms 2441, 6251 and
+  2555, Schedule EIC, Schedule 8812, and Forms 8863, 8889, 8995, 8959 and 8960). On a joint return each spouse with a business gets their own Schedule C
+  and SE, and each spouse with an HSA their own Form 8889. Form 6251 prints when there is an AMT to pay. Form 8863 has
+  one page 2 for each student: Taxi fills it in for one student (you, else your spouse, else the first dependant), and
+  the worksheet asks for a copy for each other student. Lines 6 and 17 of Form 8863 are decimals: the digit before the
+  point and the three after it are written in their own boxes.
+  Taxi downloads them from irs.gov the first time, and checks each file the same way. Form 1040 gets the names, the
+  filing status, the digital asset answer (Yes on a joint return when either of you answered Yes), the standard deduction
+  boxes, and each dependent's name, relationship and boxes (four at most; the
+  worksheet lists the others for the statement the IRS asks for). Each schedule gets the names on the return. On a
+  joint return there is one PDF, the person preparing's. The social security numbers, the address and the questions
+  Taxi doesn't ask stay blank, as do the care providers on Form 2441.
+{{lines how-it-works.printBullets}}
+- {{run how-it-works.printsOwnForms}} {{An how-it-works.notPrintedYet or}}
+  return isn't printed on the state's own forms until its 2026 forms are out and Taxi adds them: until then Finish and
+  the worksheet name them as not out yet. Until every 2026 form of the return is
+  out, the IRS's too, Finish and the worksheet don't say how to file the state's return or where to mail it. Once they
+  are and Taxi prints them, Finish and the worksheet also say, once, what the state's agency hasn't confirmed:
+{{items how-it-works.approvalItems}}
+
+  None of the {{count how-it-works.approvalItems}} says whether its own form, filled in by software, needs that approval.
+{{lines how-it-works.listedOrLater}}
+- A form the return needs that Taxi doesn't print is named under "Forms to fill in yourself", on Finish and on the
+  worksheet: for a US return, Schedule B when the taxable interest or the ordinary dividends are more than $1,500, or when
+  you, or your spouse on a joint return, had a financial account outside the United States; Revenu Québec's Schedule D (the solidarity tax credit) for a resident of Quebec; Schedule 6 for residents
+  of Quebec, Alberta or Nunavut (5005-S6, 5009-S6, 5014-S6) when the return gets the Canada workers benefit or reports
+  its advance payments from an RC210 slip, even with no benefit; Schedule MB428-A for Manitoba's family tax benefit;
+  and Schedule ON(S11), BC(S11) or SK(S11) for provincial tuition amounts.
+
+## Revenu Québec's forms: a list to copy by hand
+
+Taxi doesn't fill in Revenu Québec's forms, in any year. Revenu Québec's guide asks a return filled in with software
+and mailed on paper for software Revenu Québec has authorized, a barcode page and an authorization number, and Taxi has
+none of them. So for a resident of Quebec, the download holds, after the CRA's forms and before the worksheet, a list:
+
+- each Revenu Québec form the return needs, in Revenu Québec's order (the TP-1, then Schedules B, C, F, G, J, K, L, P,
+  Q, R, T and U, each only when it applies), with its title and the address of its blank PDF on revenuquebec.ca, to
+  print;
+- under each form, one row per entry Taxi works out for it: the page, the line as the form prints it (such as line
+  199 on page 2, and again on page 3; or line 377.1), the column for a line with several (such as "Your spouse" on
+  Schedule B's work chart), or what a box asks (such as line 12's "Box 1, No"), and what to write there: an amount as
+  Revenu Québec asks for it (a negative one with a minus sign, and the zero lines it asks for, such as line 51), a
+  date as its boxes take it (year, month, day), a number, a name in full, or "Tick the box".
+
+Copy each row onto Revenu Québec's form by hand; a line that isn't in the list stays blank, unless the worksheet asks
+you to fill it in yourself (such as your social insurance number and address). Then sign the TP-1 and mail it with its
+schedules to Revenu Québec, apart from the federal return. Or file the TP-1 with software Revenu Québec has authorized:
+its list for people filing their own return is "Logiciels autorisés pour la production de la déclaration de revenus des
+particuliers – Grand public", on
+[revenuquebec.ca](https://www.revenuquebec.ca/fr/partenaires/produits-autorises/logiciels-autorises/declaration-de-revenus-des-particuliers-grand-public/).
+On Finish, choose English or French for the list, for Revenu Québec's English or French forms; the CRA's forms and the
+worksheet stay in English. Taxi downloads none of Revenu Québec's forms. Its 2026 forms aren't out yet: until they are,
+Finish and the worksheet name them as not out, and the download has no list for them.
+
+## North Carolina's, Massachusetts's, Missouri's and Minnesota's forms: a list to type in
+
+Taxi does the same for {{list listedPossessive}} 2026 returns, and will for Minnesota's when it prepares
+it. The North Carolina, Massachusetts, Missouri and Minnesota Departments of Revenue each have rules for tax software that may reach
+Taxi, or say they may reject a return that software produced, and none has said yet whether its own fill-in forms,
+filled in by Taxi, are allowed. Until each says so, Taxi doesn't fill in that agency's forms: the download holds, after
+the IRS's forms and before the worksheet, a list of what goes on each of them, to type into the agency's own fill-in
+forms:
+
+- each of the agency's forms the return needs, with the address of its fill-in PDF on the agency's site, to open, and
+  what the agency says about that form (such as a page to leave out);
+- under each form, one row per entry: where it goes, as for Revenu Québec's list, and what to type there, as that form
+  asks for it: its amounts' sign and separators (such as `-3750.00` with a minus sign and no commas), the zeros it
+  asks for, a name in capitals where it wants capitals, "Fill in the circle" where its boxes are circles, and for a loss
+  on a line that marks one in a box beside it, the amount without its sign and which box to mark, and how.
+
+Type each row into the agency's fill-in form, and the entries the list doesn't have (the social security numbers, your
+address and the others the worksheet names): some of these forms say not to write anything on them by hand. Then print
+the forms as the agency's printing instructions say, sign them and mail them to the agency, not the list. {{list how-it-works.listedNotOut}} 2026 forms aren't out yet: until they are, Finish and the worksheet name them as not
+out, and the download has no list for them. {{list listedOut}} are out, so the download lists them.
+
+## How saves stay consistent
+
+Each change is written in one step with its history entry: either all of it is saved, or none of it. A year's personal
+info is saved under the year's revision. A save based on an older revision is refused, so two people editing the same
+year never overwrite each other without knowing. At Confirm, a slip being changed stays open while the slips load again
+after the year changed (saving and confirming wait for them); if someone else changed that slip meanwhile, the form
+shows what is stored instead of what was typed, and says so (a slip opened on Income, Deductions or Credits does the
+same, dropping why its last save was refused), and if it was removed, the form closes and says so.
+
+## Usage reports
+
+Once an hour, Taxi sends Insulin Apps its totals, everyone's together: the number of profiles, people, tax years (a
+year started for both countries counts twice), returns and uploaded files (`profiles`, `people`, `tax_years`, `returns`, `documents`), the bytes stored, the files and
+the copies of the official forms (`storage_bytes`), the people profiles are shared with and the profiles shared
+(`shares`, `shared_profiles`), and the size of its database, so that Insulin Apps can watch usage and plan capacity.
+Nothing is counted per person or per organization, and it never sends a name, an address, a birth date, an amount or a
+document.
+
+## Limits today
+
+- The forms leave the social insurance number, address, signature and the other Step 1 answers to fill in by hand.
+  Taxi doesn't print Schedule 7 (RRSP contributions), Form T1135, a few worksheets (such as ON428-A), or the forms
+  it names under "Forms to fill in yourself" (above).
+- The rules cover one or two adults in every province and territory:
+  - the T1, or the 5005-R for a resident of Quebec, with Schedules 2, 3, 5, 6, 8, 9, 11 and 12 and Forms T2125, T2042,
+    T2121, T776, T777, T778, T1-M, T1032, T2091(IND), T2204, T2209, T2036 and T2222;
+  - the Form 428 of each province and territory, with its S2 and S11 schedules and its Form 479 credits;
+  - for a resident of Quebec, Revenu Québec's TP-1 with Schedules B, C, F, G, J, K, L, P, Q, R, T and U, from the RL
+    slips, and Schedule D (the solidarity tax credit) named to fill in yourself. Taxi doesn't fill in Revenu Québec's
+    forms (see "Revenu Québec's forms: a list to copy by hand", above). When the T4s show more employment income
+    (box 14) than the RL-1s (box A, less the health plan benefit in box J), Income asks for the benefits on the T4s
+    that Quebec doesn't tax, such as a monthly public transit pass the employer provided for getting to work. Enter
+    the whole difference, to the cent, if all of it is such benefits; otherwise the difference is an RL-1 missing, or
+    employment outside Quebec, and isn't handled;
+  - people who moved to or from Canada during the year, outside Quebec: the personal amounts are reduced by the days in
+    Canada, unless they had income for the rest of the year and at least 90% of it came from Canada.
+- Not handled, and said so when it applies: property treated as sold when you leave Canada (Forms T1243 and T1161), a
+  T4 with both CPP and QPP (Form RC381), capital cost allowance for more than one class, a farming loss, an amount in a
+  slip box the app doesn't read (such as a T5's foreign income, box 15, or a T4A's fees for services, box 048), and on
+  the TP-1 the year of a move to or from Canada, a T-slip without the RL slip issued with it (a T4, T5, T3 or T2202,
+  or a pension, annuity, RRSP or RRIF slip; so employment outside Quebec, or tuition at a school outside Quebec,
+  which issues no RL-8), scholarships, RDSP income and other income on a T4A, RRSP amounts other than withdrawals and
+  annuity payments (such as a refund of excess contributions), taxable FHSA withdrawals, workers' compensation, the
+  security option and Canadian Forces deductions on a T4, rental and foreign income, moving expenses and an OAS
+  overpayment recovered.
+- A T5008 without its cost (box 20), which brokers often leave blank, can't be counted until the cost is typed in at
+  Confirm.
+- Not handled and not asked: electing to stop CPP contributions (Form CPT30), a CPP disability pension (which changes
+  the months of CPP), and business, investment, mining and similar tax credits.
+- When the rules meet a case they don't handle, the number is shown as missing with the reason, never guessed.
+- The 2025 and 2026 tax years, for Canada and the United States (the 2026 forms aren't in Taxi yet). A new year opens
+  one country at a time (see "Tax years and their forms", above).

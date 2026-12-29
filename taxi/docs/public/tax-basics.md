@@ -235,8 +235,8 @@ haven't confirmed whether a return printed this way needs their approval either:
 every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the 13 agencies
 approves returns or forms that software prints for it (Ohio's, Georgia's and Colorado's, paper returns with a 2D
 barcode, which Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For
-2026 Taxi prepares North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1 and West Virginia's Form IT-140 too, without filling in the North Carolina, Massachusetts and Minnesota
-Departments of Revenue's forms or the West Virginia Tax Division's (North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1 and West Virginia's Form IT-140, below).
+2026 Taxi prepares North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Missouri's Form MO-1040 and West Virginia's Form IT-140 too, without filling in the North Carolina, Massachusetts, Minnesota and Missouri
+Departments of Revenue's forms or the West Virginia Tax Division's (North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Missouri's Form MO-1040 and West Virginia's Form IT-140, below).
 
 - **The deadline.** The return and any tax you owe are due on April 15 of the year after the tax year, the regular due
   date. When a deadline falls on a Saturday, a Sunday or a legal holiday in the District of Columbia (Emancipation Day,
@@ -949,6 +949,32 @@ Departments of Revenue's forms or the West Virginia Tax Division's (North Caroli
   $15,000 or more, which South Carolina says to file and pay electronically, and says so; and it doesn't make the 3%
   election for business income (Form I-335). Until the Department publishes the 2026 SC1040 and its schedules (from
   January 2027), Finish names them as not out yet.
+- **Missouri's Form MO-1040 (2026).**
+  A full-year Missouri resident files Form MO-1040 with the Missouri Department of Revenue, by the same April 15
+  deadline. Missouri starts from your federal adjusted gross income, adds other states' bond interest on Form MO-A and
+  subtracts interest on U.S. obligations, military retirement, 529 and ABLE contributions (up to $8,000, $16,000 on a
+  combined return), health insurance premiums paid with taxed money (Form 5695), 20% of business income and all of a
+  capital gain. It then deducts pensions and social security (social security from 62, social security disability
+  benefits received all year at any age, a public pension up to $48,967 and a private one up to $6,000 each as income
+  allows), part of the federal income tax (35% down to 0% as income rises, at most $5,000, or $10,000 combined), the
+  federal standard deduction or its own itemized deductions, and $1,400 for a head of household, and taxes each
+  spouse's share on its own, from 0% on the first $1,348 to 4.7% over $9,436. The property tax credit gives back part of the rent or real
+  estate tax (up to $1,055 or $1,550) to someone with a low income who is, or whose spouse is, 65 or older, 100%
+  disabled or a 100% disabled veteran, or who is 60 or older with surviving spouse benefits, paid out beyond the tax, and the Working Family Tax Credit is
+  20% of the federal earned income credit, up to the tax.
+  In Taxi, for 2026, Taxi prepares Missouri's Form MO-1040 for a full-year Missouri resident, with Form MO-A, Form 5695,
+  the property tax credit (Forms MO-PTS and MO-CRP) and the Working Family Tax Credit (Form MO-WFTC) where they apply.
+  On a married couple's combined return it divides your income between you and taxes each share on its own, as Missouri
+  does. It doesn't prepare a part-year or nonresident return (Form MO-NRI), the credit for tax paid to another state
+  (Form MO-CR), the credits on Form MO-TC, or Kansas City's and St. Louis's earnings tax returns. Missouri doesn't
+  tax capital gains, and doesn't credit tax paid to Canada. Its standard deduction is the federal one, without Schedule
+  1-A's deductions (tips, overtime, car loan interest and seniors). Donations to Missouri's trust funds, a refund
+  applied to 2027 or deposited in a MOST 529 account, and the underpayment penalty (Form MO-2210) are for you to add on
+  the form. If you live or work in Kansas City or St. Louis, you owe that city's 1% earnings tax: when your employer
+  withheld all of it (W-2 box 19), there is nothing to file; otherwise you file the city's own return (Kansas City Form
+  RD-109, St. Louis Form E-1), which Taxi doesn't prepare. Until the Missouri Department of Revenue says whether its
+  rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own
+  fill-in forms from dor.mo.gov, then print, sign and mail those forms, not Taxi's list.
 - **West Virginia's Form IT-140.**
   A full-year West Virginia resident files Form IT-140 with the West Virginia Tax Division by April 15 when they must
   file a federal return, or when their West Virginia adjusted gross income is more than their exemptions, or to get back
@@ -1203,13 +1229,13 @@ that is at least a tenth of your tax after credits (Form 540, line 48), it warns
 an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
 can bill you.
 
-In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, West Virginia's Form IT-140, Indiana's Form IT-40 and Vermont's Form IN-111 for their
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, Missouri's Form MO-1040, West Virginia's Form IT-140, Indiana's Form IT-40 and Vermont's Form IN-111 for their
 residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
 yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out, Arizona's, Indiana's and Wisconsin's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
 California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the West Virginia Tax Division and the Vermont Department of Taxes, the
 Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado, Louisiana and South Carolina Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
-1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Indiana's for an Indiana return, Wisconsin's for a Wisconsin return and the list of Minnesota's entries for a Minnesota return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
+1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Indiana's for an Indiana return, Wisconsin's for a Wisconsin return, the list of Minnesota's entries for a Minnesota return and the list of Missouri's entries for a Missouri return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says
 so. Taxi asks Schedule 3-A's two questions in the IRS's words on **Credits**, only when line 6 is more than 0: "Do
 you want to receive your federal public benefit?" and, after a Yes, "Are you or your spouse a U.S. citizen, U.S.
@@ -1532,7 +1558,7 @@ RRSP and RRIF payments, CPP and OAS; Canadian funds; other income from outside t
 another country and 10% of a foreign company; a foreign employer's pay for work done in the United States; and, for
 someone in the United States all year, Canada's tax above the treaty's rate, for which you enter only 15% of the
 dividends and none on the interest. Someone in the United States all year isn't asked about the exclusion; after a move
-it is refused, as above. On the 2026 state returns, Arizona, California, Colorado, Illinois, Indiana, Louisiana, Minnesota, Ohio, South Carolina, Virginia, Vermont, Wisconsin and West Virginia take the income from the federal return;
+it is refused, as above. On the 2026 state returns, Arizona, California, Colorado, Illinois, Indiana, Louisiana, Minnesota, Missouri, Ohio, South Carolina, Virginia, Vermont, Wisconsin and West Virginia take the income from the federal return;
 Georgia counts interest and dividends paid in Canada in its retirement income exclusion; Massachusetts (line 3), New Jersey (line 15) and Pennsylvania (line 1a) add a Canadian employer's wages, Pennsylvania's Finish naming the evidence it
 asks for (your pay stubs, which your T4 slips may go with, and a statement naming the employer and why there is no W-2),
 and New York's worksheet says to add the wages to Form IT-2. Massachusetts may credit the Canadian tax the

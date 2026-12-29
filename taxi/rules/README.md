@@ -123,11 +123,13 @@ version, or copied by hand (Revenu Québec's), has none of these settings.
 
 **The forms Taxi lists.** Taxi never draws on the forms of the agencies in `LISTED_AGENCIES`
 (`src/app/shared/engine/rules.ts`): Revenu Québec's, and until each answers, the North Carolina, Massachusetts,
-Minnesota and Kentucky Departments of Revenue's and the Vermont Department of Taxes's (Chengjun Yuan's decision of
-2026-12-26 on SUG-10770). For each of their forms the
-return needs, the PDF lists what goes where (`src/app/shared/engine/by-hand.ts`), for the person to copy by hand onto
-Revenu Québec's form, or to type into the state agency's own fill-in form. A US agency's forms are those of its state's
-folder (`states/nc/`) on its site (`ncdor.gov`): the compiler refuses one of them without `byHand`, a form of that
+Minnesota and Kentucky Departments of Revenue's, the Vermont Department of Taxes's and the West Virginia Tax Division's
+(Chengjun Yuan's decision of 2026-12-26 on SUG-10770). For each of their forms the return needs, the PDF lists what goes
+where (`src/app/shared/engine/by-hand.ts`),
+for the person to copy by hand onto Revenu Québec's form, to type into the state agency's own fill-in form, or to write
+by hand on the form of a state agency whose forms have no fill-in fields (`entry: "hand"`, West Virginia's). A US
+agency's forms are those of its state's folder (`states/nc/`) on its site (`ncdor.gov`): the compiler refuses one of
+them without `byHand`, a form of that
 folder on another site, and `byHand` on any other form (a `www.mass.gov` form outside `states/ma/` too); a form not
 out yet has no layout and isn't checked. `byHand` gives the words the list needs: `boxes`, what each box named in words
 asks for (a field's, or the box a loss is marked in); `columns`, each column's heading; in English and in French

@@ -150,6 +150,44 @@ the CRA instead, or neither, never the number. With neither, Finish and the work
 with a paper return: a cover letter and a certified copy of a proof of identity (see
 [Canadian tax basics](/docs/taxi/tax-basics#filing-without-a-sin)).
 
+**A 2025 Canadian return with tuition, Nunavut's supplement for single parents or the amount for an eligible dependant,
+printed earlier.** Taxi used to work these out differently from what this page says:
+
+- **Tuition from a child or grandchild (line 58600 of Form 428):** outside Manitoba, Taxi gave the provincial or
+  territorial amount only with a federal amount from the student, though a student can designate it alone, so a
+  parent's or grandparent's tax could be too high. For a time after that changed, it gave Manitoba's line 58600 with no
+  federal amount too, which Manitoba's Income Tax Act doesn't allow, so Manitoba tax could be too low. It also took the
+  amount wherever the student resided on December 31: it now asks, and refuses the amount of a student who resided in a
+  province or territory other than yours (where they normally live: a student away at school usually still resides in
+  yours).
+- **Tuition transferred to a spouse or common-law partner (line 59200 of the provincial or territorial Schedule
+  (S11)):** in Nunavut, the Northwest Territories, Yukon, New Brunswick, Newfoundland and Labrador, Nova Scotia and
+  Prince Edward Island, Taxi transferred the student's federal amount where the schedule asks for the provincial or
+  territorial one, so the spouse's provincial or territorial tax could be too high or too low. That federal amount could
+  also be more than the student can transfer federally (line 24 of the federal Schedule 11, at most its line 23), so the
+  spouse's provincial or territorial tax could be too low. In British Columbia and Manitoba, it transferred all the
+  schedule allows whenever tuition was transferred federally, not the amount the student designated, so the spouse's
+  provincial tax could be too low; in British Columbia, it transferred nothing without a federal tuition amount, so the
+  spouse's provincial tax could be too high. For a spouse who lived in a province or territory other than the student's
+  on December 31, it could transfer an amount: only none is taken now.
+- **Yukon tuition with the Canada training credit (line 45350):** Schedule YT(S11) started from the fees after the
+  credit, not before it, so Yukon tax could be too high.
+- **Nunavut's supplement for single parents (Form NU479, lines 9 to 13):** Taxi tested it on December 31 (no spouse
+  and a child under 18), not at any time in the year, so a resident of Nunavut whose adjusted net income was over
+  $60,000 could get too little or too much: too little after marrying later in the year or separating fewer than 90
+  days before its end, or with a child who turned 18 or an infirm adult child; too much while caring for the child less
+  than half the time, or with a child not wholly dependent on them.
+- **The amount for an eligible dependant (federal line 30400, and each province's and territory's line 58160):** Taxi
+  tested it on December 31 (no spouse and a child under 18), not at any time in the year, so tax could be too high or
+  too low. It can now be claimed in the year a child turns 18, in the year of a marriage or a separation, and for a
+  parent or grandparent, or an infirm adult child, grandchild, brother or sister, who lived with you; it can't be for a
+  dependant you have to pay support for, a child who lived with their other parent, or a dependant someone else claims.
+
+If you printed a 2025 Canadian return before this changed and one of these applies to you, answer the new questions
+and print it again; where the return is now refused, Taxi says so and doesn't print it. A return already filed is
+corrected with the CRA: Change my return in your CRA account, ReFILE in certified tax software if you filed it with
+certified tax software, or Form T1-ADJ by mail. Taxi doesn't prepare these.
+
 ## United States
 
 When you start a year, you choose Canada or the United States, and you can start the same year for the other too: a

@@ -275,8 +275,12 @@ environment, the repository or the organization, each of the deploy's production
 kept as variables", naming each such variable and never its value, before the release is checked out or anything is
 deployed: move it (below), then run **Deploy** with the latest release. A job sees the environment's variable of a name
 before the repository's, and the repository's before the organization's, so delete it in all three. Never turn on debug
-logging for a deploy (the `ACTIONS_STEP_DEBUG` or `ACTIONS_RUNNER_DEBUG` secret or variable) while a private value is
-a variable: it logs what each expression reads, the guard's own check included.
+logging for a deploy while a private value is a variable: neither the `ACTIONS_STEP_DEBUG` or `ACTIONS_RUNNER_DEBUG`
+secret or variable nor **Enable debug logging** on a re-run (which turns on both), a refused one included. Step debug
+logging logs what each expression reads, the guard's own check included, and the runner reads each step's env before
+its condition, so it logs the env of the steps the guard skipped too (each app's `toJSON(vars)`). Runner debug logging
+adds the runner's own logs to the run's, and they hold every variable of the job from its start. No step can refuse
+either in time.
 
 The gateway's Worker gets them as Worker secrets, which Wrangler's deploy log lists as `(hidden)`. Wrangler never
 deletes a secret that a deploy leaves out, and the new version would inherit it, so when one of them is no longer set,

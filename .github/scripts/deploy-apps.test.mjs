@@ -551,7 +551,7 @@ test('SUG-12274: the guard, run as each job runs it, passes when no private sett
   assert.equal(deploy, gateway, 'both jobs run the same guard')
   // With the private values in its env too, as though the job had them: the guard prints none of them.
   const run = (list) => spawnSync('bash', ['-e', '-c', deploy], { env: { PATH: process.env.PATH, ...PRIVATE, PRIVATE_VARIABLES: list }, encoding: 'utf8' })
-  const error = (name) => `::error::${name} is still a variable, whose value this public log would show, so the deploy stops here. Make it a secret of the production environment, then delete the variable ${name} in the environment, the repository and the organization (.github/hosting/README.md, "Private settings").`
+  const error = (name) => `::error::${name} is still a variable, whose value this public log would show, so the deploy stops here. Make it a secret of the production environment, then delete the variable ${name} in the environment, the repository and the organization (.github/hosting/README.md, "Private settings"). Until then, never re-run a deploy with debug logging, which would log its value.`
 
   // No private setting a variable: each line of the folded list is empty, so the list is spaces, or nothing.
   for (const list of ['', ' '.repeat(PRIVATE_SETTINGS.length - 1)]) {

@@ -181,8 +181,9 @@ jobs:
       - name: Refuse private settings kept as variables
         # GitHub prints a variable's value in this public log, and masks a secret's (.github/hosting/README.md, "Private
         # settings"). While any private setting is still a variable, of the environment, the repository or the
-        # organization, the job stops here, naming it: before the release is checked out and before any step's env holds
-        # it. This step gets each one's name or nothing, never a value.
+        # organization, the job stops here, naming it: before the release is checked out and before any step that gets
+        # one runs. This step gets each one's name or nothing, never a value. The runner still reads the env of each
+        # step it then skips, without printing it unless debug logging is on, which no step can refuse in time.
         env:
           PRIVATE_VARIABLES: >-
             ${{ vars.CLOUDFLARE_ACCOUNT_ID && 'CLOUDFLARE_ACCOUNT_ID' }}
@@ -195,7 +196,7 @@ jobs:
         run: |
           status=0
           for name in $PRIVATE_VARIABLES; do
-            echo "::error::$name is still a variable, whose value this public log would show, so the deploy stops here. Make it a secret of the production environment, then delete the variable $name in the environment, the repository and the organization (.github/hosting/README.md, \"Private settings\")."
+            echo "::error::$name is still a variable, whose value this public log would show, so the deploy stops here. Make it a secret of the production environment, then delete the variable $name in the environment, the repository and the organization (.github/hosting/README.md, \"Private settings\"). Until then, never re-run a deploy with debug logging, which would log its value."
             status=1
           done
           exit "$status"
@@ -283,8 +284,9 @@ jobs:
       - name: Refuse private settings kept as variables
         # GitHub prints a variable's value in this public log, and masks a secret's (.github/hosting/README.md, "Private
         # settings"). While any private setting is still a variable, of the environment, the repository or the
-        # organization, the job stops here, naming it: before the release is checked out and before any step's env holds
-        # it. This step gets each one's name or nothing, never a value.
+        # organization, the job stops here, naming it: before the release is checked out and before any step that gets
+        # one runs. This step gets each one's name or nothing, never a value. The runner still reads the env of each
+        # step it then skips, without printing it unless debug logging is on, which no step can refuse in time.
         env:
           PRIVATE_VARIABLES: >-
             ${{ vars.CLOUDFLARE_ACCOUNT_ID && 'CLOUDFLARE_ACCOUNT_ID' }}
@@ -297,7 +299,7 @@ jobs:
         run: |
           status=0
           for name in $PRIVATE_VARIABLES; do
-            echo "::error::$name is still a variable, whose value this public log would show, so the deploy stops here. Make it a secret of the production environment, then delete the variable $name in the environment, the repository and the organization (.github/hosting/README.md, \"Private settings\")."
+            echo "::error::$name is still a variable, whose value this public log would show, so the deploy stops here. Make it a secret of the production environment, then delete the variable $name in the environment, the repository and the organization (.github/hosting/README.md, \"Private settings\"). Until then, never re-run a deploy with debug logging, which would log its value."
             status=1
           done
           exit "$status"

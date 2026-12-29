@@ -283,9 +283,11 @@ describe("Iowa's 2026 return (Form IA 1040)", () => {
     tuition.family.dependants = tuition.family.dependants!.map((each) => ({ ...each, answers: { ...each.answers, iaTuition: "400" } }));
     expect(lineOf(tuition, "IA.regular")).toBe("148");
     expect(unhandled(tuition)).not.toContain(reason);
-    // A married head of household keeps head of household's amounts: $60,000 is over $13,500, and 4.3% of the rest
-    // ($2,000) is more than the tax ($1,362).
-    expect(unhandled(golden("ia-married-hoh-lived-apart"))).toEqual([]);
+    // A married head of household whose spouse isn't in the year: a spouse 65 or older would raise head of household's
+    // amounts to $32,000 (41-145 line 2), and 4.3% of $60,000 over it ($1,204) is less than the tax ($1,362). With the
+    // spouse in the year, their age is read: 66 makes it the alternate tax, 36 leaves the flat rate (the golden cases
+    // ia-married-hoh-spouse-65 and ia-married-hoh-spouse-under-65), and neither is refused.
+    refuses(golden("ia-married-hoh-lived-apart"), reason);
     // At 67 without a social security number, married and head of household: the alternate tax on own net income ($860)
     // is less than the tax ($980), which the spouse's income could change.
     const marriedHoh = golden("ia-hoh-65-itin-alternate-tax", {
@@ -294,6 +296,12 @@ describe("Iowa's 2026 return (Form IA 1040)", () => {
     marriedHoh.family = { ...marriedHoh.family, maritalStatus: "married", filingStatus: "separate" };
     expect([lineOf(marriedHoh, "US.marriedHoh"), lineOf(marriedHoh, "IAALT.4"), lineOf(marriedHoh, "IA.regular")]).toEqual(["1", "860", "980"]);
     refuses(marriedHoh, reason);
+    // With the spouse in the year (no income), a head of household's alternate tax is on own net income alone (Iowa Code
+    // 422.5(2)(b), (3)(b) combine incomes only for spouses filing separately): it is used, and nothing is refused.
+    const together = structuredClone(marriedHoh);
+    together.people.push({ id: "p2", name: "Robin Ford", role: "spouse", birthDate: "1990-05-05", province: "IA", residentAllYear: true });
+    together.answers.p2 = { ...together.answers.p1, hasWages: false, paidHalfOfHome: false };
+    expect([unhandled(together), lineOf(together, "IA.alternate"), lineOf(together, "IA1040.5")]).toEqual([[], "1", "860"]);
   });
 
   /** A W-2's wages, in every box that holds them, and no state tax withheld. */
@@ -325,6 +333,16 @@ describe("Iowa's 2026 return (Form IA 1040)", () => {
     expect([lineOf(loss, "IA.netIncome"), lineOf(loss, "IA.coupleNetIncome"), lineOf(loss, "IAALT.4")]).toEqual(["-12200", "39800", "1131"]);
     refuses(loss, reason);
     refuses(loss, reason, "p2");
+    // Tax check SUG-12400, point 2: the one with the loss 66, the other $200,000 of wages. The couple's alternate tax, 4.3%
+    // of $189,800 over $32,000 ($6,785), is less than the flat rate's on the $200,000 return ($7,064), and the share over 100%
+    // would put more than that on it: both returns refused.
+    const senior = golden("ia-married-filing-separately", { p1: { hasWages: false, iaCollegeSavings: "12200", iaCollegeSavingsMore: true } });
+    senior.people = senior.people.map((each) => (each.id === "p1" ? { ...each, birthDate: "1960-05-05" } : each));
+    senior.slips = senior.slips.filter((slip) => slip.person !== "p1");
+    setWages(senior, "p2", "200000");
+    expect([lineOf(senior, "IA.coupleNetIncome"), lineOf(senior, "IA.altThreshold"), lineOf(senior, "IAALT.4"), lineOf(senior, "IA.regular", "p2")]).toEqual(["189800", "32000", "6785", "7064"]);
+    refuses(senior, reason);
+    refuses(senior, reason, "p2");
     // The spouse at $140,000: the alternate tax ($5,001) is more than the flat rate's ($4,784), so it isn't used.
     const high = golden("ia-married-filing-separately", { p1: { hasWages: false, iaCollegeSavings: "12200", iaCollegeSavingsMore: true } });
     high.slips = high.slips.filter((slip) => slip.person !== "p1");

@@ -1359,8 +1359,8 @@ prepare a part-year or nonresident return (IA 126), the out-of-state tax credit 
 as active duty military pay, the disability income exclusion, the early childhood development credit or the volunteer
 firefighter, EMS and reserve peace officer credit), the retirement income Iowa excludes on other grounds (a disabled
 person's or a survivor's before 55, military retirement pay or railroad retirement), health insurance premiums partly in
-your federal medical deduction, a separate return whose low-income exemption or alternate tax needs the income of a
-spouse who isn't in Taxi, or the alternate tax of spouses filing separately when one has a net income below zero: the
+your federal medical deduction, a separate return or a married head of household's whose low-income exemption or
+alternate tax needs a spouse's income or age that Taxi doesn't have, or the alternate tax of spouses filing separately when one has a net income below zero: the
 return says so, and isn't printed. It leaves out the penalty for underpaying estimated tax
 (Form IA 2210), which the Department works out and bills, the Fish and Wildlife and Child Abuse Prevention fund
 contributions and an overpayment applied to 2027, which you can add on the form; a joint federal return gets a joint IA

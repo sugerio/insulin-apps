@@ -230,7 +230,7 @@ lines:
   # The low-income exemption, the alternate tax and the tax reduction (SUG-11015 §5), on net income: line 4 with lines
   # 1d, 1e and 1f added back ([41-145] line 1g, [41-146] line 1), the whole of line 1d, as the worksheets say (open point
   # 1). 65 here is "65 or older on 12/31" ([EXP26] Who Must File): the person's age on December 31, or their spouse's on
-  # a joint return or on a separate return whose spouse is in this year in Taxi. A spouse filing separately counts the
+  # a joint return, or on a separate or married head of household's return whose spouse is in this year in Taxi. A spouse filing separately counts the
   # couple's net income (Iowa Code 422.5(2)(a): "it is immaterial whether they file a joint return or separate returns"):
   # Taxi reads the other's when both returns are here (IA.separateCouple), and refuses otherwise where it could matter
   # (R-IA6, scope.yaml).
@@ -255,11 +255,11 @@ lines:
     label: This person was 65 or older on December 31 (1 for yes)
     formula: "if(person.age >= param.iaLowAge, 1, 0)"
   IA.any65:
-    label: You, or your spouse filing jointly or separately here, were 65 or older on December 31 (1 for yes)
+    label: You, or your spouse filing jointly, separately here, or apart from your head of household return in this year, were 65 or older on December 31 (1 for yes)
     formula: >-
       if(line.IA.return == 0, 0, if(line.IA.own65
-      + if(line.IA.joint == 1 or line.IA.separateCouple == 1, spouse.line.IA.own65, 0) > 0, 1, 0))
-    source: "[EXP26] Who Must File (b): \"if you or your spouse was 65 or older\"; Iowa Code 422.5(3)"
+      + if(line.IA.joint == 1 or line.IA.separateCouple == 1 or (line.US.marriedHoh == 1 and family.partnerInYear), spouse.line.IA.own65, 0) > 0, 1, 0))
+    source: "[EXP26] Who Must File (b) and Iowa Taxable Income: \"if you or your spouse was 65 or older\", a head of household's too; [41-145] line 2; Iowa Code 422.5(3)(c)"
   IA.threshold:
     label: Net income at or under which the low-income exemption takes the tax
     formula: >-

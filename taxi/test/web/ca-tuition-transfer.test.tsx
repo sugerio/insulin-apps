@@ -17,7 +17,7 @@ const KEY = "2026-ca";
 const ASK = "Provincial or territorial tuition to transfer to your spouse or partner";
 const golden = (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/ca-2026/nu-tuition-to-spouse-territorial.json"), "utf8")) as { input: EngineInput }).input;
 
-async function seed(server: TestServer): Promise<{ noa: Person; kai: Person }> {
+async function seed(server: TestServer, province = "NU", tuitionTransfer?: string): Promise<{ noa: Person; kai: Person }> {
   const call = async <T,>(method: string, path: string, body?: unknown) => {
     const response = await server.call(method, path, { as: OWNER, ...(body === undefined ? {} : { body }) });
     expect(response.status, `${method} ${path}`).toBeLessThan(300);
@@ -29,7 +29,7 @@ async function seed(server: TestServer): Promise<{ noa: Person; kai: Person }> {
   year = await call<TaxYear>("PUT", `/api/years/${KEY}/personal-info`, {
     revision: year.revision,
     maritalStatus: "married",
-    adults: [noa, kai].map((person) => ({ personId: person.id, province: "NU", residentAllYear: true })),
+    adults: [noa, kai].map((person) => ({ personId: person.id, province, residentAllYear: true })),
   });
   const ids: Record<string, string> = { p1: noa.id, p2: kai.id };
   for (const slip of golden.slips) {
@@ -38,7 +38,7 @@ async function seed(server: TestServer): Promise<{ noa: Person; kai: Person }> {
   // Every answer of the golden case, but the one this test asks.
   const { provincialTuitionTransfer: _, ...kaiAnswers } = golden.answers.p2!;
   year = await call<TaxYear>("PUT", `/api/years/${KEY}/answers`, { revision: year.revision, personId: noa.id, answers: golden.answers.p1 });
-  year = await call<TaxYear>("PUT", `/api/years/${KEY}/answers`, { revision: year.revision, personId: kai.id, answers: kaiAnswers });
+  year = await call<TaxYear>("PUT", `/api/years/${KEY}/answers`, { revision: year.revision, personId: kai.id, answers: { ...kaiAnswers, ...(tuitionTransfer === undefined ? {} : { tuitionTransfer }) } });
   await call("POST", `/api/years/${KEY}/slips/confirm`, { revision: year.revision });
   return { noa, kai };
 }
@@ -96,5 +96,33 @@ describe("the provincial or territorial tuition transferred to a spouse, on Cred
     await router.navigate(`/returns/${KEY}/${couple.noa.id}/credits`);
     await screen.findByRole("heading", { name: "On your return" });
     expect(screen.queryByRole("combobox", { name: ASK })).toBeNull();
+  });
+});
+
+describe("who Credits asks for the provincial or territorial tuition to transfer (SUG-11756)", () => {
+  /** Whether Credits shows Kai the choice, for the couple in the province given, with the federal amount given. */
+  async function asked(province: string, tuitionTransfer?: string): Promise<boolean> {
+    let couple!: { noa: Person; kai: Person };
+    const { router } = await renderApp("/returns", { seed: async (s) => void (couple = await seed(s, province, tuitionTransfer)) });
+    await waitFor(() => expect(router.state.location.pathname).toBe("/returns"));
+    await router.navigate(`/returns/${KEY}/${couple.kai.id}/credits`);
+    await screen.findByRole("heading", { name: "On your return" });
+    return screen.queryByRole("combobox", { name: ASK }) !== null;
+  }
+
+  it("asks a British Columbia student, whose Schedule BC(S11) moves the amount they designate", async () => {
+    expect(await asked("BC")).toBe(true);
+  });
+
+  it("asks a Manitoba student with a federal amount to transfer", async () => {
+    expect(await asked("MB")).toBe(true);
+  });
+
+  it("doesn't ask a Manitoba student with no federal amount to transfer, as Manitoba's Act moves none then", async () => {
+    expect(await asked("MB", "0")).toBe(false);
+  });
+
+  it("doesn't ask where neither spouse lives in a province or territory whose schedule moves it", async () => {
+    expect(await asked("ON")).toBe(false);
   });
 });

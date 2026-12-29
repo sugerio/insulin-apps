@@ -358,14 +358,15 @@ lines:
     source: "Schedule MB(S11) line 13"
   MB428.39:
     label: Tuition and education amounts transferred from a child or grandchild
-    formula: "if(answer.childTuitionTransfer > 0, round(line.CHILD.provincialTuition * line.RES.factor, 2), 0)"
+    formula: "if(answer.childTuitionTransfer > 0, round(line.CHILD.provincialTuitionClaimed * line.RES.factor, 2), 0)"
     source: >-
       MB428 line 39 (58600): the provincial amount the student designated to you on their T2202 (line (2) of the
-      designation), only when they also transfer a federal amount to you (line 32400). The Income Tax Act (Manitoba),
-      C.C.S.M. c. I10, s. 4.6(15), gives it only to "an individual who is entitled to deduct an amount under section
-      118.9 of the federal Act in respect of tuition and education tax credits transferred for the year from his or her
-      child or grandchild" (https://web2.gov.mb.ca/laws/statutes/ccsm/i010.php?lang=en). Prorated for a part-year
-      resident (RC4018, Appendix K)
+      designation), only when they also transfer a federal amount to you (line 32400), and from a student who resided
+      in Manitoba on December 31 (asked, as special rules may apply otherwise). The Income Tax Act (Manitoba), C.C.S.M.
+      c. I10, s. 4.6(15), gives it only to "an individual who is entitled to deduct an amount under section 118.9 of the
+      federal Act in respect of tuition and education tax credits transferred for the year from his or her child or
+      grandchild" (https://web2.gov.mb.ca/laws/statutes/ccsm/i010.php?lang=en). Prorated for a part-year resident
+      (RC4018, Appendix K)
   MB428.40:
     label: Manitoba amounts transferred from your spouse or common-law partner
     formula: "if(line.HH.partner == 1 and family.partnerInYear, round(line.MBS2.12 * line.RES.factor, 2), 0)"
@@ -572,8 +573,26 @@ lines:
     source: "MB(S11) lines 17 to 19: this year's amounts up to $5,000, less what you used"
   MBS11.20:
     label: Manitoba tuition and education amounts transferred to your spouse or common-law partner
-    formula: "if(line.S11.24 > 0, line.MBS11.19, 0)"
-    source: "MB(S11) line 20: when you transfer tuition to your spouse federally, the app designates all you can transfer of the Manitoba amounts too"
+    formula: >-
+      if(line.HH.partner == 1 and family.partnerInYear and line.MBS11.5 > 0 and line.MBS11.19 > 0 and line.S11.24 > 0
+      and (person.province == "MB" or spouse.person.province == "MB"),
+      if(answer.provincialTuitionTransfer == "none", 0,
+      if(answer.provincialTuitionTransfer != "most" and answer.provincialTuitionTransfer != "federal",
+      unsupported("Another amount of provincial or territorial tuition to transfer to your spouse or partner isn't handled by this app: designate it on your T2202 and prepare both returns yourself"),
+      if(answer.provincialTuitionTransfer == "federal" and line.S11.24 == 0, 0,
+      if(spouse.person.province != person.province,
+      unsupported("Transferring provincial or territorial tuition to a spouse or partner who lived in another province or territory on December 31 isn't handled by this app: the T2202 says special rules may apply. Choose none to keep it to carry forward, or prepare both returns yourself"),
+      if(answer.provincialTuitionTransfer == "most", line.MBS11.19, min(line.S11.24, line.MBS11.19)))))), 0)
+    source: >-
+      MB(S11) line 20 (59200): the provincial amount you designate on your T2202 (line (2) of the designation), up to
+      line 19: the most line 19 allows, the federal amount (line (1) of the designation, federal Schedule 11 line 24) up
+      to it, or none, as you answer. Asked where you or your spouse or partner lived in Manitoba on December 31. Only
+      with a federal amount to the same person: The Income Tax Act (Manitoba), C.C.S.M. c. I10, s. 4.6(14.1), moves the
+      amount you designate only to the person "to whom the individual transferred related tuition and education tax
+      credits for the purpose of section 118.8 or 118.9 of the federal Act"
+      (https://web2.gov.mb.ca/laws/statutes/ccsm/i010.php?lang=en). With a spouse or partner who lived in another
+      province or territory on December 31, the T2202 says special rules may apply (note 3), and each province's or
+      territory's Act has its own, so only none is taken
 
   # Form MB479 – Manitoba credits. A couple makes one claim for each credit: the personal tax credit on the return
   # that claims for the family, the renters and homeowners credits on the return where the rent or school taxes are

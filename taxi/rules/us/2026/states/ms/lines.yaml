@@ -1,0 +1,616 @@
+# Mississippi's 2026 Form 80-105 with Forms 80-107, 80-108 and 80-401 (SUG-11017 §1 to §7), on the 2025 forms' line
+# numbers. Mississippi doesn't start from federal adjusted gross income: page 2 adds up the income it taxes, line by line,
+# and takes off its adjustments (lines 38 to 66), page 1 takes off the standard or itemized deduction and the exemptions
+# (lines 13 to 16), and each column's taxable income is taxed at 0% on its first $10,000 and 4% on the rest (line 17,
+# the Schedule of Tax Computation).
+#
+# It reads these federal lines: F1040.11a (Form 80-108 line 1, and the dependent care credit's test), F1040.7a (line 40),
+# S3.2 (the dependent care credit), SA.1, SA.5a to SA.5e, SA.7, SA.10 and SA.15 (Form 80-108 Part I), ITEMW.8 (R-MS5),
+# US.joint, US.hoh and US.qss (the status), DEP.listed and DEP.withYouAllYear (lines 6 and 7, head of family), and each
+# person's SC.31, SE.13, US.ownTaxableInterest, US.ownExemptInterest, US.ownOrdinaryDividends, US.ownEarlyDistribution,
+# US.ownIraDeduction, US.ownShortProceeds, US.ownShortCost, US.ownLongProceeds, US.ownLongCost,
+# US.ownCapitalGainDistributions, US.ownCarryoverShort and US.ownCarryoverLong (a combined return's capital gain by
+# column), Form W-2 boxes 1 and 15 to 17, Form 1099-INT boxes 3, 15 and 17, Form 1099-DIV boxes 14 and 16, Form 1099-NEC
+# boxes 5 and 6, and Form 1099-R boxes 7, 14 and 15.
+#
+# Whose lines: the Form 80-105 and its forms are on the return's filer (MS.return): the person preparing on a combined
+# return, whose Column B is their spouse's (read from this side as spouse.line), and each spouse on separate ones,
+# Column A alone. Every amount is in whole dollars ([I25] p. 22: under 50 cents down, 50 cents and over up): each line
+# that takes a federal amount or sums slips or answers is rounded once, a negative amount by its size (half away from
+# zero).
+lines:
+  # The hooks the shared machinery reads (states.MS, state.yaml), and which return a line is on.
+  MS.files:
+    label: A Mississippi return is filed with this one (1 for yes)
+    formula: 'if(person.province == "MS" or (line.US.joint == 1 and spouse.person.province == "MS"), 1, 0)'
+    source: "[I25] p. 4: Form 80-105 is for a full-year resident (ST.scope refuses the rest)"
+  MS.joint:
+    label: The Form 80-105 is a combined one (1 for yes)
+    formula: "line.US.joint"
+    source: >-
+      [I25] p. 5, Filing Status: married persons file joint, combined or separate returns; a joint federal return gives
+      one combined Form 80-105 (line 1), each spouse's income in their own column (SUG-11017 §2)
+  MS.return:
+    label: This person's Form 80-105, theirs alone or the combined one (1 for yes)
+    formula: 'if(line.MS.files == 1 and (person.role == "self" or line.MS.joint == 0), 1, 0)'
+  MS.combined:
+    label: This person's Form 80-105 is a combined one, with their spouse in Column B (1 for yes)
+    formula: "if(line.MS.return == 1 and line.MS.joint == 1, 1, 0)"
+  MS.net:
+    label: Mississippi refund, less the amount owed
+    formula: "line.MS105.34 - line.MS105.37"
+
+  # The filing status (lines 1 to 5; SUG-11017 §2, §4.1). A joint federal return is line 1. Otherwise head of family
+  # (line 4) for a person who is single, or married and lived apart from the spouse all year, with a dependant listed on
+  # the return who lived with them all year, in a household they maintain; else married filing separately (line 3) or
+  # single (line 5). Line 2 (the spouse died in the year) never arises: the federal return refuses a spouse who died.
+  MS.hofDependant:
+    each: dependant
+    label: Listed on the Mississippi return and lived with you all year (1 for yes)
+    formula: "if(line.DEP.listed == 1 and line.DEP.withYouAllYear == 1, 1, 0)"
+    source: >-
+      [I25] p. 6, line 4: "You must have a dependent of yours living in the home with you for the entire year"; a child
+      born in the year counts every month since birth (DEP.withYouAllYear)
+  MS.hofTest:
+    label: Single, or married and lived apart from your spouse all year, with a dependant who lived with you all year (1 for yes)
+    # A married filer is asked whether they lived apart all year (the federal livedApartAllYear) only with such a dependant.
+    formula: >-
+      if(line.MS.return == 0 or line.MS.joint == 1, 0, if(sum(dependants.MS.hofDependant) == 0, 0,
+      if(family.maritalStatus == "married", if(answer.livedApartAllYear, 1, 0), 1)))
+    source: "[I25] p. 6, line 4: \"A married individual must live apart from his/her spouse for the entire year to qualify for Head of Family filing status\""
+  MS.hof:
+    label: Head of family (line 4) (1 for yes)
+    # The household maintained: a federal head of household or qualifying surviving spouse paid over half its cost;
+    # anyone else is asked (msMaintainsHousehold).
+    formula: >-
+      if(line.MS.hofTest == 0, 0, if(line.US.hoh == 1 or line.US.qss == 1, 1, if(answer.msMaintainsHousehold, 1, 0)))
+    source: >-
+      [I25] p. 6: "a taxpayer who is single and who maintains a household which constitutes the principal place of abode
+      for himself or herself AND one or more dependents"; Miss. Code 27-7-21 as 35 Miss. Admin. Code Pt. III,
+      11.18.104.01(3) cites it
+  MS105.status:
+    label: "Filing status: the box ticked on Form 80-105, line 1 (combined or joint), 3 (separate), 4 (head of family) or 5 (single)"
+    formula: >-
+      if(line.MS.return == 0, 0, if(line.MS.joint == 1, 1, if(line.MS.hof == 1, 4,
+      if(family.maritalStatus == "married", 3, 5))))
+    source: >-
+      [F105] lines 1 to 5; [I25] pp. 5-6: a married person who isn't head of family files a joint, combined or separate
+      return; "A single taxpayer status is allowed for a person who is not married or who is married but legally
+      separated from his/her spouse on the last day of the tax year"
+  MS.separate:
+    label: Married filing separately, line 3 (1 for yes)
+    formula: "if(line.MS105.status == 3, 1, 0)"
+  # Separate returns with both spouses' returns in this year (SUG-11017 §2): each return's line 12 is the couple's total,
+  # of which each takes half, and both itemize or neither does. Only when the spouse's return is a Mississippi line 3
+  # return too (MS.pair); otherwise the return is refused (MSSCOPE.spouse: R-MS7, R-MS9, R-MS10).
+  MS.couple:
+    label: Married filing separately, with your spouse's return in this year (1 for yes)
+    formula: "if(line.MS.separate == 0, 0, if(family.partnerInYear, 1, 0))"
+  MS.pair:
+    label: Married filing separately, with your spouse's Mississippi return in this year filed separately too (1 for yes)
+    formula: >-
+      if(line.MS.couple == 0, 0, if(spouse.person.province == "MS" and spouse.answer.livedInStateAllYear,
+      if(spouse.line.MS105.status == 3, 1, 0), 0))
+  MS.separateNote:
+    label: Separate Mississippi returns, both prepared here (1 for yes)
+    formula: "line.MS.pair"
+
+  # Lines 6 to 12: the exemptions (SUG-11017 §4.1). On a separate return, the couple's: both spouses' dependants and age
+  # and blind boxes, as each takes half on line 15.
+  MS.ownDependants:
+    label: Dependants listed on this person's federal return
+    formula: "sum(dependants.DEP.listed)"
+    source: "[I25] p. 6, line 6: \"A dependent is a relative or other person who qualifies for federal income tax purposes as a dependent of the taxpayer\""
+  MS.ownBoxes:
+    label: This person's age 65 or older and blind boxes (line 8)
+    formula: "if(line.MS.files == 0, 0, if(person.ageDayBefore >= param.msAgeBox, 1, 0) + if(answer.isBlind, 1, 0))"
+    source: "[I25] p. 6, line 8: one box each for 65 or older and for blind at the end of the year; not for dependants"
+  MS105.7:
+    label: Number of dependants
+    formula: >-
+      if(line.MS.return == 0, 0, line.MS.ownDependants + if(line.MS.pair == 1, spouse.line.MS.ownDependants, 0))
+    source: "[F105] line 7: the dependants claimed on line 6 (more than four on Form 80-491)"
+  MS105.8:
+    label: Age 65 or older and blind boxes ticked
+    formula: >-
+      if(line.MS.return == 0, 0, line.MS.ownBoxes + if(line.MS.combined == 1 or line.MS.pair == 1, spouse.line.MS.ownBoxes, 0))
+  MS105.9:
+    label: Line 7 and the boxes of line 8
+    formula: "line.MS105.7 + line.MS105.8"
+  MS105.10:
+    label: Line 9 multiplied by $1,500
+    formula: "line.MS105.9 * param.msAdditionalExemption"
+  MS105.11:
+    label: Exemption for the filing status
+    formula: >-
+      if(line.MS105.status == 0, 0, if(line.MS105.status == 4, param.msExemptionHof,
+      if(line.MS105.status == 5, param.msExemptionSingle, param.msExemptionMarried)))
+  MS105.12:
+    label: Total exemption
+    formula: "line.MS105.10 + line.MS105.11"
+  MS.exemption:
+    label: Exemption taken on this return (line 12, halved on a separate return)
+    formula: "if(line.MS.separate == 1, line.MS105.12 / 2, line.MS105.12)"
+    source: "[I25] p. 7, line 15: \"If Married-Filing Separate, divide this amount by 2\""
+
+  # Each person's own amounts, in their column: on a combined return the person preparing's in Column A and their
+  # spouse's in Column B, and on a separate return the person's own in Column A. Each question is asked only where its
+  # amount can count.
+  MS.ownWages:
+    label: Wages on this person's Forms W-2 for Mississippi (box 16, each rounded)
+    formula: 'if(line.MS.files == 0, 0, sumRoundedWhere(W2.box16, W2.box15, "MS"))'
+    source: >-
+      [I25] p. 10, line 38: "The amount shown on your Wage and Tax Statement (Form W-2) in the box 'State wages, tips,
+      etc.'"; Form 80-107 lists each in whole dollars. A W-2 for another state, or a Canadian employer's wages, is refused
+      (ST.scope, ST.scopeCanadianWages)
+  MS.ownBusiness:
+    label: This person's business income (Schedule C, line 31)
+    formula: "if(line.MS.files == 0, 0, round(line.SC.31, 0))"
+    source: "[I25] pp. 10-11, line 39: the federal Schedule C net profit; Taxi's Schedule C has no depreciation or home office, so no difference"
+  MS.ownNetCapital:
+    label: This person's own net capital gain or loss, before the federal limit
+    formula: >-
+      if(line.MS.files == 0, 0, line.US.ownShortProceeds - line.US.ownShortCost + line.US.ownLongProceeds - line.US.ownLongCost
+      + line.US.ownCapitalGainDistributions - line.US.ownCarryoverShort - line.US.ownCarryoverLong)
+    source: "SUG-11017 §3.1: each spouse's own 1099-B summaries, capital gain distributions and carryovers"
+  MS.ownInterestAll:
+    label: This person's interest from all sources, taxable and tax-exempt (Form 80-108, Part II, line 1)
+    formula: "if(line.MS.files == 0, 0, round(line.US.ownTaxableInterest + line.US.ownExemptInterest, 0))"
+    source: >-
+      [F108] Part II, line 1: "Interest from all sources"; 35 Miss. Admin. Code Pt. III, 2.04.100-104: "Interest received
+      upon obligations of any state or its political subdivisions other than Mississippi is taxable"
+  MS.ownExemptAnswer:
+    label: This person's interest Mississippi exempts besides Form 1099-INT box 3, as answered
+    # Asked only with interest beyond Form 1099-INT box 3, which Taxi takes off itself: none else can be exempt.
+    formula: >-
+      if(line.MS.files == 1 and line.US.ownTaxableInterest + line.US.ownExemptInterest - sum(INT.box3) > 0,
+      answer.msExemptInterest, 0)
+  MS.ownInterestExempt:
+    label: This person's Mississippi nontaxable interest (Form 80-108, Part II, line 2)
+    formula: >-
+      if(line.MS.files == 0, 0, round(sum(INT.box3) + min(line.MS.ownExemptAnswer,
+      max(0, line.US.ownTaxableInterest + line.US.ownExemptInterest - sum(INT.box3))), 0))
+    source: >-
+      [F108] Part II, line 2; 35 Miss. Admin. Code Pt. III, 2.04.101, .104 and .109: interest on obligations of the
+      United States (Form 1099-INT box 3), its listed agencies and territories, and of Mississippi and its subdivisions;
+      never more than the interest from all sources
+  MS.ownInterest:
+    label: This person's taxable interest for Mississippi (Form 80-108, Part II, line 3)
+    formula: "line.MS.ownInterestAll - line.MS.ownInterestExempt"
+  MS.ownDividends:
+    label: This person's dividends (Form 80-108, Part II, line 4)
+    formula: "if(line.MS.files == 0, 0, round(line.US.ownOrdinaryDividends, 0))"
+    source: "[I25] p. 16, Part II, line 4: the ordinary dividends (capital gain distributions go on line 40)"
+  MS.ownFundAnswer:
+    label: This person's fund dividends from U.S. or Mississippi obligations, as answered
+    formula: "if(line.MS.files == 1 and line.US.ownOrdinaryDividends > 0, answer.msExemptFundDividends, 0)"
+  MS.ownFundExempt:
+    label: This person's nontaxable distributions (Form 80-108, Part II, line 5)
+    formula: "if(line.MS.files == 0, 0, round(min(line.MS.ownFundAnswer, line.US.ownOrdinaryDividends), 0))"
+    source: >-
+      [I25] p. 16, Part II, line 5: "for example, interest on federal obligations included with dividends reported";
+      35 Miss. Admin. Code Pt. III, 2.04.106
+  MS.ownDividendsTaxed:
+    label: This person's taxable dividends for Mississippi (Form 80-108, Part II, line 6)
+    formula: "line.MS.ownDividends - line.MS.ownFundExempt"
+  MS.ownEarly:
+    label: This person's early distributions (Forms 1099-R, code 1)
+    formula: "if(line.MS.files == 0, 0, round(line.US.ownEarlyDistribution, 0))"
+    source: >-
+      [I25] p. 11, line 46: "Pensions and annuities that are taxable as early or excess distributions under the Federal
+      Internal Revenue Code (see Federal Form 5329) do not qualify for exemption"; social security and retirement income
+      from federal, state and private plans and IRAs are exempt (35 Miss. Admin. Code Pt. III, 2.07.100-105)
+  MS.ownIra:
+    label: This person's IRA deduction
+    formula: "if(line.MS.files == 0, 0, round(line.US.ownIraDeduction, 0))"
+    source: "[I25] p. 12, line 50: payments to an IRA \"to the extent that such payments are deductible for federal income tax purposes\""
+  MS.ownGuard:
+    label: This person's National Guard or reserve pay excluded (asked with W-2 wages)
+    formula: "if(line.MS.files == 1 and sum(W2.box1) > 0, min(round(answer.msGuardPay, 0), param.msGuardCap), 0)"
+    source: "[I25] p. 12, line 55: \"the lesser of the National Guard or Reserve pay or the $15,000 statutory exclusion per taxpayer\""
+  MS.ownMpact:
+    label: This person's MPACT contract payments
+    formula: "if(line.MS.files == 0, 0, round(answer.msMpact, 0))"
+    source: "[I25] pp. 12-13, line 56; Miss. Code 27-7-18(4)"
+  MS.ownMacs:
+    label: This person's MACS contributions, before the limit
+    formula: "if(line.MS.files == 0, 0, round(answer.msMacs, 0))"
+  # Asked of every Mississippi resident, not only with the federal HSA question's Yes: the figures' case
+  # ms-combined-swapped-gains has a Mississippi amount on a spouse who answered No (SUG-12281, listed for Taxi Lead).
+  MS.ownHsa:
+    label: This person's Mississippi health savings account deduction
+    formula: "if(line.MS.files == 0, 0, round(answer.msHsaDeduction, 0))"
+    source: >-
+      [I25] p. 13, line 59: "the amount deposited into a health savings account plus any accrued interest as defined in
+      the Health Savings Account Act" (Miss. Code 83-62-3, 83-62-5): Mississippi's own amount, not the federal Form 8889
+      deduction
+  MS.scheduleC:
+    label: A federal Schedule C is filed with this return (1 for yes)
+    formula: >-
+      if(line.MS.return == 0, 0, if(answer.hasSelfEmployment or (line.MS.combined == 1 and spouse.answer.hasSelfEmployment), 1, 0))
+    source: >-
+      [I25] p. 16, Form 80-108 Part V (Schedule N): "ALL INDIVIDUALS FILING FEDERAL SCHEDULES C, C-EZ, E, AND/OR F MUST
+      INCLUDE A COPY OF EACH SCHEDULE AND MUST COMPLETE THIS SCHEDULE", whatever its profit
+  MS.ownSelfEmployment:
+    label: Half of this person's self-employment tax
+    formula: "if(line.MS.files == 0, 0, round(line.SE.13, 0))"
+    source: "[I25] p. 13, line 61: \"fifty percent (50%) of the federal self-employment taxes imposed\"; Miss. Code 27-7-18(6)"
+
+  # Page 2, Column A: the filer's own amounts.
+  MS105.38A:
+    label: "Column A, line 38: wages"
+    formula: "if(line.MS.return == 0, 0, line.MS.ownWages)"
+  MS105.39A:
+    label: "Column A, line 39: business income"
+    formula: "if(line.MS.return == 0, 0, line.MS.ownBusiness)"
+  # Line 40 (SUG-11017 §3.1, §12.1 point 8): Form 1040 line 7a. On a combined return each spouse's own net, adding up to
+  # line 7a: when the federal $3,000 limit cuts the couple's net loss, a column with a gain keeps it, and the columns with
+  # a loss share the rest in proportion to their losses, Column A's share rounded and Column B the rest.
+  MS105.40A:
+    label: "Column A, line 40: capital gain or loss"
+    formula: >-
+      if(line.MS.return == 0, 0, if(line.MS.combined == 0, round(line.F1040.7a, 0),
+      if(line.MS.ownNetCapital + spouse.line.MS.ownNetCapital == line.F1040.7a or line.MS.ownNetCapital > 0,
+      round(line.MS.ownNetCapital, 0),
+      round((round(line.F1040.7a, 0) - round(max(0, line.MS.ownNetCapital) + max(0, spouse.line.MS.ownNetCapital), 0))
+      * (0 - line.MS.ownNetCapital) / (max(0, 0 - line.MS.ownNetCapital) + max(0, 0 - spouse.line.MS.ownNetCapital)), 0))))
+    source: >-
+      [I25] p. 11, line 40: "Mississippi generally follows IRS rules concerning computation of capital gains and losses.
+      Capital loss deductions are subject to the same limitations as federal"
+  MS105.43A:
+    label: "Column A, line 43: interest (Form 80-108, Part II, line 3)"
+    formula: "if(line.MS.return == 0, 0, line.MS.ownInterest)"
+  MS105.44A:
+    label: "Column A, line 44: dividends (Form 80-108, Part II, line 6)"
+    formula: "if(line.MS.return == 0, 0, line.MS.ownDividendsTaxed)"
+  MS105.46A:
+    label: "Column A, line 46: taxable pensions and annuities (early distributions)"
+    formula: "if(line.MS.return == 0, 0, line.MS.ownEarly)"
+  MS105.49A:
+    label: "Column A, line 49: total income"
+    formula: "line.MS105.38A + line.MS105.39A + line.MS105.40A + line.MS105.43A + line.MS105.44A + line.MS105.46A"
+    source: "[F105] line 49: lines 38 to 48 (rents, farm income, alimony, unemployment and Schedule N are 0 in Taxi's scope, or refused)"
+  MS105.50A:
+    label: "Column A, line 50: payments to an IRA"
+    formula: "if(line.MS.return == 0, 0, line.MS.ownIra)"
+  MS105.55A:
+    label: "Column A, line 55: National Guard or reserve pay"
+    formula: "if(line.MS.return == 0, 0, line.MS.ownGuard)"
+  MS105.56A:
+    label: "Column A, line 56: MPACT payments"
+    formula: "if(line.MS.return == 0, 0, line.MS.ownMpact)"
+  # MACS: at most $10,000, or $20,000 on a combined return, Column A first.
+  MS105.57A:
+    label: "Column A, line 57: MACS contributions"
+    formula: >-
+      if(line.MS.return == 0, 0, min(line.MS.ownMacs, if(line.MS.combined == 1, param.msMacsCapJoint, param.msMacsCap)))
+    source: "[I25] p. 13, line 57: \"maximum annual contribution deductions are $20,000 for joint filers and $10,000 for single and other filers\""
+  MS105.59A:
+    label: "Column A, line 59: health savings account"
+    formula: "if(line.MS.return == 0, 0, line.MS.ownHsa)"
+  MS105.61A:
+    label: "Column A, line 61: self-employment tax deduction"
+    formula: "if(line.MS.return == 0, 0, line.MS.ownSelfEmployment)"
+  MS105.65A:
+    label: "Column A, line 65: total adjustments"
+    formula: "line.MS105.50A + line.MS105.55A + line.MS105.56A + line.MS105.57A + line.MS105.59A + line.MS105.61A"
+    source: "[F105] line 65: lines 50 to 64 (lines 51 to 54, 58, 60 and 62 to 64 are 0 in Taxi's scope, or refused)"
+  MS105.66A:
+    label: "Column A, line 66: Mississippi adjusted gross income"
+    formula: "line.MS105.49A - line.MS105.65A"
+    source: "[F105] line 66: it can be negative"
+
+  # Page 2, Column B: the spouse's own amounts, on a combined return only.
+  MS105.38B:
+    label: "Column B, line 38: wages"
+    formula: "if(line.MS.combined == 0, 0, spouse.line.MS.ownWages)"
+  MS105.39B:
+    label: "Column B, line 39: business income"
+    formula: "if(line.MS.combined == 0, 0, spouse.line.MS.ownBusiness)"
+  MS105.40B:
+    label: "Column B, line 40: capital gain or loss"
+    formula: "if(line.MS.combined == 0, 0, round(line.F1040.7a, 0) - line.MS105.40A)"
+  MS105.43B:
+    label: "Column B, line 43: interest (Form 80-108, Part II, line 3)"
+    formula: "if(line.MS.combined == 0, 0, spouse.line.MS.ownInterest)"
+  MS105.44B:
+    label: "Column B, line 44: dividends (Form 80-108, Part II, line 6)"
+    formula: "if(line.MS.combined == 0, 0, spouse.line.MS.ownDividendsTaxed)"
+  MS105.46B:
+    label: "Column B, line 46: taxable pensions and annuities (early distributions)"
+    formula: "if(line.MS.combined == 0, 0, spouse.line.MS.ownEarly)"
+  MS105.49B:
+    label: "Column B, line 49: total income"
+    formula: "line.MS105.38B + line.MS105.39B + line.MS105.40B + line.MS105.43B + line.MS105.44B + line.MS105.46B"
+  MS105.50B:
+    label: "Column B, line 50: payments to an IRA"
+    formula: "if(line.MS.combined == 0, 0, spouse.line.MS.ownIra)"
+  MS105.55B:
+    label: "Column B, line 55: National Guard or reserve pay"
+    formula: "if(line.MS.combined == 0, 0, spouse.line.MS.ownGuard)"
+  MS105.56B:
+    label: "Column B, line 56: MPACT payments"
+    formula: "if(line.MS.combined == 0, 0, spouse.line.MS.ownMpact)"
+  MS105.57B:
+    label: "Column B, line 57: MACS contributions"
+    # The spouse isn't asked once Column A takes the whole limit.
+    formula: >-
+      if(line.MS.combined == 0 or line.MS105.57A >= param.msMacsCapJoint, 0,
+      min(spouse.line.MS.ownMacs, param.msMacsCapJoint - line.MS105.57A))
+  MS105.59B:
+    label: "Column B, line 59: health savings account"
+    formula: "if(line.MS.combined == 0, 0, spouse.line.MS.ownHsa)"
+  MS105.61B:
+    label: "Column B, line 61: self-employment tax deduction"
+    formula: "if(line.MS.combined == 0, 0, spouse.line.MS.ownSelfEmployment)"
+  MS105.65B:
+    label: "Column B, line 65: total adjustments"
+    formula: "line.MS105.50B + line.MS105.55B + line.MS105.56B + line.MS105.57B + line.MS105.59B + line.MS105.61B"
+  MS105.66B:
+    label: "Column B, line 66: Mississippi adjusted gross income"
+    formula: "line.MS105.49B - line.MS105.65B"
+
+  # Form 80-108, Part II, as the form has one for the return: the sum of the people's own rounded lines, which lines 43
+  # and 44 reconcile with column by column (SUG-11017 §3.2).
+  MS108.B1:
+    label: "Form 80-108, Part II, line 1: interest from all sources"
+    formula: "if(line.MS.return == 0, 0, line.MS.ownInterestAll + if(line.MS.combined == 1, spouse.line.MS.ownInterestAll, 0))"
+  MS108.B2:
+    label: "Form 80-108, Part II, line 2: Mississippi nontaxable interest"
+    formula: "if(line.MS.return == 0, 0, line.MS.ownInterestExempt + if(line.MS.combined == 1, spouse.line.MS.ownInterestExempt, 0))"
+  MS108.B3:
+    label: "Form 80-108, Part II, line 3: taxable interest"
+    formula: "line.MS108.B1 - line.MS108.B2"
+  MS108.B4:
+    label: "Form 80-108, Part II, line 4: dividends"
+    formula: "if(line.MS.return == 0, 0, line.MS.ownDividends + if(line.MS.combined == 1, spouse.line.MS.ownDividends, 0))"
+  MS108.B5:
+    label: "Form 80-108, Part II, line 5: nontaxable distributions"
+    formula: "if(line.MS.return == 0, 0, line.MS.ownFundExempt + if(line.MS.combined == 1, spouse.line.MS.ownFundExempt, 0))"
+  MS108.B6:
+    label: "Form 80-108, Part II, line 6: taxable dividends"
+    formula: "line.MS108.B4 - line.MS108.B5"
+
+  # Form 80-108, Part I, the itemized deductions (SUG-11017 §4.2), worked always and taken when the return itemizes: the
+  # federal Schedule A, the couple's on a joint return and each spouse's own on separate ones, less state and local
+  # income taxes. The 37% bracket's limitation (R-MS5) and the federal limit binding with real estate or personal
+  # property taxes (R-MS8) are refused.
+  MS108.A1:
+    label: "Form 80-108, line 1: federal adjusted gross income"
+    formula: "if(line.MS.return == 0, 0, round(line.F1040.11a, 0))"
+    source: "[F108] Part I, line 1: Form 1040, line 11a"
+  MS108.A2a:
+    label: "Form 80-108, line 2a: medical and dental expenses"
+    formula: "if(line.MS.return == 0, 0, round(line.SA.1, 0))"
+  MS108.A2b:
+    label: "Form 80-108, line 2b: line 1 multiplied by 7.5%"
+    formula: "round(max(0, line.MS108.A1) * param.msMedicalFloor, 0)"
+  MS108.A2c:
+    label: "Form 80-108, line 2c: line 2a less line 2b"
+    formula: "max(0, line.MS108.A2a - line.MS108.A2b)"
+    source: "[F108] line 2c: \"If line 2b is more than line 2a, enter zero\""
+  MS108.A3a:
+    label: "Form 80-108, line 3a: taxes paid (federal Schedule A, after the federal limit)"
+    formula: "if(line.MS.return == 0, 0, round(line.SA.7, 0))"
+    source: "[I25] p. 15: \"Per the One Big Beautiful Bill Act, there is a $40,000 limitation ($20,000 if married filing separately) on this deduction\""
+  # State and local income taxes: all of line 5a when the federal limit doesn't bind, and line 3a when it binds with no
+  # real estate or personal property taxes; the sales tax election is refused federally, so line 5a is income taxes.
+  MS108.A3b:
+    label: "Form 80-108, line 3b: state income taxes"
+    formula: "if(line.MS.return == 0, 0, round(max(0, line.SA.5e - line.SA.5b - line.SA.5c), 0))"
+    source: >-
+      [F108] line 3b: "Less state income taxes (or other taxes in lieu of)"; 35 Miss. Admin. Code Pt. III, 2.11.100-101:
+      state and local income taxes aren't allowed
+  MS108.A3c:
+    label: "Form 80-108, line 3c: line 3a less line 3b"
+    formula: "line.MS108.A3a - line.MS108.A3b"
+  MS108.A4:
+    label: "Form 80-108, line 4: interest paid (federal Schedule A, line 10)"
+    formula: "if(line.MS.return == 0, 0, round(line.SA.10, 0))"
+    source: "[I25] p. 15: \"Federal income tax limitations with regard to interest expense apply fully\""
+  MS108.A5:
+    label: "Form 80-108, line 5: gifts to charity (federal Schedule A, line 15)"
+    formula: "if(line.MS.return == 0, 0, round(line.SA.15, 0))"
+    source: "[I25] p. 15: \"subject to the federal limitations\": the gifts over 0.5% of AGI for 2026"
+  MS108.A8:
+    label: "Form 80-108, line 8: Mississippi itemized deductions"
+    formula: "line.MS108.A2c + line.MS108.A3c + line.MS108.A4 + line.MS108.A5"
+    source: "[F108] line 8: lines 2c, 3c, 4, 5, 6 and 7c (casualty losses and other deductions are refused federally)"
+
+  # Line 14: the standard deduction or Form 80-108 Part I (SUG-11017 §4.2), whatever the federal choice.
+  MS.standard:
+    label: Mississippi standard deduction for the filing status
+    formula: >-
+      if(line.MS105.status == 0, 0, if(line.MS105.status == 1, param.msStandardMarried, if(line.MS105.status == 4,
+      param.msStandardHof, if(line.MS105.status == 3, param.msStandardSeparate, param.msStandardSingle))))
+    source: "[I25] p. 5, line 14: $2,300 single; $3,400 head of family; $4,600 married combined or joint; $2,300 each married filing separately"
+  # The dependent care credit before the tax limits it (Form 80-401, code 44; SUG-11017 §6): 25% of the federal credit,
+  # with a federal adjusted gross income of $50,000 or less; on a separate return, each spouse's own federal credit.
+  MS.careAmount:
+    label: Mississippi dependent care credit, before the limit of the tax
+    formula: >-
+      if(line.MS.return == 0, 0, if(line.F1040.11a <= param.msCareAgiMax and line.S3.2 > 0,
+      round(line.S3.2 * param.msCareCreditRate, 0), 0))
+    source: "[I25] p. 19, code 44; [FAQ]: the federal credit is Schedule 3, line 2"
+  # Separate returns both prepared here itemize together or not at all: Taxi takes whichever costs the two less
+  # Mississippi tax (line 20), as it chooses for the federal returns.
+  MS.itemizedTax:
+    label: Mississippi tax after credits (line 20) with the itemized deductions, on a separate return
+    formula: >-
+      if(line.MS.pair == 0, 0, max(0, round(max(0, line.MS105.13A - line.MS108.A8 - line.MS.exemption - param.msZeroBand)
+      * param.msRate, 0) - line.MS.careAmount))
+  MS.standardTax:
+    label: Mississippi tax after credits (line 20) with the standard deduction, on a separate return
+    formula: >-
+      if(line.MS.pair == 0, 0, max(0, round(max(0, line.MS105.13A - line.MS.standard - line.MS.exemption - param.msZeroBand)
+      * param.msRate, 0) - line.MS.careAmount))
+  MS.itemizes:
+    label: This Mississippi return itemizes on Form 80-108, Part I (1 for yes)
+    formula: >-
+      if(line.MS.return == 0, 0, if(line.MS.pair == 1,
+      if(line.MS.itemizedTax + spouse.line.MS.itemizedTax < line.MS.standardTax + spouse.line.MS.standardTax, 1, 0),
+      if(line.MS108.A8 > line.MS.standard, 1, 0)))
+    source: >-
+      35 Miss. Admin. Code Pt. III, 2.11.102: "An individual may elect to take either the standard deduction or itemize
+      their deductions regardless of what the individual elected on their federal income tax return", and "A taxpayer
+      must itemize deductions if the taxpayer's filing status is married filing separately and the taxpayer's spouse
+      itemized deductions on their return"
+  MS.deduction:
+    label: Mississippi standard or itemized deduction for the return
+    formula: "if(line.MS.itemizes == 1, line.MS108.A8, line.MS.standard)"
+
+  # Lines 13 to 16 (SUG-11017 §4.3). On a combined return the exemption and the deduction "may be divided in any manner
+  # you choose" ([I25] p. 5): Column A takes as much as brings its taxable income down to $10,000, Column B as much of
+  # the rest as brings its own down to $10,000, and Column A what's left; in each column the exemption first.
+  MS.takeFirst:
+    label: Exemption and deduction Column A takes first, down to $10,000 of taxable income
+    formula: >-
+      if(line.MS.combined == 0, 0, min(line.MS.exemption + line.MS.deduction, max(0, line.MS105.66A - param.msZeroBand)))
+  MS.takeB:
+    label: Exemption and deduction Column B takes, down to $10,000 of taxable income
+    formula: >-
+      if(line.MS.combined == 0, 0, min(line.MS.exemption + line.MS.deduction - line.MS.takeFirst,
+      max(0, line.MS105.66B - param.msZeroBand)))
+  MS.takeA:
+    label: Exemption and deduction Column A takes
+    formula: "line.MS.exemption + line.MS.deduction - line.MS.takeB"
+  MS105.13A:
+    label: "Column A, line 13: Mississippi adjusted gross income"
+    formula: "line.MS105.66A"
+  MS105.14A:
+    label: "Column A, line 14: deductions"
+    formula: "line.MS.takeA - line.MS105.15A"
+  MS105.15A:
+    label: "Column A, line 15: exemption"
+    formula: "min(line.MS.takeA, line.MS.exemption)"
+  MS105.16A:
+    label: "Column A, line 16: taxable income"
+    formula: "line.MS105.13A - line.MS105.14A - line.MS105.15A"
+    source: "[F105] line 16: it can be negative"
+  MS105.13B:
+    label: "Column B, line 13: Mississippi adjusted gross income"
+    formula: "line.MS105.66B"
+  MS105.14B:
+    label: "Column B, line 14: deductions"
+    formula: "if(line.MS.combined == 0, 0, line.MS.deduction - line.MS105.14A)"
+  MS105.15B:
+    label: "Column B, line 15: exemption"
+    formula: "if(line.MS.combined == 0, 0, line.MS.exemption - line.MS105.15A)"
+  MS105.16B:
+    label: "Column B, line 16: taxable income"
+    formula: "line.MS105.13B - line.MS105.14B - line.MS105.15B"
+
+  # The Schedule of Tax Computation ([I25] p. 27, at 2026's rate; SUG-11017 §5): each column's first $10,000 at 0%, the
+  # rest at 4%. A combined return with one column negative combines the two, in Column A; both negative owe no tax.
+  MS.bothColumns:
+    label: A combined return with taxable income in both columns (1 for yes)
+    formula: "if(line.MS.combined == 1 and line.MS105.16A > 0 and line.MS105.16B > 0, 1, 0)"
+  MS.netTaxable:
+    label: Taxable income in Column A alone, the two columns combined when one is negative
+    formula: >-
+      if(line.MS.bothColumns == 1, 0, if(line.MS.combined == 1,
+      if(line.MS105.16A <= 0 and line.MS105.16B <= 0, 0, line.MS105.16A + line.MS105.16B), line.MS105.16A))
+    source: >-
+      [I25] p. 7, line 17: "If ... the taxable income on line 16 ... of either Column A or B is a positive amount, and the
+      taxable income ... of the other column is a negative amount, the positive and negative amounts should be combined.
+      If a net positive amount results, the tax liability should be computed on the net amount using Column A ... If the
+      amounts shown on line 16 ... Columns A and B are both negative, there will be no income tax liability"
+  MSTAX.1A:
+    label: "Schedule of Tax Computation, Column A, line 1: the first $10,000"
+    formula: >-
+      if(line.MS.return == 0, 0, if(line.MS.bothColumns == 1, min(line.MS105.16A, param.msZeroBand),
+      min(max(0, line.MS.netTaxable), param.msZeroBand)))
+  MSTAX.2A:
+    label: "Schedule of Tax Computation, Column A, line 2: the remaining balance"
+    formula: "if(line.MS.bothColumns == 1, line.MS105.16A - line.MSTAX.1A, max(0, line.MS.netTaxable - line.MSTAX.1A))"
+  MSTAX.1B:
+    label: "Schedule of Tax Computation, Column B, line 1: the first $10,000"
+    formula: "if(line.MS.bothColumns == 1, min(line.MS105.16B, param.msZeroBand), 0)"
+  MSTAX.2B:
+    label: "Schedule of Tax Computation, Column B, line 2: the remaining balance"
+    formula: "if(line.MS.bothColumns == 1, line.MS105.16B - line.MSTAX.1B, 0)"
+  # What the return doesn't handle stops the printing here (MSSCOPE.return, scope.yaml), as North Carolina's line 15.
+  MS105.17:
+    label: Mississippi income tax
+    formula: "round((line.MSTAX.2A + line.MSTAX.2B) * param.msRate, 0) + line.MSSCOPE.return"
+    source: "[I25] p. 27, Schedule of Tax Computation: 0% of each column's line 1, 4% of the two columns' line 2 together"
+
+  # Lines 18 to 23 (SUG-11017 §5, §6). Line 18, the credit for tax paid to another state, is refused (ST.scope).
+  MS401.44:
+    label: "Form 80-401, code 44: dependent care credit"
+    formula: "if(line.MS.return == 0, 0, min(line.MS.careAmount, line.MS105.17))"
+    source: "[I25] p. 19, code 44: \"The tax credit is limited to the total income tax liability\"; no carryover"
+  MS105.19:
+    label: Credits (Form 80-401)
+    formula: "line.MS401.44"
+    source: "[I25] p. 7, line 19: every other credit is refused (R-MS4)"
+  MS105.20:
+    label: Net income tax due
+    formula: "max(0, line.MS105.17 - line.MS105.19)"
+  MS105.21:
+    label: Consumer use tax
+    formula: "if(line.MS.return == 0, 0, round(answer.msUseTax, 0))"
+    source: "[I25] p. 8, line 21"
+  MS105.23:
+    label: Total income tax and use tax due
+    formula: "line.MS105.20 + line.MS105.21"
+    source: "[F105] line 23: lines 20 to 22 (line 22's catastrophe savings tax is refused, R-MS1)"
+
+  # Lines 24 to 37 (SUG-11017 §7). Form 80-107 lists each W-2 and 1099 in whole dollars, so each is rounded first.
+  MS.ownWithheld:
+    label: Mississippi income tax withheld on this person's Forms W-2 and 1099, each rounded
+    formula: >-
+      if(line.MS.files == 0, 0, sumRoundedWhere(W2.box17, W2.box15, "MS") + sumRoundedWhere(R.box14, R.box15, "MS")
+      + sumRoundedWhere(RIRA.box14, RIRA.box15, "MS") + sumRoundedWhere(NEC.box5, NEC.box6, "MS")
+      + sumRoundedWhere(INT.box17, INT.box15, "MS") + sumRoundedWhere(DIV.box16, DIV.box14, "MS"))
+    source: >-
+      [I25] p. 8, line 24: "Add the amounts shown as 'MS Income Tax' withheld on your Form W-2 and Federal Forms 1099
+      and/or 1099-R ... you must complete Form 80-107"; [F107]: a whole-dollar box for each
+  MS105.24:
+    label: Mississippi income tax withheld
+    formula: "if(line.MS.return == 0, 0, line.MS.ownWithheld + if(line.MS.combined == 1, spouse.line.MS.ownWithheld, 0))"
+  MS.ownEstimated:
+    label: This person's Mississippi estimated and extension payments
+    formula: "if(line.MS.files == 0, 0, round(answer.msEstimatedPayments, 0))"
+  MS105.25:
+    label: Estimated tax payments, extension payments and a refund applied from the year before
+    formula: "if(line.MS.return == 0, 0, line.MS.ownEstimated + if(line.MS.combined == 1, spouse.line.MS.ownEstimated, 0))"
+    source: "[I25] p. 8, line 25"
+  MS105.28:
+    label: Total payments
+    formula: "line.MS105.24 + line.MS105.25"
+    source: "[F105] line 28: lines 24 to 26 less line 27 (pass-through entity credits and amended returns aren't in Taxi's scope)"
+  MS105.29:
+    label: Overpayment
+    formula: "max(0, line.MS105.28 - line.MS105.23)"
+  MS105.31:
+    label: Overpayment less interest on underestimated tax
+    formula: "line.MS105.29"
+    source: "[I25] p. 9, line 30: Taxi doesn't work out Form 80-320; the Department bills it"
+  MS105.34:
+    label: Refund
+    formula: "line.MS105.31"
+    source: "[I25] p. 9, line 34: line 31 less lines 32 and 33 (applying it to {nextYear} and contributions aren't asked)"
+  MS105.35:
+    label: Balance due
+    formula: "max(0, line.MS105.23 - line.MS105.28)"
+  MS105.37:
+    label: Total amount due
+    formula: "line.MS105.35"
+    source: "[F105] line 37: lines 35 and 36 (interest and penalty, Form 80-320, which the Department bills)"
+
+  # The filing requirement (SUG-11017 §1), its income test: Mississippi total income (line 49, both columns) more than
+  # the exemptions and the standard deduction; the couple's on a separate return, against both returns' income when both
+  # are prepared here ("BOTH spouses must file returns", [I25] p. 5). Where it is 0, Finish says the return gets the tax
+  # withheld back.
+  MS.required:
+    label: Mississippi requires this Form 80-105 (1 for yes)
+    formula: >-
+      if(line.MS.return == 0, 0, if(line.MS.separate == 1,
+      if(line.MS105.49A + if(line.MS.pair == 1, spouse.line.MS105.49A, 0) > line.MS105.12 + param.msStandardMarried, 1, 0),
+      if(line.MS105.49A + line.MS105.49B > line.MS.exemption + line.MS.standard, 1, 0)))
+    source: >-
+      [I25] p. 4: "Single resident taxpayers – you have gross income in excess of $8,300 plus $1,500 for each dependent.
+      Married resident taxpayers – you and your spouse have gross income in excess of $16,600 plus $1,500 for each
+      dependent"; [FAQ]: "If you are not required to file ... but you received a W-2 form stating you had Mississippi tax
+      withheld, you must file a Mississippi return to get a refund"

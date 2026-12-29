@@ -1,0 +1,86 @@
+# What Taxi's 2026 Form 80-105 refuses (SUG-11017 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), a
+# Canadian employer's wages (line.ST.scopeCanadianWages: Mississippi's wages come from the Forms W-2 alone), and
+# Mississippi's own, R-MS1 to R-MS10. Each says which form or line Taxi doesn't work out, and stops the printing: the
+# Form 80-105's tax (line 17) adds them, whatever the filing requirement says. On a combined return either spouse's Yes
+# refuses. Hints and the golden cases leave them at 0 (test/support/states/ms.ts, alwaysZero).
+lines:
+  MSSCOPE.return:
+    label: Situations Taxi's Mississippi return doesn't handle
+    formula: >-
+      if(line.MS.return == 0, 0, line.ST.scope + line.ST.scopeCanadianWages + line.MSSCOPE.income
+      + line.MSSCOPE.exclusions + line.MSSCOPE.adjustments + line.MSSCOPE.credits + line.MSSCOPE.itemizedLimit
+      + line.MSSCOPE.retirement + line.MSSCOPE.spouse + line.MSSCOPE.salt)
+  MSSCOPE.income:
+    label: Other Mississippi income (Form 80-108, Schedule N; R-MS1)
+    formula: >-
+      if(answer.msOtherIncome or (line.MS.combined == 1 and spouse.answer.msOtherIncome),
+      unsupported("Other Mississippi income (Form 80-108, Schedule N), such as a withdrawal from an MPACT, MACS, catastrophe savings, first-time home buyer or ABLE account not used for its purpose, a net operating loss carried to {year}, or depletion over cost basis, isn't worked out by Taxi"), 0)
+    source: "[I25] pp. 8, 13 and 16: Schedule N lines 1 to 9, line 22's catastrophe savings tax, Part IV's depletion"
+  MSSCOPE.exclusions:
+    label: Income Mississippi leaves out that Taxi doesn't work out (R-MS2)
+    formula: >-
+      if(answer.msOtherExclusions or (line.MS.combined == 1 and spouse.answer.msOtherExclusions),
+      unsupported("Income Mississippi leaves out that Taxi doesn't work out, such as a gain on shares of a financial institution domiciled in Mississippi, or on an interest in a Mississippi corporation, partnership or limited liability company held over a year (Miss. Code 27-7-9(f)), or reservation income (Form 80-340)"), 0)
+    source: "[I25] p. 11 (Miss. Code 27-7-9(f)(10)); [FAQ]"
+  MSSCOPE.adjustments:
+    label: Other Mississippi adjustments (Form 80-105, lines 51 to 64; R-MS3)
+    formula: >-
+      if(answer.msOtherAdjustments or (line.MS.combined == 1 and spouse.answer.msOtherAdjustments),
+      unsupported("Mississippi adjustments Taxi doesn't work out (Form 80-105, lines 51 to 64, and Form 80-108, Schedule N), such as catastrophe savings account or first-time home buyer savings account deposits, ABLE account contributions, agricultural disaster program compensation, or unreimbursed costs of donating an organ"), 0)
+    source: "[I25] p. 13, lines 60 and 62 to 64; Miss. Code 27-7-18(5)"
+  MSSCOPE.credits:
+    label: A Mississippi credit other than the dependent care credit (Form 80-401; R-MS4)
+    formula: >-
+      if(answer.msOtherCredits or (line.MS.combined == 1 and spouse.answer.msOtherCredits),
+      unsupported("Mississippi credits other than the dependent care credit (Form 80-401), such as the long-term care insurance credit, the charitable contribution credits, the child adoption credit, a business credit, or a credit carried over from another year, aren't worked out by Taxi"), 0)
+    source: "[I25] pp. 17-20"
+  MSSCOPE.itemizedLimit:
+    label: Itemized deductions limited for the 37% bracket, on a return that itemizes (R-MS5)
+    formula: >-
+      if(line.MS.itemizes == 1 and line.ITEMW.8 > 0,
+      unsupported("Your federal itemized deductions are limited for the 37% bracket (Schedule A, line 17): Mississippi limits its itemized deductions (Form 80-108, Part I) correspondingly, which Taxi doesn't work out"), 0)
+    source: >-
+      35 Miss. Admin. Code Pt. III, 2.11.103: "the allowable Mississippi itemized deductions will be correspondingly
+      limited", with no published computation for 2026
+  # R-MS6: asked with a Form 1099-R with code 2, or with code 7 or G for someone under 59½ at some time in the year (born
+  # after July 1, {year-60}: by the month, as Taxi doesn't know the day). The distribution code alone doesn't show whether
+  # the plan's requirements were met ([FAQ]).
+  MS.ownRetirementAsked:
+    label: This person has a Form 1099-R whose distribution Mississippi may not count as retirement income (1 for yes)
+    formula: >-
+      if(line.MS.files == 0, 0, if(countWhere(R.box1, R.box7A, "2") + countWhere(RIRA.box1, RIRA.box7A, "2") > 0, 1,
+      if(countWhere(R.box1, R.box7A, "7", "G") + countWhere(RIRA.box1, RIRA.box7A, "7", "G") > 0
+      and (person.age < 60 or (person.age == 60 and person.birthMonth >= 7)), 1, 0)))
+  MSSCOPE.retirement:
+    label: A distribution that isn't retirement income Mississippi exempts (R-MS6)
+    formula: >-
+      if((line.MS.ownRetirementAsked == 1 and answer.msNotRetirementIncome)
+      or (line.MS.combined == 1 and spouse.line.MS.ownRetirementAsked == 1 and spouse.answer.msNotRetirementIncome),
+      unsupported("A distribution paid before you met the plan's retirement age or years of service, or separation pay, isn't retirement income Mississippi exempts, and Taxi doesn't work out what Mississippi taxes of it (Form 80-105, line 46)"), 0)
+    source: "[I25] p. 11; 35 Miss. Admin. Code Pt. III, 2.07.102 and .104; [FAQ]"
+  # A separate return (line 3) halves the couple's exemptions (SUG-11017 §2), and needs the spouse's return.
+  # R-MS7: the spouse prepared here isn't a full-year Mississippi resident: Form 80-205 (35 Miss. Admin. Code Pt. III,
+  # 7.03.102). R-MS9, the interim of SUG-12281 until Chengjun Yuan decides on the spouse's answers (SUG-12240): the
+  # spouse's return isn't prepared here. R-MS10: the spouse prepared here is head of family (line 4), which the
+  # Department's instructions don't settle a separate return beside (SUG-12281, listed for Taxi Lead).
+  MSSCOPE.spouse:
+    label: A separate return Taxi can't work out the couple's exemptions for (R-MS7, R-MS9, R-MS10)
+    formula: >-
+      if(line.MS.separate == 0, 0, if(line.MS.couple == 0,
+      unsupported("Mississippi adds your spouse's exemption, age and blind boxes and dependants to yours and halves them on a separate return (Form 80-105, lines 7 to 12 and 15), and Taxi doesn't ask about your spouse yet, so Taxi doesn't prepare your Mississippi Form 80-105"),
+      if(spouse.person.province == "MS" and spouse.answer.livedInStateAllYear,
+      if(line.MS.pair == 1, 0,
+      unsupported("Your spouse files as head of family on their own Mississippi return (Form 80-105, line 4): how your separate return then counts the exemptions (lines 7 to 12 and 15) isn't settled by the Department's instructions, so Taxi doesn't prepare your Mississippi Form 80-105")),
+      unsupported("Your spouse didn't live in Mississippi all of {year}: Mississippi then prorates your exemptions on Form 80-205, its non-resident and part-year resident return, which Taxi doesn't prepare"))))
+    source: >-
+      [I25] p. 5, line 3, and p. 7, line 15; 35 Miss. Admin. Code Pt. III, 11.18.104.01(2) and (4), and 7.03.102 (a
+      nonresident spouse); [FAQ]
+  MSSCOPE.salt:
+    label: State and local taxes over the federal limit with real estate or personal property taxes (R-MS8)
+    formula: >-
+      if(line.SA.5a + line.SA.5b + line.SA.5c > line.SA.5e and line.SA.5b + line.SA.5c > 0,
+      unsupported("Your state and local taxes are over the federal limit (Schedule A, line 5e) and include real estate or personal property taxes: how much of them Mississippi's itemized deductions keep (Form 80-108, lines 3b and 3c) isn't settled by the Department's instructions, and Taxi doesn't work it out"), 0)
+    source: >-
+      [I25] p. 15: state income taxes "should be subtracted on line 3b", and the federal limit is "on this deduction",
+      without saying which taxes it is taken from first (SUG-11017 §4.2, §12.1 point 7)

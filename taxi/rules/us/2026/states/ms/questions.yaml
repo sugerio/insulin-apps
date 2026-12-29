@@ -1,0 +1,147 @@
+# What Mississippi's return asks a full-year resident, beyond the federal return's questions (SUG-11017 §13). Each is
+# asked only when a line reads it, so only of a Mississippi resident, and most only when they matter: the exempt interest
+# with interest, the fund's exempt dividends with dividends, the Guard pay with W-2 wages, the household question for a
+# head of family the federal status doesn't settle, and the retirement question with a Form 1099-R it can change. On a combined return the consumer use tax is asked of the person preparing, for both of you; the
+# rest of each spouse. Amounts: Taxi Lead's approval under Chengjun Yuan's rule of 2026-12-28 (SUG-11544 Q4), each for a
+# line of Mississippi's own forms; yes/no answers: Taxi Lead's (SUG-4212, SUG-9138, and 2026-12-29 for the household).
+# None is logged or counted in usage reports.
+questions:
+  # Form 80-108 Part II line 2 (SUG-11017 §3.2): Mississippi taxes other states' bond interest, so line 1 is interest from
+  # all sources, and line 2 takes off what it exempts. U.S. obligations on Form 1099-INT box 3 are taken off by Taxi; the
+  # U.S. territories' bonds are exempt (35 Miss. Admin. Code Pt. III, 2.04.109; SUG-10842, SUG-11276), and the help
+  # names all five.
+  msExemptInterest:
+    type: money
+    module: income
+    default: 0
+    ask: Of your interest, the part Mississippi doesn't tax that isn't in box 3 of a Form 1099-INT
+    help: >-
+      The interest from bonds of Mississippi or its counties, cities and other local governments, from U.S. territories
+      (Puerto Rico, Guam, the U.S. Virgin Islands, American Samoa, the Northern Mariana Islands), or from the U.S.
+      agencies Mississippi exempts (the Tennessee Valley Authority, Federal Home Loan Banks, Farm Credit banks and the
+      others its regulation lists), including that share of a fund's exempt-interest dividends (Form 80-108, Part II,
+      line 2). Taxi already leaves out U.S. Treasury interest in box 3. Mississippi taxes the rest, interest from other
+      states' bonds and from Fannie Mae, Ginnie Mae or repurchase agreements included. Enter 0 if none of it is.
+  msExemptFundDividends:
+    type: money
+    module: income
+    default: 0
+    ask: Of your ordinary dividends, the part a fund paid from interest on U.S. government or Mississippi bonds
+    help: >-
+      A mutual fund's year-end statement shows the share of its dividends paid from U.S. government obligations, and
+      from Mississippi's. Mississippi doesn't tax that part (Form 80-108, Part II, line 5). Enter 0 if none.
+  msGuardPay:
+    type: money
+    module: deductions
+    default: 0
+    ask: National Guard or reserve pay in your {year} W-2 wages, for drills, annual training or state active duty
+    help: >-
+      Pay for inactive duty training, active duty training or state active duty in the National Guard or a reserve
+      component, not full-time Guard pay. Mississippi leaves out up to ${param.msGuardCap} of it (Form 80-105, line 55).
+      Enter 0 if none.
+  msMpact:
+    type: money
+    module: deductions
+    default: 0
+    ask: Payments in {year} for a Mississippi Prepaid Affordable College Tuition (MPACT) contract
+    help: Mississippi deducts what you paid in {year} on an MPACT contract (Form 80-105, line 56). Enter 0 if none.
+  msMacs:
+    type: money
+    module: deductions
+    default: 0
+    ask: Contributions to a Mississippi Affordable College Savings (MACS) account for {year}, made by April 15, {nextYear}
+    help: >-
+      Mississippi deducts them up to ${param.msMacsCap} a year, or ${param.msMacsCapJoint} on a joint return, the two of
+      you together (Form 80-105, line 57). Enter 0 if none.
+  # Line 59 (SUG-11017 §3.3, §12.1 point 9): Mississippi's own amount under its Health Savings Account Act (Miss. Code
+  # 83-62-5), not the federal Form 8889 deduction; Taxi writes in no limit, as the Act's may be adjusted.
+  msHsaDeduction:
+    type: money
+    module: deductions
+    default: 0
+    ask: Contributions for {year} to a health savings account established in Mississippi, and its interest, still in your income
+    help: >-
+      Mississippi deducts what you put into a health savings account established in Mississippi, and the interest it
+      earned, within the limits of its Health Savings Account Act (Form 80-105, line 59). Leave out contributions made
+      through your employer's payroll: they aren't in your Mississippi wages. Enter 0 if none.
+  msEstimatedPayments:
+    type: money
+    module: credits
+    default: 0
+    ask: Mississippi estimated tax and extension payments for {year}
+    help: >-
+      Payments made for {year} with Form 80-106, including any made in January {nextYear} or with an extension, and a
+      {lastYear} Mississippi refund you applied to {year} (Form 80-105, line 25). Enter 0 if none.
+  msUseTax:
+    type: money
+    module: credits
+    default: 0
+    ask: Mississippi consumer use tax you owe for {year}
+    help: >-
+      7% of the price of things you bought in {year} from out of state, online or by mail, without Mississippi sales tax,
+      and used in Mississippi (Form 80-105, line 21). Enter 0 if none is due. On a joint return, answer for both of you.
+  # Head of family (SUG-11017 §4.1): a dependant who lived with you all year in the household you maintain. A federal head
+  # of household or qualifying surviving spouse paid over half the cost of the home; anyone else is asked, by the federal
+  # measure, as Mississippi defines none.
+  msMaintainsHousehold:
+    type: boolean
+    module: about
+    default: false
+    ask: You maintained the household where you and your dependant lived all of {year}
+    help: >-
+      You paid more than half the cost of keeping up the home in {year}: rent or mortgage interest, property tax,
+      insurance, utilities, repairs and food eaten at home. With a dependant who lived with you all year, Mississippi then
+      counts you as a head of family (Form 80-105, line 4), with an exemption of ${param.msExemptionHof} and a standard
+      deduction of ${param.msStandardHof}.
+  # R-MS6 (SUG-11017 §3.3): asked with a Form 1099-R with code 2, or with code 7 or G for someone under 59½ at some time in
+  # {year}. Taxi knows the month of birth, not the day: someone born on July 1 of {year-60}, who reached 59½ on January 1,
+  # is asked too.
+  msNotRetirementIncome:
+    type: boolean
+    module: income
+    default: false
+    ask: A Form 1099-R distribution was paid before you met the plan's retirement age or years of service, or is separation pay
+    help: >-
+      Mississippi doesn't tax retirement income from federal, state and private plans and IRAs, but a distribution paid
+      before you met the plan's requirements, a deferred compensation payout before its retirement age, or separation pay
+      isn't retirement income (Form 80-105, line 46). A distribution after you left a job at the plan's retirement age,
+      or a pension after the plan's years of service, is a No. Taxi doesn't work out what Mississippi taxes of a Yes.
+  msOtherIncome:
+    type: boolean
+    module: income
+    default: false
+    ask: You have other Mississippi income (Form 80-108, Schedule N)
+    help: >-
+      Such as a withdrawal from an MPACT, MACS, catastrophe savings, first-time home buyer or ABLE account not used for
+      its purpose, a net operating loss carried to {year}, or depletion over cost basis (Form 80-108, Schedule N).
+      Taxi doesn't work these out.
+  msOtherExclusions:
+    type: boolean
+    module: income
+    default: false
+    ask: You have income Mississippi leaves out that Taxi doesn't
+    help: >-
+      Such as a gain on selling shares of a financial institution domiciled in Mississippi, or an interest in a
+      Mississippi corporation, partnership or limited liability company held more than a year (a Form 1099-B sale, Miss.
+      Code 27-7-9(f)), or income an enrolled member of a federally recognized tribe earned on its reservation (Form
+      80-340). Taxi doesn't work these out.
+  msOtherAdjustments:
+    type: boolean
+    module: deductions
+    default: false
+    ask: You have another Mississippi adjustment to your income
+    help: >-
+      Such as deposits to a catastrophe savings account or a first-time home buyer savings account, contributions to an
+      ABLE account, agricultural disaster program compensation, or unreimbursed costs of donating an organ (Form 80-105,
+      lines 51 to 64, and Form 80-108, Schedule N). Taxi doesn't work these out. The IRA deduction, National Guard pay,
+      MPACT, MACS, a Mississippi health savings account and half your self-employment tax aren't: Taxi takes them.
+  msOtherCredits:
+    type: boolean
+    module: credits
+    default: false
+    ask: You claim a Mississippi tax credit other than the dependent care credit (Form 80-401)
+    help: >-
+      Such as the long-term care insurance credit, the credits for gifts to charitable organizations, foster care or
+      pregnancy resource centers, the child adoption credit, a business credit, or a credit carried over from another
+      year. Taxi doesn't work these out. For the credit for tax paid to another state, Taxi checks the state on each of
+      your forms.

@@ -235,8 +235,8 @@ haven't confirmed whether a return printed this way needs their approval either:
 every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the twelve agencies
 approves returns or forms that software prints for it (Ohio's, Georgia's and Colorado's, paper returns with a 2D
 barcode, which Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For
-2026 Taxi prepares North Carolina's Form D-400, Massachusetts's Form 1 and Minnesota's Form M1 too, without filling in the North Carolina, Massachusetts and Minnesota
-Departments of Revenue's forms (North Carolina's Form D-400, Massachusetts's Form 1 and Minnesota's Form M1, below).
+2026 Taxi prepares North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1 and Mississippi's Form 80-105 too, without filling in the North Carolina, Massachusetts, Minnesota and Mississippi
+Departments of Revenue's forms (North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1 and Mississippi's Form 80-105, below).
 
 - **The deadline.** The return and any tax you owe are due on April 15 of the year after the tax year, the regular due
   date. When a deadline falls on a Saturday, a Sunday or a legal holiday in the District of Columbia (Emancipation Day,
@@ -938,6 +938,39 @@ Departments of Revenue's forms (North Carolina's Form D-400, Massachusetts's For
   $15,000 or more, which South Carolina says to file and pay electronically, and says so; and it doesn't make the 3%
   election for business income (Form I-335). Until the Department publishes the 2026 SC1040 and its schedules (from
   January 2027), Finish names them as not out yet.
+- **Mississippi's Form 80-105.**
+  A full-year Mississippi resident files Form 80-105 with the Mississippi Department of Revenue by April 15 when their
+  income is more than their exemptions and standard deduction ($8,300 single, $16,600 for a married couple, plus $1,500
+  for each dependant, for 2026), or to get back Mississippi tax withheld. Mississippi doesn't start from federal
+  adjusted gross income: it adds up the income it taxes, its own way. Wages are those in box 16 of the W-2; business
+  income, capital gains, interest and dividends follow the federal amounts, but social security, retirement income from
+  pensions and IRAs (not early distributions), and interest on U.S. government, U.S. territory and Mississippi bonds aren't taxed, and
+  interest on other states' bonds is. Its adjustments are the IRA deduction, half the self-employment tax, up to $15,000
+  of National Guard or reserve pay, MPACT payments, MACS contributions and a Mississippi health savings account; the
+  federal deductions for tips, overtime, car loan interest, seniors and student loan interest don't lower its tax. Then
+  come the standard deduction ($2,300 single or each spouse filing separately, $3,400 head of family, $4,600 married) or
+  Mississippi's itemized deductions, the federal ones less state income taxes, whichever you choose (it's small, so many
+  people who take the federal standard deduction itemize in Mississippi), and the exemptions ($6,000 single, $8,000 head
+  of family, $12,000 married, plus $1,500 for each dependant and for being 65 or older or blind). Each spouse's taxable
+  income is taxed at 0% on its first $10,000 and 4% on the rest, for 2026. The only credit for most people is the
+  dependent care credit, 25% of the federal one with federal AGI of $50,000 or less. Mississippi has no earned income
+  credit or child tax credit. A married couple files one combined return or separate ones, and a married person is
+  head of family only after living apart from their spouse all year.
+  In Taxi, for 2026, a full-year resident gets Form 80-105 with Form 80-107 and, when they apply, Forms 80-108 and
+  80-401. Taxi compares Mississippi's standard and itemized deductions for you. On a joint federal return it prepares one
+  combined Mississippi return, each spouse's income in their own column, dividing the exemption and the deduction
+  between you to give the least tax; filing separately with both returns in Taxi, it gives each return half of your
+  exemptions, and itemizes on both or neither, whichever costs less together. It doesn't prepare a part-year or
+  nonresident return (Form 80-205), the credit for tax paid to another state (Form 80-160), Mississippi's other credits,
+  a combined Mississippi return for a couple who files separately federally, a separate return whose spouse's return
+  isn't in Taxi, or one beside a spouse filing as head of family; and it doesn't ask about the voluntary contributions,
+  applying a refund to 2027 or direct deposit, which you can add yourself. Taxi doesn't fill in the Department's forms,
+  as its rules make a form produced by software a substitute form it approves each year. Until the Mississippi
+  Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry
+  instead: type them into the Department's own fill-in forms from dor.ms.gov, then print, sign and mail those forms, not
+  Taxi's list. Send a copy of your federal return and your W-2s and 1099s with it, printed one-sided. Its 2026 forms
+  aren't out yet (the Department expects them in January 2027): Finish names Form 80-105 and its schedules by the
+  Mississippi Department of Revenue.
 - **Community property.**
   In Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington and Wisconsin, income a married
   couple, or registered domestic partners with a home in California, Nevada or Washington, has while their permanent
@@ -1103,11 +1136,11 @@ that is at least a tenth of your tax after credits (Form 540, line 48), it warns
 an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
 can bill you.
 
-In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540 and South Carolina's Form SC1040 for their
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040 and Mississippi's Form 80-105 for their
 residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
 yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out, Arizona's and Wisconsin's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
 California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the
-Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado, Louisiana and South Carolina Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
+Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado, Louisiana, South Carolina and Mississippi Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
 1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Wisconsin's for a Wisconsin return and the list of Minnesota's entries for a Minnesota return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says
@@ -1387,7 +1420,7 @@ United States for part of the year. With Yes, Income asks about their income fro
 earned income credit asks where their main home was and a child's months with them in the United States, as for someone
 living abroad; Canada's funds, pensions and other countries' income are refused as for someone living abroad, and so is
 self-employment while they lived abroad (Income asks), and 1099-B sales made while they lived abroad (Income asks).
-Taxi's Massachusetts, New Jersey and Pennsylvania returns take wages from Forms W-2 alone, so they refuse a Canadian
+Taxi's Massachusetts, New Jersey, Pennsylvania and Mississippi returns take wages from Forms W-2 alone, so they refuse a Canadian
 employer's wages. The foreign earned income exclusion is refused: its qualifying period ends at the move, so it is a
 qualifying period of part of the year, which Taxi doesn't work out. Someone living outside the United States on
 December 31 who claims the exclusion, or has 1099-B sales, is asked whether they lived in the United States for part of the year: a Yes refuses the

@@ -202,7 +202,8 @@ lines:
   # one's own capital gain distributions; with it, each one's own net gain or loss (their Forms 1099-B, distributions and
   # carryovers), and when the $3,000 limit cuts a net loss, the loss not allowed comes off the spouses whose own is a loss,
   # in proportion to their losses (a reading: the sources say only "ownership"). Line 1e in proportion to each one's
-  # dependent care benefits (W-2 box 10), and Schedule 1 line 21 to each one's student loan interest.
+  # dependent care benefits (W-2 box 10), or in the rest when neither W-2 has box 10 (line 1e from Form 2441 line 13's
+  # carryover alone), and Schedule 1 line 21 to each one's student loan interest.
   WV.ownCapital:
     label: This person's own net capital gain or loss on Schedule D (their Forms 1099-B and capital gain distributions, less their carryovers)
     formula: >-
@@ -222,11 +223,11 @@ lines:
   WV.careA:
     label: Column A's share of Form 1040 line 1e (taxable dependent care benefits)
     formula: >-
-      if(line.WV.return == 0 or line.WV.joint == 0 or line.F1040.1e == 0, 0,
+      if(line.WV.return == 0 or line.WV.joint == 0 or line.F1040.1e == 0 or line.F2441.12 == 0, 0,
       line.F1040.1e * line.US.ownCareBenefits / (line.US.ownCareBenefits + spouse.line.US.ownCareBenefits))
   WV.careB:
     label: Column B's share of Form 1040 line 1e (taxable dependent care benefits)
-    formula: "if(line.WV.return == 0 or line.WV.joint == 0, 0, line.F1040.1e - line.WV.careA)"
+    formula: "if(line.WV.return == 0 or line.WV.joint == 0 or line.F2441.12 == 0, 0, line.F1040.1e - line.WV.careA)"
   WV.loanA:
     label: Column A's share of the student loan interest deduction (Schedule 1 line 21)
     formula: >-

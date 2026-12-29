@@ -8,7 +8,7 @@ import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { stateToDo } from "../../src/app/server/lib/forms.ts";
 import { APP_ROOT } from "../../scripts/rules-source.ts";
-import { LISTED } from "../support/state-list.ts";
+import { listedOf } from "../support/state-list.ts";
 
 // Rhode Island's 2026 resident return (rules/us/2026/states/ri/, SUG-12291, from SUG-11024's figures): what its golden
 // cases don't show. Each rule below fails without its line: the filing requirement at its edges, the phase-out's six
@@ -439,8 +439,8 @@ describe("Rhode Island's 2026 return (Form RI-1040)", () => {
     expect(rhodeIsland.toDo.alone).toContain("Tick the boxes beside line 12a (the use tax is accurate) and line 12b (health coverage all year) yourself");
     expect(rhodeIsland.disclosures).toContain("underestimating interest (Form RI-2210 or RI-2210A, line 15b)");
     // The list's sentence names the Division's fill-in forms, last in Finish and in the mailing, and no caution.
-    expect(rhodeIsland.finish.endsWith(LISTED.RI)).toBe(true);
-    expect(rhodeIsland.mail.endsWith(LISTED.RI)).toBe(true);
-    expect(LISTED.RI).toContain("type them into the Division's own fill-in forms from tax.ri.gov");
+    expect(rhodeIsland.finish.endsWith(listedOf("RI"))).toBe(true);
+    expect(rhodeIsland.mail.endsWith(listedOf("RI"))).toBe(true);
+    expect(listedOf("RI")).toContain("type them into the Division's own fill-in forms from tax.ri.gov");
   });
 });

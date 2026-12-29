@@ -48,6 +48,7 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "riOtherStateInterest":"800",
 "riUsObligationDividends":"300",
 "ri529":"0",

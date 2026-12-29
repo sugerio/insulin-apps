@@ -35,7 +35,7 @@
 "hasValidSSN":true,
 "died":"no",
 "hasMarketplace":false,
-"foreignIncomeBeyond1099":false,
+"hasForeignIncomeOrFunds":false,
 "livedInStateAllYear":true,
 "ohExemptInterestOhio":"100000",
 "ohMilitaryPay":"0",

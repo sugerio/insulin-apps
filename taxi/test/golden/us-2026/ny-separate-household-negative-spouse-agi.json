@@ -65,6 +65,7 @@
 "nycLivingQuarters":false,
 "yonkersLivingQuarters":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0"
 }
 },

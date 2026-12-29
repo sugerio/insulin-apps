@@ -18,6 +18,8 @@ import { capitalized, stateList, stateRun, stateText } from "./states.tsx";
 //   app.getting-started.listedSentences  its sentences, for such a state
 //   app.getting-started.printedForms  "Virginia's", for a state whose 2026 forms Taxi prints (Tax years)
 //   printedDownload                "Virginia's forms for a Virginia return", the same (Tax years)
+//   localityCode                   "Indiana's county on January 1, for its county tax", for a state whose return asks for the
+//                                  code of the place you lived (What the app stores)
 
 export const gettingStarted: DocTopic = {
   slug: "getting-started",
@@ -74,8 +76,8 @@ export const gettingStarted: DocTopic = {
             the state's and the IRS's, is out and Taxi prints them. {stateRun("app.getting-started.listedSentences")}{" "}
             For another state, it prepares the federal return only. A state's return is a full-year resident's: it says so, and isn't printed,
             for a part-year resident or nonresident, state tax withheld for another state, or a couple filing jointly who lived in two states. For a
-            Washington resident, Finish says when Washington's capital gains excise tax return, which Taxi doesn't prepare, is due (from
-            2026). It says on the return when something it doesn't handle yet applies. See{" "}
+            Washington resident (from 2026), it works out Washington's capital gains excise tax return when the long-term capital gains are
+            more than its deduction, and Finish lists each entry to type into the Department of Revenue's My DOR. It says on the return when something it doesn't handle yet applies. See{" "}
             <DocLink to="us-tax-basics" section="state-returns">US tax basics</DocLink>.
           </p>
           <p>
@@ -302,7 +304,8 @@ export const gettingStarted: DocTopic = {
           </p>
           <p>
             <b>Never asked for:</b> a social insurance number (SIN), a home address or bank details. You write those on the paper return when you
-            sign it. An uploaded slip is kept as it was uploaded, so the SIN and address printed on it are in the file until you delete it or a new version of it is read.
+            sign it. Where a state's tax depends on the place you lived, Taxi asks only for that place's code as the state's form asks it, never
+            an address: {stateList("localityCode")}. An uploaded slip is kept as it was uploaded, so the SIN and address printed on it are in the file until you delete it or a new version of it is read.
           </p>
         </>
       ),

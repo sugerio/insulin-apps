@@ -3,7 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { OPS, getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { Document, parse, visit } from "yaml";
-import { azLineOf, ftbLineOf, measureIrsForm, mnLineOf, nyLineOf, readAzFields, readFtbFields, readIrsFields, readMnFields, readNyFields, vaLineOf, wiLineOf, type IrsPlace } from "./form-irs.ts";
+import { azLineOf, ftbLineOf, measureIrsForm, mnLineOf, nyLineOf, readAzFields, readFtbFields, readIrsFields, readMnFields, readNyFields, vaLineOf, wiLineOf, type IrsField, type IrsPlace } from "./form-irs.ts";
 import { measureForm, measureRqForm, measureWiForm, type LabelPlace, type Measured, type PlaceSpec, type Shape, type TextItem, type WiPlace } from "./form-measure.ts";
 import { RULES_ROOT, formLayoutTarget } from "./rules-source.ts";
 
@@ -21,7 +21,8 @@ import { RULES_ROOT, formLayoutTarget } from "./rules-source.ts";
 // url on tax.ny.gov) or an Arizona form (azdor.gov) from its fields' names, a Virginia form (its url on
 // tax.virginia.gov) or a Wisconsin one (revenue.wi.gov) from its tooltips too, and a Minnesota form (its url on
 // revenue.state.mn.us) from its fields' names, its tooltips saying only "Form field"; a Wisconsin form published without
-// fields (Schedule WI-2441) is placed by the line numbers and cents it prints (measureWiForm).
+// fields (Schedule WI-2441) is placed by the line numbers and cents it prints (measureWiForm). An Indiana form (its url on
+// forms.in.gov) is placed from its fields' names, as New York's ("Line 7").
 //
 // The layout records the SHA-256 of the PDF it measured: the app refuses to fill a different file. The PDFs themselves
 // are never committed (the CRA's are Crown copyright; the repository holds no binary files).
@@ -100,6 +101,10 @@ const partIII = (suffix: string): Record<string, IrsPlace> => ({
 });
 /** Each schedule's "Name(s) shown on return". */
 const names = (field: string): Record<string, IrsPlace> => ({ names: { field, label: "Name(s) shown on" } });
+/** A field whose name is its label (Indiana's), as it is named, with what kind of place it is. */
+const byName = (field: string, kind: Omit<IrsPlace, "field" | "label"> = {}): IrsPlace => ({ field, label: field.replace(/#\d+$/, ""), ...kind });
+/** Indiana's fields, each labelled by its name, as their tooltips don't say their line ("Enter the amount"). */
+const labelledByName = (fields: IrsField[]): IrsField[] => fields.map((field) => ({ ...field, label: field.name.replace(/#\d+$/, "") }));
 
 /**
  * The places on an IRS form that aren't amount rows found by their line number, by their field and a piece of its
@@ -386,6 +391,110 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
     names: { field: "Names as shown on Form NJ1040", label: "Names as shown" },
     covered: { field: "Group1#1", label: "Group1" },
   },
+  // Indiana's forms (forms.in.gov): a field's name is its label, as its tooltip doesn't say its line ("Enter the
+  // amount"), so an amount is the row of the line its name says ("Line 7", "Line 11a", CT-40's "Line 1A": nyLineOf).
+  // Named here: the IT-40's names, its married filing separately box and its four county codes (a number in each box);
+  // each schedule's "Name(s) shown on Form IT-40"; each count beside an amount, each code beside a line's entry and each
+  // tick box; the amounts whose field is named otherwise ("Line 1.13" is Schedule 5's line 13, "Column E 10" IN-ABLE's
+  // line 10, "Line 1 A 2" CC-40's Part 2 line 1, column A); and each column of a table (`<name>@<row>`). The SSNs, the
+  // addresses, the dates, the bank account's boxes and the boxes Taxi doesn't know stay for the person.
+  IT40: {
+    firstName: byName("Your First Name"),
+    lastName: byName("Your Last Name"),
+    spouseFirstName: byName("Spouse First Name"),
+    spouseLastName: byName("Spouse Last Name"),
+    separate: byName("Married Filing Separately"),
+    countyLived: byName("County You Lived", { count: true }),
+    countyWorked: byName("County You Worked", { count: true }),
+    spouseCountyLived: byName("County Spouse Lived", { count: true }),
+    spouseCountyWorked: byName("County Spouse Worked", { count: true }),
+  },
+  IT40S1: { names: byName("Name") },
+  // Line 11's codes (11a to 11c), in the boxes the PDF names "Addback Code".
+  IT40S2: { names: byName("Name"), ...Object.fromEntries(["a", "b", "c"].map((row) => [`11${row}Code`, byName(`Addback Code 11${row}`, { count: true })])) },
+  // Each line's number of boxes ticked or dependents, before its amount (IN-DEP's boxes 5 and 6, line 4's and 5's Xs,
+  // IN-DEP-A's box 6); line 4's four boxes and line 5's two; and line 5's IT-40 line 1 (a box not set to the right).
+  IT40S3: {
+    names: byName("Name"),
+    "2count": byName("IN-DEP Box 5", { count: true }),
+    "3count": byName("IN-DEP Box 6", { count: true }),
+    you65: byName("You 65 1"),
+    youBlind: byName("You Blind"),
+    spouse65: byName("Spouse 65 1"),
+    spouseBlind: byName("Spouse Blind"),
+    "4count": byName("X Box 1", { count: true }),
+    agi: byName("IT-40 Line 1", { amount: true }),
+    you65Line5: byName("You 65 2"),
+    spouse65Line5: byName("Spouse 65 2"),
+    "5count": byName("X Box 2", { count: true }),
+    "6count": byName("IN-DEP-A Box 6", { count: true }),
+  },
+  // Schedule IN-DEP: four dependents, each with a name, a date of birth (its year in the third box) and boxes E and F
+  // (the PDF names them 5 to 8); box 5 and box 6 (the PDF's "Box 8" and "Box 7").
+  INDEP: {
+    names: byName("Name"),
+    ...columns("firstName", "First Name Dependent", [1, 2, 3, 4].map((row) => `First Name Dependent ${row}`)),
+    ...columns("lastName", "Last Name Dependent", [1, 2, 3, 4].map((row) => `Last Name Dependent ${row}`)),
+    ...columns("birthYear", "DOB 3 Dependent", [1, 2, 3, 4].map((row) => `DOB 3 Dependent ${row}`)),
+    ...columns("boxE", "Additional Exemption", [5, 6, 7, 8].map((row) => `Additional Exemption ${row}`)),
+    ...columns("boxF", "First Time", [5, 6, 7, 8].map((row) => `First Time ${row}`)),
+    box5: byName("Box 8", { count: true }),
+    box6: byName("Box 7", { count: true }),
+  },
+  INDEPA: {
+    names: byName("Name"),
+    ...columns("firstName", "First Name Adopted Dependent", [1, 2, 3, 4, 5].map((row) => `First Name Adopted Dependent ${row}`)),
+    ...columns("lastName", "Last Name Adopted Dependent", [1, 2, 3, 4, 5].map((row) => `Last Name Adopted Dependent ${row}`)),
+    ...columns("birthYear", "DOB 3 Adopted Dependent", [1, 2, 3, 4, 5].map((row) => `DOB 3 Adopted Dependent ${row}`)),
+    box6: byName("Box 6", { count: true }),
+  },
+  IT40S4: { names: byName("Name") },
+  // Schedule 5's lines 1 to 13 are named "Line 1.1" to "Line 1.13" (Schedule IN-DONATE's below it, "Line 2.1a" on).
+  IT40S5: { names: byName("Name"), ...Object.fromEntries(Array.from({ length: 13 }, (_, index) => [String(index + 1), byName(`Line 1.${index + 1}`)])) },
+  // Line 6's codes (6a to 6d), in the boxes the PDF names "Addback Code 2" to "Addback Code 5".
+  IT40S6: { names: byName("Name"), ...Object.fromEntries(["a", "b", "c", "d"].map((row, index) => [`6${row}Code`, byName(`Addback Code ${index + 2}`, { count: true })])) },
+  // Line 1's Yes, the first of its two boxes.
+  IT40S7: { names: byName("Name"), federalYes: byName("Federal Filing#1") },
+  // Line 2A's box, after the "0." the form prints (the PDF names it "Line 2B 2"), takes the rate's digits after the
+  // point: one place for each number of decimals, 2A.2 to 2A.6, each written with that many digits (forms.yaml).
+  CT40: { names: byName("Name"), ...Object.fromEntries([2, 3, 4, 5, 6].map((decimals) => [`2A.${decimals}`, byName("Line 2B 2", { count: true })])) },
+  // Section A's lines A-1 to A-3, and Section B's three children's names (their SSNs and letter codes stay for the person).
+  INEIC: {
+    names: byName("Name"),
+    A1: byName("Federal EIC"),
+    A2: byName("Earned Income"),
+    A3: byName("Indiana EIC"),
+    ...columns("firstName", "First Name", [1, 2, 3].map((row) => `First Name ${row}`)),
+    ...columns("lastName", "Last Name", [1, 2, 3].map((row) => `Last Name ${row}`)),
+  },
+  IN529: { names: byName("Name") },
+  INABLE: { names: byName("Name"), ...Object.fromEntries([10, 11, 12, 13, 14].map((line) => [String(line), byName(`Column E ${line}`)])) },
+  // CC-40: the type of return (Individual, the first box), and Part 2's two columns (A: single or married filing
+  // separately, B: joint) as 1A to 6B; line 3's limits are printed. Part 3, a corporation's, is "Line 2" to "Line 6".
+  CC40: {
+    names: byName("Name 2"),
+    individual: byName("Type of Return#1"),
+    ...Object.fromEntries([1, 2, 4, 5, 6].flatMap((line) => ["A", "B"].map((column) => [`${line}${column}`, byName(`Line ${line} ${column} 2`)]))),
+  },
+  // Schedule IN-W: eighteen withholding statements (the PDF numbers their fields 2 to 19), columns B (the form code) and
+  // D to G (state income and tax withheld, local income and tax withheld), which forms.yaml doesn't fill yet; lines 19
+  // and 20, the totals of E and G.
+  INW: {
+    names: byName("Name 2"),
+    "19": byName("Total State Tax Withheld 2"),
+    "20": byName("Total Local Tax Withheld 2"),
+    ...Object.fromEntries(
+      Array.from({ length: 18 }, (_, index) => index + 1).flatMap((row) =>
+        [
+          ["B", "Form Code"],
+          ["D", "State Income"],
+          ["E", "State Tax Withheld"],
+          ["F", "Local Income"],
+          ["G", "Local Tax Withheld"],
+        ].map(([column, field]) => [`${column}@${row}`, byName(`${field} ${row + 1}`)]),
+      ),
+    ),
+  },
   F1040: {
     firstName: { field: "f1_14[0]", label: "Your first name" },
     lastName: { field: "f1_15[0]", label: "Last name" },
@@ -475,6 +584,7 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
     passive: { field: "LineC-D_ReadOrder[0].c1_1[0]", label: "c. Passive category income" },
     general: { field: "LineC-D_ReadOrder[0].c1_1[1]", label: "d. General category income" },
     residentOf: { field: "f1_03[0]", label: "Resident of (name of country)" },
+    residentOfUs: { field: "f1_03[0]", label: "Resident of (name of country)" },
     ...Object.fromEntries(
       (["A", "B", "C"] as const).map((column, index) => [`country${column}`, { field: `Table_Part1_LinesI-1a[0].Rowi[0].f1_0${4 + index}[0]`, label: `Territory. ${column}.` }]),
     ),
@@ -1158,9 +1268,11 @@ for (const spec of specs) {
               ? measureIrsForm(await readFtbFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: vaLineOf, exempt: IRS_EXEMPT[form], ...asked })
               : publishedOn(form, "revenue.wi.gov")
                 ? await measureWisconsin(form, bytes, items, asked)
-                : publishedOn(form, "revenue.state.mn.us")
-                  ? measureIrsForm(await readMnFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: mnLineOf, exempt: IRS_EXEMPT[form], ...asked })
-                  : (publishedOn(form, "revenuquebec.ca") ? measureRqForm : measureForm)(items, shapes, placesOf(form));
+                : publishedOn(form, "forms.in.gov")
+                  ? measureIrsForm(labelledByName(await readNyFields(new Uint8Array(bytes))), irsPlacesOf(form), { lineOf: nyLineOf, exempt: IRS_EXEMPT[form], ...asked })
+                  : publishedOn(form, "revenue.state.mn.us")
+                    ? measureIrsForm(await readMnFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: mnLineOf, exempt: IRS_EXEMPT[form], ...asked })
+                    : (publishedOn(form, "revenuquebec.ca") ? measureRqForm : measureForm)(items, shapes, placesOf(form));
   layoutsIn(targetOf(form).file)[form] = { sha256: createHash("sha256").update(bytes).digest("hex"), pages: doc.numPages, ...measured };
   console.log(`form-layout: ${form}: ${doc.numPages} pages, ${Object.keys(measured.rows).length} rows, ${Object.keys(measured.columns ?? {}).length} rows with columns`);
 }

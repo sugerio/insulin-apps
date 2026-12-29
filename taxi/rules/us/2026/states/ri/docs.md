@@ -128,3 +128,6 @@ Division of Taxation says whether its rules for tax software let Taxi fill in it
 into the Division's own fill-in forms from tax.ri.gov, then print, sign and mail those forms, not Taxi's list. Its 2026 forms
 aren't out yet (the Division expects them in early January 2027): **Finish** names Form RI-1040 and its schedules by the Rhode
 Island Division of Taxation, and the worksheet holds every amount.
+
+@@ canadaFromFederal order=0
+Rhode Island

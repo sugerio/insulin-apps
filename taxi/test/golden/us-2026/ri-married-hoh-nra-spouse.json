@@ -75,6 +75,7 @@
 "foreignTrust":false,
 "hasOtherInterest":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "riOtherStateInterest":"0",
 "riUsObligationDividends":"0",
 "ri529":"0",

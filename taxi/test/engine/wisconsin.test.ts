@@ -509,9 +509,9 @@ describe("Wisconsin's 2026 return (Form 1)", () => {
     // nonqualified plan in a W-2's box 1, which line 1a leaves out for Schedule 1, line 8t: $16,000, over the single $14,660.
     const canadian = golden("wi-single-renter", {
       p1: {
-        hasInterest: false, livedAbroadPartYear: true, hasCanadianIncome: true, canadianWages: "15000", canadianInterest: "0", canadianDividends: "0",
-        canadianQualifiedDividends: "0", canadianWagesTax: "0", canadianInvestmentTax: "0", hasCanadianFunds: false, hasCanadianPension: false,
-        claimForeignExclusion: false, hasOtherForeignIncome: false, w2WagesWorkInCanada: "0",
+        hasInterest: false, livedAbroadPartYear: true, hasForeignIncomeOrFunds: true, hasCanadianIncome: true, canadianWages: "15000",
+        canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0", canadianWagesTax: "0", canadianInvestmentTax: "0",
+        hasCanadianFunds: false, hasCanadianPension: false, claimForeignExclusion: false, hasOtherForeignIncome: false, w2WagesWorkInCanada: "0",
       },
     });
     canadian.slips = [{ id: "p1-w2-0", person: "p1", type: "W2", issuer: "Old Works", boxes: { "1": "1000", NQ: "1000", "15": "WI", "16": "1000" } }];

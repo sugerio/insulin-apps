@@ -9,7 +9,7 @@ import { PASSWORD, SECRET_KEY, TOKENS, startGateway, uniqueEmail } from './helpe
 import { makeIdentityProviderKey } from './helpers/saml-idp.mjs'
 import { hashPassword, seal } from '../src/crypto.ts'
 import { base32Decode, hotp, timeStep } from '../src/auth/totp.ts'
-import { changePassword, findUserByEmail, resetPassword } from '../src/db/users.ts'
+import { changePassword, findUserByAddress, resetPassword } from '../src/db/users.ts'
 import { enableMfa, setPendingSecret } from '../src/db/mfa.ts'
 import { insertSession } from '../src/db/sessions.ts'
 import { changeRole, deleteOrg, removeMember, renameOrg } from '../src/db/orgs.ts'
@@ -28,12 +28,22 @@ async function count(query, ...params) {
   return (await h.sql(query, ...params))[0].n
 }
 
+/** A password reset with a fresh link of its own, as the reset page sends it (db/users.ts resetPassword). */
+async function resetWithLink(id, email, password) {
+  const tokenHash = sha256(`reset link ${randomUUID()}`)
+  await h.sql("INSERT INTO email_tokens (token_hash, user_id, purpose, email, created_at, expires_at) VALUES (?1, ?2, 'reset_password', ?3, ?4, ?5)",
+    tokenHash, id, email, Date.now(), Date.now() + DAY)
+  const used = await resetPassword(h.db, { tokenHash, userId: id, email, passwordHash: await hashPassword(password), now: Date.now() })
+  assert.equal(used.outcome, 'done')
+  return used.version
+}
+
 test('review 2, first interleaving: a sign-in that verified the old password before a reset gets no session', async () => {
   const { email, id } = await h.user()
   // The sign-in reads the account and verifies the old password...
-  const seen = await findUserByEmail(h.db, email)
+  const seen = await findUserByAddress(h.db, email)
   // ...the owner resets the password in the meantime...
-  const version = await resetPassword(h.db, id, await hashPassword('the reset password'), Date.now())
+  const version = await resetWithLink(id, email, 'the reset password')
   assert.equal(version, seen.credential_version + 1)
   // ...and the sign-in's session insert, conditional on the version it verified, creates nothing.
   const created = await insertSession(h.db, {
@@ -68,7 +78,7 @@ test('review 2, second interleaving: a password change that verified the old pas
   // The change request loads its session (credential version v) and checks the current password...
   const [session] = await h.sql('SELECT id_hash, credential_version FROM sessions WHERE user_id = ?1', user.id)
   // ...a reset lands first...
-  await resetPassword(h.db, user.id, await hashPassword('the reset password'), Date.now())
+  await resetWithLink(user.id, user.email, 'the reset password')
   // ...then the change writes, conditional on v: refused, and the reset's password stands.
   const changed = await changePassword(h.db, {
     userId: user.id, passwordHash: await hashPassword('the late change'), verifiedVersion: session.credential_version, sessionHash: session.id_hash, now: Date.now(),

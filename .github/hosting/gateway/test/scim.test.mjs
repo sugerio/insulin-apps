@@ -177,7 +177,7 @@ test('review: a domain that loses its verification hides its people from SCIM, a
   await h.sql('UPDATE sso_domains SET verified_at = NULL WHERE org_id = ?1 AND domain = ?2', orgId, domain)
   const reactivate = await scim(token, 'PATCH', `/Users/${id}`, { schemas: [PATCH], Operations: [{ op: 'replace', path: 'active', value: true }] })
   assert.equal(reactivate.status, 404)
-  assert.equal(await joinOrgByScim(h.db, orgId, id, 'VIEWER', Date.now(), 100), false, 'the join itself refuses an address outside a verified domain')
+  assert.equal(await joinOrgByScim(h.db, { orgId, userId: id, tokenHash: sha256(token), role: 'VIEWER', now: Date.now(), limit: 100 }), false, 'the join itself refuses an address outside a verified domain')
   assert.equal((await h.sql('SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?1 AND user_id = ?2', orgId, id))[0].n, 0)
   assert.equal((await scim(token, 'POST', '/Users', { schemas: [USER], userName: 'anna@bücher.test' })).status, 400, 'a domain in its Unicode form')
 })

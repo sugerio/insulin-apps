@@ -5,7 +5,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { PASSWORD, SECRET_KEY, TOKENS, UUID, startGateway, uniqueEmail } from './helpers/harness.mjs'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { LOOPBACK, appToken, connect, registerClient, rpc } from './helpers/oauth.mjs'
 import { insertGrantWithCode, redeemCode, touchGrant, touchServiceAccount } from '../src/db/oauth.ts'
 import { changeRole, deleteOrg, leaveOrg, removeMember, renameOrg, setAppAccess } from '../src/db/orgs.ts'
@@ -1109,7 +1109,8 @@ test("a suspended organization's SCIM token, integration proxy, API client and i
       orgId, userId: invitee.id, email: invitee.email, role: 'VIEWER', authority: { provider, version: 0 }, now: Date.now(), limit: 1000,
     }), 'refused', 'single sign-on joining')
     await h.sql("INSERT INTO users (id, email, name, email_verified_at, created_at, updated_at) VALUES ('00000000-0000-4000-8000-00000000510e', 'scim@suspended-scim.test', 'Scim Person', 0, 0, 0)")
-    assert.equal(await joinOrgByScim(h.db, orgId, '00000000-0000-4000-8000-00000000510e', 'VIEWER', Date.now(), 1000), false, 'SCIM joining')
+    const scimTokenHash = createHash('sha256').update(scimToken).digest('hex')
+    assert.equal(await joinOrgByScim(h.db, { orgId, userId: '00000000-0000-4000-8000-00000000510e', tokenHash: scimTokenHash, role: 'VIEWER', now: Date.now(), limit: 1000 }), false, 'SCIM joining')
     assert.equal((await member.client.post(h.url('apex', '/orgs/switch'), { org_id: orgId })).status, 404, 'switching to it')
     assert.equal(await setAppAccess(h.db, { orgId, userId: member.id, current: 'EDITOR', grants: [{ app: 'captable', role: 'VIEWER', customRoleId: null }], actorId: owner.id, now: Date.now() }), false, 'app access')
     assert.equal(await insertInvitation(h.db, {

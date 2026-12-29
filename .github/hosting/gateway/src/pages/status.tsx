@@ -60,6 +60,18 @@ export function rateLimitedPage(ctx: Context): Response {
   return response
 }
 
+/** A write that waits for an address's matching key (DESIGN.md §5.1), briefly after a release: nothing changed. */
+export function tryAgainSoonPage(ctx: Context): Response {
+  const response = messagePage(ctx, 503, "Try again in a minute", <p>We&apos;re finishing an update to how we match email addresses. Nothing has changed yet: try again in a minute.</p>)
+  response.headers.set("Retry-After", "60")
+  return response
+}
+
+/** A link that would have confirmed an account whose address another confirmed account holds (DESIGN.md §5.1). */
+export function addressTakenPage(ctx: Context): Response {
+  return messagePage(ctx, 409, "This address already has an account", <p>This address already has an account. Sign in to it, or reset its password.</p>)
+}
+
 export function badRequestPage(ctx: Context, status: 400 | 413 | 415, text: string): Response {
   return messagePage(ctx, status, "Something is wrong with that request", <p>{text}</p>)
 }

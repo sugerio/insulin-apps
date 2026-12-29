@@ -781,7 +781,9 @@ test('events: SCIM provisioning and deprovisioning, a domain\'s removal, and sin
     orgId, userId: sso.id, email: sso.email, role: 'VIEWER', authority: { provider, version: 0 }, now: Date.now(), limit: 1000,
   }), 'member')
   const scimJoin = await person('Scim Joiner')
-  assert.equal(await joinOrgByScim(h.db, orgId, scimJoin.id, 'EDITOR', Date.now(), 1000), true)
+  // SCIM joins under its token's authority, on the joiner's key's verified domain.
+  await h.sql("INSERT INTO scim_tokens (id, org_id, name, token_hash, created_at) VALUES (?1, ?2, 'IdP', 'synthetic-scim-hash', ?3)", randomUUID(), orgId, Date.now())
+  assert.equal(await joinOrgByScim(h.db, { orgId, userId: scimJoin.id, tokenHash: 'synthetic-scim-hash', role: 'EDITOR', now: Date.now(), limit: 1000 }), true)
   assert.equal(await leaveBySso(h.db, orgId, scimJoin.id), 'removed')
   assert.deepEqual(shape(await eventsSince(next, { org: orgId })).map((event) => [event.type, event.user, event.orgRole]), [
     ['returned', sso.id, 'VIEWER'], ['returned', scimJoin.id, 'EDITOR'], ['left', scimJoin.id, undefined],

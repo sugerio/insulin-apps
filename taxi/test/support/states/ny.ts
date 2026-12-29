@@ -17,6 +17,7 @@ export default {
     printed: "New York's that are out",
     "app.getting-started.printedForms": "those of New York's that are out (all but Form IT-201)",
     printedDownload: "New York's that are out for a New York return",
+    canadaCreditProvince: "New York",
   },
   alwaysZero: {
     // New York: each NYSCOPE line is zero, or says what the New York return doesn't handle (test/engine/new-york.test.ts).

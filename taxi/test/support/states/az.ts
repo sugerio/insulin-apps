@@ -15,6 +15,8 @@ export default {
     "app.getting-started.printedForms": "Arizona's",
     printedDownload: "Arizona's Form 140 for an Arizona return",
     "overview.alsoPrepares": "Arizona's (Form 140, printed on the Arizona Department of Revenue's own 2026 forms)",
+    canadaFromFederal: "Arizona",
+    canadaCreditAny: "Arizona",
   },
   alwaysZero: {
     // Arizona (2026, rules/us/2026/states/az/scope.yaml): each AZSCOPE line is zero, or says what Form 140 doesn't handle

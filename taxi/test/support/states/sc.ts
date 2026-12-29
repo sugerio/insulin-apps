@@ -13,6 +13,8 @@ export default {
   docs: {
     returnForm: "South Carolina's Form SC1040",
     notOutDepartmentOfRevenue: "South Carolina",
+    canadaFromFederal: "South Carolina",
+    canadaCreditProvince: "South Carolina",
   },
   alwaysZero: {
     // South Carolina (2026, rules/us/2026/states/sc/): each SCSCOPE line is zero, or says what the SC1040 doesn't handle

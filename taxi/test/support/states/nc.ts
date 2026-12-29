@@ -15,6 +15,7 @@ export default {
     notOutDepartmentOfRevenue: "North Carolina",
     listedPossessive: "North Carolina's",
     "how-it-works.listedNotOut": "North Carolina's",
+    canadaCreditAny: "North Carolina",
   },
   alwaysZero: {
     // North Carolina (2026, rules/us/2026/states/nc/scope.yaml): each NCSCOPE line is zero, or says what the D-400 doesn't

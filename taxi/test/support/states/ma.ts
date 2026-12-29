@@ -15,6 +15,8 @@ export default {
     notOutDepartmentOfRevenue: "Massachusetts",
     listedPossessive: "Massachusetts's",
     "how-it-works.listedNotOut": "Massachusetts's",
+    canadaWages: "Massachusetts (line 3)",
+    canadaCreditUnused: "Massachusetts",
   },
   writtenYears: {
     "lines.MASCOPE.gifts": "Massachusetts deducts gifts under the Code as of January 1, 2024, whose 60% limit ends with 2025",

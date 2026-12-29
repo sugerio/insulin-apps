@@ -6,15 +6,10 @@ import { describe, expect, it } from "vitest";
 import { DOC_TOPICS } from "../../src/app/pages/docs/topics.ts";
 import { fileRoutes } from "../../src/app/shared/routes.ts";
 import { OTHER, OWNER, VIEWER } from "../support/server.ts";
-import { joinList } from "../../src/app/shared/docs/state-docs.ts";
-import { STATE_DOCS } from "../../src/app/pages/docs/states.tsx";
 import { CAUTIONS, cautionOf } from "../support/state-caution.ts";
 import { docsList, docsPlaced, joined, STATES } from "../support/state-fixtures.ts";
 import { listedOf } from "../support/state-list.ts";
 import { renderApp } from "./support.tsx";
-
-/** A Canada slot's fragments (Living in the United States with income from Canada), each on one line, in the pages' order. */
-const canada = (slot: string): string[] => (STATE_DOCS.get(slot) ?? []).map((each) => each.text.replace(/\s*\n\s*/g, " "));
 
 describe("the in-app Docs", () => {
   it.each([
@@ -694,9 +689,8 @@ describe("the in-app Docs", () => {
       expect(text).toMatch(each);
       expect(publicDocs).toMatch(each);
     }
-    // Each state that adds a Canadian employer's wages says so in its docs.md, with its line.
-    expect(canada("canadaWages")).toEqual(expect.arrayContaining(["Massachusetts (line 3)", "New Jersey (line 15)", "Pennsylvania (line 1a)"]));
-    for (const docs of [text, publicDocs]) expect(docs).toContain(`${joinList(canada("canadaWages"))} add a Canadian employer's wages`);
+    // Each state that adds a Canadian employer's wages says so, with its line (its fixture's canadaWages).
+    for (const docs of [text, publicDocs]) expect(docs).toContain(`${docsList("canadaWages")} add a Canadian employer's wages`);
     // The move no longer opens the card alone, and Massachusetts, New Jersey and Pennsylvania no longer refuse the wages.
     for (const docs of [text, publicDocs]) {
       expect(docs).not.toMatch(/With Yes, Income asks about their income from Canada for the whole year/);
@@ -725,18 +719,14 @@ describe("the in-app Docs", () => {
     await screen.findByRole("heading", { level: 1, name: "US tax basics" });
     const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
     const publicDocs = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ");
-    // Each state says in its own docs.md what its return does with the income, and the pages list the states from there.
-    expect(canada("canadaFromFederal")).toEqual(expect.arrayContaining(["Arizona", "California", "Colorado", "Illinois", "Ohio", "South Carolina", "Virginia"]));
-    expect(canada("canadaOwnRule")).toEqual(expect.arrayContaining(["Georgia counts interest and dividends paid in Canada in its retirement income exclusion;"]));
-    expect(canada("canadaCreditUnused")).toEqual(expect.arrayContaining(["Massachusetts"]));
-    expect(canada("canadaCreditProvince")).toEqual(expect.arrayContaining(["Minnesota", "New York", "South Carolina"]));
-    expect(canada("canadaCreditAny")).toEqual(expect.arrayContaining(["Arizona", "North Carolina"]));
+    // Each state says in its own docs.md what its return does with the income, and its fixture gives its item in each of
+    // these lists (test/support/states/) where its docs file fills it (state-fixtures.test.ts); these lines check the items.
     for (const docs of [text, publicDocs]) {
       expect(docs).toContain(
-        `On the 2026 state returns, ${joinList(canada("canadaFromFederal"))} take the income from the federal return; ${canada("canadaOwnRule").join(" ")} ${joinList(canada("canadaWages"))} add`,
+        `On the 2026 state returns, ${docsList("canadaFromFederal")} take the income from the federal return; ${docsList("canadaOwnRule", "run")} ${docsList("canadaWages")} add`,
       );
       expect(docs).toContain(
-        `${joinList(canada("canadaCreditUnused"))} may credit the Canadian tax the federal credit doesn't use, ${joinList(canada("canadaCreditProvince"))} a province's tax on wages (Minnesota and New York only what the federal credit doesn't use), and ${joinList(canada("canadaCreditAny"))} any Canadian tax: Taxi doesn't work out those credits, so those returns are refused.`,
+        `${docsList("canadaCreditUnused")} may credit the Canadian tax the federal credit doesn't use, ${docsList("canadaCreditProvince")} a province's tax on wages (Minnesota and New York only what the federal credit doesn't use), and ${docsList("canadaCreditAny")} any Canadian tax: Taxi doesn't work out those credits, so those returns are refused.`,
       );
     }
   });

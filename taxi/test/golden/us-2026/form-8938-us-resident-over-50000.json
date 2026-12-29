@@ -1,5 +1,5 @@
 {
-"about":"Synthetic (SUG-11456): Taylor Brooks, U.S. citizen, single, who lived in Florida all of 2026; W-2 $60,000, $5,500 withheld; a savings account in Canada worth US$55,000 on December 31, 2026. Living in the United States and unmarried, Form 8938 is required above $50,000 on the last day of the year (Instructions for Form 8938 (Rev. 12-2026), p.4): asked of every adult living in the United States, and named. AGI $60,000, standard deduction $16,100, taxable $43,900, tax $5,023 (Tax Table row $43,900-$43,950: $1,240 + 12% of $31,525), refund $477",
+"about":"Synthetic (SUG-11456): Taylor Brooks, U.S. citizen, single, who lived in Florida all of 2026; W-2 $60,000, $5,500 withheld; a savings account in Canada worth US$55,000 on December 31, 2026, which paid no interest in 2026, and no other income from outside the United States. Living in the United States and unmarried, Form 8938 is required above $50,000 on the last day of the year (Instructions for Form 8938 (Rev. 12-2026), p.4): asked of every adult living in the United States, and named. AGI $60,000, standard deduction $16,100, taxable $43,900, tax $5,023 (Tax Table row $43,900-$43,950: $1,240 + 12% of $31,525), refund $477",
 "input":{
 "country":"us",
 "year":2026,
@@ -47,7 +47,8 @@
 "inmateWages":false,
 "hasForeignAccounts":true,
 "livedAbroadPartYear":false,
-"hasForeignAssets8938Us":true
+"hasForeignAssets8938Us":true,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

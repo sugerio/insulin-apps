@@ -1,5 +1,5 @@
 {
-"about":"Synthetic (SUG-11456): Alex and Jordan Rivera, U.S. citizens filing jointly, who lived in Florida all of 2026; W-2s $50,000 ($3,000 withheld) and $40,000 ($2,500 withheld); each has an account in Canada worth US$60,000 on December 31, 2026. Filing jointly and living in the United States, the couple's total ($120,000) is over $100,000 (Instructions for Form 8938 (Rev. 12-2026), p.4, and its Example 7: a combined Form 8938), though neither's alone is over $100,000: asked once, of the couple's total, and named. AGI $90,000, standard deduction $32,200, taxable $57,800, tax $6,443 (Tax Table row $57,800-$57,850: $2,480 + 12% of $33,025), owed $943",
+"about":"Synthetic (SUG-11456): Alex and Jordan Rivera, U.S. citizens filing jointly, who lived in Florida all of 2026; W-2s $50,000 ($3,000 withheld) and $40,000 ($2,500 withheld); each has an account in Canada worth US$60,000 on December 31, 2026, which paid no interest in 2026, and neither had other income from outside the United States. Filing jointly and living in the United States, the couple's total ($120,000) is over $100,000 (Instructions for Form 8938 (Rev. 12-2026), p.4, and its Example 7: a combined Form 8938), though neither's alone is over $100,000: asked once, of the couple's total, and named. AGI $90,000, standard deduction $32,200, taxable $57,800, tax $6,443 (Tax Table row $57,800-$57,850: $2,480 + 12% of $33,025), owed $943",
 "input":{
 "country":"us",
 "year":2026,
@@ -50,7 +50,8 @@
 "livedAbroadPartYear":false,
 "hasForeignAssets8938JointUs":true,
 "partnerNotMarried":false,
-"earlierMarriageInCommunityState":false
+"earlierMarriageInCommunityState":false,
+"hasForeignIncomeOrFunds":false
 },
 "p2":{
 "hasWages":true,
@@ -90,7 +91,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "hasForeignAccounts":true,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

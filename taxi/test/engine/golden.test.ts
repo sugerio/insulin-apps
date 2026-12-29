@@ -5,6 +5,7 @@ import { Evaluation } from "../../src/app/shared/engine/evaluate.ts";
 import type { Country } from "../../src/app/shared/people.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { goldenText } from "../../scripts/rules-source.ts";
+import { stateAlwaysZero } from "../support/state-fixtures.ts";
 
 // Golden cases: an input and the expected lines, one JSON file each under test/golden/<country>-<year>/. A new
 // year or a new case adds files here, not test code. Every expected line must match to the cent, and be complete, and
@@ -22,7 +23,10 @@ interface Golden {
   refused?: Record<string, string[]>;
 }
 
-/** Lines no golden case makes non-zero, and why that is fine. Every other line must be non-zero in at least one. */
+/**
+ * Lines no golden case makes non-zero, and why that is fine. Every other line must be non-zero in at least one. A state's
+ * own lines are in its fixture (test/support/states/<code>.ts, `alwaysZero`), added below.
+ */
 const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.departure": "property deemed sold on leaving Canada is not handled: the line is zero or says so",
   "SCOPE.died": "a return for someone who has died is not prepared, in Canada or the United States: the line is zero or says so (died-*.json)",
@@ -78,38 +82,6 @@ const ALWAYS_ZERO: Record<string, string> = {
   "US.ownFeieScope": "one person's qualifying period of part of 2025, or U.S. Government pay: zero, or says so",
   "F1116G.16": "a loss in the passive category reducing general income: passive income is never less than its share of the deductions unless the deductions are more than all of the gross income, and then the tax is 0",
   "SCOPE.ftc": "Form 1116 cases this app doesn't work out (1099 foreign tax with Canadian tax, itemizing, interest expense, qualified dividends outside the exception): zero, or says so (test/engine/us-abroad.test.ts)",
-  // California: each CALSCOPE line is zero, or says what the California return doesn't handle (test/engine/california.test.ts).
-  "CALSCOPE.return": "situations the California return doesn't handle yet: zero, or says so",
-  "CALSCOPE.agiLimitation": "a 2026 federal AGI over 2025's AGI limitation amount while 2026's isn't published: zero, or says so (ca-amt-property-tax.json, ca-high-income-itemized.json)",
-  "CALSCOPE.residency": "a nonresident or part-year resident of California (Form 540NR): zero, or says so",
-  "CALSCOPE.withholding": "state tax withheld for another state: zero, or says so",
-  "CALSCOPE.coverage": "the health coverage penalty (FTB 3853): zero, or says so",
-  "CALSCOPE.youngChild": "the Young Child Tax Credit with no earned income: zero, or says so",
-  "CALSCOPE.militaryPay": "a Form 1099-R marked as a Form RRB-1099-R, or as a former spouse's share of retired pay at or under the AGI limit: zero, or says so (us-2026 ca-railroad-retirement-refused.json, test/engine/ca-2026-military-retirement.test.ts)",
-  "CALSCOPE.hsa": "medical expenses paid from an HSA that Schedule CA, Part II, line 4, column C doesn't take (some not counted under IRC 213, or the limitation's two readings): zero, or says so (us-2026 ca-hsa-medical-*-refused.json)",
-  // 2026 (rules/us/2026/states/ca/schedule-ca.yaml): Schedule CA items asked as a yes/no and refused on a Yes (SUG-9214).
-  "CALSCOPE.scheduleCa": "Schedule CA (540) items this app doesn't ask about: zero, or says so",
-  "CALSCOPE.onlyItemized": "itemized deductions California allows that this app doesn't work out: zero, or says so (us-2026 ca-only-itemized-deductions-refused.json)",
-  "CALSCOPE.movingOrAlimony": "moving expenses for a new job, and alimony paid or received, that California counts: zero, or says so (us-2026 ca-moving-expenses-refused.json)",
-  "CALSCOPE.usObligations": "dividends and interest from U.S. obligations California doesn't tax: zero, or says so (us-2026 ca-us-obligation-fund-dividends-refused.json)",
-  "CALSCOPE.wageDifferences": "wage, business and treaty items California taxes differently: zero, or says so (us-2026 ca-ihss-wages-refused.json)",
-  "CALSCOPE.basisDifferences": "a California basis or carryover that differs from the federal one: zero, or says so (us-2026 ca-ira-basis-difference-refused.json)",
-  "CALSCOPE.kiddie": "a child's unearned income taxable by California over $2,700 (form FTB 3800), from 2026: zero, or says so (us-2026 ca-ftb3800-other-state-bonds.json)",
-  "CALSCOPE.credits": "Form 540 line 43's Joint Custody and Senior Head of Household credits and the prior year AMT credit (FTB 3510), from 2026: zero, or says so (us-2026 ca-joint-custody-hoh-credit.json, ca-senior-hoh-credit.json, ca-prior-year-amt-credit.json)",
-  // New York: each NYSCOPE line is zero, or says what the New York return doesn't handle (test/engine/new-york.test.ts).
-  "NYSCOPE.return": "situations the New York return doesn't handle yet: zero, or says so",
-  "NYSCOPE.careIndividuals": "someone New York's 2026 care credit may count differently from Form 2441: zero, or says so (ny-care-*-refused.json)",
-  "NYSCOPE.residency": "a nonresident or part-year resident of New York (Form IT-203): zero, or says so",
-  "NYSCOPE.locality": "a part-year New York City or Yonkers resident, or spouses in different places: zero, or says so",
-  "NYSCOPE.adjustments": "other New York additions and subtractions (Form IT-225): zero, or says so",
-  "NYSCOPE.withholding": "state or local tax withheld for another state or place, or New York tax on a 1099-INT, 1099-DIV or 1099-NEC: zero, or says so",
-  "NYSCOPE.mctmt": "self-employment earnings inside and outside the MCTMT zones (Form IT-203-A): zero, or says so",
-  "NYSCOPE.realProperty": "the real property tax credit (Form IT-214): zero, or says so",
-  "NYSCOPE.itemized": "IT-196's long-term care premiums over the medical expenses they are part of: zero, or says so (test/engine/new-york.test.ts)",
-  "NYSCOPE.care": "a married head of household's New York care credit, which isn't settled: zero, or says so (test/engine/new-york.test.ts)",
-  "NYSCOPE.pension": "a pension from a nonqualified plan (Schedule 1, line 8t) at 59½ or older, with the line 29 exclusion under $20,000, income as the beneficiary of more than one person, and line 29's amounts more than what they are part of: zero, or says so (w2-box11-nqdc-new-york-59-refused.json, ny-beneficiary-several-decedents-refused.json, new-york.test.ts)",
-  "NYS.ownOtherLocalTax": "local tax withheld for a place other than New York City or Yonkers: zero, or NYSCOPE.withholding says so",
-  "NYS.own1099Withheld": "New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC, which no New York form takes to line 72: zero, or NYSCOPE.withholding says so",
   "T1.46910": "the personal support workers tax credit (2026): zero, or says it isn't handled yet (test/engine/ca-2026.test.ts)",
   // The amount for an eligible dependant (SUG-11520): each refusal is zero, or says so (test/engine/ca-eligible-dependant.test.ts).
   "ED.scope": "the amount for an eligible dependant this app doesn't work out: zero, or says so",
@@ -123,130 +95,11 @@ const ALWAYS_ZERO: Record<string, string> = {
   "ST.scopeResidency": "a part-year resident or nonresident of the state: zero, or says so",
   "ST.scopeOtherState": "wages or state tax withheld for another state: zero, or says so",
   "ST.scopeCanadianWages": "a Canadian employer's wages on a return that takes wages from Forms W-2 alone: zero, or says so",
-  // Pennsylvania (2026, rules/us/2026/states/pa/scope.yaml): each PASCOPE line is zero, or says what the PA-40 doesn't
-  // handle (test/engine/pennsylvania.test.ts checks each says so and stops the printing).
-  "PASCOPE.return": "situations Taxi's Pennsylvania return doesn't handle: zero, or says so",
-  "PASCOPE.w2": "a Form W-2 without Pennsylvania wages (box 16, the PA-40 W-2 RW): zero, or says so",
-  "PASCOPE.earlyDistribution": "an early distribution from an IRA or plan (Form 1099-R, code 1 or 2; cost recovery): zero, or says so",
-  "PASCOPE.pension": "a pension not from an employer plan retired from (cost recovery): zero, or says so",
-  "PASCOPE.separate": "spouses who must file separate PA-40s with a joint federal return: zero, or says so",
-  "PASCOPE.other": "Pennsylvania items the PA-40 doesn't cover (Schedules UE and OC, military pay and the rest): zero, or says so",
-  "PASCOPE.forgiveness": "tax forgiveness on both spouses' income on separate returns (Schedule SP, Columns B and C): zero, or says so",
-  // Illinois (2026, rules/us/2026/states/il/scope.yaml): each ILSCOPE line is zero, or says what the IL-1040 doesn't
-  // handle (test/engine/illinois.test.ts checks each says so and stops the printing).
-  "ILSCOPE.return": "situations Taxi's Illinois return doesn't handle: zero, or says so",
-  "ILSCOPE.retirement": "retirement income Illinois treats apart from Form 1040 lines 4b, 5b and 6b (Publication 120): zero, or says so",
-  "ILSCOPE.additions": "other Illinois additions (Schedule M, Step 2): zero, or says so",
-  "ILSCOPE.subtractions": "other Illinois subtractions (Schedule M, Step 3): zero, or says so",
-  "ILSCOPE.credits": "Illinois credits claimed with a certificate (Schedule 1299-C): zero, or says so",
-  "ILSCOPE.useTax": "Illinois use tax over the limit, paid on Form ST-44: zero, or says so",
-  "ILSCOPE.k12": "K-12 education expenses on both spouses' separate returns (one shared $750 credit): zero, or says so",
-  "ILSCOPE.k12Shared": "K-12 education expenses another parent or legal guardian claims on a return not prepared here: zero, or says so",
-  "ILSCOPE.claimable": "line C counting someone who can be claimed as a dependent but isn't, which changes line 10a: zero, or says so",
-  "ILSCOPE.spouseExemptions": "a spouse with no gross income, whose exemptions a return that isn't joint could take: zero, or says so",
-  // Virginia (2026): each VA.scope line is zero, or says what Virginia's return doesn't handle (test/engine/us-2026-va.test.ts).
-  "VA.scope": "situations Virginia's return doesn't handle: zero, or says so",
-  "VA.scopeCredits": "a Virginia credit on Schedule CR: zero, or says so",
-  "VA.scopeSubtractions": "income Virginia subtracts that Taxi doesn't work out: zero, or says so",
-  "VA.scopeChoice": "a choice between Virginia's age benefits and its low-income credits: zero, or says so",
-  "VA.scopePublicBenefit": "a federal earned income credit with Schedule 3-A's public benefit taken back: zero, or says so",
-  // New Jersey (2026, rules/us/2026/states/nj/scope.yaml): each NJ scope line is zero, or says what the NJ-1040 doesn't
-  // handle (test/engine/new-jersey.test.ts checks each says so and stops the printing).
-  "NJ.scope": "situations Taxi's New Jersey return doesn't handle (ST.scope and New Jersey's own refusals): zero, or says so",
-  "NJSCOPE.partner": "a civil union couple, or a registered domestic partner claimed: zero, or says so",
-  "NJSCOPE.other": "New Jersey items the NJ-1040 doesn't cover (the Special Exclusion, alimony, gambling and the rarer deductions and credits): zero, or says so",
-  "NJSCOPE.hsa": "an HSA that earned interest, dividends or gains (nj-hsa-earnings.json): zero, or says so",
-  "NJSCOPE.hcc": "the shared responsibility payment for months without health coverage (nj-no-health-coverage.json): zero, or says so",
-  "NJSCOPE.seniorFreeze": "a Senior Freeze applicant's property tax deduction or credit: zero, or says so",
-  "NJSCOPE.collegeSeparate": "spouses filing separately whose college deductions together pass the limits: zero, or says so",
-  "NJSCOPE.publicBenefit": "the NJEITC with a federal public benefit paid back on Schedule 3-A (nj-public-benefit.json): zero, or says so",
-  "NJSCOPE.eitcSeparated": "the NJEITC of a married person not filing jointly after a separation agreement without six months apart: zero, or says so",
-  "NJSCOPE.hohSameHome": "a married head of household's property tax deduction or credit in a home kept with their spouse: zero, or says so",
-  // Ohio (2026, rules/us/2026/states/oh/): each OH scope line is zero, or says what Ohio's IT 1040 doesn't handle
-  // (test/engine/ohio.test.ts checks each says so and stops the printing).
-  "OH.scope": "situations Ohio's return doesn't handle (ST.scope, Ohio's refusals and the spouse's): zero, or says so",
-  "OH.ownScope": "the Ohio refusals of the person's own facts: zero, or says so",
-  // Georgia (2026, rules/us/2026/states/ga/scope.yaml): each GASCOPE line is zero, or says what Form 500 doesn't handle
-  // (test/engine/georgia.test.ts checks each says so and stops the printing).
-  "GASCOPE.return": "situations Taxi's Georgia return doesn't handle: zero, or says so",
-  "GASCOPE.own": "Georgia additions, subtractions and credits Form 500 doesn't cover, and a disabled person's military exclusion: zero, or says so",
-  "GASCOPE.jointlyOwned": "income from property spouses own together, for the retirement income exclusion: zero, or says so",
-  "GASCOPE.lowIncome": "the low income credit of a married person not filing jointly, where it could lower the tax: zero, or says so",
-  "GASCOPE.capitalLoss": "a joint return's capital loss limited or carried over, shared for the retirement income exclusion: zero, or says so",
-  "GASCOPE.unborn": "an unborn dependent claimed on both separate returns: zero, or says so",
-  "GASCOPE.otherStateSalt": "other states' income taxes in itemized deductions with state and local taxes over Georgia's limit: zero, or says so",
-  "GASCOPE.saltSurvivor": "a qualifying surviving spouse's state and local taxes over $10,000, which Georgia's limit doesn't name: zero, or says so",
-  "GASCOPE.careBenefits": "a joint return's taxable dependent care benefits Taxi can't give to one spouse, with a retirement exclusion: zero, or says so",
-  "GA.capitalShared": "a joint return's capital loss limited or carried over, with an exclusion: 1 only where GASCOPE.jointlyOwned asks (test/engine/georgia.test.ts)",
-  "GA.youngChildAssigned": "a child under 6 whose other parent assigned the qualifying child credit: no golden case has one (test/engine/georgia.test.ts)",
-  "GA.childCreditAssigned": "the note to attach a qualifying child credit's assignment: no golden case has one (test/engine/georgia.test.ts)",
-  "GA.lowIncomeOpen": "a married person not filing jointly under the low income credit's limit: no golden case has one (test/engine/georgia.test.ts)",
-  "GA.ownCapitalOpen": "a capital loss limit or carryover that could change the retirement income exclusion: 1 only where GASCOPE.capitalLoss says so (test/engine/georgia.test.ts)",
-  "GA.splitChanges": "splitting income from property spouses own together could change the retirement income exclusion: 1 only where GASCOPE.jointlyOwned asks (test/engine/georgia.test.ts)",
-  "GA.spouseRetDisabled": "the spouse's disability note on a joint return: no golden case has a disabled spouse under 62 (test/engine/georgia.test.ts)",
-  // Arizona (2026, rules/us/2026/states/az/scope.yaml): each AZSCOPE line is zero, or says what Form 140 doesn't handle
-  // (test/engine/arizona.test.ts).
-  "AZSCOPE.return": "situations Taxi's Arizona return doesn't handle: zero, or says so",
-  "AZSCOPE.separate": "a married person filing apart from their spouse in Arizona, a community property state: zero, or says so (az-married-filing-separately.json)",
-  "AZSCOPE.own": "Arizona additions, subtractions, exemptions and credits Form 140 doesn't cover: zero, or says so",
-  "AZSCOPE.creditForm": "an Arizona credit claimed with Form 301, by its form: zero, or says so",
-  "AZSCOPE.excise": "a household where someone else claims the credit for increased excise taxes too: zero, or says so",
-  "AZSCOPE.exciseJoint": "a joint return's credit for increased excise taxes where someone claims one spouse as a dependent: zero, or says so",
-  "AZSCOPE.care": "care given in one year and paid for in another, for line X: zero, or says so (az-care-paid-next-year.json)",
-  // North Carolina (2026, rules/us/2026/states/nc/scope.yaml): each NCSCOPE line is zero, or says what the D-400 doesn't
-  // handle (test/engine/north-carolina.test.ts checks each says so and stops the printing).
-  "NCSCOPE.return": "situations Taxi's North Carolina return doesn't handle (ST.scope and North Carolina's refusals): zero, or says so",
-  "NCSCOPE.additions": "another North Carolina addition (Schedule S, Part A): zero, or says so",
-  "NCSCOPE.deductions": "another North Carolina deduction (Schedule S, Part B): zero, or says so",
-  "NCSCOPE.credits": "a North Carolina tax credit (Form D-400TC): zero, or says so",
-  "NCSCOPE.limit": "the $20,000 limit spouses filing separately share, which Taxi can't divide: zero, or says so",
-  "NCSCOPE.retirement": "Bailey or uniformed services benefits over the pensions, or North Carolina bond interest over the tax-exempt interest: zero, or says so",
-  // Massachusetts (2026, rules/us/2026/states/ma/scope.yaml): each MASCOPE line is zero, or says what Form 1 doesn't
-  // handle (test/engine/massachusetts.test.ts checks each says so and stops the printing).
-  "MASCOPE.return": "situations Taxi's Massachusetts return doesn't handle: zero, or says so",
-  "MASCOPE.w2": "a Form W-2 without Massachusetts wages (box 16), or with less in box 16 than in box 1: zero, or says so (ma-w2-without-box-16-refused.json)",
-  "MASCOPE.pension": "another state's government pension, or a plan paid into with contributions Massachusetts taxed: zero, or says so",
-  "MASCOPE.coverage": "health coverage short of Massachusetts's minimum all year (the Schedule HC penalty): zero, or says so (ma-uninsured-refused.json)",
-  "MASCOPE.surtax": "a return with the 4% surtax, filed electronically only: zero, or says so (ma-surtax-*.json)",
-  "MASCOPE.spouse": "a separate return of spouses who lived together, the spouse's return not prepared here: zero, or says so",
-  "MASCOPE.other": "Massachusetts items Form 1 doesn't cover (Schedule CMS credits and the rest): zero, or says so",
-  "MASCOPE.gifts": "gifts to charity over 50% of federal AGI (Schedule Y line 9c): zero, or says so (ma-gifts-over-half-of-agi-refused.json)",
-  "MASCOPE.circuitBreaker": "a circuit breaker for part of a building or more than an acre, or more than one home: zero, or says so (ma-senior-moved-refused.json)",
-  // Colorado (2026, rules/us/2026/states/co/scope.yaml): each COSCOPE line is zero, or says what the DR 0104 doesn't
-  // handle (test/engine/colorado.test.ts checks each says so and stops the printing).
-  "COSCOPE.return": "situations Taxi's Colorado return doesn't handle: zero, or says so",
-  "COSCOPE.retirement": "retirement income Colorado subtracts on its own terms (DR 0104AD lines 3 to 8, 14 and 15): zero, or says so",
-  "COSCOPE.additions": "other Colorado additions (DR 0104 lines 6, 7 and 9): zero, or says so",
-  "COSCOPE.subtractions": "other Colorado subtractions (DR 0104AD): zero, or says so",
-  "COSCOPE.collegeInvest": "CollegeInvest contributions for more than one beneficiary: zero, or says so",
-  "COSCOPE.credits": "other Colorado credits (DR 0104CR): zero, or says so",
-  "COSCOPE.amt": "Colorado alternative minimum tax (DR 0104AMT): zero, or says so",
-  "COSCOPE.dependants": "more than five dependants, which Colorado requires to be filed electronically: zero, or says so",
-  // South Carolina (2026, rules/us/2026/states/sc/): each SCSCOPE line is zero, or says what the SC1040 doesn't handle
-  // (test/engine/south-carolina.test.ts checks each says so and stops the printing), and the SC1040's lines that are 0 in
-  // Taxi's scope (Figures SUG-9744 §10).
-  "SCSCOPE.return": "situations Taxi's South Carolina return doesn't handle (ST.scope and South Carolina's refusals): zero, or says so",
-  "SCSCOPE.additions": "another South Carolina addition (Schedule ADJ): zero, or says so",
-  "SCSCOPE.subtractions": "another South Carolina subtraction (Schedule ADJ): zero, or says so (sc-other-subtractions-refused.json)",
-  "SCSCOPE.retirement": "retirement income South Carolina treats apart: zero, or says so (sc-retirement-other-refused.json)",
-  "SCSCOPE.credits": "a South Carolina credit other than the earned income tax credit (SC1040TC, I-319, I-360, I-361, I-333, I-334): zero, or says so",
-  "SCSCOPE.electronic": "South Carolina tax owed of $15,000 or more, which SCDOR's instructions say to file and pay electronically: zero, or says so",
-  "SCSCOPE.careSeparate": "the care credit of a spouse filing separately while living apart, where South Carolina's instructions and statute disagree: zero, or says so",
-  "SCSCOPE.hsa": "an HSA that qualifies only under the federal rules of 2026, which South Carolina doesn't follow: zero, or says so",
-  "SC1040.7": "tax on a lump-sum distribution (SC4972): the federal return refuses Form 4972",
-  "SC1040.8": "tax on active trade or business income (I-335): Taxi doesn't make the election, and a note says so",
-  "SC1040.9": "tax on a catastrophe savings account withdrawal: refused with the other additions (R-SC1)",
-  "SC1040.19": "a nonresident's sale of real estate (I-290): Taxi's SC1040 is a full-year resident's",
-  "SC1040.21": "the tuition tax credit (I-319): refused (R-SC4)",
-  "SC1040.22": "the other refundable credits (I-360, I-361, I-333, I-334): refused (R-SC4)",
-  "SC1040.27": "an overpayment credited to next year's estimated tax: left to the person (disclosures)",
-  "SC1040.28": "check-off contributions (I-330): left to the person (disclosures)",
-  "SC1040.32": "late filing and payment penalties and interest: SCDOR figures them",
-  "SC1040.33": "underpayment of estimated tax (SC2210): SCDOR figures it",
-  "SCR.ownItin": "an ITIN in place of a Social Security number, for South Carolina's note: no golden case has one (test/engine/south-carolina.test.ts)",
-  "SCR.itin": "the note to write an ITIN where the SC1040 asks for a Social Security number: no golden case has one (test/engine/south-carolina.test.ts)",
-  "SCR.smallRefund": "a South Carolina refund under $5, which SCDOR doesn't issue by itself: no golden case has one (test/engine/south-carolina.test.ts)",
 };
+for (const [id, why] of Object.entries(stateAlwaysZero())) {
+  if (id in ALWAYS_ZERO) throw new Error(`${id} is both in ALWAYS_ZERO and in a state's fixture: keep it in the fixture`);
+  ALWAYS_ZERO[id] = why;
+}
 
 /** A pattern that matches exactly these line ids. */
 const only = (...ids: string[]) => new RegExp(`^(${ids.map((id) => id.replaceAll(".", "\\.")).join("|")})$`);
@@ -291,6 +144,9 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // new-york.test.ts.
     // New York's IT-196 lines 6, 8 and 41 (subtraction F) and California's Schedule CA line 6, column C (SUG-9144, Figures
     // SUG-9138 §D8 to §D10b): non-zero in us-2026's ny-itemized-*.json and ca-*foreign-real-estate-tax*.json.
+    // New York City and Yonkers residents without a home there, Build America Bond interest and the Charitable Gifts Trust
+    // Fund (SUG-9143, Figures SUG-9138 §C4, §C6 and §C7): non-zero in us-2026's *-statutory-resident*.json,
+    // *-build-america-bond.json and *-gifts-trust-fund-*.json.
     lines: only(
       "F8960.9b",
       "F8960.9d",
@@ -341,6 +197,16 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "NYS.ltcPremiums",
       "NYS.ltcRatio",
       "NYS.ltcAdjustment",
+      "NYS.nycStatutory",
+      "NYS.yonkersStatutory",
+      "NYS.babCareChanges",
+      "NYS.babAsked",
+      "NYS.ownBabGiven",
+      "NYS.ownBab",
+      "NYS.babInterest",
+      "NYS.ownGiftsTrustFund",
+      "NYS.giftsTrustFund",
+      "NYS.giftsTrustFundNote",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are us-2026's",
   },

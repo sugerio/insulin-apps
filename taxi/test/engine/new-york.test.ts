@@ -58,6 +58,9 @@ const NEW_YORKER = {
   nyOtherSubtractions: false,
   nyGovernmentPension: "0",
   ny529: "0",
+  // No living quarters in New York City or Yonkers for someone whose home is elsewhere (SUG-9143).
+  nycLivingQuarters: false,
+  yonkersLivingQuarters: false,
 };
 
 type Kid = { birthDate: string; answers?: Record<string, string | boolean> };
@@ -368,10 +371,13 @@ describe("the 2025 New York return", () => {
     expect(value(alone("20000", { spouseNyFederalAgi: "5000", spouseNyDependents: "0", nyLocality: "nyc" }), "IT201.48")).toBe(
       value(newYorker({ wages: "25000", married: true, locality: "nyc" }), "IT201.48"),
     );
-    // Over the tables' last row on your own AGI, there is no credit and nothing to ask.
+    // Over the tables' last row on your own AGI, the spouse's is asked all the same: a loss on their return can bring the
+    // total into a table, which "could be 0 or a negative amount" (Instructions, line 40, Note 2; SUG-9143, figures
+    // SUG-9138 §C5). A spouse with an AGI of 0 or more leaves no credit.
     const high = new Evaluation(rules, alone("60000"));
-    expect(high.line("p1", "IT201.40").value?.toString()).toBe("0");
-    expect(high.result().people[0]!.questions).not.toContain("spouseNyFederalAgi");
+    expect(high.result().people[0]!.questions).toContain("spouseNyFederalAgi");
+    expect(value(alone("60000", { spouseNyFederalAgi: "0", spouseNyDependents: "0" }), "IT201.40")).toBe("0");
+    expect(value(alone("60000", { spouseNyFederalAgi: "-35000", spouseNyDependents: "0" }), "IT201.40")).toBe(together);
   });
 
   it("gives every row of the child and dependent care credit limitation tables", () => {
@@ -1048,5 +1054,63 @@ describe("New York's pension exclusion for a beneficiary, and for what qualifies
     expect(evaluation.line("p1", "NYS.inheritedCap").value?.toString()).toBe("5000");
     expect(evaluation.line("p1", "NYS.inheritedQualifying").value?.toString()).toBe("6000");
     expect(evaluation.line("p1", "IT201.29").value?.toString()).toBe("19000");
+  });
+});
+
+describe("New York's tax-exempt interest from U.S. territory bonds (IT-201 line 20)", () => {
+  // Incident SUG-10842 NY1 (SUG-11275; figures SUG-10843 §1). Line 20 adds other states' and the District of Columbia's
+  // bonds only: no State may tax the territories' (48 USC 745, 1423a, 1403, 1670(b); the Covenant, 607(a)), so the
+  // question asks for them with New York's. American Samoa's older bonds stay taxed but its industrial development bonds
+  // (Chengjun Yuan, 2026-12-27, on SUG-10842). The amounts are the golden cases' (test/golden/us-2026/ny-*-bond*.json).
+  const rules2026 = rulesFor("us", 2026)!;
+  const over = "The tax-exempt interest New York doesn't tax can't be more than your tax-exempt interest (box 8 of your 1099-INT and box 12 of your 1099-DIV): check it on Income";
+  const exempt = (person: string, amount: string): EngineInput["slips"][number] => ({ id: `${person}-x`, person, type: "INT", issuer: "Island Muni Fund", boxes: { 8: amount } });
+
+  it("asks for all the tax-exempt interest New York doesn't tax, the territories' bonds and a fund's share of them included", () => {
+    for (const year of [rules, rules2026]) {
+      const question = year.questions.get("nyBondInterest")!;
+      expect(question.ask).toBe("Tax-exempt interest New York doesn't tax");
+      expect(question.help).toContain(
+        "the part from bonds of New York State or its local governments, or of Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands or American Samoa (bonds issued after October 16, 2004, and its industrial development bonds), including a fund's share from such bonds",
+      );
+      expect(question.help).toContain("New York taxes the rest, including interest from other states' bonds and the District of Columbia's (Form IT-201, line 20)");
+      expect(question.help).not.toContain("New York taxes the rest (Form IT-201, line 20)");
+      const line = year.lines.get("NYS.ownOtherStateBondInterest")!;
+      expect(line.label).toBe("This person's tax-exempt interest New York taxes");
+      expect(line.source).toContain("48 USC 745, 1423a, 1403, 1670(b)");
+    }
+  });
+
+  it("refuses an answer over the person's own tax-exempt interest, each spouse's on their side of a joint return", () => {
+    const single = new Evaluation(rules, newYorker({ wages: "50000", answers: { hasInterest: true, nyBondInterest: "1500" }, slips: [exempt("p1", "1000")] }));
+    expect(single.result().people[0]!.unhandled).toContain(over);
+    expect(single.line("p1", "IT201.33").status).toBe("missing");
+    // The whole of it is fine: line 20 adds nothing.
+    expect(value(newYorker({ wages: "50000", answers: { hasInterest: true, nyBondInterest: "1000" }, slips: [exempt("p1", "1000")] }), "IT201.20")).toBe("0");
+    const joint = newYorker({
+      wages: "50000",
+      joint: true,
+      spouseWages: "20000",
+      answers: { hasInterest: true, nyBondInterest: "400" },
+      spouseAnswers: { hasInterest: true, nyBondInterest: "900" },
+      slips: [exempt("p1", "1000"), exempt("p2", "600")],
+    });
+    const evaluation = new Evaluation(rules, joint);
+    expect(evaluation.result().people.find((each) => each.personId === "p2")!.unhandled).toContain(over);
+    expect(evaluation.result().people.find((each) => each.personId === "p1")!.unhandled).not.toContain(over);
+    // Within each spouse's own: line 20 adds each one's rest, 600 + 100.
+    const within = JSON.parse(JSON.stringify(joint).replace('"nyBondInterest":"900"', '"nyBondInterest":"500"')) as EngineInput;
+    expect(value(within, "IT201.20")).toBe("700");
+  });
+
+  it("neither asks nor refuses without tax-exempt interest, an answer given before included", () => {
+    // An answer kept from a year with tax-exempt interest, now without any: the question isn't asked, and line 20 adds
+    // nothing (the formula's zero branch).
+    const stale = new Evaluation(rules, newYorker({ wages: "50000", answers: { hasInterest: true, nyBondInterest: "500" }, slips: [{ id: "i", person: "p1", type: "INT", issuer: "Bank", boxes: { 1: "100" } }] }));
+    const result = stale.result().people[0]!;
+    expect(result.questions).not.toContain("nyBondInterest");
+    expect(result.unhandled).not.toContain(over);
+    expect(stale.line("p1", "IT201.20").value?.toString()).toBe("0");
+    expect(stale.line("p1", "NYS.territoryNote").value?.toString()).toBe("0");
   });
 });

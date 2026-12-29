@@ -1,0 +1,140 @@
+# What Louisiana's return asks a full-year resident, beyond the federal return's questions (SUG-9748, "The build:
+# Questions"). Each is asked only when a line reads it, so only of a Louisiana resident, and most only when they matter:
+# the other states' bond interest with tax-exempt interest, a fund's U.S. obligation dividends with dividends, the
+# retirement benefits with taxable retirement distributions, the federal filing requirement's three questions only where
+# Taxi's facts don't require a federal return. Each is the person's own: on a joint IT-540 each spouse answers theirs and
+# the amounts are added, and either spouse's Yes to a refusal refuses the return; but the use tax, jointApartAtYearEnd,
+# laFederalOtherTest and laExcludedHomeSale, which the person preparing answers for both. Approved as new answers under
+# taxi-routine §4 by Taxi Lead (the card on SUG-11857; laExcludedHomeSale on SUG-12113), but jointApartAtYearEnd: whether
+# spouses lived together is a status question, which Chengjun Yuan decides (SUG-12019). Each is stored only as its answer: never copied to another field, a document or a
+# table, never logged, and never in the usage report.
+questions:
+  laOtherStateInterest:
+    type: money
+    module: income
+    default: 0
+    ask: Of your tax-exempt interest, the part from bonds of states other than Louisiana, or of their cities and counties
+    help: >-
+      Of the tax-exempt interest and exempt-interest dividends in box 8 of your 1099-INT and box 12 of your 1099-DIV, the
+      part from bonds of other states and their cities, counties and districts bought after 1979, including that share of
+      a fund's exempt-interest dividends (your broker's or the fund's year-end statement shows it by state). Louisiana
+      adds it back (Schedule E, line 2A). Louisiana's own bonds aren't added, nor are bonds of Puerto Rico, Guam, the U.S.
+      Virgin Islands, the Northern Mariana Islands or American Samoa. Enter 0 if none of it is.
+  laUsObligationDividends:
+    type: money
+    module: income
+    default: 0
+    ask: Of your dividends, the part your fund's statement identifies as income from U.S. government obligations
+    help: >-
+      A mutual fund's dividends that its year-end statement identifies as from U.S. Treasury bonds, bills and notes or
+      other U.S. government obligations. Louisiana exempts them with the interest in box 3 of your 1099-INT (Schedule E,
+      code 01E); a part not identified specifically is taxed. Enter 0 if none.
+  laFederalRetirement:
+    type: money
+    module: income
+    default: 0
+    ask: Of your Forms 1099-R, the taxable retirement benefits from the federal government
+    help: >-
+      Federal civil service and military retirement benefits, and a military Survivor Benefit Plan's: Louisiana exempts
+      all of them (Schedule E, code 04E). Enter the taxable amount (box 2a) of those Forms 1099-R, not box 1, or 0 if none.
+  laStateRetirement:
+    type: money
+    module: income
+    default: 0
+    ask: Of your Forms 1099-R, the taxable benefits from a Louisiana public retirement system Louisiana exempts
+    help: >-
+      Benefits from the Louisiana State Employees' Retirement System (LASERS), the Teachers' Retirement System of Louisiana
+      (TRSL), the Louisiana School Employees' Retirement System, State Police, or a municipal, parochial, firefighters',
+      sheriffs' or other Louisiana public system exempt by law (Schedule E, codes 02E, 03E and 05E): you write which code
+      and the month and year your retirement began on Schedule E. Enter the taxable amount (box 2a) of those Forms 1099-R,
+      or 0 if none.
+  laUsePurchases:
+    type: money
+    module: credits
+    default: 0
+    ask: Purchases you made in {year} for use in Louisiana with no Louisiana sales tax charged
+    help: >-
+      Online, catalog or out-of-state purchases on which the seller charged no Louisiana sales tax. Louisiana's consumer
+      use tax is {param.laUseTaxRate%} of them (Form IT-540, line 23A). Not alcohol or tobacco (Form R-5629), business
+      purchases, or use tax already reported on Form R-1035. Filing jointly, enter both of yours. Enter 0 if none.
+  laCreditForward:
+    type: money
+    module: credits
+    default: 0
+    ask: Your {lastYear} Louisiana overpayment credited to {year}
+    help: The amount on line 37 of your {lastYear} Form IT-540 (or line 39 of Form IT-540B) that you chose to credit to {year} (Form IT-540, line 28).
+  laEstimatedPayments:
+    type: money
+    module: credits
+    default: 0
+    ask: Louisiana estimated tax you paid for {year}
+    help: Your Form IT-540ES payments for {year}, including one made in January {nextYear} (Form IT-540, line 29).
+  laExtensionPayment:
+    type: money
+    module: credits
+    default: 0
+    ask: Louisiana tax you paid with an extension for {year}
+    help: Paid with Form R-2868V or online on LaTAP by May 17, {nextYear} (Form IT-540, line 30). Enter 0 if none.
+  laOtherAdditions:
+    type: boolean
+    module: income
+    ask: Income Louisiana adds back that isn't on this list
+    help: >-
+      START or START K12 contributions refunded to you, money taken from an ABLE account or a Louisiana medical savings
+      account for other than its purposes, a pass-through entity's loss, or federal depreciation on property you fully
+      expensed on an earlier Louisiana return (Schedule E, lines 2B to 2E). Taxi doesn't work these out.
+  laOtherExemptions:
+    type: boolean
+    module: deductions
+    ask: Income Louisiana exempts that isn't on this list
+    help: >-
+      Such as contributions to a START, START K12, ABLE or Louisiana medical savings account, military pay earned outside
+      Louisiana, Road Home or Fortify Homes grants, the school tuition, home-schooling or public school expense deductions,
+      a digital nomad's wages or a terminal illness hardship distribution (Schedule E, codes 08E to 34E and 49E). Taxi
+      doesn't work these out.
+  laOtherCredits:
+    type: boolean
+    module: credits
+    ask: A Louisiana credit other than the earned income and child care credits, or one carried forward from an earlier year
+    help: >-
+      Such as the school readiness credit for a child at a Quality Start facility (Form R-10614), child care or school
+      readiness credits carried forward from earlier years, or the credits on Schedules C, F, I and J (the fortified roof,
+      firearm safety device, donations to school tuition organizations or public schools, stillborn child and adoption
+      credits). Taxi doesn't work these out. An overpayment credited from {lastYear} is asked apart.
+  laRoadUsageFee:
+    type: boolean
+    module: credits
+    ask: You owned or leased an electric or hybrid vehicle registered and operated in Louisiana in {year}
+    help: Its road usage fee is figured on Form R-19000A (Form IT-540, line 23B), which Taxi doesn't prepare.
+  # The federal filing requirement's facts Taxi doesn't have (LAR.federalRequired, SUG-9748 §1): asked only where the rest
+  # doesn't require a federal return, of the person preparing.
+  jointApartAtYearEnd:
+    type: boolean
+    module: about
+    ask: You and your spouse didn't live together at the end of {year}
+    help: >-
+      Filing jointly, a federal return is required with gross income of $5 or more when the two of you didn't live
+      together on December 31, {year} (Chart A of the Form 1040 instructions). Louisiana's income tax is due only when a
+      federal return is required.
+  laFederalOtherTest:
+    type: boolean
+    module: income
+    ask: >-
+      In {year}, you (or your spouse, filing jointly) had church employee income of $108.28 or more, an amount to include
+      under section 965 or a section 965 net tax liability you are paying in installments or have deferred, a clean vehicle
+      credit transferred to a dealer, or an Archer MSA or Medicare Advantage MSA distribution
+    help: >-
+      Any of these requires a federal return (Chart C of the Form 1040 instructions), which Taxi doesn't otherwise ask
+      about. Louisiana's income tax is due only when a federal return is required: a Yes works it out.
+  # A gain on the sale of a main home that section 121 excludes still counts toward gross income for the requirement
+  # (26 U.S.C. 6012(c)), and no slip or federal answer shows it: asked of the person preparing only where the rest doesn't
+  # require a federal return, a Yes refuses (LASCOPE.federal), as the gain decides it. Approved by Taxi Lead under §4 on
+  # SUG-12113 (tax check SUG-12158 M1).
+  laExcludedHomeSale:
+    type: boolean
+    module: income
+    ask: In {year}, you (or your spouse, filing jointly) sold your main home at a gain you exclude from income
+    help: >-
+      The gain you exclude (up to $250,000, or $500,000 for a couple) isn't on your return, but it counts toward the gross
+      income that decides whether you must file a federal return (Chart A of the Form 1040 instructions), and with it
+      whether Louisiana's income tax is due. Taxi doesn't work that out.

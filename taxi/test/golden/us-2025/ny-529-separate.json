@@ -62,7 +62,9 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "nySpouseTuition":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"nycLivingQuarters":false,
+"yonkersLivingQuarters":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -116,7 +118,9 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "nySpouseTuition":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"nycLivingQuarters":false,
+"yonkersLivingQuarters":false
 }
 },
 "slips":[

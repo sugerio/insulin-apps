@@ -20,10 +20,18 @@ New York's that are out (all but Form IT-201)
 
 For a person who lived in New York State all year, Taxi also prepares Form IT-201, from the federal return. It includes
 the New York City tax for a New York City resident and the Yonkers surcharge for a Yonkers resident. Personal info asks
-where in New York you lived.
+where in New York you lived. When your home was elsewhere in New York, it asks whether you or your spouse kept living
+quarters in New York City (and in Yonkers), the days you were there, and whether you kept a permanent place of abode
+there for substantially all of the year: with 184 days or more and that home, you are a resident of the city for the
+year, and its tax is on your return, unless you were in active service in the military. Write the days on item E(2) of
+Form IT-201 yourself.
 
-- Additions and subtractions: interest from other states' bonds is added (you say how much is from New York bonds), and
-  414(h) retirement contributions of a public employee. Social security benefits, interest on U.S. obligations, a
+- Additions and subtractions: interest from other states' and the District of Columbia's bonds is added, not from New
+  York's or the U.S. territories' (Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands, and American
+  Samoa's issued after October 16, 2004 and its industrial development bonds): you say how much of your tax-exempt
+  interest is from those, a fund's share included, and the worksheet asks you to check an answer given before Taxi
+  asked about the territories' bonds. 414(h) retirement contributions of a public employee are added too. Social
+  security benefits, interest on U.S. obligations, a
   government pension (of New York State or a New York local government, certain New York public authorities, the
   federal government, a U.S. territory or possession, or the District of Columbia), and New York 529 contributions (up
   to $5,000, or $10,000 on a joint return whichever of you contributed) are
@@ -89,7 +97,10 @@ where in New York you lived.
   gift). Each dependent gives a $1,000 exemption.
 - The New York State tax from the Tax Table, the tax rate schedule, or the tax computation worksheets over $107,650 of
   New York AGI. The New York City tax from its own table and rate schedule.
-- Credits: the household credits; the Empire State child credit ($1,000 for each child under 4, $330 for each child of 4
+- Credits: the household credits, on federal AGI less any Build America Bond interest (Income asks for it when you
+  have taxable interest on a Form 1099-INT and taking it off federal AGI could change a credit) and, filing separately, on both
+  spouses' federal AGI, which can be 0 or less (Personal info takes your spouse's as a negative amount, with a minus
+  sign, when their return isn't prepared here); the Empire State child credit ($1,000 for each child under 4, $330 for each child of 4
   to 16 for 2025 and $500 from 2026, Form IT-213); the earned income credits (30% of the federal credit for New York State, 10% to 30% for New York
   City, Form IT-215); the child and dependent care credits (Form IT-216: none, and no IT-216, while an ITIN is applied
   for with Form W-7 for someone it needs a number for: for 2025 you, your spouse on a joint return or a qualifying person
@@ -109,8 +120,11 @@ where in New York you lived.
   York estimated payments, with MCTMT estimated tax. The sales or use tax is asked, as Form IT-201 can't leave it blank.
 
 On the New York return, Taxi says so instead of giving a wrong amount for: a part-year resident or a spouse in another
-state (Form IT-203), a part-year New York City or Yonkers resident (Form IT-360.1), spouses who lived in different
-places, tax withheld for another state (Form IT-112-R), New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC (no
+state (Form IT-203), a part-year New York City or Yonkers resident (Form IT-360.1), a resident of both New York City and
+Yonkers, spouses who lived in different places (or were residents of different places), a New York City resident's gift
+to the New York Charitable Gifts Trust Fund deducted on Form IT-196 (the Line 47 worksheet adds it back; elsewhere
+nothing changes, and Finish and the worksheet say to fill in IT-196's line 16b by hand), Build America Bond interest more
+than the taxable interest on your Forms 1099-INT, tax withheld for another state (Form IT-112-R), New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC (no
 New York form takes it: check with the payer whether it was paid to New York), Yonkers earnings of a nonresident (Form
 Y-203), a business both
 inside and outside the MCTMT zones, other additions and subtractions (Form IT-225, such as a New York City public
@@ -134,6 +148,14 @@ York return with a W-2 or 1099-R that has cents before this changed, print it ag
 
 If you already mailed it and lines 72 to 80 of the new print differ from the return you mailed, New York corrects a
 return already filed with Form IT-201-X, the amended resident return, which Taxi doesn't prepare.
+
+**A 2025 New York return with tax-exempt interest, printed earlier.** Taxi used to ask only for the tax-exempt interest
+from New York's bonds, so that interest from the bonds of Puerto Rico, Guam, the U.S. Virgin Islands, the Northern
+Mariana Islands and American Samoa (its bonds issued after October 16, 2004, and its industrial development bonds),
+which no state may tax, was added on Form IT-201, line 20, and so was a fund's share from them. If you printed a 2025
+New York return with tax-exempt interest from those bonds or from a fund that holds them, answer again on Income and
+print it again: lines 20, 24 and 33, the tax, and the refund or amount owed can change. If you already mailed it and it
+differs, New York corrects a return already filed with Form IT-201-X, which Taxi doesn't prepare.
 
 **A New York return of a married person not filing jointly, printed earlier.** Taxi used to leave out of the college
 tuition credit what a married person filing separately, or as a head of household, paid for the spouse's courses. It
@@ -296,7 +318,10 @@ New York's Department of Taxation and Finance,
 ## New York's Form IT-201 {#new-york}
 
 A full-year resident of New York State files Form IT-201 with the Department of Taxation and Finance, by the same April 15 deadline. It
-starts from the federal AGI. New York adds interest on other states' bonds, and subtracts what it doesn't tax, such as social security
+starts from the federal AGI. New York adds interest on other states' and the District of Columbia's bonds, not on New York's or the
+U.S. territories' (Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands, and American Samoa's issued after
+October 16, 2004 and its industrial development bonds), and the worksheet asks you to check an answer given before Taxi asked about
+the territories' bonds. It subtracts what it doesn't tax, such as social security
 benefits, interest on U.S. bonds and New York State, local and federal government pensions (not a government 457 deferred compensation
 plan, or the part of a pension from a supplemental annuity funded through salary reduction, unless the Tax Department lists the plan as
 a local government plan, such as the New York City Teachers' Retirement System's 403(b) plan). Someone 59½ or older can exclude up to
@@ -325,9 +350,29 @@ college savings program
 are subtracted too: up to $5,000, or $10,000 on a joint return whichever spouse put the money in.
 
 New York has its own standard deduction ($8,000, or $16,050 jointly) and its own tax rates, from 4% to 10.9%. A resident of New York
-City also pays the New York City income tax on the same return, and a resident of Yonkers a surcharge. A family with children can get
-the Empire State child credit, and a worker with a low income the New York State and New York City earned income credits; they are paid
-even with no tax to pay.
+City also pays the New York City income tax on the same return, and a resident of Yonkers a surcharge. Someone whose home was
+elsewhere in New York is a resident of the city for the whole year too if they kept a permanent place of abode there for
+substantially all of it and spent 184 days or more there (any part of a day counts), unless they were in active service in the
+military. A family with children can get the Empire State
+child credit, and a worker with a low income the New York State and New York City earned income credits; they are paid even with no
+tax to pay. The household credits (lines 40 and 48) and New York City's child care credit are worked out on federal AGI less any
+interest on Build America Bonds; filing separately, the household credits add both spouses' federal AGI, which can be 0 or less. A
+New York City resident who deducts a gift to the New York Charitable Gifts Trust Fund on Form IT-196 adds it back for the city's tax
+(the Line 47 worksheet).
+
+In Taxi: When your home was elsewhere in New York, Personal info asks whether you or your spouse kept living quarters in New York City (and
+in Yonkers), then the days you were there, then whether you kept a permanent place of abode there for substantially all of the year:
+with 184 days or more and that home, the city's tax is on your return, unless you were in active service in the military. A
+resident of both cities, and spouses filing jointly who were
+residents of different places, stop the New York return. Filing separately, with your spouse's return not prepared here, Personal
+info asks your spouse's federal AGI whatever your own, and takes a loss with a minus sign (-5000). Income asks for Build America Bond
+interest when you have taxable interest on a Form 1099-INT and taking it off federal AGI could change a credit.
+When you itemize with cash gifts, Deductions asks whether some went to the New York Charitable Gifts Trust Fund: in New York City
+the New York return then stops, as Taxi doesn't work out the Line 47 worksheet; elsewhere nothing changes, and Finish and the
+worksheet say to fill in Form IT-196's line 16b by hand. Write the days in New York City on item E(2) of Form IT-201 yourself. Taxi
+used to work out no city tax for a resident whose home was elsewhere, no household credit on a separate return when your own
+federal AGI was over the tables, and the credits on federal AGI with any Build America Bond interest in it: if one of these is
+yours and you printed a New York return before, answer the new questions and print it again.
 
 Instead of the standard deduction, a New York return can itemize on Form IT-196 when that is more, whatever the federal return does.
 Form IT-196 takes the STAR credit and other New York property tax credits and rebates received in the year off the real estate taxes

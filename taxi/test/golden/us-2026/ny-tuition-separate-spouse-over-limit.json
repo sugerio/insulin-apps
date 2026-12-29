@@ -57,7 +57,10 @@
 "spouseItemizes":false,
 "separateSpouseBoxes":false,
 "nySpouseTuition":"12500",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"spouseNyFederalAgi":"0",
+"nycLivingQuarters":false,
+"yonkersLivingQuarters":false
 }
 },
 "slips":[

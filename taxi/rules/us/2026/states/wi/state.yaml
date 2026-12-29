@@ -1,0 +1,129 @@
+# Wisconsin's 2026 full-year resident return, Form 1 (Figures: Wisconsin 2026 resident return (Form 1), SUG-9741; Build
+# SUG-6889). Wisconsin starts from federal adjusted gross income, adds what federal law it doesn't follow (Schedule I,
+# the code as of December 31, 2022) and its additions (Schedule AD), less its subtractions (Schedule SB), then takes a
+# standard deduction that shrinks as income rises, exemptions, and four graduated rates, with its credits. Its 2026
+# forms are out, and Taxi prints them (forms.yaml).
+#
+# The shape Illinois's follows (the same "from federal AGI" pattern): state.yaml (this entry), params.yaml, lines.yaml
+# (the return, from line 1, federal AGI, to the balance), questions.yaml, scope.yaml (what it refuses) and forms.yaml
+# with its layout. No file is shared with another state.
+#
+# The short names in a source are these documents (read 2026-12-25, SUG-9741 §Sources; [DOR] is
+# https://www.revenue.wi.gov/TaxForms2026/):
+#   [F1] 2026 Form 1 (I-010I), [DOR]2026-Form1.pdf; [F1-I] its instructions (I-111), [DOR]2026-Form1-Inst.pdf, pages as printed
+#   [ES] 2026 Form 1-ES instructions (D-101A (R. 1-26)), [DOR]2026-Form1-ES-Inst.pdf
+#   [SCHI], [SCHI-I] Schedule I (I-028) and its instructions (I-128), [DOR]2026-ScheduleI.pdf and -ScheduleI-Inst.pdf
+#   [AD], [AD-I] Schedule AD and its instructions; [SB], [SB-I] Schedule SB and its instructions; [WD], [WD-I]
+#     Schedule WD and its instructions; [2441], [2441-I] Schedule WI-2441 and its instructions; [OS-I] Schedule OS's
+#     instructions; [H], [H-I] Schedule H and the Schedule H and H-EZ instructions; [CS-I] Schedule CS's instructions;
+#     [PS] Schedule PS: each [DOR]2026-Schedule<name>.pdf and -Inst.pdf
+#   [QA] DOR, 2025 Fall Tax Updates – Practitioner Questions & Answers,
+#     https://www.revenue.wi.gov/Pages/TaxPro/2026/TaxPractitonerFall2025QandA.aspx (the retirement income subtraction)
+#   [STAT] Wisconsin Statutes ch. 71, through 2025 Wis. Act 247, https://docs.legis.wisconsin.gov/statutes/statutes/71.pdf
+states:
+  WI:
+    name: Wisconsin
+    files: WI.files
+    # "Wisconsin Form 1", not "Form 1": Massachusetts's return is a Form 1 too, and Finish knows a state's form is printed by
+    # its title (print.ts formsNotOut).
+    form: Wisconsin Form 1
+    partYearForm: Form 1NPR
+    # The credit for tax paid to another state is claimed on Schedule OS, carried to Form 1 line 21 ([F1-I] p. 23).
+    credit: Schedule OS
+    agency: Wisconsin Department of Revenue
+    site: revenue.wi.gov
+    joint: WI.joint
+    required: WI.required
+    # Federal AGI, Wisconsin income, the standard deduction, taxable income, the tax, the credits, total tax, total
+    # payments and the balance, on the return of a Wisconsin resident (the person preparing's on a joint return).
+    result: [WI1.1, WI1.7, WI1.8, WI1.11, WI1.12, WI1.22, WI1.28, WI1.38, WI1.42, WI1.46]
+    resultWhen:
+      WI1.1: &wiReturn "line.WI.return == 1"
+      WI1.7: *wiReturn
+      WI1.8: *wiReturn
+      WI1.11: *wiReturn
+      WI1.12: *wiReturn
+      WI1.22: *wiReturn
+      WI1.28: *wiReturn
+      WI1.38: *wiReturn
+      WI1.42: *wiReturn
+      WI1.46: *wiReturn
+    balance: { refund: WI1.42, owing: WI1.46 }
+    outcome: WI.net
+    worksheet: [WI1.1, WI1.7, WI.7withoutRis, WI1.8, WI1.11, WI1.12, WI1.22, WI1.28, WI1.38]
+    # Finish's text (finish) and the worksheet's (mail, said once, joint or not) end with the caution Chengjun Yuan
+    # decided on SUG-4203 (2026-12-22), for Wisconsin on SUG-10770 (card c2f39cee, 2026-12-26), by SUG-10763 §10.1: DOR
+    # "will accept reproductions of official forms with prior approval" for its barcoded forms, and Form 1 is barcoded;
+    # no published rule says whether its own fillable Form 1, filled in by software, counts. Taxi has asked DOR
+    # (SUG-10856).
+    finish: >-
+      After them comes Wisconsin's Form 1, all five pages, with its schedules: sign it and mail it to the Wisconsin
+      Department of Revenue (the worksheet gives the address). The Wisconsin Department of Revenue hasn't confirmed
+      whether a return printed this way (its own forms, filled in by Taxi) needs its approval.
+    # What Taxi leaves out that can change the Wisconsin amounts (SUG-9741 §3.4.2, §7 and §8): said on Finish.
+    disclosures: >-
+      Your Wisconsin return leaves out underpayment interest (Schedule U, line 45), donations (Schedule 3, line 25) and an
+      overpayment applied to {nextYear} (line 43), which you can add on the form. Wisconsin gives no credit for tax paid
+      to Canada (Schedule OS is for other states only).
+    # What the person writes by hand (SUG-9741 §9): Taxi stores no SSN, ITIN, address or account number.
+    toDo:
+      alone: >-
+        Wisconsin: Form 1 (all five pages) and its schedules come after the federal forms. Still to do by hand: your
+        Social Security number (or ITIN) and address, your school district number and the city, village or town and
+        county you lived in, and your dependents' Social Security numbers where Form 1 asks for them; on line 24, the
+        box if you owe no use tax; on Schedule WI-2441, your care providers and qualifying persons (lines 1 and 2); on
+        Schedule WD, Part V, a capital loss to carry to {nextYear}; then sign Form 1 and attach a copy of your federal
+        return and its schedules (with Schedule EIC if you claim the earned income credit), your W-2s and any 1099 that
+        shows Wisconsin tax withheld.
+      joint: >-
+        Wisconsin: Form 1 (all five pages) and its schedules come after the federal forms. Still to do by hand: your
+        Social Security numbers (or ITINs) and address, your school district number and the city, village or town and
+        county you lived in, and your dependents' Social Security numbers where Form 1 asks for them; on line 24, the
+        box if you owe no use tax; on Schedule WI-2441, your care providers and qualifying persons (lines 1 and 2); on
+        Schedule WD, Part V, a capital loss to carry to {nextYear}; then sign Form 1 (both of you) and attach a copy of
+        your federal return and its schedules (with Schedule EIC if you claim the earned income credit), your W-2s and
+        any 1099 that shows Wisconsin tax withheld.
+    # What only some returns have left, said on the worksheet after toDo: the app's choice of the retirement income
+    # subtraction (SUG-9741 §13, Taxi Lead's answer §12.1 Q1.3 and Q1.4), the schedules the person attaches (§9) and
+    # Schedule U's note (§7).
+    notes:
+      - line: WI.risClaimed
+        text: >-
+          Wisconsin: the app makes this choice: it claims the retirement income subtraction on Schedule SB, line 16,
+          because that leaves you better off than the Wisconsin credits it gives up (Form 1, lines 13 to 21 and 31 to 36).
+          Wisconsin doesn't allow both (Schedule SB instructions, line 16).
+      - line: WI.risOverHomestead
+        text: >-
+          Wisconsin: so the homestead credit you entered isn't claimed. Don't file your Schedule H or H-EZ, with this
+          return or by itself: a homestead credit can't be claimed for a year you claim Wisconsin's retirement income
+          subtraction (Schedule H instructions, question h). If you work out a Schedule H to compare, its line 7 (line 4
+          of H-EZ) is Form 1 line 7 without the subtraction, which the worksheet shows.
+      - line: WI.risNotClaimed
+        text: >-
+          Wisconsin: the app makes this choice: it doesn't claim the retirement income subtraction (Schedule SB, line 16),
+          because it wouldn't leave you better off than the Wisconsin credits it gives up.
+      - line: WI.risFiledAlone
+        text: >-
+          Wisconsin: the retirement income subtraction isn't claimed, because you (or your spouse) filed, or will file, a
+          homestead credit claim by itself (Schedule H instructions, question h).
+      - line: WI.attachH
+        text: >-
+          Wisconsin: attach your Schedule H or H-EZ to Form 1 for the homestead credit on line 34, and mail the return to
+          PO Box 34 (the worksheet gives the address).
+      - line: WI.attachPS
+        text: "Wisconsin: attach your Schedule PS to Form 1, for the private school tuition subtraction (Schedule SB, line 9)."
+      - line: WI.attachCS
+        text: "Wisconsin: attach your Schedule CS to Form 1, for the college savings subtraction (Schedule SB, line 10)."
+      - line: WI.scheduleU
+        text: >-
+          Wisconsin: if you owe $500 or more and it is more than 10% of your tax, or you didn't pay enough estimated tax
+          on time, you may owe underpayment interest: see Schedule U.
+    # [F1] p. 3; [F1-I] pp. 1, 4, 5-6: the addresses, the due date, the extension and how to mail it.
+    mail: >-
+      Mail the original Form 1, not a photocopy, and don't staple it, by April 15, {nextYear}: with a homestead credit on
+      line 34, to the Wisconsin Department of Revenue, PO Box 34, Madison WI 53786-0001; otherwise with a payment, to PO
+      Box 268, Madison WI 53790-0001, and for a refund or with nothing owed, to PO Box 59, Madison WI 53785-0001. A federal
+      extension serves for Wisconsin (attach Form 4868 or a statement), but interest at 1% a month runs on tax not paid by
+      April 15. The Wisconsin Department of Revenue hasn't confirmed whether a return printed this way (its own forms,
+      filled in by Taxi) needs its approval.
+

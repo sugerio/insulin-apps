@@ -1,0 +1,95 @@
+# What Taxi's 2026 MO-1040 refuses (Figures, SUG-9745 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
+# Missouri's own, R-MO1 to R-MO8, R-MO11 and R-MO12. Each says what Taxi doesn't work out, and stops the printing: the MO-1040's tax (line
+# 36) adds them, so lines 36 to 56 aren't worked out. Those of the property tax credit (R-MO6 to R-MO8) refuse only a
+# return on which someone qualifies for the credit (MO.ptsQualifies, lines.yaml). A question is each person's own, and on
+# a combined return either spouse's Yes refuses. Hints and the golden cases leave them at 0 (test/engine/golden.test.ts,
+# ALWAYS_ZERO); test/engine/missouri.test.ts checks each says so and stops the printing.
+lines:
+  MOSCOPE.return:
+    label: Situations Taxi's Missouri return doesn't handle
+    formula: >-
+      if(line.MO.return == 0, 0, line.ST.scope + line.MOSCOPE.additions + line.MOSCOPE.subtractions + line.MOSCOPE.deductions
+      + line.MOSCOPE.credits + line.MOSCOPE.publicBenefit + line.MOSCOPE.ownedAndRented + line.MOSCOPE.livedTogether
+      + line.MOSCOPE.rentKind + line.MOSCOPE.spouseAge + line.MOSCOPE.mobileHomeLot)
+  MOSCOPE.additions:
+    label: Another Missouri addition (Form MO-A, Part 1, lines 2 to 6; R-MO1)
+    formula: >-
+      if(answer.moOtherAdditions or (line.MO.combined == 1 and spouse.answer.moOtherAdditions),
+      unsupported("You have a Missouri addition to income Taxi doesn't work out (Form MO-A, Part 1, lines 2 to 6), so Taxi doesn't prepare your Missouri Form MO-1040"), 0)
+    source: "[I] p. 13, lines 2 to 6"
+  MOSCOPE.subtractions:
+    label: Another Missouri subtraction (Form MO-A, Part 1, lines 9, 11, 14 and 16; R-MO2)
+    formula: >-
+      if(answer.moOtherSubtractions or (line.MO.combined == 1 and spouse.answer.moOtherSubtractions),
+      unsupported("You have a Missouri subtraction from income Taxi doesn't work out (Form MO-A, Part 1, lines 9, 11, 14 or 16), so Taxi doesn't prepare your Missouri Form MO-1040"), 0)
+    source: "[I] pp. 14-15, lines 9, 11, 14 and 16"
+  MOSCOPE.deductions:
+    label: Another Missouri deduction (Form MO-1040, lines 21, 24 and 28; R-MO3)
+    formula: >-
+      if(answer.moOtherDeductions or (line.MO.combined == 1 and spouse.answer.moOtherDeductions),
+      unsupported("You claim a Missouri deduction Taxi doesn't work out (Form MO-1040, line 21 or 24), so Taxi doesn't prepare your Missouri Form MO-1040"), 0)
+    source: "[I] p. 9, lines 21, 24 and 28"
+  MOSCOPE.credits:
+    label: A Missouri credit on Form MO-TC (R-MO4)
+    formula: >-
+      if(answer.moOtherCredits or (line.MO.combined == 1 and spouse.answer.moOtherCredits),
+      unsupported("You claim a Missouri credit on Form MO-TC, which Taxi doesn't prepare, so Taxi doesn't prepare your Missouri Form MO-1040"), 0)
+    source: "[F] MO-TC pp. 33-34; MO-1040 line 42"
+  MOSCOPE.publicBenefit:
+    label: Refundable credits given back on Schedule 3-A with an earned income credit (R-MO5)
+    formula: >-
+      if(line.F1040.32b > 0 and (line.F1040.27a > 0 or line.F1040.29 > 0),
+      unsupported("Your federal return gives back refundable credits on Schedule 3-A (Form 1040 line 32b), and Missouri hasn't said how its federal income tax deduction (line 9) and its Working Family Tax Credit read the earned income credit then: Taxi doesn't prepare this Missouri return yet"), 0)
+    source: "[I] p. 7, line 9, and [WFTC] line 5 name Form 1040 lines 27a, 29 and 30, not line 32b (as Virginia's R4, SUG-7126)"
+  MOSCOPE.ownedAndRented:
+    label: A home owned for part of the year and rented for part of it (R-MO6)
+    formula: >-
+      if(line.MO.ptsCanQualify == 1 and line.MO.ptsQualifies == 1, if(answer.moHome == "both",
+      unsupported("You owned your home for part of {year} and rented for part of it: Taxi doesn't work out Missouri's property tax credit (Form MO-PTS) for that"), 0), 0)
+    source: >-
+      [I] pp. 50, 54: the owners' chart is for those who "owned and occupied ... for the entire year", the renters' for
+      those who reported rent "and no amount on ... Line 11": neither covers both
+  MOSCOPE.livedTogether:
+    label: A married person's property tax credit, not filing combined, without living apart all year (R-MO7)
+    formula: >-
+      if(family.maritalStatus == "married" and line.MO.combined == 0 and line.MO.ptsClaim == 1,
+      if(answer.livedApartAllYear, 0,
+      unsupported("You are married and didn't live apart from your spouse all of {year}: your Missouri property tax credit (Form MO-PTS) is then a combined claim with your spouse's income, which Taxi doesn't prepare when you don't file a combined return")), 0)
+    source: >-
+      [I] p. 18, Helpful Hints: "If you are married and lived together for any part of the year, and are eligible to file
+      a joint federal income tax return, you must file married filing combined and include all household income"
+  MOSCOPE.rentKind:
+    label: Rent for a home shared with 4 or more others, a nursing home, boarding home, a hotel with meals, low-income housing, or homes of more than one kind (R-MO8)
+    formula: >-
+      if(line.MO.renter == 1 and line.MOPTS.10 <= line.MO.ptsLimit, if(answer.moRentKind == "other",
+      unsupported("Your rent was for a home shared with 4 or more other people, a nursing home, boarding home, residential care facility, a hotel with meals, or low-income housing, or for homes of more than one kind in {year}: Taxi doesn't work out Missouri's Form MO-CRP for that"), 0), 0)
+    source: >-
+      [F] MO-CRP line 7, C, D, E (with meals) and F, and G, which has no box for 4 or more others (tax check SUG-12239, M5);
+      [I] pp. 19-20, line 12 and Step 5: one Form MO-CRP for each rented home, each with its own percentage (tax check
+      SUG-12556, M11)
+  MOSCOPE.spouseAge:
+    label: A married person's property tax credit, not filing combined, without the spouse's birth date (R-MO11)
+    formula: >-
+      if(family.maritalStatus == "married" and line.MO.combined == 0 and family.partnerInYear == false and line.MO.otherAsked == 1,
+      if(answer.moPtcQualifies == "none" and (not answer.livedApartAllYear
+      or line.MO.ptsIncomeBase <= if(answer.moHome == "rented", param.moPtcRentLimit, param.moPtcOwnerLimit)
+      or (answer.moHome == "rented" and line.MO.ptsIncomeBase <= param.moPtcOwnerLimit and answer.moRentKind == "lot")),
+      unsupported("You are married, and Missouri's property tax credit (Form MO-PTS) is also for someone whose spouse is 65 or older: without your spouse's return in Taxi, Taxi doesn't know your spouse's age, so it doesn't prepare your Missouri Form MO-1040"), 0), 0)
+    source: >-
+      RSMo 135.010(1): "unless the claimant or spouse has attained the age of sixty-five"; tax check SUG-12239, point 5:
+      on a claim that isn't combined, qualification A reads the spouse's age, which Taxi has only with the spouse's return.
+      Living apart all year, the claim is the person's own, within the single limits (a mobile home's lot: the owners', as
+      R-MO12 says): over them, no credit, nothing refused
+  MOSCOPE.mobileHomeLot:
+    label: Rent for a mobile home's lot, the mobile home owned (R-MO12)
+    formula: >-
+      if(line.MO.ptsCanQualify == 1 and answer.moHome == "rented" and (line.MO.ptsQualifies == 1 or line.MO.otherAsked == 0),
+      if(answer.moRentKind == "lot" and (line.MO.combined == 1 or family.maritalStatus != "married" or not answer.livedApartAllYear
+      or line.MO.ptsIncomeBase <= param.moPtcOwnerLimit),
+      unsupported("You rented the lot of a mobile home you own: Taxi doesn't work out Missouri's property tax credit (Forms MO-PTS and MO-CRP) for a mobile home's tax with its lot's rent"), 0), 0)
+    source: >-
+      [I] p. 19, line 11: "If you own a mobile home ... you can claim property tax for the mobile home and rent for the
+      lot", on the owners' chart and limits (RSMo 135.010(4), 135.030.1(1)); tax check SUG-12239, M1. Within the owners'
+      screen, it refuses unless the person is known not to qualify: a renter over the renters' limit isn't asked B to D.
+      A married person who lived apart all year claims alone, within the single owners' $42,200

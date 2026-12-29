@@ -56,6 +56,7 @@
     "test": "vitest run",
     "rules": "node scripts/compile-rules.ts",
     "golden": "node scripts/format-golden.ts",
+    "docs": "node scripts/build-docs.ts",
     "form-layout": "node scripts/form-layout.ts",
     "prerules:try": "npm run rules",
     "rules:try": "node scripts/try-rules.ts",

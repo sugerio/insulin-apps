@@ -120,20 +120,24 @@ release that deploys one, since the deploy creates the engine's buckets through 
      credential vault: replacing it makes everything sealed with the old key unreadable (people turn MFA on again and
      admins re-enter credentials), so don't rotate it casually. After replacing it, deploy the gateway and then every
      app, which gives each app its new `SUGER_APP_TOKEN`.
+   - `CLOUDFLARE_ACCOUNT_ID`, a private setting (see [Private settings](#private-settings))
+   - `ORG_REQUEST_EMAIL`, a private setting: Insulin Apps support's address, which receives requests for more
+     organizations from people whose email domain has all it may have (DESIGN.md §3.1), with Reply-To set to the
+     requester. Optional; without it the page at the limit points to `SUPPORT_EMAIL` or the issues instead. Set it
+     here only, never in the repository
 
-   Add these environment variables:
+   Add these environment variables, which are public:
 
-   - `CLOUDFLARE_ACCOUNT_ID`
    - `GOOGLE_CLIENT_ID`
    - `TURNSTILE_SITE_KEY`
    - `EMAIL_FROM`
    - `SUPPORT_EMAIL`: the contact shown on the landing, privacy and terms pages, which app deploys also receive as
      `SUGER_SUPPORT_EMAIL`, the support address an app's limit messages name (optional; without it those pages point
      to the repository's issues, and limit messages name no address)
-   - `ORG_REQUEST_EMAIL`: Insulin Apps support's address, which receives requests for more organizations from people
-     whose email domain has all it may have (DESIGN.md §3.1), with Reply-To set to the requester. Optional; without it
-     the page at the limit points to `SUPPORT_EMAIL` or the issues instead. Set it here only, never in the repository
    - `SITE_DOMAIN` only when the domain is not `insulinapps.com`
+
+   GitHub prints a variable's value in the job logs, which anyone can read in this public repository, and masks a
+   secret's. So a value that isn't public is a secret, never a variable.
 
    **App secrets.** An app that lists names under `insulin.secrets` in its `package.json` (DESIGN.md §8.3), such as
    `ESIGN_OTP_KEY`, gets each one that this environment holds, as a secret or else a variable of exactly that name,
@@ -206,8 +210,9 @@ release that deploys one, since the deploy creates the engine's buckets through 
    app**, create a SAML app for it alone (named, say, "Insulin Apps operator console"):
 
    - From **Google Identity Provider details**, copy the SSO URL, the entity ID and the certificate into the
-     `production` environment's variables `SUPER_SAML_IDP_SSO_URL`, `SUPER_SAML_IDP_ENTITY_ID` and
-     `SUPER_SAML_IDP_CERT` (the whole PEM, `-----BEGIN CERTIFICATE-----` lines included).
+     `production` environment's secrets `SUPER_SAML_IDP_SSO_URL`, `SUPER_SAML_IDP_ENTITY_ID` and
+     `SUPER_SAML_IDP_CERT` (the whole PEM, `-----BEGIN CERTIFICATE-----` lines included), private settings like the
+     two below.
    - **Service provider details:** ACS URL `https://insulinapps.com/super/saml/acs`, entity ID
      `https://insulinapps.com/super`, name ID format `EMAIL`, name ID **Basic Information › Primary email**. Leave
      "Signed response" as it is: the console accepts a signed response or a signed assertion.
@@ -216,12 +221,12 @@ release that deploys one, since the deploy creates the engine's buckets through 
      a group nested in it count too.
    - **User access:** turn the app on for that group only, off for everyone else. The console also refuses anyone whose
      assertion doesn't list the group, so either lock alone keeps others out.
-   - Set the variable `SUPER_GOOGLE_GROUP` to the group's **name**, exactly as Google shows it (not its address; check
-     with the app's **Test SAML login** that the assertion's `groups` holds it), and `SUPER_ADMIN_EMAILS` to the admins' addresses
+   - Set the secret `SUPER_GOOGLE_GROUP` to the group's **name**, exactly as Google shows it (not its address; check
+     with the app's **Test SAML login** that the assertion's `groups` holds it), and the secret `SUPER_ADMIN_EMAILS` to the admins' addresses
      (commas or spaces between them): they may also suspend, disable and reinstate organizations and accounts, and
      create organizations past an owner domain's limit. Keep these addresses in GitHub only, never in the repository.
 
-   Without all of the first four variables the console isn't there (every `/super` path is a 404). For its Cloudflare
+   Without all of the first four secrets the console isn't there (every `/super` path is a 404). For its Cloudflare
    page, create a second, read-only account API token with **Account · Account Analytics · Read**, **Account ·
    Workers Scripts · Read** and **Account · Containers · Read** only (the last for the app engines' container
    instances), and add it as the environment secret `SUPER_CLOUDFLARE_API_TOKEN`; the deploy gives the
@@ -251,6 +256,48 @@ workflow file, command argument, issue, or log.
 
 To replace the release deploy key, run `.github/scripts/configure-release-tags.sh --rotate` as an org admin: it adds a
 new key, stores it as `RELEASE_DEPLOY_KEY` and deletes the old one.
+
+### Private settings
+
+These settings aren't public, so each is a secret of the `production` environment, never a variable: GitHub prints a
+variable's value in the job logs, which anyone can read here, and masks a secret's.
+
+| Secret | What |
+|---|---|
+| `CLOUDFLARE_ACCOUNT_ID` | The Cloudflare account the platform deploys to; the gateway also gets it as `SUPER_CLOUDFLARE_ACCOUNT_ID` when `SUPER_CLOUDFLARE_API_TOKEN` is set |
+| `ORG_REQUEST_EMAIL` | Where requests for more organizations go (owner setup step 1) |
+| `SUPER_SAML_IDP_ENTITY_ID`, `SUPER_SAML_IDP_SSO_URL`, `SUPER_SAML_IDP_CERT` | The operator console's SAML app (owner setup step 9) |
+| `SUPER_GOOGLE_GROUP` | The operators' group |
+| `SUPER_ADMIN_EMAILS` | The operators who are admins |
+
+`deploy-release.yml` takes each one from its secret, else from a variable of the same name, and the deploy then warns,
+naming the variable: alone, its value shows in the job's log; beside its secret, the deploy uses the secret. The gateway's
+Worker gets them as Worker secrets, which Wrangler's deploy log lists as `(hidden)`. Wrangler never deletes a secret that
+a deploy leaves out, and the new version would inherit it, so when one of them is no longer set, the gateway's deploy
+deletes it from the Worker before it puts the new version out: an unset setting still turns off what it turned off as an
+empty variable (the console without all four of its settings, an admin no longer listed).
+
+A delete that fails before the deploy, for whatever reason (Cloudflare refuses every secret edit while the gateway's
+latest version isn't the one deployed, after a `wrangler rollback`), is tried again right after the deploy has put the
+new version out, which has the setting until then: a job cancelled or stopped in between leaves it on. One that fails
+then too fails the job, once the others were tried, naming each setting the gateway still holds. A list of the gateway's
+secrets that fails stops the deploy before the new version goes out, naming what it may still hold, unless Cloudflare
+says the gateway doesn't exist yet. What such a setting turns on stays on until it is deleted: run Deploy by hand again
+with the same release (a re-run of the failed job is refused), or delete it with `wrangler secret delete <name> --name
+insulin-apps-gateway`. To turn one off at once, delete it from the gateway that way too, after deleting its GitHub
+secret and any variable of its name, which a deploy would put back.
+
+To move one from a variable to a secret, in **Settings → Environments → production**:
+
+1. Add a secret of the same name with exactly the variable's value: open the variable and copy its value (for
+   `SUPER_SAML_IDP_CERT`, the whole PEM). Each app's deploy step gets every variable of the environment (an app's
+   declared secrets may come from them, DESIGN.md §8.3), and GitHub masks the copy there only because the secret holds
+   the same value: a variable with any other value would be printed. The deploy warns that it differs ("Delete the
+   variable now").
+2. Delete the variable. The next deploy reads the secret. Change a value only after that, in the secret.
+
+To read which secrets a deploy gave the gateway, check its log for the names under "Your Worker has access to the
+following bindings", never for their values.
 
 ### Allow a domain more organizations
 
@@ -287,7 +334,7 @@ owner domain's organization limit who asked for one more, an admin can create it
 Create an organization for someone**, or raise the domain's limit with `allow-orgs.mjs` (above) so they create it
 themselves.
 
-To add or remove an operator, change the Google group's members; an admin, the `SUPER_ADMIN_EMAILS` variable, then
+To add or remove an operator, change the Google group's members; an admin, the `SUPER_ADMIN_EMAILS` secret, then
 deploy the gateway.
 
 ### Add an app
@@ -326,13 +373,24 @@ are forward-only and are not rolled back; confirm that the older Worker remains 
 and with the data the newer one wrote: Cap Table can't go back before its ledger engine 1.1.0 once any company has
 recorded a repurchase (`captable/AGENTS.md`, "The ledger"), so roll it forward.
 
+A release from before the [private settings](#private-settings) became the gateway's Worker secrets would bind them as
+vars again. Its Wrangler lists each var in the job's log, whether Cloudflare takes the deploy or refuses it, cut to its
+first 37 characters when the value is 40 or longer, and GitHub masks a secret's whole value or a whole line of it, never a
+part: the start of the admin list, of the SAML settings and of any other long one would show. So the gateway job refuses
+such a release before its deploy script gets any of them, after the apps it deploys: roll the gateway forward, or roll
+back the apps alone (untick the gateway).
+
 After a rollback, revert or fix the change on `main` before anything else merges: every release deploys every app
 whose latest check passed, so the next one, whatever it changes, would put the broken version back.
 
 ## Troubleshooting
 
 - **A workflow says the deploy is not configured:** add `CLOUDFLARE_API_TOKEN` to the `production` environment.
-- **App preflight lists a missing setting:** add `CLOUDFLARE_ACCOUNT_ID`. Gateway preflight also requires its
+- **The gateway deploy could not delete what is no longer set:** each setting it names is still in force. Run Deploy by
+  hand again with the same release, or delete it as [Private settings](#private-settings) says.
+- **The gateway job refuses a release from before its private settings:** roll the gateway forward, or roll back the
+  apps alone ([Roll back](#roll-back)).
+- **App preflight lists a missing setting:** add `CLOUDFLARE_ACCOUNT_ID`, as a secret. Gateway preflight also requires its
   Turnstile and email settings; a Google client ID requires its client secret.
 - **A custom domain fails with "externally managed DNS records" (code 100117):** delete the A, AAAA or CNAME records
   on that hostname, then run **Deploy** with the latest release. Otherwise check the token's permissions (Workers Scripts

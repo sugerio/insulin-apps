@@ -441,7 +441,7 @@ describe("the in-app Docs", () => {
     const bullet = markdown.slice(start, markdown.indexOf("\n- **", start + 1)).replace(/\s+/g, " ");
     for (const each of said) expect(bullet).toMatch(each);
     // The Division isn't a Department of Revenue: the page names it by its own noun (Taxi Lead, SUG-12290).
-    expect(markdown.replace(/\s+/g, " ")).toContain("without filling in the North Carolina and Massachusetts Departments of Revenue's forms or the West Virginia Tax Division's");
+    expect(markdown.replace(/\s+/g, " ")).toContain("without filling in the North Carolina, Massachusetts and Minnesota Departments of Revenue's forms or the West Virginia Tax Division's");
   });
 
   // West Virginia's forms are listed, not filled in, and written by hand on the Division's own forms (SUG-11021 §9.1;

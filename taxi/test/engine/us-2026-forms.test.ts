@@ -196,4 +196,17 @@ describe("the 2026 schedules", () => {
       expect([amounts(each).otherTaxA, amounts(each).totalTaxA], id).toEqual([line(abroad, `${id}.9`), line(abroad, `${id}.9`)]);
     }
   });
+
+  it("write Form 1116's \"Resident of\" as Canada for someone abroad and as the United States for someone in a state (SUG-11454 §2j)", () => {
+    const abroad = golden("abroad-feie-hoh");
+    const inState = golden("us-resident-commuter-canadian-wages-form-1116");
+    expect([line(abroad, "US.abroad"), line(inState, "US.abroad")]).toEqual(["1", "0"]);
+    for (const id of ["F1116P", "F1116G"]) {
+      expect([marks(form(abroad, id)).residentOf, marks(form(abroad, id)).residentOfUs], id).toEqual(["Canada", undefined]);
+    }
+    expect(form(inState, "F1116G")).toBeDefined();
+    for (const each of printed(inState).filter((filled) => filled.form.id.startsWith("F1116"))) {
+      expect([marks(each).residentOfUs, marks(each).residentOf], each.form.id).toEqual(["United States", undefined]);
+    }
+  });
 });

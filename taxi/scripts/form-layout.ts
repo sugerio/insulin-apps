@@ -1219,6 +1219,7 @@ const IRS_PLACES_IN: Record<string, Record<string, Record<string, IrsPlace>>> = 
       passive: { field: "LineC-D_ReadOrder[0].c1_1[0]", label: "c. Passive category income" },
       general: { field: "LineC-D_ReadOrder[0].c1_1[1]", label: "d. General category income" },
       residentOf: { field: "f1_03[0]", label: "Resident of (name of country)" },
+      residentOfUs: { field: "f1_03[0]", label: "Resident of (name of country)" },
       ...Object.fromEntries(
         (["A", "B", "C"] as const).map((column, index) => [`country${column}`, { field: `Table_Part1_LinesI-1a[0].Rowi[0].f1_0${4 + index}[0]`, label: `territory. ${column}.` }]),
       ),

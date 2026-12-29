@@ -417,7 +417,8 @@ forms:
   # instructions name it), negative on the passive form and positive on the general one. Part II's row A is Canada's
   # income tax in US dollars, accrued at the end of 2026 (column v, other foreign taxes, on page 2); its Canadian dollar
   # amount (column q) is left for the person. Part IV is filled in on one form only: the one with the larger line 24 (the
-  # passive category's on a tie), or the only one.
+  # passive category's on a tie), or the only one. "Resident of" is the country on December 31: someone in a state, all
+  # year or after a move, is a resident of the United States (residentOfUs, the same place; SUG-11454 §2j).
   F1116P:
     title: Form 1116, Foreign Tax Credit (passive category income)
     url: https://www.irs.gov/pub/irs-pdf/f1116.pdf
@@ -426,6 +427,7 @@ forms:
       names: { text: returnNames }
       passive: { tick: "line.US.form1116 == 1" }
       residentOf: { write: Canada, when: "line.US.abroad == 1" }
+      residentOfUs: { write: United States, when: "line.US.abroad == 0" }
       countryA: { write: Canada }
       countryB: { write: HTKO, when: "line.F1116P.htko == 1" }
       incomeKind: { write: Interest and dividends }
@@ -478,6 +480,7 @@ forms:
       names: { text: returnNames }
       general: { tick: "line.US.form1116 == 1" }
       residentOf: { write: Canada, when: "line.US.abroad == 1" }
+      residentOfUs: { write: United States, when: "line.US.abroad == 0" }
       countryA: { write: Canada, when: "line.F1116G.3d > 0" }
       countryB: { write: HTKO, when: "line.F1116P.htko == 1" }
       incomeKind: { write: Wages, when: "line.F1116G.3d > 0" }

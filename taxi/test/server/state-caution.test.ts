@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
-import { ANY_CAUTION, CAUTIONS } from "../support/state-caution.ts";
+import { ANY_CAUTION, cautionOf } from "../support/state-caution.ts";
 import { textsOf } from "../support/pdf.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 
@@ -144,11 +144,11 @@ describe("the worksheet's caution on California's and New York's returns", () =>
         if (filing === "joint") expect((await server.call("GET", `/api/years/2025-us/returns/${adults[1]!.id}/forms`)).status).toBe(404);
         for (const person of filing === "joint" ? adults.slice(0, 1) : adults) {
           const text = await printed("2025-us", person.id);
-          expect(count(text, CAUTIONS[state]), person.name).toBe(1);
+          expect(count(text, cautionOf(state)), person.name).toBe(1);
           expect(count(text, ANY_CAUTION), person.name).toBe(1);
-          expect(text).not.toContain(CAUTIONS[other]);
+          expect(text).not.toContain(cautionOf(other));
           // After the state's mailing line, so none of Form 1040's text, nor how to file it with the IRS, says it.
-          expect(text.indexOf(CAUTIONS[state])).toBeGreaterThan(text.indexOf(MAIL[state]));
+          expect(text.indexOf(cautionOf(state))).toBeGreaterThan(text.indexOf(MAIL[state]));
           expect(text.indexOf(MAIL[state])).toBeGreaterThan(text.indexOf("Mail the return to the IRS address for your state on irs.gov/WhereToFile"));
         }
       });

@@ -887,6 +887,36 @@ Departments of Revenue's forms (North Carolina's Form D-400 and Massachusetts's 
   $15,000 or more, which South Carolina says to file and pay electronically, and says so; and it doesn't make the 3%
   election for business income (Form I-335). Until the Department publishes the 2026 SC1040 and its schedules (from
   January 2027), Finish names them as not out yet.
+- **Vermont's Form IN-111.**
+  A full-year Vermont resident files Form IN-111 with the Vermont Department of Taxes by April 15 when they must file a
+  federal return and have more than $100 of Vermont income, or when they owe Vermont tax, or to get back Vermont tax
+  withheld or Vermont's refundable credits. The filing status is the federal return's. Vermont starts from federal
+  adjusted gross income, so the federal deductions for tips, overtime, car loan interest and seniors (Schedule 1-A)
+  don't lower its tax. Schedule IN-112 adds other states' bond interest (not Vermont's or U.S. territories'), and
+  subtracts interest on U.S. obligations, taxable social security (all of it under $55,000 of federal AGI, or $70,000
+  filing jointly, part of it to $65,000 or $80,000), up to $5,000 of capital gains (Schedule IN-153), medical expenses
+  over Vermont's standard deduction and exemptions, and student loan interest not deducted federally (to $120,000 of
+  federal AGI, or $200,000 filing jointly). Then come Vermont's own standard deduction ($7,850 single or married filing
+  separately, $11,800 head of household, $15,700 married filing jointly or qualifying widow(er), and $1,300 for each box
+  checked on line 12d of Form 1040, for 2026) and $5,400 for each exemption. The tax is 3.35% to 8.75%, from tax tables
+  under $75,000 of taxable income; over $150,000 of federal AGI it is at least 3% of it, less interest on U.S.
+  obligations. Vermont adds 24% of the federal tax on an early distribution (Schedule IN-119), gives a credit of 5% of
+  gifts to charity (at most $1,000), and pays refundable credits: 72% of the federal child and dependent care credit,
+  $1,000 for each qualifying child 6 or younger (with or without a Social Security number), its earned income credit
+  (38% of the federal one, or 100% without a qualifying child) and $250 for a veteran.
+  In Taxi, for 2026, a full-year resident gets Form IN-111 with Schedules IN-112, IN-153 and IN-119 where they apply,
+  with every item above but the veteran tax credit: Taxi doesn't ask about it yet, so it doesn't prepare a Vermont
+  return with federal adjusted gross income under $30,000, where the credit can apply. It doesn't prepare a part-year
+  or nonresident return (Schedule IN-113), the credit for tax paid to another state or a Canadian province (Schedule
+  IN-117), Schedule IN-119's credits, the 40% capital gains exclusion, military and government pension exclusions, a
+  civil union's return, the earned income credit worked out on a pro forma federal return for someone without a
+  Social Security number, or the homestead declaration, property tax credit and renter credit, which are claimed
+  apart; and it doesn't ask about the voluntary contributions on line 24. Taxi doesn't fill in the Department's forms,
+  as the Department certifies the software that prints them. Until the Vermont Department of Taxes says whether its
+  rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own
+  fill-in forms from tax.vermont.gov, then print, sign and mail those forms, not Taxi's list. Its 2026 forms aren't out
+  yet (the Department expects them in January 2027): Finish names Form IN-111 and its schedules by the Vermont
+  Department of Taxes.
 - **Community property.**
   In Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington and Wisconsin, income a married
   couple, or registered domestic partners with a home in California, Nevada or Washington, has while their permanent
@@ -1050,10 +1080,10 @@ that is at least a tenth of your tax after credits (Form 540, line 48), it warns
 an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
 can bill you.
 
-In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1 and South Carolina's Form SC1040 for their
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, South Carolina's Form SC1040 and Vermont's Form IN-111 for their
 residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
 yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out, Arizona's and Wisconsin's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
-California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the
+California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation and the Vermont Department of Taxes, the
 Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado and South Carolina Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
 1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return and Wisconsin's for a Wisconsin return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could

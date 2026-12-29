@@ -1,0 +1,72 @@
+# What Taxi's 2026 Form IN-111 refuses (SUG-11029 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
+# Vermont's own, R-VT1 to R-VT7, with R-VT8 until the veteran credit's question is approved. Each says which form or
+# schedule Taxi doesn't work out, and stops the printing: the IN-111's tax (line 8) adds them, so VT.required, which
+# reads line 10, can't skip them. On a joint return either spouse's Yes refuses. Hints and the golden cases leave them at
+# 0 (test/engine/golden.test.ts, ALWAYS_ZERO).
+lines:
+  VTSCOPE.return:
+    label: Situations Taxi's Vermont return doesn't handle
+    formula: >-
+      if(line.VT.return == 1, line.ST.scope + line.VTSCOPE.subtractions + line.VTSCOPE.additions + line.VTSCOPE.credits
+      + line.VTSCOPE.gains + line.VTSCOPE.eitc + line.VTSCOPE.canada + line.VTSCOPE.veteran, 0)
+  VTSCOPE.subtractions:
+    label: Another Vermont subtraction or exempt income (Schedule IN-112, Part I; Schedule IN-113, Part II; R-VT1)
+    formula: >-
+      if(answer.vtOtherSubtractions or (line.VT.joint == 1 and spouse.answer.vtOtherSubtractions),
+      unsupported("Vermont subtractions and exempt income Taxi doesn't work out (Schedule IN-112, Part I, and Schedule IN-113, Part II), such as military retirement or survivor benefits, active duty military pay earned outside Vermont or National Guard and Reserve training pay, a pension from the Civil Service Retirement System or another government plan not covered by Social Security (taken instead of the social security exclusion), interest on bonds of the Vermont Student Assistance Corporation, Build America bonds, the Vermont Telecommunications Authority or the Vermont Public Power Supply Authority, or depreciation and research expenses Vermont figures differently"), 0)
+    source: "IN-112 (2025), lines 9, 12 (the other election), 13, 15 and 17 (2026: 10, 13, 14, 16, 18); 32 V.S.A. 5823(a)(2), (3) through Schedule IN-113, Part II (Figures §3.3)"
+  VTSCOPE.additions:
+    label: Another Vermont addition (Schedule IN-112, Part I, lines 4 to 6; R-VT2)
+    formula: >-
+      if(answer.vtOtherAdditions or (line.VT.joint == 1 and spouse.answer.vtOtherAdditions),
+      unsupported("Vermont additions Taxi doesn't work out (Schedule IN-112, Part I), such as federal bonus depreciation, the qualified small business stock exclusion, or research expenses deducted federally that Vermont adds back"), 0)
+    source: "32 V.S.A. 5811(21)(A)(iii) to (v); SUB26, p. 4 (2026 lines 4 to 6; Figures §3.2)"
+  VTSCOPE.credits:
+    label: Another Vermont credit, a recapture or real estate withholding (Schedules IN-117 and IN-119; R-VT3)
+    formula: >-
+      if(answer.vtOtherCredits or (line.VT.joint == 1 and spouse.answer.vtOtherCredits),
+      unsupported("Vermont's other credits (Schedules IN-117 and IN-119), such as the credit for income tax paid to another state or a Canadian province, the credit for contributions to the Vermont Higher Education Investment Plan, a housing, research or downtown credit, or a credit carried over, taxes on a recaptured credit, and Vermont tax withheld on a sale of Vermont real estate (Form RW-171), aren't worked out by Taxi"), 0)
+    source: "IN-117 (2025); IN-119 (2025), Part II and lines 6 and 13; I111 (2025), pp. 9-10, line 26d (Figures §6, §7)"
+  # Asked only where the return has a net capital gain (Schedule D lines 15 and 16 both more than 0).
+  VTSCOPE.gains:
+    label: Vermont's 40% capital gains exclusion (Schedule IN-153, Part II; R-VT4)
+    formula: >-
+      if(line.SD.15 > 0 and line.SD.16 > 0, if(answer.vtGainsExclusion or (line.VT.joint == 1 and spouse.answer.vtGainsExclusion),
+      unsupported("Vermont's 40% capital gains exclusion for assets held more than three years (Schedule IN-153, Part II) isn't worked out by Taxi"), 0), 0)
+    source: "32 V.S.A. 5811(21)(B)(ii)(II); I153 (2025), Part II: each asset's holding period and kind (Figures §3.4)"
+  # R-VT5: the earned income credit for someone without a valid SSN is worked out on a pro forma federal return, which
+  # Taxi doesn't prepare: a filer or joint spouse without one, or a qualifying child without one, with earned income and
+  # federal AGI under the federal credit's limit for the qualifying children with or without numbers.
+  VTSCOPE.eitc:
+    label: Vermont's earned income credit for someone without a valid Social Security number (Schedule IN-112, Part II; R-VT5)
+    formula: >-
+      if(line.US.earnedIncome > 0 and (line.US.eicSSN == 0 or line.US.eicQualifyingChildren > line.US.eicChildren)
+      and line.F1040.11a < if(min(3, line.US.eicQualifyingChildren) == 0, if(line.US.joint == 1, param.eicLimitNoChildJoint, param.eicLimitNoChild),
+      if(min(3, line.US.eicQualifyingChildren) == 1, if(line.US.joint == 1, param.eicLimitOneChildJoint, param.eicLimitOneChild),
+      if(min(3, line.US.eicQualifyingChildren) == 2, if(line.US.joint == 1, param.eicLimitTwoChildrenJoint, param.eicLimitTwoChildren),
+      if(line.US.joint == 1, param.eicLimitThreeChildrenJoint, param.eicLimitThreeChildren)))),
+      unsupported("Vermont's earned income credit for someone without a valid social security number, which is worked out on a pro forma federal return and Schedule EIC (Schedule IN-112, Part II, lines 5 to 7), isn't worked out by Taxi"), 0)
+    source: >-
+      32 V.S.A. 5828b(a): "but for the fact that the individual, the individual's spouse, or one or more of the
+      individual's children does not have a qualifying taxpayer identification number"; NOSSN: "you must complete a pro
+      forma return"; I112 (2025), p. 4
+  # R-VT7: tax paid to a Canadian province on Canadian wages gives Vermont's credit (Schedule IN-117), which Taxi doesn't
+  # work out. Canada's tax on interest and dividends is Canada's own (Part XIII), not a province's: nothing to refuse.
+  VTSCOPE.canada:
+    label: Canadian wages with Canadian tax on them, for Vermont's credit for tax paid to a province (Schedule IN-117; R-VT7)
+    formula: >-
+      if(line.US.ownCanadianWages > 0, if(answer.canadianWagesTax > 0,
+      unsupported("Vermont's credit for income tax paid to a Canadian province on your Canadian wages (Schedule IN-117) isn't worked out by Taxi"), 0), 0)
+      + if(line.VT.joint == 1, if(spouse.line.US.ownCanadianWages > 0, if(spouse.answer.canadianWagesTax > 0,
+      unsupported("Vermont's credit for income tax paid to a Canadian province on your spouse's Canadian wages (Schedule IN-117) isn't worked out by Taxi"), 0), 0), 0)
+    source: "32 V.S.A. 5825(a): \"income taxes imposed by, and paid to, another state ... or a province of Canada\"; IN-117 (2025) (Figures §3.5)"
+  # R-VT8, until Chengjun Yuan approves the veteran credit's question (vtVeteran, SUG-12240): the credit is $250 for each
+  # veteran, phased out from $25,000 of federal AGI to none at $30,000, so a return under $30,000 may be owed it. Taxi
+  # never treats the unknown as "not a veteran": it refuses the return there, and a follow-up adds the credit.
+  VTSCOPE.veteran:
+    label: Vermont's veteran tax credit, which Taxi doesn't ask about yet (Schedule IN-112, Part II, lines 8 to 12; R-VT8)
+    formula: >-
+      if(line.VT111.1 < param.vtVeteranAgi,
+      unsupported("Vermont's veteran tax credit (Schedule IN-112, Part II, lines 8 to 12), $250 for each veteran on a return with federal adjusted gross income under $30,000, isn't worked out by Taxi yet, so Taxi doesn't prepare your Vermont Form IN-111 when your federal adjusted gross income is under $30,000"), 0)
+    source: "32 V.S.A. 5830g; I112 (2025), p. 5, lines 8 to 12; SUB26, p. 4 (Figures §6, §12.1, reading 9)"

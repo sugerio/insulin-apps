@@ -262,6 +262,16 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCR.ownItin": "an ITIN in place of a Social Security number, for South Carolina's note: no golden case has one (test/engine/south-carolina.test.ts)",
   "SCR.itin": "the note to write an ITIN where the SC1040 asks for a Social Security number: no golden case has one (test/engine/south-carolina.test.ts)",
   "SCR.smallRefund": "a South Carolina refund under $5, which SCDOR doesn't issue by itself: no golden case has one (test/engine/south-carolina.test.ts)",
+  // Vermont (2026, rules/us/2026/states/vt/scope.yaml): each VTSCOPE line is zero, or says what Form IN-111 doesn't handle
+  // (test/engine/vermont.test.ts checks each says so and stops the printing).
+  "VTSCOPE.return": "situations Taxi's Vermont return doesn't handle (ST.scope and Vermont's refusals): zero, or says so",
+  "VTSCOPE.subtractions": "another Vermont subtraction or exempt income (Schedule IN-112, Part I; Schedule IN-113, Part II; R-VT1): zero, or says so (vt-other-subtractions-refused.json)",
+  "VTSCOPE.additions": "another Vermont addition (Schedule IN-112, lines 4 to 6; R-VT2): zero, or says so (vt-other-additions-refused.json)",
+  "VTSCOPE.credits": "another Vermont credit, a recapture or real estate withholding (Schedules IN-117 and IN-119; R-VT3): zero, or says so (vt-other-credits-refused.json)",
+  "VTSCOPE.gains": "Vermont's 40% capital gains exclusion (Schedule IN-153, Part II; R-VT4): zero, or says so (vt-gains-exclusion-refused.json)",
+  "VTSCOPE.eitc": "Vermont's earned income credit for someone without a valid SSN (R-VT5): zero, or says so (vt-eitc-*-without-ssn-refused.json, vt-ctc-child-without-ssn.json)",
+  "VTSCOPE.canada": "Canadian wages with Canadian tax on them, for Vermont's credit for tax paid to a province (R-VT7): zero, or says so (test/engine/vermont.test.ts)",
+  "VTSCOPE.veteran": "federal AGI under $30,000 while Taxi doesn't ask about Vermont's veteran tax credit (interim R-VT8): zero, or says so (vt-veteran*.json)",
 };
 
 /** A pattern that matches exactly these line ids. */

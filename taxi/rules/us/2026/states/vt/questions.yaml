@@ -1,0 +1,112 @@
+# What Vermont's return asks a full-year resident, beyond the federal return's questions (SUG-11029 §13). Each is asked
+# only where a line reads it, so only of a Vermont resident, and most only when they matter: the bond interest with
+# tax-exempt interest, the U.S. obligations with interest or dividends, the retirement community's fees with Schedule A
+# medical expenses, the work outside Vermont with self-employment earnings, the 40% exclusion with a net capital gain.
+# The estimated payments and the use tax are asked of the return's filer (the person preparing, for both of you, on a
+# joint return); the rest of each spouse. Kept out of logs and usage counts like every answer (the PR's ## Data).
+questions:
+  # Vermont adds back only other states' and their localities' obligations (32 V.S.A. 5811(21)(A)(i), (ii); IN-112 lines 1
+  # to 3), so U.S. territory bonds are left beside Vermont's (SUG-10842, SUG-11276; as ncBondInterest asks).
+  vtBondInterest:
+    type: money
+    module: income
+    default: 0
+    ask: Of your tax-exempt interest, the part from Vermont or U.S. territory bonds
+    help: >-
+      Of your tax-exempt interest and exempt-interest dividends (box 8 of your 1099-INT and box 12 of your 1099-DIV),
+      the part from bonds of Vermont and its towns, cities and other local governments, or of Puerto Rico, Guam, the
+      U.S. Virgin Islands, American Samoa or the Northern Mariana Islands, including that share of a fund's
+      exempt-interest dividends (your broker's or the fund's year-end statement shows it by state or territory). Vermont
+      adds the rest, interest from other states' bonds (Schedule IN-112, lines 1 to 3). Enter 0 if none of it is.
+  vtUsObligationIncome:
+    type: money
+    module: income
+    default: 0
+    ask: Interest and fund dividends from U.S. government obligations not in box 3 of your Forms 1099-INT
+    help: >-
+      Interest and mutual fund dividends in your federal income from U.S. government obligations that aren't in box 3
+      of your Forms 1099-INT: a fund's dividends from U.S. Treasury interest (its year-end statement gives the share), or
+      interest on obligations of a federal agency that federal law exempts from state tax. Vermont subtracts them with
+      box 3 (Schedule IN-112, line 8). Enter 0 if none.
+  vtRetirementCommunityFees:
+    type: money
+    module: deductions
+    default: 0
+    ask: Entrance fees or monthly payments to a continuing care retirement community in your medical expenses
+    help: >-
+      Vermont's medical expense deduction leaves out entrance fees and recurring monthly payments to a retirement
+      community, even where federal Schedule A counts part of them as medical expenses (Schedule IN-112, Medical
+      Deduction Worksheet, line 1b). Enter the part of your medical expenses that is such fees, or 0.
+  vtSelfEmploymentOutside:
+    type: money
+    module: income
+    default: 0
+    ask: The part of your self-employment earnings (Schedule SE line 6) for work you did while outside Vermont
+    help: >-
+      Vermont's child care contribution is 0.11% of your self-employment earnings for work done while you were
+      physically in Vermont (Form IN-111, line 21). Enter the part of Schedule SE line 6 earned while you worked outside
+      Vermont, or 0 if you did all of it in Vermont.
+  vtEstimatedPayments:
+    type: money
+    module: credits
+    default: 0
+    ask: Vermont estimated tax payments for {year}, and any {lastYear} Vermont refund applied to {year}
+    help: >-
+      Your Vermont estimated tax payments for {year} (Form IN-114), your {lastYear} Vermont refund applied to {year}, and
+      any payment made with a Vermont extension (Form IN-151) (Form IN-111, line 26b). myVTax.vermont.gov shows the
+      payments the Department has on record for you. On a joint return, answer for both of you. Enter 0 if none.
+  vtUseTax:
+    type: money
+    module: credits
+    default: 0
+    ask: Vermont use tax you owe on {year} purchases
+    help: >-
+      Use tax is due on things bought online, by mail, by phone or out of state without Vermont's 6% sales tax (Form
+      IN-111, line 22). The IN-111 booklet's Use Tax Worksheet works it out, or its Estimated Use Tax Table by income.
+      Enter 0 if you owe none: you then tick line 22's box to certify it. On a joint return, answer for both of you.
+  # The refusals' questions (scope.yaml, R-VT1 to R-VT4): each spouse's own, default No.
+  vtOtherSubtractions:
+    type: boolean
+    module: income
+    default: false
+    ask: You have a Vermont subtraction or exempt income Taxi doesn't work out
+    help: >-
+      Military retired pay or a military survivor benefit; active duty military pay earned outside Vermont, or National
+      Guard or Reserve pay for training in Vermont; a pension from the Civil Service Retirement System or another
+      government retirement plan whose earnings weren't covered by Social Security; interest on bonds of the Vermont
+      Student Assistance Corporation, Build America bonds, the Vermont Telecommunications Authority or the Vermont Public
+      Power Supply Authority; or depreciation or research expenses Vermont figures differently from the federal return.
+      Your Form 1099-R from the Defense Finance and Accounting Service shows military retired pay; your military orders
+      or Leave and Earnings Statements show active duty pay; a pension from the Civil Service Retirement System, or
+      another government plan whose earnings weren't covered by Social Security, can be excluded (up to $10,000) instead
+      of social security.
+  vtOtherAdditions:
+    type: boolean
+    module: income
+    default: false
+    ask: You have a Vermont addition Taxi doesn't work out
+    help: >-
+      Bonus depreciation deducted federally, a gain on qualified small business stock excluded federally (IRC 1202), or
+      research expenses a larger business deducted federally that Vermont adds back (Schedule IN-112, lines 4 to 6).
+  vtOtherCredits:
+    type: boolean
+    module: credits
+    default: false
+    ask: You claim another Vermont credit, must pay one back, or had Vermont tax withheld on a sale of Vermont real estate
+    help: >-
+      The credit for income tax paid to another state or a Canadian province (Schedule IN-117); the credit for
+      contributions to the Vermont Higher Education Investment Plan (529); a charitable housing, affordable housing,
+      research, historic rehabilitation, facade or code improvement credit, or one for selling a mobile home park; a
+      credit carried over; a Vermont credit claimed before that you must pay back; or Vermont tax withheld when you sold
+      Vermont real estate (Form RW-171). Not Vermont's child and dependent care, child tax or earned income credits, or
+      the charitable contribution credit: Taxi works them out. Nor the veteran tax credit: Taxi doesn't ask about it yet,
+      so it doesn't prepare a Vermont return with federal adjusted gross income under $30,000.
+  vtGainsExclusion:
+    type: boolean
+    module: income
+    default: false
+    ask: You sold an asset you had held for more than three years and want Vermont's 40% capital gains exclusion
+    help: >-
+      An asset that isn't a publicly traded stock or bond, your home, or depreciable property (for example a business,
+      farm land or standing timber), for Vermont's 40% capital gains exclusion (Schedule IN-153, Part II). Without it,
+      Taxi takes the flat exclusion of up to $5,000.

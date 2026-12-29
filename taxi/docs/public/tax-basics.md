@@ -236,7 +236,7 @@ every 2026 form of the return, the state's and the IRS's, is out and Taxi prints
 approves returns or forms that software prints for it (Ohio's, Georgia's and Colorado's, paper returns with a 2D
 barcode, which Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For
 2026 Taxi prepares North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1 and the District of Columbia's Form D-40 too, without filling in the North Carolina, Massachusetts and Minnesota
-Departments of Revenue's forms or the District of Columbia's Office of Tax and Revenue's forms (North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1 and the District of Columbia's Form D-40, below).
+Departments of Revenue's forms or the District of Columbia's Office of Tax and Revenue's (North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1 and the District of Columbia's Form D-40, below).
 
 - **The deadline.** The return and any tax you owe are due on April 15 of the year after the tax year, the regular due
   date. When a deadline falls on a Saturday, a Sunday or a legal holiday in the District of Columbia (Emancipation Day,

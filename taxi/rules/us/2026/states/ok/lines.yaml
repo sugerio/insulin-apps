@@ -257,7 +257,8 @@ lines:
   # Line 11: the exemptions at the top of page 1 (SUG-11010 §4, F). The regular exemption is for someone who can't be
   # claimed as a dependent ("can be": claimed or not); a married person not filing jointly claims one for their spouse
   # under the rule of [P26] p. 8 (okSpouseExemption, asked only when the spouse's return isn't in Taxi: a spouse whose
-  # return Taxi prepares files one). The special exemption is each person's 65 or older under the AGI limit of the status
+  # return Taxi prepares files one; and, as the federal return's separateSpouseBoxes, not when the spouse itemizes on a
+  # separate return, which they file). The special exemption is each person's 65 or older under the AGI limit of the status
   # (none given for a qualifying surviving spouse, who is refused: R-OK13); the blind exemption each person's who is
   # legally blind.
   F511.regularYou:
@@ -268,7 +269,8 @@ lines:
     label: Regular exemption, your spouse (1 for yes)
     formula: >-
       if(line.OKR.return == 1, if(line.OKR.joint == 1, if(spouse.answer.canBeClaimed, 0, 1),
-      if(family.maritalStatus == "married", if(family.partnerInYear, 0, if(answer.okSpouseExemption, 1, 0)), 0)), 0)
+      if(family.maritalStatus == "married", if(family.partnerInYear, 0, if(line.US.considerUnmarried == 0,
+      if(answer.spouseItemizes, 0, if(answer.okSpouseExemption, 1, 0)), if(answer.okSpouseExemption, 1, 0))), 0)), 0)
     source: >-
       [P26] p. 8, F: your spouse on a joint return unless the spouse can be claimed; married filing separate or head of
       household, when "Your spouse had no income and is not filing a return" and "Your spouse cannot be claimed as a
@@ -288,6 +290,11 @@ lines:
     label: Special exemption, yourself (65 or older; 1 for yes)
     formula: "if(line.OKR.age65You == 1 and line.OKR.specialAllowed == 1, 1, 0)"
     source: "[P26] p. 8, F; 68 O.S. 2358(E)(1)(c) [2358]"
+  # The spouse's special and blind exemptions are worked out on a joint return only. A married filer not filing jointly
+  # can claim them too, for a spouse with no income, no return and no one to claim them ([P26] p. 8, F): filing
+  # separately, the federal return refuses a spouse 65 or older or blind (SCOPE.separateSpouse, rules/us/2025/
+  # screening.yaml), and a married head of household claiming the spouse's exemption is refused here (R-OK14,
+  # OKSCOPE.hohSpouse). Whoever lifts either refusal adds those two exemptions here.
   F511.specialSpouse:
     label: Special exemption, your spouse filing jointly (65 or older; 1 for yes)
     formula: "if(line.OKR.age65Spouse == 1 and line.OKR.specialAllowed == 1, 1, 0)"
@@ -296,6 +303,7 @@ lines:
     label: Blind exemption, yourself (1 for yes)
     formula: "if(line.OKR.return == 1 and answer.isBlind, 1, 0)"
     source: "[P26] p. 8, F: legally blind"
+  # On a joint return only, as F511.specialSpouse says (SCOPE.separateSpouse, R-OK14).
   F511.blindSpouse:
     label: Blind exemption, your spouse filing jointly (1 for yes)
     formula: "if(line.OKR.return == 1 and line.OKR.joint == 1, if(spouse.answer.isBlind, 1, 0), 0)"

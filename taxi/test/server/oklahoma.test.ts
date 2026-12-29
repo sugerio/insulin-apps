@@ -142,6 +142,9 @@ function expectGolden(input: EngineInput, personId: string, expected: Record<str
 // approved, a return the credit could reach is refused, so Form 538-S never prints yet.
 const REFUSED_538S = "Oklahoma's sales tax relief credit (Form 538-S) isn't allowed if in 2026";
 const REFUSED_DISABILITY = "allows household income up to $50,000 for someone with a physical disability";
+// The federal refusal of a spouse's boxes on line 12d on a separate return (rules/us/2025/screening.yaml).
+const SEPARATE_SPOUSE =
+  "Filing separately, your spouse's boxes on Form 1040, line 12d (born before January 2, 1962, or blind) count when your spouse had no income, isn't filing a return and can't be claimed as a dependent, which this app doesn't work out yet";
 
 describe("a 2026 Form 511 through the API", () => {
   it("is worked out for a head of household with a child as the golden case says, stored, and printed on pages 1 to 3 and 6", async () => {
@@ -278,6 +281,36 @@ describe("a 2026 Form 511 through the API", () => {
     const refused = await json<{ error: { code: string; message: string } }>(server.call("GET", `/api/years/2026-us/returns/${ids.p1}/forms`), 409);
     expect(refused.error.code).toBe("conflict");
     expect(refused.error.message).toContain(words);
+  });
+
+  // Filing separately, Form 511 doesn't work out the spouse's special (65 or older) and blind exemptions: a spouse with no
+  // income, no return and no one to claim them who is 65 or older or blind is the federal return's refusal
+  // (separateSpouseBoxes, SCOPE.separateSpouse), so no Form 511 prints without them (tax check SUG-12434, L5).
+  it("isn't printed for a separate return whose spouse, claimed as an exemption, is 65 or older or blind: the federal refusal", async () => {
+    // ok-separate-spouse-not-in-taxi with $60,000 of wages, over the limits the sales tax relief credit's refusals test.
+    const separate = (boxes: boolean) => (input: EngineInput, answers: Record<string, Record<string, string | boolean>>) => {
+      input.slips = input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": "60000", "3": "60000", "5": "60000", "16": "60000" } } : slip));
+      Object.assign(answers.p1!, { okSpouseExemption: true, separateSpouseBoxes: boxes });
+    };
+    // The spouse is in the Profile, not in the year.
+    const spouse = () => json<Person>(server.call("POST", "/api/people", { body: { name: "Lee Reyes", relationship: "spouse", birthDate: "1955-02-02" } }), 201);
+    await spouse();
+    const { ids } = await enter(goldenOf("ok-separate-spouse-not-in-taxi"), separate(true));
+    const estimate = await json<Estimate>(server.call("GET", "/api/years/2026-us/estimate"));
+    const self = estimate.result.people.find((each) => each.personId === ids.p1)!;
+    expect(self.questions).toEqual(expect.arrayContaining(["okSpouseExemption", "separateSpouseBoxes"]));
+    expect(self.unhandled).toEqual([SEPARATE_SPOUSE]);
+    const refused = await json<{ error: { code: string; message: string } }>(server.call("GET", `/api/years/2026-us/returns/${ids.p1}/forms`), 409);
+    expect(refused.error.code).toBe("conflict");
+    expect(refused.error.message).toContain(SEPARATE_SPOUSE);
+    // A spouse under 65 and not blind: Form 511 prints, with the spouse's regular exemption.
+    server.close();
+    server = await startServer({ now: () => 1_798_761_600_000, forms: oklahomaForms });
+    await spouse();
+    const under = await enter(goldenOf("ok-separate-spouse-not-in-taxi"), separate(false));
+    const pages = await printed(under.ids.p1!);
+    expect(sources(pages)).toContain("511 p1");
+    expect(at(pages, "F511", "regularSpouse")).toEqual(["1"]);
   });
 
   it("isn't printed on a Form 511 that isn't the PDF its layout was measured on, naming the Oklahoma Tax Commission and oklahoma.gov", async () => {

@@ -10,7 +10,7 @@ lines:
     formula: >-
       if(line.OKR.return == 1, line.ST.scope + line.OKSCOPE.subtractions + line.OKSCOPE.additions + line.OKSCOPE.outOfState
       + line.OKSCOPE.adjustments + line.OKSCOPE.credits + line.OKSCOPE.publicBenefit + line.OKSCOPE.otherDependents
-      + line.OKSCOPE.prorate, 0)
+      + line.OKSCOPE.prorate + line.OKSCOPE.hohSpouse, 0)
   # R-OK1.
   OKSCOPE.subtractions:
     label: Oklahoma subtractions on Schedule 511-A that Taxi doesn't work out
@@ -86,6 +86,17 @@ lines:
       if(line.OKF.5 + line.OKG.2 > 0 and line.F511.7 < line.F511.1,
       unsupported("Your Oklahoma adjusted gross income (Form 511, line 7) is less than your federal adjusted gross income (line 1), so Oklahoma prorates its child care/child tax credit and earned income credit to Oklahoma's share of your income (Schedule 511-F, line 6, and Schedule 511-G, line 3), and Taxi doesn't prorate them yet: Taxi doesn't prepare this Oklahoma return yet"), 0))
     source: "[F26] Schedules 511-F (line 6) and 511-G (line 3); [P26] p. 23: \"Complete Schedule 511-F if your Oklahoma AGI (Form 511, line 7) is less than your Federal AGI (Form 511, line 1). Your Oklahoma child care/child tax credit must be prorated\""
+  # R-OK14 (the tax check's L5, SUG-12434; Taxi Lead, 2026-12-29, card c0974a91): a married head of household claiming
+  # the spouse's exemption (okSpouseExemption) can claim the spouse's special (65 or older) and blind exemptions too
+  # ([P26] p. 8, F), which Taxi doesn't ask about, and the federal return doesn't ask its separateSpouseBoxes of a head of
+  # household. It refuses whatever the spouse's age and sight, so also a filer whose spouse is under 65 and not blind,
+  # until a Fix asks them. Filing separately, the federal refusal covers it (SCOPE.separateSpouse; F511.specialSpouse).
+  OKSCOPE.hohSpouse:
+    label: A married head of household's spouse exemption, whose special and blind exemptions Taxi doesn't ask about
+    formula: >-
+      if(family.maritalStatus == "married" and line.US.hoh == 1, if(family.partnerInYear, 0, if(answer.okSpouseExemption,
+      unsupported("Married and filing as head of household, your spouse's special exemption (65 or older) and blind exemption on Form 511 count when your spouse had no income, isn't filing a return and can't be claimed as a dependent, which Taxi doesn't work out yet: Taxi doesn't prepare this Oklahoma return yet"), 0)), 0)
+    source: "[P26] p. 8, F: the exemptions for the spouse of a married filer not filing jointly; tax check SUG-12434, L5; Taxi Lead, 2026-12-29 (card c0974a91)"
   # R-OK9 and R-OK10, interim (SUG-12289, until Chengjun Yuan approves okDisabled and okSalesTaxBarred on SUG-12240): Form
   # 538-S line 15 adds them, so the credit and the balance aren't worked out where Taxi would have to ask. R-OK9 where a
   # disability could raise the limit: no one 65 or older, no dependant, the household's income over $20,000 and at most

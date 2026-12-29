@@ -10,7 +10,7 @@ import { stateToDo } from "../../src/app/server/lib/forms.ts";
 import { APP_ROOT } from "../../scripts/rules-source.ts";
 
 // Oklahoma's 2026 resident return (rules/us/2026/states/ok/, SUG-12289, from SUG-11010's figures): what its golden
-// cases don't show. Each of Oklahoma's own refusals (R-OK1 to R-OK8, R-OK11 to R-OK13) stops the printing, once, the
+// cases don't show. Each of Oklahoma's own refusals (R-OK1 to R-OK8, R-OK11 to R-OK14) stops the printing, once, the
 // person's and on a joint return the spouse's; the tax table and the worksheet hold at their edges; the filing
 // requirement and the spouses' rules hold; its questions are asked only where they change the return; its notes are
 // said where they apply; and Finish and the worksheet say how to file it, with SUG-4203's caution.
@@ -75,6 +75,11 @@ const disability =
   "Oklahoma's sales tax relief credit (Form 538-S) allows household income up to $50,000 for someone with a physical disability that is a substantial handicap to employment, and Taxi doesn't ask about that yet, so Taxi doesn't prepare your Oklahoma Form 511";
 const barred =
   "Oklahoma's sales tax relief credit (Form 538-S) isn't allowed if in 2026 you received TANF or certain DHS aid, were an inmate in the custody of the Department of Corrections, or lived in Oklahoma under a visitor or student visa, and Taxi doesn't ask about that yet, so Taxi doesn't prepare your Oklahoma Form 511";
+// The federal refusal of a spouse's boxes on line 12d on a separate return (rules/us/2025/screening.yaml), and R-OK14.
+const separateSpouse =
+  "Filing separately, your spouse's boxes on Form 1040, line 12d (born before January 2, 1962, or blind) count when your spouse had no income, isn't filing a return and can't be claimed as a dependent, which this app doesn't work out yet";
+const hohSpouse =
+  "Married and filing as head of household, your spouse's special exemption (65 or older) and blind exemption on Form 511 count when your spouse had no income, isn't filing a return and can't be claimed as a dependent, which Taxi doesn't work out yet: Taxi doesn't prepare this Oklahoma return yet";
 /** A return's refusals besides R-OK9 and R-OK10. */
 const others = (input: EngineInput, personId = "p1") => unhandled(input, personId).filter((reason) => reason !== disability && reason !== barred);
 
@@ -162,6 +167,51 @@ describe("Oklahoma's 2026 return (Form 511)", () => {
     // Not asked with the spouse's return in Taxi (they file one), nor on a joint or single return.
     for (const name of ["ok-separate", "ok-joint-children", "ok-single"]) expect(asked(golden(name)), name).not.toContain("okSpouseExemption");
     expect(lineOf(golden("ok-separate"), "F511.regularSpouse")).toBe("0");
+  });
+
+  // The tax check's L5 (SUG-12434), Taxi Lead's answer (card c0974a91): the spouse's special (65 or older) and blind
+  // exemptions of a married filer not filing jointly are never worked out. Filing separately, the federal return's
+  // separateSpouseBoxes refuses a spouse with no income, no return and no one to claim them who is 65 or older or blind
+  // (SCOPE.separateSpouse); a married head of household isn't asked it, so Oklahoma refuses (R-OK14).
+  it("asks a spouse's exemption on a separate return only where the spouse doesn't itemize, and leaves a spouse 65 or older or blind to the federal refusal", () => {
+    // A spouse who itemizes on their separate return files one: no exemption, and neither question asked.
+    const itemizes = golden("ok-separate-spouse-not-in-taxi", { p1: { spouseItemizes: true, okSpouseExemption: true } });
+    expect(asked(itemizes)).not.toContain("okSpouseExemption");
+    expect(asked(itemizes)).not.toContain("separateSpouseBoxes");
+    expect(lineOf(itemizes, "F511.regularSpouse")).toBe("0");
+    // While it isn't known whether the filer is considered unmarried (a head of household's spouse may itemize), the
+    // spouse's itemizing isn't asked, as the federal return doesn't ask it yet either.
+    const open = golden("ok-married-hoh-spouse-exemption");
+    const unknown = ["spouseNonresidentAlien", "livedApartLastSixMonths", "paidHalfOfHome"];
+    open.answers = { p1: Object.fromEntries(Object.entries(open.answers.p1!).filter(([id]) => !unknown.includes(id))) };
+    expect(lineOf(open, "US.considerUnmarried")).toBeNull();
+    expect(asked(open)).not.toContain("spouseItemizes");
+    // Not itemizing, both are asked; a Yes to the federal one refuses the return, so no Form 511 prints without the
+    // spouse's two exemptions.
+    const boxes = golden("ok-separate-spouse-not-in-taxi", { p1: { okSpouseExemption: true, separateSpouseBoxes: true } });
+    expect(asked(boxes)).toEqual(expect.arrayContaining(["okSpouseExemption", "separateSpouseBoxes"]));
+    expect(others(boxes)).toEqual([separateSpouse]);
+    expect(blockers(boxes).p1).toContain(separateSpouse);
+  });
+
+  it("refuses a married head of household's spouse exemption (R-OK14), whose special and blind exemptions Taxi doesn't ask about", () => {
+    const hoh = golden("ok-married-hoh-spouse-exemption");
+    expect(lineOf(hoh, "US.hoh")).toBe("1");
+    expect(asked(hoh)).not.toContain("separateSpouseBoxes");
+    expect(others(hoh)).toEqual([hohSpouse]);
+    expect(unhandled(hoh).filter((reason) => reason === hohSpouse)).toHaveLength(1);
+    expect(blockers(hoh).p1).toContain(hohSpouse);
+    // The return isn't worked out from its tax on (line 14); its lines before it are.
+    for (const line of ["F511.14", "F511.20", "F511.38", "F511.42"]) expect(lineOf(hoh, line), line).toBeNull();
+    expect(lineOf(hoh, "F511.13")).not.toBeNull();
+    // No spouse exemption claimed: nothing refused, and the tax is worked out.
+    const without = golden("ok-married-hoh-spouse-exemption", { p1: { okSpouseExemption: false } });
+    expect(others(without)).toEqual([]);
+    expect(lineOf(without, "F511.14")).not.toBeNull();
+    // An unmarried head of household isn't asked, and a spouse filing separately isn't refused by it.
+    expect(asked(golden("ok-hoh-care"))).not.toContain("okSpouseExemption");
+    expect(others(golden("ok-hoh-care"))).toEqual([]);
+    expect(others(golden("ok-separate-spouse-not-in-taxi", { p1: { okSpouseExemption: true } }))).toEqual([]);
   });
 
   it("counts the income of a spouse filing separately in the household of Form 538-S, from their return, while they live together", () => {

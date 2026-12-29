@@ -1,5 +1,5 @@
 {
-"about":"Oklahoma, married head of household (lived apart from the spouse, who isn't in Taxi, with two children), $40,000 of wages; the spouse had no income, files no return and can't be claimed: the exemption for the spouse (10.1-1)",
+"about":"Oklahoma, married head of household (lived apart from the spouse, who isn't in Taxi, with two children), $40,000 of wages; the spouse had no income, files no return and can't be claimed: the exemption for the spouse (10.1-1), refused from the tax on (R-OK14: Taxi doesn't ask about the spouse's special and blind exemptions)",
 "input":{
 "country":"us",
 "year":2026,
@@ -167,7 +167,7 @@
 "F511.12":"13350",
 "F511.13":"26650",
 "F511.14a":"771",
-"F511.14":"771",
+"F511.14":null,
 "OKF.1":"0",
 "OKF.2":"0",
 "OKF.3":"4400",
@@ -175,10 +175,10 @@
 "OKF.5":"220",
 "OKF.7":"220",
 "F511.15":"220",
-"F511.18":"551",
+"F511.18":null,
 "OKUSE.table":"0",
 "F511.19":"0",
-"F511.20":"551",
+"F511.20":null,
 "F511.21":"1300",
 "F511.22":"0",
 "F511.23":"0",
@@ -207,6 +207,7 @@
 },
 "refused":{
 "p1":[
+"Married and filing as head of household, your spouse's special exemption (65 or older) and blind exemption on Form 511 count when your spouse had no income, isn't filing a return and can't be claimed as a dependent, which Taxi doesn't work out yet: Taxi doesn't prepare this Oklahoma return yet",
 "Oklahoma's sales tax relief credit (Form 538-S) isn't allowed if in 2026 you received TANF or certain DHS aid, were an inmate in the custody of the Department of Corrections, or lived in Oklahoma under a visitor or student visa, and Taxi doesn't ask about that yet, so Taxi doesn't prepare your Oklahoma Form 511"
 ]
 }

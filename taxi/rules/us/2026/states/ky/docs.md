@@ -64,9 +64,10 @@ Kentucky
   credit.
   In Taxi, for 2026, a full-year resident gets Form 740 with Schedules M, A, ITC and KW-2 where they apply: the 3.5% tax
   on your federal adjusted gross income after Kentucky's additions and subtractions, the standard deduction or Kentucky
-  itemized deductions, and the personal, family size and child care credits. For a joint federal return Taxi works out
-  both Filing Status 3 and Filing Status 2, and prepares the one that owes less (the joint return when they are the
-  same); a combined return puts each spouse's own income in their column. Filing separately while living with your
+  itemized deductions, and the personal, family size and child care credits. For a joint federal return where both of you
+  have Kentucky income (Kentucky adjusted gross income above zero), Taxi works out both Filing Status 3 and Filing
+  Status 2 and prepares the one that owes less (the joint return when they are the same), and otherwise the joint
+  return; a combined return puts each spouse's own income in their column. Filing separately while living with your
   spouse, both returns in Taxi itemize or neither, and the family size tax credit reads both your incomes; a return whose
   spouse files elsewhere isn't worked out where that credit could apply. It doesn't prepare a part-year or nonresident
   return (Form 740-NP), the credit for tax paid to another state, Schedule P, the education tuition tax credit (Form
@@ -117,8 +118,9 @@ dependent care credit. Kentucky has no earned income credit or child tax credit.
 
 In Taxi: For a full-year Kentucky resident, Taxi prepares Form 740 with Schedules M, A, ITC and KW-2 where they apply. It works out
 the 3.5% tax on your federal adjusted gross income after Kentucky's additions and subtractions, the standard deduction or Kentucky
-itemized deductions, and the personal, family size and child care credits. For a joint federal return it works out both Filing
-Status 3 and Filing Status 2, and prepares the one that owes less (the joint return when they are the same); a combined return puts
+itemized deductions, and the personal, family size and child care credits. For a joint federal return where both of you have
+Kentucky income (Kentucky adjusted gross income above zero), it works out both Filing Status 3 and Filing Status 2 and
+prepares the one that owes less (the joint return when they are the same), and otherwise the joint return; a combined return puts
 each spouse's own income in their column, and the worksheet says which was prepared. Filing separately while living with your
 spouse, both returns in Taxi itemize or neither, and the family size tax credit reads both your incomes; a return whose spouse
 files elsewhere isn't worked out where that credit could apply. It doesn't prepare a part-year or nonresident return (Form

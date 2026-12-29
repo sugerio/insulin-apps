@@ -192,6 +192,27 @@ describe("Kentucky's 2026 return (Form 740)", () => {
     expect([line("KY740.10"), line("KY740.10", "p2")]).toEqual(["13702", "6448"]);
   });
 
+  it("takes the combined return's 0.5% floor on both columns' Kentucky AGI, which each column's rounding can make a dollar less", () => {
+    // ky-itemized-joint with $99 more of wages and $0.49 of other states' bond interest each: one column rounds $0.98 to
+    // $1 (Kentucky AGI $250,100, a $1,251 floor), each of two rounds $0.49 to $0 ($250,099, a $1,250 floor).
+    const input = wages(golden("ky-itemized-joint", { p1: { hasInterest: true }, p2: { hasInterest: true } }), "p1", "170099");
+    input.slips = [
+      ...input.slips,
+      { id: "p1-int-9", person: "p1", type: "INT", issuer: "Example Fund", boxes: { "8": "0.49" } },
+      { id: "p2-int-9", person: "p2", type: "INT", issuer: "Example Fund", boxes: { "8": "0.49" } },
+    ];
+    const evaluation = new Evaluation(rules, input);
+    const line = (id: string) => evaluation.line("p1", id).value?.toString();
+    expect([line("KY.w9"), line("KY.tot9")]).toEqual(["250100", "250099"]);
+    expect([line("KY.wFloor"), line("KY.fs2Floor")]).toEqual(["1251", "1250"]);
+    // Each status is compared with its own Schedule A: the columns divide the combined return's, a dollar more.
+    expect(Number(line("KY.sa2"))).toBe(Number(line("KY.wSA")) + 1);
+    expect(Number(line("KY.dedA")) + Number(line("KY.dedB"))).toBe(Number(line("KY.sa2")));
+    // Here the joint return ties (line 19 $8,048 each), so it is prepared, with its own floor on the form.
+    expect([line("KY.fs2Line19"), line("KY.fs3Line19"), line("KY.status")]).toEqual(["8048", "8048", "3"]);
+    expect([line("KYA.floor"), line("KYA.15")]).toEqual(["1251", line("KY.wSA")]);
+  });
+
   it("divides a student loan interest deduction by who paid it, and halves the rest of federal AGI, on a combined return, saying so", () => {
     const input = moved("ma-student-loan-joint");
     const evaluation = new Evaluation(rules, input);
@@ -469,8 +490,12 @@ describe("Kentucky's 2026 return (Form 740)", () => {
   });
 
   it("says its notes where they apply: the federal return enclosed, the penalty, and the local taxes", () => {
-    expect(worksheetNotes(golden("ky-freelancer-single"))).toContain("Enclose a complete copy of your federal return with Form 740, because it has business income.");
+    expect(worksheetNotes(golden("ky-freelancer-single"))).toContain("Enclose a complete copy of your federal return with Form 740, because it has business income or a business loss.");
     expect(worksheetNotes(golden("ky-single-wages"))).toContain("check the box that says you aren't required to enclose a copy of your federal return");
+    // A business with no receipts this year: the federal return goes with Form 740 all the same.
+    const loss = golden("ky-freelancer-single", { p1: { businessIncome: "0" } });
+    loss.slips = loss.slips.filter((slip) => slip.type !== "NEC");
+    expect([lineOf(loss, "KY.seGross"), lineOf(loss, "KY.businessNote"), lineOf(loss, "KY.copyNotNeededNote")]).toEqual(["0", "1", "0"]);
     expect(worksheetNotes(golden("ky-single-wages"))).not.toContain("occupational license tax");
     expect(worksheetNotes(golden("ky-freelancer-single"))).toContain("occupational license tax");
     // A W-2 with local tax (box 19) names them too.

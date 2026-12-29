@@ -86,6 +86,9 @@ lines:
   KY.ownSelfEmployment:
     label: This person's gross income from self-employment (Schedule C line 7)
     formula: "if(line.KY.files == 1, line.SC.7, 0)"
+  KY.ownBusiness:
+    label: This person has a business on Schedule C, with income or a loss (1 for yes)
+    formula: "if(line.KY.files == 1 and answer.hasSelfEmployment, 1, 0)"
   KY.ownLocalTax:
     label: Local income tax withheld on this person's Forms W-2 (box 19)
     formula: "if(line.KY.files == 1, sum(W2.box19), 0)"
@@ -207,8 +210,8 @@ lines:
     label: "One column: line 18 with the standard deduction"
     formula: "if(line.KY.return == 0, 0, max(0, round(max(0, line.KY.w9 - param.kyStandard) * param.kyRate, 0) - line.KY.wCredits))"
   KY.w18item:
-    label: "One column: line 18 itemizing (Kentucky Schedule A, line 15)"
-    formula: "if(line.KY.return == 0, 0, max(0, round(max(0, line.KY.w9 - line.KYA.15) * param.kyRate, 0) - line.KY.wCredits))"
+    label: "One column: line 18 itemizing (Kentucky Schedule A)"
+    formula: "if(line.KY.return == 0, 0, max(0, round(max(0, line.KY.w9 - line.KY.wSA) * param.kyRate, 0) - line.KY.wCredits))"
 
   # Kentucky Schedule A (KRS 141.019(2); [SchA]; [I] pp. 29 to 31): every federal itemized deduction but taxes, medical
   # expenses and the others it excepts, with mortgage interest on the principal residence only from 2026, and the 0.5%
@@ -256,17 +259,32 @@ lines:
     label: "Kentucky Schedule A, line 8: gifts other than by cash or check"
     formula: "if(line.KY.itemizable == 0, 0, round(line.SA.12, 0))"
     source: "[SchA] line 8: federal Schedule A line 12"
-  KYA.floor:
-    label: "Kentucky Schedule A: 0.5% of Kentucky AGI, the floor on gifts"
+  # The 0.5% floor is on the return's Kentucky AGI: one column's (KY.w9) on Filing Status 1, 3 or 4, and both columns'
+  # (KY.tot9) on Filing Status 2, which can differ by a dollar as each column's Schedule M is rounded apart. Each status
+  # is compared with its own total (KY.wSA, KY.sa2); the form's lines show the one prepared.
+  KY.wFloor:
+    label: "One column: the floor on gifts, 0.5% of Kentucky AGI"
     formula: "if(line.KY.itemizable == 0, 0, round(max(0, line.KY.w9) * param.kyGiftFloor, 0))"
     source: "IRC 170(b)(1)(I) as of December 31, 2025, which KRS 141.019(2) doesn't except, on Kentucky AGI; rechecked on the 2026 Schedule A (SUG-11012 §12.2)"
+  KY.wSA:
+    label: "One column: Kentucky Schedule A's total itemized deductions"
+    formula: "line.KYA.6 + max(0, line.KYA.7 + line.KYA.8 - line.KY.wFloor)"
+    source: "[SchA] line 15: lines 6 and 11 (line 14, other deductions, is 0 in Taxi's scope)"
+  KY.fs2Floor:
+    label: "Filing Status 2: the floor on gifts, 0.5% of both columns' Kentucky AGI"
+    formula: "if(line.KY.itemizable == 0, 0, round(max(0, line.KY.tot9) * param.kyGiftFloor, 0))"
+  KY.sa2:
+    label: "Filing Status 2: Kentucky Schedule A's total itemized deductions"
+    formula: "line.KYA.6 + max(0, line.KYA.7 + line.KYA.8 - line.KY.fs2Floor)"
+  KYA.floor:
+    label: "Kentucky Schedule A: 0.5% of Kentucky AGI, the floor on gifts"
+    formula: "if(line.KY.status == 2, line.KY.fs2Floor, line.KY.wFloor)"
   KYA.11:
     label: "Kentucky Schedule A, line 11: total gifts to charity"
     formula: "max(0, line.KYA.7 + line.KYA.8 - line.KYA.floor)"
   KYA.15:
     label: "Kentucky Schedule A, line 15: total itemized deductions"
     formula: "line.KYA.6 + line.KYA.11"
-    source: "[SchA] line 15: lines 6 and 11 (line 14, other deductions, is 0 in Taxi's scope)"
 
   # Filing Status 2's division of Schedule A (lines 16 to 20, the instructions' option (b)): each column's share of line 9,
   # to four decimals; Column A's amount rounded, Column B's the rest.
@@ -279,10 +297,10 @@ lines:
     source: "[SchA] lines 16 to 20; [I] p. 29"
   KY.dedA:
     label: "Filing Status 2: Column A's itemized deductions"
-    formula: "if(line.KY.tot9 > 0, round(line.KYA.15 * line.KY.shareA, 0), 0)"
+    formula: "if(line.KY.tot9 > 0, round(line.KY.sa2 * line.KY.shareA, 0), 0)"
   KY.dedB:
     label: "Filing Status 2: Column B's itemized deductions"
-    formula: "if(line.KY.tot9 > 0, line.KYA.15 - line.KY.dedA, 0)"
+    formula: "if(line.KY.tot9 > 0, line.KY.sa2 - line.KY.dedA, 0)"
 
   KYA.17:
     label: "Kentucky Schedule A, line 17: Column A's share of line 9 (Filing Status 2)"
@@ -338,13 +356,13 @@ lines:
     label: "Filing Status 4: the spouse, whose return isn't here, itemizes on their Kentucky return (1 for yes)"
     formula: >-
       if(line.KY.return == 1 and line.US.separate == 1 and line.KY.spouseInTaxi == 0 and line.KY.livedTogether == 1
-      and line.KYA.15 < param.kyStandard, if(answer.kySpouseItemizes, 1, 0), 0)
+      and line.KY.wSA < param.kyStandard, if(answer.kySpouseItemizes, 1, 0), 0)
     source: "KRS 141.081(4); [I] p. 29"
   KY.wItemizes:
     label: "One column: Kentucky itemizes (1 for yes)"
     formula: >-
       if(line.KY.return == 0, 0, if(line.KY.sepBoth == 1, line.KY.sepItemize, if(line.KY.spouseItemizes == 1, 1,
-      if(line.KY.itemizable == 1 and line.KYA.15 > param.kyStandard, 1, 0))))
+      if(line.KY.itemizable == 1 and line.KY.wSA > param.kyStandard, 1, 0))))
     source: "[I] p. 11, line 10: the larger of the standard deduction and Kentucky Schedule A"
   KY.fs3Line19:
     label: Line 19 on a joint Kentucky return (Filing Status 3)
@@ -425,7 +443,7 @@ lines:
     label: Standard deduction or Kentucky itemized deductions
     formula: >-
       if(line.KY.combinedColumn == 1, if(line.KY.colItemizes == 1, line.KY.cDed, param.kyStandard),
-      if(line.KY.return == 1, if(line.KY.wItemizes == 1, line.KYA.15, param.kyStandard), 0))
+      if(line.KY.return == 1, if(line.KY.wItemizes == 1, line.KY.wSA, param.kyStandard), 0))
     source: >-
       KRS 141.081; [I] p. 11: $3,360 on a return, a column or a spouse (\"enter $3,270 in both Columns A and B\" for 2025), or
       Kentucky Schedule A; on a joint return, \"only one ... standard deduction is allowed\"
@@ -602,19 +620,22 @@ lines:
   KY.restNote:
     label: The worksheet names Taxi's rule for halving the rest of federal AGI (1 for yes)
     formula: "if(line.KY.status == 2 and line.KY.rest != 0, 1, 0)"
+  KY.business:
+    label: The return has a business on Schedule C (1 for yes)
+    formula: "if(line.KY.return == 1, if(line.KY.ownBusiness == 1 or (line.KY.joint == 1 and spouse.line.KY.ownBusiness == 1), 1, 0), 0)"
   KY.businessNote:
-    label: The worksheet says to enclose the federal return, as it has business income (1 for yes)
-    formula: "if(line.KY.return == 1 and line.KY.seGross > 0, 1, 0)"
+    label: The worksheet says to enclose the federal return, as it has business income or a loss (1 for yes)
+    formula: "line.KY.business"
     source: "[I] p. 16: \"You must enclose a complete copy of your federal return if you received farm, business, or rental income or loss\""
   KY.copyNotNeededNote:
     label: The worksheet says to check the box that the federal return isn't enclosed (1 for yes)
-    formula: "if(line.KY.return == 1 and line.KY.seGross == 0, 1, 0)"
+    formula: "if(line.KY.return == 1 and line.KY.business == 0, 1, 0)"
   KY.penaltyNote:
     label: The worksheet names the penalty for underpaid estimated tax (1 for yes)
     formula: "if(line.KY.return == 1 and line.KY740.33 > param.kyPenaltyNotice, 1, 0)"
   KY.localTaxNote:
     label: The worksheet names Kentucky's local occupational license taxes (1 for yes)
     formula: >-
-      if(line.KY.return == 1 and (line.KY.seGross > 0 or line.KY.ownLocalTax
+      if(line.KY.return == 1 and (line.KY.business == 1 or line.KY.ownLocalTax
       + if(line.KY.joint == 1, spouse.line.KY.ownLocalTax, 0) > 0), 1, 0)
     source: "SUG-11012 §9.2: KRS 67.750 to 67.795 and 160.601 to 160.607; [I] p. 14: \"Local government occupational, license or income tax must not be included on line 31(a)\""

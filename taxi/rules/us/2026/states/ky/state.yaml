@@ -92,30 +92,32 @@ states:
       alone: >-
         Kentucky: Form 740 and its schedules come after the federal forms, as a list of what to type into the Kentucky
         Department of Revenue's own fill-in forms from revenue.ky.gov. Also type what Taxi doesn't have: your name,
-        address and Social Security number (or ITIN), each employer's or payer's federal ID on Schedule KW-2, and your
-        qualifying children's Social Security numbers on Schedule ITC. Then print them, sign Form 740, enclose Schedule
-        KW-2 instead of your W-2s and 1099s, and a complete copy of your federal return if you had business income. Mail
-        them, with any check payable to the Kentucky State Treasurer.
+        address and Social Security number (or ITIN), each employer's or payer's federal ID on Schedule KW-2, your
+        qualifying children's Social Security numbers on Schedule ITC, and, if you want, the political party fund box and
+        your driver's license number. Then print them, sign Form 740, enclose Schedule
+        KW-2 instead of your W-2s and 1099s, and a complete copy of your federal return if you had business income or a
+        business loss. Mail them, with any check payable to the Kentucky State Treasurer.
       joint: >-
         Kentucky: Form 740 and its schedules come after the federal forms, as a list of what to type into the Kentucky
         Department of Revenue's own fill-in forms from revenue.ky.gov. Also type what Taxi doesn't have: your names,
-        address and Social Security numbers (or ITINs), each employer's or payer's federal ID on Schedule KW-2, and your
-        qualifying children's Social Security numbers on Schedule ITC. Then print them, sign Form 740 (both of you),
+        address and Social Security numbers (or ITINs), each employer's or payer's federal ID on Schedule KW-2, your
+        qualifying children's Social Security numbers on Schedule ITC, and, if you want, the political party fund boxes
+        and your driver's license numbers. Then print them, sign Form 740 (both of you),
         enclose Schedule KW-2 instead of your W-2s and 1099s, and a complete copy of your federal return if you had
-        business income. Mail them, with any check payable to the Kentucky State Treasurer.
+        business income or a business loss. Mail them, with any check payable to the Kentucky State Treasurer.
     # What only some returns have (SUG-11012 §8 and §9.2): said on the worksheet, under Kentucky's name, while the forms
     # aren't out too. The filing requirement is KY.required's (print.ts).
     notes:
       - line: KY.combinedNote
         text: >-
           Taxi worked out a joint Kentucky return (Filing Status 3) and a combined one with a column for each of you
-          (Filing Status 2), and prepared the combined return, which owes less: this worksheet's lines give line 19 of
-          each.
+          (Filing Status 2), and prepared the combined return, which owes less: this worksheet's lines KY.fs2Line19 and
+          KY.fs3Line19 give line 19 of each.
       - line: KY.jointNote
         text: >-
           Taxi worked out a joint Kentucky return (Filing Status 3) and a combined one with a column for each of you
           (Filing Status 2), and prepared the joint return, as the combined one doesn't owe less: this worksheet's lines
-          give line 19 of each. When the two are the same, Taxi prepares the joint return.
+          KY.fs2Line19 and KY.fs3Line19 give line 19 of each. When the two are the same, Taxi prepares the joint return.
       - line: KY.jointOnlyNote
         text: A combined return (Filing Status 2) can't owe less here than a joint one, so Taxi prepared the joint return.
       - line: KY.loanNote
@@ -128,7 +130,9 @@ states:
           neither spouse's own item (such as a capital loss over $3,000); Taxi divided it equally. This is Taxi's rule, not
           Kentucky's.
       - line: KY.businessNote
-        text: Enclose a complete copy of your federal return with Form 740, because it has business income.
+        text: >-
+          Enclose a complete copy of your federal return with Form 740, because it has business income or a business
+          loss.
       - line: KY.copyNotNeededNote
         text: >-
           On page 3 of Form 740, check the box that says you aren't required to enclose a copy of your federal return.

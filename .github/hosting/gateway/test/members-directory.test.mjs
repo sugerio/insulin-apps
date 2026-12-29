@@ -8,6 +8,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { APPS, SECRET_KEY, assertLimitersWorked, freshLimitWindow, startGateway } from './helpers/harness.mjs'
 import { appToken } from '../../../scripts/deploy-apps.mjs'
+import { emailKey } from '../src/owner-domain.ts'
 
 const CATALOG = [
   { key: 'captable.manage', label: 'Record changes', description: 'Record and reverse equity changes.', role: 'EDITOR' },
@@ -149,7 +150,7 @@ test("one organization's lookups never use up another's", async () => {
 async function members_(orgId, people, role = 'EDITOR') {
   const now = Date.now()
   for (const person of people) {
-    await h.sql('INSERT INTO users (id, email, name, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?4)', person.id, person.email, person.name, now)
+    await h.sql('INSERT INTO users (id, email, email_key, name, created_at, updated_at) VALUES (?1, ?2, ?5, ?3, ?4, ?4)', person.id, person.email, person.name, now, emailKey(person.email))
     await h.sql('INSERT INTO memberships (org_id, user_id, role, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?4)', orgId, person.id, role, now)
   }
 }

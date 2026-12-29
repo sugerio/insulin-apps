@@ -302,7 +302,7 @@ test('ACC-18: the member lookup shows no more than a sharing dialog needs, to pe
 
   // At most 20.
   for (let index = 0; index < 22; index += 1) {
-    await h.sql("INSERT INTO users (id, email, name, email_verified_at, created_at, updated_at) VALUES (?1, ?2, ?3, 0, 0, 0)", `00000000-0000-4000-8000-${String(index).padStart(4, '0')}${orgId.slice(-8)}`, uniqueEmail('many'), `Many Searchable ${index}`)
+    await h.sql("INSERT INTO users (id, email, email_key, name, email_verified_at, created_at, updated_at) VALUES (?1, ?2, ?2, ?3, 0, 0, 0)", `00000000-0000-4000-8000-${String(index).padStart(4, '0')}${orgId.slice(-8)}`, uniqueEmail('many'), `Many Searchable ${index}`)
     await h.sql("INSERT INTO memberships (org_id, user_id, role, created_at, updated_at) VALUES (?1, ?2, 'VIEWER', 0, 0)", orgId, `00000000-0000-4000-8000-${String(index).padStart(4, '0')}${orgId.slice(-8)}`)
   }
   assert.equal(parsed(await lookup('searchable', header)).members.length, 20)

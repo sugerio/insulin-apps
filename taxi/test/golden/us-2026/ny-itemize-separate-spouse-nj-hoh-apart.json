@@ -141,7 +141,9 @@
 "mortgageOverValue":"no",
 "foreignRealEstateTax":"0",
 "livedAbroadPartYear":false,
-"hasForeignIncomeOrFunds":false
+"hasForeignIncomeOrFunds":false,
+"nycLivingQuarters":false,
+"yonkersLivingQuarters":false
 }
 },
 "slips":[

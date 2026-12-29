@@ -68,7 +68,9 @@
 "foreignRealEstateTax":"0",
 "livedAbroadPartYear":false,
 "hasForeignIncomeOrFunds":false,
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"nycLivingQuarters":false,
+"yonkersLivingQuarters":false
 }
 },
 "slips":[]

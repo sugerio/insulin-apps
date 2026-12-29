@@ -60,7 +60,9 @@
 "rothConversion":false,
 "livedAbroadPartYear":false,
 "hasForeignIncomeOrFunds":false,
-"nyPensionQualifying":"4000"
+"nyPensionQualifying":"4000",
+"nycLivingQuarters":false,
+"yonkersLivingQuarters":false
 }
 },
 "slips":[

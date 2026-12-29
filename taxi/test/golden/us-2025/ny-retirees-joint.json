@@ -63,7 +63,9 @@
 "rothConversion":false,
 "livedAbroadPartYear":false,
 "hasForeignIncomeOrFunds":false,
-"nyPensionQualifying":"30000"
+"nyPensionQualifying":"30000",
+"nycLivingQuarters":false,
+"yonkersLivingQuarters":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -107,7 +109,9 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "livedAbroadPartYear":false,
-"hasForeignIncomeOrFunds":false
+"hasForeignIncomeOrFunds":false,
+"nycLivingQuarters":false,
+"yonkersLivingQuarters":false
 }
 },
 "slips":[

@@ -42,6 +42,8 @@ function reasons(formula: Formula): string[] {
 const SCHEDULE_CA = { caOnlyItemized: false, caMovingOrAlimony: false, caUsObligations: false, caWageDifferences: false, caBasisDifferences: false };
 /** Colorado's questions with no default, for a Colorado resident from 2026 (rules/us/2026/states/co/, SUG-6862): each No. */
 const COLORADO = { livedInStateAllYear: true, coOtherAdditions: false, coOtherSubtractions: false, coOtherCredits: false };
+/** Wisconsin's questions with no default, and the veterans credit's, for a Wisconsin resident from 2026 (rules/us/2026/states/wi/, SUG-6889): each No or 0. */
+const WISCONSIN = { livedInStateAllYear: true, wiOtherAdditions: false, wiOtherSubtractions: false, wiOtherCredits: false, wiVeteranCredit: false, wiStillbirths: "0" };
 
 const NO = { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false };
 
@@ -561,6 +563,8 @@ describe("community property in 2026", () => {
       for (const answers of Object.values(later.answers)) Object.assign(answers, SCHEDULE_CA);
       // A Colorado resident gets Colorado's return from 2026 (cp-divorced-2025-account-from-arizona), and its questions.
       for (const person of later.people) if (person.province === "CO") Object.assign((later.answers[person.id] ??= {}), COLORADO);
+      // And a Wisconsin resident Wisconsin's (cp-legally-separated-wisconsin).
+      for (const person of later.people) if (person.province === "WI") Object.assign((later.answers[person.id] ??= {}), WISCONSIN);
       const before = new Evaluation(rules2025, input).result();
       const after = new Evaluation(rules, later).result();
       for (const person of after.people) {
@@ -574,7 +578,10 @@ describe("community property in 2026", () => {
         expect(asked.length, person.personId).toBeGreaterThan(0);
         const asked2026 = asked.map((id) => (id === "livedInCaliforniaAllYear" ? "livedInStateAllYear" : id));
         const colorado = later.people.find((each) => each.id === person.personId)?.province === "CO";
-        const own2026 = person.questions.filter((id) => !(id in SCHEDULE_CA) && !(colorado && (id in COLORADO || /^co[A-Z]/.test(id))));
+        const wisconsin = later.people.find((each) => each.id === person.personId)?.province === "WI";
+        const own2026 = person.questions.filter(
+          (id) => !(id in SCHEDULE_CA) && !(colorado && (id in COLORADO || /^co[A-Z]/.test(id))) && !(wisconsin && (id in WISCONSIN || /^wi[A-Z]/.test(id))),
+        );
         const credits = own2026.filter((id) => ["caJointCustody", "caSeniorHeadOfHousehold", "caPriorYearAmt"].includes(id));
         expect(own2026.sort(), person.personId).toEqual([...new Set([...asked2026, "hasTipsOrOvertime", ...credits])].sort());
       }

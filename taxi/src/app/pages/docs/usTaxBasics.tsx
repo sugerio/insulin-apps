@@ -1245,7 +1245,11 @@ export const usTaxBasics: DocTopic = {
             part-year return, and someone who lived elsewhere its nonresident return. Income another state taxes (wages earned there, say) may
             give a credit for tax paid to that state on the resident return, unless an agreement between the two states (reciprocity) leaves
             the wages to the state you live in. Each state has its own filing requirement, and its own rules for spouses: many follow the
-            federal return, joint or separate.
+            federal return, joint or separate. A state can tax as a resident someone whose home is elsewhere: if you kept a permanent place of
+            abode in New York State for substantially all of the year and spent 184 days or more there, you may be a New York resident for the
+            year (a statutory resident) unless you were in active military service. New York then taxes you on Form IT-201, not its nonresident
+            return, though your home is in another state. Taxi prepares Form IT-201 only for someone whose home is in New York: where a W-2
+            shows New York wages and your home is elsewhere, <b>Finish</b> says so beside New York's nonresident return.
           </p>
           <InApp>
             a state's return is prepared beside the federal one for a full-year resident of a state whose rules Taxi has for the year: its result

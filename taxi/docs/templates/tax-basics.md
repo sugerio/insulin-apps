@@ -625,7 +625,11 @@ Departments of Revenue's forms ({{list tax-basics.listedForm}}, below).
   files its part-year return, and someone who lived elsewhere its nonresident return. Income another state taxes may
   give a credit for tax paid to that state on the resident return, unless an agreement between the two states
   (reciprocity) leaves the wages to the state you live in. Each state has its own filing requirement, and its own rules
-  for spouses: many follow the federal return, joint or separate. In Taxi, a state's return is a full-year resident's:
+  for spouses: many follow the federal return, joint or separate. A state can tax as a resident someone whose home is
+  elsewhere: if you kept a permanent place of abode in New York State for substantially all of the year and spent 184
+  days or more there, you may be a New York resident for the year (a statutory resident) unless you were in active
+  military service. New York then taxes you on Form IT-201, not its nonresident return, though your home is in another
+  state. Taxi prepares Form IT-201 only for someone whose home is in New York. In Taxi, a state's return is a full-year resident's:
   it says what it doesn't prepare, and doesn't print, for a part-year resident or nonresident, state tax withheld for
   another state, or a couple filing jointly who lived in two states. A state's form can come out after its rules: Finish names
   it as not out yet, by its agency. See [Taxi overview](/docs/taxi/overview#united-states).

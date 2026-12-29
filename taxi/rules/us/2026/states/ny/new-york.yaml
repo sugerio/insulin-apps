@@ -631,12 +631,14 @@ lines:
   IT216.24:
     label: Refundable New York City child and dependent care credit
     formula: >-
-      if(line.NYS.nyc == 0, 0, if(line.IT201.19 > param.nycCareAgiLimit, 0, if(line.NYS.nycCareChildren == 0, 0,
+      if(line.NYS.nyc == 0, 0, if(line.NYS.householdAgi > param.nycCareAgiLimit, 0, if(line.NYS.nycCareChildren == 0, 0,
       round(line.NYS.nycCareStateShare * line.NYS.nycCareDecimal, 0))))
     source: >-
       NYC Administrative Code 11-1706(e)(1) (Ch. 59 of 2026, Part A §4): the New York State credit's share for children
       under 4 times the New York City limitation decimal, for federal AGI of $30,000 or less. IT-216 (2026), lines 20
-      and 21: line 19 times the decimal of IT-216-I's Table for line 20, in whole dollars
+      and 21: line 19 times the decimal of IT-216-I's Table for line 20, in whole dollars. IT-216-I (2026), New York City
+      credit: "FAGI means the amount entered on Form IT-201, line 19, less any interest included on line 2 that is for
+      Build America Bonds as defined in Internal Revenue Code § 54AA" (NYS.householdAgi; SUG-9143)
 
   # Refusals. ST.scope (state-returns.yaml) refuses a part-year resident or nonresident, wages or state tax withheld for
   # another state or for none named, and spouses filing jointly who lived in two states, in New York's words: it takes
@@ -648,7 +650,7 @@ lines:
     formula: >-
       line.ST.scope + line.NYSCOPE.locality + line.NYSCOPE.adjustments + line.NYSCOPE.withholding + line.NYSCOPE.mctmt
       + line.NYSCOPE.realProperty + line.NYSCOPE.care + line.NYSCOPE.careIndividuals + line.NYSCOPE.pension
-      + line.NYSCOPE.itemized + line.NYSCOPE.canadaTax
+      + line.NYSCOPE.itemized + line.NYSCOPE.bondInterest + line.NYSCOPE.canadaTax
   # New York credits a Canadian province's tax on income sourced to it (wages for work there, never interest or
   # dividends), the part the federal credit doesn't use, the provincial tax "deemed to be claimed last" (Tax Law 620(a)
   # and (c)(3); Form IT-112-C). Taxi doesn't split Canada's federal tax from the province's, and line 14 can hold

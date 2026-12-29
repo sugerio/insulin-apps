@@ -233,6 +233,22 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCSCOPE.electronic": "South Carolina tax owed of $15,000 or more, which SCDOR's instructions say to file and pay electronically: zero, or says so",
   "SCSCOPE.careSeparate": "the care credit of a spouse filing separately while living apart, where South Carolina's instructions and statute disagree: zero, or says so",
   "SCSCOPE.hsa": "an HSA that qualifies only under the federal rules of 2026, which South Carolina doesn't follow: zero, or says so",
+  // Missouri (2026, rules/us/2026/states/mo/): each MOSCOPE line is zero, or says what the MO-1040 doesn't handle
+  // (test/engine/missouri.test.ts checks each says so and stops the printing). The MO-1040's lines that are 0 in Taxi's
+  // scope (Figures SUG-9745 §10.5: lines 21, 24, 28, 31, 34, 39 to 42, 46 to 48, 50 to 52 and 55, and MO-A Part 1 lines
+  // 2 to 6, 9, 11, 14 and 16) aren't defined, so they aren't listed here.
+  "MOSCOPE.return": "situations Taxi's Missouri return doesn't handle (ST.scope and Missouri's refusals): zero, or says so",
+  "MOSCOPE.additions": "another Missouri addition (MO-A, Part 1, lines 2 to 6): zero, or says so",
+  "MOSCOPE.subtractions": "another Missouri subtraction (MO-A, Part 1, lines 9, 11, 14 and 16): zero, or says so",
+  "MOSCOPE.deductions": "another Missouri deduction (MO-1040, lines 21, 24 and 28): zero, or says so",
+  "MOSCOPE.credits": "a Missouri credit on Form MO-TC: zero, or says so (mo-other-credits-refused.json)",
+  "MOSCOPE.publicBenefit": "refundable credits given back on Schedule 3-A with an earned income credit: zero, or says so (mo-public-benefit-eic-refused.json)",
+  "MOSCOPE.ownedAndRented": "a home owned for part of the year and rented for part of it (MO-PTS): zero, or says so",
+  "MOSCOPE.livedTogether": "a married person's property tax credit without a combined return or living apart all year: zero, or says so",
+  "MOSCOPE.rentKind": "rent for a nursing home, boarding home, a hotel with meals or low-income housing (MO-CRP): zero, or says so",
+  "MOSCOPE.disability": "taxable social security of someone under 62, until the disability answer is decided (SUG-12186): zero, or says so (mo-ssdi-under-62.json)",
+  "MOSCOPE.ptcQualifies": "a property tax credit someone under 65 may qualify for, until its qualifications are decided (SUG-12186): zero, or says so (mo-wftc-after-ptc.json)",
+  "MOWFTC.8": "the property tax credit subtracted from the Working Family Tax Credit: its case (mo-wftc-after-ptc.json) is refused until SUG-12186 is decided",
   "SC1040.7": "tax on a lump-sum distribution (SC4972): the federal return refuses Form 4972",
   "SC1040.8": "tax on active trade or business income (I-335): Taxi doesn't make the election, and a note says so",
   "SC1040.9": "tax on a catastrophe savings account withdrawal: refused with the other additions (R-SC1)",

@@ -36,14 +36,17 @@ describe("the provincial or territorial tuition transferred to a spouse", () => 
       it(`takes only none from a ${province} student whose spouse lived in another province or territory (${year})`, () => {
         // Kai in the province, Noa in Ontario, whose Schedule ON(S2) reads no tuition: Kai's own schedule, which their
         // carryforward reads, asks.
-        const evaluated = (choice: string) => {
+        const evaluated = (choice: string, tuitionTransfer = "2000") => {
           const input = structuredClone(golden);
           input.year = year;
           input.people = input.people.map((person) => ({ ...person, province: person.id === "p2" ? province : "ON" }));
           input.answers.p2!.provincialTuitionTransfer = choice;
+          input.answers.p2!.tuitionTransfer = tuitionTransfer;
           const evaluation = new Evaluation(rulesFor("ca", year)!, input);
           const kai = evaluation.result().people.find((person) => person.personId === "p2")!;
-          expect(kai.questions, choice).toContain("provincialTuitionTransfer");
+          // Manitoba asks only with a federal amount transferred.
+          if (province === "MB" && tuitionTransfer === "0") expect(kai.questions, choice).not.toContain("provincialTuitionTransfer");
+          else expect(kai.questions, choice).toContain("provincialTuitionTransfer");
           expect(Number(evaluation.line("p2", most!).value), choice).toBeGreaterThan(0);
           return { line: evaluation.line("p2", line!).value?.toString() ?? null, unhandled: kai.unhandled };
         };
@@ -51,6 +54,8 @@ describe("the provincial or territorial tuition transferred to a spouse", () => 
         expect(evaluated("most")).toEqual({ line: null, unhandled: [ELSEWHERE] });
         expect(evaluated("federal")).toEqual({ line: null, unhandled: [ELSEWHERE] });
         expect(evaluated("other")).toEqual({ line: null, unhandled: [ANOTHER] });
+        // No federal amount transferred: the federal amount is $0, which needs no special rule.
+        expect(evaluated("federal", "0")).toEqual({ line: "0", unhandled: [] });
       });
 
       it(`takes a ${province} student's answer where their spouse lives there too, the federal amount from Schedule 11 line 24 (${year})`, () => {

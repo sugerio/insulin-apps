@@ -215,8 +215,8 @@ lines:
   MS.ownMacs:
     label: This person's MACS contributions, before the limit
     formula: "if(line.MS.files == 0, 0, round(answer.msMacs, 0))"
-  # Asked of every Mississippi resident, not only with the federal HSA question's Yes: the figures' case
-  # ms-combined-swapped-gains has a Mississippi amount on a spouse who answered No (SUG-12281, listed for Taxi Lead).
+  # Taken only with the federal HSA question's Yes (line.US.hasHsa), as msHsaDeduction is asked (SUG-11017 §13; Taxi
+  # Lead, SUG-12281): an amount saved without an HSA isn't taken. Each column reads its own person's gate.
   MS.ownHsa:
     label: This person's Mississippi health savings account deduction
     formula: "if(line.MS.files == 0, 0, if(line.US.hasHsa == 0, 0, round(answer.msHsaDeduction, 0)))"

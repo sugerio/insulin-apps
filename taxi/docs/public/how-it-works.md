@@ -30,7 +30,9 @@ case), with:
 Every read and write is scoped to the open profile: your own, or one shared with you, which Taxi checks against its
 shares on every request. Nobody reaches a profile through an organization: no organization's role counts in Taxi.
 
-Taxi never asks for a SIN, a home address or bank details, and none of its fields holds them. An uploaded file is kept
+Taxi never asks for a SIN, a home address or bank details, and none of its fields holds them. Where a state's tax depends
+on the place you lived, Taxi asks only for that place's code as the state's form asks it, never an address:
+Indiana's county on January 1, for its county tax. An uploaded file is kept
 as it was uploaded, so the SIN and address printed on a slip are in it. Deleting the file removes it, and so does a
 new version of it that Taxi reads.
 
@@ -118,7 +120,8 @@ both of you itemize or both take the standard deduction (federally, and on Calif
 apart from the others; on New York's, only when both of you live in New York and neither is considered unmarried under
 IRC 7703(b)). The engine works the year out each way and keeps the one where the two of you pay less in all (refunds
 less amounts owed, state returns included). Until both returns can be worked out, it takes whichever deducts more
-together.
+together. On a Minnesota return, the app also chooses between the 529 credit and the 529 subtraction (Schedule
+M1529), for each return on its own, and keeps the one that leaves you better off.
 
 Any number can be explained: its formula, the values that went into it, and so on down to the answers and the slip
 boxes. Money is computed exactly, without rounding errors, and rounded to the cent where the CRA rounds.
@@ -175,7 +178,7 @@ federal return, and each state, province and territory Taxi prepares. Until then
 country, starting it is refused, and every path that names it is refused: while the year is open in the other
 country, saying Taxi doesn't prepare that year's returns there yet, and while it is open in neither, naming the years
 Taxi prepares. Today 2025 and 2026 are open for Canada and the United States. For 2026, that is Canada's federal
-return, every province and territory, and Quebec's TP-1; and the United States' federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104 and South Carolina's Form SC1040 for their residents.
+return, every province and territory, and Quebec's TP-1; and the United States' federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040 and Indiana's Form IT-40 for their residents.
 
 A year's rules extend the year before's and list only what changed, except its forms: a year prints only the forms it
 lists itself, each checked against its own year's PDF by its SHA-256, and never on an earlier year's PDF. The agencies
@@ -195,14 +198,14 @@ or Nunavut with a lower income, it says so and can't be finished until it is.
 
 Not all of the IRS's and the states' 2026 forms are out yet either. The 2026 rules list the IRS's 2026 forms that were
 final on December 28, 2026 (Form 1040 and Schedules 1, 1-A, 2, 3, C, D, SE, EIC and 8812, and Forms 1116, 2441, 6251,
-2555, 8863, 8889, 8959 and 8960, each measured on its own 2026 PDF), and Virginia's, New Jersey's, New York's that are out (below) and Arizona's:
+2555, 8863, 8889, 8959 and 8960, each measured on its own 2026 PDF), and Virginia's, New Jersey's, New York's that are out (below), Arizona's, Indiana's and Wisconsin's:
 a 2026 US return is worked out with the 2026 rules, every result line explained, and Finish and the worksheet name the
 forms not out yet by agency (the IRS's Schedule A and Form 8995, and Schedule 3-A, new for 2026, for the refundable
 credits; California's Franchise Tax Board's Form 540 and its schedules; New York's Department of Taxation and Finance's
 Form IT-201;
-Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400 and its schedules, in their web-fill versions, Massachusetts's Form 1, Illinois's Form IL-1040, Colorado's Form DR 0104 and South Carolina's Form SC1040 with Schedule ADJ, by their own agencies). A form new in a year, which
+Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400 and its schedules, in their web-fill versions, Massachusetts's Form 1, Illinois's Form IL-1040, Colorado's Form DR 0104, Louisiana's Form IT-540 and South Carolina's Form SC1040 with Schedule ADJ, by their own agencies). A form new in a year, which
 no earlier year has, is named the same way, by the agency that publishes it, until Taxi prints it.
-A finished 2026 US return downloads the IRS's 2026 forms it uses, filled in, then Virginia's forms, filled in, for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, and Arizona's for an Arizona return,
+A finished 2026 US return downloads the IRS's 2026 forms it uses, filled in, then Virginia's forms, filled in, for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's for an Arizona return, Indiana's for an Indiana return, Wisconsin's for a Wisconsin return, and the list of Minnesota's entries for a Minnesota return,
 and the worksheet; a form not out yet is named there until Taxi adds it. On Form 1040, Taxi ticks Yes to the new
 question about work authorization for each adult with a social security number valid for employment, and leaves both
 boxes blank otherwise; Finish says which, for the person to confirm or tick before signing. On Schedule 1-A, it writes
@@ -229,7 +232,7 @@ left under Before you file, and the download is refused.
 - Each amount is written in its box, by row number, from the same lines as the estimate, in black ink. A box that is
   zero is left blank. A negative amount is in brackets on the CRA's, the IRS's and California's forms, and has a minus
   sign on New York's, and in the list for Revenu Québec's; New York's amounts have no commas either, as its instructions ask.
-  Virginia's are whole dollars, one digit to a box with no comma, and a negative one has no sign but the LOSS box beside its line filled; its ovals are filled, not marked with an X. The tax
+  Virginia's are whole dollars, one digit to a box with no comma, and a negative one has no sign but the LOSS box beside its line filled; its ovals are filled, not marked with an X. Indiana's are whole dollars, with a minus sign for a negative amount and no commas, as its instructions ask. The tax
   bracket tables are filled in the column of your bracket. A number of children or months is written as a whole number.
 - The PDF asks to be printed at actual size (its print scaling is set to none), not shrunk to fit the paper, so each box
   stays where the agency drew it: keep that setting when you print.
@@ -350,7 +353,7 @@ left under Before you file, and the download is refused.
   City or Yonkers. A seventh qualifying child (Form IT-213), a sixth qualifying individual (Form IT-216) and a fourth
   student (Form IT-272) are listed on the worksheet, for Form IT-213-ATT, the separate sheet and the statement each form
   asks for.
-- A 2026 Virginia return prints on Virginia's own 2026 forms (Form 760, with Schedule ADJ and Virginia Schedule A when the return has them), written in as Virginia asks: whole dollars, each amount one digit to a box with no comma, a negative amount without a sign and the LOSS box beside its line filled, ovals filled, and the first four letters of each last name in capitals, one to a box, beside the Social Security numbers. The pages are otherwise as Virginia prints them, its barcode included. Schedule ADJ's table of the family above its line 10 is left to the person, with the Social Security numbers, the address, the locality code and the dates of birth. A 2026 New Jersey return prints on the Division of Taxation's own NJ-1040 and its schedules, out since December 7, 2026: each amount one digit to a box, its cents in the cents boxes, with nothing the form prints (no comma or point), "0" and "00" on line 51 when no use tax is due, and never a loss: the NJ-1040 takes none, so a negative amount on it stops the printing. Its schedules (NJ-BUS-1, NJ-BUS-2, NJ-DOP and NJ-HCC) have each amount's dollars and cents in boxes of their own; Taxi prints their totals, and the worksheet says what's left to write: each business's row on NJ-BUS-1, each sale on NJ-DOP's line 1, and on the NJ-1040 a qualifying widow(er)'s year of the spouse's death (line 5), or the spouse's social security number of someone filing separately (line 3). A 2026 Arizona return prints on the Arizona Department of Revenue's own Form 140, out since December 15, 2026, in whole dollars (the form prints the "00"), with "0" on lines 20 to 23 where there is nothing, and the number in boxes 8 to 10b, never a check mark: pages 1 and 2 always, pages 3 and 4 together when either has something on it (the charitable increase on page 3, dependents past the third on page 4), and page 6 when it has the other subtractions; page 5, the other additions, which Taxi refuses, never. Arizona's Schedule A prints when Arizona itemizes and it changes the federal amount. An Ohio, Pennsylvania, Georgia, Colorado or South Carolina
+- A 2026 Virginia return prints on Virginia's own 2026 forms (Form 760, with Schedule ADJ and Virginia Schedule A when the return has them), written in as Virginia asks: whole dollars, each amount one digit to a box with no comma, a negative amount without a sign and the LOSS box beside its line filled, ovals filled, and the first four letters of each last name in capitals, one to a box, beside the Social Security numbers. The pages are otherwise as Virginia prints them, its barcode included. Schedule ADJ's table of the family above its line 10 is left to the person, with the Social Security numbers, the address, the locality code and the dates of birth. A 2026 New Jersey return prints on the Division of Taxation's own NJ-1040 and its schedules, out since December 7, 2026: each amount one digit to a box, its cents in the cents boxes, with nothing the form prints (no comma or point), "0" and "00" on line 51 when no use tax is due, and never a loss: the NJ-1040 takes none, so a negative amount on it stops the printing. Its schedules (NJ-BUS-1, NJ-BUS-2, NJ-DOP and NJ-HCC) have each amount's dollars and cents in boxes of their own; Taxi prints their totals, and the worksheet says what's left to write: each business's row on NJ-BUS-1, each sale on NJ-DOP's line 1, and on the NJ-1040 a qualifying widow(er)'s year of the spouse's death (line 5), or the spouse's social security number of someone filing separately (line 3). A 2026 Arizona return prints on the Arizona Department of Revenue's own Form 140, out since December 15, 2026, in whole dollars (the form prints the "00"), with "0" on lines 20 to 23 where there is nothing, and the number in boxes 8 to 10b, never a check mark: pages 1 and 2 always, pages 3 and 4 together when either has something on it (the charitable increase on page 3, dependents past the third on page 4), and page 6 when it has the other subtractions; page 5, the other additions, which Taxi refuses, never. Arizona's Schedule A prints when Arizona itemizes and it changes the federal amount. A 2026 Wisconsin return prints on the Wisconsin Department of Revenue's own 2026 forms: all five pages of Form 1, as Wisconsin asks, and Schedules I, AD, SB, WD and WI-2441 when the return has them, each amount in whole dollars, as the forms ask ("NO COMMAS; NO CENTS"). The schedules you fill in yourself, Schedule H or H-EZ for the homestead credit, Schedule PS and Schedule CS, are named on Finish and the worksheet to attach when the return uses them. A 2026 Indiana return prints on the Indiana Department of Revenue's own 2026 forms, Form IT-40 (both pages), Schedules 3 and 7 and Schedule CT-40 always, and the other schedules when they have a line, in the Department's sequence order: in whole dollars, a negative amount with a minus sign, no commas, and CT-40's county rate as the digits after the "0." the form prints. The Social Security numbers, the address and the code of the county where each of you worked on January 1 are left to the person, as the worksheet says. An Ohio, Pennsylvania, Georgia, Colorado, Louisiana or South Carolina
   return isn't printed on the state's own forms until its 2026 forms are out and Taxi adds them: until then Finish and
   the worksheet name them as not out yet. Until every 2026 form of the return is
   out, the IRS's too, Finish and the worksheet don't say how to file the state's return or where to mail it. Once they
@@ -375,12 +378,22 @@ left under Before you file, and the download is refused.
   - the Colorado Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by
     Taxi) needs its approval: it approves substitute tax forms that software generates (form DR 4694), and its 2026
     handbook asks for a 2D barcode on a DR 0104 filed on paper using tax software, which Taxi doesn't add;
+  - the Wisconsin Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by
+    Taxi) needs its approval: it accepts reproductions of its barcoded official forms, Form 1 among them, only with its prior
+    approval, and no published rule says whether its own fill-in Form 1, filled in by software, is one;
+  - the Louisiana Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by
+    Taxi) needs its approval: it approves the software that prints its returns, vendor by vendor and form by form, its
+    paper IT-540-2D included (its Approved Software Vendors page);
   - the South Carolina Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled
     in by Taxi) needs its approval: software companies agree to submit their computer-generated South Carolina forms for
     its approval, and not to let forms be printed until it approves them (its 2026 Software Developer Letter of Intent),
-    which counts its own PDFs, supplied by software, among the ways of providing them.
+    which counts its own PDFs, supplied by software, among the ways of providing them;
+  - the Indiana Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by
+    Taxi) needs its approval: it certifies software vendors' substitute forms, the IT-40's included (its Certified
+    Software Developers page), and has vendors submit their substitute forms' PDFs for review (its Portal Guide for
+    Software Vendors).
 
-  None of the eight says whether its own form, filled in by software, needs that approval.
+  None of the eleven says whether its own form, filled in by software, needs that approval.
 - A 2026 North Carolina return isn't printed on the North Carolina Department of Revenue's forms: the Department's
   rules require its approval before tax software uses them ("Any person who reproduces a form of the Department for use
   by a taxpayer", 17 NCAC 01C .0601), so Taxi doesn't fill them in until the Department answers whether they reach
@@ -393,6 +406,11 @@ left under Before you file, and the download is refused.
   software reach any software that produces its forms, and say it may reject a paper Form 1 produced by software without
   its 2D barcode, so Taxi doesn't draw on them until the Department answers. Until the Massachusetts Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from mass.gov, then print, sign and mail those forms, not Taxi's list.
   Until the Department's final 2026 forms are out, Finish and the worksheet name Form 1 as not out yet.
+- A 2026 Minnesota return is never printed on the Minnesota Department of Revenue's forms: the Department asks a provider
+  of tax preparation software for its individual income tax to submit a Letter of Intent to register the software, so
+  Taxi doesn't draw on them until the Department answers. Until the Minnesota Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from revenue.state.mn.us, then print, sign and mail those forms, not Taxi's list.
+  Minnesota's 2026 forms are out: the download lists their entries, after the forms that are out and before the
+  worksheet.
 - A 2026 Illinois return isn't printed on Illinois's own forms until its final 2026 forms are out (expected in
   January 2027) and Taxi adds them: until then Finish and the worksheet name Form IL-1040 as not out yet, by the
   Illinois Department of Revenue, and don't say how to file it or where to mail it.
@@ -430,8 +448,7 @@ Finish and the worksheet name them as not out, and the download has no list for 
 
 ## North Carolina's, Massachusetts's and Minnesota's forms: a list to type in
 
-Taxi does the same for North Carolina's and Massachusetts's 2026 returns, and will for Minnesota's when it prepares
-it. The North Carolina, Massachusetts and Minnesota Departments of Revenue each have rules for tax software that may reach
+Taxi does the same for North Carolina's, Massachusetts's and Minnesota's 2026 returns. The North Carolina, Massachusetts and Minnesota Departments of Revenue each have rules for tax software that may reach
 Taxi, or say they may reject a return that software produced, and none has said yet whether its own fill-in forms,
 filled in by Taxi, are allowed. Until each says so, Taxi doesn't fill in that agency's forms: the download holds, after
 the IRS's forms and before the worksheet, a list of what goes on each of them, to type into the agency's own fill-in
@@ -447,7 +464,8 @@ forms:
 Type each row into the agency's fill-in form, and the entries the list doesn't have (the social security numbers, your
 address and the others the worksheet names): some of these forms say not to write anything on them by hand. Then print
 the forms as the agency's printing instructions say, sign them and mail them to the agency, not the list. North Carolina's and Massachusetts's 2026 forms aren't out yet: until they are, Finish and the worksheet name them as not
-out, and the download has no list for them.
+out, and the download has no list for them. Minnesota's are out: its list writes each amount in whole dollars, with a
+minus sign and no commas (`41250`, `-3750`), names in capitals, and no line that is 0.
 
 ## How saves stay consistent
 

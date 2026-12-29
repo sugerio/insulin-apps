@@ -9,7 +9,7 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { APP_ROOT } from "../../scripts/rules-source.ts";
 import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { startServer, type TestServer } from "../support/server.ts";
-import { LISTED } from "../support/state-list.ts";
+import { listedOf } from "../support/state-list.ts";
 
 // North Carolina's 2026 Form D-400 through the API (SUG-7136): a couple filing jointly in North Carolina with three
 // children, from the golden case nc-joint-children-at-120000, is worked out as the case says, its forms are named as not
@@ -106,7 +106,7 @@ describe("a 2026 North Carolina D-400 through the API", () => {
     // Neither how to file it nor the list's sentence while its forms aren't out: they come with the list.
     expect(text).not.toContain(said(northCarolina.toDo.joint));
     expect(text).not.toContain(said(northCarolina.mail));
-    expect(text).not.toContain(LISTED.NC);
+    expect(text).not.toContain(listedOf("NC"));
     expect(text).not.toMatch(/P\.O\. BOX 25000|P\.O\. BOX R/);
   });
 

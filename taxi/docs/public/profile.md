@@ -127,7 +127,8 @@ United States on December 31, such as a U.S. citizen living in Canada, chooses *
 no state return, and Income asks about their Canadian income (see
 [Living in Canada](/docs/taxi/tax-basics#living-in-canada-both-returns)). Someone in a state on December 31 who lived
 outside the United States for part of the year chooses that state, and answers Yes to "You lived outside the United
-States for part of the year": the return then asks about their income from Canada and where their main home was (see
+States for part of the year": the return then asks where their main home was, and Income asks everyone in a state about
+income from Canada or another country (see
 [Moving to or from the United States](/docs/taxi/tax-basics#moving-to-or-from-the-united-states-during-the-year)).
 Married to a spouse who wasn't a U.S.
 citizen or resident alien, they file separately, or as head of household with a qualifying person. A nonresident spouse

@@ -2067,17 +2067,18 @@ export const usTaxBasics: DocTopic = {
             credit (Forms MO-PTS and MO-CRP) and the Working Family Tax Credit (Form MO-WFTC) where they apply. On a married couple's
             combined return it divides your income between you and taxes each share on its own, as Missouri does. It doesn't prepare a
             part-year or nonresident return (Form MO-NRI), the credit for tax paid to another state (Form MO-CR), the credits on Form MO-TC,
-            or Kansas City's and St. Louis's earnings tax returns. Nor does it yet prepare the return of someone under 62 with taxable
-            social security benefits, or a property tax credit when no one on the return is 65 or older, as it doesn't yet ask whether the
-            benefits were for a disability, or about the credit's other qualifications (100% disabled, a 100% disabled veteran, or 60 or
-            older with surviving spouse benefits): it says so. Missouri doesn't tax capital gains, and doesn't credit tax paid to Canada.
-            Its standard deduction is the federal one, without Schedule 1-A's deductions (tips, overtime, car loan interest and seniors).
-            Donations to Missouri's trust funds, a refund applied to 2027 or deposited in a MOST 529 account, and the underpayment penalty
-            (Form MO-2210) are for you to add on the form. If you live or work in Kansas City or St. Louis, you owe that city's 1% earnings
-            tax: when your employer withheld all of it (W-2 box 19), there is nothing to file; otherwise you file the city's own return
-            (Kansas City Form RD-109, St. Louis Form E-1), which Taxi doesn't prepare. Until the Missouri Department of Revenue says whether
-            its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own
-            fill-in forms from dor.mo.gov, then print, sign and mail those forms, not Taxi's list.
+            or Kansas City's and St. Louis's earnings tax returns. Nor does it yet prepare the Missouri return when someone under 62 has
+            taxable social security benefits, or when no one on the return is 65 or older and the property tax credit could be due on the
+            home they rented or owned, as it doesn't yet ask whether the benefits were for a disability, or about the credit's other
+            qualifications (100% disabled, a 100% disabled veteran, or 60 or older with surviving spouse benefits): it says so, and doesn't
+            print the return. Missouri doesn't tax capital gains, and doesn't credit tax paid to Canada. Its standard deduction is the
+            federal one, without Schedule 1-A's deductions (tips, overtime, car loan interest and seniors). Donations to Missouri's trust
+            funds, a refund applied to 2027 or deposited in a MOST 529 account, and the underpayment penalty (Form MO-2210) are for you to
+            add on the form. If you live or work in Kansas City or St. Louis, you owe that city's 1% earnings tax: when your employer
+            withheld all of it (W-2 box 19), there is nothing to file; otherwise you file the city's own return (Kansas City Form RD-109,
+            St. Louis Form E-1), which Taxi doesn't prepare. Until the Missouri Department of Revenue says whether its rules for tax
+            software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from
+            dor.mo.gov, then print, sign and mail those forms, not Taxi's list.
           </InApp>
         </>
       ),

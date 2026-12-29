@@ -63,10 +63,11 @@ states:
       Until the Missouri Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi
       lists each entry instead: type them into the Department's own fill-in forms from dor.mo.gov, then print, sign and
       mail those forms, not Taxi's list.
-    # [I] pp. 10-12, lines 50 to 52, and p. 5: optional, and Taxi doesn't ask (Figures §7).
+    # [I] pp. 10-12, lines 41 and 50 to 52, and p. 5: not asked (Figures §7: line 41 "Finish's note").
     disclosures: >-
-      Taxi doesn't ask about applying a Missouri refund to {nextYear}'s estimated tax (Form MO-1040, line 50), the trust
-      fund donations (line 51) or a deposit in a MOST 529 account (line 52): you can add them on the form yourself.
+      Taxi doesn't ask about a payment you made with Form MO-60, the extension of time to file (Form MO-1040, line 41),
+      applying a Missouri refund to {nextYear}'s estimated tax (line 50), the trust fund donations (line 51) or a deposit in
+      a MOST 529 account (line 52): you can add them on the form yourself, and a payment on line 41 lowers line 54.
       Missouri's consumer use tax, on purchases from out of state that weren't taxed, is a return of its own (Form 4340)
       when they come to more than $2,000 in the year.
     # What the person types in that Taxi doesn't have (Figures §9.1.5): Taxi stores no SSN, address or account number.
@@ -75,20 +76,20 @@ states:
         Missouri: Form MO-1040 and its forms come after the federal forms, as a list of what to type into the Missouri
         Department of Revenue's fill-in forms. Also type in what Taxi doesn't have: your name and Social Security number
         (or ITIN) at the top of each form, and on Form MO-1040 your address and county of residence and the boxes that
-        apply to you (deceased, non-obligated spouse, federal extension); on Form MO-PTS, your date of birth; on Form
-        MO-CRP, your rental address and period and your landlord's name, address and phone number; on Form MO-WFTC,
-        your qualifying children's names, Social Security numbers and dates of birth. Then print the forms in black ink,
-        sign Form MO-1040, and include pages 1 and 2 of your federal return, the W-2s and 1099s that show Missouri tax
-        withheld, and the documents the worksheet names, without staples.
+        apply to you (deceased, 100% disabled, non-obligated spouse, federal extension); on Form MO-PTS, your date of
+        birth; on Form MO-CRP, your rental address and period and your landlord's name, address and phone number; on
+        Form MO-WFTC, your qualifying children's names, Social Security numbers and dates of birth. Then print the forms
+        in black ink, sign Form MO-1040, and include pages 1 and 2 of your federal return and its schedules, your Forms
+        W-2 and 1099, and the documents the worksheet names, without staples.
       joint: >-
         Missouri: Form MO-1040 and its forms come after the federal forms, as a list of what to type into the Missouri
         Department of Revenue's fill-in forms. Also type in what Taxi doesn't have: your names and Social Security
         numbers (or ITINs) at the top of each form, and on Form MO-1040 your address and county of residence and the
-        boxes that apply to you (deceased, non-obligated spouse, federal extension); on Form MO-PTS, your dates of birth;
-        on Form MO-CRP, your rental address and period and your landlord's name, address and phone number; on Form
-        MO-WFTC, your qualifying children's names, Social Security numbers and dates of birth. Then print the forms in
-        black ink, sign Form MO-1040 (both of you), and include pages 1 and 2 of your federal return, the W-2s and 1099s
-        that show Missouri tax withheld, and the documents the worksheet names, without staples.
+        boxes that apply to you (deceased, 100% disabled, non-obligated spouse, federal extension); on Form MO-PTS, your
+        dates of birth; on Form MO-CRP, your rental address and period and your landlord's name, address and phone
+        number; on Form MO-WFTC, your qualifying children's names, Social Security numbers and dates of birth. Then
+        print the forms in black ink, sign Form MO-1040 (both of you), and include pages 1 and 2 of your federal return
+        and its schedules, your Forms W-2 and 1099, and the documents the worksheet names, without staples.
     # What only some returns have left (Figures §9, "Named, not prepared", and §7): each said on the worksheet, under
     # Missouri's name. The filing requirement is MO.required's (print.ts).
     notes:

@@ -509,7 +509,7 @@ describe("the in-app Docs", () => {
     expect(count(text, LISTED.MO)).toBe(1);
     expect(text).not.toMatch(/Missouri Department of Revenue hasn't confirmed/);
     expect(text).toContain("On a married couple's combined return it divides your income between you and taxes each share on its own, as Missouri does.");
-    expect(text).toContain("Nor does it yet prepare the return of someone under 62 with taxable social security benefits, or a property tax credit when no one on the return is 65 or older");
+    expect(text).toContain("Nor does it yet prepare the Missouri return when someone under 62 has taxable social security benefits, or when no one on the return is 65 or older and the property tax credit could be due on the home they rented or owned");
   });
 
   it("say in the public docs that Taxi lists Missouri's entries until its Department of Revenue says whether Taxi may fill in its forms", () => {

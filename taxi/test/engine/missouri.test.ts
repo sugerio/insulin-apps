@@ -192,7 +192,9 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
         expect(asked(before, who)).toContain(question);
         const input = golden("mo-joint-children", { [who]: { [question]: true } });
         expect(unhandled(input)).toEqual([words]);
+        // The combined return is the person preparing's, so neither spouse's printing goes on: the spouse's says so too.
         expect(blockers(input).p1).toContain(words);
+        expect(blockers(input).p2).toContain(`Spouse: ${words}`);
         for (const line of STOPPED) expect(lineOf(input, line), line).toBeNull();
       });
     }
@@ -307,7 +309,15 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
       expect(lineOf(withWages("15979"), "MO.required")).toBe("0");
       expect(lineOf(withWages("15980"), "MO1040.6")).toBe("16100");
       expect(lineOf(withWages("15980"), "MO.required")).toBe("1");
-      // Not when the federal return isn't required: the same Missouri AGI from wages alone ($16,100 is required federally).
+      // Not when the federal return isn't required, whatever Missouri's AGI: $15,900 of wages and $120 of interest is $16,020
+      // of gross income, under the federal $16,100, and $500 of another state's bond interest takes Missouri AGI to $16,520.
+      const federalNot = golden("mo-single-wages");
+      federalNot.slips = federalNot.slips.map((slip) =>
+        slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": "15900", "3": "15900", "5": "15900", "16": "15900" } } : slip.type === "INT" ? { ...slip, boxes: { ...slip.boxes, "8": "500" } } : slip,
+      );
+      expect(lineOf(federalNot, "MO1040.6")).toBe("16520");
+      expect(lineOf(federalNot, "MO.federalRequired")).toBe("0");
+      expect(lineOf(federalNot, "MO.required")).toBe("0");
       expect(lineOf(golden("mo-single-wages"), "MO.required")).toBe("1");
     });
 
@@ -364,6 +374,15 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
       expect(Object.keys(alone).filter((key) => key.includes("(spouse)"))).toEqual([]);
       expect(alone["Line 1Y, federal adjusted gross income (yourself)"]).toBe("40120");
       expect(Object.values(alone).every((value) => !value.includes(","))).toBe(true);
+      // A negative Missouri AGI (lines 5Y and 6), with a minus sign: $3,000 of wages less $8,000 of 529 contributions.
+      const negative = listedForms(golden("mo-dependent-student", { p1: { mo529: "8000" } })).MO1040!;
+      expect(negative["Line 5Y, Missouri adjusted gross income (yourself)"]).toBe("-5000");
+      expect(negative["line 6"]).toBe("-5000");
+      expect(negative["line 26"]).toBe("0");
+      // Form 5695's percentages to two decimals, before the form's own % (SUG-9745 §3.4): 52.25% of the benefits taxable.
+      const premiums = listedForms(golden("mo-health-premiums")).MO5695!;
+      expect(premiums["line 3"]).toBe("52.25");
+      expect(premiums["Line 9Y, your percentage (yourself)"]).toBe("100");
     });
 
     it("ticks the boxes Taxi knows, the property tax credit's qualification and rental type among them", () => {

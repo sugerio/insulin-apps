@@ -72,13 +72,13 @@ export const gettingStarted: DocTopic = {
             credit (Forms MO-PTS and MO-CRP) and the Working Family Tax Credit (Form MO-WFTC) where they apply. On a married couple's
             combined return it divides your income between you and taxes each share on its own, as Missouri does. It doesn't prepare a
             part-year or nonresident return (Form MO-NRI), the credit for tax paid to another state (Form MO-CR), the credits on Form MO-TC,
-            or Kansas City's and St. Louis's earnings tax returns. Nor does it yet prepare the return of someone under 62 with taxable
-            social security benefits, or a property tax credit when no one on the return is 65 or older, as it doesn't yet ask whether the
-            benefits were for a disability, or about the credit's other qualifications (100% disabled, a 100% disabled veteran, or 60 or
-            older with surviving spouse benefits): it says so. Until the Missouri Department of Revenue says whether its rules for tax
-            software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from
-            dor.mo.gov, then print, sign and mail those forms, not Taxi's list. Its 2026 forms are out: the download lists Missouri's
-            entries after the federal forms.
+            or Kansas City's and St. Louis's earnings tax returns. Nor does it yet prepare the Missouri return when someone under 62 has
+            taxable social security benefits, or when no one on the return is 65 or older and the property tax credit could be due on the
+            home they rented or owned, as it doesn't yet ask whether the benefits were for a disability, or about the credit's other
+            qualifications (100% disabled, a 100% disabled veteran, or 60 or older with surviving spouse benefits): it says so, and doesn't
+            print the return. Until the Missouri Department of Revenue says whether its rules for tax software let Taxi fill in its forms,
+            Taxi lists each entry instead: type them into the Department's own fill-in forms from dor.mo.gov, then print, sign and mail
+            those forms, not Taxi's list. Its 2026 forms are out: the download lists Missouri's entries after the federal forms.
             For another state, it prepares the federal return only. A state's return is a full-year resident's: it says so, and isn't printed,
             for a part-year resident or nonresident, state tax withheld for another state, or a couple filing jointly who lived in two states. For a
             Washington resident, Finish says when Washington's capital gains excise tax return, which Taxi doesn't prepare, is due (from

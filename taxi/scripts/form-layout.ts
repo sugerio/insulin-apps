@@ -109,7 +109,7 @@ const names = (field: string): Record<string, IrsPlace> => ({ names: { field, la
 const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
   // The Missouri Department of Revenue's fill-in forms (dor.mo.gov), placed by their fields' names, whose tooltips (TU)
   // name no line: each amount is a box of its own, its text not set to the right (`amount`), and a column Y or S is a row
-  // of its own (`line1Y`, `line1S`), named in words in the form's byHand. On Form MO-A, three fields have two boxes each,
+  // of its own (`line1Y`, `line1S`), named in words in the form's byHand. On Form MO-A, four fields have two boxes each,
   // which the form fills with the same value: "ABLE Yourself" and "ABLE Spouse" (lines 6 and 15; Taxi lists line 15, the
   // second box), "Taxable Pension Spouse" (Part 3, Section A line 1S and Section B line 6S) and "Earnings Taxes" (Part 2
   // line 10 and the Net State Income Taxes worksheet's line 3): the form's byHand notes say so.

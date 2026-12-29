@@ -206,12 +206,13 @@ property tax credit (Forms MO-PTS and MO-CRP) and the Working Family Tax Credit 
 married couple's combined return it divides your income between you and taxes each share on its own, as Missouri does.
 It doesn't prepare a part-year or nonresident return (Form MO-NRI), the credit for tax paid to another state (Form
 MO-CR), the credits on Form MO-TC, or Kansas City's and St. Louis's earnings tax returns. Nor does it yet prepare the
-return of someone under 62 with taxable social security benefits, or a property tax credit when no one on the return is
-65 or older, as it doesn't yet ask whether the benefits were for a disability, or about the credit's other
-qualifications (100% disabled, a 100% disabled veteran, or 60 or older with surviving spouse benefits): it says so.
-Until the Missouri Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists
-each entry instead: type them into the Department's own fill-in forms from dor.mo.gov, then print, sign and mail those
-forms, not Taxi's list. Its 2026 forms are out: the download lists Missouri's entries after the federal forms. See [Tax
+Missouri return when someone under 62 has taxable social security benefits, or when no one on the return is 65 or older
+and the property tax credit could be due on the home they rented or owned, as it doesn't yet ask whether the benefits
+were for a disability, or about the credit's other qualifications (100% disabled, a 100% disabled veteran, or 60 or
+older with surviving spouse benefits): it says so, and doesn't print the return. Until the Missouri Department of
+Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them
+into the Department's own fill-in forms from dor.mo.gov, then print, sign and mail those forms, not Taxi's list. Its
+2026 forms are out: the download lists Missouri's entries after the federal forms. See [Tax
 basics](/docs/taxi/tax-basics#the-us-federal-return).
 
 For 2026, Taxi prepares Illinois's return (Form IL-1040, with Schedules M, IL-E/EITC, ICR and IL-WIT) for a full-year

@@ -739,8 +739,7 @@ lines:
     label: "Under 65, the home rented or owned within the limit for it: the qualifications B to D are asked (1 for yes)"
     formula: >-
       if(line.MO.ageQualifies == 0 and line.MO.ptsCanQualify == 1 and answer.moHome != "neither"
-      and (answer.moHome != "rented" or line.MO.ptsIncomeBase - if(line.MO.ptsCombinedTest == 1, param.moPtcRentDeduction, 0)
-      <= if(line.MO.ptsCombinedTest == 1, param.moPtcRentLimitCombined, param.moPtcRentLimit)), 1, 0)
+      and (answer.moHome != "rented" or line.MO.rentScreen == 1), 1, 0)
   MO.otherQualifies:
     label: "Under 65, qualifies for the property tax credit as a 100% disabled veteran, 100% disabled, or 60 or older with surviving spouse benefits (B to D; 1 for yes)"
     formula: 'if(line.MO.otherAsked == 1, if(answer.moPtcQualifies == "none", 0, 1), 0)'
@@ -779,9 +778,19 @@ lines:
   MO.owner:
     label: Owned and lived in the Missouri home all year, qualifying for the property tax credit (1 for yes)
     formula: 'if(line.MO.ptsCanQualify == 1 and line.MO.ptsQualifies == 1, if(answer.moHome == "owned", 1, 0), 0)'
+  # The renters' screen: the household income Taxi knows before the credit's own answers (MO.ptsIncomeBase, never more
+  # than MO-PTS line 8) within the renters' limit, the combined claim's for a combined return or a married person. Over
+  # it no renter's credit can be due, so neither the qualification nor the rent is asked, and nothing of the credit is
+  # refused.
+  MO.rentScreen:
+    label: Household income can be within the renters' limit for the property tax credit (1 for yes)
+    formula: >-
+      if(line.MO.ptsCanQualify == 1 and line.MO.ptsIncomeBase - if(line.MO.ptsCombinedTest == 1, param.moPtcRentDeduction, 0)
+      <= if(line.MO.ptsCombinedTest == 1, param.moPtcRentLimitCombined, param.moPtcRentLimit), 1, 0)
+    source: "[F] MO-PTS lines 9 and 10: renters $38,200, or $41,000 after $2,800 on a combined claim"
   MO.renter:
     label: Rented the Missouri home all year, qualifying for the property tax credit (1 for yes)
-    formula: 'if(line.MO.ptsCanQualify == 1 and line.MO.ptsQualifies == 1, if(answer.moHome == "rented", 1, 0), 0)'
+    formula: 'if(line.MO.rentScreen == 1 and line.MO.ptsQualifies == 1, if(answer.moHome == "rented", 1, 0), 0)'
   MO.ptsClaim:
     label: The property tax credit is worked out, for someone who qualifies (1 for yes)
     formula: "line.MO.owner + line.MO.renter"

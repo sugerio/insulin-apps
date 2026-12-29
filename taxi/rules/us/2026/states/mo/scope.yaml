@@ -80,9 +80,11 @@ lines:
     label: Rent for a mobile home's lot, the mobile home owned (R-MO12)
     formula: >-
       if(line.MO.ptsCanQualify == 1 and answer.moHome == "rented" and (line.MO.ptsQualifies == 1 or line.MO.otherAsked == 0),
-      if(answer.moRentKind == "lot",
+      if(answer.moRentKind == "lot" and (line.MO.combined == 1 or family.maritalStatus != "married" or not answer.livedApartAllYear
+      or line.MO.ptsIncomeBase <= param.moPtcOwnerLimit),
       unsupported("You rented the lot of a mobile home you own: Taxi doesn't work out Missouri's property tax credit (Forms MO-PTS and MO-CRP) for a mobile home's tax with its lot's rent"), 0), 0)
     source: >-
       [I] p. 19, line 11: "If you own a mobile home ... you can claim property tax for the mobile home and rent for the
       lot", on the owners' chart and limits (RSMo 135.010(4), 135.030.1(1)); tax check SUG-12239, M1. Within the owners'
-      screen, it refuses unless the person is known not to qualify: a renter over the renters' limit isn't asked B to D
+      screen, it refuses unless the person is known not to qualify: a renter over the renters' limit isn't asked B to D.
+      A married person who lived apart all year claims alone, within the single owners' $42,200

@@ -328,6 +328,13 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
     expect(lineOf(unknown, "MO1040.43")).toBeNull();
     // Surviving spouse benefits count only for the claimant, or either spouse on a combined return (RSMo 135.010(2)).
     expect(rules.questions.get("moPtcQualifies")!.optionLabels!.survivingSpouse60).toContain("yourself, unless you file a combined return");
+    // A renter whose income is over even the combined renters' limit ($45,000 less $2,800 is over $41,000), the spouse 65:
+    // no credit can be due, so the combined claim isn't refused (R-MO7) and nothing more of the credit is asked.
+    const over = renter("1961-06-01", { livedApartAllYear: false });
+    over.slips = over.slips.map((slip) => (slip.type === "W2" && slip.person === "p1" ? { ...slip, boxes: { ...slip.boxes, "1": "45000", "5": "45000", "16": "45000" } } : slip));
+    expect(unhandled(over)).toEqual([]);
+    expect(asked(over)).not.toContain("moRent");
+    expect(lineOf(over, "MO1040.43")).toBe("0");
     // The spouse 100% disabled: the answer covers "you, or your spouse", but MO-1040's "Yourself: 100% Disabled" box isn't
     // ticked for a married person, as the answer doesn't say which of them.
     expect(listedForms(disabled).MOPTS!["Qualifications: C. 100% Disabled"]).toBe("Tick the box");
@@ -351,6 +358,15 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
     expect(unhandled(alone({ moPtcQualifies: "disabled" }))).toEqual([]);
     expect(lineOf(alone({ moPtcQualifies: "disabled" }), "MO1040.43")).toBe(lineOf(disabled, "MO1040.43"));
     expect(unhandled(alone({ moHome: "neither", moPtcQualifies: "none" }))).toEqual([]);
+    // Living apart all year, the claim is their own, within the single renters' $38,200: at $40,000 no credit can be due
+    // whatever the spouse's age, so nothing is refused; living together, a combined claim could be, so it is.
+    const richer = (apart: boolean) => {
+      const each = alone({ moPtcQualifies: "none", livedApartAllYear: apart });
+      each.slips = each.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": "40000", "5": "40000", "16": "40000" } } : slip));
+      return each;
+    };
+    expect(unhandled(richer(true))).toEqual([]);
+    expect(unhandled(richer(false))).toEqual([reason]);
   });
 
   it("refuses the rent of a mobile home's lot, an owner's claim Taxi doesn't work out (R-MO12; SUG-12239, M1)", () => {
@@ -372,7 +388,17 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
     };
     expect(unhandled(between("lot"))).toEqual([reason]);
     expect(unhandled(between("home"))).toEqual([]);
+    // Asked and answered "none" ($12,000 of wages, within the renters' limit): no credit, so no lot to refuse.
     expect(unhandled(golden("mo-wftc-after-ptc", { p1: { moRentKind: "lot", moPtcQualifies: "none" } }))).toEqual([]);
+    // Married, not filing combined (mo-hoh-married-lived-apart's p1, 68): living apart all year, the claim is their own,
+    // over the single owners' $42,200 at $45,000, so nothing to refuse; living together, a combined claim could be due.
+    const married = (apart: boolean) => {
+      const each = born(golden("mo-hoh-married-lived-apart", { p1: { moHome: "rented", moRent: "4800", moRentKind: "lot", livedApartAllYear: apart } }), "p1", "1958-05-05");
+      each.slips = each.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": "45000", "5": "45000", "16": "45000" } } : slip));
+      return each;
+    };
+    expect(unhandled(married(true))).toEqual([]);
+    expect(unhandled(married(false))).toEqual([reason]);
     expect(rules.questions.get("moRentKind")!.optionLabels!.lot).toBe("The lot of a mobile home you own");
   });
 

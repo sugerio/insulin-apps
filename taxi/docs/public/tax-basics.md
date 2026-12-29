@@ -227,13 +227,13 @@ brings nothing over and says why.
 This part is about the United States. A U.S. citizen or resident files Form 1040 for each calendar year with the IRS
 (the Internal Revenue Service). It reports income, takes deductions and credits, and works out the federal tax. Each
 state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York (for
-2026, of Virginia, Ohio, Pennsylvania, Georgia, Illinois, New Jersey, Arizona, Colorado, Wisconsin or South Carolina too), and prints them on the IRS's and
+2026, of Virginia, Ohio, Pennsylvania, Georgia, Illinois, New Jersey, Arizona, Colorado, Wisconsin, South Carolina or Oregon too), and prints them on the IRS's and
 the state's own forms. California's Franchise Tax Board and New York's Department of Taxation and Finance haven't
 confirmed whether a return printed this way (their own forms, filled in by Taxi) needs their approval: Finish and the
-worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation, the Arizona Department of Revenue, the Colorado Department of Revenue, the Wisconsin Department of Revenue and the South Carolina Department of Revenue
+worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation, the Arizona Department of Revenue, the Colorado Department of Revenue, the Wisconsin Department of Revenue, the South Carolina Department of Revenue and the Oregon Department of Revenue
 haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say so once
-every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the eleven agencies
-approves returns or forms that software prints for it (Ohio's, Georgia's and Colorado's, paper returns with a 2D
+every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the twelve agencies
+approves returns or forms that software prints for it (Ohio's, Georgia's, Colorado's and Oregon's, paper returns with a 2D
 barcode, which Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For
 2026 Taxi prepares North Carolina's Form D-400, Massachusetts's Form 1 and Minnesota's Form M1 too, without filling in the North Carolina, Massachusetts and Minnesota
 Departments of Revenue's forms (North Carolina's Form D-400, Massachusetts's Form 1 and Minnesota's Form M1, below).
@@ -913,6 +913,38 @@ Departments of Revenue's forms (North Carolina's Form D-400, Massachusetts's For
   $15,000 or more, which South Carolina says to file and pay electronically, and says so; and it doesn't make the 3%
   election for business income (Form I-335). Until the Department publishes the 2026 SC1040 and its schedules (from
   January 2027), Finish names them as not out yet.
+- **Oregon's Form OR-40 (2026).**
+  A full-year Oregon resident files Form OR-40 with the Oregon Department of Revenue, by the same April 15 deadline.
+  Oregon starts from your federal adjusted gross income, adds back interest on other states' bonds, and subtracts your
+  federal income tax (up to $8,750, less as federal AGI rises past $125,000, or $250,000 filing jointly or as head of
+  household), taxable social security, interest on U.S. bonds and notes, the federal deductions for tips, overtime and
+  gifts by people who don't itemize, and a medical subtraction for people 66 or older. It takes off the larger of its
+  itemized deductions (Schedule OR-A) and its standard deduction ($2,910, $5,820 filing jointly, $4,685 for a head of
+  household, more for 65 or older or blind), whether or not you itemize federally, and taxes the rest at 4.75% to 9.9%.
+  Its credits are a $263 exemption credit for you (unless someone else can claim you), your spouse filing jointly and
+  each dependant, none above $100,000 of federal AGI ($200,000 filing jointly, as head of household or as a surviving
+  spouse), another $263 for a severe disability or a child with a qualifying disability at federal AGI of $100,000 or
+  less, and two that are paid out beyond the tax: the earned income credit (14% of the federal credit, 17% with a child under 3) and the Oregon
+  Kids Credit ($1,050 for each child five or younger, less as income rises past $27,250, and none filing separately).
+  The federal car loan interest deduction and seniors' deduction don't reduce Oregon tax, and there is no kicker on 2026
+  returns.
+  In Taxi, for a full-year Oregon resident, Taxi prepares Form OR-40, with Schedule OR-ASC and Schedule OR-A when they
+  apply, starting from your federal return. It takes the federal tax subtraction and the social security subtraction,
+  the special Oregon medical subtraction for people 66 or older, the federal tips and overtime deductions, the federal
+  deduction for gifts by people who don't itemize when the Oregon return doesn't itemize either, Oregon's standard or
+  itemized deductions, and the exemption credit (with the severe disability and disabled-child exemptions), the earned
+  income credit and the Oregon Kids Credit. If you have an ITIN instead of a Social Security number, write it wherever
+  Form OR-40 asks for your Social Security number. It doesn't prepare a part-year or nonresident return (Form OR-40-P or
+  OR-40-N), the credit for taxes paid to another state, the working family household and dependent care credit, the
+  retirement income credit, Oregon's earned income credit for ITIN filers, the Kids Credit of a parent who released a
+  child's exemption, Schedule OR-A when the federal limit on itemized deductions in the 37% bracket applies, or Oregon's
+  other Schedule OR-ASC additions, subtractions and credits, and says so. It doesn't claim the political contribution
+  credit, or subtract a fund's dividends from U.S. government obligations. Taxi doesn't prepare Oregon's local taxes: the
+  Metro Supportive Housing Services tax and the Multnomah County Preschool for All tax (filed with the City of Portland
+  Revenue Division), Portland's Arts Tax, the TriMet and Lane Transit District self-employment taxes (Forms OR-TM and
+  OR-LTD) and the statewide transit tax an employer outside Oregon didn't withhold (Form OR-STI); Finish names them.
+  Until the Department publishes the public 2026 Form OR-40 and its schedules (expected in January 2027), Finish names
+  them as not out yet.
 - **Community property.**
   In Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington and Wisconsin, income a married
   couple, or registered domestic partners with a home in California, Nevada or Washington, has while their permanent
@@ -1076,11 +1108,11 @@ that is at least a tenth of your tax after credits (Form 540, line 48), it warns
 an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
 can bill you.
 
-In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1 and South Carolina's Form SC1040 for their
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, South Carolina's Form SC1040 and Oregon's Form OR-40 for their
 residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
 yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out, Arizona's and Wisconsin's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
 California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the
-Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado and South Carolina Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
+Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado, South Carolina and Oregon Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
 1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Wisconsin's for a Wisconsin return and the list of Minnesota's entries for a Minnesota return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says

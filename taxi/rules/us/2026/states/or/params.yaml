@@ -1,0 +1,237 @@
+# Oregon's 2026 figures (Figures: Oregon 2026 resident return (Form OR-40), SUG-11011 revision 4, §§1-7), each with its
+# source (state.yaml names the documents). Every figure that sets the tax is printed in DOR's final 2026 booklet ([I40],
+# "2026 Final" on its developer forms site), and recomputes from its statute with BLS's CPI-U (Figures §6, "The
+# statutory check").
+params:
+  # [I40] pp. 27-29: the 2026 tax tables and rate charts. Each base is the tax on the brackets below, each bracket's tax
+  # rounded to the dollar before adding, as the charts print it (chart S: $10,618 at $125,000; chart J: $21,237 at
+  # $250,000) and as every row of the 2026 tables is worked (Figures §5).
+  orRatesSingle:
+    label: Oregon tax rate chart S, single or married filing separately
+    source: >-
+      ORS 316.037(1) indexed; [I40] pp. 27-29: 4.75% to $4,550, 6.75% to $11,400, 8.75% to $125,000 ("$4,056 plus 8.75%
+      of excess over $50,000"), "$10,618 plus 9.9% of excess over $125,000"
+    value:
+      - { upTo: 4550, rate: 4.75%, base: 0 }
+      - { upTo: 11400, rate: 6.75%, base: 216 }
+      - { upTo: 125000, rate: 8.75%, base: 678 }
+      - { rate: 9.9%, base: 10618 }
+  orRatesJoint:
+    label: Oregon tax rate chart J, married filing jointly, head of household or qualifying surviving spouse
+    source: >-
+      ORS 316.037(1), 316.042 (twice the tax on half the income); [I40] pp. 27-29: 4.75% to $9,100, 6.75% to $22,800, 8.75%
+      to $250,000 ("$3,737 plus 8.75% of excess over $50,000"), "$21,237 plus 9.9% of excess over $250,000"
+    value:
+      - { upTo: 9100, rate: 4.75%, base: 0 }
+      - { upTo: 22800, rate: 6.75%, base: 432 }
+      - { upTo: 250000, rate: 8.75%, base: 1357 }
+      - { rate: 9.9%, base: 21237 }
+  orTableLimit:
+    label: Oregon taxable income from which the tax comes from the rate charts, not the tax tables
+    source: "[I40] pp. 16-17, line 20: \"Use the tax tables to find your tax if your taxable income on line 19 is less than $50,000\""
+    value: 50000
+  # [I40] p. 6, Table 1: the filing requirement's gross income with no box on line 17; each box adds the standard
+  # deduction's $1,200 or $1,000 (single $9,355 with one, joint $18,310 with two).
+  orFilingSingle:
+    label: Gross income over which Oregon requires a return, single or married filing separately, no box on line 17
+    source: "ORS 316.362; [I40] p. 6, Table 1: $8,155"
+    value: 8155
+  orFilingJoint:
+    label: Gross income over which Oregon requires a return, married filing jointly, no box on line 17
+    source: "ORS 316.362; [I40] p. 6, Table 1: $16,310"
+    value: 16310
+  orFilingHoh:
+    label: Gross income over which Oregon requires a return, head of household, no box on line 17
+    source: "ORS 316.362; [I40] p. 6, Table 1: $10,225"
+    value: 10225
+  orFilingQss:
+    label: Gross income over which Oregon requires a return, qualifying surviving spouse, no box on line 17
+    source: "ORS 316.362; [I40] p. 6, Table 1: $11,360"
+    value: 11360
+  # [I40] p. 16, Table 5; Form OR-40 line 17.
+  orStandardSingle:
+    label: Oregon standard deduction, single or married filing separately
+    source: "ORS 316.695(1)(c) indexed; [I40] p. 16, Table 5: $2,910"
+    value: 2910
+  orStandardJoint:
+    label: Oregon standard deduction, married filing jointly or qualifying surviving spouse
+    source: "ORS 316.695(1)(c) indexed; [I40] p. 16, Table 5: $5,820"
+    value: 5820
+  orStandardHoh:
+    label: Oregon standard deduction, head of household
+    source: "ORS 316.695(1)(c) indexed; [I40] p. 16, Table 5: $4,685"
+    value: 4685
+  orStandardExtraUnmarried:
+    label: Oregon's additional standard deduction for each box (65 or older, or blind), single or head of household
+    source: "ORS 316.695(7); [I40] p. 16: $1,200"
+    value: 1200
+  orStandardExtraMarried:
+    label: Oregon's additional standard deduction for each box (65 or older, or blind), other filing statuses
+    source: "ORS 316.695(7); [I40] p. 16: $1,000"
+    value: 1000
+  orDependentStandardMin:
+    label: Least Oregon standard deduction of someone another can claim
+    source: "ORS 316.695(8); [I40] p. 16, the worksheet: \"the larger of $1,350, or your earned income plus $450\""
+    value: 1350
+  orDependentStandardAdd:
+    label: What earned income is increased by for the standard deduction of someone another can claim
+    source: "ORS 316.695(8); [I40] p. 16, the worksheet: earned income plus $450"
+    value: 450
+  # [I40] pp. 12-13 and 18: the exemption credit worksheet.
+  orExemptionCredit:
+    label: Oregon exemption credit for each exemption
+    source: "ORS 316.085(3) indexed; [I40] p. 18, the exemption credit worksheet, line 5: $263"
+    value: 263
+  orExemptionLimit:
+    label: Federal AGI over which there is no exemption credit for the filer, spouse and dependants, single or married filing separately
+    source: "ORS 316.085(4); [I40] p. 18, worksheet line 1: more than $100,000"
+    value: 100000
+  orExemptionLimitJoint:
+    label: Federal AGI over which there is no exemption credit for the filer, spouse and dependants, other filing statuses
+    source: "ORS 316.085(4); [I40] p. 18, worksheet line 1: more than $200,000"
+    value: 200000
+  orDisabilityLimit:
+    label: Federal AGI over which there is no severe disability or disabled-child exemption, any filing status
+    source: "ORS 316.758, 316.099; [I40] p. 18, worksheet lines 2 and 3: more than $100,000"
+    value: 100000
+  orDisabledChildAge:
+    label: Oldest age at the end of the year of a child with a qualifying disability (line 6d)
+    source: "ORS 316.099(1); [I40] p. 13: \"a dependent child, age 21 or younger\""
+    value: 21
+  # [I40] pp. 14-15, Table 4: the federal tax liability subtraction's limit, by federal AGI (line 7, whole dollars), a row
+  # for each step: "under $125,000", "$125,000 to $129,999", and so on.
+  orFederalTaxLimit:
+    label: Federal tax subtraction limit by federal AGI, single (Table 4)
+    source: "ORS 316.695(3) indexed; [I40] p. 15, Table 4: $8,750 under $125,000, then $7,000, $5,250, $3,500 and $1,750 from $125,000, $130,000, $135,000 and $140,000, and 0 from $145,000"
+    value:
+      - { upTo: 124999, rate: 8750 }
+      - { upTo: 129999, rate: 7000 }
+      - { upTo: 134999, rate: 5250 }
+      - { upTo: 139999, rate: 3500 }
+      - { upTo: 144999, rate: 1750 }
+      - { rate: 0 }
+  orFederalTaxLimitSeparate:
+    label: Federal tax subtraction limit by federal AGI, married filing separately (Table 4)
+    source: "ORS 316.695(3)(d) indexed; [I40] p. 15, Table 4: half of the single amounts, $4,375 under $125,000, then $3,500, $2,625, $1,750 and $875, and 0 from $145,000"
+    value:
+      - { upTo: 124999, rate: 4375 }
+      - { upTo: 129999, rate: 3500 }
+      - { upTo: 134999, rate: 2625 }
+      - { upTo: 139999, rate: 1750 }
+      - { upTo: 144999, rate: 875 }
+      - { rate: 0 }
+  orFederalTaxLimitJoint:
+    label: Federal tax subtraction limit by federal AGI, married filing jointly, head of household or qualifying surviving spouse (Table 4)
+    source: "ORS 316.695(3) indexed; [I40] p. 15, Table 4: $8,750 under $250,000, then $7,000, $5,250, $3,500 and $1,750 from $250,000, $260,000, $270,000 and $280,000, and 0 from $290,000"
+    value:
+      - { upTo: 249999, rate: 8750 }
+      - { upTo: 259999, rate: 7000 }
+      - { upTo: 269999, rate: 5250 }
+      - { upTo: 279999, rate: 3500 }
+      - { upTo: 289999, rate: 1750 }
+      - { rate: 0 }
+  # [ASC-I] pp. 2-3, Table 1 (= [OR17] Table 11): the special Oregon medical subtraction's limit per qualifying person, by
+  # federal AGI (Form OR-40 line 7).
+  orMedicalLimitSingle:
+    label: Special Oregon medical subtraction limit per person by federal AGI, single or married filing separately
+    source: "ORS 316.693(3); [ASC-I] p. 3, Table 1: $1,800 under $25,000, $1,400 from $25,000 to $49,999, $1,000 from $50,000 to $100,000, 0 from $100,001"
+    value:
+      - { upTo: 24999, rate: 1800 }
+      - { upTo: 49999, rate: 1400 }
+      - { upTo: 100000, rate: 1000 }
+      - { rate: 0 }
+  orMedicalLimitJoint:
+    label: Special Oregon medical subtraction limit per person by federal AGI, other filing statuses
+    source: "ORS 316.693(3); [ASC-I] p. 3, Table 1: $1,800 under $50,000, $1,400 from $50,000 to $99,999, $1,000 from $100,000 to $200,000, 0 from $200,001"
+    value:
+      - { upTo: 49999, rate: 1800 }
+      - { upTo: 99999, rate: 1400 }
+      - { upTo: 200000, rate: 1000 }
+      - { rate: 0 }
+  orMedicalAge:
+    label: Age at the end of the year from which the special Oregon medical subtraction applies
+    source: "ORS 316.693(2)(e): \"an individual must attain 66 years of age before the close of the tax year\"; [ASC-I] p. 2: \"turned age 66 by the end of the tax year\""
+    value: 66
+  orItemizedMedicalFloor:
+    label: Share of federal AGI medical and dental expenses on Schedule OR-A are reduced by
+    source: "[ORA] lines 2-4: 7.5% of Form OR-40 line 7"
+    value: 7.5%
+  orGiftFloor:
+    label: Share of federal AGI charitable gifts on Schedule OR-A are reduced by
+    source: "[ORA-I] p. 5, the line 19 limit worksheet: the gifts less 0.5% of Form OR-40 line 7"
+    value: 0.5%
+  # [I40] pp. 19-21: the earned income credit and the Oregon Kids Credit.
+  orEicRate:
+    label: Oregon earned income credit, share of the federal one
+    source: "ORS 315.266(1) (SB 1507 sec. 3); [I40] p. 19, Table 6: 14%"
+    value: 14%
+  orEicRateYoung:
+    label: Oregon earned income credit, share of the federal one, with a dependant under 3
+    source: "ORS 315.266(1) (SB 1507 sec. 3); [I40] p. 19, Table 6: 17% if a dependant is \"Younger than 3\" at the end of the year"
+    value: 17%
+  orEicYoungAge:
+    label: Age at the end of the year under which a dependant brings the larger Oregon earned income credit
+    source: "ORS 315.266(1)(b); [I40] p. 19, Table 6: \"Younger than 3\""
+    value: 3
+  orKidsCredit:
+    label: Oregon Kids Credit for each child
+    source: "ORS 315.273 indexed; [I40] pp. 19-21: $1,050 for each dependant \"age five or younger at the end of 2026\""
+    value: 1050
+  orKidsAge:
+    label: Age at the end of the year under which a dependant counts for the Oregon Kids Credit
+    source: "ORS 315.273(1)(a); [I40] p. 20: \"age five or younger\""
+    value: 6
+  orKidsMax:
+    label: Most children counted for the Oregon Kids Credit
+    source: "ORS 315.273(3); [I40] p. 21, worksheet line 8a: up to five"
+    value: 5
+  orKidsStart:
+    label: Qualifying income from which the Oregon Kids Credit phases out
+    source: "ORS 315.273(5) indexed; [I40] p. 21, worksheet line 6: line 4 less $27,250"
+    value: 27250
+  orKidsSpan:
+    label: Qualifying income over the start that leaves no Oregon Kids Credit
+    source: "ORS 315.273(4); [I40] p. 21, worksheet lines 4 and 7: none at $32,250 or more; line 6 divided by $5,000"
+    value: 5000
+  orKidsLossFloor:
+    label: Losses the Oregon Kids Credit's qualifying income adds back over
+    source: "ORS 315.273; [I40] p. 21, worksheet line 3, Part B: losses over $20,000"
+    value: 20000
+  # The refusals' figures (Figures §8).
+  orWfhdcLimit:
+    label: Federal AGI at or under which Oregon's working family household and dependent care credit may apply, by household size
+    source: >-
+      ORS 315.264(2), (3); [WFHDC] p. 1: 300% of the 2026 federal poverty guideline, $64,920 for a household of 2,
+      $81,960 for 3, $99,000 for 4, $116,040 for 5, $133,080 for 6, $150,120 for 7 and $167,160 for 8 or more
+    value:
+      - { upTo: 2, rate: 64920 }
+      - { upTo: 3, rate: 81960 }
+      - { upTo: 4, rate: 99000 }
+      - { upTo: 5, rate: 116040 }
+      - { upTo: 6, rate: 133080 }
+      - { upTo: 7, rate: 150120 }
+      - { rate: 167160 }
+  orRetirementCreditAge:
+    label: Age at the end of the year from which Oregon's retirement income credit may apply
+    source: "ORS 316.157(1); [OR17], \"Retirement income credit\": 62 or older"
+    value: 62
+  orRetirementCreditBenefits:
+    label: Social security and railroad benefits at or over which there is no retirement income credit, single
+    source: "ORS 316.157(3); [OR17]: $7,500 less the benefits"
+    value: 7500
+  orRetirementCreditBenefitsJoint:
+    label: Social security and railroad benefits at or over which there is no retirement income credit, filing jointly
+    source: "ORS 316.157(3); [OR17]: $15,000 less the benefits"
+    value: 15000
+  orRetirementCreditIncome:
+    label: Household income at or over which there is no retirement income credit, single (the $7,500 base and $15,000 floor)
+    source: "ORS 316.157(3); [OR17]: $7,500 less the benefits less household income over $15,000"
+    value: 22500
+  orRetirementCreditIncomeJoint:
+    label: Household income at or over which there is no retirement income credit, filing jointly (the $15,000 base and $30,000 floor)
+    source: "ORS 316.157(3); [OR17]: $15,000 less the benefits less household income over $30,000"
+    value: 45000
+  orUnderpaymentNote:
+    label: Oregon tax to pay from which Finish names Form OR-10
+    source: "[I40] pp. 8-9: interest on underpayment of estimated tax (Form OR-10), from $1,000 of tax to pay"
+    value: 1000

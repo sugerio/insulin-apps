@@ -1,0 +1,662 @@
+# Oregon's 2026 Form OR-40 with Schedules OR-ASC and OR-A and the instructions' worksheets (Figures, SUG-11011 revision 4,
+# §§1-7 and §10's line ids). The 2026 forms are final on DOR's developer site, so every id is the 2026 form's line. The
+# return starts from federal adjusted gross income (line 7), adds other states' bond interest, subtracts the federal tax
+# (limited), taxable social security and Schedule OR-ASC's subtractions, takes off the larger of Schedule OR-A and the
+# standard deduction, taxes the rest at four rates (the tax tables below $50,000, the charts from $50,000), and takes off
+# the exemption credit, with the refundable earned income credit and Oregon Kids Credit among the payments.
+#
+# It reads these federal lines: F1040.11a (line 7 and every AGI test), F1040.22, S2.8 and F1040.29 (the federal tax
+# worksheet), F1040.6a and F1040.6b (line 11, R-OR4), F1040.4b and F1040.5b (R-OR4), F1040.9 (the filing requirement,
+# a spouse's income), F1040.7a, F1040.8, F1040.17, F1040.23, S1.3, S1.8d, SD.6, SD.14, F8889.14a, US.feie and Form
+# 1099-B box 1d (the filing requirement, the Kids Credit's Part B), Form 1099-INT boxes 3 and 8 and Form 1099-DIV box 12
+# (codes 315 and 158, US.ownExemptInterest), S1A.13 and S1A.21 (codes 390, 391), F1040.12f (code 393), SA.1, SA.5a,
+# SA.5b, SA.5c, SA.saltLimit, SA.8a, SA.8d, SA.11, SA.12 and itemStateTax (Schedule OR-A), US.earnedIncome and
+# US.claimable (a dependant's standard deduction), US.basicStandard (the federal filing requirement), DEP.listed,
+# DEP.qualifyingChild, DEP.releasedToYou and DEP.releasedAway (lines 6c and 6d, the Kids Credit, R-OR5), F1040.27a (line
+# 37), US.careExpenses (R-OR1), DEP.eicQualifyingChild, DEP.eicChild and the federal earned income credit's limits
+# (R-OR6), the federal 37% bracket's start (R-OR7), and ST.ownWithheld (line 33, Schedule OR-A line 5).
+#
+# Whose lines: Form OR-40 and its schedules are on the return's filer (OR.return): the person preparing on a joint
+# return, which adds the spouse's amounts, and each spouse on separate ones. Every amount is a whole dollar ([I40] p. 14:
+# "Don't enter cents. You must round off cents to the nearest dollar ... $99.50 becomes $100"): each line that takes a
+# federal amount or sums slips or answers is rounded once, 50 cents up.
+lines:
+  # The hooks the shared machinery reads (states.OR, state.yaml), and which return a line is on.
+  OR.files:
+    label: An Oregon return is filed with this one (1 for yes)
+    formula: 'if(person.province == "OR" or (line.US.joint == 1 and spouse.person.province == "OR"), 1, 0)'
+    source: "[I40] pp. 6-7: Form OR-40 is a full-year resident's (ST.scope refuses the rest)"
+  OR.return:
+    label: This person's Form OR-40, theirs alone or the joint one (1 for yes)
+    formula: 'if(line.OR.files == 1 and (person.role == "self" or line.US.joint == 0), 1, 0)'
+    source: "[I40] p. 12: \"Generally, you must use the same filing status for your Oregon and federal returns\""
+  # The filing requirement (Figures §1): gross income over Table 1's amount for the filing status and the boxes of line
+  # 17 (a dependant's own amount for someone another can claim), or a federal return required. Taxi has no gross income
+  # line: Form 1040 line 9 stands in for it, with only the taxable part of social security, as Colorado's CO.required
+  # reads it. The federal requirement counts as met where line 9 may understate gross income or another test of the
+  # federal return's applies (Colorado's list, SUG-11232 M2): a separate return ($5), business income, a loss on line 7
+  # or 8, a capital loss carried over or any Form 1099-B, the foreign earned income exclusion, a Schedule 2 tax or the
+  # alternative minimum tax, an HSA distribution, or gross income at the federal Chart A amount. So Finish never says
+  # Oregon doesn't ask for a return it does.
+  OR.required:
+    label: Oregon requires this Form OR-40 (1 for yes)
+    formula: >-
+      if(line.OR.return == 0, 0, if(line.F1040.9 > line.OR.filingThreshold, 1, if(line.OR.federalRequired == 1, 1, 0)))
+    source: >-
+      ORS 316.362; [I40] p. 6, "Do I need to file an Oregon return?": a full-year resident files if gross income is more
+      than Table 1's amount, or if required to file a federal return; under it, a return is filed to get back Oregon tax
+      withheld or a refundable credit
+  OR.filingThreshold:
+    label: Gross income over which Oregon requires a return, for the filing status and the boxes of line 17 (Table 1)
+    formula: >-
+      if(line.OR.return == 0, 0, if(line.US.claimable == 1, line.OR.standard,
+      if(line.US.joint == 1, param.orFilingJoint, if(line.US.hoh == 1, param.orFilingHoh, if(line.US.qss == 1, param.orFilingQss, param.orFilingSingle)))
+      + line.OR40.17boxes * if(line.US.single == 1 or line.US.hoh == 1, param.orStandardExtraUnmarried, param.orStandardExtraMarried)))
+    source: >-
+      [I40] p. 6, Table 1: single $8,155, married filing jointly $16,310, married filing separately $8,155, head of
+      household $10,225, qualifying surviving spouse $11,360, each with $1,200 (single, head of household) or $1,000 for
+      each box on line 17; someone another can claim, "The larger of $1,350, or your earned income plus $450, up to the
+      standard deduction amount for your filing status, including any additional amount if you're age 65 or older or
+      blind" (line 17's own amount)
+  OR.federalRequired:
+    label: The federal return is required, as far as Taxi reads it (1 for yes)
+    formula: >-
+      if(line.OR.return == 0, 0, if(line.US.separate == 1 or line.S1.3 != 0 or line.F1040.7a < 0 or line.F1040.8 < 0
+      or line.F1040.17 > 0 or line.F1040.23 > 0 or line.US.feie == 1 or line.SD.6 + line.SD.14 > 0
+      or line.F8889.14a + if(line.US.joint == 1, spouse.line.F8889.14a, 0) > 0
+      or count(B.box1D) + if(line.US.joint == 1, count(spouse.B.box1D), 0) > 0
+      or (line.US.claimable == 0 and line.F1040.9 >= line.OR.federalThreshold), 1, 0))
+    source: >-
+      [I40] p. 6: "if you're required to file a federal return"; the federal instructions' Charts A and C (2026), as
+      Colorado's CO.required reads them (rules/us/2026/states/co/lines.yaml)
+  OR.federalThreshold:
+    label: The federal filing requirement's gross income for the filing status and age (Chart A)
+    formula: >-
+      if(line.OR.return == 0, 0, line.US.basicStandard
+      + (if(person.ageDayBefore >= 65, 1, 0) + if(line.US.joint == 1, if(spouse.person.ageDayBefore >= 65, 1, 0), 0))
+      * if(line.US.single == 1 or line.US.hoh == 1, param.additionalUnmarried, param.additionalMarried))
+    source: "The federal instructions, Chart A (2026): the basic standard deduction, with the additional amount for each spouse 65 or older"
+  OR.net:
+    label: Oregon refund, less the amount owed
+    formula: "line.OR40.47 - line.OR40.46"
+  # What Finish says only of some returns (state.yaml notes, and the year's notes in scope.yaml).
+  OR.ownItin:
+    label: This person has an ITIN instead of a Social Security number (1 for yes)
+    formula: 'if(line.OR.files == 0, 0, if(answer.hasValidSSN, 0, if(answer.tin == "itin" or answer.tin == "renewing" or answer.tin == "applying", 1, 0)))'
+  OR.itin:
+    label: You (or your spouse, filing jointly) have an ITIN instead of a Social Security number (1 for yes)
+    formula: "if(line.OR.return == 0, 0, if(line.OR.ownItin == 1, 1, if(line.US.joint == 1, spouse.line.OR.ownItin, 0)))"
+    source: "[I40] p. 12: \"If the IRS assigned you an ITIN because you don't qualify for an SSN, enter your ITIN wherever an SSN is requested\""
+  OR.severeClaimed:
+    label: You (or your spouse, filing jointly) claim the severe disability exemption (1 for yes)
+    formula: "if(line.OR.severeSelf + line.OR.severeSpouse > 0, 1, 0)"
+    source: "[I40] p. 13: \"A licensed physician must write a letter ... Keep the letter with your records\""
+  OR.disabledChildClaimed:
+    label: The return claims the exemption for a child with a qualifying disability (1 for yes)
+    formula: "if(line.OR40.6d > 0, 1, 0)"
+    source: "[I40] p. 13: \"Each year, you must be able to provide an eligibility statement and a cover sheet from the child's IEP ... or IFSP ... Keep these with your tax records\""
+  OR.underpaid:
+    label: Oregon tax to pay of $1,000 or more, for which Oregon may charge underpayment interest (1 for yes)
+    formula: "if(line.OR.return == 1 and line.OR40.42 >= param.orUnderpaymentNote, 1, 0)"
+    source: "[I40] pp. 8-9: interest on underpayment of estimated tax, Form OR-10, which Taxi doesn't work out (line 45 is 0)"
+
+  # Lines 6a to 6e: exemptions (Figures §6). "Regular" is 1 for someone nobody else can claim ("even if the other person
+  # doesn't actually claim you", [I40] p. 13), and for the spouse on a joint return, or on a separate one when the spouse
+  # had no income and nobody can claim them (p. 12); the severe disability boxes and line 6d are counted at federal AGI
+  # of $100,000 or less, where worksheet lines 2 and 3 allow them, and only then asked.
+  OR.regularSelf:
+    label: Your "Regular" exemption box (1 for yes)
+    formula: "if(line.OR.return == 0, 0, if(answer.canBeClaimed, 0, 1))"
+    source: "[I40] pp. 12-13, line 6a; ORS 316.085(1)(b): no exemption credit for someone another can claim"
+  # Married filing separately: read from the spouse's own return where Taxi prepares it (the spouse in the year), or
+  # asked (orSpouseNoIncome). A Yes to the federal separateSpouseBoxes says the spouse had no income too (it is refused
+  # federally, SCOPE.separateSpouse), so it is read where the federal return asks it, and orSpouseNoIncome is then not.
+  OR.spouseNoIncome:
+    label: Filing separately, your spouse had no income and nobody can claim them (1 for yes)
+    formula: >-
+      if(line.OR.return == 0 or line.US.separate == 0, 0, if(family.partnerInYear,
+      if(line.OR.spouseIncome == 0 and not spouse.answer.canBeClaimed, 1, 0),
+      if(line.US.considerUnmarried == 0 and answer.spouseItemizes, if(answer.orSpouseNoIncome, 1, 0),
+      if(answer.separateSpouseBoxes, 1, if(answer.orSpouseNoIncome, 1, 0)))))
+    source: "[I40] p. 12, line 6b: the spouse's exemption \"if filing separately but your spouse has no income\" and nobody can claim them"
+  # The spouse's income on their own return, each source before any loss nets it: wages, interest (tax-exempt too),
+  # dividends, retirement income, benefits, a gain or a sale, other income and a business.
+  OR.spouseIncome:
+    label: Filing separately with both returns prepared here, your spouse had income (1 for yes)
+    formula: >-
+      if(spouse.line.F1040.1z + spouse.line.F1040.2a + spouse.line.F1040.2b + spouse.line.F1040.3a + spouse.line.F1040.3b
+      + spouse.line.F1040.4a + spouse.line.F1040.5a + spouse.line.F1040.6a != 0 or spouse.line.F1040.7a != 0
+      or spouse.line.F1040.8 != 0 or count(spouse.B.box1D) > 0 or spouse.answer.hasSelfEmployment, 1, 0)
+  OR.regularSpouse:
+    label: Your spouse's "Regular" exemption box (1 for yes)
+    formula: "if(line.OR.return == 0, 0, if(line.US.joint == 1, if(spouse.answer.canBeClaimed, 0, 1), line.OR.spouseNoIncome))"
+    source: "[I40] pp. 12-13, line 6b"
+  OR.lowAgi:
+    label: Federal AGI of $100,000 or less, where the severe disability and disabled-child exemptions apply (1 for yes)
+    formula: "if(line.OR.return == 1 and line.OR40.7 <= param.orDisabilityLimit, 1, 0)"
+    source: "ORS 316.758, 316.099; [I40] p. 18, worksheet lines 2 and 3"
+  # The spouse's severe disability box only on a joint return: ORS 316.765, the credit for a spouse on a separate return,
+  # "may not be claimed ... for tax years beginning on or after January 1, 2016" (Figures §6).
+  OR.severeSelf:
+    label: Your severe disability exemption box (1 for yes)
+    formula: "if(line.OR.lowAgi == 1, if(answer.orSevereDisability, 1, 0), 0)"
+    source: "ORS 316.758; [I40] p. 13, line 6a: \"even if someone else can claim you\""
+  OR.severeSpouse:
+    label: Your spouse's severe disability exemption box, filing jointly (1 for yes)
+    formula: "if(line.OR.lowAgi == 1 and line.US.joint == 1, if(spouse.answer.orSevereDisability, 1, 0), 0)"
+    source: "ORS 316.758, 316.765; [I40] p. 13, line 6b"
+  DEP.orDisabledChild:
+    each: dependant
+    label: A child with a qualifying disability for Oregon's line 6d (1 for yes)
+    formula: >-
+      if(return.line.OR.lowAgi == 1 and line.DEP.listed == 1 and line.DEP.qualifyingChild == 1 and dependant.age <= param.orDisabledChildAge,
+      if(dependant.answer.orDisabledChild, 1, 0), 0)
+    source: >-
+      ORS 316.099(1)(a): a qualifying child under IRC 152, 21 or younger, eligible for early intervention or special
+      education services at the end of the year; [I40] p. 13, line 6d, and Schedule OR-ADD-DEP line 7
+  OR40.6a:
+    label: "Form OR-40, line 6a: exemptions, yourself"
+    formula: "line.OR.regularSelf + line.OR.severeSelf"
+  OR40.6b:
+    label: "Form OR-40, line 6b: exemptions, your spouse"
+    formula: "line.OR.regularSpouse + line.OR.severeSpouse"
+  OR40.6c:
+    label: "Form OR-40, line 6c: dependants"
+    formula: "if(line.OR.return == 1, sum(dependants.DEP.listed), 0)"
+    source: "[I40] p. 13, line 6c: the dependants claimed on the federal return"
+  OR40.6d:
+    label: "Form OR-40, line 6d: children with a qualifying disability"
+    formula: "if(line.OR.return == 1, sum(dependants.DEP.orDisabledChild), 0)"
+  OR40.6e:
+    label: "Form OR-40, line 6e: total exemptions"
+    formula: "line.OR40.6a + line.OR40.6b + line.OR40.6c + line.OR40.6d"
+
+  # Lines 7 to 9: income (Figures §3).
+  OR40.7:
+    label: Federal adjusted gross income
+    formula: "if(line.OR.return == 1, round(line.F1040.11a, 0), 0)"
+    source: "[I40] p. 14, line 7: federal adjusted gross income (Form 1040 line 11a)"
+  OR.ownOtherStateInterest:
+    label: This person's interest from bonds of states other than Oregon
+    formula: "if(line.OR.files == 1 and line.US.ownExemptInterest > 0, min(answer.orOtherStateInterest, line.US.ownExemptInterest), 0)"
+    source: >-
+      ORS 316.680(2)(a); [OR17], "Interest and dividends on government bonds of other states": not more than the
+      tax-exempt interest (Form 1099-INT box 8, Form 1099-DIV box 12); not the U.S. territories' bonds, which aren't a state's
+  ORASC.A158:
+    label: "Schedule OR-ASC, section A: interest on other states' bonds (code 158)"
+    formula: "if(line.OR.return == 1, round(line.OR.ownOtherStateInterest + if(line.US.joint == 1, spouse.line.OR.ownOtherStateInterest, 0), 0), 0)"
+  ORASC.A5:
+    label: "Schedule OR-ASC, section A: total additions"
+    formula: "line.ORASC.A158"
+  OR40.8:
+    label: Additions
+    formula: "line.ORASC.A5"
+  OR40.9:
+    label: "Form OR-40, line 9: income after additions"
+    formula: "line.OR40.7 + line.OR40.8"
+
+  # Line 10: the federal tax liability subtraction worksheet ([I40] pp. 14-15): the federal income tax after credits other
+  # than the earned income credit, the 10% additional tax on retirement plans (2026 Schedule 2 line 5) added, the
+  # refundable American opportunity credit taken off, up to Table 4's limit.
+  ORFTW.1:
+    label: "Federal tax worksheet, line 1: Form 1040, line 22"
+    formula: "if(line.OR.return == 1, round(line.F1040.22, 0), 0)"
+  ORFTW.2:
+    label: "Federal tax worksheet, line 2: excess advance premium tax credit (Schedule 2, line 1a)"
+    formula: "0"
+    source: "[I40] p. 14: Taxi's federal return refuses the marketplace"
+  ORFTW.3:
+    label: "Federal tax worksheet, line 3"
+    formula: "max(0, line.ORFTW.1 - line.ORFTW.2)"
+  ORFTW.4:
+    label: "Federal tax worksheet, line 4: other income taxes (Schedule 2, lines 5, 9 and 13)"
+    formula: "if(line.OR.return == 1, round(line.S2.8, 0), 0)"
+    source: "[I40] p. 14: \"other taxes ... that include only income tax, from Form 1040, Schedule 2, lines 5, 9, and 13\"; in Taxi, the 10% additional tax (S2.8)"
+  ORFTW.5:
+    label: "Federal tax worksheet, line 5"
+    formula: "line.ORFTW.3 + line.ORFTW.4"
+  ORFTW.6:
+    label: "Federal tax worksheet, line 6: refundable American opportunity credit (Form 1040, line 29)"
+    formula: "if(line.OR.return == 1, round(line.F1040.29, 0), 0)"
+  ORFTW.7:
+    label: "Federal tax worksheet, line 7: refundable adoption credit (Form 1040, line 30)"
+    formula: "0"
+    source: "[I40] p. 14: not in Taxi's federal scope"
+  ORFTW.8:
+    label: "Federal tax worksheet, line 8: premium tax credit (Form 8962, line 24)"
+    formula: "0"
+    source: "[I40] p. 14: Taxi's federal return refuses the marketplace"
+  ORFTW.9:
+    label: "Federal tax worksheet, line 9"
+    formula: "line.ORFTW.6 + line.ORFTW.7 + line.ORFTW.8"
+  ORFTW.10:
+    label: "Federal tax worksheet, line 10"
+    formula: "max(0, line.ORFTW.5 - line.ORFTW.9)"
+  ORFTW.11:
+    label: "Federal tax worksheet, line 11: the limit (Table 4)"
+    formula: >-
+      if(line.OR.return == 0, 0, if(line.US.separate == 1, step(param.orFederalTaxLimitSeparate, line.OR40.7),
+      if(line.US.single == 1, step(param.orFederalTaxLimit, line.OR40.7), step(param.orFederalTaxLimitJoint, line.OR40.7))))
+    source: "[I40] p. 15, Table 4; ORS 316.695(3)(d), (5): halved filing separately (a spouse living apart files as head of household)"
+  ORFTW.12:
+    label: "Federal tax worksheet, line 12"
+    formula: "min(line.ORFTW.10, line.ORFTW.11)"
+  OR40.10:
+    label: "Form OR-40, line 10: federal tax liability"
+    formula: "line.ORFTW.12"
+
+  # Lines 11 to 15: subtractions (Figures §3).
+  OR40.11:
+    label: "Form OR-40, line 11: social security and tier 1 railroad retirement in federal income"
+    formula: "if(line.OR.return == 1, round(line.F1040.6b, 0), 0)"
+    source: "ORS 316.054; [I40] p. 15, line 11: the taxable amount (Form 1040 line 6b)"
+  OR40.12:
+    label: "Form OR-40, line 12: Oregon income tax refund in federal income"
+    formula: "0"
+    source: "[I40] p. 15, line 12: Taxi's federal return refuses this income (SCOPE.otherIncome)"
+  ORASC.B315:
+    label: "Schedule OR-ASC, section B: interest on U.S. bonds and notes (code 315)"
+    formula: "if(line.OR.return == 1, round(sum(INT.box3) + if(line.US.joint == 1, sum(spouse.INT.box3), 0), 0), 0)"
+    source: "ORS 316.680(1)(a); [ASC-I] p. 2, code 315: Form 1099-INT box 3 (a fund's U.S. obligation dividends aren't read: a note says so)"
+  ORASC.B390:
+    label: "Schedule OR-ASC, section B: the federal deduction for tips (code 390)"
+    formula: "if(line.OR.return == 1, round(line.S1A.13, 0), 0)"
+    source: "[I40] p. 4; [OR17]: Schedule 1-A, line 13"
+  ORASC.B391:
+    label: "Schedule OR-ASC, section B: the federal deduction for overtime (code 391)"
+    formula: "if(line.OR.return == 1, round(line.S1A.21, 0), 0)"
+    source: "[I40] p. 4; [OR17]: Schedule 1-A, line 21"
+  ORASC.B393:
+    label: "Schedule OR-ASC, section B: the federal deduction for gifts by non-itemizers (code 393)"
+    formula: "if(line.OR.itemizes == 1, 0, line.OR.gifts12f)"
+    source: >-
+      [OR17] p. 78; [ORA-I] p. 5: Form 1040 line 12f, "only if you're not itemizing" on the Oregon return
+  ORASC.B351:
+    label: "Schedule OR-ASC, section B: special Oregon medical subtraction (code 351)"
+    formula: "line.ORMED.8"
+  ORASC.B7:
+    label: "Schedule OR-ASC, section B: total subtractions"
+    formula: "line.ORASC.B315 + line.ORASC.B351 + line.ORASC.B390 + line.ORASC.B391 + line.ORASC.B393"
+  OR40.13:
+    label: "Form OR-40, line 13: other subtractions (Schedule OR-ASC, section B)"
+    formula: "line.ORASC.B7"
+  OR40.14:
+    label: Subtractions
+    formula: "line.OR40.10 + line.OR40.11 + line.OR40.12 + line.OR40.13"
+  OR40.15:
+    label: Income after subtractions
+    formula: "line.OR40.9 - line.OR40.14"
+    source: "[I40] p. 15, line 15: line 9 less line 14"
+
+  # Line 17: the standard deduction (Figures §4), and its boxes (17a to 17d): 65 or older by January 1 of the next year
+  # (someone turns 65 the day before their birthday) or blind, the spouse's on a joint return or when the spouse's
+  # exemption is claimed on a separate one (ORS 316.695(7)(a)(B), (b)(B)). A spouse whose return Taxi doesn't prepare
+  # has no boxes: their age and blindness with no income is the federal separateSpouseBoxes, refused federally.
+  OR40.17boxes:
+    label: "Form OR-40, lines 17a to 17d: boxes for 65 or older or blind"
+    formula: >-
+      if(line.OR.return == 0, 0, if(person.ageDayBefore >= 65, 1, 0) + if(answer.isBlind, 1, 0)
+      + if(line.US.joint == 1 or (line.OR.spouseNoIncome == 1 and family.partnerInYear),
+      if(spouse.person.ageDayBefore >= 65, 1, 0) + if(spouse.answer.isBlind, 1, 0), 0))
+    source: "ORS 316.695(7); [I40] p. 16: 65 \"by January 1, {nextYear}\", or blind at the end of {year}"
+  OR.basicStandard:
+    label: Oregon's standard deduction for the filing status, before the boxes
+    formula: >-
+      if(line.OR.return == 0, 0, if(line.US.joint == 1 or line.US.qss == 1, param.orStandardJoint,
+      if(line.US.hoh == 1, param.orStandardHoh, param.orStandardSingle)))
+    source: "ORS 316.695(1)(c); [I40] p. 16, Table 5"
+  OR.standard:
+    label: Oregon's standard deduction, with the boxes and a dependant's limit
+    formula: >-
+      if(line.OR.return == 0, 0, if(line.US.claimable == 1,
+      min(max(param.orDependentStandardMin, round(line.US.earnedIncome, 0) + param.orDependentStandardAdd), line.OR.basicStandard),
+      line.OR.basicStandard)
+      + line.OR40.17boxes * if(line.US.single == 1 or line.US.hoh == 1, param.orStandardExtraUnmarried, param.orStandardExtraMarried))
+    source: "ORS 316.695(7), (8); [I40] p. 16 and its worksheet for someone another can claim (\"even if the other person doesn't actually claim you\")"
+  OR.gifts12f:
+    label: The federal deduction for gifts by non-itemizers (Form 1040, line 12f)
+    formula: "if(line.OR.return == 1, round(line.F1040.12f, 0), 0)"
+  # Oregon's own choice between Schedule OR-A and the standard deduction, whether or not the federal return itemizes
+  # ([I40] p. 16), with code 393 kept by the standard deduction ([OR17] p. 78). Married filing separately, the standard
+  # deduction is $0 if the other spouse itemizes (p. 16): with both returns prepared here, both itemize or neither does,
+  # whichever deducts more together, as Minnesota's MN.itemizes does, each spouse's deduction counted only up to the
+  # income it can take off (a spouse with none gains nothing from a standard deduction); with the spouse's return
+  # elsewhere, itemize if the spouse does (orSpouseItemizes). On a tie, no Schedule OR-A.
+  OR.deductible:
+    label: Income the deduction can take off (line 9 less the subtractions that don't depend on the deduction)
+    formula: >-
+      if(line.OR.return == 0, 0, max(0, line.OR40.9 - line.OR40.10 - line.OR40.11 - line.ORASC.B315 - line.ORASC.B390 - line.ORASC.B391))
+  OR.itemizes:
+    label: The Oregon return itemizes, with Schedule OR-A (1 for yes)
+    formula: >-
+      if(line.OR.return == 0, 0, if(line.US.separate == 1, if(family.partnerInYear,
+      if(min(line.ORA.33, line.OR.deductible) + min(spouse.line.ORA.33, spouse.line.OR.deductible)
+      > min(line.OR.standard + line.OR.gifts12f, line.OR.deductible) + min(spouse.line.OR.standard + spouse.line.OR.gifts12f, spouse.line.OR.deductible), 1, 0),
+      if(answer.orSpouseItemizes, 1, if(line.ORA.33 > line.OR.standard + line.OR.gifts12f, 1, 0))),
+      if(line.ORA.33 > line.OR.standard + line.OR.gifts12f, 1, 0)))
+    source: >-
+      [I40] p. 16: "you can claim Oregon itemized deductions or the standard deduction, whichever is larger", and
+      married filing separately "$0 if your spouse itemizes"; [OR17] p. 78 and [ORA-I] p. 5: the line 12f subtraction
+      only without itemizing (Figures §4)
+  OR40.16:
+    label: "Form OR-40, line 16: itemized deductions (Schedule OR-A, line 33)"
+    formula: "if(line.OR.itemizes == 1, line.ORA.33, 0)"
+  OR40.17:
+    label: Standard deduction
+    formula: >-
+      if(line.OR.return == 0, 0, if(line.US.separate == 1 and ((family.partnerInYear and line.OR.itemizes == 1)
+      or (not family.partnerInYear and answer.orSpouseItemizes)), 0, line.OR.standard))
+    source: "[I40] p. 16, line 17 and Table 5: married filing separately, \"$0 if your spouse itemizes\""
+  OR40.18:
+    label: Deduction, the larger of the itemized and standard deductions
+    formula: "max(line.OR40.16, line.OR40.17)"
+  OR40.19:
+    label: Taxable income
+    formula: "max(0, line.OR40.15 - line.OR40.18)"
+    source: "[I40] p. 16, line 19: line 15 less line 18, \"If line 18 is more than line 15, enter 0\""
+
+  # Schedule OR-A (2026, 33 lines; Figures §4): federal definitions and limits, with Oregon's own floors and line 5. Its
+  # lines are worked out for someone who answered they have expenses to itemize (each spouse's, filing jointly).
+  OR.hasItemized:
+    label: You (or your spouse, filing jointly) have expenses to itemize (1 for yes)
+    formula: "if(line.OR.return == 0, 0, if(answer.hasItemized or (line.US.joint == 1 and spouse.answer.hasItemized), 1, 0))"
+  ORA.1:
+    label: "Schedule OR-A, line 1: medical and dental expenses"
+    formula: "if(line.OR.hasItemized == 1, round(line.SA.1, 0), 0)"
+  ORA.2:
+    label: "Schedule OR-A, line 2: federal AGI"
+    formula: "if(line.OR.hasItemized == 1, line.OR40.7, 0)"
+  ORA.3:
+    label: "Schedule OR-A, line 3: 7.5% of line 2"
+    formula: "round(line.ORA.2 * param.orItemizedMedicalFloor, 0)"
+  ORA.4:
+    label: "Schedule OR-A, line 4: medical and dental expenses over line 3"
+    formula: "max(0, line.ORA.1 - line.ORA.3)"
+  # Line 5 (Q4 = B): Schedule A line 5a without the Oregon tax withheld on the forms (W-2 box 17 and the 1099s' state
+  # box, where the state is OR) or the income tax paid not on a form (itemStateTax), with the part of that tax the person
+  # says isn't Oregon's (orItemNonOregonTax). Local tax withheld (W-2 box 19, 1099-R box 17) stays.
+  OR.ownItemNonOregonTax:
+    label: This person's income tax paid not on a form that isn't Oregon's
+    formula: >-
+      if(line.OR.files == 1 and answer.hasItemized and answer.itemStateTax > 0, min(answer.orItemNonOregonTax, answer.itemStateTax), 0)
+    source: >-
+      [ORA-I] pp. 2-3: "Income-based taxes paid to a local government within Oregon, such as Portland's Arts Tax, may be
+      deducted"; not "Oregon income tax", Paid Leave Oregon contributions or the statewide transit tax
+  OR.ownItemStateTax:
+    label: This person's income tax paid not on a form, for itemizing
+    formula: "if(line.OR.files == 1 and answer.hasItemized, answer.itemStateTax, 0)"
+  ORA.5:
+    label: "Schedule OR-A, line 5: state and local income taxes, not Oregon's"
+    formula: >-
+      if(line.OR.hasItemized == 1, round(max(0, line.SA.5a - line.ST.ownWithheld - line.OR.ownItemStateTax
+      - if(line.US.joint == 1, spouse.line.ST.ownWithheld + spouse.line.OR.ownItemStateTax, 0))
+      + line.OR.ownItemNonOregonTax + if(line.US.joint == 1, spouse.line.OR.ownItemNonOregonTax, 0), 0), 0)
+    source: >-
+      [ORA] line 5 ("Don't include Oregon income tax or Oregon withholding"); [ORA-I] p. 3: "the state and local income
+      taxes you paid to a local government or to a state other than Oregon"
+  ORA.6:
+    label: "Schedule OR-A, line 6: real estate taxes"
+    formula: "if(line.OR.hasItemized == 1, round(line.SA.5b, 0), 0)"
+  ORA.7:
+    label: "Schedule OR-A, line 7: personal property taxes"
+    formula: "if(line.OR.hasItemized == 1, round(line.SA.5c, 0), 0)"
+  ORA.8:
+    label: "Schedule OR-A, line 8: taxes, not more than the federal limit"
+    formula: "min(line.ORA.5 + line.ORA.6 + line.ORA.7, if(line.OR.hasItemized == 1, round(line.SA.saltLimit, 0), 0))"
+    source: "[ORA-I] p. 2: \"The same limit that applies to your federal deduction also applies to your Oregon deduction\""
+  ORA.10:
+    label: "Schedule OR-A, line 10: total taxes"
+    formula: "line.ORA.8"
+    source: "[ORA] line 9, other taxes, isn't in Taxi's scope"
+  ORA.11:
+    label: "Schedule OR-A, line 11: home mortgage interest and points on Form 1098"
+    formula: "if(line.OR.hasItemized == 1, round(line.SA.8a, 0), 0)"
+  ORA.14:
+    label: "Schedule OR-A, line 14: mortgage insurance premiums"
+    formula: "if(line.OR.hasItemized == 1, round(line.SA.8d, 0), 0)"
+    source: "[ORA-I] p. 4: reduced as the federal deduction is"
+  ORA.16:
+    label: "Schedule OR-A, line 16: total interest"
+    formula: "line.ORA.11 + line.ORA.14"
+    source: "[ORA] lines 12, 13 and 15 aren't in Taxi's scope"
+  ORA.17:
+    label: "Schedule OR-A, line 17: gifts by cash or check"
+    formula: "if(line.OR.hasItemized == 1, round(line.SA.11, 0), 0)"
+  ORA.18:
+    label: "Schedule OR-A, line 18: other than by cash or check"
+    formula: "if(line.OR.hasItemized == 1, round(line.SA.12, 0), 0)"
+  ORA.19:
+    label: "Schedule OR-A, line 19: allowable gifts"
+    formula: "max(0, line.ORA.17 + line.ORA.18 - round(line.ORA.2 * param.orGiftFloor, 0))"
+    source: "[ORA-I] p. 5, the line 19 limit worksheet: lines 17 and 18 less 0.5% of Form OR-40 line 7"
+  ORA.21:
+    label: "Schedule OR-A, line 21: total gifts"
+    formula: "line.ORA.19"
+    source: "[ORA] line 20, a carryover, isn't in Taxi's scope"
+  ORA.33:
+    label: "Schedule OR-A, line 33: Oregon itemized deductions"
+    formula: "line.ORA.4 + line.ORA.10 + line.ORA.16 + line.ORA.21"
+    source: "[ORA] line 33: lines 22 to 32 aren't in Taxi's scope; the federal overall limitation is refused (R-OR7)"
+
+  # Code 351: the special Oregon medical subtraction's worksheet ([ASC-I] pp. 2-3, [OR17] pp. 90-93; Figures §3). Column
+  # A is the filer, column B the spouse on a joint return, each 66 or older by the end of the year, under Table 1's AGI
+  # limit. With medical expenses on Schedule OR-A, each column keeps its share of the part under the 7.5% floor (lines
+  # 2-5: ORS 316.693(1)(b)); otherwise line 5 is line 1. Line 1 is at most Schedule OR-A line 1, column A first.
+  OR.medicalLimit:
+    label: The special Oregon medical subtraction's limit per person, for the filing status and federal AGI (Table 1)
+    formula: >-
+      if(line.OR.return == 0, 0, if(line.US.single == 1 or line.US.separate == 1, step(param.orMedicalLimitSingle, line.OR40.7),
+      step(param.orMedicalLimitJoint, line.OR40.7)))
+  OR.medicalOnA:
+    label: Schedule OR-A deducts medical expenses (1 for yes)
+    formula: "if(line.OR.itemizes == 1 and line.ORA.1 > 0, 1, 0)"
+  ORMED.1A:
+    label: "Special medical subtraction worksheet, line 1, column A: your qualifying expenses"
+    formula: >-
+      if(line.OR.medicalLimit > 0 and person.age >= param.orMedicalAge,
+      if(line.OR.medicalOnA == 1, min(round(answer.orSeniorMedical, 0), line.ORA.1), round(answer.orSeniorMedical, 0)), 0)
+  ORMED.1B:
+    label: "Special medical subtraction worksheet, line 1, column B: your spouse's qualifying expenses"
+    formula: >-
+      if(line.OR.medicalLimit > 0 and line.US.joint == 1 and spouse.person.age >= param.orMedicalAge,
+      if(line.OR.medicalOnA == 1, min(round(spouse.answer.orSeniorMedical, 0), line.ORA.1 - line.ORMED.1A), round(spouse.answer.orSeniorMedical, 0)), 0)
+  ORMED.2:
+    label: "Special medical subtraction worksheet, line 2: medical expenses on Schedule OR-A, line 1"
+    formula: "if(line.OR.medicalOnA == 1 and line.ORMED.1A + line.ORMED.1B > 0, line.ORA.1, 0)"
+  ORMED.3A:
+    label: "Special medical subtraction worksheet, line 3, column A: line 1 divided by line 2"
+    formula: "if(line.ORMED.2 > 0 and line.ORMED.1A > 0, round(line.ORMED.1A / line.ORMED.2, 3), 0)"
+    source: "[ASC-I] p. 3: \"Round to three decimal places\""
+  ORMED.3B:
+    label: "Special medical subtraction worksheet, line 3, column B"
+    formula: "if(line.ORMED.2 > 0 and line.ORMED.1B > 0, round(line.ORMED.1B / line.ORMED.2, 3), 0)"
+  ORMED.4:
+    label: "Special medical subtraction worksheet, line 4: the smaller of line 2 and Schedule OR-A, line 3"
+    formula: "if(line.ORMED.2 > 0, min(line.ORA.1, line.ORA.3), 0)"
+  ORMED.5A:
+    label: "Special medical subtraction worksheet, line 5, column A"
+    formula: "if(line.ORMED.2 > 0, round(line.ORMED.3A * line.ORMED.4, 0), line.ORMED.1A)"
+    source: "[ASC-I] p. 3: line 3 times line 4, or line 1 without medical expenses on Schedule OR-A"
+  ORMED.5B:
+    label: "Special medical subtraction worksheet, line 5, column B"
+    formula: "if(line.ORMED.2 > 0, round(line.ORMED.3B * line.ORMED.4, 0), line.ORMED.1B)"
+  ORMED.6A:
+    label: "Special medical subtraction worksheet, line 6, column A: the limit (Table 1)"
+    formula: "if(line.ORMED.1A > 0, line.OR.medicalLimit, 0)"
+  ORMED.6B:
+    label: "Special medical subtraction worksheet, line 6, column B: the limit (Table 1)"
+    formula: "if(line.ORMED.1B > 0, line.OR.medicalLimit, 0)"
+  ORMED.7A:
+    label: "Special medical subtraction worksheet, line 7, column A"
+    formula: "min(line.ORMED.5A, line.ORMED.6A)"
+  ORMED.7B:
+    label: "Special medical subtraction worksheet, line 7, column B"
+    formula: "min(line.ORMED.5B, line.ORMED.6B)"
+  ORMED.8:
+    label: "Special medical subtraction worksheet, line 8"
+    formula: "line.ORMED.7A + line.ORMED.7B"
+
+  # Line 20: the tax ([I40] pp. 16-17, 27-29; Figures §5). Below $50,000 it is the tax table's: each row's tax is the
+  # chart's at the row's middle (rows 0-20, 20-50 and 50-100, then every $100), rounded half up, as all 502 rows of the
+  # printed 2026 tables are; from $50,000, the chart on line 19. Lines 20a to 23 (farm averaging, the PTE rate) aren't in
+  # Taxi's scope.
+  OR.tableMiddle:
+    label: Middle of the tax table's row for Oregon taxable income
+    formula: >-
+      if(line.OR40.19 < 20, 10, if(line.OR40.19 < 50, 35, if(line.OR40.19 < 100, 75, floor(line.OR40.19, 100) + 50)))
+    source: "[I40] pp. 27-29, the 2026 tax tables: their rows"
+  OR.taxedIncome:
+    label: Oregon taxable income the tax is worked on (the table row's middle below $50,000)
+    formula: "if(line.OR40.19 < param.orTableLimit, line.OR.tableMiddle, line.OR40.19)"
+  OR.tax:
+    label: Oregon tax on Oregon taxable income
+    formula: >-
+      if(line.OR40.19 <= 0, 0, if(line.US.single == 1 or line.US.separate == 1, round(bracket(param.orRatesSingle, line.OR.taxedIncome), 0),
+      round(bracket(param.orRatesJoint, line.OR.taxedIncome), 0)))
+    source: "ORS 316.037, 316.042; [I40] pp. 16-17: chart S single or married filing separately, chart J the others"
+  # The tax adds the refusals (ORSCOPE.return, scope.yaml), so a return Taxi doesn't prepare isn't worked out from here.
+  OR40.20:
+    label: Tax
+    formula: "if(line.OR.return == 1, line.OR.tax + line.ORSCOPE.return, 0)"
+  OR40.24:
+    label: "Form OR-40, line 24: tax before credits"
+    formula: "line.OR40.20"
+    source: "[OR40] lines 21 to 23 (interest on certain installment sales, recaptures) aren't in Taxi's scope"
+
+  # Line 25: the exemption credit worksheet ([I40] p. 18).
+  OREX.1:
+    label: "Exemption credit worksheet, line 1: your, your spouse's and your dependants' exemptions"
+    formula: >-
+      if(line.OR.return == 0, 0, if(line.OR40.7 > if(line.US.single == 1 or line.US.separate == 1, param.orExemptionLimit, param.orExemptionLimitJoint), 0,
+      line.OR.regularSelf + line.OR.regularSpouse + line.OR40.6c))
+  OREX.2:
+    label: "Exemption credit worksheet, line 2: severe disability exemptions"
+    formula: "line.OR.severeSelf + line.OR.severeSpouse"
+  OREX.3:
+    label: "Exemption credit worksheet, line 3: children with a qualifying disability"
+    formula: "line.OR40.6d"
+  OREX.4:
+    label: "Exemption credit worksheet, line 4"
+    formula: "line.OREX.1 + line.OREX.2 + line.OREX.3"
+  OREX.5:
+    label: "Exemption credit worksheet, line 5"
+    formula: "line.OREX.4 * param.orExemptionCredit"
+  OR40.25:
+    label: Exemption credit
+    formula: "line.OREX.5"
+  OR40.28:
+    label: "Form OR-40, line 28: total standard credits"
+    formula: "line.OR40.25"
+    source: "[I40] p. 18: lines 26 (the political contribution credit, a note) and 27 (Schedule OR-ASC credits, refused) are 0"
+  OR40.29:
+    label: "Form OR-40, line 29: tax minus standard credits"
+    formula: "max(0, line.OR40.24 - line.OR40.28)"
+  OR40.31:
+    label: Tax after credits
+    formula: "line.OR40.29"
+    source: "[I40] p. 18: line 30, carryforward credits, isn't in Taxi's scope"
+
+  # Lines 32 to 40: payments and refundable credits (Figures §7).
+  OR40.32:
+    label: "Form OR-40, line 32: kicker"
+    formula: "0"
+    source: "[OR40] p. 5: no kicker for 2026, line 40 adds lines 33 through 39; ORS 291.349"
+  OR40.33:
+    label: "Form OR-40, line 33: Oregon income tax withheld"
+    formula: "if(line.OR.return == 1, round(line.ST.ownWithheld + if(line.US.joint == 1, spouse.line.ST.ownWithheld, 0), 0), 0)"
+    source: "[I40] p. 18, line 33: W-2 box 17 where box 15 is OR, and the state boxes of the 1099s"
+  OR40.34:
+    label: "Form OR-40, line 34: {lastYear} refund applied to {year} estimated tax"
+    formula: "if(line.OR.return == 1, round(answer.orPriorYearRefundApplied, 0), 0)"
+  OR40.35:
+    label: "Form OR-40, line 35: estimated tax payments"
+    formula: "if(line.OR.return == 1, round(answer.orEstimatedPayments, 0), 0)"
+    source: "[I40] p. 18, line 35: {year} estimated payments made by April 15, {nextYear}, including an extension payment"
+  DEP.orUnder3:
+    each: dependant
+    label: A dependant under 3 for Oregon's larger earned income credit (1 for yes)
+    formula: "if(line.DEP.listed == 1 and dependant.age < param.orEicYoungAge, 1, 0)"
+  OR40.37:
+    label: Earned income credit
+    formula: >-
+      if(line.OR.return == 1, round(line.F1040.27a * if(sum(dependants.DEP.orUnder3) > 0, param.orEicRateYoung, param.orEicRate), 0), 0)
+    source: "ORS 315.266(1); [I40] p. 19, Table 6: 14% of the federal earned income credit (Form 1040 line 27a), 17% with a dependant under 3"
+
+  # Line 38: the Oregon Kids Credit worksheet ([I40] pp. 19-21). A child counts who is listed on the federal return, five
+  # or younger at the end of the year, and not listed only because their custodial parent released the exemption to you
+  # (DEP.releasedToYou: they "don't qualify"); none filing separately. A custodial parent who released a child's
+  # exemption is refused (R-OR5).
+  DEP.orKidsChild:
+    each: dependant
+    label: A child for the Oregon Kids Credit (1 for yes)
+    formula: "if(line.DEP.listed == 1 and dependant.age < param.orKidsAge and line.DEP.releasedToYou == 0, 1, 0)"
+    source: "ORS 315.273(1); [I40] p. 20"
+  ORKC.8a:
+    label: "Oregon Kids Credit worksheet, line 8a: children"
+    formula: "if(line.OR.return == 1 and line.US.separate == 0, min(param.orKidsMax, sum(dependants.DEP.orKidsChild)), 0)"
+    source: "[I40] p. 20: \"You can't claim this credit if your filing status is married filing separately\"; up to five"
+  ORKC.1:
+    label: "Oregon Kids Credit worksheet, line 1: Form OR-40, line 15"
+    formula: "if(line.ORKC.8a > 0, line.OR40.15, 0)"
+  ORKC.2:
+    label: "Oregon Kids Credit worksheet, line 2: the federal deduction subtractions (codes 390, 391, 393)"
+    formula: "if(line.ORKC.8a > 0, line.ORASC.B390 + line.ORASC.B391 + line.ORASC.B393, 0)"
+    source: "[I40] p. 21, line 2: codes 390, 391, 393 and 397 (397, a disaster loss, isn't in Taxi's scope)"
+  # Part B: losses over $20,000 (Form 1040 line 7a and Schedule 1 line 3; Schedule 1 lines 4 to 6 and 8a and codes 321
+  # and 355 to 357 aren't in Taxi's scope) and excluded foreign earned income (Schedule 1 line 8d, a negative amount).
+  ORKC.3:
+    label: "Oregon Kids Credit worksheet, line 3: losses over $20,000 and excluded foreign earned income"
+    formula: >-
+      if(line.ORKC.8a > 0, round(max(0, max(0, -line.F1040.7a) + max(0, -line.S1.3) - param.orKidsLossFloor) + max(0, -line.S1.8d), 0), 0)
+    source: "[I40] p. 21, line 3 and Part B"
+  ORKC.4:
+    label: "Oregon Kids Credit worksheet, line 4: qualifying income"
+    formula: "line.ORKC.1 + line.ORKC.2 + line.ORKC.3"
+  OR.kidsPhase:
+    label: Qualifying income under the end of the Oregon Kids Credit's phase-out (1 for yes)
+    formula: "if(line.ORKC.8a > 0 and line.ORKC.4 < param.orKidsStart + param.orKidsSpan, 1, 0)"
+    source: "[I40] p. 21, line 4: \"If line 4 is $32,250 or more, STOP\""
+  ORKC.6:
+    label: "Oregon Kids Credit worksheet, line 6"
+    formula: "if(line.OR.kidsPhase == 1, max(0, line.ORKC.4 - param.orKidsStart), 0)"
+  ORKC.7:
+    label: "Oregon Kids Credit worksheet, line 7: line 6 divided by $5,000"
+    formula: "round(line.ORKC.6 / param.orKidsSpan, 2)"
+    source: "[I40] p. 21, line 7: \"Round to two decimal places\""
+  ORKC.8:
+    label: "Oregon Kids Credit worksheet, line 8: $1,050 for each child"
+    formula: "if(line.OR.kidsPhase == 1, line.ORKC.8a * param.orKidsCredit, 0)"
+  ORKC.9:
+    label: "Oregon Kids Credit worksheet, line 9"
+    formula: "round(line.ORKC.7 * line.ORKC.8, 0)"
+  ORKC.10:
+    label: "Oregon Kids Credit worksheet, line 10"
+    formula: "max(0, line.ORKC.8 - line.ORKC.9)"
+  OR40.38:
+    label: Oregon Kids Credit
+    formula: "line.ORKC.10"
+  OR40.40:
+    label: Total payments and refundable credits
+    formula: "line.OR40.33 + line.OR40.34 + line.OR40.35 + line.OR40.37 + line.OR40.38"
+    source: "[OR40] line 40: lines 33 through 39 (36, PTE payments, and 39, Schedule OR-ASC's refundable credits, are 0)"
+
+  # Lines 41 to 53: the balance (Figures §7). Lines 43 to 45 (penalties and interest, Form OR-10) aren't worked out: 0,
+  # with a note from $1,000 to pay; lines 48 to 52 (refund applied, check-offs, Schedule OR-529) aren't asked: 0.
+  OR40.41:
+    label: "Form OR-40, line 41: overpayment"
+    formula: "max(0, line.OR40.40 - line.OR40.31)"
+  OR40.42:
+    label: "Form OR-40, line 42: net tax"
+    formula: "max(0, line.OR40.31 - line.OR40.40)"
+  OR40.46:
+    label: Amount you owe
+    formula: "line.OR40.42"
+    source: "[OR40] line 46: line 42 plus line 45 (0)"
+  OR40.47:
+    label: Refund
+    formula: "line.OR40.41"
+    source: "[OR40] line 47: line 41 less line 45 (0)"
+  OR40.53:
+    label: "Form OR-40, line 53: net refund"
+    formula: "line.OR40.47"
+    source: "[OR40] line 53: line 47 less lines 48 to 52 (0)"

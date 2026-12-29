@@ -235,8 +235,8 @@ haven't confirmed whether a return printed this way needs their approval either:
 every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the eleven agencies
 approves returns or forms that software prints for it (Ohio's, Georgia's and Colorado's, paper returns with a 2D
 barcode, which Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For
-2026 Taxi prepares North Carolina's Form D-400, Massachusetts's Form 1 and Minnesota's Form M1 too, without filling in the North Carolina, Massachusetts and Minnesota
-Departments of Revenue's forms (North Carolina's Form D-400, Massachusetts's Form 1 and Minnesota's Form M1, below).
+2026 Taxi prepares North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1 and Montana's Form 2 too, without filling in the North Carolina, Massachusetts, Minnesota and Montana
+Departments of Revenue's forms (North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1 and Montana's Form 2, below).
 
 - **The deadline.** The return and any tax you owe are due on April 15 of the year after the tax year, the regular due
   date. When a deadline falls on a Saturday, a Sunday or a legal holiday in the District of Columbia (Emancipation Day,
@@ -913,6 +913,31 @@ Departments of Revenue's forms (North Carolina's Form D-400, Massachusetts's For
   $15,000 or more, which South Carolina says to file and pay electronically, and says so; and it doesn't make the 3%
   election for business income (Form I-335). Until the Department publishes the 2026 SC1040 and its schedules (from
   January 2027), Finish names them as not out yet.
+- **Montana's Form 2.**
+  A full-year Montana resident files Form 2 with the Montana Department of Revenue by April 15 when they must file a
+  federal return, or when they have Montana taxable income after Montana's additions and subtractions; filing is also
+  how to get back Montana tax withheld and Montana's earned income credit. The filing status is the federal return's.
+  Montana starts from federal taxable income without the qualified business income deduction, so the federal standard
+  or itemized deduction and the deductions for tips, overtime, car loan interest and seniors (Schedule 1-A) lower its
+  tax; Montana has no exemptions or standard deduction of its own. Schedule I adds other states' bond interest (not
+  Montana's or U.S. territories') and the state income tax in itemized deductions, and subtracts interest on U.S.
+  obligations. Then $5,810 is subtracted for each of you 65 or older. For 2026, net long-term capital gains are taxed at
+  3% and 4.1% and the rest at 4.7% and 5.65%, split at $47,500 (single or married filing separately), $71,250 (head of
+  household) or $95,000 (married filing jointly or qualifying surviving spouse). Pensions, IRA distributions and social
+  security are taxed as on the federal return. The refundable earned income credit is 20% of the federal credit.
+  Montana has no child tax credit or dependent care credit.
+  In Taxi, for 2026, a full-year resident gets Form 2 with Schedule I when it has an addition or a subtraction: the tax
+  on federal taxable income without the qualified business income deduction, after other states' bond interest, the
+  state income tax in itemized deductions, U.S. obligation interest and the subtraction at 65, and the earned income
+  credit. It doesn't prepare a part-year, nonresident or mixed-residency return (Schedule II), the credit for tax paid
+  to another state and Montana's other credits (Schedule III), the Elderly Homeowner/Renter Credit (Schedule 2EC), or
+  Schedule I's other additions and subtractions (such as exempt tribal income, military pay, the volunteer firefighter
+  subtraction or 529 contributions); and it doesn't fill in Schedule IV (check-off donations, interest on underpaid
+  estimated tax). Taxi doesn't fill in the Department's forms, as it asks every company that reproduces them to
+  register them each year. Until the Montana Department of Revenue says whether its rules for tax software let Taxi
+  fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from
+  revenue.mt.gov, then print, sign and mail those forms, not Taxi's list. Its 2026 forms aren't out yet (the Department
+  expects them by January 2027): Finish names Form 2 and Schedule I by the Montana Department of Revenue.
 - **Community property.**
   In Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington and Wisconsin, income a married
   couple, or registered domestic partners with a home in California, Nevada or Washington, has while their permanent
@@ -1076,11 +1101,11 @@ that is at least a tenth of your tax after credits (Form 540, line 48), it warns
 an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
 can bill you.
 
-In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1 and South Carolina's Form SC1040 for their
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, South Carolina's Form SC1040 and Montana's Form 2 for their
 residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
 yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out, Arizona's and Wisconsin's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
 California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the
-Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado and South Carolina Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
+Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado, South Carolina and Montana Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
 1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Wisconsin's for a Wisconsin return and the list of Minnesota's entries for a Minnesota return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says

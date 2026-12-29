@@ -7,8 +7,8 @@ import { LISTED_AGENCIES, agencyOnSite, isRevenuQuebec, listedAgencyOf, loadRule
 import { BY_HAND, SITES, compileListed, fillListed } from "../support/listed-forms.ts";
 
 // The forms of the US agencies Taxi lists and never draws on, until each says whether its rules for tax software let
-// Taxi fill them in (Chengjun Yuan's decision of 2026-12-26 on SUG-10770): the North Carolina, Massachusetts and
-// Minnesota Departments of Revenue's, besides Revenu Québec's (by-hand.test.ts). On a synthetic Form S-1 in a state's
+// Taxi fill them in (Chengjun Yuan's decision of 2026-12-26 on SUG-10770): the North Carolina, Massachusetts, Minnesota
+// and Montana Departments of Revenue's, besides Revenu Québec's (by-hand.test.ts). On a synthetic Form S-1 in a state's
 // folder (test/support/listed-forms.ts): the guard that one of their forms is never drawn on and no other form is
 // listed; a form's own amount style; and every kind of entry, written as the form asks for it.
 
@@ -34,12 +34,13 @@ function listed(compiled: ReturnType<typeof compileListed>, answers: Record<stri
 }
 
 describe("the agencies whose forms Taxi lists", () => {
-  it("are Revenu Québec, and the North Carolina, Massachusetts and Minnesota Departments of Revenue by their states", () => {
+  it("are Revenu Québec, and the North Carolina, Massachusetts, Minnesota and Montana Departments of Revenue by their states", () => {
     expect(LISTED_AGENCIES.map(({ name, host, state, entry }) => [name, host, state, entry])).toEqual([
       ["Revenu Québec", "revenuquebec.ca", undefined, "hand"],
       ["North Carolina Department of Revenue", "ncdor.gov", "NC", "typed"],
       ["Massachusetts Department of Revenue", "mass.gov", "MA", "typed"],
       ["Minnesota Department of Revenue", "revenue.state.mn.us", "MN", "typed"],
+      ["Montana Department of Revenue", "revenue.mt.gov", "MT", "typed"],
     ]);
   });
 
@@ -78,7 +79,7 @@ describe("a listed agency's form is never drawn on, and no other form is listed"
   });
 
   it("refuses byHand on another agency's form, a mass.gov form of another agency included", () => {
-    const only = /forms\.S1: Only Revenu Québec's forms are copied by hand \(byHand\), and only the forms of states\.NC, states\.MA and states\.MN on their agencies' sites are typed in from a list: Taxi draws on the others/;
+    const only = /forms\.S1: Only Revenu Québec's forms are copied by hand \(byHand\), and only the forms of states\.NC, states\.MA, states\.MN and states\.MT on their agencies' sites are typed in from a list: Taxi draws on the others/;
     // In no state's folder, as a form of another Massachusetts agency would be; in a state's that isn't listed; on irs.gov.
     expect(refusal(() => compileListed({ folder: null, url: SITES.MA }))).toMatch(only);
     expect(refusal(() => compileListed({ folder: "ZZ", url: SITES.MA }))).toMatch(only);

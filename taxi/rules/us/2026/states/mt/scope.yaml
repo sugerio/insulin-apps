@@ -1,0 +1,53 @@
+# What Taxi's 2026 Form 2 refuses (Figures, SUG-11025 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
+# Montana's own, R-MT1 to R-MT5. Each says which schedule or credit Taxi doesn't work out, and stops the printing: Form
+# 2's tax (line 8) adds them. A question is each person's own, and on a joint return either spouse's Yes refuses, once.
+# Montana starts from federal taxable income, so it doesn't add line.ST.scopeCanadianWages: a Canadian employer's wages
+# are in it. Hints and the golden cases leave these at 0 (the state's fixture, test/support/states/mt.ts, alwaysZero).
+lines:
+  # Montana's own refusals, and their questions, only once the couple lived in Montana (MT.resident): ST.scopeSpouse
+  # refuses a joint return of spouses in two states, asking nothing.
+  MTSCOPE.return:
+    label: Situations Taxi's Montana return doesn't handle
+    formula: >-
+      if(line.MT.return == 1, line.ST.scope + if(line.MT.resident == 1, line.MTSCOPE.subtractions + line.MTSCOPE.additions
+      + line.MTSCOPE.credits + line.MTSCOPE.elderly + line.MTSCOPE.publicBenefit, 0), 0)
+  MTSCOPE.subtractions:
+    label: Other Montana subtractions (Schedule I; R-MT1)
+    formula: >-
+      if(answer.mtOtherSubtractions or (line.MT.joint == 1 and spouse.answer.mtOtherSubtractions),
+      unsupported("Montana subtractions Taxi doesn't work out (Form 2, Schedule I), such as exempt tribal income (Form ETM), active duty military pay, the military retirement or survivor benefit subtraction (Form WMRE), the volunteer firefighter or emergency care provider subtraction, contributions to a Montana medical savings, first-time homebuyer, 529 college savings or ABLE account, or a business subtraction"), 0)
+    source: >-
+      [BK] pp. 17-22, Schedule I lines 10 to 21, and the volunteer firefighter subtraction (MCA 15-30-2120(3)(o)); a tribal
+      member's and a military member's earned income credit is reduced on Worksheet A ([BK] pp. 8-9)
+  MTSCOPE.additions:
+    label: Other Montana additions and taxes (Schedules I and IV; R-MT2)
+    formula: >-
+      if(answer.mtOtherAdditions or (line.MT.joint == 1 and spouse.answer.mtOtherAdditions),
+      unsupported("Montana additions or taxes Taxi doesn't work out (Form 2, Schedules I and IV), such as a recovery of an amount deducted on an earlier Montana return, a withdrawal from a Montana medical savings or first-time homebuyer account not used for its purpose, a 529 or ABLE recapture tax, state income tax deducted by a business or a pass-through entity, or federal tax paid by an S corporation"), 0)
+    source: "[BK] pp. 15-17, Schedule I lines 2, 3, 5 and 6, and Worksheet B line 10; pp. 35-38, Schedule IV lines 6 and 7"
+  MTSCOPE.credits:
+    label: Other Montana credits (Schedule III; R-MT3)
+    formula: >-
+      if(answer.mtOtherCredits or (line.MT.joint == 1 and spouse.answer.mtOtherCredits),
+      unsupported("Montana's other credits (Form 2, Schedule III), such as the credit for income tax paid to another state or country (Part II), the student scholarship organization or innovative educational program credit, the qualified endowment credit, the adoption credit, the unlocking public lands credit, a business credit, a credit carried over, or an earned income credit reduced on Worksheet A (a member of an IRC 501(d) agricultural organization), aren't worked out by Taxi"), 0)
+    source: "[BK] pp. 8-9 (Worksheet A), 30-35 (Schedule III); [F2] p. 6"
+  # Asked of someone 62 or older at the end of the year ([BK] p. 38), each spouse's own on a joint return.
+  MTSCOPE.elderly:
+    label: Montana's Elderly Homeowner/Renter Credit (Schedule 2EC; R-MT4)
+    formula: >-
+      if(if(person.age >= param.mtElderlyAge, answer.mtElderlyCredit, false)
+      or (line.MT.joint == 1 and if(spouse.person.age >= param.mtElderlyAge, spouse.answer.mtElderlyCredit, false)),
+      unsupported("Montana's Elderly Homeowner/Renter Credit (Schedule 2EC) isn't worked out by Taxi"), 0)
+    source: >-
+      [BK] pp. 9, 38-41; MCA 15-30-2337 to -2341: the credit needs the whole household's gross income, taxable and not,
+      and the property tax billed or the rent paid, which the federal return doesn't hold
+  # R-MT5 (Taxi Lead's standing answer, as Virginia's R4, Delaware's R-DE4 and New Mexico's R-NM5, confirmed for Montana
+  # on 2026-12-29): a federal return that gives back refundable credits on Schedule 3-A (Form 1040 line 32b) and claims
+  # the earned income credit (line 27a), where Montana hasn't said which federal credit its 20% is of.
+  MTSCOPE.publicBenefit:
+    label: The federal earned income credit with refundable credits given back on Schedule 3-A (R-MT5)
+    formula: >-
+      if(line.F1040.27a > 0 and line.F1040.32b > 0,
+      unsupported("Your federal return gives back refundable credits on Schedule 3-A (Form 1040 line 32b), and Montana hasn't said whether its earned income credit ({param.mtEitcRate%} of the federal credit) starts from the credit before or after that: Taxi doesn't prepare this Montana return yet"), 0)
+    source: "MCA 15-30-2318(1), (2): the credit is a share of \"the federal earned income tax credit\", which the 2025 Form 2 line 15 takes from Form 1040 line 27"

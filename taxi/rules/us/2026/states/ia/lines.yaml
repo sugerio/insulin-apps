@@ -281,30 +281,42 @@ lines:
     label: Iowa tax at the flat rate on Iowa taxable income
     formula: "if(line.IA.return == 1, round(max(0, line.IA1040.4) * param.iaRate, 0), 0)"
     source: "IA 1040 ({year}) line 5; Iowa Code 422.5(1)(a): 0 when line 4 is 0 or less"
-  # The refusals (IASCOPE.return, scope.yaml) are added here, which line 5 and line 8 read on every return, exempt or not.
-  IA.exempt:
-    label: Iowa's low-income exemption takes all of the tax (1 for yes)
+  # The exemption's test, which a refusal may read (IASCOPE.spouseLoss); IA.exempt adds the refusals to it. On a separate
+  # return it needs the spouse's net income in Step 2, so both returns in Taxi.
+  IA.lowIncome:
+    label: Iowa's low-income exemption takes all of the tax, before the refusals (1 for yes)
     formula: >-
       if(line.IA.return == 0, 0, if(line.US.single == 1,
       if(line.IA.claimedAny == 1, if(line.IA1040.4 < param.iaDependantLow, 1, 0), if(line.IA.netIncome <= line.IA.threshold, 1, 0)),
       if(line.IA.claimedAny == 1, 0, if(line.US.separate == 1,
-      if(line.IA.netIncome <= line.IA.threshold and line.IA.coupleNetIncome <= line.IA.altThreshold, 1, 0),
-      if(line.IA.netIncome <= line.IA.threshold, 1, 0))))) + line.IASCOPE.return
+      if(line.IA.separateCouple == 1 and line.IA.netIncome <= line.IA.threshold and line.IA.coupleNetIncome <= line.IA.altThreshold, 1, 0),
+      if(line.IA.netIncome <= line.IA.threshold, 1, 0)))))
     source: >-
       [EXP26] Iowa Taxable Income and Iowa Tax ("check the box"); Iowa Code 422.5(2)(a), (3)(a): a single filer claimed as
       a dependent is exempt with line 4 under $5,000 (the instructions' rule, open point 2); a separate filer's own net
-      income and the couple's must both be at or under their amounts
+      income and the couple's must both be at or under their amounts; IA 1040 ({year}) Step 2, filing status 3: the
+      spouse's net income "if claiming the low-income exemption or alternate tax"
+  # The refusals (IASCOPE.return, scope.yaml) are added here, which line 5 and line 8 read on every return, exempt or not.
+  IA.exempt:
+    label: Iowa's low-income exemption takes all of the tax (1 for yes)
+    formula: "line.IA.lowIncome + line.IASCOPE.return"
   IAALT.4:
     label: "Alternate tax worksheet, line 4: 4.3% of net income over the threshold"
     formula: "if(line.IA.return == 0 or line.US.single == 1, 0, max(0, round((line.IA.coupleNetIncome - line.IA.altThreshold) * param.iaAltRate, 0)))"
     source: "[41-145] lines 1 to 4 (lines 7 to 11 on a separate return, on the couple's net income); Iowa Code 422.5(2)(b), (3)(b)"
+  # On a separate return, only with the spouse's net income in Step 2, so with both returns in Taxi, and on the couple's
+  # net income whatever it is: at or under the amount, line 3 is below zero and the alternate tax $0.
   IA.alternate:
     label: The alternate tax is less than the regular tax and is used (1 for yes)
     formula: >-
-      if(line.IA.return == 0 or line.US.single == 1, 0, if(line.IA.exempt == 1, 0,
-      if(line.IA.coupleNetIncome > line.IA.altThreshold
+      if(line.IA.return == 0 or line.US.single == 1 or (line.US.separate == 1 and line.IA.separateCouple == 0), 0,
+      if(line.IA.exempt == 1, 0,
+      if((line.IA.separateCouple == 1 or line.IA.coupleNetIncome > line.IA.altThreshold)
       and line.IAALT.4 < line.IA.regular + if(line.IA.separateCouple == 1, spouse.line.IA.regular, 0), 1, 0)))
-    source: "[41-145] lines 5 and 6: the smaller of the alternate tax and the regular tax (both spouses' on a separate return); check the box in Step 5"
+    source: >-
+      [41-145] lines 3 to 6: the smaller of the alternate tax and the regular tax (both spouses' on a separate return);
+      check the box in Step 5; its instructions for filing status 3: "If you ... do not provide the other spouse's income
+      on the IA 1040 (41-001), Step 2, you will not be allowed the alternate tax calculation"
   IAALT.share:
     label: "Alternate tax worksheet, line 9: your share of the couple's net income, filing separately"
     formula: "if(line.IA.separateCouple == 1 and line.IA.coupleNetIncome > 0, round(line.IA.netIncome / line.IA.coupleNetIncome, 3), 0)"
@@ -394,12 +406,14 @@ lines:
     label: School district surtax and EMS surtax rate, in percent
     formula: "if(line.IA.return == 1, step(param.iaSurtaxSchool, line.IA.districtCode) + step(param.iaSurtaxEms, line.IA.countyCode), 0)"
     source: "[41-027], sheet Surtax Tables: each row's total, the school surtax with the 1% EMS surtax in the six counties that have one"
+  # Worked out on an exempt return too, where line 18 is 0: the school district is asked of every Iowa return, whose
+  # Step 1 prints its numbers.
   IA1040.19:
     label: School district surtax and EMS surtax
-    formula: "if(line.IA.exempt == 1, 0, round(line.IA1040.18 * line.IA.surtaxRate / 100, 0))"
+    formula: "round(line.IA1040.18 * line.IA.surtaxRate / 100, 0)"
     source: >-
       [EXP26] School District Surtax/Emergency Medical Services: "Multiply the amount on line 18 by the surtax rate";
-      Iowa Code 257.21(2), 422D.2: the tax less the nonrefundable credits; 0 on an exempt return
+      Iowa Code 257.21(2), 422D.2: the tax less the nonrefundable credits; 0 on an exempt return, as line 18 is
   IA1040.20:
     label: "IA 1040, line 20: total state and local tax"
     formula: "line.IA1040.18 + line.IA1040.19"

@@ -1,7 +1,8 @@
 # What Taxi's 2026 IA 1040 refuses (SUG-11015 §8): the shared refusals every state's return makes (line.ST.scope:
 # part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
-# Iowa's own, R-IA1 to R-IA7. Each says which form or credit Taxi doesn't prepare, and stops the printing: IA.exempt
-# adds them (lines.yaml), which lines 5 and 8 read on every return, exempt or not, and the filing requirement's note too.
+# Iowa's own, R-IA1 to R-IA7, and the alternate tax of a separate couple with a spouse's net income below zero. Each
+# says which form or credit Taxi doesn't prepare, and stops the printing: IA.exempt adds them (lines.yaml), which lines 5
+# and 8 read on every return, exempt or not, and the filing requirement's note too.
 # A question is each person's own, and on a joint return either spouse's Yes refuses. Hints and the golden cases leave
 # them at 0 (test/engine/golden.test.ts, ALWAYS_ZERO).
 lines:
@@ -9,7 +10,8 @@ lines:
     label: Situations Taxi's Iowa return doesn't handle
     formula: >-
       if(line.IA.return == 1, line.ST.scope + line.IASCOPE.retirement + line.IASCOPE.additions + line.IASCOPE.subtractions
-      + line.IASCOPE.credits + line.IASCOPE.healthInsurance + line.IASCOPE.spouse + line.IASCOPE.foreign, 0)
+      + line.IASCOPE.credits + line.IASCOPE.healthInsurance + line.IASCOPE.spouse + line.IASCOPE.spouseLoss
+      + line.IASCOPE.foreign, 0)
   # R-IA1: asked of someone under 55 on December 31 with a Form 1099-R (each spouse's own on a joint return).
   IA.ownRetirementOther:
     label: This person's retirement income Iowa excludes on grounds Taxi doesn't work out (1 for yes)
@@ -59,6 +61,19 @@ lines:
       or round((line.IA.netIncome - if(line.US.separate == 1, param.iaLowJoint65, line.IA.altThreshold)) * param.iaAltRate, 0) < line.IA.regular),
       unsupported("Iowa's low-income exemption and alternate tax count your spouse's income too, even on separate returns (IA 1040 Step 2 and the Alternate Tax Worksheet, 41-145), and Taxi doesn't have it"), 0), 0)
     source: "Iowa Code 422.5(2)(a), (b): \"it is immaterial whether they file a joint return or separate returns\"; [41-145] lines 7 to 11; IA 1040 ({year}) Step 2"
+  # With both separate returns in Taxi, the alternate tax is divided by each spouse's share of the couple's net income
+  # ([41-145] lines 7 to 11): a net income below zero puts the shares outside 0 to 100%, a negative tax on one return and
+  # more than the flat rate on the other, and 41-145 bars the alternate tax where a spouse carries a net operating loss
+  # forward. Beyond §8's list (which assumes no spouse's net income is below zero), refused on each return the exemption
+  # doesn't take whose alternate tax would be less than the two at the flat rate (IA.alternate's test, which reads
+  # IA.exempt, so not read here).
+  IASCOPE.spouseLoss:
+    label: A spouse's net income below zero, for Iowa's alternate tax on separate returns
+    formula: >-
+      if(line.IA.separateCouple == 1 and line.IA.lowIncome == 0 and (line.IA.netIncome < 0 or line.IA.spouseNetIncome < 0)
+      and line.IAALT.4 < line.IA.regular + spouse.line.IA.regular,
+      unsupported("On separate returns, Iowa divides the couple's alternate tax by each spouse's share of your combined net income (Alternate Tax Worksheet, 41-145, lines 7 to 11), which Taxi doesn't work out when one of you has a net income below zero"), 0)
+    source: "[41-145] lines 7 to 11, and its instructions for filing status 3 (a net operating loss carried forward bars the alternate tax)"
   IASCOPE.foreign:
     label: Foreign tax paid, for Iowa's out-of-state tax credit (R-IA7)
     formula: >-

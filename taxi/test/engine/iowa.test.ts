@@ -155,6 +155,9 @@ describe("Iowa's 2026 return (Form IA 1040)", () => {
     const single = asked(golden("ia-single-wages-interest"));
     expect(single).toEqual(expect.arrayContaining(["iaSchoolDistrict", "iaCollegeSavings", "iaEstimatedPayments", "iaOtherAdditions", "iaOtherSubtractions", "iaOtherCredits"]));
     for (const id of ["iaExemptBondInterest", "iaHealthInsurance", "iaRetirementUnder55", "iaCollegeSavingsMore"]) expect(single, id).not.toContain(id);
+    // The school district is asked on an exempt return too: the IA 1040 prints its numbers whatever the tax.
+    expect(asked(golden("ia-retirees-joint"))).toContain("iaSchoolDistrict");
+    expect(asked(golden("ia-dependent-claimed-under-5000"))).toContain("iaSchoolDistrict");
     // Tax-exempt interest asks the part Iowa doesn't tax; 65 or older asks the health insurance premiums.
     expect(asked(golden("ia-senior-bond-interest"))).toEqual(expect.arrayContaining(["iaExemptBondInterest", "iaHealthInsurance"]));
     // A Form 1099-R under 55 asks R-IA1's question; at 55 it doesn't.
@@ -291,6 +294,89 @@ describe("Iowa's 2026 return (Form IA 1040)", () => {
     marriedHoh.family = { ...marriedHoh.family, maritalStatus: "married", filingStatus: "separate" };
     expect([lineOf(marriedHoh, "US.marriedHoh"), lineOf(marriedHoh, "IAALT.4"), lineOf(marriedHoh, "IA.regular")]).toEqual(["1", "860", "980"]);
     refuses(marriedHoh, reason);
+  });
+
+  /** A W-2's wages, in every box that holds them, and no state tax withheld. */
+  const setWages = (input: EngineInput, personId: string, amount: string) => {
+    input.slips = input.slips.map((slip) => (slip.person === personId && slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": amount, "3": amount, "5": amount, "16": amount, "17": "0" } } : slip));
+  };
+
+  it("works a separate couple's alternate tax on their combined net income, also at or under its amount (41-145 lines 1 to 6)", () => {
+    // Both 65 or older, $5,000 and $25,000 of wages and nothing else: together $30,000, under $32,000, so line 3 of the
+    // worksheet is below zero and the alternate tax is $0, less than the $276 at the flat rate of the one not exempt.
+    const couple = golden("ia-married-filing-separately", { p2: { hasInterest: false } });
+    couple.people = couple.people.map((each) => ({ ...each, birthDate: each.id === "p1" ? "1959-03-03" : "1958-04-04" }));
+    couple.slips = couple.slips.filter((slip) => slip.type === "W2");
+    setWages(couple, "p1", "5000");
+    setWages(couple, "p2", "25000");
+    expect([lineOf(couple, "IA.coupleNetIncome", "p2"), lineOf(couple, "IA.exempt", "p2"), lineOf(couple, "IA.regular", "p2")]).toEqual(["30000", "0", "276"]);
+    expect([lineOf(couple, "IA.alternate", "p2"), lineOf(couple, "IA1040.5", "p2"), lineOf(couple, "IA.step5Box", "p2"), lineOf(couple, "IA1040.22", "p2")]).toEqual(["1", "0", "1", "0"]);
+    expect(lineOf(couple, "IA.exempt")).toBe("1");
+  });
+
+  it("refuses a separate couple's alternate tax when one spouse's net income is below zero, which its share can't divide (41-145 lines 7 to 11)", () => {
+    const reason =
+      "On separate returns, Iowa divides the couple's alternate tax by each spouse's share of your combined net income (Alternate Tax Worksheet, 41-145, lines 7 to 11), which Taxi doesn't work out when one of you has a net income below zero";
+    // No wages and $12,200 of College Savings Iowa contributions: net income -$12,200, the spouse's $52,000, together
+    // $39,800. Its alternate tax ($1,131) is less than the two at the flat rate ($0 and $1,364), and a share of -30.7%
+    // and 130.7% would put -$347 on one return and more than its flat-rate tax on the other.
+    const loss = golden("ia-married-filing-separately", { p1: { hasWages: false, iaCollegeSavings: "12200", iaCollegeSavingsMore: true } });
+    loss.slips = loss.slips.filter((slip) => slip.person !== "p1");
+    expect([lineOf(loss, "IA.netIncome"), lineOf(loss, "IA.coupleNetIncome"), lineOf(loss, "IAALT.4")]).toEqual(["-12200", "39800", "1131"]);
+    refuses(loss, reason);
+    refuses(loss, reason, "p2");
+    // The spouse at $140,000: the alternate tax ($5,001) is more than the flat rate's ($4,784), so it isn't used.
+    const high = golden("ia-married-filing-separately", { p1: { hasWages: false, iaCollegeSavings: "12200", iaCollegeSavingsMore: true } });
+    high.slips = high.slips.filter((slip) => slip.person !== "p1");
+    setWages(high, "p2", "140000");
+    expect([unhandled(high), unhandled(high, "p2")]).toEqual([[], []]);
+    expect([lineOf(high, "IA1040.5"), lineOf(high, "IA1040.5", "p2")]).toEqual(["0", "4784"]);
+    // Both 65 or older: a return the exemption takes uses no alternate tax, so it isn't refused. With $20,000 the spouse's
+    // own $20,000 and the couple's $7,800 are under $24,000 and $32,000: both exempt. With $30,000 the spouse isn't
+    // ($30,000 is over $24,000), and their return is refused; the one whose net income is below zero is still exempt.
+    const seniors = (amount: string) => {
+      const input = golden("ia-married-filing-separately", { p1: { hasWages: false, iaCollegeSavings: "12200", iaCollegeSavingsMore: true }, p2: { hasInterest: false } });
+      input.people = input.people.map((each) => ({ ...each, birthDate: each.id === "p1" ? "1959-03-03" : "1958-04-04" }));
+      input.slips = input.slips.filter((slip) => slip.person !== "p1" && slip.type === "W2");
+      setWages(input, "p2", amount);
+      return input;
+    };
+    const exempt = seniors("20000");
+    expect([lineOf(exempt, "IA.coupleNetIncome"), lineOf(exempt, "IA.exempt"), lineOf(exempt, "IA.exempt", "p2"), lineOf(exempt, "IA.regular", "p2")]).toEqual(["7800", "1", "1", "86"]);
+    expect([unhandled(exempt), unhandled(exempt, "p2")]).toEqual([[], []]);
+    expect([lineOf(exempt, "IA1040.22"), lineOf(exempt, "IA1040.22", "p2")]).toEqual(["0", "0"]);
+    const over = seniors("30000");
+    expect([lineOf(over, "IA.coupleNetIncome"), lineOf(over, "IA.exempt")]).toEqual(["17800", "1"]);
+    expect(unhandled(over)).toEqual([]);
+    refuses(over, reason, "p2");
+  });
+
+  it("uses no alternate tax on a separate return without the spouse's net income in Step 2 (41-145)", () => {
+    // At 67, filing separately with the spouse's return not in Taxi, $40,000 of wages and two children's tuition: the
+    // credits ($140 and $1,000) are more than the tax, so R-IA6 lets it through, and line 5 is the tax at the flat rate.
+    const alone = golden("ia-separate-living-apart-eitc");
+    alone.people = alone.people.filter((each) => each.id === "p1").map((each) => ({ ...each, birthDate: "1959-10-10" }));
+    alone.slips = alone.slips.filter((slip) => slip.person === "p1");
+    delete alone.answers.p2;
+    alone.answers.p1 = { ...alone.answers.p1, spouseNonresidentAlien: false, qualifiedOvertime: "0", spouseItemizes: false, separateSpouseBoxes: false };
+    const child = alone.family.dependants![0]!;
+    alone.family.dependants = [
+      { ...child, birthDate: "2014-06-06", answers: { ...child.answers, iaTuition: "2000" } },
+      { ...child, id: "d2", name: "Ren Ford", birthDate: "2016-06-06", answers: { ...child.answers, iaTuition: "2000" } },
+    ];
+    setWages(alone, "p1", "40000");
+    expect(unhandled(alone)).toEqual([]);
+    expect([lineOf(alone, "IA.regular"), lineOf(alone, "IA1040.11"), lineOf(alone, "IA.alternate"), lineOf(alone, "IA1040.5"), lineOf(alone, "IA.step5Box"), lineOf(alone, "IA1040.12")]).toEqual(["846", "1140", "0", "846", "0", "0"]);
+    // Nor the low-income exemption, which needs the couple's net income too: $8,000 of wages is taxed (at $0, line 4 being
+    // below zero), with the exemption credits on line 8, and the refund is the same.
+    const low = golden("ia-separate-living-apart-eitc");
+    low.people = low.people.filter((each) => each.id === "p1");
+    low.slips = low.slips.filter((slip) => slip.person === "p1");
+    delete low.answers.p2;
+    low.answers.p1 = { ...low.answers.p1, spouseNonresidentAlien: false, qualifiedOvertime: "0", spouseItemizes: false, separateSpouseBoxes: false };
+    setWages(low, "p1", "8000");
+    expect(unhandled(low)).toEqual([]);
+    expect([lineOf(low, "IA.netIncome"), lineOf(low, "IA.exempt"), lineOf(low, "IA.step5Box"), lineOf(low, "IA1040.5"), lineOf(low, "IA1040.8"), lineOf(low, "IA1040.12")]).toEqual(["8000", "0", "0", "0", "80", "0"]);
   });
 
   it("refuses foreign tax paid, a fund's too (R-IA7)", () => {

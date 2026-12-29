@@ -62,6 +62,7 @@
 "indirectRollover":false,
 "iraBasis":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0",
 "rothConversion":false
 }

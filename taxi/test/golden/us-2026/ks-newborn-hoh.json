@@ -77,6 +77,7 @@
 "ksOtherCredits":false,
 "ks529":"0",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0",
 "livedInStateAllYear":true
 }

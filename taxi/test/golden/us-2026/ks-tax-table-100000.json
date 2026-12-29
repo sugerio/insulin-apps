@@ -60,6 +60,7 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0"
 }
 },

@@ -82,6 +82,7 @@
 "ks529":"0",
 "tin":"itin",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0"
 }
 },

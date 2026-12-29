@@ -154,3 +154,9 @@ refundable credits on Schedule 3-A with an earned income tax credit, or the Home
 leaves out the penalty for underpaid estimated tax (Schedule K-210), the credit forward and the contributions of lines 34 to 42.
 The Kansas Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its
 approval.
+
+@@ canadaFromFederal order=0
+Kansas
+
+@@ canadaCreditUnused order=0
+Kansas

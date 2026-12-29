@@ -80,6 +80,7 @@
 "mortgageOverValue":"no",
 "cashGiftsNot12f":"no",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "itemizedNotTaken":"no",
 "extensionPayment":"0"
 }

@@ -82,6 +82,7 @@
 "ks529":"0",
 "indirectRollover":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0"
 }
 },

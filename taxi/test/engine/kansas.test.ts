@@ -358,6 +358,34 @@ describe("Kansas's 2026 Form K-40", () => {
     expect(rules.questions.get("ksEstimatedPayments")!.help).toMatch(/On a joint return, each of you enters your own; a payment you made together, only one of you\./);
   });
 
+  it("takes a resident's income from Canada from federal AGI, and refuses Canada's tax the federal credit leaves unused", () => {
+    // The gate's Yes and the Canadian income card (SUG-11455), with nothing in it but the amounts given.
+    const card = (amounts: Record<string, string>) =>
+      changed("ks-single", {
+        answers: {
+          p1: {
+            ...{ hasForeignIncomeOrFunds: true, hasCanadianIncome: true, hasCanadianPension: false, hasCanadianFunds: false, hasOtherForeignIncome: false },
+            ...{ canadianWages: "0", canadianWagesTax: "0", canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0" },
+            ...{ canadianInvestmentTax: "0", w2WagesWorkInCanada: "0", canadianWagesWorkInUs: "no", foreignLossAccount: false, ...amounts },
+          },
+        },
+      });
+    const message = "Canada's tax on income from Canada isn't all used by the federal foreign tax credit: Kansas may credit the rest (Form K-40, line 13, the credit for taxes paid to other states, which counts a foreign country's), which Taxi doesn't work out";
+    // Untaxed Canadian wages reach line 1 through federal AGI.
+    const untaxed = card({ canadianWages: "6000" });
+    expect(Number(line(untaxed, "K40.1")) - Number(line(golden("ks-single"), "K40.1"))).toBe(6000);
+    expect(unhandled(untaxed)).toEqual([]);
+    // Canada taxed them and the federal credit uses only part of it: Kansas may credit the rest (K.S.A. 79-32,111(a)).
+    const taxed = card({ canadianWages: "50000", canadianWagesTax: "6500" });
+    expect(Number(line(taxed, "F1116.35"))).toBeLessThan(6500);
+    expect(unhandled(taxed)).toEqual([message]);
+    expect(line(taxed, "K40.8")).toBeNull();
+    expect(blockers(taxed).p1).toContain(message);
+    // All of it used: nothing left to credit.
+    const used = card({ canadianWages: "50000", canadianWagesTax: "100" });
+    expect([line(used, "F1116.35"), unhandled(used)]).toEqual(["100", []]);
+  });
+
   it("says a balance due or a refund under $5 needn't be paid or isn't sent", () => {
     // ks-single's $371 refund: $366 more of Kansas withholding is a $5 balance due... and $367, $4.
     const owing = (withheld: string) => changed("ks-single", { slips: golden("ks-single").slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "17": withheld } } : slip)) });

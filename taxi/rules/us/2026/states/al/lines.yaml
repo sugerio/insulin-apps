@@ -7,14 +7,14 @@
 # dependent exemptions, and taxes the rest by the Tax Table's rule (params.yaml), as South Carolina's return does its own
 # (#201).
 #
-# It reads these federal lines (SUG-11009 §10.1): F1040.2a, F1040.2b and F1040.3b with Form 1099-INT box 3 (line 6), SC.31
-# (Part I line 2), SD.16, SD.6 and SD.14 (Part I line 3), US.ownIraTaxable and US.ownPensionTaxable (Schedule RS line 9),
-# the federal IRA worksheet's US.iraPhasedOut, US.iraPhaseOutStart, US.iraPhaseOutRange, US.iraLimit and US.ownIraLimit
-# (Part II line 1, with Alabama AGI), F8889.13 (Part II line 12), SA.1, SA.5b, SA.5c, SA.8a, SA.8d, S1A.23, S3.11,
-# US.ownCashGifts and US.ownNoncashGifts with Form W-2 boxes 4, 6 and 19 (Schedule A), F1040.22, F8960.17, F1040.27a,
-# F1040.28 and F1040.29 (the federal income tax deduction worksheet, line 12), DEP.listed, DEP.qualifyingChild,
-# DEP.hohQualifying and DEP.hohParent (Schedule DS and head of family), and the filing status lines US.joint, US.separate,
-# US.hoh, US.marriedHoh and US.itemizes.
+# It reads these federal lines (SUG-11009 §10.1): F1040.1e (line 5b), F1040.2a, F1040.2b and F1040.3b with Form 1099-INT
+# box 3 (line 6), SC.31 (Part I line 2), SD.16, SD.6 and SD.14 (Part I line 3), US.ownIraTaxable and
+# US.ownPensionTaxable (Schedule RS line 9), the federal IRA worksheet's US.iraPhasedOut, US.iraPhaseOutStart,
+# US.iraPhaseOutRange, US.iraLimit and US.ownIraLimit (Part II line 1, with Alabama AGI), F8889.13 (Part II line 12),
+# SA.1, SA.5b, SA.5c, SA.8a, SA.8d, S1A.23, S3.11, US.ownCashGifts and US.ownNoncashGifts with Form W-2 boxes 4, 6 and
+# 19 (Schedule A), F1040.22, F8960.17, F1040.27a, F1040.28 and F1040.29 (the federal income tax deduction worksheet,
+# line 12), DEP.listed, DEP.qualifyingChild, DEP.hohQualifying and DEP.hohParent (Schedule DS and head of family), and
+# the filing status lines US.joint, US.separate, US.hoh, US.marriedHoh and US.itemizes.
 #
 # Whose lines: Form 40 and its schedules are on the return's filer (AL.return): the person preparing on a joint return,
 # which adds the spouse's amounts, and each spouse on separate ones. A line named AL.own… is each person's own. Every
@@ -37,13 +37,13 @@ lines:
     formula: 'if(line.AL.files == 1 and (person.role == "self" or line.AL.joint == 0), 1, 0)'
   # Alabama's filing status (SUG-11009 §2): 2 married filing jointly; 3 married filing separately, a married head of
   # household included ([BK] p. 6: head of family needs someone "unmarried or legally separated" on December 31); 4 head
-  # of family, through a qualifying person Alabama counts (DEP.alHofPerson), with Schedule HOF; 1 single, a qualifying
+  # of family, through a qualifying person Alabama counts (AL.hofPerson), with Schedule HOF; 1 single, a qualifying
   # surviving spouse included (head of family requires that the filer "is not a surviving spouse").
   AL.status:
     label: Alabama filing status (1 single, 2 married filing jointly, 3 married filing separately, 4 head of family)
     formula: >-
       if(line.AL.files == 0, 0, if(line.US.joint == 1, 2, if(line.US.separate == 1 or line.US.marriedHoh == 1, 3,
-      if(line.US.hoh == 1 and sum(dependants.DEP.alHofPerson) > 0, 4, 1))))
+      if(line.US.hoh == 1 and line.AL.hofPerson == 1, 4, 1))))
     source: "[BK] p. 6, Filing Status and Head of Family; 40-18-19(a)(8) ([HB341]): \"a married person not living with husband or wife, a personal exemption of $1,500\""
   # The filing requirement (SUG-11009 §1): Alabama gross income at least the amount for the filing status. Gross income
   # is income Alabama taxes before deductions: the wages, line 6's interest and dividends, Schedule C's gross receipts,
@@ -81,13 +81,14 @@ lines:
   # W-2 whose box 15 is AL; column J the wages of a W-2 for no state, or for a state without an income tax, from box 1,
   # as Alabama taxes a resident's wages from everywhere ([BK] p. 8: "include the total 'State Wages' from all states").
   # An Alabama W-2 with box 16 blank gives box 1 ([W2S], SUG-11009 §3.1): when none of the person's Alabama W-2s has box
-  # 16, each one's box 1; some with it and some without is refused (ALSCOPE.w2), as no sum picks out a blank box. A W-2
-  # with box 16 for another state is refused (ST.scopeOtherState), so these are all of the person's W-2 wages. Column
-  # J's W-2s are rounded together, for the same reason: a W-2 can name no state, which no code box sum picks out.
+  # 16 (a blank box is entered as 0), each one's box 1; some with it and some without is refused (ALSCOPE.w2), as no sum
+  # picks out a blank box. A W-2 with box 16 for another state is refused (ST.scopeOtherState), so these are all of the
+  # person's W-2 wages. Column J's W-2s are rounded together, for the same reason: a W-2 can name no state, which no code
+  # box sum picks out.
   AL.ownWages:
     label: This person's wages on Schedule W-2 (columns I and J)
     formula: >-
-      if(line.AL.files == 0, 0, if(countWhere(W2.box16, W2.box15, "AL") == 0, sumRoundedWhere(W2.box1, W2.box15, "AL"),
+      if(line.AL.files == 0, 0, if(sumWhere(W2.box16, W2.box15, "AL") == 0, sumRoundedWhere(W2.box1, W2.box15, "AL"),
       sumRoundedWhere(W2.box16, W2.box15, "AL")) + round(sum(W2.box1) - sumWhere(W2.box1, W2.box15, "AL"), 0))
     source: "[W2S] columns I (\"Alabama State Wages\", box 16) and J (\"Additional Taxable Wages – Other States\"); [BK] p. 8"
   # Schedule W-2 line 16 (column G, box 17 of the Alabama W-2s) and line 17 (Alabama tax withheld on Forms 1099, Schedule
@@ -107,9 +108,11 @@ lines:
   AL40.5a:
     label: "Form 40, line 5a: Alabama income tax withheld (Schedule W-2, line 18, column G)"
     formula: "if(line.AL.return == 1, line.AL.ownWithheld + if(line.AL.joint == 1, spouse.line.AL.ownWithheld, 0), 0)"
+  # Line 5b also takes the taxable dependent care benefits (Form 1040, line 1e, the couple's on a joint return), which no
+  # W-2 box holds: Alabama excludes the benefits as the federal return does (SUG-11009 §3.5; 40-18-14(a)(3)l, IRC 129).
   AL40.5b:
-    label: "Form 40, line 5b: wages, salaries, tips (Schedule W-2, line 18, columns I and J)"
-    formula: "if(line.AL.return == 1, line.AL.ownWages + if(line.AL.joint == 1, spouse.line.AL.ownWages, 0), 0)"
+    label: "Form 40, line 5b: wages, salaries, tips (Schedule W-2, line 18, columns I and J, and taxable dependent care benefits)"
+    formula: "if(line.AL.return == 1, line.AL.ownWages + if(line.AL.joint == 1, spouse.line.AL.ownWages, 0) + round(line.F1040.1e, 0), 0)"
   # Line 6: interest on U.S. obligations (Form 1099-INT box 3) left out, other states' bond interest added, Alabama's own
   # and the U.S. territories' left out (alAlabamaBondInterest), dividends in full ([BK] pp. 7-8, 22; 40-18-14(a)(3)d, f).
   AL.ownExemptAdded:
@@ -614,6 +617,13 @@ lines:
       if(line.DEP.hohQualifying == 1, if(line.DEP.alDependant == 1, 1,
       if(dependant.answer.relationship == "child", if(dependant.answer.childMarried, 0, 1), 0)), 0)))
     source: "[BK] p. 6, Head of Family, test 2: (a) an unmarried child, adopted child, grandchild or stepchild; (b) a married child, (c) any relative, whom you can claim as a dependent"
+  # Test 1 too: the home they lived in is one the filer paid over half the cost of keeping up (paidHalfOfHome, asked
+  # federally whenever someone lives with them who could make them head of household). Without it, a federal head of
+  # household comes only through a parent elsewhere (DEP.alHofOpen).
+  AL.hofPerson:
+    label: Someone Alabama counts makes this person head of family, in a home they kept up (1 for yes)
+    formula: "if(sum(dependants.DEP.alHofPerson) > 0, if(answer.paidHalfOfHome, 1, 0), 0)"
+    source: "[BK] p. 6, Head of Family, test 1: you paid more than half the cost of keeping up a home for the year"
   # Who makes the filer head of household federally but whom Alabama may not count, where Taxi doesn't guess
   # (ALSCOPE.headOfFamily): a grandchild counts as a child does (test 2(a)), a niece or nephew only as a dependant (test
   # 2(c)), and Taxi asks the two together ("Grandchild, niece or nephew"); and a parent who didn't live with the filer,

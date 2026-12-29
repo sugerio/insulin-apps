@@ -149,6 +149,11 @@ describe("Alabama's 2026 return (Form 40)", () => {
     blank.slips = blank.slips.map((slip) => (slip.type === "W2" ? { ...withoutBox16(slip), boxes: { ...withoutBox16(slip).boxes, "1": "40000.50" } } : slip));
     expect(lineOf(blank, "AL40.5b")).toBe("40001");
     expect(unhandled(blank)).toEqual([]);
+    // A box left blank on the paper slip is entered as 0 at Confirm: the same as a box 16 not entered.
+    const zero = golden("al-single-wages-interest");
+    zero.slips = zero.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "16": "0" } } : slip));
+    expect(lineOf(zero, "AL40.5b")).toBe("40000");
+    expect(unhandled(zero)).toEqual([]);
     // One Alabama W-2 with box 16 and one without: no sum picks out the blank one's box 1, so Taxi asks for box 16.
     const mixed = golden("al-single-wages-interest");
     mixed.slips = [...mixed.slips, withoutBox16({ id: "p1-w2-1", person: "p1", type: "W2", issuer: "Example Freight", boxes: { "1": "1000", "4": "62", "5": "1000", "6": "14.50", "15": "AL", "16": "1000" } })];
@@ -156,6 +161,31 @@ describe("Alabama's 2026 return (Form 40)", () => {
       mixed,
       "Some of your Forms W-2 for Alabama (box 15) have Alabama wages in box 16 and some don't: enter box 16 from each form at Confirm, as Alabama's Schedule W-2 takes it, or Taxi doesn't prepare your Alabama Form 40",
     );
+    // The same with the blank box 16 entered as 0.
+    const mixedZero = golden("al-single-wages-interest");
+    mixedZero.slips = [...zero.slips, { id: "p1-w2-1", person: "p1", type: "W2", issuer: "Example Freight", boxes: { "1": "1000", "4": "62", "5": "1000", "6": "14.50", "15": "AL", "16": "1000" } }];
+    refusedOnce(
+      mixedZero,
+      "Some of your Forms W-2 for Alabama (box 15) have Alabama wages in box 16 and some don't: enter box 16 from each form at Confirm, as Alabama's Schedule W-2 takes it, or Taxi doesn't prepare your Alabama Form 40",
+    );
+  });
+
+  it("adds the taxable dependent care benefits (Form 1040, line 1e), which no Form W-2 box holds, once for the return", () => {
+    // $5,000 of benefits in box 10 for $3,300 of care: Alabama excludes them as the federal return does (40-18-14(a)(3)l,
+    // IRC 129), so the $1,700 the federal return taxes is Alabama income too.
+    const input = moved("care-benefits-taxable");
+    expect(lineOf(input, "F1040.1e")).toBe("1700");
+    expect(lineOf(input, "AL40.5b")).toBe("49700");
+    expect(lineOf(input, "AL40.10")).toBe("49700");
+    // On a joint return line 1e is the couple's, on the return of the person preparing, and counted once: $6,000 of
+    // benefits for $3,000 of care.
+    const joint = moved("care-joint-two-children");
+    joint.slips = joint.slips.map((slip) => (slip.person === "p1" && slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "10": "6000" } } : slip));
+    joint.family = { ...joint.family, dependants: joint.family.dependants.map((each, index) => ({ ...each, answers: { ...each.answers, careExpenses: index === 0 ? "2000" : "1000" } })) };
+    const benefits = lineOf(joint, "F1040.1e");
+    expect(Number(benefits)).toBeGreaterThan(0);
+    expect(lineOf(joint, "AL40.5b")).toBe(String(60000 + 25000 + Number(benefits)));
+    expect(lineOf(joint, "AL40.5b", "p2")).toBe("0");
   });
 
   it("refuses each of Alabama's yes-or-no refusals once for the return, the person's answer or the spouse's on a joint return (R-AL1 to R-AL6)", () => {
@@ -323,6 +353,15 @@ describe("Alabama's 2026 return (Form 40)", () => {
     expect(lineOf(parent, "US.hoh")).toBe("1");
     refusedOnce(
       parent,
+      "Your federal head of household status comes through someone Alabama may not count for head of family (a grandchild, niece or nephew whose support you didn't pay more than half of, as Alabama counts an unmarried grandchild but a niece or nephew only as your dependent, or a parent who didn't live with you), so Taxi doesn't prepare your Alabama Form 40",
+    );
+    // Children at home, in a home the filer didn't pay over half the cost of, don't make them head of household: the
+    // parent elsewhere does, alone, so Taxi doesn't guess here either ([BK] p. 6, test 1: a home you kept up).
+    const home = golden("al-hoh-two-children", { p1: { paidHalfOfHome: false } });
+    home.family = { ...home.family, dependants: [...home.family.dependants, { ...parent.family.dependants[0]!, id: "d9" }] };
+    expect(lineOf(home, "US.hoh")).toBe("1");
+    refusedOnce(
+      home,
       "Your federal head of household status comes through someone Alabama may not count for head of family (a grandchild, niece or nephew whose support you didn't pay more than half of, as Alabama counts an unmarried grandchild but a niece or nephew only as your dependent, or a parent who didn't live with you), so Taxi doesn't prepare your Alabama Form 40",
     );
     // As Alabama dependents, they count either way.

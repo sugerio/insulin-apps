@@ -41,7 +41,7 @@
 "claimedAsDependent":true,
 "parentAlive":true,
 "fullTimeStudentSelf":true,
-"earnedUnderHalfSupport":false,
+"caEarnedNotOverHalfSupport":false,
 "livedInStateAllYear":true,
 "hasRothContribution":false,
 "qualifiedOpportunityFund":false,

@@ -590,6 +590,17 @@ questions:
       alternative minimum tax for {year}. Your {lastYear} form FTB 3510 shows a carryover. The federal credit for an
       earlier year's alternative minimum tax is on Form 8801, which this app doesn't prepare either.
     default: false
+  # {lastYear}'s (rules/us/2025/california.yaml), with 2026's other wages California adds (CAL.earned).
+  caEarnedNotOverHalfSupport:
+    type: boolean
+    module: about
+    ask: Your earned income was not more than half of your support in {year}
+    help: >-
+      Schedule P (540), line 22, and form FTB 3800 ask it. Earned income is wages, tips, self-employment income and other
+      pay for work you did, including pay California taxes that the federal return doesn't, such as your employer's
+      contributions to your HSA and dependent care benefits over California's ${param.caCareBenefitsMax}. Support is
+      food, housing, clothing, medical care, education and the like, paid by you, your parents and others. A scholarship
+      isn't support if you were a full-time student.
 
 lines:
   # Exemption credits (lines 7 to 11): the years 2026's Booklet will name.
@@ -879,15 +890,17 @@ lines:
       0))
   # Form FTB 3800 (f540-G13) is {lastYear}'s refusal (CALSCOPE.kiddie, rules/us/2025/california.yaml: Fix B, SUG-9229),
   # with 2026's $2,700 (caKiddieThreshold, above): a child born on January 1, 2009, is 18 at the end of 2026, and one
-  # born on January 1, 2003, 24 (3800 instructions (2026), Purpose), by the day before the birthday as there. Its
-  # earned income takes 2026's other wage addition too: dependent care benefits over California's $5,000 (SCA.1e).
-  CAL.unearned:
-    label: Unearned income taxable by California
-    formula: "max(0, line.F540.17 - round(line.US.earnedIncome, 0) - line.SCA.1h - line.SCA.1e)"
+  # born on January 1, 2003, 24 (3800 instructions (2026), Purpose), by the day before the birthday as there. California's
+  # earned income, which it and Schedule P line 22 take, adds 2026's other wages too: dependent care benefits over
+  # California's $5,000 (SCA.1e).
+  CAL.earned:
+    label: Earned income for Schedule P line 22 and form FTB 3800
+    formula: "round(line.US.earnedIncome, 0) + line.SCA.1h + line.SCA.1e"
     source: >-
-      3800 instructions (2026), line 1: "the child's adjusted gross income from Form 540, line 17" less "the child's earned
-      income (wages, tips, and other payments received for personal services performed)", including "unearned income that
-      was not taxed on the child's federal tax return but is taxable under California law"
+      Schedule P instructions (2026), Exemption Worksheet, line 8: "Earned income includes wages, tips, and other payments
+      received for personal services performed"; 3800 instructions (2026), line 1: "the child's earned income (wages,
+      tips, and other payments received for personal services performed)"; Schedule CA, line 1h (an employer's HSA
+      contribution) and line 1e (dependent care benefits over California's $5,000), in column C
   # Form 540, line 43's credits (f540-G14, f540-G15, f540-G18), each asked only where it could change the tax: Joint
   # Custody Head of Household on a Single return (it isn't for head of household, joint or qualifying surviving spouse
   # returns, and Taxi doesn't prepare a California resident's separate one: SCOPE.communityProperty), Senior Head of

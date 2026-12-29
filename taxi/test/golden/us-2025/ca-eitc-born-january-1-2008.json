@@ -51,7 +51,7 @@
 "inmateWages":false,
 "livedAbroadPartYear":false,
 "parentAlive":true,
-"earnedUnderHalfSupport":false
+"caEarnedNotOverHalfSupport":false
 }
 },
 "slips":[

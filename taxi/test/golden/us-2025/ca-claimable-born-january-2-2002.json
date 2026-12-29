@@ -51,7 +51,7 @@
 "livedAbroadPartYear":false,
 "parentAlive":true,
 "fullTimeStudentSelf":true,
-"earnedUnderHalfSupport":true
+"caEarnedNotOverHalfSupport":true
 }
 },
 "slips":[

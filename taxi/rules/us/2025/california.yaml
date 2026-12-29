@@ -480,6 +480,20 @@ questions:
       Placed through the California foster care system while 13 or older. From 18 to 25 you may get the Foster Youth Tax
       Credit (FTB 3514, Part IX).
     default: false
+  # Schedule P line 22's and form FTB 3800's support test (CAL.certainChild, CAL.ftb3800Child): "not more than half", on
+  # California's earned income (CAL.earned), which can be larger than the federal one. So it is its own answer, not Form
+  # 8863 line 7's "less than half" (earnedUnderHalfSupport, education.yaml), and takes nothing from it (Taxi Lead's
+  # decision on SUG-12341, under SUG-4212's rule). Stored only as this answer: never copied to another field, a
+  # document or a table, never logged, and never in the usage report.
+  caEarnedNotOverHalfSupport:
+    type: boolean
+    module: about
+    ask: Your earned income was not more than half of your support in {year}
+    help: >-
+      Schedule P (540), line 22, and form FTB 3800 ask it. Earned income is wages, tips, self-employment income and other
+      pay for work you did, including pay California taxes that the federal return doesn't, such as your employer's
+      contributions to your HSA. Support is food, housing, clothing, medical care, education and the like, paid by you,
+      your parents and others. A scholarship isn't support if you were a full-time student.
   caSpouseItemizes:
     type: boolean
     module: about
@@ -913,20 +927,35 @@ lines:
     label: Exemption amount before the limit of certain children under 24
     formula: "max(0, line.CAL.amtExemptionFull - round(max(0, line.SP.21 - line.CAL.amtPhaseOut) * param.caAmtPhaseOutRate, 0))"
     source: "Schedule P instructions, Exemption Worksheet, lines 1 to 6: 25% of AMTI over the threshold off the exemption"
+  # California's earned income, for Schedule P line 22's limit and form FTB 3800's measure alike: the federal one with
+  # the wages California adds on Schedule CA (line 1h, an employer's contributions to an HSA), "wages, tips, and other
+  # payments received for personal services performed" in both forms' words, which Schedule CA files as "Other Earned
+  # Income" (tax check SUG-12279, finding 1). On a return that isn't joint, SCA.1h is the person's; on a joint one,
+  # neither form limits anything (CAL.certainChild, CALSCOPE.kiddie).
+  CAL.earned:
+    label: Earned income for Schedule P line 22 and form FTB 3800
+    formula: "round(line.US.earnedIncome, 0) + line.SCA.1h"
+    source: >-
+      Schedule P instructions, Exemption Worksheet, line 8: "Earned income includes wages, tips, and other payments
+      received for personal services performed"; 3800 instructions, line 1: "the child's earned income (wages, tips, and
+      other payments received for personal services performed)"; Schedule CA instructions, line 1h: the employer HSA
+      contribution from Form W-2, box 12, code W, in column C
   CAL.childCap:
     label: Exemption of certain children under 24
-    formula: "param.caAmtChildAmount + round(line.US.earnedIncome, 0)"
+    formula: "param.caAmtChildAmount + line.CAL.earned"
     source: "Schedule P instructions, line 22, and the Exemption Worksheet, lines 7 to 9: earned income plus the child amount"
   # Line 22's three conditions, asked only when the limit is lower than the exemption (SP.22), of someone under 24 not
   # filing jointly: a parent alive at the end of the year, then under 18; or 18, without earned income of more than half
   # of their support; or a full-time student over 18 and under 24, without earned income of more than half of their
-  # support. The facts are Form 8863 line 7's (education.yaml). Whether anyone can claim them doesn't matter (SUG-9175 §3).
+  # support. A living parent and being a student are Form 8863 line 7's facts (education.yaml); the support test is
+  # California's own answer, on California's earned income (caEarnedNotOverHalfSupport). Whether anyone can claim them
+  # doesn't matter (SUG-9175 §3).
   CAL.certainChild:
     label: Certain children under 24, whose exemption is limited (1 for yes)
     formula: >-
       if(line.US.joint == 1, 0, if(person.ageDayBefore >= 24, 0, if(answer.parentAlive,
-      if(person.ageDayBefore < 18, 1, if(person.ageDayBefore == 18, if(answer.earnedUnderHalfSupport, 1, 0),
-      if(answer.fullTimeStudentSelf, if(answer.earnedUnderHalfSupport, 1, 0), 0))), 0)))
+      if(person.ageDayBefore < 18, 1, if(person.ageDayBefore == 18, if(answer.caEarnedNotOverHalfSupport, 1, 0),
+      if(answer.fullTimeStudentSelf, if(answer.caEarnedNotOverHalfSupport, 1, 0), 0))), 0)))
     source: >-
       Schedule P instructions, line 22, Certain Children Under Age 24: conditions 1 to 3, and "Do not complete this
       worksheet if the child filed a joint tax return for {year} or if both parents were deceased at the end of {year}";
@@ -1485,11 +1514,11 @@ lines:
   # person learns both forms the return needs (Taxi Lead, card 0efc434a on SUG-9229). It asks Schedule P line 22's facts
   # (CAL.ftb3800Child), and leaves out the support test for a student, which FTB 3800's list states only at 18: it refuses
   # more, to be safe (SUG-9175 §3.4; SUG-9209 §2).
-  # The earned income is the federal one with the wages California adds on Schedule CA (line 1h, employer contributions
-  # to an HSA): payments for services, which Form 540 line 17 holds. On a return that isn't joint, SCA.1h is the person's.
+  # The earned income is California's (CAL.earned): the federal one with the wages California adds, which Form 540 line
+  # 17 holds.
   CAL.unearned:
     label: Unearned income taxable by California
-    formula: "max(0, line.F540.17 - round(line.US.earnedIncome, 0) - line.SCA.1h)"
+    formula: "max(0, line.F540.17 - line.CAL.earned)"
     source: >-
       3800 instructions, line 1: "the child's adjusted gross income from Form 540, line 17" less "the child's earned
       income (wages, tips, and other payments received for personal services performed)", including "unearned income that
@@ -1498,7 +1527,7 @@ lines:
     label: A child form FTB 3800 is for, by age, a living parent and support (1 for yes)
     formula: >-
       if(person.ageDayBefore >= 24, 0, if(answer.parentAlive, if(person.ageDayBefore < 18, 1,
-      if(person.ageDayBefore == 18, if(answer.earnedUnderHalfSupport, 1, 0), if(answer.fullTimeStudentSelf, 1, 0))), 0))
+      if(person.ageDayBefore == 18, if(answer.caEarnedNotOverHalfSupport, 1, 0), if(answer.fullTimeStudentSelf, 1, 0))), 0))
     source: >-
       3800 instructions, Purpose: "age 18 and under or a full-time student under age 24 at the end of {year}" (by the day
       before the birthday), "At least one of the child's parents was alive at the end of {year}", and at 18 not "earned

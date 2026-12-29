@@ -56,7 +56,7 @@
 "caBasisDifferences":false,
 "livedAbroadPartYear":false,
 "parentAlive":true,
-"earnedUnderHalfSupport":true
+"caEarnedNotOverHalfSupport":true
 }
 },
 "slips":[

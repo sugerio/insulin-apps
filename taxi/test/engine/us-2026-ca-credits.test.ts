@@ -116,6 +116,20 @@ describe("form FTB 3800: a child's unearned income taxable by California over $2
     expect(unhandled(hsa)).not.toContain(REFUSED);
   });
 
+  it("counts 2026's dependent care benefits over California's $5,000 (Schedule CA line 1e) as earned income, for FTB 3800 and Schedule P line 22 alike", () => {
+    // Rosa: $80,000 of wages and $7,500 of dependent care benefits the federal return excludes, of which California adds
+    // back $2,500. California's earned income is $82,500, all of Form 540 line 17, and line 22's limit is $10,000 more.
+    const benefits = golden("ca-care-benefits-over-5000");
+    expect(["US.earnedIncome", "SCA.1e", "F540.17", "CAL.earned", "CAL.unearned", "CAL.childCap"].map((id) => value(benefits, id))).toEqual([
+      "80000",
+      "2500",
+      "82500",
+      "82500",
+      "0",
+      "92500",
+    ]);
+  });
+
   it("refuses the California return too when Form 8615 refuses the federal one: each names its own form", () => {
     // $3,000 of wages, $2,800 of interest and $1,500 of another state's bond interest: the federal unearned income is over
     // $2,700, and so is California's (Taxi Lead, card 0efc434a on SUG-9229). The federal refusal leaves Form 540 line 17
@@ -143,7 +157,7 @@ describe("form FTB 3800: a child's unearned income taxable by California over $2
   });
 
   it("counts the ages by the day before the birthday: born January 1, 2003, 24 isn't refused; born January 2, 2003, 23 is, as a full-time student", () => {
-    const student = { fullTimeStudentSelf: true, earnedUnderHalfSupport: true };
+    const student = { fullTimeStudentSelf: true, caEarnedNotOverHalfSupport: true };
     expect(unhandled(changed(born(minor, "p1", "2003-01-01"), { p1: student }))).toEqual([]);
     expect(unhandled(changed(born(minor, "p1", "2003-01-02"), { p1: student }))).toEqual([REFUSED]);
   });
@@ -154,12 +168,17 @@ describe("form FTB 3800: a child's unearned income taxable by California over $2
     expect(value(changed(minor, { p1: { parentAlive: false } }), "CAL.ftb3800Child")).toBe("0");
     // 18 (born January 1, 2009, by the day before the birthday): the support test decides.
     const eighteen = born(minor, "p1", "2009-01-01");
-    expect(unhandled(changed(eighteen, { p1: { earnedUnderHalfSupport: true } }))).toEqual([REFUSED]);
-    expect(unhandled(changed(eighteen, { p1: { earnedUnderHalfSupport: false } }))).toEqual([]);
+    expect(unhandled(changed(eighteen, { p1: { caEarnedNotOverHalfSupport: true } }))).toEqual([REFUSED]);
+    expect(unhandled(changed(eighteen, { p1: { caEarnedNotOverHalfSupport: false } }))).toEqual([]);
+    // California's own support test (Taxi Lead's decision on SUG-12341): Form 8863's answer decides nothing here.
+    expect(asked(eighteen)).toContain("caEarnedNotOverHalfSupport");
+    expect(asked(eighteen)).not.toContain("earnedUnderHalfSupport");
+    expect(new Evaluation(rules, changed(eighteen, { p1: { earnedUnderHalfSupport: true } })).line("p1", "CAL.ftb3800Child").status).toBe("missing");
     // 20: a full-time student is refused, whatever the support (FTB 3800's list states that test only at 18), and
     // someone who isn't a student isn't.
     const twenty = born(minor, "p1", "2006-05-05");
-    expect(unhandled(changed(twenty, { p1: { fullTimeStudentSelf: true, earnedUnderHalfSupport: false } }))).toEqual([REFUSED]);
+    expect(unhandled(changed(twenty, { p1: { fullTimeStudentSelf: true, caEarnedNotOverHalfSupport: false } }))).toEqual([REFUSED]);
+    expect(value(changed(twenty, { p1: { fullTimeStudentSelf: true, caEarnedNotOverHalfSupport: false } }), "CAL.ftb3800Child")).toBe("1");
     expect(unhandled(changed(twenty, { p1: { fullTimeStudentSelf: false } }))).toEqual([]);
   });
 

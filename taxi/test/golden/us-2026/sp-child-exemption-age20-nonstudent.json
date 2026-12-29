@@ -40,7 +40,7 @@
 "died":"no",
 "caBondInterest":"0",
 "fullTimeStudentSelf":false,
-"earnedUnderHalfSupport":true,
+"caEarnedNotOverHalfSupport":true,
 "parentAlive":true,
 "hasMarketplace":false,
 "livedInStateAllYear":true,

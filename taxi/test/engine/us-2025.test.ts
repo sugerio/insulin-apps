@@ -515,7 +515,7 @@ describe("ages reached on the day before the birthday", () => {
     // $25,000 of interest: Form 8615 refuses the federal return, and FTB 3800 the California one by its own conditions, so
     // its tax isn't shown without FTB 3800's (figures SUG-9175 §8; Taxi Lead, card 0efc434a).
     const student = born(goldenInput("ca-claimable-interest-born-january-1-2002"), "2002-01-02");
-    student.answers.p1 = { ...student.answers.p1, parentAlive: true, fullTimeStudentSelf: true, earnedUnderHalfSupport: true };
+    student.answers.p1 = { ...student.answers.p1, parentAlive: true, fullTimeStudentSelf: true, caEarnedNotOverHalfSupport: true };
     const evaluation = new Evaluation(rules, student);
     expect(evaluation.line("p1", "F1040.24").status).not.toBe("complete");
     const california = { "SP.21": "30000", "SP.22": "14750", "SP.23": "15250", "SP.24": "1068", "SP.26": "689", "F540.61": "689" };

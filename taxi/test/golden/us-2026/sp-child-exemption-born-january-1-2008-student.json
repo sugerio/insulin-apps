@@ -40,7 +40,7 @@
 "caBondInterest":"0",
 "parentAlive":true,
 "fullTimeStudentSelf":true,
-"earnedUnderHalfSupport":true,
+"caEarnedNotOverHalfSupport":true,
 "livedInStateAllYear":true,
 "hasRothContribution":false,
 "qualifiedOpportunityFund":false,

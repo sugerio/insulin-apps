@@ -913,8 +913,9 @@ For a person who lived in California all year, Taxi also prepares Form 540, from
   out of it (line 17). For someone under 24 who doesn't file jointly, its exemption is at most their earned income plus
   $9,750 ($10,000 for 2026) when at least one of their parents was alive at the end of the year and they were under 18,
   or 18, or a full-time student, and, from 18, their earned income was not more than half of their support (line 22):
-  Personal info asks these where they can change line 22, and whether someone can claim them doesn't matter. Line 10's
-  dependent credit counts a
+  Personal info asks these where they can change line 22, and whether someone can claim them doesn't matter. The
+  earned income is California's, with the pay it taxes that the federal return doesn't, such as an employer's HSA
+  contributions (and, for 2026, dependent care benefits over California's $5,000). Line 10's dependent credit counts a
   dependent only with their number on the return: a social security number, an ITIN (one renewed with the return too)
   or an ATIN. A dependent applying for an ITIN with Form W-7, or with no number, gets none, and Finish says how to claim
   it once they have one (an amended Form 540 with Schedule X).

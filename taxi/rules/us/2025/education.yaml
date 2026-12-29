@@ -165,12 +165,13 @@ questions:
     type: boolean
     module: about
     ask: You were a full-time student in at least 5 months of {year}
-  # "Not more than half" (Taxi Lead's decision on SUG-9175, card 4fd950c0): IRC 1(g)(2)(A)(ii)(II)'s "does not exceed
-  # one-half", the test of Form 8863 line 7, Schedule P line 22 and form FTB 3800 alike.
+  # Form 8863 line 7's support test, in its instructions' words ("less than one-half"), on the federal earned income:
+  # only US.aotcNoRefund reads it. Schedule P line 22 and form FTB 3800 ask their own, "not more than half", on
+  # California's earned income (caEarnedNotOverHalfSupport, california.yaml; Taxi Lead's decision on SUG-12341).
   earnedUnderHalfSupport:
     type: boolean
     module: about
-    ask: Your earned income was not more than half of your support in {year}
+    ask: Your earned income was less than half of your support in {year}
     help: >-
       Earned income is wages and self-employment income. Support is food, housing, clothing, medical care, education
       and the like, paid by you, your parents and others. A scholarship isn't support if you were a full-time student.
@@ -460,11 +461,13 @@ lines:
       if(person.ageDayBefore < 18, 1, if(person.ageDayBefore == 18, if(answer.earnedUnderHalfSupport, 1, 0),
       if(answer.fullTimeStudentSelf, if(answer.earnedUnderHalfSupport, 1, 0), 0))), 0))))
     source: >-
-      8863 instructions, line 7: you were under 18; or 18, or a full-time student under 24, with earned income less
-      than half of your support; at least one of your parents was alive at the end of {year}; and you aren't filing
-      jointly. That is IRC §25A(i), a child to whom the kiddie tax (§1(g)) applies, so the ages are Form 8615's,
-      reached on the day before the birthday: born on January 1, 2008, you are 18; on January 1, 2002, 24 (Form 8615
-      instructions, "Certain January 1 birthdays")
+      8863 instructions, line 7: you were under 18; or 18, or a full-time student under 24, whose "earned income ... was
+      less than one-half of your support" (conditions 1b and 1c, and question 5); at least one of your parents was alive
+      at the end of {year}; and you aren't filing jointly. The support test is the instructions' own, followed where
+      they state it (SUG-4246): IRC §25A(i) names a child to whom the kiddie tax (§1(g)) applies, whose "does not
+      exceed one-half" differs at exactly half (SUG-12341). The ages are Form 8615's, reached on the day before the
+      birthday: born on January 1, 2008, you are 18; on January 1, 2002, 24 (Form 8615 instructions, "Certain January
+      1 birthdays")
   F8863.8:
     label: Refundable American opportunity credit
     formula: "if(line.US.aotcNoRefund == 1, 0, round(line.F8863.7 * param.aotcRefundableRate, 2))"

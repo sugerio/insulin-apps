@@ -45,8 +45,9 @@ For a person who lived in California all year, Taxi also prepares Form 540, from
   out of it (line 17). For someone under 24 who doesn't file jointly, its exemption is at most their earned income plus
   $9,750 ($10,000 for 2026) when at least one of their parents was alive at the end of the year and they were under 18,
   or 18, or a full-time student, and, from 18, their earned income was not more than half of their support (line 22):
-  Personal info asks these where they can change line 22, and whether someone can claim them doesn't matter. Line 10's
-  dependent credit counts a
+  Personal info asks these where they can change line 22, and whether someone can claim them doesn't matter. The
+  earned income is California's, with the pay it taxes that the federal return doesn't, such as an employer's HSA
+  contributions (and, for 2026, dependent care benefits over California's $5,000). Line 10's dependent credit counts a
   dependent only with their number on the return: a social security number, an ITIN (one renewed with the return too)
   or an ATIN. A dependent applying for an ITIN with Form W-7, or with no number, gets none, and Finish says how to claim
   it once they have one (an amended Form 540 with Schedule X).
@@ -249,7 +250,9 @@ owed where it is more than the regular tax. Someone with gross receipts of less 
 spouses' on a joint return) leaves the business's income out of it (line 17). For someone under 24 who doesn't file jointly, the
 exemption is at most their earned income plus $9,750 ($10,000 for 2026) when at least one of their parents was alive at the end of
 the year and they were under 18, or 18, or a full-time student, and, from 18, their earned income was not more than half of their
-support (line 22); whether someone can claim them doesn't matter. The child and dependent care credit's decimal (form FTB 3506,
+support (line 22); whether someone can claim them doesn't matter. Earned income there is wages, tips and other pay for work, with
+the pay California taxes that the federal return doesn't, such as an employer's contributions to an HSA (and, for 2026, dependent
+care benefits over California's $5,000). The child and dependent care credit's decimal (form FTB 3506,
 line 7) comes from FTB's own chart, read on the federal AGI in whole dollars, as Form 540, line 13 holds it: for 2025, .35 down to
 .20; for 2026, one chart filing jointly (.50 down to .35) and one for the other filing statuses (.50 down to .22), up to $100,000.
 
@@ -371,7 +374,9 @@ limit on the exemption of certain children from the day before the birthday too:
 In Taxi: For a California return of someone under 24 who doesn't file jointly, Personal info asks what Schedule P's line 22 needs, where
 it can change that line: whether at least one of your parents was alive at the end of the year, then at 18 whether your earned
 income was not more than half of your support, and from 19 whether you were a full-time student (and, for a student, the same
-about support). Taxi doesn't prepare form FTB 3800, which taxes a child's unearned income at a parent's rate: the California
+about support). That support question is California's own, on your earned income with the pay California taxes: with the
+American opportunity credit, Personal info also asks Form 8863's, whether your earned income was less than half of your support,
+on the federal return's. Taxi doesn't prepare form FTB 3800, which taxes a child's unearned income at a parent's rate: the California
 return of someone with a parent alive who was under 18, or 18 without earned income of more than half of their support, or a
 full-time student of 19 to 23, not filing jointly, whose unearned income taxable by California is over $2,700, isn't worked out.
 With Schedule C income, the instructions don't say whether your other deductions, adjustments and losses come off the business

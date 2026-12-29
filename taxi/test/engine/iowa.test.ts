@@ -1,0 +1,312 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { balancesOf } from "../../src/app/shared/estimate.ts";
+import { notesOf, printBlockers, stateJoint } from "../../src/app/shared/print.ts";
+import type { Slip } from "../../src/app/shared/returns.ts";
+import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { stateToDo } from "../../src/app/server/lib/forms.ts";
+import { APP_ROOT } from "../../scripts/rules-source.ts";
+
+// Iowa's 2026 resident return (rules/us/2026/states/ia/, SUG-12280, from SUG-11015's figures): what its golden cases
+// don't show. Each of Iowa's own refusals (R-IA1 to R-IA7) and the shared three stop the printing, once per return; the
+// school district question gives each of IDR's 736 rows its total rate and its numbers (read from the table SUG-11015
+// attached, test/fixtures/ia-surtax-2026.json); an exempt return owes no surtax; its questions are asked only where they
+// change the return; its notes and what is left to do by hand are said; and a return Iowa doesn't require says so.
+
+const rules = rulesFor("us", 2026)!;
+const iowa = rules.states.find((state) => state.code === "IA")!;
+type Answers = Record<string, string | boolean>;
+
+/** A golden case's input, with some of each adult's answers changed. */
+function golden(name: string, answers: Record<string, Answers> = {}): EngineInput {
+  const { input } = JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput };
+  return { ...structuredClone(input), answers: Object.fromEntries(Object.entries(input.answers).map(([id, given]) => [id, { ...given, ...answers[id] }])) };
+}
+
+/** Each slip of the input as a year holds it, confirmed: printBlockers reads them. */
+const confirmed = (input: EngineInput): Slip[] =>
+  input.slips.map((slip) => ({
+    id: slip.id,
+    personId: slip.person,
+    type: slip.type,
+    issuer: slip.issuer,
+    boxes: slip.boxes,
+    status: "confirmed",
+    source: "manual",
+    documentId: null,
+    unsure: [],
+    confirmedAt: 1,
+    updatedAt: 1,
+  }));
+
+/** What stands between each adult's return and its printing (Finish's "Before you file"), by person. */
+function blockers(input: EngineInput): Record<string, string[]> {
+  const result = new Evaluation(rules, input).result();
+  const year = { rules, issues: [], answers: input.answers, slips: confirmed(input) };
+  const couple = input.family.filingStatus === "joint";
+  return Object.fromEntries(
+    result.people.map((person) => {
+      const other = result.people.find((each) => each.personId !== person.personId);
+      const spouse = other ? { name: "Spouse", result: other, joint: couple } : undefined;
+      return [person.personId, printBlockers(year, person, spouse).map((blocker) => blocker.text)];
+    }),
+  );
+}
+
+const unhandled = (input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.unhandled;
+const asked = (input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.questions;
+const lineOf = (input: EngineInput, id: string, personId = "p1") => new Evaluation(rules, input).line(personId, id).value?.toString() ?? null;
+
+/** Expects a refusal: said once among the person's situations Taxi doesn't handle, stopping the printing, and the balance not worked out. */
+function refuses(input: EngineInput, reason: string, personId = "p1") {
+  expect(unhandled(input, personId).filter((each) => each === reason), reason).toHaveLength(1);
+  expect(blockers(input)[personId]!.filter((each) => each === reason)).toHaveLength(1);
+  expect(lineOf(input, "IA1040.22", personId)).toBeNull();
+  expect(lineOf(input, "IA1040.32", personId)).toBeNull();
+}
+
+interface SurtaxRow {
+  county: string;
+  countyName: string;
+  district: string;
+  districtName: string;
+  school: number;
+  ems: number;
+  total: number;
+}
+const SURTAX = (JSON.parse(readFileSync(join(APP_ROOT, "test/fixtures/ia-surtax-2026.json"), "utf8")) as { rows: SurtaxRow[] }).rows;
+
+describe("Iowa's 2026 return (Form IA 1040)", () => {
+  it("is prepared beside the federal return for an Iowa resident, with its balance, and none for another state's", () => {
+    const evaluation = new Evaluation(rules, golden("ia-single-wages-interest"));
+    const person = evaluation.result().people[0]!;
+    expect(balancesOf(rules, person.lines).map((balance) => [balance.name, balance.refund.value, balance.owing.value])).toEqual([
+      ["Federal", expect.any(String), expect.any(String)],
+      ["Iowa", "83", "0"],
+    ]);
+    expect(evaluation.line("p1", "IA.net").value?.toString()).toBe("83");
+    // Living in Nebraska: no Iowa return, and no Iowa question asked.
+    const nebraska = golden("ia-single-wages-interest");
+    nebraska.people = nebraska.people.map((each) => ({ ...each, province: "NE" }));
+    const elsewhere = new Evaluation(rules, nebraska).result().people[0]!;
+    expect(balancesOf(rules, elsewhere.lines).map((balance) => balance.name)).toEqual(["Federal"]);
+    expect(elsewhere.questions.filter((id) => id.startsWith("ia"))).toEqual([]);
+  });
+
+  it("puts a joint IA 1040 on the return of the person preparing, with both spouses' amounts", () => {
+    const evaluation = new Evaluation(rules, golden("ia-joint-children"));
+    // College Savings Iowa: $6,100 of the person preparing's $7,000, and the spouse's $2,000.
+    expect(evaluation.line("p1", "IAS1.14").value?.toString()).toBe("8100");
+    expect(evaluation.line("p1", "IA1040.28").value?.toString()).toBe("4100");
+    expect(evaluation.line("p2", "IA.return").value?.toString()).toBe("0");
+    for (const id of ["IA1040.2", "IAS1.14", "IA1040.19", "IA1040.30"]) expect(evaluation.line("p2", id).value?.toString(), id).toBe("0");
+    expect(balancesOf(rules, evaluation.result().people[1]!.lines).map((balance) => balance.name)).not.toContain("Iowa");
+    // The spouse isn't asked the school district: the person preparing's is the joint return's.
+    expect(asked(golden("ia-joint-children"))).toContain("iaSchoolDistrict");
+    expect(asked(golden("ia-joint-children"), "p2")).not.toContain("iaSchoolDistrict");
+  });
+
+  it("gives each of the 736 county and school district rows of IDR's 2026 table its total rate and its numbers", () => {
+    const question = rules.questions.get("iaSchoolDistrict")!;
+    expect(question.options).toEqual(SURTAX.map((row) => `${row.county}-${row.district}`));
+    const base = golden("ia-single-wages-interest");
+    for (const row of SURTAX) {
+      const value = `${row.county}-${row.district}`;
+      expect(question.optionLabels?.[value], value).toBe(`${row.countyName} County (${row.county}): ${row.districtName} (${row.district})`);
+      const evaluation = new Evaluation(rules, { ...base, answers: { p1: { ...base.answers.p1, iaSchoolDistrict: value } } });
+      const line = (id: string) => evaluation.line("p1", id).value?.toString();
+      expect(row.total, value).toBe(row.school + row.ems);
+      expect([line("IA.surtaxRate"), line("IA.countyCode")?.padStart(2, "0"), line("IA.districtCode")?.padStart(4, "0")], value).toEqual([
+        String(row.total),
+        row.county,
+        row.district,
+      ]);
+    }
+    // Pocahontas's Albert City-Truesdale: no school surtax, the county's 1% EMS surtax (5% of line 18's $873 is the golden
+    // case's $44; 1% is $9).
+    const pocahontas = golden("ia-single-wages-interest", { p1: { iaSchoolDistrict: "76-0072" } });
+    expect([lineOf(pocahontas, "IA.surtaxRate"), lineOf(pocahontas, "IA1040.18"), lineOf(pocahontas, "IA1040.19")]).toEqual(["1", "873", "9"]);
+  });
+
+  it("owes no surtax on an exempt return, whatever the district's rate", () => {
+    // ia-retirees-joint lives in Atlantic (Cass: 10% and the 1% EMS surtax) and is exempt; so is a claimed dependant under
+    // $5,000, moved to Postville's 20%.
+    expect([lineOf(golden("ia-retirees-joint"), "IA.exempt"), lineOf(golden("ia-retirees-joint"), "IA.surtaxRate"), lineOf(golden("ia-retirees-joint"), "IA1040.19")]).toEqual(["1", "11", "0"]);
+    const postville = golden("ia-dependent-claimed-under-5000", { p1: { iaSchoolDistrict: "03-5310" } });
+    expect(SURTAX.find((row) => row.county === "03" && row.district === "5310")?.total).toBe(20);
+    expect([lineOf(postville, "IA.exempt"), lineOf(postville, "IA.surtaxRate"), lineOf(postville, "IA1040.19"), lineOf(postville, "IA1040.22")]).toEqual(["1", "20", "0", "0"]);
+  });
+
+  it("counts a spouse who is blind on a joint return, and only the filer's age and sight on a separate one", () => {
+    const blind = golden("ia-joint-children", { p2: { isBlind: true } });
+    expect([lineOf(blind, "IA.spouseBlind"), lineOf(blind, "IA1040.3b"), lineOf(blind, "IA1040.3d")]).toEqual(["1", "20", "220"]);
+    const separate = golden("ia-married-filing-separately", { p2: { isBlind: true } });
+    expect([lineOf(separate, "IA.spouseBlind"), lineOf(separate, "IA1040.3b")]).toEqual(["0", "0"]);
+    expect(lineOf(separate, "IA1040.3b", "p2")).toBe("20");
+  });
+
+  it("asks a question of its own only where it changes the return", () => {
+    // Wages and bank interest, single: no tax-exempt interest, no Form 1099-R, under 65, no dependants.
+    const single = asked(golden("ia-single-wages-interest"));
+    expect(single).toEqual(expect.arrayContaining(["iaSchoolDistrict", "iaCollegeSavings", "iaEstimatedPayments", "iaOtherAdditions", "iaOtherSubtractions", "iaOtherCredits"]));
+    for (const id of ["iaExemptBondInterest", "iaHealthInsurance", "iaRetirementUnder55", "iaCollegeSavingsMore"]) expect(single, id).not.toContain(id);
+    // Tax-exempt interest asks the part Iowa doesn't tax; 65 or older asks the health insurance premiums.
+    expect(asked(golden("ia-senior-bond-interest"))).toEqual(expect.arrayContaining(["iaExemptBondInterest", "iaHealthInsurance"]));
+    // A Form 1099-R under 55 asks R-IA1's question; at 55 it doesn't.
+    expect(asked(golden("ia-pension-age-54"))).toContain("iaRetirementUnder55");
+    expect(asked(golden("ia-pension-age-55"))).not.toContain("iaRetirementUnder55");
+    // Contributions over $6,100 ask whether they were for more than one beneficiary.
+    expect(asked(golden("ia-joint-children"))).toContain("iaCollegeSavingsMore");
+    expect(asked(golden("ia-joint-children"), "p2")).not.toContain("iaCollegeSavingsMore");
+  });
+
+  it("takes College Savings Iowa contributions for more than one beneficiary as entered", () => {
+    expect(lineOf(golden("ia-joint-children", { p1: { iaCollegeSavingsMore: true } }), "IAS1.14")).toBe("9000");
+  });
+
+  it("says a U.S. territory's bonds are among the interest Iowa doesn't tax (SUG-10842's ruling)", () => {
+    expect(rules.questions.get("iaExemptBondInterest")!.help).toContain(
+      "interest from bonds of Puerto Rico, Guam, the U.S. Virgin Islands, American Samoa and the Northern Mariana Islands, which federal law exempts from state tax",
+    );
+  });
+
+  it("refuses retirement income Iowa excludes before 55 on other grounds (R-IA1), the spouse's on a joint return too", () => {
+    const reason =
+      "Iowa excludes some retirement income received before 55 (a disabled person's, or a surviving spouse's or survivor's), and military retirement pay and railroad retirement at any age (IA 1040 Schedule 1, lines 4 and 7), which Taxi doesn't work out";
+    refuses(golden("ia-pension-age-54", { p1: { iaRetirementUnder55: true } }), reason);
+    expect(unhandled(golden("ia-pension-age-54"))).toEqual([]);
+  });
+
+  it("refuses other additions, subtractions and credits (R-IA2 to R-IA4), either spouse's on a joint return", () => {
+    refuses(
+      golden("ia-joint-children", { p2: { iaOtherAdditions: true } }),
+      "Other Iowa additions (IA 1040 Schedule 1, lines 3, 10 and 11), such as a withdrawal from an Iowa 529, ABLE or FirstHome Iowa account not used for qualified expenses, aren't worked out by Taxi",
+    );
+    refuses(
+      golden("ia-joint-children", { p1: { iaOtherSubtractions: true } }),
+      "Other Iowa subtractions (IA 1040 Schedule 1, lines 2, 6, 8, 16 to 19), such as active duty military pay, the Iowa capital gain deduction (IA 100), the disability income exclusion (IA 2440), an Iowa ABLE or FirstHome Iowa contribution, or interest from U.S. obligations received through a fund, aren't worked out by Taxi",
+    );
+    refuses(
+      golden("ia-single-wages-interest", { p1: { iaOtherCredits: true } }),
+      "Other Iowa credits, such as the early childhood development credit, the volunteer firefighter, EMS and reserve peace officer credit, the fuel tax credit (IA 4136) or the credits on the IA 148 Tax Credits Schedule, aren't worked out by Taxi",
+    );
+    // Exempt, the refusal is read all the same.
+    refuses(
+      golden("ia-retirees-joint", { p1: { iaOtherCredits: true } }),
+      "Other Iowa credits, such as the early childhood development credit, the volunteer firefighter, EMS and reserve peace officer credit, the fuel tax credit (IA 4136) or the credits on the IA 148 Tax Credits Schedule, aren't worked out by Taxi",
+    );
+  });
+
+  it("refuses health insurance premiums partly in the federal medical deduction (R-IA5)", () => {
+    const reason =
+      "Part of your health insurance premiums is in your federal medical deduction (Schedule A, line 1); Iowa's health insurance deduction then takes only a share of them (IA 1040 Schedule 1, line 15), which Taxi doesn't work out";
+    const input = golden("ia-health-insurance-99999");
+    expect(Number(lineOf(input, "IAS1.15"))).toBeGreaterThan(0);
+    expect(unhandled(input)).toEqual([]);
+    // Medical expenses on Schedule A line 1 (worked out even when the standard deduction is larger).
+    const medical = golden("ia-health-insurance-99999", {
+      p1: {
+        hasItemized: true,
+        itemMedical: "20000",
+        itemStateTax: "0",
+        itemRealEstateTax: "0",
+        itemPersonalPropertyTax: "0",
+        itemMortgageOther: "0",
+        itemCashGifts: "0",
+        itemNoncashGifts: "0",
+        itemizedNotTaken: "no",
+      },
+    });
+    expect(lineOf(medical, "SA.1")).toBe("20000");
+    refuses(medical, reason);
+  });
+
+  it("refuses a separate return whose spouse's income could change the low-income rules (R-IA6), but not with both returns in Taxi", () => {
+    const reason =
+      "Iowa's low-income exemption and alternate tax count your spouse's income too, even on separate returns (IA 1040 Step 2 and the Alternate Tax Worksheet, 41-145), and Taxi doesn't have it";
+    // Both separate returns in Taxi: the other's net income is read for Step 2 (ia-married-filing-separately: $52,000).
+    expect(lineOf(golden("ia-married-filing-separately"), "IA.spouseNetIncome")).toBe("52000");
+    expect(unhandled(golden("ia-married-filing-separately"))).toEqual([]);
+    expect(unhandled(golden("ia-separate-living-apart-eitc"))).toEqual([]);
+    // The spouse's return not in Taxi: own net income of $20,000, at 65 or older, is at or under $24,000.
+    const alone = golden("ia-separate-living-apart-eitc");
+    alone.people = alone.people.filter((each) => each.id === "p1").map((each) => ({ ...each, birthDate: "1958-06-06" }));
+    alone.slips = alone.slips.filter((slip) => slip.person === "p1");
+    delete alone.answers.p2;
+    alone.answers.p1 = { ...alone.answers.p1, spouseNonresidentAlien: false, qualifiedOvertime: "0" };
+    expect(lineOf(alone, "IA.netIncome")).toBe("20000");
+    refuses(alone, reason);
+    // Under 65, $20,000 is over $9,000, and the alternate tax on it over $13,500 ($280) isn't less than the tax ($148).
+    const young = golden("ia-separate-living-apart-eitc");
+    young.people = young.people.filter((each) => each.id === "p1");
+    young.slips = young.slips.filter((slip) => slip.person === "p1");
+    delete young.answers.p2;
+    young.answers.p1 = { ...young.answers.p1, spouseNonresidentAlien: false, qualifiedOvertime: "0" };
+    expect([lineOf(young, "IA.netIncome"), lineOf(young, "IA1040.5")]).toEqual(["20000", "148"]);
+    expect(unhandled(young)).not.toContain(reason);
+    // A married head of household: $60,000 is over $13,500, and 4.3% of the rest ($2,000) is more than the tax ($1,362).
+    expect(unhandled(golden("ia-married-hoh-lived-apart"))).toEqual([]);
+  });
+
+  it("refuses foreign tax paid, a fund's too (R-IA7)", () => {
+    const reason = "Iowa gives a credit for tax paid to a foreign country, a fund's too (form IA 130, Iowa Out-of-State Tax Credit), which Taxi doesn't work out";
+    const input = golden("ia-dividends-fund");
+    input.slips = input.slips.map((slip) => (slip.type === "DIV" ? { ...slip, boxes: { ...slip.boxes, "7": "45" } } : slip));
+    refuses(input, reason);
+  });
+
+  it("refuses what every state's return refuses, in Iowa's words", () => {
+    const partYear = golden("ia-single-wages-interest", { p1: { livedInStateAllYear: false } });
+    expect(unhandled(partYear)).toEqual(["You didn't live in Iowa all of 2026: you file Form IA 1040 with Form IA 126, which Taxi doesn't prepare"]);
+    expect(blockers(partYear).p1).toContain("You didn't live in Iowa all of 2026: you file Form IA 1040 with Form IA 126, which Taxi doesn't prepare");
+    const otherState = golden("ia-single-wages-interest");
+    otherState.slips = otherState.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "NE" } } : slip));
+    const words = unhandled(otherState).join("\n");
+    expect(words).toContain("form IA 130, Iowa Out-of-State Tax Credit");
+    // Iowa's reciprocity agreement with Illinois.
+    expect(words).toContain("reciprocity");
+  });
+
+  it("says on the worksheet what is left to do by hand, alone and joint, and where and when to mail it", () => {
+    const toDo = (input: EngineInput) => {
+      const evaluation = new Evaluation(rules, input);
+      const line = (id: string) => evaluation.line("p1", id).value;
+      return stateToDo(iowa, stateJoint(iowa, input.family.filingStatus === "joint", line), line);
+    };
+    expect(toDo(golden("ia-single-wages-interest"))[0]).toBe(iowa.toDo.alone);
+    expect(toDo(golden("ia-joint-children"))[0]).toBe(iowa.toDo.joint);
+    for (const text of [iowa.toDo.alone, iowa.toDo.joint, iowa.mail, iowa.finish, iowa.disclosures]) expect(text).not.toMatch(/[{}]/);
+    expect(iowa.toDo.alone).toContain("Include a copy of your federal return, and the W-2s and 1099s that show Iowa tax withheld");
+    expect(iowa.mail).toContain("April 30, 2027");
+    expect(iowa.mail).toContain("Iowa Income Tax Document Processing, PO Box 9187, Des Moines IA 50306-9187");
+    expect(iowa.mail).toContain('the IA 1040V voucher and a check payable to "Iowa Department of Revenue"');
+    expect(iowa.mail).toContain("There is no extension to ask for");
+    expect(iowa.disclosures).toContain("Form IA 2210");
+    // No caution: IAC 701—8.3(2)(a) lets an exact copy of IDR's form be used without its approval (SUG-11015 §9.1).
+    for (const text of [iowa.finish, iowa.mail]) expect(text).not.toContain("hasn't confirmed whether a return printed this way");
+  });
+
+  it("says when Iowa doesn't require the return, and files it all the same", () => {
+    // Exempt returns whose federal return is required are required: a claimed dependant with $3,900 of Iowa taxable
+    // income (someone who can be claimed counts as required: Colorado's federal test), and a retired couple with $76,400
+    // of gross income, over Chart A's $35,500.
+    for (const name of ["ia-dependent-claimed-under-5000", "ia-retirees-joint"]) {
+      const evaluation = new Evaluation(rules, golden(name));
+      expect([evaluation.line("p1", "IA.exempt").value?.toString(), evaluation.line("p1", "IA.required").value?.toString()], name).toEqual(["1", "1"]);
+    }
+    // At 65 without a social security number, $15,000 of wages: net income under $24,000, and gross income under Chart
+    // A's $18,150.
+    const low = golden("ia-single-65-itin-24000");
+    low.slips = low.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": "15000", "3": "15000", "5": "15000", "16": "15000" } } : slip));
+    const exempt = new Evaluation(rules, low);
+    for (const [id, value] of [["IA.netIncome", "15000"], ["IA.exempt", "1"], ["IA.federalRequired", "0"], ["IA.required", "0"]]) expect(exempt.line("p1", id!).value?.toString(), id).toBe(value);
+    expect(notesOf(rules, exempt, "p1", "finish").join("\n")).toContain("Iowa's filing requirement doesn't ask you to file Form IA 1040 for 2026: Taxi prepared it all the same");
+    // Taxed returns are required.
+    for (const name of ["ia-single-wages-interest", "ia-joint-children", "ia-freelancer-single", "ia-hoh-65-itin-alternate-tax"]) {
+      expect(new Evaluation(rules, golden(name)).line("p1", "IA.required").value?.toString(), name).toBe("1");
+    }
+    expect(notesOf(rules, new Evaluation(rules, golden("ia-single-wages-interest")), "p1", "finish").join("\n")).not.toContain("Iowa's filing requirement doesn't ask you");
+  });
+});

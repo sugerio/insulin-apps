@@ -161,6 +161,8 @@ hash they were reviewed against (see [Commands](#commands)).
   platform sends them, trimmed and lowercased, internationalized ones included (`ida@bücher.test`, never converted to
   its punycode spelling, which is another address): entries, the notice's person and the admins it goes to are checked
   with `api.platformEmailSchema`, the gateway's own rule, while holders' and contacts' addresses keep `api.emailSchema`.
+  The list's dialog also refuses a typed address holding an invisible character (`Cf` or default-ignorable, except the
+  zero-width joiners some domains need) unless it is someone seen's or already listed: the server takes it as sent.
   The notice writes out each invisible format character in the address (`[U+202E]`). A failed check never fails the
   person's request or stops the tick's other people: it is logged by its error class alone
   (`approved_staff_check_failed`), and the next change to their row checks again under the same dedupe key.

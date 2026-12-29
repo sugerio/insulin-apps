@@ -401,6 +401,74 @@ describe("the System page", () => {
     expect(saved[1]).toContainEqual(editor);
   });
 
+  it("refuses an invisible character pasted into an address, and approves someone seen at an address that holds one", async () => {
+    // A zero-width space or a soft hyphen can come along when an address is pasted: kept, the entry would never match the
+    // person it seems to name. An address the platform sent with one in it is approved as it is.
+    const sam = {
+      userId: "user-sam", email: "sam@exa\u00admple.test", displayName: "Sam Example", appRole: "EDITOR" as const, orgRole: "APPS" as const,
+      firstSeenAt: Date.UTC(2026, 9, 1), lastSeenAt: Date.UTC(2026, 9, 21, 8), accessChangedAt: Date.UTC(2026, 9, 1), leftAt: null, check: "not_listed" as const,
+    };
+    const { callsTo } = renderPage("system", [
+      mock(api.routes.getSystemStatus, status()),
+      mailLists(),
+      staffList(staffView({ people: [...staffView().people, sam] })),
+      archiveStatus(),
+      mock(api.routes.saveApprovedStaff, staffView({ version: 3 })),
+    ]);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit the list" }));
+    let dialog = await screen.findByRole("dialog", { name: "Approved staff" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add a person" }));
+    const field = within(dialog).getByLabelText(/E-mail 2/);
+    fireEvent.change(field, { target: { value: "casey@example.test\u200b" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect(await within(dialog).findByText("This address holds an invisible character, such as a zero-width space: type it again, or use Approve… beside the person.")).toBeTruthy();
+    expect(within(dialog).queryByLabelText("Review")).toBeNull();
+    fireEvent.change(field, { target: { value: "casey@example.test" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect((await within(dialog).findByLabelText("Review")).textContent).toContain("2 people on the list · 1 added · 0 removed · 0 changed");
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Save the list" }));
+    expect(await screen.findByText("Approved staff list saved")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Approved staff" })).toBeNull());
+
+    const people = await screen.findByRole("table", { name: "People seen with staff access" });
+    const row = within(people).getByText("Sam Example · sam@exa\u00admple.test").closest("tr")!;
+    fireEvent.click(within(row as HTMLElement).getByRole("button", { name: "Approve…" }));
+    dialog = await screen.findByRole("dialog", { name: "Approved staff" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Save the list" }));
+    await waitFor(() => expect(realCalls(callsTo(api.routes.saveApprovedStaff))).toHaveLength(2));
+    const saved = realCalls(callsTo(api.routes.saveApprovedStaff)).map((call) => (call.body as api.SaveApprovedStaffRequest).entries);
+    expect(saved[0]).toContainEqual({ email: "casey@example.test", appRole: "EDITOR", orgRole: null });
+    expect(saved[1]).toContainEqual({ email: "sam@exa\u00admple.test", appRole: "EDITOR", orgRole: null });
+  });
+
+  it("keeps an entry already listed with an invisible character, and the joiners a domain name may hold", async () => {
+    // An entry saved through Approve… keeps its address after the person it named is no longer seen with it; and the
+    // zero-width non-joiner and joiner are part of some internationalized domains (Persian, Sinhala), so they pass as typed.
+    const listed = { email: "lee@exa\u00admple.test", appRole: "EDITOR" as const, orgRole: null, bound: false };
+    const mina = "mina@\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645.test";
+    const { callsTo } = renderPage("system", [
+      mock(api.routes.getSystemStatus, status()),
+      mailLists(),
+      staffList(staffView({ entries: [...staffView().entries, listed] })),
+      archiveStatus(),
+      mock(api.routes.saveApprovedStaff, staffView({ version: 3 })),
+    ]);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit the list" }));
+    const dialog = await screen.findByRole("dialog", { name: "Approved staff" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add a person" }));
+    fireEvent.change(within(dialog).getByLabelText(/E-mail 3/), { target: { value: mina } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect((await within(dialog).findByLabelText("Review")).textContent).toContain("3 people on the list · 1 added · 0 removed · 0 changed");
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Save the list" }));
+    await waitFor(() => expect(realCalls(callsTo(api.routes.saveApprovedStaff))).toHaveLength(1));
+    expect((realCalls(callsTo(api.routes.saveApprovedStaff))[0]!.body as api.SaveApprovedStaffRequest).entries).toEqual([
+      { email: "avery@example.test", appRole: "ADMIN", orgRole: "OWNER" },
+      { email: "lee@exa\u00admple.test", appRole: "EDITOR", orgRole: null },
+      { email: mina, appRole: "EDITOR", orgRole: null },
+    ]);
+  });
+
   it("is an app admin's alone", async () => {
     const handlers: MockHandler[] = [mock(api.routes.getSystemStatus, status()), mailLists(), staffList(), archiveStatus()];
     const { callsTo } = renderPage("system", handlers, { role: "editor" });

@@ -118,7 +118,10 @@ can notice.
   with the most each may hold: a Cap Table role, and an organization role or none. Saving it is done in the browser,
   and works while the records are frozen. **Approve…** beside someone seen adds them as they are. Addresses are
   matched exactly as Insulin Apps sends them, internationalized ones included: `ida@bücher.test` and its punycode
-  spelling `ida@xn--bcher-kva.test` are two different addresses.
+  spelling `ida@xn--bcher-kva.test` are two different addresses. A typed address holding an invisible character, such
+  as a zero-width space a paste brought along, is refused unless it is on the list already or someone seen has it, so
+  someone whose address really holds one is added with **Approve…** once Cap Table has seen them. The zero-width
+  joiners some internationalized domains need are taken as typed.
 - **The check is off until you first save the list.** Then anyone seen with Admin or Editor access in Cap Table, or
   with any organization role, who isn't on the list, or holds more than their entry allows, is listed under Needs
   attention, and each Admin Cap Table has seen gets one e-mail about them. Saving the list itself sends nothing.

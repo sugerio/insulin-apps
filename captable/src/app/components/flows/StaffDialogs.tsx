@@ -25,6 +25,12 @@ interface Row {
 const APP_ROLE_OPTIONS = api.STAFF_APP_ROLES.map((role) => [role, api.STAFF_APP_ROLE_LABELS[role]] as const);
 const ORG_ROLE_OPTIONS = [["", "None"] as const, ...api.STAFF_ORG_ROLES.map((role) => [role, api.ORG_ROLE_LABELS[role]] as const)];
 
+// An invisible character (a zero-width space, a soft hyphen) can come along when an address is pasted, and would keep the
+// entry from ever matching the person it seems to name. Only an address the platform sent, someone seen or an entry
+// already listed, is taken with one. The zero-width non-joiner and joiner are left out: some internationalized domains
+// hold them (Persian, Sinhala).
+const INVISIBLE = /(?![\u200c\u200d])[\p{Cf}\p{Default_Ignorable_Code_Point}]/u;
+
 const rowOf = (entry: { email: string; appRole: api.StaffAppRole; orgRole: api.StaffOrgRole | null }): Row => ({
   key: crypto.randomUUID(), email: entry.email, appRole: entry.appRole, orgRole: entry.orgRole ?? "",
 });
@@ -73,10 +79,12 @@ export function ApprovedStaffDialog({ list, adding = null, onClose, onDone }: Ap
   const review = () => {
     const found: Record<string, string> = {};
     const seen = new Set<string>();
+    const known = new Set([...base.entries.map((entry) => entry.email), ...base.people.flatMap((person) => (person.email ? [person.email] : []))]);
     for (const row of rows) {
       const email = row.email.trim().toLowerCase();
       if (email === "") continue;
       if (!api.platformEmailSchema.safeParse(email).success) found[row.key] = "Enter an e-mail address.";
+      else if (INVISIBLE.test(email) && !known.has(email)) found[row.key] = "This address holds an invisible character, such as a zero-width space: type it again, or use Approve… beside the person.";
       else if (seen.has(email)) found[row.key] = "This address is listed already.";
       seen.add(email);
     }

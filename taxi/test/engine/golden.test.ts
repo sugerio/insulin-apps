@@ -286,6 +286,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "MOSCOPE.ownedAndRented": "a home owned for part of the year and rented for part of it (MO-PTS): zero, or says so",
   "MOSCOPE.livedTogether": "a married person's property tax credit without a combined return or living apart all year: zero, or says so",
   "MOSCOPE.rentKind": "rent for a nursing home, boarding home, a hotel with meals or low-income housing (MO-CRP): zero, or says so",
+  "MOSCOPE.mobileHomeLot": "rent for the lot of a mobile home the person owns (MO-PTS lines 11 and 12, owners' chart): zero, or says so",
   "MOSCOPE.spouseAge": "a married person's property tax credit without a combined return or the spouse's birth date (MO-PTS, qualification A): zero, or says so",
   "SC1040.7": "tax on a lump-sum distribution (SC4972): the federal return refuses Form 4972",
   "SC1040.8": "tax on active trade or business income (I-335): Taxi doesn't make the election, and a note says so",

@@ -218,7 +218,7 @@ questions:
     options: [home, lot, hotel, shared1, shared2, shared3, other]
     optionLabels:
       home: An apartment, house, mobile home or duplex, for yourself
-      lot: A mobile home lot
+      lot: The lot of a mobile home you own
       hotel: A hotel room, without meals
       shared1: A home shared with 1 other person, not counting your spouse or your children under 18
       shared2: A home shared with 2 other people, not counting your spouse or your children under 18
@@ -226,7 +226,8 @@ questions:
       other: A nursing home, boarding home or residential care facility, a hotel with meals, or low-income housing
     help: >-
       Form MO-CRP, line 7: a shared home counts your part of the rent. Taxi doesn't work out the property tax credit for
-      a nursing home, boarding home, residential care facility, a hotel with meals or low-income housing.
+      a nursing home, boarding home, residential care facility, a hotel with meals or low-income housing, nor for the
+      lot of a mobile home you own, which Missouri treats as an owner's claim.
   moVeteranBenefits:
     type: money
     module: credits

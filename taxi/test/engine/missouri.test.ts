@@ -347,6 +347,29 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
     expect(unhandled(alone({ moHome: "neither", moPtcQualifies: "none" }))).toEqual([]);
   });
 
+  it("refuses the rent of a mobile home's lot, an owner's claim Taxi doesn't work out (R-MO12; SUG-12239, M1)", () => {
+    // [I] p. 19, line 11: the owner of a mobile home on a rented lot claims the home's tax (line 11) and the lot's rent
+    // (line 12) on the owners' chart and limits: not the renters' claim Taxi works out.
+    const reason =
+      "You rented the lot of a mobile home you own: Taxi doesn't work out Missouri's property tax credit (Forms MO-PTS and MO-CRP) for a mobile home's tax with its lot's rent";
+    const lot = golden("mo-ptc-senior-renter", { p1: { moRentKind: "lot" } });
+    expect(unhandled(lot)).toEqual([reason]);
+    expect(blockers(lot).p1).toContain(reason);
+    expect(lineOf(lot, "MO1040.36")).toBeNull();
+    expect(unhandled(golden("mo-ptc-senior-renter"))).toEqual([]);
+    // Under 65, over the renters' $38,200 but within the owners' $42,200 ($40,000 of wages): the qualification isn't asked
+    // of a renter, but an owner's claim could be due, so a lot is refused; with no qualification ("none"), it isn't.
+    const between = (kind: string, answers: Answers = {}) => {
+      const each = golden("mo-wftc-after-ptc", { p1: { moRentKind: kind, ...answers } });
+      each.slips = each.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": "40000", "5": "40000", "16": "40000" } } : slip));
+      return each;
+    };
+    expect(unhandled(between("lot"))).toEqual([reason]);
+    expect(unhandled(between("home"))).toEqual([]);
+    expect(unhandled(golden("mo-wftc-after-ptc", { p1: { moRentKind: "lot", moPtcQualifies: "none" } }))).toEqual([]);
+    expect(rules.questions.get("moRentKind")!.optionLabels!.lot).toBe("The lot of a mobile home you own");
+  });
+
   it("screens a married person's property tax credit without a combined return by the combined claim's limits (SUG-12239, M3)", () => {
     // mo-hoh-married-lived-apart's p1, made 68 and an owner who paid $1,200 of property tax: a married person who lived
     // with the spouse claims combined, within $48,000 after $5,800, so up to $53,800 of their own income can be within it.

@@ -1,6 +1,6 @@
 # What Taxi's 2026 MO-1040 refuses (Figures, SUG-9745 §8): the shared refusals every state's return makes (line.ST.scope:
 # part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
-# Missouri's own, R-MO1 to R-MO8 and R-MO11. Each says what Taxi doesn't work out, and stops the printing: the MO-1040's tax (line
+# Missouri's own, R-MO1 to R-MO8, R-MO11 and R-MO12. Each says what Taxi doesn't work out, and stops the printing: the MO-1040's tax (line
 # 36) adds them, so lines 36 to 56 aren't worked out. Those of the property tax credit (R-MO6 to R-MO8) refuse only a
 # return on which someone qualifies for the credit (MO.ptsQualifies, lines.yaml). A question is each person's own, and on
 # a combined return either spouse's Yes refuses. Hints and the golden cases leave them at 0 (test/engine/golden.test.ts,
@@ -11,7 +11,7 @@ lines:
     formula: >-
       if(line.MO.return == 0, 0, line.ST.scope + line.MOSCOPE.additions + line.MOSCOPE.subtractions + line.MOSCOPE.deductions
       + line.MOSCOPE.credits + line.MOSCOPE.publicBenefit + line.MOSCOPE.ownedAndRented + line.MOSCOPE.livedTogether
-      + line.MOSCOPE.rentKind + line.MOSCOPE.spouseAge)
+      + line.MOSCOPE.rentKind + line.MOSCOPE.spouseAge + line.MOSCOPE.mobileHomeLot)
   MOSCOPE.additions:
     label: Another Missouri addition (Form MO-A, Part 1, lines 2 to 6; R-MO1)
     formula: >-
@@ -76,3 +76,13 @@ lines:
       RSMo 135.010(2): "unless the claimant or spouse has attained the age of sixty-five"; tax check SUG-12239, point 5:
       on a claim that isn't combined, qualification A reads the spouse's age, which Taxi has only with the spouse's return.
       Living apart all year, the claim is the person's own, within the single limits: over them, no credit, nothing refused
+  MOSCOPE.mobileHomeLot:
+    label: Rent for a mobile home's lot, the mobile home owned (R-MO12)
+    formula: >-
+      if(line.MO.ptsCanQualify == 1 and answer.moHome == "rented" and (line.MO.ptsQualifies == 1 or line.MO.otherAsked == 0),
+      if(answer.moRentKind == "lot",
+      unsupported("You rented the lot of a mobile home you own: Taxi doesn't work out Missouri's property tax credit (Forms MO-PTS and MO-CRP) for a mobile home's tax with its lot's rent"), 0), 0)
+    source: >-
+      [I] p. 19, line 11: "If you own a mobile home ... you can claim property tax for the mobile home and rent for the
+      lot", on the owners' chart and limits (RSMo 135.010(4), 135.030.1(1)); tax check SUG-12239, M1. Within the owners'
+      screen, it refuses unless the person is known not to qualify: a renter over the renters' limit isn't asked B to D

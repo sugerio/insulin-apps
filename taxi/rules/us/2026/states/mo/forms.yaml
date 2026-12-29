@@ -371,6 +371,7 @@ forms:
       "8": line.MOCRP.8
       "9": line.MOCRP.9
       typeA: { tick: 'answer.moRentKind == "home"' }
+      # B, a mobile home lot, is refused (R-MO12): an owner's claim. The tick stays for when Taxi works it out.
       typeB: { tick: 'answer.moRentKind == "lot"' }
       typeE: { tick: 'answer.moRentKind == "hotel"' }
       typeG: { tick: 'answer.moRentKind == "shared1" or answer.moRentKind == "shared2" or answer.moRentKind == "shared3"' }

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { Estimate, Person, SlipList, TaxYear } from "#shared";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
 import { OWNER, type TestServer } from "../support/server.ts";
+import { stateFixture, stateFolders } from "../support/state-fixtures.ts";
 import { catchDownloads, clickWhenEnabled, pageSave, renderApp } from "./support.tsx";
 
 // The United States' 2026, open: Returns offers it beside Canada's, a single California resident fills in Personal info
@@ -106,8 +107,10 @@ describe("the United States' 2026 tax year", () => {
     const notes = screen.getByRole("heading", { name: "How these answers affect the tax" }).closest<HTMLElement>('[data-slot="card"]')!;
     expect(notes.textContent).toContain("Standard deduction. $16,100, plus $2,050 ($1,650 if married)");
     expect(notes.textContent).toContain("The credit is 20% to 50% of up to $3,000 ($6,000 for two");
-    // And the states whose return 2026 prepares with the federal one, from the same rules.
-    expect(notes.textContent).toContain("A resident of Arizona, California, Colorado, Georgia, Illinois, Massachusetts, New Jersey, New York, North Carolina, Ohio, Pennsylvania, South Carolina, Vermont, Virginia or Wisconsin on December 31 also gets that state's return");
+    // And the states whose return 2026 prepares with the federal one, from the same rules: every state with a 2026 folder,
+    // by its name in its fixture (test/support/states/), in the order of their names.
+    const states = stateFolders(2026).map((code) => stateFixture(code).name).sort();
+    expect(notes.textContent).toContain(`A resident of ${states.slice(0, -1).join(", ")} or ${states.at(-1)} on December 31 also gets that state's return`);
     answer(`Marital status on December 31, ${YEAR}`, "Single");
     answer("A U.S. citizen or resident alien all year?", "Yes");
     fireEvent.change(screen.getByLabelText("State on December 31"), { target: { value: "CA" } });

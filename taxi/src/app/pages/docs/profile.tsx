@@ -175,7 +175,8 @@ export const profile: DocTopic = {
             U.S. citizen living in Canada, chooses <b>Outside the United States</b>: there is no state return, and Income asks about their Canadian
             income (see <DocLink to="us-tax-basics" section="living-in-canada">living in Canada</DocLink>). Someone in a state on December 31 who
             lived outside the United States for part of the year chooses that state, and answers Yes to "You lived outside the United States for
-            part of the year": the return then asks about their income from Canada and where their main home was. Married to a spouse who wasn't a U.S.
+            part of the year": the return then asks where their main home was, and Income asks everyone in a state about income from Canada or
+            another country. Married to a spouse who wasn't a U.S.
             citizen or resident alien, they file separately, or as head of household with a qualifying person. A nonresident spouse treated as a
             U.S. resident under the choice a couple made for an earlier year, still in effect, is a resident alien all year: answer Yes, and
             check the box on Form 1040 for a spouse treated as a resident and write their name, which the app doesn't fill in. Making that

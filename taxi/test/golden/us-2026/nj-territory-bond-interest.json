@@ -62,7 +62,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "njExemptInterestNJ":"1000",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

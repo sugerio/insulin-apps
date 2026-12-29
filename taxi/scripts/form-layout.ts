@@ -3,7 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { OPS, getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { Document, parse, visit } from "yaml";
-import { azLineOf, ftbLineOf, measureIrsForm, nyLineOf, readAzFields, readFtbFields, readIrsFields, readNyFields, vaLineOf, wiLineOf, type IrsPlace } from "./form-irs.ts";
+import { azLineOf, ftbLineOf, measureIrsForm, mnLineOf, nyLineOf, readAzFields, readFtbFields, readIrsFields, readMnFields, readNyFields, vaLineOf, wiLineOf, type IrsPlace } from "./form-irs.ts";
 import { measureForm, measureRqForm, measureWiForm, type LabelPlace, type Measured, type PlaceSpec, type Shape, type TextItem, type WiPlace } from "./form-measure.ts";
 import { RULES_ROOT, formLayoutTarget } from "./rules-source.ts";
 
@@ -18,9 +18,10 @@ import { RULES_ROOT, formLayoutTarget } from "./rules-source.ts";
 // so a form whose url in forms.yaml is on revenuquebec.ca is measured Revenu Québec's way. An IRS form isn't measured
 // from its drawing: its fields' boxes and labels place it (scripts/form-irs.ts), with the places in IRS_PLACES. A
 // California form (its url on ftb.ca.gov) is placed the same way, from its fields' tooltips, a New York form (its
-// url on tax.ny.gov) or an Arizona form (azdor.gov) from its fields' names, and a Virginia form (its url on
-// tax.virginia.gov) or a Wisconsin one (revenue.wi.gov) from its tooltips too; a Wisconsin form published without fields
-// (Schedule WI-2441) is placed by the line numbers and cents it prints (measureWiForm).
+// url on tax.ny.gov) or an Arizona form (azdor.gov) from its fields' names, a Virginia form (its url on
+// tax.virginia.gov) or a Wisconsin one (revenue.wi.gov) from its tooltips too, and a Minnesota form (its url on
+// revenue.state.mn.us) from its fields' names, its tooltips saying only "Form field"; a Wisconsin form published without
+// fields (Schedule WI-2441) is placed by the line numbers and cents it prints (measureWiForm).
 //
 // The layout records the SHA-256 of the PDF it measured: the app refuses to fill a different file. The PDFs themselves
 // are never committed (the CRA's are Crown copyright; the repository holds no binary files).
@@ -107,6 +108,142 @@ const names = (field: string): Record<string, IrsPlace> => ({ names: { field, la
  * the other boxes Taxi doesn't know stay for the person to fill in.
  */
 const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
+  // Minnesota's forms (revenue.state.mn.us), placed by their fields' names (readMnFields): Form M1's lines A to F, its
+  // names and filing status; the columns A (you) and B (your spouse) of Schedules M1MA and M1SLC, each a box of its own
+  // (`line1A`); Schedule M1W's rows of
+  // Forms W-2 (columns C and D, five to a form, their boxes set to the left); Schedule M1DQC's three columns of dependants; and Schedule M1ED, whose
+  // fields' names are one line ahead of the lines it prints ("m1edline8" is its line 7).
+  MN1: {
+    firstName: { field: "yourfirstnameandinitial", label: "yourfirstname" },
+    lastName: { field: "LastName", label: "LastName" },
+    spouseFirstName: { field: "SpousesFirstNameandInitial", label: "SpousesFirstName" },
+    spouseLastName: { field: "Spouseslastname", label: "Spouseslastname" },
+    single: { field: "checkifsingle", label: "checkifsingle" },
+    joint: { field: "checkifmarriedfilingjoint", label: "checkifmarriedfilingjoint" },
+    separate: { field: "checkifmarriedfilingseparately", label: "checkifmarriedfilingseparately" },
+    hoh: { field: "checkifheadofhousehold", label: "checkifheadofhousehold" },
+    qss: { field: "checkifqualifyingwidower", label: "checkifqualifyingwidower" },
+    separateSpouseName: { field: "Enterspousename", label: "Enterspousename" },
+    A: { field: "wages, salaries, tips", label: "wages" },
+    B: { field: "irapensionsannuities", label: "irapensions" },
+    D: { field: "FAGI", label: "FAGI" },
+    E: { field: "SS benefits", label: "SS benefits" },
+    F: { field: "taxabke SS benefits", label: "SS benefits" },
+  },
+  MNW: {
+    "wages@1": { field: "c1", label: "c1", amount: true },
+    "withheld@1": { field: "d1", label: "d1", amount: true },
+    "wages@2": { field: "c2", label: "c2", amount: true },
+    "withheld@2": { field: "d2", label: "d2", amount: true },
+    "wages@3": { field: "c3", label: "c3", amount: true },
+    "withheld@3": { field: "d3", label: "d3", amount: true },
+    "wages@4": { field: "c4", label: "c4", amount: true },
+    "withheld@4": { field: "d4", label: "d4", amount: true },
+    "wages@5": { field: "c5", label: "c5", amount: true },
+    "withheld@5": { field: "d5", label: "d5", amount: true },
+  },
+  MNDQC: {
+    "firstName@1": { field: "a1", label: "a1" },
+    "lastName@1": { field: "a2", label: "a2" },
+    "dependent@1": { field: "a6", label: "a6" },
+    "months@1": { field: "a8", label: "a8", count: true },
+    "qualifying@1": { field: "Check the box if they are a qualifying older child a11", label: "a11" },
+    "older@1": { field: "a12a", label: "a12a" },
+    "firstName@2": { field: "b1", label: "b1" },
+    "lastName@2": { field: "b2", label: "b2" },
+    "dependent@2": { field: "b6", label: "b6" },
+    "months@2": { field: "b8b", label: "b8b", count: true },
+    "qualifying@2": { field: "b11", label: "b11" },
+    "older@2": { field: "b12", label: "b12" },
+    "firstName@3": { field: "c1", label: "c1" },
+    "lastName@3": { field: "c2", label: "c2" },
+    "dependent@3": { field: "c6", label: "c6" },
+    "months@3": { field: "c8c", label: "c8c", count: true },
+    "qualifying@3": { field: "c11", label: "c11" },
+    "older@3": { field: "c12", label: "c12" },
+  },
+  MNMA: {
+    line1A: { field: "M1MAline1a", label: "M1MAline1a" },
+    line1B: { field: "M1MAline1b", label: "M1MAline1b" },
+    line2A: { field: "M1MAline2a", label: "M1MAline2a" },
+    line2B: { field: "M1MAline2b", label: "M1MAline2b" },
+    line3A: { field: "M1MAline3a", label: "M1MAline3a" },
+    line3B: { field: "M1MAline3b", label: "M1MAline3b" },
+    line4A: { field: "M1MAline4a", label: "M1MAline4a" },
+    line4B: { field: "M1MAline4b", label: "M1MAline4b" },
+    line5A: { field: "M1MAline5a", label: "M1MAline5a" },
+    line5B: { field: "M1MAline5b", label: "M1MAline5b" },
+    "6": { field: "M1MAline6b", label: "M1MAline6b" },
+  },
+  // Column B's line 7 is named "M1SLCline7n" in the PDF.
+  MNSLC: {
+    line1A: { field: "M1SLCline1a", label: "M1SLCline1a" },
+    line2A: { field: "M1SLCline2a", label: "M1SLCline2a" },
+    line3A: { field: "M1SLCline3a", label: "M1SLCline3a" },
+    line4A: { field: "M1SLCline4a", label: "M1SLCline4a" },
+    line5A: { field: "M1SLCline5a", label: "M1SLCline5a" },
+    line6A: { field: "M1SLCline6a", label: "M1SLCline6a" },
+    line7A: { field: "M1SLCline7a", label: "M1SLCline7a" },
+    line8A: { field: "M1SLCline8a", label: "M1SLCline8a" },
+    line9A: { field: "M1SLCline9a", label: "M1SLCline9a" },
+    line10A: { field: "M1SLCline10a", label: "M1SLCline10a" },
+    line11A: { field: "M1SLCline11a", label: "M1SLCline11a" },
+    line13A: { field: "M1SLCline13a", label: "M1SLCline13a" },
+    line14A: { field: "M1SLCline14a", label: "M1SLCline14a" },
+    line1B: { field: "M1SLCline1b", label: "M1SLCline1b" },
+    line2B: { field: "M1SLCline2b", label: "M1SLCline2b" },
+    line3B: { field: "M1SLCline3b", label: "M1SLCline3b" },
+    line4B: { field: "M1SLCline4b", label: "M1SLCline4b" },
+    line5B: { field: "M1SLCline5b", label: "M1SLCline5b" },
+    line6B: { field: "M1SLCline6b", label: "M1SLCline6b" },
+    line7B: { field: "M1SLCline7n", label: "M1SLCline7n" },
+    line8B: { field: "M1SLCline8b", label: "M1SLCline8b" },
+    line9B: { field: "M1SLCline9b", label: "M1SLCline9b" },
+    line10B: { field: "M1SLCline10b", label: "M1SLCline10b" },
+    line11B: { field: "M1SLCline11b", label: "M1SLCline11b" },
+    line13B: { field: "M1SLCline13b", label: "M1SLCline13b" },
+    line14B: { field: "M1SLCline14b", label: "M1SLCline14b" },
+    "15": { field: "M1SLCline15b", label: "M1SLCline15b" },
+  },
+  // Schedules M1CWFC and M1QPEN: their lines' boxes aren't set to the right, so each is named as an amount (a count).
+  MNCWFC: {
+    "1": { field: "1", label: "1", amount: true },
+    "2": { field: "2", label: "2", amount: true },
+    "3": { field: "3", label: "3", amount: true },
+    "4": { field: "4", label: "4", amount: true },
+    "5": { field: "5", label: "5", amount: true },
+    "6": { field: "6", label: "6", amount: true },
+    "7": { field: "7", label: "7", count: true },
+    "8": { field: "8", label: "8", amount: true },
+    "9": { field: "9", label: "9", amount: true },
+    "10": { field: "10", label: "10", amount: true },
+    "11": { field: "11", label: "11", amount: true },
+    "12": { field: "12", label: "12", amount: true },
+    "13": { field: "13", label: "13", amount: true },
+    "14": { field: "14", label: "14", amount: true },
+    "15": { field: "15", label: "15", amount: true },
+  },
+  MNQPEN: {
+    "1": { field: "1", label: "1", amount: true },
+    "2": { field: "2", label: "2", amount: true },
+    "3": { field: "3", label: "3", amount: true },
+    "4": { field: "4", label: "4", amount: true },
+    "5": { field: "5", label: "5", amount: true },
+    "6": { field: "6", label: "6", amount: true },
+    "7": { field: "7", label: "7", count: true },
+    "8": { field: "8b", label: "8b", amount: true },
+    "9": { field: "9", label: "9", amount: true },
+    "10": { field: "10", label: "10", amount: true },
+  },
+  MNED: {
+    children: { field: "numberofqualifyingchildren", label: "numberofqualifyingchildren" },
+    "7": { field: "m1edline8", label: "m1edline8" },
+    "8": { field: "m1edline9", label: "m1edline9" },
+    "9": { field: "m1edline10", label: "m1edline10" },
+    "10": { field: "m1edline11", label: "m1edline11" },
+    "11": { field: "m1edline12", label: "m1edline12" },
+    "12": { field: "m1edline13", label: "m1edline13" },
+  },
   // Arizona's Form 140 (azdor.gov): its fields are named by their line, so its amount rows are found by name (azLineOf),
   // but page 6's ("6A" … "6W" in order, not by the letters printed beside them) and the lines with no field: page 3's
   // 8C and page 6's X and Z, at the line code printed in another field's column (`printed`). Line 1's names, the filing
@@ -338,6 +475,7 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
     passive: { field: "LineC-D_ReadOrder[0].c1_1[0]", label: "c. Passive category income" },
     general: { field: "LineC-D_ReadOrder[0].c1_1[1]", label: "d. General category income" },
     residentOf: { field: "f1_03[0]", label: "Resident of (name of country)" },
+    residentOfUs: { field: "f1_03[0]", label: "Resident of (name of country)" },
     ...Object.fromEntries(
       (["A", "B", "C"] as const).map((column, index) => [`country${column}`, { field: `Table_Part1_LinesI-1a[0].Rowi[0].f1_0${4 + index}[0]`, label: `Territory. ${column}.` }]),
     ),
@@ -1021,7 +1159,9 @@ for (const spec of specs) {
               ? measureIrsForm(await readFtbFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: vaLineOf, exempt: IRS_EXEMPT[form], ...asked })
               : publishedOn(form, "revenue.wi.gov")
                 ? await measureWisconsin(form, bytes, items, asked)
-                : (publishedOn(form, "revenuquebec.ca") ? measureRqForm : measureForm)(items, shapes, placesOf(form));
+                : publishedOn(form, "revenue.state.mn.us")
+                  ? measureIrsForm(await readMnFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: mnLineOf, exempt: IRS_EXEMPT[form], ...asked })
+                  : (publishedOn(form, "revenuquebec.ca") ? measureRqForm : measureForm)(items, shapes, placesOf(form));
   layoutsIn(targetOf(form).file)[form] = { sha256: createHash("sha256").update(bytes).digest("hex"), pages: doc.numPages, ...measured };
   console.log(`form-layout: ${form}: ${doc.numPages} pages, ${Object.keys(measured.rows).length} rows, ${Object.keys(measured.columns ?? {}).length} rows with columns`);
 }

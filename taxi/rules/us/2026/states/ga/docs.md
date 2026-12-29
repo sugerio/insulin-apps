@@ -114,3 +114,6 @@ and local taxes over $10,000, a joint return's dependent care benefits Taxi can'
 retirement exclusion, or cash tips from a job under the Railway Labor Act, and says so; it doesn't work out the penalty for
 underpaid estimated tax (Form 500 UET), which the Department may bill. Until Taxi prints Georgia's 2026 forms, **Finish** names
 Form 500 by the Georgia Department of Revenue, and the worksheet holds its lines.
+
+@@ canadaOwnRule
+Georgia counts interest and dividends paid in Canada in its retirement income exclusion;

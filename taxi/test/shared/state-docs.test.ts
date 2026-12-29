@@ -64,6 +64,24 @@ describe("each state's Docs text", () => {
     expect([...appSlots()].filter((slot) => !slots.has(slot))).toEqual([]);
   });
 
+  // Every state's return of a full-year resident takes their income from Canada (SUG-11455), and a state that credits tax
+  // paid to Canada or a province refuses it with a scope line of its own (<ST>SCOPE.canadaTax): each state's docs file says
+  // which, so a new state's build decides it, and the Docs' Canada lists need no hand edit (taxi/AGENTS.md, the shared
+  // machinery).
+  it("says, in each state's docs file, what its return does with income from Canada (a canada… fragment)", () => {
+    const states = stateDocsFiles().filter((each) => each.file.startsWith("rules/us/"));
+    expect(states.length).toBeGreaterThan(0);
+    for (const { file, source } of states) {
+      const slots = parseStateDocs(source, file).map((each) => each.slot);
+      expect(
+        slots.filter((slot) => slot.startsWith("canada")),
+        `${file} gives no canada… fragment: say what the state's return does with a resident's income from Canada ` +
+          "(canadaFromFederal, canadaOwnRule, canadaWages) and, if the state credits tax paid to Canada or a province, which " +
+          "refusal (canadaCreditUnused, canadaCreditProvince, canadaCreditAny, with <ST>SCOPE.canadaTax in its rules): taxi/AGENTS.md, the shared machinery",
+      ).not.toEqual([]);
+    }
+  });
+
   it("reads a docs file's fragments, each in its order, and refuses one that isn't in the form", () => {
     const file = "rules/us/2026/states/zz/docs.md";
     const fragments = parseStateDocs("---\nstate: ZZ\norder: 120\n---\n\n@@ returnForm\nZephyr's Form Z-1\n\n@@ printed order=5\nZephyr's\n  forms\n", file);

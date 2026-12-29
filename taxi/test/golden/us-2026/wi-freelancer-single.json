@@ -89,6 +89,7 @@
 "wiOtherSubtractions":false,
 "wiOtherCredits":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0"
 }
 },

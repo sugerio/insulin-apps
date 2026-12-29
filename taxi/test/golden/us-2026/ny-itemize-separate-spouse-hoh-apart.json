@@ -89,6 +89,7 @@
 "itemNoncashGifts":"0",
 "foreignRealEstateTax":"0",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "itemizedNotTaken":"no",
 "nycLivingQuarters":false,
 "yonkersLivingQuarters":false
@@ -153,6 +154,7 @@
 "mortgageOverValue":"no",
 "foreignRealEstateTax":"0",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "itemizedNotTaken":"no",
 "nycLivingQuarters":false,
 "yonkersLivingQuarters":false

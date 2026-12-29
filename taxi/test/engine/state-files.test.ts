@@ -438,10 +438,12 @@ describe("the US years' states", () => {
 
   it("give California's worksheet a note on FTB 3514's Part IX for each way the Foster Youth Tax Credit is claimed, and New York one on IT-216's plan limit", () => {
     const [california, newYork] = rulesFor("us", 2025)!.states;
-    expect(california!.notes.map((note) => note.line)).toEqual(["CAL.fosterYouthSelf", "CAL.fosterYouthSpouse", "CAL.fosterYouthBoth"]);
-    for (const note of california!.notes) expect(note.text).toMatch(/^California's Foster Youth Tax Credit \(FTB 3514, Part IX\): Taxi checked line 31[ab] /);
+    // Each also asks to check an answer on the bonds it doesn't tax given before Taxi named the territories' (SUG-11275,
+    // test/engine/territory-bond-interest.test.ts).
+    expect(california!.notes.map((note) => note.line)).toEqual(["CAL.fosterYouthSelf", "CAL.fosterYouthSpouse", "CAL.fosterYouthBoth", "CAL.territoryNote"]);
+    for (const note of california!.notes.slice(0, 3)) expect(note.text).toMatch(/^California's Foster Youth Tax Credit \(FTB 3514, Part IX\): Taxi checked line 31[ab] /);
     // Worksheet 1, line 11 takes the plan's maximum as $5,000 when 2024 benefits were carried over (SUG-8394).
-    expect(newYork!.notes.map((note) => note.line)).toEqual(["NYS.carePlanLimit"]);
+    expect(newYork!.notes.map((note) => note.line)).toEqual(["NYS.carePlanLimit", "NYS.territoryNote"]);
     expect(newYork!.notes[0]!.text).toMatch(/^New York's child and dependent care credit \(Form IT-216, Worksheet 1, line 11\): Taxi took your employer's/);
   });
 

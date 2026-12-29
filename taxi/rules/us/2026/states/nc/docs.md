@@ -126,3 +126,6 @@ North Carolina Department of Revenue says whether its rules for tax software let
 instead: type them into the Department's own fill-in forms from ncdor.gov, then print, sign and mail those forms, not Taxi's list.
 Its 2026 forms aren't out yet (the Department expects them in January 2027): **Finish** names Form D-400 and its schedules, the
 web-fill versions you type into, by the North Carolina Department of Revenue, and the worksheet holds every amount.
+
+@@ canadaCreditAny order=0
+North Carolina

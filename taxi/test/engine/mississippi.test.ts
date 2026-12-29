@@ -132,6 +132,20 @@ describe("Mississippi's 2026 Form 80-105", () => {
     expect(of("ms-early-distribution")).not.toContain("msNotRetirementIncome");
     expect(of("ms-roth-conversion-63")).not.toContain("msNotRetirementIncome");
     expect(of("ms-retirees-joint")).not.toContain("msNotRetirementIncome");
+    // Mississippi's HSA amount only with an HSA (the federal answer, or a W-2 with box 12, code W).
+    expect(of("ms-ira-hsa-single")).toContain("msHsaDeduction");
+    expect(of("ms-single-wages-interest")).not.toContain("msHsaDeduction");
+  });
+
+  it("takes Mississippi's HSA amount only from someone with an HSA, even if an amount was saved", () => {
+    expect(line(golden("ms-ira-hsa-single"), "MS105.59A")).toBe("2650");
+    const saved = changed("ms-single-wages-interest", { answers: { p1: { msHsaDeduction: "500" } } });
+    expect(asked(saved)).not.toContain("msHsaDeduction");
+    expect(line(saved, "MS105.59A")).toBe("0");
+    // The spouse's, in Column B, the same way.
+    const spouse = changed("ms-joint-both-self-employed", { answers: { p2: { msHsaDeduction: "700" } } });
+    expect(asked(spouse, "p2")).not.toContain("msHsaDeduction");
+    expect(line(spouse, "MS105.59B")).toBe("0");
   });
 
   it("doesn't ask about exempt interest when the only interest is U.S. Treasury interest in box 3, which it takes off itself", () => {

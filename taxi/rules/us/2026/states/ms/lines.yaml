@@ -219,11 +219,11 @@ lines:
   # ms-combined-swapped-gains has a Mississippi amount on a spouse who answered No (SUG-12281, listed for Taxi Lead).
   MS.ownHsa:
     label: This person's Mississippi health savings account deduction
-    formula: "if(line.MS.files == 0, 0, round(answer.msHsaDeduction, 0))"
+    formula: "if(line.MS.files == 0, 0, if(line.US.hasHsa == 0, 0, round(answer.msHsaDeduction, 0)))"
     source: >-
       [I25] p. 13, line 59: "the amount deposited into a health savings account plus any accrued interest as defined in
       the Health Savings Account Act" (Miss. Code 83-62-3, 83-62-5): Mississippi's own amount, not the federal Form 8889
-      deduction
+      deduction; asked only of someone with an HSA (SUG-11017 §13: the federal answer, or a W-2 with box 12, code W)
   MS.scheduleC:
     label: A federal Schedule C is filed with this return (1 for yes)
     formula: >-

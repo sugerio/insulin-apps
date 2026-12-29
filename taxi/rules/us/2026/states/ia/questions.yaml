@@ -1494,8 +1494,42 @@ questions:
       "c99-d3060": "Wright County (99): Humboldt (3060)"
       "c99-d5922": "Wright County (99): West Fork (5922)"
       "c99-d6867": "Wright County (99): Webster City (6867)"
+  # R-IA6's gate (IASCOPE.spouse; SUG-11015 revision 3, §8, Taxi Lead's card 13b7e29c): a separate return whose spouse's
+  # return isn't in Taxi, where R-IA6 doesn't refuse and the tax at the flat rate is more than lines 8 and 9. Never a
+  # married head of household's. Only the choice is stored.
+  iaSpouseNetIncomeBelowZero:
+    type: choice
+    module: about
+    ask: Was your spouse's {year} Iowa net income below zero?
+    help: >-
+      Filing separately, Iowa works its alternate tax on both spouses' net incomes together: the IA 1040 asks for your
+      spouse's in Step 2 ("Spouse's Iowa taxable income"). Iowa net income isn't Iowa taxable income: it adds back to
+      taxable income (IA 1040, line 4) the federal standard or itemized deduction, the qualified business income
+      deduction and the enhanced deduction for seniors (lines 1d, 1e and 1f), and any Iowa net operating loss carried
+      over from before 2023 and lump sum taxed on federal Form 4972 (Alternate Tax Worksheet, 41-145, line 1g). So those
+      deductions never take it below zero, but Iowa's subtractions (IA 1040 Schedule 1) can, when they are more than the
+      rest of your spouse's income: most often a spouse 55 or older whose income is a pension, IRA distributions or
+      social security that Iowa doesn't tax, who also subtracts health insurance premiums (at 65 or older) or College
+      Savings Iowa contributions. A business or capital loss larger than your spouse's other income does it too. With
+      Yes or Not sure, Taxi can't prepare your Iowa return unless your spouse's separate return is in this year too.
+    options: [no, yes, notSure]
+    optionLabels:
+      no: "No"
+      yes: "Yes"
+      notSure: Not sure
+  # R-IA8 (IASCOPE.districts; SUG-11015 revision 3, §8, Taxi Lead's card 2bbb4b21): asked of the person preparing a joint
+  # return with tax on line 18 before the refusals. Only the answer is stored.
+  iaSpousesApartDistricts:
+    type: boolean
+    module: about
+    ask: Did you and your spouse live in different Iowa counties or school districts on December 31, {year}?
+    help: >-
+      The IA 1040 has room for one county and one school district (Step 1). Iowa's school district surtax falls on each
+      person in the district where they lived on December 31, and the EMS surtax of Appanoose, Cass, Pocahontas, Sac,
+      Shelby and Winnebago counties on each person living in the county (IA 1040, line 19). The Iowa Department of
+      Revenue doesn't say which one a joint return uses when spouses lived apart, so Taxi doesn't prepare it.
   # §3, Schedule 1 line 1, column A: Iowa adds tax-exempt interest but the bonds it exempts (SUG-10842's ruling for the
-  # territories' bonds, which federal law exempts from state tax).
+  # territories' bonds, which federal law exempts from state tax; SUG-11015 revision 3 for the help's wording).
   iaExemptBondInterest:
     type: money
     module: income
@@ -1503,11 +1537,26 @@ questions:
     ask: Of your tax-exempt interest (Form 1099-INT, box 8), the part Iowa doesn't tax
     help: >-
       Interest from the Iowa bonds IA 1040 Schedule 1 line 1 lists as exempt from Iowa tax (such as bonds of the Iowa
-      Board of Regents, urban renewal bonds, rural water district bonds, Iowa Finance Authority bonds and the like), and
-      interest from bonds of Puerto Rico, Guam, the U.S. Virgin Islands, American Samoa and the Northern Mariana Islands,
-      which federal law exempts from state tax. Iowa taxes the rest of your tax-exempt interest, from other states' and
-      most Iowa cities' bonds, and every exempt-interest dividend from a fund (Form 1099-DIV, box 12). Enter 0 if none
-      of it is.
+      Board of Regents, urban renewal bonds, rural water district bonds and some Iowa Finance Authority program bonds),
+      and interest from bonds of Puerto Rico, Guam, the U.S. Virgin Islands, American Samoa and the Northern Mariana
+      Islands, which federal law exempts from state tax. Iowa taxes the rest of your tax-exempt interest, from other
+      states' and most Iowa cities' bonds. Enter 0 if none of it is. A fund's exempt-interest dividends (Form 1099-DIV,
+      box 12) are asked on their own.
+  # §3, Schedule 1 line 2, column A (SUG-11015 revision 3; Taxi Lead's card 13b7e29c, under the amounts rule): a fund's
+  # dividends from the same bonds Iowa doesn't tax (IAC 701—302.52). IA.ownFundAddition reads it only where box 12 is
+  # over 0.
+  iaExemptFundDividends:
+    type: money
+    module: income
+    default: 0
+    ask: Of your exempt-interest dividends (Form 1099-DIV, box 12), the part Iowa doesn't tax
+    help: >-
+      The part your fund's year-end statement shows came from bonds of Puerto Rico, Guam, the U.S. Virgin Islands,
+      American Samoa or the Northern Mariana Islands, or from the Iowa bonds IA 1040 Schedule 1 line 1 lists as exempt
+      from Iowa tax (such as Iowa Board of Regents, urban renewal or rural water district bonds). Funds often give it as
+      a percentage of the dividends, state by state: multiply your box 12 by the percentage for these. Iowa taxes the
+      rest, from other states' and most Iowa cities' bonds (IA 1040 Schedule 1, line 2). Enter 0 if your fund's
+      statement shows none.
   # §3, Schedule 1 line 14.
   iaCollegeSavings:
     type: money

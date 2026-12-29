@@ -161,10 +161,18 @@ lines:
     label: "IA 1040 Schedule 1, line 1, column B: interest from U.S. obligations (Form 1099-INT, box 3)"
     formula: "if(line.IA.return == 1, round(sum(INT.box3) + if(line.IA.joint == 1, sum(spouse.INT.box3), 0), 0), 0)"
     source: "IA 1040 Schedule 1 line 1 ([EXP25]); Iowa Code 422.7(1)"
+  # Line 2, column A: a fund's exempt-interest dividends, less the share from the bonds Iowa doesn't tax held directly (the
+  # territories' and Iowa's exempt bonds, as line 1's), which the person enters from the fund's statement and which counts
+  # at most up to their own box 12. The share is exempt on both returns, so it is netted here rather than put in column B,
+  # which is only a fund's U.S. obligations (refused, R-IA3) (SUG-11015 revision 3, §3).
+  IA.ownFundAddition:
+    label: This person's exempt-interest dividends Iowa taxes (Form 1099-DIV, box 12, less the part Iowa exempts)
+    formula: "if(sum(DIV.box12) > 0, max(0, sum(DIV.box12) - answer.iaExemptFundDividends), 0)"
+    source: "IAC 701—302.52, 302.2(1)(b), 302.3; [EXP26] Schedule 1: amounts reported \"only ... if there is a difference between the federal and Iowa reportable amounts\""
   IAS1.2A:
-    label: "IA 1040 Schedule 1, line 2, column A: exempt-interest dividends from funds (Form 1099-DIV, box 12)"
-    formula: "if(line.IA.return == 1, round(sum(DIV.box12) + if(line.IA.joint == 1, sum(spouse.DIV.box12), 0), 0), 0)"
-    source: "IA 1040 Schedule 1 line 2 ([EXP25]): \"all dividends from mutual funds ... investing in state and municipal bonds\"; Iowa Code 422.7(9)"
+    label: "IA 1040 Schedule 1, line 2, column A: exempt-interest dividends from funds Iowa taxes (Form 1099-DIV, box 12)"
+    formula: "if(line.IA.return == 1, round(line.IA.ownFundAddition + if(line.IA.joint == 1, spouse.line.IA.ownFundAddition, 0), 0), 0)"
+    source: "[EXP26] Schedule 1 line 2: \"all dividends from mutual funds ... investing in state and municipal bonds\"; Iowa Code 422.7(9); IAC 701—302.32, 302.52"
   IAS1.5B:
     label: "IA 1040 Schedule 1, line 5, column B: taxable social security benefits"
     formula: "if(line.IA.return == 1, round(line.F1040.6b, 0), 0)"

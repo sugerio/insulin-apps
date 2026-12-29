@@ -58,7 +58,8 @@
 "iaOtherSubtractions":false,
 "iaOtherCredits":false,
 "iaSchoolDistrict":"c04-d1071",
-"iaHealthInsurance":"3000"
+"iaHealthInsurance":"3000",
+"iaSpousesApartDistricts":false
 },
 "p2":{
 "hasValidSSN":true,

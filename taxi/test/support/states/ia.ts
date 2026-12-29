@@ -19,6 +19,9 @@ export default {
     canadaFromFederal: "Iowa",
     canadaCreditAny: "Iowa",
   },
+  writtenYears: {
+    "questions.iaSpouseNetIncomeBelowZero": "an Iowa net operating loss carried over from before 2023 (Iowa Code 422.9, 41-145 line 1g): the law's date",
+  },
   alwaysZero: {
     // Iowa (2026, rules/us/2026/states/ia/scope.yaml): each IASCOPE line is zero, or says what the IA 1040 doesn't
     // handle (SUG-11015 §8); test/engine/iowa.test.ts makes each refuse.
@@ -30,6 +33,7 @@ export default {
     "IASCOPE.healthInsurance": "health insurance premiums partly in the federal medical deduction (Schedule 1 line 15's ratio): zero, or says so",
     "IASCOPE.spouse": "a separate return or a married head of household whose spouse's net income could change Iowa's low-income rules: zero, or says so",
     "IASCOPE.spouseLoss": "a separate couple's alternate tax over $0 when one spouse's net income is below zero (41-145's share): zero, or says so",
+    "IASCOPE.districts": "spouses filing jointly who lived in different Iowa counties or school districts on December 31 (line 19's surtaxes): zero, or says so",
     "IASCOPE.foreign": "foreign tax paid, for Iowa's out-of-state tax credit (IA 130): zero, or says so",
     "IASCOPE.canadaTax": "Canada's tax on income from Canada, which Iowa may credit (IA 130): zero, or says so (test/engine/iowa.test.ts)",
     "IA.spouseBlind": "a spouse who is blind on a joint IA 1040 (Step 3b): no golden case has one (test/engine/iowa.test.ts)",

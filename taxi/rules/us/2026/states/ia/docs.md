@@ -64,10 +64,11 @@ $9,000 ($13,500 filing jointly, as head of household or as a qualifying survivin
 or their spouse are 65 or older), when someone claims them as a dependant and their Iowa taxable income is $5,000 or
 more, or to get back Iowa tax withheld. Iowa has no standard or itemized deduction of its own: it starts from federal
 taxable income, and its Schedule 1 adds and subtracts what Iowa treats differently. It adds tax-exempt interest from
-other states' and most Iowa cities' bonds, and subtracts interest on U.S. obligations, taxable social security benefits
-(Iowa doesn't tax them), pensions and IRA distributions from age 55, contributions to College Savings Iowa or Iowa
-Advisor 529 accounts (up to $6,100 for each beneficiary) and, at 65 or older with a net income under $100,000, health
-insurance premiums paid with after-tax money. The tax is 3.8% of Iowa taxable income. Someone whose net income is at or
+other states' and most Iowa cities' bonds (a fund's exempt-interest dividends from them too), and subtracts interest on
+U.S. obligations, taxable social security benefits (Iowa doesn't tax them), pensions and IRA distributions from age 55,
+contributions to College Savings Iowa or Iowa Advisor 529 accounts (up to $6,100 for each beneficiary) and, at 65 or
+older with a net income under $100,000, health insurance premiums paid with after-tax money. The tax is 3.8% of Iowa
+taxable income. Someone whose net income is at or
 under those amounts owes no Iowa tax (the low-income exemption). Above them, a single filer no one claims as a dependant
 pays at most their net income over the amount (the tax reduction), and any other filer pays the alternate tax when it is
 less: 4.3% of net income over $13,500 ($32,000 at 65), a couple's together when they file separately. The exemption
@@ -95,8 +96,11 @@ as active duty military pay, the disability income exclusion, the early childhoo
 firefighter, EMS and reserve peace officer credit), the retirement income Iowa excludes on other grounds (a disabled
 person's or a survivor's before 55, military retirement pay or railroad retirement), health insurance premiums partly in
 your federal medical deduction, a separate return or a married head of household's whose low-income exemption or
-alternate tax needs a spouse's income or age that Taxi doesn't have, or the alternate tax of spouses filing separately when one has
-a net income below zero and theirs together is over $13,500 ($32,000 at 65): the return says so, and isn't printed.
+alternate tax needs a spouse's income or age that Taxi doesn't have, a separate return whose tax a spouse's net income
+below zero could lower when Taxi doesn't have the spouse's return, the alternate tax of spouses filing separately when one
+has a net income below zero and theirs together is over $13,500 ($32,000 at 65), or spouses filing jointly with tax left
+after credits who lived in different Iowa counties or school districts on December 31: the return says so, and isn't
+printed.
 It leaves out the penalty for underpaying estimated tax
 (Form IA 2210), which the Department works out and bills, the Fish and Wildlife and Child Abuse Prevention fund
 contributions and an overpayment applied to 2027, which you can add on the form; a joint federal return gets a joint IA
@@ -126,10 +130,11 @@ A full-year Iowa resident files Form IA 1040 with the Iowa Department of Revenue
 ($13,500 filing jointly, as head of household or as a qualifying surviving spouse; $24,000 and $32,000 when they or their spouse
 are 65 or older), when someone claims them as a dependant and their Iowa taxable income is $5,000 or more, or to get back Iowa tax
 withheld. Iowa has no standard or itemized deduction of its own: it starts from federal taxable income, and its Schedule 1 adds
-and subtracts what Iowa treats differently. It adds tax-exempt interest from other states' and most Iowa cities' bonds, and
-subtracts interest on U.S. obligations, taxable social security benefits (Iowa doesn't tax them), pensions and IRA distributions
-from age 55, contributions to College Savings Iowa or Iowa Advisor 529 accounts (up to $6,100 for each beneficiary) and, at 65 or
-older with a net income under $100,000, health insurance premiums paid with after-tax money. The tax is 3.8% of Iowa taxable
+and subtracts what Iowa treats differently. It adds tax-exempt interest from other states' and most Iowa cities' bonds (a fund's
+exempt-interest dividends from them too), and subtracts interest on U.S. obligations, taxable social security benefits (Iowa
+doesn't tax them), pensions and IRA distributions from age 55, contributions to College Savings Iowa or Iowa Advisor 529 accounts
+(up to $6,100 for each beneficiary) and, at 65 or older with a net income under $100,000, health insurance premiums paid with
+after-tax money. The tax is 3.8% of Iowa taxable
 income. Someone whose net income is at or under those amounts owes no Iowa tax (the low-income exemption). Above them, a single
 filer no one claims as a dependant pays at most their net income over the amount (the tax reduction), and any other filer pays the
 alternate tax when it is less: 4.3% of net income over $13,500 ($32,000 at 65), a couple's together when they file separately. The
@@ -156,8 +161,10 @@ additions, subtractions and credits (such as active duty military pay, the disab
 development credit or the volunteer firefighter, EMS and reserve peace officer credit), the retirement income Iowa excludes on
 other grounds (a disabled person's or a survivor's before 55, military retirement pay or railroad retirement), health insurance
 premiums partly in your federal medical deduction, a separate return or a married head of household's whose low-income
-exemption or alternate tax needs a spouse's income or age that Taxi doesn't have, or the alternate tax of spouses filing separately
-when one has a net income below zero and theirs together is over $13,500 ($32,000 at 65): the return says so, and isn't printed.
+exemption or alternate tax needs a spouse's income or age that Taxi doesn't have, a separate return whose tax a spouse's net income
+below zero could lower when Taxi doesn't have the spouse's return, the alternate tax of spouses filing separately when one has a net
+income below zero and theirs together is over $13,500 ($32,000 at 65), or spouses filing jointly with tax left after credits who
+lived in different Iowa counties or school districts on December 31: the return says so, and isn't printed.
 It leaves out the penalty for underpaying estimated
 tax (Form IA 2210), which the Department works out and bills, the Fish and Wildlife and Child Abuse Prevention fund contributions
 and an overpayment applied to 2027, which you can add on the form; a joint federal return gets a joint IA 1040. You write in the

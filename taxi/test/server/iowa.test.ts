@@ -48,8 +48,15 @@ async function json<T>(response: Response | Promise<Response>, status = 200): Pr
 type Golden = { input: EngineInput; expected: Record<string, Record<string, string>> };
 const goldenOf = (name: string) => JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as Golden;
 
-/** A golden case's people, answers and slips, entered through the API, with the slips confirmed. */
-async function enter(golden: Golden, change: (input: EngineInput, answers: Record<string, Record<string, string | boolean>>) => void = () => {}): Promise<{ ids: Record<string, string>; year: TaxYear }> {
+/**
+ * A golden case's people, answers and slips, entered through the API, with the slips confirmed. The people named in
+ * `outOfYear` are in the profile but not in the year (a spouse whose return isn't in Taxi).
+ */
+async function enter(
+  golden: Golden,
+  change: (input: EngineInput, answers: Record<string, Record<string, string | boolean>>) => void = () => {},
+  outOfYear: string[] = [],
+): Promise<{ ids: Record<string, string>; year: TaxYear }> {
   const input = structuredClone(golden.input);
   const answers: Record<string, Record<string, string | boolean>> = structuredClone(input.answers);
   for (const each of input.family.dependants ?? []) answers[each.id] = structuredClone(each.answers ?? {});
@@ -63,7 +70,8 @@ async function enter(golden: Golden, change: (input: EngineInput, answers: Recor
     const child = await json<Person>(server.call("POST", "/api/people", { body: { name: each.name, relationship: "child", birthDate: each.birthDate } }), 201);
     ids[each.id] = child.id;
   }
-  let year = await json<TaxYear>(server.call("POST", "/api/years", { body: { year: 2026, country: "us", people: Object.values(ids) } }), 201);
+  const inYear = Object.entries(ids).filter(([id]) => !outOfYear.includes(id)).map(([, id]) => id);
+  let year = await json<TaxYear>(server.call("POST", "/api/years", { body: { year: 2026, country: "us", people: inYear } }), 201);
   const couple = input.family.maritalStatus === "married";
   year = await json<TaxYear>(
     server.call("PUT", "/api/years/2026-us/personal-info", {
@@ -71,7 +79,7 @@ async function enter(golden: Golden, change: (input: EngineInput, answers: Recor
         revision: year.revision,
         maritalStatus: input.family.maritalStatus,
         ...(couple ? { filingStatus: input.family.filingStatus } : {}),
-        adults: input.people.map((each) => ({ personId: ids[each.id], province: each.province, residentAllYear: true })),
+        adults: input.people.filter((each) => !outOfYear.includes(each.id)).map((each) => ({ personId: ids[each.id], province: each.province, residentAllYear: true })),
       },
     }),
   );
@@ -169,6 +177,57 @@ describe("a 2026 IA 1040 through the API", () => {
     const refused = await json<{ error: { code: string; message: string } }>(server.call("GET", `/api/years/2026-us/returns/${ids.p1}/forms`), 409);
     expect(refused.error.code).toBe("conflict");
     expect(refused.error.message).toContain("Other Iowa additions");
+  });
+
+  it("isn't printed for spouses filing jointly who lived in different Iowa counties or school districts (R-IA8), and stores only the answer", async () => {
+    const { ids, year } = await enter(goldenOf("ia-joint-children"), (_input, answers) => {
+      answers.p1!.iaSpousesApartDistricts = true;
+    });
+    expect(year.returns.find((each) => each.personId === ids.p1)!.steps.finish).not.toBe("done");
+    const estimate = await json<Estimate>(server.call("GET", "/api/years/2026-us/estimate"));
+    const self = estimate.result.people.find((each) => each.personId === ids.p1)!;
+    expect(self.unhandled).toEqual([
+      "You and your spouse lived in different Iowa counties or school districts on December 31, and the Iowa Department of Revenue doesn't say which one a joint IA 1040 uses for the school district and EMS surtaxes (line 19), so Taxi doesn't prepare it",
+    ]);
+    expect(self.questions).toContain("iaSpousesApartDistricts");
+    expect(estimate.result.people.find((each) => each.personId === ids.p2)!.questions).not.toContain("iaSpousesApartDistricts");
+    expect(estimate.input.answers[ids.p1!]).toMatchObject({ iaSpousesApartDistricts: true });
+    for (const id of ["IA1040.5", "IA1040.19", "IA1040.22", "IA1040.32", "IA1040.37"]) expect(self.lines.find((line) => line.id === id)!.value, id).toBeNull();
+    const refused = await json<{ error: { code: string; message: string } }>(server.call("GET", `/api/years/2026-us/returns/${ids.p1}/forms`), 409);
+    expect(refused.error.code).toBe("conflict");
+    expect(refused.error.message).toContain("lived in different Iowa counties or school districts on December 31");
+  });
+
+  it("asks a separate filer whose spouse isn't in Taxi whether the spouse's Iowa net income was below zero: Not sure isn't printed, No is (R-IA6's gate)", async () => {
+    // ia-married-filing-separately's person preparing alone, with $200,000 of wages and no Iowa tax withheld (SUG-11015
+    // revision 3, §8).
+    const { ids } = await enter(
+      goldenOf("ia-married-filing-separately"),
+      (input, answers) => {
+        input.slips = input.slips
+          .filter((slip) => slip.person === "p1")
+          .map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": "200000", "3": "200000", "5": "200000", "16": "200000", "17": "0" } } : slip));
+        delete answers.p2;
+        answers.p1 = { ...answers.p1!, spouseNonresidentAlien: false, qualifiedOvertime: "0", spouseItemizes: false, separateSpouseBoxes: false, iaSpouseNetIncomeBelowZero: "notSure" };
+      },
+      ["p2"],
+    );
+    const reason =
+      "Iowa's alternate tax counts your spouse's income too, even on separate returns (IA 1040 Step 2 and the Alternate Tax Worksheet, 41-145), and Taxi doesn't have it, which can lower your tax when your spouse's Iowa net income is below zero";
+    let estimate = await json<Estimate>(server.call("GET", "/api/years/2026-us/estimate"));
+    let self = estimate.result.people.find((each) => each.personId === ids.p1)!;
+    expect([self.unhandled, self.questions.includes("iaSpouseNetIncomeBelowZero")]).toEqual([[reason], true]);
+    expect(estimate.input.answers[ids.p1!]).toMatchObject({ iaSpouseNetIncomeBelowZero: "notSure" });
+    const refused = await json<{ error: { code: string; message: string } }>(server.call("GET", `/api/years/2026-us/returns/${ids.p1}/forms`), 409);
+    expect(refused.error.message).toContain("which can lower your tax when your spouse's Iowa net income is below zero");
+    // No: prepared, owing $5,726, and printed.
+    const year = await json<TaxYear>(server.call("GET", "/api/years/2026-us"));
+    await json<TaxYear>(server.call("PUT", "/api/years/2026-us/answers", { body: { revision: year.revision, personId: ids.p1, answers: { iaSpouseNetIncomeBelowZero: "no" } } }));
+    estimate = await json<Estimate>(server.call("GET", "/api/years/2026-us/estimate"));
+    self = estimate.result.people.find((each) => each.personId === ids.p1)!;
+    expect(self.unhandled).toEqual([]);
+    expect(["IA1040.5", "IA1040.22", "IA1040.37"].map((id) => self.lines.find((line) => line.id === id)!.value)).toEqual(["6988", "7226", "5726"]);
+    expect(sources(await printed(ids.p1!)).filter((each) => each !== "worksheet")).toEqual(["p1", "p2", "p3", "p4", "p5", "p6"]);
   });
 
   it("isn't printed on an IA 1040 that isn't the PDF its layout was measured on, naming the Iowa Department of Revenue and revenue.iowa.gov", async () => {

@@ -69,7 +69,8 @@
 "iaOtherAdditions":false,
 "iaOtherSubtractions":false,
 "iaOtherCredits":false,
-"iaSchoolDistrict":"c31-d1863"
+"iaSchoolDistrict":"c31-d1863",
+"iaSpousesApartDistricts":false
 },
 "p2":{
 "hasWages":true,

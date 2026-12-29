@@ -1,6 +1,7 @@
 # What Taxi's 2026 IA 1040 refuses (SUG-11015 §8): the shared refusals every state's return makes (line.ST.scope:
 # part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
-# Iowa's own, R-IA1 to R-IA7, and the alternate tax of a separate couple with a spouse's net income below zero. Each
+# Iowa's own, R-IA1 to R-IA8, R-IA6's gate, and the alternate tax of a separate couple with a spouse's net income below
+# zero. Each
 # says which form or credit Taxi doesn't prepare, and stops the printing: IA.exempt adds them (lines.yaml), which lines 5
 # and 8 read on every return, exempt or not, and the filing requirement's note too.
 # A question is each person's own, and on a joint return either spouse's Yes refuses. Hints and the golden cases leave
@@ -11,7 +12,7 @@ lines:
     formula: >-
       if(line.IA.return == 1, line.ST.scope + line.IASCOPE.retirement + line.IASCOPE.additions + line.IASCOPE.subtractions
       + line.IASCOPE.credits + line.IASCOPE.healthInsurance + line.IASCOPE.spouse + line.IASCOPE.spouseLoss
-      + line.IASCOPE.foreign + line.IASCOPE.canadaTax, 0)
+      + line.IASCOPE.foreign + line.IASCOPE.canadaTax + line.IASCOPE.districts, 0)
   # R-IA1: asked of someone under 55 on December 31 with a Form 1099-R (each spouse's own on a joint return).
   IA.ownRetirementOther:
     label: This person's retirement income Iowa excludes on grounds Taxi doesn't work out (1 for yes)
@@ -57,6 +58,12 @@ lines:
   # combine incomes only for spouses filing separately), so only the exemption's test is left (tax check SUG-12400, 1b).
   # Nothing can change a return whose tax at the flat rate is no more than its exemption and tuition credits (lines 8 and
   # 9).
+  # R-IA6's gate (SUG-11015 revision 3, §8): a spouse's net income can be below zero, and on a separate return it then
+  # lowers the couple's alternate tax, and the filer's share of it, under the flat rate's, whatever the filer's own income.
+  # So where R-IA6 lets a separate return through and the tax at the flat rate is more than lines 8 and 9, Taxi asks
+  # whether the spouse's net income was below zero, and Yes or Not sure refuses. Never of a married head of household,
+  # whose exemption and alternate tax rest on their own net income (Iowa Code 422.5(2)(b), (3)(b)): there it can't
+  # change a return R-IA6 lets through.
   IASCOPE.spouse:
     label: Your spouse's net income, which Iowa's low-income rules count and Taxi doesn't have (R-IA6)
     formula: >-
@@ -64,7 +71,10 @@ lines:
       if(line.IA.regular > line.IA1040.3d + round(sum(dependants.DEP.iaTuition), 0)
       and (line.IA.netIncome <= if(line.US.separate == 1, param.iaLow65, if(family.partnerInYear, line.IA.threshold, param.iaLowJoint65))
       or ((line.US.separate == 1 or not family.partnerInYear) and round((line.IA.netIncome - param.iaLowJoint65) * param.iaAltRate, 0) < line.IA.regular)),
-      unsupported("Iowa's low-income exemption and alternate tax count your spouse's income too, even on separate returns (IA 1040 Step 2 and the Alternate Tax Worksheet, 41-145), and Taxi doesn't have it"), 0), 0)
+      unsupported("Iowa's low-income exemption and alternate tax count your spouse's income too, even on separate returns (IA 1040 Step 2 and the Alternate Tax Worksheet, 41-145), and Taxi doesn't have it"),
+      if(line.US.separate == 1 and line.IA.regular > line.IA1040.3d + round(sum(dependants.DEP.iaTuition), 0),
+      if(answer.iaSpouseNetIncomeBelowZero == "no", 0,
+      unsupported("Iowa's alternate tax counts your spouse's income too, even on separate returns (IA 1040 Step 2 and the Alternate Tax Worksheet, 41-145), and Taxi doesn't have it, which can lower your tax when your spouse's Iowa net income is below zero")), 0)), 0)
     source: "Iowa Code 422.5(2)(a), (b): \"it is immaterial whether they file a joint return or separate returns\", and (3)(c); [41-145] lines 2 and 7 to 11; [EXP26] Iowa Taxable Income; IA 1040 ({year}) Step 2"
   # With both separate returns in Taxi, the alternate tax is divided by each spouse's share of the couple's net income
   # ([41-145] lines 7 to 11): a net income below zero puts the shares outside 0 to 100%, a negative tax on one return and
@@ -81,6 +91,22 @@ lines:
       and line.IAALT.4 > 0 and line.IAALT.4 < line.IA.regular + spouse.line.IA.regular,
       unsupported("On separate returns, Iowa divides the couple's alternate tax by each spouse's share of your combined net income (Alternate Tax Worksheet, 41-145, lines 7 to 11), which Taxi doesn't work out when one of you has a net income below zero"), 0)
     source: "[41-145] lines 7 to 11, and its instructions for filing status 3 (a net operating loss carried forward bars the alternate tax)"
+  # R-IA8 (SUG-11015 revision 3, §8; Taxi Lead, card 2bbb4b21 on SUG-12377): the school district surtax falls on each
+  # person in the district they lived in on December 31, and the EMS surtax on each person in the county, but the IA 1040
+  # has room for one county and one district, and no 2026 text says which a joint return of spouses who lived apart uses.
+  # Asked of the person preparing a joint return only where line 18 would be over $0. Line 18 reads IA.exempt, which adds
+  # this line, so its test is line 18 before the refusals: on a joint return, with no tax reduction and lines 13, 15 and
+  # 17 refused, the smaller of the alternate tax and the flat rate's less lines 8 and 9, when the exemption doesn't take
+  # the tax.
+  IASCOPE.districts:
+    label: Spouses filing jointly who lived in different Iowa counties or school districts (R-IA8)
+    formula: >-
+      if(line.IA.joint == 1 and line.IA.return == 1 and line.IA.lowIncome == 0,
+      if(if(line.IA.netIncome > line.IA.altThreshold and line.IAALT.4 < line.IA.regular, line.IAALT.4, line.IA.regular)
+      > line.IA1040.3d + round(sum(dependants.DEP.iaTuition), 0),
+      if(answer.iaSpousesApartDistricts,
+      unsupported("You and your spouse lived in different Iowa counties or school districts on December 31, and the Iowa Department of Revenue doesn't say which one a joint IA 1040 uses for the school district and EMS surtaxes (line 19), so Taxi doesn't prepare it"), 0), 0), 0)
+    source: "Iowa Code 257.21(2), 422D.2; IAC 701—304.1, 304.2(2); IA 1040 ({year}) Step 1; [EXP26] line 19"
   IASCOPE.foreign:
     label: Foreign tax paid, for Iowa's out-of-state tax credit (R-IA7)
     formula: >-

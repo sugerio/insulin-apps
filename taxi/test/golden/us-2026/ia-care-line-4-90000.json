@@ -104,7 +104,8 @@
 "iaOtherAdditions":false,
 "iaOtherSubtractions":false,
 "iaOtherCredits":false,
-"iaSchoolDistrict":"c77-d0261"
+"iaSchoolDistrict":"c77-d0261",
+"iaSpousesApartDistricts":false
 },
 "p2":{
 "hasWages":true,

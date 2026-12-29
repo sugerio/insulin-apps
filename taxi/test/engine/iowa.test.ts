@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
@@ -154,12 +154,18 @@ describe("Iowa's 2026 return (Form IA 1040)", () => {
     // Wages and bank interest, single: no tax-exempt interest, no Form 1099-R, under 65, no dependants.
     const single = asked(golden("ia-single-wages-interest"));
     expect(single).toEqual(expect.arrayContaining(["iaSchoolDistrict", "iaCollegeSavings", "iaEstimatedPayments", "iaOtherAdditions", "iaOtherSubtractions", "iaOtherCredits"]));
-    for (const id of ["iaExemptBondInterest", "iaHealthInsurance", "iaRetirementUnder55", "iaCollegeSavingsMore"]) expect(single, id).not.toContain(id);
+    for (const id of ["iaExemptBondInterest", "iaExemptFundDividends", "iaHealthInsurance", "iaRetirementUnder55", "iaCollegeSavingsMore", "iaSpouseNetIncomeBelowZero", "iaSpousesApartDistricts"]) {
+      expect(single, id).not.toContain(id);
+    }
     // The school district is asked on an exempt return too: the IA 1040 prints its numbers whatever the tax.
     expect(asked(golden("ia-retirees-joint"))).toContain("iaSchoolDistrict");
     expect(asked(golden("ia-dependent-claimed-under-5000"))).toContain("iaSchoolDistrict");
     // Tax-exempt interest asks the part Iowa doesn't tax; 65 or older asks the health insurance premiums.
     expect(asked(golden("ia-senior-bond-interest"))).toEqual(expect.arrayContaining(["iaExemptBondInterest", "iaHealthInsurance"]));
+    // A fund's exempt-interest dividends (Form 1099-DIV, box 12) ask the part Iowa doesn't tax, each spouse's own.
+    expect(asked(golden("ia-dividends-fund"))).toContain("iaExemptFundDividends");
+    expect([asked(golden("ia-joint-funds-capped")), asked(golden("ia-joint-funds-capped"), "p2")]).toEqual([expect.arrayContaining(["iaExemptFundDividends"]), expect.arrayContaining(["iaExemptFundDividends"])]);
+    expect(asked(golden("ia-joint-children"))).not.toContain("iaExemptFundDividends");
     // A Form 1099-R under 55 asks R-IA1's question; at 55 it doesn't.
     expect(asked(golden("ia-pension-age-54"))).toContain("iaRetirementUnder55");
     expect(asked(golden("ia-pension-age-55"))).not.toContain("iaRetirementUnder55");
@@ -176,6 +182,23 @@ describe("Iowa's 2026 return (Form IA 1040)", () => {
     expect(rules.questions.get("iaExemptBondInterest")!.help).toContain(
       "interest from bonds of Puerto Rico, Guam, the U.S. Virgin Islands, American Samoa and the Northern Mariana Islands, which federal law exempts from state tax",
     );
+  });
+
+  it("nets a fund's exempt-interest dividends from bonds Iowa doesn't tax off Schedule 1 line 2, each person's at most their own box 12 (IAC 701—302.52)", () => {
+    // Iowa doesn't tax a fund's dividends from the bonds it doesn't tax held directly (tax check SUG-12519, revision 3 of
+    // SUG-11015): the help no longer says Iowa taxes every one of them.
+    const bond = rules.questions.get("iaExemptBondInterest")!.help!;
+    expect(bond).not.toContain("every exempt-interest dividend");
+    expect(bond).toContain("A fund's exempt-interest dividends (Form 1099-DIV, box 12) are asked on their own.");
+    expect(bond).toContain("some Iowa Finance Authority program bonds");
+    expect(rules.questions.get("iaExemptFundDividends")!.help).toContain(
+      "bonds of Puerto Rico, Guam, the U.S. Virgin Islands, American Samoa or the Northern Mariana Islands, or from the Iowa bonds IA 1040 Schedule 1 line 1 lists as exempt",
+    );
+    // ia-joint-funds-capped: $500 entered against $300 adds nothing; the spouse's $100 of $400 adds $300.
+    const joint = golden("ia-joint-funds-capped");
+    expect([lineOf(joint, "IA.ownFundAddition"), lineOf(joint, "IA.ownFundAddition", "p2"), lineOf(joint, "IAS1.2A"), lineOf(joint, "IAS1.2A", "p2")]).toEqual(["0", "300", "300", "0"]);
+    // Without the answer, the fund's whole box 12 is added, as before.
+    expect(lineOf(golden("ia-dividends-fund-territory", { p1: { iaExemptFundDividends: "0" } }), "IAS1.2A")).toBe("200");
   });
 
   it("refuses retirement income Iowa excludes before 55 on other grounds (R-IA1), the spouse's on a joint return too", () => {
@@ -253,6 +276,17 @@ describe("Iowa's 2026 return (Form IA 1040)", () => {
     refuses(medical, reason);
   });
 
+  /** A golden case's person preparing alone: the spouse and their forms taken out of the year, filing as the case does. */
+  const alone = (name: string, change: (input: EngineInput) => void = () => {}) => {
+    const input = golden(name);
+    input.people = input.people.filter((each) => each.id === "p1");
+    input.slips = input.slips.filter((slip) => slip.person === "p1");
+    delete input.answers.p2;
+    input.answers.p1 = { ...input.answers.p1, spouseNonresidentAlien: false, qualifiedOvertime: "0", spouseItemizes: false, separateSpouseBoxes: false };
+    change(input);
+    return input;
+  };
+
   it("refuses a separate return whose spouse's income could change the low-income rules (R-IA6), but not with both returns in Taxi", () => {
     const reason =
       "Iowa's low-income exemption and alternate tax count your spouse's income too, even on separate returns (IA 1040 Step 2 and the Alternate Tax Worksheet, 41-145), and Taxi doesn't have it";
@@ -263,15 +297,6 @@ describe("Iowa's 2026 return (Form IA 1040)", () => {
     // The spouse's return not in Taxi, so neither their income nor their age: own net income of $20,000 is at or under
     // $24,000, the amount when a spouse is 65 or older, and the tax at the flat rate ($148) is more than the exemption
     // credits ($80).
-    const alone = (name: string, change: (input: EngineInput) => void = () => {}) => {
-      const input = golden(name);
-      input.people = input.people.filter((each) => each.id === "p1");
-      input.slips = input.slips.filter((slip) => slip.person === "p1");
-      delete input.answers.p2;
-      input.answers.p1 = { ...input.answers.p1, spouseNonresidentAlien: false, qualifiedOvertime: "0", spouseItemizes: false, separateSpouseBoxes: false };
-      change(input);
-      return input;
-    };
     const wages = (amount: string) => (input: EngineInput) => {
       input.slips = input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": amount, "3": amount, "5": amount, "16": amount } } : slip));
     };
@@ -295,6 +320,7 @@ describe("Iowa's 2026 return (Form IA 1040)", () => {
     tuition.family.dependants = tuition.family.dependants!.map((each) => ({ ...each, answers: { ...each.answers, iaTuition: "400" } }));
     expect(lineOf(tuition, "IA.regular")).toBe("148");
     expect(unhandled(tuition)).not.toContain(reason);
+    expect(asked(tuition)).not.toContain("iaSpouseNetIncomeBelowZero");
     // A married head of household whose spouse isn't in the year: a spouse 65 or older would raise head of household's
     // amounts to $32,000 (41-145 line 2), and 4.3% of $60,000 over it ($1,204) is less than the tax ($1,362). With the
     // spouse in the year, their age is read: 66 makes it the alternate tax, 36 leaves the flat rate (the golden cases
@@ -314,6 +340,52 @@ describe("Iowa's 2026 return (Form IA 1040)", () => {
     together.people.push({ id: "p2", name: "Robin Ford", role: "spouse", birthDate: "1990-05-05", province: "IA", residentAllYear: true });
     together.answers.p2 = { ...together.answers.p1, hasWages: false, paidHalfOfHome: false };
     expect([unhandled(together), lineOf(together, "IA.alternate"), lineOf(together, "IA1040.5")]).toEqual([[], "1", "860"]);
+    expect(asked(together)).not.toContain("iaSpouseNetIncomeBelowZero");
+  });
+
+  it("asks a separate filer whose spouse's return isn't in Taxi whether the spouse's net income was below zero, where R-IA6 lets the return through and the tax is more than lines 8 and 9, and refuses on Yes or Not sure", () => {
+    const reason =
+      "Iowa's alternate tax counts your spouse's income too, even on separate returns (IA 1040 Step 2 and the Alternate Tax Worksheet, 41-145), and Taxi doesn't have it, which can lower your tax when your spouse's Iowa net income is below zero";
+    const spouseIncome =
+      "Iowa's low-income exemption and alternate tax count your spouse's income too, even on separate returns (IA 1040 Step 2 and the Alternate Tax Worksheet, 41-145), and Taxi doesn't have it";
+    // ia-married-filing-separately's person preparing alone, with $200,000 of wages and no Iowa tax withheld (tax check
+    // SUG-12400's point 2, the spouse not in Taxi; SUG-11015 revision 3, §8): 4.3% of $200,000 over $32,000 ($7,224) is no
+    // less than the tax at the flat rate ($6,988), so R-IA6 lets it through, but a spouse's net income below zero would
+    // lower the couple's alternate tax, and the filer's share of it, under the flat rate's.
+    const high = (answer?: string) =>
+      alone("ia-married-filing-separately", (input) => {
+        setWages(input, "p1", "200000");
+        if (answer !== undefined) input.answers.p1 = { ...input.answers.p1, iaSpouseNetIncomeBelowZero: answer };
+      });
+    expect([lineOf(high("no"), "IA.netIncome"), lineOf(high("no"), "IA.regular")]).toEqual(["200000", "6988"]);
+    expect(asked(high())).toContain("iaSpouseNetIncomeBelowZero");
+    // No: prepared at the flat rate, Iowa City's 4% surtax on line 18, the $1,500 of estimated payments.
+    expect(unhandled(high("no"))).toEqual([]);
+    expect(["IA1040.5", "IA1040.8", "IA1040.12", "IA1040.19", "IA1040.22", "IA1040.30", "IA1040.37"].map((id) => lineOf(high("no"), id))).toEqual(["6988", "40", "6948", "278", "7226", "1500", "5726"]);
+    // Yes or Not sure: refused, once, and not printed.
+    for (const answer of ["yes", "notSure"]) {
+      refuses(high(answer), reason);
+      expect(unhandled(high(answer)), answer).toEqual([reason]);
+    }
+    // Not asked where R-IA6 already refuses: the same return at $140,000.
+    const low = alone("ia-married-filing-separately");
+    expect([unhandled(low), asked(low)]).toEqual([[spouseIncome], expect.not.arrayContaining(["iaSpouseNetIncomeBelowZero"])]);
+    // Nor where the exemption credits cover the tax: $17,000 of wages, $34 at the flat rate against $80.
+    const covered = alone("ia-separate-living-apart-eitc", (input) => setWages(input, "p1", "17000"));
+    expect([lineOf(covered, "IA.regular"), lineOf(covered, "IA1040.3d")]).toEqual(["34", "80"]);
+    expect(asked(covered)).not.toContain("iaSpouseNetIncomeBelowZero");
+    expect(unhandled(covered)).not.toContain(reason);
+    // Nor of a married head of household (SUG-11015 §2: the exemption and alternate tax rest on own net income), with the
+    // spouse in the year or, at $200,000, without them; nor of either spouse when both separate returns are in Taxi.
+    const marriedHoh = golden("ia-married-hoh-lived-apart");
+    setWages(marriedHoh, "p1", "200000");
+    expect([lineOf(marriedHoh, "US.marriedHoh"), unhandled(marriedHoh)]).toEqual(["1", []]);
+    for (const input of [marriedHoh, golden("ia-married-hoh-spouse-under-65"), golden("ia-married-hoh-spouse-65"), golden("ia-married-hoh-lived-apart")]) {
+      expect(asked(input)).not.toContain("iaSpouseNetIncomeBelowZero");
+    }
+    for (const name of ["ia-married-filing-separately", "ia-separate-living-apart-eitc", "ia-separate-couple-65-under-32000"]) {
+      for (const personId of ["p1", "p2"]) expect(asked(golden(name), personId), `${name} ${personId}`).not.toContain("iaSpouseNetIncomeBelowZero");
+    }
   });
 
   /** A W-2's wages, in every box that holds them, and no state tax withheld. */
@@ -433,6 +505,32 @@ describe("Iowa's 2026 return (Form IA 1040)", () => {
     setWages(low, "p1", "8000");
     expect(unhandled(low)).toEqual([]);
     expect([lineOf(low, "IA.netIncome"), lineOf(low, "IA.exempt"), lineOf(low, "IA.step5Box"), lineOf(low, "IA1040.5"), lineOf(low, "IA1040.8"), lineOf(low, "IA1040.12")]).toEqual(["8000", "0", "0", "0", "80", "0"]);
+  });
+
+  it("refuses spouses filing jointly who lived in different Iowa counties or school districts on December 31 (R-IA8), asked only where line 18 has tax", () => {
+    const reason =
+      "You and your spouse lived in different Iowa counties or school districts on December 31, and the Iowa Department of Revenue doesn't say which one a joint IA 1040 uses for the school district and EMS surtaxes (line 19), so Taxi doesn't prepare it";
+    const apart = golden("ia-joint-children", { p1: { iaSpousesApartDistricts: true } });
+    refuses(apart, reason);
+    expect(unhandled(apart)).toEqual([reason]);
+    // Every Iowa line from IA.exempt on isn't worked out.
+    for (const id of ["IA.exempt", "IA1040.5", "IA1040.8", "IA1040.12", "IA1040.18", "IA1040.19", "IA1040.20", "IA1040.22", "IA1040.31a", "IA1040.32", "IA1040.37"]) {
+      expect(lineOf(apart, id), id).toBeNull();
+    }
+    // No gives the golden case's lines.
+    expect([unhandled(golden("ia-joint-children")), lineOf(golden("ia-joint-children"), "IA1040.22")]).toEqual([[], "2322"]);
+    // Asked of the person preparing a joint return whose line 18 would be over $0 before the refusals: the six golden cases
+    // with tax there answer No, and the spouse is never asked.
+    for (const name of ["ia-care-line-4-89999", "ia-care-line-4-90000", "ia-health-insurance-99999", "ia-health-insurance-100000", "ia-itemized-joint", "ia-joint-children"]) {
+      expect(asked(golden(name)), name).toContain("iaSpousesApartDistricts");
+      expect(asked(golden(name), "p2"), name).not.toContain("iaSpousesApartDistricts");
+    }
+    // Not where line 18 is $0 (ia-retirees-joint, exempt), nor on any single, separate, head of household or surviving
+    // spouse return.
+    expect(asked(golden("ia-retirees-joint"))).not.toContain("iaSpousesApartDistricts");
+    const others = readdirSync(join(APP_ROOT, "test/golden/us-2026")).filter((file) => file.startsWith("ia-") && file.endsWith(".json")).map((file) => file.replace(/\.json$/, "")).filter((name) => golden(name).family.filingStatus !== "joint");
+    expect(others.length).toBeGreaterThan(20);
+    for (const name of others) for (const person of golden(name).people) expect(asked(golden(name), person.id), `${name} ${person.id}`).not.toContain("iaSpousesApartDistricts");
   });
 
   it("refuses foreign tax paid, a fund's too (R-IA7)", () => {

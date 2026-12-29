@@ -11,7 +11,7 @@ lines:
     formula: >-
       if(line.IA.return == 1, line.ST.scope + line.IASCOPE.retirement + line.IASCOPE.additions + line.IASCOPE.subtractions
       + line.IASCOPE.credits + line.IASCOPE.healthInsurance + line.IASCOPE.spouse + line.IASCOPE.spouseLoss
-      + line.IASCOPE.foreign, 0)
+      + line.IASCOPE.foreign + line.IASCOPE.canadaTax, 0)
   # R-IA1: asked of someone under 55 on December 31 with a Form 1099-R (each spouse's own on a joint return).
   IA.ownRetirementOther:
     label: This person's retirement income Iowa excludes on grounds Taxi doesn't work out (1 for yes)
@@ -80,3 +80,14 @@ lines:
       if(sum(DIV.box7) + sum(INT.box6) + if(line.IA.joint == 1, sum(spouse.DIV.box7) + sum(spouse.INT.box6), 0) > 0 or line.S3.1 > 0,
       unsupported("Iowa gives a credit for tax paid to a foreign country, a fund's too (form IA 130, Iowa Out-of-State Tax Credit), which Taxi doesn't work out"), 0)
     source: "[IA130] instructions: \"Separate IA 130s are not required for foreign taxes paid by mutual funds\"; [EXP26] line 15"
+  # A full-year resident's income from Canada reaches line 2 through the federal return (SUG-11455). Canada's tax on it,
+  # entered under Income from Canada, reaches Schedule 3 line 1 (R-IA7) only when the federal foreign tax credit uses some
+  # of it: Iowa credits tax paid to a foreign country, so any Canadian tax on the return is refused, the household's on a
+  # joint return, as North Carolina's and Arizona's lines do (taxi/AGENTS.md, the shared machinery), here where R-IA7
+  # doesn't already refuse it, so the reason is said once.
+  IASCOPE.canadaTax:
+    label: Canada's tax on income from Canada, which Iowa may credit
+    formula: >-
+      if(line.US.generalTax + line.US.passiveTax > 0 and line.IASCOPE.foreign == 0,
+      unsupported("Canada's tax on income from Canada may be credited on your Iowa return (form IA 130, Iowa Out-of-State Tax Credit), which Taxi doesn't work out"), 0)
+    source: "[IA130]: a credit for income tax paid to another state or a foreign country; [EXP26] line 15"

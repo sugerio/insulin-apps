@@ -164,3 +164,9 @@ direct deposit, and sign it; enclose a copy of your federal return and the W-2s 
 to Iowa Income Tax Document Processing, PO Box 9187, Des Moines IA 50306-9187, with the IA 1040V and a check payable to "Iowa
 Department of Revenue" for what you owe. Until every form of the return is out, the IRS's 2026 forms too, **Finish** doesn't yet
 say how to file it, and the worksheet holds every amount and these notes.
+
+@@ canadaFromFederal order=0
+Iowa
+
+@@ canadaCreditAny order=0
+Iowa

@@ -390,6 +390,49 @@ describe("Iowa's 2026 return (Form IA 1040)", () => {
     refuses(interest, reason);
   });
 
+  it("refuses Canada's tax on income from Canada, which Iowa may credit (IA 130), a joint spouse's too, but not untaxed income from Canada", () => {
+    const reason = "Canada's tax on income from Canada may be credited on your Iowa return (form IA 130, Iowa Out-of-State Tax Credit), which Taxi doesn't work out";
+    // The gate's Yes and the card under Income from Canada (SUG-11455), with nothing in it but the amounts given.
+    const card = (input: EngineInput, amounts: Answers, personId = "p1"): EngineInput => ({
+      ...input,
+      answers: {
+        ...input.answers,
+        [personId]: {
+          ...input.answers[personId],
+          hasForeignIncomeOrFunds: true, hasCanadianIncome: true, hasCanadianPension: false, hasCanadianFunds: false, hasOtherForeignIncome: false,
+          canadianWages: "0", canadianWagesTax: "0", canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0",
+          canadianInvestmentTax: "0", w2WagesWorkInCanada: "0", canadianWagesWorkInUs: "no", foreignLossAccount: false, ...amounts,
+        },
+      },
+    });
+    const foreign = "Iowa gives a credit for tax paid to a foreign country, a fund's too (form IA 130, Iowa Out-of-State Tax Credit), which Taxi doesn't work out";
+    const single = golden("ia-single-wages-interest");
+    // Interest paid in Canada with no Canadian tax reaches line 2 through federal taxable income, and nothing is refused.
+    const untaxed = card(single, { canadianInterest: "1000" });
+    expect(Number(lineOf(untaxed, "IA1040.2"))).toBe(Number(lineOf(single, "IA1040.2")) + 1000);
+    expect(unhandled(untaxed)).toEqual([]);
+    // Canada's 15% on $8,000 of dividends, with $9,000 of wages: federal taxable income is $0, so the federal credit uses
+    // none of it (Schedule 3 line 1, which R-IA7 reads, is $0), and Iowa's tax at the flat rate is $39.
+    const low = card(single, { canadianDividends: "8000", canadianQualifiedDividends: "8000", canadianInvestmentTax: "1200" });
+    setWages(low, "p1", "9000");
+    expect([lineOf(low, "S3.1"), lineOf(low, "IA.regular")]).toEqual(["0", "39"]);
+    refuses(low, reason);
+    expect(unhandled(low)).toEqual([reason]);
+    // Where the federal credit uses some of it, R-IA7 refuses the return, and says so once.
+    const credited = card(single, { canadianDividends: "2000", canadianQualifiedDividends: "2000", canadianInvestmentTax: "300" });
+    expect(Number(lineOf(credited, "S3.1"))).toBeGreaterThan(0);
+    expect(unhandled(credited)).toEqual([foreign]);
+    // On a joint return, the spouse's Canadian wages taxed by Canada, with the federal credit using none of it.
+    const joint = golden("ia-joint-children");
+    expect(unhandled(joint)).toEqual([]);
+    const spouse = card(joint, { canadianWages: "12000", canadianWagesTax: "1500" }, "p2");
+    setWages(spouse, "p1", "10000");
+    setWages(spouse, "p2", "10000");
+    expect(lineOf(spouse, "S3.1")).toBe("0");
+    refuses(spouse, reason);
+    expect(unhandled(spouse)).toEqual([reason]);
+  });
+
   it("refuses what every state's return refuses, in Iowa's words", () => {
     const partYear = golden("ia-single-wages-interest", { p1: { livedInStateAllYear: false } });
     expect(unhandled(partYear)).toEqual(["You didn't live in Iowa all of 2026: you file Form IA 1040 with Form IA 126, which Taxi doesn't prepare"]);

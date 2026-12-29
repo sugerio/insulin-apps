@@ -16,6 +16,8 @@ export default {
     "app.getting-started.printedForms": "Iowa's",
     printedDownload: "Iowa's Form IA 1040 for an Iowa return",
     "overview.alsoPrepares": "Iowa's (Form IA 1040, printed on the Iowa Department of Revenue's own 2026 forms)",
+    canadaFromFederal: "Iowa",
+    canadaCreditAny: "Iowa",
   },
   alwaysZero: {
     // Iowa (2026, rules/us/2026/states/ia/scope.yaml): each IASCOPE line is zero, or says what the IA 1040 doesn't
@@ -29,6 +31,7 @@ export default {
     "IASCOPE.spouse": "a separate return or a married head of household whose spouse's net income could change Iowa's low-income rules: zero, or says so",
     "IASCOPE.spouseLoss": "a separate couple's alternate tax when one spouse's net income is below zero (41-145's share): zero, or says so",
     "IASCOPE.foreign": "foreign tax paid, for Iowa's out-of-state tax credit (IA 130): zero, or says so",
+    "IASCOPE.canadaTax": "Canada's tax on income from Canada, which Iowa may credit (IA 130): zero, or says so (test/engine/iowa.test.ts)",
     "IA.spouseBlind": "a spouse who is blind on a joint IA 1040 (Step 3b): no golden case has one (test/engine/iowa.test.ts)",
   },
 } satisfies StateFixture;

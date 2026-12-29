@@ -4,13 +4,12 @@ import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { ANY_CAUTION } from "../support/state-caution.ts";
 import { ANY_LISTED, LISTED, LISTED_YEARS, listed } from "../support/state-list.ts";
 
-// The sentence on the return of a state whose forms Taxi lists (test/support/state-list.ts): North Carolina's (SUG-7136)
-// and Massachusetts's (SUG-9753), Chengjun Yuan's decision on SUG-10770. Each listed state's entry says it once in
-// Finish's text (`finish`) and once on the worksheet (`mail`, said once for a return alone or joint), as its last
-// sentence, in every year that prepares it: each in its 2026 folder (rules/us/2026/states/nc/, ma/). No other state's
-// text, and no other text of these states, says it, and a listed state's entry has no caution
-// (test/support/state-caution.ts): its forms aren't filled in. Missouri's (SUG-12187) is in its 2026 folder too
-// (rules/us/2026/states/mo/). Minnesota's build adds its state.
+// The sentence on the return of a state whose forms Taxi lists (test/support/state-list.ts): North Carolina's (SUG-7136),
+// Massachusetts's (SUG-9753), Minnesota's (SUG-6875) and Missouri's (SUG-12187), Chengjun Yuan's decision on SUG-10770.
+// Each listed state's entry says it once in Finish's text (`finish`) and once on the worksheet (`mail`, said once for a
+// return alone or joint), as its last sentence, in every year that prepares it: each in its 2026 folder
+// (rules/us/2026/states/nc/, ma/, mn/, mo/). No other state's text, and no other text of these states, says it, and a
+// listed state's entry has no caution (test/support/state-caution.ts): its forms aren't filled in.
 
 const count = (text: string | undefined, part: string) => (text ?? "").split(part).length - 1;
 
@@ -62,8 +61,8 @@ describe("the sentence on a listed state's return", () => {
     });
   }
 
-  // Missouri's 2026 forms are out (SUG-12187): a listed state's form in its year's rules is listed (byHand), never drawn
-  // on; North Carolina's and Massachusetts's aren't out.
+  // Minnesota's and Missouri's 2026 forms are out (SUG-6875, SUG-12187): a listed state's form in its year's rules is
+  // listed (byHand), never drawn on (F10 on SUG-10860's #166); North Carolina's and Massachusetts's aren't out.
   it("is said of every form a listed state's year has: each is listed (byHand), never drawn on", () => {
     const rules = rulesFor("us", 2026)!;
     const host = (url: string) => new URL(url).hostname;
@@ -72,6 +71,7 @@ describe("the sentence on a listed state's return", () => {
       return [...rules.forms.values()].filter((form) => host(form.url) === state.site || host(form.url).endsWith(`.${state.site}`));
     };
     for (const code of Object.keys(LISTED)) for (const form of formsOf(code)) expect(form.byHand, `${code} ${form.id}`).toBeDefined();
+    expect([...rules.forms.values()].filter((form) => new URL(form.url).hostname.endsWith("revenue.state.mn.us")).length).toBe(19);
     expect(formsOf("MO").map((form) => form.id)).toEqual(["MO1040", "MOA", "MO5695", "MOPTS", "MOCRP", "MOWFTC"]);
     expect(formsOf("NC")).toEqual([]);
     expect(formsOf("MA")).toEqual([]);

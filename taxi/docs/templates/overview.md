@@ -40,8 +40,7 @@ Each return has seven steps:
    a worksheet that shows how each amount was worked out. For a resident of Quebec, Taxi doesn't fill in Revenu
    Québec's forms: the download lists what to write on each line of the TP-1 and its schedules, to copy by hand onto
    Revenu Québec's own forms, or you file the TP-1 with software Revenu Québec has authorized. Taxi does the same for
-   {{list listedPossessive}} 2026 returns, and will for Minnesota's when it prepares it: once the agency's
-   forms are out ({{list listedOut}} are), a list of each entry, to type into the agency's own fill-in forms, until each agency says whether its
+   {{list listedPossessive}} 2026 returns: once the agency's forms are out ({{list listedOut}} are), a list of each entry, to type into the agency's own fill-in forms, until each agency says whether its
    rules for tax software let Taxi fill in its forms. You then print, sign and mail the agency's forms, not the list.
 
 A step that isn't done says at its top what is left. In Income, Deductions and Credits, add what you have; what you

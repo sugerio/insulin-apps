@@ -47,8 +47,8 @@ export const gettingStarted: DocTopic = {
             forms: for a TP-1 you get a list of what to write on each line of Revenu Québec's own TP-1 and schedules, to copy onto them by hand,
             or you file with software Revenu Québec has authorized. A US return downloads on the IRS's own forms, to sign and mail to the IRS,
             and a state's return on that state's (below). For {stateList("listedPossessive")} 2026 returns, Taxi does what it does for the
-            TP-1, and will for Minnesota's when it prepares it: it lists each entry instead of filling in the form, for you to type into the
-            agency's own fill-in forms, once those forms are out ({stateList("listedOut")} are). It lists them until each agency says whether its rules for tax software let
+            TP-1: it lists each entry instead of filling in the form, for you to type into the agency's own fill-in forms, once those forms
+            are out ({stateList("listedOut")} are). It lists them until each agency says whether its rules for tax software let
             Taxi fill in its forms, and you mail the agency's forms, not the list.
           </p>
           <p>

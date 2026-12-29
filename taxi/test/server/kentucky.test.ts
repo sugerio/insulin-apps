@@ -107,9 +107,9 @@ describe("a 2026 Kentucky Form 740 through the API", () => {
     expect(text).toContain("Kentucky Department of Revenue: Schedule KW-2, Kentucky Income Tax Withheld");
     expect(text).not.toContain("Schedule A, Kentucky Itemized Deductions");
     expect(text).toContain("and prepared the combined return, which owes less");
-    // The note points to the two line 19s, which the worksheet lists among the lines worked out.
-    expect(text).toContain("KY.fs3Line19 Line 19 on a joint Kentucky return (Filing Status 3)");
-    expect(text).toContain("KY.fs2Line19 Line 19 on a combined Kentucky return (Filing Status 2)");
+    // The note points to the two line 22s, which the worksheet lists among the lines worked out.
+    expect(text).toContain("KY.fs3Line22 Line 22 on a joint Kentucky return (Filing Status 3), the tax after the family size tax credit");
+    expect(text).toContain("KY.fs2Line22 Line 22 on a combined Kentucky return (Filing Status 2), the tax after the family size tax credit");
   });
 
   it("isn't printed when it is refused: another Kentucky credit", async () => {

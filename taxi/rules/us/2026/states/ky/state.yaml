@@ -4,7 +4,8 @@
 # Schedule A, and taxes the rest at a flat 3.5%, Illinois's "from federal AGI, flat rate" shape; then come its
 # nonrefundable credits: the personal tax credits, the family size tax credit and 20% of the federal child and dependent
 # care credit. A couple who file a joint federal return get whichever of a joint Kentucky return (Filing Status 3) and a
-# combined one with a column for each spouse (Filing Status 2) has the smaller line 19 (lines.yaml).
+# combined one with a column for each spouse (Filing Status 2) has the smaller line 22, the tax after the family size tax
+# credit (lines.yaml).
 #
 # It reads these federal lines: line 11a (AGI), line 6b (taxable social security), Schedule 1 line 21 (student loan
 # interest), Form 2441 line 11 (the care credit), Schedule A lines 8d, 11 and 12 and the Itemized Deduction Worksheet's
@@ -111,13 +112,14 @@ states:
       - line: KY.combinedNote
         text: >-
           Taxi worked out a joint Kentucky return (Filing Status 3) and a combined one with a column for each of you
-          (Filing Status 2), and prepared the combined return, which owes less: this worksheet's lines KY.fs2Line19 and
-          KY.fs3Line19 give line 19 of each.
+          (Filing Status 2), and prepared the combined return, which owes less: this worksheet's lines KY.fs2Line22 and
+          KY.fs3Line22 give the tax of each after the family size tax credit (line 22; a line that is 0 isn't listed).
       - line: KY.jointNote
         text: >-
           Taxi worked out a joint Kentucky return (Filing Status 3) and a combined one with a column for each of you
           (Filing Status 2), and prepared the joint return, as the combined one doesn't owe less: this worksheet's lines
-          KY.fs2Line19 and KY.fs3Line19 give line 19 of each. When the two are the same, Taxi prepares the joint return.
+          KY.fs2Line22 and KY.fs3Line22 give the tax of each after the family size tax credit (line 22; a line that is 0 isn't
+          listed). When the two are the same, Taxi prepares the joint return.
       - line: KY.jointOnlyNote
         text: A combined return (Filing Status 2) can't owe less here than a joint one, so Taxi prepared the joint return.
       - line: KY.loanNote

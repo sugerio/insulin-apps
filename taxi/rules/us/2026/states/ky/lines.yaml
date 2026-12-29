@@ -10,7 +10,7 @@
 # Who holds which line. The Form 740 is on the return's filer (KY.return): the person preparing's on a joint federal
 # return, each spouse's own on separate ones. On a joint federal return Taxi works out both Filing Status 3 (a joint
 # return, one column) and Filing Status 2 (separately on a combined return: Column B is the person preparing's, Column A
-# the spouse's), and prepares the one with the smaller line 19 (on a tie, 3). Lines 5 to 18 and Schedule M are then each
+# the spouse's), and prepares the one with the smaller line 22, the tax after the family size tax credit (on a tie, 3). Lines 5 to 18 and Schedule M are then each
 # person's own column: on Filing Status 2 the spouse's lines are Column A, and on Filing Status 3 they are 0. Line 19 on
 # is the filer's, for the whole return.
 #
@@ -218,9 +218,12 @@ lines:
   # floor on gifts measured on Kentucky AGI. It reads the federal itemized answers (hasItemized), which it takes whether
   # or not the federal return itemizes: "You may itemize your deductions for Kentucky even if you do not itemize for
   # federal purposes" ([I] p. 29). One Schedule A for the return, divided between the columns on Filing Status 2.
+  # A Form 1098 counts without the itemized card, as federal Schedule A lines 8a and 8d take every uploaded one.
   KY.itemizable:
     label: The return has federal itemized deductions Kentucky can take (1 for yes)
-    formula: "if(line.KY.return == 1, if(answer.hasItemized or (line.KY.joint == 1 and spouse.answer.hasItemized), 1, 0), 0)"
+    formula: >-
+      if(line.KY.return == 1, if(answer.hasItemized or line.US.ownMortgage + line.US.ownMortgageInsurance > 0
+      or (line.KY.joint == 1 and (spouse.answer.hasItemized or spouse.line.US.ownMortgage + spouse.line.US.ownMortgageInsurance > 0)), 1, 0), 0)
   KY.mortgage:
     label: Home mortgage interest and points on the return's Forms 1098 (boxes 1 and 6)
     formula: >-
@@ -317,7 +320,9 @@ lines:
 
   # Filing Status 2 or 3 (SUG-11012 §2): Filing Status 2 only when both columns' Kentucky AGI is above zero ("if both had
   # income"; with a column at or under zero its deduction and credits go unused, and Filing Status 3 can't owe more), then
-  # the one with the smaller line 19; on a tie, 3.
+  # the one with the smaller line 22, the tax after the family size tax credit; on a tie, 3. Not line 19: the two statuses'
+  # modified gross income can differ (each column's federal AGI is at least zero on Filing Status 2's worksheet, the joint
+  # one on 3's, and each column rounds its bond interest), and with it the credit's decimal.
   KY.fs2Possible:
     label: Filing Status 2 is worked out, both columns' Kentucky AGI being above zero (1 for yes)
     formula: 'if(line.KY.return == 1 and line.KY.joint == 1, if(line.KY.c9 > 0 and spouse.line.KY.c9 > 0, 1, 0), 0)'
@@ -334,9 +339,10 @@ lines:
   KY.fs2Line19:
     label: Line 19 on a combined Kentucky return (Filing Status 2)
     formula: "if(line.KY.fs2Possible == 1, if(line.KY.fs2Itemizes == 1, line.KY.fs2Item, line.KY.fs2Std), 0)"
-  # Filing Status 4 (SUG-11012 §4): spouses who both file a Kentucky return in Taxi take the standard deduction or both
-  # itemize, whichever gives the smaller sum of their line 19s; with the spouse's return elsewhere, a spouse who itemizes
-  # (kySpouseItemizes, asked only where it changes line 10) makes line 10 Schedule A's total, even under $3,360.
+  # Filing Status 4 (SUG-11012 §4): spouses living together who both file a Kentucky return in Taxi take the standard
+  # deduction or both itemize, whichever gives the smaller sum of their line 19s; with the spouse's return elsewhere, a
+  # spouse who itemizes (kySpouseItemizes, asked only where it changes line 10) makes line 10 Schedule A's total, even under
+  # $3,360. Spouses who lived apart all year each choose their own (KRS 141.081(4): "a husband and wife living together").
   KY.livedTogether:
     label: Married, not filing jointly, and lived with the spouse at some time in {year} (1 for yes)
     formula: 'if(line.KY.files == 1 and family.maritalStatus == "married" and line.KY.joint == 0, if(answer.livedApartAllYear, 0, 1), 0)'
@@ -345,8 +351,11 @@ lines:
     label: The spouse's own Kentucky return is prepared here with this one (1 for yes)
     formula: "if(line.KY.return == 1 and line.KY.joint == 0 and family.partnerInYear, if(spouse.line.KY.return == 1, 1, 0), 0)"
   KY.sepBoth:
-    label: Both spouses file Filing Status 4 here (1 for yes)
-    formula: "if(line.KY.spouseInTaxi == 1 and line.US.separate == 1, if(spouse.line.US.separate == 1, 1, 0), 0)"
+    label: Both spouses file Filing Status 4 here, and lived together (1 for yes)
+    formula: >-
+      if(line.KY.spouseInTaxi == 1 and line.US.separate == 1 and line.KY.livedTogether == 1,
+      if(spouse.line.US.separate == 1 and spouse.line.KY.livedTogether == 1, 1, 0), 0)
+    source: "KRS 141.081(4): \"In the case of a husband and wife living together, the standard deduction ... shall not be allowed to either if the net income of one (1) of the spouses is determined without regard to the standard deduction\""
   KY.sepItemize:
     label: "Filing Status 4: both spouses itemize, as it gives the smaller sum of their line 19s (1 for yes)"
     formula: >-
@@ -367,14 +376,32 @@ lines:
   KY.fs3Line19:
     label: Line 19 on a joint Kentucky return (Filing Status 3)
     formula: "if(line.KY.return == 1 and line.KY.joint == 1, if(line.KY.wItemizes == 1, line.KY.w18item, line.KY.w18std), 0)"
+  KY.fs2Mgi:
+    label: "Filing Status 2: modified gross income (Schedule ITC, Section C worksheet, line (j), both columns)"
+    formula: >-
+      if(line.KY.fs2Possible == 0, 0, max(max(0, line.KY.c5) + round(line.KY.ownOtherBonds, 0) + max(0, spouse.line.KY.c5)
+      + round(spouse.line.KY.ownOtherBonds, 0), max(0, line.KY.c9) + max(0, spouse.line.KY.c9)))
+  KY.fs3Mgi:
+    label: "Filing Status 3: modified gross income (Schedule ITC, Section C worksheet, line (j))"
+    formula: "if(line.KY.return == 1 and line.KY.joint == 1, max(max(0, line.KY.w5) + line.KY.wM1, max(0, line.KY.w9)), 0)"
+  KY.fs2Line22:
+    label: Line 22 on a combined Kentucky return (Filing Status 2), the tax after the family size tax credit
+    formula: >-
+      if(line.KY.fs2Possible == 0, 0, line.KY.fs2Line19 - round(line.KY.fs2Line19 * if(line.KY740.20 == 2, step(param.kyFstcSize2, line.KY.fs2Mgi),
+      if(line.KY740.20 == 3, step(param.kyFstcSize3, line.KY.fs2Mgi), step(param.kyFstcSize4, line.KY.fs2Mgi))), 0))
+  KY.fs3Line22:
+    label: Line 22 on a joint Kentucky return (Filing Status 3), the tax after the family size tax credit
+    formula: >-
+      if(line.KY.return == 1 and line.KY.joint == 1, line.KY.fs3Line19 - round(line.KY.fs3Line19 * if(line.KY740.20 == 2, step(param.kyFstcSize2, line.KY.fs3Mgi),
+      if(line.KY740.20 == 3, step(param.kyFstcSize3, line.KY.fs3Mgi), step(param.kyFstcSize4, line.KY.fs3Mgi))), 0), 0)
   KY.status:
     label: "Kentucky filing status: 1 single, 2 separately on a combined return, 3 joint, 4 separate returns"
     formula: >-
-      if(line.KY.return == 0, 0, if(line.KY.joint == 1, if(line.KY.fs2Possible == 1 and line.KY.fs2Line19 < line.KY.fs3Line19, 2, 3),
+      if(line.KY.return == 0, 0, if(line.KY.joint == 1, if(line.KY.fs2Possible == 1 and line.KY.fs2Line22 < line.KY.fs3Line22, 2, 3),
       if(line.US.separate == 1, 4, 1)))
     source: >-
       [I] p. 11: Filing Status 1 for single, and for "Head of Household" or "Qualifying Widow(er)" on your federal return;
-      2 or 3 for a joint federal return (Taxi prepares the smaller line 19, on a tie 3); 4 for separate federal returns
+      2 or 3 for a joint federal return (Taxi prepares the smaller line 22, on a tie 3); 4 for separate federal returns
       (KRS 141.016; 103 KAR 17:020)
   KY.colA:
     label: This person's lines are Column A of a combined Form 740 (1 for yes)
@@ -499,10 +526,6 @@ lines:
     label: Family size (1 to 4)
     formula: "if(line.KY.return == 1, min(4, 1 + line.KY.married + line.KY.children), 0)"
     source: "[F] line 20; KRS 141.066(1)(c)"
-  KY.mgiSelf:
-    label: This person's column's modified gross income, at least 0
-    formula: "if(line.KY.return == 1 or line.KY.colA == 1, max(0, line.KY740.5 + line.KYM.1, line.KY740.9), 0)"
-    source: "KRS 141.010(23); KRS 141.066(4): \"a separately computed modified gross income of less than zero shall be treated as zero\""
   KY.partnerCounts:
     label: The family size credit adds the spouse's modified gross income from their own column or return (1 for yes)
     formula: "if(line.KY.return == 0, 0, if(line.KY.status == 2, 1, if(line.KY.livedTogether == 1 and line.KY.spouseInTaxi == 1, 1, 0)))"
@@ -514,10 +537,13 @@ lines:
   KYFS.i:
     label: "Schedule ITC, Section C worksheet: Kentucky AGI"
     formula: "if(line.KY.return == 0, 0, max(0, line.KY740.9) + if(line.KY.partnerCounts == 1, max(0, spouse.line.KY740.9), 0))"
+  # Line (j) is the greater of (e) and (i), each federal and Kentucky AGI at least zero ([I]'s worksheet: "If zero or
+  # less, enter zero"), so other states' bond interest counts in full beside a negative federal AGI (tax check SUG-12399,
+  # L2). KY.fs2Mgi and KY.fs3Mgi are the same worksheet for the comparison of Filing Statuses 2 and 3.
   KYFS.j:
     label: "Schedule ITC, Section C worksheet: modified gross income"
-    formula: "if(line.KY.return == 0, 0, line.KY.mgiSelf + if(line.KY.partnerCounts == 1, spouse.line.KY.mgiSelf, 0))"
-    source: "KRS 141.010(23); KRS 141.066(4); [ITC] Section C worksheet, lines (a) to (j)"
+    formula: "if(line.KY.return == 0, 0, max(line.KYFS.e, line.KYFS.i))"
+    source: "KRS 141.010(23); KRS 141.066(4); [ITC] Section C worksheet, line (j): \"Enter the greater of line (e) or (i)\""
   KYFS.decimal:
     label: Family size tax credit decimal
     formula: >-
@@ -585,8 +611,9 @@ lines:
       if(line.KY740.20 == 1, param.kyFstcThreshold1, if(line.KY740.20 == 2, param.kyFstcThreshold2,
       if(line.KY740.20 == 3, param.kyFstcThreshold3, param.kyFstcThreshold4)))
   KY.seGross:
-    label: Gross income from self-employment on the return
-    formula: "if(line.KY.return == 1, line.KY.ownSelfEmployment + if(line.KY.joint == 1, spouse.line.KY.ownSelfEmployment, 0), 0)"
+    label: The larger of each person's own gross income from self-employment on the return
+    formula: "if(line.KY.return == 1, max(line.KY.ownSelfEmployment, if(line.KY.joint == 1, spouse.line.KY.ownSelfEmployment, 0)), 0)"
+    source: "KRS 141.180(2)(b): \"an individual having ... gross income from self-employment exceeding the threshold amount\", each person's own (tax check SUG-12399, L3)"
   # Modified gross income before the form's whole dollars: $15,960.40 of federal AGI is over $15,960, though line 5 is
   # $15,960.
   KY.mgiExact:
@@ -594,11 +621,13 @@ lines:
     formula: >-
       if(line.KY.return == 0, 0, max(0, line.F1040.11a) + line.KY.ownOtherBonds + if(line.KY.joint == 1, spouse.line.KY.ownOtherBonds, 0)
       + if(line.KY.livedTogether == 1 and line.KY.spouseInTaxi == 1, max(0, spouse.line.F1040.11a) + spouse.line.KY.ownOtherBonds, 0))
+  # Living with a spouse whose return isn't here, the requirement reads the couple's income, which Taxi doesn't have: it
+  # says nothing.
   KY.required:
     label: Kentucky requires this Form 740 (1 for yes)
     formula: >-
       if(line.KY.return == 0, 0, if(line.KYFS.j > line.KY.threshold or line.KY.mgiExact > line.KY.threshold
-      or line.KY.seGross > line.KY.threshold, 1, 0))
+      or line.KY.seGross > line.KY.threshold or (line.KY.livedTogether == 1 and line.KY.spouseInTaxi == 0), 1, 0))
     source: >-
       KRS 141.180(2)(a), (b); KRS 141.066(1)(e); [I] p. 9, Chart A: modified gross income more than the threshold for the
       family size, or gross receipts from self-employment more than it; "Even though the filing requirements are not met,

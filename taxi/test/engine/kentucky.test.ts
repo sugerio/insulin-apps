@@ -12,7 +12,7 @@ import { APP_ROOT } from "../../scripts/rules-source.ts";
 // Kentucky's 2026 resident return (rules/us/2026/states/ky/, SUG-12265, from SUG-11012's figures): what its golden cases
 // don't show. Each of Kentucky's refusals (R-KY1 to R-KY10, and the interim R-KY11) and the three every state's return
 // makes stop the printing, once per return, the person's and, on a joint return, the spouse's; a joint federal return
-// gets Filing Status 2 or 3, whichever has the smaller line 19 (on a tie, 3), and separate ones Filing Status 4; the
+// gets Filing Status 2 or 3, whichever has the smaller line 22 (on a tie, 3), and separate ones Filing Status 4; the
 // family size tax credit and the filing requirement hold at their edges; its questions are asked only where they change
 // the return; its forms are named by the Kentucky Department of Revenue while they aren't out, and none is drawn.
 
@@ -192,6 +192,13 @@ describe("Kentucky's 2026 return (Form 740)", () => {
     expect([line("KY740.10"), line("KY740.10", "p2")]).toEqual(["13702", "6448"]);
   });
 
+  it("takes an uploaded Form 1098 on Kentucky Schedule A without the itemized card, as federal Schedule A does", () => {
+    // ky-itemized-not-federal with the card left at No: the Form 1098's $6,000 of interest and $600 of premiums still beat
+    // $3,360 (its gifts are the card's, so they go).
+    const card = golden("ky-itemized-not-federal", { p1: { hasItemized: false } });
+    expect([lineOf(card, "SA.8a"), lineOf(card, "KY.itemizes"), lineOf(card, "KY740.10"), lineOf(card, "KY740.12")]).toEqual(["6000", "1", "6600", "1869"]);
+  });
+
   it("takes the combined return's 0.5% floor on both columns' Kentucky AGI, which each column's rounding can make a dollar less", () => {
     // ky-itemized-joint with $99 more of wages and $0.49 of other states' bond interest each: one column rounds $0.98 to
     // $1 (Kentucky AGI $250,100, a $1,251 floor), each of two rounds $0.49 to $0 ($250,099, a $1,250 floor).
@@ -264,6 +271,10 @@ describe("Kentucky's 2026 return (Form 740)", () => {
     // $12,000 of it: p1 saves $302 (its whole tax), p2 loses $117.60: both itemize, p2 with $0.
     const large = withMortgage(golden("ky-separate-low-income", { p1: itemAnswers }), "12000");
     expect([lineOf(large, "KY.sepItemize"), lineOf(large, "KY740.10"), lineOf(large, "KY740.10", "p2")]).toEqual(["1", "12000", "0"]);
+    // Spouses who lived apart all year aren't linked (KRS 141.081(4): "a husband and wife living together"): p1 itemizes,
+    // p2 keeps $3,360.
+    const apart = withMortgage(golden("ky-separate-low-income", { p1: { ...itemAnswers, livedApartAllYear: true }, p2: { livedApartAllYear: true } }), "12000");
+    expect([lineOf(apart, "KY.sepBoth"), lineOf(apart, "KY740.10"), lineOf(apart, "KY740.10", "p2")]).toEqual(["0", "12000", "3360"]);
     // A spouse elsewhere: asked whether they itemize only where p1's Schedule A is under $3,360.
     const elsewhere = golden("ky-separate-spouse-elsewhere-refused");
     expect(asked(elsewhere)).toContain("kySpouseItemizes");
@@ -284,6 +295,30 @@ describe("Kentucky's 2026 return (Form 740)", () => {
       const table = rules.params.get(`kyFstcSize${size}`)!.value as unknown as { upTo: { toString(): string } | null }[];
       expect(table[0]!.upTo?.toString(), String(size)).toBe(rules.params.get(`kyFstcThreshold${size}`)!.value.toString());
     }
+  });
+
+  it("takes modified gross income as the worksheet's line (j): federal AGI at least zero, plus other states' bond interest", () => {
+    // ky-fstc-single-100 with no wages, $20,000 of other states' bond interest and a $10,000 loss carryover: federal AGI
+    // is -$3,000, so line (a) is 0, (e) $20,000 and (i) $17,000. Line (j), the greater, is $20,000: the 30% row.
+    const input = golden("ky-fstc-single-100", { p1: { hasWages: false, hasInterest: true, hasLossCarryover: true, shortLossCarryover: "10000", longLossCarryover: "0" } });
+    input.slips = [{ id: "p1-int-0", person: "p1", type: "INT", issuer: "Example Fund", boxes: { "1": "0", "8": "20000" } }];
+    expect([lineOf(input, "F1040.11a"), lineOf(input, "KYFS.e"), lineOf(input, "KYFS.i"), lineOf(input, "KYFS.j"), lineOf(input, "KYFS.decimal")]).toEqual(["-3000", "20000", "17000", "20000", "0.3"]);
+  });
+
+  it("chooses Filing Status 2 or 3 on the tax after the family size tax credit (line 22), whose income can differ", () => {
+    // ky-fstc-joint-family-four with p2's wages replaced by a $3,000 loss carryover and $10,000 of other states' bond
+    // interest: Column A's line 5 is -$3,000, its line 9 $7,000. Filing Status 2's line 19 is less ($1,059 against
+    // $1,177), but its worksheet floors Column A's federal AGI at zero: income $40,000 (40%) against the joint return's
+    // $37,000 (60%), so the joint return owes less after the credit ($471 against $635).
+    const input = golden("ky-fstc-joint-family-four", { p2: { hasWages: false, hasInterest: true, hasLossCarryover: true, shortLossCarryover: "3000", longLossCarryover: "0" } });
+    input.slips = [...input.slips.filter((slip) => slip.person !== "p2"), { id: "p2-int-0", person: "p2", type: "INT", issuer: "Example Fund", boxes: { "1": "0", "8": "10000" } }];
+    const evaluation = new Evaluation(rules, input);
+    const line = (id: string) => evaluation.line("p1", id).value?.toString();
+    expect([line("KY.fs2Line19"), line("KY.fs3Line19"), line("KY.fs2Mgi"), line("KY.fs3Mgi")]).toEqual(["1059", "1177", "40000", "37000"]);
+    expect([line("KY.fs2Line22"), line("KY.fs3Line22"), line("KY.status"), line("KY740.22"), line("KYFS.j")]).toEqual(["635", "471", "3", "471", "37000"]);
+    // Where the credit takes all of either status's tax, the two are the same: the joint return, as the note says.
+    const both = wages(wages(golden("ky-joint-combined"), "p1", "15000"), "p2", "10000");
+    expect([lineOf(both, "KY.fs2Line22"), lineOf(both, "KY.fs3Line22"), lineOf(both, "KY.status"), lineOf(both, "KY.jointNote")]).toEqual(["0", "0", "3", "1"]);
   });
 
   // The filing requirement (SUG-11012 §1): a note, not a gate.
@@ -318,12 +353,30 @@ describe("Kentucky's 2026 return (Form 740)", () => {
       expect([required(over), required(over, "p2")]).toEqual(["1", "1"]);
     });
 
+    it("never says so when living with a spouse whose return isn't here, whose income Taxi doesn't have", () => {
+      // ky-separate-spouse-elsewhere-refused at $3,000 of wages, prepared (line 19 is 0): under one's $15,960, but the
+      // couple's combined income decides.
+      const low = wages(golden("ky-separate-spouse-elsewhere-refused"), "p1", "3000");
+      expect(required(low)).toBe("1");
+      const apart = wages(golden("ky-separate-spouse-elsewhere-refused", { p1: { livedApartAllYear: true } }), "p1", "3000");
+      expect(required(apart)).toBe("0");
+    });
+
     it("and requires it when gross income from self-employment is over the threshold, whatever the rest", () => {
       // ky-freelancer-single with $45,000 of supplies: $60,000 of gross receipts, a small profit.
       const input = golden("ky-freelancer-single", { p1: { businessSupplies: "45000" } });
       expect(Number(lineOf(input, "KYFS.j"))).toBeLessThanOrEqual(15960);
       expect(Number(lineOf(input, "KY.seGross"))).toBeGreaterThan(15960);
       expect(required(input)).toBe("1");
+    });
+
+    it("on each person's own gross income from self-employment, not a couple's together", () => {
+      // KRS 141.180(2)(b): "an individual having ... gross income from self-employment exceeding the threshold amount"
+      // (tax check SUG-12399, L3). ky-joint-both-self-employed: each spouse's own Schedule C line 7.
+      const input = golden("ky-joint-both-self-employed");
+      const own = [Number(lineOf(input, "SC.7")), Number(lineOf(input, "SC.7", "p2"))];
+      expect(Math.min(...own)).toBeGreaterThan(0);
+      expect(Number(lineOf(input, "KY.seGross"))).toBe(Math.max(...own));
     });
   });
 
@@ -392,6 +445,11 @@ describe("Kentucky's 2026 return (Form 740)", () => {
     const apart = golden("ky-separate-spouse-elsewhere-refused", { p1: { livedApartAllYear: true } });
     expect(unhandled(apart).filter((reason) => reason.includes(words))).toEqual([]);
     expect(lineOf(apart, "KY740.20")).toBe("1");
+    // Under $3,360 of Kentucky AGI line 19 is 0, so the credit is 0 whatever the spouse's income: prepared, its Kentucky
+    // withholding refunded.
+    const low = wages(golden("ky-separate-spouse-elsewhere-refused"), "p1", "3000");
+    expect(unhandled(low).filter((reason) => reason.includes(words))).toEqual([]);
+    expect([lineOf(low, "KY740.19"), lineOf(low, "KY740.41")]).toEqual(["0", lineOf(low, "KY740.31a")]);
   });
 
   it("refuses gifts over Kentucky's limits on Kentucky AGI (R-KY7), a reduced mortgage insurance premium (R-KY8) and the 37% bracket limit (R-KY9)", () => {
@@ -406,6 +464,22 @@ describe("Kentucky's 2026 return (Form 740)", () => {
     expect(blockers(gifts).p1!.join("\n")).toContain("Your gifts to charity are over Kentucky's limits");
     const under = golden("ky-pension-over-31110", { p1: { ...itemized, itemCashGifts: "5000" } });
     expect(unhandled(under).join("\n")).not.toContain("Kentucky's limits");
+    // On a combined return, the limits are on both columns' Kentucky AGI: ky-itemized-joint with wages of $75,149 and
+    // $35,150, $5,050 of U.S. bond interest and $0.49 of other states' bond interest each, and $66,180 of cash gifts. Filing
+    // Status 2 is prepared, on $110,299 (the joint return's is $110,300): 60% of it is $66,179.40.
+    const combined = golden("ky-itemized-joint", {
+      p1: { hasInterest: true, itemCashGifts: "66180", itemNoncashGifts: "0", itemRealEstateTax: "0", itemStateTax: "0" },
+      p2: { hasInterest: true },
+    });
+    combined.slips = [
+      ...combined.slips
+        .filter((slip) => slip.type !== "F1098")
+        .map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": slip.person === "p1" ? "75149" : "35150", "16": slip.person === "p1" ? "75149" : "35150" } } : slip)),
+      { id: "p1-int-9", person: "p1", type: "INT", issuer: "Example Fund", boxes: { "3": "5050", "8": "0.49" } },
+      { id: "p2-int-9", person: "p2", type: "INT", issuer: "Example Fund", boxes: { "3": "5050", "8": "0.49" } },
+    ];
+    expect([lineOf(combined, "KY.status"), lineOf(combined, "KY.itemizes"), lineOf(combined, "KY.tot9"), lineOf(combined, "KY.w9")]).toEqual(["2", "1", "110299", "110300"]);
+    expect(blockers(combined).p1!.join("\n")).toContain("Your gifts to charity are over Kentucky's limits");
     // R-KY8: ky-itemized-not-federal's $600 of premiums, at $120,000 of wages, reduced by the federal phase-out.
     const premiums = wages(golden("ky-itemized-not-federal"), "p1", "120000");
     expect(Number(lineOf(premiums, "US.mortgageInsurance"))).toBeGreaterThan(Number(lineOf(premiums, "SA.8d")));
@@ -457,6 +531,13 @@ describe("Kentucky's 2026 return (Form 740)", () => {
     expect(asked(golden("ky-joint-combined"))).toContain("kyUseTax");
     expect(asked(golden("ky-joint-combined"), "p2")).not.toContain("kyUseTax");
     expect(asked(golden("ky-joint-combined"), "p2")).toContain("kyEstimatedPayments");
+  });
+
+  it("asks for drill and annual training pay with active duty pay, and for the spouse's share without U.S. obligation interest", () => {
+    // KRS 141.175(1): Kentucky's "active duty" includes active duty for training and inactive duty training (tax check
+    // SUG-12399, M1); U.S. obligation interest stays in the holder's column with its subtraction (L1).
+    expect(rules.questions.get("kyActiveDutyPay")!.ask).toContain("active duty for training (such as annual training) and inactive duty training (drills)");
+    expect(rules.questions.get("kySpouseShareIncome")!.ask).toContain("leaving out interest on U.S. savings bonds and Treasury obligations, Form 1099-INT box 3");
   });
 
   it("says a U.S. territory's bonds aren't added, as North Carolina's and Virginia's help does", () => {

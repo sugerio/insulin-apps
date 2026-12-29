@@ -49,23 +49,25 @@ lines:
       if(answer.kyOtherCredits, unsupported("You claim a Kentucky credit or owe a Kentucky recapture Taxi doesn't prepare (Schedule ITC, Section A; Form 740, line 13: Form 4972-K, Schedule RC-R, Schedule DS-R or angel investor recapture; or a refundable credit on lines 31(c) to 31(g)), so Taxi doesn't prepare your Kentucky Form 740"), 0)
       + if(line.KY.joint == 1, if(spouse.answer.kyOtherCredits, unsupported("You claim a Kentucky credit or owe a Kentucky recapture Taxi doesn't prepare (Schedule ITC, Section A; Form 740, line 13: Form 4972-K, Schedule RC-R, Schedule DS-R or angel investor recapture; or a refundable credit on lines 31(c) to 31(g)), so Taxi doesn't prepare your Kentucky Form 740"), 0), 0)
     source: "[I] pp. 12 to 14 and 19 to 23; KRS 141.0205"
-  # R-KY6: above 133% of the threshold the credit is 0 whatever the spouse's income, so it refuses only where the credit
-  # could apply (the decimal for the family size with the spouse, on the person's own income, above 0).
+  # R-KY6: above 133% of the threshold the credit is 0 whatever the spouse's income, and so it is when line 19 is 0 (the
+  # tax of line 12 before this refusal, less the personal tax credits), so it refuses only where the credit could apply:
+  # the decimal for the family size with the spouse, on the person's own income, above 0, and a tax for it to reduce.
   KYSCOPE.spouseIncome:
     label: A spouse who lived with the person, not filing jointly, whose income Taxi doesn't have for the family size tax credit
     formula: >-
-      if(line.KY.livedTogether == 1 and line.KY.spouseInTaxi == 0 and line.KYFS.decimal > 0,
+      if(line.KY.livedTogether == 1 and line.KY.spouseInTaxi == 0 and line.KYFS.decimal > 0
+      and round(line.KY740.11 * param.kyRate, 0) > line.KY740.17,
       unsupported("You lived with your spouse in {year} and don't file jointly with them: Kentucky's family size tax credit then reads your spouse's income too (Schedule ITC, Section C), which Taxi doesn't have, so Taxi doesn't prepare your Kentucky Form 740"), 0)
     source: >-
       KRS 141.066(4): "For a qualifying married couple living together, whether filing separate returns or filing
       separately on a combined return, the family size tax credit shall be computed on the basis of their combined
       modified gross income"
-  # R-KY7
+  # R-KY7: on the Kentucky AGI of the return prepared, both columns' on Filing Status 2, as the 0.5% floor is (KYA.floor).
   KYSCOPE.gifts:
     label: Gifts to charity over Kentucky's limits, measured on Kentucky AGI
     formula: >-
-      if(line.KY.itemizes == 1 and (line.KYA.7 > round(max(0, line.KY.w9) * param.kyCashGiftLimit, 2)
-      or line.KYA.8 > round(max(0, line.KY.w9) * param.kyNoncashGiftLimit, 2)),
+      if(line.KY.itemizes == 1 and (line.KYA.7 > round(max(0, if(line.KY.status == 2, line.KY.tot9, line.KY.w9)) * param.kyCashGiftLimit, 2)
+      or line.KYA.8 > round(max(0, if(line.KY.status == 2, line.KY.tot9, line.KY.w9)) * param.kyNoncashGiftLimit, 2)),
       unsupported("Your gifts to charity are over Kentucky's limits, measured on your Kentucky adjusted gross income (Kentucky Schedule A, lines 7 and 8), which Taxi doesn't work out: Taxi doesn't prepare your Kentucky Form 740"), 0)
     source: "[I] p. 30: 60% of Kentucky AGI for cash gifts; Taxi's federal limits read federal AGI, which can be larger"
   # R-KY8

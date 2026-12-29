@@ -53,10 +53,10 @@ states:
     # What Taxi leaves out that can change the Iowa amounts (SUG-11015 §7, §8 "Not refusals" and §11): said on Finish
     # while the forms aren't out too.
     disclosures: >-
-      Your Iowa return leaves out the penalty for underpaying estimated tax (Form IA 2210, from {year} only when your
-      tax is $1,000 or more), which the Iowa Department of Revenue works out and bills, the contributions to the Fish
-      and Wildlife and Child Abuse Prevention funds (line 21) and an overpayment applied to {nextYear} (line 33), which
-      you can add on the form. A joint federal return gets a joint IA 1040.
+      Your Iowa return leaves out the penalty for underpaying estimated tax (Form IA 2210), which the Iowa Department of
+      Revenue works out and bills, the contributions to the Fish and Wildlife and Child Abuse Prevention funds (line 21)
+      and an overpayment applied to {nextYear} (line 33), which you can add on the form. A joint federal return gets a
+      joint IA 1040.
     # What the person writes by hand (SUG-11015 §9): Taxi stores no SSN, address, birth date, licence or bank details.
     toDo:
       alone: >-

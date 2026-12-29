@@ -46,13 +46,17 @@ lines:
     source: "IA 1040 Schedule 1 line 15 instructions ([EXP25]): the premiums in Schedule A's medical expenses, by its ratio"
   # R-IA6: a separate return whose spouse's Iowa net income Taxi doesn't have, or a married head of household, where the
   # couple's net income could change the result: own net income at or under the exemption's amount, or the alternate tax
-  # on own net income less than the regular tax. Combined income can only raise the test, so nowhere else can it.
+  # on own net income less than the regular tax (SUG-11015 §8: combined income can only raise the test). On a separate
+  # return the spouse's age is unknown too, and a spouse 65 or older raises both amounts ([EXP26] Who Must File: "if you
+  # or your spouse was 65 or older"), so the test takes the 65-or-older ones ($24,000 and $32,000); a married head of
+  # household keeps head of household's (SUG-11015 §2, the standing rule). Nothing can change a return whose tax at the
+  # flat rate is no more than its exemption and tuition credits (lines 8 and 9).
   IASCOPE.spouse:
     label: Your spouse's net income, which Iowa's low-income rules count and Taxi doesn't have (R-IA6)
     formula: >-
       if(line.IA.return == 1 and ((line.US.separate == 1 and line.IA.separateCouple == 0) or line.US.marriedHoh == 1),
-      if(line.IA.netIncome <= line.IA.threshold
-      or round((line.IA.netIncome - line.IA.altThreshold) * param.iaAltRate, 0) < line.IA.regular,
+      if(line.IA.regular > line.IA1040.3d + round(sum(dependants.DEP.iaTuition), 0) and (line.IA.netIncome <= if(line.US.separate == 1, param.iaLow65, line.IA.threshold)
+      or round((line.IA.netIncome - if(line.US.separate == 1, param.iaLowJoint65, line.IA.altThreshold)) * param.iaAltRate, 0) < line.IA.regular),
       unsupported("Iowa's low-income exemption and alternate tax count your spouse's income too, even on separate returns (IA 1040 Step 2 and the Alternate Tax Worksheet, 41-145), and Taxi doesn't have it"), 0), 0)
     source: "Iowa Code 422.5(2)(a), (b): \"it is immaterial whether they file a joint return or separate returns\"; [41-145] lines 7 to 11; IA 1040 ({year}) Step 2"
   IASCOPE.foreign:

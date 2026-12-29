@@ -143,6 +143,10 @@ describe("Iowa's 2026 Form IA 1040, as printed", () => {
     const credits = iowa(golden("ia-eitc-self-employed"))!;
     expect(Object.keys(amounts(credits))).not.toContain("20");
     expect(Object.keys(amounts(credits))).not.toContain("22");
+    // Line 19, the surtax, isn't one of them: blank on the exempt return.
+    expect(Object.keys(amounts(exempt))).not.toContain("19");
+    const row19 = rules.forms.get("IA1040")!.fields.find((field) => field.key === "19")!;
+    expect(onLine(pages[2]!, row19.y).map((text) => text.text)).toEqual([]);
   });
 
   it("ticks the boxes as the form prints them: the filing status, status 1's Yes or No, the Step 5 box and line 24's care box", () => {
@@ -192,6 +196,42 @@ describe("Iowa's 2026 Form IA 1040, as printed", () => {
       "3cCount": "3",
     });
     expect(marks(filled)).not.toHaveProperty("more");
+  });
+
+  it("ticks the spouse's Step 3 boxes only on a joint return, and lists a fifth dependent on the worksheet with the box for more than four", () => {
+    // Both 65 or older, the person preparing blind (ia-health-insurance-99999): the four boxes on the joint return.
+    expect(marks(iowa(golden("ia-health-insurance-99999"))!)).toMatchObject({ self65: "X", selfBlind: "X", spouse65: "X", "3bCount": "3" });
+    // A separate return's spouse, blind and in Taxi, ticks no box on the other's IA 1040, and their own only on theirs.
+    const separate = golden("ia-married-filing-separately");
+    separate.answers.p2 = { ...separate.answers.p2, isBlind: true };
+    expect(Object.keys(marks(iowa(separate)!)).filter((key) => key.startsWith("spouse") && key !== "spouseFirstName" && key !== "spouseLastName")).toEqual([]);
+    expect(marks(iowa(separate, "p2")!)).toMatchObject({ selfBlind: "X", "3bCount": "1" });
+    // Five dependents: four rows, and the box for more than four.
+    const five = golden("ia-joint-children");
+    const first = five.family.dependants![0]!;
+    five.family.dependants = [...five.family.dependants!, { ...structuredClone(first), id: "d4", name: "Noor Patel", birthDate: "2019-09-09" }, { ...structuredClone(first), id: "d5", name: "Omar Patel", birthDate: "2017-10-10" }];
+    const filled = iowa(five)!;
+    expect(marks(filled)).toMatchObject({ more: "X", "3cCount": "5", "firstName@4": "Noor" });
+    expect(Object.values(marks(filled))).not.toContain("Omar");
+  });
+
+  it("prints Step 2's spouse's net income only on a separate return that uses the low-income exemption or the alternate tax", () => {
+    // Both separate returns in Taxi, neither exempt nor on the alternate tax: blank, though Taxi knows the other's.
+    const separate = iowa(golden("ia-married-filing-separately"))!;
+    expect(amounts(separate)).not.toHaveProperty("spouseNetIncome");
+    // Not on a joint return or a single one either.
+    expect(amounts(iowa(golden("ia-joint-children"))!)).not.toHaveProperty("spouseNetIncome");
+    expect(amounts(iowa(golden("ia-dependent-claimed-under-5000"))!)).not.toHaveProperty("spouseNetIncome");
+    // Two separate returns of spouses 65 and older with $15,000 of wages each: each one's net income is at or under
+    // $24,000 and the couple's at or under $32,000, so both are exempt, and Step 2 shows the other's.
+    const low = golden("ia-married-filing-separately");
+    low.people = low.people.map((each) => ({ ...each, birthDate: each.id === "p1" ? "1958-02-02" : "1959-06-06" }));
+    low.slips = low.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": "15000", "3": "15000", "5": "15000", "16": "15000" } } : slip));
+    for (const id of ["p1", "p2"]) low.answers[id] = { ...low.answers[id], iaHealthInsurance: "0" };
+    const evaluation = new Evaluation(rules, low);
+    expect([evaluation.line("p1", "IA.exempt").value?.toString(), evaluation.line("p1", "IA.coupleNetIncome").value?.toString()]).toEqual(["1", "32000"]);
+    expect(amounts(iowa(low)!).spouseNetIncome).toBe(evaluation.line("p2", "IA.netIncome").value!.toString());
+    expect(amounts(iowa(low, "p2")!).spouseNetIncome).toBe(evaluation.line("p1", "IA.netIncome").value!.toString());
   });
 
   it("places nothing on the pages but forms.yaml's entries, in black ink (IA-C2, IA-C3)", async () => {

@@ -130,13 +130,16 @@ describe("Iowa's 2026 return (Form IA 1040)", () => {
     expect([lineOf(pocahontas, "IA.surtaxRate"), lineOf(pocahontas, "IA1040.18"), lineOf(pocahontas, "IA1040.19")]).toEqual(["1", "873", "9"]);
   });
 
-  it("owes no surtax on an exempt return, whatever the district's rate", () => {
+  it("owes no surtax on an exempt return, whatever the district's rate: its tax and credits are 0, so line 18 is", () => {
     // ia-retirees-joint lives in Atlantic (Cass: 10% and the 1% EMS surtax) and is exempt; so is a claimed dependant under
     // $5,000, moved to Postville's 20%.
     expect([lineOf(golden("ia-retirees-joint"), "IA.exempt"), lineOf(golden("ia-retirees-joint"), "IA.surtaxRate"), lineOf(golden("ia-retirees-joint"), "IA1040.19")]).toEqual(["1", "11", "0"]);
     const postville = golden("ia-dependent-claimed-under-5000", { p1: { iaSchoolDistrict: "c03-d5310" } });
     expect(SURTAX.find((row) => row.county === "03" && row.district === "5310")?.total).toBe(20);
-    expect([lineOf(postville, "IA.exempt"), lineOf(postville, "IA.surtaxRate"), lineOf(postville, "IA1040.19"), lineOf(postville, "IA1040.22")]).toEqual(["1", "20", "0", "0"]);
+    expect([lineOf(postville, "IA.exempt"), lineOf(postville, "IA.surtaxRate"), lineOf(postville, "IA1040.18"), lineOf(postville, "IA1040.19"), lineOf(postville, "IA1040.22")]).toEqual(["1", "20", "0", "0", "0"]);
+    // Not exempt, the same return's $5,000 is taxed, and Postville's 20% is $30 of line 18's $150.
+    const taxed = golden("ia-dependent-claimed-5000", { p1: { iaSchoolDistrict: "c03-d5310" } });
+    expect([lineOf(taxed, "IA.exempt"), lineOf(taxed, "IA1040.18"), lineOf(taxed, "IA1040.19")]).toEqual(["0", "150", "30"]);
   });
 
   it("counts a spouse who is blind on a joint return, and only the filer's age and sight on a separate one", () => {
@@ -177,6 +180,10 @@ describe("Iowa's 2026 return (Form IA 1040)", () => {
       "Iowa excludes some retirement income received before 55 (a disabled person's, or a surviving spouse's or survivor's), and military retirement pay and railroad retirement at any age (IA 1040 Schedule 1, lines 4 and 7), which Taxi doesn't work out";
     refuses(golden("ia-pension-age-54", { p1: { iaRetirementUnder55: true } }), reason);
     expect(unhandled(golden("ia-pension-age-54"))).toEqual([]);
+    // The spouse's IRA distribution at 38, on a joint return.
+    const spouse = golden("ia-joint-children", { p2: { hasIraDistribution: true, iraBasis: false, indirectRollover: false, rothConversion: false, iaRetirementUnder55: true } });
+    spouse.slips.push({ id: "p2-r-0", person: "p2", type: "RIRA", issuer: "Example Bank", boxes: { "1": "1000", "2A": "1000", "7A": "7" } });
+    refuses(spouse, reason);
   });
 
   it("refuses other additions, subtractions and credits (R-IA2 to R-IA4), either spouse's on a joint return", () => {
@@ -187,6 +194,14 @@ describe("Iowa's 2026 return (Form IA 1040)", () => {
     refuses(
       golden("ia-joint-children", { p1: { iaOtherSubtractions: true } }),
       "Other Iowa subtractions (IA 1040 Schedule 1, lines 2, 6, 8, 16 to 19), such as active duty military pay, the Iowa capital gain deduction (IA 100), the disability income exclusion (IA 2440), an Iowa ABLE or FirstHome Iowa contribution, or interest from U.S. obligations received through a fund, aren't worked out by Taxi",
+    );
+    refuses(
+      golden("ia-joint-children", { p2: { iaOtherSubtractions: true } }),
+      "Other Iowa subtractions (IA 1040 Schedule 1, lines 2, 6, 8, 16 to 19), such as active duty military pay, the Iowa capital gain deduction (IA 100), the disability income exclusion (IA 2440), an Iowa ABLE or FirstHome Iowa contribution, or interest from U.S. obligations received through a fund, aren't worked out by Taxi",
+    );
+    refuses(
+      golden("ia-joint-children", { p2: { iaOtherCredits: true } }),
+      "Other Iowa credits, such as the early childhood development credit, the volunteer firefighter, EMS and reserve peace officer credit, the fuel tax credit (IA 4136) or the credits on the IA 148 Tax Credits Schedule, aren't worked out by Taxi",
     );
     refuses(
       golden("ia-single-wages-interest", { p1: { iaOtherCredits: true } }),
@@ -230,24 +245,52 @@ describe("Iowa's 2026 return (Form IA 1040)", () => {
     expect(lineOf(golden("ia-married-filing-separately"), "IA.spouseNetIncome")).toBe("52000");
     expect(unhandled(golden("ia-married-filing-separately"))).toEqual([]);
     expect(unhandled(golden("ia-separate-living-apart-eitc"))).toEqual([]);
-    // The spouse's return not in Taxi: own net income of $20,000, at 65 or older, is at or under $24,000.
-    const alone = golden("ia-separate-living-apart-eitc");
-    alone.people = alone.people.filter((each) => each.id === "p1").map((each) => ({ ...each, birthDate: "1958-06-06" }));
-    alone.slips = alone.slips.filter((slip) => slip.person === "p1");
-    delete alone.answers.p2;
-    alone.answers.p1 = { ...alone.answers.p1, spouseNonresidentAlien: false, qualifiedOvertime: "0" };
-    expect(lineOf(alone, "IA.netIncome")).toBe("20000");
-    refuses(alone, reason);
-    // Under 65, $20,000 is over $9,000, and the alternate tax on it over $13,500 ($280) isn't less than the tax ($148).
-    const young = golden("ia-separate-living-apart-eitc");
-    young.people = young.people.filter((each) => each.id === "p1");
-    young.slips = young.slips.filter((slip) => slip.person === "p1");
-    delete young.answers.p2;
-    young.answers.p1 = { ...young.answers.p1, spouseNonresidentAlien: false, qualifiedOvertime: "0" };
-    expect([lineOf(young, "IA.netIncome"), lineOf(young, "IA1040.5")]).toEqual(["20000", "148"]);
-    expect(unhandled(young)).not.toContain(reason);
-    // A married head of household: $60,000 is over $13,500, and 4.3% of the rest ($2,000) is more than the tax ($1,362).
+    // The spouse's return not in Taxi, so neither their income nor their age: own net income of $20,000 is at or under
+    // $24,000, the amount when a spouse is 65 or older, and the tax at the flat rate ($148) is more than the exemption
+    // credits ($80).
+    const alone = (name: string, change: (input: EngineInput) => void = () => {}) => {
+      const input = golden(name);
+      input.people = input.people.filter((each) => each.id === "p1");
+      input.slips = input.slips.filter((slip) => slip.person === "p1");
+      delete input.answers.p2;
+      input.answers.p1 = { ...input.answers.p1, spouseNonresidentAlien: false, qualifiedOvertime: "0", spouseItemizes: false, separateSpouseBoxes: false };
+      change(input);
+      return input;
+    };
+    const wages = (amount: string) => (input: EngineInput) => {
+      input.slips = input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": amount, "3": amount, "5": amount, "16": amount } } : slip));
+    };
+    expect(lineOf(alone("ia-separate-living-apart-eitc"), "IA.netIncome")).toBe("20000");
+    refuses(alone("ia-separate-living-apart-eitc"), reason);
+    // $140,000: 4.3% of it over $32,000 ($4,644) is less than the tax ($4,708), with a spouse 65 or older and no income.
+    expect([lineOf(alone("ia-married-filing-separately"), "IA.netIncome"), lineOf(alone("ia-married-filing-separately"), "IA.regular")]).toEqual(["140000", "4708"]);
+    refuses(alone("ia-married-filing-separately"), reason);
+    // $30,000 more: the alternate tax ($5,934) is more than the tax ($5,848) whoever the spouse is.
+    const high = alone("ia-married-filing-separately", (input) => {
+      input.slips = input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": String(Number(slip.boxes["1"]) + 30000), "16": String(Number(slip.boxes["16"] ?? slip.boxes["1"]) + 30000) } } : slip));
+    });
+    expect([lineOf(high, "IA.netIncome"), lineOf(high, "IA.regular")]).toEqual(["170000", "5848"]);
+    expect(unhandled(high)).not.toContain(reason);
+    // $17,000 of wages: the tax at the flat rate ($34) is no more than the exemption credits ($80), so nothing can change.
+    const low = alone("ia-separate-living-apart-eitc", wages("17000"));
+    expect([lineOf(low, "IA.regular"), lineOf(low, "IA1040.3d")]).toEqual(["34", "80"]);
+    expect(unhandled(low)).not.toContain(reason);
+    // $400 of tuition for the 4-year-old: the tuition credit ($100) with the exemption credits ($80) is more than the tax.
+    const tuition = alone("ia-separate-living-apart-eitc");
+    tuition.family.dependants = tuition.family.dependants!.map((each) => ({ ...each, answers: { ...each.answers, iaTuition: "400" } }));
+    expect(lineOf(tuition, "IA.regular")).toBe("148");
+    expect(unhandled(tuition)).not.toContain(reason);
+    // A married head of household keeps head of household's amounts: $60,000 is over $13,500, and 4.3% of the rest
+    // ($2,000) is more than the tax ($1,362).
     expect(unhandled(golden("ia-married-hoh-lived-apart"))).toEqual([]);
+    // At 67 without a social security number, married and head of household: the alternate tax on own net income ($860)
+    // is less than the tax ($980), which the spouse's income could change.
+    const marriedHoh = golden("ia-hoh-65-itin-alternate-tax", {
+      p1: { livedApartLastSixMonths: true, paidHalfOfHome: true, spouseNonresidentAlien: false, spouseItemizes: false, separateSpouseBoxes: false, partnerNotMarried: false },
+    });
+    marriedHoh.family = { ...marriedHoh.family, maritalStatus: "married", filingStatus: "separate" };
+    expect([lineOf(marriedHoh, "US.marriedHoh"), lineOf(marriedHoh, "IAALT.4"), lineOf(marriedHoh, "IA.regular")]).toEqual(["1", "860", "980"]);
+    refuses(marriedHoh, reason);
   });
 
   it("refuses foreign tax paid, a fund's too (R-IA7)", () => {
@@ -255,18 +298,30 @@ describe("Iowa's 2026 return (Form IA 1040)", () => {
     const input = golden("ia-dividends-fund");
     input.slips = input.slips.map((slip) => (slip.type === "DIV" ? { ...slip, boxes: { ...slip.boxes, "7": "45" } } : slip));
     refuses(input, reason);
+    // A bank's foreign tax on interest (Form 1099-INT, box 6).
+    const interest = golden("ia-single-wages-interest");
+    interest.slips = interest.slips.map((slip) => (slip.type === "INT" ? { ...slip, boxes: { ...slip.boxes, "6": "10" } } : slip));
+    refuses(interest, reason);
   });
 
   it("refuses what every state's return refuses, in Iowa's words", () => {
     const partYear = golden("ia-single-wages-interest", { p1: { livedInStateAllYear: false } });
     expect(unhandled(partYear)).toEqual(["You didn't live in Iowa all of 2026: you file Form IA 1040 with Form IA 126, which Taxi doesn't prepare"]);
-    expect(blockers(partYear).p1).toContain("You didn't live in Iowa all of 2026: you file Form IA 1040 with Form IA 126, which Taxi doesn't prepare");
+    refuses(partYear, "You didn't live in Iowa all of 2026: you file Form IA 1040 with Form IA 126, which Taxi doesn't prepare");
+    // Wages for Nebraska, with Iowa's reciprocity agreement (with Illinois) named.
     const otherState = golden("ia-single-wages-interest");
     otherState.slips = otherState.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "NE" } } : slip));
-    const words = unhandled(otherState).join("\n");
-    expect(words).toContain("form IA 130, Iowa Out-of-State Tax Credit");
-    // Iowa's reciprocity agreement with Illinois.
-    expect(words).toContain("reciprocity");
+    refuses(
+      otherState,
+      "A form shows wages, or state tax withheld, for a state other than Iowa, or doesn't say for which state: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Taxi doesn't work out the credit for tax paid to another state (form IA 130, Iowa Out-of-State Tax Credit) on your Iowa return, or what Iowa's reciprocity agreements with other states change",
+    );
+    // Spouses filing jointly, one of them in Nebraska on December 31.
+    const twoStates = golden("ia-joint-children");
+    twoStates.people = twoStates.people.map((each) => (each.id === "p2" ? { ...each, province: "NE" } : each));
+    refuses(
+      twoStates,
+      "One of you lived in another state on December 31: with a joint federal return, your Iowa return is then Form IA 1040 with Form IA 126, or a return apart from your spouse's, which Taxi doesn't prepare",
+    );
   });
 
   it("says on the worksheet what is left to do by hand, alone and joint, and where and when to mail it", () => {

@@ -29,7 +29,7 @@ export default {
     "IASCOPE.credits": "other Iowa credits (lines 10, 17, 23, 24's early childhood credit and 26): zero, or says so",
     "IASCOPE.healthInsurance": "health insurance premiums partly in the federal medical deduction (Schedule 1 line 15's ratio): zero, or says so",
     "IASCOPE.spouse": "a separate return or a married head of household whose spouse's net income could change Iowa's low-income rules: zero, or says so",
-    "IASCOPE.spouseLoss": "a separate couple's alternate tax when one spouse's net income is below zero (41-145's share): zero, or says so",
+    "IASCOPE.spouseLoss": "a separate couple's alternate tax over $0 when one spouse's net income is below zero (41-145's share): zero, or says so",
     "IASCOPE.foreign": "foreign tax paid, for Iowa's out-of-state tax credit (IA 130): zero, or says so",
     "IASCOPE.canadaTax": "Canada's tax on income from Canada, which Iowa may credit (IA 130): zero, or says so (test/engine/iowa.test.ts)",
     "IA.spouseBlind": "a spouse who is blind on a joint IA 1040 (Step 3b): no golden case has one (test/engine/iowa.test.ts)",

@@ -71,12 +71,14 @@ lines:
   # more than the flat rate on the other, and 41-145 bars the alternate tax where a spouse carries a net operating loss
   # forward. Beyond §8's list (which assumes no spouse's net income is below zero), refused on each return the exemption
   # doesn't take whose alternate tax would be less than the two at the flat rate (IA.alternate's test, which reads
-  # IA.exempt, so not read here).
+  # IA.exempt, so not read here), unless the couple's alternate tax is $0: their net income, the one below zero counted
+  # in it as the exemption's test counts it, at or under the amount, so line 5 is $0 whatever the share (Taxi Lead,
+  # SUG-12377, on tax check SUG-12497's note to L5).
   IASCOPE.spouseLoss:
     label: A spouse's net income below zero, for Iowa's alternate tax on separate returns
     formula: >-
       if(line.IA.separateCouple == 1 and line.IA.lowIncome == 0 and (line.IA.netIncome < 0 or line.IA.spouseNetIncome < 0)
-      and line.IAALT.4 < line.IA.regular + spouse.line.IA.regular,
+      and line.IAALT.4 > 0 and line.IAALT.4 < line.IA.regular + spouse.line.IA.regular,
       unsupported("On separate returns, Iowa divides the couple's alternate tax by each spouse's share of your combined net income (Alternate Tax Worksheet, 41-145, lines 7 to 11), which Taxi doesn't work out when one of you has a net income below zero"), 0)
     source: "[41-145] lines 7 to 11, and its instructions for filing status 3 (a net operating loss carried forward bars the alternate tax)"
   IASCOPE.foreign:

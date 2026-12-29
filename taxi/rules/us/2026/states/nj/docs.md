@@ -95,9 +95,6 @@ New Jersey
   spouse whose return it doesn't prepare takes them too. Taxi tells you about, but doesn't prepare, the ANCHOR and
   Stay NJ property tax relief applications, which are filed separately.
 
-@@ w2Alone order=100
-New Jersey
-
 @@ app.filledReturnForms
 New Jersey's NJ-1040
 
@@ -142,3 +139,6 @@ credit comes from a separation agreement without six months apart, and a married
 credit for a home kept with the spouse. Spouses filing apart share the college deductions' limits, so Taxi asks whether a spouse
 whose return it doesn't prepare takes them too. Taxi tells you about, but doesn't prepare, the ANCHOR and Stay NJ property tax
 relief applications, which are filed separately.
+
+@@ canadaWages order=0
+New Jersey (line 15)

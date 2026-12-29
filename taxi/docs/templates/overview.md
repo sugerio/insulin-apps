@@ -40,8 +40,7 @@ Each return has seven steps:
    a worksheet that shows how each amount was worked out. For a resident of Quebec, Taxi doesn't fill in Revenu
    Québec's forms: the download lists what to write on each line of the TP-1 and its schedules, to copy by hand onto
    Revenu Québec's own forms, or you file the TP-1 with software Revenu Québec has authorized. Taxi does the same for
-   {{list listedPossessive}} 2026 returns, and will for Minnesota's when it prepares it: once the agency's
-   forms are out, a list of each entry, to type into the agency's own fill-in forms, until each agency says whether its
+   {{list listedPossessive}} 2026 returns: once the agency's forms are out (Minnesota's are), a list of each entry, to type into the agency's own fill-in forms, until each agency says whether its
    rules for tax software let Taxi fill in its forms. You then print, sign and mail the agency's forms, not the list.
 
 A step that isn't done says at its top what is left. In Income, Deductions and Credits, add what you have; what you
@@ -429,7 +428,8 @@ on Form 4684 for a casualty or theft), a loan you made or a stock or bond you ow
 futures and other section 1256 contracts (Form 6781, a 1099-B's boxes 8 to 11), the 28% and section 1250 rates (the Schedule D
 Tax Worksheet), foreign tax on Forms 1099 over $300 without Canadian tax (Form 1116 is prepared only for Canadian tax),
 Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian mutual funds (Form 8621), self-employment abroad,
-income from a country other than Canada, itemized deductions with Form 1116, a qualifying period of part of the year for
+income from a country other than Canada, a foreign employer's pay for work done in the United States, foreign funds and
+10% of a foreign company, Canada's tax above the treaty's rate, itemized deductions with Form 1116, a qualifying period of part of the year for
 Form 2555, pay as an employee of the U.S. Government excluded on Form 2555, the exclusion on a return with a qualified
 tips or overtime deduction, foreign tax on Forms 1099 with Canadian income or other income from outside the United
 States (Form 1116), a 1099-R code other than those above or a taxable amount the payer

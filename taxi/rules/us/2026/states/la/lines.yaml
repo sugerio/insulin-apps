@@ -1,0 +1,433 @@
+# Louisiana's 2026 Form IT-540, Schedule E (LAE), Schedule J (LAJ) and the child care worksheets (LACARE), on the 2025
+# forms' line numbers (SUG-9748 §3 to §7): the 2026 forms aren't out yet. Lines that are always 0 in Taxi's scope aren't
+# defined (SUG-9748 §10): line 12 (Schedule C's credits), 15 and 17 (the school readiness and other refundable credits),
+# 23B (the road usage fee), 26 (Schedule I), 33 and 35 (the underpayment penalty and donations), 37 (a refund credited to
+# {nextYear}) and 40 to 46 (donations, interest and penalties).
+#
+# It reads these federal lines: F1040.11a (Schedule E line 1, and the child care credit's bands), F1040.6b (07E),
+# US.ownIraTaxable and US.ownPensionTaxable (06E), Form 1099-INT box 3 (01E), US.ownExemptInterest and
+# US.ownOrdinaryDividends (when the questions are asked), US.itemizes, SA.4 and SA.17 (lines 9A and 9B), US.basicStandard
+# (line 9C), F2441.3, F2441.6 and F2441.9a (line 14), F1040.27a (line 16), S3.2 (Schedule J line 1), F1040.32b (R-LA5),
+# ST.ownWithheld (line 27), and for the federal filing requirement F1040.1z, 2a, 2b, 3b, 4b, 5b, 6a, 6b and 9, S1.8t, SC.7,
+# US.capitalGainDistributions, the 1099-B summaries (US.ownShortProceeds and the like), US.dependentEarned, US.ownBoxes,
+# F1040.17, S2.8, F8889.14a and SE.4a.
+#
+# Whose lines: the IT-540 and its schedules are on the return's filer (LAR.return): the person preparing on a joint IT-540,
+# which adds the spouse's amounts, and each spouse on separate ones (which the federal return refuses in Louisiana, a
+# community property state: scope.yaml). Every line is in whole dollars ("All numbers should be rounded to the nearest
+# dollar", I25 p. 2): each one that takes a federal amount or sums slips or answers is rounded once, half a dollar up, a
+# joint return's after adding both spouses' amounts.
+lines:
+  # The hooks the shared machinery reads (states.LA, state.yaml), and which return a line is on.
+  LAR.files:
+    label: A Louisiana return is filed with this one (1 for yes)
+    formula: 'if(person.province == "LA" or (line.US.joint == 1 and spouse.person.province == "LA"), 1, 0)'
+    source: "I25 p. 2, Who must file: Form IT-540 is a full-year resident's (ST.scope refuses the rest)"
+  LAR.joint:
+    label: The IT-540 is a joint one (1 for yes)
+    formula: "line.US.joint"
+    source: >-
+      R.S. 47:294(A); I25 p. 2, Lines 1 through 5: "Taxpayers are required to use the same filing status on their return
+      ... as they used on their federal income tax return"; R.S. 47:101(B)(1)
+  LAR.return:
+    label: This person's IT-540, theirs alone or the joint one (1 for yes)
+    formula: 'if(line.LAR.files == 1 and (person.role == "self" or line.LAR.joint == 0), 1, 0)'
+  LAR.net:
+    label: Louisiana refund, less the amount owed
+    formula: "line.IT540.38 - line.IT540.47"
+  # The notes the worksheet says on some returns (states.LA's notes).
+  LAR.careForwardNote:
+    label: Part of the Louisiana child care credit is carried forward (1 for yes)
+    formula: "if(line.LACARE.forward > 0, 1, 0)"
+  LAR.itinNote:
+    label: A number on the IT-540 is an ITIN, whose box is marked (1 for yes)
+    formula: "if(line.LAR.return == 1 and (answer.hasValidSSN == false or (line.LAR.joint == 1 and spouse.answer.hasValidSSN == false)), 1, 0)"
+    source: "I25 p. 2: \"Mark the box next to SSN to indicate the number entered is an individual taxpayer identification number (ITIN)\""
+
+  # The federal filing requirement (SUG-9748 §1): "All individuals required to file a federal individual tax return shall
+  # be required to file an individual income tax return", and "No tax shall be due for any taxable period for which an
+  # individual income tax return is not required to be filed" (R.S. 47:101(A)(1)). It is worked out exactly from Taxi's
+  # facts, both ways, as a wrong "not required" drops tax that is due: Charts A, B and C of the Form 1040 instructions
+  # (I1040 pp. 12-14). Where Taxi lacks a fact it asks (jointApartAtYearEnd, laFederalOtherTest), and where it can't ask,
+  # or the answer would be an amount it doesn't store (a main home's excluded gain, laExcludedHomeSale), scope.yaml refuses
+  # (LASCOPE.federal). Taxi's 2026 federal return has no other income than these lines: unemployment,
+  # rent, gambling and the like are refused (SCOPE.otherIncome), as are household employment taxes, uncollected social
+  # security and Medicare tax and advance premium credit payments, Chart C's other tests.
+  LAR.grossOther:
+    label: Gross income for the federal filing requirement before social security (Chart A), each sale's gain at the least it can be
+    # A 1099-B is a summary of a part of Form 8949 (box A or D): its gain is at least the summary's, never below 0, as gross
+    # income counts each sale's gain without the losses. Where it may be more, LASCOPE.federal refuses.
+    formula: >-
+      if(line.LAR.return == 0, 0, line.F1040.1z + line.F1040.2b + line.F1040.3b + line.F1040.4b + line.F1040.5b + line.S1.8t
+      + line.US.capitalGainDistributions + max(0, line.SC.7) + max(0, line.US.ownShortProceeds - line.US.ownShortCost)
+      + max(0, line.US.ownLongProceeds - line.US.ownLongCost)
+      + if(line.LAR.joint == 1, max(0, spouse.line.SC.7) + max(0, spouse.line.US.ownShortProceeds - spouse.line.US.ownShortCost)
+      + max(0, spouse.line.US.ownLongProceeds - spouse.line.US.ownLongCost), 0))
+    source: >-
+      I1040 p. 12, Chart A: gross income is "all income you received in the form of money, goods, property, and services
+      that isn't exempt from tax", a business's gross income (Schedule C, line 7), not its net profit, and each gain, not
+      reduced by losses; the foreign earned income excluded on Form 2555 counts (Form 1040 line 1z holds it)
+  LAR.gross:
+    label: Gross income for the federal filing requirement (Chart A)
+    formula: >-
+      if(line.LAR.return == 0, 0, line.LAR.grossOther + if(line.F1040.6b > 0 and (line.US.separate == 1
+      or line.F1040.6a / 2 + line.LAR.grossOther + line.F1040.2a > if(line.US.joint == 1, param.benefitsBaseJoint, param.benefitsBase)),
+      line.F1040.6b, 0))
+    source: >-
+      I1040 p. 12, Chart A, note **: gross income leaves out social security benefits unless (a) you are married filing
+      separately and lived with your spouse at any time in {year}, or (b) half of them plus your other gross income and
+      any tax-exempt interest is more than $25,000 ($32,000 married filing jointly); then the taxable part (Form 1040 line
+      6b) counts
+  # A summary's sales gain at least max(0, proceeds - cost), which LAR.grossOther counts, and at most its proceeds (a basis
+  # is never below 0, and a wash sale only shrinks a loss): so gross income may hide up to min(proceeds, cost) more of each
+  # summary. LASCOPE.federal refuses only where that much more could require a federal return.
+  LAR.saleGainMore:
+    label: Gain the 1099-B summaries could hold beyond what gross income counts of them, at most
+    formula: >-
+      if(line.LAR.return == 0, 0, min(line.US.ownShortProceeds, line.US.ownShortCost)
+      + min(line.US.ownLongProceeds, line.US.ownLongCost) + if(line.LAR.joint == 1,
+      min(spouse.line.US.ownShortProceeds, spouse.line.US.ownShortCost) + min(spouse.line.US.ownLongProceeds, spouse.line.US.ownLongCost), 0))
+    source: "I1040 p. 12, Chart A: gains count, not reduced by losses; tax check SUG-12158 S1"
+  LAR.grossMost:
+    label: Gross income for the federal filing requirement (Chart A) with each 1099-B summary's whole proceeds counted as gain
+    formula: >-
+      if(line.LAR.return == 0, 0, line.LAR.grossOther + line.LAR.saleGainMore + if(line.F1040.6b > 0 and (line.US.separate == 1
+      or line.F1040.6a / 2 + line.LAR.grossOther + line.LAR.saleGainMore + line.F1040.2a
+      > if(line.US.joint == 1, param.benefitsBaseJoint, param.benefitsBase)), line.F1040.6b, 0))
+    source: "I1040 p. 12, Chart A and its note ** (as LAR.gross); tax check SUG-12158 S1"
+  LAR.threshold:
+    label: The gross income from which Chart A requires a federal return, for the filing status and age
+    formula: >-
+      if(line.LAR.return == 0, 0, if(line.US.separate == 1, param.laFederalFloor, line.US.basicStandard
+      + (if(person.ageDayBefore >= 65, 1, 0) + if(line.US.joint == 1, if(spouse.person.ageDayBefore >= 65, 1, 0), 0))
+      * if(line.US.single == 1 or line.US.hoh == 1, param.additionalUnmarried, param.additionalMarried)))
+    source: >-
+      I1040 p. 12, Chart A (2026): single $16,100 ($18,150 at 65 or older); married filing jointly $32,200, $33,850 with
+      one spouse 65 or older, $35,500 with both; married filing separately $5; head of household $24,150 ($26,200);
+      qualifying surviving spouse $32,200 ($33,850): the basic standard deduction with its additional amount for each
+      spouse 65 or older, an age reached the day before the birthday ("born on January 1, {year-64}" is 65)
+  # Chart B, for someone another taxpayer can claim as a dependant, claimed or not (canBeClaimed): single dependants, with
+  # each box of line 12d (65 or older, blind) adding the additional amount to every test. A joint return with someone who
+  # can be claimed is refused (LASCOPE.federal); a separate return, at $5, needs no other row.
+  LAR.unearned:
+    label: Unearned income for the federal filing requirement of a dependant (Chart B), each sale's gain at the least it can be
+    formula: >-
+      if(line.LAR.return == 0, 0, line.F1040.2b + line.F1040.3b + line.F1040.4b + line.F1040.5b + line.F1040.6b
+      + line.US.capitalGainDistributions + max(0, line.US.ownShortProceeds - line.US.ownShortCost)
+      + max(0, line.US.ownLongProceeds - line.US.ownLongCost))
+    source: >-
+      I1040 p. 13, Chart B: unearned income "includes taxable interest, ordinary dividends, and capital gain distributions.
+      It also includes unemployment compensation, taxable social security benefits, pensions, annuities", and gains
+  LAR.requiredByFacts:
+    label: A federal return is required by Charts A, B and C from what Taxi knows (1 for yes)
+    # Chart C: a special tax (the alternative minimum tax, the additional tax on an IRA or a plan), an HSA distribution,
+    # or net earnings from self-employment of $400 or more, each spouse's own. Chart B (someone who can be claimed, not
+    # filing jointly): unearned income over $1,350, earned income over $16,100, or gross income (earned and unearned) over
+    # the larger of $1,350 and earned income (up to $15,650) plus $450, each with the additional amount for each box. That
+    # gross income counts a business at its gross income (Schedule C line 7), as Chart A does, and taxable social security
+    # as unearned income; the comparator keeps the net earned income of the Standard Deduction Worksheet for Dependents.
+    # Chart A otherwise.
+    formula: >-
+      if(line.LAR.return == 0, 0,
+      if(line.F1040.17 > 0 or line.S2.8 > 0 or line.F8889.14a > 0 or line.SE.4a >= param.seMinimum
+      or (line.US.joint == 1 and (spouse.line.F8889.14a > 0 or spouse.line.SE.4a >= param.seMinimum)), 1,
+      if(line.US.separate == 1, if(line.LAR.gross >= param.laFederalFloor, 1, 0),
+      if(line.US.joint == 0 and answer.canBeClaimed,
+      if(line.LAR.unearned > param.dependentMinimum + line.US.ownBoxes * param.additionalUnmarried
+      or line.US.dependentEarned > param.standardSingle + line.US.ownBoxes * param.additionalUnmarried
+      or line.LAR.grossOther + line.F1040.6b > max(param.dependentMinimum,
+      min(line.US.dependentEarned, param.standardSingle - param.dependentEarnedAdd) + param.dependentEarnedAdd)
+      + line.US.ownBoxes * param.additionalUnmarried, 1, 0),
+      if(line.LAR.gross >= line.LAR.threshold, 1, 0)))))
+    source: >-
+      I1040 pp. 12-14: Chart A (gross income at least the threshold), Chart B for single dependents (and its rows for 65
+      or older or blind: each test plus $2,050 a box, $4,100 for both; "Gross income is the total of your unearned and
+      earned income", a business's being its Schedule C line 7, Chart A note **) and Chart C, items 1 to 3; 26 U.S.C.
+      6012(a)(1)(C)(i)(II); SUG-9748 §1; tax check SUG-12158 M2
+  LAR.federalRequired:
+    label: A federal return is required, so Louisiana's return is too and its income tax is due (1 for yes)
+    # Asked only where the facts don't require it: a joint return whose gross income is at least $5 but under Chart A's
+    # threshold, whether the spouses lived apart at the end of the year (Chart A's note ***), then Chart C's tests Taxi
+    # doesn't ask about (church employee income, an amount to include under section 965 or its net tax liability paid in
+    # installments or deferred, a clean vehicle credit transferred to a dealer, an Archer or Medicare Advantage MSA
+    # distribution). A Yes to either requires the return.
+    formula: >-
+      if(line.LAR.return == 0, 0, if(line.LAR.requiredByFacts == 1, 1,
+      if(line.US.joint == 1 and line.LAR.gross >= param.laFederalFloor and line.US.claimable == 0 and answer.jointApartAtYearEnd, 1,
+      if(answer.laFederalOtherTest, 1, 0))))
+    source: >-
+      R.S. 47:101(A)(1); I25 p. 2, Who must file; I1040 p. 12, Chart A, note ***: "If you didn't live with your spouse at
+      the end of 2026 (or on the date your spouse died) and your gross income was at least $5, you must file a return
+      regardless of your age"; p. 14, Chart C
+
+  # Schedule E, Adjustments to Income (SUG-9748 §3): blank, and with it lines 7 to 12, when no federal return is
+  # required ("Skip to Line 13, enter zero '0,' and complete the remainder of the return", I25 p. 2).
+  LAR.taxed:
+    label: Louisiana's lines 7 to 12 are worked out, as a federal return is required (1 for yes)
+    formula: "if(line.LAR.return == 1 and line.LAR.federalRequired == 1, 1, 0)"
+  LAE.1:
+    label: "Schedule E, line 1: federal adjusted gross income, unsigned with its box marked when negative"
+    formula: "if(line.LAR.taxed == 1, round(line.F1040.11a, 0), 0)"
+    source: "I25 p. 5, Line 1: Form 1040 line 11b (line 11a repeated), \"Do not use a negative sign with the amount\""
+  LAR.ownOtherStateInterest:
+    label: This person's interest and dividends from other states' bonds, at most their tax-exempt interest
+    # Asked of someone with tax-exempt interest (Form 1099-INT box 8, Form 1099-DIV box 12), where such interest is.
+    formula: "if(line.LAR.files == 1 and line.US.ownExemptInterest > 0, min(answer.laOtherStateInterest, line.US.ownExemptInterest), 0)"
+  LAE.2A:
+    label: "Schedule E, line 2A: interest and dividends from other states' obligations"
+    formula: "if(line.LAR.taxed == 1, round(line.LAR.ownOtherStateInterest + if(line.LAR.joint == 1, spouse.line.LAR.ownOtherStateInterest, 0), 0), 0)"
+    source: "R.S. 47:293(9)(a)(i), (c); I25 p. 5, Line 2A: obligations of other states and their political subdivisions acquired after December 31, 1979"
+  LAE.3:
+    label: "Schedule E, line 3: line 1 with the additions, not below 0"
+    formula: "max(0, line.LAE.1 + line.LAE.2A)"
+    source: "I25 p. 6, Line 3: lines 1 and 2A to 2E (2B to 2E are refused: scope.yaml); \"If less than zero, enter zero\""
+  LAR.ownUsObligations:
+    label: This person's interest and dividends from U.S. government obligations
+    # A fund's dividends identified as from U.S. obligations are asked of someone with dividends, and are at most them.
+    formula: >-
+      if(line.LAR.files == 1, sum(INT.box3) + if(line.US.ownOrdinaryDividends > 0,
+      min(answer.laUsObligationDividends, line.US.ownOrdinaryDividends), 0), 0)
+    source: >-
+      I25 p. 6, code 01E: Form 1099-INT box 3, and "amounts received from mutual funds which are identified as income from
+      investments in U.S. government obligations ... If the amount is not identified specifically, it is taxable"
+  LAE.01E:
+    label: "Schedule E, code 01E: interest and dividends on U.S. government obligations"
+    formula: "if(line.LAR.taxed == 1, round(line.LAR.ownUsObligations + if(line.LAR.joint == 1, spouse.line.LAR.ownUsObligations, 0), 0), 0)"
+    source: "R.S. 47:293(9)(a)(iii); I25 p. 6, code 01E"
+  # The retirement benefits Louisiana exempts, asked of someone with taxable IRA or pension distributions (Form 1040 lines
+  # 4b and 5b) and at most them, the Louisiana systems' only while the federal benefits leave some: no other income is
+  # exempted, and neither is asked where it can't change the return.
+  LAR.ownFederalRetirement:
+    label: This person's retirement benefits from the federal government, at most their taxable retirement distributions
+    formula: >-
+      if(line.LAR.files == 1 and line.US.ownIraTaxable + line.US.ownPensionTaxable > 0,
+      min(answer.laFederalRetirement, line.US.ownIraTaxable + line.US.ownPensionTaxable), 0)
+  LAR.ownStateRetirement:
+    label: This person's benefits from a Louisiana public retirement system Louisiana exempts, at most what the federal ones leave
+    formula: >-
+      if(line.LAR.files == 1 and line.US.ownIraTaxable + line.US.ownPensionTaxable - line.LAR.ownFederalRetirement > 0,
+      min(answer.laStateRetirement, line.US.ownIraTaxable + line.US.ownPensionTaxable - line.LAR.ownFederalRetirement), 0)
+  LAE.04E:
+    label: "Schedule E, code 04E: federal retirement benefits"
+    formula: "if(line.LAR.taxed == 1, round(line.LAR.ownFederalRetirement + if(line.LAR.joint == 1, spouse.line.LAR.ownFederalRetirement, 0), 0), 0)"
+    source: "R.S. 47:44.2; I25 p. 6, code 04E: federal retirement benefits, a military survivor benefit plan's included"
+  LAE.statePension:
+    label: "Schedule E, codes 02E, 03E and 05E: benefits from Louisiana's public retirement systems (LASERS, TRSL and the others exempt by law)"
+    formula: "if(line.LAR.taxed == 1, round(line.LAR.ownStateRetirement + if(line.LAR.joint == 1, spouse.line.LAR.ownStateRetirement, 0), 0), 0)"
+    source: "I25 p. 6, codes 02E (Louisiana State Employees' Retirement System), 03E (Teachers' Retirement System of Louisiana) and 05E (other Louisiana public systems exempt by law)"
+  # Code 06E's worksheet, for each filer 65 or older: their own taxable IRA and pension distributions (Form 1040 lines 4b
+  # and 5b, line 1), less what 02E to 05E exempt of them (line 2), up to $12,324 (line 5), each line in whole dollars.
+  LAR.own06E:
+    label: Retirement income of this person's exempt under code 06E, at 65 or older
+    formula: >-
+      if(line.LAR.files == 0 or person.ageDayBefore < 65, 0, min(param.laRetirementExemption,
+      max(0, round(line.US.ownIraTaxable + line.US.ownPensionTaxable, 0) - round(line.LAR.ownFederalRetirement, 0)
+      - round(line.LAR.ownStateRetirement, 0))))
+    source: >-
+      R.S. 47:44.1(A); RIB26-019; I25 p. 6, Worksheet for Code 06E: "for each taxpayer 65 or older", the lesser of line 3
+      and $12,324; wages, social security and someone under 65 get none ("65 or older" reached the day before the
+      birthday, the federal convention: SUG-9748 open point 2)
+  LAE.06Eyou:
+    label: "Schedule E, code 06E: your retirement income exemption (65 or older)"
+    formula: "if(line.LAR.taxed == 1, line.LAR.own06E, 0)"
+  LAE.06Espouse:
+    label: "Schedule E, code 06E: your spouse's retirement income exemption (65 or older)"
+    formula: "if(line.LAR.taxed == 1 and line.LAR.joint == 1, spouse.line.LAR.own06E, 0)"
+  LAE.06E:
+    label: "Schedule E, code 06E: retirement income exemption"
+    formula: "line.LAE.06Eyou + line.LAE.06Espouse"
+    source: "I25 p. 6: a joint return adds both columns of the worksheet"
+  LAE.07E:
+    label: "Schedule E, code 07E: taxable social security benefits"
+    formula: "if(line.LAR.taxed == 1, round(line.F1040.6b, 0), 0)"
+    source: "R.S. 47:44.2; I25 p. 6, code 07E: Form 1040 line 6b"
+  LAE.4H:
+    label: "Schedule E, line 4H: total exempt income"
+    formula: "line.LAE.01E + line.LAE.04E + line.LAE.statePension + line.LAE.06E + line.LAE.07E"
+    source: "I25 pp. 6-9: codes 08E to 34E and 49E are refused (scope.yaml)"
+  LAE.5:
+    label: "Schedule E, line 5: Louisiana adjusted gross income, to IT-540 line 7"
+    formula: "max(0, line.LAE.3 - line.LAE.4H)"
+    source: "I25 p. 9, Line 5: line 3 less line 4H; \"If less than zero, enter zero\""
+
+  # IT-540, lines 7 to 13: Louisiana taxable income and the tax. A result line (states.LA's result) has a plain label: the
+  # worksheet adds the form and the line (server/lib/forms.ts).
+  IT540.noFederalIncome:
+    label: Wages and income, written above line 7 when no federal return is required
+    formula: "if(line.LAR.return == 1 and line.LAR.federalRequired == 0, max(0, round(line.F1040.9, 0)), 0)"
+    source: >-
+      I25 p. 2, Note: "In the appropriate boxes above Line 7, enter the total amount of wages and income and mark the box
+      to the right": Form 1040 line 9, total income, not below 0 (SUG-9748 open point 3)
+  IT540.7:
+    label: Louisiana adjusted gross income
+    formula: "line.LAE.5"
+    source: "F25 line 7: federal adjusted gross income, or Schedule E line 5 when Schedule E is used (the same without its entries)"
+  IT540.8:
+    label: Louisiana standard deduction
+    formula: >-
+      if(line.LAR.taxed == 1, if(line.US.joint == 1 or line.US.hoh == 1 or line.US.qss == 1, param.laStandardJoint,
+      param.laStandardSingle), 0)
+    source: >-
+      R.S. 47:294; RIB26-019: the federal filing status's (a head of household's whether married or not), with no limit
+      for someone another can claim and no amount for age or blindness
+  IT540.9A:
+    label: Federal itemized deductions (Schedule A, line 17), when you itemize
+    formula: "if(line.LAR.taxed == 1 and line.US.itemizes == 1, round(line.SA.17, 0), 0)"
+    source: "I25 p. 2, Lines 9A through 9D: \"If you did not itemize your deductions on your federal return, skip Lines 9A through 9D\""
+  IT540.9B:
+    label: Federal medical and dental expense deduction (Schedule A, line 4), when you itemize
+    formula: "if(line.LAR.taxed == 1 and line.US.itemizes == 1, round(line.SA.4, 0), 0)"
+    source: "R.S. 47:293(3); I25 p. 2, Line 9B"
+  IT540.9C:
+    label: Federal standard deduction for your filing status, when you itemize
+    formula: "if(line.LAR.taxed == 1 and line.US.itemizes == 1, line.US.basicStandard, 0)"
+    source: >-
+      R.S. 47:293(3); I25 p. 2, Line 9C: the federal standard deduction for the filing status, without the additional
+      amounts for age or blindness ($16,100 single or separate, $32,200 joint or qualifying surviving spouse, $24,150 head
+      of household; Rev. Proc. 2025-32 §4.14(1))
+  IT540.9D:
+    label: Excess federal itemized personal deductions (line 9B less line 9C)
+    formula: "max(0, line.IT540.9B - line.IT540.9C)"
+    source: "R.S. 47:293(9)(a)(xi); F25 line 9D: \"If less than zero, enter zero\""
+  IT540.10:
+    label: Louisiana taxable income
+    formula: "max(0, line.IT540.7 - line.IT540.8 - line.IT540.9D)"
+    source: "F25 line 10: line 7 less lines 8 and 9D; \"If less than zero, enter zero\""
+  IT540.11:
+    label: Louisiana income tax
+    formula: "round(line.IT540.10 * param.laRate, 0)"
+    source: "R.S. 47:32(A); F25 line 11: line 10 times 3%, \"Round to the nearest dollar\""
+  IT540.13:
+    label: Louisiana income tax after Schedule C's credits
+    # 0 when no federal return is required; Schedule C's credits (line 12) are refused (ST.scope, scope.yaml). The
+    # refusals (scope.yaml) stop it, and with it the printing, on both paths (SUG-9748 §8).
+    formula: "if(line.LAR.return == 1, line.IT540.11 + line.LASCOPE.return, 0)"
+    source: "F25 line 13: line 11 less line 12; I25 p. 2, Note: \"Skip to Line 13, enter zero '0'\" when no federal return is required"
+
+  # Lines 14 to 20: the refundable credits, worked out whether or not a federal return is required (I25 p. 2, Who must
+  # file 2: a return is filed to get them).
+  LAR.agi:
+    label: Federal adjusted gross income in whole dollars, for the child care credit (0 when negative)
+    formula: "if(line.LAR.return == 1, max(0, round(line.F1040.11a, 0)), 0)"
+    source: "F25 pp. 14 and 16, the child care credit worksheets' line for federal adjusted gross income"
+  IT540.14A:
+    label: Qualified care expenses for the refundable child care credit, up to the federal limit (Form 2441, line 3)
+    formula: "if(line.LAR.return == 1 and line.LAR.agi <= param.laCareRefundableAgi and line.F2441.9a > 0, round(line.F2441.3, 0), 0)"
+    source: "F25 line 14A and p. 14, the Refundable Child Care Credit Worksheet"
+  IT540.14B:
+    label: The smallest of those expenses and your earned incomes (Form 2441, line 6)
+    formula: "if(line.LAR.return == 1 and line.LAR.agi <= param.laCareRefundableAgi and line.F2441.9a > 0, round(line.F2441.6, 0), 0)"
+    source: "F25 line 14B and p. 14"
+  IT540.14:
+    label: Refundable child care credit
+    formula: "if(line.LAR.return == 1 and line.LAR.agi <= param.laCareRefundableAgi, round(line.F2441.9a * param.laCareRefundableRate, 0), 0)"
+    source: >-
+      R.S. 47:297.4(A)(1), (B)(1): federal adjusted gross income of $25,000 or less, 50% of the federal credit before its
+      tax limit (Form 2441 line 9a, 2026's federal percentage), "allowed without regard to whether they claimed such
+      federal credit"; F25 p. 14, lines 9 and 10
+  IT540.16:
+    label: Louisiana earned income credit
+    formula: "if(line.LAR.return == 1, round(line.F1040.27a * param.laEicRate, 0), 0)"
+    source: "R.S. 47:297.8(A)(2), (B): 5% of the federal earned income credit, refundable; F25 p. 15, EIC worksheet: Form 1040 line 27a"
+  IT540.18:
+    label: Total refundable credits
+    formula: "line.IT540.14 + line.IT540.16"
+    source: "F25 line 18: lines 14 to 17 (15 and 17 are refused: scope.yaml)"
+  IT540.19:
+    label: Tax after the refundable credits
+    formula: "max(0, line.IT540.13 - line.IT540.18)"
+    source: "F25 line 19: line 13 less line 18, if line 13 is greater"
+  IT540.20:
+    label: Refundable credits over the tax
+    formula: "max(0, line.IT540.18 - line.IT540.13)"
+    source: "F25 line 20: line 18 less line 13, if line 18 is greater (paid as line 25)"
+
+  # Schedule J and its Nonrefundable Child Care Credit Worksheet (SUG-9748 §6): federal AGI over $25,000, a share of the
+  # federal credit claimed, limited to line 19; the rest carries forward five years (a note).
+  LAJ.1:
+    label: "Schedule J, line 1: the federal child and dependent care credit (Schedule 3, line 2)"
+    formula: "if(line.LAR.return == 1, round(line.S3.2, 0), 0)"
+    source: "F25 p. 16, the Nonrefundable Child Care Credit Worksheet, line 1: Form 1040 Schedule 3, line 2"
+  LACARE.nonrefundable:
+    label: Nonrefundable child care credit, before Schedule J's limit (the worksheet's line 2)
+    formula: >-
+      if(line.LAR.return == 0 or line.LAR.agi <= param.laCareRefundableAgi or line.LAJ.1 == 0, 0,
+      if(line.LAR.agi <= param.laCareBand1, round(line.LAJ.1 * param.laCareRate1, 0),
+      if(line.LAR.agi <= param.laCareBand2, round(line.LAJ.1 * param.laCareRate2, 0),
+      min(param.laCareCap, round(line.LAJ.1 * param.laCareRate2, 0)))))
+    source: "R.S. 47:297.4(A)(2)-(4), (B)(2); F25 p. 16: 30% to $35,000, 10% to $60,000, and over $60,000 the lesser of $25 and 10%"
+  LAJ.2:
+    label: "Schedule J, line 2: nonrefundable child care credit"
+    formula: "min(line.LACARE.nonrefundable, line.IT540.19)"
+    source: "F25 p. 12, Schedule J: the credits are \"limited to the tax liability calculated on Line 19\""
+  LACARE.forward:
+    label: Nonrefundable child care credit left over, carried forward five years
+    formula: "if(line.LACARE.nonrefundable == 0, 0, line.LACARE.nonrefundable - line.LAJ.2)"
+    source: "R.S. 47:297.4(B)(2): \"any excess ... may be carried forward ... for five years\"; Taxi doesn't track it (a note)"
+  LAJ.16:
+    label: "Schedule J, line 16: total nonrefundable priority 3 credits"
+    formula: "line.LAJ.2"
+    source: "F25 pp. 12-13: Schedule J's other lines are refused (scope.yaml)"
+  IT540.21:
+    label: Nonrefundable priority 3 credits (Schedule J, line 16)
+    formula: "line.LAJ.16"
+  IT540.22:
+    label: Louisiana tax after credits
+    formula: "max(0, line.IT540.19 - line.IT540.21)"
+    source: "F25 line 22: line 19 less line 21; \"If less than zero, enter zero\""
+
+  # Lines 23 to 39 and 47: use tax, payments and the balance (SUG-9748 §7).
+  IT540.23A:
+    label: Consumer use tax
+    # Asked once per return, of its filer (the person preparing on a joint one).
+    formula: "if(line.LAR.return == 1, round(answer.laUsePurchases * param.laUseTaxRate, 0), 0)"
+    source: "La. R.S. 47:302(K); F25 line 23A; I25 p. 3, the Consumer Use Tax Worksheet: 9% of purchases with no Louisiana sales tax charged"
+  IT540.24:
+    label: Total income tax and consumer use tax
+    formula: "line.IT540.22 + line.IT540.23A"
+    source: "F25 line 24: lines 22, 23A and 23B (23B is refused: scope.yaml)"
+  IT540.25:
+    label: Refundable credits over the tax (line 20)
+    formula: "line.IT540.20"
+  IT540.27:
+    label: Louisiana income tax withheld
+    formula: "if(line.LAR.return == 1, round(line.ST.ownWithheld + if(line.LAR.joint == 1, spouse.line.ST.ownWithheld, 0), 0), 0)"
+    source: "I25 p. 3, Line 27: Louisiana tax withheld on your W-2s and 1099s"
+  IT540.28:
+    label: Credit carried forward from your {lastYear} return
+    formula: "if(line.LAR.return == 1, round(answer.laCreditForward + if(line.LAR.joint == 1, spouse.answer.laCreditForward, 0), 0), 0)"
+    source: "I25 p. 3, Line 28: the amount of your {lastYear} overpayment credited to {year} ({lastYear} IT-540, line 37)"
+  IT540.29:
+    label: Louisiana estimated payments for {year}
+    formula: "if(line.LAR.return == 1, round(answer.laEstimatedPayments + if(line.LAR.joint == 1, spouse.answer.laEstimatedPayments, 0), 0), 0)"
+    source: "I25 p. 3, Line 29: Form IT-540ES payments"
+  IT540.30:
+    label: Paid with a Louisiana extension
+    formula: "if(line.LAR.return == 1, round(answer.laExtensionPayment + if(line.LAR.joint == 1, spouse.answer.laExtensionPayment, 0), 0), 0)"
+    source: "I25 p. 3, Line 30: paid with Form R-2868V or on LaTAP"
+  IT540.31:
+    label: Total refundable tax credits and payments
+    formula: "line.IT540.25 + line.IT540.27 + line.IT540.28 + line.IT540.29 + line.IT540.30"
+    source: "F25 line 31: lines 25 to 30 (26 is refused: scope.yaml)"
+  IT540.32:
+    label: Overpayment
+    formula: "max(0, line.IT540.31 - line.IT540.24)"
+    source: "F25 line 32: line 31 less line 24, if line 31 is greater"
+  IT540.34:
+    label: Overpayment after the underpayment penalty (line 33, not worked out)
+    formula: "line.IT540.32"
+  IT540.36:
+    label: Overpayment after donations (line 35, not asked)
+    formula: "line.IT540.34"
+  IT540.38:
+    label: Louisiana refund
+    formula: "line.IT540.36"
+    source: "F25 line 38: line 36 less line 37, the amount credited to {nextYear}, which is left to you"
+  IT540.39:
+    label: Louisiana tax due
+    formula: "max(0, line.IT540.24 - line.IT540.31)"
+    source: "F25 line 39: line 24 less line 31, if line 24 is greater"
+  IT540.47:
+    label: Louisiana balance due
+    formula: "line.IT540.39"
+    source: "F25 line 47: line 39 with lines 40 to 46 (donations, interest and penalties), which Taxi doesn't work out"

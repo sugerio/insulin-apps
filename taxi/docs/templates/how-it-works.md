@@ -118,7 +118,8 @@ both of you itemize or both take the standard deduction (federally, and on Calif
 apart from the others; on New York's, only when both of you live in New York and neither is considered unmarried under
 IRC 7703(b)). The engine works the year out each way and keeps the one where the two of you pay less in all (refunds
 less amounts owed, state returns included). Until both returns can be worked out, it takes whichever deducts more
-together.
+together. On a Minnesota return, the app also chooses between the 529 credit and the 529 subtraction (Schedule
+M1529), for each return on its own, and keeps the one that leaves you better off.
 
 Any number can be explained: its formula, the values that went into it, and so on down to the answers and the slip
 boxes. Money is computed exactly, without rounding errors, and rounded to the cent where the CRA rounds.
@@ -307,10 +308,10 @@ On Finish, choose English or French for the list, for Revenu Québec's English o
 worksheet stay in English. Taxi downloads none of Revenu Québec's forms. Its 2026 forms aren't out yet: until they are,
 Finish and the worksheet name them as not out, and the download has no list for them.
 
-## North Carolina's, Massachusetts's, Utah's and Minnesota's forms: a list to type in
+## North Carolina's, Massachusetts's, Minnesota's and Utah's forms: a list to type in
 
-Taxi does the same for {{list listedPossessive}} 2026 returns, and will for Minnesota's when it prepares
-it. The North Carolina, Massachusetts and Minnesota Departments of Revenue and the Utah State Tax Commission each have rules for tax software that may reach
+Taxi does the same for {{list listedPossessive}} 2026 returns. The North Carolina, Massachusetts and Minnesota Departments of Revenue and
+the Utah State Tax Commission each have rules for tax software that may reach
 Taxi, or say they may reject a return that software produced, and none has said yet whether its own fill-in forms,
 filled in by Taxi, are allowed. Until each says so, Taxi doesn't fill in that agency's forms: the download holds, after
 the IRS's forms and before the worksheet, a list of what goes on each of them, to type into the agency's own fill-in
@@ -326,7 +327,8 @@ forms:
 Type each row into the agency's fill-in form, and the entries the list doesn't have (the social security numbers, your
 address and the others the worksheet names): some of these forms say not to write anything on them by hand. Then print
 the forms as the agency's printing instructions say, sign them and mail them to the agency, not the list. {{list how-it-works.listedNotOut}} 2026 forms aren't out yet: until they are, Finish and the worksheet name them as not
-out, and the download has no list for them.
+out, and the download has no list for them. Minnesota's are out: its list writes each amount in whole dollars, with a
+minus sign and no commas (`41250`, `-3750`), names in capitals, and no line that is 0.
 
 ## How saves stay consistent
 

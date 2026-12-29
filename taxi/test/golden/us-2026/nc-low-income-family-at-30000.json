@@ -85,7 +85,8 @@
 "inmateWages":false,
 "livedInStateAllYear":true,
 "qualifyingChildOfOther":"no",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

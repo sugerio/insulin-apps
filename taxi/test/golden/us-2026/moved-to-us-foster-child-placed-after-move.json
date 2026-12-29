@@ -74,6 +74,7 @@
 "hasCanadianPension":false,
 "hasOtherForeignIncome":false,
 "livedAbroadPartYear":true,
+"hasForeignIncomeOrFunds":false,
 "usHomeHalfYear":false
 }
 },

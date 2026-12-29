@@ -10,7 +10,18 @@ lines:
     formula: >-
       if(line.AZ.return == 1, line.ST.scope + line.AZSCOPE.separate + line.AZSCOPE.own
       + if(line.AZ.joint == 1, spouse.line.AZSCOPE.own, 0) + line.AZSCOPE.excise + line.AZSCOPE.exciseJoint
-      + line.AZSCOPE.care, 0)
+      + line.AZSCOPE.care + line.AZSCOPE.canadaTax, 0)
+  # Arizona credits net income tax imposed by and paid to another country on income from sources there, any tax that
+  # qualifies under IRC 901 and 903 even if withheld, and the federal credit doesn't reduce it: any Canadian tax on the return
+  # (the household's on a joint return) is refused (SUG-11455; tax check SUG-12164).
+  AZSCOPE.canadaTax:
+    label: Canada's tax on income from Canada, which Arizona may credit
+    formula: >-
+      if(line.US.generalTax + line.US.passiveTax > 0,
+      unsupported("Canada's tax on income from Canada may be credited on your Arizona return (Form 309, Credit for Taxes Paid to Another State or Country, with Form 301), which Taxi doesn't work out"), 0)
+    source: >-
+      A.R.S. 43-1071(A) and (I)(5)(a)(ii): a credit for net income tax imposed by and paid to another country, any tax that
+      qualifies under IRC 901 and 903 "even if withheld from income"; Form 309 (2026) instructions, pp. 1, 3 and 4
   # R-AZ1. A married person filing apart from their spouse: a separate return, or a married head of household, whom
   # Arizona may count as married (I140, p. 5: "If you qualify as married for federal purposes, you qualify as married for
   # Arizona purposes and must file using the status of either married filing joint or married filing separate"), where

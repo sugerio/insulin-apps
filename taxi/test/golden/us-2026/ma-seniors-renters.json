@@ -62,7 +62,8 @@
 "maExtensionPayment":"0",
 "maUseTax":"0",
 "maLossCarryover":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -101,7 +102,8 @@
 "nomineeAmounts":false,
 "otherSchedule2Tax":false,
 "maCommuterCosts":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

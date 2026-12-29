@@ -57,7 +57,8 @@
 "maUseTax":"0",
 "unreportedTips":"no",
 "maLossCarryover":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

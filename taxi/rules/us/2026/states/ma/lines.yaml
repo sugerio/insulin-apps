@@ -51,10 +51,14 @@ lines:
     source: "M.G.L. c. 62C §6(a); Instructions (draft 2026), p. 5: Massachusetts gross income of more than $8,000"
 
   # This person's own amounts, which their return adds (both spouses' on a joint Form 1).
+  # A Canadian employer's wages (Income from Canada, no W-2; SUG-11455; SUG-11454 §4) are wages too: "Income earned by a Massachusetts
+  # resident in a foreign country is subject to taxation in Massachusetts".
   MA.ownWages:
-    label: This person's Massachusetts wages (Forms W-2, box 16, where box 15 is MA)
-    formula: 'sumWhere(W2.box16, W2.box15, "MA")'
-    source: "Instructions (draft 2026), p. 10, line 3: the total state wages, box 16 of the Forms W-2"
+    label: This person's Massachusetts wages (Forms W-2, box 16, where box 15 is MA, and a Canadian employer's wages)
+    formula: 'sumWhere(W2.box16, W2.box15, "MA") + line.US.ownCanadianWages'
+    source: >-
+      Instructions (draft 2026), p. 10, line 3: the total state wages, box 16 of the Forms W-2, and "Income earned by a
+      Massachusetts resident in a foreign country is subject to taxation in Massachusetts"
   MA.ownPension:
     label: This person's pensions Massachusetts taxes (Forms 1099-R, box 2a, less exempt government pensions)
     formula: "if(line.US.ownPensionTaxable > 0, max(0, line.US.ownPensionTaxable - answer.maExemptPension), 0)"
@@ -170,7 +174,7 @@ lines:
 
   # Part B income (lines 3 to 10).
   MA1.3:
-    label: "Form 1, line 3: wages, salaries, tips (Forms W-2, box 16)"
+    label: "Form 1, line 3: wages, salaries, tips (Forms W-2, box 16, and a Canadian employer's wages)"
     formula: "round(line.MA.ownWages + if(line.MA.joint == 1, spouse.line.MA.ownWages, 0), 0)"
   MA1.4:
     label: "Form 1, line 4: taxable pensions and annuities"

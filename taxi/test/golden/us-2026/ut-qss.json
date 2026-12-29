@@ -66,6 +66,7 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "livedInStateAllYear":true,
 "utMunicipalInterest":"0",
 "utMy529Credit":"0",

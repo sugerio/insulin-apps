@@ -126,3 +126,6 @@ the Utah State Tax Commission says whether its rules for tax software let Taxi f
 type them into the Commission's own fill-in forms from tax.utah.gov, then print, sign and mail those forms, not Taxi's list. Its
 2026 fill-in forms aren't out yet: **Finish** names Form TC-40 and its
 schedules by the Utah State Tax Commission, and the worksheet holds every amount.
+
+@@ canadaFromFederal order=0
+Utah

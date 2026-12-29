@@ -91,7 +91,8 @@
 "maExtensionPayment":"0",
 "maUseTax":"0",
 "maLossCarryover":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[{"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Rideshare Co","boxes":{"1A":"20000"}}]

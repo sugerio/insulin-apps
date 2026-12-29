@@ -41,10 +41,12 @@ lines:
       unsupported("Your federal return gives back refundable credits on Schedule 3-A (Form 1040 line 32b), and Connecticut hasn't said how its earned income tax credit (Schedule CT-EITC, line 8) reads the federal earned income credit then: Taxi doesn't prepare this Connecticut return yet"), 0)
     source: "CGS 12-704e reads the credit \"claimed and allowed\"; [EITC] line 8 reads Form 1040 line 27a and names no line 32b (as Missouri's R-MO5)"
   CTSCOPE.nraHoh:
-    label: Head of household only through a nonresident alien spouse (R-CT6)
+    label: A married head of household whose spouse is a nonresident alien (R-CT6)
     formula: >-
-      if(family.maritalStatus == "married" and line.US.hoh == 1 and line.US.livingApart == 0,
+      if(line.US.hohNraSpouse == 1,
       unsupported("Your spouse is a nonresident alien and you file your federal return as head of household: Connecticut's instructions say you then file its return as married filing separately, while its law follows your federal filing status, so Taxi doesn't prepare your Connecticut Form CT-1040 until that is settled"), 0)
+    # Living apart (IRC 7703(b)) makes no exception: p. 1's sentence reaches every spouse of a nonresident alien (tax check
+    # SUG-12472). US.hohNraSpouse reads the spouse as the federal return does, so nothing new is asked.
     source: "[I] p. 1, Special Rules for Married Individuals, against CGS 12-702(b)(1) and 12-703 (SUG-9749 §2, §12.2)"
   CTSCOPE.qssPension:
     label: A qualifying surviving spouse with pension, annuity or IRA income (R-CT7)

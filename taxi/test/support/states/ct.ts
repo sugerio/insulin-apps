@@ -27,7 +27,7 @@ export default {
     "CTSCOPE.credits": "a Connecticut credit Taxi doesn't prepare (Schedule CT-IT Credit and the like): zero, or says so (ct-other-credits-refused.json)",
     "CTSCOPE.amt": "the federal alternative minimum tax, so Form CT-6251: zero, or says so (ct-amt-nra-hoh-refused.json)",
     "CTSCOPE.publicBenefit": "refundable credits given back on Schedule 3-A with an earned income credit: zero, or says so (ct-public-benefit-eitc-refused.json)",
-    "CTSCOPE.nraHoh": "head of household only through a nonresident alien spouse: zero, or says so (ct-nra-hoh-refused.json)",
+    "CTSCOPE.nraHoh": "a married head of household whose spouse is a nonresident alien, living apart or not: zero, or says so (ct-nra-hoh-refused.json, ct-nra-hoh-lived-apart-refused.json)",
     "CTSCOPE.qssPension": "a qualifying surviving spouse with pension, annuity or IRA income: zero, or says so (ct-qss-pension-refused.json)",
   },
 } satisfies StateFixture;

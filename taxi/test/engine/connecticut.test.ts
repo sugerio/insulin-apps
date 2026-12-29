@@ -290,17 +290,28 @@ describe("Connecticut's 2026 return (Form CT-1040)", () => {
   }
 
   it("refuses R-CT4 to R-CT7 from the federal return, each stopping the printing (the golden cases' refusals)", () => {
-    for (const name of ["ct-amt-nra-hoh-refused", "ct-public-benefit-eitc-refused", "ct-nra-hoh-refused", "ct-qss-pension-refused", "ct-other-credits-refused"]) {
+    for (const name of ["ct-amt-nra-hoh-refused", "ct-public-benefit-eitc-refused", "ct-nra-hoh-refused", "ct-nra-hoh-lived-apart-refused", "ct-qss-pension-refused", "ct-other-credits-refused"]) {
       const input = golden(name);
       const reasons = unhandled(input).filter((reason) => reason.includes("Connecticut"));
       expect(reasons.length, name).toBeGreaterThan(0);
       for (const reason of reasons) expect(blockers(input).p1, name).toContain(reason);
       expect(lineOf(input, "CT1040.6"), name).toBeNull();
     }
-    // A married head of household who lived apart (unmarried under IRC 7703(b)) isn't R-CT6.
+    // A married head of household who lived apart (unmarried under IRC 7703(b)) from a spouse who isn't a nonresident alien
+    // isn't R-CT6: with a nonresident alien spouse, living apart or not, it is (ct-nra-hoh-lived-apart-refused).
     expect(unhandled(golden("ct-hoh-married-lived-apart")).filter((reason) => reason.includes("nonresident alien"))).toEqual([]);
     // A qualifying surviving spouse without pension or IRA income isn't R-CT7.
     expect(unhandled(golden("ct-qualifying-surviving-spouse"))).toEqual([]);
+  });
+
+  it("asks nothing new for R-CT6: a spouse prepared here is a nonresident alien as the federal return reads it", () => {
+    // Spouses filing separately, both prepared here, one head of household by living apart (IRC 7703(b)): the federal
+    // return doesn't ask whether the spouse was a nonresident alien, and Connecticut's mustn't either.
+    const input = golden("ct-eitc-separate", { p1: { paidHalfOfHome: true } });
+    expect(lineOf(input, "US.hoh")).toBe("1");
+    expect(asked(input)).not.toContain("spouseNonresidentAlien");
+    expect(unhandled(input)).toEqual([]);
+    expect(lineOf(input, "CT1040.6")).not.toBeNull();
   });
 
   it("refuses what every state's return refuses, in Connecticut's words", () => {

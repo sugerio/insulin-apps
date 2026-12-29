@@ -1,5 +1,5 @@
 {
-"about":"Connecticut, head of household, $20,000 of wages, $200 of property tax on a car: the property tax credit (Schedule 3, line 68) is $200, but it \"cannot exceed ... the amount of tax entered on Line 10\" (p. 14), $5: line 11 is $5 and the tax is $0",
+"about":"Connecticut, head of household, $20,000 of wages, $200 of property tax on a car: the property tax credit (Schedule 3, line 68) is $200, more than the tax on line 10, $5: line 11 copies line 68, $200 (p. 2, \"Enter the amount from Line 68 on Line 11\"), and line 12 floors the tax at $0, so the credit \"cannot exceed ... the amount of tax entered on Line 10\" (p. 14)",
 "input":{
 "country":"us",
 "year":2026,
@@ -142,7 +142,7 @@
 "CT1040.66":"0",
 "CT1040.67":"0",
 "CT1040.68":"200",
-"CT1040.11":"5",
+"CT1040.11":"200",
 "CT1040.12":"0",
 "CT1040.14":"0",
 "CT1040.69a":"0",

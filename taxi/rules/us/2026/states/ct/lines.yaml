@@ -341,8 +341,9 @@ lines:
     formula: "line.CT1040.65 - line.CT1040.67"
   CT1040.11:
     label: Property tax credit (Schedule 3, line 68)
-    formula: "min(line.CT1040.68, line.CT1040.10)"
-    source: "[I] p. 14: the credit \"cannot exceed ... the amount of tax entered on Form CT-1040, Line 10\""
+    # Line 68 whole, even above line 10: line 12 floors the tax at 0, which keeps the credit within line 10 ([I] p. 14).
+    formula: "line.CT1040.68"
+    source: "[I] p. 2, line 11: \"Enter the amount from Line 68 on Line 11\"; p. 15, line 68: \"Enter here and on the front of Form CT-1040, Line 11\""
   CT1040.12:
     label: Line 10 less line 11
     formula: "max(0, line.CT1040.10 - line.CT1040.11)"

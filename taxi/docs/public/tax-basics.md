@@ -992,8 +992,8 @@ Departments of Revenue's forms (North Carolina's Form D-400, Massachusetts's For
   filing jointly), use tax (answer No and line 15 is "0") and the Connecticut earned income tax credit. A couple filing
   separately gets two returns, each on its own. It doesn't prepare a part-year or nonresident return (Form
   CT-1040NR/PY), the credit for tax paid to another state (Schedule 2), the Connecticut alternative minimum tax (Form
-  CT-6251), Schedule CT-IT Credit's credits, or other Schedule 1 modifications; it refuses a head of household through a
-  nonresident alien spouse, and a qualifying surviving spouse with pension or IRA income, whose Connecticut treatment
+  CT-6251), Schedule CT-IT Credit's credits, or other Schedule 1 modifications; it refuses a married head of household
+  whose spouse is a nonresident alien, and a qualifying surviving spouse with pension or IRA income, whose Connecticut treatment
   isn't settled. An extension payment (line 20), a refund applied to 2027 or given to CHET or charities (lines 23 to
   24a), and interest on underpaid estimated tax (Form CT-2210) are for you to add on paper. Taxi doesn't fill in the
   Department's forms, as its agreement asks tax software developers for its approval first. Until the Connecticut

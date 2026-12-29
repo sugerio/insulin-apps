@@ -560,10 +560,20 @@ lines:
   # Kansas City's and St. Louis's 1% earnings taxes (Figures §9): the only local income taxes in Missouri, so the local
   # income tax (box 19) of a W-2 for Missouri (box 15) is one of them. A W-2 for another state is refused (ST.scope), and
   # box 20 keeps a locality's name as printed, which only New York's codes read.
+  # The earnings tax paid directly (a business's net profits, or wages the employer didn't withhold on) is in Schedule A
+  # line 5a through itemStateTax, so it is on line 9 too: moEarningsTaxPaid, at most itemStateTax, adds it to line 10 and
+  # to the worksheet's line 3 (tax check SUG-12239, M4).
+  MO.earningsTaxPaid:
+    label: Kansas City and St. Louis earnings taxes paid directly, in the state and local income tax entered
+    formula: "if(answer.hasItemized and answer.itemStateTax > 0, min(round(answer.moEarningsTaxPaid, 0), round(answer.itemStateTax, 0)), 0)"
+    source: >-
+      MO-A Part 2 line 10, "Earnings taxes included in Line 9"; RSMo 143.141 takes only Missouri's tax and another state's
+      or its subdivisions' out of the itemized deductions; RSMo 92.111.2(3): the earnings tax on residents' net profits
   MO.earningsTax:
-    label: Kansas City and St. Louis earnings taxes withheld (W-2 box 19)
+    label: Kansas City and St. Louis earnings taxes withheld (W-2 box 19) or paid directly
     formula: >-
-      sumWhere(W2.box19, W2.box15, "MO") + if(line.MO.combined == 1, sumWhere(spouse.W2.box19, spouse.W2.box15, "MO"), 0)
+      sumWhere(W2.box19, W2.box15, "MO") + line.MO.earningsTaxPaid
+      + if(line.MO.combined == 1, sumWhere(spouse.W2.box19, spouse.W2.box15, "MO") + spouse.line.MO.earningsTaxPaid, 0)
     source: >-
       [I] p. 16, line 10: earnings taxes included in line 9 (W-2 box 19, Kansas City or St. Louis); RSMo 92.105 to 92.200
       and the Kansas City charter: the two cities' earnings taxes are Missouri's only local income taxes

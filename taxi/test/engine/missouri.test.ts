@@ -369,6 +369,22 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
     expect(unhandled(richer(false))).toEqual([reason]);
   });
 
+  it("asks the Kansas City or St. Louis earnings tax paid directly only of someone itemizing with state and local income tax paid (SUG-12239, M4)", () => {
+    // mo-itemized-self-employed-kc: itemizing, $300 of Kansas City earnings tax withheld (W-2 box 19), nothing entered as
+    // paid: not asked. With $550 of state and local income tax paid, asked, and at most that much counts on line 10.
+    expect(asked(golden("mo-itemized-self-employed-kc"))).not.toContain("moEarningsTaxPaid");
+    const paid = (amount: string) => golden("mo-itemized-self-employed-kc", { p1: { itemStateTax: "550", moEarningsTaxPaid: amount } });
+    expect(asked(paid("550"))).toContain("moEarningsTaxPaid");
+    expect(lineOf(paid("550"), "MOA2.10")).toBe("850");
+    expect(lineOf(paid("900"), "MOA2.10")).toBe("850");
+    expect(lineOf(paid("0"), "MOA2.10")).toBe("300");
+    // The standard deduction: Form MO-A, Part 2 isn't worked out, nor asked.
+    expect(asked(golden("mo-single-wages"))).not.toContain("moEarningsTaxPaid");
+    // The Net State Income Taxes worksheet's line 3 takes it too (mo-itemized-salt-worksheet, $8,000 withheld in St. Louis).
+    const worksheet = golden("mo-itemized-salt-worksheet", { p1: { itemStateTax: "2000", moEarningsTaxPaid: "2000" } });
+    expect(["MOA2W.2", "MOA2W.3", "MOA2W.4"].map((id) => lineOf(worksheet, id))).toEqual(["60000", "10000", "50000"]);
+  });
+
   it("refuses the rent of a mobile home's lot, an owner's claim Taxi doesn't work out (R-MO12; SUG-12239, M1)", () => {
     // [I] p. 19, line 11: the owner of a mobile home on a rented lot claims the home's tax (line 11) and the lot's rent
     // (line 12) on the owners' chart and limits: not the renters' claim Taxi works out.

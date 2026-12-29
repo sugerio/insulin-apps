@@ -124,6 +124,18 @@ questions:
     help: >-
       Missouri deducts only the part of the premiums your federal medical expense deduction didn't already take (the
       worksheet for line 16). On a combined return, include your spouse's. Enter 0 if none of them is.
+  # An amount for MO-A Part 2 line 10 (tax check SUG-12239, M4; Taxi Lead's approval under SUG-11544 Q4), asked only of
+  # someone whose federal return itemizes and who entered state and local income tax paid (itemStateTax).
+  moEarningsTaxPaid:
+    type: money
+    module: deductions
+    default: 0
+    ask: Of that state and local income tax you paid, the Kansas City or St. Louis earnings tax
+    help: >-
+      Form MO-A, Part 2, line 10: the earnings tax you paid yourself, with the city's own return or as estimated payments
+      (on a business's net profits, or on wages your employer didn't withhold it from), included in the state and local
+      income tax you entered. Missouri doesn't take it out of your itemized deductions, as it does Missouri's own income
+      tax. The earnings tax withheld on your W-2s (box 19) is already counted. Enter 0 if none.
   moHealthSharing:
     type: money
     module: deductions

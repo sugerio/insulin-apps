@@ -223,6 +223,21 @@ const ALWAYS_ZERO: Record<string, string> = {
   "COSCOPE.credits": "other Colorado credits (DR 0104CR): zero, or says so",
   "COSCOPE.amt": "Colorado alternative minimum tax (DR 0104AMT): zero, or says so",
   "COSCOPE.dependants": "more than five dependants, which Colorado requires to be filed electronically: zero, or says so",
+  // Wisconsin (2026, rules/us/2026/states/wi/scope.yaml): each WISCOPE line is zero, or says what Form 1 doesn't handle
+  // (test/engine/wisconsin.test.ts checks each says so and stops the printing).
+  "WISCOPE.return": "situations Taxi's Wisconsin return doesn't handle: zero, or says so",
+  "WISCOPE.additions": "other Wisconsin additions (Schedule AD, Schedule I): zero, or says so",
+  "WISCOPE.subtractions": "other Wisconsin subtractions (Schedule SB): zero, or says so",
+  "WISCOPE.credits": "Schedule CR, farmland preservation or the repayment credit: zero, or says so",
+  "WISCOPE.medical": "insurance premiums subtracted on Schedule SB with medical expenses on Schedule A: zero, or says so",
+  "WISCOPE.gifts": "gifts to charity over half of federal AGI for Wisconsin: zero, or says so",
+  "WISCOPE.eic": "an earned income credit with a Schedule I adjustment (Schedule I, Part III): zero, or says so",
+  "WISCOPE.veteran": "the veterans and surviving spouses credit with a homestead credit: zero, or says so",
+  "WISCOPE.homestead": "a homestead credit over Schedule H's largest ($1,168): zero, or says so",
+  "WI.ownNonqualified": "retirement income not from a qualified plan or an IRA, which the retirement income subtraction leaves out: no golden case has one (test/engine/wisconsin.test.ts)",
+  "DEP.wiTuition": "a dependent child's tuition on Schedule SB, line 8: no golden case has one (test/engine/wisconsin.test.ts)",
+  "WI.ownLongCarryover": "a Wisconsin long-term capital loss carryover: no golden case has one (test/engine/wisconsin.test.ts)",
+  "WIWD.16": "Schedule WD, line 16, a Wisconsin long-term capital loss carryover: no golden case has one (test/engine/wisconsin.test.ts)",
   // South Carolina (2026, rules/us/2026/states/sc/): each SCSCOPE line is zero, or says what the SC1040 doesn't handle
   // (test/engine/south-carolina.test.ts checks each says so and stops the printing), and the SC1040's lines that are 0 in
   // Taxi's scope (Figures SUG-9744 §10).

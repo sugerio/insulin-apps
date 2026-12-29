@@ -1836,6 +1836,22 @@ const FUNCTIONS: Record<string, { args: [number, number]; check: (types: Type[],
   // A chart of rates by amount (a rate that steps down as income goes up), read as a bracket table: the rate of the
   // row the amount falls in, not a progressive tax.
   step: { args: [2, 2], check: (types) => (types[0] === "table" && types[1] === "number" ? "number" : "takes a bracket table and an amount") },
+  // A printed tax table's tax, built on a rate schedule (the District of Columbia's Form D-40 table, SUG-12327):
+  // tableTax(param.rates, amount, limit, width, below, from, above). Under the limit, rows `width` wide, each taxed at
+  // its start plus `below` (rows from `from`: plus `above`), the first row 0; from the limit, the schedule on the
+  // amount itself; rounded to the dollar, half up.
+  tableTax: {
+    args: [7, 7],
+    check: (types) => (types[0] === "table" && types.slice(1).every((t) => t === "number") ? "number" : "takes a bracket table, the amount, the table's limit, its rows' width, and the income past a row's start it is taxed at below and from an amount"),
+  },
+  // The share of a whole-dollar amount the first of two columns takes for the lowest tableTax of the two, every whole-dollar
+  // share tried: lowestSplit(param.rates, total, first, second, limit, width, below, from, above), each column's tax on
+  // its amount less its share. Among equal taxes the share nearest equal amounts, then the smaller one (the District of
+  // Columbia's Calculation J, line f: "You may allocate this amount as you wish"; Taxi Lead's answer Q2 on SUG-11028).
+  lowestSplit: {
+    args: [9, 9],
+    check: (types) => (types[0] === "table" && types.slice(1).every((t) => t === "number") ? "number" : "takes a bracket table, the amount to split, the two columns' amounts, and tableTax's limit, width, below, from and above"),
+  },
   // sumWhere(B.box1D, B.boxCAT, "A", "D"): the amounts of the slips whose code box holds one of the codes;
   // countWhere(...) the number of those slips. The amount and the code are boxes of one slip type, on one side. A code
   // can be a text fact too: sumWhere(W2.box17, W2.box15, person.province) is the tax withheld for the person's own state.

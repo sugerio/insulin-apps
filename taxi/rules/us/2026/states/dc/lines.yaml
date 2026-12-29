@@ -186,15 +186,11 @@ lines:
   # Line 20: the tax table to $100,000, built as the 2025 table is (SUG-11028 §5, open point 1): $50 rows, each taxed at
   # its midpoint below $60,000 and at its start plus $12.50 from $60,000, rounded to the dollar; the first row ($0 to
   # $49) is $0. From $100,000, Calculation I's rates, rounded.
-  DCR.row:
-    label: Start of the DC tax table's row for line 19
-    formula: "floor(line.D40.19, 50)"
   DCR.jointTax:
     label: DC tax on line 19, the joint D-40's (the tax table or Calculation I)
     formula: >-
-      if(line.DCR.return == 0 or line.D40.19 < param.dcTableRow, 0, if(line.D40.19 >= param.dcTableLimit,
-      round(bracket(param.dcRates, line.D40.19), 0), round(bracket(param.dcRates, line.DCR.row
-      + if(line.DCR.row >= param.dcTableAnchorFrom, param.dcTableQuarter, param.dcTableMiddle)), 0)))
+      if(line.DCR.return == 0, 0, tableTax(param.dcRates, line.D40.19, param.dcTableLimit, param.dcTableRow,
+      param.dcTableMiddle, param.dcTableAnchorFrom, param.dcTableQuarter))
     source: >-
       D.C. Code 47-1806.03(a)(11), (b); [B25] p. 21, line 20: "If Line 19 is $100,000 or less, use the tax tables ... If
       Line 19 is more than $100,000, use Calculation I"; pp. 93-102 (2025's table, on unchanged rates: provisional)
@@ -289,13 +285,15 @@ lines:
   DCR.notCompared:
     label: A joint DC return Taxi didn't compare with Calculation J (1 for yes)
     formula: "if(line.DCR.return == 1 and line.DC.couple == 1 and line.DCR.compared == 0, 1, 0)"
-  # The split of line 18 between the columns ([SS25] line f: "You may allocate this amount as you wish"): provisional
-  # until Taxi Lead answers how to find the lowest total tax (SUG-12327's card, Q2): here, taxable incomes as equal as
-  # the columns allow.
+  # The split of line 18 between the columns ([SS25] line f: "You may allocate this amount as you wish"): the lowest
+  # total tax, every whole-dollar split tried, among equals the nearest equal taxable incomes (Taxi Lead's answer Q2 on
+  # SUG-11028; the engine's lowestSplit, SUG-12327).
   DCR.split:
     label: Calculation J, line f, the person preparing's column's share of line 18
     formula: >-
-      if(line.DCR.compared == 0, 0, clamp(floor((line.D40.18 + line.DCSJ.e - spouse.line.DCSJ.e) / 2, 1), 0, line.D40.18))
+      if(line.DCR.compared == 0, 0, lowestSplit(param.dcRates, line.D40.18, line.DCSJ.e, spouse.line.DCSJ.e,
+      param.dcTableLimit, param.dcTableRow, param.dcTableMiddle, param.dcTableAnchorFrom, param.dcTableQuarter))
+    source: "[SS25] Calculation J, line f; Taxi Lead's answer Q2 on SUG-11028 (card 750de991)"
   DCSJ.f:
     label: "Calculation J, line f: this spouse's column's share of the deduction (line 18)"
     formula: >-
@@ -304,15 +302,11 @@ lines:
   DCSJ.g:
     label: "Calculation J, line g: taxable income, this spouse's column"
     formula: "if(line.DC.couple == 0, 0, line.DCSJ.e - line.DCSJ.f)"
-  DCSJ.row:
-    label: Start of the DC tax table's row for this spouse's column
-    formula: "floor(line.DCSJ.g, 50)"
   DCSJ.h:
     label: "Calculation J, line h: tax, this spouse's column (the tax table or Calculation I)"
     formula: >-
-      if(line.DC.couple == 0 or line.DCSJ.g < param.dcTableRow, 0, if(line.DCSJ.g >= param.dcTableLimit,
-      round(bracket(param.dcRates, line.DCSJ.g), 0), round(bracket(param.dcRates, line.DCSJ.row
-      + if(line.DCSJ.row >= param.dcTableAnchorFrom, param.dcTableQuarter, param.dcTableMiddle)), 0)))
+      if(line.DC.couple == 0, 0, tableTax(param.dcRates, line.DCSJ.g, param.dcTableLimit, param.dcTableRow,
+      param.dcTableMiddle, param.dcTableAnchorFrom, param.dcTableQuarter))
     source: "[SS25] Calculation J, line h: each column's tax from the tax table or Calculation I"
   DCR.combinedTax:
     label: "Calculation J, line i: the two columns' taxes"

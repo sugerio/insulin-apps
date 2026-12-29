@@ -917,6 +917,14 @@ function call(name: string, args: Value[]): Value {
       return (args[0] as Dec).floorToUnit(args[1] as Dec);
     case "bracket":
       return bracket(args[0] as BracketRow[], args[1] as Dec);
+    case "tableTax": {
+      const [rows, amount, limit, width, below, from, above] = args as [BracketRow[], Dec, Dec, Dec, Dec, Dec, Dec];
+      return tableTax(rows, amount, { limit, width, below, from, above });
+    }
+    case "lowestSplit": {
+      const [rows, total, first, second, limit, width, below, from, above] = args as [BracketRow[], Dec, Dec, Dec, Dec, Dec, Dec, Dec, Dec];
+      return lowestSplit(rows, total, first, second, { limit, width, below, from, above });
+    }
     case "step": {
       // Each row is "more than the row above, but not more than upTo", as the CRA's charts print it.
       const amount = args[1] as Dec;
@@ -925,6 +933,53 @@ function call(name: string, args: Value[]): Value {
     default:
       throw new EngineError("ENGINE_FUNCTION", `No function ${name}`);
   }
+}
+
+/** A printed tax table's shape (formula tableTax): its limit, its rows' width, and where in a row it taxes it. */
+interface TaxTable {
+  limit: Dec;
+  width: Dec;
+  below: Dec;
+  from: Dec;
+  above: Dec;
+}
+
+/**
+ * A printed tax table's tax on an amount: under the limit, the tax on its row's start plus `below` (from `from`, plus
+ * `above`), the first row 0; from the limit, the rate schedule on the amount; to the dollar, half up.
+ */
+export function tableTax(rows: BracketRow[], amount: Dec, table: TaxTable): Dec {
+  if (amount.lt(table.width)) return Dec.ZERO;
+  if (amount.gte(table.limit)) return bracket(rows, amount).roundTo(0, "HALF_UP");
+  const start = amount.floorToUnit(table.width);
+  return bracket(rows, start.add(start.gte(table.from) ? table.above : table.below)).roundTo(0, "HALF_UP");
+}
+
+/**
+ * The first column's share of a whole-dollar total for the lowest tableTax of two columns, every whole-dollar share from
+ * 0 to the total tried: among equal taxes, the share nearest equal amounts, then the smaller. Each tax is a whole dollar,
+ * kept by its row under the limit (a row has one tax) and by its amount from it.
+ */
+export function lowestSplit(rows: BracketRow[], total: Dec, first: Dec, second: Dec, table: TaxTable): Dec {
+  const whole = total.floorToUnit(Dec.ONE);
+  if (!whole.isPositive()) return Dec.ZERO;
+  const shares = Number(whole.toString());
+  const known = new Map<string, number>();
+  const tax = (amount: Dec) => {
+    const key = amount.lt(table.limit) && !amount.lt(table.width) ? `row ${amount.floorToUnit(table.width).toString()}` : amount.lt(table.width) ? "none" : amount.toString();
+    let value = known.get(key);
+    if (value === undefined) known.set(key, (value = Number(tableTax(rows, amount, table).toString())));
+    return value;
+  };
+  // Twice the distance from equal amounts, kept within the shares: (total + first - second) / 2, from 0 to the total.
+  const equal2 = Math.max(0, Math.min(2 * shares, Number(whole.add(first).sub(second).toString())));
+  let best = { tax: Infinity, share: 0, distance: Infinity };
+  for (let share = 0; share <= shares; share++) {
+    const amount = tax(first.sub(share)) + tax(second.sub(shares - share));
+    const distance = Math.abs(2 * share - equal2);
+    if (amount < best.tax || (amount === best.tax && distance < best.distance)) best = { tax: amount, share, distance };
+  }
+  return Dec.of(best.share);
 }
 
 /** Progressive tax: each bracket's rate on the part of the amount inside it, or the form's base and one rate. */

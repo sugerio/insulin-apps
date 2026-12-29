@@ -138,7 +138,9 @@ Illinois's Form IL-1040 (`states/il/`), New Jersey's NJ-1040, printed on the Div
 (`states/nj/`), Arizona's Form 140, printed on the Arizona Department of Revenue's own 2026 Form 140 and Arizona
 Schedule A (`states/az/`: whole dollars, the counts of boxes 8 to 10b as numbers), Colorado's Form DR 0104
 (`states/co/`) and South Carolina's Form SC1040 (`states/sc/`) for a full-year resident, and North Carolina's Form D-400 (`states/nc/`) and Massachusetts's Form 1
-(`states/ma/`), their entries listed for each agency's own fill-in forms, not printed.
+(`states/ma/`), their entries listed for each agency's own fill-in forms, not printed. For a full-year Washington
+resident it works out Washington's capital gains excise tax return (`rules/us/2026/washington.yaml`) and lists each
+entry to type into the Department of Revenue's My DOR, where it is filed online.
 Another state's return isn't prepared. A U.S. citizen living in Canada (the state "Outside the United States", `rules/us/2025/foreign.yaml`) enters
 Canadian wages, interest and dividends in US dollars, and gets the foreign tax credit for the Canadian tax on Form 1116
 (`ftc.yaml`: general and passive categories, the high-tax kickout, printed) or the foreign earned income exclusion on

@@ -1,5 +1,5 @@
 {
-"about":"Single Washington resident, a $300,000 long-term gain and a $25,000 short-term loss: Form 1040, line 7a is $275,000, but Washington counts long-term gains only (line 15, $300,000), so the return is due (WA.cgtNote 1)",
+"about":"Single Washington resident all year, a $300,000 long-term gain and a $25,000 short-term loss: Form 1040, line 7a is $275,000, but Washington counts long-term gains only (line 15, $300,000): taxable $10,000, tax $700.00, a return is due",
 "input":{
 "country":"us",
 "year":2026,
@@ -42,7 +42,10 @@
 "foreignTrust":false,
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"livedInStateAllYear":true,
+"waOtherExemptions":false,
+"waOtherCredits":false
 }
 },
 "slips":[
@@ -96,7 +99,18 @@
 "WA.ownLongTermGain":"300000",
 "WA.longTermGain":"300000",
 "WA.gainBeforeCarryover":"300000",
-"WA.cgtNote":"1"
+"WA.mayOwe":"1",
+"WA.notWorkedOut":"0",
+"WA.carryNotAllocated":"0",
+"WA.adjustedGain":"300000",
+"WA.giftsWashington":"0",
+"WA.giftsOverMinimum":"0",
+"WA.charity":"0",
+"WA.taxable":"10000",
+"WA.tax7":"700",
+"WA.tax29":"0",
+"WA.tax":"700",
+"WA.required":"1"
 }
 }
 }

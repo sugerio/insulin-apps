@@ -1,5 +1,5 @@
 {
-"about":"Married filing jointly, both lived in Washington on December 31: his long-term gain is $400,000, her long-term loss $150,000, so line 15 is $250,000. Washington treats the couple as one individual with one deduction, and her loss offsets his gain, so the gains are under the $290,000 deduction and no return is due (WA.cgtNote 0)",
+"about":"Married filing jointly, both lived in Washington on December 31: his long-term gain is $400,000, her long-term loss $150,000, so line 15 is $250,000. Washington treats the couple as one individual with one deduction, and her loss offsets his gain, so the gains are under the $290,000 deduction: the tax isn't possible (WA.mayOwe 0) and no return is due",
 "input":{
 "country":"us",
 "year":2026,
@@ -143,7 +143,13 @@
 "WA.ownLongTermGain":"400000",
 "WA.longTermGain":"250000",
 "WA.gainBeforeCarryover":"250000",
-"WA.cgtNote":"0"
+"WA.mayOwe":"0",
+"WA.notWorkedOut":"0",
+"WA.taxable":"0",
+"WA.tax7":"0",
+"WA.tax29":"0",
+"WA.tax":"0",
+"WA.required":"0"
 }
 }
 }

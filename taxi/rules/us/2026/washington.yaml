@@ -1,15 +1,37 @@
-# Washington's capital gains excise tax for 2026 (Figures: Washington's capital gains excise tax for 2026, SUG-7124).
-# Washington has no income tax return for wages and interest, but taxes long-term capital gains on a return of its own,
-# which Taxi doesn't prepare. For a return on which someone lived in Washington on December 31, Taxi compares the
-# long-term capital gains on Schedule D, line 15, Washington's starting point, with the year's standard deduction, asks
-# no question, and says when that return is due or may be (WA.cgtNote; the notes below, on Finish and the worksheet).
-# No Washington tax is worked out: the notes name the exemptions, deductions and credits Taxi can't see.
+# Washington's capital gains excise tax return for 2026 (Figures: Washington's 2026 capital gains excise tax return,
+# worked out for My DOR, SUG-11032; built on SUG-12268). Washington has no income tax return for wages and interest, but
+# taxes long-term capital gains on a return of its own, filed online only, in the Department of Revenue's My DOR. For a
+# full-year Washington resident whose long-term capital gains are more than the year's standard deduction, Taxi works
+# that return out from the federal Schedule D and lists each entry for the person to type into My DOR, in My DOR's own
+# words, on Finish and the worksheet (the notes below). There is no form to print: the federal return prints as before.
 #
-# The short names in a source are these documents (read 2026-12-20):
+# Washington stays here, outside states/ and RESULT.net (Taxi Lead, SUG-11032 Q2 condition 4): WA.tax is in no federal
+# balance, as the tax is paid to the Department of Revenue. Its list is in its notes, not byHand: byHand lists a state
+# folder's PDF form, and My DOR is web pages.
+#
+# Where Taxi can't work the Washington return out (spouses in two states, part of the year elsewhere, a carryover partly
+# Washington's, gifts partly to Washington organizations, another exemption or deduction, a credit), only the Washington
+# return stops: WA.notWorkedOut says why, and the federal return prints (Taxi Lead, SUG-11032 Q2). So there is no
+# unsupported() here, and no scope line: waOtherExemptions and waOtherCredits gate WA.notWorkedOut, not unsupported()
+# (Q1 condition 4). While WA.notWorkedOut isn't 0, the taxable amount, the tax, its parts and WA.required are 0, and no
+# note and no My DOR list shows a Washington amount (Q2 condition 1): the lines before WA.notWorkedOut keep what Taxi
+# worked out so far, for its own use only.
+#
+# A question asked in turn uses nested if(), never and/or: if() stops at an answer not given yet, but and/or evaluate
+# their right side when the left one is missing, which would ask your spouse's before yours is answered. On a joint
+# return the notes are worked out from your side only (person.role == "self"), so the questions they read are asked
+# yours, then your spouse's, each before the next, and nothing is asked after a stop.
+#
+# The four answers (waCarryover, waCharity, waOtherExemptions, waOtherCredits) were approved by Taxi Lead under the
+# SUG-4212 rule (SUG-11032 Q1): no default, each asked only where it changes the return, kept out of logs and usage
+# counts; only the answer is stored.
+#
+# The short names in a source are these documents (read 2026-12-27):
 #   DOR, Do you owe: Washington Department of Revenue, "Do you owe capital gains tax?", table "Updated Amounts".
 #     https://dor.wa.gov/taxes-rates/other-taxes/capital-gains-tax/do-you-owe-capital-gains-tax
 #   DOR, Capital gains tax: https://dor.wa.gov/taxes-rates/other-taxes/capital-gains-tax
 #   DOR FAQ: https://dor.wa.gov/taxes-rates/other-taxes/capital-gains-tax/frequently-asked-questions-about-washingtons-capital-gains-tax
+#   My DOR help: DOR, "Capital Gains - My DOR help", https://dor.wa.gov/manage-business/my-dor-help/capital-gains-my-dor-help
 #   RCW: chapter 82.87 RCW, https://app.leg.wa.gov/RCW/default.aspx?cite=82.87&full=true
 #   WAC 458-20-301: https://app.leg.wa.gov/wac/default.aspx?cite=458-20-301
 
@@ -18,6 +40,88 @@ params:
     label: Washington capital gains excise tax standard deduction (one per individual, or per couple)
     source: "DOR, Do you owe, Updated Amounts, Standard Deduction, tax year {year}: $290,000; RCW 82.87.060(1) and 82.87.150"
     value: 290000
+  waCharityMinimum:
+    label: Washington charitable donation deduction, gifts counted only over
+    source: "DOR, Do you owe, Updated Amounts, Charitable Donation Threshold, tax year {year}: $290,000; RCW 82.87.080(1)"
+    value: 290000
+  waCharityMaximum:
+    label: Washington charitable donation deduction, at most
+    source: "DOR, Do you owe, Updated Amounts, Max Deduction Amount, tax year {year}: $116,000; RCW 82.87.080(2)"
+    value: 116000
+  waFamilyBusinessRevenue:
+    label: Qualified family-owned small business, worldwide gross revenue at most (named in waOtherExemptions' help only)
+    source: "DOR, Do you owe, Updated Amounts, QFOSB Max Income, tax year {year}: $11,578,000; RCW 82.87.070(2)(d)(iii)"
+    value: 11578000
+  waRate:
+    label: Washington capital gains excise tax rate
+    source: "RCW 82.87.040(1)(a)"
+    value: 0.07
+  waAdditionalRate:
+    label: Washington additional capital gains excise tax rate
+    source: "RCW 82.87.040(1)(b) (2025 c 421 s 101)"
+    value: 0.029
+  waAdditionalThreshold:
+    label: Washington capital gains over which the additional rate applies
+    source: "RCW 82.87.040(1)(b); not indexed (RCW 82.87.150(2)(a))"
+    value: 1000000
+
+# Each mirrors an entry My DOR asks itself (Loss carryforward not allocated to WA; Directed or managed in WA; the
+# exemptions, Qualified family-owned small business deduction and Other deductions; Taxes paid to other jurisdictions
+# and Credit for B&O tax paid), and is asked only where the tax is possible (WA.mayOwe), once everyone answered
+# livedInStateAllYear (state-returns.yaml) Yes.
+questions:
+  waCarryover:
+    type: choice
+    module: income
+    ask: Where does your long-term capital loss carried over to {year} come from?
+    options: [washington, other, mixed]
+    optionLabels:
+      washington: All of it is from sales made in 2022 or later while Washington was my home, none of them exempt from its capital gains tax
+      other: "None of it is: all of it is from sales made before 2022, while Washington wasn't my home, or exempt from that tax"
+      mixed: Some of each, or I can't tell
+    help: >-
+      Washington's capital gains excise tax subtracts a loss carried over from earlier years only when the loss came from
+      sales made on or after January 1, 2022, while Washington was your permanent home, of assets its tax doesn't exempt
+      (it exempts real estate and assets in retirement accounts, among others). It adds back the rest of the carryover on
+      your Schedule D, line 14.
+  waCharity:
+    type: choice
+    module: deductions
+    ask: Did your gifts to charity in {year} go to organizations principally directed or managed in Washington?
+    options: [all, none, some]
+    optionLabels:
+      all: All of them
+      none: None of them
+      some: Some of them
+    help: >-
+      Washington's capital gains excise tax deducts your {year} gifts over ${param.waCharityMinimum} to organizations that
+      can receive deductible gifts and are principally directed or managed in Washington, up to ${param.waCharityMaximum}.
+      An office in Washington isn't enough by itself: the organization's work must be directed, controlled and coordinated
+      from Washington. For a gift to a donor-advised fund, the organization that runs the fund is the one that counts. Not
+      sure? Ask the organization: it can give the Department of Revenue an affidavit.
+  waOtherExemptions:
+    type: boolean
+    module: income
+    ask: >-
+      Some of your long-term gains are from: a real estate investment trust's capital gain distributions from timber or
+      timberland; the sale of an interest in a privately held company, partnership or LLC that owns real estate; the sale
+      of a family-owned small business, or of nearly all of your interest in one; or another sale Washington's capital
+      gains tax exempts or deducts
+    help: >-
+      Washington doesn't tax gains from real estate, timber and timberland (and a REIT's distributions from them), assets
+      in retirement accounts, depreciable business property, condemned property, some livestock, commercial fishing
+      privileges and an auto dealership's goodwill. It deducts the gain on the sale of a qualified family-owned small
+      business (among its conditions: worldwide gross revenue of ${param.waFamilyBusinessRevenue} or less, and held at
+      least 5 years) and amounts it may not tax under the Constitution or federal law. Taxi doesn't work these out.
+  waOtherCredits:
+    type: boolean
+    module: income
+    ask: >-
+      Another state or country taxed some of your {year} long-term capital gains, or you paid Washington business and
+      occupation (B&O) tax on one of these sales
+    help: >-
+      Washington gives a credit for income or excise tax paid to another state or country on the same gains, and for B&O
+      tax paid on the same sale. Taxi doesn't work these credits out.
 
 lines:
   WA.ownLongTermGain:
@@ -25,23 +129,13 @@ lines:
     formula: "line.US.ownLongProceeds - line.US.ownLongCost + line.US.ownCapitalGainDistributions"
     source: "RCW 82.87.100(1)(b): a sale is Washington's by the seller's domicile when it occurred; RCW 82.87.020(1)(b): a loss that isn't Washington's is added back"
   WA.longTermGain:
-    label: Long-term capital gains for Washington's capital gains excise tax (Schedule D, line 15)
+    label: Federal net long term capital gains/losses (Schedule D, line 15)
     formula: "line.SD.15"
     source: "RCW 82.87.020(1) and (3): Washington starts from federal net long-term capital gain; WAC 458-20-301(2)(e): Schedule D"
   WA.gainBeforeCarryover:
     label: Long-term capital gains before the long-term capital loss carryover (Schedule D, lines 15 and 14)
     formula: "line.SD.15 + line.SD.14"
     source: "RCW 82.87.020(1)(c) to (e): a carryover from a sale before 2022, or from a sale that was exempt or not allocated to Washington, is added back"
-  WA.cgtNote:
-    label: Washington capital gains excise tax return (1 is due, 2 may be due)
-    formula: >-
-      if(person.province == "WA" or (line.US.joint == 1 and spouse.person.province == "WA"),
-      if(line.WA.longTermGain > param.waCapitalGainsDeduction and (line.US.joint == 0 or (person.province == "WA" and spouse.person.province == "WA")), 1,
-      if(max(line.WA.gainBeforeCarryover, if(line.WA.spouseElsewhere == 1, max(if(person.province == "WA", line.WA.ownLongTermGain, 0),
-      if(spouse.person.province == "WA", spouse.line.WA.ownLongTermGain, 0)), 0)) > param.waCapitalGainsDeduction, 2, 0)), 0)
-    source: "RCW 82.87.110(1)(a): a return when tax is owed; RCW 82.87.040(1), 82.87.060(1), 82.87.100(1)(b), 82.87.120"
-
-  # What the notes say, and when (SUG-7124 §3.3).
   WA.resident:
     label: Someone on this return lived in Washington on December 31 (1 for yes)
     formula: 'if(person.province == "WA" or (line.US.joint == 1 and spouse.person.province == "WA"), 1, 0)'
@@ -54,95 +148,389 @@ lines:
   WA.washingtonOwnGain:
     label: The long-term gains of the spouse who lived in Washington, before any loss of the other
     formula: 'if(line.WA.spouseElsewhere == 1, if(person.province == "WA", line.WA.ownLongTermGain, spouse.line.WA.ownLongTermGain), 0)'
-  WA.carryBand:
-    label: Only the long-term capital loss carryover takes the gains to Washington's deduction or below (1 for yes)
-    formula: "if(line.WA.longTermGain <= param.waCapitalGainsDeduction and line.WA.gainBeforeCarryover > param.waCapitalGainsDeduction, 1, 0)"
-  WA.mayAmount:
-    label: "The amount a may be due note gives: 1 the Washington spouse's own gains, 2 the gains before the carryover, 3 line 15"
+
+  # Whether the tax is possible: only then is anything asked. Below the deduction (before the carryover, which
+  # Washington may add back), nothing is: a return is due only when the tax is more than 0 (RCW 82.87.110(1)(a)). A
+  # married person filing apart is refused federally (Form 8958, SCOPE.communityProperty), so nothing is possible there.
+  WA.mayOwe:
+    label: Washington's capital gains excise tax is possible on this return (1 for yes)
     formula: >-
-      if(line.WA.cgtNote == 2, if(line.WA.spouseElsewhere == 1 and line.WA.washingtonOwnGain > line.WA.gainBeforeCarryover, 1,
-      if(line.SD.14 > 0, 2, 3)), 0)
+      if(line.WA.resident == 1 and (family.maritalStatus != "married" or line.US.joint == 1)
+      and (line.WA.gainBeforeCarryover > param.waCapitalGainsDeduction
+      or (line.WA.spouseElsewhere == 1 and line.WA.washingtonOwnGain > param.waCapitalGainsDeduction)), 1, 0)
+    source: "RCW 82.87.040(1), 82.87.060(1): tax only on Washington capital gains over the standard deduction; RCW 82.87.110(1)(a)"
+  WA.partYear:
+    label: Who on the return didn't live in Washington all year (0 no one, 1 you, 2 your spouse)
+    # livedInStateAllYear (state-returns.yaml), yours then your spouse's, asked once the couple lived in Washington.
+    formula: >-
+      if(line.WA.mayOwe == 1 and line.WA.spouseElsewhere == 0, if(answer.livedInStateAllYear,
+      if(line.US.joint == 1, if(spouse.answer.livedInStateAllYear, 0, 2), 0), 1), 0)
+    source: "RCW 82.87.100(1)(b), 82.87.020(1)(b) and (g): only sales made while Washington was the seller's home count"
+  WA.workedOut:
+    label: The tax is possible and everyone on the return lived in Washington all year (1 for yes)
+    formula: "if(line.WA.mayOwe == 1 and line.WA.spouseElsewhere == 0 and line.WA.partYear == 0, 1, 0)"
+
+  # Loss carryforward not allocated to WA: each person's answer, yours then your spouse's; "mixed" stops.
+  WA.ownCarryover:
+    label: How Washington counts this person's long-term capital loss carryover (0 none or all subtracted, 1 all added back, 2 partly)
+    formula: 'if(line.US.ownCarryoverLong > 0, if(answer.waCarryover == "other", 1, if(answer.waCarryover == "mixed", 2, 0)), 0)'
+    source: "RCW 82.87.020(1)(c) to (e); RCW 82.87.040(3); WAC 458-20-301 Example 10"
+  WA.carryStop:
+    label: Only part of a long-term capital loss carryover on the return is Washington's (1 for yes)
+    # Nested if(), not or: an if() stops at an answer not given yet, so your spouse's isn't asked before yours is answered.
+    formula: "if(line.WA.workedOut == 1, if(line.WA.ownCarryover == 2, 1, if(line.US.joint == 1, if(spouse.line.WA.ownCarryover == 2, 1, 0), 0)), 0)"
+  WA.carryKnown:
+    label: Taxi knows what Washington does with the carryover (1 for yes)
+    formula: "if(line.WA.workedOut == 1 and line.WA.carryStop == 0, 1, 0)"
+  WA.ownCarryAddBack:
+    label: This person's carryover Washington adds back
+    formula: "if(line.WA.ownCarryover == 1, line.US.ownCarryoverLong, 0)"
+  WA.carryNotAllocated:
+    label: Loss carryforward not allocated to WA (entered as a negative number)
+    formula: "if(line.WA.carryKnown == 1, 0 - (line.WA.ownCarryAddBack + if(line.US.joint == 1, spouse.line.WA.ownCarryAddBack, 0)), 0)"
+    source: "RCW 82.87.020(1)(c) to (e); My DOR help, Enter total capital gains: this must be entered as a negative number"
+  WA.adjustedGain:
+    label: Adjusted capital gain (Long term capital gains/losses allocated to WA)
+    formula: "if(line.WA.carryKnown == 1, line.WA.longTermGain - line.WA.carryNotAllocated, 0)"
+    source: "RCW 82.87.020(1); My DOR help, Enter total capital gains"
+  # The carryover Washington subtracts is an item of My DOR's Gains/losses allocated to WA, whose items add up to the
+  # adjusted capital gain (SUG-11032 §8.4 and open point 2: Proceeds 0.00, Cost or other basis the carryover).
+  WA.ownCarryWashington:
+    label: This person's long-term capital loss carryover from Washington sales, which Washington subtracts too
+    formula: "if(line.WA.ownCarryover == 0, line.US.ownCarryoverLong, 0)"
+  WA.carryWashington:
+    label: The long-term capital loss carryover from Washington sales on the return (My DOR's carryover item, its cost or other basis)
+    formula: "if(line.WA.carryKnown == 1, line.WA.ownCarryWashington + if(line.US.joint == 1, spouse.line.WA.ownCarryWashington, 0), 0)"
+    source: "RCW 82.87.040(3); WAC 458-20-301 Example 10"
+  WA.carryWashingtonItem:
+    label: The gain or loss of My DOR's carryover item (a loss)
+    formula: "0 - line.WA.carryWashington"
+
+  # Charitable donation deduction: asked where the return's gifts are over the minimum and the adjusted capital gain over
+  # the deduction, yours then your spouse's; "some" stops. Your spouse's is asked only where it can change the deduction:
+  # not once your gifts, all to Washington organizations, reach the minimum and the maximum together (Q1 condition 3),
+  # nor when yours to Washington organizations and all of theirs together can't pass the minimum.
+  WA.ownGifts:
+    label: This person's gifts to charity (cash and noncash)
+    formula: "line.US.ownCashGifts + line.US.ownNoncashGifts"
+  WA.gifts:
+    label: The return's gifts to charity
+    formula: "line.WA.ownGifts + if(line.US.joint == 1, spouse.line.WA.ownGifts, 0)"
+  WA.charityAsked:
+    label: Washington's charitable donation deduction is possible (1 for yes)
+    formula: "if(line.WA.carryKnown == 1 and line.WA.gifts > param.waCharityMinimum and line.WA.adjustedGain > param.waCapitalGainsDeduction, 1, 0)"
+  WA.ownCharity:
+    label: This person's gifts to organizations principally directed or managed in Washington (0 none, 1 all, 2 some)
+    formula: 'if(line.WA.ownGifts > 0, if(answer.waCharity == "all", 1, if(answer.waCharity == "some", 2, 0)), 0)'
+    source: "RCW 82.87.080(4); WAC 458-20-301(2)(m)"
+  WA.ownGiftsWashington:
+    label: This person's gifts to organizations principally directed or managed in Washington
+    formula: "if(line.WA.ownCharity == 1, line.WA.ownGifts, 0)"
+  WA.spouseCharityAsked:
+    label: On a joint return, the spouse's gifts can still change the deduction (1 for yes)
+    formula: >-
+      if(line.US.joint == 1 and line.WA.ownGiftsWashington < param.waCharityMinimum + param.waCharityMaximum
+      and line.WA.ownGiftsWashington + spouse.line.WA.ownGifts > param.waCharityMinimum, 1, 0)
+  WA.charityStop:
+    label: Only some of the gifts went to organizations principally directed or managed in Washington (1 for yes)
+    formula: "if(line.WA.charityAsked == 1, if(line.WA.ownCharity == 2, 1, if(line.WA.spouseCharityAsked == 1, if(spouse.line.WA.ownCharity == 2, 1, 0), 0)), 0)"
+  WA.giftsWashington:
+    label: >-
+      Total WA charitable donation, as far as it changes the deduction (your spouse's gifts aren't counted where they
+      can't change it: My DOR's total then includes those you enter)
+    formula: >-
+      if(line.WA.charityAsked == 1 and line.WA.charityStop == 0, line.WA.ownGiftsWashington
+      + if(line.WA.spouseCharityAsked == 1, spouse.line.WA.ownGiftsWashington, 0), 0)
+    source: "RCW 82.87.080(1), (4); WAC 458-20-301(5)(b) and Example 24: one deduction for a couple"
+  WA.giftsOverMinimum:
+    label: Total WA charitable donation after minimum
+    formula: "max(0, line.WA.giftsWashington - param.waCharityMinimum)"
+  WA.charity:
+    label: Total charitable donation deduction
+    formula: "min(param.waCharityMaximum, line.WA.giftsOverMinimum)"
+    source: "RCW 82.87.080(1), (2)"
+  WA.spouseGiftsUncounted:
+    label: >-
+      On a joint return, the spouse has gifts to charity whose answer wasn't asked, as they can't change the deduction
+      (My DOR's totals then count any of them entered: 1 for yes)
+    formula: "if(line.WA.charityAsked == 1 and line.US.joint == 1 and line.WA.spouseCharityAsked == 0 and spouse.line.WA.ownGifts > 0, 1, 0)"
+
+  # The tax, before the answers about exemptions and credits, which are asked only where it is more than 0.
+  WA.taxableBeforeScope:
+    label: Taxable amount, before the exemptions, deductions and credits Taxi doesn't work out
+    formula: "if(line.WA.carryKnown == 1 and line.WA.charityStop == 0, max(0, line.WA.adjustedGain - param.waCapitalGainsDeduction - line.WA.charity), 0)"
+    source: "RCW 82.87.020(16), 82.87.060(1), 82.87.080; WAC 458-20-301(3)(a)"
+  WA.taxBeforeScope:
+    label: Tax due, before the exemptions, deductions and credits Taxi doesn't work out
+    formula: >-
+      round(line.WA.taxableBeforeScope * param.waRate
+      + max(0, line.WA.taxableBeforeScope - param.waAdditionalThreshold) * param.waAdditionalRate, 2)
+    source: "RCW 82.87.040(1)(a) and (b): 7%, and 2.9% more over $1,000,000; rounded once to the cent"
+  WA.ownOtherExemptions:
+    label: This person has gains Washington exempts or deducts in a way Taxi doesn't work out (1 for yes)
+    # Asked of each person with long-term sales or capital gain distributions, even where they net to 0. It gates
+    # WA.notWorkedOut, not unsupported() (SUG-11032 Q1 condition 4).
+    formula: "if(line.US.ownLongProceeds != 0 or line.US.ownCapitalGainDistributions != 0, if(answer.waOtherExemptions, 1, 0), 0)"
+    source: "RCW 82.87.050(2), (7); 82.87.060(2), (3); 82.87.070"
+  WA.ownOtherCredits:
+    label: This person has a credit for tax paid elsewhere or for B&O tax (1 for yes)
+    # As WA.ownOtherExemptions: it gates WA.notWorkedOut, not unsupported().
+    formula: "if(line.US.ownLongProceeds != 0 or line.US.ownCapitalGainDistributions != 0, if(answer.waOtherCredits, 1, 0), 0)"
+    source: "RCW 82.87.100(2), 82.87.160"
+  WA.otherStop:
+    label: An exemption, deduction or credit Taxi doesn't work out (0 none, 5 an exemption or deduction, 6 a credit)
+    # Asked only where WA.taxBeforeScope is more than 0, never WA.tax, which reads this line (Q1 condition 2): yours, then
+    # your spouse's waOtherExemptions, then waOtherCredits the same way, each if() stopping at an answer not given yet.
+    formula: >-
+      if(line.WA.taxBeforeScope > 0,
+      if(line.WA.ownOtherExemptions == 1, 5, if(line.US.joint == 1 and spouse.line.WA.ownOtherExemptions == 1, 5,
+      if(line.WA.ownOtherCredits == 1, 6, if(line.US.joint == 1 and spouse.line.WA.ownOtherCredits == 1, 6, 0)))), 0)
+
+  WA.notWorkedOut:
+    label: >-
+      Why Taxi doesn't work out the Washington return (0 it does, or none is possible; 1 spouses in two states; 2 part of
+      the year elsewhere; 3 a carryover partly Washington's; 4 gifts partly to Washington organizations; 5 another
+      exemption or deduction; 6 a credit)
+    formula: >-
+      if(line.WA.mayOwe == 0, 0, if(line.WA.spouseElsewhere == 1, 1, if(line.WA.partYear != 0, 2,
+      if(line.WA.carryStop == 1, 3, if(line.WA.charityStop == 1, 4, line.WA.otherStop)))))
+  WA.taxable:
+    label: Taxable amount (Washington capital gains)
+    formula: "if(line.WA.notWorkedOut == 0, line.WA.taxableBeforeScope, 0)"
+    source: "RCW 82.87.020(16), 82.87.060(1), 82.87.080"
+  WA.tax:
+    label: Tax due (paid to the Washington Department of Revenue, in no federal balance)
+    formula: "if(line.WA.notWorkedOut == 0, line.WA.taxBeforeScope, 0)"
+    source: "RCW 82.87.040(1)"
+  WA.tax7:
+    label: Tax at 7%
+    formula: "round(line.WA.taxable * param.waRate, 2)"
+    source: "RCW 82.87.040(1)(a)"
+  WA.tax29:
+    label: Additional tax at 2.9%, on the part over $1,000,000
+    formula: "line.WA.tax - line.WA.tax7"
+    source: "RCW 82.87.040(1)(b)"
+  WA.required:
+    label: A Washington capital gains excise tax return is due (1 for yes)
+    formula: "if(line.WA.tax > 0, 1, 0)"
+    source: "RCW 82.87.110(1)(a): taxpayers owing tax under this chapter must file"
 
 # What Finish and the worksheet say, after the worksheet's "Washington has no state income tax return for wages and
-# interest". Each note's last sentences are the same (the anchors below): what can still bring the tax to zero, how and
-# when the return is filed, and the rates. {due} is the date the federal return is due, the return's due date too
-# (RCW 82.87.110(1)(a)).
+# interest". On a joint return, from your side only: the questions they read are asked yours, then your spouse's. {due}
+# is the date the federal return is due, the return's due date too (RCW 82.87.110(1)(a)). Where a return is due
+# (WA.required 1), and only there, the WACGTMYDOR notes list each entry, page by page, in My DOR's words (My DOR help,
+# "File a capital gains tax return"; SUG-11032 §8.4): what My DOR works out itself is named for checking.
 notes:
-  WACGTDUE:
-    applies: "line.WA.cgtNote == 1 and line.US.joint == 0"
-    text: >-
-      Washington capital gains excise tax: your long-term capital gains are {line.WA.longTermGain} (Schedule D, line 15),
-      more than Washington's {year} standard deduction of $290,000. A Washington capital gains excise tax return is due,
-      unless what Washington doesn't count or lets you deduct brings the gains down to $290,000 or less, or its credits
-      cancel the tax
+  WACGTRETURN:
+    applies: '(person.role == "self" or line.US.joint == 0) and line.WA.required == 1'
+    text: "Washington capital gains excise tax: a Washington capital gains excise tax return is due by {due}, with a tax of {line.WA.tax}"
     more:
-      - &waExceptions
-        when: "true"
+      - when: "line.WA.charity == 0"
         text: >-
-          Washington doesn't count gains from real estate, retirement accounts, timber, depreciable business property and
-          a few other exempt assets, or from sales made while Washington wasn't your home. It deducts the gain on the sale
-          of a family-owned small business, and qualifying charitable donations over $290,000 (up to $116,000). Its
-          credits are for tax paid on the same gains to another state, or as Washington B&O tax
-      - &waFiling
-        when: "true"
+          Your Washington capital gains are {line.WA.taxable}: long-term capital gains of {line.WA.adjustedGain}, less
+          Washington's {year} standard deduction of ${param.waCapitalGainsDeduction}
+      - when: "line.WA.charity > 0"
         text: >-
-          Taxi doesn't prepare that return: file it online with the Washington Department of Revenue (My DOR, at
-          dor.wa.gov) by {due}, with a copy of this federal return, and pay the tax by then, even if you get an extension
-          to file
+          Your Washington capital gains are {line.WA.taxable}: long-term capital gains of {line.WA.adjustedGain}, less
+          Washington's {year} standard deduction of ${param.waCapitalGainsDeduction} and a charitable donation deduction
+          of {line.WA.charity}
+      - when: "true"
+        text: >-
+          Taxi counts every long-term sale on your Forms 1099-B and every capital gain distribution as Washington's, made
+          while Washington was your home, and your carryover as you answered. My DOR works the tax out itself: check that
+          it shows the same amounts
+      - when: "true"
+        text: >-
+          File it online in the Washington Department of Revenue's My DOR (dor.wa.gov), with a copy of this federal
+          return, and pay the tax by {due}, even if you get an extension to file
+      - when: "true"
+        text: >-
+          If you paid some of this tax ahead (from October 15, {year}), My DOR subtracts it when you file (Return totals).
+          If you asked for an extension, file by the extended date, but the tax is still due by {due}
       - &waRates
         when: "true"
         text: >-
-          The tax is 7% of your taxable Washington capital gains (what is left after the deduction), and 9.9% on the part
-          of them over $1 million
-  WACGTDUEJOINT:
-    applies: "line.WA.cgtNote == 1 and line.US.joint == 1"
+          The tax is 7% of the first $1 million of your taxable Washington capital gains, and 9.9% of the part over
+          $1 million
+      - when: "true"
+        text: What to enter in My DOR follows, page by page, in its own words
+  WACGTMYDORSTART:
+    applies: '(person.role == "self" or line.US.joint == 0) and line.WA.required == 1'
     text: >-
-      Washington capital gains excise tax: your and your spouse's long-term capital gains are {line.WA.longTermGain}
-      (Schedule D, line 15), more than Washington's {year} standard deduction of $290,000, which is one for the two of
-      you. A joint Washington capital gains excise tax return is due, unless what Washington doesn't count or lets you
-      deduct brings the gains down to $290,000 or less, or its credits cancel the tax
-    more: [*waExceptions, *waFiling, *waRates]
-  WACGTMAY:
-    applies: "line.WA.cgtNote == 2"
-    text: "Washington capital gains excise tax: a Washington capital gains excise tax return may be due"
+      Washington capital gains excise tax in My DOR, first: if you have no capital gains account yet, log in to My DOR
+      with SecureAccess Washington and choose Create a Capital Gains Account. On Enter your ID, Contact information and
+      Address information, enter your taxpayer ID (the ID type and number My DOR offers, such as your SSN or ITIN), name,
+      phone and address
     more:
-      - when: "line.WA.mayAmount == 1"
+      - when: "line.US.joint == 0"
         text: >-
-          The long-term capital gains of the one of you who lived in Washington are {line.WA.washingtonOwnGain}, before
-          any loss of the other, more than Washington's {year} standard deduction of $290,000, which is one for the two of
-          you
-      - when: "line.WA.mayAmount == 2 and line.US.joint == 0"
+          On Taxpayer filing status, choose Single (My DOR's status for single, head of household and qualifying
+          surviving spouse alike)
+      - when: "line.US.joint == 1"
         text: >-
-          Your long-term capital gains are {line.WA.gainBeforeCarryover} before the {line.SD.14} loss carried over from
-          earlier years (Schedule D, lines 15 and 14), more than Washington's {year} standard deduction of $290,000
-      - when: "line.WA.mayAmount == 2 and line.US.joint == 1"
+          On Taxpayer filing status, choose married filing jointly, and enter your spouse's ID type, ID number, first name
+          and last name as the Secondary taxpayer
+  WACGTMYDORTOTAL:
+    applies: '(person.role == "self" or line.US.joint == 0) and line.WA.required == 1'
+    text: >-
+      Washington capital gains excise tax in My DOR, Enter total capital gains: Federal net long term capital
+      gains/losses, {line.WA.longTermGain}. Total of gains/losses not allocated to WA, $0.00
+    more:
+      - when: "line.WA.carryNotAllocated != 0"
+        text: "Loss carryforward not allocated to WA, {line.WA.carryNotAllocated} (entered as a negative number)"
+      - when: "true"
+        text: "Long term capital gains/losses allocated to WA: My DOR calculates this: check that it shows {line.WA.adjustedGain}"
+  WACGTMYDORITEMS:
+    applies: '(person.role == "self" or line.US.joint == 0) and line.WA.required == 1'
+    text: >-
+      Washington capital gains excise tax in My DOR, Gains/losses allocated to WA: choose Add Item for each item below,
+      with Is this item Washington exempt? left unticked (Taxi gives one item for each kind, adding up your forms, as My
+      DOR lets you group sales into one item)
+    more:
+      - when: "line.SD.8ad != 0 or line.SD.8ae != 0"
         text: >-
-          Your long-term capital gains are {line.WA.gainBeforeCarryover} before the {line.SD.14} loss carried over from
-          earlier years (Schedule D, lines 15 and 14), more than Washington's {year} standard deduction of $290,000, which
-          is one for the two of you
-      - when: "line.WA.mayAmount == 3"
+          Description of asset, Long-term sales on Forms 1099-B; Proceeds (sale price), {line.SD.8ad}; Cost or other
+          basis, {line.SD.8ae}; Gain or loss: My DOR calculates this: check that it shows {line.SD.8ah}
+      - when: "line.SD.13 != 0"
         text: >-
-          Your long-term capital gains are {line.WA.longTermGain} (Schedule D, line 15), more than Washington's {year}
-          standard deduction of $290,000, which is one for the two of you
-      - when: "line.WA.carryBand == 1"
+          Description of asset, Capital gain distributions (Forms 1099-DIV, box 2a); Proceeds (sale price),
+          {line.SD.13}; Cost or other basis left blank; Gain or loss: My DOR calculates this: check that it shows
+          {line.SD.13}
+      - when: "line.WA.carryWashington != 0"
         text: >-
-          Washington doesn't subtract a loss carried over from a sale made before 2022, or from a sale that was exempt or
-          made while Washington wasn't your home
-      - when: "line.WA.spouseElsewhere == 1"
-        text: >-
-          One of you lived in another state on December 31. Washington counts the gains from sales made while Washington
-          was the seller's home, and doesn't subtract losses from other sales
+          Description of asset, Long-term capital loss carryover from {lastYear} (Schedule D, line 14); Proceeds (sale
+          price), $0.00; Cost or other basis, {line.WA.carryWashington}; Gain or loss: My DOR calculates this: check that
+          it shows {line.WA.carryWashingtonItem}
       - when: "true"
         text: >-
-          If, counted that way, the gains are more than $290,000, the return is due, unless what Washington doesn't count
-          or lets you deduct brings them down to $290,000 or less, or its credits cancel the tax
-      - *waExceptions
-      - *waFiling
+          Total of gains/losses allocated to WA: My DOR calculates this: check that it shows {line.WA.adjustedGain}, with
+          Total of exemptions $0.00
+  WACGTMYDORCHARITY:
+    applies: '(person.role == "self" or line.US.joint == 0) and line.WA.required == 1 and line.WA.charity > 0'
+    text: >-
+      Washington capital gains excise tax in My DOR, Charitable donation deduction: choose Add Donation for each gift to
+      an organization principally directed or managed in Washington, with its Charity donated to, Date donated and Amount
+      donated from your receipts (Taxi keeps only the total), and tick Directed or managed in WA
+    more:
+      - when: "line.WA.spouseGiftsUncounted == 0"
+        text: >-
+          My DOR calculates these: check that it shows Total WA charitable donation, {line.WA.giftsWashington}; Total WA
+          charitable donation after minimum, {line.WA.giftsOverMinimum}; Total charitable donation deduction,
+          {line.WA.charity} (Minimum required for deduction ${param.waCharityMinimum}.00, Maximum deduction
+          ${param.waCharityMaximum}.00)
+      - when: "line.WA.spouseGiftsUncounted == 1"
+        text: >-
+          My DOR calculates these: check that it shows Total WA charitable donation, at least {line.WA.giftsWashington}
+          (more if you enter your spouse's gifts too); Total WA charitable donation after minimum, at least
+          {line.WA.giftsOverMinimum}; Total charitable donation deduction, {line.WA.charity} (Minimum required for
+          deduction ${param.waCharityMinimum}.00, Maximum deduction ${param.waCharityMaximum}.00)
+      - when: "true"
+        text: >-
+          Then Qualified family-owned small business deduction, Other deductions, Taxes paid to other jurisdictions and
+          Credit for B&O tax paid: nothing to enter, choose Next
+  WACGTMYDORNONE:
+    applies: '(person.role == "self" or line.US.joint == 0) and line.WA.required == 1 and line.WA.charity == 0'
+    text: >-
+      Washington capital gains excise tax in My DOR, Charitable donation deduction, Qualified family-owned small business
+      deduction, Other deductions, Taxes paid to other jurisdictions and Credit for B&O tax paid: nothing to enter, choose
+      Next
+  WACGTMYDORSUMMARY:
+    applies: '(person.role == "self" or line.US.joint == 0) and line.WA.required == 1'
+    text: >-
+      Washington capital gains excise tax in My DOR, Summary: My DOR calculates these: check that it shows Federal net
+      long term capital gains/losses, {line.WA.longTermGain}. Total of gains/losses not allocated to WA, $0.00
+    more:
+      - when: "line.WA.carryNotAllocated != 0"
+        text: "Loss carryforward not allocated to WA, {line.WA.carryNotAllocated}"
+      - when: "true"
+        text: >-
+          Long term capital gains allocated to WA, {line.WA.adjustedGain}. Total of exemptions, $0.00. Adjusted capital
+          gain, {line.WA.adjustedGain}. Standard deduction, ${param.waCapitalGainsDeduction}.00. Total charitable donation
+          deduction, {line.WA.charity}. Total qualified family-owned small business deduction, $0.00. Total other
+          deductions, $0.00. Taxable amount, {line.WA.taxable}
+      - when: "line.WA.tax29 == 0"
+        text: "Tax due, {line.WA.tax} (7% of the taxable amount)"
+      - when: "line.WA.tax29 > 0"
+        text: "Tax due, {line.WA.tax} ({line.WA.tax7} at 7%, and {line.WA.tax29} at 2.9% of the part over $1,000,000)"
+      - when: "true"
+        text: "Total credit of capital gains paid to other jurisdictions, $0.00. Amount due, {line.WA.tax}"
+  WACGTMYDORFINISH:
+    applies: '(person.role == "self" or line.US.joint == 0) and line.WA.required == 1'
+    text: >-
+      Washington capital gains excise tax in My DOR, Upload attachments: add this federal return as Taxi printed it (Form
+      1040 and its schedules) as the Copy of federal tax return, and the Forms 1099-B and 1099-DIV its long-term gains are
+      from. On Submitter information, enter your own name, phone number and email address. On Payment method, pay
+      {line.WA.tax} by {due}, less anything you paid ahead: by bank account (ACH debit), credit or debit card, or ACH
+      credit
+  WACGTNOTDUE:
+    applies: '(person.role == "self" or line.US.joint == 0) and line.WA.mayOwe == 1 and line.WA.notWorkedOut == 0 and line.WA.required == 0'
+    text: "Washington capital gains excise tax: no Washington capital gains excise tax return is due"
+    more:
+      - when: "line.WA.charity == 0"
+        text: >-
+          The long-term capital gains Washington counts, {line.WA.adjustedGain}, aren't more than its {year} standard
+          deduction of ${param.waCapitalGainsDeduction}
+      - when: "line.WA.charity > 0"
+        text: >-
+          The long-term capital gains Washington counts, {line.WA.adjustedGain}, less a charitable donation deduction of
+          {line.WA.charity}, aren't more than its {year} standard deduction of ${param.waCapitalGainsDeduction}
+      - &waAnyway
+        when: "true"
+        text: If you asked the Department of Revenue for an extension or made a payment, you file a return anyway
+  WACGTNOTWORKEDOUT:
+    applies: '(person.role == "self" or line.US.joint == 0) and line.WA.notWorkedOut != 0'
+    text: "Washington capital gains excise tax: Taxi didn't work out your Washington capital gains excise tax return"
+    more:
+      - when: "line.WA.notWorkedOut == 1"
+        text: >-
+          One of you lived in another state on December 31. Your joint Washington return then counts each spouse's
+          long-term gains from sales made while Washington was their home, which Taxi can't tell apart
+      - when: "line.WA.partYear == 1"
+        text: >-
+          You didn't live in Washington all of {year}. Washington counts the long-term gains on stocks, funds and other
+          investments only from sales made while Washington was your home, which Taxi can't tell apart from the others
+      - when: "line.WA.partYear == 2"
+        text: >-
+          Your spouse didn't live in Washington all of {year}. Washington counts the long-term gains on stocks, funds and
+          other investments only from sales made while Washington was the seller's home, which Taxi can't tell apart from
+          the others
+      - when: "line.WA.notWorkedOut == 3"
+        text: >-
+          Taxi doesn't know how much of the long-term capital loss carried over to {year} on this return is from sales
+          made in 2022 or later while Washington was home, of assets Washington doesn't exempt. Washington adds the rest
+          back (My DOR's Loss carryforward not allocated to WA)
+      - when: "line.WA.notWorkedOut == 4"
+        text: >-
+          Washington deducts gifts to charity over ${param.waCharityMinimum} (up to ${param.waCharityMaximum}) only for
+          gifts to organizations principally directed or managed in Washington, and Taxi doesn't know how much of the
+          gifts on this return went to them
+      - when: "line.WA.notWorkedOut == 5"
+        text: >-
+          Washington doesn't tax some of the long-term gains on this return, or deducts them, in a way Taxi doesn't work
+          out: a real estate investment trust's capital gain distributions from timber or timberland, the part of a gain
+          on an interest in a privately held entity that comes from real estate it owns, the qualified family-owned small
+          business deduction, or another exemption or deduction (My DOR's Total of exemptions, Qualified family-owned
+          small business deduction and Other deductions)
+      - when: "line.WA.notWorkedOut == 6"
+        text: >-
+          Washington gives a credit for income or excise tax paid to another state or country on the same long-term
+          gains, and for Washington business and occupation (B&O) tax paid on the same sale (My DOR's Taxes paid to other
+          jurisdictions and Credit for B&O tax paid): Taxi doesn't work these credits out
+      - when: "true"
+        text: >-
+          A Washington capital gains excise tax return is due if the tax, counted that way, is more than 0. If one is,
+          file it online in the Washington Department of Revenue's My DOR (dor.wa.gov), with a copy of this federal
+          return, and pay the tax by {due}, even if you get an extension to file
+      - *waAnyway
       - *waRates
   WACGTNONE:
-    applies: "line.WA.cgtNote == 0 and line.WA.resident == 1 and line.WA.activity == 1"
+    applies: >-
+      (person.role == "self" or line.US.joint == 0) and line.WA.mayOwe == 0 and line.WA.resident == 1
+      and line.WA.activity == 1 and (family.maritalStatus != "married" or line.US.joint == 1)
     text: >-
-      Washington's capital gains excise tax return is due when the long-term capital gains it counts are more than
-      $290,000 for {year} (one deduction for a married couple or state registered domestic partners), and those on your
-      Schedule D aren't. Washington counts only sales made while it was your home, and doesn't subtract losses from sales
-      made before you moved there
+      A Washington capital gains excise tax return is due only when the long-term capital gains it counts are more than
+      ${param.waCapitalGainsDeduction} for {year} (one deduction for a married couple or state registered domestic
+      partners), and those on your Schedule D aren't. Washington counts only sales made while it was your home, and
+      doesn't subtract losses from sales made before you moved there
+    more:
+      - *waAnyway

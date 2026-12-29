@@ -1,5 +1,5 @@
 {
-"about":"Single Washington resident, $40,000 of wages, a $320,000 long-term gain and a $40,000 long-term loss carried over: line 15 is $280,000, under the deduction, but Washington adds back a loss carried over from before 2022 or from a sale that was exempt or not Washington's, so the return may be due (WA.cgtNote 2)",
+"about":"Single Washington resident all year, $40,000 of wages, a $320,000 long-term gain and a $40,000 long-term loss carried over: line 15 is $280,000, under the deduction, but the carryover is from sales made before 2022 (waCarryover other), which Washington adds back (My DOR's Loss carryforward not allocated to WA, -40,000.00): adjusted capital gain $320,000, taxable $30,000, tax $2,100.00",
 "input":{
 "country":"us",
 "year":2026,
@@ -46,7 +46,11 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"livedInStateAllYear":true,
+"waCarryover":"other",
+"waOtherExemptions":false,
+"waOtherCredits":false
 }
 },
 "slips":[
@@ -106,7 +110,18 @@
 "WA.ownLongTermGain":"320000",
 "WA.longTermGain":"280000",
 "WA.gainBeforeCarryover":"320000",
-"WA.cgtNote":"2"
+"WA.mayOwe":"1",
+"WA.notWorkedOut":"0",
+"WA.carryNotAllocated":"-40000",
+"WA.adjustedGain":"320000",
+"WA.giftsWashington":"0",
+"WA.giftsOverMinimum":"0",
+"WA.charity":"0",
+"WA.taxable":"30000",
+"WA.tax7":"2100",
+"WA.tax29":"0",
+"WA.tax":"2100",
+"WA.required":"1"
 }
 }
 }

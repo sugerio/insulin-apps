@@ -24,6 +24,10 @@ import type { Measured, Point, TextItem } from "./form-measure.ts";
 // (the field "51" is line 52's first box), so such a row is read by where its boxes are and what the form prints
 // around them (digitRows).
 //
+// The Wisconsin Department of Revenue's fill-in PDFs (Form 1 and its Schedules I, AD, SB and WD) are read as New
+// York's are, each field's tooltip its label, which names its line in one of a few ways ("Line 4; …", "Schedule 2,
+// line 1, column A; …", "Additions to Income - Line 4 - …", "Part III, line 18. …"): wiLineOf finds it.
+//
 // Arizona's Department of Revenue names each field of its fill-in PDFs by its line ("12", "29a"), and readAzFields reads
 // the name as the label, for azLineOf. Form 140 has no field for some lines (page 3's 8C, page 6's X and Z), which are
 // placed at the line code the form prints beside them, in another field's column (`printed`).
@@ -214,6 +218,26 @@ export function nyLineOf(label: string): string | null {
 }
 
 /**
+ * The line a Wisconsin field's tooltip names: Form 1's "Line 4; …" and "Line 10a amount - …"; the schedules on its
+ * pages 4 and 5, "Schedule 2, line 1, column A; …" as S2-1A, and Schedule 3's donations ("Line 1a; Donations …", "Part
+ * 1, Line 2; Total Donations …") as S3-1a and S3-2; Schedules AD's and SB's "Additions to Income - Line 4 - …"; and
+ * Schedule I's and Schedule WD's "Part I, line 1j - …" and "Part III, line 18. …". On Schedule WD a line's column (h),
+ * the gain or loss, is the line itself, and its columns (d), (e) and (g) follow it ("1ad"); on Schedule I, a line's
+ * "List amount" box ("Part I, line 1h1") is that line's. Schedule I's Parts II and III, whose tooltips name their
+ * columns "Col", number their lines from 1 again: they name no line (Taxi never fills them).
+ */
+export function wiLineOf(label: string): string | null {
+  const schedule = /^Schedule ([12]), line (\d)(?:, column ([AB]))?[;,]/.exec(label);
+  if (schedule) return `S${schedule[1]}-${schedule[2]}${schedule[3] ?? ""}`;
+  const donation = /^(?:Part 1, )?Line (1[a-h]|2); (?:Total )?Donations/.exec(label);
+  if (donation) return `S3-${donation[1]}`;
+  if (/\bCol\b/.test(label)) return null;
+  const part = /^Part (?:[IV]+|1), line (\d{1,2}[a-j]?)1?(?:, column \(([a-h])\))?(?=[ ,.;-])/.exec(label);
+  if (part) return part[2] === undefined || part[2] === "h" ? part[1]! : `${part[1]}${part[2]}`;
+  return /^(?:Line |(?:Additi?ons to|Subtractions from) Income - Line )(\d{1,2}[a-z]?)(?=[ ;])/.exec(label)?.[1] ?? null;
+}
+
+/**
  * Each field of an Arizona fill-in PDF (azdor.gov), its name as its label: ADOR names each field by its line ("12",
  * "29a"; page 3's "3_1c"), and some tooltips list several lines (Arizona Schedule A's "1 Medical and dental expenses …
  * 2 Medical expenses …"). A field with more than one box is one per box, named `<field>#<n>`, as readFtbFields names them.
@@ -242,6 +266,25 @@ export function azLineOf(label: string): string | null {
 export function vaLineOf(label: string): string | null {
   if (/^\d{1,2}[a-z]?\.?\s+\d\)/.test(label)) return null;
   return /^(\d{1,2}[a-z]?)\.?\s/.exec(label)?.[1] ?? null;
+}
+
+/**
+ * Each field of a Minnesota Department of Revenue fill-in PDF (revenue.state.mn.us), its name as its label: their
+ * tooltips say only "Form field" (a field with more than one box is one per box, named `<field>#<n>`, as readFtbFields
+ * names them).
+ */
+export async function readMnFields(bytes: Uint8Array): Promise<IrsField[]> {
+  return (await readFtbFields(bytes)).map((field) => ({ ...field, label: field.name.replace(/#\d+$/, "") }));
+}
+
+/**
+ * The line a Minnesota field's name names: "m1line14a" (Form M1), "M1Mline21a" (Schedule M1M), "m1cdline7a" (Schedule
+ * M1CD), "M1REFline14", or a bare "12" (Schedules M1W, M1CWFC, M1RENT and M1QPEN). A schedule's columns ("M1MAline1a"
+ * and "M1SLCline1b", columns A and B; Schedule M1LTI's "1a") are named in IRS_PLACES, as is any field named otherwise
+ * (Form M1's lines A to F). Any other name (a name, an SSN, a tick, a table's cell such as "a1") isn't a line.
+ */
+export function mnLineOf(label: string): string | null {
+  return /^(?:m1[a-z0-9]*line)?(\d{1,2}[a-z]?)$/i.exec(label.trim())?.[1]?.toLowerCase() ?? null;
 }
 
 /**

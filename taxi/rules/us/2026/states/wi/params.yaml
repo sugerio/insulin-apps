@@ -1,0 +1,358 @@
+# Wisconsin's 2026 figures (SUG-9741 §1 to §7 and §13), from DOR's 2026 Form 1, its instructions and schedules, and
+# Form 1-ES (state.yaml names the documents). The standard deduction and tax are read from the instructions' tables,
+# each cell of which is the Form 1-ES formula at its row's midpoint (SUG-9741 §4.1 and §5: 1,176 and 3,006 cells, no
+# mismatch), so the lines work the formulas out at the midpoint of the line's row (lines.yaml).
+params:
+  # Tax (Form 1, line 12): the four rates on each status's brackets ([ES] p. 3, Tax Rate Schedules; [F1-I] p. 44). Head
+  # of household uses the single schedule.
+  wiBracketsSingle:
+    label: Wisconsin tax rates, single and head of household
+    value: [{ upTo: 15110, rate: "3.5%" }, { upTo: 51950, rate: "4.4%" }, { upTo: 332720, rate: "5.3%" }, { rate: "7.65%" }]
+    source: "[ES] p. 3, Schedule A; [F1-I] p. 44, Tax Computation Worksheet"
+  wiBracketsJoint:
+    label: Wisconsin tax rates, married filing jointly
+    value: [{ upTo: 20150, rate: "3.5%" }, { upTo: 69260, rate: "4.4%" }, { upTo: 443630, rate: "5.3%" }, { rate: "7.65%" }]
+    source: "[ES] p. 3, Schedule B; [F1-I] p. 44"
+  wiBracketsSeparate:
+    label: Wisconsin tax rates, married filing separately
+    value: [{ upTo: 10080, rate: "3.5%" }, { upTo: 34630, rate: "4.4%" }, { upTo: 221820, rate: "5.3%" }, { rate: "7.65%" }]
+    source: "[ES] p. 3, Schedule C; [F1-I] p. 44"
+  wiTaxTableLimit:
+    label: Taxable income from which the Tax Computation Worksheet replaces the Tax Table
+    value: 100000
+    source: "[F1-I] p. 16, line 12: the Tax Table if line 11 is less than $100,000; pp. 38-44"
+
+  # Standard deduction (Form 1, line 8): the 2026 Standard Deduction Table ([F1-I] pp. 35-37), the Form 1-ES schedules
+  # at each row's midpoint ([ES] p. 2): rows of $500 from $14,000, after $0 to $13,779 and $13,779 to $14,000, the last
+  # $159,500 to $159,690, and 0 from $159,690.
+  wiStandardSingle:
+    label: Largest Wisconsin standard deduction, single
+    value: 13960
+    source: "[ES] p. 2, single: $13,960 to $20,119 of Wisconsin income; [F1-I] p. 35"
+  wiStandardJoint:
+    label: Largest Wisconsin standard deduction, married filing jointly
+    value: 25840
+    source: "[ES] p. 2, married filing jointly: $25,840 to $29,039; [F1-I] p. 35"
+  wiStandardSeparate:
+    label: Largest Wisconsin standard deduction, married filing separately
+    value: 12280
+    source: "[ES] p. 2, married filing separately: $12,280 to $13,779; [F1-I] p. 35"
+  wiStandardHead:
+    label: Largest Wisconsin standard deduction, head of household
+    value: 18030
+    source: "[ES] p. 2, head of household: $18,030 to $20,119; [F1-I] p. 35"
+  wiStandardStart:
+    label: Wisconsin income over which the single and head of household standard deductions go down
+    value: 20120
+    source: "[ES] p. 2: less 12% (single) or 22.515% (head of household) of the amount over $20,120"
+  wiStandardStartJoint:
+    label: Wisconsin income over which the joint standard deduction goes down
+    value: 29040
+    source: "[ES] p. 2: less 19.778% of the amount over $29,040"
+  wiStandardStartSeparate:
+    label: Wisconsin income over which the separate standard deduction goes down
+    value: 13780
+    source: "[ES] p. 2: less 19.778% of the amount over $13,780"
+  wiStandardHeadTo:
+    label: Wisconsin income up to which the head of household standard deduction goes down at 22.515%
+    value: 58827
+    source: "[ES] p. 2, head of household: $20,119 to $58,827, then the single schedule's 12% to $136,453"
+  wiStandardRate:
+    label: Rate at which the single standard deduction goes down
+    value: 0.12
+    source: "[ES] p. 2"
+  wiStandardRateJoint:
+    label: Rate at which the joint and separate standard deductions go down
+    value: 0.19778
+    source: "[ES] p. 2"
+  wiStandardRateHead:
+    label: Rate at which the head of household standard deduction first goes down
+    value: 0.22515
+    source: "[ES] p. 2"
+  wiStandardEnd:
+    label: Wisconsin income from which the Standard Deduction Table gives 0
+    value: 159690
+    source: "[F1-I] p. 37: \"159,690 or more\", 0 in every column"
+  wiDependentEarnedAdd:
+    label: Amount added to earned income in the standard deduction worksheet for dependents
+    value: 450
+    source: "[F1-I] p. 15, Standard Deduction Worksheet for Dependents, line 2"
+  wiDependentStandardMin:
+    label: Smallest standard deduction of someone who can be claimed as a dependent
+    value: 1350
+    source: "[F1-I] p. 15, Standard Deduction Worksheet for Dependents, line 3"
+
+  # Exemptions (Form 1, line 10).
+  wiExemption:
+    label: Wisconsin exemption for you, your spouse and each dependent
+    value: 700
+    source: "[F1] line 10a; [F1-I] p. 15; [ES] p. 2"
+  wiExemptionAged:
+    label: Wisconsin additional exemption for 65 or older
+    value: 250
+    source: "[F1] line 10b; [F1-I] p. 16: 65 or older on December 31, {year}, with the $700 exemption"
+
+  # Schedule I.
+  wiCareBenefitsLimit:
+    label: Dependent care benefits Wisconsin excludes from wages
+    value: 5000
+    source: "[SCHI-I] p. 5, item 2: up to $5,000 ($2,500 married filing separately) under the code as of December 31, 2022"
+
+  wiCareBenefitsLimitSeparate:
+    label: Dependent care benefits Wisconsin excludes from wages, married filing separately
+    value: 2500
+    source: "[SCHI-I] p. 5, item 2: $2,500 married filing separately"
+
+  # Schedule 1, the itemized deduction credit, and its limitation (sec. 68 as of 2022).
+  wiItemizedCreditRate:
+    label: Wisconsin itemized deduction credit rate
+    value: 0.05
+    source: "[F1] Schedule 1, line 8: 5%"
+  wiItemizedLimitSingle:
+    label: Federal AGI for Wisconsin over which itemized deductions are limited, single
+    value: 340600
+    source: "[SCHI-I] p. 11, item 1, and Worksheet B, pp. 15-16"
+  wiItemizedLimitJoint:
+    label: Federal AGI for Wisconsin over which itemized deductions are limited, married filing jointly
+    value: 408750
+    source: "[SCHI-I] p. 11 and Worksheet B"
+  wiItemizedLimitHead:
+    label: Federal AGI for Wisconsin over which itemized deductions are limited, head of household
+    value: 374650
+    source: "[SCHI-I] p. 11 and Worksheet B"
+  wiItemizedLimitSeparate:
+    label: Federal AGI for Wisconsin over which itemized deductions are limited, married filing separately
+    value: 204375
+    source: "[SCHI-I] p. 11 and Worksheet B"
+  wiItemizedLimitShare:
+    label: Share of the itemized deductions the limitation can take at most
+    value: 0.80
+    source: "[SCHI-I] Worksheet B, line 4: 80%"
+  wiItemizedLimitRate:
+    label: Share of the federal AGI over the threshold the limitation takes
+    value: 0.03
+    source: "[SCHI-I] Worksheet B, line 8: 3%"
+  wiGiftLimit:
+    label: Share of federal AGI for Wisconsin up to which gifts to charity count for the itemized deduction credit
+    value: 0.50
+    source: "[SCHI-I] p. 12, item 4: the 50% limit of the code as of December 31, 2022"
+
+  # Schedule SB.
+  wiTuitionLimit:
+    label: Wisconsin tuition and fees subtraction, for each student
+    value: 8030
+    source: "[SB-I] pp. 4-5, line 8; [STAT] 71.05(6)(b)28"
+  wiTuitionStart:
+    label: Federal AGI for Wisconsin over which the tuition subtraction goes down, single and head of household
+    value: 71500
+    source: "[SB-I] p. 5, line 8 worksheet: $71,500 to $85,800"
+  wiTuitionStartJoint:
+    label: Federal AGI for Wisconsin over which the tuition subtraction goes down, married filing jointly
+    value: 114410
+    source: "[SB-I] p. 5: $114,410 to $143,010"
+  wiTuitionStartSeparate:
+    label: Federal AGI for Wisconsin over which the tuition subtraction goes down, married filing separately
+    value: 57200
+    source: "[SB-I] p. 5: $57,200 to $71,500"
+  wiTuitionRange:
+    label: Range over which the tuition subtraction goes down to 0
+    value: 14300
+    source: "[SB-I] p. 5, line 8 worksheet: divide by 14,300"
+  wiTuitionRangeJoint:
+    label: Range over which the tuition subtraction goes down to 0, married filing jointly
+    value: 28600
+    source: "[SB-I] p. 5, line 8 worksheet: divide by 28,600"
+  wiRetirementSubtraction:
+    label: Largest retirement income subtraction for each person 67 or older
+    value: 24000
+    source: "[SB-I] p. 7, line 16; [STAT] 71.05(6)(b)54m.b"
+  wiRetirementSubtractionJoint:
+    label: Largest retirement income subtraction on a joint return when both spouses are 67 or older
+    value: 48000
+    source: "[SB-I] p. 7, line 16; [STAT] 71.05(6)(b)54m.c: regardless of how much retirement income each received"
+  wiRetirementAge:
+    label: Age at the end of {year} for the retirement income subtraction (born on or before January 1, {year-66})
+    value: 67
+    source: "[SB-I] p. 7, line 16: at least 67 years of age before the close of the taxable year; [F1-I] p. 3, Age"
+  wiSmallRetirement:
+    label: Largest $5,000 retirement income subtraction for each person 65 or older
+    value: 5000
+    source: "[SB-I] pp. 7-8, line 17; [STAT] 71.05(6)(b)54"
+  wiSmallRetirementAge:
+    label: Age at the end of {year} for the $5,000 retirement income subtraction and the $250 exemption
+    value: 65
+    source: "[SB-I] p. 7, line 17; [F1-I] p. 16, line 10b"
+  wiSmallRetirementIncome:
+    label: Federal AGI for Wisconsin under which the $5,000 retirement income subtraction applies
+    value: 15000
+    source: "[SB-I] p. 7, line 17: less than $15,000"
+  wiSmallRetirementIncomeJoint:
+    label: Federal AGI for Wisconsin under which the $5,000 retirement income subtraction applies, married filing jointly
+    value: 30000
+    source: "[SB-I] p. 7, line 17: less than $30,000"
+
+  # Schedule WD.
+  wiCapitalGainExclusion:
+    label: Share of the net long-term capital gain Wisconsin excludes
+    value: 0.30
+    source: "[WD] line 20; [WD-I] p. 1: 30% (60% for farm assets)"
+  wiCapitalLossLimit:
+    label: Largest net capital loss Wisconsin deducts
+    value: 3000
+    source: "[WD-I] p. 2, line 28: $3,000 ($1,500 married filing separately)"
+  wiCapitalLossLimitSeparate:
+    label: Largest net capital loss Wisconsin deducts, married filing separately
+    value: 1500
+    source: "[WD-I] p. 2, line 28"
+
+  # Credits.
+  wiCareShareLimit:
+    label: Dependent care benefits counted on Schedule WI-2441, line 4
+    value: 5000
+    source: "[2441] line 4: federal Form 2441, lines 24 and 25, but not more than $5,000"
+  wiCareExpenseLimit:
+    label: Qualified expenses counted for one qualifying person on Schedule WI-2441
+    value: 10000
+    source: "[2441] line 6: $10,000 for one qualifying person"
+  wiCareExpenseLimitMore:
+    label: Qualified expenses counted for two or more qualifying persons on Schedule WI-2441
+    value: 20000
+    source: "[2441] line 6: $20,000 for two or more"
+  wiCareHighRate:
+    label: Schedule WI-2441 decimal up to $15,000 of federal AGI
+    value: 0.50
+    source: "[2441] p. 2, line 11 table"
+  wiCareMiddleRate:
+    label: Schedule WI-2441 decimal from $43,000 of federal AGI
+    value: 0.35
+    source: "[2441] p. 2, line 11 table: .35 over $43,000, to $75,000 ($150,000 married filing jointly)"
+  wiCareLowRate:
+    label: Smallest Schedule WI-2441 decimal
+    value: 0.20
+    source: "[2441] p. 2, line 11 table: .20 over $103,000 ($206,000 married filing jointly)"
+  wiCareFirstStart:
+    label: Federal AGI over which the Schedule WI-2441 decimal first goes down
+    value: 15000
+    source: "[2441] p. 2, line 11 table: down .01 for each $2,000"
+  wiCareSecondStart:
+    label: Federal AGI over which the Schedule WI-2441 decimal goes down again
+    value: 75000
+    source: "[2441] p. 2, line 11 table: down .01 for each $2,000"
+  wiCareSecondStartJoint:
+    label: Federal AGI over which the Schedule WI-2441 decimal goes down again, married filing jointly
+    value: 150000
+    source: "[2441] p. 2, line 11 table: down .01 for each $4,000"
+  wiStillbornCredit:
+    label: Wisconsin stillborn child credit for each stillbirth, not filing jointly
+    value: 1000
+    source: "[F1-I] p. 17, line 15: $1,000 a stillbirth, $2,000 on a joint return, at most $2,000"
+  wiStillbornCreditMax:
+    label: Largest Wisconsin stillborn child credit
+    value: 2000
+    source: "[F1-I] p. 17, line 15"
+  wiBlindWorkerRate:
+    label: Wisconsin blind worker transportation services credit rate
+    value: 0.50
+    source: "[F1-I] pp. 17-18, line 16: 50%"
+  wiBlindWorkerLimit:
+    label: Expenses counted for the blind worker transportation services credit, for each person
+    value: 3000
+    source: "[F1-I] pp. 17-18, line 16: up to $3,000"
+  wiRentHeatIncludedRate:
+    label: School property tax credit for renters, a share of rent with heat included
+    value: 0.024
+    source: "[F1-I] p. 19: 20% of rent is property tax (heat included), and the credit is 12% of it, at the $100 row's midpoint"
+  wiRentHeatNotIncludedRate:
+    label: School property tax credit for renters, a share of rent with heat not included
+    value: 0.03
+    source: "[F1-I] p. 19: 25% of rent is property tax (heat not included), and the credit is 12% of it"
+  wiHomePropertyRate:
+    label: School property tax credit for homeowners, a share of property taxes
+    value: 0.12
+    source: "[F1-I] p. 20: 12% of property taxes, at the $25 row's midpoint"
+  wiSchoolPropertyMax:
+    label: Largest school property tax credit, renter's and homeowner's together
+    value: 300
+    source: "[F1-I] p. 18, lines 17a and 17b: $300 ($150 married filing separately)"
+  wiSchoolPropertyMaxSeparate:
+    label: Largest school property tax credit, married filing separately
+    value: 150
+    source: "[F1-I] p. 18"
+  wiMarriedCoupleRate:
+    label: Wisconsin married couple credit rate
+    value: 0.03
+    source: "[F1] Schedule 2, line 7: 3%"
+  wiMarriedCoupleLimit:
+    label: Qualified earned income counted for the married couple credit
+    value: 16000
+    source: "[F1] Schedule 2, line 6: up to $16,000"
+  wiMarriedCoupleMax:
+    label: Largest Wisconsin married couple credit
+    value: 480
+    source: "[F1] Schedule 2, line 8: not more than $480"
+  wiEicRateOne:
+    label: Wisconsin earned income credit, one qualifying child
+    value: 0.04
+    source: "[F1-I] p. 27, line 31: 4%"
+  wiEicRateTwo:
+    label: Wisconsin earned income credit, two qualifying children
+    value: 0.11
+    source: "[F1-I] p. 27: 11%"
+  wiEicRateThree:
+    label: Wisconsin earned income credit, three or more qualifying children
+    value: 0.34
+    source: "[F1-I] p. 27: 34%"
+  wiHomesteadMax:
+    label: Largest homestead credit
+    value: 1168
+    source: "[H-I] Table B, pp. 25-26: \"1,460 or more\" gives $1,168"
+  wiPenaltyRate:
+    label: Wisconsin penalty on IRAs and retirement plans, a share of the federal one
+    value: 0.33
+    source: "[F1-I] pp. 24-25, line 26: 33%"
+  wiUnderpaymentNote:
+    label: Amount owed from which the return notes underpayment interest (Schedule U)
+    value: 500
+    source: "[F1-I] p. 9 and p. 32, line 45: $500 or more"
+
+  # The filing requirement ([F1-I] p. 3, Who Must File): gross income during {year} of at least these amounts.
+  wiFilingSingle:
+    label: Gross income from which a single person must file, under 65
+    value: 14660
+    source: "[F1-I] p. 3, Who Must File"
+  wiFilingSingleAged:
+    label: Gross income from which a single person must file, 65 or older
+    value: 14910
+    source: "[F1-I] p. 3"
+  wiFilingJoint:
+    label: Gross income from which a married couple filing jointly must file, both under 65
+    value: 27240
+    source: "[F1-I] p. 3"
+  wiFilingJointAged:
+    label: Gross income from which a married couple filing jointly must file, for each spouse 65 or older
+    value: 250
+    source: "[F1-I] p. 3: $27,490 with one 65 or older, $27,740 with both"
+  wiFilingSeparate:
+    label: Gross income from which a married person filing separately must file, under 65
+    value: 12980
+    source: "[F1-I] p. 3"
+  wiFilingSeparateAged:
+    label: Gross income from which a married person filing separately must file, 65 or older
+    value: 13230
+    source: "[F1-I] p. 3"
+  wiFilingHead:
+    label: Gross income from which a head of household must file, under 65
+    value: 18730
+    source: "[F1-I] p. 3"
+  wiFilingHeadAged:
+    label: Gross income from which a head of household must file, 65 or older
+    value: 18980
+    source: "[F1-I] p. 3"
+  wiFilingDependent:
+    label: Gross income over which someone another person can claim must file, with unearned income
+    value: 1350
+    source: "[F1-I] p. 3: over $1,350, with at least $451 of unearned income"
+  wiFilingDependentUnearned:
+    label: Unearned income from which someone another person can claim must file
+    value: 451
+    source: "[F1-I] p. 3"

@@ -21,11 +21,11 @@ uploaded slips read by AI (or typed in), income, deductions, credits, the result
 
 - **Tax years.** Start a year: 2025 or 2026, for Canada or the United States. For 2026, the T1, TP-1 and provincial
   forms aren't out yet, nor are all of the IRS's, California's and New York's, and of the 2026 forms Taxi prints only
-  Virginia's, New Jersey's, New York's that are out (all but Form IT-201), Arizona's and Iowa's yet: a 2026 return is
-  worked out with the 2026 rules, Finish names those forms, and it downloads the worksheet alone, with Virginia's forms
-  for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's
-  Form 140 (with Arizona Schedule A) for an Arizona return and Iowa's Form IA 1040 (with its Schedule 1) for an Iowa
-  return, until they are. California's 2026 AGI limitation
+  Virginia's, New Jersey's, New York's that are out (all but Form IT-201), Arizona's, Wisconsin's and Iowa's yet: a 2026
+  return is worked out with the 2026 rules, Finish names those forms, and it downloads the worksheet alone, with
+  Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York
+  return, Arizona's Form 140 (with Arizona Schedule A) for an Arizona return, Wisconsin's for a Wisconsin return and
+  Iowa's Form IA 1040 (with its Schedule 1) for an Iowa return, until they are. California's 2026 AGI limitation
   amounts aren't published yet: a California return they could change is refused until they are, and their source says
   so. You
   and your spouse or partner each have a return; the app shows one person at a time, with a switcher to the other (on a
@@ -138,11 +138,12 @@ ovals), Ohio's Form IT 1040 (`states/oh/`), Pennsylvania's PA-40 (`states/pa/`),
 Illinois's Form IL-1040 (`states/il/`), New Jersey's NJ-1040, printed on the Division of Taxation's own forms
 (`states/nj/`), Arizona's Form 140, printed on the Arizona Department of Revenue's own 2026 Form 140 and Arizona
 Schedule A (`states/az/`: whole dollars, the counts of boxes 8 to 10b as numbers), Colorado's Form DR 0104
-(`states/co/`), South Carolina's Form SC1040 (`states/sc/`) and Iowa's Form IA 1040 with its Schedule 1 and the
-school district and EMS surtaxes, printed on the Iowa Department of Revenue's own 2026 IA 1040 (`states/ia/`: the county
-and school district numbers from the person's answer), for a full-year resident, and North Carolina's Form D-400
-(`states/nc/`) and Massachusetts's Form 1 (`states/ma/`), their entries listed for each agency's own fill-in forms, not
-printed.
+(`states/co/`), Wisconsin's Form 1, printed on the Wisconsin Department of Revenue's own forms with Schedules I,
+AD, SB, WD and WI-2441 (`states/wi/`), South Carolina's Form SC1040 (`states/sc/`) and Iowa's Form IA 1040 with its
+Schedule 1 and the school district and EMS surtaxes, printed on the Iowa Department of Revenue's own 2026 IA 1040
+(`states/ia/`: the county and school district numbers from the person's answer), for a full-year resident, and North
+Carolina's Form D-400 (`states/nc/`) and Massachusetts's Form 1 (`states/ma/`), their entries listed for each agency's
+own fill-in forms, not printed.
 Another state's return isn't prepared. A U.S. citizen living in Canada (the state "Outside the United States", `rules/us/2025/foreign.yaml`) enters
 Canadian wages, interest and dividends in US dollars, and gets the foreign tax credit for the Canadian tax on Form 1116
 (`ftc.yaml`: general and passive categories, the high-tax kickout, printed) or the foreign earned income exclusion on

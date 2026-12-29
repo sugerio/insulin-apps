@@ -83,7 +83,8 @@
 "qcInstalmentsPaid":"0",
 "died":"no",
 "cryptoDisposed":false,
-"sinStatus":"sin"
+"sinStatus":"sin",
+"pensionSplitPartYear":false
 },
 "p2":{
 "hasSelfEmployment":false,

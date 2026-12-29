@@ -33,6 +33,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.crypto": "crypto-assets sold, traded, spent or given away are not worked out: the line is zero or says so (crypto-*.json)",
   "SCOPE.establishment": "a business with a permanent establishment outside the province or territory (Form T2203) is not worked out: the line is zero or says so (test/engine/ca-establishment.test.ts)",
   "SCOPE.logging": "the logging tax credits of a resident of British Columbia or Quebec are not worked out: the line is zero or says so (test/engine/ca-logging.test.ts)",
+  "SCOPE.lateSpouseSplit": "a pension split with the final return of a spouse or partner who died is not prepared: the line is zero or says so (pension-split-with-late-spouse-refused-on.json, test/engine/ca-pension-split.test.ts)",
   "QC.scope": "the Quebec return's cases this app doesn't handle: the line is zero or says so",
   "QCD.check": "Schedule D answers that don't fit together: the line is zero or says so",
   "QC.newMeasures": "Quebec's measures for 2026 this app doesn't handle yet (farming or fishing income and the health services fund, the transfer duties credit): zero, or says so (test/engine/qc-2026.test.ts)",

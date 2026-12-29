@@ -179,6 +179,8 @@ export interface Question {
    */
   identifier?: boolean;
   options?: string[];
+  /** For a count: the least it can be, where 0 isn't an answer (Form T1032's months married, 1 to 12). */
+  min?: number;
   /** For a count: the most it can be, where the year sets one (12 months, 365 days). */
   max?: number;
   /**
@@ -1058,6 +1060,7 @@ export const compiledRulesSchema = z.strictObject({
       note: z.string().optional(),
       optionLabels: z.record(z.string(), z.string()).optional(),
       optionAmounts: z.record(z.string(), z.string()).optional(),
+      min: z.number().int().min(1).optional(),
       max: z.number().int().min(1).optional(),
       whatIf: z.strictObject({ counts: z.union([z.string(), z.boolean()]), atBest: z.union([z.string(), z.boolean()]) }).optional(),
     }),
@@ -1940,6 +1943,11 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     if (question.max !== undefined) {
       if (question.type !== "count") fail(entry, "Only a count has a max");
       if (question.default !== undefined && Number(question.default) > question.max) fail(entry, `The default is more than the max, ${question.max}`);
+    }
+    if (question.min !== undefined) {
+      if (question.type !== "count") fail(entry, "Only a count has a min");
+      if (question.max !== undefined && question.min > question.max) fail(entry, `The min is more than the max, ${question.max}`);
+      if (question.default !== undefined && Number(question.default) < question.min) fail(entry, `The default is less than the min, ${question.min}`);
     }
     if (question.parent !== undefined) {
       const parent = ruleSet.questions.get(question.parent);

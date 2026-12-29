@@ -206,6 +206,18 @@ describe("compiling rule files", () => {
     expect(compileError(withQuestions({ amount: { type: "money", ask: "Amount", max: 12 } }))).toContain("Only a count has a max");
   });
 
+  it("keeps a count's min, only on a count, not above its max and not above its default", () => {
+    const withQuestions = (questions: object) => [year(2025, null, { "a.yaml": { ...base, questions: { ...base.questions, ...questions } } })];
+    const group = { married: { type: "boolean", module: "about", ask: "Married in the year", default: false } };
+    const months = (fields: object) => ({ ...group, months: { type: "count", module: "about", parent: "married", ask: "Months", ...fields } });
+    const question = loadRuleSet(compileRules(withQuestions(months({ min: 1, max: 12 })), hash)).questions.get("months")!;
+    expect([question.min, question.max]).toEqual([1, 12]);
+    expect(compileError(withQuestions(months({ min: 1, max: 12, default: "0" })))).toContain("The default is less than the min, 1");
+    expect(compileError(withQuestions(months({ min: 13, max: 12 })))).toContain("The min is more than the max, 12");
+    expect(compileError(withQuestions(months({ min: 0 })))).toContain("min");
+    expect(compileError(withQuestions({ amount: { type: "money", ask: "Amount", min: 1 } }))).toContain("Only a count has a min");
+  });
+
   it("checks a bracket base printed on a form against the brackets below it", () => {
     const brackets = (base2: number) => ({
       label: "Brackets",

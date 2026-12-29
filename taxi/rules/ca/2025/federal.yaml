@@ -197,6 +197,10 @@ params:
     label: Qualifying pension income from which a receiving spouse under 65 keeps the whole split for the pension amount
     source: "Form T1032, note 1: $4,000"
     value: 4000
+  pensionSplitMonthsInYear:
+    label: Months in the tax year, for the split
+    source: "Form T1032, line 18: number of months in the tax year (12); ITA 60.03(1), split-pension amount, C"
+    value: 12
   pensionIncomeAmountMax:
     label: Most pension income amount
     source: "Federal Worksheet, line 31400: whichever is less, line 8 or $2,000"
@@ -1045,6 +1049,7 @@ lines:
       + line.T1.12100 + line.T1.12500 + line.T1.12600 + line.T1.12700 + line.T1.12800 + line.T1.12900 + line.T1.12905 + line.T1.12906
       + line.T1.13000 + line.T1.13010 + line.T1.13500 + line.T1.13700 + line.T1.13900 + line.T1.14100 + line.T1.14300 + line.T1.14700
       + line.SCOPE.departure + line.SCOPE.died + line.SCOPE.crypto + line.SCOPE.establishment + line.SCOPE.logging
+      + line.SCOPE.lateSpouseSplit
 
   # Leaving Canada: property other than Canadian real estate and registered plans is deemed sold on the day you left.
   SCOPE.departure:
@@ -1066,6 +1071,19 @@ lines:
       if(answer.died == "afterYear", if(person.province == "QC",
       unsupported("A {year} return for someone who has since died isn't prepared by this app yet. Their legal representative files it, and when the death came on or before the return's usual due date, it is due six months after the death. Revenu Québec's TP-1 then has “Succession” after the name and the date of death on line 20"),
       unsupported("A {year} return for someone who has since died isn't prepared by this app yet. Their legal representative files it, and when the death came on or before the return's usual due date, it is due six months after the death")), 0))
+  # A split of pension income with the final return of a spouse or common-law partner who died in the year (figures,
+  # SUG-11525 §3 and §5 (d)): the law lets a survivor split with the late spouse either way (ITA 60.03(1), "pensioner"
+  # (b)(i) and "pension transferee" (a)(i)), and Form T1032 goes with both returns, so the survivor's line 11600 or 21000
+  # must carry it. The final return isn't prepared (SCOPE.died) and the survivor has no spouse in the year, so such a
+  # split is refused. Asked of someone widowed on December 31 only: Taxi stores no date of death. A resident of Quebec
+  # is told of Schedule Q too, which goes with both TP-1s the same way. Sources: CRA, "Prepare tax returns for someone
+  # who died: Pension income" (2026-01-20); Schedule Q (TP-1.D.Q-V (2025-12)); TP-1.G-V (2025-12), line 12.
+  SCOPE.lateSpouseSplit:
+    label: A pension split with the final return of a spouse or partner who died
+    formula: >-
+      if(family.maritalStatus == "widowed", if(answer.pensionSplitLateSpouse, if(person.province == "QC",
+      unsupported("A split of pension income with the final return of a spouse or common-law partner who died in {year} (Form T1032) isn't prepared by this app yet. The split goes on both returns, and this app doesn't prepare the final return, nor Revenu Québec's Schedule Q with it"),
+      unsupported("A split of pension income with the final return of a spouse or common-law partner who died in {year} (Form T1032) isn't prepared by this app yet. The split goes on both returns, and this app doesn't prepare the final return")), 0), 0)
   # Crypto-assets sold, traded, spent or given away (figures §7.3): a disposition gives a capital gain or loss, or
   # business income or a loss, which isn't worked out. CRA, "Reporting income from crypto-asset transactions"
   # (2025-12-02).
@@ -1118,22 +1136,40 @@ lines:
     label: FHSA deduction
     formula: "answer.fhsaDeduction"
   # Form T1032 – pension income splitting. The transferring spouse elects an amount (a decision, set by accepting the
-  # pensionSplit hint); both returns are prepared here.
+  # pensionSplit hint); both returns are prepared here. Both spouses must be residents of Canada on December 31 (ITA
+  # 60.03(1), "pensioner" (b) and "pension transferee" (a); T1032 page 1): a split where either stopped being one in the
+  # year is refused. Asked of the spouse who splits, only when either was a resident for part of the year:
+  # person.residentAllYear can't tell an arrival from a departure (figures, SUG-11525 §2.6 and §5 (e)).
   T1.21000:
     label: Deduction for elected split-pension amount
     formula: >-
       if(answer.pensionSplit > 0 and line.HH.partner == 1 and family.partnerInYear,
       if(spouse.answer.pensionSplit > 0, unsupported("Only one spouse can split pension income with the other for a year. Undo one of the two splits"),
-      min(answer.pensionSplit, line.PEN.splitMax)), 0)
+      if((not person.residentAllYear or not spouse.person.residentAllYear) and answer.pensionSplitLeftCanada,
+      unsupported("Pension income can be split only when both of you were residents of Canada on December 31, {year} (Form T1032). Undo the split to prepare these returns without it"),
+      min(answer.pensionSplit, line.PEN.splitMax))), 0)
     source: "Form T1032, line 22, up to the maximum on line 21"
   PEN.eligible:
     label: Eligible pension income
     formula: "line.T1.11500 + if(person.age >= 65, sum(T4RSP.box16), 0)"
     source: "Federal Worksheet, line 31400, line 8: line 11500, and RRSP annuity payments at 65 or older"
+  # Form T1032 line 18: the months of the year in which the couple were married or common-law partners at any time (ITA
+  # 60.03(1), split-pension amount, B; C is 12, as a final return isn't prepared), all of them when they were all year
+  # (figures, SUG-11525 §1 and §6). Asked of the spouse who splits, once a split is made (questions.yaml
+  # pensionSplitPartYear), so the hint offers the full half until then; read only of a couple whose returns are both
+  # prepared here, as T1.21000 is.
+  PEN.splitMonths:
+    label: Months married or living common-law, for the split
+    formula: >-
+      if(line.HH.partner == 1 and family.partnerInYear and answer.pensionSplitPartYear, answer.pensionSplitMonths,
+      param.pensionSplitMonthsInYear)
+    source: "Form T1032, line 18: the months married or living common-law when the marital status changed in {year}; otherwise all of them (line 19 takes line 17)"
   PEN.splitMax:
     label: Maximum split-pension amount
-    formula: "round(line.PEN.eligible * param.pensionSplitRate, 2)"
-    source: "Form T1032, lines 1 to 21: half the eligible pension income"
+    formula: >-
+      round(if(line.PEN.splitMonths == param.pensionSplitMonthsInYear, line.PEN.eligible,
+      round(line.PEN.eligible * line.PEN.splitMonths / param.pensionSplitMonthsInYear, 2)) * param.pensionSplitRate, 2)
+    source: "Form T1032, lines 17 to 21: the eligible pension income, times the months married or living common-law over 12 (line 18) when not all year, times 50%"
   PEN.qualifying:
     label: Eligible pension income other than RRIF, annuity and RRSP annuity payments
     formula: "max(0, line.PEN.eligible - sum(T4RIF.box16) - sum(T4A.box024) - sum(T4RSP.box16))"
@@ -1143,8 +1179,10 @@ lines:
     formula: >-
       if(line.T1.11600 == 0, 0, if(line.PEN.eligible < param.pensionIncomeAmountMax and person.age < 65 and spouse.person.age >= 65
       and spouse.line.PEN.qualifying < param.pensionSplitFullAnnuityBase,
-      min(line.T1.11600, round(spouse.line.PEN.qualifying * param.pensionSplitRate, 2)), line.T1.11600))
-    source: "Form T1032, line 33 and note 1"
+      min(line.T1.11600, round(if(spouse.line.PEN.splitMonths == param.pensionSplitMonthsInYear, spouse.line.PEN.qualifying,
+      round(spouse.line.PEN.qualifying * spouse.line.PEN.splitMonths / param.pensionSplitMonthsInYear, 2)) * param.pensionSplitRate, 2)),
+      line.T1.11600))
+    source: "Form T1032, line 33 and note 1: lines 18 to 31 recalculated from the pension other than RRIF and annuity payments, months included"
   PEN.creditBase:
     label: Pension income for the pension income amount
     formula: "line.PEN.eligible - line.T1.21000 + line.PEN.received"

@@ -4,11 +4,12 @@ import { ANY_CAUTION, CAUTION_YEARS, CAUTIONS } from "../support/state-caution.t
 
 // The caution on a state's return (test/support/state-caution.ts): California's and New York's (SUG-8457), and
 // Virginia's, Ohio's and Pennsylvania's (SUG-10757), Georgia's (SUG-7137), New Jersey's (SUG-9752), Arizona's
-// (SUG-6859) and Colorado's (SUG-10770). Each state's entry says it once in Finish's text (`finish`) and once on the
-// worksheet (`mail`, said once for a return alone or joint), in every year that prepares it: California's and New York's
-// in 2025's entries (rules/us/2025/states.yaml) and in 2026's own folders (rules/us/2026/states/ca/, states/ny/), which
-// replace them; Virginia's, Ohio's, Pennsylvania's, Georgia's, New Jersey's, Arizona's and Colorado's in their 2026
-// folders (states/va/, oh/, pa/, ga/, nj/, az/, co/). No other state's text, and no other text of these states, says it.
+// (SUG-6859), Colorado's (SUG-10770) and Wisconsin's (SUG-10763 §10.1). Each state's entry says it once in Finish's text
+// (`finish`) and once on the worksheet (`mail`, said once for a return alone or joint), in every year that prepares it:
+// California's and New York's in 2025's entries (rules/us/2025/states.yaml) and in 2026's own folders
+// (rules/us/2026/states/ca/, states/ny/), which replace them; Virginia's, Ohio's, Pennsylvania's, Georgia's, New
+// Jersey's, Arizona's, Colorado's and Wisconsin's in their 2026 folders (states/va/, oh/, pa/, ga/, nj/, az/, co/, wi/).
+// No other state's text, and no other text of these states, says it.
 
 const count = (text: string | undefined, part: string) => (text ?? "").split(part).length - 1;
 

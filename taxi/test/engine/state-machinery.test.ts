@@ -50,7 +50,7 @@ const ANSWERS = {
   hasForeignAccounts: false,
   paidForCare: false,
   digitalAssets: false,
-  hasValidSSN: true, livedAbroadPartYear: false,
+  hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false,
   died: "no",
   livedInStateAllYear: true,
 };
@@ -447,29 +447,40 @@ describe("every 2026 state with a folder of its own", () => {
 });
 
 describe("wages from a Canadian employer on a 2026 state return", () => {
-  // Someone in a state on December 31 who lived outside the United States for part of the year, and still lived all of
-  // it in the state (their domicile), enters a Canadian employer's wages under Income from Canada (SUG-11452): no W-2
-  // shows them, so a return that takes its wages from box 16 of the W-2s alone would leave them out.
+  // Someone in a state on December 31 enters a Canadian employer's wages under Income from Canada, after the gate's Yes
+  // (SUG-11455; a mover too, SUG-11452): no W-2 shows them, so a return that takes its wages from box 16 of the W-2s
+  // alone adds them (SUG-11454 §4), and one that starts from federal adjusted gross income has them already.
   const rules = rulesFor("us", 2026)!;
   const canadian: Answers = {
-    livedAbroadPartYear: true, usHomeHalfYear: true, hasCanadianIncome: true, canadianWages: "30000", canadianWagesTax: "0",
-    canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0", canadianInvestmentTax: "0",
+    livedAbroadPartYear: true, usHomeHalfYear: true, hasForeignIncomeOrFunds: true, hasCanadianIncome: true, canadianWages: "30000",
+    canadianWagesTax: "0", canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0", canadianInvestmentTax: "0",
     canadianWagesWorkInUs: "no", w2WagesWorkInCanada: "0", claimForeignExclusion: false,
+    hasCanadianPension: false, hasCanadianFunds: false, hasOtherForeignIncome: false,
   };
   const boxes = (code: string) => ({ "1": "60000", "2": "6000", "4": "3720", "5": "60000", "6": "870", "15": code, "16": "60000", "17": "2500" });
-  const refusal = (code: string, whose: string) =>
-    `${whose} wages from a Canadian employer, entered under Income from Canada, aren't on a Form W-2: Taxi's ${rules.states.find((each) => each.code === code)!.name} return takes wages from box 16 of the Forms W-2 alone, and doesn't add them`;
+  /** Each state's wages line, which takes a W-2's box 16: Form 1 line 3, NJ-1040 line 15 and PA-40 line 1a. */
+  const WAGES: Record<string, string> = { MA: "MA1.3", NJ: "NJ1040.15", PA: "PA40.1a" };
 
-  it("refuses them on a return whose wages come from the Forms W-2 alone (Massachusetts, New Jersey and Pennsylvania), the person's and the spouse's", () => {
+  it("adds them to the wages of a return whose wages come from the Forms W-2 alone (Massachusetts, New Jersey and Pennsylvania), the person's and the spouse's", () => {
     for (const code of ["MA", "NJ", "PA"]) {
-      expect(unhandled(rules, single(code, { answers: canadian, slips: [w2("w1", "p1", boxes(code))] })), code).toContain(refusal(code, "Your"));
-      expect(unhandled(rules, single(code, { slips: [w2("w1", "p1", boxes(code))] })), code).not.toContain(refusal(code, "Your"));
+      const alone = single(code, { answers: canadian, slips: [w2("w1", "p1", boxes(code))] });
+      expect(new Evaluation(rules, alone).line("p1", WAGES[code]!).value?.toString(), code).toBe("90000");
+      expect(unhandled(rules, alone).filter((reason) => reason.includes("Canadian employer")), code).toEqual([]);
+      expect(new Evaluation(rules, single(code, { slips: [w2("w1", "p1", boxes(code))] })).line("p1", WAGES[code]!).value?.toString(), code).toBe("60000");
       const couple = joint([code, code], {
         answers: [{}, canadian],
         slips: [w2("w1", "p1", boxes(code)), w2("w2", "p2", { ...boxes(code), "1": "40000", "16": "40000" })],
       });
-      expect(unhandled(rules, couple), code).toContain(refusal(code, "Your spouse's"));
+      expect(new Evaluation(rules, couple).line("p1", WAGES[code]!).value?.toString(), code).toBe("130000");
+      expect(unhandled(rules, couple).filter((reason) => reason.includes("Canadian employer")), code).toEqual([]);
     }
+  });
+
+  it("refuses them with ST.scopeCanadianWages on a return that takes its wages from the Forms W-2 alone and doesn't add them, in its state's words (Zephyr)", () => {
+    const input = single("ZZ", { answers: canadian, slips: [w2("w1", "p1", boxes("ZZ"))] });
+    expect(new Evaluation(zephyrRules(), input).explain("p1", "line.ST.scopeCanadianWages").notes).toEqual([
+      "Your wages from a Canadian employer, entered under Income from Canada, aren't on a Form W-2: Taxi's Zephyr return takes wages from box 16 of the Forms W-2 alone, and doesn't add them",
+    ]);
   });
 
   it("keeps them on a return that starts from federal adjusted gross income, as Georgia's does", () => {

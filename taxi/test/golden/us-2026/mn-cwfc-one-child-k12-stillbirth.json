@@ -99,6 +99,7 @@
 "inmateWages":false,
 "indirectRollover":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0"
 }
 },

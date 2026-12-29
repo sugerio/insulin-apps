@@ -74,6 +74,7 @@
 "maUseTax":"0",
 "maLossCarryover":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "itemizedNotTaken":"no"
 },
 "p2":{
@@ -137,6 +138,7 @@
 "maUseTax":"0",
 "maLossCarryover":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "itemizedNotTaken":"no"
 }
 },

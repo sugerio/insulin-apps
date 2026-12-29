@@ -1182,9 +1182,12 @@ questions:
       else for you (such as a relative) or from a 529 account. Filing separately, leave out what your spouse paid for your
       courses: it goes on their return. Not graduate courses. With Yes, the amount is asked next, for the New York college
       tuition credit (Form IT-272).
+  # Asked as a figure, on the federal route or after nyTuitionPaid Yes: required, so a blank is never 0 (Chengjun Yuan,
+  # 2026-12-25) and the return waits for it.
   nyTuition:
     type: money
     module: credits
+    required: true
     ask: >-
       Undergraduate tuition paid in {year} for your own courses, by you, by your spouse on a joint return, by someone else
       for you (such as a relative), or from a 529 account
@@ -2397,8 +2400,8 @@ lines:
       + if(line.US.claimsDependants == 1, sum(dependants.DEP.nyTuition), 0), 0)
     source: >-
       IT-272, line 3: line I for each eligible student, at most ${param.tuitionStudentLimit} each: you, your spouse and
-      each dependent you claim (Tax Law 606(t)(2)(B)); filing separate returns, only what you paid, for yourself, your
-      spouse or a dependent you claim (IT-272-I, Spouses filing separately)
+      each dependent you claim (Tax Law 606(t)(2)(B)); filing separate returns, only what you paid, or what is treated as
+      paid by you, for yourself, your spouse or a dependent you claim (IT-272-I, Spouses filing separately)
   IT272.credit:
     label: College tuition credit
     formula: >-

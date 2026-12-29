@@ -109,14 +109,15 @@ Form IT-201 yourself.
   or your spouse on a joint return, none either, and Finish says to claim it on an amended return once you have one. Not
   worked out for a qualifying person with an ATIN); the college tuition credit (Form IT-272, on
   undergraduate tuition at a college, university or occupational school New York's Board of Regents approves or a
-  nationally recognized accrediting agency or association the Regents accept accredits, whether or not it takes part in
-  federal student aid, less financial aid, an employer's reimbursement and refunds, up to $10,000 for each student: you,
+  nationally recognized accrediting agency or association the Regents accept accredits, and that offers a course of study
+  leading to a post-secondary degree, certificate or diploma, whether or not it takes part in federal student aid, less
+  financial aid, an employer's reimbursement and refunds, up to $10,000 for each student: you,
   your spouse and each dependent you claim, whatever their age. Tuition paid by you, by the student, by someone else for
   them (such as a relative) or from a 529 account counts as New York treats it: paid by the student, or by whoever claims
   the student as a dependent. A student the federal education answers already count is asked only the New York amount;
   any other is first asked whether such tuition was paid, then, only on Yes, the amount: yours on Credits, a dependent's
   on Personal info, under their name. Married and not filing jointly, Credits asks what you paid for your spouse's
-  courses, and the return counts only what you paid); the
+  courses, and for those the return counts only what you paid); the
   New York City school tax credits; and the New York City income tax elimination credit (Form IT-270).
 - The MCTMT for net earnings from self-employment over $50,000 in New York City or the seven counties near it (over
   $150,000 in each zone from 2026).
@@ -168,7 +169,9 @@ filing jointly, your spouse) paid, and to ask for New York tuition only of a stu
 worked out. So it left out tuition paid for a student by someone else (a parent, a grandparent or the student, for
 example) or from a 529 account, and tuition at a school outside federal student aid, or of a student it didn't ask about
 (a dependent under 14, or one with no federal education amount). If one of these is yours and you printed a 2025 or 2026
-New York return before this changed, answer the new questions (your own on Credits, a dependent's on Personal info) and
+New York return before this changed, check the New York tuition you entered before for your own courses (filing jointly,
+your spouse's own courses too) and for each dependent, and add what someone else or a 529 account paid for them (filing separately, not what your spouse paid for your
+courses, which goes on their return), answer the new questions (your own on Credits, a dependent's on Personal info) and
 print it again: Form IT-272 and line 68 of Form IT-201 can be higher, and the refund with them. If you already mailed it
 and it differs, New York corrects a return already filed with Form IT-201-X, the amended resident return, which Taxi
 doesn't prepare.
@@ -400,9 +403,11 @@ only if both of them do, unless one of them is a head of household considered un
 other for the last 6 months of the year and paid over half the cost of the home their child lived in): then each takes the larger. The
 college tuition credit (Form IT-272) is 4% of the undergraduate tuition paid for each student (you, your spouse and each dependent you
 claim), up to $10,000 a student, or the tuition up to $200 when the total is under $5,000; it is paid even with no tax to pay. On a
-separate return, it counts only the tuition you paid, for yourself, your spouse or a dependent you claim. The school is a college,
+separate return, it counts only the tuition you paid, or that New York treats as paid by you, for yourself, your spouse or a dependent
+you claim. The school is a college,
 university or occupational school New York's Board of Regents approves or a nationally recognized accrediting agency or association
-the Regents accept accredits, whether or not it takes part in federal student aid, and the student can be of any age. Tuition someone
+the Regents accept accredits, and that offers a course of study leading to a post-secondary degree, certificate or diploma, whether or
+not it takes part in federal student aid; the student can be of any age, and needn't be in such a program or attend full time. Tuition someone
 else pays for a student, such as a relative, and payments from a 529 account, are treated as paid by the student, or by whoever claims
 the student as a dependent; what a dependent pays from their own earnings or savings is treated as paid by whoever claims them.
 
@@ -411,7 +416,9 @@ answers already count (an amount above 0) is asked only the New York amount; any
 school New York's credit counts, then, only on Yes, the amount. Taxi used to count only the tuition you (or, filing jointly, your
 spouse) paid, and to ask for New York tuition only of a student whose federal education credit it worked out: if you printed a 2025 or
 2026 New York return that left out tuition someone else or a 529 account paid, or a student at a school outside federal student aid, or
-a dependent under 14, answer the new questions and print it again. Line 68 and the refund can be higher. If you already mailed it and
+a dependent under 14, check the New York tuition you entered before for your own courses (filing jointly, your spouse's own courses
+too) and for each dependent, and add what someone else or a 529 account paid for them (filing separately, not what your spouse paid for your courses, which goes on their return), answer
+the new questions and print it again. Line 68 and the refund can be higher. If you already mailed it and
 it differs, New York corrects a return already filed with Form IT-201-X, the amended resident return, which Taxi doesn't prepare.
 
 In Taxi: When you itemize, Deductions asks for the real estate taxes you paid to another country. It asks for your STAR credits and other

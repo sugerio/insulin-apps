@@ -79,10 +79,7 @@ describe("New York's own college tuition questions", () => {
     // A yes/no on Credits is added to the return (Yes) from "Add to your return".
     fireEvent.click(await within(await screen.findByRole("region", { name: "Add to your return" })).findByRole("button", { name: `Add ${OWN}` }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    // Yes reaches the amount, offered to add, as every amount on the step.
-    const add = () => within(screen.getByRole("region", { name: "Add to your return" })).getByRole("button", { name: `Add ${OWN_AMOUNT}` });
-    await waitFor(() => expect(add()).toBeTruthy(), { timeout: 10_000 });
-    fireEvent.click(add());
+    // Yes reaches the amount, on the return with nothing to add: a figure the return asks for.
     fireEvent.change(await screen.findByRole("textbox", { name: OWN_AMOUNT }, { timeout: 10_000 }), { target: { value: "6000" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(async () => expect((await estimateOf(server)).input.answers[person.id]).toMatchObject({ nyTuitionPaid: true, nyTuition: "6000" }));
@@ -90,5 +87,66 @@ describe("New York's own college tuition questions", () => {
     // 4% of $6,000 (IT-272 line 7): line 76 is 2,940 and line 78 295, as the case says.
     expect([lineOf(estimate, "IT201.76"), lineOf(estimate, "IT201.78")]).toEqual(["2940", "295"]);
     expect(estimate.result.people[0]!.missing).toEqual([]);
+  });
+
+  it("after Yes on Credits, leave the amount blank unanswered, never 0: the return waits for it and doesn't print", async () => {
+    const { server, person } = await open("ny-tuition-occupational-school", ["nyTuitionPaid", "nyTuition"], "credits");
+    fireEvent.click(await within(await screen.findByRole("region", { name: "Add to your return" })).findByRole("button", { name: `Add ${OWN}` }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    const amount = (await screen.findByRole("textbox", { name: OWN_AMOUNT }, { timeout: 10_000 })) as HTMLInputElement;
+    expect(amount.closest("[aria-label='On your return']")).toBeTruthy();
+    expect(amount.value).toBe("");
+    expect(screen.queryByRole("button", { name: `Add ${OWN_AMOUNT}` })).toBeNull();
+    const revision = async () => ((await (await server.call("GET", `/api/years/${KEY}`, { as: OWNER })).json()) as TaxYear).revision;
+    const before = await revision();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(async () => expect(await revision()).toBeGreaterThan(before));
+    const estimate = await estimateOf(server);
+    expect(estimate.input.answers[person.id]).toMatchObject({ nyTuitionPaid: true });
+    expect(estimate.input.answers[person.id]).not.toHaveProperty("nyTuition");
+    expect(estimate.result.people[0]!.missing.map((each) => each.question)).toEqual(["nyTuition"]);
+    expect((await server.call("GET", `/api/years/${KEY}/returns/${person.id}/forms`, { as: OWNER })).status).toBe(409);
+  });
+
+  it("ask the amount on the federal route as a figure too: on the return with nothing to add, a blank never 0", async () => {
+    // Her own federal education amount is $3,000 (ny-student-tuition.json): the New York amount is asked straight away,
+    // and no yes/no.
+    const { server, person } = await open("ny-student-tuition", ["nyTuition"], "credits");
+    const amount = (await screen.findByRole("textbox", { name: OWN_AMOUNT }, { timeout: 10_000 })) as HTMLInputElement;
+    expect(amount.closest("[aria-label='On your return']")).toBeTruthy();
+    expect(amount.value).toBe("");
+    expect(screen.queryByRole("button", { name: `Add ${OWN_AMOUNT}` })).toBeNull();
+    expect(screen.queryByRole("button", { name: `Add ${OWN}` })).toBeNull();
+    const revision = async () => ((await (await server.call("GET", `/api/years/${KEY}`, { as: OWNER })).json()) as TaxYear).revision;
+    const before = await revision();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(async () => expect(await revision()).toBeGreaterThan(before));
+    const estimate = await estimateOf(server);
+    expect(estimate.input.answers[person.id]).not.toHaveProperty("nyTuition");
+    expect(estimate.input.answers[person.id]).not.toHaveProperty("nyTuitionPaid");
+    expect(estimate.result.people[0]!.missing.map((each) => each.question)).toEqual(["nyTuition"]);
+  });
+
+  it("in the Docs, say to check the New York tuition already entered when correcting an earlier print, and what a separate return counts, in the app and in the public docs", async () => {
+    // A student the federal answers already counted gets no new question: their amount, entered under the old help ("you
+    // paid"), is what to check. Filing separately, what New York treats as paid by you counts too (IT-272-I).
+    // Filing separately, what your spouse paid for your courses, and anyone's payment for your spouse's, stay on their return.
+    const check =
+      /check the New York tuition you entered before for your own courses \(filing jointly, your spouse's own courses too\) and for each dependent, and add what someone else or a 529 account paid for them \(filing separately, not what your spouse paid for your courses, which goes on their return\)/;
+    const separate = /On a separate return, it counts only the tuition you paid, or that New York treats as paid by you, for yourself, your spouse or a dependent you claim\./;
+    const school = /accredits, and that offers a course of study leading to a post-secondary degree, certificate or diploma, whether or not it takes part in federal student aid/;
+    const spouse = /Credits asks what you paid for your spouse's courses, and for those the return counts only what you paid\)/;
+    await renderApp("/docs/us-tax-basics");
+    const section = ((await screen.findByRole("heading", { level: 2, name: "New York's Form IT-201" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    expect(section).toMatch(check);
+    expect(section).toMatch(separate);
+    expect(section).toMatch(school);
+    expect(section).toMatch(/the student can be of any age, and needn't be in such a program or attend full time/);
+    const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
+    const printed = markdown.slice(markdown.indexOf("**A New York return with the college tuition credit, printed earlier.**"));
+    expect(printed.indexOf("**", 80)).toBeGreaterThan(0);
+    expect(printed.slice(0, printed.indexOf("**", 80))).toMatch(check);
+    expect(markdown).toMatch(school);
+    expect(markdown).toMatch(spouse);
   });
 });

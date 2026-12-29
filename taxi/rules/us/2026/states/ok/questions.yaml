@@ -135,10 +135,11 @@ questions:
       instead of ${param.okSalesTaxLimit}, and Taxi ticks Part 1's box for it. Form 538-S asks you to provide proof of the
       disability with it.
   # Once per return, with no default: unanswered, the credit and the balance aren't worked out, never taken as No
-  # (lines.yaml, OK538S.barred).
+  # (lines.yaml, OK538S.barred). Its visitor or student visa is immigration status, so the worksheet never lists it.
   okSalesTaxBarred:
     type: boolean
     module: credits
+    identifier: true
     ask: >-
       In {year} you (or your spouse, on a joint return) received Temporary Assistance for Needy Families (TANF) for any
       month, or continuously received aid to the aged, blind or disabled or Medicaid payment for nursing home care all

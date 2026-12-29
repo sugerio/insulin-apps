@@ -10,7 +10,7 @@ import { stateToDo } from "../../src/app/server/lib/forms.ts";
 import { APP_ROOT } from "../../scripts/rules-source.ts";
 
 // Oklahoma's 2026 resident return (rules/us/2026/states/ok/, SUG-12289, from SUG-11010's figures): what its golden
-// cases don't show. Each of Oklahoma's own refusals (R-OK1 to R-OK8, R-OK11 to R-OK14) stops the printing, once, the
+// cases don't show. Each of Oklahoma's own refusals (R-OK1 to R-OK8, R-OK11 to R-OK15) stops the printing, once, the
 // person's and on a joint return the spouse's; the tax table and the worksheet hold at their edges; the filing
 // requirement and the spouses' rules hold; its questions are asked only where they change the return, Form 538-S's two
 // status answers (okDisabled, okSalesTaxBarred) only where they can change its line 15; its notes are said where they
@@ -83,6 +83,9 @@ const separateSpouse =
   "Filing separately, your spouse's boxes on Form 1040, line 12d (born before January 2, 1962, or blind) count when your spouse had no income, isn't filing a return and can't be claimed as a dependent, which this app doesn't work out yet";
 const hohSpouse =
   "Married and filing as head of household, your spouse's special exemption (65 or older) and blind exemption on Form 511 count when your spouse had no income, isn't filing a return and can't be claimed as a dependent, which Taxi doesn't work out yet: Taxi doesn't prepare this Oklahoma return yet";
+// R-OK15: a married filer not filing jointly, whose spouse 65 or older Form 538-S and Oklahoma's law count differently.
+const spouse65 =
+  "Married and not filing jointly, Form 538-S raises its sales tax relief credit's limit to $50,000 of household income when your spouse is 65 or older by December 31, 2026, while Oklahoma's law (68 O.S. 5011) tests only your own age, and Taxi doesn't settle which applies (nor does it know your spouse's age when your spouse's return isn't in Taxi): Taxi doesn't prepare this Oklahoma return yet";
 
 describe("Oklahoma's 2026 return (Form 511)", () => {
   it("is prepared beside the federal return for an Oklahoma resident, with its balance, and none for another state's", () => {
@@ -188,8 +191,8 @@ describe("Oklahoma's 2026 return (Form 511)", () => {
     expect(lineOf(open, "US.considerUnmarried")).toBeNull();
     expect(asked(open)).not.toContain("spouseItemizes");
     // Not itemizing, both are asked; a Yes to the federal one refuses the return, so no Form 511 prints without the
-    // spouse's two exemptions.
-    const boxes = golden("ok-separate-spouse-not-in-taxi", { p1: { okSpouseExemption: true, separateSpouseBoxes: true } });
+    // spouse's two exemptions. ($60,000 of wages: over Form 538-S's limits, where R-OK15 doesn't refuse.)
+    const boxes = withWages("ok-separate-spouse-not-in-taxi", "60000", { p1: { okSpouseExemption: true, separateSpouseBoxes: true } });
     expect(asked(boxes)).toEqual(expect.arrayContaining(["okSpouseExemption", "separateSpouseBoxes"]));
     expect(unhandled(boxes)).toEqual([separateSpouse]);
     expect(blockers(boxes).p1).toContain(separateSpouse);
@@ -212,7 +215,53 @@ describe("Oklahoma's 2026 return (Form 511)", () => {
     // An unmarried head of household isn't asked, and a spouse filing separately isn't refused by it.
     expect(asked(golden("ok-hoh-care"))).not.toContain("okSpouseExemption");
     expect(unhandled(golden("ok-hoh-care"))).toEqual([]);
-    expect(unhandled(golden("ok-separate-spouse-not-in-taxi", { p1: { okSpouseExemption: true } }))).toEqual([]);
+    expect(unhandled(withWages("ok-separate-spouse-not-in-taxi", "60000", { p1: { okSpouseExemption: true } }))).toEqual([]);
+  });
+
+  it("refuses the sales tax relief credit where a separate or married head of household filer's spouse 65 or older could raise its limit (R-OK15), which Form 538-S and Oklahoma's law settle differently", () => {
+    // Spouses filing separately, living together, under 65 with $13,000 of wages each: $26,000 in each household, no
+    // dependant and no disability, so the $20,000 limit and $0, unless the spouse's age counts.
+    const separate = (spouseBorn: string) => {
+      const input = withWages("ok-separate-low-income", "13000");
+      return { ...input, people: input.people.map((each) => (each.id === "p2" ? { ...each, birthDate: spouseBorn } : each)) };
+    };
+    // The spouse's return in Taxi, 65 or older by the end of 2026: refused from line 15 on, once; the spouse's own Form
+    // 538-S, 65 or older, has the $50,000 limit and isn't.
+    const older = separate("1962-01-01");
+    expect([lineOf(older, "OK538S.14"), lineOf(older, "OKR.anyone65")]).toEqual(["26000", "0"]);
+    expect(unhandled(older)).toEqual([spouse65]);
+    expect(blockers(older).p1).toContain(spouse65);
+    for (const line of ["OK538S.15", "F511.25", "F511.38", "F511.42"]) expect(lineOf(older, line), line).toBeNull();
+    expect(lineOf(older, "F511.14")).not.toBeNull();
+    expect([unhandled(older, "p2"), lineOf(older, "OK538S.15", "p2")]).toEqual([[], "40"]);
+    // A spouse under 65 (a day younger): worked out, $0.
+    const younger = separate("1962-01-02");
+    expect([unhandled(younger), unhandled(younger, "p2"), lineOf(younger, "OK538S.15"), lineOf(younger, "OK538S.15", "p2")]).toEqual([[], [], "0", "0"]);
+    // The spouse's return not in Taxi, whose age Taxi doesn't know: refused (ok-separate-spouse-not-in-taxi, $25,000), so
+    // also a filer whose spouse is under 65.
+    const notInTaxi = golden("ok-separate-spouse-not-in-taxi");
+    expect(unhandled(notInTaxi)).toEqual([spouse65]);
+    expect(lineOf(notInTaxi, "OK538S.15")).toBeNull();
+    // Over $20,000 and at most $50,000.
+    expect(["20001", "50000"].map((wages) => unhandled(withWages("ok-separate-spouse-not-in-taxi", wages)))).toEqual([[spouse65], [spouse65]]);
+    // Not where the spouse's age can't change line 15: $20,000 or less ($40), over $50,000 ($0), a disability ($40), or a
+    // dependant (the $50,000 limit: ok-eic-separate-separated, $28,000, $80).
+    for (const [input, credit] of [
+      [withWages("ok-separate-spouse-not-in-taxi", "20000"), "40"],
+      [withWages("ok-separate-spouse-not-in-taxi", "50001"), "0"],
+      [golden("ok-separate-spouse-not-in-taxi", { p1: { okDisabled: true } }), "40"],
+      [golden("ok-eic-separate-separated"), "80"],
+    ] as const) {
+      expect([unhandled(input), lineOf(input, "OK538S.15")]).toEqual([[], credit]);
+    }
+    // The disability unanswered: asked first, and nothing refused until it is No.
+    const open = unanswered("ok-separate-spouse-not-in-taxi", "okDisabled");
+    expect([missing(open), unhandled(open), lineOf(open, "OK538S.15")]).toEqual([["okDisabled"], [], null]);
+    // Nor on a joint return, or for someone not married: the $20,000 limit, $0.
+    const joint = withWages("ok-joint-formula-95000", "15000", { p1: { okDisabled: false }, p2: { okDisabled: false } });
+    expect([unhandled(joint), lineOf(joint, "OK538S.15")]).toEqual([[], "0"]);
+    const single = golden("ok-sales-tax-relief-disabled", { p1: { okDisabled: false } });
+    expect([unhandled(single), lineOf(single, "OK538S.15")]).toEqual([[], "0"]);
   });
 
   it("counts the income of a spouse filing separately in the household of Form 538-S, from their return, while they live together", () => {

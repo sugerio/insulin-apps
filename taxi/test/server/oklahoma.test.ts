@@ -385,6 +385,12 @@ describe("a 2026 Form 511 through the API", () => {
     const pages = await printed(ids.p1!);
     expect(sources(pages)).toEqual(["511 p1", "511 p2", "511 p3", "511 p7", "511-EIC p1", "511-EIC p2"]);
     expect([at(pages, "F511", "25"), at(pages, "F511", "28"), at(pages, "F511", "38")]).toEqual([[], ["3"], [golden.expected.p1!["F511.38"]!]]);
+    // The worksheet doesn't list it, as an answer about immigration status (Question.identifier), nor which bar it is:
+    // only what it leads to, the credit not allowed.
+    const worksheet = pages.filter((texts) => sourceOf(texts) === "worksheet").flatMap((texts) => texts.map((text) => text.text)).join(" ");
+    expect(worksheet).toContain("Answers this return uses");
+    expect(worksheet).not.toMatch(/Temporary Assistance|TANF|Department of Corrections|DOC custody|under a visa|visitor or student visa/);
+    expect(worksheet).toMatch(/OK538S\.barred +The sales tax relief credit isn't allowed/);
     expect(logged.flatMap((spy) => spy.mock.calls).map((call) => JSON.stringify(call)).filter((text) => /okDisabled|okSalesTaxBarred|TANF/.test(text))).toEqual([]);
     for (const spy of logged) spy.mockRestore();
   });

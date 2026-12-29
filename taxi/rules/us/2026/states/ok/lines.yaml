@@ -542,13 +542,15 @@ lines:
   # were barred, is above $0. A Yes makes line 15 $0. It has no default: unanswered, line 15 and the balance stay
   # unworked out, as Finish's other required answers do, and it is never taken as No.
   OK538S.barred:
-    label: Something in {year} bars the sales tax relief credit (TANF, DHS aid, a DOC inmate, a visitor or student visa; 1 for yes)
+    # Its label and source name no bar (the question's help does): the worksheet lists the line, and the answer, about
+    # immigration status too, is an identifier.
+    label: The sales tax relief credit isn't allowed (Form 538-S's Notice and Exceptions; 1 for yes)
     formula: "if(line.OK538S.credit > 0, if(answer.okSalesTaxBarred, 1, 0), 0)"
-    source: "[S26] p. 3, Notice and Exceptions; OAC 710:50-15-96: not someone who received TANF, whose aid DHS refunds, an inmate in DOC custody, or someone living in Oklahoma under a visa (8 U.S.C. 1101(a)(15)(B) and (F)(i))"
+    source: "[S26] p. 3, Notice and Exceptions; OAC 710:50-15-96"
   OK538S.15:
     label: "Form 538-S, line 15: sales tax relief credit"
-    formula: "if(line.OK538S.barred == 1, 0, line.OK538S.credit)"
-    source: "[S26] line 15: total qualified exemptions times $40; pp. 1 and 3 (who is barred)"
+    formula: "if(line.OK538S.barred == 1, 0, line.OK538S.credit) + line.OKSCOPE.spouse65"
+    source: "[S26] line 15: total qualified exemptions times $40; pp. 1 and 3 (who is barred); R-OK15 (scope.yaml)"
   F511.25:
     label: Sales tax relief credit (Form 538-S)
     formula: "line.OK538S.15"

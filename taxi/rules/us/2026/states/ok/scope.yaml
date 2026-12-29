@@ -2,8 +2,9 @@
 # shared refusals every state's return makes (line.ST.scope: part-year residents and nonresidents, Form 511-NR; income
 # another state taxes, Form 511-TX; spouses filing jointly who lived in two states), and Oklahoma's own. Each says what
 # Taxi doesn't prepare, and stops the printing: Form 511's tax (line 14) adds them, so the not-required path can't skip
-# them, but R-OK6, which Schedule 511-D line 2 adds (lines.yaml). Each question is per person, and on a joint return
-# either spouse's Yes refuses. Hints and the golden cases leave them at 0 (test/engine/golden.test.ts, ALWAYS_ZERO).
+# them, but R-OK6, which Schedule 511-D line 2 adds, and R-OK15, which Form 538-S line 15 adds (lines.yaml). Each
+# question is per person, and on a joint return either spouse's Yes refuses. Hints and the golden cases leave them at 0
+# (test/engine/golden.test.ts, ALWAYS_ZERO).
 lines:
   OKSCOPE.return:
     label: Situations Taxi's Oklahoma return doesn't handle
@@ -97,6 +98,22 @@ lines:
       if(family.maritalStatus == "married" and line.US.hoh == 1, if(family.partnerInYear, 0, if(answer.okSpouseExemption,
       unsupported("Married and filing as head of household, your spouse's special exemption (65 or older) and blind exemption on Form 511 count when your spouse had no income, isn't filing a return and can't be claimed as a dependent, which Taxi doesn't work out yet: Taxi doesn't prepare this Oklahoma return yet"), 0)), 0)
     source: "[P26] p. 8, F: the exemptions for the spouse of a married filer not filing jointly; tax check SUG-12434, L5; Taxi Lead, 2026-12-29 (card c0974a91)"
+  # R-OK15 (the tax re-check's question 1, SUG-12577; Taxi Lead, 2026-12-29, card 6cf3a853): Form 538-S (Step 3, Part 1)
+  # gives the $50,000 limit when "you and/or your spouse" are 65 or older, 68 O.S. 5011(C)(2) to "an individual who is
+  # sixty-five (65) years of age or older": they differ for a married filer not filing jointly whose spouse is 65 or
+  # older, whom OKR.anyone65 doesn't count. Taxi takes neither side: Form 538-S line 15 adds it, as R-OK9 did, where the
+  # limit decides the credit (an exemption, no dependant, no one on the return 65 or older, no disability, line 14 over
+  # $20,000 and at most $50,000) and the spouse's return is in Taxi and 65 or older, or isn't in Taxi, whose age Taxi
+  # doesn't know; so also some filers whose spouse is under 65, until a Fix asks it.
+  OKSCOPE.spouse65:
+    label: A sales tax relief credit a separate or married head of household filer's spouse 65 or older could give, which Taxi doesn't settle
+    formula: >-
+      if(line.OKR.return == 1 and family.maritalStatus == "married" and line.OKR.joint == 0 and line.OK538S.D > 0
+      and line.F511.dependents == 0 and line.OKR.anyone65 == 0 and line.OK538S.14 > param.okSalesTaxLimit
+      and line.OK538S.14 <= param.okSalesTaxLimitHigh and line.OK538S.disabled == 0,
+      if(family.partnerInYear and spouse.person.ageDayBefore < 65, 0,
+      unsupported("Married and not filing jointly, Form 538-S raises its sales tax relief credit's limit to ${param.okSalesTaxLimitHigh} of household income when your spouse is 65 or older by December 31, {year}, while Oklahoma's law (68 O.S. 5011) tests only your own age, and Taxi doesn't settle which applies (nor does it know your spouse's age when your spouse's return isn't in Taxi): Taxi doesn't prepare this Oklahoma return yet")), 0)
+    source: "[S26] p. 3, Step 3, and Part 1; 68 O.S. 5011(C)(2) [5011]; tax re-check SUG-12577, question 1; Taxi Lead, 2026-12-29 (card 6cf3a853)"
   # R-OK12 and R-OK13, the special exemption for someone 65 or older (tax check SUG-12434, M1 and M2), which
   # OKR.specialAllowed adds (lines.yaml): read only for someone 65 or older. R-OK12: its AGI test leaves out the income
   # of a conversion to a Roth IRA, and Taxi doesn't hold the part of a distribution (code 2 or 7) that was converted, so

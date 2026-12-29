@@ -39,7 +39,8 @@ from property or a business in another state, Oklahoma's other subtractions, add
 511-CR, the property tax credit of Form 538-H and the like), or yet a credit Oklahoma prorates because your Oklahoma
 AGI is less than your federal AGI or your federal AGI is $0 or less, or a special exemption for 65 or older that a
 conversion to a Roth IRA could decide, or a qualifying surviving spouse's, or a married head of household's exemption
-for their spouse. See
+for their spouse, or the sales tax relief credit of a married filer not filing jointly whose spouse 65 or older could
+raise its limit. See
 [Tax basics](/docs/taxi/tax-basics#oklahomas-form-511-2026).
 
 @@ overview.approvalItems
@@ -129,7 +130,10 @@ divides by, is $0 or less; nor the special exemption of someone 65 or older whos
 converted an IRA to a Roth IRA, when leaving out the conversion could bring it under (Taxi doesn't know how much was
 converted), or of a qualifying surviving spouse 65 or older, for whom Oklahoma gives no limit and hasn't said whether
 they can claim it; nor a married head of household's exemption for their spouse, as Taxi doesn't yet ask about the
-spouse's special (65 or older) and blind exemptions. Finish says when Oklahoma doesn't require your return: you file it to get back your Oklahoma withholding and
+spouse's special (65 or older) and blind exemptions; nor the sales tax relief credit of someone married who doesn't file
+jointly, under 65, with no dependent and no disability and household income over $20,000 and at most $50,000, whose
+spouse is 65 or older or has no return that Taxi prepares with theirs (so also some whose spouse is under 65): Form 538-S raises the limit to $50,000
+when the spouse is 65 or older, and Oklahoma's law tests only the filer's own age. Finish says when Oklahoma doesn't require your return: you file it to get back your Oklahoma withholding and
 refundable credits. Taxi prints the Commission's own 2026 forms in whole dollars, with a minus sign for a negative
 amount, no commas, and capitals. You write in the Social Security numbers and what else the worksheet lists, and sign
 it. Until every form of the return is out, the IRS's 2026 forms too, Finish doesn't yet say how to file it, and the
@@ -203,7 +207,10 @@ Oklahoma prorates, or whose federal AGI, which the proration divides by, is $0 o
 older whose federal AGI is over its limit and who converted an IRA to a Roth IRA, when leaving out the conversion could bring it
 under (Taxi doesn't know how much was converted), or of a qualifying surviving spouse 65 or older, for whom Oklahoma gives no limit
 and hasn't said whether they can claim it; nor a married head of household's exemption for their spouse, as Taxi doesn't yet ask
-about the spouse's special (65 or older) and blind exemptions. **Finish** says when Oklahoma doesn't
+about the spouse's special (65 or older) and blind exemptions; nor the sales tax relief credit of someone married who doesn't file
+jointly, under 65, with no dependent and no disability and household income over $20,000 and at most $50,000, whose spouse is 65 or
+older or has no return that Taxi prepares with theirs (so also some whose spouse is under 65): Form 538-S raises the limit to $50,000 when the spouse is 65 or
+older, and Oklahoma's law tests only the filer's own age. **Finish** says when Oklahoma doesn't
 require your return: you file it to get back your Oklahoma withholding and refundable credits. Taxi prints the Commission's own
 2026 forms in whole dollars, with a minus sign for a negative amount, no commas, and capitals. You write in the Social Security
 numbers and what else the worksheet lists, and sign it. Until every form of the return is out, the IRS's 2026 forms too,

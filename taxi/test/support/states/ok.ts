@@ -36,6 +36,7 @@ export default {
     "OKSCOPE.prorate": "a child care/child tax credit or earned income credit that Oklahoma prorates (R-OK11): zero, or says so (test/engine/oklahoma.test.ts)",
     "OKSCOPE.special": "a special exemption for 65 or older with a Roth conversion that can decide it (R-OK12), or for a qualifying surviving spouse (R-OK13): zero, or says so (ok-special-exemption-roth-conversion.json, test/engine/oklahoma.test.ts)",
     "OKSCOPE.hohSpouse": "a married head of household's spouse exemption, whose special and blind exemptions Taxi doesn't ask about (R-OK14): zero, or says so (ok-married-hoh-spouse-exemption.json, test/engine/oklahoma.test.ts)",
+    "OKSCOPE.spouse65": "a sales tax relief credit a separate or married head of household filer's spouse 65 or older could give (R-OK15): zero, or says so (ok-separate-spouse-not-in-taxi.json, test/engine/oklahoma.test.ts)",
     "F511.specialSpouse": "a spouse filing jointly 65 or older under the joint AGI limit: no golden case of SUG-11010 has one (test/engine/oklahoma.test.ts)",
     "F511.blindSpouse": "a blind spouse filing jointly: no golden case of SUG-11010 has one (test/engine/oklahoma.test.ts)",
     "OK538S.11": "a gain on Form 538-S, line 11: no golden case of SUG-11010 has a gain (test/engine/oklahoma.test.ts)",

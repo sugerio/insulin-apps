@@ -211,7 +211,8 @@ from property or a business in another state, Oklahoma's other subtractions, add
 511-CR, the property tax credit of Form 538-H and the like), or yet a credit Oklahoma prorates because your Oklahoma
 AGI is less than your federal AGI or your federal AGI is $0 or less, or a special exemption for 65 or older that a
 conversion to a Roth IRA could decide, or a qualifying surviving spouse's, or a married head of household's exemption
-for their spouse. See
+for their spouse, or the sales tax relief credit of a married filer not filing jointly whose spouse 65 or older could
+raise its limit. See
 [Tax basics](/docs/taxi/tax-basics#oklahomas-form-511-2026).
 
 For 2026, Taxi prepares Georgia's return (Form 500, with Schedule 1 and the IND-CR credit forms it needs) for a

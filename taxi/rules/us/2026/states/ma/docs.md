@@ -106,3 +106,9 @@ prepare only yours. With tax-exempt interest, **Income** asks how much of it is 
 bonds, which Massachusetts doesn't tax (Schedule B, line 6a), and the worksheet asks you to check an answer given before Taxi
 asked about the territories' bonds. Taxi doesn't fill in the Department's forms. Until the Massachusetts Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from mass.gov, then print, sign and mail those forms, not Taxi's list. Until the Department publishes its final 2026 forms
 (expected in mid to late January 2027), **Finish** names Form 1 as not out yet.
+
+@@ canadaWages order=0
+Massachusetts (line 3)
+
+@@ canadaCreditUnused order=0
+Massachusetts

@@ -435,3 +435,6 @@ In Taxi: On the 2025 Form IT-216, line 13, the New York State limitation decimal
 limitation table in the form's instructions: 1.100, 1.099, 1.000 or 0.476. If you printed a 2025 US return with Form IT-216 before
 this changed, its line 13 is rounded to two decimals (1.10 for 1.099, 0.48 for 0.476, or 1 for 1.000): print it again. The credit on
 line 14 doesn't change, as it was always worked out with all three.
+
+@@ canadaCreditProvince order=0
+New York

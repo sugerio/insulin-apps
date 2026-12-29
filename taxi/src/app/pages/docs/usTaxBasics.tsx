@@ -17,6 +17,17 @@ import { capitalized, stateList, stateRun, stateSections, stateText } from "./st
 //   app.us-tax-basics.listedSentences  its sentences, for a state whose entries Taxi lists instead of filling in its forms
 //                                  (Form 1040)
 //   listedPossessive               "North Carolina's", for such a state (State returns)
+//   canadaFromFederal              "Virginia", for a state whose return takes a resident's income from Canada from the
+//                                  federal return, order=0 so the list runs by state code (Living in the United States
+//                                  with income from Canada; each state gives at least one canada… fragment)
+//   canadaOwnRule                  its sentence, ending in ";", for a state that counts the income its own way:
+//                                  "Georgia counts … in its retirement income exclusion;" (the same)
+//   canadaWages                    "Pennsylvania (line 1a)", order=0, for a state that adds a Canadian employer's wages
+//                                  to its own line (the same)
+//   canadaCreditUnused             "Massachusetts", order=0, for a state whose credit for the Canadian tax the federal
+//                                  credit doesn't use Taxi refuses (<ST>SCOPE.canadaTax; the same)
+//   canadaCreditProvince           "New York", order=0, the same for a credit for a province's tax on wages
+//   canadaCreditAny                "North Carolina", order=0, the same for a credit for any Canadian tax
 //   printed                        "Virginia's", for a state whose 2026 forms Taxi prints (2026 US returns)
 //   printedDownload                "Virginia's forms for a Virginia return", the same (2026 US returns)
 //   app.us-tax-basics.notOutAgencies  its agency and a comma, "the Ohio Department of Taxation,", while Finish names a 2026
@@ -1078,15 +1089,12 @@ export const usTaxBasics: DocTopic = {
             organized in another country and 10% of a foreign company; a foreign employer's pay for work done in the United States; and, for
             someone in the United States all year, Canada's tax above the treaty's rate, for which you enter only 15% of the dividends and none
             on the interest. Someone in the United States all year isn't asked about the exclusion; after a move it is refused, as above. On
-            the 2026 state returns, Arizona, California, Colorado, Illinois, Ohio, South Carolina and Virginia take the income from the federal
-            return; Georgia counts
-            interest and dividends paid in Canada in its retirement income exclusion; Massachusetts (line 3), New Jersey (line 15) and
-            Pennsylvania (line 1a) add a Canadian employer's wages, Pennsylvania's Finish naming the evidence it asks for (your pay stubs, which
-            your T4 slips may go with, and a statement naming the employer and why there is no W-2), and New York's worksheet says to add the
-            wages to Form IT-2.
-            Massachusetts may credit the Canadian tax the federal credit doesn't use, New York and South Carolina a province's tax on wages
-            (New York only what the federal credit doesn't use), and Arizona and North Carolina any Canadian tax: Taxi doesn't work out those
-            credits, so those returns are refused.
+            the 2026 state returns, {stateList("canadaFromFederal")} take the income from the federal return; {stateRun("canadaOwnRule")}{" "}
+            {stateList("canadaWages")} add a Canadian employer's wages, Pennsylvania's Finish naming the evidence it asks for (your pay stubs,
+            which your T4 slips may go with, and a statement naming the employer and why there is no W-2), and New York's worksheet says to add
+            the wages to Form IT-2. {stateList("canadaCreditUnused")} may credit the Canadian tax the federal credit doesn't use,{" "}
+            {stateList("canadaCreditProvince")} a province's tax on wages (New York only what the federal credit doesn't use), and{" "}
+            {stateList("canadaCreditAny")} any Canadian tax: Taxi doesn't work out those credits, so those returns are refused.
           </InApp>
           <InApp>
             Taxi used to ask someone in a state all year nothing about income from outside the United States: it left their income from

@@ -143,7 +143,10 @@ person's own forms for the state they lived in on December 31 (`ST.ownWithheld`,
 lived in two states. A state whose wages come from box 16 of the Forms W-2 alone adds a Canadian employer's wages entered
 under Income from Canada (`line.US.ownCanadianWages`) to them, as Massachusetts, New Jersey and Pennsylvania do, or
 refuses them with `line.ST.scopeCanadianWages`. An `unsupported()` reason there names the state of its return from its entry: `{state}`,
-`{stateForm}`, `{partYearForm}`, `{stateCredit}` and `{stateAgreements}` (rules.ts STATE_WORDS).
+`{stateForm}`, `{partYearForm}`, `{stateCredit}` and `{stateAgreements}` (rules.ts STATE_WORDS). A full-year resident's
+income from Canada reaches every state's return, through federal AGI or those wages: a state that credits income tax
+paid to Canada or a Canadian province refuses it with a line of its own, `<ST>SCOPE.canadaTax` (Massachusetts's, North
+Carolina's, New York's, Arizona's and South Carolina's), as its `Figures:` task decides.
 
 `npm run rules` compiles each state's folder to a file of its own, `src/app/shared/rules/us-<year>-<code>.json`,
 beside the year's, and the app finds every such file by its name: no list in the code changes with a state. Personal
@@ -152,7 +155,9 @@ without an entry keeps the "federal return only" note.
 
 **Adding a state:** create `rules/us/<year>/states/<code>/` with the state's entry and its rules, from its `Figures:`
 task; `npm run rules`; its `docs.md`, copied from the nearest state's (Virginia's for a return printed on the state's
-forms, North Carolina's for one Taxi lists), with each fragment that applies, then `npm run docs`; `npm run form-layout`
+forms, North Carolina's for one Taxi lists), with each fragment that applies, at least one of them a `canada…` fragment
+saying what the return does with a resident's income from Canada and whether it refuses a credit for Canada's tax (the
+slots `usTaxBasics.tsx` lists), then `npm run docs`; `npm run form-layout`
 for its forms once they are out; golden cases in `test/golden/us-<year>/`.
 The compiler refuses an entry two folders define, a state's folder that declares another state (or none), a result line
 two states claim and two states with one name. `test/fixtures/state-files/` is a worked example: two fictional states.

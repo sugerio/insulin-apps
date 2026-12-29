@@ -10,6 +10,7 @@ import { makeIdentityProviderKey } from './helpers/saml-idp.mjs'
 import { hashPassword, seal } from '../src/crypto.ts'
 import { base32Decode, hotp, timeStep } from '../src/auth/totp.ts'
 import { changePassword, findUserByEmail, resetPassword } from '../src/db/users.ts'
+import { enableMfa, setPendingSecret } from '../src/db/mfa.ts'
 import { insertSession } from '../src/db/sessions.ts'
 import { changeRole, deleteOrg, removeMember, renameOrg } from '../src/db/orgs.ts'
 import { claimResend, findInvitation, insertInvitation, revokeInvitation } from '../src/db/invitations.ts'
@@ -605,4 +606,24 @@ test('T33: a domain claim removed and claimed again while the DNS lookup runs is
   } finally {
     stop()
   }
+})
+
+test('review N9: turning two-step sign-in on after another session replaced the setup turns nothing on and adds no recovery codes', async () => {
+  const { id } = await h.user()
+  const key = Buffer.from(SECRET_KEY, 'base64')
+  const [{ credential_version: version }] = await h.sql('SELECT credential_version FROM users WHERE id = ?1', id)
+  // Session A started a setup and its enable read the pending secret and checked a code...
+  const mine = await seal(key, `totp-setup:${sha256('session a')}`, 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP')
+  assert.ok(await setPendingSecret(h.db, id, mine, version, Date.now()))
+  // ...session B started a new setup in the meantime...
+  const theirs = await seal(key, `totp-setup:${sha256('session b')}`, 'KRSXG5BAMFZGK3TUKRSXG5BAMFZGK3TU')
+  assert.ok(await setPendingSecret(h.db, id, theirs, version, Date.now()))
+  // ...and A's write, conditional on the pending secret it read, changes nothing.
+  const enabled = await enableMfa(h.db, {
+    userId: id, pending: mine, secret: await seal(key, 'totp', 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'), verifiedVersion: version, step: timeStep(Date.now()),
+    codeHashes: [sha256('abcdefghijklmnop')], now: Date.now(),
+  })
+  assert.equal(enabled, null)
+  assert.deepEqual(await h.sql('SELECT totp_secret, totp_pending, credential_version FROM users WHERE id = ?1', id), [{ totp_secret: null, totp_pending: theirs, credential_version: version }])
+  assert.equal(await count('SELECT COUNT(*) AS n FROM mfa_recovery_codes WHERE user_id = ?1', id), 0)
 })

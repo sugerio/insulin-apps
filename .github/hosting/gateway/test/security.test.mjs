@@ -107,6 +107,21 @@ test('return_to pointing anywhere but the site is ignored', async () => {
   assert.equal(apex.location, h.url('apex', '/settings/users'), 'the apex itself: a plain redirect')
 })
 
+test('signed out, Account → Security and each of its forms send the browser to sign in and change nothing', async () => {
+  const client = h.client()
+  const page = await client.get(h.url('auth', '/account/security'))
+  assert.equal(page.status, 302)
+  assert.match(page.location, /^http:\/\/insulinapps\.localhost\/login\?/)
+  assert.doesNotMatch(page.text, /Two-step|<code/)
+  for (const form of ['setup', 'cancel', 'enable', 'recovery-codes', 'disable']) {
+    const posted = await client.post(h.url('auth', `/account/security/${form}`), { code: '123456', password: PASSWORD })
+    assert.equal(posted.status, 303, form)
+    assert.equal(posted.location, h.url('auth', '/login'), form)
+    assert.equal(posted.text, '', form)
+    assert.equal(posted.cookies.length, 0, `${form}: no session`)
+  }
+})
+
 test('the old sign-in host redirects everything to the same address on the apex, keeping the method', async () => {
   const get = await h.client().get(h.url('old-auth', '/invitations/x?y=1'))
   assert.equal(get.status, 308)

@@ -489,6 +489,8 @@ lines:
   # Line 5, the unified tax credit for the elderly ([BK] p. 30; Form SC-40): 65 or older, IT-40 line 1 under $10,000, not
   # in prison 180 days or more; married and living together at any time in the year needs a joint return, so a married
   # person not filing jointly (a married head of household too) takes it only after living apart all year (§10.5).
+  # Table A is for a joint return of spouses who lived together during the year, both 65 or older; spouses who lived
+  # apart all year take Table B ([IC] 6-3-3-9(g)(i) and (h)).
   IN.elderlyAsked:
     label: Someone on the IT-40 is 65 or older and line 1 is under $10,000, for the unified tax credit for the elderly (1 for yes)
     formula: >-
@@ -505,9 +507,9 @@ lines:
   INS5.5:
     label: "Schedule 5, line 5: unified tax credit for the elderly"
     formula: >-
-      if(line.IN.elderly == 0, 0, if(line.IN.joint == 1 and line.IN.elderly == 2, step(param.inElderlyTableA, line.IN40.1),
-      step(param.inElderlyTableB, line.IN40.1)))
-    source: "[BK] p. 30, Tables A and B"
+      if(line.IN.elderly == 0, 0, if(line.IN.joint == 1 and line.IN.elderly == 2 and not answer.livedApartAllYear,
+      step(param.inElderlyTableA, line.IN40.1), step(param.inElderlyTableB, line.IN40.1)))
+    source: "[BK] p. 30, Tables A and B (Table A: \"lived with your spouse during the tax year\"); [IC] 6-3-3-9(g), (h)"
   # Line 6 and Schedule IN-EIC: 10% of the federal credit ([BK] p. 31).
   INEIC.A1:
     label: "Schedule IN-EIC, line A-1: federal earned income credit"

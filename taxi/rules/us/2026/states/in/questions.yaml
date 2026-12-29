@@ -344,12 +344,14 @@ questions:
     type: boolean
     module: about
     dependant: true
-    ask: They went to an Indiana private school or were homeschooled in Indiana in {year}, and you paid for their education
+    ask: >-
+      They are your own or adopted child, or a court made you their guardian or custodian, and they went to an Indiana
+      private school or were homeschooled in Indiana in {year}, and you paid for their education
     help: >-
       Your own or adopted child, or a child you're the court-appointed guardian or custodian of, enrolled for at least
       180 days in an Indiana private school or a homeschool, kindergarten to grade 12, with education expenses you paid
-      and that weren't paid back. Indiana deducts ${param.inPrivateSchool} for each such child (Schedule 2,
-      line 8), once.
+      and that weren't paid back. A stepchild or a foster child counts only when a court made you their guardian or
+      custodian. Indiana deducts ${param.inPrivateSchool} for each such child (Schedule 2, line 8), once.
   inLegalGuardian:
     type: boolean
     module: about

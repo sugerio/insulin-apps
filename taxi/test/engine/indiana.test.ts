@@ -213,6 +213,38 @@ describe("Indiana's 2026 IT-40", () => {
     expect(questions(golden("in-married-hoh"))).not.toContain("livedApartAllYear");
   });
 
+  it("gives a joint couple, both 65 or older, Table A only when they lived together, and asks only them whether they lived apart", () => {
+    // Table A needs spouses who lived together (IC 6-3-3-9(h)); apart all year, Table B (g)(i): in-elderly-credit-joint-lived-apart.
+    const input = golden("in-elderly-credit-joint");
+    expect(questions(input)).toContain("livedApartAllYear");
+    expect(line(input, "INS5.5")).toBe("140");
+    expect(line(changed("in-elderly-credit-joint", { p1: { livedApartAllYear: true } }), "INS5.5")).toBe("100");
+    // With one spouse under 65 it is Table B either way, so it isn't asked.
+    const younger = golden("in-elderly-credit-joint");
+    younger.people.find((person) => person.id === "p2")!.birthDate = "1970-03-03";
+    delete younger.answers.p1!.livedApartAllYear;
+    expect(questions(younger)).not.toContain("livedApartAllYear");
+    expect(line(younger, "INS5.5")).toBe("100");
+    // Nor with a spouse in prison 180 days or more (Table B), nor with line 1 of $10,000 or more (no credit).
+    const prison = changed("in-elderly-credit-joint", { p2: { inPrison180: true } });
+    delete prison.answers.p1!.livedApartAllYear;
+    expect(questions(prison)).not.toContain("livedApartAllYear");
+    expect(line(prison, "INS5.5")).toBe("100");
+    const income = golden("in-elderly-credit-joint");
+    income.slips = income.slips.map((slip) => (slip.type === "INT" ? { ...slip, boxes: { ...slip.boxes, "1": "12000" } } : slip));
+    delete income.answers.p1!.livedApartAllYear;
+    expect(questions(income)).not.toContain("livedApartAllYear");
+    expect(line(income, "INS5.5")).toBe("0");
+    // Nor of a joint couple under 65.
+    expect(questions(golden("in-joint-children-private-school"))).not.toContain("livedApartAllYear");
+  });
+
+  it("asks about the private school deduction with Indiana's test of whose child counts, which a stepchild or a foster child meets only by a court's appointment", () => {
+    // IC 6-3-2-22(a)(1)(C): a natural or adopted child, or one the taxpayer is the court-appointed guardian or custodian of.
+    // DEP.inSchool takes Taxi's "child" (a stepchild too) and "foster" on this answer alone, so the question carries the test.
+    expect(rules.questions.get("inPrivateSchool")!.ask.replace(/\s+/g, " ")).toMatch(/^They are your own or adopted child, or a court made you their guardian or custodian, and /);
+  });
+
   it("reads the county's rate from CT-40's chart by its code, and prints the rate's digits after the form's 0.", () => {
     const county = (code: string) => {
       const input = changed("in-single-renter", { p1: { inCounty: code } });

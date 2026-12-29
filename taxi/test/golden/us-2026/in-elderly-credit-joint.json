@@ -73,7 +73,8 @@
 "inRecapture":false,
 "inLocalTaxOutside":false,
 "livedAbroadPartYear":false,
-"extensionPayment":"0"
+"extensionPayment":"0",
+"livedApartAllYear":false
 },
 "p2":{
 "hasValidSSN":true,

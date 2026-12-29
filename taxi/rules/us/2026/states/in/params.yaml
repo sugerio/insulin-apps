@@ -198,14 +198,14 @@ params:
     source: "[BK] p. 30, Line 5: IT-40 line 1 less than $10,000; Form SC-40 (2026) ([SC40])"
   # The two tables by IT-40 line 1: upTo is the most line 1 of the row (whole dollars), rate its credit.
   inElderlyTableA:
-    label: Unified tax credit for the elderly, Table A (married filing jointly, both 65 or older), by IT-40 line 1
+    label: Unified tax credit for the elderly, Table A (married filing jointly, both 65 or older, living together during the year), by IT-40 line 1
     source: "[BK] p. 30, Table A: $140 under $1,000; $90 from $1,000 to $2,999; $80 from $3,000 to $9,999; [SC40]"
     value:
       - { upTo: 999, rate: 140 }
       - { upTo: 2999, rate: 90 }
       - { rate: 80 }
   inElderlyTableB:
-    label: Unified tax credit for the elderly, Table B (single or widowed; joint with one spouse 65 or older; separate and living apart all year), by IT-40 line 1
+    label: Unified tax credit for the elderly, Table B (single or widowed; joint with one spouse 65 or older, or living apart all year; separate and living apart all year), by IT-40 line 1
     source: "[BK] p. 30, Table B: $100 under $1,000; $50 from $1,000 to $2,999; $40 from $3,000 to $9,999; [SC40]"
     value:
       - { upTo: 999, rate: 100 }

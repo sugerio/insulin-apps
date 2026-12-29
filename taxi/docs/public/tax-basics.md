@@ -227,12 +227,12 @@ brings nothing over and says why.
 This part is about the United States. A U.S. citizen or resident files Form 1040 for each calendar year with the IRS
 (the Internal Revenue Service). It reports income, takes deductions and credits, and works out the federal tax. Each
 state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York (for
-2026, of Virginia, Ohio, Pennsylvania, Georgia, Illinois, New Jersey, Arizona, Colorado, Wisconsin or South Carolina too), and prints them on the IRS's and
+2026, of Virginia, Ohio, Pennsylvania, Georgia, Illinois, New Jersey, Arizona, Colorado, Wisconsin, Louisiana or South Carolina too), and prints them on the IRS's and
 the state's own forms. California's Franchise Tax Board and New York's Department of Taxation and Finance haven't
 confirmed whether a return printed this way (their own forms, filled in by Taxi) needs their approval: Finish and the
-worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation, the Arizona Department of Revenue, the Colorado Department of Revenue, the Wisconsin Department of Revenue and the South Carolina Department of Revenue
+worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation, the Arizona Department of Revenue, the Colorado Department of Revenue, the Wisconsin Department of Revenue, the Louisiana Department of Revenue and the South Carolina Department of Revenue
 haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say so once
-every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the eleven agencies
+every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the twelve agencies
 approves returns or forms that software prints for it (Ohio's, Georgia's and Colorado's, paper returns with a 2D
 barcode, which Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For
 2026 Taxi prepares North Carolina's Form D-400, Massachusetts's Form 1 and Minnesota's Form M1 too, without filling in the North Carolina, Massachusetts and Minnesota
@@ -885,6 +885,31 @@ Departments of Revenue's forms (North Carolina's Form D-400, Massachusetts's For
   yet say how to file it, and the worksheet holds every amount; once they are, Finish and the worksheet also say that
   the Wisconsin Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by
   Taxi) needs its approval.
+- **Louisiana's Form IT-540 (2026).**
+  A full-year Louisiana resident files Form IT-540 with the Louisiana Department of Revenue when they must file a
+  federal return, by May 15 (May 17, 2027 for 2026, as May 15 is a Saturday), with an automatic extension to November
+  15 to file, not to pay. Louisiana starts from federal adjusted gross income, adds interest from other states' bonds,
+  exempts interest on U.S. obligations, social security, federal and Louisiana public pensions and, from 65, up to
+  $12,324 of other retirement income for each of you (Schedule E), takes off its standard deduction ($12,838, or
+  $25,676 for a couple, a head of household or a qualifying surviving spouse) and, for someone who itemizes federally,
+  medical expenses over the federal standard deduction, and taxes the rest at 3%. Someone who doesn't have to file a
+  federal return owes no Louisiana income tax, and files to get back the tax withheld and the refundable credits, or to
+  pay consumer use tax (line 23A), which is owed all the same.
+  Its earned income credit (5% of the federal credit) is paid out beyond the tax, and so is its child care credit at
+  federal AGI of $25,000 or less (half the federal credit before its tax limit); above that, the child care credit
+  (30% of the federal credit at federal AGI up to $35,000, then 10% up to $60,000, and above that 10% but no more than
+  $25) comes off the tax only (Schedule J), and what's left carries forward five years.
+  In Taxi, for 2026, a full-year Louisiana resident gets Form IT-540, with Schedule E and Schedule J when they need
+  them, Louisiana's earned income and child care credits, and whether they must file a federal return, worked out from
+  their income, age and whether someone can claim them, with a question where it needs one. It doesn't prepare a
+  part-year or nonresident return (IT-540B), the credit for taxes paid to another state, Louisiana's other additions,
+  exemptions and credits (START and ABLE accounts, school expenses, the school readiness credit and the like), the road
+  usage fee of an electric or hybrid vehicle, a separate return of a married couple, which Louisiana's community
+  property rules divide, a return whose federal earned income credit comes with refundable credits given back on
+  Schedule 3-A, or a return whose federal filing requirement Taxi can't tell (sales on 1099-B summaries whose gains
+  could reach it, a main home sold at a gain you exclude, or a joint return with someone who can be claimed, under the
+  federal threshold), and says so. Until the 2026 IT-540 is out (from January 2027), Finish names it and its schedules
+  and worksheets as not out yet.
 - **South Carolina's Form SC1040 (2026).**
   A full-year South Carolina resident files Form SC1040 with the South Carolina Department of Revenue, by the same April
   15 deadline. From 2026 South Carolina starts from your federal adjusted gross income and taxes it at 1.99% up to
@@ -1078,11 +1103,11 @@ that is at least a tenth of your tax after credits (Form 540, line 48), it warns
 an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
 can bill you.
 
-In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1 and South Carolina's Form SC1040 for their
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540 and South Carolina's Form SC1040 for their
 residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
 yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out, Arizona's and Wisconsin's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
 California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the
-Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado and South Carolina Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
+Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado, Louisiana and South Carolina Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
 1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Wisconsin's for a Wisconsin return and the list of Minnesota's entries for a Minnesota return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says

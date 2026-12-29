@@ -7,9 +7,9 @@ lines:
   IN.scope:
     label: Situations Taxi's Indiana return doesn't handle
     formula: >-
-      if(line.IN.return == 1, line.ST.scope + line.INSCOPE.addBacks + line.INSCOPE.deductions + line.INSCOPE.credits
-      + line.INSCOPE.recapture + line.INSCOPE.localTax + line.INSCOPE.counties + line.INSCOPE.foreignTax
-      + line.INSCOPE.spouseNoIncome, 0)
+      if(line.IN.return == 1, line.ST.scope + if(line.IN.reads == 1, line.INSCOPE.addBacks + line.INSCOPE.deductions
+      + line.INSCOPE.credits + line.INSCOPE.recapture + line.INSCOPE.localTax + line.INSCOPE.counties
+      + line.INSCOPE.foreignTax + line.INSCOPE.spouseNoIncome, 0), 0)
   # R-IN1: Schedule 1's other add-backs (lines 1, 2, 4 to 6), employer student loan payments (code 148) among them.
   INSCOPE.addBacks:
     label: Other Indiana add-backs (Schedule 1, lines 1, 2, 4, 5 and 6)
@@ -58,10 +58,10 @@ lines:
   INSCOPE.foreignTax:
     label: Income tax paid to another country
     # The forms first, then the federal credit (Schedule 3, line 1), so foreign tax on a form refuses before the federal
-    # return asks about it.
+    # return asks about it; then the Canadian tax Form 1116 takes, even when the federal credit it allows is 0.
     formula: >-
       if(sum(INT.box6) + sum(DIV.box7) + if(line.IN.joint == 1, sum(spouse.INT.box6) + sum(spouse.DIV.box7), 0) > 0
-      or line.S3.1 > 0,
+      or line.S3.1 > 0 or line.US.generalTax + line.US.passiveTax > 0,
       unsupported("You paid income tax to another country: Indiana's credit for it (Schedule 6, line 5) isn't worked out by Taxi, so Taxi doesn't prepare your Indiana Form IT-40"), 0)
     source: "Schedule 6, line 5; [BK] pp. 37-38: Group A, \"Any foreign countries or U.S. possessions\""
   # R-IN8 (Taxi Lead's answer to Q1, SUG-9746 §12.1): [IC] 6-3-1-3.5(a)(4)(C) gives $1,000 for the spouse of a taxpayer

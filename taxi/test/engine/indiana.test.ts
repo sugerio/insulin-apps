@@ -114,6 +114,12 @@ describe("Indiana's 2026 IT-40", () => {
       interest.slips = interest.slips.map((slip) => (slip.type === "INT" ? { ...slip, boxes: { ...slip.boxes, "6": "12" } } : slip));
       expect(interest.slips.some((slip) => slip.type === "INT")).toBe(true);
       refuses(interest, REFUSED.foreignTax);
+      // Canadian tax on Form 1116 refuses even when the federal credit it allows is 0 (no US tax to take it from).
+      const canadian = changed("in-elderly-credit-single", {
+        p1: { livedAbroadPartYear: true, hasCanadianIncome: true, canadianInterest: "3000", canadianInvestmentTax: "450", canadianWages: "0", canadianWagesTax: "0", canadianDividends: "0", canadianQualifiedDividends: "0" },
+      });
+      expect([line(canadian, "US.form1116"), line(canadian, "S3.1")]).toEqual(["1", "0"]);
+      refuses(canadian, REFUSED.foreignTax);
     });
 
     it("R-IN8: a spouse with no gross income, asked of a person filing separately and of a married head of household, and of no one else", () => {
@@ -127,6 +133,18 @@ describe("Indiana's 2026 IT-40", () => {
       // The married head of household files as unmarried otherwise: the renter's deduction's $3,000, not $1,500.
       expect(line(golden("in-married-hoh"), "INS2.1")).toBe("3000");
       expect(line(golden("in-married-hoh"), "IN.separate")).toBe("0");
+    });
+
+    it("asks nothing of Indiana's of a couple filing jointly when one of them lived in another state, refused by the shared machinery", () => {
+      for (const [self, spouse] of [["IN", "FL"], ["FL", "IN"]]) {
+        const input = golden("in-joint-children-private-school");
+        input.people[0]!.province = self!;
+        input.people[1]!.province = spouse!;
+        const result = new Evaluation(rules, input).result();
+        expect(result.people[0]!.unhandled.join(" ")).toContain("One of you lived in another state on December 31");
+        for (const person of result.people) expect([person.personId, person.questions.filter((id) => /^in[A-Z0-9]/.test(id))]).toEqual([person.personId, []]);
+        for (const dependant of result.dependants) expect([dependant.dependantId, dependant.questions.filter((id) => /^in[A-Z0-9]/.test(id))]).toEqual([dependant.dependantId, []]);
+      }
     });
 
     it("leaves every refusal at 0 on a return it prepares", () => {
@@ -156,6 +174,18 @@ describe("Indiana's 2026 IT-40", () => {
       expect(decided("in-lake-county-deduction-beats-credit", "890")).toEqual(["890", "0", "36", "0"]);
     });
 
+    it("is each spouse's own choice on separate returns: the credit on one IT-40 and the deduction on the other", () => {
+      const input = golden("in-married-filing-separately");
+      for (const personId of ["p1", "p2"]) input.answers[personId] = { ...input.answers[personId], inCounty: "45", inRent: "0", inPropertyTax: "1250", inPropertyTaxLake: true };
+      input.slips = input.slips
+        .filter((slip) => slip.id !== "p2-int-0")
+        .map((slip) => (slip.id === "p2-w2-0" ? { ...slip, boxes: { ...slip.boxes, "1": "8000", "2": "0", "4": "496", "5": "8000", "6": "116", "16": "8000", "17": "236", "18": "8000", "19": "120", "20": "LAKE" } } : slip));
+      const evaluation = decide(rules, input);
+      // The first spouse's modified AGI is far over $9,300: no credit, so the $1,250 deduction; the second's is under $9,000.
+      expect(["INS2.2", "INS5.7"].map((id) => evaluation.line("p1", id).value?.toString())).toEqual(["1250", "0"]);
+      expect(["INS2.2", "INS5.7"].map((id) => evaluation.line("p2", id).value?.toString())).toEqual(["0", "150"]);
+    });
+
     it("asks whether the home is in Lake County only of someone who paid property tax", () => {
       expect(questions(golden("in-single-renter"))).not.toContain("inPropertyTaxLake");
       expect(questions(golden("in-lake-county-credit"))).toContain("inPropertyTaxLake");
@@ -174,6 +204,11 @@ describe("Indiana's 2026 IT-40", () => {
     expect(line({ ...input, answers: { p1: { ...input.answers.p1, livedApartAllYear: true, inPrison180: false } } }, "INS5.5")).toBe("40");
     expect(line({ ...input, answers: { p1: { ...input.answers.p1, livedApartAllYear: false, inPrison180: false } } }, "INS5.5")).toBe("0");
     expect(line({ ...input, answers: { p1: { ...input.answers.p1, livedApartAllYear: true, inPrison180: true } } }, "INS5.5")).toBe("0");
+    // Living together part of the year rules the credit out, so whether they were in prison isn't asked.
+    const together: EngineInput = { ...input, answers: { p1: { ...input.answers.p1, livedApartAllYear: false } } };
+    delete together.answers.p1!.inPrison180;
+    expect(new Evaluation(rules, together).result().people[0]!.missing.map((each) => each.question)).not.toContain("inPrison180");
+    expect(line(together, "INS5.5")).toBe("0");
     // Under 65 it isn't asked.
     expect(questions(golden("in-married-hoh"))).not.toContain("livedApartAllYear");
   });

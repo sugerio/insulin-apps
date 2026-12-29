@@ -329,7 +329,7 @@ questions:
       prepare your Indiana return when the answer is Yes.
   # §6: the Lake County residential income tax credit rules out the property tax deduction ([BK] p. 32). The app works
   # the return out both ways (decide.ts) and claims the credit only when the refund less the amount owed is larger with
-  # it; a tie keeps the deduction.
+  # it; a tie keeps the deduction. On separate returns, each spouse chooses for their own IT-40.
   inLakeCredit:
     type: boolean
     ask: Claim the Lake County residential income tax credit instead of the property tax deduction
@@ -338,7 +338,7 @@ questions:
       leaves you better off than the property tax deduction (Schedule 2, line 2).
     default: false
     decision: true
-    best: true
+    best: each
   # The dependants' answers (§3.3, §4.2): each asked about a dependant this return claims, only where it can apply.
   inPrivateSchool:
     type: boolean

@@ -22,6 +22,11 @@ lines:
   IN.return:
     label: This return holds the IT-40 (1 for yes)
     formula: 'if(line.IN.files == 1 and (person.role == "self" or line.IN.joint == 0), 1, 0)'
+  # Indiana's own answers are read only where its IT-40 can be prepared: on a joint return, both spouses lived in Indiana
+  # (ST.scopeSpouse refuses the rest, so a spouse who lived in another state is asked nothing of Indiana's).
+  IN.reads:
+    label: This person's Indiana answers are read (1 for yes)
+    formula: 'if(line.IN.files == 1 and (line.IN.joint == 0 or spouse.person.province == person.province), 1, 0)'
   # Married filing separately for Indiana's limits: not a married head of household, who files as unmarried ([BK] p. 5,
   # Married Persons Who Live Apart Filing Status: "do not check the married filing separately box").
   IN.separate:
@@ -49,35 +54,35 @@ lines:
   # Each person's own answers and forms, read from their own record: on a joint IT-40 the spouse's are added.
   IN.ownExemptNotAdded:
     label: This person's tax-exempt interest Indiana doesn't add back
-    formula: "if(line.IN.files == 1 and line.US.ownExemptInterest > 0, min(answer.inExemptInterest, line.US.ownExemptInterest), 0)"
+    formula: "if(line.IN.reads == 1 and line.US.ownExemptInterest > 0, min(answer.inExemptInterest, line.US.ownExemptInterest), 0)"
     source: "[BK] pp. 12-13, Schedule 1 line 3: Indiana's own obligations, those acquired before January 1, 2012, and the U.S. territories' aren't added back"
   IN.ownRent:
     label: Rent this person paid on their principal residence in Indiana
-    formula: "if(line.IN.files == 1, answer.inRent, 0)"
+    formula: "if(line.IN.reads == 1, answer.inRent, 0)"
   IN.ownPropertyTax:
     label: Indiana property tax this person paid on their principal residence
-    formula: "if(line.IN.files == 1, answer.inPropertyTax, 0)"
+    formula: "if(line.IN.reads == 1, answer.inPropertyTax, 0)"
   IN.ownLake:
     label: This person's home is in Lake County (1 for yes)
     formula: "if(line.IN.ownPropertyTax > 0, if(answer.inPropertyTaxLake, 1, 0), 0)"
   IN.ownMilitaryPay:
     label: This person's active-duty military pay in their W-2 wages
-    formula: "if(line.IN.files == 1 and sum(W2.box1) > 0, min(answer.inMilitaryPay, sum(W2.box1)), 0)"
+    formula: "if(line.IN.reads == 1 and sum(W2.box1) > 0, min(answer.inMilitaryPay, sum(W2.box1)), 0)"
     source: "Schedule 2, line 7; [BK] pp. 17-18: military pay included in federal AGI (at most this person's W-2 wages)"
   IN.ownGuardPay:
     label: This person's National Guard and reserve pay in their W-2 wages
-    formula: "if(line.IN.files == 1 and sum(W2.box1) > 0, min(answer.inGuardPay, sum(W2.box1) - line.IN.ownMilitaryPay), 0)"
+    formula: "if(line.IN.reads == 1 and sum(W2.box1) > 0, min(answer.inGuardPay, sum(W2.box1) - line.IN.ownMilitaryPay), 0)"
     source: "[BK] p. 22, code 621"
   IN.ownMilitaryRetirement:
     label: This person's military retirement and survivor's benefits
-    formula: "if(line.IN.files == 1 and sum(R.box1) > 0, min(answer.inMilitaryRetirement, sum(R.box2A)), 0)"
+    formula: "if(line.IN.reads == 1 and sum(R.box1) > 0, min(answer.inMilitaryRetirement, sum(R.box2A)), 0)"
     source: "[BK] p. 21, code 632: included in federal AGI (at most this person's taxable pensions)"
   # Code 601 ([BK] pp. 19-20): for an annuitant 62 or older at the end of the year, or a surviving spouse, the lesser of
   # the taxable annuity and $16,000, less the social security received (SSA-1099 box 5), not below 0.
   IN.ownCivilService:
     label: This person's civil service annuity deduction
     formula: >-
-      if(line.IN.files == 1 and sum(R.box2A) > 0, if(min(answer.inCivilServiceAnnuity, sum(R.box2A)) > 0,
+      if(line.IN.reads == 1 and sum(R.box2A) > 0, if(min(answer.inCivilServiceAnnuity, sum(R.box2A)) > 0,
       if(person.ageDayBefore >= param.inCivilServiceAge or answer.inCivilServiceSurvivor,
       round(max(0, min(answer.inCivilServiceAnnuity, sum(R.box2A), param.inCivilServiceMax) - sum(SSA.box5)), 0), 0), 0), 0)
     source: >-
@@ -86,10 +91,10 @@ lines:
       civil service annuitant
   IN.ownLtc:
     label: This person's Indiana Long Term Care Program premiums
-    formula: "if(line.IN.files == 1, answer.inLtcPremiums, 0)"
+    formula: "if(line.IN.reads == 1, answer.inLtcPremiums, 0)"
   IN.ownHealthSharing:
     label: This person's health care sharing ministry membership
-    formula: "if(line.IN.files == 1, answer.inHealthSharing, 0)"
+    formula: "if(line.IN.reads == 1, answer.inHealthSharing, 0)"
   IN.ownStateWithheld:
     label: Indiana state tax withheld on this person's forms, each in whole dollars
     formula: >-
@@ -103,30 +108,30 @@ lines:
     label: Indiana county tax withheld on this person's forms, each in whole dollars
     formula: >-
       sumRoundedWhere(W2.box19, W2.box15, "IN")
-      + if(sum(R.box1) + sum(RIRA.box1) > 0, round(answer.inCountyWithheldOther, 0), 0)
+      + if(line.IN.reads == 1 and sum(R.box1) + sum(RIRA.box1) > 0, round(answer.inCountyWithheldOther, 0), 0)
     source: "[BK] p. 29: county tax \"usually shown in box 19 of your W-2s\", and on other forms; Schedule IN-W, columns F to H"
   IN.ownEstimated:
     label: Indiana estimated payments this person made for {year}
-    formula: "if(line.IN.files == 1, answer.inEstimatedPayments, 0)"
+    formula: "if(line.IN.reads == 1, answer.inEstimatedPayments, 0)"
   IN.ownCollegeGifts:
     label: This person's gifts to Indiana colleges and universities
-    formula: "if(line.IN.files == 1, answer.inCollegeGifts, 0)"
+    formula: "if(line.IN.reads == 1, answer.inCollegeGifts, 0)"
   IN.own529:
     label: This person's Indiana529 contributions
-    formula: "if(line.IN.files == 1, answer.in529, 0)"
+    formula: "if(line.IN.reads == 1, answer.in529, 0)"
   IN.ownAble:
     label: This person's InvestABLE Indiana contributions
-    formula: "if(line.IN.files == 1, answer.inAble, 0)"
+    formula: "if(line.IN.reads == 1, answer.inAble, 0)"
   IN.ownEducator:
     label: This person's public school educator expense credit, at most $100
-    formula: "if(line.IN.files == 1, min(round(answer.inEducatorExpenses, 0), param.inEducatorMax), 0)"
+    formula: "if(line.IN.reads == 1, min(round(answer.inEducatorExpenses, 0), param.inEducatorMax), 0)"
     source: "[BK] p. 45, code 861: at most $100 for each educator ($200 married filing jointly when both qualify)"
   # The county where the person lived on January 1, as its code: 0 for 00, 1 for Adams to 92 for Whitley. Printed on the
   # IT-40; the rate is CT-40's (params.yaml).
   IN.ownCountyCode:
     label: Code of the Indiana county this person lived in on January 1, {year}
     formula: >-
-      if(line.IN.files == 1, if(answer.inCounty == "01", 1, 0) + if(answer.inCounty == "02", 2, 0) + if(answer.inCounty == "03", 3, 0) + if(answer.inCounty == "04", 4, 0) + if(answer.inCounty == "05", 5, 0) + if(answer.inCounty == "06", 6, 0) + if(answer.inCounty == "07", 7, 0) + if(answer.inCounty == "08", 8, 0) + if(answer.inCounty == "09", 9, 0) + if(answer.inCounty == "10", 10, 0) + if(answer.inCounty == "11", 11, 0) + if(answer.inCounty == "12", 12, 0) + if(answer.inCounty == "13", 13, 0) + if(answer.inCounty == "14", 14, 0) + if(answer.inCounty == "15", 15, 0) + if(answer.inCounty == "16", 16, 0) + if(answer.inCounty == "17", 17, 0) + if(answer.inCounty == "18", 18, 0) + if(answer.inCounty == "19", 19, 0) + if(answer.inCounty == "20", 20, 0) + if(answer.inCounty == "21", 21, 0) + if(answer.inCounty == "22", 22, 0) + if(answer.inCounty == "23", 23, 0) + if(answer.inCounty == "24", 24, 0) + if(answer.inCounty == "25", 25, 0) + if(answer.inCounty == "26", 26, 0) + if(answer.inCounty == "27", 27, 0) + if(answer.inCounty == "28", 28, 0) + if(answer.inCounty == "29", 29, 0) + if(answer.inCounty == "30", 30, 0) + if(answer.inCounty == "31", 31, 0) + if(answer.inCounty == "32", 32, 0) + if(answer.inCounty == "33", 33, 0) + if(answer.inCounty == "34", 34, 0) + if(answer.inCounty == "35", 35, 0) + if(answer.inCounty == "36", 36, 0) + if(answer.inCounty == "37", 37, 0) + if(answer.inCounty == "38", 38, 0) + if(answer.inCounty == "39", 39, 0) + if(answer.inCounty == "40", 40, 0) + if(answer.inCounty == "41", 41, 0) + if(answer.inCounty == "42", 42, 0) + if(answer.inCounty == "43", 43, 0) + if(answer.inCounty == "44", 44, 0) + if(answer.inCounty == "45", 45, 0) + if(answer.inCounty == "46", 46, 0) + if(answer.inCounty == "47", 47, 0) + if(answer.inCounty == "48", 48, 0) + if(answer.inCounty == "49", 49, 0) + if(answer.inCounty == "50", 50, 0) + if(answer.inCounty == "51", 51, 0) + if(answer.inCounty == "52", 52, 0) + if(answer.inCounty == "53", 53, 0) + if(answer.inCounty == "54", 54, 0) + if(answer.inCounty == "55", 55, 0) + if(answer.inCounty == "56", 56, 0) + if(answer.inCounty == "57", 57, 0) + if(answer.inCounty == "58", 58, 0) + if(answer.inCounty == "59", 59, 0) + if(answer.inCounty == "60", 60, 0) + if(answer.inCounty == "61", 61, 0) + if(answer.inCounty == "62", 62, 0) + if(answer.inCounty == "63", 63, 0) + if(answer.inCounty == "64", 64, 0) + if(answer.inCounty == "65", 65, 0) + if(answer.inCounty == "66", 66, 0) + if(answer.inCounty == "67", 67, 0) + if(answer.inCounty == "68", 68, 0) + if(answer.inCounty == "69", 69, 0) + if(answer.inCounty == "70", 70, 0) + if(answer.inCounty == "71", 71, 0) + if(answer.inCounty == "72", 72, 0) + if(answer.inCounty == "73", 73, 0) + if(answer.inCounty == "74", 74, 0) + if(answer.inCounty == "75", 75, 0) + if(answer.inCounty == "76", 76, 0) + if(answer.inCounty == "77", 77, 0) + if(answer.inCounty == "78", 78, 0) + if(answer.inCounty == "79", 79, 0) + if(answer.inCounty == "80", 80, 0) + if(answer.inCounty == "81", 81, 0) + if(answer.inCounty == "82", 82, 0) + if(answer.inCounty == "83", 83, 0) + if(answer.inCounty == "84", 84, 0) + if(answer.inCounty == "85", 85, 0) + if(answer.inCounty == "86", 86, 0) + if(answer.inCounty == "87", 87, 0) + if(answer.inCounty == "88", 88, 0) + if(answer.inCounty == "89", 89, 0) + if(answer.inCounty == "90", 90, 0) + if(answer.inCounty == "91", 91, 0) + if(answer.inCounty == "92", 92, 0), 0)
+      if(line.IN.reads == 1, if(answer.inCounty == "01", 1, 0) + if(answer.inCounty == "02", 2, 0) + if(answer.inCounty == "03", 3, 0) + if(answer.inCounty == "04", 4, 0) + if(answer.inCounty == "05", 5, 0) + if(answer.inCounty == "06", 6, 0) + if(answer.inCounty == "07", 7, 0) + if(answer.inCounty == "08", 8, 0) + if(answer.inCounty == "09", 9, 0) + if(answer.inCounty == "10", 10, 0) + if(answer.inCounty == "11", 11, 0) + if(answer.inCounty == "12", 12, 0) + if(answer.inCounty == "13", 13, 0) + if(answer.inCounty == "14", 14, 0) + if(answer.inCounty == "15", 15, 0) + if(answer.inCounty == "16", 16, 0) + if(answer.inCounty == "17", 17, 0) + if(answer.inCounty == "18", 18, 0) + if(answer.inCounty == "19", 19, 0) + if(answer.inCounty == "20", 20, 0) + if(answer.inCounty == "21", 21, 0) + if(answer.inCounty == "22", 22, 0) + if(answer.inCounty == "23", 23, 0) + if(answer.inCounty == "24", 24, 0) + if(answer.inCounty == "25", 25, 0) + if(answer.inCounty == "26", 26, 0) + if(answer.inCounty == "27", 27, 0) + if(answer.inCounty == "28", 28, 0) + if(answer.inCounty == "29", 29, 0) + if(answer.inCounty == "30", 30, 0) + if(answer.inCounty == "31", 31, 0) + if(answer.inCounty == "32", 32, 0) + if(answer.inCounty == "33", 33, 0) + if(answer.inCounty == "34", 34, 0) + if(answer.inCounty == "35", 35, 0) + if(answer.inCounty == "36", 36, 0) + if(answer.inCounty == "37", 37, 0) + if(answer.inCounty == "38", 38, 0) + if(answer.inCounty == "39", 39, 0) + if(answer.inCounty == "40", 40, 0) + if(answer.inCounty == "41", 41, 0) + if(answer.inCounty == "42", 42, 0) + if(answer.inCounty == "43", 43, 0) + if(answer.inCounty == "44", 44, 0) + if(answer.inCounty == "45", 45, 0) + if(answer.inCounty == "46", 46, 0) + if(answer.inCounty == "47", 47, 0) + if(answer.inCounty == "48", 48, 0) + if(answer.inCounty == "49", 49, 0) + if(answer.inCounty == "50", 50, 0) + if(answer.inCounty == "51", 51, 0) + if(answer.inCounty == "52", 52, 0) + if(answer.inCounty == "53", 53, 0) + if(answer.inCounty == "54", 54, 0) + if(answer.inCounty == "55", 55, 0) + if(answer.inCounty == "56", 56, 0) + if(answer.inCounty == "57", 57, 0) + if(answer.inCounty == "58", 58, 0) + if(answer.inCounty == "59", 59, 0) + if(answer.inCounty == "60", 60, 0) + if(answer.inCounty == "61", 61, 0) + if(answer.inCounty == "62", 62, 0) + if(answer.inCounty == "63", 63, 0) + if(answer.inCounty == "64", 64, 0) + if(answer.inCounty == "65", 65, 0) + if(answer.inCounty == "66", 66, 0) + if(answer.inCounty == "67", 67, 0) + if(answer.inCounty == "68", 68, 0) + if(answer.inCounty == "69", 69, 0) + if(answer.inCounty == "70", 70, 0) + if(answer.inCounty == "71", 71, 0) + if(answer.inCounty == "72", 72, 0) + if(answer.inCounty == "73", 73, 0) + if(answer.inCounty == "74", 74, 0) + if(answer.inCounty == "75", 75, 0) + if(answer.inCounty == "76", 76, 0) + if(answer.inCounty == "77", 77, 0) + if(answer.inCounty == "78", 78, 0) + if(answer.inCounty == "79", 79, 0) + if(answer.inCounty == "80", 80, 0) + if(answer.inCounty == "81", 81, 0) + if(answer.inCounty == "82", 82, 0) + if(answer.inCounty == "83", 83, 0) + if(answer.inCounty == "84", 84, 0) + if(answer.inCounty == "85", 85, 0) + if(answer.inCounty == "86", 86, 0) + if(answer.inCounty == "87", 87, 0) + if(answer.inCounty == "88", 88, 0) + if(answer.inCounty == "89", 89, 0) + if(answer.inCounty == "90", 90, 0) + if(answer.inCounty == "91", 91, 0) + if(answer.inCounty == "92", 92, 0), 0)
     source: "[BK] pp. 51-52 and the county code list; IT-40, County where you lived"
   IN.countyCode:
     label: County where you lived on January 1, {year} (its code)
@@ -206,7 +211,7 @@ lines:
     source: "Schedule 2, line 8; [BK] p. 18: your own or adopted child, or one you are the court-appointed guardian or custodian of, who could attend an Indiana public school"
   INS2.8:
     label: "Schedule 2, line 8: private school or homeschool deduction"
-    formula: "if(line.IN.return == 1, param.inPrivateSchool * sum(dependants.DEP.inSchool), 0)"
+    formula: "if(line.IN.return == 1 and line.IN.reads == 1, param.inPrivateSchool * sum(dependants.DEP.inSchool), 0)"
   # Line 11's codes in Taxi's scope ([BK] pp. 19-24), each computed; the others are R-IN2's question (scope.yaml).
   INS2.601:
     label: "Schedule 2, line 11, code 601: civil service annuity deduction"
@@ -382,7 +387,7 @@ lines:
     formula: "param.inExemption * line.IN.dependants"
   INS3.3:
     label: "Schedule 3, line 3: additional exemption for dependent children"
-    formula: "if(line.IN.return == 1, param.inChildExemption * (sum(dependants.DEP.inBoxE) + sum(dependants.DEP.inBoxF)), 0)"
+    formula: "if(line.IN.return == 1 and line.IN.reads == 1, param.inChildExemption * (sum(dependants.DEP.inBoxE) + sum(dependants.DEP.inBoxF)), 0)"
   IN.you65:
     label: You are 65 or older (Schedule 3, line 4; 1 for yes)
     formula: "if(line.IN.return == 1 and person.ageDayBefore >= param.inSeniorAge, 1, 0)"
@@ -408,7 +413,7 @@ lines:
     source: "Schedule 3, line 5; [BK] p. 25; [IC] 6-3-1-3.5(a)(5)(C)"
   INS3.6:
     label: "Schedule 3, line 6: exemption for adopted children (Schedule IN-DEP-A)"
-    formula: "if(line.IN.return == 1, param.inAdoptedExemption * sum(dependants.DEP.inAdoptedExemption), 0)"
+    formula: "if(line.IN.return == 1 and line.IN.reads == 1, param.inAdoptedExemption * sum(dependants.DEP.inAdoptedExemption), 0)"
   INS3.7:
     label: "Schedule 3, line 7: total exemptions"
     formula: "line.INS3.1 + line.INS3.2 + line.INS3.3 + line.INS3.4 + line.INS3.5 + line.INS3.6"
@@ -458,7 +463,7 @@ lines:
   # Schedule 4: other taxes.
   INS4.1:
     label: "Schedule 4, line 1: use tax"
-    formula: "if(line.IN.return == 1, round(answer.inUseTax, 0), 0)"
+    formula: "if(line.IN.return == 1 and line.IN.reads == 1, round(answer.inUseTax, 0), 0)"
     source: "Schedule 4, line 1; [BK] p. 29: 7% of purchases with no Indiana sales tax paid"
   INS4.4:
     label: "Schedule 4, line 4: total other taxes"
@@ -487,14 +492,14 @@ lines:
   IN.elderlyAsked:
     label: Someone on the IT-40 is 65 or older and line 1 is under $10,000, for the unified tax credit for the elderly (1 for yes)
     formula: >-
-      if(line.IN.return == 1 and line.IN40.1 < param.inElderlyLimit and (person.ageDayBefore >= param.inSeniorAge
+      if(line.IN.return == 1 and line.IN.reads == 1 and line.IN40.1 < param.inElderlyLimit and (person.ageDayBefore >= param.inSeniorAge
       or (line.IN.joint == 1 and spouse.person.ageDayBefore >= param.inSeniorAge)), 1, 0)
   IN.elderly:
     label: People on the IT-40 the unified tax credit for the elderly counts
     formula: >-
       if(line.IN.elderlyAsked == 0, 0,
-      if(family.maritalStatus == "married" and line.IN.joint == 0, if(answer.livedApartAllYear, 1, 0), 1)
-      * (if(person.ageDayBefore >= param.inSeniorAge, if(answer.inPrison180, 0, 1), 0)
+      if(family.maritalStatus == "married" and line.IN.joint == 0 and not answer.livedApartAllYear, 0,
+      if(person.ageDayBefore >= param.inSeniorAge, if(answer.inPrison180, 0, 1), 0)
       + if(line.IN.joint == 1, if(spouse.person.ageDayBefore >= param.inSeniorAge, if(spouse.answer.inPrison180, 0, 1), 0), 0)))
     source: "[BK] p. 30: \"If married and living together at any time during the year, you must file a joint return\"; not in a penal institution 180 days or more"
   INS5.5:

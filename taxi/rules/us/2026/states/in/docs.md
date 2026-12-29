@@ -21,7 +21,7 @@ the Indiana Department of Revenue
 @@ localityCode
 Indiana's county on January 1, for its county tax
 
-@@ overview.localTaxes
+@@ localTaxes
 Indiana's county tax (Schedule CT-40), at the rate of the county you lived in on January 1, not box 20's
 
 @@ overview.printed order=960

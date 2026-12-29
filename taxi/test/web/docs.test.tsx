@@ -331,6 +331,8 @@ describe("the in-app Docs", () => {
     for (const text of [api, fileRoutes.returnForms.summary]) expect(text).toMatch(/503,? when canada\.ca, irs\.gov, ftb\.ca\.gov, tax\.ny\.gov, tax\.virginia\.gov, nj\.gov, azdor\.gov, revenue\.wi\.gov or forms\.in\.gov doesn't answer/);
     expect(api).toMatch(/\(503, when canada\.ca, irs\.gov, ftb\.ca\.gov, tax\.ny\.gov, tax\.virginia\.gov, nj\.gov, azdor\.gov, revenue\.wi\.gov or forms\.in\.gov doesn't answer/);
     expect(fileRoutes.returnForms.summary).toMatch(/for a resident of New York Form IT-201, for a resident of Virginia Form 760, for a resident of New Jersey Form NJ-1040, for a resident of Arizona Form 140, for a resident of Wisconsin Form 1 and for a resident of Indiana Form IT-40 \(from 2026\), with their schedules/);
+    // Indiana's Lake County choice is the app's, like the other best decisions: saving it is refused.
+    expect(api).toMatch(/`inLakeCredit`, from 2026: whether an Indiana return claims the Lake County residential income tax credit or the property tax deduction it rules out\) can't be answered: 400/);
   });
 
   it("say what Virginia's return asks about a spouse whose return Taxi doesn't read, and what it refuses, in the app and in the public docs (SUG-10595)", async () => {
@@ -562,6 +564,10 @@ describe("the in-app Docs", () => {
     const section = ((await screen.findByRole("heading", { level: 2, name: "Indiana's Form IT-40 (2026)" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
     for (const each of said) expect(section).toMatch(each);
     expect(count(section, caution)).toBe(1);
+    // The local taxes Taxi works out, as the public overview says them: Indiana's county tax beside New York City's and Yonkers's.
+    expect((screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ")).toContain(
+      "Taxi works out only New York City's and Yonkers's taxes and Indiana's county tax (Schedule CT-40), at the rate of the county you lived in on January 1, not box 20's.",
+    );
     const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8");
     const start = markdown.indexOf("- **Indiana's Form IT-40 (2026).**");
     expect(start).toBeGreaterThan(0);

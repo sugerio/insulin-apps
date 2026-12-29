@@ -106,6 +106,24 @@ describe("a 2026 IT-40 through the API", () => {
     expect(refused.error.message).toContain("You and your spouse lived in different Indiana counties on January 1, 2026");
   });
 
+  it("keeps a county's code as chosen, its leading zero too: Allen County's 02 sets its rate", async () => {
+    const { ids } = await enter((answers) => {
+      answers.p1!.inCounty = "02";
+      answers.p2!.inCounty = "02";
+    });
+    const estimate = await json<Estimate>(server.call("GET", "/api/years/2026-us/estimate"));
+    const self = estimate.result.people.find((each) => each.personId === ids.p1)!;
+    const lines = Object.fromEntries(self.lines.map((line) => [line.id, line.value]));
+    // The county tax (IT-40 line 9) at Allen County's .0159, as the engine works it out from the same answers.
+    const input = structuredClone(golden.input);
+    for (const personId of ["p1", "p2"]) input.answers[personId]!.inCounty = "02";
+    const allen = new Evaluation(rulesFor("us", 2026)!, input);
+    expect(allen.line("p1", "INCT.2A").value?.toString()).toBe("0.0159");
+    expect(lines["IN40.9"]).toBe(allen.line("p1", "IN40.9").value!.toString());
+    expect(lines["IN40.9"]).not.toBe("0");
+    expect(self.unhandled).toEqual([]);
+  });
+
   it("refuses an Indiana form that isn't the PDF its layout was measured on, naming the Department and forms.in.gov", async () => {
     server.close();
     // A blank page in place of each of the Division's forms: not the PDF its SHA-256 pins.

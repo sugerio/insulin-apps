@@ -1,0 +1,299 @@
+# What Minnesota's return asks a full-year resident, beyond the federal return's questions (SUG-9743 §13). Each is
+# asked only when a line reads it, so only of a Minnesota resident, and only where it changes the return. The amounts and
+# the yes/no questions about a person's own money are asked of each spouse on a joint Form M1, and added; the rent, the
+# computer expenses and the stillbirths, of the return's filer only; the K-12 questions, of each dependant in school.
+questions:
+  mnExemptInterestNotAdded:
+    type: money
+    module: income
+    default: 0
+    ask: Of your tax-exempt interest (Form 1099-INT, box 8), the part from Minnesota bonds or U.S. territory bonds
+    help: >-
+      Minnesota adds tax-exempt interest from bonds of other states and their cities, counties and school districts
+      (Schedule M1M, line 1). It doesn't add interest from bonds of Minnesota or its local governments, or from bonds of
+      Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands or American Samoa (its bonds issued after
+      October 16, 2004, and its industrial development bonds): federal law bars every state from taxing their interest.
+      Enter that part; 0 if all of it is from other states' bonds.
+  mnExemptDividendsNotAdded:
+    type: money
+    module: income
+    default: 0
+    ask: Of your exempt-interest dividends (Form 1099-DIV, box 12), the Minnesota part of a fund that got 95% or more of them from Minnesota bonds
+    help: >-
+      A fund that got 95% or more of its exempt-interest dividends from Minnesota bonds tells you its Minnesota part:
+      Minnesota adds only the rest (Schedule M1M, line 2). It adds every exempt-interest dividend from any other fund.
+      Enter 0 if none of your funds is one of these.
+  mnUsGovDividends:
+    type: money
+    module: income
+    default: 0
+    ask: Of your dividends, the part a fund told you came from U.S. government obligations
+    help: >-
+      Minnesota subtracts interest on U.S. bonds, bills, notes and savings bonds (Form 1099-INT, box 3, which Taxi
+      counts already), and the part of a fund's dividends that came from them (Schedule M1M, line 16). Not Ginnie Mae,
+      Fannie Mae or Freddie Mac. Enter 0 if none.
+  mnMilitaryPay:
+    type: money
+    module: income
+    default: 0
+    ask: Of your W-2 wages, your pay for active duty in the U.S. armed forces
+    help: >-
+      Minnesota subtracts the federally taxable pay of a Minnesota resident in active service (Schedule M1M, line 22),
+      not the pay of a civilian working for the military. Enter 0 if none.
+  mnGuardPay:
+    type: money
+    module: income
+    default: 0
+    ask: Of your W-2 wages, your National Guard or reserve pay for training or service
+    help: >-
+      Drills, annual training, state active service, active duty for special work (ADOS) and Active Guard Reserve (AGR)
+      pay, under Title 10 or 32, that isn't active-duty pay (Schedule M1M, line 23). Enter 0 if none.
+  mnMilitaryRetirement:
+    type: money
+    module: income
+    default: 0
+    ask: Of your taxable pensions, your military retirement pay or survivor benefit plan payments
+    help: >-
+      Retirement pay for service in the armed forces, reserve retirement pay and survivor benefit plan payments, as
+      federally taxable (Schedule M1M, line 27). With it, you can't also take the credit for past military service.
+      Enter 0 if none.
+  mnQualifiedPublicPension:
+    type: money
+    module: income
+    default: 0
+    ask: Of your taxable pensions, the payments from a qualified public pension for service that earned no social security
+    help: >-
+      Payments to a basic member of PERA, the Police and Fire Fund, TRA, the St. Paul Teachers' Retirement Fund, the
+      State Patrol, correctional or legislators' plans, or a federal plan, for service without social security (Schedule
+      M1QPEN). A member converted from basic to coordinated enters only the part for the months as a basic member
+      (Schedule M1QPEN, Worksheet for Line 1). Leave out military retirement pay. Enter 0 if none.
+  mnPastMilitary:
+    type: boolean
+    module: credits
+    ask: >-
+      You left military service, and receive a military pension after an honorable discharge, served 20 years, or have a
+      100% total and permanent disability rating from the VA
+    help: >-
+      Minnesota's credit for past military service (Schedule M1C, line 4), for an AGI under ${param.mnPastMilitaryLimit}.
+      With a military retirement subtraction, you can't take it as well.
+  mnDisabled:
+    type: boolean
+    module: about
+    ask: >-
+      The Social Security Administration certified you as disabled, or you couldn't work for 12 months in a row because
+      of a disability
+    help: >-
+      For the renter's credit's subtraction (Schedule M1RENT, line 6): being blind counts already. Someone under 65 who
+      is permanently and totally disabled may also have Schedule M1R's subtraction, which Taxi doesn't work out.
+  mnLtcPremiums:
+    type: money
+    module: credits
+    default: 0
+    ask: Premiums you paid in {year} for a qualified long-term care insurance policy with a lifetime benefit of $100,000 or more
+    help: >-
+      Minnesota's long-term care insurance credit (Schedule M1LTI), one policy a person, at most ${param.mnLtcMax} each.
+      Enter 0 if none.
+  mnLtcInMedical:
+    type: boolean
+    module: credits
+    ask: You included those premiums in your medical expenses
+    help: The credit leaves out what Schedule M1SA deducts as medical expenses (Schedule M1LTI, lines 2 to 4).
+  mnStudentLoanPaid:
+    type: money
+    module: credits
+    default: 0
+    ask: What you paid in {year} on loans for your own college education (principal and interest)
+    help: >-
+      Minnesota's student loan credit (Schedule M1SLC), at most ${param.mnSlcMax}. Only loans for your own postsecondary
+      education, not a loan for someone else's; leave out what an employer's educational assistance plan (section 127)
+      paid back. Enter 0 if none.
+  mnStudentLoanOriginal:
+    type: money
+    module: credits
+    default: 0
+    ask: Those loans' original amount
+    help: Schedule M1SLC, line 7, counts 10% of the original amount, up to ${param.mnSlcLoanMax}.
+  mnStudentLoanInterest:
+    type: money
+    module: credits
+    default: 0
+    ask: The interest you paid on those loans in {year} (Form 1098-E, box 1)
+    help: Schedule M1SLC, line 9.
+  mn529Contributions:
+    type: money
+    module: deductions
+    default: 0
+    ask: What you put into any state's 529 college savings plan in {year}
+    help: >-
+      Minnesota gives a credit or a subtraction for it (Schedule M1529), not both. Taxi works your return out both ways
+      and takes the one that leaves you better off. Enter 0 if none.
+  mn529Withdrawals:
+    type: money
+    module: deductions
+    default: 0
+    ask: What was paid out in {year} from 529 accounts you own or contributed to
+    help: Schedule M1529, line 2, takes it off your contributions. Enter 0 if none.
+  mn529Credit:
+    type: boolean
+    ask: Minnesota's 529 credit instead of the subtraction
+    help: >-
+      The app's choice: it works out your return with Schedule M1529's credit and with its subtraction, and keeps the one
+      that leaves you better off (your refund less the amount you owe). On a tie, the subtraction.
+    default: false
+    decision: true
+    # Each spouse filing separately chooses on their own Schedule M1529.
+    best: each
+  mnEstimatedPayments:
+    type: money
+    module: credits
+    default: 0
+    ask: Minnesota estimated tax you paid for {year}, with an extension payment and your {lastYear} refund applied
+    help: Form M1, line 21. Enter 0 if none.
+  mnLivedApartAllYear:
+    type: boolean
+    module: about
+    ask: You and your spouse lived apart all of {year}
+    help: >-
+      Married and not filing jointly, your renter's credit is your own claim only if you lived apart all year; married
+      filing separately, Schedule M1R's subtraction for age 65 or older needs it too.
+  mnSpouseItemizes:
+    type: boolean
+    module: deductions
+    ask: Your spouse itemizes deductions on their {year} Minnesota return
+    help: >-
+      Married filing separately, you can't take Minnesota's standard deduction if your spouse itemizes on their
+      Minnesota return (Form M1, line 4): you itemize too.
+  mnCrpRent:
+    type: money
+    module: credits
+    default: 0
+    ask: Rent from line 3 of your {year} Certificates of Rent Paid (CRP)
+    help: >-
+      For Minnesota's renter's credit (Schedule M1RENT): your main home in Minnesota, in a building that paid property
+      taxes. Your landlord gives you a CRP by January 31, {nextYear}; include it with your return. Filing jointly, add
+      both of your CRPs for the one unit. Enter 0 if you didn't rent.
+  mnRentSpecial:
+    type: boolean
+    module: credits
+    ask: >-
+      Your CRP shows rent paid by Medical Assistance (line A), you lived in a nursing home or another care facility, or,
+      filing jointly, you and your spouse didn't live in one rental unit all year
+    help: These need parts of Schedule M1RENT (lines 14 to 17) Taxi doesn't work out.
+  mnRentFormerSpouse:
+    type: boolean
+    module: credits
+    ask: You divorced or separated in {year} from a spouse you lived with for part of the year
+    help: >-
+      Then only one of you claims the rent for the time you were married and lived together, with both of your incomes
+      (Schedule M1RENT), which Taxi doesn't work out. Answer Yes and Taxi says so.
+  mnRentHomeowner:
+    type: boolean
+    module: credits
+    ask: You owned and lived in your home on January 2, {nextYear}
+    help: >-
+      Then Schedule M1RENT counts only the income you received while a renter, which Taxi doesn't work out; you may also
+      claim the homeowner's property tax refund on Form M1PR. Answer Yes and Taxi says so.
+  mnK12Grade:
+    type: choice
+    module: about
+    dependant: true
+    ask: >-
+      Their grade in {year} at a public, private or home school in Minnesota, Iowa, North Dakota, South Dakota or
+      Wisconsin
+    help: For Minnesota's K-12 education credit and subtraction (Schedules M1ED and M1M, line 15).
+    options: [none, k6, "712"]
+    optionLabels:
+      none: Not in kindergarten to grade 12 there
+      k6: Kindergarten to grade 6
+      "712": Grades 7 to 12
+    default: none
+  mnK12Expenses:
+    type: money
+    module: credits
+    dependant: true
+    default: 0
+    ask: K-12 education expenses you paid for them in {year}, other than tuition
+    help: >-
+      Fees for academic classes or tutoring outside the school day by a qualified instructor, school supplies and
+      educational materials, musical instruments used in the school day, and transportation paid to others. Not sports,
+      religious materials, lunches or travel. Enter 0 if none.
+  mnK12Tuition:
+    type: money
+    module: credits
+    dependant: true
+    default: 0
+    ask: Their private school tuition, or college courses toward high school graduation, you paid in {year}
+    help: For Minnesota's K-12 subtraction (Schedule M1M, line 15), not its credit. Enter 0 if none.
+  mnK12Computer:
+    type: money
+    module: credits
+    default: 0
+    ask: Computer hardware and educational software you bought in {year} for your children's schooling
+    help: >-
+      ${param.mnK12Computer} of it counts for the K-12 education credit, and another ${param.mnK12Computer} for the
+      subtraction. Enter 0 if none.
+  mnStillbirths:
+    type: count
+    module: about
+    default: 0
+    ask: Stillbirths in {year} of a child who would have been your dependent, with a Minnesota Certificate of Birth Resulting in Stillbirth
+    help: ${param.mnStillborn} for each (Schedule M1PSC). You type the certificate's numbers on the form.
+  # The refusals' questions (scope.yaml, R-MN1 to R-MN6), each answered for the person; on a joint return either
+  # spouse's Yes refuses.
+  mnOtherAdditions:
+    type: boolean
+    module: income
+    ask: You have another Minnesota addition to income
+    help: >-
+      Schedule M1M's lines 3 to 11 and Schedule M1MB, which Taxi doesn't work out: expenses deducted for income Minnesota
+      doesn't tax; a lump sum on Form 4972; a first-time homebuyer account (M1HOME); 529 distributions for K-12 tuition or
+      credentialing, or not used for qualified expenses; employer payments of student loans or education over $5,250;
+      armed services in the Sinai or the other listed areas; transportation fringe benefits over $335 a month; bonus
+      depreciation and other business additions. Tax-exempt interest is added already. Answer Yes and Taxi says so.
+  mnOtherSubtractions:
+    type: boolean
+    module: deductions
+    ask: You have another Minnesota subtraction from income
+    help: >-
+      Schedule M1M's subtractions Taxi doesn't work out: Railroad Retirement Board benefits; reservation income of an
+      enrolled tribe member; a nonresident's military pay; an organ donation; volunteer mileage; AmeriCorps awards; a
+      homebuyer account's interest; discharged student loans; sexual harassment damages; workforce grants; dental clinic
+      student loan assistance; coerced debt; consumer restitution; foreign service retirement; SEIU stipends; nursing
+      facility wage supplements. Answer Yes and Taxi says so.
+  mnOtherDeductions:
+    type: boolean
+    module: deductions
+    ask: >-
+      You have a Minnesota itemized deduction for investment interest, a gift carryover, casualty losses, employee
+      expenses or other miscellaneous deductions
+    help: Schedule M1SA's lines 13, 17 and 22 to 26 (Schedules M1CAT and M1UE), which Taxi doesn't work out. Answer Yes and Taxi says so.
+  mnOtherCredits:
+    type: boolean
+    module: credits
+    ask: You claim another Minnesota credit
+    help: >-
+      Schedule M1C's lines 5 to 18 and Schedule M1REF's lines 6 to 13, which Taxi doesn't work out: the employer transit
+      pass, SEED, teacher's master's degree, beginning farmer, film, agricultural asset, manufactured home park,
+      railroad, state housing and research credits, carryovers and the AMT credit (M1MTC); the historic structure,
+      enterprise zone, pass-through entity tax, claim of right and aviation fuel credits; a licensed day care operator's
+      credit for their own child. Answer Yes and Taxi says so.
+  mnAdvanceCtc:
+    type: boolean
+    module: credits
+    ask: You received advance payments of your {year} Minnesota child tax credit
+    help: Schedule M1CWFC reconciles them (lines A to C and 17 to 27), which Taxi doesn't. Answer Yes and Taxi says so.
+  mnPrivateBondsMinnesota:
+    type: boolean
+    module: income
+    ask: >-
+      All of your private activity bond interest (Form 1099-INT, box 9, and Form 1099-DIV, box 13) is from bonds of
+      Minnesota or its local governments
+    help: >-
+      Minnesota's alternative minimum tax takes private activity bond interest from other bonds, those of Puerto Rico,
+      Guam and the other U.S. territories too, out of Form 6251's (Schedule M1M, Worksheet for Line 5), which Taxi doesn't
+      work out. Answer No and Taxi says so.
+  mnCanadaProvinceTax:
+    type: boolean
+    module: income
+    ask: A Canadian province or territory taxed some of your {year} income
+    help: Minnesota gives a credit for it on Schedule M1CR, which Taxi doesn't prepare. Answer Yes and Taxi says so.

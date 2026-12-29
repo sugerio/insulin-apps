@@ -156,7 +156,19 @@ without an entry keeps the "federal return only" note.
 **Adding a state:** create `rules/us/<year>/states/<code>/` with the state's entry and its rules, from its `Figures:`
 task; `npm run rules`; its `docs.md`, copied from the nearest state's (Virginia's for a return printed on the state's
 forms, North Carolina's for one Taxi lists), with each fragment that applies, then `npm run docs`; `npm run form-layout`
-for its forms once they are out; golden cases in `test/golden/us-<year>/`.
+for its forms once they are out; golden cases in `test/golden/us-<year>/`; and its test fixture,
+`test/support/states/<code>.ts`, copied from the nearest state's (South Carolina's, or North Carolina's for one Taxi
+lists) and written by hand, never from the rules or the Docs it checks: its name, its task, its years, the caution on its
+return or its listed agency, its item in each list of the states the Docs give that the shared tests check, and its
+lines no golden case makes non-zero (`test/support/state-fixtures.ts` says what each is for). The shared tests build
+their lists of the states from the fixtures (SUG-11885), so a state's build edits no shared file: it adds its folder,
+its fixture, its golden cases and its own tests (`test/engine/<state>.test.ts`, `test/server/<state>.test.ts`, and
+`test/web/<state>.test.tsx` for its Docs, as South Carolina's), and changes only the three public pages `npm run docs`
+writes; but a state printed on its own forms is also named, with its agency and its forms' site, in `publisherOf`
+(`src/app/server/lib/forms.ts`), the forms route's summary (`src/app/shared/routes.ts`), `docs/public/api.md` and
+their test in `test/web/docs.test.tsx`. `test/engine/state-fixtures.test.ts` fails on a state without a fixture, and on
+a fixture without a state. What a state is the first to need (a new place in the Docs' templates, an agency added to
+`LISTED_AGENCIES`, a form's fields placed in `scripts/form-layout.ts`) is a change of the shared code like any other.
 The compiler refuses an entry two folders define, a state's folder that declares another state (or none), a result line
 two states claim and two states with one name. `test/fixtures/state-files/` is a worked example: two fictional states.
 

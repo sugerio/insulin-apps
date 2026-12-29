@@ -227,19 +227,21 @@ describe("no Revenu Québec form is ever drawn on, in any year", () => {
     expect(error(() => compile({ byHand: { ...BY_HAND, columns: { ...BY_HAND.columns, "3": BY_HAND.columns["1"] } } }))).toMatch(/byHand\.columns\.3 is in no field/);
   });
 
-  it("every compiled rule set's forms of a listed agency are listed, with words for each box and column: Revenu Québec's and Connecticut's, by hand", () => {
+  it("every compiled rule set's forms of a listed agency are listed, with words for each box and column: Revenu Québec's, copied by hand, Minnesota's, typed in, and Connecticut's, written by hand", () => {
     const sets = [...new Set(storedRuleFiles().map((file) => /(?:^|\/)(ca|us)-(\d{4})/.exec(file)!.slice(1, 3).join("-")))];
     expect(sets).toEqual(expect.arrayContaining(["ca-2025", "ca-2026", "us-2025", "us-2026"]));
     let quebec = 0;
-    let us = 0;
+    let typed = 0;
+    let hand = 0;
     for (const set of sets) {
       const [country, year] = set.split("-") as [Country, string];
       for (const form of rulesFor(country, Number(year))!.forms.values()) {
-        // A US agency's forms are its state's folder's (the compiler checks it): Connecticut's 2026 forms, out, are listed.
+        // A US agency's forms are its state's folder's (the compiler checks it): Minnesota's and Connecticut's 2026 forms, out.
         expect(Boolean(form.byHand), `${set} ${form.id}`).toBe(agencyOnSite(form) !== undefined);
         if (!form.byHand) continue;
         if (isRevenuQuebec(form)) quebec += 1;
-        else us += 1;
+        else if (agencyOnSite(form)!.entry === "hand") hand += 1;
+        else typed += 1;
         for (const field of form.fields) {
           const parts = byHandKey(field.key)!;
           if (parts.box) expect(form.byHand.boxes[parts.box], `${set} ${form.id} ${field.key}`).toBeDefined();
@@ -247,9 +249,11 @@ describe("no Revenu Québec form is ever drawn on, in any year", () => {
         }
       }
     }
-    // 2025's TP-1 and its twelve schedules; Connecticut's 2026 Form CT-1040, Schedule CT-EITC and Schedule CT-Dependent.
+    // 2025's TP-1 and its twelve schedules; Minnesota's 2026 Form M1 and its eighteen schedules (SUG-6875); Connecticut's 2026
+    // Form CT-1040, Schedule CT-EITC and Schedule CT-Dependent.
     expect(quebec).toBeGreaterThanOrEqual(13);
-    expect(us).toBeGreaterThanOrEqual(3);
+    expect(typed).toBeGreaterThanOrEqual(19);
+    expect(hand).toBeGreaterThanOrEqual(3);
   });
 });
 

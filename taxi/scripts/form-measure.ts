@@ -508,6 +508,63 @@ export function measureRqForm(items: TextItem[], shapes: Shape[], places: Record
   };
 }
 
+/**
+ * A place on a Wisconsin form that has no fields, found by what it prints: a text box under its label, from the
+ * label's left to the next text on the label's line (`text`), or the digits of a decimal just after the point the form
+ * prints on a line (`after`: Schedule WI-2441's line 11, "X.", where the decimal's digits are written).
+ */
+export type WiPlace = { kind: "text"; page: number; label: string } | { kind: "after"; page: number; line: string; printed: string };
+
+/** How far below its label a Wisconsin form's name is written: the label sits at the top of its box. */
+const WI_TEXT_BELOW = 14;
+
+/**
+ * A Wisconsin form the Department of Revenue publishes without fields (Schedule WI-2441, "fillable" though it has
+ * none). It is in whole dollars, each amount's cents printed at the right end of the line to write on, ".00", on the
+ * baseline of the line number printed left of it ("3" to "14"): that is the row, at the x where ".00" starts, so the
+ * dollars end just before it (as on the Department's fill-in forms, whose boxes end there). A ".00" with no line number
+ * on its baseline (a table's column) isn't a row. The other places are named (WiPlace).
+ */
+export function measureWiForm(items: TextItem[], places: Record<string, WiPlace> = {}): Measured {
+  const sameLine = (a: TextItem, b: TextItem) => a.page === b.page && Math.abs(a.y - b.y) <= 2;
+  const isNumber = (item: TextItem) => /^\d{1,2}[a-z]?$/.test(item.text);
+  const rows: Record<string, Point> = {};
+  const counts = new Set<string>();
+  const text: NonNullable<Measured["text"]> = {};
+  for (const cents of items.filter((item) => item.text === ".00")) {
+    const number = items.filter((item) => sameLine(item, cents) && item.x < cents.x && isNumber(item)).sort((a, b) => b.x - a.x)[0];
+    if (!number) continue;
+    if (number.text in rows) fail(number.text, `the form prints line ${number.text} with ".00" twice`);
+    rows[number.text] = [cents.page, round(cents.x), round(cents.y)];
+  }
+  for (const [key, place] of Object.entries(places)) {
+    if (place.kind === "text") {
+      const labels = items.filter((item) => item.page === place.page && item.text.startsWith(place.label));
+      if (labels.length !== 1) fail(key, `"${place.label}" is on page ${place.page} ${labels.length} times`);
+      const label = labels[0]!;
+      const next = items.filter((item) => sameLine(item, label) && item.x > label.x + label.width).sort((a, b) => a.x - b.x)[0];
+      if (!next) fail(key, `nothing is printed after "${place.label}" on its line, to end its box`);
+      text[key] = [place.page, round(label.x + 2), round(label.y - WI_TEXT_BELOW), round(next.x - label.x - 8)];
+      continue;
+    }
+    // The line's number printed at the right, beside its box (not the one at the left of the page), and the mark
+    // printed on its line: a count of two digits ends 2 digits' width after it (forms-pdf.ts ends a count 2.5 left of x).
+    const number = items.filter((item) => item.page === place.page && item.text === place.line).sort((a, b) => b.x - a.x)[0];
+    if (!number) fail(key, `page ${place.page} prints no line ${place.line}`);
+    const marks = items.filter((item) => sameLine(item, number) && item.x > number.x && item.text === place.printed);
+    if (marks.length !== 1) fail(key, `line ${place.line} prints "${place.printed}" ${marks.length} times`);
+    const mark = marks[0]!;
+    rows[key] = [place.page, round(mark.x + mark.width + 2 * 0.556 * 9 + 3), round(mark.y)];
+    counts.add(key);
+  }
+  const sorted = <T>(record: Record<string, T>) => Object.fromEntries(Object.entries(record).sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true })));
+  return {
+    rows: sorted(rows),
+    plain: Object.keys(sorted(rows)).filter((key) => !counts.has(key)),
+    ...(Object.keys(text).length > 0 ? { text: sorted(text) } : {}),
+  };
+}
+
 /** Revenu Québec's line numbers, top to bottom: a number with its decimal digit is one line ("377" "1" is 377.1). */
 function rqNumbers(items: TextItem[]): RqNumber[] {
   const candidates = items.filter(

@@ -1,8 +1,12 @@
 // Origin and content-type checks, security headers, return_to, rate limits, Turnstile, e-mail caps, logs, the
-// development mail page, the www and https redirects, and failing closed without configuration.
+// development mail page, the www and https redirects, failing closed without configuration, and no address in the logs of
+// matching by the address key (DESIGN.md §5.1).
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
 import { PASSWORD, TOKENS, assertLimitersWorked, freshLimitWindow, siteverify, startGateway, uniqueEmail, uniqueIp } from './helpers/harness.mjs'
+import { hashPassword } from '../src/crypto.ts'
+import { emailKey } from '../src/owner-domain.ts'
 
 const PAGE_CSP = "default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 
@@ -449,4 +453,85 @@ test('review 13: with a cron trigger, the scheduled handler runs the same cleanu
     await new Promise((accept) => setTimeout(accept, 30))
   }
   assert.equal((await h.sql("SELECT COUNT(*) AS n FROM mail_log WHERE recipient_hash LIKE 'scheduled-%'"))[0].n, 0)
+})
+
+test("T24: a pair's refusals, two SCIM requests at once and the fill log ids and counts only: no address, in any spelling, in any line", async () => {
+  const sleep = (ms) => new Promise((accept) => setTimeout(accept, ms))
+  const lines = (event) => h.logs.map((entry) => { try { return JSON.parse(entry.message) } catch { return null } }).filter((line) => line?.event === event)
+  const count = async (query, ...params) => (await h.sql(query, ...params))[0].n
+  const domain = 'bücher-t24.test'
+  const punycode = emailKey(`x@${domain}`).slice(2)
+  const nfc = `ida.t24@${domain}`
+  const nfd = `ida.t24@${domain.normalize('NFD')}`
+  const ascii = `ida.t24@${punycode}`
+  const fresh = `new.t24@${punycode}`
+  const filled = lines('email_keys_filled').length
+
+  // Two confirmed accounts in two spellings of one address, as releases before the key could leave them; the second
+  // written by the previous release, without a key (on purpose), for the fill.
+  const passwordHash = await hashPassword(PASSWORD)
+  const at = Date.now() - 24 * 60 * 60 * 1000
+  const pair = [{ id: randomUUID(), email: nfc, key: emailKey(nfc) }, { id: randomUUID(), email: nfd, key: null }]
+  for (const p of pair) {
+    await h.sql(`INSERT INTO users (id, email, email_key, name, password_hash, email_verified_at, created_at, updated_at)
+      VALUES (?1, ?2, ?3, 'Ida Example', ?4, ?5, ?5, ?5)`, p.id, p.email, p.key, passwordHash, at)
+  }
+  const ids = pair.map((p) => p.id).sort().join(' ')
+
+  // An owner verifies the punycode domain and creates a SCIM token: requests that change something, each followed by
+  // the fill, which keys the second account and so makes the pair.
+  const owner = await h.user({ name: 'Olga Owner' })
+  const orgId = await h.org(owner.client, 'Pair Org')
+  await h.sql('INSERT INTO sso_domains (org_id, domain, token, created_at, verified_at) VALUES (?1, ?2, ?3, ?4, ?4)', orgId, punycode, 'synthetic-token', Date.now())
+  const created = await owner.client.post(h.url('auth', `/orgs/${orgId}/sso/scim-tokens`), { name: 'Test IdP' })
+  assert.equal(created.status, 201, created.text.slice(0, 300))
+  const token = /<code[^>]*>([A-Za-z0-9_-]{43})<\/code>/.exec(created.text)[1]
+  const keyOf = async (id) => (await h.sql('SELECT email_key FROM users WHERE id = ?1', id))[0].email_key
+  for (let attempt = 0; attempt < 200 && (await keyOf(pair[1].id)) === null; attempt += 1) await sleep(25)
+  assert.equal(await keyOf(pair[1].id), ascii, 'keyed by the fill: a pair')
+  assert.ok(lines('email_keys_filled').slice(filled).some((line) => line.keyed > 0), 'the fill ran and logged')
+
+  const scim = (userName) => h.client().request(h.url('apex', '/scim/v2/Users'), {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/scim+json' },
+    body: JSON.stringify({ schemas: ['urn:ietf:params:scim:schemas:core:2.0:User'], userName, active: true }),
+  })
+
+  // The pair's refusals: SCIM and a password sign-in in the punycode spelling reach neither account.
+  const refused = await scim(ascii)
+  assert.equal(refused.status, 409, refused.text)
+  assert.deepEqual([JSON.parse(refused.text).scimType, JSON.parse(refused.text).detail], ['uniqueness', 'Two accounts use this address in different forms; ask the operators.'])
+  const signIn = await h.signIn(h.client(), { email: ascii })
+  assert.equal(signIn.status, 401)
+  assert.equal(await count('SELECT COUNT(*) AS n FROM users WHERE email = ?1', ascii), 0)
+  assert.equal(await count('SELECT COUNT(*) AS n FROM scim_users WHERE org_id = ?1', orgId), 0)
+  assert.equal(await count('SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?1 AND user_id IN (?2, ?3)', orgId, pair[0].id, pair[1].id), 0)
+  assert.equal(await count('SELECT COUNT(*) AS n FROM sessions WHERE user_id IN (?1, ?2)', pair[0].id, pair[1].id), 0)
+  // Positive control: each exact spelling signs in.
+  for (const p of pair) assert.equal((await h.signIn(h.client(), { email: p.email })).status, 303)
+  assert.equal(await count('SELECT COUNT(*) AS n FROM sessions WHERE user_id IN (?1, ?2)', pair[0].id, pair[1].id), 2)
+
+  // Two SCIM requests for a new address at once: one account, created, joined and linked once.
+  const answers = await Promise.all([scim(fresh), scim(fresh)])
+  assert.deepEqual(answers.map((answer) => answer.status).sort(), [201, 409])
+  const accounts = await h.sql('SELECT id FROM users WHERE email = ?1', fresh)
+  assert.equal(accounts.length, 1)
+  assert.equal(await count('SELECT COUNT(*) AS n FROM scim_users WHERE org_id = ?1 AND user_id = ?2', orgId, accounts[0].id), 1)
+  assert.equal(await count('SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?1 AND user_id = ?2', orgId, accounts[0].id), 1)
+
+  // What this scenario logged names ids and counts.
+  for (let attempt = 0; attempt < 200 && !(lines('scim_account_pair').length && lines('scim_user_provisioned').some((line) => line.user === accounts[0].id)); attempt += 1) await sleep(25)
+  assert.deepEqual(lines('scim_account_pair').at(-1), { event: 'scim_account_pair', org: orgId, users: ids })
+  assert.ok(lines('account_pair').some((line) => line.users === ids && Object.keys(line).length === 2), 'account_pair: the ids only')
+  assert.deepEqual(lines('scim_user_provisioned').filter((line) => line.user === accounts[0].id), [{ event: 'scim_user_provisioned', org: orgId, user: accounts[0].id }])
+  for (const line of lines('email_keys_filled')) assert.deepEqual(Object.keys(line).sort(), ['event', 'keyed', 'remaining'])
+
+  // No address, in any spelling, in any line.
+  const text = h.logText()
+  for (const address of [nfc, nfd, ascii, fresh, owner.email]) {
+    for (const form of new Set([address, address.toUpperCase(), address.normalize('NFC'), address.normalize('NFD'), JSON.stringify(address).slice(1, -1), encodeURIComponent(address)])) {
+      assert.ok(!text.includes(form), 'an address in the logs')
+    }
+  }
+  assert.doesNotMatch(text, /ida\.t24|new\.t24|cher-t24/i, 'nor its local part or its domain, in any spelling')
 })

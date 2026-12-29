@@ -312,7 +312,7 @@ async function createUser(ctx: Context, auth: Auth): Promise<Response> {
   const user = work.authorized && work.ready ? work.user : null
   if (!user) {
     if (work.holders > 1) {
-      log('scim_account_pair', { org: orgId })
+      log('scim_account_pair', { org: orgId, users: (await resolveAddress(db, email)).pair?.join(' ') ?? null })
       return problem(409, 'Two accounts use this address in different forms; ask the operators.', 'uniqueness')
     }
     if (!work.ready) return problem(503, 'Try again in a minute: the service is finishing an update to how it matches addresses.', undefined, { 'Retry-After': '60' })

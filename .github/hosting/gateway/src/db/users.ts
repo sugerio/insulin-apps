@@ -205,6 +205,7 @@ async function useLink(db: D1Database, link: {
     db.prepare(
       `UPDATE email_tokens SET used_at = ?4
        WHERE token_hash = ?5 AND purpose = '${link.purpose}' AND used_at IS NULL AND expires_at > ?4 AND ${ready.ready}
+         AND email = (SELECT u.email FROM users u WHERE u.id = email_tokens.user_id)
        RETURNING user_id`,
     ).bind(...ready.params, link.now, link.tokenHash),
     db.prepare(`SELECT (${ready.ready}) AS ready`).bind(...ready.params),
@@ -313,7 +314,7 @@ export const EMAIL_KEY_FILL_BATCH = 500
 export async function fillEmailKeys(db: D1Database, limit = EMAIL_KEY_FILL_BATCH): Promise<number> {
   try {
     const { results } = await db.prepare('SELECT id, email FROM users WHERE email_key IS NULL ORDER BY id LIMIT ?1')
-      .bind(limit).all<{ id: string; email: string }>()
+      .bind(Math.min(Math.max(Math.trunc(limit) || 0, 0), EMAIL_KEY_FILL_BATCH)).all<{ id: string; email: string }>()
     if (!results.length) return 0
     // A hundred rows a statement, as one JSON parameter: one batch, whatever the backlog.
     const chunks: { id: string; key: string }[][] = []

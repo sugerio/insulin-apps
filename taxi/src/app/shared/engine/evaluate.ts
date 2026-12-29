@@ -956,31 +956,38 @@ export function tableTax(rows: BracketRow[], amount: Dec, table: TaxTable): Dec 
 }
 
 /**
- * The first column's share of a whole-dollar total for the lowest tableTax of two columns, every whole-dollar share from
- * 0 to the total tried: among equal taxes, the share nearest equal amounts, then the smaller. Each tax is a whole dollar,
- * kept by its row under the limit (a row has one tax) and by its amount from it.
+ * The first column's share of a total for the lowest tableTax of two columns, every whole-dollar share from 0 to the
+ * total tried (a total with cents is taken to its whole dollars; one of 0 or less gives 0): among equal taxes, the share
+ * nearest equal amounts, then the smaller. Each tax is a whole dollar, kept by its row under the limit (a row has one
+ * tax) and by its amount from it; the distances are exact.
  */
 export function lowestSplit(rows: BracketRow[], total: Dec, first: Dec, second: Dec, table: TaxTable): Dec {
   const whole = total.floorToUnit(Dec.ONE);
   if (!whole.isPositive()) return Dec.ZERO;
   const shares = Number(whole.toString());
+  if (!Number.isSafeInteger(shares) || shares > MAX_SHARES) throw new EngineError("ENGINE_FUNCTION", `lowestSplit tries every whole-dollar share, at most ${MAX_SHARES}: ${whole.toString()} is too many`);
   const known = new Map<string, number>();
   const tax = (amount: Dec) => {
-    const key = amount.lt(table.limit) && !amount.lt(table.width) ? `row ${amount.floorToUnit(table.width).toString()}` : amount.lt(table.width) ? "none" : amount.toString();
+    const key = amount.lt(table.width) ? "none" : amount.lt(table.limit) ? `row ${amount.floorToUnit(table.width).toString()}` : amount.toString();
     let value = known.get(key);
     if (value === undefined) known.set(key, (value = Number(tableTax(rows, amount, table).toString())));
     return value;
   };
-  // Twice the distance from equal amounts, kept within the shares: (total + first - second) / 2, from 0 to the total.
-  const equal2 = Math.max(0, Math.min(2 * shares, Number(whole.add(first).sub(second).toString())));
-  let best = { tax: Infinity, share: 0, distance: Infinity };
+  // Twice the share that leaves equal amounts, within the shares: (total + first - second), from 0 to twice the total.
+  const equal2 = Dec.max(Dec.ZERO, Dec.min(whole.mul(2), whole.add(first).sub(second)));
+  const distance = (share: number) => Dec.of(2 * share).sub(equal2).abs();
+  let best = { tax: Infinity, share: 0, distance: Dec.ZERO };
   for (let share = 0; share <= shares; share++) {
     const amount = tax(first.sub(share)) + tax(second.sub(shares - share));
-    const distance = Math.abs(2 * share - equal2);
-    if (amount < best.tax || (amount === best.tax && distance < best.distance)) best = { tax: amount, share, distance };
+    if (amount > best.tax) continue;
+    const near = distance(share);
+    if (amount < best.tax || near.lt(best.distance)) best = { tax: amount, share, distance: near };
   }
   return Dec.of(best.share);
 }
+
+/** The most whole-dollar shares lowestSplit tries: a DC couple's line 18 is far under it. */
+const MAX_SHARES = 10_000_000;
 
 /** Progressive tax: each bracket's rate on the part of the amount inside it, or the form's base and one rate. */
 export function bracket(rows: BracketRow[], amount: Dec): Dec {

@@ -71,6 +71,15 @@ describe("lowestSplit", () => {
     expect(Number(lowestSplit(RATES, Dec.from("100.75"), Dec.of(40000), Dec.of(10000), TABLE).toString())).toBe(plainSplit(100, 40000, 10000));
   });
 
+  it("keeps a column's cents when it measures equal amounts, whichever end the equal share is clamped to", () => {
+    // Every tax 0 (amounts under a row): the share nearest equal amounts, exactly, the cents included.
+    expect(Number(lowestSplit(RATES, Dec.of(99999), Dec.from("0.000000000001"), Dec.ZERO, TABLE).toString())).toBe(50000);
+    expect(Number(lowestSplit(RATES, Dec.of(100), Dec.from("10.5"), Dec.ZERO, TABLE).toString())).toBe(55);
+    // Equal amounts out of reach: the whole total to the larger column, or none of it.
+    expect(splitOf(100, 5000, 10)).toBe(plainSplit(100, 5000, 10));
+    expect(splitOf(100, 10, 5000)).toBe(plainSplit(100, 10, 5000));
+  });
+
   it("takes the smaller share between two equally near shares of equal totals", () => {
     // Two columns of $1,000 and an odd total: the halves are $0.50 from equal both ways, and their totals are equal.
     expect(plainSplit(1, 1000, 1000)).toBe(0);

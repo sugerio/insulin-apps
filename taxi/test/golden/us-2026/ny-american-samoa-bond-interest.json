@@ -55,7 +55,9 @@
 "inmateWages":false,
 "nyBondInterest":"2000",
 "extensionPayment":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"nycLivingQuarters":false,
+"yonkersLivingQuarters":false
 }
 },
 "slips":[

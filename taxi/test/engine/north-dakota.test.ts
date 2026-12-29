@@ -143,7 +143,10 @@ describe("North Dakota's 2026 return (Form ND-1)", () => {
     // Ordinary dividends ask for a fund's U.S. obligation dividends; a taxable pension asks for peace officer and military
     // retirement; social security and IRA distributions alone ask neither.
     expect(asked(golden("nd-capital-gain-distributions"))).toContain("ndUsFundDividends");
-    expect(asked(golden("nd-peace-officer-retirement"))).toEqual(expect.arrayContaining(["ndPeaceOfficerRetirement", "ndMilitaryRetirement"]));
+    expect(asked(golden("nd-peace-officer-retirement", { p1: { ndPeaceOfficerRetirement: "0" } }))).toEqual(expect.arrayContaining(["ndPeaceOfficerRetirement", "ndMilitaryRetirement"]));
+    // A peace officer's pension that takes all of the taxable pensions leaves nothing for line 14: it isn't asked.
+    expect(asked(golden("nd-peace-officer-retirement"))).toContain("ndPeaceOfficerRetirement");
+    expect(asked(golden("nd-peace-officer-retirement"))).not.toContain("ndMilitaryRetirement");
     expect(asked(golden("nd-retirees-joint"), "p2")).not.toContain("ndMilitaryRetirement");
     // No W-2, no military pay.
     expect(asked(golden("nd-freelancer-single"))).not.toContain("ndMilitaryPay");
@@ -161,6 +164,15 @@ describe("North Dakota's 2026 return (Form ND-1)", () => {
     expect(lineOf(split, "ND1.14")).toBe("15000");
     // $90,000 of wages: $95,000 of military pay is $90,000.
     expect(lineOf(golden("nd-military-pay", { p1: { ndMilitaryPay: "95000" } }), "ND1.11")).toBe("90000");
+  });
+
+  it("rounds line 5 once, Treasury interest with a fund's U.S. obligation dividends, which are at most the ordinary dividends", () => {
+    // $100.49 in box 3 and $100.49 of a fund's dividends are $200.98, so $201, not $100 + $100.
+    const both = golden("nd-capital-gain-distributions", { p1: { hasInterest: true, ndUsFundDividends: "100.49" } });
+    both.slips = [...both.slips, { id: "p1-int-0", person: "p1", type: "INT", issuer: "Treasury Direct", boxes: { "1": "100.49", "3": "100.49" } }];
+    expect(lineOf(both, "ND1.5")).toBe("201");
+    // $5,000 claimed of $4,000 of ordinary dividends (Form 1099-DIV, box 1a) is $4,000.
+    expect(lineOf(golden("nd-capital-gain-distributions", { p1: { ndUsFundDividends: "5000" } }), "ND1.5")).toBe("4000");
   });
 
   it("caps College SAVE contributions at $5,000, and $10,000 on a joint return of both spouses' together", () => {

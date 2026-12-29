@@ -89,9 +89,9 @@ lines:
   ND.ownMilitaryRetirement:
     label: This person's military retirement benefits subtracted
     formula: >-
-      if(line.ND.files == 1 and line.US.ownPensionTaxable > 0,
+      if(line.ND.files == 1 and line.US.ownPensionTaxable > 0 and line.ND.ownPensions - line.ND.ownPeaceOfficer > 0,
       min(line.ND.ownPensions - line.ND.ownPeaceOfficer, max(0, round(answer.ndMilitaryRetirement, 0))), 0)
-    source: "[BK] p. 13, line 14; N.D.C.C. 57-38-30.3(2)(r): at most what is left of the person's taxable pensions after line 9"
+    source: "[BK] p. 13, line 14; N.D.C.C. 57-38-30.3(2)(r): at most what is left of the person's taxable pensions after line 9 (asked only while some is left)"
   ND.ownMilitaryPay:
     label: This person's military pay subtracted
     formula: "if(line.ND.files == 1 and count(W2.box1) > 0, min(round(line.US.ownWages, 0), max(0, round(answer.ndMilitaryPay, 0))), 0)"
@@ -125,8 +125,8 @@ lines:
   NDW.5:
     label: Interest from U.S. obligations, before Taxi's checks of what it doesn't prepare
     formula: >-
-      if(line.ND.return == 1, round(sum(INT.box3) + if(line.ND.joint == 1, sum(spouse.INT.box3), 0), 0)
-      + round(line.ND.ownFundDividends + if(line.ND.joint == 1, spouse.line.ND.ownFundDividends, 0), 0), 0)
+      if(line.ND.return == 1, round(sum(INT.box3) + line.ND.ownFundDividends
+      + if(line.ND.joint == 1, sum(spouse.INT.box3) + spouse.line.ND.ownFundDividends, 0), 0), 0)
     source: >-
       [BK] p. 12, line 5; N.D.C.C. 57-38-30.3(2)(a), (b): U.S. Treasury and savings bond interest (Form 1099-INT, box 3),
       and the part of a fund's dividends from U.S. obligations; not Fannie Mae, Freddie Mac or Ginnie Mae interest

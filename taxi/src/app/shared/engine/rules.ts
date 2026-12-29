@@ -605,7 +605,7 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // barcode page TPF-1.U, form TPF-1.W and an authorization number: Chengjun Yuan's decision of 2026-12-22 on SUG-4203,
   // in any year, until Revenu Québec says whether software may fill in a TP-1 that is mailed.
   { name: "Revenu Québec", host: "revenuquebec.ca", entry: "hand" },
-  // The six below, until each answers Taxi's letter (SUG-10856): Chengjun Yuan's decision of 2026-12-26 on SUG-10770,
+  // The seven below, until each answers Taxi's letter (SUG-10856): Chengjun Yuan's decision of 2026-12-26 on SUG-10770,
   // "where the agency's rule reaches any software, or says it may reject a software-produced return, we don't draw on
   // its form until it answers". Their rules are in SUG-10763's figures, §1.1, §3.1 and §11.1.
   // 17 NCAC 01C .0601 (c): "Any person who reproduces a form of the Department for use by a taxpayer shall submit a
@@ -627,6 +627,12 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // Substitute Forms Specifications for Personal Income, 2026 Tax Year (p. 8): "All forms that do not meet the
   // Department's specifications will be rejected" (SUG-11029 §9.1, SUG-12284; Chengjun Yuan's rule on SUG-10770).
   { name: "Vermont Department of Taxes", host: "tax.vermont.gov", state: "VT", entry: "typed" },
+  // Its Substitute Tax Form Requirements (Rev. 3/25/2024), p. 6: "All software developers must receive approval by the
+  // Tax Division to develop substitute tax forms. The 2024 Letter of Intent must be submitted by every software
+  // developer, for every year, that it intends to reproduce West Virginia Tax Forms" (SUG-11021 §9.1, SUG-12290; the
+  // same decision on SUG-10770). Its forms have no fill-in fields ("there will not be a TY2025 fillable IT-140 pdf"), so
+  // its entries are written by hand on them.
+  { name: "West Virginia Tax Division", host: "tax.wv.gov", state: "WV", entry: "hand" },
   // [SPEC25] p. 4, the Division of Taxation's Form Specifications, Tax Year 2025: "Software developers must comply with
   // the required specifications within this document for each form to be considered approved for use. ... Failure to
   // follow the specifications may result in completed tax forms submitted by the public, being rejected by the Rhode

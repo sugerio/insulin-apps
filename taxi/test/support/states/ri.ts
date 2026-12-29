@@ -10,7 +10,7 @@ export default {
   // The Division of Taxation's Form Specifications ([SPEC25] p. 4) bind software developers: forms that don't follow them
   // "may result in completed tax forms submitted by the public, being rejected by the Rhode Island Division of Taxation"
   // (SUG-11024 §9.1). Its 2026 forms aren't out. A Division, not a Department: its sentence names the Division's forms.
-  listed: { agency: "the Rhode Island Division of Taxation", site: "tax.ri.gov", forms: [], word: "Division" },
+  listed: { agency: "the Rhode Island Division of Taxation", site: "tax.ri.gov", forms: [], noun: "Division" },
   docs: {
     returnForm: "Rhode Island's Form RI-1040",
     "app.us-tax-basics.notOutAgencies": "the Rhode Island Division of Taxation,",

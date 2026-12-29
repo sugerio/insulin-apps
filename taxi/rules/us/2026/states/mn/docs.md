@@ -9,6 +9,13 @@ Minnesota's Form M1
 @@ listedPossessive
 Minnesota's
 
+@@ listedOut
+Minnesota's
+
+@@ how-it-works.listedOut
+Minnesota's are out: its list writes each amount in whole dollars, with a minus sign and no commas (`41250`, `-3750`),
+names in capitals, and no line that is 0.
+
 @@ printedDownload order=970
 the list of Minnesota's entries for a Minnesota return
 

@@ -1,6 +1,6 @@
 # What Taxi's 2026 Form 1 refuses (SUG-9737 §8): the shared refusals every state's return makes (line.ST.scope:
-# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), a Canadian employer's wages
-# (ST.scopeCanadianWages: line 3 takes the Forms W-2 alone), and Massachusetts's own. Each says which form or credit Taxi doesn't prepare, and stops the printing. The tax (Form 1,
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
+# Massachusetts's own; line 3 takes a Canadian employer's wages (MA.ownWages, SUG-11455), so ST.scopeCanadianWages isn't added. Each says which form or credit Taxi doesn't prepare, and stops the printing. The tax (Form 1,
 # line 28) adds MASCOPE.return; two sit on the one line they are about, so the figures Taxi can work out still show:
 # MASCOPE.gifts on Schedule Y line 9c, and MASCOPE.circuitBreaker on Schedule CB lines 17 and 21. Hints and the golden
 # cases leave them at 0 (test/engine/golden.test.ts, ALWAYS_ZERO).
@@ -8,8 +8,8 @@ lines:
   MASCOPE.return:
     label: Situations Taxi's Massachusetts return doesn't handle
     formula: >-
-      if(line.MA.files == 1, line.ST.scope + line.ST.scopeCanadianWages + line.MASCOPE.w2 + line.MASCOPE.pension + line.MASCOPE.coverage
-      + line.MASCOPE.surtax + line.MASCOPE.spouse + line.MASCOPE.other, 0)
+      if(line.MA.files == 1, line.ST.scope + line.MASCOPE.w2 + line.MASCOPE.pension + line.MASCOPE.coverage
+      + line.MASCOPE.surtax + line.MASCOPE.spouse + line.MASCOPE.other + line.MASCOPE.canadaTax, 0)
   MASCOPE.w2:
     label: A Form W-2 without Massachusetts wages (box 16), or with less in box 16 than in box 1
     # A W-2 with no box 16, or wages with box 16 at 0 on every W-2; or wages on a W-2 for no state, or for a state
@@ -73,6 +73,18 @@ lines:
       if(line.MA.separate == 1 and not family.partnerInYear, if(answer.livedApartAllYear, 0,
       unsupported("You file separately and lived with your spouse during {year}: Schedule HC (line 2) adds your spouse's federal AGI to yours, and Form 1 (lines a and b) your spouse's federal income and AGI if you lived together in the last 6 months of {year}, which Taxi has only when it prepares both returns together. Add your spouse to this year to prepare both")), 0)
     source: "Instructions (draft 2026), pp. 8 and 9, lines a and b; Schedule HC instructions (2025), line 2"
+  # Massachusetts credits the tax of "the Dominion of Canada or any of its provinces" on income from there, less the
+  # federal credit for it (Form 1, line 30, Schedule OJC code FC). Canada's tax on the return the federal foreign tax
+  # credit doesn't use is refused: an aggregate screen for each item's credit, and whether the tax withheld on dividends
+  # without a Canadian return qualifies is unclear, so it covers both readings (SUG-11455; SUG-11454 §4).
+  MASCOPE.canadaTax:
+    label: Canada's tax on income from Canada that the federal foreign tax credit doesn't use
+    formula: >-
+      if(line.US.generalTax + line.US.passiveTax - line.F1116.35 > 0,
+      unsupported("Canada's tax on income from Canada isn't all used by the federal foreign tax credit: Massachusetts may credit the rest (Form 1, line 30, with Schedule OJC and the code FC), which Taxi doesn't work out"), 0)
+    source: >-
+      M.G.L. c. 62 §6(a): a credit for taxes due "the Dominion of Canada or any of its provinces", "(ii) ... reduced by
+      any federal credit therefor allowable"; Instructions (draft 2026), p. 14, line 30
   MASCOPE.other:
     label: Massachusetts items Taxi's Form 1 doesn't cover
     formula: >-

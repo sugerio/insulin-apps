@@ -105,9 +105,16 @@ questions:
     default: false
 
 lines:
+  # Someone who lived in the United States all year (SUG-11455: a commuter to Canada, asked about their Canadian wages
+  # under the gate) has no foreign tax home, so no foreign earned income for the exclusion: neither it nor its
+  # revocation is asked, and no hint offers it. Their wages for work in Canada are still foreign income on Form 1116.
   US.ownForeignEarned:
-    label: This person's foreign earned income, wages for work done in Canada
-    formula: "line.US.ownGeneralForeign"
+    label: This person's foreign earned income, wages for work done in Canada while living outside the United States in {year}
+    formula: "if(line.US.livedAbroad == 1, line.US.ownGeneralForeign, 0)"
+    source: >-
+      Instructions for Form 2555 (2026), Tax Home Test: "You aren't considered to have a tax home in a foreign country
+      for any period during which your abode is in the United States"; Who Qualifies: the tax home test, and the bona
+      fide residence or physical presence test
   US.ownFeie:
     label: This person claims the foreign earned income exclusion (1 for yes)
     formula: "if(line.US.ownForeignEarned > 0, if(answer.claimForeignExclusion, 1, 0), 0)"

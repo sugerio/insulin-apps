@@ -17,7 +17,7 @@ import { renderApp } from "./support.tsx";
 const ANSWERS = {
   ...{ hasWages: true, hasInterest: false, hasTipsOrOvertime: true, canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0", hasCarLoan: false, hasSelfEmployment: false },
   ...{ hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false },
-  ...{ hasLossCarryover: false, hasHsa: false, hasIraContribution: false, hasItemized: false, hasOtherIncome: false, qualifiedOvertime: "0", hasValidSSN: true, livedAbroadPartYear: false, paidForCare: false },
+  ...{ hasLossCarryover: false, hasHsa: false, hasIraContribution: false, hasItemized: false, hasOtherIncome: false, qualifiedOvertime: "0", hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, paidForCare: false },
   ...{ livedInStateAllYear: true, nyLocality: "elsewhere", nyPublicRetirement: "0", nyOtherAdditions: false, nyOtherSubtractions: false, ny529: "0", nyEstimatedPayments: "0" },
   ...{ nySalesTax: "0", nyGovernmentPension: "0", nyRealPropertyCredit: false, registeredPartnerInCommunityState: false, digitalAssets: false, died: "no", hasMarketplace: false },
   ...{ qualifiedOpportunityFund: false, hasOtherSales: false, hasRothContribution: false, medicaidWaiverPayments: false, unreportedTips: "no" },

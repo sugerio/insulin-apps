@@ -10,6 +10,7 @@ export default {
   docs: {
     returnForm: "Illinois's Form IL-1040",
     notOutDepartmentOfRevenue: "Illinois",
+    canadaFromFederal: "Illinois",
   },
   alwaysZero: {
     // Illinois (2026, rules/us/2026/states/il/scope.yaml): each ILSCOPE line is zero, or says what the IL-1040 doesn't

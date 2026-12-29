@@ -131,6 +131,7 @@
 "careStudentMonths":"0",
 "careDisabledMonths":"0",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0"
 },
 "p2":{
@@ -195,7 +196,8 @@
 "qualifyingChildOfOther":"no",
 "careStudentMonths":"0",
 "careDisabledMonths":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

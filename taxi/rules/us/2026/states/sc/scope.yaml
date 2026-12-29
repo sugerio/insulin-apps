@@ -9,7 +9,7 @@ lines:
     label: Situations Taxi's South Carolina return doesn't handle
     formula: >-
       if(line.SCR.return == 0, 0, line.ST.scope + line.SCSCOPE.additions + line.SCSCOPE.subtractions + line.SCSCOPE.retirement
-      + line.SCSCOPE.credits + line.SCSCOPE.electronic + line.SCSCOPE.careSeparate + line.SCSCOPE.hsa)
+      + line.SCSCOPE.credits + line.SCSCOPE.electronic + line.SCSCOPE.careSeparate + line.SCSCOPE.hsa + line.SCSCOPE.canadaTax)
   SCSCOPE.additions:
     label: Another South Carolina addition (Schedule ADJ; R-SC1)
     formula: >-
@@ -37,6 +37,17 @@ lines:
       if(answer.scOtherCredits or (line.SCR.joint == 1 and spouse.answer.scOtherCredits),
       unsupported("South Carolina credits other than the earned income tax credit aren't worked out by Taxi: the credits on SC1040TC (such as the Pregnancy Resource credit), the tuition tax credit (Form I-319), and the classroom teacher expenses, parental, anhydrous ammonia and milk credits (Forms I-360, I-361, I-333, I-334)"), 0)
     source: "[TC25]; [B25] p. 36, lines 21 and 22"
+  # South Carolina credits a Canadian province's tax (a political entity equivalent to a state) on income from sources
+  # there, not Canada's federal tax, and the federal credit doesn't reduce it. The card doesn't split the province's tax from
+  # Canada's, so any Canadian tax on wages is refused (SUG-11455; tax check SUG-12164).
+  SCSCOPE.canadaTax:
+    label: A Canadian province's tax on wages, which South Carolina may credit
+    formula: >-
+      if(line.US.generalTax > 0,
+      unsupported("Canada taxed wages for work done in Canada: South Carolina may credit the Canadian province's tax on them (Form SC1040TC, credit code 100), which Taxi doesn't work out"), 0)
+    source: >-
+      12-6-3400(A); SCDOR, Individual Income Tax FAQs: the credit "is allowed for taxes paid to political entities
+      equivalent to a state", such as "a Canadian province", not for a tax paid to another country; SC1040TC (2025), line 1
   # R-SC5 follows SCDOR's instructions (file and pay electronically), not only the statute's words about paying (Figures §8,
   # open point 4). The amount owed is line 34 as it would be without the refusals, worked from the tax before them: line
   # 31 is line 15 less line 23 plus line 29, when that is more than 0.

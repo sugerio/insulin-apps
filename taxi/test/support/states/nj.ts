@@ -16,6 +16,7 @@ export default {
     "app.getting-started.printedForms": "New Jersey's",
     printedDownload: "New Jersey's for a New Jersey return",
     "overview.alsoPrepares": "New Jersey's (Form NJ-1040, printed on the Division of Taxation's own 2026 forms)",
+    canadaWages: "New Jersey (line 15)",
   },
   alwaysZero: {
     // New Jersey (2026, rules/us/2026/states/nj/scope.yaml): each NJ scope line is zero, or says what the NJ-1040 doesn't

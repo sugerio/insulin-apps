@@ -53,13 +53,13 @@ export const gettingStarted: DocTopic = {
             Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs
             their approval: Finish and the worksheet say so.
             For 2026, it also prepares Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, Illinois's
-            Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104 and Wisconsin's Form 1 for their full-year
-            residents, Virginia's printed on its own 2026 forms as Virginia asks (in whole dollars, one digit to a box, a loss with its LOSS box
-            filled), New Jersey's on the Division of Taxation's own 2026 forms (one digit to a box, with the cents in theirs) and Wisconsin's on
-            the Wisconsin Department of Revenue's own 2026 forms (Form 1 and the schedules it uses, in whole dollars). The Virginia Department of
-            Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New
-            Jersey Division of Taxation, the Arizona Department of Revenue, the Colorado Department of Revenue and the Wisconsin Department of
-            Revenue haven't confirmed
+            Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1 and South Carolina's Form SC1040
+            for their full-year residents, Virginia's printed on its own 2026 forms as Virginia asks (in whole dollars, one digit to a box, a
+            loss with its LOSS box filled), New Jersey's on the Division of Taxation's own 2026 forms (one digit to a box, with the cents in
+            theirs) and Wisconsin's on the Wisconsin Department of Revenue's own 2026 forms (Form 1 and the schedules it uses, in whole dollars).
+            The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia
+            Department of Revenue, the New Jersey Division of Taxation, the Arizona Department of Revenue, the Colorado Department of Revenue,
+            the Wisconsin Department of Revenue and the South Carolina Department of Revenue haven't confirmed
             whether a return printed this way needs their approval either: Finish and the worksheet say so once every 2026 form of the return,
             the state's and the IRS's, is out and Taxi prints them.
             It also prepares North Carolina's Form D-400 for 2026, without filling in the North Carolina Department of Revenue's forms, as its
@@ -100,7 +100,7 @@ export const gettingStarted: DocTopic = {
             province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return (Form 1040), with California's
             Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North
             Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form
-            DR 0104 and Wisconsin's Form 1 for their residents, worked out with the 2026 rules. A new tax year opens one country at a time,
+            DR 0104, Wisconsin's Form 1 and South Carolina's Form SC1040 for their residents, worked out with the 2026 rules. A new tax year opens one country at a time,
             once all of its rules for that country are in: until then <b>Returns</b> doesn't offer it there. Each year prints only on its own
             year's forms, never on an earlier year's. The agencies put out a year's forms from December to February, so while some of the forms
             your return needs aren't out yet, <b>Finish</b> says it isn't ready to file and names each one by agency (the IRS, California's

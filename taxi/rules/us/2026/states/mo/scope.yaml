@@ -63,7 +63,7 @@ lines:
   MOSCOPE.rentKind:
     label: Rent for a nursing home, boarding home, a hotel with meals or low-income housing (R-MO8)
     formula: >-
-      if(line.MO.renter == 1, if(answer.moRentKind == "other",
+      if(line.MO.renter == 1 and line.MOPTS.10 <= line.MO.ptsLimit, if(answer.moRentKind == "other",
       unsupported("Your rent was for a nursing home, boarding home, residential care facility, a hotel with meals, or low-income housing: Taxi doesn't work out Missouri's Form MO-CRP for that"), 0), 0)
     source: "[F] MO-CRP line 7, C, D, E (with meals) and F"
   # Until SUG-12186: Missouri exempts social security disability benefits received all year at any age (MO-A Part 3,

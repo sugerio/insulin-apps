@@ -140,13 +140,14 @@ lines:
     formula: >-
       if(line.MO.combined == 0, 0, round(spouse.line.US.ownWages + line.F2441.26 - line.US.careTaxableSelf
       + spouse.line.US.ownTaxableInterest + spouse.line.US.ownOrdinaryDividends + spouse.line.US.ownIraTaxable
-      + spouse.line.US.ownPensionTaxable + if(line.F1040.6a > 0, line.F1040.6b * spouse.line.US.ownBenefits / line.F1040.6a, 0)
+      + spouse.line.US.ownPensionTaxable + spouse.line.US.ownNqdcPension + if(line.F1040.6a > 0, line.F1040.6b * spouse.line.US.ownBenefits / line.F1040.6a, 0)
       + line.MO.spouseCapital + spouse.line.SC.31 - spouse.line.SE.13 - spouse.line.F8889.13 - spouse.line.US.ownIraDeduction
       - if(line.S1.21 == 0, 0, line.S1.21 * spouse.line.US.ownStudentLoan / (line.US.ownStudentLoan + spouse.line.US.ownStudentLoan)), 0))
     source: >-
       [I] p. 7, worksheet for line 1: each spouse's wages, taxable interest, dividends, IRA, pensions, taxable social
-      security ("allocated by each spouse's share of the benefits received"), capital gain or loss, Schedule 1 income,
-      less their adjustments (the student loan interest deduction by what each paid)
+      security ("allocated by each spouse's share of the benefits received"), capital gain or loss, Schedule 1 income (a
+      W-2 pension from a nonqualified plan, line 8t, too), less their adjustments (the student loan interest deduction by
+      what each paid)
   MO.agi:
     label: Federal adjusted gross income, in whole dollars
     formula: "if(line.MO.return == 0, 0, round(line.F1040.11a, 0))"
@@ -224,14 +225,17 @@ lines:
   MOA.17S:
     label: "MO-A, line 17S: business income deduction, spouse"
     formula: "if(line.MO.combined == 1, spouse.line.MO.ownBusiness, 0)"
+  # Together the columns subtract line 7a's gain, and nothing for a loss: when the spouses' own gains and losses go opposite
+  # ways, line 1's split gives one column more than the joint gain, so the spouse's column takes its share up to the gain
+  # and the person preparing's the rest.
   MOA.18Y:
     label: "MO-A, line 18Y: capital gain"
     formula: >-
-      if(line.MO.return == 0, 0, max(0, round(line.F1040.7a - line.MO.spouseCapital, 0)))
+      if(line.MO.return == 0, 0, max(0, round(line.F1040.7a, 0)) - line.MOA.18S)
     source: "[I] p. 16, line 18: \"100 percent of your federally reported capital gains\" (Form 1040 line 7a); a negative line 7a is $0"
   MOA.18S:
     label: "MO-A, line 18S: capital gain, spouse"
-    formula: "if(line.MO.combined == 0, 0, max(0, round(line.MO.spouseCapital, 0)))"
+    formula: "if(line.MO.combined == 0, 0, min(max(0, round(line.MO.spouseCapital, 0)), max(0, round(line.F1040.7a, 0))))"
   MOA.19Y:
     label: "MO-A, line 19Y: total subtractions"
     formula: "line.MOA.8Y + line.MOA.10Y + line.MOA.12Y + line.MOA.13Y + line.MOA.15Y + line.MOA.17Y + line.MOA.18Y"
@@ -596,6 +600,11 @@ lines:
       [I] p. 8, line 14: the federal standard deduction (Form 1040 line 12e; RSMo 143.131), or Form MO-A Part 2 when the
       federal return itemizes, "whichever results in a higher deduction. If you were required to itemize on your federal
       return, you must itemize"
+  MO.itemizedTaken:
+    label: Line 14 takes Missouri's itemized deductions, so Form MO-A, Part 2 is filed (1 for yes)
+    formula: >-
+      if(line.MO.itemizes == 1 and (line.US.separate == 1 or line.MOA2.12 > round(line.US.standard, 0)), 1, 0)
+    source: "[I] p. 8, line 14, and p. 16: Part 2 is the itemized deduction line 14 takes when it is the higher one"
   MO1040.15:
     label: Head of household or qualifying widow(er) exemption
     formula: "if(line.MO.return == 1 and (line.US.hoh == 1 or line.US.qss == 1) and line.MO.claimable == 0, param.moHohExemption, 0)"
@@ -870,7 +879,7 @@ lines:
   MO.adjustmentsListed:
     label: Form MO-A has a line that isn't 0 (1 for yes)
     formula: >-
-      if(line.MOA.7Y + line.MOA.7S + line.MOA.19Y + line.MOA.19S > 0 or line.MO.itemizes == 1
+      if(line.MOA.7Y + line.MOA.7S + line.MOA.19Y + line.MOA.19S > 0 or line.MO.itemizedTaken == 1
       or line.MOA3.A1Y + line.MOA3.A1S + line.MOA3.B6Y + line.MOA3.B6S + line.MOA3.C1Y + line.MOA3.C1S > 0, 1, 0)
     source: "SUG-9745 §9: each form is listed only when it has a line"
   MO.premiumsListed:

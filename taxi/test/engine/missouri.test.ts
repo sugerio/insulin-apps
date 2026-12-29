@@ -141,6 +141,41 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
     expect(listedForms(input).MO1040!["Line 1S, federal adjusted gross income (spouse)"]).toBe("0");
   });
 
+  it("subtracts on MO-A line 18 no more than the federal return's capital gain, when the spouses' gains and losses go opposite ways", () => {
+    // MO-A line 18 subtracts "100 percent of your federally reported capital gains" (Form 1040 line 7a), $0 for a loss
+    // ([I] p. 16). mo-capital-gains-joint's $26,000 is the person preparing's; a spouse's own loss can leave the joint
+    // return a loss, or a smaller gain, and the two columns still subtract only that.
+    const withSpouseSale = (cost: string): EngineInput => {
+      const input = golden("mo-capital-gains-joint", { p2: { hasBrokerSales: true } });
+      return { ...input, slips: [...input.slips, { id: "p2-b-0", person: "p2", type: "B", issuer: "Example Brokerage", boxes: { CAT: "A", "1D": "10000", "1E": cost } }] };
+    };
+    const loss = withSpouseSale("40000");
+    expect(lineOf(loss, "F1040.7a")).toBe("-3000");
+    expect([lineOf(loss, "MOA.18Y"), lineOf(loss, "MOA.18S")]).toEqual(["0", "0"]);
+    const gain = withSpouseSale("20000");
+    expect(lineOf(gain, "F1040.7a")).toBe("16000");
+    expect([lineOf(gain, "MOA.18Y"), lineOf(gain, "MOA.18S")]).toEqual(["16000", "0"]);
+    // The gain on the spouse's side: their column subtracts it, up to the joint gain.
+    const spouseGain = golden("mo-capital-gains-joint", { p1: { hasBrokerSales: false, hasDividends: false }, p2: { hasBrokerSales: true } });
+    spouseGain.slips = [
+      ...spouseGain.slips.filter((slip) => slip.person !== "p1" || slip.type === "W2"),
+      { id: "p1-b-9", person: "p1", type: "B", issuer: "Example Brokerage", boxes: { CAT: "A", "1D": "10000", "1E": "14000" } },
+      { id: "p2-b-0", person: "p2", type: "B", issuer: "Example Brokerage", boxes: { CAT: "A", "1D": "30000", "1E": "20000" } },
+    ];
+    expect(lineOf(spouseGain, "F1040.7a")).toBe("6000");
+    expect([lineOf(spouseGain, "MOA.18Y"), lineOf(spouseGain, "MOA.18S")]).toEqual(["0", "6000"]);
+  });
+
+  it("puts the spouse's own pension from a nonqualified plan, in their W-2's box 1, in column S", () => {
+    // mo-joint-children, with $10,000 of the spouse's $30,000 of W-2 wages a nonqualified plan's pension (box 11, which
+    // Schedule 1 line 8t takes): still the spouse's own income on the worksheet for line 1 ([I] p. 7, "Schedule 1 income").
+    const input = golden("mo-joint-children");
+    input.slips = input.slips.map((slip) => (slip.id === "p2-w2-0" ? { ...slip, boxes: { ...slip.boxes, "11": "10000", NQ: "10000" } } : slip));
+    expect(lineOf(input, "S1.8t")).toBe("10000");
+    expect([lineOf(input, "MO1040.1Y"), lineOf(input, "MO1040.1S")]).toEqual(["90000", "30000"]);
+    expect([lineOf(input, "MO1040.7Y"), lineOf(input, "MO1040.7S")]).toEqual(["75", "25"]);
+  });
+
   it("asks a question of its own only where it changes the return", () => {
     const single = asked(golden("mo-single-wages"));
     // No tax-exempt interest, dividends, pension or social security: none of their questions.
@@ -175,6 +210,17 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
     expect(question.ask).toContain("Puerto Rico, Guam, the U.S. Virgin Islands or American Samoa");
     expect(question.help).toContain("federal law exempts from every state's tax");
     expect(rules.questions.get("moVeteranBenefits")!.help).toContain("Leave out payments for a 100% service-connected disability");
+  });
+
+  it("asks the person preparing a combined return for both spouses' amounts where the return's own line reads one answer", () => {
+    // Lines 16 and 17 and the property tax credit read the person preparing's answers alone on a combined return.
+    for (const id of ["moLtcPremiums", "moLtcInMedical", "moHealthSharing", "moPropertyTax", "moVeteranBenefits", "moPtsOtherIncome", "moPublicAssistance"]) {
+      expect(rules.questions.get(id)!.help, id).toMatch(/on a combined return/i);
+    }
+    expect(asked(golden("mo-ptc-owners-joint"), "p2")).not.toContain("moPropertyTax");
+    // Filing separately, a spouse who lived apart all year isn't in the household (R-MO7): the help says the spouse's
+    // public assistance counts only on a combined return.
+    expect(rules.questions.get("moPublicAssistance")!.help).not.toMatch(/^What you, your spouse/);
   });
 
   // Figures §8, R-MO1 to R-MO4: each stops the printing, the person's own and, on a combined return, the spouse's.
@@ -223,6 +269,15 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
     // A mobile home lot or a hotel room without meals counts at 100%, as the home itself; a home shared with 2 others at 33%.
     for (const kind of ["lot", "hotel"]) expect(lineOf(golden("mo-ptc-senior-renter", { p1: { moRentKind: kind } }), "MO1040.43"), kind).toBe("642");
     expect(lineOf(golden("mo-ptc-senior-renter", { p1: { moRentKind: "shared2" } }), "MOCRP.7")).toBe("33");
+    // Over the renters' $38,200 limit (within the owners' $42,200, so the home is asked), no credit can be due whatever was
+    // rented: such rent refuses nothing. $15,000 more household income makes line 10 $41,500.
+    const over = golden("mo-ptc-senior-renter", { p1: { moRentKind: "other", moPtsOtherIncome: "15000" } });
+    expect(lineOf(over, "MOPTS.10")).toBe("41500");
+    expect(unhandled(over)).toEqual([]);
+    expect(lineOf(over, "MO1040.43")).toBe("0");
+    // A shared home counts the others but the spouse and children under 18, as MO-CRP line 7 G says.
+    const labels = rules.questions.get("moRentKind")!.optionLabels!;
+    for (const kind of ["shared1", "shared2", "shared3"]) expect(labels[kind], kind).toContain("your spouse or your children under 18");
   });
 
   it("refuses a married person's property tax credit without a combined return, unless they lived apart all year (R-MO7)", () => {
@@ -394,6 +449,21 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
       const wftc = listedForms(golden("mo-eic-two-children")).MOWFTC!;
       expect([wftc["Line 1: Yes"], wftc["Line 2: No"], wftc["Line 3: No"]]).toEqual(["Tick the box", "Tick the box", "Tick the box"]);
     });
+
+    it("lists Form MO-A, Part 2 and its worksheet only when line 14 takes Missouri's itemized deductions", () => {
+      // mo-itemized-medical-premiums takes Part 2 ($19,568 over the $18,150 standard deduction).
+      const taken = golden("mo-itemized-medical-premiums");
+      expect(lineOf(taken, "MO1040.14")).toBe("19568");
+      expect(listedForms(taken).MOA!["Part 2, line 12, Missouri itemized deductions"]).toBe("19568");
+      // With less of the medical expenses and more state tax, the federal return still itemizes, but Part 2 is less than
+      // the standard deduction, which line 14 takes: Part 2 isn't filed, nor Schedule A with it.
+      const standard = golden("mo-itemized-medical-premiums", { p1: { itemMedical: "17000" } });
+      standard.slips = standard.slips.map((slip) => (slip.id === "p1-r-0" ? { ...slip, boxes: { ...slip.boxes, "14": "4000" } } : slip));
+      expect(lineOf(standard, "US.itemizes")).toBe("1");
+      expect(lineOf(standard, "MO1040.14")).toBe("18150");
+      expect(Object.keys(listedForms(standard).MOA ?? {}).filter((where) => where.startsWith("Part 2") || where.startsWith("Worksheet"))).toEqual([]);
+      expect(lineOf(standard, "MO.itemizedTaken")).toBe("0");
+    });
   });
 
   it("says on the worksheet what is left to do by hand, alone and combined, and where and when to mail it", () => {
@@ -411,6 +481,12 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
     expect(missouri.mail).toContain("P.O. Box 500, Jefferson City, MO");
     expect(missouri.mail).toContain("Form MO-60");
     expect(missouri.finish).toContain("Kansas City Form RD-109, St. Louis Form E-1");
+    // What Taxi doesn't have and the forms ask (SUG-9745 §9.1.5): MO-CRP's box for a landlord who is a relative, and a
+    // deceased taxpayer's refund papers.
+    for (const text of [missouri.toDo.alone, missouri.toDo.joint]) {
+      expect(text).toContain("whether you are related to your landlord");
+      expect(text).toContain("Form MO-1310D, Form 2827 and the death certificate");
+    }
     // Its notes where they apply: the property tax credit's documents, the Working Family Tax Credit's Schedule EIC, MO-2210.
     const notes = (name: string) => toDo(golden(name)).slice(1).join("\n");
     expect(notes("mo-ptc-senior-renter")).toContain("Form 5674");

@@ -156,23 +156,23 @@ forms:
       line18S: line.MOA.18S
       line19Y: line.MOA.19Y
       line19S: line.MOA.19S
-      itemized1: line.MOA2.1
-      itemized2: line.MOA2.2
-      itemized3: line.MOA2.3
-      itemized6: line.MOA2.6
-      itemized7: line.MOA2.7
-      itemized8: line.MOA2.8
-      itemized9: line.MOA2.9
-      itemized10: line.MOA2.10
-      itemized11: line.MOA2.11
-      itemized12: line.MOA2.12
-      worksheet1: line.MOA2W.1
-      worksheet2: line.MOA2W.2
-      worksheet3: line.MOA2W.3
-      worksheet4: line.MOA2W.4
-      worksheet5: line.MOA2W.5
-      worksheet6: line.MOA2W.6
-      worksheet7: line.MOA2W.7
+      itemized1: "if(line.MO.itemizedTaken == 1, line.MOA2.1, 0)"
+      itemized2: "if(line.MO.itemizedTaken == 1, line.MOA2.2, 0)"
+      itemized3: "if(line.MO.itemizedTaken == 1, line.MOA2.3, 0)"
+      itemized6: "if(line.MO.itemizedTaken == 1, line.MOA2.6, 0)"
+      itemized7: "if(line.MO.itemizedTaken == 1, line.MOA2.7, 0)"
+      itemized8: "if(line.MO.itemizedTaken == 1, line.MOA2.8, 0)"
+      itemized9: "if(line.MO.itemizedTaken == 1, line.MOA2.9, 0)"
+      itemized10: "if(line.MO.itemizedTaken == 1, line.MOA2.10, 0)"
+      itemized11: "if(line.MO.itemizedTaken == 1, line.MOA2.11, 0)"
+      itemized12: "if(line.MO.itemizedTaken == 1, line.MOA2.12, 0)"
+      worksheet1: "if(line.MO.itemizedTaken == 1, line.MOA2W.1, 0)"
+      worksheet2: "if(line.MO.itemizedTaken == 1, line.MOA2W.2, 0)"
+      worksheet3: "if(line.MO.itemizedTaken == 1, line.MOA2W.3, 0)"
+      worksheet4: "if(line.MO.itemizedTaken == 1, line.MOA2W.4, 0)"
+      worksheet5: "if(line.MO.itemizedTaken == 1, line.MOA2W.5, 0)"
+      worksheet6: "if(line.MO.itemizedTaken == 1, line.MOA2W.6, 0)"
+      worksheet7: "if(line.MO.itemizedTaken == 1, line.MOA2W.7, 0)"
       a1Y: line.MOA3.A1Y
       a1S: line.MOA3.A1S
       a2Y: line.MOA3.A2Y

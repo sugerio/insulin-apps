@@ -102,7 +102,7 @@ questions:
     ask: Premiums you paid in {year} for a qualified long-term care insurance policy
     help: >-
       A policy that covers at least 12 months of care. Not death benefits or riders. Missouri deducts them on Form
-      MO-1040, line 16. Enter 0 if none.
+      MO-1040, line 16. On a combined return, include your spouse's. Enter 0 if none.
   moLtcInMedical:
     type: money
     module: deductions
@@ -110,7 +110,7 @@ questions:
     ask: Of those long-term care premiums, the part in the medical expenses you entered for Schedule A
     help: >-
       Missouri deducts only the part of the premiums your federal medical expense deduction didn't already take (the
-      worksheet for line 16). Enter 0 if none of them is.
+      worksheet for line 16). On a combined return, include your spouse's. Enter 0 if none of them is.
   moHealthSharing:
     type: money
     module: deductions
@@ -118,7 +118,7 @@ questions:
     ask: Contributions you made in {year} to a health care sharing ministry
     help: >-
       Missouri deducts what you paid to a health care sharing ministry and didn't deduct on your federal return (Form
-      MO-1040, line 17). Enter 0 if none.
+      MO-1040, line 17). On a combined return, include your spouse's. Enter 0 if none.
   moActiveDutyPay:
     type: money
     module: deductions
@@ -163,7 +163,8 @@ questions:
     default: 0
     ask: Real estate tax you paid for {year} on your home
     help: >-
-      The tax for {year} only, on the home you owned and lived in: your share, less any part for business use. Not
+      The tax for {year} only, on the home you owned and lived in: your share (on a combined return, yours and your
+      spouse's together), less any part for business use. Not
       special assessments, penalties or interest. Keep the paid receipt (Form MO-PTS, line 11).
   moRent:
     type: money
@@ -183,9 +184,9 @@ questions:
       home: An apartment, house, mobile home or duplex, for yourself
       lot: A mobile home lot
       hotel: A hotel room, without meals
-      shared1: A home shared with 1 other person, who isn't your spouse
-      shared2: A home shared with 2 other people
-      shared3: A home shared with 3 other people
+      shared1: A home shared with 1 other person, not counting your spouse or your children under 18
+      shared2: A home shared with 2 other people, not counting your spouse or your children under 18
+      shared3: A home shared with 3 other people, not counting your spouse or your children under 18
       other: A nursing home, boarding home or residential care facility, a hotel with meals, or low-income housing
     help: >-
       Form MO-CRP, line 7: a shared home counts your part of the rent. Taxi doesn't work out the property tax credit for
@@ -196,14 +197,16 @@ questions:
     default: 0
     ask: Veterans payments and benefits you received in {year}
     help: >-
-      Form MO-PTS, line 5. Leave out payments for a 100% service-connected disability. Enter 0 if none.
+      Form MO-PTS, line 5. Leave out payments for a 100% service-connected disability. On a combined return, include
+      your spouse's. Enter 0 if none.
   moPublicAssistance:
     type: money
     module: credits
     default: 0
     ask: Public assistance, SSI, child support and TANF received in {year}
     help: >-
-      What you, your spouse and your minor children received (Form MO-PTS, line 6). Enter 0 if none.
+      What you and your minor children received (Form MO-PTS, line 6). On a combined return, include your spouse's.
+      Enter 0 if none.
   moPtsOtherIncome:
     type: money
     module: credits
@@ -211,7 +214,7 @@ questions:
     ask: Other income not on your federal return
     help: >-
       Your minor children's social security benefits, and any pension, annuity, rent, dividend, unemployment or interest
-      not on your federal return (Form MO-PTS, line 3). Enter 0 if none.
+      not on your federal return (Form MO-PTS, line 3). On a combined return, include your spouse's. Enter 0 if none.
   # R-MO1 to R-MO4 (scope.yaml): each person's own, default No.
   moOtherAdditions:
     type: boolean

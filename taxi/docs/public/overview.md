@@ -60,13 +60,13 @@ you enter it, 0 included.
 
 **Tax years.** Taxi prepares 2025 and 2026 returns, for Canada and the United States. For 2026, that is the T1 with
 every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return (Form
-1040), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540 and South Carolina's Form SC1040 for their residents, worked out with the 2026 rules. A
+1040), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040 and Indiana's Form IT-40 for their residents, worked out with the 2026 rules. A
 new tax year opens one country at a time, once all of its rules for that country are in. Each year prints only on its
 own year's forms: while some of them aren't out yet, Finish names them by agency, and the download holds the forms
 that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms)
 aren't out yet, nor are all of the IRS's, California's and New York's 2026 forms, and of the 2026 forms Taxi prints
-only Virginia's, New Jersey's, New York's that are out (all but Form IT-201), Arizona's and Wisconsin's yet: a 2026 return is worked out, but Finish
-names its forms as not out yet and the download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Wisconsin's for a Wisconsin return and the list of Minnesota's entries for a Minnesota return, until they are; once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by hand, as for
+only Virginia's, New Jersey's, New York's that are out (all but Form IT-201), Arizona's, Indiana's and Wisconsin's yet: a 2026 return is worked out, but Finish
+names its forms as not out yet and the download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Indiana's for an Indiana return, Wisconsin's for a Wisconsin return and the list of Minnesota's entries for a Minnesota return, until they are; once Revenu Québec's 2026 forms are out, the download lists what to copy onto them by hand, as for
 2025. California's 2026 AGI limitation amounts aren't published yet either, so a California return they could change
 (a federal AGI over 2025's amounts, $252,203 filing single) isn't worked out until they are. A 2026 California return
 also asks with a yes or no about the Schedule CA (540) items Taxi doesn't work out (California-only itemized
@@ -189,7 +189,7 @@ When you start a year, you choose Canada or the United States, and you can start
 U.S. citizen living in Canada files both. A US year prepares the federal Form 1040 of a U.S. citizen or resident alien
 for the whole year, and Personal info asks each person's state on December 31, or Outside the United States. For a California resident, Taxi also prepares the California return (Form 540), and for a New York
 resident the New York return (Form IT-201; for 2026, printed on New York's 2026 forms that are out, all but Form IT-201
-itself). For 2026, it also prepares Virginia's return (Form 760, printed on Virginia's own 2026 forms), Ohio's (Form IT 1040), Pennsylvania's (PA-40), New Jersey's (Form NJ-1040, printed on the Division of Taxation's own 2026 forms), Arizona's (Form 140, printed on the Arizona Department of Revenue's own 2026 forms) and Wisconsin's (Form 1, printed on the Wisconsin Department of Revenue's own 2026 forms) for
+itself). For 2026, it also prepares Virginia's return (Form 760, printed on Virginia's own 2026 forms), Ohio's (Form IT 1040), Pennsylvania's (PA-40), New Jersey's (Form NJ-1040, printed on the Division of Taxation's own 2026 forms), Arizona's (Form 140, printed on the Arizona Department of Revenue's own 2026 forms), Wisconsin's (Form 1, printed on the Wisconsin Department of Revenue's own 2026 forms) and Indiana's (Form IT-40, printed on the Indiana Department of Revenue's own 2026 forms) for
 their full-year residents.
 For another state, Taxi prepares the federal return only, and says to file the state return with other software. A state with no income tax
 return (such as Texas or Florida) needs none.
@@ -286,6 +286,19 @@ between them. Interest from bonds of Puerto Rico, Guam, the U.S. Virgin Islands,
 American Samoa isn't taxed by Wisconsin, as federal law bars any state from taxing it. See
 [Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
 
+For 2026, Taxi prepares Indiana's return (Form IT-40, with Schedules 1 to 7, Schedule CT-40 and the other schedules that
+apply) for a full-year Indiana resident, with the federal return, and prints it on the Indiana Department of Revenue's
+own 2026 forms, in whole dollars, with a minus sign for a negative amount and no commas, as the Department asks. It works
+out the 2.95% state tax and the county tax at the rate of the county you lived in on January 1 (even if you moved later
+in the year), the exemptions, the renter's and property tax deductions, the 2026 tips, overtime and car loan interest
+deductions, the military and civil service annuity deductions, Indiana's earned income credit, the unified tax credit
+for the elderly, the Lake County residential income tax credit, and the 529, ABLE, college and educator credits. It
+doesn't prepare Form IT-40PNR (part-year residents and nonresidents), the credit for tax paid to another state or
+country, a joint return of spouses who lived in two Indiana counties on January 1, or a return that isn't joint when
+your spouse had no income (Indiana's $1,000 exemption for that spouse has no line on Form IT-40). Nor does it prepare a
+return with Indiana's other add-backs, deductions or credits, a 529 or ABLE credit taken back (Schedule IN-CR), or a
+city or county income tax paid outside Indiana. See [Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
+
 **State returns.** A state's return is prepared beside the federal one for a full-year resident of a state whose rules
 Taxi has for the year: its result and refund or amount owed are on the summary and on Finish, and its forms print after
 the federal ones (North Carolina's, Massachusetts's and Minnesota's are listed instead, above), with where to mail them. The state tax withheld on W-2s (boxes 15 to 17) and in the state boxes of
@@ -308,9 +321,10 @@ and the download holds the forms that are out and the worksheet.
 Until every form is out, Finish and the worksheet don't say how to file the state's return or where to mail it. Finish
 still says what Taxi leaves out of the return that can change its amounts, and the worksheet still gives the state's
 notes on your return, with any steps they name. From 2026, box 20 of a W-2, the locality, is kept as printed for any
-place (a Pennsylvania municipality or school district, say); Taxi works out the tax of New York City and Yonkers only.
+place (a Pennsylvania municipality or school district, say); Taxi works out only New York City's and Yonkers's
+taxes and Indiana's county tax (Schedule CT-40), at the rate of the county you lived in on January 1, not box 20's.
 
-Virginia, Ohio, Pennsylvania, Georgia, New Jersey, Arizona, Colorado, Wisconsin, Louisiana and South Carolina, like California and New York (below), approve returns or
+Virginia, Ohio, Pennsylvania, Georgia, New Jersey, Arizona, Colorado, Wisconsin, Louisiana, South Carolina and Indiana, like California and New York (below), approve returns or
 forms that
 software prints for them, and none says whether its own form, filled in by software, needs that approval. So once every 2026 form of the
 return is out, the state's and the IRS's, and Taxi prints them, Finish and the worksheet say so, once:
@@ -344,7 +358,11 @@ return is out, the state's and the IRS's, and Taxi prints them, Finish and the w
 - the South Carolina Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in
   by Taxi) needs its approval: software companies agree to submit their computer-generated South Carolina forms for its
   approval, and not to let forms be printed until it approves them (its 2026 Software Developer Letter of Intent), which
-  counts its own PDFs, supplied by software, among the ways of providing them.
+  counts its own PDFs, supplied by software, among the ways of providing them;
+- the Indiana Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by
+  Taxi) needs its approval: it certifies software vendors' substitute forms, the IT-40's included (its Certified
+  Software Developers page), and has vendors submit their substitute forms' PDFs for review (its Portal Guide for
+  Software Vendors).
 
 **Washington.** Washington has no income tax return for wages and interest, but taxes long-term capital gains over a
 yearly deduction on a return of its own, the capital gains excise tax return, which Taxi doesn't prepare. For a
@@ -1351,7 +1369,9 @@ and that answer isn't printed on the worksheet, logged or counted.
 
 Taxi never asks for a social insurance number (SIN), a social security number, an ITIN or an ATIN, a home address
 or bank details, and none of its fields holds them: for a US year it stores only whether a person has a number, which
-kind, or that they are applying for one. You write those on the paper return when you sign it. An uploaded slip is kept as it was uploaded, so the SIN
+kind, or that they are applying for one. You write those on the paper return when you sign it. Where a state's tax
+depends on the place you lived, Taxi asks only for that place's code as the state's form asks it, never an address:
+Indiana's county on January 1, for its county tax. An uploaded slip is kept as it was uploaded, so the SIN
 and address printed on it are in the file until you delete it or upload a new version that Taxi reads.
 
 ## On Insulin Apps

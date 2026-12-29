@@ -116,10 +116,30 @@ describe("form FTB 3800: a child's unearned income taxable by California over $2
     expect(unhandled(hsa)).not.toContain(REFUSED);
   });
 
-  it("leaves it to the federal refusal (Form 8615) when the federal unearned income is over $2,700 too", () => {
+  it("refuses the California return too when Form 8615 refuses the federal one: each names its own form", () => {
+    // $3,000 of wages, $2,800 of interest and $1,500 of another state's bond interest: the federal unearned income is over
+    // $2,700, and so is California's (Taxi Lead, card 0efc434a on SUG-9229). The federal refusal leaves Form 540 line 17
+    // and FTB 3800's measure worked out, so California's own test runs.
     const both = { ...minor, slips: interest("2800", "1500") };
-    expect(unhandled(both)).toHaveLength(1);
-    expect(unhandled(both)[0]).toMatch(/Form 8615/);
+    const evaluation = new Evaluation(rules, both);
+    expect(evaluation.line("p1", "SCOPE.kiddie").status).toBe("missing");
+    expect(["F540.17", "CAL.unearned"].map((id) => [evaluation.line("p1", id).status, evaluation.line("p1", id).value?.toString()])).toEqual([
+      ["complete", "7300"],
+      ["complete", "4300"],
+    ]);
+    expect(unhandled(both)).toHaveLength(2);
+    expect(unhandled(both).find((reason) => /Form 8615/.test(reason))).toBeDefined();
+    expect(unhandled(both)).toContain(REFUSED);
+    expect(value(both, "F540.64")).toBeNull();
+  });
+
+  it("refuses only the federal return for someone FTB 3800 isn't for: 20 and not a full-time student", () => {
+    // Form 8615's refusal here asks nothing about being a student; FTB 3800's list does, so California is worked out.
+    const twenty = changed(born({ ...minor, slips: interest("2800", "1500") }, "p1", "2006-05-05"), { p1: { fullTimeStudentSelf: false } });
+    expect([value(twenty, "CAL.unearned"), value(twenty, "CAL.ftb3800Child")]).toEqual(["4300", "0"]);
+    expect(unhandled(twenty)).toHaveLength(1);
+    expect(unhandled(twenty)[0]).toMatch(/Form 8615/);
+    expect(new Evaluation(rules, twenty).line("p1", "F540.64").status).toBe("complete");
   });
 
   it("counts the ages by the day before the birthday: born January 1, 2003, 24 isn't refused; born January 2, 2003, 23 is, as a full-time student", () => {

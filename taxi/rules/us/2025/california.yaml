@@ -1466,10 +1466,11 @@ lines:
       instructions, R&TC 17062 and FTB 6839 don't say whether line 17 is before or after the personal deductions
   # Form FTB 3800 (f540-G13), from what Taxi knows: a child's unearned income taxable by California, FTB 3800's own
   # measure (line 1's worksheet: Form 540, line 17, less earned income), so the federal unearned income with Schedule CA's
-  # additions and subtractions, such as another state's bond interest (SCA.2C). Where the federal one is over its own
-  # $2,700, SCOPE.kiddie refuses the federal return already. It asks Schedule P line 22's facts (CAL.ftb3800Child), and
-  # leaves out the support test for a student, which FTB 3800's list states only at 18: it refuses more, to be safe
-  # (SUG-9175 §3.4; SUG-9209 §2).
+  # additions and subtractions, such as another state's bond interest (SCA.2C). It refuses by FTB 3800's own conditions,
+  # also where the federal Form 8615 refuses (SCOPE.kiddie): the California tax shown would leave FTB 3800's out, and the
+  # person learns both forms the return needs (Taxi Lead, card 0efc434a on SUG-9229). It asks Schedule P line 22's facts
+  # (CAL.ftb3800Child), and leaves out the support test for a student, which FTB 3800's list states only at 18: it refuses
+  # more, to be safe (SUG-9175 §3.4; SUG-9209 §2).
   # The earned income is the federal one with the wages California adds on Schedule CA (line 1h, employer contributions
   # to an HSA): payments for services, which Form 540 line 17 holds. On a return that isn't joint, SCA.1h is the person's.
   CAL.unearned:
@@ -1491,8 +1492,7 @@ lines:
   CALSCOPE.kiddie:
     label: A child's unearned income taxable by California taxed at a parent's rate (form FTB 3800)
     formula: >-
-      if(line.CAL.files == 1 and line.US.joint == 0 and person.ageDayBefore < 24 and line.US.unearnedIncome <= param.kiddieThreshold
-      and line.CAL.unearned > param.caKiddieThreshold,
+      if(line.CAL.files == 1 and line.US.joint == 0 and person.ageDayBefore < 24 and line.CAL.unearned > param.caKiddieThreshold,
       if(line.CAL.ftb3800Child == 1,
       unsupported("Unearned income taxable by California (interest, dividends, capital gains, pensions and the like, with California's changes such as interest from other states' bonds) over ${param.caKiddieThreshold} for someone under 18, or 18, or a full-time student under 24, with a parent alive at the end of {year}, may be taxed at a parent's rate on form FTB 3800, which this app doesn't prepare"),
       0), 0)

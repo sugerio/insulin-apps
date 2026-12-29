@@ -139,6 +139,14 @@ York return with a W-2 or 1099-R that has cents before this changed, print it ag
 If you already mailed it and lines 72 to 80 of the new print differ from the return you mailed, New York corrects a
 return already filed with Form IT-201-X, the amended resident return, which Taxi doesn't prepare.
 
+**A 2025 New York return with tax-exempt interest, printed earlier.** Taxi used to ask only for the tax-exempt interest
+from New York's bonds, so that interest from the bonds of Puerto Rico, Guam, the U.S. Virgin Islands, the Northern
+Mariana Islands and American Samoa (its bonds issued after October 16, 2004, and its industrial development bonds),
+which no state may tax, was added on Form IT-201, line 20, and so was a fund's share from them. If you printed a 2025
+New York return with tax-exempt interest from those bonds or from a fund that holds them, answer again on Income and
+print it again: lines 20, 24 and 33, the tax, and the refund or amount owed can change. If you already mailed it and it
+differs, New York corrects a return already filed with Form IT-201-X, which Taxi doesn't prepare.
+
 **A New York return of a married person not filing jointly, printed earlier.** Taxi used to leave out of the college
 tuition credit what a married person filing separately, or as a head of household, paid for the spouse's courses. It
 also used to choose New York's deduction without the rule that a husband and wife both required to file New York returns

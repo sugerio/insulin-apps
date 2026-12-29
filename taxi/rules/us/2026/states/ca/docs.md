@@ -83,16 +83,17 @@ For a person who lived in California all year, Taxi also prepares Form 540, from
 
 **A 2025 California return printed earlier.** Taxi used to count every dependent on Form 540, line 10, whatever their
 number; to ask only for the tax-exempt interest from California's bonds, so that interest from the bonds of Puerto Rico,
-Guam, the U.S. Virgin Islands and the Northern Mariana Islands was added on Schedule CA; and to give the renter's credit
-by one answer, with the homeowner's property tax exemption folded into it. If you printed a 2025 California return
-before this changed and had a dependent with no number or applying for an ITIN, tax-exempt interest from those bonds or
-from a fund that holds them, or a renter's credit when you or your spouse had the homeowner's property tax exemption,
-answer the questions again and print it again: lines 10, 16 and 46, and the refund or amount owed, can change. The
-printed 2025 Form 540 still lists every dependent by name on line 10, though its count and credit leave out one without
-a number: cross that name out before you sign. If you already mailed it and it differs, a return already filed is
-corrected with Form 540 and Schedule X, which Taxi doesn't prepare. Taxi also used to leave medical expenses paid with
-HSA money out of California's itemized deductions: if you took money out of an HSA for them, print the return again,
-as lines 18 and 19 and the refund or amount owed can change.
+Guam, the U.S. Virgin Islands and the Northern Mariana Islands was added on Schedule CA, and to add American Samoa's
+bonds issued after October 16, 2004 and its industrial development bonds, which no state may tax either; and to give the
+renter's credit by one answer, with the homeowner's property tax exemption folded into it. If you printed a 2025
+California return before this changed and had a dependent with no number or applying for an ITIN, tax-exempt interest
+from those bonds or from a fund that holds them, or a renter's credit when you or your spouse had the homeowner's
+property tax exemption, answer the questions again and print it again: lines 10, 16 and 46, and the refund or amount
+owed, can change. The printed 2025 Form 540 still lists every dependent by name on line 10, though its count and credit
+leave out one without a number: cross that name out before you sign. If you already mailed it and it differs, a return
+already filed is corrected with Form 540 and Schedule X, which Taxi doesn't prepare. Taxi also used to leave medical
+expenses paid with HSA money out of California's itemized deductions: if you took money out of an HSA for them, print
+the return again, as lines 18 and 19 and the refund or amount owed can change.
 
 Community property (California, Texas and seven other states) may divide a married couple's income, deductions and tax
 withheld between their separate returns on Form 8958, which Taxi doesn't prepare. The federal return says so when you

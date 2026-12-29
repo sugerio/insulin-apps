@@ -201,7 +201,7 @@ describe("New York's and California's worksheet cites 48 USC 1670(b) for America
     // Puerto Rico's and an American Samoa bond issued in 2015, all of the tax-exempt interest: line 20 adds nothing.
     for (const year of [rules, rules2025]) {
       expect(cited(year, golden("ny-american-samoa-bond-interest"), "NY", "NYS.ownOtherStateBondInterest")).toEqual({ own: "0", cites: true });
-      // Guam's, California's and the American Samoa bond, all of it answered: Schedule CA adds nothing.
+      // All $3,000 of the case's tax-exempt interest answered as untaxed (its Illinois bond's too): Schedule CA adds nothing.
       const californian = golden("ca-american-samoa-bond-interest");
       californian.answers.p1!.caBondInterest = "3000";
       expect(cited(year, californian, "CA", "CAL.ownOtherStateBondInterest")).toEqual({ own: "0", cites: true });

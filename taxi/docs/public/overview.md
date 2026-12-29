@@ -921,16 +921,17 @@ For a person who lived in California all year, Taxi also prepares Form 540, from
 
 **A 2025 California return printed earlier.** Taxi used to count every dependent on Form 540, line 10, whatever their
 number; to ask only for the tax-exempt interest from California's bonds, so that interest from the bonds of Puerto Rico,
-Guam, the U.S. Virgin Islands and the Northern Mariana Islands was added on Schedule CA; and to give the renter's credit
-by one answer, with the homeowner's property tax exemption folded into it. If you printed a 2025 California return
-before this changed and had a dependent with no number or applying for an ITIN, tax-exempt interest from those bonds or
-from a fund that holds them, or a renter's credit when you or your spouse had the homeowner's property tax exemption,
-answer the questions again and print it again: lines 10, 16 and 46, and the refund or amount owed, can change. The
-printed 2025 Form 540 still lists every dependent by name on line 10, though its count and credit leave out one without
-a number: cross that name out before you sign. If you already mailed it and it differs, a return already filed is
-corrected with Form 540 and Schedule X, which Taxi doesn't prepare. Taxi also used to leave medical expenses paid with
-HSA money out of California's itemized deductions: if you took money out of an HSA for them, print the return again,
-as lines 18 and 19 and the refund or amount owed can change.
+Guam, the U.S. Virgin Islands and the Northern Mariana Islands was added on Schedule CA, and to add American Samoa's
+bonds issued after October 16, 2004 and its industrial development bonds, which no state may tax either; and to give the
+renter's credit by one answer, with the homeowner's property tax exemption folded into it. If you printed a 2025
+California return before this changed and had a dependent with no number or applying for an ITIN, tax-exempt interest
+from those bonds or from a fund that holds them, or a renter's credit when you or your spouse had the homeowner's
+property tax exemption, answer the questions again and print it again: lines 10, 16 and 46, and the refund or amount
+owed, can change. The printed 2025 Form 540 still lists every dependent by name on line 10, though its count and credit
+leave out one without a number: cross that name out before you sign. If you already mailed it and it differs, a return
+already filed is corrected with Form 540 and Schedule X, which Taxi doesn't prepare. Taxi also used to leave medical
+expenses paid with HSA money out of California's itemized deductions: if you took money out of an HSA for them, print
+the return again, as lines 18 and 19 and the refund or amount owed can change.
 
 Community property (California, Texas and seven other states) may divide a married couple's income, deductions and tax
 withheld between their separate returns on Form 8958, which Taxi doesn't prepare. The federal return says so when you
@@ -1126,6 +1127,14 @@ York return with a W-2 or 1099-R that has cents before this changed, print it ag
 
 If you already mailed it and lines 72 to 80 of the new print differ from the return you mailed, New York corrects a
 return already filed with Form IT-201-X, the amended resident return, which Taxi doesn't prepare.
+
+**A 2025 New York return with tax-exempt interest, printed earlier.** Taxi used to ask only for the tax-exempt interest
+from New York's bonds, so that interest from the bonds of Puerto Rico, Guam, the U.S. Virgin Islands, the Northern
+Mariana Islands and American Samoa (its bonds issued after October 16, 2004, and its industrial development bonds),
+which no state may tax, was added on Form IT-201, line 20, and so was a fund's share from them. If you printed a 2025
+New York return with tax-exempt interest from those bonds or from a fund that holds them, answer again on Income and
+print it again: lines 20, 24 and 33, the tax, and the refund or amount owed can change. If you already mailed it and it
+differs, New York corrects a return already filed with Form IT-201-X, which Taxi doesn't prepare.
 
 **A New York return of a married person not filing jointly, printed earlier.** Taxi used to leave out of the college
 tuition credit what a married person filing separately, or as a head of household, paid for the spouse's courses. It

@@ -90,6 +90,7 @@
 "livedApartLastSixMonths":true,
 "paidHalfOfHome":true,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "itemizedNotTaken":"no"
 },
 "p2":{
@@ -147,7 +148,8 @@
 "livedInStateAllYear":true,
 "hasValidSSN":true,
 "ncUseTax":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

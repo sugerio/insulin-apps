@@ -311,16 +311,16 @@ questions:
       to someone else (as on a short sale of similar shares), aren't qualified REIT dividends for the qualified business
       income deduction (Form 8995, line 6).
     default: false
-  # Asked of each adult living in the United States when the return has foreign tax on Forms 1099 the credit without
-  # Form 1116 could take (S3.1); someone living outside it gives their Canadian income instead (foreign.yaml).
+  # No longer asked or read (SUG-11455): the gate every adult in a state is asked, hasForeignIncomeOrFunds (foreign.yaml),
+  # takes its place in S3.1. It stays a question, on no step, so that a return saved with an answer to it still works
+  # out and prints: an answer to a question the year doesn't have is reported as one the app doesn't handle, which holds
+  # the return.
   foreignIncomeBeyond1099:
     type: boolean
-    module: income
-    ask: Besides the dividends and interest on your Forms 1099-DIV and 1099-INT, you had income from outside the United States in {year}
+    ask: Besides the dividends and interest on your Forms 1099-DIV and 1099-INT, you had income from outside the United States in {year} (no longer used)
     help: >-
-      Such as wages for days you worked in another country (even on a W-2), interest from a bank account abroad, or rent
-      or a pension from abroad. With any, the foreign tax on your Forms 1099 is figured on Form 1116, which this app
-      prepares only for Canadian tax.
+      Taxi no longer asks this: Income asks whether you had income from Canada or another country, or foreign funds, in
+      its place.
 
 lines:
   # Each person's own amounts; a joint return adds the spouse's.
@@ -595,8 +595,9 @@ lines:
   # Schedule 3, line 1: the foreign tax credit, without Form 1116 when it is small. That election needs all the income
   # from outside the United States, both spouses' on a joint return, to be interest and dividends on Forms 1099: wages
   # for work in Canada (on a W-2 too) and interest and dividends paid in Canada aren't, and someone living in the United
-  # States says whether they had any other (foreignIncomeBeyond1099, asked only here). Without it, the 1099 tax is
-  # figured on Form 1116, which isn't prepared for it: refused. Wages excluded on Form 2555 count too, a scope choice.
+  # States says whether they had any other with the gate's Yes (hasForeignIncomeOrFunds, SUG-11455; SUG-11454 §1), not
+  # narrowed to the card's amounts: a W-2's pay for days worked in another country is on no card. Without it, the 1099 tax
+  # is figured on Form 1116, which isn't prepared for it: refused. Wages excluded on Form 2555 count too, a scope choice.
   US.foreignTax:
     label: Foreign tax paid on Forms 1099-DIV and 1099-INT
     formula: "line.US.ownForeignTax + if(line.US.joint == 1, spouse.line.US.ownForeignTax, 0)"
@@ -607,8 +608,8 @@ lines:
       if(line.US.foreignTax > if(line.US.joint == 1, param.foreignTaxSimpleLimitJoint, param.foreignTaxSimpleLimit),
       unsupported("Foreign tax on Forms 1099 over $300 ($600 jointly) is figured on Form 1116, which this app prepares only for Canadian tax"),
       if(line.US.generalForeign + line.US.passiveForeign > 0
-      or if(line.US.abroad == 0, answer.foreignIncomeBeyond1099, false)
-      or if(line.US.joint == 1, if(spouse.line.US.abroad == 0, spouse.answer.foreignIncomeBeyond1099, false), false),
+      or if(line.US.abroad == 0, answer.hasForeignIncomeOrFunds, false)
+      or if(line.US.joint == 1, if(spouse.line.US.abroad == 0, spouse.answer.hasForeignIncomeOrFunds, false), false),
       unsupported("Foreign tax on Forms 1099 can be taken without Form 1116 only when all your income from outside the United States is interest and dividends reported on Forms 1099; otherwise it is figured on Form 1116, which this app prepares only for Canadian tax"),
       min(line.US.foreignTax, line.F1040.16)))))
     source: >-

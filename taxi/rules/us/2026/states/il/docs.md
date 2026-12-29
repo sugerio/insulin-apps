@@ -111,3 +111,6 @@ penalty (Form IL-2210), which the Illinois Department of Revenue works out and b
 and a couple filing jointly gets a joint Illinois return: the separate returns an injured spouse may choose aren't offered.
 Illinois's final 2026 forms aren't out yet (expected in January 2027): **Finish** names Form IL-1040 as not out yet, by the
 Illinois Department of Revenue, and the worksheet holds its lines.
+
+@@ canadaFromFederal order=0
+Illinois

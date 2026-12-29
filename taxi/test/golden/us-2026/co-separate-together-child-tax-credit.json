@@ -92,7 +92,8 @@
 "coEstimatedPayments":"0",
 "coOverpaymentApplied":"0",
 "legalSeparationApart":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 },
 "p2":{
 "hasWages":true,
@@ -144,7 +145,8 @@
 "coOtherCredits":false,
 "coEstimatedPayments":"0",
 "coOverpaymentApplied":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

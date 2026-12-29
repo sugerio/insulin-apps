@@ -70,7 +70,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "rothConversion":true,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

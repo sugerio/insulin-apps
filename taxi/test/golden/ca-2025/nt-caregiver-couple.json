@@ -93,7 +93,8 @@
 "died":"no",
 "cryptoDisposed":false,
 "sinStatus":"sin",
-"maritalChangeInYear":false
+"maritalChangeInYear":false,
+"childTuitionStudentResided":"yes"
 },
 "p2":{
 "hasDisability":true,

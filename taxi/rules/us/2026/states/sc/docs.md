@@ -108,3 +108,9 @@ filing separately while living apart, an HSA that qualifies only under the feder
 more, which South Carolina says to file and pay electronically, and says so; and it doesn't make the 3% election for business
 income (Form I-335). Until the Department publishes the 2026 SC1040 and its schedules (from January 2027), **Finish** names them
 as not out yet, and the worksheet holds their lines.
+
+@@ canadaFromFederal order=0
+South Carolina
+
+@@ canadaCreditProvince order=0
+South Carolina

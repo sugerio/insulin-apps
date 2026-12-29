@@ -18,6 +18,8 @@ import { capitalized, stateList, stateRun, stateText } from "./states.tsx";
 //   app.getting-started.listedSentences  its sentences, for such a state
 //   app.getting-started.printedForms  "Virginia's", for a state whose 2026 forms Taxi prints (Tax years)
 //   printedDownload                "Virginia's forms for a Virginia return", the same (Tax years)
+//   localityCode                   "Indiana's county on January 1, for its county tax", for a state whose return asks for the
+//                                  code of the place you lived (What the app stores)
 
 export const gettingStarted: DocTopic = {
   slug: "getting-started",
@@ -46,8 +48,8 @@ export const gettingStarted: DocTopic = {
             forms: for a TP-1 you get a list of what to write on each line of Revenu Québec's own TP-1 and schedules, to copy onto them by hand,
             or you file with software Revenu Québec has authorized. A US return downloads on the IRS's own forms, to sign and mail to the IRS,
             and a state's return on that state's (below). For {stateList("listedPossessive")} 2026 returns, Taxi does what it does for the
-            TP-1, and will for Minnesota's when it prepares it: it lists each entry instead of filling in the form, for you to type into the
-            agency's own fill-in forms, once those forms are out. It lists them until each agency says whether its rules for tax software let
+            TP-1: it lists each entry instead of filling in the form, for you to type into the agency's own fill-in forms, once those forms
+            are out (Minnesota's are). It lists them until each agency says whether its rules for tax software let
             Taxi fill in its forms, and you mail the agency's forms, not the list.
           </p>
           <p>
@@ -302,7 +304,8 @@ export const gettingStarted: DocTopic = {
           </p>
           <p>
             <b>Never asked for:</b> a social insurance number (SIN), a home address or bank details. You write those on the paper return when you
-            sign it. An uploaded slip is kept as it was uploaded, so the SIN and address printed on it are in the file until you delete it or a new version of it is read.
+            sign it. Where a state's tax depends on the place you lived, Taxi asks only for that place's code as the state's form asks it, never
+            an address: {stateList("localityCode")}. An uploaded slip is kept as it was uploaded, so the SIN and address printed on it are in the file until you delete it or a new version of it is read.
           </p>
         </>
       ),

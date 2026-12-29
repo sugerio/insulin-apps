@@ -3,7 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { OPS, getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { Document, parse, visit } from "yaml";
-import { azLineOf, ftbLineOf, measureIrsForm, nyLineOf, readAzFields, readFtbFields, readIrsFields, readNyFields, vaLineOf, type IrsPlace } from "./form-irs.ts";
+import { azLineOf, ftbLineOf, measureIrsForm, nyLineOf, readAzFields, readFtbFields, readIrsFields, readNyFields, vaLineOf, type IrsField, type IrsPlace } from "./form-irs.ts";
 import { measureForm, measureRqForm, type LabelPlace, type PlaceSpec, type Shape, type TextItem } from "./form-measure.ts";
 import { RULES_ROOT, formLayoutTarget } from "./rules-source.ts";
 
@@ -19,7 +19,8 @@ import { RULES_ROOT, formLayoutTarget } from "./rules-source.ts";
 // from its drawing: its fields' boxes and labels place it (scripts/form-irs.ts), with the places in IRS_PLACES. A
 // California form (its url on ftb.ca.gov) is placed the same way, from its fields' tooltips, a New York form (its
 // url on tax.ny.gov) or an Arizona form (azdor.gov) from its fields' names, and a Virginia form (its url on
-// tax.virginia.gov) from its tooltips too.
+// tax.virginia.gov) from its tooltips too. A Kansas form (ksrevenue.gov) is placed from its fields' names, which start
+// with their line (ksLineOf), as its tooltips don't always say the field's own line.
 //
 // The layout records the SHA-256 of the PDF it measured: the app refuses to fill a different file. The PDFs themselves
 // are never committed (the CRA's are Crown copyright; the repository holds no binary files).
@@ -98,6 +99,22 @@ const partIII = (suffix: string): Record<string, IrsPlace> => ({
 });
 /** Each schedule's "Name(s) shown on return". */
 const names = (field: string): Record<string, IrsPlace> => ({ names: { field, label: "Name(s) shown on" } });
+/** A Kansas form's fields, each labelled by its name (its tooltip can name another field: Form K-40's "Enter "2" in this box" says "enter the first four letters of your last name"). */
+const ksByName = (fields: IrsField[]): IrsField[] => fields.map((field) => ({ ...field, label: field.name.replace(/#\d+$/, "") }));
+/** A Kansas field named here: its name, which is its label, with what kind of place it is. */
+const ks = (field: string, kind: Omit<IrsPlace, "field" | "label"> = {}): IrsPlace => ({ field, label: field.replace(/#\d+$/, ""), ...kind });
+/**
+ * The line a Kansas field's name starts with: Form K-40's "1 federal adjusted gross income, …" is 1, Schedule S's "line a1
+ * state and municipal bond interest" A1, Kansas Schedule A's "8a Home mortgage interest …" 8a and "1. Medical and dental
+ * expenses …" 1. Form K-40's codes beside lines 41 and 42 ("41 school district number", "43 Historic Site number") aren't
+ * amounts.
+ */
+function ksLineOf(label: string): string | null {
+  if (/ number$/i.test(label)) return null;
+  const schedule = /^line a(\d{1,2}) /.exec(label);
+  if (schedule) return `A${schedule[1]}`;
+  return /^(\d{1,2}[a-d]?)[.\s]/.exec(label)?.[1] ?? null;
+}
 
 /**
  * The places on an IRS form that aren't amount rows found by their line number, by their field and a piece of its
@@ -106,6 +123,65 @@ const names = (field: string): Record<string, IrsPlace> => ({ names: { field, la
  * the other boxes Taxi doesn't know stay for the person to fill in.
  */
 const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
+  // Kansas's Form K-40 (ksrevenue.gov): its amounts are found by the line their fields' names start with (ksLineOf). Named
+  // here: the names, the filing status and residency boxes, page 1's exemptions (each box, count and amount, by its
+  // name), each minus box beside lines 1 to 3, and the dependants' names and relationships, six rows on page 1 (their
+  // dates of birth and SSNs stay for the person).
+  K40: {
+    firstName: ks("your first name"),
+    lastName: ks("your last name"),
+    spouseFirstName: ks("spouses first name"),
+    spouseLastName: ks("spouses last name"),
+    single: ks("filing status - single"),
+    joint: ks("filing status - married filing joint"),
+    separate: ks("filing status - married filing separate"),
+    hoh: ks("filing status - head of household"),
+    resident: ks("residency status - resident"),
+    jointBox: ks("Check Box - Married individuals filing a joint return, check the box to the left, enter 2 in the box to the right and enter $18,320 in the currency box"),
+    jointCount: ks('Enter "2" in this box - Only if Married filing Joint', { count: true }),
+    jointAmount: ks("Enter $18,320 - Only if Married Filing Joint Return"),
+    singleBox: ks(
+      'Check Box - Married individuals filing a seperate return, individuals with a filing status of Single or Head of Household, check the box to the left, enter "1" in the box to the right and $9,160 in the currency box',
+    ),
+    singleCount: ks('Enter "1" in this box - Only if married filing seperate, filing status of single, or Heads of Household', { count: true }),
+    singleAmount: ks("Enter $9,160 - Only if married filing seperate, filing status of single, or Heads of Household"),
+    hohAmount: ks("If filing status is Head of Household, enter $2,320. If not - leave blank"),
+    dependentsCount: ks(
+      "Dependents, enter the number of individuals you may claim as a dependent in the first box, multiply by $2,320 and enter total in the currency box to the right",
+      { count: true },
+    ),
+    dependentsAmount: ks("multiply number of dependents by $2,320 and enter total here"),
+    bornCount: ks("Enter the number of children you may claim as a dependent who were born in this tax year", { count: true }),
+    bornAmount: ks("multiply number of exemptions by $2,320 and enter total here_1"),
+    exemptionsCount: ks("total kansas exemptions", { count: true }),
+    exemptionsAmount: ks("Total Kansas Exemption Amount. Add all amounts and enter result here"),
+    minus1: ks("1 if a negative check this field"),
+    minus2: ks("2 if a negative check this field"),
+    minus3: ks("3 if a negative check this field"),
+    ...Object.fromEntries(
+      ["", "_1", "_2", "_3", "_4", "_5"].flatMap((suffix, index) => [
+        [`name@${index + 1}`, ks(`enter requested information for all persons claimed as a dependent - name${suffix}`)],
+        [`relationship@${index + 1}`, ks(`enter requested information for all persons claimed as a dependent - relationship${suffix}`)],
+      ]),
+    ),
+  },
+  // Kansas's Schedule S: page 1's names (each field has a box on page 2 too, `#2`), and line A27's minus box, which the
+  // PDF names "line a25 net modification - negative".
+  KSSCHS: {
+    firstName: ks("your first name#1"),
+    lastName: ks("your last name#1"),
+    spouseFirstName: ks("spouses first name#1"),
+    spouseLastName: ks("spouses last name#1"),
+    minusA27: ks("line a25 net modification - negative"),
+  },
+  // Kansas Schedule A: the names, and the box for itemizing on the federal return.
+  KSSCHA: {
+    firstName: ks("Your First Name"),
+    lastName: ks("Last Name"),
+    spouseFirstName: ks("Spouse First Name"),
+    spouseLastName: ks("Spouse Last Name"),
+    federalItemized: ks("Check this box if you claimed itemized deductions on your federal return"),
+  },
   // Arizona's Form 140 (azdor.gov): its fields are named by their line, so its amount rows are found by name (azLineOf),
   // but page 6's ("6A" … "6W" in order, not by the letters printed beside them) and the lines with no field: page 3's
   // 8C and page 6's X and Z, at the line code printed in another field's column (`printed`). Line 1's names, the filing
@@ -927,6 +1003,8 @@ for (const spec of specs) {
         ? measureIrsForm(await readNyFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: nyLineOf, exempt: IRS_EXEMPT[form], ...asked })
         : publishedOn(form, "azdor.gov")
           ? measureIrsForm(await readAzFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: azLineOf, exempt: IRS_EXEMPT[form], printed: items, ...asked })
+          : publishedOn(form, "ksrevenue.gov")
+            ? measureIrsForm(ksByName(await readFtbFields(new Uint8Array(bytes))), irsPlacesOf(form), { lineOf: ksLineOf, exempt: IRS_EXEMPT[form], ...asked })
           : publishedOn(form, "nj.gov")
             ? measureIrsForm(await readNyFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: () => null, exempt: IRS_EXEMPT[form], ...asked })
             : publishedOn(form, "tax.virginia.gov")

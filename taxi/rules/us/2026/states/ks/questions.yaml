@@ -1,0 +1,112 @@
+# What Kansas's return asks a full-year resident, beyond the federal return's questions (SUG-11014, "The build: what it
+# needs", and §8). Each is asked only when a line reads it, so only of a Kansas resident, and most only when they matter.
+# Each is a person's own and a joint Form K-40 adds both spouses' amounts, but for those asked once per return (of the
+# person preparing, on a joint return): the 529 contributions, the extension payment, and on a separate return the
+# spouse's method and social security number. Either spouse's Yes to a refusal's question refuses. None is logged or
+# counted in the usage report.
+questions:
+  ksOtherStateInterest:
+    type: money
+    module: income
+    ask: Of your tax-exempt interest and exempt-interest dividends (Form 1099-INT, box 8; Form 1099-DIV, box 12), the part from bonds of states other than Kansas, or of their cities, counties and districts
+    default: 0
+    help: >-
+      Kansas taxes that interest (Schedule S, line A1), less any expenses of earning it; from a fund, the part its
+      year-end statement says came from such bonds. Leave out the interest on Kansas's own bonds issued after 1987, and on
+      bonds of Puerto Rico, Guam, the U.S. Virgin Islands, American Samoa or the Northern Mariana Islands (a fund's share
+      of them too): no state taxes it.
+  ksKpersContributions:
+    type: money
+    module: income
+    ask: Your contributions to KPERS, the Kansas Police and Firemen's Retirement System or the Justices and Judges Retirement System
+    default: 0
+    help: >-
+      Usually in box 14 of your W-2. Kansas adds them back to your income (Schedule S, line A2), also in the year you
+      retired.
+  ksUsObligationDividends:
+    type: money
+    module: income
+    ask: Of your ordinary dividends (Form 1099-DIV, box 1a), the part a fund says came from U.S. government obligations
+    default: 0
+    help: >-
+      Kansas subtracts it with the interest in box 3 of your Forms 1099-INT (Schedule S, line A12), less any expenses of
+      earning it. Not dividends from Fannie Mae, Ginnie Mae or Freddie Mac obligations. Enter 0 if the fund doesn't say.
+  ksExemptRetirement:
+    type: money
+    module: income
+    ask: Of your taxable pensions and annuities (Form 1099-R), the retirement pay Kansas doesn't tax
+    default: 0
+    help: >-
+      Federal civil service or other federal retirement, military retirement, the Thrift Savings Plan, Railroad
+      Retirement Board benefits, KPERS, Kansas Police and Firemen's, Kansas Teachers', Kansas Highway Patrol, Justices and
+      Judges, Board of Public Utilities, annuities for the Regents' faculty, Washburn University's plan, Overland Park
+      police and fire, and certain Kansas first class city pensions (Schedule S, line A14). Not social security (Taxi
+      subtracts it), not an IRA, and not another state's or a private pension.
+  ks529:
+    type: money
+    module: deductions
+    ask: Contributions to 529 plans that you subtract on your Kansas return for {year}
+    default: 0
+    help: >-
+      Learning Quest, Quest529, Schwab 529 or another state's plan: up to $3,000 for each beneficiary ($6,000 filing
+      jointly), including contributions made by April 15, {nextYear} that you count for {year} and not for {nextYear}
+      (Schedule S, line A16). Not rollovers.
+  ksSpouseItemizes:
+    type: boolean
+    module: deductions
+    default: false
+    ask: Your spouse itemizes deductions on their Kansas return
+    help: >-
+      Spouses filing separate Kansas returns must both itemize or both take the standard deduction, whatever their federal
+      returns do (Kansas instructions, Filing Status).
+  ksSpouseSsn:
+    type: boolean
+    module: credits
+    identifier: true
+    default: true
+    ask: Your spouse has a social security number
+    help: >-
+      Kansas allows no credit when your spouse has none (an ITIN isn't one). Taxi doesn't ask for the number: you write
+      it on Form K-40.
+  ksEstimatedPayments:
+    type: money
+    module: credits
+    ask: Kansas estimated tax you paid for {year}
+    default: 0
+    help: Form K-40ES payments, and a {lastYear} overpayment credited forward to {year} (Form K-40, line 20).
+  ksExtensionPayment:
+    type: money
+    module: credits
+    ask: Paid with Form K-40V for a Kansas extension for {year}
+    default: 0
+    help: Kansas has no extension form of its own; what you paid by April 15 with Form K-40V (Form K-40, line 21).
+  ksOtherAdditions:
+    type: boolean
+    module: income
+    default: false
+    ask: You have another amount Kansas adds to your income (Schedule S)
+    help: >-
+      Such as a Kansas expensing recapture, gifts behind the low income student scholarship or community service credits,
+      business interest carried forward, a withdrawal from a first-time home buyer or adoption savings account or a 529
+      plan not used for its purpose, a federal income tax refund, or a partnership's, S corporation's or trust's additions
+      (Schedule S, lines A3 to A8).
+  ksOtherSubtractions:
+    type: boolean
+    module: deductions
+    default: false
+    ask: You have another amount Kansas subtracts from your income (Schedule S)
+    help: >-
+      Such as KPERS lump-sum distributions, an armed forces recruitment, sign-up or retention bonus, income under section
+      951A, contributions to an ABLE account or a first-time home buyer or adoption savings account, income earned on a
+      reservation, organ donor expenses, or a partnership's, S corporation's or trust's subtractions (Schedule S, lines
+      A11 and A17 to A25).
+  ksOtherCredits:
+    type: boolean
+    module: credits
+    default: false
+    ask: You're claiming another Kansas credit
+    help: >-
+      Other than the credit for child and dependent care expenses and the earned income tax credit, which Taxi works out:
+      such as the adoption credit (Schedule K-47), the community service contribution credit (K-60), the low income
+      student scholarship credit (K-70) or the lockable gun and ammunition storage credit (K-102) (Form K-40, lines 15 and
+      23).

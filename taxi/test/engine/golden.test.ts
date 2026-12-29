@@ -247,6 +247,18 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCR.ownItin": "an ITIN in place of a Social Security number, for South Carolina's note: no golden case has one (test/engine/south-carolina.test.ts)",
   "SCR.itin": "the note to write an ITIN where the SC1040 asks for a Social Security number: no golden case has one (test/engine/south-carolina.test.ts)",
   "SCR.smallRefund": "a South Carolina refund under $5, which SCDOR doesn't issue by itself: no golden case has one (test/engine/south-carolina.test.ts)",
+  // Kansas (2026, rules/us/2026/states/ks/): each KSSCOPE line is zero, or says what the K-40 doesn't handle
+  // (test/engine/kansas.test.ts checks each says so and stops the printing), and the lines that are 0 in Taxi's scope
+  // (Figures SUG-11014 §10; the K-40's other such lines aren't defined).
+  "KSSCOPE.return": "situations Taxi's Kansas return doesn't handle (ST.scope and Kansas's refusals): zero, or says so",
+  "KSSCOPE.additions": "another Kansas addition (Schedule S, lines A3 to A8): zero, or says so (ks-other-additions-refused.json)",
+  "KSSCOPE.subtractions": "another Kansas subtraction (Schedule S, lines A11 and A17 to A25): zero, or says so (ks-other-subtractions-refused.json)",
+  "KSSCOPE.credits": "another Kansas credit (Form K-40, lines 15 and 23): zero, or says so (ks-other-credits-refused.json)",
+  "KSSCOPE.publicBenefit": "a Kansas earned income tax credit with Schedule 3-A's benefit taken back (R-KS4): zero, or says so (ks-public-benefit-refused.json)",
+  "KSSCOPE.ssnYear": "a Kansas credit while Taxi doesn't ask whether a social security number was issued during the year (interim R-KS5, SUG-12278): zero, or says so (ks-hoh-care.json and ten more)",
+  "KSA.8b": "home mortgage interest not on a Form 1098: the federal return refuses it (SA.8b)",
+  "KSR.ownUsDividends": "a fund's dividends from U.S. government obligations (Schedule S, line A12): no golden case has one (test/engine/kansas.test.ts)",
+  "KSR.small": "a Kansas balance due or refund under $5: no golden case has one (test/engine/kansas.test.ts)",
 };
 
 /** A pattern that matches exactly these line ids. */
@@ -385,7 +397,12 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
   // US 2026: a dependant's lifetime learning credit on an ITIN applied for with no other benefit claimed for them (SUG-8920
   // item 2, 2025's refusal). It is 0 in 2026, where a dependent student's lifetime learning credit needs their own social
   // security number (DEP.llc31) and a student who applies for an ITIN has none.
-  "us-2026": { lines: only("DEP.llcItinAlone"), why: "2025's refusal of a dependant's lifetime learning credit on an ITIN, 0 in 2026" },
+  // Kansas's credits (lines 14, 17 and 22): refused (interim R-KS5, KSSCOPE.ssnYear) until Chengjun Yuan decides whether Taxi
+  // may ask when a social security number was issued (SUG-12278); the follow-up Fix brings their cases.
+  "us-2026": {
+    lines: only("DEP.llcItinAlone", "K40.14", "K40.17", "K40.22"),
+    why: "2025's refusal of a dependant's lifetime learning credit on an ITIN, 0 in 2026; Kansas's credits, refused until the answer they need is decided",
+  },
 };
 
 for (const folder of readdirSync(ROOT, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name)) {

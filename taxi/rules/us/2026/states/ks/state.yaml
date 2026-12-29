@@ -1,0 +1,117 @@
+# Kansas's 2026 full-year resident return, Form K-40 with Schedule S (Part A) and Kansas Schedule A (Figures: Kansas 2026
+# resident return (Form K-40), SUG-11014; Build SUG-12278). Kansas starts from federal adjusted gross income, adds and
+# subtracts Schedule S's modifications, takes off its own standard deduction (or Kansas Schedule A, open to anyone) and an
+# exemption allowance, and taxes the rest at 5.2% and 5.58% (lines.yaml). Kansas follows the Internal Revenue Code as it
+# is for the year (K.S.A. 79-32,109(a)(1)): P.L. 119-21's changes to adjusted gross income reach it, its deductions below
+# it don't.
+#
+# The short names in a source are these documents (read 2026-12-27 by SUG-11014; [KDOR] is https://www.ksrevenue.gov/):
+#   [IP26] the 2026 Kansas Individual Income Tax booklet (Rev. 9-2-26), [KDOR]pdf/ip26.pdf, pages as printed
+#     (SHA-256 7d93bff727570552760dde312b7d8e6fc1bbce66972799144af3855edcf06f5c)
+#   Form K-40 (2026): Rev. 7-20-26, [KDOR]pdf/k-4026.pdf; Schedule S (2026): Rev. 8-18-26, [KDOR]pdf/schs26.pdf;
+#     Kansas Schedule A (2026): Rev. 7-13-26, [KDOR]pdf/scha26.pdf
+#   [N25-06], [N25-07]: KDOR Notices 25-06 (no rate cut for 2026) and 25-07 (the personal exemptions), [KDOR]taxnotices/
+#   [LEG26] 2026 Kansas Tax Legislation and Related Guidance Documents (Revised 08.14.26), [KDOR]pdf/2026LegChanges.pdf
+#   [FAQ] KDOR, Frequently Asked Questions About Individual Income Tax, [KDOR]faqs-taxii.html
+#   [DEV] KDOR, Software Developers, [KDOR]softwaredevelopers.html
+#   K.S.A.: the Kansas Statutes Annotated, chapter 79, as amended through the 2026 session, https://www.ksrevisor.gov/
+#   [I1040] the draft 2026 Instructions for Form 1040, Charts A to C (pp. 12-14), https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf
+states:
+  KS:
+    name: Kansas
+    files: KSR.files
+    form: Form K-40
+    partYearForm: Form K-40 with Schedule S, Part B
+    # The booklet names no agreement with another state: a resident claims the credit for taxes paid to other states on
+    # Form K-40, line 13 ([IP26] p. 7), which Taxi refuses. The shared refusal says "the credit for tax paid to another
+    # state ({credit})", so the entry names the line alone.
+    credit: Form K-40, line 13
+    agency: Kansas Department of Revenue
+    site: ksrevenue.gov
+    joint: KSR.joint
+    required: KSR.required
+    # Kansas adjusted gross income, taxable income, the tax, the tax after the credits, payments and the balance, on the
+    # return of a Kansas resident (the person preparing's on a joint return).
+    result: [K40.3, K40.7, K40.8, K40.18, K40.27, K40.43, K40.32]
+    resultWhen:
+      K40.3: &kansasReturn "line.KSR.return == 1"
+      K40.7: *kansasReturn
+      K40.8: *kansasReturn
+      K40.18: *kansasReturn
+      K40.27: *kansasReturn
+      K40.43: *kansasReturn
+      K40.32: *kansasReturn
+    balance: { refund: K40.43, owing: K40.32 }
+    outcome: KSR.net
+    worksheet: [K40.1, K40.3, K40.4, K40.5, K40.7, K40.8, K40.18, K40.27]
+    # Finish's text (finish) and the worksheet's (mail, said once, joint or not) end with SUG-4203's caution, for Kansas by
+    # SUG-11014 §9.1: only "an original preprinted form or an approved computer-generated version of the K-40, Schedule
+    # S, Schedule A and Forms K-40V should be filed" ([IP26] p. 4), KDOR approves software vendors "to file substitute
+    # paper forms" ([DEV]), and nothing published says whether its own fill-in form, filled in by software, is one.
+    finish: >-
+      After them comes Kansas's Form K-40, with Schedule S when your income has Kansas modifications and Kansas Schedule A
+      when you itemize for Kansas: sign it and mail it to the Kansas Department of Revenue (the worksheet gives the
+      address). The Kansas Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled
+      in by Taxi) needs its approval.
+    # What Taxi leaves out that can change the Kansas amounts (SUG-11014 §8, Not refusals): said on Finish while a form
+    # isn't out too. The exemptions for a disabled veteran and a stillbirth wait for Chengjun Yuan's decision on the
+    # answers they need (SUG-12278).
+    disclosures: >-
+      Kansas allows ${param.ksExemptionEach} more for each of you who is a veteran with a 100% permanent service-connected
+      disability, and for each certificate of stillbirth issued to you in {year} (Form K-40, page 1), which Taxi doesn't
+      claim yet: either lowers your Kansas tax. Your Kansas return also leaves out points not reported on a Form 1098 and
+      a carryover of gifts to charity (Kansas Schedule A, lines 8c and 12), interest on U.S. obligations other than in box
+      3 of your Forms 1099-INT and the fund dividends you entered, and the Homestead refund and property tax refunds
+      (Forms K-40H, K-40PT and K-40SVR, claimed apart), each of which can only lower what you pay. Taxi doesn't ask about
+      an overpayment credited forward to {nextYear} (line 34) or the contributions of lines 35 to 42: you can add them on
+      the form.
+    # What the person writes by hand (SUG-11014 §9): Taxi stores no SSN, address, phone or bank details, and prints no
+    # name's first four letters (they go in capitals).
+    toDo:
+      alone: >-
+        Kansas: Form K-40 comes after the federal forms. Still to do by hand on page 1: the first four letters of your last
+        name in capitals, your social security number (or ITIN), your address with your school district number and county
+        abbreviation, your daytime telephone number, the Resident box, and each dependant's date of birth, relationship
+        and social security number; and if you're married filing separately, your spouse's name and social security
+        number. Then sign it. Enclose Schedule S if it is printed, Kansas Schedule A if you itemize for Kansas, and a copy
+        of your federal return (Form 1040 with its Schedules 1 to 3 and A to F) if your address isn't in Kansas; the
+        Kansas Department of Revenue doesn't ask for your W-2s or 1099s.
+      joint: >-
+        Kansas: Form K-40 comes after the federal forms. Still to do by hand on page 1: the first four letters of each of
+        your last names in capitals, your social security numbers (or ITINs), your address with your school district
+        number and county abbreviation, your daytime telephone number, the Resident box, and each dependant's date of
+        birth, relationship and social security number. Then sign it (both of you, even if only one had income). Enclose
+        Schedule S if it is printed, Kansas Schedule A if you itemize for Kansas, and a copy of your federal return (Form
+        1040 with its Schedules 1 to 3 and A to F) if your address isn't in Kansas; the Kansas Department of Revenue
+        doesn't ask for your W-2s or 1099s.
+    # What only some returns have left (SUG-11014 §§7, 8): each said on the worksheet, under Kansas's name. The filing
+    # requirement is KSR.required's (print.ts).
+    notes:
+      - line: KSR.noCredits
+        text: >-
+          Kansas allows no credit on this return: you, your spouse or a dependant you claim has no social security number
+          (K.S.A. 79-32,265), so Form K-40 claims neither the credit for child and dependent care expenses nor the earned
+          income tax credit. Your federal credits aren't changed.
+      - line: KSR.itin
+        text: >-
+          If you have an ITIN instead of a social security number, write it where Form K-40 asks for your social security
+          number.
+      - line: KSR.penalty
+        text: >-
+          Your Kansas tax due less withholding and credits is ${param.ksPenaltyThreshold} or more, so you may owe a penalty
+          for underpaid estimated tax (Schedule K-210), which Taxi doesn't work out; interest and late payment penalties
+          are yours to add too.
+      - line: KSR.small
+        text: >-
+          A Kansas balance due under ${param.ksSmallAmount} need not be paid, and a refund under ${param.ksSmallAmount}
+          isn't sent.
+    # [IP26] pp. 4, 9, 10 and 25; Form K-40 (2026): one address for every return, the due date, the extension, the payment
+    # (Form K-40V and a check, loose) and the assembly.
+    mail: >-
+      Mail Form K-40 by April 15, {nextYear}, to Kansas Income Tax, Kansas Department of Revenue, PO Box 750260, Topeka, KS
+      66699-0260, whether you get a refund or owe. If you owe, put Form K-40V and a check or money order payable to
+      "Kansas Income Tax" in the same envelope, loose: don't attach them to the return or to each other. Don't staple the
+      return, and mail the pages as Taxi printed them, not a photocopy. Kansas has no extension form of its own: with
+      a federal extension, enclose a copy of Form 4868, and pay what you owe with Form K-40V by April 15 (an extension
+      to file isn't one to pay). The Kansas Department of Revenue hasn't confirmed whether a return printed this way (its
+      own forms, filled in by Taxi) needs its approval.

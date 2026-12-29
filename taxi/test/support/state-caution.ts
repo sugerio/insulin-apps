@@ -9,7 +9,9 @@
 // decision on SUG-10770): DOR's substitute form approval (DR 4694) and its TY2026 2D barcode handbook, while DOR answers
 // SUG-10856. South Carolina (SUG-9744 §9.1): SCDOR's 2026 Software Developer Letter of Intent, "Not allow forms to be
 // printed from software until fully approved by the SCDOR" (p. 14), which counts "PDFs produced by the SCDOR" among the
-// ways software provides substitute forms (p. 3). Illinois gets none: its substitute forms rule exempts a copy of its
+// ways software provides substitute forms (p. 3). Kansas (SUG-11014 §9.1): only "an original preprinted form or an approved
+// computer-generated version of the K-40, Schedule S, Schedule A and Forms K-40V should be filed" (its 2026 booklet, p.
+// 4), and KDOR approves software vendors to file substitute paper forms. Illinois gets none: its substitute forms rule exempts a copy of its
 // public form (SUG-7133).
 export const CAUTIONS = {
   CA: "The Franchise Tax Board hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
@@ -22,12 +24,13 @@ export const CAUTIONS = {
   AZ: "The Arizona Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
   CO: "The Colorado Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
   SC: "The South Carolina Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
+  KS: "The Kansas Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
 } as const;
 
 /**
  * The years whose rules have each state's entry: California's and New York's in 2025 (rules/us/2025/states.yaml) and
- * 2026 (their own folders), Virginia's, Ohio's, Pennsylvania's, Georgia's, New Jersey's, Arizona's, Colorado's and South
- * Carolina's in 2026 only (rules/us/2026/states/va/, oh/, pa/, ga/, nj/, az/, co/, sc/).
+ * 2026 (their own folders), Virginia's, Ohio's, Pennsylvania's, Georgia's, New Jersey's, Arizona's, Colorado's, South
+ * Carolina's and Kansas's in 2026 only (rules/us/2026/states/va/, oh/, pa/, ga/, nj/, az/, co/, sc/, ks/).
  */
 export const CAUTION_YEARS: Record<keyof typeof CAUTIONS, readonly number[]> = {
   CA: [2025, 2026],
@@ -40,6 +43,7 @@ export const CAUTION_YEARS: Record<keyof typeof CAUTIONS, readonly number[]> = {
   AZ: [2026],
   CO: [2026],
   SC: [2026],
+  KS: [2026],
 };
 
 /** What every caution says, whichever the agency. */

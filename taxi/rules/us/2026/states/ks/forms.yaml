@@ -1,0 +1,142 @@
+# What goes where on Kansas's 2026 forms (SUG-11014 §9): Form K-40, Schedule S and Kansas Schedule A, the Kansas
+# Department of Revenue's own fill-in PDFs, after the federal forms. form-layout.yaml says where, measured by npm run
+# form-layout from their fields (never committed); a row is the line its field's name starts with ("1 federal adjusted
+# gross income", Schedule S's "line a1", Schedule A's "8a"), the other places are named in scripts/form-layout.ts. Each
+# amount is a line of lines.yaml, never a figure.
+#
+# How they are written in (SUG-11014 §9.1, item 4):
+#   - K1: a negative amount unsigned, with the minus box beside it shaded (Form K-40 lines 1 to 3, Schedule S line A27:
+#     "If any are negative numbers, shade the minus [–] sign in the box to the left of the negative number"); a negative
+#     amount on a line with no minus box refuses printing (409);
+#   - K2: whole dollars, before the "00" each amount box prints ("ENTER AMOUNTS IN WHOLE DOLLARS ONLY"): every line is
+#     rounded where it is worked out;
+#   - K3: names in capitals; the first four letters of each last name stay for the person, in capitals (toDo);
+#   - K4: an X in each box ("mark an 'X' in this box"), as KDOR's fill-in draws one;
+#   - K5: the exemptions' counts as numbers ("enter '2' in the box").
+# Nothing else is changed on the pages: their QR code, form number and registration marks print as they are (K8). The
+# person mails the pages as printed, not a photocopy, and unstapled (K6, K7: states.KS.mail).
+#
+# The SSNs, the address, the school district number and county abbreviation, the telephone, each dependant's date of
+# birth and SSN, the preparer authorization and the signatures stay for the person (states.KS.toDo).
+forms:
+  K40:
+    title: Form K-40, Kansas Individual Income Tax
+    url: https://www.ksrevenue.gov/pdf/k-4026.pdf
+    # This person's Kansas return, theirs alone or the joint one, printed once on the person preparing's PDF.
+    applies: "line.KSR.return == 1"
+    wholeDollars: true
+    negative: marked
+    capitals: true
+    fields:
+      firstName: { text: firstName }
+      lastName: { text: lastName }
+      spouseFirstName: { text: spouseFirstName, when: "line.KSR.joint == 1" }
+      spouseLastName: { text: spouseLastName, when: "line.KSR.joint == 1" }
+      # Filing status, as the federal return's (a qualifying surviving spouse checks head of household), and the
+      # residency: Taxi's K-40 is a full-year resident's (ST.scope refuses the rest).
+      single: { tick: "line.US.single == 1" }
+      joint: { tick: "line.KSR.joint == 1" }
+      separate: { tick: "line.US.separate == 1" }
+      hoh: { tick: "line.KSR.head == 1" }
+      resident: { tick: "line.KSR.return == 1" }
+      # Page 1's exemptions: the personal one (a box, the count and the amount, joint or not), head of household's, the
+      # dependants and those born in {year}, and the totals.
+      jointBox: { tick: "line.KSR.joint == 1" }
+      jointCount: { count: "line.KSR.joint * 2", when: "line.KSR.joint == 1" }
+      jointAmount: { value: line.K40.personal, when: "line.KSR.joint == 1" }
+      singleBox: { tick: "line.KSR.joint == 0" }
+      singleCount: { count: "1", when: "line.KSR.joint == 0" }
+      singleAmount: { value: line.K40.personal, when: "line.KSR.joint == 0" }
+      hohAmount: line.K40.hoh
+      dependentsCount: { count: line.K40.dependents, when: "line.K40.dependents > 0" }
+      dependentsAmount: line.K40.dependentsAmount
+      bornCount: { count: line.K40.born, when: "line.K40.born > 0" }
+      bornAmount: line.K40.bornAmount
+      exemptionsCount: { count: line.K40.exemptionsCount }
+      exemptionsAmount: line.K40.5
+      "1": { value: line.K40.1, negative: { fill: minus1 } }
+      "2": { value: line.K40.2, negative: { fill: minus2 } }
+      "3": { value: line.K40.3, negative: { fill: minus3 } }
+      "4": line.K40.4
+      "5": line.K40.5
+      "6": line.K40.6
+      "7": line.K40.7
+      "8": line.K40.8
+      "12": line.K40.12
+      "14": line.K40.14
+      "16": line.K40.16
+      "17": line.K40.17
+      "18": line.K40.18
+      "19": line.K40.19
+      "20": line.K40.20
+      "21": line.K40.21
+      "22": line.K40.22
+      "27": line.K40.27
+      "28": line.K40.28
+      "32": line.K40.32
+      "33": line.K40.33
+      "43": line.K40.43
+    # Page 1's dependants: six rows, each with the name and the relationship ("Enclose separate schedule if necessary":
+    # Finish says so for a seventh). Each one's date of birth and SSN stay for the person.
+    dependants:
+      when: "line.US.claimsDependants == 1"
+      which: "line.DEP.ksDependent == 1"
+      columns: 6
+      fields:
+        name: { text: name }
+        relationship:
+          choice: relationship
+          labels: { child: Child, foster: Foster child, sibling: Sibling, descendant: Grandchild, parent: Parent, relative: Relative, none: Not related }
+  # Schedule S, page 1 (Part A), when line 2 isn't 0: "Enclose Schedule S if you have a modification on line 2". Its page
+  # 2 (Part B, a part-year resident's or nonresident's) never prints.
+  KSSCHS:
+    title: Schedule S, Kansas Supplemental Schedule
+    url: https://www.ksrevenue.gov/pdf/schs26.pdf
+    applies: "line.KSR.return == 1 and line.K40.2 != 0"
+    wholeDollars: true
+    negative: marked
+    capitals: true
+    printPages: { never: [2] }
+    fields:
+      firstName: { text: firstName }
+      lastName: { text: lastName }
+      spouseFirstName: { text: spouseFirstName, when: "line.KSR.joint == 1" }
+      spouseLastName: { text: spouseLastName, when: "line.KSR.joint == 1" }
+      A1: line.KSS.A1
+      A2: line.KSS.A2
+      A9: line.KSS.A9
+      A10: line.KSS.A10
+      A12: line.KSS.A12
+      A14: line.KSS.A14
+      A16: line.KSS.A16
+      A26: line.KSS.A26
+      A27: { value: line.KSS.A27, negative: { fill: minusA27 } }
+  # Kansas Schedule A, when the K-40 itemizes ("enclose Schedule A if you itemized your deductions for Kansas"), with its
+  # box for itemizing on the federal return too. Lines 8c and 12 are 0 in Taxi's scope.
+  KSSCHA:
+    title: Kansas Schedule A, Itemized Deductions
+    url: https://www.ksrevenue.gov/pdf/scha26.pdf
+    applies: "line.KSR.return == 1 and line.KSR.itemizes == 1"
+    wholeDollars: true
+    capitals: true
+    fields:
+      firstName: { text: firstName }
+      lastName: { text: lastName }
+      spouseFirstName: { text: spouseFirstName, when: "line.KSR.joint == 1" }
+      spouseLastName: { text: spouseLastName, when: "line.KSR.joint == 1" }
+      federalItemized: { tick: "line.US.itemizes == 1" }
+      "1": line.KSA.1
+      "2": line.KSA.2
+      "3": line.KSA.3
+      "4": line.KSA.4
+      "5": line.KSA.5
+      "6": line.KSA.6
+      "7": line.KSA.7
+      8a: line.KSA.8a
+      8b: line.KSA.8b
+      8d: line.KSA.8d
+      "9": line.KSA.9
+      "10": line.KSA.10
+      "11": line.KSA.11
+      "13": line.KSA.13
+      "14": line.KSA.14

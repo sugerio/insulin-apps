@@ -2000,15 +2000,15 @@ export const usTaxBasics: DocTopic = {
             security, federal and Louisiana public pensions and, from 65, up to $12,324 of other retirement income for each of you (Schedule
             E), takes off its standard deduction ($12,838, or $25,676 for a couple, a head of household or a qualifying surviving spouse) and,
             for someone who itemizes federally, medical expenses over the federal standard deduction, and taxes the rest at 3%. Someone who
-            doesn't have to file a federal return owes no Louisiana income tax, and files only to get back the tax withheld and the refundable
-            credits. Its earned income credit (5% of the federal credit) is paid out beyond the tax, and so is its child care credit at federal
-            AGI of $25,000 or less (half the federal credit before its tax limit); above that, the child care credit (30% of the federal credit at federal AGI up to  5,000, then 10% up to 
-            0,000, and above that 10% but no more than  5) comes off the tax only (Schedule J), and what's left carries forward five years.
+            doesn't have to file a federal return owes no Louisiana income tax, and files to get back the tax withheld and the refundable
+            credits, or to pay consumer use tax (line 23A), which is owed all the same. Its earned income credit (5% of the federal credit) is paid out beyond the tax, and so is its child care credit at federal
+            AGI of $25,000 or less (half the federal credit before its tax limit); above that, the child care credit (30% of the federal credit at federal AGI up to $35,000, then 10% up to
+            $60,000, and above that 10% but no more than $25) comes off the tax only (Schedule J), and what's left carries forward five years.
           </p>
           <InApp>
             For 2026, for a full-year Louisiana resident, Taxi prepares Form IT-540, with Schedule E and Schedule J when you need them, works
             out Louisiana's earned income and child care credits, and works out whether you must file a federal return from your income, your
-            age and whether someone can claim you, asking where it needs to. It asks, on Income, Deductions and Credits, what your Louisiana
+            age and whether someone can claim you, asking where it needs to. It asks, on Personal info, Income, Deductions and Credits, what your Louisiana
             return needs and what it can't work out. It doesn't prepare a part-year or nonresident return (IT-540B), the credit for taxes paid
             to another state, Louisiana's other additions, exemptions and credits (START and ABLE accounts, school expenses, the school
             readiness credit and the like), the road usage fee of an electric or hybrid vehicle, a separate return of a married couple, which

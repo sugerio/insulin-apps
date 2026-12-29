@@ -815,10 +815,11 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   $12,324 of other retirement income for each of you (Schedule E), takes off its standard deduction ($12,838, or
   $25,676 for a couple, a head of household or a qualifying surviving spouse) and, for someone who itemizes federally,
   medical expenses over the federal standard deduction, and taxes the rest at 3%. Someone who doesn't have to file a
-  federal return owes no Louisiana income tax, and files only to get back the tax withheld and the refundable credits.
+  federal return owes no Louisiana income tax, and files to get back the tax withheld and the refundable credits, or to
+  pay consumer use tax (line 23A), which is owed all the same.
   Its earned income credit (5% of the federal credit) is paid out beyond the tax, and so is its child care credit at
   federal AGI of $25,000 or less (half the federal credit before its tax limit); above that, the child care credit
-  (30% of the federal credit at federal AGI up to  5,000, then 10% up to  0,000, and above that 10% but no more than  5) comes off the tax only (Schedule J), and what's left carries forward
+  (30% of the federal credit at federal AGI up to $35,000, then 10% up to $60,000, and above that 10% but no more than $25) comes off the tax only (Schedule J), and what's left carries forward
   five years.
   In Taxi, for 2026, a full-year Louisiana resident gets Form IT-540, with Schedule E and Schedule J when they need
   them, Louisiana's earned income and child care credits, and whether they must file a federal return, worked out from

@@ -90,6 +90,14 @@ describe("Louisiana's 2026 return (Form IT-540)", () => {
     expect(asked(golden("la-senior-blind"))).toContain("laOtherStateInterest");
     expect(asked(golden("la-retirement-cap"))).toEqual(expect.arrayContaining(["laFederalRetirement", "laStateRetirement"]));
     expect(asked(golden("la-joint-pension-65"), "p2")).toEqual(expect.arrayContaining(["laFederalRetirement", "laStateRetirement"]));
+    // But not of a 1099-R with nothing taxable (box 2a 0), and the Louisiana systems' not once the federal benefits are all of it.
+    const untaxed = golden("la-single", { p1: { hasPension: true } });
+    untaxed.slips = [...untaxed.slips, { id: "p1-r-0", person: "p1", type: "R", issuer: "Example Plan", boxes: { "1": "5000", "2A": "0", "7A": "7" } }];
+    expect(line(untaxed, "LAR.taxed")).toBe("1");
+    for (const id of ["laFederalRetirement", "laStateRetirement"]) expect(asked(untaxed), id).not.toContain(id);
+    const federal = asked(golden("la-retiree-under-65", { p1: { laFederalRetirement: "20000" } }));
+    expect(federal).toContain("laFederalRetirement");
+    expect(federal).not.toContain("laStateRetirement");
     // The use tax is asked once, of the person preparing a joint return.
     expect(asked(golden("la-joint-children"))).toContain("laUsePurchases");
     expect(asked(golden("la-joint-children"), "p2")).not.toContain("laUsePurchases");
@@ -100,6 +108,20 @@ describe("Louisiana's 2026 return (Form IT-540)", () => {
     expect(asked(golden("la-negative-agi"), "p2")).not.toContain("jointApartAtYearEnd");
     // U.S. territories' bonds aren't added (SUG-11276): the question says so.
     expect(rules.questions.get("laOtherStateInterest")!.help).toContain("nor are bonds of Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands or American Samoa");
+  });
+
+  it("takes no more of an amount it asks than the federal amount it is part of", () => {
+    // A $20,000 pension: box 1 entered for box 2a, or the same 1099-R in both questions, exempts no other income.
+    const pension = golden("la-retiree-under-65", { p1: { laFederalRetirement: "25000", laStateRetirement: "5000" } });
+    expect(line(pension, "LAE.04E")).toBe("20000");
+    expect(line(pension, "LAE.statePension")).toBe("0");
+    expect(line(golden("la-retiree-under-65", { p1: { laStateRetirement: "25000" } }), "LAE.statePension")).toBe("20000");
+    // $300 of tax-exempt interest (1099-INT box 8), so no more of it is from other states' bonds.
+    expect(line(golden("la-senior-blind", { p1: { laOtherStateInterest: "900" } }), "LAE.2A")).toBe("300");
+    // $400 of dividends, so no more of them are from U.S. obligations.
+    const dividends = golden("la-single", { p1: { hasDividends: true, laUsObligationDividends: "1000" } });
+    dividends.slips = [...dividends.slips, { id: "p1-div-0", person: "p1", type: "DIV", issuer: "Example Fund", boxes: { "1A": "400" } }];
+    expect(line(dividends, "LAE.01E")).toBe("400");
   });
 
   // SUG-9748 §8, R-LA1 to R-LA4: each stops the printing, the person's own and, filing jointly, the spouse's.

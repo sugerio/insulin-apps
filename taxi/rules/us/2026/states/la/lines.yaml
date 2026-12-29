@@ -147,9 +147,9 @@ lines:
     formula: "if(line.LAR.taxed == 1, round(line.F1040.11a, 0), 0)"
     source: "I25 p. 5, Line 1: Form 1040 line 11b (line 11a repeated), \"Do not use a negative sign with the amount\""
   LAR.ownOtherStateInterest:
-    label: This person's interest and dividends from other states' bonds
+    label: This person's interest and dividends from other states' bonds, at most their tax-exempt interest
     # Asked of someone with tax-exempt interest (Form 1099-INT box 8, Form 1099-DIV box 12), where such interest is.
-    formula: "if(line.LAR.files == 1 and line.US.ownExemptInterest > 0, answer.laOtherStateInterest, 0)"
+    formula: "if(line.LAR.files == 1 and line.US.ownExemptInterest > 0, min(answer.laOtherStateInterest, line.US.ownExemptInterest), 0)"
   LAE.2A:
     label: "Schedule E, line 2A: interest and dividends from other states' obligations"
     formula: "if(line.LAR.taxed == 1, round(line.LAR.ownOtherStateInterest + if(line.LAR.joint == 1, spouse.line.LAR.ownOtherStateInterest, 0), 0), 0)"
@@ -160,8 +160,10 @@ lines:
     source: "I25 p. 6, Line 3: lines 1 and 2A to 2E (2B to 2E are refused: scope.yaml); \"If less than zero, enter zero\""
   LAR.ownUsObligations:
     label: This person's interest and dividends from U.S. government obligations
-    # A fund's dividends identified as from U.S. obligations are asked of someone with dividends.
-    formula: "if(line.LAR.files == 1, sum(INT.box3) + if(line.US.ownOrdinaryDividends > 0, answer.laUsObligationDividends, 0), 0)"
+    # A fund's dividends identified as from U.S. obligations are asked of someone with dividends, and are at most them.
+    formula: >-
+      if(line.LAR.files == 1, sum(INT.box3) + if(line.US.ownOrdinaryDividends > 0,
+      min(answer.laUsObligationDividends, line.US.ownOrdinaryDividends), 0), 0)
     source: >-
       I25 p. 6, code 01E: Form 1099-INT box 3, and "amounts received from mutual funds which are identified as income from
       investments in U.S. government obligations ... If the amount is not identified specifically, it is taxable"
@@ -169,13 +171,19 @@ lines:
     label: "Schedule E, code 01E: interest and dividends on U.S. government obligations"
     formula: "if(line.LAR.taxed == 1, round(line.LAR.ownUsObligations + if(line.LAR.joint == 1, spouse.line.LAR.ownUsObligations, 0), 0), 0)"
     source: "R.S. 47:293(9)(a)(iii); I25 p. 6, code 01E"
-  # The retirement benefits Louisiana exempts, asked of someone with a Form 1099-R.
+  # The retirement benefits Louisiana exempts, asked of someone with taxable IRA or pension distributions (Form 1040 lines
+  # 4b and 5b) and at most them, the Louisiana systems' only while the federal benefits leave some: no other income is
+  # exempted, and neither is asked where it can't change the return.
   LAR.ownFederalRetirement:
-    label: This person's retirement benefits from the federal government
-    formula: "if(line.LAR.files == 1 and count(R.box1) + count(RIRA.box1) > 0, answer.laFederalRetirement, 0)"
+    label: This person's retirement benefits from the federal government, at most their taxable retirement distributions
+    formula: >-
+      if(line.LAR.files == 1 and line.US.ownIraTaxable + line.US.ownPensionTaxable > 0,
+      min(answer.laFederalRetirement, line.US.ownIraTaxable + line.US.ownPensionTaxable), 0)
   LAR.ownStateRetirement:
-    label: This person's benefits from a Louisiana public retirement system Louisiana exempts
-    formula: "if(line.LAR.files == 1 and count(R.box1) + count(RIRA.box1) > 0, answer.laStateRetirement, 0)"
+    label: This person's benefits from a Louisiana public retirement system Louisiana exempts, at most what the federal ones leave
+    formula: >-
+      if(line.LAR.files == 1 and line.US.ownIraTaxable + line.US.ownPensionTaxable - line.LAR.ownFederalRetirement > 0,
+      min(answer.laStateRetirement, line.US.ownIraTaxable + line.US.ownPensionTaxable - line.LAR.ownFederalRetirement), 0)
   LAE.04E:
     label: "Schedule E, code 04E: federal retirement benefits"
     formula: "if(line.LAR.taxed == 1, round(line.LAR.ownFederalRetirement + if(line.LAR.joint == 1, spouse.line.LAR.ownFederalRetirement, 0), 0), 0)"

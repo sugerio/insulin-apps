@@ -1,0 +1,182 @@
+# What Alabama's return asks a full-year resident, beyond the federal return's questions (SUG-11009 §13, "New
+# questions"). Each is asked only when a line reads it, so only of an Alabama resident, and most only when they matter:
+# the exempt retirement income with a taxable Form 1099-R, the Alabama bond interest with tax-exempt interest, the
+# self-employment tax paid with self-employment income, the spouse's deduction on a separate return whose spouse's
+# return isn't prepared here. Each is the person's own: on a joint Form 40 each spouse answers theirs, summed or, for a
+# refusal, either spouse's Yes refuses; but the use tax and the December 31 answer, which the person preparing answers
+# once for the return. Like every answer, each is stored only as itself: never copied to another field, a document or a
+# table, never logged, and never in the usage report or AI reading.
+#
+# Two federal answers serve Alabama too, so it stores nothing new for them: livedApartAllYear (rules/us/2025/
+# retirement.yaml), for 40-18-15(d)'s spouses who lived apart all year, and a dependant's supportedByYou (rules/us/2025/
+# dependants.yaml), Schedule DS's support test, asked also of a federal qualifying child claimed on an Alabama return.
+questions:
+  alExemptRetirement:
+    type: money
+    module: income
+    default: 0
+    ask: Of the taxable amounts on your Forms 1099-R, the part from a retirement plan Alabama doesn't tax
+    help: >-
+      A defined benefit pension plan (a plan that pays a set benefit; ask the plan if you aren't sure), the Teachers' or
+      Employees' Retirement System of Alabama, the Judicial Retirement Fund, a federal civil service, military, Foreign
+      Service or TVA pension, or an Alabama firefighters' or police pension. Alabama leaves it out of Schedule RS; it
+      taxes IRA, 401(k), 403(b) and other defined contribution plans' distributions as your federal return does, less
+      ${param.alRetirementExclusion} of them for each of you who is 65 or older. Enter the taxable amount (box 2a), or 0
+      if none of it is.
+  # The territory-bond ruling (SUG-10842, #190, SUG-11276): line 6 adds every state's bond interest but Alabama's, and
+  # federal law bars any state from taxing the U.S. territories' (48 USC 745, 1423a, 1403, 1670(b); the Covenant with
+  # the Northern Mariana Islands, 607(a)), so they are asked with Alabama's, as North Carolina's ncBondInterest is.
+  alAlabamaBondInterest:
+    type: money
+    module: income
+    default: 0
+    ask: Of your tax-exempt interest, the part from Alabama or U.S. territory bonds
+    help: >-
+      Of your tax-exempt interest and exempt-interest dividends (box 8 of your 1099-INT and box 12 of your 1099-DIV),
+      the part from bonds of Alabama and its counties, cities and other political subdivisions, or of Puerto Rico, Guam,
+      the U.S. Virgin Islands, American Samoa or the Northern Mariana Islands, including that share of a fund's
+      exempt-interest dividends (your broker's or the fund's year-end statement shows it by state or territory). Alabama
+      adds the rest, interest from other states' bonds (Form 40, line 6). Enter 0 if none of it is.
+  al529:
+    type: money
+    module: deductions
+    default: 0
+    ask: Your contributions in {year} to Alabama's CollegeCounts 529 plan or its PACT program
+    help: >-
+      Alabama deducts them, up to ${param.al529Limit} (${param.al529LimitJoint} filing jointly, for the two of you
+      together), on Form 40, page 2, Part II, line 8. Not another state's 529 plan. Enter 0 if none.
+  alSeTaxPaid:
+    type: money
+    module: deductions
+    default: 0
+    ask: Federal self-employment tax you paid in {year} for {lastYear} or earlier years
+    help: >-
+      With your {lastYear} federal return or its balance, not your {year} estimated payments. Alabama deducts the
+      self-employment tax you paid during the year on its Schedule A, line 6 (with the social security and Medicare tax
+      withheld from your pay), not the self-employment tax on your {year} return. Enter 0 if none.
+  alEstimatedPayments:
+    type: money
+    module: credits
+    default: 0
+    ask: Alabama estimated tax you paid for {year}, and any amount you paid with an extension
+    help: >-
+      Your Form 40ES payments for {year}, including one made in January {nextYear}, your {lastYear} overpayment applied to
+      {year}, and a payment with Form 40V for an extension (Form 40, line 23). On a joint return, each of you enters your
+      own; a payment you made together, only one of you. Enter 0 if none.
+  alUseTax:
+    type: money
+    module: credits
+    default: 0
+    ask: Alabama use tax you owe for {year}
+    help: >-
+      Tax on things you bought in {year} from sellers outside Alabama who didn't charge Alabama sales tax, online or by
+      mail: 4% of the price (2% for a vehicle not titled in Alabama, 2% for food, 1.5% for farm machinery), less sales tax
+      paid to another state (Schedule ATP, line 1, and its worksheet). Enter 0 if none is due: on the form, you then tick
+      the box that certifies that no use tax is due. On a joint return, answer for both of you.
+  # 40-18-15(d): spouses filing separately take the same deduction unless they lived apart all year. Asked on a separate
+  # Alabama return (married filing separately, or a married head of household) whose spouse's return isn't prepared here
+  # and who didn't live apart from their spouse all year (livedApartAllYear).
+  alSpouseDeduction:
+    type: choice
+    module: about
+    ask: On their own Alabama return, your spouse
+    help: >-
+      Married and filing separately, Alabama makes you and your spouse take the same deduction, both itemized (Schedule
+      A) or both the standard deduction, unless you lived apart all year. Your return follows your spouse's
+      choice. If your spouse files no Alabama return, your return takes whichever is larger.
+    options: [itemized, standard, noReturn]
+    optionLabels:
+      itemized: Itemizes deductions (Schedule A)
+      standard: Takes the standard deduction
+      noReturn: Files no Alabama return
+  # The app's choice when both spouses' separate Alabama returns are prepared here and they didn't live apart all year,
+  # as California's caItemizeTogether: its default works the returns out both ways and keeps the one where the two of
+  # them owe less tax together (Form 40, line 21), itemizing on a tie (SUG-11009 §2).
+  alItemizeTogether:
+    type: choice
+    ask: Filing separately, both of you itemize on your Alabama returns or both take the Alabama standard deduction
+    help: >-
+      The app's choice when both spouses' separate Alabama returns are prepared here: it works out your Alabama returns
+      both ways and keeps the one where the two of you pay less Alabama tax, both itemizing when it is the same either
+      way, whatever your federal returns do.
+    options: [lessTax, itemize, standard]
+    optionLabels:
+      lessTax: Whichever costs the two of you less
+      itemize: Both itemize
+      standard: Both take the standard deduction
+    default: lessTax
+    decision: true
+    best: true
+  # R-AL10 (SUG-11009 §2, §8; Chengjun Yuan's decision): a joint Form 40 only for spouses living together on December 31.
+  # Asked of the person preparing a joint return, once for both.
+  alApartDec31:
+    type: boolean
+    module: about
+    default: false
+    ask: You and your spouse weren't living together on December 31, {year}
+    help: >-
+      Alabama allows a joint return only if you and your spouse were living together on December 31. If you
+      weren't, you each file a separate Alabama return with your joint federal return, which Taxi doesn't prepare.
+  # R-AL1 to R-AL6 (SUG-11009 §8): what Taxi doesn't work out, asked as a yes or no; a Yes stops the printing.
+  alOtherAdditions:
+    type: boolean
+    module: income
+    default: false
+    ask: You have income Alabama taxes that your federal return doesn't, or taxes differently
+    help: >-
+      Such as a different cost basis in a pension or IRA for Alabama (contributions made before 1982, or before 1985 to
+      a 401(k) or 403(b), that Alabama taxed), a withdrawal from an Alabama 529, ABLE, catastrophe savings or first-time
+      home buyer savings account not used as the law allows, or other income on Form 40, page 2, Part I, line 7. Taxi
+      doesn't work these out.
+  alOtherExclusions:
+    type: boolean
+    module: income
+    default: false
+    ask: You have income Alabama exempts that your federal return taxes
+    help: >-
+      Such as severance or termination pay after a layoff (up to $50,000), military pay for a combat zone, a deployment
+      or a state or federal activation beyond what your federal return leaves out, income as a foreign missionary, a gain
+      on exchanging precious metal bullion, a firefighter's cancer insurance benefits, or a fund's dividends from U.S.
+      government obligations. Taxi doesn't take these out. Severance pay Alabama exempts is often already left out of
+      your W-2's box 16; if it is, answer No. Social security, Alabama's exempt pensions and interest on U.S. and Alabama
+      bonds aren't these: Taxi leaves them out.
+  alOtherAdjustments:
+    type: boolean
+    module: deductions
+    default: false
+    ask: You have another Alabama adjustment to income (Form 40, page 2, Part II)
+    help: >-
+      Alimony paid, adoption expenses, moving expenses, a small employer's health insurance, retrofitting your home
+      against wind or flood, a catastrophe savings account, a first-time home buyer savings account, a firefighter's
+      cancer insurance, an ABLE account, or a portable benefit account. Taxi doesn't work these out. Your IRA and HSA
+      deductions and your Alabama 529 contributions aren't: Taxi takes them.
+  alOtherItemized:
+    type: boolean
+    module: deductions
+    default: false
+    ask: You have an Alabama itemized deduction Taxi doesn't ask about
+    help: >-
+      On Alabama's Schedule A: a casualty or theft loss, unreimbursed job expenses or other deductions over 2% of your
+      Alabama adjusted gross income, gambling losses or other deductions on line 25, railroad retirement tax, or an
+      occupational tax you paid to a city or county yourself. Taxi doesn't work these out. The social security and
+      Medicare tax withheld from your pay, and the city, county and occupational tax on your W-2 (box 19), aren't: Taxi
+      takes them.
+  alOtherCredits:
+    type: boolean
+    module: credits
+    default: false
+    ask: You claim an Alabama credit on Schedule OC
+    help: >-
+      Such as the Alabama Accountability Act credits, the adoption credit, the storm shelter credit, the volunteer first
+      responder credits, or any other credit Schedule OC lists. Taxi doesn't work these out. The credit for tax paid to
+      another state or country isn't asked here: Taxi refuses it when your forms show such tax.
+  alOtherDependants:
+    type: boolean
+    module: about
+    default: false
+    ask: You support a relative Alabama lets you claim as a dependent who isn't a dependent on your federal return
+    help: >-
+      Alabama has no income test: a child, grandchild, brother or sister, parent, grandparent, aunt or uncle, niece or
+      nephew, or in-law you paid more than half the support of can be your Alabama dependent even when their income keeps
+      them off your federal return. Not a foster child, a cousin or a friend. Taxi doesn't work out Alabama's own
+      dependents.

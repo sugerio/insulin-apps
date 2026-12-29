@@ -1,0 +1,558 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { decide } from "../../src/app/shared/engine/decide.ts";
+import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { balancesOf } from "../../src/app/shared/estimate.ts";
+import { formsNotOut, notesOf, printBlockers, stateJoint } from "../../src/app/shared/print.ts";
+import type { Slip } from "../../src/app/shared/returns.ts";
+import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { stateToDo } from "../../src/app/server/lib/forms.ts";
+import { APP_ROOT } from "../../scripts/rules-source.ts";
+
+// Alabama's 2026 resident return (rules/us/2026/states/al/, SUG-12288, from SUG-11009's figures): what its golden cases
+// don't show. Each of Alabama's own refusals (R-AL1 to R-AL12) says so once for the return and stops the printing, the
+// person's and, on a joint return, for the spouse's answers too; the filing requirement holds at each status's edge; the
+// separate returns' same deduction (40-18-15(d)) is chosen the way the figures say; the Tax Table's rule holds at its
+// edges; its questions are asked only where they change the return; its forms are named by the Alabama Department of
+// Revenue while they aren't out; and its notes are said where they apply.
+
+const rules = rulesFor("us", 2026)!;
+const alabama = rules.states.find((state) => state.code === "AL")!;
+type Answers = Record<string, string | boolean>;
+
+/** A golden case's input, with some of each adult's answers changed. */
+function golden(name: string, answers: Record<string, Answers> = {}): EngineInput {
+  const { input } = JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput };
+  return { ...input, answers: Object.fromEntries(Object.entries(input.answers).map(([id, given]) => [id, { ...given, ...answers[id] }])) };
+}
+
+/** Another state's case moved to Alabama: its people, its forms' state boxes, and the Alabama return's answers left at their defaults. */
+function moved(name: string, answers: Record<string, Answers> = {}): EngineInput {
+  const input = golden(name);
+  return {
+    ...input,
+    people: input.people.map((person) => ({ ...person, province: "AL" })),
+    slips: input.slips.map((slip) => ({ ...slip, boxes: Object.fromEntries(Object.entries(slip.boxes).map(([box, value]) => [box, /^[A-Z]{2}$/.test(value) && ["15", "14", "6"].includes(box) ? "AL" : value])) })),
+    answers: Object.fromEntries(Object.entries(input.answers).map(([id, given]) => [id, { ...given, livedInStateAllYear: true, ...answers[id] }])),
+  };
+}
+
+/** The input with one person's Forms W-2 replaced by one Alabama W-2 of these wages (and their FICA). */
+function wages(input: EngineInput, personId: string, amount: number): EngineInput {
+  const others = input.slips.filter((slip) => !(slip.person === personId && slip.type === "W2"));
+  const w2 = {
+    id: `${personId}-w2-test`,
+    person: personId,
+    type: "W2",
+    issuer: "Example Works",
+    boxes: { "1": String(amount), "4": (amount * 0.062).toFixed(2), "5": String(amount), "6": (amount * 0.0145).toFixed(2), "15": "AL", "16": String(amount), "17": "0" },
+  };
+  return { ...input, slips: [...others, w2] };
+}
+
+/** Each slip of the input as a year holds it, confirmed: printBlockers reads them. */
+const confirmed = (input: EngineInput): Slip[] =>
+  input.slips.map((slip) => ({
+    id: slip.id,
+    personId: slip.person,
+    type: slip.type,
+    issuer: slip.issuer,
+    boxes: slip.boxes,
+    status: "confirmed",
+    source: "manual",
+    documentId: null,
+    unsure: [],
+    confirmedAt: 1,
+    updatedAt: 1,
+  }));
+
+/** What stands between each adult's return and its printing (Finish's "Before you file"), by person. */
+function blockers(input: EngineInput): Record<string, string[]> {
+  const result = new Evaluation(rules, input).result();
+  const year = { rules, issues: [], answers: input.answers, slips: confirmed(input) };
+  const couple = input.family.filingStatus === "joint";
+  return Object.fromEntries(
+    result.people.map((person) => {
+      const other = result.people.find((each) => each.personId !== person.personId);
+      const spouse = other ? { name: "Spouse", result: other, joint: couple } : undefined;
+      return [person.personId, printBlockers(year, person, spouse).map((blocker) => blocker.text)];
+    }),
+  );
+}
+
+const unhandled = (input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.unhandled;
+const asked = (input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.questions;
+const lineOf = (input: EngineInput, id: string, personId = "p1") => new Evaluation(rules, input).line(personId, id).value?.toString() ?? null;
+
+// The refusals' messages, as SUG-11009 §8 gives them.
+const R = {
+  1: "Income Alabama taxes that your federal return doesn't, or taxes differently (a different cost basis in a pension or IRA for Alabama, a withdrawal from an Alabama 529, ABLE, catastrophe savings or first-time home buyer savings account not used as the law allows, or other income on Form 40, page 2, Part I, line 7), isn't worked out by Taxi, so Taxi doesn't prepare your Alabama Form 40",
+  2: "Income Alabama exempts that Taxi doesn't take out (severance or termination pay after a layoff, up to $50,000; military pay for a combat zone, a deployment or a state or federal activation beyond what your federal return leaves out; income as a foreign missionary; a gain on exchanging precious metal bullion; a firefighter's cancer insurance benefits; or a fund's dividends from U.S. government obligations) isn't worked out by Taxi, so Taxi doesn't prepare your Alabama Form 40",
+  3: "An Alabama adjustment to income Taxi doesn't work out (Form 40, page 2, Part II: alimony paid, adoption expenses, moving expenses, a small employer's health insurance, retrofitting your home against wind or flood, a catastrophe savings account, a first-time home buyer savings account, a firefighter's cancer insurance, an ABLE account, or a portable benefit account), so Taxi doesn't prepare your Alabama Form 40",
+  4: "An Alabama itemized deduction Taxi doesn't work out (Schedule A: a casualty or theft loss, unreimbursed job expenses or other deductions over 2% of your Alabama adjusted gross income, gambling losses or other deductions on line 25, railroad retirement tax, or an occupational tax you paid to a city or county yourself), so Taxi doesn't prepare your Alabama Form 40",
+  5: "An Alabama credit on Schedule OC (the Alabama Accountability Act credits, the adoption credit, the storm shelter credit, the volunteer first responder credits or any other) isn't worked out by Taxi, so Taxi doesn't prepare your Alabama Form 40",
+  6: "You support a relative Alabama lets you claim as a dependent who isn't a dependent on your federal return (Alabama has no income test): Taxi doesn't work out Alabama's own dependents, so Taxi doesn't prepare your Alabama Form 40",
+  7: "You paid income tax to another country: Alabama's credit for it (Schedule OC, Section B) isn't worked out by Taxi, so Taxi doesn't prepare your Alabama Form 40",
+  8: "Part of your federal refundable credits is taken back as a federal public benefit (Schedule 3-A): how Alabama's federal income tax deduction (Form 40, line 12) counts it isn't published yet, so Taxi doesn't prepare your Alabama Form 40",
+  9: "Your foreign earned income exclusion (Form 2555) goes on Alabama's Form 40, page 2, Part I, line 7, as a negative amount, which Taxi doesn't work out, so Taxi doesn't prepare your Alabama Form 40",
+  10: "You and your spouse weren't living together on December 31, 2026: Alabama allows a joint return only then, and Taxi doesn't prepare separate Alabama returns with a joint federal return, so Taxi doesn't prepare your Alabama Form 40",
+  11: "Alabama's instructions say a spouse on a joint return must have a social security number, so Taxi doesn't prepare a joint Alabama Form 40 when you or your spouse has an ITIN or no number",
+  12: "Alabama's new deduction for qualified overtime pay (Act 2026-604, up to $1,000) isn't worked out by Taxi until the Alabama Department of Revenue publishes how its 2026 Form 40 takes it, so Taxi doesn't prepare your Alabama Form 40 when you or your spouse has qualified overtime pay (Form W-2, box 12, code TT)",
+} as const;
+
+
+/** Says exactly this, once, and stops the printing: no tax or balance on the return, and Finish's blockers name it. */
+function refusedOnce(input: EngineInput, reason: string, personId = "p1") {
+  expect(unhandled(input, personId)).toEqual([reason]);
+  expect(blockers(input)[personId]).toContain(reason);
+  for (const id of ["AL40.17", "AL40.21", "AL40.30", "AL40.35"]) expect(lineOf(input, id, personId), id).toBeNull();
+}
+
+describe("Alabama's 2026 return (Form 40)", () => {
+  it("is prepared beside the federal return for an Alabama resident, with its balance, and none for another state's", () => {
+    const evaluation = new Evaluation(rules, golden("al-single-wages-interest"));
+    const person = evaluation.result().people[0]!;
+    expect(balancesOf(rules, person.lines).map((balance) => [balance.name, balance.refund.value, balance.owing.value])).toEqual([
+      ["Federal", expect.any(String), expect.any(String)],
+      ["Alabama", "0", "8"],
+    ]);
+    expect(evaluation.line("p1", "AL.net").value?.toString()).toBe("-8");
+    // Living in Florida: no Alabama return, and no Alabama question asked.
+    const florida = golden("al-single-wages-interest");
+    florida.people = florida.people.map((each) => ({ ...each, province: "FL" }));
+    florida.slips = florida.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { "1": "40000", "2": "3500", "4": "2480", "5": "40000", "6": "580" } } : slip));
+    const elsewhere = new Evaluation(rules, florida).result().people[0]!;
+    expect(balancesOf(rules, elsewhere.lines).map((balance) => balance.name)).toEqual(["Federal"]);
+    expect(elsewhere.questions.filter((id) => id.startsWith("al"))).toEqual([]);
+  });
+
+  it("puts a joint Form 40 on the return of the person preparing, with both spouses' amounts", () => {
+    const evaluation = new Evaluation(rules, golden("al-joint-children"));
+    expect(evaluation.line("p1", "AL40.5b").value?.toString()).toBe("120000");
+    expect(evaluation.line("p1", "AL40.5a").value?.toString()).toBe("4600");
+    expect(evaluation.line("p1", "AL.status").value?.toString()).toBe("2");
+    expect(evaluation.line("p2", "AL.return").value?.toString()).toBe("0");
+    for (const id of ["AL40.5b", "AL40.10", "ALSA.27", "AL40.35", "AL40.30"]) expect(evaluation.line("p2", id).value?.toString(), id).toBe("0");
+    expect(balancesOf(rules, evaluation.result().people[1]!.lines).map((balance) => balance.name)).not.toContain("Alabama");
+  });
+
+  it("takes wages from box 16 of the Alabama W-2s (box 1 when it is blank) and box 1 of a W-2 for no state", () => {
+    const input = golden("al-single-wages-interest");
+    // A second W-2 with no state boxes (an employer in a state without an income tax): its box 1 is Alabama wages too.
+    input.slips = [...input.slips, { id: "p1-w2-1", person: "p1", type: "W2", issuer: "Example Freight", boxes: { "1": "1000.50", "4": "62.03", "5": "1000.50", "6": "14.51" } }];
+    expect(lineOf(input, "AL40.5b")).toBe("41001");
+    expect(lineOf(input, "ALSA.6")).toBe("3137");
+    // An Alabama W-2 with box 16 blank gives its box 1 (SUG-11009 §3.1).
+    const withoutBox16 = (slip: EngineInput["slips"][number]) => ({ ...slip, boxes: Object.fromEntries(Object.entries(slip.boxes).filter(([box]) => box !== "16")) });
+    const blank = golden("al-single-wages-interest");
+    blank.slips = blank.slips.map((slip) => (slip.type === "W2" ? { ...withoutBox16(slip), boxes: { ...withoutBox16(slip).boxes, "1": "40000.50" } } : slip));
+    expect(lineOf(blank, "AL40.5b")).toBe("40001");
+    expect(unhandled(blank)).toEqual([]);
+    // One Alabama W-2 with box 16 and one without: no sum picks out the blank one's box 1, so Taxi asks for box 16.
+    const mixed = golden("al-single-wages-interest");
+    mixed.slips = [...mixed.slips, withoutBox16({ id: "p1-w2-1", person: "p1", type: "W2", issuer: "Example Freight", boxes: { "1": "1000", "4": "62", "5": "1000", "6": "14.50", "15": "AL", "16": "1000" } })];
+    refusedOnce(
+      mixed,
+      "Some of your Forms W-2 for Alabama (box 15) have Alabama wages in box 16 and some don't: enter box 16 from each form at Confirm, as Alabama's Schedule W-2 takes it, or Taxi doesn't prepare your Alabama Form 40",
+    );
+  });
+
+  it("refuses each of Alabama's yes-or-no refusals once for the return, the person's answer or the spouse's on a joint return (R-AL1 to R-AL6)", () => {
+    const questions = ["alOtherAdditions", "alOtherExclusions", "alOtherAdjustments", "alOtherItemized", "alOtherCredits", "alOtherDependants"] as const;
+    questions.forEach((question, at) => {
+      const reason = R[(at + 1) as 1 | 2 | 3 | 4 | 5 | 6];
+      refusedOnce(golden("al-single-wages-interest", { p1: { [question]: true } }), reason);
+      // On a joint return, the spouse's Yes refuses the one joint return, said once.
+      const spouse = golden("al-joint-children", { p2: { [question]: true } });
+      refusedOnce(spouse, reason);
+      expect(unhandled(spouse, "p2")).toEqual([]);
+      refusedOnce(golden("al-joint-children", { p1: { [question]: true }, p2: { [question]: true } }), reason);
+    });
+  });
+
+  it("refuses foreign tax paid (R-AL7), the person's or the spouse's on a joint return", () => {
+    const input = golden("al-single-wages-interest");
+    input.slips = input.slips.map((slip) => (slip.type === "INT" ? { ...slip, boxes: { ...slip.boxes, "6": "5" } } : slip));
+    refusedOnce(input, R[7]);
+    const joint = golden("al-joint-children");
+    joint.slips = [...joint.slips, { id: "p2-div-0", person: "p2", type: "DIV", issuer: "Example Fund", boxes: { "1A": "100", "7": "3" } }];
+    joint.answers = { ...joint.answers, p2: { ...joint.answers.p2, hasDividends: true } };
+    refusedOnce(joint, R[7]);
+  });
+
+  it("refuses a Schedule 3-A take-back (R-AL8) and a foreign earned income exclusion (R-AL9)", () => {
+    refusedOnce(golden("al-public-benefit-refused"), R[8]);
+    expect(lineOf(golden("al-public-benefit-refused"), "F1040.32b")).not.toBe("0");
+    // Someone back in Alabama by December 31 with a Form 2555 (federally refused too, for part of the year): Alabama's
+    // own refusal is said beside the federal one.
+    const feie = golden("moved-to-us-feie-part-year-refused");
+    feie.people = feie.people.map((person) => ({ ...person, province: "AL" }));
+    feie.answers = { p1: { ...feie.answers.p1, livedInStateAllYear: true } };
+    expect(lineOf(feie, "F2555.45")).toBe("40000");
+    expect(unhandled(feie)).toContain(R[9]);
+    expect(lineOf(feie, "AL40.17")).toBeNull();
+  });
+
+  it("refuses a joint return of spouses who weren't living together on December 31 (R-AL10), asking only the person preparing", () => {
+    refusedOnce(golden("al-joint-children", { p1: { alApartDec31: true } }), R[10]);
+    expect(asked(golden("al-joint-children"))).toContain("alApartDec31");
+    expect(asked(golden("al-joint-children"), "p2")).not.toContain("alApartDec31");
+    expect(asked(golden("al-single-wages-interest"))).not.toContain("alApartDec31");
+    expect(asked(golden("al-married-filing-separately"))).not.toContain("alApartDec31");
+  });
+
+  it("refuses a joint return where either spouse has no social security number (R-AL11), but not one whose number isn't valid for work", () => {
+    refusedOnce(golden("al-joint-itin-spouse-refused"), R[11]);
+    refusedOnce(golden("al-joint-itin-filer-refused"), R[11]);
+    for (const tin of ["itin", "renewing", "applying", "none"]) {
+      refusedOnce(golden("al-joint-children", { p2: { hasValidSSN: false, tin } }), R[11]);
+      refusedOnce(golden("al-joint-children", { p1: { hasValidSSN: false, tin } }), R[11]);
+    }
+    expect(unhandled(golden("al-joint-ssn-not-valid-for-work"))).toEqual([]);
+    expect(lineOf(golden("al-joint-ssn-not-valid-for-work"), "AL40.35")).toBe("197");
+    // Filing alone with an ITIN, the return is prepared.
+    expect(unhandled(golden("al-itin-filer"))).toEqual([]);
+  });
+
+  it("refuses qualified overtime (R-AL12) by the answer, by code TT and by the spouse's, whatever the federal deduction", () => {
+    refusedOnce(golden("al-overtime-single"), R[12]);
+    // The answer alone (no code TT), married filing separately: the other spouse's return is prepared.
+    const separate = golden("al-overtime-separate-refused");
+    refusedOnce(separate, R[12]);
+    expect(unhandled(separate, "p2")).toEqual([]);
+    expect(lineOf(separate, "S1A.14c")).toBe("0");
+    // Code TT alone, an ITIN filer whose federal deduction is 0.
+    refusedOnce(golden("al-overtime-itin-refused"), R[12]);
+    expect(lineOf(golden("al-overtime-itin-refused"), "S1A.14c")).toBe("0");
+    // Only the spouse has overtime, on a joint return.
+    refusedOnce(golden("al-overtime-spouse-joint-refused"), R[12]);
+    // No overtime: the same return is prepared.
+    const none = golden("al-tips-server");
+    expect(unhandled(none)).toEqual([]);
+    expect(lineOf(none, "AL.ownOvertime")).toBe("0");
+  });
+
+  it("refuses what every state's return refuses, in Alabama's words, and a Canadian employer's wages", () => {
+    const partYear = golden("al-single-wages-interest", { p1: { livedInStateAllYear: false } });
+    expect(unhandled(partYear)).toEqual(["You didn't live in Alabama all of 2026: you file Form 40 (part-year resident) or Form 40NR, which Taxi doesn't prepare"]);
+    expect(lineOf(partYear, "AL40.17")).toBeNull();
+    const otherState = golden("al-single-wages-interest");
+    otherState.slips = otherState.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "GA" } } : slip));
+    expect(unhandled(otherState).join("\n")).toContain("Taxi doesn't work out the credit for tax paid to another state (Schedule CR) on your Alabama return");
+    // Alabama has no reciprocity agreement.
+    expect(unhandled(otherState).join("\n")).not.toContain("reciprocity");
+    const twoStates = golden("al-joint-children");
+    twoStates.people = twoStates.people.map((person) => (person.role === "spouse" ? { ...person, province: "GA" } : person));
+    expect(unhandled(twoStates).join("\n")).toContain("One of you lived in another state on December 31: with a joint federal return, your Alabama return is then Form 40 (part-year resident) or Form 40NR");
+    expect(alabama.partYearForm).toBe("Form 40 (part-year resident) or Form 40NR");
+    // Back in Alabama by December 31, with wages from a Canadian employer (no W-2) and the Canadian tax on them: Alabama
+    // takes wages from box 16 alone, and its credit for the foreign tax (Schedule OC, Section B) isn't worked out (R-AL7).
+    const canada = moved("moved-to-us-canadian-wages-before-move");
+    expect(unhandled(canada)).toEqual([
+      "Your wages from a Canadian employer, entered under Income from Canada, aren't on a Form W-2: Taxi's Alabama return takes wages from box 16 of the Forms W-2 alone, and doesn't add them",
+      R[7],
+    ]);
+    expect(lineOf(canada, "AL40.17")).toBeNull();
+  });
+
+  it("asks about the filing requirement's amounts by Alabama filing status: each amount less $1 is under it, the amount itself is required", () => {
+    const at = (name: string, personId: string, amount: number) => lineOf(wages(golden(name), personId, amount), "AL.required", personId);
+    // Single: $4,500 (al-dependent-student, a W-2 alone).
+    expect(at("al-dependent-student", "p1", 4499)).toBe("0");
+    expect(at("al-dependent-student", "p1", 4500)).toBe("1");
+    // Head of family: $8,200 (al-eic-two-children).
+    expect(lineOf(wages(golden("al-eic-two-children"), "p1", 8200), "AL.status")).toBe("4");
+    expect(at("al-eic-two-children", "p1", 8199)).toBe("0");
+    expect(at("al-eic-two-children", "p1", 8200)).toBe("1");
+    // Married filing separately: $5,750 (al-separate-standard-at-17749's first spouse).
+    expect(lineOf(wages(golden("al-separate-standard-at-17749"), "p1", 5750), "AL.status")).toBe("3");
+    expect(at("al-separate-standard-at-17749", "p1", 5749)).toBe("0");
+    expect(at("al-separate-standard-at-17749", "p1", 5750)).toBe("1");
+    // Married filing jointly: $11,500, both spouses' income together (al-joint-children, the second spouse's W-2 gone).
+    const joint = (amount: number) => {
+      const input = wages(golden("al-joint-children"), "p1", amount);
+      input.slips = input.slips.filter((slip) => slip.person !== "p2");
+      input.answers = { ...input.answers, p2: { ...input.answers.p2, hasWages: false } };
+      return lineOf(input, "AL.required");
+    };
+    expect(joint(11499)).toBe("0");
+    expect(joint(11500)).toBe("1");
+    // A sale on a Form 1099-B always counts, as a gain may be netted against a loss.
+    expect(lineOf(golden("al-capital-loss-separate"), "AL.required")).toBe("1");
+  });
+
+  it("says when Alabama doesn't require the return, and files it all the same", () => {
+    const under = wages(golden("al-dependent-student"), "p1", 4499);
+    expect(notesOf(rules, new Evaluation(rules, under), "p1", "finish")).toContain(
+      "Alabama's filing requirement doesn't ask you to file Form 40 for 2026: Taxi prepared it all the same. File it to get back Alabama tax withheld, or a refundable Alabama credit, on it",
+    );
+    expect(notesOf(rules, new Evaluation(rules, golden("al-single-wages-interest")), "p1", "finish").join("\n")).not.toContain("filing requirement");
+  });
+
+  it("gives Alabama's filing status: a married head of household files separately, a qualifying surviving spouse single, head of family only through someone Alabama counts", () => {
+    expect(lineOf(golden("al-married-hoh"), "AL.status")).toBe("3");
+    expect(lineOf(golden("al-qss-single"), "AL.status")).toBe("1");
+    expect(lineOf(golden("al-hoh-two-children"), "AL.status")).toBe("4");
+    // A foster child makes a federal head of household, but is neither an Alabama dependent nor a head of family's
+    // qualifying person ([BK] p. 10): single, with no dependent exemption.
+    const foster = golden("al-hoh-two-children");
+    foster.family = { ...foster.family, dependants: foster.family.dependants.map((each) => ({ ...each, answers: { ...each.answers, relationship: "foster" } })) };
+    expect(lineOf(foster, "US.hoh")).toBe("1");
+    expect(lineOf(foster, "AL.status")).toBe("1");
+    expect(lineOf(foster, "AL40P3.1")).toBe("0");
+    expect(lineOf(foster, "AL40.13")).toBe("1500");
+    // An unmarried child whose support the filer didn't pay over half of: still head of family (test 2(a)), not a dependent.
+    const child = golden("al-hoh-two-children");
+    child.family = { ...child.family, dependants: child.family.dependants.map((each) => ({ ...each, answers: { ...each.answers, supportedByYou: false, childMarried: false } })) };
+    expect(lineOf(child, "AL.status")).toBe("4");
+    expect(lineOf(child, "AL40P3.1")).toBe("0");
+    // A grandchild, niece or nephew (one answer) in the same place: a grandchild would count, a niece or nephew wouldn't.
+    const descendant = golden("al-hoh-two-children");
+    descendant.family = {
+      ...descendant.family,
+      dependants: descendant.family.dependants.map((each) => ({ ...each, answers: { ...each.answers, relationship: "descendant", supportedByYou: false, childMarried: false } })),
+    };
+    refusedOnce(
+      descendant,
+      "Your federal head of household status comes through someone Alabama may not count for head of family (a grandchild, niece or nephew whose support you didn't pay more than half of, as Alabama counts an unmarried grandchild but a niece or nephew only as your dependent, or a parent who didn't live with you), so Taxi doesn't prepare your Alabama Form 40",
+    );
+    // A parent who didn't live with the filer makes them head of household federally (Test 1); the figures don't settle
+    // whether Alabama counts them, so Taxi doesn't guess.
+    const parent = moved("hoh-parent-elsewhere");
+    expect(lineOf(parent, "US.hoh")).toBe("1");
+    refusedOnce(
+      parent,
+      "Your federal head of household status comes through someone Alabama may not count for head of family (a grandchild, niece or nephew whose support you didn't pay more than half of, as Alabama counts an unmarried grandchild but a niece or nephew only as your dependent, or a parent who didn't live with you), so Taxi doesn't prepare your Alabama Form 40",
+    );
+    // As Alabama dependents, they count either way.
+    const supported = golden("al-hoh-two-children");
+    supported.family = { ...supported.family, dependants: supported.family.dependants.map((each) => ({ ...each, answers: { ...each.answers, relationship: "descendant" } })) };
+    expect(unhandled(supported)).toEqual([]);
+    expect(lineOf(supported, "AL.status")).toBe("4");
+    expect(lineOf(supported, "AL40P3.1")).toBe("2");
+  });
+
+  it("asks the support question of a federal qualifying child on an Alabama return, and counts a dependent only with a Yes", () => {
+    const no = golden("al-hoh-two-children");
+    no.family = { ...no.family, dependants: no.family.dependants.map((each, at) => (at === 0 ? { ...each, answers: { ...each.answers, supportedByYou: false } } : each)) };
+    expect(lineOf(no, "AL40P3.1")).toBe("1");
+    expect(lineOf(no, "AL40.14")).toBe("500");
+    // Unanswered, the question is missing: the return waits for it.
+    const unanswered = golden("al-hoh-two-children");
+    unanswered.family = {
+      ...unanswered.family,
+      dependants: unanswered.family.dependants.map((each) => ({ ...each, answers: Object.fromEntries(Object.entries(each.answers ?? {}).filter(([key]) => key !== "supportedByYou")) })),
+    };
+    expect(new Evaluation(rules, unanswered).line("p1", "AL40P3.1").status).toBe("missing");
+    // In Florida, nobody asks: the federal return is complete without it.
+    const florida = golden("al-hoh-two-children");
+    florida.people = florida.people.map((person) => ({ ...person, province: "FL" }));
+    florida.slips = florida.slips.map((slip) => ({ ...slip, boxes: Object.fromEntries(Object.entries(slip.boxes).filter(([box]) => !["15", "16", "17"].includes(box))) }));
+    florida.family = { ...florida.family, dependants: unanswered.family.dependants };
+    for (const id of ["F1040.24", "F1040.34", "F1040.37"]) expect(new Evaluation(rules, florida).line("p1", id).status, id).toBe("complete");
+    expect(new Evaluation(rules, florida).line("p1", "AL40P3.1").value?.toString()).toBe("0");
+  });
+
+  it("makes spouses filing separately take the same deduction, unless they lived apart all year (40-18-15(d))", () => {
+    // Both returns here: together, both standard deductions cost less ($593 + $1,848) than both itemizing ($648 +
+    // $1,803), though the second spouse alone would itemize.
+    const both = new Evaluation(rules, golden("al-separate-standard-at-17749"));
+    expect(["AL.taxIfItemized", "AL.taxIfStandard"].map((id) => both.line("p1", id).value?.toString())).toEqual(["648", "593"]);
+    expect(["AL.taxIfItemized", "AL.taxIfStandard"].map((id) => both.line("p2", id).value?.toString())).toEqual(["1803", "1848"]);
+    expect(["p1", "p2"].map((id) => both.line(id, "AL.itemizes").value?.toString())).toEqual(["0", "0"]);
+    // A tie itemizes: with other Alabama 529 contributions, itemizing costs the first spouse $50 ($758 against $708)
+    // and saves the second $50 ($1,798 against $1,848).
+    const tie = golden("al-separate-standard-at-17749", { p1: { al529: "20" }, p2: { al529: "35" } });
+    const tied = new Evaluation(rules, tie);
+    expect(["AL40.10", "AL.taxIfItemized", "AL.taxIfStandard"].map((id) => tied.line("p1", id).value?.toString())).toEqual(["19980", "758", "708"]);
+    expect(["AL40.10", "AL.taxIfItemized", "AL.taxIfStandard"].map((id) => tied.line("p2", id).value?.toString())).toEqual(["44965", "1798", "1848"]);
+    expect(["p1", "p2"].map((id) => tied.line(id, "AL.itemizes").value?.toString())).toEqual(["1", "1"]);
+    expect(["p1", "p2"].map((id) => tied.line(id, "AL40.17").value?.toString())).toEqual(["758", "1798"]);
+    // The app's choice (decide.ts) keeps the same: neither option does better on the two returns together.
+    const decided = decide(rules, golden("al-separate-standard-at-17749"));
+    expect(["p1", "p2"].map((id) => decided.line(id, "AL.itemizes").value?.toString())).toEqual(["0", "0"]);
+    // Living apart all year, each takes the larger: the second spouse itemizes. Both must say so.
+    const apart = golden("al-separate-standard-at-17749", { p1: { livedApartAllYear: true }, p2: { livedApartAllYear: true } });
+    expect(["p1", "p2"].map((id) => lineOf(apart, "AL.itemizes", id))).toEqual(["0", "1"]);
+    const oneSays = golden("al-separate-standard-at-17749", { p1: { livedApartAllYear: true } });
+    expect(["p1", "p2"].map((id) => lineOf(oneSays, "AL.itemizes", id))).toEqual(["0", "0"]);
+    // The spouse's return not here: their own choice binds (al-married-hoh-spouse-standard), unless apart all year
+    // (al-married-hoh), or they file no Alabama return.
+    expect(lineOf(golden("al-married-hoh-spouse-standard"), "AL.itemizes")).toBe("0");
+    expect(lineOf(golden("al-married-hoh-spouse-standard", { p1: { alSpouseDeduction: "itemized" } }), "AL.itemizes")).toBe("1");
+    expect(lineOf(golden("al-married-hoh-spouse-standard", { p1: { alSpouseDeduction: "noReturn" } }), "AL.itemizes")).toBe("1");
+    expect(lineOf(golden("al-married-hoh"), "AL.itemizes")).toBe("1");
+    expect(asked(golden("al-married-hoh"))).not.toContain("alSpouseDeduction");
+    expect(asked(golden("al-married-hoh-spouse-standard"))).toContain("alSpouseDeduction");
+    expect(asked(golden("al-separate-standard-at-17749"))).not.toContain("alSpouseDeduction");
+    // The spouse's return here, as a Georgia resident who may file Alabama's Form 40NR: their Alabama return is prepared
+    // elsewhere, so their choice binds as well.
+    const georgia = golden("al-separate-standard-at-17749");
+    georgia.people = georgia.people.map((person) => (person.role === "spouse" ? { ...person, province: "GA" } : person));
+    expect(asked(georgia)).toContain("alSpouseDeduction");
+    georgia.answers = { ...georgia.answers, p1: { ...georgia.answers.p1, alSpouseDeduction: "itemized" } };
+    expect(lineOf(georgia, "AL.itemizes")).toBe("1");
+    georgia.answers = { ...georgia.answers, p1: { ...georgia.answers.p1, alSpouseDeduction: "noReturn" } };
+    expect(lineOf(georgia, "AL.itemizes")).toBe("0");
+    // The couple's one choice is the person preparing's: answers that differ can't split the two returns.
+    const split = golden("al-separate-standard-at-17749", { p1: { alItemizeTogether: "itemize" }, p2: { alItemizeTogether: "standard" } });
+    expect(["p1", "p2"].map((id) => lineOf(split, "AL.itemizes", id))).toEqual(["1", "1"]);
+  });
+
+  it("takes the tax from the Tax Table's rule: $0 under $50, $1 under $100, rows of $100 at their middle, and the continued rule from $100,000", () => {
+    // The wages that leave this taxable income, from a case's single W-2: al-dependent-student's below $1,000 (its
+    // standard deduction and exemption, $4,500, and no federal tax), al-single-wages-interest's near $100,000.
+    const tax = (taxable: number, name = taxable < 1000 ? "al-dependent-student" : "al-single-wages-interest") => {
+      const base = golden(name);
+      const at = (w: number) => Number(lineOf(wages(base, "p1", w), "AL40.16"));
+      let w = taxable + 4500;
+      for (let i = 0; i < 30 && at(w) !== taxable; i++) w += Math.max(-2000, Math.min(2000, Math.round((taxable - at(w)) * 1.2))) || (taxable > at(w) ? 1 : -1);
+      for (let step = -40; step <= 40 && at(w) !== taxable; step++) if (at(w + step) === taxable) w += step;
+      return [lineOf(wages(base, "p1", w), "AL40.16"), lineOf(wages(base, "p1", w), "AL40.17")];
+    };
+    expect(tax(49)).toEqual(["49", "0"]);
+    expect(tax(50)).toEqual(["50", "1"]);
+    expect(tax(99)).toEqual(["99", "1"]);
+    // $100 to $200: 2% of $150, $3.
+    expect(tax(100)).toEqual(["100", "3"]);
+    // $16,000 to $16,100: $10 + $100 + 5% of $13,050 = $762.50, so $763 ([BK]'s table).
+    expect(tax(16050)).toEqual(["16050", "763"]);
+    // $99,999 is in the last row: $4,957.50, so $4,958; $100,000 and over: 5% more plus $4,958.
+    expect(tax(99999)).toEqual(["99999", "4958"]);
+    expect(tax(100000)).toEqual(["100000", "4958"]);
+    expect(tax(100010)).toEqual(["100010", "4959"]);
+    // Married filing jointly: the joint column, $723 for $16,000 to $16,100 (al-joint-children's own $101,777: $5,007).
+    expect(lineOf(golden("al-joint-children"), "AL40.16")).toBe("101777");
+    expect(lineOf(golden("al-joint-children"), "AL40.17")).toBe("5007");
+  });
+
+  it("limits the IRA deduction with Alabama adjusted gross income, not the federal modified AGI", () => {
+    // al-ira-hsa-single: covered by a plan, modified AGI $82,437 in the phase-out from $81,000, both returns $7,370.
+    expect(lineOf(golden("al-ira-hsa-single"), "AL40P2.1")).toBe("7370");
+    expect(lineOf(golden("al-ira-hsa-single"), "S1.20")).toBe("7370");
+    // An Alabama 529 contribution of $5,000 lowers Alabama AGI below $81,000: the whole contribution, $8,000, while the
+    // federal deduction stays $7,370.
+    const lower = golden("al-ira-hsa-single", { p1: { al529: "5000" } });
+    expect(lineOf(lower, "AL.iraMagi")).toBe("77437");
+    expect(lineOf(lower, "AL40P2.1")).toBe("8000");
+    expect(lineOf(lower, "S1.20")).toBe("7370");
+  });
+
+  it("deducts car loan interest with Alabama AGI, $200 less for each $1,000 or part over $100,000", () => {
+    // al-car-loan-single: Alabama AGI $60,000, the whole interest.
+    const base = golden("al-car-loan-single");
+    const interest = lineOf(base, "ALSA.11c");
+    expect(Number(interest)).toBeGreaterThan(0);
+    const over = (amount: number) => lineOf(wages(base, "p1", amount), "ALSA.11c");
+    const agi = (amount: number) => lineOf(wages(base, "p1", amount), "AL40.10");
+    // Find the wages that put Alabama AGI at $100,000, then $1 and $1,001 over.
+    const extra = 100000 - Number(agi(60000));
+    expect(agi(60000 + extra)).toBe("100000");
+    expect(over(60000 + extra)).toBe(interest);
+    expect(over(60000 + extra + 1)).toBe(String(Number(interest) - 200));
+    expect(over(60000 + extra + 1001)).toBe(String(Number(interest) - 400));
+  });
+
+  it("keeps long-term care premiums in line 1's medical expenses until an Alabama return is asked them (line 26 stays 0)", () => {
+    // itemLongTermCare is asked only where New York's return reads it: an Alabama return leaves line 26 at 0, and the
+    // medical expenses (line 1) hold whatever premiums the person counted in them.
+    const input = golden("al-itemized-separate");
+    expect(lineOf(input, "ALSA.26", "p2")).toBe("0");
+    expect(lineOf(input, "ALSA.1", "p2")).toBe(lineOf(input, "SA.1", "p2"));
+    expect(asked(input, "p2")).not.toContain("itemLongTermCare");
+  });
+
+  it("asks a question of its own only where it changes the return", () => {
+    const single = asked(golden("al-single-wages-interest"));
+    for (const id of ["alExemptRetirement", "alAlabamaBondInterest", "alSeTaxPaid", "alSpouseDeduction", "alApartDec31", "livedApartAllYear"]) expect(single, id).not.toContain(id);
+    for (const id of ["al529", "alEstimatedPayments", "alUseTax", "alOtherAdditions", "alOtherCredits"]) expect(single, id).toContain(id);
+    expect(asked(golden("al-retirees-joint"))).toContain("alExemptRetirement");
+    expect(asked(golden("al-freelancer-single"))).toContain("alSeTaxPaid");
+    // Tax-exempt interest asks about Alabama's and the territories' bonds.
+    const exempt = golden("al-single-wages-interest");
+    exempt.slips = exempt.slips.map((slip) => (slip.type === "INT" ? { ...slip, boxes: { ...slip.boxes, "8": "300" } } : slip));
+    expect(asked(exempt)).toContain("alAlabamaBondInterest");
+    expect(lineOf(exempt, "AL40.6")).toBe("420");
+    expect(lineOf(golden("al-single-wages-interest", { p1: { alAlabamaBondInterest: "100" } }), "AL40.6")).toBe("120");
+    exempt.answers = { p1: { ...exempt.answers.p1, alAlabamaBondInterest: "100" } };
+    expect(lineOf(exempt, "AL40.6")).toBe("320");
+  });
+
+  it("says a U.S. territory's bonds aren't added, as North Carolina's help does", () => {
+    const question = rules.questions.get("alAlabamaBondInterest")!;
+    expect(question.ask).toContain("Alabama or U.S. territory bonds");
+    for (const place of ["Puerto Rico", "Guam", "the U.S. Virgin Islands", "American Samoa", "the Northern Mariana Islands"]) expect(question.help).toContain(place);
+  });
+
+  it("names its forms by the Alabama Department of Revenue while they aren't out, each where the return has it, and draws none", () => {
+    const agency = (input: EngineInput, personId = "p1") =>
+      formsNotOut(rules, new Evaluation(rules, input), personId).find((each) => each.agency === "Alabama Department of Revenue");
+    expect(agency(golden("al-single-wages-interest"))).toEqual({
+      agency: "Alabama Department of Revenue",
+      forms: ["Form 40, Alabama Individual Income Tax Return", "Schedule W-2, Wages, Salaries, Tips, etc.", "Schedules A and B (Form 40), Itemized Deductions and Interest and Dividend Income", "Form 40V, Individual Income Tax Payment Voucher"],
+    });
+    expect(agency(golden("al-hoh-two-children"))!.forms).toContain("Schedules DS and HOF, Dependents and Head of Family");
+    expect(agency(golden("al-retirees-joint"))!.forms).toContain("Schedule RS, Retirement Schedule");
+    expect(agency(golden("al-retirees-joint"))!.forms).not.toContain("Schedules A and B (Form 40), Itemized Deductions and Interest and Dividend Income");
+    expect(agency(golden("al-capital-loss-separate"))!.forms).toContain("Schedule D (Form 40), Net Profit or Loss from Sale of Real Estate, Stocks, Bonds");
+    expect(agency(golden("al-joint-children"))!.forms).toContain("Schedule ATP, Additional Taxes and Penalties");
+    expect(agency(golden("al-retirees-joint"))!.forms).not.toContain("Form 40V, Individual Income Tax Payment Voucher");
+    // The spouse of a joint return has none of their own; no Alabama form is drawn.
+    expect(agency(golden("al-joint-children"), "p2")).toBeUndefined();
+    expect([...rules.forms.keys()].filter((id) => /^AL/.test(id))).toEqual([]);
+  });
+
+  it("says its notes where they apply: itemizing alone, the spouses' same deduction, the penalty, the occupational taxes", () => {
+    const notes = (input: EngineInput, personId = "p1") => {
+      const evaluation = new Evaluation(rules, input);
+      const line = (id: string) => evaluation.line(personId, id).value;
+      return stateToDo(alabama, stateJoint(alabama, input.family.filingStatus === "joint", line), line).slice(1).join("\n");
+    };
+    const alone = "Your Alabama return itemizes its deductions (Schedule A) though your federal return takes the standard deduction";
+    const itemizeToo = "your Form 40 itemizes, so your spouse's Alabama Form 40 must itemize too";
+    const standardToo = "your Form 40 takes the standard deduction, so your spouse's Alabama Form 40 must take it too";
+    const penalty = "see Form 2210AL";
+    const occupational = "The city or county occupational tax on your W-2 (box 19) is the city's or county's own";
+    const selfEmployed = "you may owe it to the city on your self-employment income";
+    expect(notes(golden("al-single-wages-interest"))).toContain(alone);
+    expect(notes(golden("al-dependent-student"))).not.toContain(alone);
+    expect(notes(golden("al-married-filing-separately"))).toContain(itemizeToo);
+    expect(notes(golden("al-married-filing-separately"), "p2")).toContain(itemizeToo);
+    expect(notes(golden("al-separate-standard-at-17749"))).toContain(standardToo);
+    expect(notes(golden("al-married-hoh"))).not.toContain(itemizeToo);
+    expect(notes(golden("al-married-hoh-spouse-standard"))).toContain(standardToo);
+    expect(notes(golden("al-married-hoh-spouse-standard", { p1: { alSpouseDeduction: "noReturn" } }))).not.toContain("must itemize too");
+    // $548 owed: the penalty note; $483 owed: none.
+    expect(lineOf(golden("al-married-hoh-spouse-standard"), "AL40.30")).toBe("548");
+    expect(notes(golden("al-married-hoh-spouse-standard"))).toContain(penalty);
+    expect(notes(golden("al-hoh-two-children"))).not.toContain(penalty);
+    expect(notes(golden("al-occupational-tax-birmingham"))).toContain(occupational);
+    expect(notes(golden("al-single-wages-interest"))).not.toContain(occupational);
+    expect(notes(golden("al-freelancer-single"))).toContain(selfEmployed);
+    expect(notes(golden("al-single-wages-interest"))).not.toContain(selfEmployed);
+  });
+
+  it("says on the worksheet what is left to do by hand, alone and joint, and where and when to mail it", () => {
+    const toDo = (input: EngineInput) => {
+      const evaluation = new Evaluation(rules, input);
+      const line = (id: string) => evaluation.line("p1", id).value;
+      return stateToDo(alabama, stateJoint(alabama, input.family.filingStatus === "joint", line), line);
+    };
+    expect(toDo(golden("al-single-wages-interest"))[0]).toBe(alabama.toDo.alone);
+    expect(toDo(golden("al-joint-children"))[0]).toBe(alabama.toDo.joint);
+    for (const text of [alabama.toDo.alone, alabama.toDo.joint, alabama.mail, alabama.finish, alabama.disclosures]) expect(text).not.toMatch(/[{}]/);
+    expect(alabama.toDo.alone).toContain("NRA box");
+    expect(alabama.toDo.alone).toContain("pages 1 and 2 of your federal Form 1040 and its Schedule 1");
+    expect(alabama.mail).toContain("April 15, 2027");
+    expect(alabama.mail).toContain("P.O. Box 154, Montgomery AL 36135-0001");
+    expect(alabama.mail).toContain("P.O. Box 2401, Montgomery AL 36140-0001, with Form 40V");
+    expect(alabama.mail).toContain("P.O. Box 327469, Montgomery AL 36132-7469");
+    expect(alabama.mail).toContain("October 15, 2027");
+    // The note on refunds by check comes before the caution, which ends both texts.
+    for (const text of [alabama.finish!, alabama.mail!]) {
+      expect(text.indexOf("Expect any refund as a paper check")).toBeLessThan(text.indexOf("hasn't confirmed"));
+      expect(text.endsWith("The Alabama Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.")).toBe(true);
+    }
+  });
+});

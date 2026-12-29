@@ -1,0 +1,182 @@
+# Alabama's 2026 full-year resident return, Form 40 with Schedules W-2, A, B, D, RS, DS (and HOF) and ATP (Figures:
+# Alabama 2026 resident return (Form 40), SUG-11009, revision 1, final; Build SUG-12288). Alabama computes its own income
+# line by line rather than from federal AGI (W-2 box 16 wages, interest and dividends, Schedules C, D and RS, less Part
+# II's adjustments), takes off the larger of its Schedule A (for everyone, FICA included) and its stepped standard
+# deduction, the federal income tax and its exemptions, and taxes the rest at 2%, 4% and 5% by its Tax Table's rule
+# (lines.yaml). It conforms to federal law provision by provision ([OBBBA] p. 4): from P.L. 119-21 it takes the car loan
+# interest deduction as an itemized one, the SALT cap and the 0.5% charitable floor, not the standard deduction, the
+# senior deduction or the tips and overtime deductions. Its own 2026 overtime deduction (Act 2026-604) waits for its form:
+# a return with qualified overtime is refused (R-AL12, scope.yaml).
+#
+# ALDOR's 2026 forms aren't out (none on 2026-12-28; the 2025 set came January 9, 2026): every line follows the 2025 Form
+# 40's numbering, and Finish names the forms as not out yet (formsNotOut, below) until a layout build lists them
+# (F-AL1 to F-AL7, SUG-11009 §9.1).
+#
+# The short names in a source are these documents (read 2026-12-28 by SUG-11009; [ALDOR] is
+# https://www.revenue.alabama.gov/wp-content/uploads/2026/01/):
+#   [BK] 2025 Form 40 Booklet, Residents and Part-Year Residents, [ALDOR]25f40bk.pdf, pages as printed
+#   [F40] Form 40 (2025), [ALDOR]25f40blk.pdf; [SAB] Schedules A, B & DC, [ALDOR]25f40schabdc_blk.pdf; [W2S] Schedule
+#     W-2, [ALDOR]25schw2blk.pdf; [RS] Schedule RS, [ALDOR]25schrsblk.pdf; [DS] Schedules DS & HOF,
+#     [ALDOR]25schdshofblk.pdf; [ATP] Schedule ATP, [ALDOR]25schatpblk.pdf; [OC] Schedule OC, [ALDOR]25f40schocblk.pdf;
+#     [SDE] Schedules D & E, [ALDOR]25f40schde_blk.pdf; [FIT] Federal Income Tax Deduction Worksheet,
+#     [ALDOR]25fedinctaxded.pdf
+#   [HB527] HB527 (2026), enrolled, Act 2026-604, restating Code of Ala. 40-18-15,
+#     https://alison.legislature.state.al.us/files/pdf/SearchableInstruments/2026RS/HB527-enr.pdf
+#   [HB341] HB341 (2026), enrolled, restating 40-18-19, .../2026RS/HB341-enr.pdf; [HB250] HB250 (2026), enrolled,
+#     amending 40-18-14, .../2026RS/HB250-enr.pdf
+#   [GEN] ALDOR, Individual Income Tax: General Information (updated 2026-04-29),
+#     https://www.revenue.alabama.gov/individual-corporate/individual-income-tax-filing-information/
+#   [WH] Withholding Tax Tables and Instructions (revised January 2026), [ALDOR]whbooklet_0126.pdf
+#   [OT] ALDOR, Overtime Premium Deduction (Act 2026-604), https://www.revenue.alabama.gov/individual-corporate/overtime-premium-deduction-act-2026-604/
+#   [OBBBA] ALDOR, The One, Big, Beautiful Bill Act Analysis, Executive Summary (2025-11-10),
+#     https://www.revenue.alabama.gov/wp-content/uploads/2025/11/OBBBA-Executive-Summary_FinalwAppendixA_10.31.25.pdf;
+#     [OBBBA-FAQ] https://www.revenue.alabama.gov/tax-policy/obbba/
+#   [PBA] ALDOR, Portable Benefit Accounts, https://www.revenue.alabama.gov/individual-corporate/portable-benefit-accounts/
+#   [SV] ALDOR, Software Vendor Information – Paper and MeF, https://www.revenue.alabama.gov/individual-corporate/software-vendor-information/
+states:
+  AL:
+    name: Alabama
+    files: AL.files
+    form: Form 40
+    partYearForm: Form 40 (part-year resident) or Form 40NR
+    credit: Schedule CR
+    agency: Alabama Department of Revenue
+    site: revenue.alabama.gov
+    joint: AL.joint
+    required: AL.required
+    # Alabama AGI, the deductions, the federal income tax deduction, taxable income, the tax, the total tax liability and
+    # the balance (SUG-11009 §13), on the return of an Alabama resident (the person preparing's on a joint return).
+    result: [AL40.10, AL40.11, AL40.12, AL40.16, AL40.17, AL40.21, AL40.30, AL40.35]
+    resultWhen:
+      AL40.10: &alabamaReturn "line.AL.return == 1"
+      AL40.11: *alabamaReturn
+      AL40.12: *alabamaReturn
+      AL40.16: *alabamaReturn
+      AL40.17: *alabamaReturn
+      AL40.21: *alabamaReturn
+      AL40.30: *alabamaReturn
+      AL40.35: *alabamaReturn
+    balance: { refund: AL40.35, owing: AL40.30 }
+    outcome: AL.net
+    worksheet: [AL40.8, AL40.9, AL40.10, AL40.11, AL40.12, AL40.13, AL40.14, AL40.16, AL40.17, AL40.21, AL40.27]
+    # How to file it (finish) is said once every form is out; what Taxi doesn't ask about (disclosures) is said after it,
+    # and alone while a form isn't out (SUG-10200). Finish's text (finish) and the worksheet's (mail, said once, joint or
+    # not) end with the caution Chengjun Yuan decided on SUG-4203 (2026-12-22), for Alabama by SUG-11009 §9.1: "All
+    # privately designed and printed substitute tax forms must be approved by the Alabama Department of Revenue" ([BK] p.
+    # 17), its software vendors' paper forms ("Form Content and Barcode") are approved through SAVI each form year ([SV]),
+    # and its fill-in Form 40 draws a 2D barcode Taxi's print lacks; no exception is published for its own form filled in
+    # by software. These are its vendor program's and substitute form rule's own words, as South Carolina's and Colorado's
+    # are, which keeps the caution (Chengjun Yuan's card c2f39cee on SUG-10770). Before it, §9.1's note on refunds by check:
+    # Taxi's print is none of the ways ALDOR names for a direct deposit ([BK] p. 17).
+    finish: >-
+      After them comes Alabama's Form 40, with Schedule W-2 and the other schedules your return has, in sequence order:
+      sign it in black ink and mail it to the Alabama Department of Revenue apart from the federal return (the worksheet
+      gives the address). Taxi's printed Form 40 has no direct deposit details. Expect any refund as a paper check, if
+      the Alabama Department of Revenue accepts and processes the return. The Alabama Department of Revenue hasn't
+      confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.
+    # [BK] pp. 11-12, 22, lines 20a, 20b, 33 and 34: optional, and Taxi doesn't ask (SUG-11009 §7.1, §11).
+    disclosures: >-
+      Taxi doesn't ask about the Alabama Election Campaign Fund (Form 40, lines 20a and 20b), applying an Alabama refund
+      to {nextYear}'s estimated tax (line 33) or donations (line 34, Schedule DC): you can add them on the form yourself.
+    # What the person writes by hand (SUG-11009 §9): Taxi stores no SSN, address, license or account number. What goes
+    # with Form 40: [F40], [BK] pp. 6 and 8.
+    toDo:
+      alone: >-
+        Alabama: Form 40 and its schedules come after the federal forms, in sequence order. Still to do by hand: your
+        Social Security number (or ITIN) and your address, your spouse's Social Security number on line 3 if you're
+        married filing separately (or the NRA box for a nonresident alien spouse with no income and no number), your
+        driver's license details and page 2's Part IV, lines 2 and 3, each dependant's Social Security number on Schedule
+        DS, Schedule HOF's facts for a head of family, each new car's purchase date and VIN on Schedule A, line 11, and
+        the box on Schedule ATP, line 1, if no use tax is due; then sign the Form 40 in black ink. Staple the state copy
+        of each W-2 and of each 1099 that shows Alabama tax withheld to the front, and put pages 1 and 2 of your federal
+        Form 1040 and its Schedule 1 (and your federal Schedule C, if you have one) behind the Form 40.
+      joint: >-
+        Alabama: Form 40 and its schedules come after the federal forms, in sequence order. Still to do by hand: your
+        Social Security numbers and your address, your driver's license details and page 2's Part IV, lines 2 and 3, each
+        dependant's Social Security number on Schedule DS, each new car's purchase date and VIN on Schedule A, line 11,
+        and the box on Schedule ATP, line 1, if no use tax is due; then sign the Form 40 in black ink (both of you).
+        Staple the state copy of each W-2 and of each 1099 that shows Alabama tax withheld to the front, and put pages 1
+        and 2 of your federal Form 1040 and its Schedule 1 (and your federal Schedules C, if you have them) behind the
+        Form 40.
+    # What only some returns have left (SUG-11009 §2, §4, §7 and §13): each said on the worksheet, under Alabama's name,
+    # while the forms aren't out too. The filing requirement is AL.required's (print.ts).
+    notes:
+      - line: AL.itemizesAlone
+        text: >-
+          Your Alabama return itemizes its deductions (Schedule A) though your federal return takes the standard
+          deduction: Alabama deducts the social security and Medicare tax withheld from your pay, which usually makes
+          itemizing worth more.
+      - line: AL.sameItemized
+        text: >-
+          Married and filing separately, you and your spouse must both itemize or both take the standard deduction on your
+          Alabama returns, unless you lived apart all year: your Form 40 itemizes, so your spouse's Alabama Form 40 must
+          itemize too.
+      - line: AL.sameStandard
+        text: >-
+          Married and filing separately, you and your spouse must both itemize or both take the standard deduction on your
+          Alabama returns, unless you lived apart all year: your Form 40 takes the standard deduction, so your spouse's
+          Alabama Form 40 must take it too.
+      - line: AL.penalty
+        text: >-
+          You owe $500 or more on your Alabama return, so you may owe a penalty for not paying enough estimated tax: see
+          Form 2210AL. Taxi doesn't work it out.
+      # SUG-11009 §7.3: the local occupational license taxes are named, never worked out or asked about.
+      - line: AL.occupational
+        text: >-
+          The city or county occupational tax on your W-2 (box 19) is the city's or county's own: your employer withheld
+          it, and you file nothing for it unless the city or county asks. Taxi deducts it on your Alabama Schedule A
+          when you itemize.
+      - line: AL.selfEmployed
+        text: >-
+          If you work in an Alabama city or county with an occupational license tax (Birmingham, Bessemer, Gadsden,
+          Auburn, Opelika, Tuskegee and others), you may owe it to the city on your self-employment income: ask the city.
+          Taxi doesn't prepare that return.
+    # [F40] p. 1; [BK] pp. 5 and 12: where to mail, the due date, the extension and the payment with Form 40V.
+    mail: >-
+      Mail Form 40 by April 15, {nextYear}: with a refund, to the Alabama Department of Revenue, P.O. Box 154, Montgomery
+      AL 36135-0001; with a payment, to the Alabama Department of Revenue, P.O. Box 2401, Montgomery AL 36140-0001, with
+      Form 40V and your check; with no refund and nothing to pay, to the Alabama Department of Revenue, P.O. Box 327469,
+      Montgomery AL 36132-7469. Alabama extends the time to file to October 15, {nextYear} by itself, but not to pay:
+      pay any tax due by April 15 with Form 40V. Taxi's printed Form 40 has no direct deposit details. Expect any refund
+      as a paper check, if the Alabama Department of Revenue accepts and processes the return. The Alabama Department of
+      Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.
+
+# Alabama's 2026 forms (SUG-11009 §9), named as not out yet by the Alabama Department of Revenue until a year lists them in
+# `forms`, each when it is filed: Form 40 always, Schedule W-2 with Alabama wages or tax withheld, Schedules A and B when
+# itemizing or with $1,500 or more of interest and dividends (exempt ones counted), Schedule RS with a Form 1099-R,
+# Schedules DS and HOF with an Alabama dependant or as head of family, Schedule D with a sale or capital gain
+# distributions, Schedule ATP with use tax, Form 40V with a payment. Daily planning creates the layout build when ALDOR
+# posts them (expected early January {nextYear}).
+formsNotOut:
+  AL40:
+    title: Form 40, Alabama Individual Income Tax Return
+    site: revenue.alabama.gov
+    applies: "line.AL.return == 1"
+  ALW2:
+    title: Schedule W-2, Wages, Salaries, Tips, etc.
+    site: revenue.alabama.gov
+    applies: "line.AL.return == 1 and line.AL40.5a + line.AL40.5b > 0"
+  ALSAB:
+    title: Schedules A and B (Form 40), Itemized Deductions and Interest and Dividend Income
+    site: revenue.alabama.gov
+    applies: "line.AL.return == 1 and (line.AL.itemizes == 1 or line.F1040.2a + line.F1040.2b + line.F1040.3b >= 1500)"
+  ALRS:
+    title: Schedule RS, Retirement Schedule
+    site: revenue.alabama.gov
+    applies: "line.AL.return == 1 and count(R.box1) + count(RIRA.box1) + if(line.AL.joint == 1, count(spouse.R.box1) + count(spouse.RIRA.box1), 0) > 0"
+  ALDS:
+    title: Schedules DS and HOF, Dependents and Head of Family
+    site: revenue.alabama.gov
+    applies: "line.AL.return == 1 and (line.AL40P3.1 > 0 or line.AL.status == 4)"
+  ALSD:
+    title: Schedule D (Form 40), Net Profit or Loss from Sale of Real Estate, Stocks, Bonds
+    site: revenue.alabama.gov
+    applies: "line.AL.return == 1 and (line.AL40P1.3 != 0 or count(B.box1D) > 0 or (line.AL.joint == 1 and count(spouse.B.box1D) > 0))"
+  ALATP:
+    title: Schedule ATP, Additional Taxes and Penalties
+    site: revenue.alabama.gov
+    applies: "line.AL.return == 1 and line.AL40.19 > 0"
+  AL40V:
+    title: Form 40V, Individual Income Tax Payment Voucher
+    site: revenue.alabama.gov
+    applies: "line.AL.return == 1 and line.AL40.30 > 0"

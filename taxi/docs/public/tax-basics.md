@@ -227,12 +227,12 @@ brings nothing over and says why.
 This part is about the United States. A U.S. citizen or resident files Form 1040 for each calendar year with the IRS
 (the Internal Revenue Service). It reports income, takes deductions and credits, and works out the federal tax. Each
 state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York (for
-2026, of Virginia, Ohio, Pennsylvania, Georgia, Illinois, New Jersey, Arizona, Colorado, Wisconsin or South Carolina too), and prints them on the IRS's and
+2026, of Virginia, Ohio, Pennsylvania, Georgia, Illinois, New Jersey, Arizona, Colorado, Wisconsin, South Carolina or Alabama too), and prints them on the IRS's and
 the state's own forms. California's Franchise Tax Board and New York's Department of Taxation and Finance haven't
 confirmed whether a return printed this way (their own forms, filled in by Taxi) needs their approval: Finish and the
-worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation, the Arizona Department of Revenue, the Colorado Department of Revenue, the Wisconsin Department of Revenue and the South Carolina Department of Revenue
+worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation, the Arizona Department of Revenue, the Colorado Department of Revenue, the Wisconsin Department of Revenue, the South Carolina Department of Revenue and the Alabama Department of Revenue
 haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say so once
-every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the eleven agencies
+every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the twelve agencies
 approves returns or forms that software prints for it (Ohio's, Georgia's and Colorado's, paper returns with a 2D
 barcode, which Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For
 2026 Taxi prepares North Carolina's Form D-400 and Massachusetts's Form 1 too, without filling in the North Carolina and Massachusetts
@@ -887,6 +887,33 @@ Departments of Revenue's forms (North Carolina's Form D-400 and Massachusetts's 
   $15,000 or more, which South Carolina says to file and pay electronically, and says so; and it doesn't make the 3%
   election for business income (Form I-335). Until the Department publishes the 2026 SC1040 and its schedules (from
   January 2027), Finish names them as not out yet.
+- **Alabama's Form 40 (2026).**
+  A full-year Alabama resident files Form 40 with the Alabama Department of Revenue, by the same April 15 deadline
+  (Alabama extends the time to file to October 15 by itself, but not to pay). Alabama doesn't start from federal
+  adjusted gross income: it adds up its own, wages from box 16 of your W-2s, interest and dividends (not interest on U.S.
+  or Alabama bonds), business income, all of a capital gain or loss in the year it happens, and retirement income
+  (social security and defined benefit pensions are exempt, and $6,000 more for each of you 65 or older), less its own
+  adjustments (IRA, HSA and Alabama 529 plan contributions). It then takes off the larger of its itemized deductions,
+  which include the social security and Medicare tax withheld from your pay and so usually beat its standard deduction
+  ($3,000 single, $5,200 head of family, $8,500 filing jointly and $4,250 filing separately, lower as income rises),
+  your federal income tax, a personal exemption ($1,500, or $3,000 filing jointly or as head of family) and $1,000,
+  $500 or $300 for each dependant, and taxes the rest at 2%, 4% and 5%. Alabama lets you itemize even if you take the
+  standard deduction on your federal return. Married and filing separately, you and your spouse must both itemize or
+  both take the standard deduction, unless you lived apart all year; a married person who files as head of household
+  federally files as married filing separately in Alabama, and a qualifying surviving spouse as single. City and county
+  occupational license taxes (Birmingham's, Bessemer's and others'), withheld from your pay, are the city's or county's
+  own, filed with them where they ask for a return.
+  In Taxi, for a full-year Alabama resident, Taxi prepares Form 40 with Schedules W-2, A, B, D, RS and DS. It works out
+  Alabama's own income, the larger of Alabama's itemized deductions and its standard deduction (both spouses alike on
+  separate returns, the way the two of you pay less, unless you lived apart all year), the deduction for your federal
+  income tax, the personal and dependent exemptions and the $6,000 retirement exclusion at 65, and the tax. It doesn't
+  prepare a part-year or nonresident return, the credit for tax paid to another state or country, or any Schedule OC
+  credit. It doesn't prepare a joint return where you or your spouse has no social security number (Alabama's
+  instructions ask for one), nor, until the Alabama Department of Revenue publishes its 2026 Form 40, a return with
+  qualified overtime pay (Alabama's new overtime deduction), and says so. Your city or county occupational tax, withheld
+  from your pay, isn't part of Form 40, but Taxi deducts it on Schedule A when you itemize. Donations (Schedule DC),
+  Alabama Election Campaign Fund contributions and an amount applied to 2027 can be added by hand. Until the Department
+  publishes the 2026 Form 40 and its schedules (expected in January 2027), Finish names them as not out yet.
 - **Community property.**
   In Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington and Wisconsin, income a married
   couple, or registered domestic partners with a home in California, Nevada or Washington, has while their permanent
@@ -1050,11 +1077,11 @@ that is at least a tenth of your tax after credits (Form 540, line 48), it warns
 an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
 can bill you.
 
-In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1 and South Carolina's Form SC1040 for their
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, South Carolina's Form SC1040 and Alabama's Form 40 for their
 residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
 yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out, Arizona's and Wisconsin's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
 California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the
-Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado and South Carolina Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
+Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado, South Carolina and Alabama Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
 1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return and Wisconsin's for a Wisconsin return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says

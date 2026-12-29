@@ -1,0 +1,222 @@
+# Alabama's 2026 figures (Figures: Alabama 2026 resident return (Form 40), SUG-11009 §13, "Params"), each with its
+# source (state.yaml names the documents). ALDOR's 2026 Form 40 and booklet aren't out yet: the rates, the standard
+# deduction and the exemptions have 2026 sources of their own (40-18-5 as ALDOR's January 2026 withholding booklet gives
+# it, 40-18-15 as Act 2026-604 restates it, 40-18-19 as HB341 restates it), and no 2026 Act changes them. The Tax Table's
+# rule reproduces every row of the 2025 table (SUG-11009 §5.1). The overtime deduction's $1,000 isn't here: R-AL12
+# refuses a return with qualified overtime until revision 2 gives its line (W1).
+params:
+  alRates:
+    label: Alabama income tax rates, single, head of family and married filing separately
+    source: "40-18-5; [GEN] (updated 2026-04-29); [WH] p. 3 (revised January 2026): 2% of the first $500, 4% of the next $2,500, 5% over $3,000"
+    value:
+      - { upTo: 500, rate: 2% }
+      - { upTo: 3000, rate: 4% }
+      - { rate: 5% }
+  alRatesJoint:
+    label: Alabama income tax rates, married filing jointly
+    source: "40-18-5; [GEN]; [WH] p. 3: 2% of the first $1,000, 4% of the next $5,000, 5% over $6,000"
+    value:
+      - { upTo: 1000, rate: 2% }
+      - { upTo: 6000, rate: 4% }
+      - { rate: 5% }
+  alTableLimit:
+    label: Taxable income from which the Tax Table's continued rule applies
+    source: "[BK] pp. 25-30: rows of $100 to $100,000, then \"Tax Table – Continued\""
+    value: 100000
+  alTableBase:
+    label: Tax on $100,000 by the Tax Table's continued rule, single, head of family and married filing separately
+    source: "[BK] p. 30, Tax Table – Continued: (taxable income − 100,000) × .05 + 4,958.00"
+    value: 4958
+  alTableBaseJoint:
+    label: Tax on $100,000 by the Tax Table's continued rule, married filing jointly
+    source: "[BK] p. 30, Tax Table – Continued: (taxable income − 100,000) × .05 + 4,918.00"
+    value: 4918
+  alTableTopRate:
+    label: Rate on taxable income over $100,000 in the Tax Table's continued rule
+    source: "[BK] p. 30, Tax Table – Continued; 40-18-5: 5%"
+    value: 5%
+
+  # The standard deduction (40-18-15(b)(4), [BK] p. 9's chart): the amount below the start, less the cut for each full
+  # step of Alabama AGI over it, never below the floor.
+  alStandardSingle:
+    label: Alabama standard deduction, single
+    source: "40-18-15(b)(4) ([HB527]); [BK] p. 9: $3,000 below $26,000"
+    value: 3000
+  alStandardHof:
+    label: Alabama standard deduction, head of family
+    source: "40-18-15(b)(4) ([HB527]); [BK] p. 9: $5,200 below $26,000"
+    value: 5200
+  alStandardJoint:
+    label: Alabama standard deduction, married filing jointly
+    source: "40-18-15(b)(4) ([HB527]); [BK] p. 9: $8,500 below $26,000"
+    value: 8500
+  alStandardSeparate:
+    label: Alabama standard deduction, married filing separately
+    source: "40-18-15(b)(4) ([HB527]); [BK] p. 9: $4,250 below $13,000"
+    value: 4250
+  alStandardStart:
+    label: Alabama AGI from which the standard deduction steps down, single, head of family and married filing jointly
+    source: "40-18-15(b)(4) ([HB527]): $25,500; [BK] p. 9: \"$0 – $25,999\" at the full amount"
+    value: 25500
+  alStandardStartSeparate:
+    label: Alabama AGI from which the standard deduction steps down, married filing separately
+    source: "40-18-15(b)(4) ([HB527]): $12,750; [BK] p. 9: \"$0 – $12,999: $4,250\""
+    value: 12750
+  alStandardStep:
+    label: Each step of Alabama AGI that lowers the standard deduction, single, head of family and married filing jointly
+    source: "40-18-15(b)(4) ([HB527]): for each $500; [WH] p. 3: \"for each $500 increment or part thereof of GI above $25,999\""
+    value: 500
+  alStandardStepSeparate:
+    label: Each step of Alabama AGI that lowers the standard deduction, married filing separately
+    source: "40-18-15(b)(4) ([HB527]): for each $250"
+    value: 250
+  alStandardCutSingle:
+    label: Standard deduction's cut for each step, single
+    source: "40-18-15(b)(4) ([HB527]): $25; [BK] p. 9: \"$26,000 – $26,499: $2,975\""
+    value: 25
+  alStandardCutHof:
+    label: Standard deduction's cut for each step, head of family
+    source: "40-18-15(b)(4) ([HB527]): $135"
+    value: 135
+  alStandardCutJoint:
+    label: Standard deduction's cut for each step, married filing jointly
+    source: "40-18-15(b)(4) ([HB527]): $175"
+    value: 175
+  alStandardCutSeparate:
+    label: Standard deduction's cut for each step, married filing separately
+    source: "40-18-15(b)(4) ([HB527]): $88; [BK] p. 9: \"$13,000 – $13,249: $4,162\""
+    value: 88
+  alStandardFloor:
+    label: Lowest standard deduction, single, head of family and married filing separately
+    source: "40-18-15(b)(4) ([HB527]); [BK] p. 9: \"$35,500 and above: $2,500\" ($17,750 and above filing separately)"
+    value: 2500
+  alStandardFloorJoint:
+    label: Lowest standard deduction, married filing jointly
+    source: "40-18-15(b)(4) ([HB527]); [BK] p. 9: $5,000 from $35,500"
+    value: 5000
+
+  # The exemptions (40-18-19 as HB341 restates it; [BK] p. 10's chart for dependants).
+  alPersonalExemption:
+    label: Alabama personal exemption, single or married filing separately
+    source: "40-18-19(a)(8) ([HB341]); [F40] lines 1 to 4; [GEN]: $1,500"
+    value: 1500
+  alPersonalExemptionJoint:
+    label: Alabama personal exemption, married filing jointly or head of family
+    source: "40-18-19(a)(8) ([HB341]); [F40] lines 1 to 4; [GEN]: $3,000"
+    value: 3000
+  alDependentExemption:
+    label: Alabama dependent exemption for each dependant, Alabama AGI up to $50,000
+    source: "40-18-19(a)(9)d ([HB341]); [BK] p. 10: $1,000"
+    value: 1000
+  alDependentExemptionMiddle:
+    label: Alabama dependent exemption for each dependant, Alabama AGI over $50,000 up to $100,000
+    source: "40-18-19(a)(9)e ([HB341]); [BK] p. 10: $500"
+    value: 500
+  alDependentExemptionHigh:
+    label: Alabama dependent exemption for each dependant, Alabama AGI over $100,000
+    source: "40-18-19(a)(9)a ([HB341]); [BK] p. 10: $300"
+    value: 300
+  alDependentLow:
+    label: Alabama AGI up to which each dependant's exemption is the highest
+    source: "40-18-19(a)(9)d ([HB341]); [BK] p. 10: \"$50,000 and less\""
+    value: 50000
+  alDependentHigh:
+    label: Alabama AGI over which each dependant's exemption is the lowest
+    source: "40-18-19(a)(9)a, e ([HB341]); [BK] p. 10: \"Over $100,000\""
+    value: 100000
+
+  # Retirement income (Schedule RS), the 529 deduction and Schedule A.
+  alRetirementExclusion:
+    label: Taxable retirement income Alabama excludes at 65 or older, for each taxpayer
+    source: "40-18-19(a)(13) ([HB341]); [RS] lines 9 to 11: \"the first six thousand dollars ($6,000) of taxable retirement income\""
+    value: 6000
+  alRetirementAge:
+    label: Age at which the retirement income exclusion starts
+    source: "40-18-19(a)(13) ([HB341]): \"65 years of age or older\"; 65 by December 31, {year}, the federal convention (SUG-11009 §3.2.1)"
+    value: 65
+  al529Limit:
+    label: Deduction for contributions to Alabama's 529 plans (CollegeCounts or PACT), each return
+    source: "40-18-15(a)(28) ([HB527]); [BK] p. 16, Part II line 8: up to $5,000"
+    value: 5000
+  al529LimitJoint:
+    label: Deduction for contributions to Alabama's 529 plans, married filing jointly
+    source: "40-18-15(a)(28) ([HB527]); [BK] p. 16, Part II line 8: up to $10,000 married filing jointly"
+    value: 10000
+  alMedicalFloor:
+    label: Share of Alabama AGI medical and dental expenses must pass
+    source: "40-18-15(a)(13) ([HB527]): \"4.0 percent\"; [SAB] lines 2 and 3"
+    value: 4%
+  alGiftsFloor:
+    label: Share of Alabama AGI gifts to charity must pass (from 2026)
+    source: "IRC 170(b)(1)(I), tied ([OBBBA] p. 19, \"Tied to Federal: Yes ... §40-18-15(a)(10)\"), with Alabama AGI ([BK] p. 20)"
+    value: 0.5%
+  alSaltCap:
+    label: Cap on property taxes (Schedule A lines 5 and 8 together), before its reduction
+    source: "40-18-15(a)(3)c, f ([HB527]): only as deductible under 26 USC §164, whose §164(b)(6) cap for {year} is $40,400; [OBBBA] p. 11"
+    value: 40400
+  alSaltCapSeparate:
+    label: Cap on property taxes, married filing separately
+    source: "26 USC §164(b)(6)(B) as 40-18-15(a)(3)f reads it: half, $20,200"
+    value: 20200
+  alSaltStart:
+    label: Alabama AGI over which the property tax cap is reduced
+    source: "26 USC §164(b)(7) for {year}: $505,000, with Alabama AGI ([BK] p. 19: limits use Alabama AGI)"
+    value: 505000
+  alSaltStartSeparate:
+    label: Alabama AGI over which the property tax cap is reduced, married filing separately
+    source: "26 USC §164(b)(7): half, $252,500"
+    value: 252500
+  alSaltRate:
+    label: Reduction of the property tax cap for each dollar of Alabama AGI over its start
+    source: "26 USC §164(b)(7)(B): 30%"
+    value: 30%
+  alSaltFloor:
+    label: Lowest property tax cap
+    source: "26 USC §164(b)(7)(B): $10,000"
+    value: 10000
+  alSaltFloorSeparate:
+    label: Lowest property tax cap, married filing separately
+    source: "26 USC §164(b)(7)(B): $5,000"
+    value: 5000
+  alCarLoanLimit:
+    label: Car loan interest Alabama deducts (Schedule A line 11c), before its phase-out
+    source: "[BK] p. 31, car loan interest worksheet; [OBBBA] p. 12; [OBBBA-FAQ]: $10,000"
+    value: 10000
+  alCarLoanStart:
+    label: Alabama AGI over which the car loan interest deduction is reduced
+    source: "[BK] p. 31: $100,000"
+    value: 100000
+  alCarLoanStartJoint:
+    label: Alabama AGI over which the car loan interest deduction is reduced, married filing jointly
+    source: "[BK] p. 31: $200,000"
+    value: 200000
+  alCarLoanCut:
+    label: Car loan interest deduction's cut for each $1,000 of Alabama AGI, or part of it, over its start
+    source: "[BK] p. 31: $200 for each $1,000 or part"
+    value: 200
+  alCarLoanStep:
+    label: Each step of Alabama AGI that lowers the car loan interest deduction
+    source: "[BK] p. 31: each $1,000, or part of it"
+    value: 1000
+
+  # The filing requirement ([BK] p. 5; [GEN]): Alabama gross income at least these.
+  alFilingSingle:
+    label: Alabama gross income from which a single filer must file
+    source: "[BK] p. 5, \"You Must File A Return If…\"; [GEN]: $4,500"
+    value: 4500
+  alFilingHof:
+    label: Alabama gross income from which a head of family must file
+    source: "[BK] p. 5; [GEN]: $8,200"
+    value: 8200
+  alFilingJoint:
+    label: Alabama gross income from which a married couple filing jointly must file
+    source: "[BK] p. 5; [GEN]: $11,500"
+    value: 11500
+  alFilingSeparate:
+    label: Alabama gross income from which a married person filing separately must file
+    source: "[BK] p. 5; [GEN]: $5,750"
+    value: 5750
+  alPenaltyNote:
+    label: Amount owed from which Finish names Form 2210AL's underpayment penalty
+    source: "[BK] p. 17: \"If the amount of tax due ... is $500 or more you may owe a penalty\""
+    value: 500

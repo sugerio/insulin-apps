@@ -36,7 +36,7 @@
 "hasValidSSN":true,
 "died":"no",
 "hasMarketplace":false,
-"foreignIncomeBeyond1099":false,
+"hasForeignIncomeOrFunds":false,
 "qbiLossCarryforward":false,
 "medicaidWaiverPayments":false,
 "hasOtherInterest":false,

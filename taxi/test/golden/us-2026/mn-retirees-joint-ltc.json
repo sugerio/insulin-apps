@@ -77,6 +77,7 @@
 "otherSchedule2Tax":false,
 "qualifyingChildOfOther":"no",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0"
 },
 "p2":{
@@ -138,6 +139,7 @@
 "otherSchedule2Tax":false,
 "qualifyingChildOfOther":"no",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "rothConversion":false
 }
 },

@@ -73,6 +73,7 @@
 "caBasisDifferences":false,
 "foreignRealEstateTax":"0",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "itemizedNotTaken":"no"
 },
 "p2":{
@@ -120,7 +121,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "caPriorYearAmt":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

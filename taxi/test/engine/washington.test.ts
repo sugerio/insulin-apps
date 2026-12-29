@@ -116,6 +116,14 @@ describe("Washington's capital gains excise tax return (2026): its questions", (
     for (const id of QUESTIONS.slice(1)) expect(rules.questions.get(id)!.default, id).toBeUndefined();
     expect(readFileSync(join(APP_ROOT, "rules/us/2026/washington.yaml"), "utf8")).not.toMatch(/unsupported\(\s*"/);
   });
+
+  it("doesn't tell someone who moved to Washington, or away, to file a part-year return Washington doesn't have", () => {
+    // livedInStateAllYear (state-returns.yaml) is asked of a Washington resident too: its help says what is true of
+    // every state, as Taxi then names the return to file (WACGTNOTWORKEDOUT, or the state's refusal).
+    const help = rules.questions.get("livedInStateAllYear")!.help!.replace(/\s+/g, " ");
+    expect(help).not.toContain("you file that state's part-year or nonresident return");
+    expect(help).toContain("that state taxes only part of your income or gains, which Taxi doesn't work out: it says what to file instead");
+  });
 });
 
 describe("Washington's capital gains excise tax return (2026): where Taxi doesn't work it out", () => {

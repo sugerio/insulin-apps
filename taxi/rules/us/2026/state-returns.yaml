@@ -16,7 +16,8 @@ questions:
     ask: You lived all of {year} in the state you lived in on December 31
     help: >-
       That state was your home (your domicile) for the whole year. If you moved there or away during {year}, or lived in
-      another state for part of it, you file that state's part-year or nonresident return, which Taxi doesn't prepare.
+      another state for part of it, that state taxes only part of your income or gains, which Taxi doesn't work out: it
+      says what to file instead.
 
 lines:
   # A state's withholding goes to the state of the return: each line is the person's own, for the state they lived in on

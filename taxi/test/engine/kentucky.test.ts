@@ -1,0 +1,507 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { balancesOf } from "../../src/app/shared/estimate.ts";
+import { formsNotOut, notesOf, printBlockers, stateJoint } from "../../src/app/shared/print.ts";
+import type { Slip } from "../../src/app/shared/returns.ts";
+import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { stateToDo } from "../../src/app/server/lib/forms.ts";
+import { APP_ROOT } from "../../scripts/rules-source.ts";
+
+// Kentucky's 2026 resident return (rules/us/2026/states/ky/, SUG-12265, from SUG-11012's figures): what its golden cases
+// don't show. Each of Kentucky's refusals (R-KY1 to R-KY10, and the interim R-KY11) and the three every state's return
+// makes stop the printing, once per return, the person's and, on a joint return, the spouse's; a joint federal return
+// gets Filing Status 2 or 3, whichever has the smaller line 19 (on a tie, 3), and separate ones Filing Status 4; the
+// family size tax credit and the filing requirement hold at their edges; its questions are asked only where they change
+// the return; its forms are named by the Kentucky Department of Revenue while they aren't out, and none is drawn.
+
+const rules = rulesFor("us", 2026)!;
+const kentucky = rules.states.find((state) => state.code === "KY")!;
+type Answers = Record<string, string | boolean>;
+
+/** A golden case's input, with some of each adult's answers changed. */
+function golden(name: string, answers: Record<string, Answers> = {}): EngineInput {
+  const { input } = JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput };
+  return { ...input, answers: Object.fromEntries(Object.entries(input.answers).map(([id, given]) => [id, { ...given, ...answers[id] }])) };
+}
+
+/** Another state's golden case moved to Kentucky: its people, its forms' state boxes, and Kentucky's answers in its state's place. */
+function moved(name: string, answers: Record<string, Answers> = {}): EngineInput {
+  const input = golden(name);
+  const state = /^(co|va|nc|il|ga|ma|nj|oh|pa|ny|ca|sc|az)[A-Z]/;
+  return {
+    ...input,
+    people: input.people.map((person) => ({ ...person, province: "KY" })),
+    slips: input.slips.map((slip) => ({
+      ...slip,
+      boxes: Object.fromEntries(Object.entries(slip.boxes).map(([box, value]) => [box, /^[A-Z]{2}$/.test(value) && ["15", "14", "6"].includes(box) ? "KY" : value])),
+    })),
+    answers: Object.fromEntries(
+      Object.entries(input.answers).map(([id, given]) => [
+        id,
+        {
+          ...Object.fromEntries(Object.entries(given).filter(([key]) => !state.test(key))),
+          livedInStateAllYear: true,
+          livedApartAllYear: false,
+          kyExemptInterest: "0",
+          kyActiveDutyPay: "0",
+          kyEstimatedPayments: "0",
+          kyGovernmentPension: false,
+          kyOtherAdditions: false,
+          kyOtherSubtractions: false,
+          kyOtherCredits: false,
+          kyTuitionCredit: false,
+          kyNotMainHomeInterest: "0",
+          kyUseTax: "0",
+          kySpouseShareIncome: "0",
+          kySpouseItemizes: false,
+          ...answers[id],
+        },
+      ]),
+    ),
+  };
+}
+
+/** The input with each W-2's wages (boxes 1, 3, 5 and 16) of a person set. */
+function wages(input: EngineInput, person: string, amount: string): EngineInput {
+  return {
+    ...input,
+    slips: input.slips.map((slip) =>
+      slip.type === "W2" && slip.person === person ? { ...slip, boxes: { ...slip.boxes, "1": amount, "3": amount, "5": amount, "16": amount } } : slip,
+    ),
+  };
+}
+
+/** Each slip of the input as a year holds it, confirmed: printBlockers reads them. */
+const confirmed = (input: EngineInput): Slip[] =>
+  input.slips.map((slip) => ({
+    id: slip.id,
+    personId: slip.person,
+    type: slip.type,
+    issuer: slip.issuer,
+    boxes: slip.boxes,
+    status: "confirmed",
+    source: "manual",
+    documentId: null,
+    unsure: [],
+    confirmedAt: 1,
+    updatedAt: 1,
+  }));
+
+/** What stands between each adult's return and its printing (Finish's "Before you file"), by person. */
+function blockers(input: EngineInput): Record<string, string[]> {
+  const result = new Evaluation(rules, input).result();
+  const year = { rules, issues: [], answers: input.answers, slips: confirmed(input) };
+  const couple = input.family.filingStatus === "joint";
+  return Object.fromEntries(
+    result.people.map((person) => {
+      const other = result.people.find((each) => each.personId !== person.personId);
+      const spouse = other ? { name: "Spouse", result: other, joint: couple } : undefined;
+      return [person.personId, printBlockers(year, person, spouse).map((blocker) => blocker.text)];
+    }),
+  );
+}
+
+const unhandled = (input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.unhandled;
+const asked = (input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.questions;
+const lineOf = (input: EngineInput, id: string, personId = "p1") => new Evaluation(rules, input).line(personId, id).value?.toString() ?? null;
+/** The worksheet's Kentucky notes of the person preparing: what is left to do, then the notes of the lines that are 1. */
+const worksheetNotes = (input: EngineInput) => {
+  const evaluation = new Evaluation(rules, input);
+  const line = (id: string) => evaluation.line("p1", id).value;
+  return stateToDo(kentucky, stateJoint(kentucky, input.family.filingStatus === "joint", line), line).slice(1).join("\n");
+};
+
+describe("Kentucky's 2026 return (Form 740)", () => {
+  it("is prepared beside the federal return for a Kentucky resident, with its balance, and none for another state's", () => {
+    const evaluation = new Evaluation(rules, golden("ky-single-wages"));
+    const person = evaluation.result().people[0]!;
+    expect(balancesOf(rules, person.lines).map((balance) => [balance.name, balance.refund.value, balance.owing.value])).toEqual([
+      ["Federal", expect.any(String), expect.any(String)],
+      ["Kentucky", "13", "0"],
+    ]);
+    expect(evaluation.line("p1", "KY.net").value?.toString()).toBe("13");
+    // Living in Tennessee: no Kentucky return, and no Kentucky question asked.
+    const tennessee = golden("ky-single-wages");
+    tennessee.people = tennessee.people.map((each) => ({ ...each, province: "TN" }));
+    tennessee.slips = tennessee.slips.map((slip) => ({ ...slip, boxes: Object.fromEntries(Object.entries(slip.boxes).filter(([box]) => !["15", "16", "17"].includes(box))) }));
+    const elsewhere = new Evaluation(rules, tennessee).result().people[0]!;
+    expect(balancesOf(rules, elsewhere.lines).map((balance) => balance.name)).toEqual(["Federal"]);
+    expect(elsewhere.questions.filter((id) => id.startsWith("ky"))).toEqual([]);
+  });
+
+  it("puts a combined Form 740 on the return of the person preparing, with the spouse's column on theirs (Filing Status 2)", () => {
+    const evaluation = new Evaluation(rules, golden("ky-joint-combined"));
+    const line = (id: string, person = "p1") => evaluation.line(person, id).value?.toString();
+    expect(line("KY.status")).toBe("2");
+    expect([line("KY740.5"), line("KY740.5", "p2")]).toEqual(["90000", "30000"]);
+    expect([line("KY740.10"), line("KY740.10", "p2")]).toEqual(["3360", "3360"]);
+    expect(line("KY740.19")).toBe("3964");
+    expect([line("KY.fs2Line19"), line("KY.fs3Line19")]).toEqual(["3964", "4082"]);
+    expect(line("KY.return", "p2")).toBe("0");
+    expect(line("KY.colA", "p2")).toBe("1");
+    expect(balancesOf(rules, evaluation.result().people[1]!.lines).map((balance) => balance.name)).not.toContain("Kentucky");
+    expect(worksheetNotes(golden("ky-joint-combined"))).toContain("and prepared the combined return, which owes less");
+  });
+
+  it("prepares a joint Form 740 (Filing Status 3) when a column's Kentucky AGI isn't above zero, the spouse's lines then 0", () => {
+    const retirees = golden("ky-retirees-joint");
+    const evaluation = new Evaluation(rules, retirees);
+    expect(evaluation.line("p1", "KY.status").value?.toString()).toBe("3");
+    expect(evaluation.line("p1", "KY.fs2Possible").value?.toString()).toBe("0");
+    for (const id of ["KY740.5", "KY740.9", "KY740.10", "KYM.9", "KYM.10", "KY740.17", "KY740.18"]) expect(evaluation.line("p2", id).value?.toString(), id).toBe("0");
+    expect(worksheetNotes(retirees)).toContain("A combined return (Filing Status 2) can't owe less here than a joint one, so Taxi prepared the joint return.");
+    expect(worksheetNotes(retirees)).not.toContain("which owes less");
+  });
+
+  it("prepares the joint Form 740 on a tie, and says so", () => {
+    // ky-joint-one-income's spouse with $1 of interest: Filing Status 2 is worked out (Column A's Kentucky AGI is $1), and
+    // its line 19 ($1,702.40 rounds to $1,702, and Column A owes nothing) ties the joint return's ($1,702.435, $1,702).
+    const input = golden("ky-joint-one-income", { p2: { hasInterest: true } });
+    input.slips = [...input.slips, { id: "p2-int-0", person: "p2", type: "INT", issuer: "Example Savings", boxes: { "1": "1" } }];
+    const evaluation = new Evaluation(rules, input);
+    const line = (id: string, person = "p1") => evaluation.line(person, id).value?.toString();
+    expect([line("KY.fs2Possible"), line("KY.fs2Line19"), line("KY.fs3Line19"), line("KY.status")]).toEqual(["1", "1702", "1702", "3"]);
+    expect(line("KY.jointNote")).toBe("1");
+    expect(line("KY740.5", "p2")).toBe("0");
+    expect(worksheetNotes(input)).toContain("and prepared the joint return, as the combined one doesn't owe less");
+    expect(worksheetNotes(input)).toContain("When the two are the same, Taxi prepares the joint return.");
+  });
+
+  it("moves to the other spouse's column the part of a person's investment income that is theirs (kySpouseShareIncome)", () => {
+    const base = golden("ky-capital-gains-use-tax");
+    const given = Number(base.answers.p1!.kySpouseShareIncome ?? 0) + Number(base.answers.p2!.kySpouseShareIncome ?? 0);
+    expect(given).toBeGreaterThan(0);
+    const none = golden("ky-capital-gains-use-tax", { p1: { kySpouseShareIncome: "0" }, p2: { kySpouseShareIncome: "0" } });
+    const b = (input: EngineInput) => Number(lineOf(input, "KY.c5"));
+    const a = (input: EngineInput) => Number(lineOf(input, "KY.c5", "p2"));
+    expect(b(base) + a(base)).toBe(b(none) + a(none));
+    expect(Math.abs(b(base) - b(none))).toBe(given);
+    // Asked only of a spouse on a joint return with interest, dividends or capital gains of their own.
+    expect(asked(base)).toContain("kySpouseShareIncome");
+    expect(asked(golden("ky-joint-combined"))).not.toContain("kySpouseShareIncome");
+    expect(asked(golden("ky-single-wages"))).not.toContain("kySpouseShareIncome");
+  });
+
+  it("divides one Kentucky Schedule A between the columns by line 9 when both itemize (Schedule A lines 16 to 20)", () => {
+    const evaluation = new Evaluation(rules, golden("ky-itemized-joint"));
+    const line = (id: string, person = "p1") => evaluation.line(person, id).value?.toString();
+    expect([line("KY.status"), line("KY.itemizes"), line("KY.fs2Itemizes")]).toEqual(["2", "1", "1"]);
+    expect([line("KYA.15"), line("KYA.17"), line("KYA.18"), line("KYA.19"), line("KYA.20")]).toEqual(["20150", "0.32", "0.68", "6448", "13702"]);
+    expect([line("KY740.10"), line("KY740.10", "p2")]).toEqual(["13702", "6448"]);
+  });
+
+  it("divides a student loan interest deduction by who paid it, and halves the rest of federal AGI, on a combined return, saying so", () => {
+    const input = moved("ma-student-loan-joint");
+    const evaluation = new Evaluation(rules, input);
+    const line = (id: string, person = "p1") => evaluation.line(person, id).value?.toString();
+    expect(line("KY.status")).toBe("2");
+    expect(Number(line("S1.21"))).toBeGreaterThan(0);
+    expect(line("KY.loanNote")).toBe("1");
+    expect(worksheetNotes(input)).toContain("Taxi divided it by what each of you paid. This is Taxi's rule, not Kentucky's.");
+    // The columns' line 5 add up to federal AGI, in whole dollars.
+    expect(Number(line("KY740.5")) + Number(line("KY740.5", "p2"))).toBe(Math.round(Number(line("F1040.11a"))));
+    // A capital loss over the joint return's $3,000 is neither spouse's own item: halved. ky-capital-gains-use-tax with
+    // a $10,000 long-term loss instead of the $20,000 gain: $4,000 of net loss on p1's forms ($1,000 of capital gain
+    // distributions in it), $3,000 of it in federal AGI.
+    const loss = golden("ky-capital-gains-use-tax");
+    loss.slips = loss.slips.map((slip) => (slip.id === "p1-b-1" ? { ...slip, boxes: { ...slip.boxes, "1D": "20000", "1E": "30000" } } : slip));
+    expect(lineOf(loss, "F1040.7a")).toBe("-3000");
+    expect(lineOf(loss, "KY.rest")).toBe("1000");
+    expect([lineOf(loss, "KY.status"), lineOf(loss, "KY.restNote")]).toEqual(["2", "1"]);
+    expect(worksheetNotes(loss)).toContain("Taxi divided it equally. This is Taxi's rule, not Kentucky's.");
+  });
+
+  it("prepares Filing Status 4 for separate federal returns, each with the couple's income for the family size tax credit", () => {
+    const evaluation = new Evaluation(rules, golden("ky-separate-low-income"));
+    for (const person of ["p1", "p2"]) {
+      expect(evaluation.line(person, "KY.status").value?.toString(), person).toBe("4");
+      expect(evaluation.line(person, "KY740.20").value?.toString(), person).toBe("2");
+      expect(evaluation.line(person, "KYFS.j").value?.toString(), person).toBe("21000");
+      expect(evaluation.line(person, "KYFS.decimal").value?.toString(), person).toBe("1");
+    }
+    // Living apart all year: each counts alone, on their own income.
+    const apart = new Evaluation(rules, golden("ky-separate-low-income", { p1: { livedApartAllYear: true }, p2: { livedApartAllYear: true } }));
+    expect([apart.line("p1", "KY740.20").value?.toString(), apart.line("p1", "KYFS.j").value?.toString()]).toEqual(["1", "12000"]);
+  });
+
+  it("itemizes on both separate returns or on neither, whichever costs less together, and follows a spouse elsewhere who itemizes", () => {
+    // ky-separate-low-income's spouses, p1 with $4,000 of mortgage interest on Kentucky Schedule A: $4,000 and $0
+    // itemized against $3,360 each standard. p1 saves $22.40 itemizing, p2 loses $117.60: both take the standard deduction.
+    const withMortgage = (input: EngineInput, interest: string) => ({
+      ...input,
+      slips: [...input.slips, { id: "p1-1098-0", person: "p1", type: "F1098", issuer: "Example Mortgage Bank", boxes: { "1": interest, "2": "150000" } }],
+    });
+    const itemAnswers = {
+      hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0",
+      mortgageQualifies: "yes", mortgageInsurancePrepaid: "no", itemCashGifts: "0", itemNoncashGifts: "0", cashGiftsNot12f: "no",
+      mortgageSharedBorrower: "no", mortgageOverValue: "no", itemizedNotTaken: "no",
+    };
+    const small = withMortgage(golden("ky-separate-low-income", { p1: itemAnswers }), "4000");
+    expect([lineOf(small, "KY.sepBoth"), lineOf(small, "KY.sepItemize"), lineOf(small, "KY740.10"), lineOf(small, "KY740.10", "p2")]).toEqual(["1", "0", "3360", "3360"]);
+    // $12,000 of it: p1 saves $302 (its whole tax), p2 loses $117.60: both itemize, p2 with $0.
+    const large = withMortgage(golden("ky-separate-low-income", { p1: itemAnswers }), "12000");
+    expect([lineOf(large, "KY.sepItemize"), lineOf(large, "KY740.10"), lineOf(large, "KY740.10", "p2")]).toEqual(["1", "12000", "0"]);
+    // A spouse elsewhere: asked whether they itemize only where p1's Schedule A is under $3,360.
+    const elsewhere = golden("ky-separate-spouse-elsewhere-refused");
+    expect(asked(elsewhere)).toContain("kySpouseItemizes");
+    const itemizing = golden("ky-separate-spouse-elsewhere-refused", { p1: { kySpouseItemizes: true } });
+    expect([lineOf(itemizing, "KY.spouseItemizes"), lineOf(itemizing, "KY.wItemizes"), lineOf(itemizing, "KY740.10")]).toEqual(["1", "1", "0"]);
+    expect(asked(golden("ky-married-filing-separately"))).not.toContain("kySpouseItemizes");
+  });
+
+  it("gives the family size tax credit by DOR's rounded rows: $21,227 is in the 10% row for one, $21,228 over it", () => {
+    // $21,226.80 is 133% of $15,960: the table rounds it up to $21,227, a dollar the statute's "less than or equal to"
+    // leaves out (SUG-11012 §6.1, §12.2).
+    const at = wages(golden("ky-fstc-133-percent"), "p1", "21227");
+    expect([lineOf(at, "KYFS.j"), lineOf(at, "KYFS.decimal")]).toEqual(["21227", "0.1"]);
+    const over = wages(golden("ky-fstc-133-percent"), "p1", "21228");
+    expect([lineOf(over, "KYFS.j"), lineOf(over, "KYFS.decimal")]).toEqual(["21228", "0"]);
+    // Each table's first row is its family size's threshold amount.
+    for (const size of [1, 2, 3, 4]) {
+      const table = rules.params.get(`kyFstcSize${size}`)!.value as unknown as { upTo: { toString(): string } | null }[];
+      expect(table[0]!.upTo?.toString(), String(size)).toBe(rules.params.get(`kyFstcThreshold${size}`)!.value.toString());
+    }
+  });
+
+  // The filing requirement (SUG-11012 §1): a note, not a gate.
+  describe("says when Kentucky doesn't require the return, and prepares it all the same", () => {
+    const required = (input: EngineInput, person = "p1") => lineOf(input, "KY.required", person);
+    it("at modified gross income of $15,960 for one, and requires it at $15,961", () => {
+      const at = wages(golden("ky-fstc-single-100"), "p1", "15960");
+      expect(lineOf(at, "KYFS.j")).toBe("15960");
+      expect(required(at)).toBe("0");
+      expect(notesOf(rules, new Evaluation(rules, at), "p1", "finish")).toContain(
+        "Kentucky's filing requirement doesn't ask you to file Form 740 for 2026: Taxi prepared it all the same. File it to get back Kentucky tax withheld, or a refundable Kentucky credit, on it",
+      );
+      expect(required(wages(golden("ky-fstc-single-100"), "p1", "15961"))).toBe("1");
+      // Cents count before the form rounds them: $15,960.40 of federal AGI is over $15,960, though line 5 is $15,960.
+      const cents = wages(golden("ky-fstc-single-100"), "p1", "15960.40");
+      expect(lineOf(cents, "KY740.5")).toBe("15960");
+      expect(required(cents)).toBe("1");
+    });
+
+    it("at $33,000 for a family of four, and requires it at $33,001", () => {
+      const four = (b: string, a: string) => wages(wages(golden("ky-fstc-joint-family-four"), "p1", b), "p2", a);
+      expect(lineOf(four("27000", "6000"), "KY740.20")).toBe("4");
+      expect(required(four("27000", "6000"))).toBe("0");
+      expect(required(four("27001", "6000"))).toBe("1");
+    });
+
+    it("on a couple's combined income when they live together, filing separately", () => {
+      // $16,000 and $5,000: each over or under one's $15,960, but $21,000 together is under two's $21,640.
+      const couple = wages(wages(golden("ky-separate-low-income"), "p1", "16000"), "p2", "5000");
+      expect([lineOf(couple, "KYFS.j"), required(couple), required(couple, "p2")]).toEqual(["21000", "0", "0"]);
+      const over = wages(wages(golden("ky-separate-low-income"), "p1", "16641"), "p2", "5000");
+      expect([required(over), required(over, "p2")]).toEqual(["1", "1"]);
+    });
+
+    it("and requires it when gross income from self-employment is over the threshold, whatever the rest", () => {
+      // ky-freelancer-single with $45,000 of supplies: $60,000 of gross receipts, a small profit.
+      const input = golden("ky-freelancer-single", { p1: { businessSupplies: "45000" } });
+      expect(Number(lineOf(input, "KYFS.j"))).toBeLessThanOrEqual(15960);
+      expect(Number(lineOf(input, "KY.seGross"))).toBeGreaterThan(15960);
+      expect(required(input)).toBe("1");
+    });
+  });
+
+  // SUG-11012 §8: each stops the printing, the person's own and, on a joint return, the spouse's, said once.
+  const refusals: [string, () => EngineInput, string, Answers, string][] = [
+    ["R-KY1", () => golden("ky-joint-combined"), "kyOtherAdditions", { kyOtherAdditions: true }, "You have a Kentucky addition to income Taxi doesn't work out"],
+    ["R-KY2", () => golden("ky-joint-combined"), "kyOtherSubtractions", { kyOtherSubtractions: true }, "You have a Kentucky subtraction from income Taxi doesn't work out"],
+    ["R-KY5", () => golden("ky-joint-combined"), "kyOtherCredits", { kyOtherCredits: true }, "You claim a Kentucky credit or owe a Kentucky recapture Taxi doesn't prepare"],
+    ["R-KY11", () => golden("ky-joint-combined"), "kyActiveDutyPay", { kyActiveDutyPay: "1000" }, "Kentucky gives a $20 credit to a member of the Kentucky National Guard at the end of 2026"],
+  ];
+  for (const [id, base, question, yes, words] of refusals) {
+    for (const who of ["p1", "p2"]) {
+      it(`refuses ${id} for ${who === "p1" ? "the person preparing" : "the spouse"} on a joint return, and stops the printing`, () => {
+        const before = base();
+        expect(unhandled(before).filter((reason) => reason.includes(words))).toEqual([]);
+        expect(asked(before, who)).toContain(question);
+        const input = { ...before, answers: { ...before.answers, [who]: { ...before.answers[who], ...yes } } };
+        const reasons = unhandled(input).filter((reason) => reason.includes(words));
+        expect(reasons).toHaveLength(1);
+        expect(blockers(input).p1).toContain(reasons[0]);
+        for (const line of ["KY740.12", "KY740.19", "KY740.41", "KY740.36"]) expect(lineOf(input, line), line).toBeNull();
+      });
+    }
+  }
+
+  it("says each refusal once, though both spouses answer Yes", () => {
+    const both = golden("ky-joint-combined", { p1: { kyOtherAdditions: true, kyActiveDutyPay: "100" }, p2: { kyOtherAdditions: true, kyActiveDutyPay: "100" } });
+    expect(unhandled(both).filter((reason) => reason.includes("Kentucky addition"))).toHaveLength(1);
+    expect(unhandled(both).filter((reason) => reason.includes("National Guard"))).toHaveLength(1);
+  });
+
+  it("refuses a pension over $31,110 with government retirement income (R-KY3), asked only over it", () => {
+    const words = "Kentucky's pension income exclusion is then figured on Schedule P";
+    const over = golden("ky-pension-over-31110");
+    expect(asked(over)).toContain("kyGovernmentPension");
+    expect(unhandled(over).filter((reason) => reason.includes(words))).toEqual([]);
+    const yes = golden("ky-pension-over-31110", { p1: { kyGovernmentPension: true } });
+    expect(unhandled(yes).filter((reason) => reason.includes(words))).toHaveLength(1);
+    expect(blockers(yes).p1!.join("\n")).toContain(words);
+    expect(lineOf(yes, "KY740.12")).toBeNull();
+    // Under $31,110 each: not asked, and a Yes changes nothing.
+    expect(asked(golden("ky-retirees-joint"))).not.toContain("kyGovernmentPension");
+    expect(asked(golden("ky-retirees-joint"), "p2")).not.toContain("kyGovernmentPension");
+    expect(unhandled(golden("ky-retirees-joint", { p1: { kyGovernmentPension: true } }))).toEqual([]);
+  });
+
+  it("refuses Kentucky's education tuition tax credit (R-KY4), asked only with a federal education credit", () => {
+    const words = "You claim Kentucky's education tuition tax credit, figured on Form 8863-K";
+    const no = golden("ky-tuition-credit-refused", { p1: { kyTuitionCredit: false } });
+    expect(asked(no)).toContain("kyTuitionCredit");
+    expect(unhandled(no).filter((reason) => reason.includes(words))).toEqual([]);
+    expect(lineOf(no, "KY740.12")).not.toBeNull();
+    const yes = golden("ky-tuition-credit-refused");
+    expect(blockers(yes).p1!.join("\n")).toContain(words);
+    expect(asked(golden("ky-single-wages"))).not.toContain("kyTuitionCredit");
+  });
+
+  it("refuses a separate return living with a spouse elsewhere (R-KY6) only where the family size tax credit could apply", () => {
+    const words = "Kentucky's family size tax credit then reads your spouse's income too";
+    expect(blockers(golden("ky-separate-spouse-elsewhere-refused")).p1!.join("\n")).toContain(words);
+    // Over 133% of two's threshold ($28,781): no credit whatever the spouse's income, so no refusal.
+    const over = wages(golden("ky-separate-spouse-elsewhere-refused"), "p1", "28782");
+    expect(unhandled(over).filter((reason) => reason.includes(words))).toEqual([]);
+    expect(lineOf(over, "KY740.21")).toBe("0");
+    // Living apart all year: the spouse doesn't count.
+    const apart = golden("ky-separate-spouse-elsewhere-refused", { p1: { livedApartAllYear: true } });
+    expect(unhandled(apart).filter((reason) => reason.includes(words))).toEqual([]);
+    expect(lineOf(apart, "KY740.20")).toBe("1");
+  });
+
+  it("refuses gifts over Kentucky's limits on Kentucky AGI (R-KY7), a reduced mortgage insurance premium (R-KY8) and the 37% bracket limit (R-KY9)", () => {
+    const itemized = {
+      hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0",
+      mortgageQualifies: "yes", mortgageInsurancePrepaid: "no", itemCashGifts: "0", itemNoncashGifts: "0", cashGiftsNot12f: "no",
+      mortgageSharedBorrower: "no", mortgageOverValue: "no", itemizedNotTaken: "no",
+    };
+    // R-KY7: $9,000 of cash gifts is under 60% of the $62,000 federal AGI but over 60% of the $13,890 Kentucky AGI.
+    const gifts = golden("ky-pension-over-31110", { p1: { ...itemized, itemCashGifts: "9000" } });
+    expect(lineOf(gifts, "KY.itemizes")).toBe("1");
+    expect(blockers(gifts).p1!.join("\n")).toContain("Your gifts to charity are over Kentucky's limits");
+    const under = golden("ky-pension-over-31110", { p1: { ...itemized, itemCashGifts: "5000" } });
+    expect(unhandled(under).join("\n")).not.toContain("Kentucky's limits");
+    // R-KY8: ky-itemized-not-federal's $600 of premiums, at $120,000 of wages, reduced by the federal phase-out.
+    const premiums = wages(golden("ky-itemized-not-federal"), "p1", "120000");
+    expect(Number(lineOf(premiums, "US.mortgageInsurance"))).toBeGreaterThan(Number(lineOf(premiums, "SA.8d")));
+    expect(blockers(premiums).p1!.join("\n")).toContain("Your mortgage insurance premiums are reduced for your federal AGI");
+    expect(unhandled(golden("ky-itemized-not-federal")).join("\n")).not.toContain("mortgage insurance premiums are reduced");
+    // R-KY9: at $700,000 of wages the federal limit takes off part of the itemized deductions.
+    const top = wages(golden("ky-itemized-not-federal"), "p1", "700000");
+    expect(Number(lineOf(top, "ITEMW.8"))).toBeGreaterThan(0);
+    expect(blockers(top).p1!.join("\n")).toContain("Your federal itemized deductions are limited for the 37% tax bracket");
+  });
+
+  it("refuses a joint federal return whose spouses lived apart all year (R-KY10), asking it of a Kentucky joint return", () => {
+    const words = "You and your spouse didn't live together in 2026: Kentucky then has you file separate returns";
+    expect(asked(golden("ky-joint-combined"))).toContain("livedApartAllYear");
+    const apart = golden("ky-joint-combined", { p1: { livedApartAllYear: true } });
+    expect(unhandled(apart).filter((reason) => reason.includes(words))).toHaveLength(1);
+    expect(blockers(apart).p1!.join("\n")).toContain(words);
+  });
+
+  it("refuses military pay of either spouse while it doesn't ask about the Guard credit (R-KY11), and nothing without it", () => {
+    const words = "Taxi doesn't prepare your Kentucky Form 740 when you have military pay";
+    expect(unhandled(golden("ky-joint-combined")).join("\n")).not.toContain(words);
+    expect(unhandled(golden("ky-active-duty-pay"))).toEqual([expect.stringContaining(words)]);
+    // Asked only with wages.
+    expect(asked(golden("ky-pension-over-31110"))).not.toContain("kyActiveDutyPay");
+    expect(asked(golden("ky-single-wages"))).toContain("kyActiveDutyPay");
+  });
+
+  it("refuses what every state's return refuses, in Kentucky's words", () => {
+    const partYear = golden("ky-single-wages", { p1: { livedInStateAllYear: false } });
+    expect(unhandled(partYear)).toEqual(["You didn't live in Kentucky all of 2026: you file Form 740-NP, which Taxi doesn't prepare"]);
+    expect(lineOf(partYear, "KY740.12")).toBeNull();
+    const otherState = golden("ky-single-wages");
+    otherState.slips = otherState.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "IN" } } : slip));
+    const words = unhandled(otherState).join("\n");
+    expect(words).toContain("Taxi doesn't work out the credit for tax paid to another state (Schedule ITC, Section A, line 6) on your Kentucky return");
+    expect(words).toContain("or what Kentucky's reciprocity agreements with other states change");
+    const twoStates = golden("ky-joint-combined");
+    twoStates.people = twoStates.people.map((person) => (person.id === "p2" ? { ...person, province: "IN" } : person));
+    expect(unhandled(twoStates).join("\n")).toContain("One of you lived in another state on December 31: with a joint federal return, your Kentucky return is then Form 740-NP");
+  });
+
+  it("asks a question of its own only where it changes the return", () => {
+    expect(asked(golden("ky-senior-blind"))).toContain("kyExemptInterest");
+    expect(asked(golden("ky-single-wages"))).not.toContain("kyExemptInterest");
+    expect(asked(golden("ky-itemized-joint"))).toContain("kyNotMainHomeInterest");
+    expect(asked(golden("ky-single-wages"))).not.toContain("kyNotMainHomeInterest");
+    // The use tax, once a return: the person preparing's.
+    expect(asked(golden("ky-joint-combined"))).toContain("kyUseTax");
+    expect(asked(golden("ky-joint-combined"), "p2")).not.toContain("kyUseTax");
+    expect(asked(golden("ky-joint-combined"), "p2")).toContain("kyEstimatedPayments");
+  });
+
+  it("says a U.S. territory's bonds aren't added, as North Carolina's and Virginia's help does", () => {
+    const question = rules.questions.get("kyExemptInterest")!;
+    for (const place of ["Puerto Rico", "Guam", "the U.S. Virgin Islands", "American Samoa", "the Northern Mariana Islands"]) {
+      expect(question.ask, place).toContain(place);
+      expect(question.help, place).toContain(place);
+    }
+  });
+
+  it("names its forms by the Kentucky Department of Revenue while they aren't out, and draws none", () => {
+    const agency = (input: EngineInput, person = "p1") =>
+      formsNotOut(rules, new Evaluation(rules, input), person).find((each) => each.agency === "Kentucky Department of Revenue");
+    expect(agency(golden("ky-single-wages"))!.forms).toEqual([
+      "Form 740, Kentucky Individual Income Tax Return, Full-Year Residents Only",
+      "Schedule KW-2, Kentucky Income Tax Withheld",
+    ]);
+    expect(agency(golden("ky-senior-blind"))!.forms).toEqual([
+      "Form 740, Kentucky Individual Income Tax Return, Full-Year Residents Only",
+      "Schedule M, Modifications to Federal Adjusted Gross Income",
+      "Schedule ITC, Individual Tax Credit Summary",
+      "Schedule KW-2, Kentucky Income Tax Withheld",
+    ]);
+    expect(agency(golden("ky-itemized-not-federal"))!.forms).toContain("Schedule A, Kentucky Itemized Deductions");
+    // The family size tax credit with a qualifying child: Schedule ITC.
+    expect(agency(golden("ky-fstc-hoh-two-children"))!.forms).toContain("Schedule ITC, Individual Tax Credit Summary");
+    expect(agency(golden("ky-fstc-single-100"))!.forms).not.toContain("Schedule ITC, Individual Tax Credit Summary");
+    // The spouse of a combined return has none of their own; no Kentucky form is drawn.
+    expect(agency(golden("ky-joint-combined"), "p2")).toBeUndefined();
+    expect([...rules.forms.values()].filter((form) => new URL(form.url).hostname.endsWith("revenue.ky.gov")).map((form) => form.id)).toEqual([]);
+  });
+
+  it("says its notes where they apply: the federal return enclosed, the penalty, and the local taxes", () => {
+    expect(worksheetNotes(golden("ky-freelancer-single"))).toContain("Enclose a complete copy of your federal return with Form 740, because it has business income.");
+    expect(worksheetNotes(golden("ky-single-wages"))).toContain("check the box that says you aren't required to enclose a copy of your federal return");
+    expect(worksheetNotes(golden("ky-single-wages"))).not.toContain("occupational license tax");
+    expect(worksheetNotes(golden("ky-freelancer-single"))).toContain("occupational license tax");
+    // A W-2 with local tax (box 19) names them too.
+    const local = golden("ky-single-wages");
+    local.slips = local.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "18": "40000", "19": "880" } } : slip));
+    expect(lineOf(local, "KY.localTaxNote")).toBe("1");
+    expect(lineOf(local, "KY740.31a")).toBe(lineOf(golden("ky-single-wages"), "KY740.31a"));
+    expect(worksheetNotes(local)).toContain("Kentucky's cities, counties and school districts charge their own occupational license tax");
+    // More than $500 due: the penalty for underpaid estimated tax.
+    const owing = golden("ky-single-wages", { p1: { kyUseTax: "600" } });
+    expect(Number(lineOf(owing, "KY740.33"))).toBeGreaterThan(500);
+    expect(worksheetNotes(owing)).toContain("may charge a penalty for underpaid estimated tax (Form 2210-K)");
+    expect(worksheetNotes(golden("ky-single-wages"))).not.toContain("Form 2210-K");
+  });
+
+  it("says on the worksheet what is left to do by hand, alone and joint, and where and when to mail it", () => {
+    const toDo = (input: EngineInput) => {
+      const evaluation = new Evaluation(rules, input);
+      const line = (id: string) => evaluation.line("p1", id).value;
+      return stateToDo(kentucky, stateJoint(kentucky, input.family.filingStatus === "joint", line), line);
+    };
+    expect(toDo(golden("ky-single-wages"))[0]).toBe(kentucky.toDo.alone);
+    expect(toDo(golden("ky-joint-combined"))[0]).toBe(kentucky.toDo.joint);
+    for (const text of [kentucky.toDo.alone, kentucky.toDo.joint, kentucky.mail, kentucky.finish, kentucky.disclosures]) expect(text).not.toMatch(/[{}]/);
+    expect(kentucky.toDo.alone).toContain("each employer's or payer's federal ID on Schedule KW-2");
+    expect(kentucky.mail).toContain("April 15, 2027");
+    expect(kentucky.mail).toContain("Frankfort, KY 40618-0006");
+    expect(kentucky.mail).toContain("Frankfort, KY 40619-0008");
+    expect(kentucky.mail).toContain('payable to "Kentucky State Treasurer"');
+    expect(kentucky.mail).toContain("six months more to file, but not to pay");
+    expect(kentucky.disclosures).toContain("local occupational license tax returns");
+    expect(kentucky.disclosures).toContain("Kentucky National Guard");
+  });
+});

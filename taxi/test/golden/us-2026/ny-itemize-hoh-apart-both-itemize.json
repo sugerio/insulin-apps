@@ -92,7 +92,9 @@
 "mortgageOverValue":"no",
 "nyPropertyTaxCredits":"0",
 "foreignRealEstateTax":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"nycLivingQuarters":false,
+"yonkersLivingQuarters":false
 },
 "p2":{
 "hasWages":true,
@@ -153,7 +155,9 @@
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
 "foreignRealEstateTax":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"nycLivingQuarters":false,
+"yonkersLivingQuarters":false
 }
 },
 "slips":[

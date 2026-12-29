@@ -10,7 +10,7 @@ export const cleanAmount = normalizeAmount;
 /**
  * An amount to enter, in dollars, as a percent, or a count (no unit). `labelHidden` keeps the label for screen readers only, where the card
  * around it names it. A count over its `max` says so as it is typed, in the words the server refuses it with. `id` is the input's, for a page
- * that goes to it.
+ * that goes to it. `signed` is an amount that may be negative (Question.signed), typed with a minus sign.
  */
 export function AmountField({
   id: given,
@@ -23,6 +23,7 @@ export function AmountField({
   issue: refused,
   unit = "$",
   max,
+  signed = false,
 }: {
   id?: string;
   label: string;
@@ -34,6 +35,7 @@ export function AmountField({
   issue?: string;
   unit?: "$" | "%" | "";
   max?: number;
+  signed?: boolean;
 }) {
   const generated = useId();
   const id = given ?? generated;
@@ -51,7 +53,7 @@ export function AmountField({
         ) : null}
         <Input
           id={id}
-          inputMode={unit ? "decimal" : "numeric"}
+          inputMode={signed ? "text" : unit ? "decimal" : "numeric"}
           className={cn("text-right tabular-nums", unit === "$" ? "pl-6" : unit === "%" ? "pr-7" : undefined)}
           value={value}
           disabled={disabled}

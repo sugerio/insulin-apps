@@ -68,7 +68,8 @@
 "mortgageOverValue":"no",
 "foreignRealEstateTax":"0",
 "livedAbroadPartYear":false,
-"itemizedNotTaken":"no"
+"itemizedNotTaken":"no",
+"yonkersLivingQuarters":false
 }
 },
 "slips":[

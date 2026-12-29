@@ -235,8 +235,8 @@ haven't confirmed whether a return printed this way needs their approval either:
 every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the 14 agencies
 approves returns or forms that software prints for it (Ohio's, Georgia's and Colorado's, paper returns with a 2D
 barcode, which Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For
-2026 Taxi prepares North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Missouri's Form MO-1040 and West Virginia's Form IT-140 too, without filling in the North Carolina, Massachusetts, Minnesota and Missouri
-Departments of Revenue's forms or the West Virginia Tax Division's (North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Missouri's Form MO-1040 and West Virginia's Form IT-140, below).
+2026 Taxi prepares North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Kentucky's Form 740, Missouri's Form MO-1040 and West Virginia's Form IT-140 too, without filling in the North Carolina, Massachusetts, Minnesota, Kentucky and Missouri
+Departments of Revenue's forms or the West Virginia Tax Division's (North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Kentucky's Form 740, Missouri's Form MO-1040 and West Virginia's Form IT-140, below).
 
 - **The deadline.** The return and any tax you owe are due on April 15 of the year after the tax year, the regular due
   date. When a deadline falls on a Saturday, a Sunday or a legal holiday in the District of Columbia (Emancipation Day,
@@ -949,6 +949,42 @@ Departments of Revenue's forms or the West Virginia Tax Division's (North Caroli
   $15,000 or more, which South Carolina says to file and pay electronically, and says so; and it doesn't make the 3%
   election for business income (Form I-335). Until the Department publishes the 2026 SC1040 and its schedules (from
   January 2027), Finish names them as not out yet.
+- **Kentucky's Form 740.**
+  A full-year Kentucky resident files Form 740 with the Kentucky Department of Revenue by April 15 when their modified
+  gross income (federal adjusted gross income with other states' bond interest) is more than the amount for their family
+  size ($15,960 for one, $21,640 for two, $27,320 for three and $33,000 for four or more, for 2026; a married couple
+  living together count their incomes together), or their gross income from self-employment is, or to get back Kentucky
+  tax withheld. Filing Status 1 (single) is also for a head of household or a qualifying surviving spouse; a couple who
+  file a joint federal return may file a joint Kentucky return (Filing Status 3) or a combined one with a column for each
+  spouse (Filing Status 2), and separate federal returns file Filing Status 4. Kentucky starts from federal adjusted
+  gross income, so the federal deductions for tips, overtime, car loan interest and seniors (Schedule 1-A) don't lower
+  its tax. Schedule M adds other states' bond interest (not Kentucky's or U.S. territories'), and subtracts taxable
+  social security, each person's pension and IRA income up to $31,110, interest on U.S. bonds and active duty military
+  pay. Then comes the $3,360 standard deduction (one on a joint return, one in each column of a combined return), or
+  Kentucky's own itemized deductions: no taxes or medical expenses, mortgage interest on your main home only from 2026,
+  and gifts to charity over 0.5% of Kentucky adjusted gross income. The tax is 3.5% of what is left, for 2026, capital
+  gains included. Its credits: $40 at 65 or older, $40 for being blind and $20 for a member of the Kentucky National
+  Guard; the family size tax credit, all of the tax at or under your family size's amount, then less, down to 10% at
+  133% of it; and 20% of the federal child and dependent care credit. Kentucky has no earned income credit or child tax
+  credit.
+  In Taxi, for 2026, a full-year resident gets Form 740 with Schedules M, A, ITC and KW-2 where they apply: the 3.5% tax
+  on your federal adjusted gross income after Kentucky's additions and subtractions, the standard deduction or Kentucky
+  itemized deductions, and the personal, family size and child care credits. For a joint federal return where both of you
+  have Kentucky income (Kentucky adjusted gross income above zero), Taxi works out both Filing Status 3 and Filing
+  Status 2 and prepares the one that owes less (the joint return when they are the same), and otherwise the joint
+  return; a combined return puts each spouse's own income in their column. Filing separately while living with your
+  spouse, both returns in Taxi itemize or neither, and the family size tax credit reads both your incomes and counts the qualifying children on both returns; a return whose
+  spouse files elsewhere isn't worked out where that credit could apply. It doesn't prepare a part-year or nonresident
+  return (Form 740-NP), the credit for tax paid to another state, Schedule P, the education tuition tax credit (Form
+  8863-K), business credits, or the local occupational license tax returns of Kentucky's cities, counties and school
+  districts; it doesn't ask yet about the Kentucky National Guard credit, so it doesn't prepare a Kentucky return with
+  military pay; and it leaves the refund contributions, a refund applied to next year's estimated tax and the penalty for
+  underpaid estimated tax (Form 2210-K) to you. Taxi doesn't fill in the Department's forms, as it expects software to be
+  approved before it prints them. Until the Kentucky Department of Revenue says whether its rules for tax software let
+  Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from
+  revenue.ky.gov, then print, sign and mail those forms, not Taxi's list. Its 2026 forms aren't out yet (the Department
+  is expected to post them in late December 2026 or early January 2027): Finish names Form 740 and its schedules by the
+  Kentucky Department of Revenue.
 - **Missouri's Form MO-1040 (2026).**
   A full-year Missouri resident files Form MO-1040 with the Missouri Department of Revenue, by the same April 15
   deadline. Missouri starts from your federal adjusted gross income, adds other states' bond interest on Form MO-A and
@@ -1229,11 +1265,11 @@ that is at least a tenth of your tax after credits (Form 540, line 48), it warns
 an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
 can bill you.
 
-In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, Kansas's Form K-40, Missouri's Form MO-1040, West Virginia's Form IT-140, Indiana's Form IT-40 and Vermont's Form IN-111 for their
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, Kansas's Form K-40, Kentucky's Form 740, Missouri's Form MO-1040, West Virginia's Form IT-140, Indiana's Form IT-40 and Vermont's Form IN-111 for their
 residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
 yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out, Arizona's, Indiana's, Kansas's and Wisconsin's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
 California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the West Virginia Tax Division and the Vermont Department of Taxes, the
-Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado, Louisiana and South Carolina Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
+Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado, Louisiana, South Carolina and Kentucky Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
 1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Indiana's for an Indiana return, Kansas's Form K-40 for a Kansas return, Wisconsin's for a Wisconsin return, the list of Minnesota's entries for a Minnesota return and the list of Missouri's entries for a Missouri return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says
@@ -1597,7 +1633,7 @@ RRSP and RRIF payments, CPP and OAS; Canadian funds; other income from outside t
 another country and 10% of a foreign company; a foreign employer's pay for work done in the United States; and, for
 someone in the United States all year, Canada's tax above the treaty's rate, for which you enter only 15% of the
 dividends and none on the interest. Someone in the United States all year isn't asked about the exclusion; after a move
-it is refused, as above. On the 2026 state returns, Arizona, California, Colorado, Illinois, Indiana, Kansas, Louisiana, Minnesota, Missouri, Ohio, South Carolina, Virginia, Vermont, Wisconsin and West Virginia take the income from the federal return;
+it is refused, as above. On the 2026 state returns, Arizona, California, Colorado, Illinois, Indiana, Kansas, Kentucky, Louisiana, Minnesota, Missouri, Ohio, South Carolina, Virginia, Vermont, Wisconsin and West Virginia take the income from the federal return;
 Georgia counts interest and dividends paid in Canada in its retirement income exclusion; Massachusetts (line 3), New Jersey (line 15) and Pennsylvania (line 1a) add a Canadian employer's wages, Pennsylvania's Finish naming the evidence it
 asks for (your pay stubs, which your T4 slips may go with, and a statement naming the employer and why there is no W-2),
 and New York's worksheet says to add the wages to Form IT-2. Kansas and Massachusetts may credit the Canadian tax the

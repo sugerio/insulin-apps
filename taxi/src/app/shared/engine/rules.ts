@@ -618,6 +618,10 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // "Software Providers": "The Minnesota Department of Revenue must certify all software used to prepare Minnesota tax
   // forms and schedules", and a provider of software for Individual Income Tax "must submit a Letter of Intent".
   { name: "Minnesota Department of Revenue", host: "revenue.state.mn.us", state: "MN", entry: "typed" },
+  // Its instructions (2025 Form 740, p. 3) expect a return printed from software to come from "an approved software
+  // package", and its Substitute Forms Design rules say any company that designs or markets substitute tax forms "must
+  // receive prior approval from KDOR ... each year" (SUG-11012 §9.1, SUG-12265).
+  { name: "Kentucky Department of Revenue", host: "revenue.ky.gov", state: "KY", entry: "typed" },
   // Form 5629, Guidelines for Substitute and Reproduced Tax Forms (Revised 12-2020): "Software developers intending to
   // reproduce Missouri forms must register with the Department by completing (Form 4349)", and "Developers using
   // reproduced forms that have been assigned a 1D barcode by the Department, must alter the barcode to include their NACTP

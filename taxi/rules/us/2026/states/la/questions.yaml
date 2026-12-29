@@ -121,8 +121,8 @@ questions:
     module: income
     ask: >-
       In {year}, you (or your spouse, filing jointly) had church employee income of $108.28 or more, an amount to include
-      under section 965, a clean vehicle credit transferred to a dealer, or an Archer MSA or Medicare Advantage MSA
-      distribution
+      under section 965 or a section 965 net tax liability you are paying in installments or have deferred, a clean vehicle
+      credit transferred to a dealer, or an Archer MSA or Medicare Advantage MSA distribution
     help: >-
       Any of these requires a federal return (Chart C of the Form 1040 instructions), which Taxi doesn't otherwise ask
       about. Louisiana's income tax is due only when a federal return is required: a Yes works it out.

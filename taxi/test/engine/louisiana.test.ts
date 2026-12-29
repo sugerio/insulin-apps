@@ -229,6 +229,9 @@ describe("Louisiana's 2026 return (Form IT-540)", () => {
       // $15,000 - $12,838 = $2,162 at 3%: $65.
       expect(line(yes, "IT540.13")).toBe("65");
       expect(line(golden("la-low-income"), "IT540.13")).toBe("0");
+      // Chart C item 6 is both halves: an amount to include under section 965, or its net tax liability paid in
+      // installments (965(h)) or deferred (965(i)).
+      expect(rules.questions.get("laFederalOtherTest")!.ask).toContain("an amount to include under section 965 or a section 965 net tax liability you are paying in installments or have deferred");
     });
 
     it("asks a joint return under Chart A's threshold whether the spouses lived apart at the end of the year ($5 then)", () => {

@@ -105,7 +105,9 @@ lines:
     # Chart C: a special tax (the alternative minimum tax, the additional tax on an IRA or a plan), an HSA distribution,
     # or net earnings from self-employment of $400 or more, each spouse's own. Chart B (someone who can be claimed, not
     # filing jointly): unearned income over $1,350, earned income over $16,100, or gross income (earned and unearned) over
-    # the larger of $1,350 and earned income (up to $15,650) plus $450, each with the additional amount for each box.
+    # the larger of $1,350 and earned income (up to $15,650) plus $450, each with the additional amount for each box. That
+    # gross income counts a business at its gross income (Schedule C line 7), as Chart A does, and taxable social security
+    # as unearned income; the comparator keeps the net earned income of the Standard Deduction Worksheet for Dependents.
     # Chart A otherwise.
     formula: >-
       if(line.LAR.return == 0, 0,
@@ -115,19 +117,22 @@ lines:
       if(line.US.joint == 0 and answer.canBeClaimed,
       if(line.LAR.unearned > param.dependentMinimum + line.US.ownBoxes * param.additionalUnmarried
       or line.US.dependentEarned > param.standardSingle + line.US.ownBoxes * param.additionalUnmarried
-      or line.US.dependentEarned + line.LAR.unearned > max(param.dependentMinimum,
+      or line.LAR.grossOther + line.F1040.6b > max(param.dependentMinimum,
       min(line.US.dependentEarned, param.standardSingle - param.dependentEarnedAdd) + param.dependentEarnedAdd)
       + line.US.ownBoxes * param.additionalUnmarried, 1, 0),
       if(line.LAR.gross >= line.LAR.threshold, 1, 0)))))
     source: >-
       I1040 pp. 12-14: Chart A (gross income at least the threshold), Chart B for single dependents (and its rows for 65
-      or older or blind: each test plus $2,050 a box, $4,100 for both) and Chart C, items 1 to 3; SUG-9748 §1
+      or older or blind: each test plus $2,050 a box, $4,100 for both; "Gross income is the total of your unearned and
+      earned income", a business's being its Schedule C line 7, Chart A note **) and Chart C, items 1 to 3; 26 U.S.C.
+      6012(a)(1)(C)(i)(II); SUG-9748 §1; tax check SUG-12158 M2
   LAR.federalRequired:
     label: A federal return is required, so Louisiana's return is too and its income tax is due (1 for yes)
     # Asked only where the facts don't require it: a joint return whose gross income is at least $5 but under Chart A's
     # threshold, whether the spouses lived apart at the end of the year (Chart A's note ***), then Chart C's tests Taxi
-    # doesn't ask about (church employee income, section 965, a clean vehicle credit transferred to a dealer, an Archer or
-    # Medicare Advantage MSA distribution). A Yes to either requires the return.
+    # doesn't ask about (church employee income, an amount to include under section 965 or its net tax liability paid in
+    # installments or deferred, a clean vehicle credit transferred to a dealer, an Archer or Medicare Advantage MSA
+    # distribution). A Yes to either requires the return.
     formula: >-
       if(line.LAR.return == 0, 0, if(line.LAR.requiredByFacts == 1, 1,
       if(line.US.joint == 1 and line.LAR.gross >= param.laFederalFloor and line.US.claimable == 0 and answer.jointApartAtYearEnd, 1,

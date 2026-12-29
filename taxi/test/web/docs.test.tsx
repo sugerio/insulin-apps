@@ -186,6 +186,19 @@ describe("the in-app Docs", () => {
     expect(screen.getByRole("heading", { name: "Crypto-assets" })).toBeTruthy();
   });
 
+  it("say a Manitoba parent enters only the Manitoba tuition of students who also transferred a federal amount, as one total can't be checked by student", async () => {
+    await renderApp("/docs/tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "Canadian tax basics" });
+    const section = screen.getByRole("heading", { level: 2, name: "Tuition and transferring it" }).closest("section")!.textContent!.replace(/\s+/g, " ");
+    const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
+    // Line 58600 takes the one total entered once any federal amount is: leaving out a student who transferred no federal
+    // amount (The Income Tax Act (Manitoba), s. 4.6(14.1) and (15)) is the person's to do.
+    for (const text of [section, markdown]) {
+      expect(text).toMatch(/enters? only the Manitoba amounts of the students who also transferred a federal amount( to you)?, as (the app|Taxi) takes one total and can't check each student/);
+      expect(text).not.toMatch(/counts only the students/);
+    }
+  });
+
   it("say Taxi prepares 2026 returns for Canada and the United States, whose forms aren't out yet", async () => {
     await renderApp("/docs/getting-started");
     const paragraph = (await screen.findAllByText(/^Tax years:/, { selector: "b" }))[0]!.closest("p")!;

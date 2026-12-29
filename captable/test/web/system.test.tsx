@@ -669,6 +669,45 @@ describe("the System page", () => {
     expect(await screen.findByRole("button", { name: change.then })).toBeTruthy();
   });
 
+  it("opens the hold's dialog again only once the page's status has answered too, as the card's button reads the hold from it", async () => {
+    let moved = false;
+    let held: ReturnType<typeof deferred<void>> | null = null;
+    const { callsTo } = renderPage("system", [
+      mock(api.routes.getSystemStatus, async () => {
+        if (held) await held.promise;
+        return status({ outbox: { ...status().outbox, hold: !moved } });
+      }),
+      mailLists(),
+      staffList(),
+      archiveStatus(),
+      mock(api.routes.setKillSwitches, () => {
+        moved = true;
+        return apiError(409, "conflict", "The company changed; refresh and try again", { reason: "stale_version" });
+      }),
+    ], {
+      orgResponse: () => new Response(JSON.stringify(org({ version: moved ? 4 : 3 }, { notifications: { hold: !moved } })), { status: 200, headers: { "Content-Type": "application/json" } }),
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Turn off the hold" }));
+    const first = await screen.findByRole("dialog");
+    fireEvent.click(within(first).getByRole("button", { name: "Review" }));
+    fireEvent.click(await within(first).findByRole("button", { name: "Turn off the hold" }));
+    expect(await within(first).findByText("Nothing to change: the hold is already off.")).toBeTruthy();
+    held = deferred<void>();
+    fireEvent.click(within(first).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    // The company answers at once; the status, where the card's button reads the hold, is still out.
+    await waitFor(() => expect(callsTo(api.routes.getOrg)).toHaveLength(3));
+    fireEvent.click(screen.getByRole("button", { name: "Turn off the hold" }));
+    await new Promise((settle) => setTimeout(settle, 50));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    held.resolve();
+    const dialog = await screen.findByRole("dialog", { name: "Hold holder mail" });
+    expect(screen.getByRole("button", { name: "Hold holder mail", hidden: true })).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
   it("keeps a switch's dialog open while the company is read again for something else, such as an export ending", async () => {
     const started = deferred<void>();
     let held: ReturnType<typeof deferred<void>> | null = null;

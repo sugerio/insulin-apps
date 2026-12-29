@@ -93,8 +93,9 @@ function SystemBody() {
   const { orgId, org, format, reloadOrg, reloadingOrg } = useWorkspace();
   const toast = useToast();
   const status = useResource((signal) => apiRequest(api.routes.getSystemStatus, { params: { orgId }, signal }), [orgId]);
-  // The freeze, the holder view and the holder-mail hold: each switch's dialog starts from the company.
-  const [switching, setSwitching, switchClosed] = useDialogOnFreshRead<"freeze" | "holderView" | "hold">(org, reloadingOrg);
+  // The freeze, the holder view and the holder-mail hold: each switch's dialog starts from the company. It waits for the
+  // page's status too, which the hold's button reads, so the dialog never opens the other way from the button.
+  const [switching, setSwitching, switchClosed] = useDialogOnFreshRead<"freeze" | "holderView" | "hold">(org, reloadingOrg || status.loading);
   const [verifying, setVerifying] = useState(false);
   const incident = org.settings.incident.readOnly;
   const closeSwitch = () => {

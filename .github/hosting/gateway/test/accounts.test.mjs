@@ -16,6 +16,8 @@ const sha256 = (text) => createHash('sha256').update(text).digest('hex')
 const h1 = (page) => page.text.match(/<h1>([\s\S]*?)<\/h1>/)?.[1]
 /** The "already has an account" page's way on: a link to sign in and one to reset the password. */
 const signInAndResetLinks = (page) => /<a [^>]*href="\/login"[^>]*>Sign in<\/a>/.test(page.text) && /<a [^>]*href="\/forgot-password"[^>]*>Reset its password<\/a>/.test(page.text)
+/** The message's link style colours every link in it, so a primary (dark) button there would have dark text. */
+const primaryButtonIn = (page) => /<a [^>]*class="[^"]*\bbg-primary\b[^"]*"[^>]*href="\/(?:login|forgot-password)"/.test(page.text)
 const sessionCookie = (response) => response.cookies.find((cookie) => cookie.startsWith('insulin_session='))
 
 async function userRow(email) {
@@ -502,6 +504,7 @@ test('T16: a stale confirmation or reset link, once another confirmed account ho
   assert.equal(h1(confirm), 'This address already has an account')
   assert.match(confirm.text, /This address already has an account\. Sign in to it, or reset its password\./)
   assert.ok(signInAndResetLinks(confirm), 'the page links to sign-in and to a password reset, as it says')
+  assert.ok(!primaryButtonIn(confirm), 'both links stay legible')
   assert.equal(sessionCookie(confirm), undefined, 'no session')
   await eventually(() => logCount('email_verify_refused') === refusals.verify + 1, 'email_verify_refused logged')
   assert.deepEqual(await userState(id), before, 'still unconfirmed, with its password')
@@ -514,6 +517,7 @@ test('T16: a stale confirmation or reset link, once another confirmed account ho
   assert.equal(resetPage.status, 409)
   assert.equal(h1(resetPage), 'This address already has an account')
   assert.ok(signInAndResetLinks(resetPage), 'the page links to sign-in and to a password reset, as it says')
+  assert.ok(!primaryButtonIn(resetPage), 'both links stay legible')
   assert.equal(sessionCookie(resetPage), undefined, 'no session')
   await eventually(() => logCount('password_reset_refused') === refusals.reset + 1, 'password_reset_refused logged')
   assert.deepEqual(await userState(id), before, 'the password, the version and the confirmation stay as they were')

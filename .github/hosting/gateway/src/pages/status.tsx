@@ -72,9 +72,7 @@ export function addressTakenPage(ctx: Context): Response {
   return messagePage(ctx, 409, "This address already has an account", (
     <>
       <p>This address already has an account. Sign in to it, or reset its password.</p>
-      <ButtonLink href="/login" primary>
-        Sign in
-      </ButtonLink>
+      <ButtonLink href="/login">Sign in</ButtonLink>
       <ButtonLink href="/forgot-password">Reset its password</ButtonLink>
     </>
   ))

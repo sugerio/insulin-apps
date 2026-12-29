@@ -1,0 +1,334 @@
+# What Missouri's return asks a full-year resident, beyond the federal return's questions (SUG-9745 §13, "Questions"). Each
+# is asked only when a line reads it, so only of a Missouri resident, and most only when they matter: the bond interest
+# with tax-exempt interest, the pension questions with a taxable pension, the premiums withheld with social security, the
+# duty pay with wages, and the property tax credit's only where its income can be within the limits. Each is the person's
+# own, in their column of a combined MO-1040 (MO-A's Y and S, Form 5695's), or, for a refusal, either spouse's Yes
+# refuses; those of the return's own lines (16 and 17, the property tax credit) the person preparing answers once.
+#
+# Two are status answers, which Chengjun Yuan approved (SUG-12186, card 5d50bf23, 2026-12-29), each what Missouri's own
+# forms ask and storing only the answer: whether someone's social security was disability benefits all year (MO-A Part 3,
+# line 2), asked only of someone under 62 with taxable benefits in their own column; and the property tax credit's
+# qualifications B to D (MO-PTS, and MO-1040's "100% Disabled" box), asked only when no one on the return is 65 or older
+# and the home was rented or owned within the limits. Whether a married couple lived apart all year (R-MO7) is the federal
+# question livedApartAllYear (rules/us/2025/retirement.yaml), with the same words.
+questions:
+  # MO-A line 1 adds the interest federal law excludes (26 U.S.C. 103), but Missouri's own bonds' and those of the
+  # United States' territories "to the extent exempt from Missouri income taxes pursuant to the laws of the United States"
+  # (RSMo 143.121.2(2) and 3(1); 12 CSR 10-2.155(4)(A) for Puerto Rico's): Puerto Rico's, Guam's, the U.S. Virgin
+  # Islands' and the Northern Mariana Islands' (48 U.S.C. 745, 1423a, 1403; the Covenant, section 607(a)), and American
+  # Samoa's issued after October 16, 2004, and its industrial development bonds (48 U.S.C. 1670(b); Pub. L. 108-326,
+  # section 2). Its other bonds are added, as other states' are. 12 CSR 10-2.150(1)'s list of the territories' bonds was
+  # deleted in 2025 (tax check SUG-12556, M6; SUG-11276; incident SUG-10842).
+  moExemptInterest:
+    type: money
+    module: income
+    default: 0
+    ask: >-
+      Of your tax-exempt interest, the part from bonds of Missouri or its cities, counties and districts, or of Puerto
+      Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands or American Samoa (bonds issued after October 16,
+      2004, and its industrial development bonds)
+    help: >-
+      Of your tax-exempt interest and exempt-interest dividends (box 8 of your 1099-INT and box 12 of your 1099-DIV),
+      the part from bonds of Missouri and its cities, counties and districts, and from bonds of Puerto Rico, Guam, the
+      U.S. Virgin Islands, the Northern Mariana Islands or American Samoa (bonds issued after October 16, 2004, and its
+      industrial development bonds), including that share of a fund's exempt-interest dividends (your broker's or the
+      fund's year-end statement shows it by state). Missouri adds back the rest on Form MO-A, line 1: the interest on
+      bonds of other states and their cities, counties and districts, and on American Samoa's other bonds. Enter 0 if
+      none of it is.
+  moUsGovDividends:
+    type: money
+    module: income
+    default: 0
+    ask: Of your dividends, the part a fund paid from direct U.S. government obligations
+    help: >-
+      From the fund's year-end statement: the part of its dividends from U.S. savings bonds, Treasury bills, notes and
+      bonds. Missouri subtracts it on Form MO-A, line 8, with the interest in box 3 of your 1099-INT; attach the
+      statement. Not Fannie Mae, Freddie Mac or Ginnie Mae. Enter 0 if none.
+  moMilitaryRetirement:
+    type: money
+    module: income
+    default: 0
+    ask: U.S. military retirement benefits in your Forms 1099-R
+    help: >-
+      Retired pay for your service in the U.S. armed forces, the Missouri Army Reserve and the Missouri National Guard
+      included. Missouri subtracts all of it on Form MO-A, line 10. Enter the taxable amount (box 2a), or 0 if none.
+  moPublicPension:
+    type: money
+    module: income
+    default: 0
+    ask: Of your taxable pensions, the part from a federal, state or local government
+    help: >-
+      A pension from a federal, state or local government (a teachers' or a police retirement system, the federal civil
+      service). Not military retirement, social security or railroad retirement. Missouri exempts up to
+      ${param.moPublicPensionMax} of it, less your social security exemption (Form MO-A, Part 3, Section A); the rest of
+      your pensions and IRA distributions get the private pension exemption (Section B). Enter 0 if none.
+  # A status answer (SUG-12186): asked only of someone under 62 on December 31 with taxable social security benefits in
+  # their own column (MOA3.C2Y, C2S); each spouse answers for their own benefits.
+  moSsDisability:
+    type: boolean
+    module: income
+    default: false
+    ask: Your social security benefits were disability benefits (SSDI) all of {year}
+    help: >-
+      Social Security Disability Insurance paid to you for the whole year (your Form SSA-1099 shows the benefits).
+      Missouri exempts the taxable part of disability benefits at any age (Form MO-A, Part 3, line 2), and other social
+      security benefits only from {param.moSocialSecurityAge}. Answer No if they weren't disability benefits all year.
+  mo529:
+    type: money
+    module: deductions
+    default: 0
+    ask: Your contributions in {year} to a 529 college savings plan
+    help: >-
+      Contributions to Missouri's MOST 529 plan or another state's qualified 529 plan. Missouri subtracts up to
+      ${param.mo529Max}, ${param.mo529MaxCombined} for a couple filing combined (Form MO-A, line 12); keep the plan's
+      statement. Not rollovers. Enter 0 if none.
+  moAble:
+    type: money
+    module: deductions
+    default: 0
+    ask: Your contributions in {year} to an ABLE account
+    help: >-
+      Contributions to a qualified ABLE account (Missouri's MO ABLE or another state's). Missouri subtracts up to
+      ${param.moAbleMax}, ${param.moAbleMaxCombined} for a couple filing combined (Form MO-A, line 15); keep the
+      statement. Enter 0 if none.
+  moSsPremiums:
+    type: money
+    module: deductions
+    default: 0
+    ask: Health insurance premiums withheld from your social security benefits in {year}
+    help: >-
+      The Medicare Part B and Part D premiums your Form SSA-1099 shows withheld (box 3's description). Missouri
+      subtracts the taxable part of them on Form 5695, line 4. Enter 0 if none.
+  moOtherPremiums:
+    type: money
+    module: deductions
+    default: 0
+    ask: Other health insurance premiums you paid in {year} with money already taxed
+    help: >-
+      Health, dental and vision insurance premiums you paid yourself, after tax (Form 5695, line 6). Not premiums your
+      employer took from your pay before tax, not premiums withheld from social security (asked above), and not long-term
+      care insurance. Enter 0 if none.
+  moPremiumsInMedical:
+    type: boolean
+    module: deductions
+    default: false
+    ask: The medical expenses you entered for Schedule A include these health insurance premiums
+    help: >-
+      If they do, Missouri subtracts only the part your federal itemized deductions didn't already take (Form 5695,
+      lines 10 to 14).
+  moLtcPremiums:
+    type: money
+    module: deductions
+    default: 0
+    ask: Premiums you paid in {year} for a qualified long-term care insurance policy
+    help: >-
+      A policy that covers at least 12 months of care. Not death benefits or riders. Missouri deducts them on Form
+      MO-1040, line 16. On a combined return, include your spouse's. Enter 0 if none.
+  moLtcInMedical:
+    type: money
+    module: deductions
+    default: 0
+    ask: Of those long-term care premiums, the part in the medical expenses you entered for Schedule A
+    help: >-
+      Missouri deducts only the part of the premiums your federal medical expense deduction didn't already take (the
+      worksheet for line 16). On a combined return, include your spouse's. Enter 0 if none of them is.
+  # An amount for MO-A Part 2 line 10 (tax check SUG-12239, M4; Taxi Lead's approval under SUG-11544 Q4), asked only of
+  # someone whose federal return itemizes and who entered state and local income tax paid (itemStateTax).
+  moEarningsTaxPaid:
+    type: money
+    module: deductions
+    default: 0
+    ask: Of that state and local income tax you paid, the Kansas City or St. Louis earnings tax
+    help: >-
+      Form MO-A, Part 2, line 10: the earnings tax you paid yourself, with the city's own return or as estimated payments
+      (on a business's net profits, or on wages your employer didn't withhold it from), included in the state and local
+      income tax you entered. Missouri doesn't take it out of your itemized deductions, as it does Missouri's own income
+      tax. The earnings tax withheld on your W-2s (box 19) is already counted. Enter 0 if none.
+  moHealthSharing:
+    type: money
+    module: deductions
+    default: 0
+    ask: Contributions you made in {year} to a health care sharing ministry
+    help: >-
+      Missouri deducts what you paid to a health care sharing ministry and didn't deduct on your federal return (Form
+      MO-1040, line 17). On a combined return, include your spouse's. Enter 0 if none.
+  moActiveDutyPay:
+    type: money
+    module: deductions
+    default: 0
+    ask: Of your W-2 wages, your active duty military pay
+    help: >-
+      Pay for active duty in the U.S. armed forces (an active duty component). Missouri deducts it on Form MO-1040, line
+      18; attach your Leave and Earnings Statements. Enter 0 if none.
+  moInactiveDutyPay:
+    type: money
+    module: deductions
+    default: 0
+    ask: Of your W-2 wages, your National Guard or Reserve drill pay, annual training and bonuses
+    help: >-
+      Pay for inactive duty in the National Guard or a Reserve component. Missouri deducts it on Form MO-1040, line 19;
+      attach your Leave and Earnings Statements. Enter 0 if none.
+  moEstimatedPayments:
+    type: money
+    module: credits
+    default: 0
+    ask: Missouri estimated tax you paid for {year}, with your {lastYear} overpayment applied to it
+    help: Form MO-1040, line 38. Enter 0 if none.
+  # The property tax credit (Forms MO-PTS and MO-CRP), asked of the person preparing for the return, where its income can be
+  # within the limits.
+  moHome:
+    type: choice
+    module: credits
+    default: neither
+    ask: Your home in Missouri in {year}
+    options: [rented, owned, both, neither]
+    optionLabels:
+      rented: I rented it all year, or rented the lot of a mobile home I own
+      owned: I owned it and lived in it all year (not a mobile home on a rented lot)
+      both: I owned it for part of the year and rented for part of it
+      neither: Neither (I lived with someone else, or in a home that isn't taxed)
+    help: >-
+      Missouri's property tax credit (Form MO-PTS) gives back part of the real estate tax or rent of someone whose income
+      is low and who is 65 or older, 100% disabled, a 100% disabled veteran, or 60 or older and receiving surviving
+      spouse benefits. It is refundable.
+  # A status answer (SUG-12186): asked only when no one counted for qualification A (from the birth date, the spouse's
+  # too: MO.ageQualifies) is 65 or older and the home was rented or owned, within the limit for it (MO.otherAsked). No
+  # default: an unknown qualification is never "none", so the credit waits for the answer. B and C are the claimant's or
+  # the spouse's, on a combined claim or not (RSMo 135.010(1)). D is the claimant's: on a combined claim either spouse's,
+  # which a couple who lived together at any time in the year must make (R-MO7 refuses theirs not made combined; tax
+  # check SUG-12556, M8).
+  moPtcQualifies:
+    type: choice
+    module: credits
+    ask: Which of these applies to you, or to your spouse if you are married, for Missouri's property tax credit
+    options: [disabledVeteran, disabled, survivingSpouse60, none]
+    optionLabels:
+      disabledVeteran: A 100% disabled veteran, as a result of military service
+      disabled: 100% disabled
+      survivingSpouse60: >-
+        60 or older with surviving spouse benefits (you, or your spouse on a combined return or if you ever lived
+        together in {year})
+      none: None of these
+    help: >-
+      Under {param.moPtcAge}, Missouri's property tax credit is only for someone who is one of these, or whose spouse
+      is a 100% disabled veteran or 100% disabled, whether or not you file a combined return (Form MO-PTS,
+      qualifications B to D); surviving spouse benefits count for you, or for either of you on a combined return or if
+      you lived together at any time in {year}.
+      100% disabled means unable to do any substantial
+      gainful work because of a physical or mental condition that has lasted, or is expected to last, at least 12 months
+      or to end in death. Include the letter from the Department of Veterans Affairs (B), the Social Security
+      Administration's letter or your Form SSA-1099 (C), or your Form SSA-1099 (D) with the return.
+  moPropertyTax:
+    type: money
+    module: credits
+    default: 0
+    ask: Real estate tax you paid for {year} on your home (for a mobile home taxed as personal property, its tax)
+    help: >-
+      The tax for {year} only, on the home you owned and lived in: your share (on a combined return, yours and your
+      spouse's together), less any part for business use. Not special assessments (such as a sewer lateral), penalties,
+      service charges or interest, nor the tax on vehicles and other items on a personal property tax receipt. Keep the
+      paid receipt (Form MO-PTS, line 11). For a home on more than five acres, only the tax on the home and up to five
+      acres used for it counts: your county assessor fills in the Assessor's Certification (Form 948), and you enter its
+      line 6, less any part for business use. For a mobile home taxed as personal property, enter line 4 of its mobile
+      home section. Form 948 goes with the receipt.
+  moRent:
+    type: money
+    module: credits
+    default: 0
+    ask: Rent paid for your home in {year} (for a shared home, the whole rent)
+    help: >-
+      The rent itself (Form MO-CRP, line 6), not deposits, utilities you paid apart or other fees. For a home you shared
+      with others (not your spouse or your children under 18), the whole rent everyone paid for it: Taxi takes your part.
+      You type your landlord's name, address and phone on Form MO-CRP; your landlord completes and signs Form 5674
+      (Verification of Rent Paid), which goes with it.
+  moRentKind:
+    type: choice
+    module: credits
+    default: home
+    ask: What you rented
+    options: [home, lot, hotel, shared1, shared2, shared3, other]
+    optionLabels:
+      home: An apartment, house, mobile home or duplex, for yourself
+      lot: The lot of a mobile home you own
+      hotel: A hotel room, without meals
+      shared1: A home shared with 1 other person, not counting your spouse or your children under 18
+      shared2: A home shared with 2 other people, not counting your spouse or your children under 18
+      shared3: A home shared with 3 other people, not counting your spouse or your children under 18
+      other: Shared with 4 or more others, a nursing or boarding home, a hotel with meals, low-income housing, or 2 kinds of home
+    help: >-
+      Form MO-CRP, line 7: for a shared home, Taxi takes your part of the whole rent (50%, 33% or 25%). Taxi doesn't work
+      out the property tax credit for a home shared with 4 or more others, a nursing home, boarding home, residential care
+      facility, a hotel with meals or low-income housing, nor for the
+      lot of a mobile home you own, which Missouri treats as an owner's claim. If you rented homes of more than one kind
+      in {year} (a shared home for part of the year and a home of your own for the rest), Missouri takes each home's part
+      on a Form MO-CRP of its own, which Taxi doesn't work out: choose the last option.
+  moVeteranBenefits:
+    type: money
+    module: credits
+    default: 0
+    ask: Veterans payments and benefits you received in {year}
+    help: >-
+      Form MO-PTS, line 5: education and training allowances, disability compensation, grants and insurance proceeds.
+      Leave them all out for a veteran 100% disabled entirely as a result of military service, or less than 100%
+      disabled but unable to do any substantial gainful work because of impairments resulting entirely from military
+      service that have lasted, or are expected to last, at least 12 months or to end in death (attach the letter from
+      the Department of Veterans Affairs), and leave out your own too when your spouse is such a veteran (not after your
+      spouse's death: a surviving spouse includes them). A surviving spouse receiving social security whose late spouse
+      was 100% disabled as a result of military service includes them all. On a combined return, include your spouse's,
+      by the same rules. Enter 0 if none.
+  moPublicAssistance:
+    type: money
+    module: credits
+    default: 0
+    ask: Public assistance, SSI, child support and TANF received in {year}
+    help: >-
+      What you and your minor children received (Form MO-PTS, line 6). On a combined return, include your spouse's.
+      Enter 0 if none.
+  moPtsOtherIncome:
+    type: money
+    module: credits
+    default: 0
+    ask: Other income not on your federal return
+    help: >-
+      Your minor children's social security benefits, and any pension, annuity, rent, dividend, unemployment or interest
+      not on your federal return (Form MO-PTS, line 3). On a combined return, include your spouse's. Enter 0 if none.
+  # R-MO1 to R-MO4 (scope.yaml): each person's own, default No.
+  moOtherAdditions:
+    type: boolean
+    module: income
+    default: false
+    ask: You have another Missouri addition to income
+    help: >-
+      Form MO-A, Part 1, lines 2 to 6: a partnership, fiduciary or S corporation addition; a net operating loss deducted
+      for a year Missouri doesn't allow; a non-medical withdrawal from an individual medical account; business interest
+      carried forward; a nonqualified withdrawal from a family development account, a 529 plan or an ABLE account. Taxi
+      doesn't work these out.
+  moOtherSubtractions:
+    type: boolean
+    module: income
+    default: false
+    ask: You have another Missouri subtraction from income
+    help: >-
+      Form MO-A, Part 1, lines 9, 11, 14 and 16: a partnership, fiduciary or S corporation subtraction; railroad
+      retirement; nonresident military pay; combat pay in W-2 box 1; Build America bond interest; Public-Private
+      Transportation Act income; a Missouri net operating loss; individual medical account contributions; trust
+      accumulation distributions; low-income housing, condemnation or ESOP gains; family development accounts; MOHELA
+      bonds; disallowed business interest; marijuana business expenses; broadband grants; a depreciation adjustment;
+      agriculture disaster relief. Taxi doesn't work these out.
+  moOtherDeductions:
+    type: boolean
+    module: deductions
+    default: false
+    ask: You claim another Missouri deduction
+    help: >-
+      Farmland sold to a beginning farmer (Form 5955), the foster parent deduction (Form 5870), or an enterprise or rural
+      empowerment zone modification (Form MO-1040, lines 21, 24 and 28). Taxi doesn't work these out.
+  moOtherCredits:
+    type: boolean
+    module: credits
+    default: false
+    ask: You claim a Missouri credit on Form MO-TC
+    help: >-
+      Form MO-TC's credits: the adoption, food pantry, pregnancy resource, developmental disability care provider, and
+      self-employed health insurance credits, the SALT parity credit, and the credits a state agency certifies. Taxi
+      doesn't prepare Form MO-TC.

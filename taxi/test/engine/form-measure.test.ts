@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { measureForm, measureRqForm, type Shape, type TextItem } from "../../scripts/form-measure.ts";
+import { measureForm, measureRqForm, measureWiForm, type Shape, type TextItem } from "../../scripts/form-measure.ts";
 
 // The layout script's measuring (scripts/form-measure.ts), on small made-up pages drawn the way the CRA's print forms
 // draw their boxes. The real forms are measured by npm run form-layout; these pin each kind of box it has to find.
@@ -253,5 +253,38 @@ describe("measuring Revenu Québec's boxes", () => {
       },
     );
     expect(measured.ticks).toEqual({ youNonDependent: [1, 434.5, 639.6], youDependent: [1, 510.1, 639.6] });
+  });
+});
+
+describe("measuring a Wisconsin form published without fields (Schedule WI-2441)", () => {
+  // Each line's number printed left of the line to write on, the cents ".00" printed at its right end; a table's ".00"
+  // with no number; the names under their label; and line 11's "X." with the decimal's digits after it.
+  const page1 = [
+    text(36, 690, "Name(s) shown on Form 1 or Form 1NPR", 98.6),
+    text(440, 690, "Social Security Number", 60.5),
+    text(563, 308, ".00", 8.6),
+    text(45, 244, "3", 5.6),
+    text(455, 244, "3", 5.6),
+    text(563, 243.9, ".00", 8.6),
+  ];
+  const page2 = [text(41, 688, "11", 11.1, 2), text(450, 688, "11", 11.1, 2), text(533, 687.2, "X.", 8.9, 2), text(41, 668, "12", 11.1, 2), text(449, 668, "12", 11.1, 2), text(563, 668.1, ".00", 8.6, 2)];
+
+  it("finds each row at its printed cents, a decimal's digits after its printed point, and the names under their label", () => {
+    const measured = measureWiForm([...page1, ...page2], {
+      names: { kind: "text", page: 1, label: "Name(s) shown on Form 1 or Form 1NPR" },
+      "11": { kind: "after", page: 2, line: "11", printed: "X." },
+    });
+    // Line 11's two digits start just after "X." (a count ends 2.5 points left of its x).
+    expect(measured).toEqual({
+      rows: { "3": [1, 563, 243.9], "11": [2, 554.9, 687.2], "12": [2, 563, 668.1] },
+      plain: ["3", "12"],
+      text: { names: [1, 38, 676, 396] },
+    });
+  });
+
+  it("refuses a line whose cents it prints twice, and a place it can't find once", () => {
+    expect(() => measureWiForm([...page1, text(455, 200, "3", 5.6), text(563, 200, ".00", 8.6)])).toThrow('3: the form prints line 3 with ".00" twice');
+    expect(() => measureWiForm(page1, { names: { kind: "text", page: 2, label: "Name(s) shown" } })).toThrow('names: "Name(s) shown" is on page 2 0 times');
+    expect(() => measureWiForm(page2, { "11": { kind: "after", page: 2, line: "11", printed: "X" } })).toThrow('11: line 11 prints "X" 0 times');
   });
 });

@@ -3,8 +3,8 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { OPS, getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { Document, parse, visit } from "yaml";
-import { azLineOf, ftbLineOf, measureIrsForm, nyLineOf, readAzFields, readFtbFields, readIrsFields, readNyFields, vaLineOf, type IrsField, type IrsPlace } from "./form-irs.ts";
-import { measureForm, measureRqForm, type LabelPlace, type PlaceSpec, type Shape, type TextItem } from "./form-measure.ts";
+import { azLineOf, ftbLineOf, measureIrsForm, nyLineOf, readAzFields, readFtbFields, readIrsFields, readNyFields, vaLineOf, wiLineOf, type IrsField, type IrsPlace } from "./form-irs.ts";
+import { measureForm, measureRqForm, measureWiForm, type LabelPlace, type Measured, type PlaceSpec, type Shape, type TextItem, type WiPlace } from "./form-measure.ts";
 import { RULES_ROOT, formLayoutTarget } from "./rules-source.ts";
 
 // npm run form-layout -- <country>/<year> <FORM>=<print PDF> <FORM>-fr=<French print PDF> ...
@@ -19,8 +19,9 @@ import { RULES_ROOT, formLayoutTarget } from "./rules-source.ts";
 // from its drawing: its fields' boxes and labels place it (scripts/form-irs.ts), with the places in IRS_PLACES. A
 // California form (its url on ftb.ca.gov) is placed the same way, from its fields' tooltips, a New York form (its
 // url on tax.ny.gov) or an Arizona form (azdor.gov) from its fields' names, and a Virginia form (its url on
-// tax.virginia.gov) from its tooltips too. An Indiana form (its url on forms.in.gov) is placed from its fields' names,
-// as New York's ("Line 7").
+// tax.virginia.gov) or a Wisconsin one (revenue.wi.gov) from its tooltips too; a Wisconsin form published without fields
+// (Schedule WI-2441) is placed by the line numbers and cents it prints (measureWiForm). An Indiana form (its url on
+// forms.in.gov) is placed from its fields' names, as New York's ("Line 7").
 //
 // The layout records the SHA-256 of the PDF it measured: the app refuses to fill a different file. The PDFs themselves
 // are never committed (the CRA's are Crown copyright; the repository holds no binary files).
@@ -848,6 +849,70 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
     w14: { field: "14. Multiply Line 13 by Line 11", label: "Multiply Line 13 by Line 11" },
     w15: { field: "15. Subtract Line 14 from Line 13", label: "Subtract Line 14 from Line 13" },
   },
+  // Wisconsin's Form 1 (revenue.wi.gov): its amount rows by the line their tooltips name (wiLineOf), but for the boxes
+  // whose tooltips share a line or misname it, named here: line 3's W-2 wages; line 10's counts and its 65-or-older
+  // boxes; line 16's qualifying expenses (16e) before its credit; line 17's rent and property taxes paid, before the
+  // credits 17a and 17b; line 26's federal penalties (26e) before its 33%; line 31's number of children, federal credit
+  // and percentage; line 43, whose tooltip says "Line 42"; and Schedule 1's line 6, whose tooltip says "Line 6" as Form
+  // 1's does. The names on page 1 and atop pages 2 to 5, the filing status boxes (4: head of household, not married;
+  // 5: married), and line 8's box for someone another can claim. The SSNs, the address, the tax district and the
+  // signatures stay for the person.
+  WI1: {
+    lastName: { field: "lname", label: "Your legal last name" },
+    firstName: { field: "fname", label: "Your legal first name" },
+    spouseLastName: { field: "splname", label: "spouse's legal last name" },
+    spouseFirstName: { field: "sfname", label: "Spouse's legal first name" },
+    separateLastName: { field: "lastname", label: "If married filing separate, spouse's legal last name" },
+    separateFirstName: { field: "firstname", label: "If married filing separate, spouse's legal first name" },
+    ...Object.fromEntries(
+      [2, 3, 4, 5].flatMap((page) => [
+        [`lastName${page}`, { field: `lnamepg${page}`, label: `Page ${page}, your` }],
+        [`firstName${page}`, { field: `fnamepg${page}`, label: `Page ${page}, your` }],
+      ]),
+    ),
+    ...Object.fromEntries(["single", "joint", "separate", "hoh", "hohMarried"].map((status, index) => [status, { field: `status#${index + 1}`, label: "Check boxes for filing status" }])),
+    claimable: { field: "8a", label: "check if someone else can claim you" },
+    "3w": { field: "3wages", label: "Form W-2 wages included in line 3" },
+    exemptions: { field: "10a", label: "Line 10a; Fill in exemptions allowed", count: true },
+    you65: { field: "you", label: "check if you are 65 or older" },
+    spouse65: { field: "spouse", label: "check if your spouse is 65 or older" },
+    aged: { field: "10b", label: "Line 10b; Fill in number of boxes checked", count: true },
+    "16e": { field: "16a", label: "Qualifiying expenses x 50%" },
+    rentHeat: { field: "17a", label: "Rent paid in 2026 - heat included" },
+    rentNoHeat: { field: "17aa", label: "Rent paid in 2026 - heat not included" },
+    homeTaxes: { field: "17b", label: "Property taxes paid on home in 2026" },
+    "17a": { field: "Line17aaa", label: "Find credit from table page 19" },
+    "17b": { field: "17bb", label: "Find credit from table page 20" },
+    "26e": { field: "26penalties", label: "Penalties on IRAs" },
+    eicChildren: { field: "31", label: "Number of qualifying children", count: true },
+    eicFederal: { field: "31a", label: "Line 31; Federal credit" },
+    eicPercent: { field: "31percent", label: "percentage rate", count: true },
+    "43": { field: "43", label: "APPLIED TO YOUR 2027 ESTIMATED TAX" },
+    "S1-6": { field: "sch1-6", label: "Fill in your standard deduction from line 8" },
+  },
+  // Schedule I: the names on both pages, and the description of lines 1h and 1i ("Other").
+  WISI: {
+    names: { field: "names", label: "Name(s) shown on Form 1" },
+    names2: { field: "p2names", label: "Name(s) shown on Form 1" },
+    "1hType": { field: "Part 1, line 1h", label: "Other. List type" },
+    "1iType": { field: "Part 1, line 1i", label: "Other" },
+  },
+  WIAD: {
+    names: { field: "name", label: "Name" },
+    names2: { field: "namep2", label: "Name - page 2" },
+  },
+  // Schedule SB's lines 47a and 47b: their tooltips say "Line 78a" and "Line 47a".
+  WISB: {
+    names: { field: "name", label: "Name" },
+    names2: { field: "namep2", label: "Name - page 2" },
+    names3: { field: "namep3", label: "Name - page 3" },
+    "47a": { field: "line47a2", label: "Line 78a" },
+    "47b": { field: "line47b2", label: "Line 47a" },
+  },
+  WIWD: {
+    names: { field: "name", label: "Name(s) shown on Form 1" },
+    names2: { field: "name2", label: "Name(s) shown on Form 1" },
+  },
 };
 
 /** IRS_PLACES's New York forms for a year whose PDFs name their fields as 2025's do, with a year's changes added. */
@@ -960,6 +1025,29 @@ const IRS_PLACES_IN: Record<string, Record<string, Record<string, IrsPlace>>> = 
 const IRS_EXEMPT: Record<string, Record<string, string>> = {};
 
 /**
+ * The places on a Wisconsin form published without fields (measureWiForm) that aren't its amount rows: Schedule
+ * WI-2441's names atop each page, and line 11's decimal, its digits after the "X." the form prints.
+ */
+const WI_PLACES: Record<string, Record<string, WiPlace>> = {
+  WI2441: {
+    names: { kind: "text", page: 1, label: "Name(s) shown on Form 1 or Form 1NPR" },
+    names2: { kind: "text", page: 2, label: "Name(s) shown on Form 1 or Form 1NPR" },
+    "11": { kind: "after", page: 2, line: "11", printed: "X." },
+  },
+};
+
+/**
+ * A Wisconsin form: by its fields' tooltips (wiLineOf), as a New York form is read, or, when the Department publishes
+ * it without fields (Schedule WI-2441), by the line numbers and cents it prints (measureWiForm).
+ */
+async function measureWisconsin(form: string, bytes: Uint8Array, items: TextItem[], asked: { sizes: boolean; amountCombs: boolean; digitRows?: TextItem[] }): Promise<Measured> {
+  const fields = await readNyFields(new Uint8Array(bytes));
+  if (fields.length === 0) return measureWiForm(items, WI_PLACES[form]);
+  if (WI_PLACES[form]) throw new Error(`${form} has fields: name its places in IRS_PLACES, not WI_PLACES`);
+  return measureIrsForm(fields, irsPlacesOf(form), { lineOf: wiLineOf, exempt: IRS_EXEMPT[form], ...asked });
+}
+
+/**
  * The French versions' places found by a label, in French; a place found by its line number is the same in both. On
  * Schedule J, "autonome" is the English "non-dependent".
  */
@@ -1040,9 +1128,11 @@ for (const spec of specs) {
             ? measureIrsForm(await readNyFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: () => null, exempt: IRS_EXEMPT[form], ...asked })
             : publishedOn(form, "tax.virginia.gov")
               ? measureIrsForm(await readFtbFields(new Uint8Array(bytes)), irsPlacesOf(form), { lineOf: vaLineOf, exempt: IRS_EXEMPT[form], ...asked })
-              : publishedOn(form, "forms.in.gov")
-                ? measureIrsForm(labelledByName(await readNyFields(new Uint8Array(bytes))), irsPlacesOf(form), { lineOf: nyLineOf, exempt: IRS_EXEMPT[form], ...asked })
-                : (publishedOn(form, "revenuquebec.ca") ? measureRqForm : measureForm)(items, shapes, placesOf(form));
+              : publishedOn(form, "revenue.wi.gov")
+                ? await measureWisconsin(form, bytes, items, asked)
+                : publishedOn(form, "forms.in.gov")
+                  ? measureIrsForm(labelledByName(await readNyFields(new Uint8Array(bytes))), irsPlacesOf(form), { lineOf: nyLineOf, exempt: IRS_EXEMPT[form], ...asked })
+                  : (publishedOn(form, "revenuquebec.ca") ? measureRqForm : measureForm)(items, shapes, placesOf(form));
   layoutsIn(targetOf(form).file)[form] = { sha256: createHash("sha256").update(bytes).digest("hex"), pages: doc.numPages, ...measured };
   console.log(`form-layout: ${form}: ${doc.numPages} pages, ${Object.keys(measured.rows).length} rows, ${Object.keys(measured.columns ?? {}).length} rows with columns`);
 }

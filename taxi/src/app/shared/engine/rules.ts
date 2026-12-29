@@ -144,6 +144,13 @@ export interface Question {
    */
   required?: boolean;
   /**
+   * For an amount: one that may be negative, as no other answer may (every other amount is refused below 0, by the server
+   * and the engine's input). Only the federal AGI of a spouse whose return isn't prepared here, which New York's household
+   * credits for married people filing separately add to the person's own, and which "could be 0 or a negative amount"
+   * (IT-201-I, line 40, table 3, Note 2; Chengjun Yuan's condition on SUG-9138's Q4: for that answer only).
+   */
+  signed?: boolean;
+  /**
    * The questions this one rewords: an answer to one of them meant something else, so the rules read none of them, the
    * server refuses to save one (it may only be cleared), and saving this one removes theirs in the same batch
    * (server/lib/returns.ts). New York's qualifying pension income after
@@ -703,6 +710,8 @@ export interface OtherState {
   certificate?: string;
   also?: string;
   alsoFor: Record<string, string>;
+  /** A sentence its nonresident return adds where Finish names it (New York's resident without a home there). */
+  alsoTaxed?: string;
   credit?: string;
   creditOnTheirs: string[];
   source: string;
@@ -1041,6 +1050,7 @@ export const compiledRulesSchema = z.strictObject({
       dependant: z.boolean().optional(),
       identifier: z.boolean().optional(),
       required: z.boolean().optional(),
+      signed: z.boolean().optional(),
       replaces: z.array(z.string()).optional(),
       options: z.array(z.string()).optional(),
       parent: z.string().optional(),
@@ -1083,6 +1093,7 @@ export const compiledRulesSchema = z.strictObject({
         certificate: z.string().optional(),
         also: z.string().optional(),
         alsoFor: z.record(z.string(), z.string()).optional(),
+        alsoTaxed: z.string().optional(),
         credit: z.string().optional(),
         creditOnTheirs: z.array(z.string()).optional(),
         source: z.string(),
@@ -1720,6 +1731,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
             ...(each.certificate === undefined ? {} : { certificate: said(each.certificate).value }),
             ...(each.also === undefined ? {} : { also: said(each.also).value }),
             alsoFor: Object.fromEntries(Object.entries(each.alsoFor ?? {}).map(([state, sentence]) => [state, text(entry, sentence)])),
+            ...(each.alsoTaxed === undefined ? {} : { alsoTaxed: said(each.alsoTaxed).value }),
             ...(each.credit === undefined ? {} : { credit: said(each.credit).value }),
             creditOnTheirs: each.creditOnTheirs ?? [],
             source: each.source,
@@ -1904,6 +1916,7 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     if (question.identifier && question.type !== "boolean" && question.type !== "choice") fail(entry, "An identifier question is a yes/no or a choice, never the number");
     // A required amount is asked as a figure: it has no default, so an empty one stays unanswered.
     if (question.required && (question.type !== "money" || question.default !== undefined)) fail(entry, "Only an amount with no default is required");
+    if (question.signed && question.type !== "money") fail(entry, "Only an amount may be signed");
     if (question.default !== undefined) {
       const ok =
         isNumberQuestion(question.type)
@@ -2204,6 +2217,7 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
       fail(entry, "A state with an agreement taxes wages, and names the form that gets its tax withheld back and the certificate that stops it");
     }
     if (each.wages === "dc" && each.refund === undefined) fail(entry, "DC names the form that gets its tax withheld back");
+    if (each.alsoTaxed !== undefined && each.wages !== "taxed") fail(entry, "Only a state that taxes wages names its nonresident return, which alsoTaxed adds to");
     if (each.wages === "none" && (each.refund !== undefined || each.reciprocity.length > 0)) fail(entry, "A state with no tax on wages has no agreement or refund");
   }
 

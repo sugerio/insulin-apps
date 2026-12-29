@@ -63,7 +63,9 @@
 "inmateWages":false,
 "itemizedNotTaken":"no",
 "extensionPayment":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"nycLivingQuarters":false,
+"yonkersLivingQuarters":false
 }
 },
 "slips":[

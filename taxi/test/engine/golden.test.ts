@@ -286,6 +286,26 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCR.ownItin": "an ITIN in place of a Social Security number, for South Carolina's note: no golden case has one (test/engine/south-carolina.test.ts)",
   "SCR.itin": "the note to write an ITIN where the SC1040 asks for a Social Security number: no golden case has one (test/engine/south-carolina.test.ts)",
   "SCR.smallRefund": "a South Carolina refund under $5, which SCDOR doesn't issue by itself: no golden case has one (test/engine/south-carolina.test.ts)",
+  // Rhode Island (2026, rules/us/2026/states/ri/): each RISCOPE line is zero, or says what the RI-1040 doesn't handle
+  // (test/engine/rhode-island.test.ts checks each says so and stops the printing), and the RI-1040's lines that are 0 in
+  // Taxi's scope (Figures SUG-11024 §10).
+  "RISCOPE.shared": "situations every state's return refuses (ST.scope), on Rhode Island's line 9b: zero, or says so",
+  "RISCOPE.additions": "another Rhode Island addition (RI Schedule M, lines 2b to 2k): zero, or says so (ri-other-additions-refused.json)",
+  "RISCOPE.subtractions": "another Rhode Island subtraction (RI Schedule M, lines 1b to 1w): zero, or says so (ri-other-subtractions-refused.json)",
+  "RISCOPE.credits": "a Rhode Island credit of Schedule CR, a recapture or the lead paint credit: zero, or says so (ri-other-credits-refused.json)",
+  "RISCOPE.coverage": "health coverage short of all year (Form IND-HEALTH): zero, or says so (ri-coverage-refused.json)",
+  "RISCOPE.propertyTax": "the property tax relief credit (Form RI-1040H): zero, or says so (ri-property-tax-relief-refused.json)",
+  "RI1040.9b": "the credit for tax paid to another state (RI Schedule II): refused by the shared machinery (ST.scope)",
+  "RI1040.9c": "other Rhode Island credits (RI Schedule CR): refused (R-RI3)",
+  "RI1040.10b": "a recapture of prior year credits: refused (R-RI3)",
+  "RI1040.11": "the check-off contributions: not asked, left to the person (disclosures)",
+  "RI1040.12b": "the individual mandate penalty (Form IND-HEALTH): 0 with coverage all year, refused without (R-RI4)",
+  "RI1040.14c": "the property tax relief credit (Form RI-1040H): refused (R-RI5)",
+  "RI1040.14e": "the residential lead paint credit (Form RI-6238): refused (R-RI3)",
+  "RI1040.14h": "previously issued overpayments: an amended return's only",
+  "RI1040.15b": "underestimating interest (Form RI-2210 or RI-2210A): not worked out, said in the disclosures",
+  "RI1040.18": "an overpayment applied to next year's estimated tax: not asked, left to the person (disclosures)",
+  "RI.smallBalance": "a Rhode Island refund or amount due under $5: no golden case has one (test/engine/rhode-island.test.ts)",
 };
 
 /** A pattern that matches exactly these line ids. */

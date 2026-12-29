@@ -1,0 +1,188 @@
+# Rhode Island's 2026 full-year resident return, Form RI-1040 with RI Schedules M, E, I, EIC and W, Schedule U and the
+# Social Security Modification Worksheet where they apply (Figures: Rhode Island 2026 resident return (RI-1040),
+# SUG-11024, revision 2; Build SUG-12291). It starts from federal adjusted gross income (Form 1040 line 11a), modifies it
+# on Schedule M, takes off the standard deduction and $5,250 for each exemption, both phased out over $261,000, and taxes
+# the rest at 3.75%, 4.75% and 5.99% (params.yaml), the shape of Virginia's and South Carolina's returns. Rhode Island
+# follows the Internal Revenue Code as it changes ("adjusted gross income for federal income tax purposes", 44-30-12(a)),
+# decoupled for 2026 only from section 174A, which Taxi's federal return doesn't reach.
+#
+# The Division of Taxation's 2026 forms aren't out (its booklet, schedules and tax table are expected in early January
+# {nextYear}): every line follows the draft 2026 instructions' numbering [I26], and Finish names the forms as not out yet
+# (formsNotOut, below) until a later build lists them (open points 1 to 6 of the figures recheck them).
+#
+# Taxi doesn't fill in Rhode Island's forms (Figures §9.1; Chengjun Yuan's decision on SUG-10770, card c2f39cee): the
+# Division's Form Specifications bind software developers, "Failure to follow the specifications may result in completed
+# tax forms submitted by the public, being rejected by the Rhode Island Division of Taxation", and "If a 2D layout is
+# available for a form, software developers must support the 2D barcode" ([SPEC25] p. 4). Until the Division answers
+# Taxi's letter (SUG-10856), Taxi lists each entry for the person to type into the Division's own fill-in forms; Finish's
+# text (finish) and the worksheet's (mail, said once, joint or not) end with the sentence that says so
+# (test/support/state-list.ts).
+#
+# The short names in a source are these documents (read 2026-12-29 by Taxi Tax Analyst, through the Internet Archive's
+# copy of each tax.ri.gov URL; [TAX] is https://tax.ri.gov/sites/g/files/xkgbur541/files/):
+#   [ADV25-22] ADV 2025-22, Inflation-adjusted amounts set for Tax Year 2026 (November 3, 2025),
+#     [TAX]2025-11/ADV_2025_22_Inflation_Adjustments.pdf
+#   [ADV26-24] ADV 2026-24, Inflation-Adjusted Amounts Set for Tax Year 2027 / changes for 2026 (November 25, 2026),
+#     [TAX]2026-11/ADV_2026_24_Inflation_Adjustments.pdf
+#   [I26] 2026 Instructions for filing RI-1040 (draft, 11/09/2026), [TAX]2026-11/2026%201040R%20Instructions_112026_b.pdf
+#   [PUB26] PUB 2026-01, Rhode Island Retirement Income Guide, [TAX]2026-02/PUB_2026-01_Retirement_Income_Guide.pdf
+#   [TT25] 2025 RI Tax Tables, [TAX]2026-01/2025%20RI%20Tax%20Tables_Full.pdf
+#   [W25] 2025 Tax Rate Schedule and Worksheets, [TAX]2026-01/2025%20Tax%20Rate%20and%20Worksheets.pdf
+#   [SSW25] 2025 Social Security Modification Worksheet, [TAX]2026-01/Social%20Security%20Worksheet_b.pdf
+#   [SPEC25] Form Specifications, Tax Year 2025 (10/04/2025), [TAX]2025-10/2025%20Rhode%20Island%20Form%20Specs%20-%2010.04.2025.pdf
+#   [2D25] Tax Year 2025 RI-1040 & 1040H 2D Barcode Layout (draft 10/25/2025), [TAX]2025-10/2025_1040R_2D_layout_d.pdf
+#   [1040H25] 2025 Form RI-1040H, [TAX]2026-01/2025%201040H_w.pdf; [IND25] 2025 Instructions for the Individual
+#     Healthcare Mandate, [TAX]2026-01/2025%20Ind%20Mandate%20Instructions.pdf
+#   [F1040-17] 2017 Instructions for Form 1040, https://www.irs.gov/pub/irs-prior/i1040gi--2017.pdf; [P501-17]
+#     Publication 501 (2017), https://www.irs.gov/pub/irs-prior/p501--2017.pdf (the spouse's exemption, 44-30-2.6(c)(3)(C)(I))
+#   Code sections (44-30-2.6, 44-30-12, 44-30-51 and so on): R.I. Gen. Laws Title 44, Chapter 30, through P.L. 2026,
+#     ch. 84, https://webserver.rilegislature.gov/Statutes/TITLE44/44-30/
+states:
+  RI:
+    name: Rhode Island
+    files: RIR.files
+    form: Form RI-1040
+    partYearForm: Form RI-1040NR
+    credit: RI Schedule II, RI-1040 line 9b
+    agency: Rhode Island Division of Taxation
+    site: tax.ri.gov
+    joint: RIR.joint
+    required: RIR.required
+    # Federal AGI, modified federal AGI, taxable income, the tax, the total tax, payments and the balance (Figures, "The
+    # build: what it needs"), on the return of a Rhode Island resident (the person preparing's on a joint return).
+    result: [RI1040.1, RI1040.3, RI1040.7, RI1040.8, RI1040.13a, RI1040.14g, RI1040.15c, RI1040.17]
+    resultWhen:
+      RI1040.1: &rhodeIslandReturn "line.RIR.return == 1"
+      RI1040.3: *rhodeIslandReturn
+      RI1040.7: *rhodeIslandReturn
+      RI1040.8: *rhodeIslandReturn
+      RI1040.13a: *rhodeIslandReturn
+      RI1040.14g: *rhodeIslandReturn
+      RI1040.15c: *rhodeIslandReturn
+      RI1040.17: *rhodeIslandReturn
+    balance: { refund: RI1040.17, owing: RI1040.15c }
+    outcome: RIR.net
+    worksheet: [RI1040.1, RI1040.2, RI1040.3, RI1040.4, RI1040.6, RI1040.7, RI1040.9d, RI1040.13a, RI1040.14g]
+    # How to file it (finish) is said once every form is out; what Taxi doesn't ask about (disclosures) is said after it,
+    # and alone while a form isn't out (SUG-10200).
+    finish: >-
+      After them comes Rhode Island's Form RI-1040, with RI Schedules W and E, and RI Schedule M when your income has a
+      modification, filed with the Rhode Island Division of Taxation apart from the federal return (the worksheet gives
+      the address). Until the Rhode Island Division of Taxation says whether its rules for tax software let Taxi fill in
+      its forms, Taxi lists each entry instead: type them into the Division's own fill-in forms from tax.ri.gov, then
+      print, sign and mail those forms, not Taxi's list.
+    # [I26] pp. I-4, I-6 and I-7, lines 11, 15b and 18 and the electoral system contribution: optional or the person's own
+    # to work out, and Taxi doesn't ask (Figures §7).
+    disclosures: >-
+      Taxi doesn't ask about the check-off contributions (RI-1040 line 11), the electoral system contribution or applying
+      a refund to {nextYear} (line 18): you can add them on the form yourself. Taxi doesn't work out underestimating
+      interest (Form RI-2210 or RI-2210A, line 15b): if you owe it, complete the form, add the interest to line 15a or
+      take it from line 16.
+    # What the person types in that Taxi doesn't store (Figures, "The build: what it needs", toDo; T3 to T8): numbers,
+    # the address, dates of birth, Schedule W's column D, the attestation boxes and the signatures.
+    toDo:
+      alone: >-
+        Rhode Island: Form RI-1040 and its schedules come after the federal forms, as a list of what to type into the
+        Rhode Island Division of Taxation's fill-in forms. Also type in what Taxi doesn't have: your Social Security
+        number (or ITIN), your address and city or town of legal residence, each dependant's Social Security number and
+        date of birth on RI Schedule E, the dates of birth on RI Schedule M lines 1q and 1r when you claim them, and each
+        employer's or payer's identification number in column D of RI Schedule W. Tick the boxes beside line 12a (the
+        use tax is accurate) and line 12b (health coverage all year) yourself, choose the electoral system contribution
+        if you want it, then sign Form RI-1040.
+      joint: >-
+        Rhode Island: Form RI-1040 and its schedules come after the federal forms, as a list of what to type into the
+        Rhode Island Division of Taxation's fill-in forms. Also type in what Taxi doesn't have: your Social Security
+        numbers (or ITINs), your address and city or town of legal residence, each dependant's Social Security number and
+        date of birth on RI Schedule E, the dates of birth on RI Schedule M lines 1q and 1r when you claim them, and each
+        employer's or payer's identification number in column D of RI Schedule W. Tick the boxes beside line 12a (the
+        use tax is accurate) and line 12b (health coverage all year) yourselves, choose the electoral system contribution
+        if you want it, then sign Form RI-1040 (both of you).
+    # What only some returns have left (Figures §7, §9 and "The build: what it needs"): each said on the worksheet, under
+    # Rhode Island's name, while the forms aren't out too. The filing requirement is RIR.required's (print.ts).
+    notes:
+      # Taxi Lead's answer to Q4 (the figures' RIDEPAPPLYING): a state's note on the worksheet, as New Jersey's
+      # NJ.itinPending (a state folder has no Finish-only notes of its own). A paraphrase of [I26] pp. I-2, I-4, I-8 and
+      # I-13 and 44-30-2.6(c)(3)(C)(III)(2).
+      - line: RI.itinPending
+        text: >-
+          Rhode Island: a dependent whose ITIN you apply for with Form W-7 isn't on RI Schedule E, as Schedule E counts a
+          dependent only with their taxpayer identification number in column B (R.I. Gen. Laws § 44-30-2.6(c)(3)(C)(III)),
+          and the ITIN hasn't been issued yet. Once the IRS issues it, answer that they have an ITIN, and Taxi counts them.
+          If it arrives within Rhode Island's automatic six-month extension, you can file your RI-1040 then, by October
+          15, {nextYear}: send Form RI-4868 by April 15, {nextYear} with the tax you estimate you owe and haven't paid. If
+          no payment is due with it and you have a federal extension (Form 4868) for the same time, you don't need Form
+          RI-4868: attach a copy of the federal Form 4868, or the IRS's acknowledgment, to your RI-1040. The extension
+          doesn't give more time to pay. Otherwise, file on time and claim the exemption on an amended return: Form
+          RI-1040 with the "Amended Return" box checked at the top of page 1, the Supplement to Individual Income Tax
+          Return explaining the change, all the schedules of your return with the documents that support them, and the
+          ITIN in column B of RI Schedule E.
+      # Taxi Lead's answer to Q2: the spouse's number goes on the RI-1040, never in Taxi.
+      - line: RI.spouseNumber
+        text: >-
+          Rhode Island: you claim your spouse's exemption on your separate RI-1040, so check "Spouse" on RI Schedule E,
+          line 1b, and type your spouse's name and Social Security number (or ITIN) in the spouse's boxes at the top of
+          page 1 of Form RI-1040.
+      - line: RI.usInterest
+        text: >-
+          Rhode Island: with RI Schedule M, include a schedule showing the source and amount of the U.S. government
+          interest and dividends you subtract on line 1a.
+      - line: RI.extensionPaid
+        text: "Rhode Island: attach a copy of Form RI-4868 to your RI-1040, for the payment on line 14f."
+      - line: RI.smallBalance
+        text: >-
+          Rhode Island: an amount due under $5 needn't be paid, and the Division doesn't pay a refund under $5 unless you
+          ask for it on the return.
+    # [I26] pp. I-1, I-2, I-5 and I-7: where to mail and pay, what goes with the RI-1040, the due date and the extension
+    # (Figures §9; open point 2: the address without a payment or a refund is the form's footer's).
+    mail: >-
+      Mail Form RI-1040 by April 15, {nextYear}: with a refund or nothing to pay, to the Rhode Island Division of
+      Taxation, One Capitol Hill, Providence, RI 02908-5806; with a payment, to the Rhode Island Division of Taxation, One
+      Capitol Hill, Providence, RI 02908-5807, with Form RI-1040V and a check or money order payable to the Rhode Island
+      Division of Taxation. Attach RI Schedule W, with the state copies of the W-2s and 1099s that show Rhode Island tax
+      withheld, to the front of the RI-1040, and include RI Schedule E and, when your income has a modification, RI
+      Schedule M. Spouses filing separate returns mail them in separate envelopes. The automatic six-month extension
+      (Form RI-4868, or a copy of the federal Form 4868 when nothing is due) gives you until October 15, {nextYear} to
+      file, but not to pay. Until the Rhode Island Division of Taxation says whether its rules for tax software let Taxi
+      fill in its forms, Taxi lists each entry instead: type them into the Division's own fill-in forms from tax.ri.gov,
+      then print, sign and mail those forms, not Taxi's list.
+
+# Rhode Island's 2026 forms (Figures §9), named as not out yet by the Rhode Island Division of Taxation until a year lists
+# them in `forms`, each when the return needs it. The booklet is expected in early January {nextYear}: daily planning
+# creates the list build when the Division posts it.
+formsNotOut:
+  RI1040:
+    title: Form RI-1040, Resident Individual Income Tax Return (with RI Schedules I, II and EIC and the Check-off Contributions Schedule)
+    site: tax.ri.gov
+    applies: "line.RIR.return == 1"
+  RISW:
+    title: RI Schedule W, Rhode Island W-2 and 1099 Information
+    site: tax.ri.gov
+    applies: "line.RIR.return == 1 and line.RI1040.14a > 0"
+  RISE:
+    title: RI Schedule E, Rhode Island Exemptions
+    site: tax.ri.gov
+    applies: "line.RIR.return == 1"
+  RISM:
+    title: RI Schedule M, Rhode Island Modifications to Federal AGI
+    site: tax.ri.gov
+    applies: "line.RIR.return == 1 and line.RI1040.2 != 0"
+  RISU:
+    title: RI Schedule U, Individual Consumer's Use Tax Worksheet
+    site: tax.ri.gov
+    applies: "line.RIR.return == 1 and line.RI1040.12a > 0"
+  RISSW:
+    title: Social Security Modification Worksheet (kept with your records)
+    site: tax.ri.gov
+    applies: "line.RIR.return == 1 and line.RISM.1q > 0"
+  RIPOW:
+    title: Standard Deduction and Exemption Worksheets (the phase-out)
+    site: tax.ri.gov
+    applies: "line.RIR.return == 1 and line.RI1040.3 > param.riPhaseStart"
+  RITT:
+    title: Rhode Island Tax Table and Tax Computation Worksheet
+    site: tax.ri.gov
+    applies: "line.RIR.return == 1 and line.RI1040.7 > 0"
+  RI1040V:
+    title: Form RI-1040V, Rhode Island Payment Voucher
+    site: tax.ri.gov
+    applies: "line.RIR.return == 1 and line.RI1040.15c > 0"

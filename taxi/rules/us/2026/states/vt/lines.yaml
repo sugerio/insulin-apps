@@ -375,9 +375,13 @@ lines:
     source: >-
       32 V.S.A. 5830f(a): a qualifying child under 26 U.S.C. 24(c) 6 or younger; NOSSN: "The children do not need an SSN
       or ITIN for Vermont CTC"; SUB26, p. 4: children "born 2020 through 2026"
+  # None for a filer someone else can claim: 5830f(a) gives the credit to an individual "entitled to a child tax credit
+  # under the laws of the United States" (but for their own or their spouse's TIN), and a filer who can be claimed has no
+  # dependents (26 U.S.C. 152(b)(1)), so no federal credit, as Schedule 8812 reads US.claimsDependants (tax check SUG-12503).
   VT112C.3:
     label: "Schedule IN-112, Part II, line 3: qualifying children for the Vermont child tax credit"
-    formula: "if(line.VT.return == 0, 0, sum(dependants.DEP.vtCtcChild))"
+    formula: "if(line.VT.return == 0, 0, if(line.US.claimsDependants == 0, 0, sum(dependants.DEP.vtCtcChild)))"
+    source: "32 V.S.A. 5830f(a); 26 U.S.C. 24(a), 152(b)(1); Schedule 8812 instructions (US.claimsDependants)"
   VT112C.4:
     label: "Schedule IN-112, Part II, line 4: Vermont child tax credit"
     formula: >-

@@ -6,8 +6,9 @@ order: 45
 @@ tax-basics.items
 - **Washington's capital gains excise tax.**
   Washington has no income tax on wages and interest, but it taxes long-term capital gains on its own return, the
-  capital gains excise tax return. The tax is 7% of a year's taxable Washington capital gains, what is left over a
-  standard deduction ($290,000 for 2026) and a charitable donation deduction, and 9.9% of the part over $1 million.
+  capital gains excise tax return. The tax is 7% of the first $1 million of a year's taxable Washington capital gains
+  (what is left over a standard deduction, $290,000 for 2026, and a charitable donation deduction), and 9.9% of the
+  part over $1 million.
   There is one deduction per person, or one for a married couple or state registered domestic partners together. The
   charitable donation deduction is the year's gifts over $290,000 to organizations principally directed or managed in
   Washington, up to $116,000, for 2026. Gains from real estate, retirement accounts and a few other assets don't count.
@@ -34,8 +35,9 @@ Washington's capital gains excise tax
 ## Washington's capital gains excise tax {#washington-capital-gains}
 
 Washington has no income tax on wages and interest, but it taxes long-term capital gains on its own return, the
-capital gains excise tax return. The tax is 7% of a year's taxable Washington capital gains, what is left over a
-standard deduction ($290,000 for 2026) and a charitable donation deduction, and 9.9% of the part over $1 million.
+capital gains excise tax return. The tax is 7% of the first $1 million of a year's taxable Washington capital gains
+(what is left over a standard deduction, $290,000 for 2026, and a charitable donation deduction), and 9.9% of the part
+over $1 million.
 There is one deduction per person, or one for a married couple or state registered domestic partners together. The
 charitable donation deduction is the year's gifts over $290,000 to organizations principally directed or managed in
 Washington, up to $116,000, for 2026. Gains from real estate, retirement accounts and a few other assets don't count.

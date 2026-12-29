@@ -268,14 +268,15 @@ lines:
     source: "RCW 82.87.040(1)(a) and (b): 7%, and 2.9% more over $1,000,000; rounded once to the cent"
   WA.ownOtherExemptions:
     label: This person has gains Washington exempts or deducts in a way Taxi doesn't work out (1 for yes)
-    # Asked of each person with long-term sales or capital gain distributions, even where they net to 0. It gates
+    # Asked of each person with long-term sales (proceeds or a cost: a sale for nothing is a sale too) or capital gain
+    # distributions, even where they net to 0. It gates
     # WA.notWorkedOut, not unsupported() (SUG-11032 Q1 condition 4).
-    formula: "if(line.US.ownLongProceeds != 0 or line.US.ownCapitalGainDistributions != 0, if(answer.waOtherExemptions, 1, 0), 0)"
+    formula: "if(line.US.ownLongProceeds != 0 or line.US.ownLongCost != 0 or line.US.ownCapitalGainDistributions != 0, if(answer.waOtherExemptions, 1, 0), 0)"
     source: "RCW 82.87.050(2), (7); 82.87.060(2), (3); 82.87.070"
   WA.ownOtherCredits:
     label: This person has a credit for tax paid elsewhere or for B&O tax (1 for yes)
     # As WA.ownOtherExemptions: it gates WA.notWorkedOut, not unsupported().
-    formula: "if(line.US.ownLongProceeds != 0 or line.US.ownCapitalGainDistributions != 0, if(answer.waOtherCredits, 1, 0), 0)"
+    formula: "if(line.US.ownLongProceeds != 0 or line.US.ownLongCost != 0 or line.US.ownCapitalGainDistributions != 0, if(answer.waOtherCredits, 1, 0), 0)"
     source: "RCW 82.87.100(2), 82.87.160"
   WA.otherStop:
     label: An exemption, deduction or credit Taxi doesn't work out (0 none, 5 an exemption or deduction, 6 a credit)
@@ -466,14 +467,19 @@ notes:
     applies: '(person.role == "self" or line.US.joint == 0) and line.WA.mayOwe == 1 and line.WA.notWorkedOut == 0 and line.WA.required == 0'
     text: "Washington capital gains excise tax: no Washington capital gains excise tax return is due"
     more:
-      - when: "line.WA.charity == 0"
+      - when: "line.WA.taxable == 0 and line.WA.charity == 0"
         text: >-
           The long-term capital gains Washington counts, {line.WA.adjustedGain}, aren't more than its {year} standard
           deduction of ${param.waCapitalGainsDeduction}
-      - when: "line.WA.charity > 0"
+      - when: "line.WA.taxable == 0 and line.WA.charity > 0"
         text: >-
           The long-term capital gains Washington counts, {line.WA.adjustedGain}, less a charitable donation deduction of
           {line.WA.charity}, aren't more than its {year} standard deduction of ${param.waCapitalGainsDeduction}
+      # Taxable gains of a few cents: the tax, rounded once to the cent, is $0.00.
+      - when: "line.WA.taxable > 0"
+        text: >-
+          The tax on your Washington capital gains of {line.WA.taxable} (long-term capital gains of
+          {line.WA.adjustedGain} less the deductions) rounds to $0.00
       - &waAnyway
         when: "true"
         text: If you asked the Department of Revenue for an extension or made a payment, you file a return anyway

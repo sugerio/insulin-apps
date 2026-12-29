@@ -354,3 +354,52 @@ describe("Washington's capital gains excise tax return (2026): the list for My D
     expect(line(evaluation, "F1040.37")).toBe(golden("wa-return-tier").expected.p1!["F1040.37"]);
   });
 });
+
+describe("Washington's capital gains excise tax return (2026): returns beyond the golden cases", () => {
+  const items = (input: EngineInput) => washingtonNotes(input, "p1").find((note) => note.includes(", Gains/losses allocated to WA:"))!;
+  const lines = (input: EngineInput, ids: string[]) => ids.map((id) => line(new Evaluation(rules, input), id));
+
+  it("asks about exemptions of a spouse whose only long-term sale was for nothing, and lists the couple's sales as one item, a loss netted", () => {
+    // wa-cgt-joint-above with his gain $400,000 and her sale for $0 of a $50,000 cost: $350,000 together.
+    const input = changed("wa-cgt-joint-above", (each) => {
+      Object.assign(each.slips.find((slip) => slip.id === "p1-b-0")!.boxes, { "1D": "460000", "1E": "60000" });
+      Object.assign(each.slips.find((slip) => slip.id === "p2-b-0")!.boxes, { "1D": "0", "1E": "50000" });
+    });
+    expect(unanswered(withAnswers(input, ["p1.livedInStateAllYear", "p2.livedInStateAllYear", "p1.waOtherExemptions"]))).toEqual(["p2.waOtherExemptions"]);
+    expect(lines(input, ["WA.adjustedGain", "WA.taxable", "WA.tax", "WA.notWorkedOut"])).toEqual(["350000", "60000", "4200", "0"]);
+    expect(items(input)).toContain("Description of asset, Long-term sales on Forms 1099-B; Proceeds (sale price), $460,000.00; Cost or other basis, $110,000.00; Gain or loss: My DOR calculates this: check that it shows $350,000.00.");
+  });
+
+  it("says no return is due where the tax on a few cents of taxable gains rounds to $0.00", () => {
+    // A $40,000 carryover from Washington sales and a $330,000.05 gain: $0.05 over the deduction, and 7% of it is $0.0035.
+    const input = changed("wa-return-carryover-washington-no-tax", (each) => void (each.slips.find((slip) => slip.type === "B")!.boxes["1D"] = "510000.05"));
+    expect(lines(input, ["WA.adjustedGain", "WA.taxable", "WA.tax", "WA.required"])).toEqual(["290000.05", "0.05", "0", "0"]);
+    expect(unanswered(input)).toEqual([]);
+    expect(washingtonNotes(input, "p1")).toEqual([
+      "Washington capital gains excise tax: no Washington capital gains excise tax return is due. The tax on your Washington capital gains of $0.05 (long-term capital gains of $290,000.05 less the deductions) rounds to $0.00. If you asked the Department of Revenue for an extension or made a payment, you file a return anyway",
+    ]);
+  });
+
+  it("adds back one spouse's carryover and lists the other's, from Washington sales, as an item", () => {
+    // wa-return-joint-spouse-carryover-mixed-not-worked-out with Lina Haddad's $20,000 carryover from sales before 2022
+    // (other), and Omar Haddad's $10,000 from Washington sales: line 15 $410,000, adjusted $430,000.
+    const input = changed("wa-return-joint-spouse-carryover-mixed-not-worked-out", (each) => {
+      Object.assign(each.answers.p1!, { waOtherExemptions: false, waOtherCredits: false });
+      Object.assign(each.answers.p2!, { waCarryover: "other", waOtherExemptions: false, waOtherCredits: false });
+    });
+    expect(unanswered(withAnswers(input, ["p1.livedInStateAllYear", "p2.livedInStateAllYear", "p1.waCarryover"]))).toEqual(["p2.waCarryover"]);
+    expect(lines(input, ["WA.longTermGain", "WA.carryNotAllocated", "WA.carryWashington", "WA.adjustedGain", "WA.taxable", "WA.tax"])).toEqual(["410000", "-20000", "10000", "430000", "140000", "9800"]);
+    const listed = washingtonNotes(input, "p1");
+    expect(listed.find((note) => note.includes(", Enter total capital gains:"))).toContain("Loss carryforward not allocated to WA, -$20,000.00 (entered as a negative number). Long term capital gains/losses allocated to WA: My DOR calculates this: check that it shows $430,000.00");
+    // The items add up to the adjusted capital gain: $440,000 of sales less the $10,000 Washington carryover.
+    expect(items(input)).toContain(
+      "Long-term sales on Forms 1099-B; Proceeds (sale price), $760,000.00; Cost or other basis, $320,000.00; Gain or loss: My DOR calculates this: check that it shows $440,000.00. Description of asset, Long-term capital loss carryover from 2025 (Schedule D, line 14); Proceeds (sale price), $0.00; Cost or other basis, $10,000.00; Gain or loss: My DOR calculates this: check that it shows -$10,000.00. Total of gains/losses allocated to WA: My DOR calculates this: check that it shows $430,000.00",
+    );
+  });
+
+  it("lists capital gain distributions alone as their item, with no sales item", () => {
+    const listed = items(golden("wa-cgt-distributions-only").input);
+    expect(listed).toContain("Description of asset, Capital gain distributions (Forms 1099-DIV, box 2a); Proceeds (sale price), $295,000.00; Cost or other basis left blank; Gain or loss: My DOR calculates this: check that it shows $295,000.00.");
+    expect(listed).not.toContain("Forms 1099-B;");
+  });
+});

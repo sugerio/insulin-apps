@@ -34,6 +34,8 @@ import { capitalized, stateList, stateRun, stateSections, stateText } from "./st
 //                                  form of the state's as not out, for an agency that isn't a Department of Revenue
 //                                  (2026 US returns)
 //   notOutDepartmentOfRevenue      "Colorado", the same, for a Department of Revenue (2026 US returns)
+//   localTaxes                     "Indiana's county tax (Schedule CT-40), …", for a state whose local tax Taxi works out,
+//                                  after New York City's and Yonkers's (State returns; the public overview too)
 
 export const usTaxBasics: DocTopic = {
   slug: "us-tax-basics",
@@ -1267,31 +1269,8 @@ export const usTaxBasics: DocTopic = {
             that are out and the worksheet. Until every form is out, Finish and the worksheet don't say how to file the state's return or where to
             mail it. Finish still says what Taxi leaves out of the return that can change its amounts, and the worksheet still gives the state's
             notes on your return, with any steps they name. From 2026, box 20 of a W-2, the locality, is kept as printed for any place (a
-            Pennsylvania municipality or school district, say); Taxi works out New York City's and Yonkers' tax only.
-          </InApp>
-        </>
-      ),
-    },
-    45, // Washington's capital gains excise tax: after Ohio's section (40), before Pennsylvania's (50)
-    {
-      id: "washington-capital-gains",
-      title: "Washington's capital gains excise tax",
-      body: (
-        <>
-          <p>
-            Washington has no income tax on wages and interest, but it taxes long-term capital gains on its own return, the capital gains excise
-            tax return. The tax is 7% of a year's taxable Washington capital gains, what is left over a standard deduction ($290,000 for 2026),
-            and 9.9% on the part over $1 million. There is one deduction per person, or one for a married couple or state registered domestic
-            partners together. Gains from real estate, retirement accounts and a few other assets don't count. For stocks, bonds and funds, only
-            sales made while Washington was home count, and losses from sales made before moving there aren't subtracted. The return is due with
-            the federal return and is filed online with the Washington Department of Revenue. Anyone who asks for an extension or makes a
-            payment files one too.
-          </p>
-          <InApp>
-            Taxi doesn't prepare it. For a Washington resident, from 2026, Taxi compares the long-term capital gains on Schedule D, line 15 with
-            the deduction, and <b>Finish</b> and the worksheet say when the return is due, or may be (with a loss carried over from earlier
-            years, or a spouse who lived in another state); the federal return still prints. Taxi doesn't know a state registered domestic
-            partner's gains, or which sales were made before a move. If either applies, work out Washington's figure yourself.
+            Pennsylvania municipality or school district, say); Taxi works out only New York City's and Yonkers's taxes and{" "}
+            {stateList("localTaxes")}.
           </InApp>
         </>
       ),

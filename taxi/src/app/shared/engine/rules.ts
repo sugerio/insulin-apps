@@ -622,6 +622,15 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // package", and its Substitute Forms Design rules say any company that designs or markets substitute tax forms "must
   // receive prior approval from KDOR ... each year" (SUG-11012 §9.1, SUG-12265).
   { name: "Kentucky Department of Revenue", host: "revenue.ky.gov", state: "KY", entry: "typed" },
+  // Form 5629, Guidelines for Substitute and Reproduced Tax Forms (Revised 12-2020): "Software developers intending to
+  // reproduce Missouri forms must register with the Department by completing (Form 4349)", and "Developers using
+  // reproduced forms that have been assigned a 1D barcode by the Department, must alter the barcode to include their NACTP
+  // vendor code". Taxi Lead's answer Q1 on SUG-9745 (card 2c8a0188), under Chengjun Yuan's rule (SUG-10770, card c2f39cee).
+  { name: "Missouri Department of Revenue", host: "dor.mo.gov", state: "MO", entry: "typed" },
+  // "Software and Vendor Updates": "Vermont certifies vendors of both electronic software and paper tax forms", and its
+  // Substitute Forms Specifications for Personal Income, 2026 Tax Year (p. 8): "All forms that do not meet the
+  // Department's specifications will be rejected" (SUG-11029 §9.1, SUG-12284; Chengjun Yuan's rule on SUG-10770).
+  { name: "Vermont Department of Taxes", host: "tax.vermont.gov", state: "VT", entry: "typed" },
 ];
 
 /** Whether a URL is on a domain or on a subdomain of it: revenuquebec.ca, www.revenuquebec.ca. */

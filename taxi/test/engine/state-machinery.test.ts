@@ -317,8 +317,10 @@ describe("the shared state machinery for 2026", () => {
 });
 
 describe("Washington's capital gains excise tax (2026)", () => {
-  // SUG-7124's cases (test/golden/us-2026/wa-cgt-*.json): what Finish and the worksheet say of the return Taxi doesn't
-  // prepare, after the worksheet's "Washington has no state income tax return for wages and interest".
+  // SUG-7124's cases (test/golden/us-2026/wa-cgt-*.json), under the return Taxi works out since SUG-12268 (Figures:
+  // SUG-11032): what Finish and the worksheet say of it, alike, after the worksheet's "Washington has no state income
+  // tax return for wages and interest". On a joint return, only your side says it. The return's own cases, the order of
+  // its questions and its list for My DOR are in test/engine/washington.test.ts.
   const rules = rulesFor("us", 2026)!;
   const notes = (name: string, personId = "p1") => {
     const golden = JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput };
@@ -327,47 +329,57 @@ describe("Washington's capital gains excise tax (2026)", () => {
     expect(worksheet).toEqual(finish);
     return finish.filter((note) => note.includes("Washington"));
   };
-  const tail =
-    "Washington doesn't count gains from real estate, retirement accounts, timber, depreciable business property and a few other exempt assets, or from sales made while Washington wasn't your home. It deducts the gain on the sale of a family-owned small business, and qualifying charitable donations over $290,000 (up to $116,000). Its credits are for tax paid on the same gains to another state, or as Washington B&O tax. Taxi doesn't prepare that return: file it online with the Washington Department of Revenue (My DOR, at dor.wa.gov) by April 15, 2027, with a copy of this federal return, and pay the tax by then, even if you get an extension to file. The tax is 7% of your taxable Washington capital gains (what is left after the deduction), and 9.9% on the part of them over $1 million";
+  const directions =
+    "File it online in the Washington Department of Revenue's My DOR (dor.wa.gov), with a copy of this federal return, and pay the tax by April 15, 2027, even if you get an extension to file. If you paid some of this tax ahead (from October 15, 2026), My DOR subtracts it when you file (Return totals). If you asked for an extension, file by the extended date, but the tax is still due by April 15, 2027. The tax is 7% of the first $1 million of your taxable Washington capital gains, and 9.9% of the part over $1 million. What to enter in My DOR follows, page by page, in its own words";
+  const anyway = "If you asked the Department of Revenue for an extension or made a payment, you file a return anyway";
 
-  it("says the return is due over the deduction, for one person or a couple, and that Taxi doesn't prepare it", () => {
-    expect(notes("wa-cgt-single-above")).toEqual([
-      `Washington capital gains excise tax: your long-term capital gains are $290,001.00 (Schedule D, line 15), more than Washington's 2026 standard deduction of $290,000. A Washington capital gains excise tax return is due, unless what Washington doesn't count or lets you deduct brings the gains down to $290,000 or less, or its credits cancel the tax. ${tail}`,
+  it("says the return is due, with its tax, then lists My DOR's entries, for one person or a couple", () => {
+    const due = (tax: string, taxable: string, gains: string) =>
+      `Washington capital gains excise tax: a Washington capital gains excise tax return is due by April 15, 2027, with a tax of ${tax}. Your Washington capital gains are ${taxable}: long-term capital gains of ${gains}, less Washington's 2026 standard deduction of $290,000. Taxi counts every long-term sale on your Forms 1099-B and every capital gain distribution as Washington's, made while Washington was your home, and your carryover as you answered. My DOR works the tax out itself: check that it shows the same amounts. ${directions}`;
+    // $1 over the deduction: $0.07 of tax.
+    const single = notes("wa-cgt-single-above");
+    expect(single[0]).toBe(due("$0.07", "$1.00", "$290,001.00"));
+    expect(single.slice(1).map((note) => note.split(":")[0])).toEqual([
+      "Washington capital gains excise tax in My DOR, first",
+      "Washington capital gains excise tax in My DOR, Enter total capital gains",
+      "Washington capital gains excise tax in My DOR, Gains/losses allocated to WA",
+      "Washington capital gains excise tax in My DOR, Charitable donation deduction, Qualified family-owned small business deduction, Other deductions, Taxes paid to other jurisdictions and Credit for B&O tax paid",
+      "Washington capital gains excise tax in My DOR, Summary",
+      "Washington capital gains excise tax in My DOR, Upload attachments",
     ]);
-    expect(notes("wa-cgt-joint-above")).toEqual([
-      `Washington capital gains excise tax: your and your spouse's long-term capital gains are $300,000.00 (Schedule D, line 15), more than Washington's 2026 standard deduction of $290,000, which is one for the two of you. A joint Washington capital gains excise tax return is due, unless what Washington doesn't count or lets you deduct brings the gains down to $290,000 or less, or its credits cancel the tax. ${tail}`,
-    ]);
-    for (const name of ["wa-cgt-short-term-loss", "wa-cgt-distributions-only"]) expect(notes(name)[0], name).toMatch(/^Washington capital gains excise tax: your long-term capital gains are \$(300,000|295,000)\.00 \(Schedule D, line 15\)/);
+    // Each spouse's gains under $290,000, but one deduction for the two: a joint return, on your side only.
+    expect(notes("wa-cgt-joint-above")[0]).toBe(due("$700.00", "$10,000.00", "$300,000.00"));
+    expect(notes("wa-cgt-joint-above")[1]).toMatch(/On Taxpayer filing status, choose married filing jointly, and enter your spouse's ID type, ID number, first name and last name as the Secondary taxpayer$/);
+    expect(notes("wa-cgt-joint-above", "p2")).toEqual([]);
+    expect(notes("wa-cgt-short-term-loss")[0]).toBe(due("$700.00", "$10,000.00", "$300,000.00"));
+    expect(notes("wa-cgt-distributions-only")[0]).toBe(due("$350.00", "$5,000.00", "$295,000.00"));
+    // A carryover from sales before 2022, added back.
+    expect(notes("wa-cgt-carryover-may-be-due")[0]).toBe(due("$2,100.00", "$30,000.00", "$320,000.00"));
   });
 
-  it("says it may be due with a carryover, or a spouse in another state, naming the amount and why", () => {
-    const counted = "If, counted that way, the gains are more than $290,000, the return is due, unless what Washington doesn't count or lets you deduct brings them down to $290,000 or less, or its credits cancel the tax";
-    const elsewhere = "One of you lived in another state on December 31. Washington counts the gains from sales made while Washington was the seller's home, and doesn't subtract losses from other sales";
-    expect(notes("wa-cgt-carryover-may-be-due")).toEqual([
-      `Washington capital gains excise tax: a Washington capital gains excise tax return may be due. Your long-term capital gains are $320,000.00 before the $40,000.00 loss carried over from earlier years (Schedule D, lines 15 and 14), more than Washington's 2026 standard deduction of $290,000. Washington doesn't subtract a loss carried over from a sale made before 2022, or from a sale that was exempt or made while Washington wasn't your home. ${counted}. ${tail}`,
+  it("says no return is due where the gains Washington counts aren't over the deduction, once Taxi asked", () => {
+    // A couple's $40,000 carryover from Washington sales made in 2022 or later, which Washington subtracts too.
+    expect(notes("wa-cgt-joint-both-wa-carryover")).toEqual([
+      `Washington capital gains excise tax: no Washington capital gains excise tax return is due. The long-term capital gains Washington counts, $280,000.00, aren't more than its 2026 standard deduction of $290,000. ${anyway}`,
     ]);
-    // A couple who both lived in Washington, in the carryover band (line 15 $280,000, $320,000 before the carryover):
-    // their only "may be due", with one deduction for the two of them, on each spouse's Finish.
-    for (const personId of ["p1", "p2"]) {
-      expect(notes("wa-cgt-joint-both-wa-carryover", personId), personId).toEqual([
-        `Washington capital gains excise tax: a Washington capital gains excise tax return may be due. Your long-term capital gains are $320,000.00 before the $40,000.00 loss carried over from earlier years (Schedule D, lines 15 and 14), more than Washington's 2026 standard deduction of $290,000, which is one for the two of you. Washington doesn't subtract a loss carried over from a sale made before 2022, or from a sale that was exempt or made while Washington wasn't your home. ${counted}. ${tail}`,
-      ]);
+    expect(notes("wa-cgt-joint-both-wa-carryover", "p2")).toEqual([]);
+  });
+
+  it("says why it doesn't work out the return of spouses in two states, with the filing directions and no amount", () => {
+    const elsewhere = `Washington capital gains excise tax: Taxi didn't work out your Washington capital gains excise tax return. One of you lived in another state on December 31. Your joint Washington return then counts each spouse's long-term gains from sales made while Washington was their home, which Taxi can't tell apart. A Washington capital gains excise tax return is due if the tax, counted that way, is more than 0. If one is, file it online in the Washington Department of Revenue's My DOR (dor.wa.gov), with a copy of this federal return, and pay the tax by April 15, 2027, even if you get an extension to file. ${anyway}. The tax is 7% of the first $1 million of your taxable Washington capital gains, and 9.9% of the part over $1 million`;
+    for (const name of ["wa-cgt-joint-spouse-elsewhere", "wa-cgt-joint-spouse-elsewhere-loss"]) {
+      expect(notes(name), name).toEqual([elsewhere]);
+      expect(notes(name, "p2"), name).toEqual([]);
     }
-    expect(notes("wa-cgt-joint-spouse-elsewhere")).toEqual([
-      `Washington capital gains excise tax: a Washington capital gains excise tax return may be due. Your long-term capital gains are $310,000.00 (Schedule D, line 15), more than Washington's 2026 standard deduction of $290,000, which is one for the two of you. ${elsewhere}. ${counted}. ${tail}`,
-    ]);
-    expect(notes("wa-cgt-joint-spouse-elsewhere-loss")).toEqual([
-      `Washington capital gains excise tax: a Washington capital gains excise tax return may be due. The long-term capital gains of the one of you who lived in Washington are $400,000.00, before any loss of the other, more than Washington's 2026 standard deduction of $290,000, which is one for the two of you. ${elsewhere}. ${counted}. ${tail}`,
-    ]);
   });
 
   it("says what Washington counts when the gains aren't over the deduction, and nothing outside Washington", () => {
-    const under =
-      "Washington's capital gains excise tax return is due when the long-term capital gains it counts are more than $290,000 for 2026 (one deduction for a married couple or state registered domestic partners), and those on your Schedule D aren't. Washington counts only sales made while it was your home, and doesn't subtract losses from sales made before you moved there";
+    const under = `A Washington capital gains excise tax return is due only when the long-term capital gains it counts are more than $290,000 for 2026 (one deduction for a married couple or state registered domestic partners), and those on your Schedule D aren't. Washington counts only sales made while it was your home, and doesn't subtract losses from sales made before you moved there. ${anyway}`;
     expect(notes("wa-cgt-single-at-deduction")).toEqual([under]);
     expect(notes("wa-cgt-single-below")).toEqual([under]);
     // Both spouses in Washington: one individual with one deduction (RCW 82.87.120), so her loss offsets his gain.
     expect(notes("wa-cgt-joint-both-wa-loss")).toEqual([under]);
+    expect(notes("wa-cgt-joint-both-wa-loss", "p2")).toEqual([]);
     expect(notes("wa-cgt-florida-not-washington")).toEqual([]);
     // No long-term gains or losses at all: nothing about it.
     const golden = JSON.parse(readFileSync(join(APP_ROOT, "test/golden/us-2026/wa-cgt-single-below.json"), "utf8")) as { input: EngineInput };
@@ -556,13 +568,13 @@ describe("the compile checks of the state machinery (rules.ts loadRuleSet)", () 
   });
 
   it("refuses a note's sentence whose when isn't yes or no, and an amount it names of no line or of a line for each dependant", () => {
-    const more = (part: { when: string; text: string }) => withNote("WACGTMAY", (note) => ({ ...note, more: [...note.more!, part] }));
-    expect(more({ when: "line.WA.carryBand == 1", text: "Gains of {line.WA.longTermGain}" })).not.toThrow();
-    expect(more({ when: "line.WA.longTermGain", text: "More" })).toThrow("notes.WACGTMAY: A sentence's when must be a yes/no value");
-    expect(more({ when: "true", text: "Gains of {line.WA.typo}" })).toThrow("notes.WACGTMAY: {line.WA.typo}: no line WA.typo");
-    expect(withNote("WACGTMAY", (note) => ({ ...note, text: `${note.text}, {line.WA.typo}` }))).toThrow("notes.WACGTMAY: {line.WA.typo}: no line WA.typo");
-    expect(withNote("WACGTMAY", (note) => ({ ...note, text: `${note.text}, {line.DEP.livedWithYou}` }))).toThrow(
-      "notes.WACGTMAY: {line.DEP.livedWithYou}: a line for each dependant has no amount on the return",
+    const more = (part: { when: string; text: string }) => withNote("WACGTNOTWORKEDOUT", (note) => ({ ...note, more: [...note.more!, part] }));
+    expect(more({ when: "line.WA.partYear == 1", text: "Gains of {line.WA.longTermGain}" })).not.toThrow();
+    expect(more({ when: "line.WA.longTermGain", text: "More" })).toThrow("notes.WACGTNOTWORKEDOUT: A sentence's when must be a yes/no value");
+    expect(more({ when: "true", text: "Gains of {line.WA.typo}" })).toThrow("notes.WACGTNOTWORKEDOUT: {line.WA.typo}: no line WA.typo");
+    expect(withNote("WACGTNOTWORKEDOUT", (note) => ({ ...note, text: `${note.text}, {line.WA.typo}` }))).toThrow("notes.WACGTNOTWORKEDOUT: {line.WA.typo}: no line WA.typo");
+    expect(withNote("WACGTNOTWORKEDOUT", (note) => ({ ...note, text: `${note.text}, {line.DEP.livedWithYou}` }))).toThrow(
+      "notes.WACGTNOTWORKEDOUT: {line.DEP.livedWithYou}: a line for each dependant has no amount on the return",
     );
   });
 

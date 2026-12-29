@@ -247,6 +247,17 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCR.ownItin": "an ITIN in place of a Social Security number, for South Carolina's note: no golden case has one (test/engine/south-carolina.test.ts)",
   "SCR.itin": "the note to write an ITIN where the SC1040 asks for a Social Security number: no golden case has one (test/engine/south-carolina.test.ts)",
   "SCR.smallRefund": "a South Carolina refund under $5, which SCDOR doesn't issue by itself: no golden case has one (test/engine/south-carolina.test.ts)",
+  // Connecticut (2026, rules/us/2026/states/ct/): each CTSCOPE line is zero, or says what the CT-1040 doesn't handle
+  // (test/engine/connecticut.test.ts checks each says so and stops the printing). The CT-1040's lines that are 0 in Taxi's
+  // scope aren't defined (Figures SUG-9749 §10.5).
+  "CTSCOPE.return": "situations Taxi's Connecticut return doesn't handle (ST.scope and Connecticut's refusals): zero, or says so",
+  "CTSCOPE.additions": "another Connecticut addition (Schedule 1, lines 33 to 37): zero, or says so (test/engine/connecticut.test.ts)",
+  "CTSCOPE.subtractions": "another Connecticut subtraction (Schedule 1, lines 43, 46, 47, 48a, 48c and 49): zero, or says so (test/engine/connecticut.test.ts)",
+  "CTSCOPE.credits": "a Connecticut credit Taxi doesn't prepare (Schedule CT-IT Credit and the like): zero, or says so (ct-other-credits-refused.json)",
+  "CTSCOPE.amt": "the federal alternative minimum tax, so Form CT-6251: zero, or says so (ct-amt-nra-hoh-refused.json)",
+  "CTSCOPE.publicBenefit": "refundable credits given back on Schedule 3-A with an earned income credit: zero, or says so (ct-public-benefit-eitc-refused.json)",
+  "CTSCOPE.nraHoh": "head of household only through a nonresident alien spouse: zero, or says so (ct-nra-hoh-refused.json)",
+  "CTSCOPE.qssPension": "a qualifying surviving spouse with pension, annuity or IRA income: zero, or says so (ct-qss-pension-refused.json)",
 };
 
 /** A pattern that matches exactly these line ids. */

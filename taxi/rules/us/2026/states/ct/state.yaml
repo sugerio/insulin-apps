@@ -1,0 +1,113 @@
+# Connecticut's 2026 full-year resident return, Form CT-1040 with Schedules 1, 3 and 4, and Schedule CT-EITC, Schedule
+# CT-Dependent and Supplemental Schedule CT-1040WH where they apply (Figures: Connecticut 2026 resident return (CT-1040),
+# SUG-9749; Build SUG-12276). It starts from federal adjusted gross income (Form 1040 line 11a), the pattern of Illinois's
+# return, with no standard or itemized deduction: a personal exemption that phases out (Table A), rates of 2% to 6.99%
+# (Table B), an add-back and a recapture of the lower rates (Tables C and D) and a personal tax credit (Table E), all on
+# Connecticut AGI. Connecticut follows the Internal Revenue Code "as from time to time amended" (CGS 12-701(a)(16)), so
+# P.L. 119-21 reaches it through federal AGI, but not Schedule 1-A's deductions, which come after it.
+#
+# Connecticut is a listed state, by hand (SUG-9749 §9.1, under Chengjun Yuan's rule on SUG-10770, card c2f39cee): DRS's
+# agreement for "Substitute and Computer Generated Forms" binds tax software developers, who must submit their forms for
+# approval and put their own ID where each page prints 9999, so Taxi draws on none of DRS's forms. DRS's 2026 forms aren't
+# fill-in forms, so Taxi lists every entry for the person to write in blue or black ink on DRS's own printed forms
+# (engine/rules.ts LISTED_AGENCIES, `entry: "hand"`), the first US state listed that way.
+#
+# The short names in a source are these documents (read 2026-12-28 by SUG-9749; [DRS] is
+# https://portal.ct.gov/-/media/drs/forms/2026/income/):
+#   [I] 2026 Form CT-1040 Instructions (Rev. 12/26), [DRS]2026-ct-1040-instructions_1226.pdf, 28 pp. (SHA-256
+#     a6e719b6ecfb6f7404c6e357a2df43efd16807615105d510245c885c2c07858a): pp. 1-17 the line instructions, pp. 19-23 the
+#     Tax Calculation Schedule and Tables A to E, pp. 24-25 the worksheets, p. 27 the Property Tax Credit Table
+#   [F] Form CT-1040 (Rev. 12/26), [DRS]ct-1040_1226.pdf (forms.yaml)
+#   [EITC] Schedule CT-EITC (Rev. 12/26), [DRS]schedule-ct-eitc_1226.pdf
+#   [TT] 2026 Connecticut Income Tax Tables, [DRS]2026-income-tax-tables.pdf (SHA-256
+#     ffc661b168d76dedbdb91f57b16344af2b2832b672bf987d7640585efa414eb7)
+#   [TCS] Form CT-1040 TCS, 2026 Tax Calculation Schedule, [DRS]ct-1040-tcs_1226.pdf (SHA-256
+#     8105ea5960258ccfca3cdb43874cdf71b9146506a2d0f6203ee0712c46bcf369)
+#   CGS: Connecticut General Statutes, chapter 229 and its 2026 Supplement, https://www.cga.ct.gov/2026/sup/chap_229.htm
+states:
+  CT:
+    name: Connecticut
+    files: CT.files
+    form: Form CT-1040
+    partYearForm: Form CT-1040NR/PY
+    credit: Form CT-1040, Schedule 2 (line 7)
+    agency: Connecticut Department of Revenue Services
+    site: portal.ct.gov
+    joint: CT.joint
+    # No `required`: Connecticut's Gross Income Test reads gross income, all income before deductions plus Schedule 1's
+    # additions, which Taxi doesn't work out as a line (SUG-9749 §1), so it never says the CT-1040 isn't required, as
+    # for Illinois. Line 6's no-tax thresholds are the same amounts.
+    # Federal AGI, CT AGI, the tax, the property tax credit, use tax, total tax, the payments and the balance, on the
+    # return of a Connecticut resident (the person preparing's on a joint return).
+    result: [CT1040.1, CT1040.5, CT1040.6, CT1040.11, CT1040.15, CT1040.17, CT1040.18, CT1040.20a, CT1040.21, CT1040.25, CT1040.30]
+    resultWhen:
+      CT1040.1: &ctReturn "line.CT.return == 1"
+      CT1040.5: *ctReturn
+      CT1040.6: *ctReturn
+      CT1040.11: *ctReturn
+      CT1040.15: *ctReturn
+      CT1040.17: *ctReturn
+      CT1040.18: *ctReturn
+      CT1040.20a: *ctReturn
+      CT1040.21: *ctReturn
+      CT1040.25: *ctReturn
+      CT1040.30: *ctReturn
+    balance: { refund: CT1040.25, owing: CT1040.30 }
+    outcome: CT.net
+    worksheet: [CT1040.1, CT1040.2, CT1040.4, CT1040.5, CT1040.6, CT1040.11, CT1040.15, CT1040.17, CT1040.18, CT1040.19, CT1040.20a, CT1040.21]
+    # How to file it (SUG-9749 §9), with the listed sentence last (§9.1.4); what Taxi doesn't ask about (§7) after it.
+    finish: >-
+      After them comes Connecticut's Form CT-1040, with Schedule CT-EITC, Schedule CT-Dependent and Supplemental Schedule
+      CT-1040WH when you have them, filed with the Connecticut Department of Revenue Services apart from the federal
+      return (the worksheet gives the address). Send all four pages of Form CT-1040, with the schedules attached to its
+      back, and don't staple them; don't send your federal return or your Forms W-2 and 1099. Connecticut has no local
+      income tax. Until the Connecticut Department of Revenue Services says whether its rules for tax software let Taxi
+      fill in its forms, Taxi lists each entry instead: write them in blue or black ink on the Department's own forms,
+      printed from portal.ct.gov, then sign and mail those forms, not Taxi's list.
+    # [I] pp. 3-5, lines 20, 23, 24, 24a and 27 to 29: not asked (SUG-9749 §7).
+    disclosures: >-
+      Taxi doesn't ask about a payment you made with Form CT-1040 EXT (line 20): if you made one, add it on line 20 and
+      work out lines 21 to 30 again. Applying part of a refund to your {nextYear} estimated tax, or giving it to a CHET
+      account or to charities (lines 23, 24 and 24a, with Schedule 5), is for you to add on the form: it lowers line 25.
+    # What the person writes that Taxi doesn't have (SUG-9749 §9.1.5): Taxi stores no SSN, address or employer ID.
+    toDo:
+      alone: >-
+        Connecticut: Form CT-1040 and its schedules come after the federal forms, as a list of what to write on the
+        Connecticut Department of Revenue Services' own forms, printed from portal.ct.gov. Write in blue or black ink.
+        Also write what Taxi doesn't have: your name, address, town of residence and Social Security number (or ITIN), and
+        each employer's or payer's federal ID next to its Connecticut withholding (lines 18a to 18e, or Supplemental
+        Schedule CT-1040WH). If you claim the property tax credit, write the town, the property and the dates you paid
+        (Schedule 3). On Schedule CT-EITC, write your qualifying children's names, Social Security numbers and years of
+        birth, from federal Schedule EIC, and the federal and state ID numbers of lines 6 and 7. On Schedule
+        CT-Dependent, write each dependant's Social Security number. Then sign Form CT-1040, attach the schedules to its
+        back, paper clip any check to its front, and don't staple. Don't send your federal return or your W-2s and 1099s.
+      joint: >-
+        Connecticut: Form CT-1040 and its schedules come after the federal forms, as a list of what to write on the
+        Connecticut Department of Revenue Services' own forms, printed from portal.ct.gov. Write in blue or black ink.
+        Also write what Taxi doesn't have: your names, address, town of residence and Social Security numbers (or ITINs),
+        and each employer's or payer's federal ID next to its Connecticut withholding (lines 18a to 18e, or Supplemental
+        Schedule CT-1040WH). If you claim the property tax credit, write the town, the property and the dates you paid
+        (Schedule 3). On Schedule CT-EITC, write your qualifying children's names, Social Security numbers and years of
+        birth, from federal Schedule EIC, and the federal and state ID numbers of lines 6 and 7. On Schedule
+        CT-Dependent, write each dependant's Social Security number. Then sign Form CT-1040 (both of you), attach the
+        schedules to its back, paper clip any check to its front, and don't staple. Don't send your federal return or
+        your W-2s and 1099s.
+    # What only some returns have left (SUG-9749 §7, line 29): said on the worksheet, under Connecticut's name.
+    notes:
+      - line: CT.underpaidNote
+        text: >-
+          Your Connecticut tax less your withholding (line 14 less line 18) is ${param.ctUnderpaidNote} or more, so you may
+          owe interest on underpaid estimated tax (line 29): see Form CT-2210, which Taxi doesn't prepare. If you leave
+          line 29 blank and don't file Form CT-2210, the Connecticut Department of Revenue Services works out the
+          interest and bills you.
+    # [F] p. 4 and [I] p. 6: the addresses, the due date, the order of attachments and the extension.
+    mail: >-
+      Mail Form CT-1040 by April 15, {nextYear}: with a payment (an amount on line 30, by check or money order to
+      "Commissioner of Revenue Services", with your Social Security number and "{year} Form CT-1040" on it, paper clipped
+      to the front of the return), to Department of Revenue Services, PO Box 2977, Hartford CT 06104-2977; for a refund or
+      with nothing owed, to Department of Revenue Services, PO Box 2976, Hartford CT 06104-2976. Write in blue or black
+      ink, attach Schedule CT-EITC, Schedule CT-Dependent and Supplemental Schedule CT-1040WH to the back of Form CT-1040,
+      and don't staple. Form CT-1040 EXT gives you six more months to file, not to pay: tax owed is paid by April 15.
+      Until the Connecticut Department of Revenue Services says whether its rules for tax software let Taxi fill in its
+      forms, Taxi lists each entry instead: write them in blue or black ink on the Department's own forms, printed from
+      portal.ct.gov, then sign and mail those forms, not Taxi's list.

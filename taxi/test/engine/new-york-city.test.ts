@@ -81,6 +81,17 @@ describe("New York City and Yonkers residents whose home was elsewhere", () => {
     expect(line(of2025, "NYS.nyc", "p1", rules2025)).toBe("1");
   });
 
+  it("tell someone in active military service to answer No about the abode, as the statutory test leaves them out", () => {
+    for (const ruleSet of [rules, rulesFor("us", 2025)!]) {
+      expect(ruleSet.questions.get("nycAbode")!.help).toContain(
+        "If you were in active service in the U.S. armed forces, these days and this home don't make you a New York City resident (Form IT-201 instructions, Resident): answer No then. Military spouses have special rules too.",
+      );
+      expect(ruleSet.questions.get("yonkersAbode")!.help).toContain(
+        "If you were in active service in the U.S. armed forces, these days and this home don't make you a Yonkers resident (Form IT-201 instructions, Resident): answer No then. Military spouses have special rules too.",
+      );
+    }
+  });
+
   it("refuse a resident of both cities", () => {
     // A Yonkers domiciliary who is a New York City resident too, and the reverse.
     const ofYonkers = answered(yonkers, "p1", { nyLocality: "yonkers", nycLivingQuarters: true, nycDays: "200", nycAbode: true, yonkersLivingQuarters: undefined });
@@ -259,6 +270,51 @@ describe("Build America Bond interest", () => {
     expect(line(withInterest, "IT201.19")).toBe("30500");
     expect(askedOf(withInterest, BAB, "p2")).toEqual(BAB);
     expect(line(answered(withInterest, "p2", { nyBuildAmericaBondInterest: "1500" }), "IT216.24")).toBe("253");
+  });
+
+  it("isn't asked where no credit on a New York return here can change: claimable or out-of-state spouses, cents, a household of one", () => {
+    // Both returns here: she lives outside the city with $24,000 of wages and $1 of interest, he lives in the city, has
+    // federal AGI -$1,500 and can be claimed by someone else. The $22,501 total less the $1 crosses table 6's $22,500
+    // edge but stays in one row of table 3: only his line 48 could change, and someone who can be claimed has none.
+    const both = golden("nyc-separate-household-spouse-here-negative-agi");
+    for (const box of ["1", "16", "18"]) both.slips[0]!.boxes[box] = "24000";
+    both.slips.push({ id: "p1-int", person: "p1", type: "INT", issuer: "Example Bank", boxes: { "1": "1" } });
+    const apart = answered(answered(both, "p1", { hasInterest: true, nyLocality: "elsewhere", nycLivingQuarters: false }), "p2", { canBeClaimed: true });
+    expect([line(apart, "NYS.nyc"), line(apart, "NYS.nyc", "p2"), line(apart, "US.claimable", "p2")]).toEqual(["0", "1", "1"]);
+    expect([line(apart, "IT201.40"), line(apart, "IT201.48", "p2")]).toEqual(["30", "0"]);
+    expect(askedOf(apart, BAB)).toEqual([]);
+    // He can't be claimed: his line 48 can change, so she is asked.
+    expect(askedOf(answered(apart, "p2", { canBeClaimed: false }), BAB)).toEqual(BAB);
+    // He lives in New Jersey and she can be claimed: the $22,001 total less her $1 crosses table 3's $22,000 edge, but
+    // only his line 40 would move, and he files no New York return here. She isn't asked; she is when no one can claim her.
+    const away = structuredClone(apart);
+    away.people[1]!.province = "NJ";
+    for (const id of Object.keys(away.answers.p2!)) if (/^(ny|nyc|yonkers)/.test(id)) delete away.answers.p2![id];
+    for (const box of ["1", "16", "18"]) away.slips[0]!.boxes[box] = "23500";
+    const claimed = answered(answered(away, "p1", { canBeClaimed: true }), "p2", { canBeClaimed: false });
+    expect([line(claimed, "NYS.files", "p2"), line(claimed, "US.claimable"), line(claimed, "IT201.40")]).toEqual(["0", "1", "0"]);
+    expect(askedOf(claimed, BAB)).toEqual([]);
+    expect(askedOf(answered(claimed, "p1", { canBeClaimed: false }), BAB)).toEqual(BAB);
+    // Married filing jointly, outside the two cities, $28,500 of federal AGI: her $0.10 of interest rounds to 0, so no
+    // answer of hers changes a credit, though his $1,000 can.
+    const input = structuredClone(joint);
+    input.slips = input.slips.filter((slip) => slip.type !== "F1098");
+    for (const box of ["1", "5", "16"]) input.slips[0]!.boxes[box] = "27500";
+    input.slips.push({ id: "p1-int", person: "p1", type: "INT", issuer: "Example Bank", boxes: { "1": "0.10" } });
+    input.slips.push({ id: "p2-int", person: "p2", type: "INT", issuer: "Example Water Authority", boxes: { "1": "1000" } });
+    const cents = answered(answered(input, "p1", { hasInterest: true }), "p2", { hasInterest: true });
+    expect(line(cents, "IT201.19")).toBe("28500");
+    expect(askedOf(cents, BAB, "p2")).toEqual(BAB);
+    expect(askedOf(cents, BAB)).toEqual([]);
+    // Head of household outside the two cities with no dependent on item H (the daughter released to the other parent):
+    // a household of one, so the $20,001 less the $1 of interest crosses only the column for each more person ($15 to
+    // $10), which counts no one. Line 40 is $60 either way.
+    const released = golden("ny-care-disabled-child-released-to-other-parent");
+    for (const box of ["1", "5", "16"]) released.slips[0]!.boxes[box] = "20000";
+    released.slips.push({ id: "p1-int", person: "p1", type: "INT", issuer: "Example Bank", boxes: { "1": "1" } });
+    const alone = answered(released, "p1", { hasInterest: true });
+    expect([line(alone, "US.hoh"), line(alone, "NYS.householdSize"), line(alone, "IT201.19"), line(alone, "IT201.40")]).toEqual(["1", "1", "20001", "60"]);
+    expect(askedOf(alone, BAB)).toEqual([]);
   });
 
   it("asks no New York question of a separate spouse who doesn't live in New York, whose interest the other return reads", () => {

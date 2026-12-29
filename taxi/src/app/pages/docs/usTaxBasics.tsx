@@ -1177,7 +1177,8 @@ export const usTaxBasics: DocTopic = {
             New York has its own standard deduction ($8,000, or $16,050 jointly) and its own tax rates, from 4% to 10.9%. A resident of New York
             City also pays the New York City income tax on the same return, and a resident of Yonkers a surcharge. Someone whose home was
             elsewhere in New York is a resident of the city for the whole year too if they kept a permanent place of abode there for
-            substantially all of it and spent 184 days or more there (any part of a day counts). A family with children can get the Empire State
+            substantially all of it and spent 184 days or more there (any part of a day counts), unless they were in active service in the
+            military. A family with children can get the Empire State
             child credit, and a worker with a low income the New York State and New York City earned income credits; they are paid even with no
             tax to pay. The household credits (lines 40 and 48) and New York City's child care credit are worked out on federal AGI less any
             interest on Build America Bonds; filing separately, the household credits add both spouses' federal AGI, which can be 0 or less. A
@@ -1187,7 +1188,8 @@ export const usTaxBasics: DocTopic = {
           <InApp>
             When your home was elsewhere in New York, Personal info asks whether you or your spouse kept living quarters in New York City (and
             in Yonkers), then the days you were there, then whether you kept a permanent place of abode there for substantially all of the year:
-            with 184 days or more and that home, the city's tax is on your return. A resident of both cities, and spouses filing jointly who were
+            with 184 days or more and that home, the city's tax is on your return, unless you were in active service in the military. A
+            resident of both cities, and spouses filing jointly who were
             residents of different places, stop the New York return. Filing separately, with your spouse's return not prepared here, Personal
             info asks your spouse's federal AGI whatever your own, and takes a loss with a minus sign (-5000). Income asks for Build America Bond
             interest when you have taxable interest on a Form 1099-INT and taking it off federal AGI could change a credit.

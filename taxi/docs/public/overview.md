@@ -1020,7 +1020,8 @@ the New York City tax for a New York City resident and the Yonkers surcharge for
 where in New York you lived. When your home was elsewhere in New York, it asks whether you or your spouse kept living
 quarters in New York City (and in Yonkers), the days you were there, and whether you kept a permanent place of abode
 there for substantially all of the year: with 184 days or more and that home, you are a resident of the city for the
-year, and its tax is on your return. Write the days on item E(2) of Form IT-201 yourself.
+year, and its tax is on your return, unless you were in active service in the military. Write the days on item E(2) of
+Form IT-201 yourself.
 
 - Additions and subtractions: interest from other states' bonds is added (you say how much is from New York bonds), and
   414(h) retirement contributions of a public employee. Social security benefits, interest on U.S. obligations, a

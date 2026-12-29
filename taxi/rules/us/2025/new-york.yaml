@@ -847,7 +847,8 @@ questions:
       A residence suitable for year-round use that you keep up, whether you own it or not, including one your spouse
       owns or leases; a full-time undergraduate's room at school isn't one. With {param.nyResidentDays} days or more in
       the city, that makes you a New York City resident for {year}, and its tax is on your return (Form IT-201, lines 47
-      to 54). Members of the military and their spouses have special rules.
+      to 54). If you were in active service in the U.S. armed forces, these days and this home don't make you a New York
+      City resident (Form IT-201 instructions, Resident): answer No then. Military spouses have special rules too.
   yonkersLivingQuarters:
     type: boolean
     module: about
@@ -872,7 +873,8 @@ questions:
       A residence suitable for year-round use that you keep up, whether you own it or not, including one your spouse
       owns or leases; a full-time undergraduate's room at school isn't one. With {param.nyResidentDays} days or more in
       Yonkers, that makes you a Yonkers resident for {year}, and its resident income tax surcharge is on your return
-      (Form IT-201, line 55). Members of the military and their spouses have special rules.
+      (Form IT-201, line 55). If you were in active service in the U.S. armed forces, these days and this home don't make
+      you a Yonkers resident (Form IT-201 instructions, Resident): answer No then. Military spouses have special rules too.
   # A signed amount, for this answer only (Chengjun Yuan's condition on SUG-9138's Q4): the household credits read both
   # returns' federal AGI, which "could be 0 or a negative amount" (Instructions, line 40, table 3, Note 2).
   spouseNyFederalAgi:
@@ -1820,8 +1822,9 @@ lines:
   # a Form 1099-INT: where taking all of that interest off the AGI a credit reads changes the credit's table or the care
   # credit's test or decimal. Every table pays less as AGI rises, so no smaller amount changes a credit that all of it
   # leaves the same. Not of someone another can claim, who gets neither credit; filing separately, the two returns' total
-  # less both spouses' box 1 interest (a spouse another can claim too, while the other spouse's return here, which
-  # someone can't claim, reads it), or a New York City resident's own AGI for the care credit. The spouse's answer on a
+  # less both spouses' box 1 interest (a spouse another can claim, or who files no New York return, too, while the other
+  # spouse's New York return here, which someone can't claim, reads it), or a New York City resident's own AGI for the
+  # care credit. A table of New York City's counts only for a resident no one can claim. The spouse's answer on a
   # joint return is theirs, asked the same. In whole dollars, as line 19 is.
   NYS.ownInterestBox1:
     label: This person's taxable interest in box 1 of their Forms 1099-INT
@@ -1845,8 +1848,9 @@ lines:
       if(step(param.nysHouseholdSingle, line.NYS.babAgiLeast) != step(param.nysHouseholdSingle, line.NYS.babAgi)
       or (line.NYS.nyc == 1 and step(param.nycHouseholdSingle, line.NYS.babAgiLeast) != step(param.nycHouseholdSingle, line.NYS.babAgi)), 1, 0),
       if(step(param.nysHouseholdFirst, line.NYS.babAgiLeast) != step(param.nysHouseholdFirst, line.NYS.babAgi)
-      or step(param.nysHouseholdMore, line.NYS.babAgiLeast) != step(param.nysHouseholdMore, line.NYS.babAgi)
-      or (((line.NYS.files == 1 and line.NYS.nyc == 1) or (line.US.separate == 1 and family.partnerInYear and spouse.line.NYS.files == 1 and spouse.line.NYS.nyc == 1))
+      or ((line.US.separate == 1 or line.NYS.householdSize > 1) and step(param.nysHouseholdMore, line.NYS.babAgiLeast) != step(param.nysHouseholdMore, line.NYS.babAgi))
+      or (((line.NYS.files == 1 and line.NYS.nyc == 1 and line.US.claimable == 0)
+      or (line.US.separate == 1 and family.partnerInYear and spouse.line.NYS.files == 1 and spouse.line.NYS.nyc == 1 and spouse.line.US.claimable == 0))
       and step(param.nycHouseholdEach, line.NYS.babAgiLeast) != step(param.nycHouseholdEach, line.NYS.babAgi)), 1, 0))
     source: "Instructions, line 40 (tables 1 to 3) and line 48 (tables 4 to 6), each paying less as federal AGI rises"
   # Only with a New York State credit (IT-216, line 14) and a child under 4 the city's credit counts, care paid; a joint
@@ -1864,9 +1868,9 @@ lines:
   NYS.babAsked:
     label: Build America Bond interest can change this person's New York credits (1 for yes)
     formula: >-
-      if(line.NYS.ownInterestBox1 <= 0, 0,
+      if(round(line.NYS.ownInterestBox1, 0) <= 0, 0,
       if(line.US.separate == 1,
-      if(line.US.claimable == 1 and (not family.partnerInYear or spouse.line.US.claimable == 1), 0,
+      if((line.NYS.files == 0 or line.US.claimable == 1) and (not family.partnerInYear or spouse.line.NYS.files == 0 or spouse.line.US.claimable == 1), 0,
       max(line.NYS.babTablesChange, if(line.US.claimable == 0, line.NYS.babCareChanges, 0))),
       if(line.US.claimable == 1, 0, max(line.NYS.babTablesChange, line.NYS.babCareChanges))))
   # The answer as given, which NYSCOPE.bondInterest compares with the box 1 interest it is part of.

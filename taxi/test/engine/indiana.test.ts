@@ -110,16 +110,29 @@ describe("Indiana's 2026 IT-40", () => {
 
     it("R-IN7: income tax paid to another country, on a 1099-INT, a 1099-DIV or Form 1116", () => {
       refuses(golden("in-foreign-tax-refused"), REFUSED.foreignTax);
-      const interest = changed("in-single-renter", { p1: { foreignIncomeBeyond1099: false } });
+      const interest = changed("in-single-renter", { p1: { hasForeignIncomeOrFunds: false } });
       interest.slips = interest.slips.map((slip) => (slip.type === "INT" ? { ...slip, boxes: { ...slip.boxes, "6": "12" } } : slip));
       expect(interest.slips.some((slip) => slip.type === "INT")).toBe(true);
       refuses(interest, REFUSED.foreignTax);
-      // Canadian tax on Form 1116 refuses even when the federal credit it allows is 0 (no US tax to take it from).
-      const canadian = changed("in-elderly-credit-single", {
-        p1: { livedAbroadPartYear: true, hasCanadianIncome: true, canadianInterest: "3000", canadianInvestmentTax: "450", canadianWages: "0", canadianWagesTax: "0", canadianDividends: "0", canadianQualifiedDividends: "0" },
-      });
+      // Canadian tax on Form 1116 refuses even when the federal credit it allows is 0 (no US tax to take it from): here the
+      // treaty's 15% on dividends. A full-year resident's Canadian income card opens with the gate's Yes
+      // (hasForeignIncomeOrFunds, SUG-11455).
+      const card = {
+        hasForeignIncomeOrFunds: true, hasCanadianIncome: true, hasCanadianPension: false, hasCanadianFunds: false, hasOtherForeignIncome: false,
+        canadianWages: "0", canadianWagesTax: "0", canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0",
+        canadianInvestmentTax: "0", w2WagesWorkInCanada: "0", canadianWagesWorkInUs: "no", foreignLossAccount: false,
+      };
+      const canadian = changed("in-elderly-credit-single", { p1: { ...card, canadianDividends: "3000", canadianQualifiedDividends: "3000", canadianInvestmentTax: "450" } });
       expect([line(canadian, "US.form1116"), line(canadian, "S3.1")]).toEqual(["1", "0"]);
       refuses(canadian, REFUSED.foreignTax);
+      // Canadian income Canada didn't tax is in federal AGI, and refuses nothing.
+      const untaxed = changed("in-single-renter", { p1: { ...card, canadianInterest: "1000" } });
+      expect(unhandled(untaxed)).toEqual([]);
+      expect(Number(line(untaxed, "IN40.1"))).toBe(Number(line(golden("in-single-renter"), "IN40.1")) + 1000);
+      // On a joint return the person preparing's IT-40 reads the household's Form 1116: a spouse's Canadian tax refuses it.
+      const joint = golden("in-joint-children-private-school");
+      expect(unhandled(joint)).toEqual([]);
+      refuses(changed("in-joint-children-private-school", { p2: { ...card, canadianWages: "50000", canadianWagesTax: "6500" } }), REFUSED.foreignTax);
     });
 
     it("R-IN8: a spouse with no gross income, asked of a person filing separately and of a married head of household, and of no one else", () => {

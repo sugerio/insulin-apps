@@ -98,6 +98,7 @@
 "inRecapture":false,
 "inLocalTaxOutside":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0"
 }
 },

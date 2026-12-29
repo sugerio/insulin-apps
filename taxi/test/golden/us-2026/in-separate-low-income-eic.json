@@ -107,6 +107,7 @@
 "livedApartAllYear":false,
 "inSpouseNoIncome":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0"
 },
 "p2":{
@@ -176,6 +177,7 @@
 "inLocalTaxOutside":false,
 "inSpouseNoIncome":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0"
 }
 },

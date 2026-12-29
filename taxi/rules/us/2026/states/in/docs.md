@@ -153,3 +153,9 @@ commas. Mail the return by April 15, 2027 to the Indiana Department of Revenue: 
 too, **Finish** doesn't yet say how to file it, and the worksheet holds every amount and these notes. Once they are, Finish and
 the worksheet also say that the Indiana Department of Revenue hasn't confirmed whether a return printed this way (its own forms,
 filled in by Taxi) needs its approval.
+
+@@ canadaFromFederal order=0
+Indiana
+
+@@ canadaCreditAny order=0
+Indiana

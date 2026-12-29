@@ -101,6 +101,7 @@
 "inLocalTaxOutside":false,
 "inSpouseNoIncome":true,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0"
 }
 },

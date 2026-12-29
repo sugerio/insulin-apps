@@ -17,6 +17,8 @@ export default {
     "app.getting-started.printedForms": "Indiana's",
     printedDownload: "Indiana's for an Indiana return",
     "overview.alsoPrepares": "Indiana's (Form IT-40, printed on the Indiana Department of Revenue's own 2026 forms)",
+    canadaFromFederal: "Indiana",
+    canadaCreditAny: "Indiana",
   },
   alwaysZero: {
     // Indiana (2026, rules/us/2026/states/in/scope.yaml): each INSCOPE line is zero, or says what Form IT-40 doesn't

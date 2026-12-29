@@ -83,6 +83,7 @@
 "inLocalTaxOutside":false,
 "inSpouseNoIncome":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0",
 "carLoanSecondCar":"no"
 },
@@ -153,6 +154,7 @@
 "inLocalTaxOutside":false,
 "inSpouseNoIncome":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0"
 }
 },

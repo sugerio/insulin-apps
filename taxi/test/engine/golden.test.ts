@@ -82,6 +82,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "US.ownFeieScope": "one person's qualifying period of part of 2025, or U.S. Government pay: zero, or says so",
   "F1116G.16": "a loss in the passive category reducing general income: passive income is never less than its share of the deductions unless the deductions are more than all of the gross income, and then the tax is 0",
   "SCOPE.ftc": "Form 1116 cases this app doesn't work out (1099 foreign tax with Canadian tax, itemizing, interest expense, qualified dividends outside the exception): zero, or says so (test/engine/us-abroad.test.ts)",
+  "SCOPE.provincialTuition": "provincial or territorial tuition designated to a spouse or partner who lived in another province or territory on December 31 (SUG-11756): zero, or says so (mb-tuition-to-spouse-in-bc-refused.json, test/engine/ca-tuition-transfer.test.ts)",
   "T1.46910": "the personal support workers tax credit (2026): zero, or says it isn't handled yet (test/engine/ca-2026.test.ts)",
   // The amount for an eligible dependant (SUG-11520): each refusal is zero, or says so (test/engine/ca-eligible-dependant.test.ts).
   "ED.scope": "the amount for an eligible dependant this app doesn't work out: zero, or says so",

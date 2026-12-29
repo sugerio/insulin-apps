@@ -65,6 +65,7 @@
 "itemizedNotTaken":"no",
 "extensionPayment":"0",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "nycLivingQuarters":false,
 "yonkersLivingQuarters":false
 }

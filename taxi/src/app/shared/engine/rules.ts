@@ -618,6 +618,15 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // "Software Providers": "The Minnesota Department of Revenue must certify all software used to prepare Minnesota tax
   // forms and schedules", and a provider of software for Individual Income Tax "must submit a Letter of Intent".
   { name: "Minnesota Department of Revenue", host: "revenue.state.mn.us", state: "MN", entry: "typed" },
+  // Form 5629, Guidelines for Substitute and Reproduced Tax Forms (Revised 12-2020): "Software developers intending to
+  // reproduce Missouri forms must register with the Department by completing (Form 4349)", and "Developers using
+  // reproduced forms that have been assigned a 1D barcode by the Department, must alter the barcode to include their NACTP
+  // vendor code". Taxi Lead's answer Q1 on SUG-9745 (card 2c8a0188), under Chengjun Yuan's rule (SUG-10770, card c2f39cee).
+  { name: "Missouri Department of Revenue", host: "dor.mo.gov", state: "MO", entry: "typed" },
+  // "Software and Vendor Updates": "Vermont certifies vendors of both electronic software and paper tax forms", and its
+  // Substitute Forms Specifications for Personal Income, 2026 Tax Year (p. 8): "All forms that do not meet the
+  // Department's specifications will be rejected" (SUG-11029 §9.1, SUG-12284; Chengjun Yuan's rule on SUG-10770).
+  { name: "Vermont Department of Taxes", host: "tax.vermont.gov", state: "VT", entry: "typed" },
   // Its 2026 Income Tax Letter of Intent, p. 5: "All companies that will reproduce State of Montana tax forms must
   // complete substitute form registration annually", one provider type being "Software provider using Montana's official
   // form in their software"; p. 2: it may "reject all electronic and/or paper returns submitted using your products".

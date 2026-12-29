@@ -1,5 +1,5 @@
 {
-"about":"Single Washington resident, $60,000 of wages and a $290,001 long-term gain (Schedule D, line 15): $1 more than Washington's 2026 standard deduction of $290,000, so a Washington capital gains excise tax return is due (WA.cgtNote 1)",
+"about":"Single Washington resident all year, $60,000 of wages and a $290,001 long-term gain (Schedule D, line 15): $1 more than Washington's 2026 standard deduction of $290,000, so the taxable amount is $1 and the tax $0.07 (WA.tax), and a Washington capital gains excise tax return is due (WA.required 1)",
 "input":{
 "country":"us",
 "year":2026,
@@ -44,7 +44,11 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"livedInStateAllYear":true,
+"waOtherExemptions":false,
+"waOtherCredits":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[
@@ -104,7 +108,18 @@
 "WA.ownLongTermGain":"290001",
 "WA.longTermGain":"290001",
 "WA.gainBeforeCarryover":"290001",
-"WA.cgtNote":"1"
+"WA.mayOwe":"1",
+"WA.notWorkedOut":"0",
+"WA.carryNotAllocated":"0",
+"WA.adjustedGain":"290001",
+"WA.giftsWashington":"0",
+"WA.giftsOverMinimum":"0",
+"WA.charity":"0",
+"WA.taxable":"1",
+"WA.tax7":"0.07",
+"WA.tax29":"0",
+"WA.tax":"0.07",
+"WA.required":"1"
 }
 }
 }

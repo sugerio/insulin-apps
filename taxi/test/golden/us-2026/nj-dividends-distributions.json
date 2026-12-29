@@ -34,7 +34,7 @@
 "hasValidSSN":true,
 "died":"no",
 "hasMarketplace":false,
-"foreignIncomeBeyond1099":false,
+"hasForeignIncomeOrFunds":false,
 "livedInStateAllYear":true,
 "njVeteran":false,
 "njDisabled":false,

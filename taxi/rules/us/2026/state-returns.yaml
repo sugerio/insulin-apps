@@ -16,7 +16,8 @@ questions:
     ask: You lived all of {year} in the state you lived in on December 31
     help: >-
       That state was your home (your domicile) for the whole year. If you moved there or away during {year}, or lived in
-      another state for part of it, you file that state's part-year or nonresident return, which Taxi doesn't prepare.
+      another state for part of it, that state taxes only part of your income or gains, which Taxi doesn't work out: it
+      says what to file instead.
 
 lines:
   # A state's withholding goes to the state of the return: each line is the person's own, for the state they lived in on
@@ -76,11 +77,12 @@ lines:
     source: >-
       Each state's instructions: income another state taxes gives a credit for tax paid to that state on the resident
       return, unless an agreement between the two states (reciprocity) leaves the wages to the state of residence
-  # Not in ST.scope: only a state whose wages come from box 16 of the Forms W-2 alone adds it to its scope line
-  # (Massachusetts, New Jersey and Pennsylvania); one that starts from federal adjusted gross income already has them
-  # (Georgia's earned income and Ohio's joint filing credit's qualifying income take them as a W-2's wages too).
-  # A Canadian employer's wages are on Income from Canada, not a W-2, for someone who lived outside the United States
-  # for part of the year (foreign.yaml US.partYearAbroad, SUG-11452).
+  # Not in ST.scope: a state whose wages come from box 16 of the Forms W-2 alone adds a Canadian employer's wages to
+  # them (US.ownCanadianWages: Massachusetts's line 3, New Jersey's line 15 and Pennsylvania's line 1a, SUG-11455), or,
+  # until its figures say how it taxes them, adds this line to its scope line; one that starts from federal adjusted
+  # gross income already has them (Georgia's earned income and Ohio's joint filing credit's qualifying income take them
+  # as a W-2's wages too). A Canadian employer's wages are on Income from Canada, not a W-2, for anyone asked about
+  # their income from outside the United States (foreign.yaml US.foreignIncomeAsked, SUG-11452 and SUG-11455).
   ST.scopeCanadianWages:
     label: Wages from a Canadian employer, which the state's return takes only from Forms W-2
     formula: >-

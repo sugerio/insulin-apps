@@ -55,6 +55,7 @@
 "mortgageSharedBorrower":"yes",
 "mortgageOverValue":"no",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "itemizedNotTaken":"no"
 }
 },

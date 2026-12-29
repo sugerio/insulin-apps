@@ -95,7 +95,8 @@
 "cryptoDisposed":false,
 "sinStatus":"sin",
 "nuSingleParent":false,
-"maritalChangeInYear":false
+"maritalChangeInYear":false,
+"childTuitionStudentResided":"yes"
 },
 "p2":{
 "hasDisability":true,

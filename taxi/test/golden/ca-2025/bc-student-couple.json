@@ -86,7 +86,8 @@
 "died":"no",
 "cryptoDisposed":false,
 "sinStatus":"sin",
-"childProvincialTuitionTransfer":"0"
+"childProvincialTuitionTransfer":"0",
+"provincialTuitionTransfer":"most"
 },
 "p2":{
 "hasDisability":false,

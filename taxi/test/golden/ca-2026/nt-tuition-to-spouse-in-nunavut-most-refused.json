@@ -1,5 +1,5 @@
 {
-"about":"A married couple living in different territories on December 31, both returns prepared: Morgan in the Northwest Territories, Kai, a student with no income ($2,000 tuition, 8 full-time months), in Nunavut. Morgan's NT(S2) reads Kai's NT(S11), whose line 19 allows $5,000, but the T2202 says special rules may apply to a couple in different provinces or territories, so the most it allows is refused (SUG-11375). Synthetic data.",
+"about":"A married couple living in different territories on December 31, both returns prepared: Morgan in the Northwest Territories, Kai, a student with no income ($2,000 tuition, 8 full-time months), in Nunavut. Morgan's NT(S2) reads Kai's NT(S11), whose line 19 allows $5,000, but the T2202 says special rules may apply to a couple in different provinces or territories, so a territorial amount is refused, and only none is taken (SUG-11375, SUG-11756). Synthetic data.",
 "input":{
 "year":2026,
 "people":[
@@ -184,7 +184,7 @@
 "expected":{"p2":{"NTS11.19":"5000","NTS11.20":null,"TUITION.provincialMost":"5000"}},
 "refused":{
 "p2":[
-"Transferring the most your Schedule NT(S11) allows to a spouse or partner who lived in another province or territory on December 31 isn't handled by this app: the T2202 says special rules may apply. Choose the federal amount or none, or prepare both returns yourself"
+"Transferring provincial or territorial tuition to a spouse or partner who lived in another province or territory on December 31 isn't handled by this app: the T2202 says special rules may apply. Choose none to keep it to carry forward, or prepare both returns yourself"
 ]
 }
 }

@@ -1,0 +1,129 @@
+# What West Virginia's return asks a full-year resident, beyond the federal return's questions (SUG-11021 §13). Each is
+# asked only when a line reads it, so only of a West Virginia resident, and most only when they matter: the U.S.
+# obligation income with interest or dividends, the state bond interest with tax-exempt interest, the retirement with a
+# taxable pension on a Form 1099-R. Each adult is asked for their own, but the use tax, which the person preparing answers for a joint return
+# (each spouse on separate ones). Each stores the answer only, kept out of logs and usage counts.
+#
+# Not asked yet (Chengjun Yuan's decision, SUG-12240): whether someone under 65 was certified permanently and totally
+# disabled (Schedule M line 47), and the year a surviving spouse's spouse died and whether they were 65 or disabled (line
+# 48). Until they are, scope.yaml refuses the returns they could change (R-WV5, R-WV6).
+questions:
+  # Schedule M line 29 (SUG-11021 §3.2): 1099-INT box 3 is subtracted without asking; this is the rest.
+  wvUsObligationIncome:
+    type: money
+    module: income
+    default: 0
+    ask: Interest and dividends from U.S. government obligations not in box 3 of your Forms 1099-INT, and taxed West Virginia bond interest
+    help: >-
+      Interest and dividends in your federal income from U.S. government obligations that aren't in box 3 of your Forms
+      1099-INT (such as a fund's dividends from U.S. Treasury interest: the fund's year-end statement shows the share),
+      and interest on West Virginia bonds that is taxed federally. West Virginia subtracts them (Schedule M, line 29).
+      Taxi already subtracts box 3 of your Forms 1099-INT. Enter 0 if none.
+  # Schedule M line 52 (SUG-11021 §3.3): West Virginia adds other states' bond interest, not its own, a U.S. territory's
+  # (not "any state", §11-21-12(b)(1)) or a compact's it is party to (the territory-bond ruling, SUG-10842, SUG-11276).
+  wvExemptStateInterest:
+    type: money
+    module: income
+    default: 0
+    ask: Of your tax-exempt interest, the part from West Virginia or U.S. territory bonds
+    help: >-
+      Of your tax-exempt interest and exempt-interest dividends (box 8 of your 1099-INT and box 12 of your 1099-DIV),
+      the part from bonds of West Virginia or its counties, cities and other local governments, of U.S. territories
+      (Puerto Rico, Guam, the U.S. Virgin Islands, American Samoa, the Northern Mariana Islands), or of an authority
+      created by a compact West Virginia is party to, including that share of a fund's exempt-interest dividends (your
+      broker's or the fund's year-end statement shows it by state or territory). West Virginia adds the rest, interest
+      from other states' bonds (Schedule M, line 52); U.S. territory bonds aren't added. Enter 0 if none of it is.
+  # Schedule M line 32 (SUG-11021 §3.2): all of it since 2018, §11-21-12(c)(7)(C).
+  wvMilitaryRetirement:
+    type: money
+    module: income
+    default: 0
+    ask: Retirement pay from the U.S. uniformed services in your taxable Forms 1099-R
+    help: >-
+      Retirement pay from the uniformed services (Army, Navy, Marines, Air Force, Space Force, Coast Guard, Public Health
+      Service, NOAA, the reserves and the National Guard), and survivor benefit plan annuities, in the taxable amounts
+      (box 2a) of your Forms 1099-R. West Virginia doesn't tax it (Schedule M, line 32). Enter 0 if none.
+  # Schedule M line 33 (SUG-11021 §3.2): up to $2,000 a person, §11-21-12(c)(5).
+  wvPublicRetirement:
+    type: money
+    module: income
+    default: 0
+    ask: Pensions from the West Virginia Teachers' or Public Employees' Retirement System, or a federal retirement system
+    help: >-
+      Pensions from the West Virginia Teachers' or Public Employees' Retirement System, or from a federal retirement
+      system, in the taxable amounts (box 2a) of your Forms 1099-R (not military retirement, which is the question above).
+      West Virginia subtracts up to ${param.wvPublicRetirementCap} of them for each person (Schedule M, line 33). Enter
+      0 if none.
+  wvEstimatedPayments:
+    type: money
+    module: credits
+    default: 0
+    ask: West Virginia estimated tax payments for {year}
+    help: >-
+      West Virginia estimated tax payments for {year}, a {lastYear} overpayment credited to {year}, and any payment with
+      a WV4868 extension (Form IT-140, line 16). Enter 0 if none.
+  wvUseTax:
+    type: money
+    module: credits
+    default: 0
+    ask: West Virginia use tax you owe for {year}
+    help: >-
+      The 6% use tax (and any municipal use tax) due on things you bought in {year}, online or out of state, without West
+      Virginia sales tax (Schedule UT, Form IT-140 line 13). Enter 0 if none is due: the form then says no use tax is due.
+      On a joint return, answer for both of you.
+  # IT-140 line 21A (SUG-11021 §6.2): the Tax Division's own figure on its MV-1 letter (TSD 454), never the letter.
+  wvMotorVehicleCredit:
+    type: money
+    module: credits
+    default: 0
+    ask: The "Eligible Amount Paid on Time" on your MV-1 letter from the West Virginia Tax Division
+    help: >-
+      The personal property tax you paid on time on your vehicles, as the Tax Division's MV-1 letter shows it (Form
+      IT-140, line 21A): a refundable credit. Enter the letter's amount, or what you can show you paid on time if you
+      think the letter is wrong, and send a copy of the letter with your return. Enter 0 if you have no MV-1 letter.
+  # R-WV1 to R-WV4 (SUG-11021 §8, §13): each asked of every adult, default No; a Yes refuses the return.
+  wvOtherSubtractions:
+    type: boolean
+    module: deductions
+    default: false
+    ask: You have a West Virginia subtraction Taxi doesn't work out
+    help: >-
+      Retirement from a West Virginia police, deputy sheriffs' or firemen's system, or a federal law enforcement
+      retirement (its Form 1099-R shows the system); active duty pay for a federal call-up, or pay in the year you left
+      active military service (your orders and DD-214); SMART529 or Jumpstart contributions (the account's annual
+      statement); long-term care insurance premiums; ABLE account contributions; a PBGC pension; an IRC 1341 repayment;
+      contributions to a trust for a child with autism; or a portable benefits plan contribution or payment (Schedule
+      M). Taxi doesn't work these out. U.S. bond interest, social security, military retirement and the teachers' and
+      public employees' pensions aren't: Taxi subtracts them.
+  wvOtherAdditions:
+    type: boolean
+    module: income
+    default: false
+    ask: You have a West Virginia addition Taxi doesn't work out
+    help: >-
+      A SMART529, ABLE or Jumpstart withdrawal not used for its purpose; interest on federal obligations exempt only from
+      federal tax; interest on money borrowed to buy bonds whose interest West Virginia exempts; or a lump-sum
+      distribution taxed on federal Form 4972 (Schedule M). Taxi doesn't work these out. Other states' bond interest
+      isn't one: Taxi adds it.
+  wvOtherCredits:
+    type: boolean
+    module: credits
+    default: false
+    ask: You claim another West Virginia credit
+    help: >-
+      The non-family adoption credit, a business or investment credit on the Tax Credit Recap Schedule (economic
+      opportunity, apprenticeship training, historic rehabilitation, neighborhood investment and the others), the
+      volunteer firefighter credit, the pass-through entity income credit (Schedule EK-1), or a credit carried over from
+      an earlier year. Not the Family Tax Credit, the child and dependent care credit or the motor vehicle property tax
+      credit: Taxi works those out.
+  wvPropertyTaxCredits:
+    type: boolean
+    module: credits
+    default: false
+    ask: You claim a West Virginia credit for property tax
+    help: >-
+      The Senior Citizen Tax Credit (Form SCTC-A), the Homestead Excess Property Tax Credit (Schedule HEPTC-1), the
+      disabled veterans' real property tax credit (DV-1), the small business property tax credit (SB-1) or the Build WV
+      property value adjustment credit (PVA-2): these are claimed with the Tax Division's own schedules and receipts, and
+      someone who claims only the Senior Citizen Tax Credit can send Form SCTC-A by itself. Not the motor vehicle property
+      tax credit, which Taxi works out from your MV-1 letter.

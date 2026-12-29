@@ -627,6 +627,12 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // Substitute Forms Specifications for Personal Income, 2026 Tax Year (p. 8): "All forms that do not meet the
   // Department's specifications will be rejected" (SUG-11029 §9.1, SUG-12284; Chengjun Yuan's rule on SUG-10770).
   { name: "Vermont Department of Taxes", host: "tax.vermont.gov", state: "VT", entry: "typed" },
+  // Its Substitute Tax Form Requirements (Rev. 3/25/2024), p. 6: "All software developers must receive approval by the
+  // Tax Division to develop substitute tax forms. The 2024 Letter of Intent must be submitted by every software
+  // developer, for every year, that it intends to reproduce West Virginia Tax Forms" (SUG-11021 §9.1, SUG-12290; the
+  // same decision on SUG-10770). Its forms have no fill-in fields ("there will not be a TY2025 fillable IT-140 pdf"), so
+  // its entries are written by hand on them.
+  { name: "West Virginia Tax Division", host: "tax.wv.gov", state: "WV", entry: "hand" },
 ];
 
 /** Whether a URL is on a domain or on a subdomain of it: revenuquebec.ca, www.revenuquebec.ca. */

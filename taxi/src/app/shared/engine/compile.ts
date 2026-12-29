@@ -861,9 +861,12 @@ function checkByHand(form: z.infer<typeof sourceForm>, state: string | undefined
     return;
   }
   if (!agency) {
-    const typed = LISTED_AGENCIES.flatMap((each) => (each.state === undefined ? [] : [`states.${each.state}`]));
-    const states = [typed.slice(0, -1).join(", "), typed.at(-1)].filter(Boolean).join(" and ");
-    fail(`Only Revenu Québec's forms are copied by hand (byHand), and only the forms of ${states} on their agencies' sites are typed in from a list: Taxi draws on the others`);
+    const statesOf = (entry: "hand" | "typed") => {
+      const codes = LISTED_AGENCIES.flatMap((each) => (each.state === undefined || each.entry !== entry ? [] : [`states.${each.state}`]));
+      return [codes.slice(0, -1).join(", "), codes.at(-1)].filter(Boolean).join(" and ");
+    };
+    const hand = statesOf("hand");
+    fail(`Only Revenu Québec's forms are copied by hand (byHand), and only the forms of ${statesOf("typed")} on their agencies' sites are typed in from a list${hand ? `, and those of ${hand} written by hand from one` : ""}: Taxi draws on the others`);
   }
   if ((form.tables ?? []).length > 0) fail("A form copied by hand has no bracket table: its list can't say which column each amount goes in");
   // Words in French on a form with a French version (Revenu Québec's), and in English only on another.

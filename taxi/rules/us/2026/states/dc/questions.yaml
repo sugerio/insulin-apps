@@ -82,10 +82,11 @@ questions:
     help: >-
       Form D-40 asks it on line 3. Answer No if anyone was without coverage, or relied on an exemption, for any month:
       that is worked out or claimed on DC Schedule HSR, which Taxi doesn't prepare.
+  # No default (SUG-11028 §8 wants none for a return with someone 70 or older; a question has one default, so none for
+  # anyone): asked only at federal AGI up to $92,100, where Schedule H can apply.
   dcPropertyTaxCredit:
     type: boolean
     module: credits
-    default: false
     ask: You'll claim the District of Columbia's homeowner and renter property tax credit (Schedule H)
     help: >-
       For DC residents who rent or own their home, with the tax filing unit's federal adjusted gross income at most

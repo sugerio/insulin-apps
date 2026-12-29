@@ -349,7 +349,7 @@ lines:
   # tax paid to another state among them), and R-DC3 and R-DC7, enter here.
   D40.22:
     label: Nonrefundable credits from DC Schedule U
-    formula: "if(line.DCR.return == 0, 0, line.ST.scope + line.DCSCOPE.credits + line.DCSCOPE.franchise)"
+    formula: "if(line.DCR.return == 0, 0, line.ST.scope + line.DCSCOPE.credits + line.DCSCOPE.franchise) + line.DC.from17"
   D40.23:
     label: Total nonrefundable credits
     formula: "line.D40.21 + line.D40.22"
@@ -359,7 +359,7 @@ lines:
     source: "[D40-25] line 24: if less than zero, enter zero (D.C. Code 47-1806.04(c)(3))"
   D40.25:
     label: Health care shared responsibility payment (DC Schedule HSR)
-    formula: "if(line.DCR.return == 0, 0, line.DCSCOPE.coverage)"
+    formula: "if(line.DCR.return == 0, 0, line.DCSCOPE.coverage) + line.DC.from17"
     source: "[B25] p. 5: with full coverage the entire year, \"enter zero ($0) on Line 25\"; otherwise R-DC4"
   D40.26:
     label: Total tax
@@ -532,11 +532,11 @@ lines:
     source: "[B25] pp. 24-26, the DC EITC Worksheet For Filers Without A Qualifying Child; SUG-11028 §6"
   D40.28:
     label: Property tax credit (DC Schedule H)
-    formula: "if(line.DCR.return == 0, 0, line.DCSCOPE.propertyTax)"
+    formula: "if(line.DCR.return == 0, 0, line.DCSCOPE.propertyTax) + line.DC.from17"
     source: "Refused (R-DC5): Taxi doesn't prepare Schedule H"
   D40.29:
     label: Refundable credits from DC Schedule U
-    formula: "if(line.DCR.return == 0, 0, line.DCSCOPE.childCare + line.DCSCOPE.credits + line.DCSCOPE.franchise)"
+    formula: "if(line.DCR.return == 0, 0, line.DCSCOPE.childCare + line.DCSCOPE.credits + line.DCSCOPE.franchise) + line.DC.from17"
     source: "Refused (R-DC3, R-DC6, R-DC7): Taxi prepares no Schedule U credit"
   D40.30:
     label: Total refundable credits
@@ -583,15 +583,21 @@ lines:
     formula: "line.D40.43 - line.D40.42"
 
   # Who must file (SUG-11028 §1): for 2025 to 2029, gross income at least the basic standard deduction (D.C. Code
-  # 47-1805.02(1)(B), which displaces the federal test). Gross income starts from federal total income (Form 1040 line 9,
-  # as Colorado's CO.grossIncome; the cases have no losses), with line 6, less what DC excludes from gross income.
+  # 47-1805.02(1)(B), which displaces the federal test). Gross income is section 61's, before losses and expenses: Taxi
+  # starts from federal total income (Form 1040 line 9, as Colorado's CO.grossIncome), with line 6, less what DC excludes
+  # from gross income, and takes the return as required where line 9 can be less than gross income (as CO.required and
+  # North Carolina's NC.required do): a business, a loss on line 7 or 8, a Form 1099-B, a capital loss carried over, or the
+  # foreign earned income exclusion. It changes only the note, never an amount.
   DC.grossIncome:
     label: DC gross income for the filing requirement
     formula: "if(line.DCR.return == 0, 0, line.F1040.9 + line.D40.6 - line.D40.10 - line.D40.12 - line.DCSI.B1)"
     source: "D.C. Code 47-1803.02(a), (a)(2)(A), (L), (N): section 61's gross income, without what DC excludes from it"
   DCR.required:
     label: The District of Columbia requires this D-40 (1 for yes)
-    formula: "if(line.DCR.return == 0, 0, if(round(line.DC.grossIncome, 0) >= line.DCR.basic, 1, 0)) + line.DC.from17"
+    formula: >-
+      if(line.DCR.return == 0, 0, if(line.S1.3 != 0 or line.F1040.7a < 0 or line.F1040.8 < 0 or line.SD.6 + line.SD.14 > 0
+      or line.US.feie == 1 or count(B.box1D) > 0 or (line.DCR.joint == 1 and count(spouse.B.box1D) > 0), 1,
+      if(round(line.DC.grossIncome, 0) >= line.DCR.basic, 1, 0))) + line.DC.from17
     source: >-
       D.C. Code 47-1805.02(1)(B): "gross income that equals or exceeds the applicable basic standard deduction"; [B25] p. 7,
       the chart: $15,000, $22,500 or $30,000 by filing status; a return that isn't required still gets back DC tax withheld

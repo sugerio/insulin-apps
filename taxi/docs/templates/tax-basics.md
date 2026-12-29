@@ -236,7 +236,7 @@ every 2026 form of the return, the state's and the IRS's, is out and Taxi prints
 approves returns or forms that software prints for it ({{list tax-basics.barcode}}, paper returns with a 2D
 barcode, which Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For
 2026 Taxi prepares {{list tax-basics.listedForm}} too, without filling in the {{list tax-basics.listedDepartment}}
-Departments of Revenue's forms or {{list tax-basics.listedAgency}} ({{list tax-basics.listedForm}}, below).
+Departments of Revenue's forms or {{list tax-basics.listedAgency}} forms ({{list tax-basics.listedForm}}, below).
 
 - **The deadline.** The return and any tax you owe are due on April 15 of the year after the tax year, the regular due
   date. When a deadline falls on a Saturday, a Sunday or a legal holiday in the District of Columbia (Emancipation Day,

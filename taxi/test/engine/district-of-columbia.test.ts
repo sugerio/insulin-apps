@@ -148,6 +148,13 @@ describe("the District of Columbia's 2026 Form D-40", () => {
     expect(line(golden("dc-filing-threshold-below"), "DCR.required")).toBe("0");
     // Married filing separately at $13,000: required federally, not by DC's own test (47-1805.02(1)(B)).
     expect(line(golden("dc-separate-low-income"), "DCR.required")).toBe("0");
+    // A business whose receipts are over $15,000 though its profit leaves line 9 under it: gross income counts the
+    // receipts before the expenses, so the D-40 is taken as required, as Colorado's and North Carolina's are.
+    const business = golden("dc-self-employed");
+    business.slips = [{ id: "p1-nec-0", person: "p1", type: "NEC", issuer: "Acme Studio", boxes: { "1A": "16000" } }];
+    business.answers.p1 = { ...business.answers.p1, businessIncome: "0", dcEstimatedPayments: "0" };
+    expect(Number(line(business, "F1040.9"))).toBeLessThan(15000);
+    expect(line(business, "DCR.required")).toBe("1");
   });
 
   it("says when OTR may ask for the federal return's copy, over $500,000 of gross income", () => {
@@ -236,18 +243,19 @@ describe("Calculation J, married filing separately on the same return", () => {
     expect(worksheetNotes(input).join(" ")).toContain(words);
   });
 
-  it("isn't compared with a net capital loss, nor with income held only jointly (the columns don't add up to the joint return)", () => {
+  it("isn't compared with a net capital loss, nor with an amount the columns don't divide (they don't add up to the joint return)", () => {
     const loss = changed("dc-capital-gains-joint");
     loss.slips = loss.slips.map((slip) => (slip.type === "B" ? { ...slip, boxes: { ...slip.boxes, "1D": "1000", "1E": "6000" } } : slip));
     loss.slips = loss.slips.filter((slip) => !(slip.type === "DIV" && Number(slip.boxes["2A"] ?? 0) > 0));
     expect(Number(line(loss, "F1040.7a"))).toBeLessThan(0);
     expect(lines(loss, ["DCR.compared", "DCR.notCompared"])).toEqual(["0", "1"]);
-    // An HSA deduction (Form 8889) is in the joint AGI but no column's own items.
-    const hsa = changed("dc-joint-children", { answers: { p1: { hasHsa: true } } });
-    const evaluation = new Evaluation(rules, hsa);
-    if (evaluation.result().people[0]!.missing.length === 0 && evaluation.line("p1", "F1040.11a").value!.toString() !== "120000") {
-      expect(lines(hsa, ["DCR.columnsAddUp", "DCR.compared"])).toEqual(["0", "0"]);
-    }
+    // An adjustment the columns don't divide: a $2,000 HSA deduction (Form 8889) is in the joint AGI but in no spouse's own
+    // items, so the columns don't add up to the joint return's (N7).
+    const hsa = changed("dc-joint-children", {
+      answers: { p1: { hasHsa: true, hsaContributions: "2000", hsaCoverage: "family", hsaAllYear: "yes", hsaDistributed: "no", hsaOtherCases: "no", hsaArcherMsa: "no" } },
+    });
+    expect(lines(hsa, ["F1040.11a", "DCR.columnsAddUp", "DCR.compared", "DCR.notCompared", "DCR.status"])).toEqual(["118000", "0", "0", "1", "2"]);
+    expect(new Evaluation(rules, hsa).result().people[0]!.missing).toEqual([]);
   });
 });
 

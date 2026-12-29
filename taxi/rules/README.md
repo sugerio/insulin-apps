@@ -164,9 +164,7 @@ writes; but a state printed on its own forms is also named, with its agency and 
 (`src/app/server/lib/forms.ts`), the forms route's summary (`src/app/shared/routes.ts`), `docs/public/api.md` and
 their test in `test/web/docs.test.tsx`. `test/engine/state-fixtures.test.ts` fails on a state without a fixture, and on
 a fixture without a state. What a state is the first to need (a new place in the Docs' templates, an agency added to
-`LISTED_AGENCIES`, a form's fields placed in `scripts/form-layout.ts`) is a change of the shared code like any other,
-as are the words the Docs' templates and `gettingStarted.tsx` say of Minnesota's return before Taxi prepares it (its
-build changes them, and `test/web/minnesota.test.tsx`, its own test of them).
+`LISTED_AGENCIES`, a form's fields placed in `scripts/form-layout.ts`) is a change of the shared code like any other.
 The compiler refuses an entry two folders define, a state's folder that declares another state (or none), a result line
 two states claim and two states with one name. `test/fixtures/state-files/` is a worked example: two fictional states.
 

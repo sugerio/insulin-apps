@@ -150,8 +150,7 @@ its agency and its forms' site, where the forms route says whose forms it prints
 `publisherOf` (`src/app/server/lib/forms.ts`), the route's summary (`src/app/shared/routes.ts`), `docs/public/api.md`,
 and their test in `test/web/docs.test.tsx`. What a state is the first to need (a new place in the Docs'
 templates, an agency added to `LISTED_AGENCIES`, a form's fields placed in `scripts/form-layout.ts`) is a change of the
-shared code like any other, as are the words the Docs' templates and `gettingStarted.tsx` say of Minnesota's return
-before Taxi prepares it (its build changes them, and `test/web/minnesota.test.tsx`, its own test of them).
+shared code like any other.
 
 California and New York for 2025 stay in `california.yaml` and `new-york.yaml`, declared in `rules/us/2025/states.yaml`;
 `year.yaml` lists their result lines and balances too, the same way (the compiler checks it). A 2026 folder for either

@@ -458,7 +458,7 @@ describe("the in-app Docs", () => {
   // A listed state's forms are listed, not filled in (Chengjun Yuan's decision on SUG-10770; test/support/state-list.ts):
   // the Docs say the list's sentence once for its agency wherever they describe its return, as Finish and the worksheet do
   // once its forms are out, and give it no caution. Each listed state says so in its fixture (test/support/states/,
-  // `listed`): North Carolina (SUG-7136) and Massachusetts (SUG-9753) among them.
+  // `listed`): North Carolina (SUG-7136), Massachusetts (SUG-9753) and Minnesota (SUG-6875) among them.
   const LISTED_STATES = STATES.filter((state) => state.listed);
   const notConfirmed = (agency: string) => new RegExp(`${agency.replace(/^the /, "")} hasn't confirmed`);
   it.each(LISTED_STATES.flatMap((state) => ["getting-started", "us-tax-basics"].map((slug) => [slug, state.name, state] as const)))(
@@ -486,7 +486,7 @@ describe("the in-app Docs", () => {
   });
 
   // The list to type into a state agency's own fill-in forms (SUG-10860): the Docs say Taxi lists the listed states' 2026
-  // entries, once their forms are out (what they say of Minnesota's, which Taxi doesn't prepare yet, is in
+  // entries, once their forms are out (what they say of Minnesota's alone, whose forms are out, is in
   // test/web/minnesota.test.tsx).
   it("say Taxi lists each listed state's 2026 entries, and which of their forms aren't out, in the app and in the public docs", async () => {
     await renderApp("/docs/getting-started");

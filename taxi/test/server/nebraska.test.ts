@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PDFDocument } from "pdf-lib";
+import { parse } from "yaml";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import { buildReturnPdf } from "../../src/app/server/lib/forms-pdf.ts";
@@ -226,6 +227,25 @@ describe("Nebraska's forms as drawn", () => {
     expect(row(pages, "NESI", "22")).toEqual(["10,000"]);
     expect(row(pages, "NESI", "49")).toEqual(["10,000"]);
     expect(rules.forms.get("NESI")!.printPages?.never).toEqual([3, 4]);
+  });
+
+  it("places Schedule I line 22, whose box DOR's PDF draws upside down, upright inside its box, between lines 21 and 23", async () => {
+    // DOR's 2026 Schedules I to III (8-418-2026, the SHA-256 its layout pins) draw line 22's field from y 606.42 down to
+    // 596.75 (a negative height); lines 21 and 23 are drawn the right way up, 9.67 points high.
+    const layout = (parse(readFileSync(join(APP_ROOT, "rules/us/2026/states/ne/form-layout.yaml"), "utf8")) as { formLayout: { NESI: { sha256: string; rows: Record<string, [number, number, number]> } } }).formLayout.NESI;
+    expect(layout.sha256).toBe("eeaec4a4a380a362d45dcd2dc7a51b2d49affdb0dd0ca9149c951f1a27bb133c");
+    const [page, , y] = layout.rows["22"]!;
+    expect(page).toBe(2);
+    expect(y).toBeGreaterThan(596.75);
+    expect(y).toBeLessThan(606.42 - 4);
+    expect(layout.rows["21"]![2] - y).toBeGreaterThan(8);
+    expect(y - layout.rows["23"]![2]).toBeGreaterThan(8);
+    const place = (id: string) => rules.forms.get("NESI")!.fields.find((field) => field.key === id)!;
+    expect(place("22").y).toBe(y);
+    // Its value is written there, its dollars ending in the box.
+    const { pages } = await drawn(golden("ne-joint-children"));
+    expect(row(pages, "NESI", "22")).toEqual(["10,000"]);
+    expect(place("22").x).toBeLessThan(497.6 + 64.1);
   });
 
   it("prints Form 2441N page 1 with the refundable care credit, its decimals about the printed point, and line 35's box with the federal tax", async () => {

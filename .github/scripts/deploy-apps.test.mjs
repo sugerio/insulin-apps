@@ -409,16 +409,14 @@ test('SUG-11892: the gateway deploy deletes the Worker secrets of the private se
 test('SUG-11892: the deploy warns about each private setting still a variable, by name only', () => {
   const warnings = (environment) => privateSettingWarnings(privateSettingSources(environment))
   const moved = /^SUPER_ADMIN_EMAILS is set as a secret and as a variable of the production environment; the deploy uses the secret\. Delete the variable/
-  const alone = /^SUPER_GOOGLE_GROUP is a variable of the production environment, which this job's log shows; the deploy uses it until it moves\. Create a secret of the same name with its value, then delete the variable/
+  // deploy-release.yml no longer falls back to a variable: it refuses to deploy while one is (SUG-12274).
+  const alone = /^SUPER_GOOGLE_GROUP is a variable of the production environment, which a job's log shows, and deploy-release\.yml refuses to deploy while it is\. Create a secret of the same name with its value, then delete the variable/
   const differs = /^SUPER_SAML_IDP_SSO_URL has a variable of the production environment with another value than its secret, so this job's log showed the variable's value: GitHub masks only a secret's\. The deploy uses the secret\. Delete the variable now/
 
-  // The gateway's step: the names deploy-release.yml lists, never a value. A name that isn't private is ignored.
-  const gateway = warnings({ ...PRIVATE, PRIVATE_SECRETS: ' CLOUDFLARE_ACCOUNT_ID  SUPER_ADMIN_EMAILS ', PRIVATE_VARIABLES: 'SUPER_GOOGLE_GROUP\nSUPER_ADMIN_EMAILS NOT_PRIVATE ' })
-  assert.equal(gateway.length, 2)
-  assert.match(gateway[0], alone)
-  assert.match(gateway[1], moved)
-  assert.deepEqual(warnings({ ...PRIVATE, PRIVATE_SECRETS: Object.keys(PRIVATE).join(' '), PRIVATE_VARIABLES: '' }), [], 'secrets only: nothing to say')
-  assert.deepEqual(warnings({ ...PRIVATE }), [], 'no lists (a deploy outside deploy-release.yml): nothing to say')
+  // Only the environment's JSON says how each is set. The gateway's step no longer lists them by name (SUG-12274): it
+  // gets each from its secret alone, after its job's guard.
+  assert.deepEqual(warnings({ ...PRIVATE, PRIVATE_SECRETS: 'CLOUDFLARE_ACCOUNT_ID', PRIVATE_VARIABLES: 'SUPER_GOOGLE_GROUP SUPER_ADMIN_EMAILS' }), [], 'lists of names are not read')
+  assert.deepEqual(warnings({ ...PRIVATE }), [], 'no JSON (the gateway\'s step, or a deploy outside deploy-release.yml): nothing to say')
 
   // An app's step: the environment's JSON, which also tells a variable whose value isn't its secret's.
   const app = warnings({
@@ -429,7 +427,7 @@ test('SUG-11892: the deploy warns about each private setting still a variable, b
   assert.match(app[0], differs)
   assert.match(app[1], alone)
   assert.match(app[2], moved)
-  for (const warning of [...gateway, ...app]) {
+  for (const warning of app) {
     assertNoPrivatePart(warning, 'a warning')
     assert.ok(!warning.includes('an-older-sso'), "a warning shows no variable's value")
     assert.match(warning, /\(\.github\/hosting\/README\.md, "Private settings"\)\.$/)
@@ -437,32 +435,26 @@ test('SUG-11892: the deploy warns about each private setting still a variable, b
   assert.throws(() => privateSettingSources({ APP_SECRETS_JSON: '{"SUPER_ADMIN_EMAILS":', APP_VARS_JSON: '{}' }), /^Error: APP_SECRETS_JSON is not valid JSON$/)
 })
 
-test('SUG-11892: deploy-release.yml takes each private setting from its secret before a variable of its name, and lists which are set each way by name', () => {
+test('SUG-12274: deploy-release.yml takes each private setting from its secret alone, and reads a variable of its name only in the guards, by name', () => {
   const workflow = readFileSync(join(here, '..', 'workflows', 'deploy-release.yml'), 'utf8')
   const steps = workflow.split(/\n(?=\s+- (?:name|uses):)/)
   const step = (name) => steps.find((text) => new RegExp(`^\\s+- name: ${name}\\n`).test(text)) ?? assert.fail(`no step ${name}`)
   const env = (text, name) => text.match(new RegExp(`^\\s+${name}: (.+)$`, 'm'))?.[1]
-  // A folded list (`NAME: >-`): its lines, each `${{ <context>.X && 'X' }}`, to the next line indented no deeper.
-  const listed = (text, list) => {
-    const [, indent, body] = text.match(new RegExp(`^(\\s+)${list}: >-\\n((?:\\1\\s+.+\\n?)+)`, 'm')) ?? assert.fail(`no ${list}`)
-    return body.trim().split(/\n\s*/).map((line) => line.match(/^\$\{\{ (secrets|vars)\.(\w+) && '(\w+)' \}\}$/)?.slice(1) ?? assert.fail(`${list} (${indent.length}): ${line}`))
-  }
 
   const gateway = step('Deploy gateway')
-  for (const name of PRIVATE_SETTINGS) assert.equal(env(gateway, name), `\${{ secrets.${name} || vars.${name} }}`, `the gateway's ${name}`)
-  assert.deepEqual(listed(gateway, 'PRIVATE_SECRETS'), PRIVATE_SETTINGS.map((name) => ['secrets', name, name]))
-  assert.deepEqual(listed(gateway, 'PRIVATE_VARIABLES'), PRIVATE_SETTINGS.map((name) => ['vars', name, name]))
+  for (const name of PRIVATE_SETTINGS) assert.equal(env(gateway, name), `\${{ secrets.${name} }}`, `the gateway's ${name}`)
+  for (const list of ['PRIVATE_SECRETS', 'PRIVATE_VARIABLES']) assert.equal(env(gateway, list), undefined, `the gateway's step needs no ${list}: no private setting reaches it as a variable`)
   const app = step('Deploy app')
-  assert.equal(env(app, 'CLOUDFLARE_ACCOUNT_ID'), '${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}', "an app's account")
+  assert.equal(env(app, 'CLOUDFLARE_ACCOUNT_ID'), '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}', "an app's account")
   for (const name of PRIVATE_SETTINGS.filter((name) => name !== 'CLOUDFLARE_ACCOUNT_ID')) assert.equal(env(app, name), undefined, `an app's step gets no ${name}`)
-  // And never a variable alone, anywhere: GitHub prints a variable in the log, and masks only a secret. (Each app's
-  // step still gets the whole environment, toJSON(vars) and toJSON(secrets), whose copies of a private setting are
-  // masked once its secret holds the same value.)
+  // A variable of a private name is read only by the two guards, as `vars.X && 'X'`, which is its name or nothing, and
+  // never as `secrets.X || vars.X`: GitHub prints a variable in the log, and masks only a secret. (Each app's step
+  // still gets the whole environment, toJSON(vars) and toJSON(secrets), after its job's guard.)
+  assert.ok(!/\b(?:vars|secrets)\[/.test(workflow), 'no setting read by an index')
   for (const name of PRIVATE_SETTINGS) {
     const uses = [...workflow.matchAll(new RegExp(`\\b(?:vars|secrets)\\.${name}\\b[^}]*\\}\\}`, 'g'))].map(([text]) => text)
-    const allowed = [`secrets.${name} || vars.${name} }}`, `secrets.${name} && '${name}' }}`, `vars.${name} && '${name}' }}`]
-    assert.deepEqual(uses.filter((text) => !allowed.includes(text)), [], name)
-    assert.equal(uses.length, name === 'CLOUDFLARE_ACCOUNT_ID' ? 4 : 3, `${name}: the gateway's step (and an app's for the account) only`)
+    assert.deepEqual(uses.filter((text) => text.startsWith('vars.')), Array(2).fill(`vars.${name} && '${name}' }}`), `${name}: the two guards only`)
+    assert.deepEqual(uses.filter((text) => text.startsWith('secrets.')), Array(name === 'CLOUDFLARE_ACCOUNT_ID' ? 2 : 1).fill(`secrets.${name} }}`), `${name}: the gateway's step (and an app's for the account), from its secret alone`)
   }
 })
 
@@ -489,6 +481,90 @@ test('SUG-11892: the gateway job refuses a release whose deploy predates the pri
   assert.match(before.stdout, /^::error::v0\.1\.2 .+Roll the gateway forward, or deploy the apps alone \(untick the gateway\)/m)
   const now = await run(readFileSync(join(here, 'deploy-apps.mjs'), 'utf8'))
   assert.equal(now.status, 0, now.stdout + now.stderr)
+})
+
+// SUG-12274: the step that stops each production job while any private setting is a variable, before any step that
+// could read one.
+const PRIVATE_VARIABLES_GUARD = 'Refuse private settings kept as variables'
+
+/** deploy-release.yml's own settings, and each job's settings and steps, without the comments. */
+function deployReleaseJobs() {
+  const workflow = readFileSync(join(here, '..', 'workflows', 'deploy-release.yml'), 'utf8').split('\n').filter((line) => !/^\s*#/.test(line)).join('\n')
+  const start = workflow.indexOf('\njobs:\n')
+  const jobs = workflow.slice(start + '\njobs:\n'.length).split(/\n(?=  [\w-]+:\n)/).map((text) => {
+    const [head, ...steps] = text.split(/\n(?=\s+- (?:name|uses):)/)
+    return [head.match(/^  ([\w-]+):\n/)?.[1] ?? assert.fail(`no job in ${head.slice(0, 20)}`), { head, steps }]
+  })
+  return { settings: workflow.slice(0, start), jobs: Object.fromEntries(jobs) }
+}
+
+/** The script of a step's `run: |` block, as the runner gets it. */
+function runScript(step) {
+  const [, indent, body] = step.match(/\n(\s+)run: \|\n((?:\1\s+.*\n?)+)/) ?? assert.fail('no run block')
+  return body.split('\n').map((line) => line.slice(indent.length + 2)).join('\n')
+}
+
+test('SUG-12274: each production job refuses a private setting kept as a variable first, before any setting, step or release code can read one', () => {
+  const { settings, jobs } = deployReleaseJobs()
+  // What could hold a private setting's value: its name, the environment's JSON, or the whole vars context
+  // (toJSON(vars), vars[...]); a public variable read by its name can't.
+  const reads = (text) => PRIVATE_SETTINGS.some((name) => new RegExp(`\\b${name}\\b`).test(text)) || text.includes('APP_VARS_JSON') ||
+    [...text.matchAll(/\bvars\b(\.\w+)?/g)].some(([, name]) => !name)
+  // A step's whole condition, a folded one too.
+  const condition = (step) => step.match(/^(\s+)if: (.*(?:\n\1\s+.*)*)/m)?.[2] ?? ''
+  assert.ok(!reads(settings), "the workflow's own settings read none")
+  // A job without the environment would still see a variable of the repository or the organization.
+  for (const [name, { head, steps }] of Object.entries(jobs).filter(([name]) => !['deploy', 'gateway'].includes(name))) {
+    assert.ok(!reads(head) && !steps.some(reads), `${name} reads none`)
+  }
+
+  const expected = PRIVATE_SETTINGS.map((name) => `\${{ vars.${name} && '${name}' }}`)
+  for (const name of ['deploy', 'gateway']) {
+    const { head, steps } = jobs[name]
+    const index = (step) => steps.findIndex((text) => new RegExp(`^\\s+- (?:name: ${step}|uses: ${step}@)`).test(text))
+    assert.match(head, /\n    environment: production\n/, `${name} runs in the environment`)
+    assert.ok(!reads(head), `${name}'s own settings read none`)
+    assert.equal(index('Refuse a re-run that reuses an earlier check'), 0, name)
+    assert.ok(!reads(steps[0]), `${name}'s refusal of a re-run reads none`)
+    assert.equal(index(PRIVATE_VARIABLES_GUARD), 1, `${name}'s guard comes next, before the release is checked out`)
+    assert.ok(index('actions/checkout') > 1, name)
+    assert.ok(steps.slice(2).some(reads), `${name} has steps after the guard that read the environment`)
+
+    // The guard: names only, in its env, and a script that holds no expression; nothing makes it optional.
+    const guard = steps[1]
+    assert.deepEqual(guard.split('\n').filter((line) => /^\s+(?:- )?[\w-]+:/.test(line)).map((line) => line.match(/^\s+(?:- )?([\w-]+):/)[1]),
+      ['name', 'env', 'PRIVATE_VARIABLES', 'run'], `${name}'s guard has no if, shell, continue-on-error or other env`)
+    const [, indent, body] = guard.match(/\n(\s+)PRIVATE_VARIABLES: >-\n((?:\1\s+.+\n?)+)/) ?? assert.fail(`${name}: no PRIVATE_VARIABLES list`)
+    assert.deepEqual(body.trim().split(/\n\s*/), expected, `${name}'s list, deeper than ${indent.length}`)
+    assert.ok(!guard.includes('secrets'), `${name}'s guard gets no secret`)
+    assert.ok(!runScript(guard).includes('${{'), `${name}'s guard script holds no expression`)
+
+    // Once the guard fails, no later step runs: no condition names a status (`always()`, `!success()`), which is how a
+    // step asks to run after a failure.
+    for (const step of steps.slice(2)) assert.ok(!/\b(?:always|failure|cancelled|success)\s*\(/.test(condition(step)), `${name}: ${step.trim().split('\n')[0]}`)
+  }
+})
+
+test('SUG-12274: the guard, run as each job runs it, passes when no private setting is a variable and refuses each one listed, by name only', () => {
+  const { jobs } = deployReleaseJobs()
+  const [deploy, gateway] = ['deploy', 'gateway'].map((name) => runScript(jobs[name].steps[1]))
+  assert.equal(deploy, gateway, 'both jobs run the same guard')
+  // With the private values in its env too, as though the job had them: the guard prints none of them.
+  const run = (list) => spawnSync('bash', ['-e', '-c', deploy], { env: { PATH: process.env.PATH, ...PRIVATE, PRIVATE_VARIABLES: list }, encoding: 'utf8' })
+  const error = (name) => `::error::${name} is still a variable, whose value this public log would show, so the deploy stops here. Make it a secret of the production environment, then delete the variable ${name} in the environment, the repository and the organization (.github/hosting/README.md, "Private settings").`
+
+  // No private setting a variable: each line of the folded list is empty, so the list is spaces, or nothing.
+  for (const list of ['', ' '.repeat(PRIVATE_SETTINGS.length - 1)]) {
+    const passed = run(list)
+    assert.deepEqual([passed.status, passed.stdout, passed.stderr], [0, '', ''], JSON.stringify(list))
+  }
+  for (const names of [['SUPER_GOOGLE_GROUP'], ['ORG_REQUEST_EMAIL', 'SUPER_ADMIN_EMAILS'], PRIVATE_SETTINGS]) {
+    const refused = run(` ${names.join('   ')} `)
+    assert.equal(refused.status, 1, names.join())
+    assert.equal(refused.stderr, '')
+    assert.equal(refused.stdout, names.map((name) => `${error(name)}\n`).join(''))
+    assertNoPrivatePart(refused.stdout, `the guard's output for ${names.join()}`)
+  }
 })
 
 test('SUG-11892: no output of a deploy shows a private setting, a line of its PEM or an admin, and what the deploy reads back is parsed before it is hidden', async () => {
@@ -591,8 +667,6 @@ test('SUG-11892: a dry run of this repository through the command line shows no 
     // Every private setting set both ways, as during the move: the deploy uses the secret and warns, naming each.
     APP_SECRETS_JSON: JSON.stringify({ ...credentialKeys, ...PRIVATE }),
     APP_VARS_JSON: JSON.stringify(PRIVATE),
-    PRIVATE_SECRETS: PRIVATE_SETTINGS.join(' '),
-    PRIVATE_VARIABLES: PRIVATE_SETTINGS.join(' '),
   }
   const run = (args) => spawnSync(process.execPath, [script, ...args], { env: environment, encoding: 'utf8' })
   const dry = run(['--dry-run', '--out', out])

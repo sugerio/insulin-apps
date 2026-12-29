@@ -270,12 +270,18 @@ variable's value in the job logs, which anyone can read here, and masks a secret
 | `SUPER_GOOGLE_GROUP` | The operators' group |
 | `SUPER_ADMIN_EMAILS` | The operators who are admins |
 
-`deploy-release.yml` takes each one from its secret, else from a variable of the same name, and the deploy then warns,
-naming the variable: alone, its value shows in the job's log; beside its secret, the deploy uses the secret. The gateway's
-Worker gets them as Worker secrets, which Wrangler's deploy log lists as `(hidden)`. Wrangler never deletes a secret that
-a deploy leaves out, and the new version would inherit it, so when one of them is no longer set, the gateway's deploy
-deletes it from the Worker before it puts the new version out: an unset setting still turns off what it turned off as an
-empty variable (the console without all four of its settings, an admin no longer listed).
+`deploy-release.yml` takes each one from its secret alone. While any of them is still a variable, of the `production`
+environment, the repository or the organization, each of the deploy's production jobs stops at "Refuse private settings
+kept as variables", naming each such variable and never its value, before the release is checked out or anything is
+deployed: move it (below), then run **Deploy** with the latest release. A job sees the environment's variable of a name
+before the repository's, and the repository's before the organization's, so delete it in all three. Never turn on debug
+logging for a deploy (the `ACTIONS_STEP_DEBUG` or `ACTIONS_RUNNER_DEBUG` secret or variable) while a private value is
+a variable: it logs what each expression reads, the guard's own check included.
+
+The gateway's Worker gets them as Worker secrets, which Wrangler's deploy log lists as `(hidden)`. Wrangler never
+deletes a secret that a deploy leaves out, and the new version would inherit it, so when one of them is no longer set,
+the gateway's deploy deletes it from the Worker before it puts the new version out: an unset setting still turns off
+what it turned off as an empty variable (the console without all four of its settings, an admin no longer listed).
 
 A delete that fails before the deploy, for whatever reason (Cloudflare refuses every secret edit while the gateway's
 latest version isn't the one deployed, after a `wrangler rollback`), is tried again right after the deploy has put the
@@ -285,16 +291,16 @@ secrets that fails stops the deploy before the new version goes out, naming what
 says the gateway doesn't exist yet. What such a setting turns on stays on until it is deleted: run Deploy by hand again
 with the same release (a re-run of the failed job is refused), or delete it with `wrangler secret delete <name> --name
 insulin-apps-gateway`. To turn one off at once, delete it from the gateway that way too, after deleting its GitHub
-secret and any variable of its name, which a deploy would put back.
+secret, which a deploy would put back.
 
-To move one from a variable to a secret, in **Settings → Environments → production**:
+To move one from a variable to a secret:
 
-1. Add a secret of the same name with exactly the variable's value: open the variable and copy its value (for
-   `SUPER_SAML_IDP_CERT`, the whole PEM). Each app's deploy step gets every variable of the environment (an app's
-   declared secrets may come from them, DESIGN.md §8.3), and GitHub masks the copy there only because the secret holds
-   the same value: a variable with any other value would be printed. The deploy warns that it differs ("Delete the
-   variable now").
-2. Delete the variable. The next deploy reads the secret. Change a value only after that, in the secret.
+1. In **Settings → Environments → production**, add a secret of the same name with the variable's value: open the
+   variable and copy its value (for `SUPER_SAML_IDP_CERT`, the whole PEM).
+2. Delete the variable there, and any variable of that name in the repository's and the organization's **Secrets and
+   variables → Actions**. Until all are gone, every deploy stops at its guard: each app's deploy step gets every
+   variable its job sees (an app's declared secrets may come from them, DESIGN.md §8.3), which its log would show.
+   Change a value only after that, in the secret.
 
 To read which secrets a deploy gave the gateway, check its log for the names under "Your Worker has access to the
 following bindings", never for their values.
@@ -420,6 +426,9 @@ whose latest check passed, so the next one, whatever it changes, would put the b
   account and that the deploy token has Workers R2 Storage and Containers edit permissions.
 - **Email fails:** confirm Email Service onboarding, the approved sender, and that `EMAIL_FROM` contains that address.
   If only one app's mail fails, check that the domain accepts the app's own sender (`insulin.mailSender`).
+- **A deploy job stops at "Refuse private settings kept as variables":** each setting it names is still a variable of
+  the `production` environment, the repository or the organization. Make it a secret and delete the variable, as
+  [Private settings](#private-settings) says, then run **Deploy** with the latest release.
 - **A deploy stops on an app's credential key:** the app's `insulin.credentialKey` must be a secret of the
   environment, and never also a variable. Delete the variable of that name, or set the secret, and deploy again.
 - **Google redirects fail:** compare the registered redirect URI character-for-character with

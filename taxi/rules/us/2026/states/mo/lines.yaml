@@ -90,7 +90,7 @@ lines:
       [I] p. 12, line 1: interest on obligations of states and their political subdivisions other than Missouri, a fund's
       share included (Form 1099-INT box 8, Form 1099-DIV box 12), less Missouri's own and the U.S. territories', which
       aren't a state's (48 U.S.C. 745, 1423a, 1403; the Covenant with the Northern Mariana Islands, section 607(a);
-      American Samoa's whatever their date)
+      American Samoa's whatever their date, as 12 CSR 10-2.150(1) lists them all exempt)
   MO.ownUsInterest:
     label: This person's interest from U.S. obligations (Form MO-A, line 8)
     formula: >-

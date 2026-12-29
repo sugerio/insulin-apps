@@ -15,9 +15,10 @@ questions:
   # Missouri adds only other states' and their cities' bonds (MO-A line 1, as [I] p. 12 gives it), so neither its own
   # nor a U.S. territory's are added: Puerto Rico's, Guam's, the U.S. Virgin Islands' and the Northern Mariana Islands'
   # (48 U.S.C. 745, 1423a, 1403; the Covenant, section 607(a)), and American Samoa's, which aren't a state's, whatever
-  # their date (SUG-11276; incident SUG-10842). Federal law bars a state's tax on American Samoa's only for bonds issued after
-  # October 16, 2004, and its industrial development bonds (48 U.S.C. 1670(b), 1670), so the help doesn't say it exempts
-  # them all.
+  # their date: Missouri's rule under RSMo 143.121, 12 CSR 10-2.150(1), lists Puerto Rico's, American Samoa's, Guam's, the
+  # Northern Mariana Islands' and the Virgin Islands' obligations as exempt, with no date (SUG-11276; incident SUG-10842).
+  # Federal law bars a state's tax on American Samoa's only for bonds issued after October 16, 2004, and its industrial
+  # development bonds (48 U.S.C. 1670(b), 1670), so the help doesn't say federal law exempts them all.
   moExemptInterest:
     type: money
     module: income

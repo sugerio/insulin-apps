@@ -701,6 +701,37 @@ describe("Alabama's 2026 return (Form 40)", () => {
     expect(unhandled(gifts(15600, 0), "p2")).toEqual([]);
   });
 
+  it("refuses cash gifts line 12f doesn't take that, with gifts other than by cash or check, come to more than 30% of Alabama AGI, as the federal return does with its AGI", () => {
+    const reason = "Your cash gifts to a donor-advised fund, a supporting organization or another of the organizations Deductions names, with your gifts other than by cash or check, come to more than 30% of your Alabama adjusted gross income: Alabama may limit them to 30% and carry the rest over, which Taxi doesn't work out, so Taxi doesn't prepare your Alabama Form 40";
+    // The same second spouse: Alabama's 30% ($7,800) binds before the federal return's ($9,000).
+    const gifts = (cash: number, noncash: number, not12f: boolean) =>
+      golden("al-itemized-separate", {
+        p2: { al529: "4000", itemCashGifts: String(cash), itemNoncashGifts: String(noncash), cashGiftsNot12f: not12f ? "yes" : "no", ...(not12f ? { itemCashGiftsNot12f: String(cash) } : {}) },
+      });
+    expect(unhandled(gifts(7800, 0, true), "p2")).toEqual([]);
+    expect(lineOf(gifts(7800, 0, true), "ALSA.18", "p2")).toBe(String(7800 - 130));
+    refusedOnce(gifts(7801, 0, true), reason, "p2");
+    // Gifts other than by cash or check count toward it too.
+    expect(unhandled(gifts(7500, 300, true), "p2")).toEqual([]);
+    refusedOnce(gifts(7500, 301, true), reason, "p2");
+    // Cash gifts line 12f takes aren't under it.
+    expect(unhandled(gifts(7801, 0, false), "p2")).toEqual([]);
+    // Cash gifts over 60% of Alabama AGI by cents are left to the 60% test, which reads line 15's whole dollars: $15,600.40
+    // with $0.10 of it to a donor-advised fund is line 15's $15,600, worked out.
+    const cents = golden("al-itemized-separate", { p2: { al529: "4000", itemCashGifts: "15600.40", itemNoncashGifts: "0", cashGiftsNot12f: "yes", itemCashGiftsNot12f: "0.10" } });
+    expect(unhandled(cents, "p2")).toEqual([]);
+    expect(lineOf(cents, "ALSA.15", "p2")).toBe("15600");
+    // On a joint Form 40, the spouse's gifts count with the person preparing's $400 of other gifts: Alabama AGI $240,000
+    // (federal $250,000), so 30% is $72,000.
+    const joint = (cash: number) =>
+      golden("al-itemized-joint", {
+        p1: { al529: "10000" },
+        p2: { hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemNoncashGifts: "0", itemCashGifts: String(cash), cashGiftsNot12f: "yes", itemCashGiftsNot12f: String(cash) },
+      });
+    expect(unhandled(joint(71600))).toEqual([]);
+    refusedOnce(joint(71601), reason);
+  });
+
   it("names every U.S. government retirement and disability fund and the Alabama Judicial Retirement System among the plans Alabama doesn't tax (tax check SUG-12402, L1)", () => {
     const help = rules.questions.get("alExemptRetirement")!.help!;
     expect(help).toContain("the Alabama Judicial Retirement System");

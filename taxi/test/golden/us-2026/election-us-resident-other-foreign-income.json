@@ -47,7 +47,7 @@
 "died":"no",
 "hasMarketplace":false,
 "coveredByPlan":true,
-"foreignIncomeBeyond1099":true,
+"hasForeignIncomeOrFunds":true,
 "medicaidWaiverPayments":false,
 "hasOtherInterest":false,
 "nomineeAmounts":false,

@@ -16,6 +16,7 @@ export default {
     "app.getting-started.printedForms": "Wisconsin's",
     printedDownload: "Wisconsin's for a Wisconsin return",
     "overview.alsoPrepares": "Wisconsin's (Form 1, printed on the Wisconsin Department of Revenue's own 2026 forms)",
+    canadaFromFederal: "Wisconsin",
   },
   // Wisconsin's questions with no default, and the veterans credit's, for a Wisconsin resident from 2026 (SUG-6889): each
   // No or 0, for cp-legally-separated-wisconsin.

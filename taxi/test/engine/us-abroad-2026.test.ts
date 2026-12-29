@@ -24,27 +24,38 @@ const ELECTION = "Foreign tax on Forms 1099 can be taken without Form 1116 only 
 const GOVERNMENT = "Pay you received as an employee of the U.S. Government, the armed forces included, isn't foreign earned income and can't be excluded on Form 2555 (Form 2555 instructions, Who Qualifies). This app doesn't separate it from other wages: if all your wages from work in Canada are such pay, answer No to excluding them";
 
 describe("the 2026 credit without Form 1116 (E3)", () => {
-  it("asks someone living in the United States about other income from abroad only when the return has 1099 foreign tax it could take", () => {
+  // Someone living in the United States says whether they had income from outside it with the gate every adult in a
+  // state is asked (hasForeignIncomeOrFunds, SUG-11455), which S3.1 reads in place of foreignIncomeBeyond1099 (SUG-11454 §1).
+  const NO_CARD = { hasCanadianIncome: false, hasCanadianPension: false, hasCanadianFunds: false, hasOtherForeignIncome: false };
+
+  it("refuses the election of someone living in the United States on the gate's Yes, only when the return has 1099 foreign tax it could take", () => {
     const resident = () => golden("election-us-resident-1099-only");
-    expect(result(resident()).questions).toContain("foreignIncomeBeyond1099");
-    // No foreign tax: not asked, and a Yes left from before changes nothing.
-    const noTax = answered(resident(), "p1", { foreignIncomeBeyond1099: true });
+    expect(result(resident()).questions).toContain("hasForeignIncomeOrFunds");
+    expect(result(resident()).questions).not.toContain("foreignIncomeBeyond1099");
+    expect([value(resident(), "S3.1"), result(resident()).unhandled]).toEqual(["120", []]);
+    // A Yes refuses it, even with nothing on the card: a W-2's pay for days worked in another country is on none.
+    const yes = () => answered(resident(), "p1", { hasForeignIncomeOrFunds: true, ...NO_CARD });
+    expect(result(yes()).unhandled).toEqual([ELECTION]);
+    // No foreign tax: a Yes changes nothing.
+    const noTax = yes();
     noTax.slips = noTax.slips.map((slip) => (slip.type === "DIV" ? { ...slip, boxes: { "1A": "4000" } } : slip));
-    expect(result(noTax).questions).not.toContain("foreignIncomeBeyond1099");
     expect([value(noTax, "S3.1"), result(noTax).unhandled]).toEqual(["0", []]);
-    // Over $300: refused as before, without asking.
+    // Over $300: refused as before, whatever the gate says.
     const over = resident();
     over.slips = over.slips.map((slip) => (slip.type === "DIV" ? { ...slip, boxes: { ...slip.boxes, 7: "301" } } : slip));
-    expect(result(over).questions).not.toContain("foreignIncomeBeyond1099");
     expect(result(over).unhandled).toEqual(["Foreign tax on Forms 1099 over $300 ($600 jointly) is figured on Form 1116, which this app prepares only for Canadian tax"]);
+    // An answer to foreignIncomeBeyond1099 saved before is kept, not read, and isn't one the app doesn't handle.
+    const stale = answered(resident(), "p1", { foreignIncomeBeyond1099: true });
+    expect([value(stale, "S3.1"), result(stale).unhandled]).toEqual(["120", []]);
   });
 
   it("asks someone living abroad nothing new: their Canadian income decides, and a Yes left from before changes nothing", () => {
     const abroad = answered(golden("abroad-election-w2-work-in-canada"), "p1", { foreignIncomeBeyond1099: false });
     expect(result(abroad).questions).not.toContain("foreignIncomeBeyond1099");
+    expect(result(abroad).questions).not.toContain("hasForeignIncomeOrFunds");
     expect(result(abroad).unhandled).toEqual([ELECTION]);
     // With no Canadian income at all, the election is taken.
-    const none = answered(golden("abroad-election-w2-work-in-canada"), "p1", { w2WagesWorkInCanada: "0", foreignIncomeBeyond1099: true });
+    const none = answered(golden("abroad-election-w2-work-in-canada"), "p1", { w2WagesWorkInCanada: "0", foreignIncomeBeyond1099: true, hasForeignIncomeOrFunds: true });
     expect([value(none, "S3.1"), result(none).unhandled]).toEqual(["100", []]);
   });
 
@@ -52,13 +63,46 @@ describe("the 2026 credit without Form 1116 (E3)", () => {
     const couple = () => {
       const input = golden("abroad-election-spouse-canadian-wages");
       input.people = input.people.map((person) => ({ ...person, province: "TX" }));
-      return answered(answered(input, "p1", { foreignIncomeBeyond1099: false, livedAbroadPartYear: false }), "p2", { foreignIncomeBeyond1099: false, livedAbroadPartYear: false });
+      return answered(answered(input, "p1", { livedAbroadPartYear: false, hasForeignIncomeOrFunds: false }), "p2", { livedAbroadPartYear: false, hasForeignIncomeOrFunds: false });
     };
-    expect(["p1", "p2"].map((id) => result(couple(), id).questions.includes("foreignIncomeBeyond1099"))).toEqual([true, true]);
-    // The $12,000 of Canadian wages aren't read for someone living in the United States all year: the election is taken.
+    expect(["p1", "p2"].map((id) => result(couple(), id).questions.includes("hasForeignIncomeOrFunds"))).toEqual([true, true]);
+    // The $12,000 of Canadian wages aren't read with the gate's No: the election is taken.
     expect([value(couple(), "US.generalForeign"), value(couple(), "S3.1"), result(couple()).unhandled]).toEqual(["0", "450", []]);
-    expect(result(answered(couple(), "p2", { foreignIncomeBeyond1099: true })).unhandled).toEqual([ELECTION]);
-    expect(result(answered(couple(), "p1", { foreignIncomeBeyond1099: true })).unhandled).toEqual([ELECTION]);
+    expect(result(answered(couple(), "p2", { hasForeignIncomeOrFunds: true, ...NO_CARD })).unhandled).toEqual([ELECTION]);
+    expect(result(answered(couple(), "p1", { hasForeignIncomeOrFunds: true, ...NO_CARD })).unhandled).toEqual([ELECTION]);
+    // With the gate's Yes, the card is read: the spouse's wages from Canada are on the return, and refuse it too.
+    const wages = answered(couple(), "p2", { hasForeignIncomeOrFunds: true, hasCanadianPension: false, hasCanadianFunds: false, hasOtherForeignIncome: false });
+    expect([value(wages, "US.generalForeign"), result(wages).unhandled]).toEqual(["12000", [ELECTION]]);
+  });
+});
+
+describe("a joint return of a spouse in a state and a spouse abroad on December 31 (SUG-11455)", () => {
+  // Each spouse's income from Canada and its refusals follow their own state on December 31: the spouse abroad is asked
+  // the card without the gate, in the words for someone abroad; the spouse in a state after the gate's Yes, in a U.S.
+  // resident's, with the treaty's rate checked. The joint return takes both, and each spouse's return says their own refusal.
+  const PENSION_ABROAD = "Payments from a Canadian pension, RRSP, RRIF, CPP or OAS aren't worked out by this app";
+  const TREATY =
+    "For ordinary portfolio dividends and interest paid to a U.S. resident, Canada's tax is at most 15% of the dividends and nothing on the interest (Canada–US tax treaty, Articles X and XI): what Canada withheld above that isn't credited on Form 1116, and can be claimed back from the CRA. Enter only the tax the treaty allows. This app doesn't work out Canada's tax on other income";
+  const CARD = { hasCanadianIncome: true, canadianWages: "0", canadianWagesTax: "0", canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0", canadianInvestmentTax: "0", w2WagesWorkInCanada: "0", hasCanadianFunds: false, hasOtherForeignIncome: false };
+
+  it("reads each spouse's income from Canada and refusals by their own residence, either way round", () => {
+    for (const abroadId of ["p1", "p2"] as const) {
+      const inStateId = abroadId === "p1" ? "p2" : "p1";
+      const input = golden("us-resident-joint-spouse-canadian-dividends");
+      input.people = input.people.map((person) => (person.id === abroadId ? { ...person, province: "ABROAD" } : person));
+      answered(input, abroadId, { ...CARD, hasForeignIncomeOrFunds: false, canadianInterest: "1000", hasCanadianPension: true });
+      answered(input, inStateId, { ...CARD, hasForeignIncomeOrFunds: true, canadianDividends: "2000", canadianInvestmentTax: "500", hasCanadianPension: false });
+      expect([value(input, "US.passiveForeign"), value(input, "US.passiveTax")], abroadId).toEqual(["3000", "500"]);
+      expect(result(input, abroadId).unhandled, `${abroadId} abroad`).toContain(PENSION_ABROAD);
+      expect(result(input, inStateId).unhandled, `${abroadId} abroad`).toContain(TREATY);
+      // The gate is asked of the spouse in a state only.
+      expect([result(input, abroadId).questions.includes("hasForeignIncomeOrFunds"), result(input, inStateId).questions.includes("hasForeignIncomeOrFunds")]).toEqual([false, true]);
+      // With the gate's No, the spouse in a state's card isn't read; the spouse abroad's still is.
+      answered(input, inStateId, { hasForeignIncomeOrFunds: false });
+      expect(value(input, "US.passiveForeign"), abroadId).toBe("1000");
+      expect(result(input, inStateId).unhandled).not.toContain(TREATY);
+      expect(result(input, abroadId).unhandled).toContain(PENSION_ABROAD);
+    }
   });
 });
 

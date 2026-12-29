@@ -63,7 +63,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "gaRailwayTips":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

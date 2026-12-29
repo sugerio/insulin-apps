@@ -13,6 +13,8 @@ export default {
   docs: {
     returnForm: "South Carolina's Form SC1040",
     notOutDepartmentOfRevenue: "South Carolina",
+    canadaFromFederal: "South Carolina",
+    canadaCreditProvince: "South Carolina",
   },
   alwaysZero: {
     // South Carolina (2026, rules/us/2026/states/sc/): each SCSCOPE line is zero, or says what the SC1040 doesn't handle
@@ -26,6 +28,7 @@ export default {
     "SCSCOPE.electronic": "South Carolina tax owed of $15,000 or more, which SCDOR's instructions say to file and pay electronically: zero, or says so",
     "SCSCOPE.careSeparate": "the care credit of a spouse filing separately while living apart, where South Carolina's instructions and statute disagree: zero, or says so",
     "SCSCOPE.hsa": "an HSA that qualifies only under the federal rules of 2026, which South Carolina doesn't follow: zero, or says so",
+    "SCSCOPE.canadaTax": "Canada's tax on wages, whose provincial part South Carolina may credit (Form SC1040TC, code 100): zero, or says so (us-2026 sc-commuter-canadian-wages-province-tax-refused.json)",
     "SC1040.7": "tax on a lump-sum distribution (SC4972): the federal return refuses Form 4972",
     "SC1040.8": "tax on active trade or business income (I-335): Taxi doesn't make the election, and a note says so",
     "SC1040.9": "tax on a catastrophe savings account withdrawal: refused with the other additions (R-SC1)",

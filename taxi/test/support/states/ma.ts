@@ -15,6 +15,8 @@ export default {
     notOutDepartmentOfRevenue: "Massachusetts",
     listedPossessive: "Massachusetts's",
     "how-it-works.listedNotOut": "Massachusetts's",
+    canadaWages: "Massachusetts (line 3)",
+    canadaCreditUnused: "Massachusetts",
   },
   writtenYears: {
     "lines.MASCOPE.gifts": "Massachusetts deducts gifts under the Code as of January 1, 2024, whose 60% limit ends with 2025",
@@ -31,5 +33,6 @@ export default {
     "MASCOPE.other": "Massachusetts items Form 1 doesn't cover (Schedule CMS credits and the rest): zero, or says so",
     "MASCOPE.gifts": "gifts to charity over 50% of federal AGI (Schedule Y line 9c): zero, or says so (ma-gifts-over-half-of-agi-refused.json)",
     "MASCOPE.circuitBreaker": "a circuit breaker for part of a building or more than an acre, or more than one home: zero, or says so (ma-senior-moved-refused.json)",
+    "MASCOPE.canadaTax": "Canada's tax on income from Canada the federal foreign tax credit leaves unused (Form 1, line 30, code FC): zero, or says so (test/engine/us-2026-foreign-income-states.test.ts)",
   },
 } satisfies StateFixture;

@@ -201,6 +201,71 @@ describe("the in-app Docs", () => {
     }
   });
 
+  it("say British Columbia and Manitoba ask for line (2), a spouse in another province takes only none, and where the student resided is asked", async () => {
+    await renderApp("/docs/tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "Canadian tax basics" });
+    const section = screen.getByRole("heading", { level: 2, name: "Tuition and transferring it" }).closest("section")!.textContent!.replace(/\s+/g, " ");
+    const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
+    // SUG-11756: BC and MB ask line (2) as the seven others do (Manitoba only with a federal amount), the federal amount is
+    // federal Schedule 11 line 24, a spouse who lived in another province or territory takes only none, and line 58600
+    // asks where the student resided on December 31.
+    for (const text of [section, markdown]) {
+      expect(text).toMatch(/Nova Scotia, Prince Edward Island, British Columbia and Manitoba,/);
+      expect(text).toMatch(/line 24 of (your|the) federal Schedule 11/);
+      expect(text).toMatch(/In Manitoba it is asked only (when you transfer a federal amount|with a federal amount transferred)/);
+      expect(text).toMatch(/only none is (handled there|taken)/);
+      expect(text).toMatch(/resided in (your|the person's) province or territory on December 31/);
+      expect(text).toMatch(/a student away at school usually still resides/);
+      expect(text).not.toMatch(/transfers all the schedule allows|all the schedule allows is transferred/);
+    }
+  });
+
+  it("tell someone who printed a 2025 Canadian return with tuition, Nunavut's supplement or an eligible dependant what Taxi used to do, and how to correct one filed", () => {
+    const page = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
+    const lead = "**A 2025 Canadian return with tuition, Nunavut's supplement for single parents or the amount for an eligible dependant, printed earlier.**";
+    const end = "Taxi doesn't prepare these.";
+    // In the Canadian part of the page, as the US notices are in the US part.
+    expect(page.indexOf(lead)).toBeGreaterThan(page.indexOf("## Who it is for"));
+    expect(page.indexOf(end, page.indexOf(lead))).toBeLessThan(page.indexOf("## United States"));
+    const notice = page.slice(page.indexOf(lead), page.indexOf(end, page.indexOf(lead)) + end.length).replace(/\*\*/g, "");
+    // Incident SUG-11373's fixes changed what a printed 2025 Canadian return says: line 58600 and the S11 transfer to a
+    // spouse (#184, #205 and SUG-11756), Yukon's S11 (#184), NU479's supplement (#192) and line 30400 (#196).
+    const items = {
+      "Tuition from a child or grandchild (line 58600 of Form 428):": [
+        /outside Manitoba, Taxi gave the provincial or territorial amount only with a federal amount/,
+        /Manitoba's line 58600 with no federal amount too, which Manitoba's Income Tax Act doesn't allow/,
+        /refuses the amount of a student who resided in a province or territory other than yours/,
+      ],
+      "Tuition transferred to a spouse or common-law partner (line 59200 of the provincial or territorial Schedule (S11)):": [
+        /in Nunavut, the Northwest Territories, Yukon, New Brunswick, Newfoundland and Labrador, Nova Scotia and Prince Edward Island, Taxi transferred the student's federal amount/,
+        /more than the student can transfer federally \(line 24 of the federal Schedule 11, at most its line 23\)/,
+        /In British Columbia and Manitoba, it transferred all the schedule allows whenever tuition was transferred federally/,
+        /in British Columbia, it transferred nothing without a federal tuition amount/,
+        /other than the student's on December 31, it could transfer an amount: only none is taken now/,
+      ],
+      "Yukon tuition with the Canada training credit (line 45350):": [/started from the fees after the credit, not before it/],
+      "Nunavut's supplement for single parents (Form NU479, lines 9 to 13):": [/Taxi tested it on December 31/, /adjusted net income was over \$60,000 could get too little or too much/],
+      "The amount for an eligible dependant (federal line 30400, and each province's and territory's line 58160):": [
+        /Taxi tested it on December 31/,
+        /in the year a child turns 18, in the year of a marriage or a separation, and for a parent or grandparent/,
+        /a dependant you have to pay support for, a child who lived with their other parent, or a dependant someone else claims/,
+      ],
+    };
+    const closing = "If you printed a 2025 Canadian return before this changed";
+    const starts = [...Object.keys(items).map((label) => notice.indexOf(label)), notice.indexOf(closing)];
+    expect(starts.every((start, at) => start >= 0 && (at === 0 || start > starts[at - 1]!))).toBe(true);
+    for (const [at, [label, said]] of Object.entries(items).entries()) {
+      const item = notice.slice(starts[at], starts[at + 1]);
+      for (const each of said) expect(item, label).toMatch(each);
+    }
+    expect(notice.slice(starts.at(-1))).toMatch(/one of these applies to you, answer the new questions and print it again/);
+    expect(notice.slice(starts.at(-1))).toMatch(
+      /A return already filed is corrected with the CRA: Change my return in your CRA account, ReFILE in certified tax software if you filed it with certified tax software, or Form T1-ADJ by mail/,
+    );
+    // As the US notices, it names no release, pull request or date.
+    expect(notice).not.toMatch(/\bv\d+\.\d+|#\d+|\b20\d\d-\d\d|\b(January|February|March|April|May|June|July|August|September|October|November) \d/);
+  });
+
   it("say Taxi prepares 2026 returns for Canada and the United States, whose forms aren't out yet", async () => {
     await renderApp("/docs/getting-started");
     const paragraph = (await screen.findAllByText(/^Tax years:/, { selector: "b" }))[0]!.closest("p")!;
@@ -334,10 +399,12 @@ describe("the in-app Docs", () => {
     // The API's docs and catalog say what the download of a Virginia, New Jersey or Arizona return holds, and that each
     // state's site can be why it's refused.
     const api = readFileSync(resolve(import.meta.dirname, "../../docs/public/api.md"), "utf8").replace(/\s+/g, " ");
-    expect(api).toMatch(/a 2026 return, Canadian or US, is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out \(all but Form IT-201\) for a New York return, Arizona's for an Arizona return and Wisconsin's for a Wisconsin return, as Taxi prints on no other 2026 form yet/);
-    for (const text of [api, fileRoutes.returnForms.summary]) expect(text).toMatch(/503,? when canada\.ca, irs\.gov, ftb\.ca\.gov, tax\.ny\.gov, tax\.virginia\.gov, nj\.gov, azdor\.gov or revenue\.wi\.gov doesn't answer/);
-    expect(api).toMatch(/\(503, when canada\.ca, irs\.gov, ftb\.ca\.gov, tax\.ny\.gov, tax\.virginia\.gov, nj\.gov, azdor\.gov or revenue\.wi\.gov doesn't answer/);
-    expect(fileRoutes.returnForms.summary).toMatch(/for a resident of New York Form IT-201, for a resident of Virginia Form 760, for a resident of New Jersey Form NJ-1040, for a resident of Arizona Form 140 and for a resident of Wisconsin Form 1 \(from 2026\), with their schedules/);
+    expect(api).toMatch(/a 2026 return, Canadian or US, is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out \(all but Form IT-201\) for a New York return, Arizona's for an Arizona return, Wisconsin's for a Wisconsin return and Indiana's for an Indiana return, as Taxi prints on no other 2026 form yet/);
+    for (const text of [api, fileRoutes.returnForms.summary]) expect(text).toMatch(/503,? when canada\.ca, irs\.gov, ftb\.ca\.gov, tax\.ny\.gov, tax\.virginia\.gov, nj\.gov, azdor\.gov, revenue\.wi\.gov or forms\.in\.gov doesn't answer/);
+    expect(api).toMatch(/\(503, when canada\.ca, irs\.gov, ftb\.ca\.gov, tax\.ny\.gov, tax\.virginia\.gov, nj\.gov, azdor\.gov, revenue\.wi\.gov or forms\.in\.gov doesn't answer/);
+    expect(fileRoutes.returnForms.summary).toMatch(/for a resident of New York Form IT-201, for a resident of Virginia Form 760, for a resident of New Jersey Form NJ-1040, for a resident of Arizona Form 140, for a resident of Wisconsin Form 1 and for a resident of Indiana Form IT-40 \(from 2026\), with their schedules/);
+    // Indiana's Lake County choice is the app's, like the other best decisions: saving it is refused.
+    expect(api).toMatch(/`inLakeCredit`, from 2026: whether an Indiana return claims the Lake County residential income tax credit or the property tax deduction it rules out; and `mn529Credit`, on a Minnesota return whether to claim the 529 credit or the subtraction, made for each return on its own\) can't be answered: 400/);
   });
 
   it("say what Virginia's return asks about a spouse whose return Taxi doesn't read, and what it refuses, in the app and in the public docs (SUG-10595)", async () => {
@@ -461,6 +528,8 @@ describe("the in-app Docs", () => {
     const page = (name: string) => readFileSync(resolve(import.meta.dirname, `../../docs/public/${name}.md`), "utf8").replace(/\s+/g, " ");
     expect(count(page("tax-basics"), CAUTION)).toBe(1);
     expect(count(page("tax-basics"), CAUTION_2026)).toBe(1);
+    // California's and New York's agencies, and every 2026 state's with a caution.
+    expect(page("tax-basics")).toContain(`Each of the ${inWords(Object.keys(CAUTIONS).length)} agencies approves returns or forms that software prints for it`);
     for (const name of ["how-it-works", "overview"]) {
       for (const agency of Object.values(CAUTIONS).map(agencyOf)) {
         const said = page(name).match(new RegExp(`[Tt]he ${agency} hasn't confirmed whether a return printed this way \\(its own forms, filled in by Taxi\\) needs its approval`, "g"));

@@ -103,6 +103,7 @@ describe("the year in the US rule texts", () => {
       "questions.hasCarLoan", // a loan taken out after 2024 (Schedule 1-A, Part IV): the law's date
       "questions.spouseDiedIn2023Or2024", // Your spouse died in 2024 or 2025
       "questions.tin",
+      "questions.wiHasLossCarryover", // Wisconsin's $500 limit on a net capital loss for years before 2023: the law's date
     ]);
     expect(at(later, "questions.hasCarLoan")).toContain("on a loan you took out after 2024 to buy a new car");
     // In 2026 itself, a text that reads 2025 says last year.

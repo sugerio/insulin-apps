@@ -72,13 +72,15 @@ const sourceQuestion = z.strictObject({
   default: z.union([sourceNumber, z.boolean()]).optional(),
   decision: z.boolean().optional(),
   /** A decision the app makes by working the year out with each option: see Question.best in rules.ts. */
-  best: z.boolean().optional(),
+  best: z.union([z.boolean(), z.literal("each")]).optional(),
   /** Asked about each dependant (read as dependant.answer.<id>), not about an adult. */
   dependant: z.boolean().optional(),
   /** About a number that identifies the person, never the number, or their immigration status: see Question.identifier in rules.ts. */
   identifier: z.boolean().optional(),
   /** An amount asked as a figure, never left as none by not adding it: see Question.required in rules.ts. */
   required: z.boolean().optional(),
+  /** An amount that may be negative: see Question.signed in rules.ts. */
+  signed: z.boolean().optional(),
   /** Questions whose answers saving this one removes: see Question.replaces in rules.ts. */
   replaces: z.array(z.string().min(1)).min(1).optional(),
   parent: z.string().min(1).optional(),
@@ -439,7 +441,8 @@ type SourceState = z.infer<typeof sourceState>;
  * nonresident earns there (`wages`: `none`, `taxed`, or `dc`, which taxes no nonresident's), the residents of
  * other states it doesn't tax on wages under an agreement (`reciprocity`), the form that gets its tax withheld back
  * (`refund`) and the certificate that stops it (`certificate`), and a sentence its agreement adds, for every state's
- * residents (`also`) or one's (`alsoFor`). As a resident's state: the form its own return claims a credit for tax
+ * residents (`also`) or one's (`alsoFor`), and one its nonresident return adds where Finish names it (`alsoTaxed`: New
+ * York's resident without a home there). As a resident's state: the form its own return claims a credit for tax
  * paid to another state on (`credit`), and the states whose own nonresident return takes that credit instead
  * (`creditOnTheirs`). Finish and the worksheet say what that means (shared/print.ts otherStateWages).
  */
@@ -450,6 +453,7 @@ const sourceOtherState = z.strictObject({
   certificate: z.string().min(1).optional(),
   also: z.string().min(1).optional(),
   alsoFor: z.record(z.string().regex(/^[A-Z]{2}$/), z.string().min(1)).optional(),
+  alsoTaxed: z.string().min(1).optional(),
   credit: z.string().min(1).optional(),
   creditOnTheirs: z.array(z.string().regex(/^[A-Z]{2}$/)).min(1).optional(),
   source: z.string().min(1, "Every state names its source"),

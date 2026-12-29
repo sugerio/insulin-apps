@@ -227,16 +227,16 @@ brings nothing over and says why.
 This part is about the United States. A U.S. citizen or resident files Form 1040 for each calendar year with the IRS
 (the Internal Revenue Service). It reports income, takes deductions and credits, and works out the federal tax. Each
 state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York (for
-2026, of Virginia, Ohio, Pennsylvania, Georgia, Illinois, New Jersey, Arizona, Colorado or South Carolina too), and prints them on the IRS's and
+2026, of Virginia, Ohio, Pennsylvania, Georgia, Illinois, New Jersey, Arizona, Colorado, Wisconsin or South Carolina too), and prints them on the IRS's and
 the state's own forms. California's Franchise Tax Board and New York's Department of Taxation and Finance haven't
 confirmed whether a return printed this way (their own forms, filled in by Taxi) needs their approval: Finish and the
-worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation, the Arizona Department of Revenue, the Colorado Department of Revenue and the South Carolina Department of Revenue
+worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation, the Arizona Department of Revenue, the Colorado Department of Revenue, the Wisconsin Department of Revenue and the South Carolina Department of Revenue
 haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say so once
-every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the ten agencies
+every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the eleven agencies
 approves returns or forms that software prints for it (Ohio's, Georgia's and Colorado's, paper returns with a 2D
 barcode, which Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For
-2026 Taxi prepares North Carolina's Form D-400 and Massachusetts's Form 1 too, without filling in the North Carolina and Massachusetts
-Departments of Revenue's forms (North Carolina's Form D-400 and Massachusetts's Form 1, below).
+2026 Taxi prepares North Carolina's Form D-400, Massachusetts's Form 1 and Minnesota's Form M1 too, without filling in the North Carolina, Massachusetts and Minnesota
+Departments of Revenue's forms (North Carolina's Form D-400, Massachusetts's Form 1 and Minnesota's Form M1, below).
 
 - **The deadline.** The return and any tax you owe are due on April 15 of the year after the tax year, the regular due
   date. When a deadline falls on a Saturday, a Sunday or a legal holiday in the District of Columbia (Emancipation Day,
@@ -625,7 +625,11 @@ Departments of Revenue's forms (North Carolina's Form D-400 and Massachusetts's 
   files its part-year return, and someone who lived elsewhere its nonresident return. Income another state taxes may
   give a credit for tax paid to that state on the resident return, unless an agreement between the two states
   (reciprocity) leaves the wages to the state you live in. Each state has its own filing requirement, and its own rules
-  for spouses: many follow the federal return, joint or separate. In Taxi, a state's return is a full-year resident's:
+  for spouses: many follow the federal return, joint or separate. A state can tax as a resident someone whose home is
+  elsewhere: if you kept a permanent place of abode in New York State for substantially all of the year and spent 184
+  days or more there, you may be a New York resident for the year (a statutory resident) unless you were in active
+  military service. New York then taxes you on Form IT-201, not its nonresident return, though your home is in another
+  state. Taxi prepares Form IT-201 only for someone whose home is in New York. In Taxi, a state's return is a full-year resident's:
   it says what it doesn't prepare, and doesn't print, for a part-year resident or nonresident, state tax withheld for
   another state, or a couple filing jointly who lived in two states. A state's form can come out after its rules: Finish names
   it as not out yet, by its agency. See [Taxi overview](/docs/taxi/overview#united-states).
@@ -780,6 +784,32 @@ Departments of Revenue's forms (North Carolina's Form D-400 and Massachusetts's 
   in the Department's forms.
   Until the Massachusetts Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from mass.gov, then print, sign and mail those forms, not Taxi's list. Until the Department publishes its final 2026 forms (expected in mid to late January 2027), Finish names Form 1
   as not out yet.
+- **Minnesota's Form M1 (2026).**
+  A full-year Minnesota resident files Form M1 with the Minnesota Department of Revenue by April 15 when they must file a
+  federal return, or when their income is at least Minnesota's standard deduction for their filing status ($15,300
+  single, $30,600 joint, $23,000 head of household, more at 65 or older; $5 married filing separately), or to get back
+  Minnesota tax withheld or claim its refundable credits. The filing status is the federal return's. Minnesota starts
+  from federal adjusted gross income, adds other states' bond interest and subtracts what it exempts (social security,
+  U.S. bond interest, K-12 education expenses, 529 contributions, military pay and pensions, qualified public
+  pensions), takes its own standard deduction ($15,300 single, $30,600 joint, $23,000 head of household) or its own
+  itemized deductions (Schedule M1SA), and $5,300 for each dependent, and taxes the rest at 5.35% to 9.85%. Minnesota
+  taxes tips and overtime: the federal Schedule 1-A deductions come after AGI. It has no capital gain rate.
+  Taxi prepares Minnesota's Form M1 for a full-year Minnesota resident, with the schedules that apply: Schedule M1M's
+  additions and subtractions (other states' bond interest, social security, U.S. bond interest, the K-12 education and
+  529 subtractions, the age 65 subtraction, military pay and pensions, public pensions), Minnesota's standard deduction
+  or Schedule M1SA, the dependent exemptions, the alternative minimum tax, and the marriage, long-term care, past
+  military service, 529 and student loan credits. It also works out the refundable credits: child and dependent care,
+  the child tax credit and working family credit, K-12 education, the renter's credit from your Certificate of Rent
+  Paid, and the credit for parents of stillborn children. It doesn't prepare Schedule M1NR (part-year residents and
+  nonresidents), the credit for tax paid to another state or a Canadian province (Schedule M1CR or M1RCR), business
+  additions and credits, or the reconciliation of advance child tax credit payments; homeowners claim their property
+  tax refund on Form M1PR, which Taxi doesn't prepare. Taxi says so, and doesn't prepare Form M1, where the renter's credit needs income other than the return's own or a part of Schedule M1RENT it doesn't work out: filing jointly, spouses who didn't live in one rental unit all year; married and not filing jointly, having lived with your spouse during the year; a divorce or separation in the year from a spouse you lived with; a home owned and lived in on January 2, 2027; or, where household income can be under the credit's limit, rent paid by Medical Assistance or a care facility. The app chooses for you whether to itemize and whether to claim
+  the 529 credit or subtraction, whichever leaves you better off; the worksheet says which. Schedule M1W asks each
+  employer's Minnesota tax ID (box 15 of the W-2): copy it from the W-2. The Nongame Wildlife Fund donation and an
+  amount applied to 2027 estimated tax can be added on the form; Taxi doesn't make the 2027 advance child tax credit
+  election. Taxi doesn't fill in the Department's forms, as the Department asks software for its individual income tax
+  to be registered with it. Until the Minnesota Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from revenue.state.mn.us, then print, sign and mail those forms, not Taxi's list. Minnesota's 2026 forms are out: the download lists their entries in whole
+  dollars, with a minus sign and no commas.
 - **Colorado's Form DR 0104 (2026).**
   A full-year Colorado resident files Form DR 0104 with the Colorado Department of Revenue when they must file a federal
   return or owe Colorado tax, by the same April 15 deadline. Colorado starts from federal taxable income, entered as a
@@ -804,6 +834,57 @@ Departments of Revenue's forms (North Carolina's Form D-400 and Massachusetts's 
   Colorado requires to be filed electronically (more than five dependants, or CollegeInvest contributions for more than
   one beneficiary), and says so. Taxi tells you about, but doesn't prepare, the cities' occupational privilege taxes
   when you're self-employed. Until the 2026 DR 0104 is out (from January 2027), Finish names it as not out yet.
+- **Wisconsin's Form 1 (2026).**
+  A full-year Wisconsin resident files Form 1 with the Wisconsin Department of Revenue, by the same April 15 deadline,
+  when their gross income for 2026 is at least $14,660 ($18,730 as head of household, $27,240 for a married couple
+  filing jointly, a little more at 65 or older), or to get back Wisconsin tax withheld or the Wisconsin earned income
+  credit. Wisconsin starts from federal adjusted gross income, so the federal deductions for tips, overtime, car loan
+  interest and seniors (Schedule 1-A) don't lower its tax, and it follows federal tax law as it was at the end of 2022
+  (Schedule I): for 2026 it excludes at most $5,000 of dependent care benefits, and taxes an employer's contributions
+  to a Trump account. Schedule AD adds tax-exempt interest from other states' bonds and most of Wisconsin's own, but
+  not from bonds of Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands or American Samoa, which
+  federal law bars any state from taxing. Schedule SB subtracts social security, interest on U.S. bonds, military
+  retirement pay and active-duty military pay, medical care and long-term care insurance premiums, tuition at a
+  Wisconsin college (up to $8,030 a student, less as income rises), private school tuition (Schedule PS), Edvest and
+  Tomorrow's Scholar contributions (Schedule CS), ABLE contributions, up to $5,000 of retirement income at 65 or older
+  with a federal AGI under $15,000 ($30,000 filing jointly), and from 67 up to $24,000 of income from a retirement plan
+  or an IRA ($48,000 for a couple filing jointly who are both 67 or older): whoever takes that last subtraction can't
+  claim any Wisconsin credit for the year. Schedule WD leaves 30% of a net long-term capital gain untaxed. The standard
+  deduction shrinks as income rises (from $13,960 single, $18,030 head of household and $25,840 filing jointly, to none
+  from $136,500, or $159,690 filing jointly), each filer and dependent has a $700 exemption ($250 more for a filer 65 or
+  older), and the tax is 3.5% to 7.65%. Wisconsin has no itemized deductions, but a credit of 5% of what its own
+  itemized deductions (medical expenses, mortgage interest and gifts to charity) come to over the standard deduction.
+  Its other credits include the school property tax credit for rent or property tax on your home (up to $300), the
+  married couple credit (up to $480 on a joint return), the additional child and dependent care credit (Schedule
+  WI-2441), the stillborn child credit and the blind worker transportation services credit. The earned income credit
+  (4%, 11% or 34% of the federal credit, with one, two or three or more qualifying children), the homestead credit
+  (Schedule H, for a household income under $24,680) and the veterans and surviving spouses property tax credit are
+  paid out beyond the tax. Wisconsin's credit for tax paid elsewhere is for another state's tax: it gives none for tax
+  paid to Canada. Wisconsin is a marital property state, so a married couple filing separately may have to divide their
+  income between them.
+  In Taxi, for 2026, a full-year Wisconsin resident gets Form 1 with Schedules I, AD, SB, WD and WI-2441 where they
+  apply. It works out the standard deduction, exemptions and tax from the Department of Revenue's tables, the age-67
+  retirement income subtraction (only when it beats the credits it gives up: the app works the return both ways), and
+  the school property tax, itemized deduction, married couple, child and dependent care, earned income, stillborn child,
+  blind worker transportation services and veterans and surviving spouses property tax credits. It doesn't prepare Form
+  1NPR (part-year residents and nonresidents), the credit for tax paid to another state, Schedule CR's business credits,
+  farmland preservation or the repayment credit, other Wisconsin additions or subtractions, medical care or long-term
+  care insurance subtracted on Schedule SB with medical expenses on federal Schedule A, gifts to charity over half your
+  income, or a Wisconsin earned income credit that needs the federal credit worked out again with Wisconsin's
+  adjustments (Schedule I, Part III), and says so. Nor does it prepare the homestead credit, which you work out on your
+  own Schedule H or H-EZ and enter. It can't be claimed with the retirement income subtraction, so the app compares the
+  two, nor with the veterans and surviving spouses property tax credit, so a return that enters both isn't prepared.
+  Schedule H's line 19 says to carry the credit to Form 1 line 33, but on the 2026 Form 1 it is line 34. A homestead
+  credit claim you (or your spouse) filed, or will file, by itself (WisTax files Schedule H apart from Form 1) has its
+  own question: the return then claims neither the retirement income subtraction nor the credit again. Your Schedule PS
+  (private school tuition) and Schedule CS (Edvest and Tomorrow's Scholar) are yours to fill in and attach too: you
+  enter their last lines. Donations (Schedule 3) and an amount applied to 2027 aren't asked: add them on paper. Married
+  couples who file separately aren't prepared, because Wisconsin's marital property law may divide their income between
+  them. Taxi prints the Wisconsin Department of Revenue's own 2026 forms: all five pages of Form 1, and each schedule
+  your return has, in whole dollars. Until every form of the return is out, the IRS's 2026 forms too, Finish doesn't
+  yet say how to file it, and the worksheet holds every amount; once they are, Finish and the worksheet also say that
+  the Wisconsin Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by
+  Taxi) needs its approval.
 - **South Carolina's Form SC1040 (2026).**
   A full-year South Carolina resident files Form SC1040 with the South Carolina Department of Revenue, by the same April
   15 deadline. From 2026 South Carolina starts from your federal adjusted gross income and taxes it at 1.99% up to
@@ -997,13 +1078,13 @@ that is at least a tenth of your tax after credits (Form 540, line 48), it warns
 an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
 can bill you.
 
-In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104 and South Carolina's Form SC1040 for their
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1 and South Carolina's Form SC1040 for their
 residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
-yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out and Arizona's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
+yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out, Arizona's and Wisconsin's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
 California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the
 Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado and South Carolina Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
-1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return and Arizona's Form 140 for an Arizona return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
+1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Wisconsin's for a Wisconsin return and the list of Minnesota's entries for a Minnesota return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says
 so. Taxi asks Schedule 3-A's two questions in the IRS's words on **Credits**, only when line 6 is more than 0: "Do
 you want to receive your federal public benefit?" and, after a Yes, "Are you or your spouse a U.S. citizen, U.S.

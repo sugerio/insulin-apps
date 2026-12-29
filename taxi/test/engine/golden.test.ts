@@ -101,12 +101,13 @@ const ALWAYS_ZERO: Record<string, string> = {
   "NYSCOPE.return": "situations the New York return doesn't handle yet: zero, or says so",
   "NYSCOPE.careIndividuals": "someone New York's 2026 care credit may count differently from Form 2441: zero, or says so (ny-care-*-refused.json)",
   "NYSCOPE.residency": "a nonresident or part-year resident of New York (Form IT-203): zero, or says so",
-  "NYSCOPE.locality": "a part-year New York City or Yonkers resident, or spouses in different places: zero, or says so",
+  "NYSCOPE.locality": "a part-year New York City or Yonkers resident, a resident of both cities, or spouses in different places: zero, or says so (test/engine/new-york-city.test.ts)",
   "NYSCOPE.adjustments": "other New York additions and subtractions (Form IT-225): zero, or says so",
   "NYSCOPE.withholding": "state or local tax withheld for another state or place, or New York tax on a 1099-INT, 1099-DIV or 1099-NEC: zero, or says so",
   "NYSCOPE.mctmt": "self-employment earnings inside and outside the MCTMT zones (Form IT-203-A): zero, or says so",
   "NYSCOPE.realProperty": "the real property tax credit (Form IT-214): zero, or says so",
-  "NYSCOPE.itemized": "IT-196's long-term care premiums over the medical expenses they are part of: zero, or says so (test/engine/new-york.test.ts)",
+  "NYSCOPE.itemized": "IT-196's long-term care premiums over the medical expenses they are part of, and a New York City resident's gift to the Charitable Gifts Trust Fund: zero, or says so (test/engine/new-york.test.ts, nyc-gifts-trust-fund-refused.json)",
+  "NYSCOPE.bondInterest": "Build America Bond interest more than the taxable interest it is part of: zero, or says so (test/engine/new-york-city.test.ts)",
   "NYSCOPE.care": "a married head of household's New York care credit, which isn't settled: zero, or says so (test/engine/new-york.test.ts)",
   "NYSCOPE.pension": "a pension from a nonqualified plan (Schedule 1, line 8t) at 59½ or older, with the line 29 exclusion under $20,000, income as the beneficiary of more than one person, and line 29's amounts more than what they are part of: zero, or says so (w2-box11-nqdc-new-york-59-refused.json, ny-beneficiary-several-decedents-refused.json, new-york.test.ts)",
   "NYS.ownOtherLocalTax": "local tax withheld for a place other than New York City or Yonkers: zero, or NYSCOPE.withholding says so",
@@ -223,6 +224,45 @@ const ALWAYS_ZERO: Record<string, string> = {
   "COSCOPE.credits": "other Colorado credits (DR 0104CR): zero, or says so",
   "COSCOPE.amt": "Colorado alternative minimum tax (DR 0104AMT): zero, or says so",
   "COSCOPE.dependants": "more than five dependants, which Colorado requires to be filed electronically: zero, or says so",
+  // Minnesota (2026, rules/us/2026/states/mn/scope.yaml): each MNSCOPE line is zero, or says what Form M1 doesn't handle
+  // (test/engine/minnesota.test.ts checks each says so and stops the list). Form M1's lines always 0 in Taxi's scope
+  // (SUG-9743 §10.4) are left blank on the list.
+  "MNSCOPE.marriedHoh": "a married person filing as head of household because the spouse was a nonresident alien: zero, or says so",
+  "MNSCOPE.return": "situations Taxi's Minnesota return doesn't handle (ST.scope and Minnesota's refusals): zero, or says so",
+  "MNSCOPE.additions": "another Minnesota addition (Schedule M1M lines 3 to 11, Schedule M1MB): zero, or says so (mn-other-addition-refused.json)",
+  "MNSCOPE.subtractions": "another Minnesota subtraction (Schedule M1M, Schedule M1MB): zero, or says so",
+  "MNSCOPE.credits": "another Minnesota credit (Schedule M1C lines 5 to 18, Schedule M1REF lines 6 to 13): zero, or says so",
+  "MNSCOPE.deductions": "a Minnesota itemized deduction Schedule M1SA's lines 13, 17 and 22 to 26 hold: zero, or says so",
+  "MNSCOPE.advance": "advance payments of the Minnesota child tax credit: zero, or says so (mn-advance-ctc-refused.json)",
+  "MNSCOPE.canada": "income a Canadian province or territory taxed (Schedule M1CR): zero, or says so",
+  "MNSCOPE.rent": "a renter's credit with rent paid by Medical Assistance, a care facility or spouses apart: zero, or says so (mn-renter-special-refused.json)",
+  "MNSCOPE.rentMarried": "a married person's renter's credit on a return that isn't joint: zero, or says so",
+  "MNSCOPE.rentDivorced": "a renter's credit of someone divorced or separated in the year after living with the spouse: zero, or says so",
+  "MNSCOPE.rentHomeowner": "a renter's credit of someone who owned a home on January 2 of the next year: zero, or says so",
+  "MNSCOPE.disabled": "Schedule M1R's subtraction for someone under 65 who is disabled: zero, or says so",
+  "MNSCOPE.amt": "private activity bond interest with other states' bond interest (Schedule M1MT line 5): zero, or says so",
+  "MNSCOPE.military": "the military retirement subtraction with the credit for past military service: zero, or says so",
+  "MNSCOPE.niit": "Minnesota's net investment income tax (Schedule NIIT): zero, or says so",
+  "MN1.6": "a taxable state income tax refund is refused on the federal return",
+  "MN1.14a": "M1HOME, the M1529 recapture, M1LS and the net investment income tax are refused (R-MN1, R-MN11)",
+  "MN1.14b": "advance child tax credit payments are refused (R-MN5)",
+  "MN1.18": "the Nongame Wildlife Fund donation isn't asked: the person may add it on the form",
+  "MN1.27": "Schedule M15's penalty isn't worked out: Finish names Schedule M15 (formsToAdd.M15)",
+  // Wisconsin (2026, rules/us/2026/states/wi/scope.yaml): each WISCOPE line is zero, or says what Form 1 doesn't handle
+  // (test/engine/wisconsin.test.ts checks each says so and stops the printing).
+  "WISCOPE.return": "situations Taxi's Wisconsin return doesn't handle: zero, or says so",
+  "WISCOPE.additions": "other Wisconsin additions (Schedule AD, Schedule I): zero, or says so",
+  "WISCOPE.subtractions": "other Wisconsin subtractions (Schedule SB): zero, or says so",
+  "WISCOPE.credits": "Schedule CR, farmland preservation or the repayment credit: zero, or says so",
+  "WISCOPE.medical": "insurance premiums subtracted on Schedule SB with medical expenses on Schedule A: zero, or says so",
+  "WISCOPE.gifts": "gifts to charity over half of federal AGI for Wisconsin: zero, or says so",
+  "WISCOPE.eic": "an earned income credit with a Schedule I adjustment (Schedule I, Part III): zero, or says so",
+  "WISCOPE.veteran": "the veterans and surviving spouses credit with a homestead credit: zero, or says so",
+  "WISCOPE.homestead": "a homestead credit over Schedule H's largest ($1,168): zero, or says so",
+  "WI.ownNonqualified": "retirement income not from a qualified plan or an IRA, which the retirement income subtraction leaves out: no golden case has one (test/engine/wisconsin.test.ts)",
+  "DEP.wiTuition": "a dependent child's tuition on Schedule SB, line 8: no golden case has one (test/engine/wisconsin.test.ts)",
+  "WI.ownLongCarryover": "a Wisconsin long-term capital loss carryover: no golden case has one (test/engine/wisconsin.test.ts)",
+  "WIWD.16": "Schedule WD, line 16, a Wisconsin long-term capital loss carryover: no golden case has one (test/engine/wisconsin.test.ts)",
   // South Carolina (2026, rules/us/2026/states/sc/): each SCSCOPE line is zero, or says what the SC1040 doesn't handle
   // (test/engine/south-carolina.test.ts checks each says so and stops the printing), and the SC1040's lines that are 0 in
   // Taxi's scope (Figures SUG-9744 §10).
@@ -292,6 +332,9 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // new-york.test.ts.
     // New York's IT-196 lines 6, 8 and 41 (subtraction F) and California's Schedule CA line 6, column C (SUG-9144, Figures
     // SUG-9138 §D8 to §D10b): non-zero in us-2026's ny-itemized-*.json and ca-*foreign-real-estate-tax*.json.
+    // New York City and Yonkers residents without a home there, Build America Bond interest and the Charitable Gifts Trust
+    // Fund (SUG-9143, Figures SUG-9138 §C4, §C6 and §C7): non-zero in us-2026's *-statutory-resident*.json,
+    // *-build-america-bond.json and *-gifts-trust-fund-*.json.
     lines: only(
       "F8960.9b",
       "F8960.9d",
@@ -342,6 +385,16 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "NYS.ltcPremiums",
       "NYS.ltcRatio",
       "NYS.ltcAdjustment",
+      "NYS.nycStatutory",
+      "NYS.yonkersStatutory",
+      "NYS.babCareChanges",
+      "NYS.babAsked",
+      "NYS.ownBabGiven",
+      "NYS.ownBab",
+      "NYS.babInterest",
+      "NYS.ownGiftsTrustFund",
+      "NYS.giftsTrustFund",
+      "NYS.giftsTrustFundNote",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are us-2026's",
   },

@@ -374,20 +374,25 @@ questions:
   # stored, whose earlier meaning, California's bonds, is part of this one): California's own (Schedule CA instructions,
   # line 2, column C, which lists only other states' bonds, American Samoa's and DC's after 1973; Pub. 1001, p. 8), the
   # bonds of Puerto Rico, Guam, the U.S. Virgin Islands and the Northern Mariana Islands, which no State may tax (48 USC
-  # 745, 1423a and 1403; the Covenant with the Northern Mariana Islands, section 607(a)), and a fund's exempt-interest
-  # dividends from such bonds or U.S. obligations when at least 50% of its assets were in them at each quarter's end
-  # (R&TC 17145; a fund under 50% is taxed on all of them).
+  # 745, 1423a and 1403; the Covenant with the Northern Mariana Islands, section 607(a)), American Samoa's issued after
+  # October 16, 2004 (48 USC 1670(b), Pub. L. 108-326, section 2) and its industrial development bonds (48 USC 1670,
+  # since 1984), and a fund's exempt-interest dividends from such bonds or U.S. obligations when at least 50% of its
+  # assets were in them at each quarter's end (R&TC 17145; a fund under 50% is taxed on all of them). For American Samoa
+  # the statute is followed, not the instructions' line, which lists all its bonds (Chengjun Yuan, 2026-12-27, card
+  # b69f9002 on SUG-10842; incident SUG-10842 CA-AS, figures SUG-10843 §5). The worksheet asks to check an answer given
+  # before (CAL.territoryNote).
   caBondInterest:
     type: money
     module: income
     ask: Tax-exempt interest California doesn't tax
     help: >-
       Of your tax-exempt interest (box 8 of your 1099-INT and box 12 of your 1099-DIV), the part from bonds of California
-      or its cities, counties and districts, or of Puerto Rico, Guam, the U.S. Virgin Islands or the Northern Mariana
-      Islands. From a fund, only the part its year-end statement says is exempt from California tax, and only if at least
-      half of its assets were in such bonds or U.S. obligations at the end of each quarter (the statement says);
-      otherwise none of the fund's. California taxes the rest, including interest from other states' bonds and American
-      Samoa's (Schedule CA, line 2, column C).
+      or its cities, counties and districts, or of Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana
+      Islands or American Samoa (bonds issued after October 16, 2004, and its industrial development bonds). From a fund,
+      only the part its year-end statement says is exempt from California tax, and only if at least half of its assets
+      were in such bonds or U.S. obligations at the end of each quarter (the statement says); otherwise none of the
+      fund's. California taxes the rest, including interest from other states' bonds and from an American Samoa bond
+      issued before October 17, 2004 that isn't an industrial development bond (Schedule CA, line 2, column C).
   hsaEarnings:
     type: money
     module: deductions
@@ -594,8 +599,17 @@ lines:
     source: >-
       Schedule CA instructions, line 2, column C: federally tax-exempt interest and exempt-interest dividends, but those
       from California's bonds, from Puerto Rico's, Guam's, the U.S. Virgin Islands' and the Northern Mariana Islands'
-      (48 USC 745, 1423a, 1403; the Covenant, section 607(a)), and a fund's from them or U.S. obligations under the 50%
-      rule (R&TC 17145)
+      (48 USC 745, 1423a, 1403; the Covenant, section 607(a)), from American Samoa's issued after October 16, 2004 (48 USC
+      1670(b), by Pub. L. 108-326) or its industrial development bonds (48 USC 1670, since 1984), and a fund's from them or
+      U.S. obligations under the 50% rule (R&TC 17145)
+  # caBondInterest asks for American Samoa's bonds too since SUG-11275, so an answer given before may leave them out:
+  # the worksheet says so on a California return with tax-exempt interest, either spouse's on a joint one, which prints
+  # from the person preparing's (incident SUG-10842 CA-AS). Nothing is stored.
+  CAL.territoryNote:
+    label: The California return has tax-exempt interest, so the worksheet asks to check the answer on the bonds California doesn't tax (1 for yes)
+    formula: >-
+      if(line.CAL.files == 1 and (person.role == "self" or line.US.joint == 0) and (line.US.ownExemptInterest > 0
+      or (line.US.joint == 1 and spouse.line.US.ownExemptInterest > 0)), 1, 0)
   CAL.ownHsa:
     label: This person has a health savings account (1 for yes)
     formula: "line.US.hasHsa"

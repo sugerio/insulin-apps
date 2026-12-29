@@ -605,7 +605,7 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // barcode page TPF-1.U, form TPF-1.W and an authorization number: Chengjun Yuan's decision of 2026-12-22 on SUG-4203,
   // in any year, until Revenu Québec says whether software may fill in a TP-1 that is mailed.
   { name: "Revenu Québec", host: "revenuquebec.ca", entry: "hand" },
-  // The three below, until each answers Taxi's letter (SUG-10856): Chengjun Yuan's decision of 2026-12-26 on SUG-10770,
+  // The four below, until each answers Taxi's letter (SUG-10856): Chengjun Yuan's decision of 2026-12-26 on SUG-10770,
   // "where the agency's rule reaches any software, or says it may reject a software-produced return, we don't draw on
   // its form until it answers". Their rules are in SUG-10763's figures, §1.1, §3.1 and §11.1.
   // 17 NCAC 01C .0601 (c): "Any person who reproduces a form of the Department for use by a taxpayer shall submit a
@@ -618,6 +618,10 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // "Software Providers": "The Minnesota Department of Revenue must certify all software used to prepare Minnesota tax
   // forms and schedules", and a provider of software for Individual Income Tax "must submit a Letter of Intent".
   { name: "Minnesota Department of Revenue", host: "revenue.state.mn.us", state: "MN", entry: "typed" },
+  // "Software and Vendor Updates": "Vermont certifies vendors of both electronic software and paper tax forms", and its
+  // Substitute Forms Specifications for Personal Income, 2026 Tax Year (p. 8): "All forms that do not meet the
+  // Department's specifications will be rejected" (SUG-11029 §9.1, SUG-12284; Chengjun Yuan's rule on SUG-10770).
+  { name: "Vermont Department of Taxes", host: "tax.vermont.gov", state: "VT", entry: "typed" },
   // Its Substitute Tax Form Requirements (Rev. 3/25/2024), p. 6: "All software developers must receive approval by the
   // Tax Division to develop substitute tax forms. The 2024 Letter of Intent must be submitted by every software
   // developer, for every year, that it intends to reproduce West Virginia Tax Forms" (SUG-11021 §9.1, SUG-12290; the

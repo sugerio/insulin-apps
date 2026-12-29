@@ -52,7 +52,8 @@
 "inmateWages":false,
 "livedAbroadPartYear":false,
 "livedInStateAllYear":true,
-"waCarryover":"washington"
+"waCarryover":"washington",
+"hasForeignIncomeOrFunds":false
 },
 "p2":{
 "hasWages":false,
@@ -87,7 +88,8 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "livedAbroadPartYear":false,
-"livedInStateAllYear":true
+"livedInStateAllYear":true,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

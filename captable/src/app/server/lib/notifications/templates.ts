@@ -29,6 +29,15 @@ export function mailPerson(name: string | null | undefined, email: string | null
   return "An app admin";
 }
 
+/**
+ * An address as a message shows it: each invisible format character (Unicode's `Cf`, such as a right-to-left override
+ * or a zero-width space) written out where it is, `[U+202E]`, so it can't reorder or hide part of the address on screen.
+ * Nothing is removed; what is stored and matched stays exact.
+ */
+export function visibleFormatCharacters(address: string): string {
+  return address.replace(/\p{Cf}/gu, (char) => `[U+${char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")}]`);
+}
+
 /** A security's display ID ("CS-7", "OPT-40"): never a quantity or an amount. */
 export const securityDisplayId = z.string().regex(/^[A-Za-z][A-Za-z0-9._-]{0,63}$/);
 
@@ -77,7 +86,8 @@ export const notificationParamSchemas = {
   }),
   "ops.access_changed": z.strictObject({
     organization,
-    person: z.email().max(254),
+    // The address the platform sent for them, as it has it: an internationalized one included.
+    person: api.platformEmailSchema,
     appRole: z.enum(api.STAFF_APP_ROLES),
     orgRole: z.enum(api.STAFF_ORG_ROLES).nullable(),
     /** Not on the approved staff list, or on it with less than they hold. */
@@ -277,14 +287,15 @@ function contentFor(type: api.NotificationType, raw: unknown): Content {
     case "ops.access_changed": {
       const p = checkParams(type, raw);
       const access = `${api.STAFF_APP_ROLE_LABELS[p.appRole]} access to Cap Table${p.orgRole ? ` and the organization role ${api.ORG_ROLE_LABELS[p.orgRole]}` : ""}`;
+      const person = visibleFormatCharacters(p.person);
       return {
         subject: p.reason === "not_listed"
           ? `${p.organization}: someone not on the approved staff list has access`
           : `${p.organization}: someone has more access than the approved staff list allows`,
         paragraphs: [
           p.reason === "not_listed"
-            ? `${p.person} has ${access} in ${p.organization}, and isn't on the company's approved staff list.`
-            : `${p.person} has ${access} in ${p.organization}, more than their entry on the approved staff list allows.`,
+            ? `${person} has ${access} in ${p.organization}, and isn't on the company's approved staff list.`
+            : `${person} has ${access} in ${p.organization}, more than their entry on the approved staff list allows.`,
           ...(p.orgRole ? ["An organization role shows the organization's people page, which lists the company's holders."] : []),
           "Cap Table can't change roles. If this wasn't meant, ask an organization admin to change the role in Insulin; if it was, update the list on Company › System.",
         ],

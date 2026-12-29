@@ -1,0 +1,130 @@
+# Indiana's 2026 full-year resident return, Form IT-40 (Figures: Indiana 2026 resident return (IT-40), with the county
+# income tax, SUG-9746, revision 2; Build SUG-11856). Indiana starts from federal adjusted gross income, adds back and
+# deducts what Schedules 1 and 2 say, takes off Schedule 3's exemptions, and taxes the rest at a flat 2.95%, with no
+# standard or itemized deduction; the county income tax is Schedule CT-40's, at the rate of the county the person lived
+# in on January 1 (params.yaml, inCountyRates), worked out on the IT-40 itself. The Indiana Department of Revenue posted
+# the 2026 IT-40, its booklet and every schedule Taxi prints, all revised 9-26: Taxi prints them (forms.yaml).
+#
+# The shape is Illinois's (state.yaml, params.yaml, questions.yaml, lines.yaml and scope.yaml), with New Jersey's
+# printed forms (forms.yaml, form-layout.yaml). No file is shared with another state.
+#
+# The short names in a source are these documents (read 2026-12-27, SUG-9746 Sources; [DL] is
+# https://forms.in.gov/Download.aspx?id=):
+#   IT-40: Form IT-40 (2026), State Form 154 (R25 / 9-26), [DL]17294
+#   [BK]: 2026 IT-40 Income Tax Instruction Booklet (SP 265, R28 / 9-26), [DL]17336 (pages as printed)
+#   Schedules 1 to 7, IN-DEP, IN-DEP-A, CT-40, IN-EIC, IN-529, IN-ABLE, CC-40 and IN-W (2026): forms.yaml's urls
+#   [SC40]: Form SC-40 (2026), Unified Tax Credit for the Elderly, [DL]17308
+#   [RATES]: DOR, Rates, Fees & Penalties, https://www.in.gov/dor/resources/tax-rates-and-reports/rates-fees-and-penalties/
+#   [DN1-26a], [DN1-26b]: Departmental Notice #1, effective January 1 and October 1, 2026 (DOR's dn01.pdf, as the Internet
+#     Archive kept it on 2026-01-16 and 2026-10-01)
+#   [IB128]: Income Tax Information Bulletin #128, Deductions for Tips, Overtime, and Vehicle Loan Interest (June 2026),
+#     https://www.in.gov/dor/files/reference/ib128.pdf
+#   [IC]: Indiana Code 2026, Title 6, Article 3, https://iga.in.gov/ic/2026/Title_6/Article_3.pdf
+states:
+  IN:
+    name: Indiana
+    files: IN.files
+    # As forms.yaml's title starts: a state's form named otherwise is listed among the forms not out yet.
+    form: Form IT-40
+    partYearForm: Form IT-40PNR
+    credit: the credit for taxes paid to other states (Schedule 6, line 5)
+    agency: Indiana Department of Revenue
+    site: in.gov
+    joint: IN.joint
+    required: IN.required
+    # Federal AGI, Indiana AGI, the state and county taxes, the credits and the balance, on the return of an Indiana
+    # resident (the person preparing's on a joint return).
+    result: [IN40.1, IN40.7, IN40.8, IN40.9, IN40.14, IN40.21, IN40.26]
+    resultWhen:
+      IN40.1: &inReturn "line.IN.return == 1"
+      IN40.7: *inReturn
+      IN40.8: *inReturn
+      IN40.9: *inReturn
+      IN40.14: *inReturn
+      IN40.21: *inReturn
+      IN40.26: *inReturn
+    balance: { refund: IN40.21, owing: IN40.26 }
+    outcome: IN.net
+    worksheet: [IN40.1, IN40.7, IN40.8, IN40.9, IN40.14]
+    # Finish's text (finish) and the worksheet's (mail, said once, joint or not) end with the caution Chengjun Yuan
+    # decided on SUG-4203 (2026-12-22), for Indiana by SUG-9746 §9.1 (revision 2): DOR certifies vendors' "Individual:
+    # Substitute Forms", IT-40 packet included, on its Certified Software Developers page, and its Portal Guide for
+    # Software Vendors has them submit their substitute forms' PDFs for review; the booklet says "Use only DOR-issued or
+    # DOR-permitted forms and schedules" ([BK] p. 6), and no published rule says whether its own form, filled in by
+    # software, needs that approval.
+    finish: >-
+      After them comes Indiana's Form IT-40 with its schedules, in the order of their sequence numbers and unstapled:
+      sign it and mail it to the Indiana Department of Revenue (the worksheet gives the address). The Indiana Department
+      of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.
+    # What Taxi leaves out that can change the Indiana amounts (SUG-9746 §7 and §11): said on Finish too.
+    disclosures: >-
+      Your Indiana return leaves out donations (Schedule IN-DONATE, line 17) and any refund applied to your {nextYear}
+      estimated tax (line 19), which you can add on the form, and the underpayment penalty (Schedule IT-2210, line 20),
+      which the Indiana Department of Revenue works out and bills. Your county tax is that of the county where you lived
+      on January 1, {year}, even if you moved later in the year.
+    # What the person writes by hand (SUG-9746 §9): Taxi stores no SSN, address, phone number or account number.
+    toDo:
+      alone: >-
+        Indiana: Form IT-40 and its schedules come after the federal forms. Still to do by hand, in capital letters:
+        your SSN and address on the IT-40, and the 2-digit code of the county where you worked on January 1, {year}
+        (where you lived if you weren't working; 94 to 99 for Illinois, Kentucky, Michigan, Ohio, Pennsylvania or
+        Wisconsin, 00 for another state: the booklet lists them); your principal residence on January 1 on Schedule
+        CT-40 (no P.O. box); your dependents' SSNs and months and days of birth on Schedule IN-DEP (and IN-DEP-A, with
+        its boxes E and F); each withholding statement's row on Schedule IN-W (Taxi printed its totals, lines 19 and
+        20); where they apply, the details Schedule 2 asks of your rent or property tax, each deduction's or credit's
+        name beside its code on Schedules 2 and 6, the gifts on Schedule CC-40's Part 1, the contributions on Schedules
+        IN-529 and IN-ABLE (lines 1 to 9), and Section B's letters on Schedule IN-EIC; Schedule 7's line 2 if you worked
+        in one of those six states (the wages earned there, for information only), your phone number and e-mail, and
+        your bank account for a direct deposit if you want one; then sign the IT-40, and enclose your W-2s and the 1099s
+        that show Indiana tax withheld.
+      joint: >-
+        Indiana: Form IT-40 and its schedules come after the federal forms. Still to do by hand, in capital letters:
+        your SSNs and address on the IT-40, and the 2-digit codes of the counties where each of you worked on January 1,
+        {year} (where you lived if you weren't working; 94 to 99 for Illinois, Kentucky, Michigan, Ohio, Pennsylvania or
+        Wisconsin, 00 for another state: the booklet lists them); your principal residence on January 1 on Schedule
+        CT-40 (no P.O. box); your dependents' SSNs and months and days of birth on Schedule IN-DEP (and IN-DEP-A, with
+        its boxes E and F); each withholding statement's row on Schedule IN-W (Taxi printed its totals, lines 19 and
+        20); where they apply, the details Schedule 2 asks of your rent or property tax, each deduction's or credit's
+        name beside its code on Schedules 2 and 6, the gifts on Schedule CC-40's Part 1, the contributions on Schedules
+        IN-529 and IN-ABLE (lines 1 to 9), and Section B's letters on Schedule IN-EIC; Schedule 7's line 2 if either of
+        you worked in one of those six states (the wages earned there, for information only), your phone numbers and
+        e-mail, and your bank account for a direct deposit if you want one; then sign the IT-40 (both of you), and
+        enclose your W-2s and the 1099s that show Indiana tax withheld.
+    notes:
+      # Married filing separately: the spouse's SSN goes in the IT-40's boxes, the spouse's name doesn't ([BK] p. 5).
+      - line: IN.separate
+        text: "Indiana: on the IT-40, write your spouse's social security number beside yours; Taxi checked the married filing separately box."
+      # [BK] pp. 8-10: DOR computes the underpayment penalty; estimated tax for next year when more than $1,000 is owed.
+      - line: IN.penaltyNote
+        text: >-
+          Indiana: you may owe a penalty for not paying enough estimated tax (Schedule IT-2210): the Indiana Department of
+          Revenue works it out and bills it. If you expect to owe more than $1,000 for {nextYear}, pay Indiana estimated
+          tax with Form ES-40.
+      # [BK] p. 30: the unified tax credit for the elderly is claimed on the IT-40 or on Form SC-40, not both.
+      - line: IN.elderlyNote
+        text: "Indiana: Taxi claims the unified tax credit for the elderly on your IT-40 (Schedule 5, line 5): don't also file Form SC-40 for it."
+    # IT-40 (2026), page 2, and [BK] p. 12: the two addresses; due April 15, {nextYear} ([BK] p. 7); a federal extension
+    # extends the filing date to November 15 ([BK] pp. 7-8).
+    mail: >-
+      Mail the IT-40 by April 15, {nextYear}, with its schedules in the order of their sequence numbers behind it and
+      unstapled: with a payment (an amount on line 26) to Indiana Department of Revenue, P.O. Box 7224, Indianapolis, IN
+      46207-7224; for a refund or with nothing owed, to Indiana Department of Revenue, P.O. Box 40, Indianapolis, IN
+      46206-0040. A federal extension (Form 4868) extends the Indiana filing date to November 15, {nextYear}, not the
+      payment. The Indiana Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled
+      in by Taxi) needs its approval.
+
+# What an Indiana resident's return needs that Taxi doesn't fill in, on Finish and the worksheet, on the return of its
+# filer (a joint IT-40 is the person preparing's).
+formsToAdd:
+  # Schedule 2, line 11: three entries (11a to 11c) on the form, the rest on a statement ("attach additional sheets if
+  # necessary"; SUG-9746 §3.3): Taxi prints the first three by their codes' order, and names every code's amount here.
+  INSCH2STATEMENT:
+    form: A statement of your other Schedule 2 deductions, attached right after Schedule 2
+    why: >-
+      because you have more than three deductions on Schedule 2, line 11, which has room for three: Taxi printed the first
+      three on lines 11a to 11c, and line 12 adds them all. Your line 11 deductions are code 601 (civil service annuity)
+      {line.INS2.601}, 608 (long-term care premiums) {line.INS2.608}, 621 (National Guard and reserve pay)
+      {line.INS2.621}, 632 (military retirement) {line.INS2.632}, 643 (health care sharing ministry) {line.INS2.643}, 647
+      (overtime) {line.INS2.647}, 648 (car loan interest) {line.INS2.648} and 649 (tips) {line.INS2.649}: list each of the
+      others with an amount, its code and its amount, on the statement
+    applies: "line.IN.codesStatement == 1"

@@ -62,7 +62,8 @@
 "caJointCustody":false,
 "caPriorYearAmt":false,
 "caBasisDifferences":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

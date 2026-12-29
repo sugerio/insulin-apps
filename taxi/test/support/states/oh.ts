@@ -12,6 +12,7 @@ export default {
     returnForm: "Ohio's Form IT 1040",
     "app.us-tax-basics.notOutAgencies": "the Ohio Department of Taxation,",
     "overview.alsoPrepares": "Ohio's (Form IT 1040)",
+    canadaFromFederal: "Ohio",
   },
   alwaysZero: {
     // Ohio (2026, rules/us/2026/states/oh/): each OH scope line is zero, or says what Ohio's IT 1040 doesn't handle

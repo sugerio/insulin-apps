@@ -51,7 +51,8 @@
 "livedAbroadPartYear":false,
 "livedInStateAllYear":true,
 "waOtherExemptions":false,
-"waOtherCredits":false
+"waOtherCredits":false,
+"hasForeignIncomeOrFunds":false
 },
 "p2":{
 "hasWages":false,
@@ -88,7 +89,8 @@
 "livedAbroadPartYear":false,
 "livedInStateAllYear":true,
 "waOtherExemptions":false,
-"waOtherCredits":false
+"waOtherCredits":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

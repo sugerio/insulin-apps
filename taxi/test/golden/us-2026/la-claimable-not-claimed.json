@@ -38,6 +38,7 @@
 "medicaidWaiverPayments":false,
 "livedInStateAllYear":true,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "canBeClaimed":true,
 "claimedAsDependent":false,
 "hasForeignAccounts":false,

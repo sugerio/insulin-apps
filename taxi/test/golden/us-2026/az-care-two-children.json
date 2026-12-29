@@ -111,6 +111,7 @@
 "inmateWages":false,
 "careStudentMonths":"0",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0"
 },
 "p2":{
@@ -162,7 +163,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "careStudentMonths":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

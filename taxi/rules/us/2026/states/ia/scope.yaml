@@ -43,9 +43,9 @@ lines:
   IASCOPE.healthInsurance:
     label: Health insurance premiums partly in the federal medical deduction (R-IA5)
     formula: >-
-      if(line.IAS1.15 > 0 and line.SA.1 > 0,
+      if(line.IAS1.15 > 0 and line.SA.1 > 0 and line.US.itemizes == 1,
       unsupported("Part of your health insurance premiums is in your federal medical deduction (Schedule A, line 1); Iowa's health insurance deduction then takes only a share of them (IA 1040 Schedule 1, line 15), which Taxi doesn't work out"), 0)
-    source: "IA 1040 Schedule 1 line 15 instructions ([EXP25]): the premiums in Schedule A's medical expenses, by its ratio"
+    source: "[EXP26] Schedule 1 line 15: premiums \"used as a deduction in the computation of federal taxable income\", Schedule A line 1's by its ratio, only on a return that itemizes (tax check SUG-12497, point 10)"
   # R-IA6: a separate return whose spouse's Iowa net income Taxi doesn't have, or a married head of household, where the
   # couple's net income or the spouse's age could change the result: own net income at or under the exemption's amount
   # (Iowa Code 422.5(2)(a), (3)(a): the "combined net income of a husband and wife", whatever their filing status), or the

@@ -223,21 +223,33 @@ describe("Iowa's 2026 return (Form IA 1040)", () => {
     const input = golden("ia-health-insurance-99999");
     expect(Number(lineOf(input, "IAS1.15"))).toBeGreaterThan(0);
     expect(unhandled(input)).toEqual([]);
-    // Medical expenses on Schedule A line 1 (worked out even when the standard deduction is larger).
-    const medical = golden("ia-health-insurance-99999", {
-      p1: {
-        hasItemized: true,
-        itemMedical: "20000",
-        itemStateTax: "0",
-        itemRealEstateTax: "0",
-        itemPersonalPropertyTax: "0",
-        itemMortgageOther: "0",
-        itemCashGifts: "0",
-        itemNoncashGifts: "0",
-        itemizedNotTaken: "no",
-      },
-    });
-    expect(lineOf(medical, "SA.1")).toBe("20000");
+    const itemized = (itemMedical: string) =>
+      golden("ia-health-insurance-99999", {
+        p1: {
+          hasItemized: true,
+          itemMedical,
+          itemStateTax: "0",
+          itemRealEstateTax: "0",
+          itemPersonalPropertyTax: "0",
+          itemMortgageOther: "0",
+          itemCashGifts: "0",
+          itemNoncashGifts: "0",
+          itemizedNotTaken: "no",
+        },
+      });
+    // Medical expenses on Schedule A line 1 (worked out even when the standard deduction is larger) on a return that
+    // takes the standard deduction: no premium was "used as a deduction in the computation of federal taxable income"
+    // ([EXP26] Schedule 1 line 15), so the whole of them is subtracted, as without the expenses (tax check SUG-12497,
+    // point 10).
+    const standard = itemized("3000");
+    expect(lineOf(standard, "SA.1")).toBe("3000");
+    expect(lineOf(standard, "US.itemizes")).toBe("0");
+    expect(unhandled(standard)).toEqual([]);
+    expect([lineOf(standard, "IAS1.15"), lineOf(standard, "IA1040.22"), lineOf(standard, "IA1040.32")]).toEqual(["4200", "1731", "769"]);
+    // The federal return itemizes: part of the premiums is in its medical deduction.
+    const medical = itemized("60000");
+    expect(lineOf(medical, "SA.1")).toBe("60000");
+    expect(lineOf(medical, "US.itemizes")).toBe("1");
     refuses(medical, reason);
   });
 

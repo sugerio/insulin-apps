@@ -5,8 +5,8 @@
 # shape. It reads these federal lines: line 11a (AGI), line 6b (taxable social security), line 9 (total income, for the
 # filing requirement), line 15 (taxable income, for Schedule IN-153's limit), line 27a (the earned income credit),
 # Form 2441 line 11, Schedule 1 line 21, Schedule A line 4, Schedule 2 line 8, Schedule D lines 15 and 16, Schedule SE
-# line 6, the boxes on line 12d, the dependants on Form 1040, the gifts to charity, and the person's own Forms 1099-INT
-# (boxes 3 and 8) and 1099-DIV (box 12).
+# line 6, the boxes on line 12d, the dependants on Form 1040, the gifts to charity, the person's own Forms 1099-INT
+# (boxes 1, 3 and 8) and 1099-DIV (boxes 1a and 12), and their wages for work in Canada with the Canadian tax on them.
 #
 # The Department's 2026 forms aren't out (IN-111-2026.pdf and its instructions and tax tables answer 404 on 2026-12-29;
 # expected in January 2027, SUB26 p. 9): Form IN-111 follows the 2025 form's numbering, Schedules IN-112 and IN-153 the

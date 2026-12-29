@@ -1,7 +1,8 @@
 # What Vermont's return asks a full-year resident, beyond the federal return's questions (SUG-11029 §13). Each is asked
 # only where a line reads it, so only of a Vermont resident, and most only when they matter: the bond interest with
-# tax-exempt interest, the U.S. obligations with interest or dividends, the retirement community's fees with Schedule A
-# medical expenses, the work outside Vermont with self-employment earnings, the 40% exclusion with a net capital gain.
+# tax-exempt interest, the U.S. obligations with interest or dividends beyond box 3 (1099-INT box 1, 1099-DIV box 1a),
+# the retirement community's fees with Schedule A medical expenses over Form IN-111 line 6, the work outside Vermont with
+# self-employment earnings, the 40% exclusion with a net capital gain.
 # The estimated payments and the use tax are asked of the return's filer (the person preparing, for both of you, on a
 # joint return); the rest of each spouse. Kept out of logs and usage counts like every answer (the PR's ## Data).
 questions:

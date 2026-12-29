@@ -239,26 +239,29 @@ describe("Vermont's 2026 return (Form IN-111)", () => {
     expect(unhandled(wages("vt-ctc-child-without-ssn", 58628 - 52000))).toEqual([NO_SSN]);
   });
 
-  it("refuses Canadian wages with Canadian tax on them (R-VT7), Vermont's credit for tax paid to a province, and not without the tax", () => {
-    // In Vermont all year, with the gate's Yes and a Canadian employer's wages on the card (SUG-11455).
-    const abroad = (tax: string): Answers => ({
+  it("refuses wages for work in Canada with Canadian tax on them (R-VT7), a Canadian employer's or a W-2's, Vermont's credit for tax paid to a province, and not without the tax", () => {
+    // In Vermont all year, with the gate's Yes and the wages on the card (SUG-11455): a Canadian employer's, or a U.S.
+    // employer's W-2 wages for days worked in Canada, whose Canadian tax is the same answer.
+    const abroad = (tax: string, wages: "canadianWages" | "w2WagesWorkInCanada" = "canadianWages"): Answers => ({
       hasForeignIncomeOrFunds: true, hasCanadianIncome: true, hasCanadianPension: false, hasCanadianFunds: false, hasOtherForeignIncome: false,
-      canadianWages: "30000", canadianWagesTax: tax, canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0",
-      canadianInvestmentTax: "0", canadianWagesWorkInUs: "no", w2WagesWorkInCanada: "0", foreignLossAccount: false,
+      canadianWages: "0", canadianWagesTax: tax, canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0",
+      canadianInvestmentTax: "0", canadianWagesWorkInUs: "no", w2WagesWorkInCanada: "0", foreignLossAccount: false, [wages]: "30000",
     });
-    const canadian = (tax: string): EngineInput => golden("vt-single-wages-interest", { p1: abroad(tax) });
-    const reason = "Vermont's credit for income tax paid to a Canadian province on your Canadian wages (Schedule IN-117) isn't worked out by Taxi";
-    expect(unhandled(canadian("0"))).not.toContain(reason);
-    expect(unhandled(canadian("4000")).filter((each) => each === reason)).toHaveLength(1);
-    expect(blockers(canadian("4000")).p1).toContain(reason);
-    expect(lineOf(canadian("4000"), "VT111.8")).toBeNull();
-    // A spouse's, on a joint return: once, on the person preparing's return.
-    const spouse = golden("vt-joint-children", { p2: abroad("4000") });
-    const theirs = "Vermont's credit for income tax paid to a Canadian province on your spouse's Canadian wages (Schedule IN-117) isn't worked out by Taxi";
-    expect(unhandled(spouse).filter((each) => each === theirs)).toHaveLength(1);
-    expect(unhandled(spouse, "p2")).not.toContain(theirs);
-    expect(blockers(spouse).p1).toContain(theirs);
-    expect(unhandled(golden("vt-joint-children", { p2: abroad("0") }))).not.toContain(theirs);
+    const reason = "Vermont's credit for income tax paid to a Canadian province on your wages for work done in Canada (Schedule IN-117) isn't worked out by Taxi";
+    const theirs = "Vermont's credit for income tax paid to a Canadian province on your spouse's wages for work done in Canada (Schedule IN-117) isn't worked out by Taxi";
+    for (const wages of ["canadianWages", "w2WagesWorkInCanada"] as const) {
+      const canadian = (tax: string): EngineInput => golden("vt-single-wages-interest", { p1: abroad(tax, wages) });
+      expect(unhandled(canadian("0")), wages).not.toContain(reason);
+      expect(unhandled(canadian("4000")).filter((each) => each === reason), wages).toHaveLength(1);
+      expect(blockers(canadian("4000")).p1, wages).toContain(reason);
+      expect(lineOf(canadian("4000"), "VT111.8"), wages).toBeNull();
+      // A spouse's, on a joint return: once, on the person preparing's return.
+      const spouse = golden("vt-joint-children", { p2: abroad("4000", wages) });
+      expect(unhandled(spouse).filter((each) => each === theirs), wages).toHaveLength(1);
+      expect(unhandled(spouse, "p2"), wages).not.toContain(theirs);
+      expect(blockers(spouse).p1, wages).toContain(theirs);
+      expect(unhandled(golden("vt-joint-children", { p2: abroad("0", wages) })), wages).not.toContain(theirs);
+    }
   });
 
   // Until Chengjun Yuan approves the veteran credit's question (SUG-12240): a return under $30,000 of federal AGI, where
@@ -309,6 +312,11 @@ describe("Vermont's 2026 return (Form IN-111)", () => {
     // Medical expenses on a return that itemizes ask the retirement community's fees; none, nothing.
     expect(asked(golden("vt-medical-deduction"))).toContain("vtRetirementCommunityFees");
     expect(asked(golden("vt-joint-children"))).not.toContain("vtRetirementCommunityFees");
+    // Nor where they can't change it: Schedule A line 4 no more than Form IN-111 line 6 leaves no medical deduction.
+    const medical = (amount: string) => golden("vt-medical-deduction", { p1: { itemMedical: amount, itemRealEstateTax: "10000" } });
+    expect([lineOf(medical("45250"), "SA.4"), lineOf(medical("45250"), "VT111.6"), lineOf(medical("45250"), "US.itemizes")]).toEqual(["26500", "26500", "1"]);
+    for (const person of ["p1", "p2"]) expect(asked(medical("45250"), person)).not.toContain("vtRetirementCommunityFees");
+    for (const person of ["p1", "p2"]) expect(asked(medical("45251"), person)).toContain("vtRetirementCommunityFees");
     // Self-employment earnings ask the part earned outside Vermont.
     expect(asked(golden("vt-freelancer-single"))).toContain("vtSelfEmploymentOutside");
     expect(asked(golden("vt-joint-children"))).not.toContain("vtSelfEmploymentOutside");
@@ -322,6 +330,25 @@ describe("Vermont's 2026 return (Form IN-111)", () => {
     const question = rules.questions.get("vtBondInterest")!;
     expect(question.ask).toBe("Of your tax-exempt interest, the part from Vermont or U.S. territory bonds");
     expect(question.help).toContain("Puerto Rico, Guam, the U.S. Virgin Islands, American Samoa or the Northern Mariana Islands");
+  });
+
+  it("subtracts the U.S. obligations' income not in box 3 at most as the interest and dividends it is part of (Forms 1099-INT box 1 and 1099-DIV box 1a)", () => {
+    const usObligations = (amount: string) => golden("vt-us-obligations", { p1: { vtUsObligationIncome: amount } });
+    expect(lineOf(usObligations("75"), "VT112.8")).toBe("575");
+    // Box 3's $500 and, at most, box 1's $120.
+    expect(lineOf(usObligations("150000"), "VT112.8")).toBe("620");
+    // With box 3's interest alone, there is no other interest or dividend it can be part of: not asked.
+    const boxThreeOnly = golden("vt-us-obligations");
+    boxThreeOnly.slips = boxThreeOnly.slips.map((slip) => (slip.type === "INT" ? { ...slip, boxes: { ...slip.boxes, "1": "0" } } : slip));
+    expect(asked(boxThreeOnly)).not.toContain("vtUsObligationIncome");
+    expect(lineOf(boxThreeOnly, "VT112.8")).toBe("500");
+    expect(asked(golden("vt-us-obligations"))).toContain("vtUsObligationIncome");
+    // A spouse's fund dividends (1099-DIV box 1a) on a joint return: at most them, on the person preparing's line 8.
+    const joint = golden("vt-joint-children", { p2: { hasDividends: true, vtUsObligationIncome: "1000" } });
+    joint.slips = [...joint.slips, { id: "p2-div-0", person: "p2", type: "DIV", issuer: "Fund Co", boxes: { "1A": "400", "1B": "0" } }];
+    expect(asked(joint, "p2")).toContain("vtUsObligationIncome");
+    expect(asked(joint, "p1")).not.toContain("vtUsObligationIncome");
+    expect([lineOf(joint, "VT112.8"), lineOf(joint, "VT112.8", "p2")]).toEqual(["400", "0"]);
   });
 
   describe("the filing requirement (32 V.S.A. 5861(a))", () => {

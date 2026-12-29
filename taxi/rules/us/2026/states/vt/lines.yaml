@@ -86,12 +86,15 @@ lines:
   # Part I, subtractions (Figures §3.3, 2026 numbers): U.S. obligations (line 8), the capital gains exclusion (line 9),
   # medical expenses (line 12), social security (line 13) and student loan interest (17a to 17c). Lines 10, 14 to 16 and
   # 18 are refused (vtOtherSubtractions, R-VT1); line 11, a taxable state refund, is refused federally.
+  # The interest and fund dividends not in box 3 are part of the person's own Forms 1099-INT box 1 and 1099-DIV box 1a, as
+  # the question's help says: asked only where those are more than 0, and at most them.
   VT112.8:
     label: "Schedule IN-112, line 8: interest income from U.S. obligations"
     formula: >-
-      if(line.VT.return == 0, 0, round(sum(INT.box3) + if(answer.hasInterest or answer.hasDividends, answer.vtUsObligationIncome, 0)
-      + if(line.VT.joint == 1, sum(spouse.INT.box3)
-      + if(spouse.answer.hasInterest or spouse.answer.hasDividends, spouse.answer.vtUsObligationIncome, 0), 0), 0))
+      if(line.VT.return == 0, 0, round(sum(INT.box3) + if(sum(INT.box1) + sum(DIV.box1A) > 0,
+      min(answer.vtUsObligationIncome, sum(INT.box1) + sum(DIV.box1A)), 0)
+      + if(line.VT.joint == 1, sum(spouse.INT.box3) + if(sum(spouse.INT.box1) + sum(spouse.DIV.box1A) > 0,
+      min(spouse.answer.vtUsObligationIncome, sum(spouse.INT.box1) + sum(spouse.DIV.box1A)), 0), 0), 0))
     source: "32 V.S.A. 5811(21)(B)(i); I112 (2025), p. 1 (TB-24): Form 1099-INT box 3, and other interest and fund dividends from U.S. obligations"
 
   # Schedule IN-153, Part I, the flat exclusion (2026 numbers, SUB26 pp. 6-7; Figures §3.4). Part II, the 40% exclusion,
@@ -163,12 +166,14 @@ lines:
     formula: "line.VT111.4 + line.VT111.5e"
 
   # The Medical Deduction Worksheet (I112 (2025), p. 3; Figures §3.4), for a return that itemizes federally: Schedule A
-  # line 4, less the retirement community's fees in it (line 1b), less Form IN-111 line 6.
+  # line 4, less the retirement community's fees in it (line 1b), less Form IN-111 line 6. The fees are asked only where
+  # line 4 is more than line 6: otherwise there is no deduction, whatever they are.
   VTMED.1c:
     label: "Medical Deduction Worksheet, line 1c: medical expenses over the federal floor, less the retirement community's fees"
     formula: >-
       if(line.VT.return == 0, 0, if(line.US.itemizes == 0 or line.SA.4 <= 0, 0,
-      max(0, round(line.SA.4, 0) - round(answer.vtRetirementCommunityFees + if(line.VT.joint == 1, spouse.answer.vtRetirementCommunityFees, 0), 0))))
+      max(0, round(line.SA.4, 0) - if(round(line.SA.4, 0) <= line.VT111.6, 0,
+      round(answer.vtRetirementCommunityFees + if(line.VT.joint == 1, spouse.answer.vtRetirementCommunityFees, 0), 0)))))
     source: >-
       5811(21)(C)(iv); I112 (2025), p. 3, lines 1a to 1c: Schedule A line 4, less "recurring monthly payments or entrance
       fees to a retirement community"

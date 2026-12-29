@@ -51,15 +51,17 @@ lines:
       32 V.S.A. 5828b(a): "but for the fact that the individual, the individual's spouse, or one or more of the
       individual's children does not have a qualifying taxpayer identification number"; NOSSN: "you must complete a pro
       forma return"; I112 (2025), p. 4
-  # R-VT7: tax paid to a Canadian province on Canadian wages gives Vermont's credit (Schedule IN-117), which Taxi doesn't
-  # work out. Canada's tax on interest and dividends is Canada's own (Part XIII), not a province's: nothing to refuse.
+  # R-VT7: tax paid to a Canadian province on wages for work done in Canada gives Vermont's credit (Schedule IN-117), which
+  # Taxi doesn't work out: a Canadian employer's wages, or a U.S. employer's W-2 wages for days worked in Canada, both in
+  # US.ownGeneralForeign, whose Canadian tax is one answer (US.ownGeneralTax). Canada's tax on interest and dividends is
+  # Canada's own (Part XIII), not a province's: nothing to refuse.
   VTSCOPE.canada:
-    label: Canadian wages with Canadian tax on them, for Vermont's credit for tax paid to a province (Schedule IN-117; R-VT7)
+    label: Wages for work in Canada with Canadian tax on them, for Vermont's credit for tax paid to a province (Schedule IN-117; R-VT7)
     formula: >-
-      if(line.US.ownCanadianWages > 0, if(answer.canadianWagesTax > 0,
-      unsupported("Vermont's credit for income tax paid to a Canadian province on your Canadian wages (Schedule IN-117) isn't worked out by Taxi"), 0), 0)
-      + if(line.VT.joint == 1, if(spouse.line.US.ownCanadianWages > 0, if(spouse.answer.canadianWagesTax > 0,
-      unsupported("Vermont's credit for income tax paid to a Canadian province on your spouse's Canadian wages (Schedule IN-117) isn't worked out by Taxi"), 0), 0), 0)
+      if(line.US.ownGeneralForeign > 0, if(line.US.ownGeneralTax > 0,
+      unsupported("Vermont's credit for income tax paid to a Canadian province on your wages for work done in Canada (Schedule IN-117) isn't worked out by Taxi"), 0), 0)
+      + if(line.VT.joint == 1, if(spouse.line.US.ownGeneralForeign > 0, if(spouse.line.US.ownGeneralTax > 0,
+      unsupported("Vermont's credit for income tax paid to a Canadian province on your spouse's wages for work done in Canada (Schedule IN-117) isn't worked out by Taxi"), 0), 0), 0)
     source: "32 V.S.A. 5825(a): \"income taxes imposed by, and paid to, another state ... or a province of Canada\"; IN-117 (2025) (Figures §3.5)"
   # R-VT8, until Chengjun Yuan approves the veteran credit's question (vtVeteran, SUG-12240): the credit is $250 for each
   # veteran, phased out from $25,000 of federal AGI to none at $30,000, so a return under $30,000 may be owed it. Taxi

@@ -1394,7 +1394,8 @@ person's or a survivor's before 55, military retirement pay or railroad retireme
 your federal medical deduction, a separate return or a married head of household's whose low-income exemption or
 alternate tax needs a spouse's income or age that Taxi doesn't have, a separate return whose tax a spouse's net income
 below zero could lower when Taxi doesn't have the spouse's return, the alternate tax of spouses filing separately when one
-has a net income below zero and theirs together is over $13,500 ($32,000 at 65), or spouses filing jointly with tax left
+has a net income below zero and theirs together is over $13,500 ($32,000 at 65), a separate return's alternate tax when
+the spouse files as head of household, or spouses filing jointly with tax left
 after credits who lived in different Iowa counties or school districts on December 31: the return says so, and isn't
 printed.
 It leaves out the penalty for underpaying estimated tax

@@ -507,6 +507,24 @@ describe("Iowa's 2026 return (Form IA 1040)", () => {
     expect([lineOf(low, "IA.netIncome"), lineOf(low, "IA.exempt"), lineOf(low, "IA.step5Box"), lineOf(low, "IA1040.5"), lineOf(low, "IA1040.8"), lineOf(low, "IA1040.12")]).toEqual(["8000", "0", "0", "0", "80", "0"]);
   });
 
+  it("refuses a separate return whose spouse files as a married head of household where the couple's alternate tax would be used (41-145 lines 7 to 11)", () => {
+    const reason =
+      "On separate returns, Iowa's Alternate Tax Worksheet (41-145, lines 7 to 11) divides the couple's alternate tax between your two returns, which Taxi doesn't work out when your spouse files as head of household";
+    // The spouse, 33, is head of household with $60,000 and pays the alternate tax on their own net income ($1,204, less
+    // than the $1,362 at the flat rate). The filer, 66, has $3,000 of wages: no tax at the flat rate, but the couple's
+    // alternate tax on $63,000 ($1,333) is less than the two flat-rate taxes added, and a 4.8% share of it would put $64 on
+    // line 5. 41-145 divides it between two separate returns, and the spouse's isn't one: refused.
+    const wages = golden("ia-married-hoh-spouse-65", { p2: { hasWages: true } });
+    wages.slips.push({ id: "p2-w2", person: "p2", type: "W2", issuer: "Example Co", boxes: { "1": "3000", "2": "0", "3": "3000", "4": "186", "5": "3000", "6": "43.5", "15": "IA", "16": "3000", "17": "0" } });
+    expect([lineOf(wages, "US.marriedHoh"), lineOf(wages, "US.separate", "p2"), lineOf(wages, "IA.regular", "p2"), lineOf(wages, "IAALT.4", "p2")]).toEqual(["1", "1", "0", "1333"]);
+    refuses(wages, reason, "p2");
+    expect([unhandled(wages), lineOf(wages, "IA1040.5")]).toEqual([[], "1204"]);
+    // With no income of the filer's own, the share is 0 and so is the tax either way: the golden case, not refused.
+    const none = golden("ia-married-hoh-spouse-65");
+    expect([unhandled(none), unhandled(none, "p2")]).toEqual([[], []]);
+    expect([lineOf(none, "IA1040.5", "p2"), lineOf(none, "IA1040.22", "p2")]).toEqual(["0", "0"]);
+  });
+
   it("refuses spouses filing jointly who lived in different Iowa counties or school districts on December 31 (R-IA8), asked only where line 18 has tax", () => {
     const reason =
       "You and your spouse lived in different Iowa counties or school districts on December 31, and the Iowa Department of Revenue doesn't say which one a joint IA 1040 uses for the school district and EMS surtaxes (line 19), so Taxi doesn't prepare it";

@@ -33,6 +33,7 @@ export default {
     "IASCOPE.healthInsurance": "health insurance premiums partly in the federal medical deduction (Schedule 1 line 15's ratio): zero, or says so",
     "IASCOPE.spouse": "a separate return or a married head of household whose spouse's net income could change Iowa's low-income rules: zero, or says so",
     "IASCOPE.spouseLoss": "a separate couple's alternate tax over $0 when one spouse's net income is below zero (41-145's share): zero, or says so",
+    "IASCOPE.spouseHoh": "a separate return whose spouse files as a married head of household, where the couple's alternate tax would be used (41-145's share): zero, or says so (test/engine/iowa.test.ts)",
     "IASCOPE.districts": "spouses filing jointly who lived in different Iowa counties or school districts on December 31 (line 19's surtaxes): zero, or says so",
     "IASCOPE.foreign": "foreign tax paid, for Iowa's out-of-state tax credit (IA 130): zero, or says so",
     "IASCOPE.canadaTax": "Canada's tax on income from Canada, which Iowa may credit (IA 130): zero, or says so (test/engine/iowa.test.ts)",

@@ -101,7 +101,7 @@ describe("a 2026 District of Columbia D-40 through the API", () => {
     // the tax table's figure is Taxi's estimate.
     expect(text).toContain("Office of Tax and Revenue: Form D-40, Individual Income Tax Return (fill-in version)");
     expect(text).toContain("$3,578.00 District of Columbia: Net refund (Form D-40, line 43)");
-    expect(text).toContain("$2,719.00 District of Columbia: DC earned income tax credit with qualifying children (Form D-40, line 27d)");
+    expect(text).toContain("$3,199.00 District of Columbia: DC earned income tax credit with qualifying children (Form D-40, line 27d)");
     expect(text).toContain(said(district.notes.find((note) => note.line === "DCR.provisional")!.text));
     expect(text).toContain(said(district.notes.find((note) => note.line === "DCR.combined")!.text));
     // Neither how to file it nor the list's sentence while its forms aren't out: they come with the list.

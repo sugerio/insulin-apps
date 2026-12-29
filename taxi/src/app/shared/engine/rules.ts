@@ -37,9 +37,6 @@ import { parseFormula, references, type Formula } from "./formula.ts";
 // A line with `each: dependant` is worked out once for each dependant in the year and reads:
 //   dependant.age                 the dependant's age on December 31
 //   dependant.birthMonth          the month the dependant was born, 1 to 12
-//   dependant.birthDay            the day of the month the dependant was born, 1 to 31: with dependant.age and
-//                                 dependant.birthMonth, a birth on a given date (Utah's at-home parent credit counts a
-//                                 child born on December 31 of the year before, 12 months old at the end of the year)
 //   dependant.bornJanuary1        1 when the dependant was born on January 1, 0 otherwise: with dependant.age, an age
 //                                 reached on the birthday was already reached on January 1 (the US care credit's
 //                                 "under 13", Rev. Rul. 2003-72)
@@ -2337,7 +2334,7 @@ function refType(ruleSet: RuleSet, path: string[], fail: (message: string) => ne
     }
     case "dependant": {
       if (scope !== "dependant") return fail(`${name}: only a line with each: dependant reads dependant.<…>; a return reads dependants.<line>`);
-      if (rest.length === 1 && (rest[0] === "age" || rest[0] === "birthMonth" || rest[0] === "birthDay" || rest[0] === "bornJanuary1" || rest[0] === "monthsUnder6" || rest[0] === "youngerThanYou")) return "number";
+      if (rest.length === 1 && (rest[0] === "age" || rest[0] === "birthMonth" || rest[0] === "bornJanuary1" || rest[0] === "monthsUnder6" || rest[0] === "youngerThanYou")) return "number";
       if (rest.length === 1 && rest[0] === "relationship") return "string";
       if (rest.length === 2 && rest[0] === "answer") {
         const question = ruleSet.questions.get(rest[1]!);
@@ -2345,7 +2342,7 @@ function refType(ruleSet: RuleSet, path: string[], fail: (message: string) => ne
         if (!question.dependant) return fail(`${name}: ${question.id} is asked about an adult (add dependant: true to ask it about each dependant)`);
         return isNumberQuestion(question.type) ? "number" : question.type === "boolean" ? "boolean" : "string";
       }
-      return fail(`${name}: a dependant has age, birthMonth, birthDay, bornJanuary1, monthsUnder6, youngerThanYou, relationship and answer.<question>`);
+      return fail(`${name}: a dependant has age, birthMonth, bornJanuary1, monthsUnder6, youngerThanYou, relationship and answer.<question>`);
     }
     case "dependants": {
       // One value per dependant claimed on this return: a list, like a slip box.

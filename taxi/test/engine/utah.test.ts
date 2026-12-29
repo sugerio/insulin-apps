@@ -189,16 +189,49 @@ describe("Utah's at-home parent credit (Schedule TC-40_A, code NN001PT)", () => 
     expect(line(twins, "UTA.NN001")).toBe("200");
   });
 
-  it("counts a child born on December 31 of the year before, 12 months old at the end of the year, and not one born a day earlier", () => {
-    // dependant.birthDay (engine/evaluate.ts), with dependant.age and dependant.birthMonth: the day of birth.
+  it("counts only a child born in the year: one born on December 31 of the year before was that year's (Appeal No. 02-0850)", () => {
     const count = (born: string) => new Evaluation(rules, atHome({ utAtHomeParent: true }, { born })).line("d1", "DEP.utInfant").value?.toString();
     expect(count("2025-12-30")).toBe("0");
-    expect(count("2025-12-31")).toBe("1");
+    expect(count("2025-12-31")).toBe("0");
     expect(count("2026-01-01")).toBe("1");
-    expect(line(atHome({ utAtHomeParent: true }, { born: "2025-12-31" }), "UTA.NN001")).toBe("100");
-    expect(asked(atHome({}, { born: "2025-12-31" }), "p2")).toContain("utAtHomeParent");
-    expect(line(atHome({ utAtHomeParent: true }, { born: "2025-12-30" }), "UTA.NN001")).toBe("0");
-    expect(asked(atHome({}, { born: "2025-12-30" }), "p2")).not.toContain("utAtHomeParent");
+    expect(count("2026-12-31")).toBe("1");
+    expect(line(atHome({ utAtHomeParent: true }, { born: "2025-12-31" }), "UTA.NN001")).toBe("0");
+    expect(asked(atHome({}, { born: "2025-12-31" }), "p2")).not.toContain("utAtHomeParent");
+  });
+
+  // 59-10-1005(1)(b)(iv), (v): a foster parent or legal guardian is a parent, so a grandparent, sibling or other relative
+  // raising the child counts as one only as their guardian or foster parent, asked then (SUG-12499 M2).
+  const aboutChild = (input: EngineInput) => new Evaluation(rules, input).result().dependants.find((each) => each.dependantId === "d1")!.questions;
+  function raised(relationship: string, guardian?: boolean, spouse: Answers = {}, wages = "40000"): EngineInput {
+    const input = atHome(spouse, { wages });
+    const child = input.family.dependants[0]!;
+    // A relative or someone unrelated is a qualifying relative: no income of their own, supported by you, and no one
+    // else's qualifying child.
+    const relative: Answers = relationship === "relative" || relationship === "none" ? { grossIncome: "0", supportedByYou: true, livedWithOther: "no" } : {};
+    child.answers = { ...child.answers, relationship, ...relative, ...(guardian === undefined ? {} : { utGuardianOrFoster: guardian }) };
+    return input;
+  }
+
+  it("counts a grandchild, sibling, relative or unrelated child born in the year when you're their guardian or foster parent, asked only then", () => {
+    for (const relationship of ["descendant", "sibling", "relative", "none"]) {
+      expect(aboutChild(raised(relationship)), relationship).toContain("utGuardianOrFoster");
+      expect(new Evaluation(rules, raised(relationship, true)).line("d1", "DEP.utInfant").value?.toString(), relationship).toBe("1");
+      expect(line(raised(relationship, true, { utAtHomeParent: true }), "UTA.NN001"), relationship).toBe("100");
+    }
+    // A guardian's at-home question follows the Yes, and a No counts nothing and asks nothing more.
+    expect(asked(raised("descendant", true), "p2")).toContain("utAtHomeParent");
+    expect(line(raised("descendant", false, { utAtHomeParent: true }), "UTA.NN001")).toBe("0");
+    expect(asked(raised("descendant", false), "p2")).not.toContain("utAtHomeParent");
+    // Not asked of a son or daughter, a foster child, or where the credit can't apply.
+    expect(aboutChild(raised("child"))).not.toContain("utGuardianOrFoster");
+    expect(aboutChild(raised("foster"))).not.toContain("utGuardianOrFoster");
+    expect(aboutChild(raised("descendant", undefined, {}, "48001"))).not.toContain("utGuardianOrFoster");
+    const bothEarn = raised("descendant");
+    bothEarn.slips = bothEarn.slips.map((slip) => (slip.person === "p2" ? { ...slip, boxes: { ...slip.boxes, "1": "3001" } } : slip));
+    expect(aboutChild(bothEarn)).not.toContain("utGuardianOrFoster");
+    const older = raised("descendant");
+    older.family.dependants[0]!.birthDate = "2025-12-31";
+    expect(aboutChild(older)).not.toContain("utGuardianOrFoster");
   });
 
   it("isn't given over $50,000 of federal AGI, and isn't asked then", () => {

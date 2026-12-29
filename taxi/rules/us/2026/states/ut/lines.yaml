@@ -484,22 +484,32 @@ lines:
     source: "[I26] p. 9, line 22: line 20 less line 21, not less than 0, for a full-year resident"
 
   # Code NN001PT, the at-home parent credit ([I26] p. 19; 59-10-1005, as amended by Laws of Utah 2026, ch. 155): $100 for
-  # each of the return's own children no more than 12 months old on December 31, claimed as a dependant, when a parent
-  # whose W-2 wages and Schedule C gross income total $3,000 or less cared for them full time at home, and the return's
-  # federal AGI is $50,000 or less; counted once on a joint return when either spouse is that parent.
+  # each of the return's own children born in the year, claimed as a dependant, when a parent whose W-2 wages and Schedule
+  # C gross income total $3,000 or less cared for them full time at home, and the return's federal AGI is $50,000 or less;
+  # counted once on a joint return when either spouse is that parent.
+  UT.atHomeOpen:
+    label: The at-home parent credit may apply, by the return's federal AGI and an adult's earnings (1 for yes)
+    formula: >-
+      if(line.UT.return == 1 and line.F1040.11a <= param.utAtHomeAgiMax and (line.UT.ownEarnings <= param.utAtHomeEarningsMax
+      or (line.UT.joint == 1 and spouse.line.UT.ownEarnings <= param.utAtHomeEarningsMax)), 1, 0)
+    source: "59-10-1005(1)(a), (2); [I26] p. 19: federal AGI $50,000 or less, and a parent with $3,000 or less of earnings"
   DEP.utInfant:
     each: dependant
-    label: Your child 12 months old or younger on December 31, claimed on this return, for the at-home parent credit (1 for yes)
-    # Born in the year, or on December 31 of the year before: 12 months old on December 31 (one born on December 30 is
-    # over 12 months; Figures §13).
+    label: Your child born in {year}, claimed on this return, for the at-home parent credit (1 for yes)
+    # Born in the year: the Tax Commission counts a child in its first year of life only, so one born on December 31 of
+    # the year before was the qualifying child of that year's return (Appeal No. 02-0850, 2002, on the same words; tax
+    # check SUG-12499 M1). A parent is the child's parent, stepparent, adoptive parent, foster parent or legal guardian
+    # (59-10-1005(1)(b)): "child" and "foster" are one; a grandparent, sibling, other relative or someone unrelated is one
+    # only as the child's legal guardian or foster parent, asked then (SUG-12499 M2).
     formula: >-
-      if(return.line.US.claimsDependants == 1 and line.DEP.dependent == 1
-      and (dependant.age == 0 or (dependant.age == 1 and dependant.birthMonth == 12 and dependant.birthDay == 31))
-      and (dependant.answer.relationship == "child" or dependant.answer.relationship == "foster"), 1, 0)
+      if(return.line.US.claimsDependants == 1 and line.DEP.dependent == 1 and dependant.age == 0,
+      if(dependant.answer.relationship == "child" or dependant.answer.relationship == "foster", 1,
+      if(dependant.answer.relationship != "parent" and return.line.UT.atHomeOpen == 1,
+      if(dependant.answer.utGuardianOrFoster, 1, 0), 0)), 0)
     source: >-
-      59-10-1005(1)(c): a child "no more than 12 months of age on the last day of the taxable year", so born on or after
-      December 31 of the year before; [I26] p. 19: the parent's own child (natural, adopted, step, foster, a ward or
-      placed for adoption) claimed as a dependant
+      59-10-1005(1)(c): a child "no more than 12 months of age on the last day of the taxable year", read by the Tax
+      Commission as "one credit per child during the first year of its life" (Appeal No. 02-0850); 59-10-1005(1)(b): a
+      parent includes a foster parent and a legal guardian; [I26] p. 19: the parent's own child claimed as a dependant
   UT.infants:
     label: Children for the at-home parent credit
     formula: "if(line.UT.return == 1 and line.F1040.11a <= param.utAtHomeAgiMax, sum(dependants.DEP.utInfant), 0)"

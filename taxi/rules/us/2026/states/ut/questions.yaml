@@ -41,18 +41,34 @@ questions:
       The amount in box 1A of Form TC-675H, the statement my529 sends to each account owner who contributed in {year}, or
       in box 1B if you file jointly (Schedule TC-40_A, code AN008PT). On a joint return, each of you enters the amount on
       your own Form TC-675H. Enter 0 if you have none.
-  # 59-10-1005 (Laws of Utah 2026, ch. 155): a child "no more than 12 months of age on the last day of the taxable year".
+  # 59-10-1005 (Laws of Utah 2026, ch. 155): a child "no more than 12 months of age on the last day of the taxable year",
+  # which the Tax Commission reads as a child in its first year of life, born in the year (Appeal No. 02-0850, 2002;
+  # SUG-12499 M1).
   utAtHomeParent:
     type: boolean
     module: credits
     default: false
-    ask: You cared full time at home for your child born on or after December 31, {lastYear}
+    ask: You cared full time at home for your child born in {year}
     help: >-
-      Utah's at-home parent credit is ${param.utAtHomeCredit} for each of your children 12 months old or younger at the
-      end of {year} (born on or after December 31, {lastYear}), claimed as your dependant, when a parent who earned
-      ${param.utAtHomeEarningsMax} or less in wages and self-employment gross income cared for them full time at home
-      (Schedule TC-40_A, code NN001PT). Your child includes a stepchild, a foster child, a ward and a child placed with
-      you for adoption.
+      Utah's at-home parent credit is ${param.utAtHomeCredit} for each of your children born in {year}, claimed as your
+      dependant, when a parent who earned ${param.utAtHomeEarningsMax} or less in wages and self-employment gross income
+      cared for them full time at home (Schedule TC-40_A, code NN001PT). Your child includes a stepchild, an adopted
+      child, a child placed with you for adoption, a foster child and a child you're the legal guardian of.
+  # 59-10-1005(1)(b)(iv), (v): a foster parent or a legal guardian is a parent for the at-home parent credit. Asked only
+  # about a dependant born in the year whose relationship is a grandchild, niece or nephew, a sibling, another relative or
+  # none, when the return's federal AGI and an adult's earnings allow the credit (SUG-12499 M2): a son, daughter,
+  # stepchild, adopted or foster child already counts. A yes/no answer under Taxi Lead's rule (SUG-4212, SUG-9138), its
+  # approval asked on SUG-12494; kept out of logs and usage counts.
+  utGuardianOrFoster:
+    type: boolean
+    module: about
+    dependant: true
+    default: false
+    ask: You, or your spouse filing jointly, are their legal guardian or foster parent
+    help: >-
+      Appointed their legal guardian by a court, or their foster parent, for example as a grandparent, aunt, uncle or
+      sibling raising them. Utah's at-home parent credit counts a child born in {year} you're the guardian or foster
+      parent of as your own (Schedule TC-40_A, code NN001PT).
   utPrepayments:
     type: money
     module: credits

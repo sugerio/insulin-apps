@@ -458,8 +458,8 @@ export class Evaluation {
         ...(notes.length > 0 ? { notes } : {}),
       };
     }
-    // dependant.age, dependant.birthMonth, dependant.birthDay, dependant.bornJanuary1, dependant.monthsUnder6,
-    // dependant.youngerThanYou, dependant.relationship, dependant.answer.<question>
+    // dependant.age, dependant.birthMonth, dependant.bornJanuary1, dependant.monthsUnder6, dependant.youngerThanYou,
+    // dependant.relationship, dependant.answer.<question>
     if (rest[0] === "relationship") {
       return { value: dependant.relationship ?? "child", status: "complete", label: `${dependant.name}: relationship in the Profile`, reads: [] };
     }
@@ -468,9 +468,6 @@ export class Evaluation {
     }
     if (rest[0] === "birthMonth") {
       return { value: Dec.of(Number(dependant.birthDate.slice(5, 7))), status: "complete", label: `${dependant.name}: month of birth`, reads: [] };
-    }
-    if (rest[0] === "birthDay") {
-      return { value: Dec.of(Number(dependant.birthDate.slice(8, 10))), status: "complete", label: `${dependant.name}: day of birth`, reads: [] };
     }
     if (rest[0] === "monthsUnder6") {
       return { value: Dec.of(monthsUnder6(dependant.birthDate, this.input.year)), status: "complete", label: `${dependant.name}: months under 6`, reads: [] };

@@ -40,8 +40,8 @@ Each return has seven steps:
    a worksheet that shows how each amount was worked out. For a resident of Quebec, Taxi doesn't fill in Revenu
    Québec's forms: the download lists what to write on each line of the TP-1 and its schedules, to copy by hand onto
    Revenu Québec's own forms, or you file the TP-1 with software Revenu Québec has authorized. Taxi does the same for
-   North Carolina's and Massachusetts's 2026 returns, and will for Minnesota's when it prepares it: once the agency's
-   forms are out, a list of each entry, to type into the agency's own fill-in forms, until each agency says whether its
+   North Carolina's, Massachusetts's and Missouri's 2026 returns, and will for Minnesota's when it prepares it: once the agency's
+   forms are out (Missouri's are), a list of each entry, to type into the agency's own fill-in forms, until each agency says whether its
    rules for tax software let Taxi fill in its forms. You then print, sign and mail the agency's forms, not the list.
 
 A step that isn't done says at its top what is left. In Income, Deductions and Credits, add what you have; what you
@@ -63,8 +63,8 @@ you enter it, 0 included.
 every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return (Form
 1040), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's
 PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's
-NJ-1040, Arizona's Form 140, Colorado's Form DR 0104 and South Carolina's Form SC1040 for their residents, worked out
-with the 2026 rules. A
+NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, South Carolina's Form SC1040 and Missouri's Form MO-1040 for their
+residents, worked out with the 2026 rules. A
 new tax year opens one country at a time, once all of its rules for that country are in. Each year prints only on its
 own year's forms: while some of them aren't out yet, Finish names them by agency, and the download holds the forms
 that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms)
@@ -201,6 +201,19 @@ with its own income parts, deductions, exemptions and credits, the senior circui
 fill in the Massachusetts Department of Revenue's forms. Until the Massachusetts Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from mass.gov, then print, sign and mail those forms, not Taxi's list. Until the Department's final 2026 forms are out, Finish
 names Form 1 as not out yet.
 
+For 2026, Taxi prepares Missouri's Form MO-1040 for a full-year Missouri resident, with Form MO-A, Form 5695, the
+property tax credit (Forms MO-PTS and MO-CRP) and the Working Family Tax Credit (Form MO-WFTC) where they apply. On a
+married couple's combined return it divides your income between you and taxes each share on its own, as Missouri does.
+It doesn't prepare a part-year or nonresident return (Form MO-NRI), the credit for tax paid to another state (Form
+MO-CR), the credits on Form MO-TC, or Kansas City's and St. Louis's earnings tax returns. Nor does it yet prepare the
+return of someone under 62 with taxable social security benefits, or a property tax credit when no one on the return is
+65 or older, as it doesn't yet ask whether the benefits were for a disability, or about the credit's other
+qualifications (100% disabled, a 100% disabled veteran, or 60 or older with surviving spouse benefits): it says so.
+Until the Missouri Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists
+each entry instead: type them into the Department's own fill-in forms from dor.mo.gov, then print, sign and mail those
+forms, not Taxi's list. Its 2026 forms are out: the download lists Missouri's entries after the federal forms. See [Tax
+basics](/docs/taxi/tax-basics#the-us-federal-return).
+
 For 2026, Taxi prepares Illinois's return (Form IL-1040, with Schedules M, IL-E/EITC, ICR and IL-WIT) for a full-year
 Illinois resident, with the federal return: the 4.95% tax on the federal AGI after Illinois's additions, subtractions
 and exemptions, with the retirement income subtraction, the Illinois earned income credit and child tax credit (with an
@@ -227,7 +240,7 @@ NJ property tax relief applications, which are filed separately.
 
 **State returns.** A state's return is prepared beside the federal one for a full-year resident of a state whose rules
 Taxi has for the year: its result and refund or amount owed are on the summary and on Finish, and its forms print after
-the federal ones (North Carolina's and Massachusetts's are listed instead, above), with where to mail them. The state tax withheld on W-2s (boxes 15 to 17) and in the state boxes of
+the federal ones (North Carolina's, Massachusetts's and Missouri's are listed instead, above), with where to mail them. The state tax withheld on W-2s (boxes 15 to 17) and in the state boxes of
 1099s goes to the state you lived in on December 31, except New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC:
 no New York form takes it, so the New York return says so instead, and isn't printed (check with the payer whether it
 was paid to New York). Taxi asks whether you lived in that state all year, and says what

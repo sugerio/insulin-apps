@@ -29,9 +29,9 @@ export const gettingStarted: DocTopic = {
             forms, filled in, to sign and mail. You can also copy the numbers into certified tax software. Taxi doesn't fill in Revenu Québec's
             forms: for a TP-1 you get a list of what to write on each line of Revenu Québec's own TP-1 and schedules, to copy onto them by hand,
             or you file with software Revenu Québec has authorized. A US return downloads on the IRS's own forms, to sign and mail to the IRS,
-            and a state's return on that state's (below). For North Carolina's and Massachusetts's 2026 returns, Taxi does what it does for the
+            and a state's return on that state's (below). For North Carolina's, Massachusetts's and Missouri's 2026 returns, Taxi does what it does for the
             TP-1, and will for Minnesota's when it prepares it: it lists each entry instead of filling in the form, for you to type into the
-            agency's own fill-in forms, once those forms are out. It lists them until each agency says whether its rules for tax software let
+            agency's own fill-in forms, once those forms are out (Missouri's are). It lists them until each agency says whether its rules for tax software let
             Taxi fill in its forms, and you mail the agency's forms, not the list.
           </p>
           <p>
@@ -68,6 +68,17 @@ export const gettingStarted: DocTopic = {
             out.
             For 2026, it also prepares Massachusetts's Form 1 for a full-year resident, but doesn't fill in the Massachusetts Department of
             Revenue's forms. Until the Massachusetts Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from mass.gov, then print, sign and mail those forms, not Taxi's list. Until its final 2026 forms are out, Finish names Form 1 as not out yet.
+            For 2026, Taxi prepares Missouri's Form MO-1040 for a full-year Missouri resident, with Form MO-A, Form 5695, the property tax
+            credit (Forms MO-PTS and MO-CRP) and the Working Family Tax Credit (Form MO-WFTC) where they apply. On a married couple's
+            combined return it divides your income between you and taxes each share on its own, as Missouri does. It doesn't prepare a
+            part-year or nonresident return (Form MO-NRI), the credit for tax paid to another state (Form MO-CR), the credits on Form MO-TC,
+            or Kansas City's and St. Louis's earnings tax returns. Nor does it yet prepare the return of someone under 62 with taxable
+            social security benefits, or a property tax credit when no one on the return is 65 or older, as it doesn't yet ask whether the
+            benefits were for a disability, or about the credit's other qualifications (100% disabled, a 100% disabled veteran, or 60 or
+            older with surviving spouse benefits): it says so. Until the Missouri Department of Revenue says whether its rules for tax
+            software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from
+            dor.mo.gov, then print, sign and mail those forms, not Taxi's list. Its 2026 forms are out: the download lists Missouri's
+            entries after the federal forms.
             For another state, it prepares the federal return only. A state's return is a full-year resident's: it says so, and isn't printed,
             for a part-year resident or nonresident, state tax withheld for another state, or a couple filing jointly who lived in two states. For a
             Washington resident, Finish says when Washington's capital gains excise tax return, which Taxi doesn't prepare, is due (from
@@ -99,7 +110,7 @@ export const gettingStarted: DocTopic = {
             province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return (Form 1040), with California's
             Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North
             Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form
-            DR 0104 and South Carolina's Form SC1040 for their residents, worked out with the 2026 rules. A new tax year opens one country at a time,
+            DR 0104, South Carolina's Form SC1040 and Missouri's Form MO-1040 for their residents, worked out with the 2026 rules. A new tax year opens one country at a time,
             once all of its rules for that country are in: until then <b>Returns</b> doesn't offer it there. Each year prints only on its own
             year's forms, never on an earlier year's. The agencies put out a year's forms from December to February, so while some of the forms
             your return needs aren't out yet, <b>Finish</b> says it isn't ready to file and names each one by agency (the IRS, California's

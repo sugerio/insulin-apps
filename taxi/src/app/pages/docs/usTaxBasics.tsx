@@ -2,14 +2,14 @@ import { DocLink, InApp, type DocTopic } from "./parts.tsx";
 
 // Docs › US tax basics: the background a person needs to prepare a US federal return, and the state returns Taxi
 // prepares: California's, New York's, Virginia's, Ohio's, Pennsylvania's, Georgia's, North Carolina's, Massachusetts's,
-// Illinois's, Arizona's, Colorado's and South Carolina's.
+// Illinois's, Arizona's, Colorado's, South Carolina's and Missouri's.
 // General information.
 
 export const usTaxBasics: DocTopic = {
   slug: "us-tax-basics",
   title: "US tax basics",
   summary:
-    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201, Virginia's Form 760 (2026), Ohio's Form IT 1040 (2026), Georgia's Form 500 (2026), Arizona's Form 140 (2026), Washington's capital gains excise tax, Pennsylvania's PA-40, New Jersey's NJ-1040 (2026), North Carolina's Form D-400 (2026), Massachusetts's Form 1 (2026), Illinois's Form IL-1040 (2026), Colorado's Form DR 0104 (2026) and South Carolina's Form SC1040 (2026), in plain words.",
+    "Form 1040, the deadline, filing status, the forms you get, the standard deduction, capital gains, child care, living in Canada, the state returns Taxi prepares and what it doesn't, California's Form 540, New York's Form IT-201, Virginia's Form 760 (2026), Ohio's Form IT 1040 (2026), Georgia's Form 500 (2026), Arizona's Form 140 (2026), Washington's capital gains excise tax, Pennsylvania's PA-40, New Jersey's NJ-1040 (2026), North Carolina's Form D-400 (2026), Massachusetts's Form 1 (2026), Illinois's Form IL-1040 (2026), Colorado's Form DR 0104 (2026), South Carolina's Form SC1040 (2026) and Missouri's Form MO-1040 (2026), in plain words.",
   group: "tax",
   generalInformation: "us",
   sections: [
@@ -36,7 +36,9 @@ export const usTaxBasics: DocTopic = {
             Form D-400 too, without filling in the North Carolina Department of Revenue's forms: see{" "}
             <DocLink to="us-tax-basics" section="north-carolina">North Carolina's Form D-400</DocLink>. For 2026, it also prepares
             Massachusetts's Form 1 for its residents, but lists its entries instead of filling in the Department of Revenue's forms: see{" "}
-            <DocLink to="us-tax-basics" section="massachusetts">Massachusetts's Form 1</DocLink>. For another state, file the state
+            <DocLink to="us-tax-basics" section="massachusetts">Massachusetts's Form 1</DocLink>. For 2026, it also prepares Missouri's Form
+            MO-1040 for its residents, and lists its entries for the Department of Revenue's own fill-in forms: see{" "}
+            <DocLink to="us-tax-basics" section="missouri-mo1040">Missouri's Form MO-1040</DocLink>. For another state, file the state
             return with other software. See{" "}
             <DocLink to="us-tax-basics" section="state-returns">State returns</DocLink> for what a state return Taxi prepares covers.
           </InApp>
@@ -1529,8 +1531,8 @@ export const usTaxBasics: DocTopic = {
           </p>
           <InApp>
             a state's return is prepared beside the federal one for a full-year resident of a state whose rules Taxi has for the year: its result
-            and its refund or amount owed are on the summary and on <b>Finish</b>, and its forms print after the federal ones (North Carolina's and
-            Massachusetts's are listed instead), with where to mail them. The state tax withheld on your W-2s (boxes 15 to 17) and the state boxes of your 1099s goes to the state you lived in on
+            and its refund or amount owed are on the summary and on <b>Finish</b>, and its forms print after the federal ones (North Carolina's,
+            Massachusetts's and Missouri's are listed instead), with where to mail them. The state tax withheld on your W-2s (boxes 15 to 17) and the state boxes of your 1099s goes to the state you lived in on
             December 31, except New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC: no New York form takes it, so the New York return
             says so instead, and isn't printed (check with the payer whether it was paid to New York). Taxi asks whether you lived in that state all year, and the return says what it doesn't prepare, and isn't printed,
             when you or your spouse didn't (the state's part-year or nonresident return); when a W-2 or 1099 shows state tax withheld for another
@@ -2044,6 +2046,43 @@ export const usTaxBasics: DocTopic = {
       ),
     },
     {
+      id: "missouri-mo1040",
+      title: "Missouri's Form MO-1040 (2026)",
+      body: (
+        <>
+          <p>
+            A full-year Missouri resident files Form MO-1040 with the Missouri Department of Revenue, by the same April 15 deadline.
+            Missouri starts from your federal adjusted gross income, adds other states' bond interest on Form MO-A and subtracts interest on
+            U.S. obligations, military retirement, 529 and ABLE contributions (up to $8,000, $16,000 on a combined return), health insurance
+            premiums paid with taxed money (Form 5695), 20% of business income and all of a capital gain. It then deducts pensions and
+            social security (social security from 62, a public pension up to $48,967 and a private one up to $6,000 each as income allows),
+            part of the federal income tax (35% down to 0% as income rises, at most $5,000, or $10,000 combined), the federal standard
+            deduction or its own itemized deductions, and $1,400 for a head of household, and taxes each spouse's share on its own, from 0%
+            on the first $1,348 to 4.7% over $9,436. The property tax credit gives a renter or owner 65 or older with a low income back part
+            of the rent or real estate tax (up to $1,055 or $1,550), paid out beyond the tax, and the Working Family Tax Credit is 20% of
+            the federal earned income credit, up to the tax.
+          </p>
+          <InApp>
+            for 2026, Taxi prepares Missouri's Form MO-1040 for a full-year Missouri resident, with Form MO-A, Form 5695, the property tax
+            credit (Forms MO-PTS and MO-CRP) and the Working Family Tax Credit (Form MO-WFTC) where they apply. On a married couple's
+            combined return it divides your income between you and taxes each share on its own, as Missouri does. It doesn't prepare a
+            part-year or nonresident return (Form MO-NRI), the credit for tax paid to another state (Form MO-CR), the credits on Form MO-TC,
+            or Kansas City's and St. Louis's earnings tax returns. Nor does it yet prepare the return of someone under 62 with taxable
+            social security benefits, or a property tax credit when no one on the return is 65 or older, as it doesn't yet ask whether the
+            benefits were for a disability, or about the credit's other qualifications (100% disabled, a 100% disabled veteran, or 60 or
+            older with surviving spouse benefits): it says so. Missouri doesn't tax capital gains, and doesn't credit tax paid to Canada.
+            Its standard deduction is the federal one, without Schedule 1-A's deductions (tips, overtime, car loan interest and seniors).
+            Donations to Missouri's trust funds, a refund applied to 2027 or deposited in a MOST 529 account, and the underpayment penalty
+            (Form MO-2210) are for you to add on the form. If you live or work in Kansas City or St. Louis, you owe that city's 1% earnings
+            tax: when your employer withheld all of it (W-2 box 19), there is nothing to file; otherwise you file the city's own return
+            (Kansas City Form RD-109, St. Louis Form E-1), which Taxi doesn't prepare. Until the Missouri Department of Revenue says whether
+            its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own
+            fill-in forms from dor.mo.gov, then print, sign and mail those forms, not Taxi's list.
+          </InApp>
+        </>
+      ),
+    },
+    {
       id: "other-state-wages",
       title: "Wages in another state",
       body: (
@@ -2199,7 +2238,7 @@ export const usTaxBasics: DocTopic = {
           <InApp>
             <b>Returns</b> offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT
             1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New
-            Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104 and South Carolina's Form SC1040 for their residents, worked out with the 2026 rules and these changes. Not all of the
+            Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, South Carolina's Form SC1040 and Missouri's Form MO-1040 for their residents, worked out with the 2026 rules and these changes. Not all of the
             IRS's and these states' 2026 forms are out yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out and Arizona's yet: <b>Finish</b> says the return isn't ready to file and names each form that isn't out by agency
             (the IRS, California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the
             Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado and South Carolina Departments of

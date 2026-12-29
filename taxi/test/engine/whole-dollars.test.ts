@@ -28,6 +28,12 @@ const KNOWN: Record<string, string> = {
   // Found by this test when it was added (SUG-6455), for Taxi Lead to triage.
   "IT216 10":
     "the decimal from IT-216-I's Table for line 10 (.35 to .20), in a box with no point printed: placed as an amount rounded to the cent, which it already is, and written with its point (0.31); its field doesn't declare decimals",
+  // Missouri's Form 5695 (SUG-12187, SUG-9745 §3.4): percentages before the form's own %, which the form doesn't say to
+  // round (only line 12 is "round to full percent"), kept exact and listed to two decimals (52.25); a field's `decimals`
+  // is for a ratio of 3 to 6 decimals, not a percentage.
+  "MO5695 3": "Form 5695, line 3: the taxable part of the benefits, a percentage to two decimals (52.25 for 52.25%), listed, never drawn",
+  "MO5695 line9Y": "Form 5695, line 9Y: your part of the premiums, a percentage to two decimals, listed, never drawn",
+  "MO5695 line9S": "Form 5695, line 9S: your spouse's part of the premiums, a percentage to two decimals, listed, never drawn",
 };
 
 const ROOT = resolve(import.meta.dirname, "../golden");

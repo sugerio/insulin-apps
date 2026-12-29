@@ -59,6 +59,7 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0",
 "nyTuitionPaid":false
 }

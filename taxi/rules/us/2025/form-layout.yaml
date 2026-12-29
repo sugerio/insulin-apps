@@ -1956,6 +1956,7 @@ formLayout:
       incomeKind: [ 1, 66.8, 494.7, 190.4 ]
       names: [ 1, 38, 687.8, 348.1 ]
       residentOf: [ 1, 168, 626.8, 406 ]
+      residentOfUs: [ 1, 168, 626.8, 406 ]
     ticks:
       accrued: [ 1, 78, 132 ]
       general: [ 1, 198.4, 643 ]

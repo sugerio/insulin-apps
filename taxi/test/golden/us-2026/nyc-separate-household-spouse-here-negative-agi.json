@@ -68,6 +68,7 @@
 "nySpouseTuition":"0",
 "yonkersLivingQuarters":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0",
 "nyTuitionPaid":false
 },
@@ -129,6 +130,7 @@
 "nySpouseTuition":"0",
 "yonkersLivingQuarters":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0",
 "nyTuitionPaid":false
 }

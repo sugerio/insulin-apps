@@ -1,5 +1,5 @@
 {
-"about":"The single Washington case's amounts for a Florida resident: no Washington note (WA.cgtNote 0), and the federal lines are the same",
+"about":"The single Washington case's amounts for a Florida resident: no Washington tax is possible (WA.mayOwe 0), nothing is asked, no Washington note, and the federal lines are the same",
 "input":{
 "country":"us",
 "year":2026,
@@ -44,7 +44,8 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[
@@ -104,7 +105,13 @@
 "WA.ownLongTermGain":"290001",
 "WA.longTermGain":"290001",
 "WA.gainBeforeCarryover":"290001",
-"WA.cgtNote":"0"
+"WA.mayOwe":"0",
+"WA.notWorkedOut":"0",
+"WA.taxable":"0",
+"WA.tax7":"0",
+"WA.tax29":"0",
+"WA.tax":"0",
+"WA.required":"0"
 }
 }
 }

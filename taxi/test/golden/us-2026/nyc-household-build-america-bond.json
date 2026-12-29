@@ -65,6 +65,7 @@
 "inmateWages":false,
 "yonkersLivingQuarters":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0",
 "nyTuitionPaid":false
 }

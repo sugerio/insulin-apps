@@ -1,0 +1,64 @@
+import "./setup.ts";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { cleanup, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { renderApp } from "./support.tsx";
+
+// Oklahoma's Docs (SUG-11010, SUG-12289): what its 2026 return prepares and doesn't, that Taxi prints the Oklahoma Tax
+// Commission's own forms, where to mail it, and its caution, in the app's US tax basics and Getting started and in the
+// public docs, as its docs file (rules/us/2026/states/ok/docs.md) says. A state's own Docs test is in its own file, so its
+// build edits no shared test for it (SUG-11885); a state printed on its own forms still edits docs.test.tsx's test of the
+// forms route (taxi/AGENTS.md).
+
+describe("Oklahoma's Docs", () => {
+  it("say what Oklahoma's 2026 return prepares and doesn't, that Taxi prints the Oklahoma Tax Commission's own forms, where to mail it, and its caution, in the app and in the public docs (SUG-11010)", async () => {
+    const caution = "the Oklahoma Tax Commission hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.";
+    const said = [
+      /Form 511, with Schedules 511-A to 511-D, 511-F and 511-G where they apply, Form 511-EIC and Form 538-S, from (your|their) federal return/,
+      /It adds back interest on other states' bonds \(not on Oklahoma's own, or on bonds of Puerto Rico, Guam, the U\.S\. Virgin Islands, American Samoa or the Northern Mariana Islands\)/,
+      /up to \$10,000 a person of other retirement income/,
+      /its own standard deduction \(\$6,350, or \$12,700 filing jointly or as a qualifying surviving spouse, \$9,350 as head of household\)/,
+      /capped at \$17,000 besides medical expenses and gifts to charity\), and \$1,000 for each exemption/,
+      /The tax is 0% on the first \$3,750 of taxable income, 2\.5% to \$4,900, 3\.5% to \$7,200 and 4\.5% above that \(\$7,500, \$9,800 and \$14,400 filing jointly, as head of household or as a qualifying surviving spouse\), read from the Commission's 2026 tax table below \$95,000/,
+      /the earned income credit, 5% of the federal credit worked out under the 2020 federal rules/,
+      /gross income isn't over \$7,350 \(\$14,700 for a couple filing jointly, \$10,350 as head of household, \$13,700 as a qualifying surviving spouse, or \$6,350 for someone another taxpayer can claim as a dependent\) doesn't have to file/,
+      /a joint federal return gets a joint Form 511, and spouses who file separately federally file a Form 511 each/,
+      /It doesn't prepare a part-year or nonresident return \(Form 511-NR\), the credit for tax paid to another state \(Form 511-TX\), income from property or a business in another state, Oklahoma's other subtractions, additions, adjustments and credits \(Form 511-CR, the property tax credit of Form 538-H and the like\)/,
+      /Finish says when Oklahoma doesn't require your return: you file it to get back your Oklahoma withholding and refundable credits/,
+      // Until Chengjun Yuan approves the two status answers (SUG-12240), the sales tax relief credit is refused (R-OK9,
+      // R-OK10), and a credit Oklahoma prorates is refused (R-OK11).
+      /It doesn't yet ask whether you have a disability that limits employment \(which raises the sales tax relief credit's limit\) or whether something bars that credit \(TANF, aid from the Department of Human Services, custody of the Department of Corrections, or a visitor or student visa\), so it doesn't prepare a return that could claim the credit yet, and says so/,
+      /Nor yet the child care\/child tax credit or the earned income credit of someone whose Oklahoma AGI is less than their federal AGI \(a subtraction on Schedule 511-A\), which Oklahoma prorates, or whose federal AGI, which the proration divides by, is \$0 or less\./,
+      /Taxi prints the Commission's own 2026 forms in whole dollars, with a minus sign for a negative amount, no commas, and capitals/,
+      /mail it to the Oklahoma Tax Commission, PO Box 26800, Oklahoma City, OK 73126-0800, by April 15, 2027 \(Taxi doesn't e-file it\), with any payment in the same envelope \(a check or money order to "Oklahoma Tax Commission"\) and a paper clip, not a staple/,
+    ];
+    await renderApp("/docs/us-tax-basics");
+    const section = ((await screen.findByRole("heading", { level: 2, name: "Oklahoma's Form 511 (2026)" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    for (const each of said) expect(section).toMatch(each);
+    expect(section.split(caution)).toHaveLength(2);
+    // Its forms are out: nothing says they aren't.
+    expect(section).not.toMatch(/not out yet/);
+    const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8");
+    const start = markdown.indexOf("## Oklahoma's Form 511 (2026)");
+    expect(start).toBeGreaterThan(0);
+    const oklahoma = markdown.slice(start, markdown.indexOf("\n## ", start + 1)).replace(/\s+/g, " ");
+    for (const each of said) expect(oklahoma).toMatch(each);
+    expect(oklahoma.split(caution)).toHaveLength(2);
+    expect(oklahoma).not.toMatch(/not out yet/);
+    // The public overview says what it prepares and doesn't, in the words of the figures (SUG-11010 §11).
+    const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
+    expect(overview).toMatch(/For a full-year Oklahoma resident, Taxi prepares Form 511 with its schedules \(511-A to 511-D, 511-F and 511-G\), Form 511-EIC and Form 538-S, with the federal return, and prints them on the Oklahoma Tax Commission's own 2026 forms\./);
+    expect(overview).toMatch(/Taxi works out the child care\/child tax credit and the earned income credit \(on the 2020 federal rules\)\. It doesn't yet ask whether a disability raises the sales tax relief credit's limit or whether something bars that credit, so it doesn't yet prepare a return that could claim it \(Form 538-S\)\./);
+    expect(overview).toMatch(/It doesn't prepare a part-year or nonresident return \(Form 511-NR\), the credit for tax paid to another state \(Form 511-TX\), income from property or a business in another state, Oklahoma's other subtractions, additions, adjustments and credits \(Form 511-CR, the property tax credit of Form 538-H and the like\), or yet a credit Oklahoma prorates because your Oklahoma AGI is less than your federal AGI or your federal AGI is \$0 or less\. See \[Tax basics\]\(\/docs\/taxi\/tax-basics#oklahomas-form-511-2026\)/);
+    // How it works says how Oklahoma's forms print.
+    const howItWorks = readFileSync(resolve(import.meta.dirname, "../../docs/public/how-it-works.md"), "utf8").replace(/\s+/g, " ");
+    expect(howItWorks).toMatch(/Oklahoma's are whole dollars, with a minus sign before a negative amount, no commas and words in capitals, as the Oklahoma Tax Commission's guidelines for software ask\./);
+    expect(howItWorks).toMatch(/A 2026 Oklahoma return prints on the Oklahoma Tax Commission's own 2026 forms: Form 511 with the schedule pages the return uses \(Schedules 511-A to 511-D, 511-F and 511-G\), Form 511-EIC with the Oklahoma earned income credit and Form 538-S with the sales tax relief credit/);
+    // Getting started says Taxi prints it on the Commission's own forms.
+    cleanup();
+    await renderApp("/docs/getting-started");
+    await screen.findByRole("heading", { level: 1, name: "Getting started" });
+    expect((screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ")).toContain("Oklahoma's on the Oklahoma Tax Commission's own 2026 forms (Form 511 and its schedules, Form 511-EIC and Form 538-S, in whole dollars, a negative amount with a minus sign and no commas)");
+  });
+});

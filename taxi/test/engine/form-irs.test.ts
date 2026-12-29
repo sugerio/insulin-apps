@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { azLineOf, digitRows, ftbLineOf, lineOf, measureIrsForm, nyLineOf, okLineOf, vaLineOf, wiLineOf, xfaLabels, type IrsField, type IrsPlace } from "../../scripts/form-irs.ts";
+import { azLineOf, digitRows, ftbLineOf, lineOf, measureIrsForm, mnLineOf, nyLineOf, okLineOf, vaLineOf, wiLineOf, xfaLabels, type IrsField, type IrsPlace } from "../../scripts/form-irs.ts";
 import type { TextItem } from "../../scripts/form-measure.ts";
 
 // The layout script's IRS mode (scripts/form-irs.ts): an IRS fill-in form is placed by its fields' boxes and the labels
@@ -283,6 +283,15 @@ describe("an IRS form's layout", () => {
     const tick = [field("Box", "Check for loss", { kind: "tick", right: false })];
     expect(() => measureIrsForm(tick, { loss: { field: "Box", label: "loss", amount: true } })).toThrow("loss: amount is only for a text box that holds an amount");
     expect(() => measureIrsForm(dollars, { dollarsA: { field: "Dollars", label: "Section A", amount: true, count: true } })).toThrow("dollarsA: amount is only for a text box that holds an amount");
+  });
+
+  it("finds the line a Minnesota field's name names, its tooltip saying only \"Form field\"", () => {
+    expect(["m1line14a", "M1Mline21a", "m1cdline7a", "M1REFline14", "12", "8a", "M1SAline29"].map(mnLineOf)).toEqual(["14a", "21a", "7a", "14", "12", "8a", "29"]);
+    // Not a line: a name, an SSN, a tick, a table's cell ("a1", "b1_2"), a child's column on Schedule M1ED, and a field
+    // misnamed by the form (Form M1's "FAGI" is its line D), each named in the layout script where Taxi fills it.
+    expect(["YourFirstNameandInitial", "SocialSecurityNumber", "checkifsingle", "a1", "b1_2", "m1edline71stchild", "FAGI", "Form field"].map(mnLineOf)).toEqual([
+      null, null, null, null, null, null, null, null,
+    ]);
   });
 
   it("finds the line a Virginia field's tooltip starts with", () => {

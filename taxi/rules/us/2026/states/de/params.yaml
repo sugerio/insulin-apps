@@ -1,0 +1,180 @@
+# Delaware's 2026 figures (Figures: Delaware 2026 resident return (Form PIT-RES), SUG-11026, "Params (2026)"), each with
+# its source (state.yaml names the documents). Every one is a fixed amount in 30 Del. C. ch. 11 as published for 2026
+# ([DC]): none is indexed, and the 2026 tax table ([TT26]) is the 1102(a)(14) rates at each row's middle. PIT-RSA's SALT
+# limit is the federal one (Schedule A's).
+params:
+  deRates:
+    label: Delaware tax rate schedule
+    source: >-
+      30 Del. C. 1102(a)(14) [DC]: 0% to $2,000, 2.2% over $2,000, 3.9% over $5,000, 4.8% over $10,000, 5.2% over
+      $20,000, 5.55% over $25,000 and 6.6% over $60,000; [TT26]'s schedule from $60,000: $2,943.50 plus 6.6% over $60,000
+    value:
+      - { upTo: 2000, rate: 0% }
+      - { upTo: 5000, rate: 2.2% }
+      - { upTo: 10000, rate: 3.9% }
+      - { upTo: 20000, rate: 4.8% }
+      - { upTo: 25000, rate: 5.2% }
+      - { upTo: 60000, rate: 5.55% }
+      - { rate: 6.6% }
+  deTableTop:
+    label: Delaware taxable income from which the tax comes from the rate schedule, not the tax table
+    source: "1102(d)(1) [DC]; [IRES] p. 8, line 24: \"If Line 23 is less than $60,000, use the tax table\"; [TT26]"
+    value: 60000
+  deTableStart:
+    label: Delaware taxable income from which the tax table's rows are $50 wide, each taxed at its middle (below it the tax is $0)
+    source: "[TT26]: rows $0-1,000 and $1,000-2,000 at $0, then rows of $50 from $2,000, each the tax on its middle, rounded"
+    value: 2000
+  deStd:
+    label: Delaware standard deduction (Filing Status 1, 3 and 5, and each column of Filing Status 4)
+    source: "1108(a)(3) [DC]; [IRES] p. 8, line 20a: $3,250"
+    value: 3250
+  deStdJoint:
+    label: Delaware standard deduction, filing jointly (Filing Status 2)
+    source: "1108(a)(3) [DC]; [IRES] p. 8, line 20a: $6,500"
+    value: 6500
+  deAddStd:
+    label: Delaware additional standard deduction for each box, 65 or over and blind
+    source: "1108(b) [DC]; [IRES] p. 8, line 21: $2,500 each (not with itemized deductions)"
+    value: 2500
+  deCredit:
+    label: Delaware personal credit, for each personal exemption and for each person 60 or over
+    source: "1110(b)(1), (2) [DC]; [IRES] pp. 8-9, lines 27a and 27b: $110"
+    value: 110
+  deSeniorAge:
+    label: Age at the end of the year (reached the day before the birthday) from which the pension exclusion's larger amount, the $110 senior credit and the line 11 exclusion apply
+    source: "1106(b)(2), (3), 1110(b)(2) [DC]; 1101 (the federal meaning of age); [IRES] p. 3: 60 or older"
+    value: 60
+  dePensionUnder60:
+    label: Delaware pension exclusion under 60
+    source: "1106(b)(3)b. [DC] (2022 through 2026); [IRES] p. 6, line 6: up to $2,000 of pensions"
+    value: 2000
+  dePensionMilitary:
+    label: Delaware exclusion of a U.S. military pension under 60
+    source: "1106(b)(3)b. [DC]: up to $12,500 of U.S. military retirement pay for {year} ($15,000 in 2027, under SB 219 [SB219])"
+    value: 12500
+  dePension60:
+    label: Delaware pension exclusion at 60 or over, with eligible retirement income
+    source: "1106(b)(3)b., f.1 [DC]; [IRES] p. 6, the line 6 worksheet: up to $12,500"
+    value: 12500
+  deElderly:
+    label: Delaware exclusion at 60 or over or totally and permanently disabled (line 11)
+    source: "1106(b)(2) [DC]; [IRES] p. 7, the Line 11 worksheet: $2,000"
+    value: 2000
+  deElderlyJoint:
+    label: Delaware exclusion at 60 or over or disabled, filing jointly, both qualifying (line 11)
+    source: "1106(b)(2) [DC]; [IRES] p. 7: $4,000"
+    value: 4000
+  deElderlyEarned:
+    label: Earned income under which the line 11 exclusion applies
+    source: "1106(b)(2) [DC]; [IRES] p. 7: earned income under $2,500"
+    value: 2500
+  deElderlyEarnedJoint:
+    label: Earned income under which the line 11 exclusion applies, filing jointly
+    source: "1106(b)(2) [DC]; [IRES] p. 7: earned income under $5,000"
+    value: 5000
+  deElderlyAgi:
+    label: Line 10 up to which the line 11 exclusion applies
+    source: "1106(b)(2) [DC]; [IRES] p. 7: line 10 not more than $10,000"
+    value: 10000
+  deElderlyAgiJoint:
+    label: Line 10 up to which the line 11 exclusion applies, filing jointly
+    source: "1106(b)(2) [DC]; [IRES] p. 7: line 10 not more than $20,000"
+    value: 20000
+  de529:
+    label: Delaware subtraction for DE529 contributions
+    source: "1106(b)(11) [DC]; [IRES] p. 7, line 8b: up to $1,000"
+    value: 1000
+  de529Joint:
+    label: Delaware subtraction for DE529 contributions, filing jointly
+    source: "1106(b)(11) [DC]; [IRES] p. 7, line 8b: up to $2,000"
+    value: 2000
+  de529Agi:
+    label: Federal adjusted gross income at which the DE529 subtraction ends
+    source: >-
+      [IRES] p. 7, line 8b: "whose individual federal adjusted gross income is less than $100,000" (1106(b)(11) says
+      "greater than": where the instructions state a figure, Taxi follows them, Figures open point 11)
+    value: 100000
+  de529AgiJoint:
+    label: Federal adjusted gross income at which the DE529 subtraction ends, filing jointly
+    source: "[IRES] p. 7, line 8b: \"less than $200,000\"; 1106(b)(11)"
+    value: 200000
+  deAble:
+    label: Delaware subtraction for ABLE contributions
+    source: "1106(b)(12) [DC]: up to $5,000"
+    value: 5000
+  deAbleJoint:
+    label: Delaware subtraction for ABLE contributions, filing jointly
+    source: "1106(b)(12) [DC]: up to $10,000"
+    value: 10000
+  deUnionDues:
+    label: Delaware deduction for union dues, for each active member
+    source: "1109(a)(2)d. [DC]: \"not to exceed $500\"; [IRES] p. 8, line 16"
+    value: 500
+  deCareRate:
+    label: Delaware child care credit, as a share of the federal credit
+    source: "1114(a) [DC]; [IRES] pp. 9-10, line 31: 50%"
+    value: 50%
+  deEitcRefundable:
+    label: Delaware earned income tax credit, refundable, as a share of the federal credit
+    source: "1117(a)(2) [DC]; [RSS] Schedule II, line 14: 4.5%"
+    value: 4.5%
+  deEitcNonrefundable:
+    label: Delaware earned income tax credit, non-refundable, as a share of the federal credit
+    source: "1117(a)(2) [DC]; [RSS] Schedule II, line 15: 20%"
+    value: 20%
+  deFileSingle:
+    label: Delaware adjusted gross income over which a single person must file (the statute)
+    source: "1161(1)b. [DC]: \"more than $9,378\""
+    value: 9378
+  deFileMarried:
+    label: Delaware adjusted gross income of a married couple together over which each must file (the statute)
+    source: "1161(1)c. [DC]: \"when combined with the adjusted gross income of the individual's spouse, is more than $15,449\""
+    value: 15449
+  deFileTable:
+    label: Delaware adjusted gross income over which a return is required, under 60 (the instructions' table)
+    source: "[IRES] p. 2: Filing Status 1, 3, 4 and 5, under 60, $9,400"
+    value: 9400
+  deFileTable60:
+    label: The instructions' filing amount, 60 to 64
+    source: "[IRES] p. 2: $12,200"
+    value: 12200
+  deFileTable65:
+    label: The instructions' filing amount, 65 or over, or blind
+    source: "[IRES] p. 2: $14,700"
+    value: 14700
+  deFileTable65Blind:
+    label: The instructions' filing amount, 65 or over and blind
+    source: "[IRES] p. 2: $17,200"
+    value: 17200
+  deFileTableJoint:
+    label: The instructions' filing amount, Filing Status 2, under 60
+    source: "[IRES] p. 2: $15,450 (\"Assumes only one spouse meets age or blindness criteria\")"
+    value: 15450
+  deFileTableJoint60:
+    label: The instructions' filing amount, Filing Status 2, 60 to 64
+    source: "[IRES] p. 2: $17,950"
+    value: 17950
+  deFileTableJoint65:
+    label: The instructions' filing amount, Filing Status 2, 65 or over, or blind
+    source: "[IRES] p. 2: $20,450"
+    value: 20450
+  deFileTableJoint65Blind:
+    label: The instructions' filing amount, Filing Status 2, 65 or over and blind
+    source: "[IRES] p. 2: $22,950"
+    value: 22950
+  deFileTableClaimed:
+    label: The instructions' filing amount, claimed as a dependant on another's return, under 65
+    source: "[IRES] p. 2: $5,250 (under 60 and 60 to 64)"
+    value: 5250
+  deFileTableClaimed65:
+    label: The instructions' filing amount, claimed as a dependant, 65 or over, or blind
+    source: "[IRES] p. 2: $7,750"
+    value: 7750
+  deFileTableClaimed65Blind:
+    label: The instructions' filing amount, claimed as a dependant, 65 or over and blind
+    source: "[IRES] p. 2: $10,250"
+    value: 10250
+  dePenaltyNote:
+    label: Delaware balance due over which the worksheet names the penalty for underpaid estimated tax
+    source: "[RES] line 45; [IRES] p. 4: Form PIT-UND"
+    value: 800

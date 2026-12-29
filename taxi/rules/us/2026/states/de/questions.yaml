@@ -1,0 +1,177 @@
+# What Delaware's return asks a full-year resident, beyond the federal return's questions (SUG-11026, "The build: what it
+# needs", Questions). Each is asked only when a line reads it, so only of a Delaware resident, and most only when they
+# matter: the other states' bond interest with tax-exempt interest, the fund dividends with a Form 1099-DIV, the military
+# pension with a Form 1099-R under 60, the joint-account questions with interest, dividends or sales on a joint federal
+# return, the local income tax and union dues with itemized deductions, and the separate return's spouse questions when
+# the spouse isn't in Taxi. Each is the person's own: on a joint return each spouse answers theirs, summed or, for a
+# refusal, either spouse's Yes refuses. Every answer is stored with the return's other answers, and kept out of logs and
+# usage counts (taxi-routine §4; the PR's ## Data section).
+#
+# Three status questions of the figures (deDomicile3Years, deDisabled, deVolunteerFirefighter) wait for Chengjun Yuan's
+# approval (SUG-12240): until then Taxi doesn't ask them, and the interim refusals R-DE8 and R-DE9 (scope.yaml) and R-DE3's
+# question stand in their place.
+questions:
+  # Delaware adds only other states' obligations (30 Del. C. 1106(a)(1)), so no U.S. territory's bonds, as North
+  # Carolina's, South Carolina's and Virginia's help says (SUG-10842, SUG-11276).
+  deOtherStateInterest:
+    type: money
+    module: income
+    default: 0
+    ask: Of your tax-exempt interest, the part from bonds of states other than Delaware, or of their cities and authorities
+    help: >-
+      Of your tax-exempt interest and exempt-interest dividends (box 8 of your 1099-INT and box 12 of your 1099-DIV), the
+      part from bonds of other states and their cities, counties and authorities, including that share of a fund's
+      exempt-interest dividends (your broker's or the fund's year-end statement shows it by state). Delaware adds it to
+      your income (Form PIT-RES, line 2). Delaware's own bonds aren't added, nor bonds of Puerto Rico, Guam, the U.S.
+      Virgin Islands, American Samoa or the Northern Mariana Islands, which aren't a state's. From an account you hold
+      jointly with your spouse, enter your half: your spouse enters theirs. Enter 0 if none of it is.
+  deUsObligationDividends:
+    type: money
+    module: income
+    default: 0
+    ask: Of your ordinary dividends, the part a fund reports as income from U.S. government obligations
+    help: >-
+      Delaware doesn't tax interest on U.S. Treasury bills, notes, bonds and savings bonds, and subtracts it with the
+      interest in box 3 of your 1099-INT (Form PIT-RES, line 5). Enter the part of a mutual fund's dividends that the fund
+      reports as coming from them (its year-end statement shows it). Not Fannie Mae, Ginnie Mae or Freddie Mac
+      securities, which aren't exempt. Enter 0 if none.
+  deMilitaryPension:
+    type: money
+    module: income
+    default: 0
+    ask: Of the taxable pensions on your Forms 1099-R, the part that is U.S. military retirement pay
+    help: >-
+      Retired pay from the Army, Navy, Air Force, Marine Corps, Space Force or Coast Guard, the commissioned corps of NOAA
+      or the Public Health Service, or the National Guard. Under 60, Delaware excludes up to ${param.dePensionMilitary}
+      of it instead of ${param.dePensionUnder60} of your pensions (Form PIT-RES, line 6). Enter the taxable amount (box
+      2a), or 0 if none.
+  # Chengjun Yuan's answer D (card 9905ec0f, SUG-11026, 2026-12-27): the half rule of the instructions' p. 5 and 1106(b)(3)f.1.B.
+  # Asked of each spouse on a joint federal return with interest, dividends or sales (DE.jointAsked); a Yes asks the amount.
+  deJointAccount:
+    type: boolean
+    module: income
+    ask: Any of your interest, dividends or capital gains came from an account you hold jointly with your spouse
+    help: >-
+      Delaware counts half of the income from an account you hold jointly with your spouse (a joint bank or brokerage
+      account) as each spouse's, on a combined separate return and in the pension exclusion at 60 or older. With a Yes,
+      Taxi asks how much.
+  deJointAccountIncome:
+    type: money
+    module: income
+    required: true
+    ask: Of the interest, dividends and capital gains on your forms, the part that came from accounts you hold jointly with your spouse
+    help: >-
+      Delaware counts half of it as your spouse's, and half of theirs as yours: on a combined separate return and in the
+      pension exclusion at 60 or older. Count the joint accounts' sales net of their losses. If they lost more than the
+      accounts' interest and dividends, enter the net loss here, without a minus sign, and say so in the next question.
+      Leave out U.S. Treasury and savings bond interest and fund dividends from U.S. government obligations, which
+      Delaware takes off in full, and tax-exempt interest. Your spouse gives the part on their own forms.
+  # Open point 15 of SUG-11026: the amount can be a net loss. Amounts are never negative (Question.signed is New York's
+  # alone, Chengjun Yuan's condition on SUG-9138), so its sign is asked as a yes/no, of someone with sales at a loss.
+  deJointAccountLoss:
+    type: boolean
+    module: income
+    default: false
+    ask: The joint accounts' sales lost more than their interest, dividends and gains, so the amount you entered is a net loss
+    help: Answer yes only when the part from joint accounts is a loss overall; Taxi then takes it below 0.
+  de529:
+    type: money
+    module: deductions
+    default: 0
+    ask: Your contributions in {year} to a DE529 Education Savings Plan account
+    help: >-
+      Delaware subtracts up to ${param.de529} (${param.de529Joint} filing jointly) when your federal adjusted gross
+      income is under ${param.de529Agi} (${param.de529AgiJoint} jointly) (Form PIT-RES, line 8b). Not a rollover or a
+      change of beneficiary, nor money used for elementary or secondary school tuition. Filing jointly, enter your own
+      contributions, and half of one from an account you hold jointly with your spouse: that is Taxi's rule for a
+      combined separate return, where each of you subtracts your own (Delaware doesn't say whose a joint account's
+      contribution is). Keep the account's deposit information with your return. Enter 0 if none.
+  deAble:
+    type: money
+    module: deductions
+    default: 0
+    ask: Your contributions in {year} to a Delaware ABLE account
+    help: >-
+      Delaware subtracts up to ${param.deAble} (${param.deAbleJoint} filing jointly) (Form PIT-RES, line 8b). Filing
+      jointly, enter your own contributions, and half of one from an account you hold jointly with your spouse (Taxi's
+      rule, as for DE529). Enter 0 if none.
+  deLocalIncomeTax:
+    type: money
+    module: deductions
+    default: 0
+    ask: Local income tax you paid in {year} that isn't on your Forms W-2
+    help: >-
+      Such as the City of Wilmington's earned income tax paid with its own return. It is deducted with your local income
+      taxes if you itemize on Delaware's Schedule A (Form PIT-RSA, line 5a). Never Delaware's own income tax. Enter 0 if
+      none.
+  deUnionDues:
+    type: money
+    module: deductions
+    default: 0
+    ask: Your dues as an active member of a labor organization in {year}, if not deducted on your federal return
+    help: >-
+      Delaware deducts up to ${param.deUnionDues} for each of you with itemized deductions (Form PIT-RES, line 16), not
+      the part for benefits, pensions, lobbying or political spending. Enter 0 if none.
+  # A separate federal return whose spouse isn't in Taxi (SUG-11026 §2, the Virginia checklist's item 3): asked once, of the
+  # person preparing.
+  deSpouseItemizes:
+    type: boolean
+    module: deductions
+    default: false
+    ask: Your spouse itemizes deductions on their Delaware return
+    help: >-
+      Spouses filing separate Delaware returns must both itemize or both take the standard deduction (Form PIT-RES
+      instructions, p. 5): your return follows your spouse's choice.
+  deSpouseNoIncome:
+    type: boolean
+    module: about
+    default: false
+    ask: Your spouse had no gross income in {year}, and nobody can claim them as a dependent
+    help: >-
+      Your separate Delaware return then claims your spouse's ${param.deCredit} personal credit too (Form PIT-RES, line
+      27a), and their 65 or over and blind boxes.
+  deEstimatedPayments:
+    type: money
+    module: credits
+    default: 0
+    ask: Delaware estimated tax you paid for {year}, with your {lastYear} overpayment credited to it
+    help: >-
+      Your PIT-EST payments for {year}, including one made in January {nextYear}, and the {lastYear} refund you asked to
+      apply to {year} (Form PIT-RES, line 36). On a joint return, each of you enters your own; a payment you made
+      together, only one of you. Enter 0 if none.
+  deExtensionPayment:
+    type: money
+    module: credits
+    default: 0
+    ask: Paid with a Delaware extension (Form PIT-EXT)
+    help: What you paid to Delaware with Form PIT-EXT for {year} (Form PIT-RES, line 36). Not a federal Form 4868 payment. Enter 0 if none.
+  deOtherAdditions:
+    type: boolean
+    module: income
+    default: false
+    ask: Delaware adds another amount to your income (Form PIT-RES, line 3)
+    help: >-
+      A fiduciary adjustment from an estate or trust, oil and gas percentage depletion over cost depletion, or a net
+      operating loss carried back over $30,000. Taxi doesn't work these out.
+  deOtherSubtractions:
+    type: boolean
+    module: income
+    default: false
+    ask: Delaware subtracts another amount from your income (Form PIT-RES, lines 7 and 8a)
+    help: >-
+      A Delaware tax refund you reported federally, a fiduciary adjustment, wages behind the work opportunity credit, a
+      Delaware net operating loss carried forward, retirement plan distributions used for higher education, or a
+      lump-sum distribution taxed on Form PIT-STC. Taxi doesn't work these out.
+  # The volunteer firefighter credit is named here until deVolunteerFirefighter is approved (SUG-12300; SUG-12240's card).
+  deOtherCredits:
+    type: boolean
+    module: credits
+    default: false
+    ask: >-
+      You claim the volunteer firefighter credit, or another Delaware credit or payment (Form PIT-RES, lines 29, 30 and
+      37 to 39)
+    help: >-
+      The $1,000 credit for an active member of a Delaware volunteer fire, ambulance or rescue company or its auxiliary
+      (line 29), the credits of Form PIT-CRS (such as the land and historic resource or research and development
+      credits), refundable business credits, the organ donation credit, S corporation payments, or real estate capital
+      gains tax payments (Form REW-EST). Taxi doesn't work these out yet.

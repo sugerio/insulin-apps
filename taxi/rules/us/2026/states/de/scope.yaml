@@ -1,0 +1,97 @@
+# What Taxi's 2026 Form PIT-RES refuses (SUG-11026 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states) on
+# line 24, and Delaware's own, each from the line where the amount Taxi doesn't work out enters: R-DE1 on line 3, R-DE2
+# on line 7, R-DE7 on line 6, R-DE6 on line 13, R-DE3 on line 30 and R-DE4 on line 34. Each is on the return's filer (the
+# person preparing on one form, each spouse on separate ones), so it is said once a return; a question is each person's
+# own, and on a joint return either spouse's Yes refuses. Each stops the printing. Hints and the golden cases leave them
+# at 0 (test/engine/golden.test.ts, ALWAYS_ZERO); test/engine/delaware.test.ts checks each says so.
+#
+# Two interim refusals (SUG-12300) stand for status questions that wait for Chengjun Yuan's approval (SUG-12240): R-DE8 on
+# line 6, for the 3-year domicile test of the exclusion at 60 or over (in R-DE5's place), and R-DE9 on line 11, for a
+# disability under 60. R-DE5 waits for that answer too. R-DE3 names the volunteer firefighter credit until its question is
+# approved.
+lines:
+  DESCOPE.return:
+    label: Situations Taxi's Delaware return doesn't handle (line 24)
+    formula: "if(line.DER.return == 0, 0, line.ST.scope + line.DESCOPE.jointAmount)"
+  DESCOPE.additions:
+    label: Another Delaware addition (line 3; R-DE1)
+    formula: >-
+      if(line.DER.return == 1 and (answer.deOtherAdditions or (line.DER.joint == 1 and spouse.answer.deOtherAdditions)),
+      unsupported("Delaware adds an amount to your income that Taxi doesn't work out: a fiduciary adjustment from an estate or trust, oil and gas percentage depletion over cost depletion, or a net operating loss carried back over $30,000 (Form PIT-RES, line 3)"), 0)
+    source: "[RES] line 3; [IRES] p. 5; 1106(a)(2), (3), (c) [DC]"
+  DESCOPE.subtractions:
+    label: Another Delaware subtraction (line 7; R-DE2)
+    formula: >-
+      if(line.DER.return == 1 and (answer.deOtherSubtractions or (line.DER.joint == 1 and spouse.answer.deOtherSubtractions)),
+      unsupported("Delaware subtracts an amount from your income that Taxi doesn't work out: a Delaware tax refund, a fiduciary adjustment, wages behind the work opportunity credit, a Delaware net operating loss carried forward, retirement plan distributions used for higher education, or a lump-sum distribution taxed on Form PIT-STC (Form PIT-RES, lines 7 and 8a)"), 0)
+    source: "[RES] lines 7, 8a, 25; [IRES] pp. 6-8; 1106(b)(5)-(9) [DC]"
+  DESCOPE.credits:
+    label: The volunteer firefighter credit, or another Delaware credit or payment (lines 29, 30 and 37 to 39; R-DE3)
+    formula: >-
+      if(line.DER.return == 1 and (answer.deOtherCredits or (line.DER.joint == 1 and spouse.answer.deOtherCredits)),
+      unsupported("Taxi works out Delaware's personal, child care and earned income tax credits only: the volunteer firefighter credit (Form PIT-RES, line 29), the credits of Form PIT-CRS (such as the land and historic resource or research and development credits), refundable business credits, the organ donation credit, S corporation payments and real estate capital gains tax payments (Form PIT-RES, lines 30 and 37 to 39) aren't worked out"), 0)
+    source: "[IRES] pp. 9-10; 1112, 1113, 1118 [DC]"
+  # R-DE4, a product limitation (Taxi Lead's standing answer: Virginia's R4, Kansas's R-KS4, New Mexico's R-NM5).
+  DESCOPE.publicBenefit:
+    label: Refundable credits given back on Schedule 3-A with a federal earned income credit (line 34; R-DE4)
+    formula: >-
+      if(line.DER.return == 1 and line.DE.eic > 0 and line.F1040.32b > 0,
+      unsupported("Your federal return gives back refundable credits on Schedule 3-A (Form 1040 line 32b), and Delaware hasn't said whether its earned income tax credit (4.5% or 20% of the federal credit) starts from the credit before or after that: Taxi doesn't prepare this Delaware return yet"), 0)
+    source: "1117(a)(2) [DC]: \"the corresponding federal earned income credit allowed under § 32\"; [RSS] line 13"
+  # R-DE6: the 2025 PIT-RSA has no line for the federal limit in the 37% bracket, and the 2026 one isn't out. Tested on
+  # the return's choice to itemize before the refusal (so not on line 19, which adds it): separate returns of a couple
+  # both in Taxi take one method, so either spouse's itemized deductions over their standard deduction.
+  DESCOPE.itemizedLimit:
+    label: Itemized deductions reduced federally in the 37% bracket (line 13; R-DE6)
+    formula: >-
+      if(line.DER.return == 1 and line.ITEMW.8 > 0 and (line.DERSA.17 + line.DEJ.16 > line.DEJ.standard
+      or (line.DER.separateBoth == 1 and spouse.line.DERSA.17 + spouse.line.DEJ.16 > spouse.line.DEJ.standard)
+      or (line.DER.spouseOutside == 1 and answer.deSpouseItemizes)),
+      unsupported("Your federal itemized deductions are reduced in the 37% bracket, and Delaware hasn't said yet how its Schedule A (Form PIT-RSA) takes that reduction for {year}: Taxi doesn't prepare this Delaware return yet"), 0)
+    source: "1109(a) [DC]: \"as shall be permitted under the laws of the United States\"; IRC 68 as P.L. 119-21 amends it"
+  # R-DE7, narrowed to what Chengjun Yuan's answer D leaves open (Taxi Lead's R-DE7, approved under SUG-4212): a spouse 60
+  # or over whose exclusion, in whole dollars, differs at the two ends of u's range (persons.yaml).
+  DESCOPE.jointPension:
+    label: A pension exclusion at 60 or over that the capital part of a joint-account amount changes (line 6; R-DE7)
+    formula: >-
+      if(line.DER.return == 1 and line.DER.joint == 1 and line.DER.uLo != line.DER.uHi
+      and line.DE.jointPensionOpen + spouse.line.DE.jointPensionOpen > 0,
+      unsupported("Delaware's pension exclusion at 60 or older counts half of the income from an account you hold jointly with your spouse as each spouse's, and capital gains net of capital losses (30 Del. C. 1106(b)(3)f.1.B.; Form PIT-RES, line 6). Here how much of the joint-account income you entered is capital gains or losses changes the exclusion, and Taxi doesn't ask it, so it doesn't prepare this Delaware return yet"), 0)
+    source: "1106(b)(3)f.1.B. [DC]; [IRES] p. 6: \"capital gains net of capital losses\""
+  # R-DE8 (interim, in R-DE5's place): Taxi doesn't ask the 3 years of domicile yet (deDomicile3Years, SUG-12240's card).
+  DESCOPE.domicile:
+    label: Someone 60 or over with a pension or retirement income, without the domicile question (line 6; R-DE8)
+    formula: >-
+      if(line.DER.return == 1 and (line.DE.seniorPension == 1 or (line.DER.joint == 1 and spouse.line.DE.seniorPension == 1)),
+      unsupported("Since August 2026, Delaware's pension exclusion at 60 or older needs 3 years of Delaware domicile (30 Del. C. 1106(b)(3)f.4, Senate Bill 219), and Taxi doesn't ask about it yet, so it doesn't prepare this Delaware return when someone 60 or older has a pension or retirement income"), 0)
+    source: "1106(b)(3)f.4 [DC]; [SB219]"
+  # R-DE9 (interim): Taxi doesn't ask about a disability yet (deDisabled, SUG-12240's card), so it refuses where the
+  # question would be asked: someone under 60, the earned income and line 10 under the line 11 worksheet's limits, and
+  # line 10 over 0 (at or under 0, the exclusion changes no tax and no filing requirement).
+  DER.disabledAsked:
+    label: The line 11 exclusion could apply for a disability under 60 on the return of one form (1 for yes)
+    formula: >-
+      if(line.DER.return == 0, 0, if(line.DER.joint == 1,
+      if((line.DE.age60 == 0 or spouse.line.DE.age60 == 0) and line.DEJ.earned < param.deElderlyEarnedJoint and line.DEJ.10 > 0
+      and line.DEJ.10 <= param.deElderlyAgiJoint, 1, 0),
+      if(line.DE.age60 == 0 and line.DEJ.earned < param.deElderlyEarned and line.DEJ.10 > 0 and line.DEJ.10 <= param.deElderlyAgi, 1, 0)))
+    source: "1106(b)(2) [DC]; [IRES] p. 7, the Line 11 worksheet"
+  DEC.disabledAsked:
+    label: The line 11 exclusion could apply for a disability under 60 in this column (1 for yes)
+    formula: >-
+      if(line.DER.column == 1 and line.DE.age60 == 0 and line.US.ownEarned < param.deElderlyEarned and line.DEC.10 > 0
+      and line.DEC.10 <= param.deElderlyAgi, 1, 0)
+  DESCOPE.disabled:
+    label: The exclusion for a disability under 60, without the disability question (line 11; R-DE9)
+    formula: >-
+      if(line.DER.return == 1 and (line.DER.disabledAsked == 1 or line.DEF.columnsDisabled == 1),
+      unsupported("Delaware excludes $2,000 for someone totally and permanently disabled with little earned income (Form PIT-RES, line 11), and Taxi doesn't ask about disability yet, so it doesn't prepare this Delaware return when that exclusion could apply"), 0)
+    source: "1106(b)(2) [DC]; [IRES] p. 7"
+  # Chengjun Yuan's answer D bounds the amount (SUG-11026 §3): at most the interest, dividends and gains on the person's
+  # forms, at least minus their sales' losses.
+  DESCOPE.jointAmount:
+    label: A joint-account amount outside the person's own interest, dividends, gains and losses
+    formula: >-
+      if(line.DE.jointOutside == 1, unsupported("The part of your interest, dividends and capital gains from accounts you hold jointly with your spouse is more than the interest, dividends and gains on your own forms, or less than minus your sales' losses: check it, as Taxi doesn't prepare this Delaware return until it fits"), 0)
+      + if(line.DER.joint == 1 and spouse.line.DE.jointOutside == 1, unsupported("The part of your spouse's interest, dividends and capital gains from accounts you hold jointly is more than the interest, dividends and gains on their own forms, or less than minus their sales' losses: check it, as Taxi doesn't prepare this Delaware return until it fits"), 0)

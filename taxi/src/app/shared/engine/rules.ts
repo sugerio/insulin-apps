@@ -605,9 +605,10 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // barcode page TPF-1.U, form TPF-1.W and an authorization number: Chengjun Yuan's decision of 2026-12-22 on SUG-4203,
   // in any year, until Revenu Québec says whether software may fill in a TP-1 that is mailed.
   { name: "Revenu Québec", host: "revenuquebec.ca", entry: "hand" },
-  // The three below, until each answers Taxi's letter (SUG-10856): Chengjun Yuan's decision of 2026-12-26 on SUG-10770,
+  // The four below, until each answers Taxi's letter (SUG-10856): Chengjun Yuan's decision of 2026-12-26 on SUG-10770,
   // "where the agency's rule reaches any software, or says it may reject a software-produced return, we don't draw on
-  // its form until it answers". Their rules are in SUG-10763's figures, §1.1, §3.1 and §11.1.
+  // its form until it answers". Their rules are in SUG-10763's figures, §1.1, §3.1 and §11.1, and Delaware's in
+  // SUG-11026's, §9.1 (letter 12 of SUG-10856).
   // 17 NCAC 01C .0601 (c): "Any person who reproduces a form of the Department for use by a taxpayer shall submit a
   // draft of the substitute form to the Department each year for approval."
   { name: "North Carolina Department of Revenue", host: "ncdor.gov", state: "NC", entry: "typed" },
@@ -618,6 +619,11 @@ export const LISTED_AGENCIES: readonly ListedAgency[] = [
   // "Software Providers": "The Minnesota Department of Revenue must certify all software used to prepare Minnesota tax
   // forms and schedules", and a provider of software for Individual Income Tax "must submit a Letter of Intent".
   { name: "Minnesota Department of Revenue", host: "revenue.state.mn.us", state: "MN", entry: "typed" },
+  // "Approval Process": "To include a Delaware tax return in your software package, each form must receive OCR Approval
+  // by the Delaware Division of Revenue", and its 2026 Letter of Intent may "reject all electronic and/or paper returns
+  // submitted using your products". Its forms are on revenuefiles.delaware.gov; `state` keeps other Delaware agencies'
+  // forms out.
+  { name: "Delaware Division of Revenue", host: "delaware.gov", state: "DE", entry: "typed" },
 ];
 
 /** Whether a URL is on a domain or on a subdomain of it: revenuquebec.ca, www.revenuquebec.ca. */

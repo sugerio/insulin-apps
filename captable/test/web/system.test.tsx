@@ -606,7 +606,7 @@ describe("the System page", () => {
     expect(addressesIn(dialog)).toEqual(opener === "Approve…"
       ? ["avery@example.test", "winner@bücher.test", "casey@example.test"]
       : ["avery@example.test", "winner@bücher.test"]);
-    // Approve… adds Casey at what the answer says she holds now, not what the row showed when it was chosen.
+    // Approve… adds Casey at what the answer says Casey holds now, not what the row showed when it was chosen.
     if (opener === "Approve…") expect((within(dialog).getAllByLabelText("Cap Table role")[2] as HTMLSelectElement).value).toBe("EDITOR");
   });
 

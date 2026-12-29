@@ -118,3 +118,6 @@ forms, as its agreement asks tax software developers for its approval first. Unt
 Services says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: write them in
 blue or black ink on the Department's own forms, printed from portal.ct.gov, then sign and mail those forms, not Taxi's
 list. **Finish** gives where to mail them, and the worksheet holds every amount.
+
+@@ canadaFromFederal order=0
+Connecticut

@@ -77,6 +77,7 @@
 "otherSchedule2Tax":false,
 "couldFileJointlyYearOfDeath":true,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "ctExemptInterest":"0",
 "ctExemptDividends":"0",
 "ctUsGovDividends":"0",

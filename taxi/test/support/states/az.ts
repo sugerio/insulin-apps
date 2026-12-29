@@ -15,6 +15,8 @@ export default {
     "app.getting-started.printedForms": "Arizona's",
     printedDownload: "Arizona's Form 140 for an Arizona return",
     "overview.alsoPrepares": "Arizona's (Form 140, printed on the Arizona Department of Revenue's own 2026 forms)",
+    canadaFromFederal: "Arizona",
+    canadaCreditAny: "Arizona",
   },
   alwaysZero: {
     // Arizona (2026, rules/us/2026/states/az/scope.yaml): each AZSCOPE line is zero, or says what Form 140 doesn't handle
@@ -26,5 +28,6 @@ export default {
     "AZSCOPE.excise": "a household where someone else claims the credit for increased excise taxes too: zero, or says so",
     "AZSCOPE.exciseJoint": "a joint return's credit for increased excise taxes where someone claims one spouse as a dependent: zero, or says so",
     "AZSCOPE.care": "care given in one year and paid for in another, for line X: zero, or says so (az-care-paid-next-year.json)",
+    "AZSCOPE.canadaTax": "Canada's tax on income from Canada, which Arizona may credit (Form 309): zero, or says so (us-2026 az-commuter-canadian-wages-canada-tax-refused.json, az-canadian-dividends-canada-tax-refused.json)",
   },
 } satisfies StateFixture;

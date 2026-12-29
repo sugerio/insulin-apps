@@ -78,6 +78,7 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "livedInStateAllYear":true,
 "ctExemptInterest":"0",
 "ctExemptDividends":"0",

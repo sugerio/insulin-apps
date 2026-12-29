@@ -15,6 +15,7 @@ export default {
   docs: {
     returnForm: "Connecticut's Form CT-1040",
     printedDownload: "the list of Connecticut's entries for a Connecticut return",
+    canadaFromFederal: "Connecticut",
   },
   alwaysZero: {
     // Connecticut (2026, rules/us/2026/states/ct/): each CTSCOPE line is zero, or says what the CT-1040 doesn't handle

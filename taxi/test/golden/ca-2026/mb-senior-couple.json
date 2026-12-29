@@ -88,7 +88,8 @@
 "qcInstalmentsPaid":"0",
 "died":"no",
 "cryptoDisposed":false,
-"sinStatus":"sin"
+"sinStatus":"sin",
+"childTuitionStudentResided":"yes"
 },
 "p2":{
 "rrspDeduction":"0",

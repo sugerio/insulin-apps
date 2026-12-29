@@ -51,6 +51,7 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "parentAlive":true,
 "fullTimeStudentSelf":false
 }

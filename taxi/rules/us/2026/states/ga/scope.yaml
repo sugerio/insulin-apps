@@ -37,7 +37,7 @@ lines:
   GA.ownMovableGain:
     label: This person's interest, dividends and gains, which a split could move (lines 6, 7 and 9)
     formula: >-
-      round(sum(INT.box1) + line.GA.ownNonGeorgiaInterest, 0) + round(sum(DIV.box1A), 0) + round(sum(DIV.box2A)
+      round(sum(INT.box1) + line.US.ownCanadianInterest + line.GA.ownNonGeorgiaInterest, 0) + round(sum(DIV.box1A) + line.US.ownCanadianDividends, 0) + round(sum(DIV.box2A)
       + if(answer.hasBrokerSales, sum(B.box1D) - sumMinWhere(B.box1D, B.box1E, B.boxCAT, "A", "B", "D", "E"), 0), 0)
   GA.ownMovableLoss:
     label: This person's capital losses, which a split could move (line 9)

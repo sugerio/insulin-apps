@@ -402,3 +402,6 @@ or Washington, as the app doesn't prepare Form 8958: the return says so. Its Cal
 deduction already follows this rule: with both separate returns here, the app takes whichever deducts more for the two of you
 together (once both returns can be worked out, it works out your California returns both ways and keeps whichever costs the two of
 you less); with only yours, Personal info asks whether your spouse itemizes on their California return.
+
+@@ canadaFromFederal order=0
+California

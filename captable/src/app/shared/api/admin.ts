@@ -1,7 +1,7 @@
 import "./zod-config.ts";
 import { z } from "zod";
 import { outboxCountsSchema } from "./notifications.ts";
-import { emailSchema, epochMsSchema, isoDateSchema, ledgerSeqSchema, sha256HexSchema, uuidSchema, versionSchema } from "./primitives.ts";
+import { epochMsSchema, isoDateSchema, ledgerSeqSchema, platformEmailSchema, sha256HexSchema, uuidSchema, versionSchema } from "./primitives.ts";
 
 /** Result of an on-demand ledger verification. */
 export const ledgerVerificationSchema = z.object({
@@ -131,9 +131,12 @@ export type OrgRole = (typeof ORG_ROLES)[number];
 export const STAFF_APP_ROLE_LABELS: Record<StaffAppRole, string> = { ADMIN: "Admin", EDITOR: "Editor", VIEWER: "Viewer" };
 export const ORG_ROLE_LABELS: Record<OrgRole, string> = { OWNER: "Owner", ADMIN: "Admin", EDITOR: "Editor", VIEWER: "Viewer", APPS: "Specific apps" };
 
-/** The most one person may hold: a Cap Table role, and an organization role or none. Keyed by e-mail. */
+/**
+ * The most one person may hold: a Cap Table role, and an organization role or none. Keyed by the address the platform
+ * sends for them, matched exactly: an internationalized one as the platform has it.
+ */
 export const approvedStaffEntrySchema = z.strictObject({
-  email: emailSchema,
+  email: platformEmailSchema,
   appRole: z.enum(STAFF_APP_ROLES),
   orgRole: z.enum(STAFF_ORG_ROLES).nullable(),
 });

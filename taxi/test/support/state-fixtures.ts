@@ -36,6 +36,19 @@ export const DOCS_SLOTS = [
   "how-it-works.listedNotOut",
   // "Virginia's return (Form 760, …), Ohio's (Form IT 1040), …": the public overview's list.
   "overview.alsoPrepares",
+  // "Arizona, California, …": the states whose returns take a resident's income from Canada from the federal return, on
+  // US tax basics (Living in the United States with income from Canada).
+  "canadaFromFederal",
+  // "Georgia counts … in its retirement income exclusion;": the states that count that income their own way, a run.
+  "canadaOwnRule",
+  // "Massachusetts (line 3), …": the states that add a Canadian employer's wages to a line of their own.
+  "canadaWages",
+  // "Massachusetts": the states whose credit for the Canadian tax the federal credit doesn't use Taxi refuses.
+  "canadaCreditUnused",
+  // "Minnesota, New York and South Carolina": the same for a credit for a province's tax.
+  "canadaCreditProvince",
+  // "Arizona and North Carolina": the same for a credit for any Canadian tax.
+  "canadaCreditAny",
 ] as const;
 
 export type DocsSlot = (typeof DOCS_SLOTS)[number];

@@ -205,7 +205,8 @@ lines:
   # double benefit"): in line 48b's base when its decimal is .50 or more, otherwise 50% on line 45 (SUG-9749 §3.5).
   CT.teachers:
     label: Connecticut Teachers' Retirement System income on this return
-    formula: "if(line.CT.return == 1, round(line.CT.ownTeachers + if(line.CT.joint == 1, spouse.line.CT.ownTeachers, 0), 0), 0)"
+    # Its cents kept: line 45 takes 50% of it, and line 48b's base leaves it out, each rounded once.
+    formula: "if(line.CT.return == 1, line.CT.ownTeachers + if(line.CT.joint == 1, spouse.line.CT.ownTeachers, 0), 0)"
   CT.pensionDecimal:
     label: "The Pension and Annuity Phase-Out Table's decimal, on federal AGI"
     formula: "if(line.US.joint == 1, step(param.ctPensionJoint, line.CT1040.1), step(param.ctPension, line.CT1040.1))"
@@ -220,8 +221,8 @@ lines:
   CT.pensionBase:
     label: "Pension and annuity income in federal AGI (Form 1040, lines 4b and 5b), less lines 44 and 45's"
     formula: >-
-      if(line.CT.return == 1, max(0, round(line.F1040.4b + line.F1040.5b, 0) - line.CT1040.44
-      - if(line.CT.teachersInPension == 1, 0, line.CT.teachers)), 0)
+      if(line.CT.return == 1, max(0, round(line.F1040.4b + line.F1040.5b - if(line.CT.teachersInPension == 1, 0, line.CT.teachers), 0)
+      - line.CT1040.44), 0)
     source: "[I] p. 10, line 48b, and p. 24: Form 1040 lines 4b (IRA distributions other than Roth) and 5b, less the amounts on lines 43, 44 and 45"
   CT.pensionWorksheet:
     label: The Pension and Annuity Worksheet is completed (1 for yes)

@@ -296,7 +296,7 @@ function handSheet(forms: ByHandForm[], agency: ListedAgency, { name, year }: { 
     title: `${name}: your ${year} ${agency.name} forms, to fill in by hand`,
     intro: [
       `Taxi doesn't fill in ${agencyOwns(agency)} forms until it says whether its rules for tax software let Taxi do so. This list gives, form by form, what to write on each line and in each box of its own forms: print each blank form from the address under its title, and write each entry listed on it by hand, in blue or black ink.`,
-      "Each entry is written as its form asks for it: its amounts' sign, the zeros it asks for, and its decimals. A line that isn't in the list stays blank.",
+      "Each entry is written as its form asks for it: its amounts' sign, the zeros it asks for, and its decimals. A line that isn't in the list stays blank, unless the notes under its form's address or the worksheet ask you to fill it in yourself.",
       "Also write what the list doesn't have: the social security numbers, your address and the other entries the worksheet names.",
       "Then sign the forms and mail them as the worksheet says. Don't mail this list.",
     ],

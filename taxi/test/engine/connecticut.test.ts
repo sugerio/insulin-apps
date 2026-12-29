@@ -204,6 +204,13 @@ describe("Connecticut's 2026 return (Form CT-1040)", () => {
     }
   }, 120_000);
 
+  it("takes 50% of the teachers' retirement with its cents, rounded once on line 45", () => {
+    // Over $100,000 the pension decimal is 0, so the teachers' pay goes on line 45 (Example 2 of [I] p. 10).
+    const line45 = (teachers: string) => lineOf(golden("ct-teachers-pension-over-100000", { p1: { ctTeachersRetirement: teachers } }), "CT1040.45");
+    expect(line45("40000.99")).toBe("20000");
+    expect(line45("40001")).toBe("20001");
+  });
+
   it("counts a second car only filing jointly or as a qualifying surviving spouse", () => {
     const joint = golden("ct-joint-children");
     expect(asked(joint)).toContain("ctPropertyTaxAuto2");

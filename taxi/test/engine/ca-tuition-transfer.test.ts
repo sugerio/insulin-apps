@@ -71,3 +71,34 @@ describe("the provincial or territorial tuition transfer, where the spouse's sch
     }
   }
 });
+
+// Tuition a student designates to a parent or grandparent (line 58600 of Form 428, SUG-11754). Manitoba's Income Tax
+// Act gives line 58600 only to someone entitled to the federal transfer from that child (s. 4.6(15)), so in Manitoba
+// the provincial amount is read, and asked, only with a federal amount (line 32400). The other provinces and territories
+// whose Form 428 has line 58600 take it with no federal amount. The parent of
+// test/golden/ca-2026/mb-tuition-from-child-provincial-only.json: $2,500 designated provincially. A fictional person.
+
+const parent = (JSON.parse(readFileSync(resolve(import.meta.dirname, "../golden/ca-2026/mb-tuition-from-child-provincial-only.json"), "utf8")) as { input: EngineInput }).input;
+const FROM_CHILD = { MB: "MB428.39", BC: "BC428.43", NB: "NB428.36", NL: "NL428.45", NS: "NS428.35", PE: "PE428.37", NT: "NT428.34", NU: "NU428.35", YT: "YT428.32" };
+
+describe("the provincial or territorial tuition transferred from a child", () => {
+  for (const year of [2025, 2026]) {
+    for (const [province, line] of Object.entries(FROM_CHILD)) {
+      it(`${province === "MB" ? "takes and asks" : "takes and asks, even with no federal amount,"} a ${province} parent's provincial amount${province === "MB" ? " only with a federal amount" : ""} (${year})`, () => {
+        const transferred = (federal: string) => {
+          const input = structuredClone(parent);
+          input.year = year;
+          input.people = input.people.map((person) => ({ ...person, province }));
+          input.answers.p1!.childTuitionTransfer = federal;
+          const evaluation = new Evaluation(rulesFor("ca", year)!, input);
+          return {
+            asked: evaluation.result().people.find((person) => person.personId === "p1")!.questions.includes("childProvincialTuitionTransfer"),
+            line: String(evaluation.line("p1", line).value),
+          };
+        };
+        expect(transferred("1000")).toEqual({ asked: true, line: "2500" });
+        expect(transferred("0")).toEqual(province === "MB" ? { asked: false, line: "0" } : { asked: true, line: "2500" });
+      });
+    }
+  }
+});

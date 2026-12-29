@@ -881,7 +881,7 @@ describe("2025 US forms", () => {
     for (const births of [mixedAges, mixedAges.slice(0, 2)]) {
       const over = withChildren(births);
       for (const box of ["1", "5", "16", "18"]) over.slips.find((slip) => slip.type === "W2")!.boxes[box] = "30001";
-      const elsewhere = withChildren(births, { nyLocality: "elsewhere" });
+      const elsewhere = withChildren(births, { nyLocality: "elsewhere", nycLivingQuarters: false, yonkersLivingQuarters: false });
       const w2 = elsewhere.slips.find((slip) => slip.type === "W2")!;
       delete w2.boxes["19"];
       delete w2.boxes["20"];
@@ -1437,7 +1437,9 @@ describe("2025 US forms", () => {
         expect(marked, `${file}, ${person.role}`).toEqual([...(credit && own(person.id) ? ["31a"] : []), ...(credit && joint && own(other) ? ["31b"] : [])]);
         const note = { "31a": "CAL.fosterYouthSelf", "31b": "CAL.fosterYouthSpouse", "31a 31b": "CAL.fosterYouthBoth" }[marked.join(" ")];
         if (note) claimed.add(note);
-        expect(stateToDo(california, joint, (id) => evaluation.line(person.id, id).value).slice(1), `${file}, ${person.role}`).toEqual(note ? [noteOf(note)] : []);
+        // Less the note on the bonds California doesn't tax (CAL.territoryNote, test/engine/territory-bond-interest.test.ts).
+        const notes = stateToDo(california, joint, (id) => evaluation.line(person.id, id).value).slice(1).filter((text) => text !== noteOf("CAL.territoryNote"));
+        expect(notes, `${file}, ${person.role}`).toEqual(note ? [noteOf(note)] : []);
       }
     }
     // The golden cases have each: the person preparing only, the spouse only (ca-foster-youth-joint-spouse-27440) and both.

@@ -805,7 +805,12 @@ questions:
     type: money
     module: credits
     ask: Provincial or territorial tuition transferred from a child or grandchild
-    help: The provincial or territorial amount they designated to you on their T2202 (line (2) of the designation). It can differ from the federal amount, or be designated with no federal amount, since some provinces and territories add education amounts or leave the student a different amount to transfer.
+    help: >-
+      The provincial or territorial amount they designated to you on their T2202 (line (2) of the designation). It can
+      differ from the federal amount, or be designated with no federal amount, since some provinces and territories add
+      education amounts or leave the student a different amount to transfer. In Manitoba, only with a federal amount
+      from the same student: include only the Manitoba amounts of students who also transferred a federal amount to
+      you.
     default: 0
   hasOtherDependantMedical:
     type: boolean

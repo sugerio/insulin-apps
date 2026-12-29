@@ -2,7 +2,7 @@ import "./setup.ts";
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
-import { ANY_CAUTION, CAUTIONS } from "../support/state-caution.ts";
+import { ANY_CAUTION, cautionOf } from "../support/state-caution.ts";
 import type { TestServer } from "../support/server.ts";
 import { renderApp } from "./support.tsx";
 
@@ -25,7 +25,7 @@ const ANSWERS = {
 function stateAnswers(state: string, first: boolean): Record<string, string | boolean> {
   if (state === "CA") return { livedInCaliforniaAllYear: true, caPaidRent: false, caEstimatedPayments: "0", ...(first ? { caFullYearCoverage: true, caUseTax: "0" } : {}) };
   if (state === "NY") {
-    return { livedInNewYorkAllYear: true, nyLocality: "nyc", nyPublicRetirement: "0", nyOtherAdditions: false, nyOtherSubtractions: false, ny529: "0", nyEstimatedPayments: "0", ...(first ? { nySalesTax: "0" } : {}) };
+    return { livedInNewYorkAllYear: true, nyLocality: "nyc", yonkersLivingQuarters: false, nyPublicRetirement: "0", nyOtherAdditions: false, nyOtherSubtractions: false, ny529: "0", nyEstimatedPayments: "0", ...(first ? { nySalesTax: "0" } : {}) };
   }
   return {};
 }
@@ -100,11 +100,11 @@ describe("Finish's caution on California's and New York's returns", () => {
     for (const joint of [false, true]) {
       it(`says it once for ${state}'s agency, after how to file its return, ${joint ? "on a joint return with both spouses in the state" : "for a resident alone"}`, async () => {
         const text = await yourForms("2025-us", (server) => finishedUs(server, state, joint));
-        expect(count(text, CAUTIONS[state])).toBe(1);
+        expect(count(text, cautionOf(state))).toBe(1);
         expect(count(text, ANY_CAUTION)).toBe(1);
-        expect(text).not.toContain(CAUTIONS[other]);
+        expect(text).not.toContain(cautionOf(other));
         // After the state's own text, so what Finish says of Form 1040 doesn't say it.
-        expect(text.indexOf(CAUTIONS[state])).toBeGreaterThan(text.indexOf(FINISH[state]));
+        expect(text.indexOf(cautionOf(state))).toBeGreaterThan(text.indexOf(FINISH[state]));
         expect(text.indexOf(FINISH[state])).toBeGreaterThan(text.indexOf("Form 1040 and the schedules and forms your return uses"));
       });
     }

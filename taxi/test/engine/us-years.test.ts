@@ -4,6 +4,7 @@ import type { Formula } from "../../src/app/shared/engine/formula.ts";
 import { loadRuleSet, type RuleSet } from "../../src/app/shared/engine/rules.ts";
 import { compiledRulesFor, rulesFor } from "../../src/app/shared/rules/index.ts";
 import { RULES_ROOT, readYear } from "../../scripts/rules-source.ts";
+import { STATES } from "../support/state-fixtures.ts";
 
 // The years in the US rule texts. rules/us/2026/ extends 2025 and keeps most of its texts, so a text a person reads
 // writes the rule set's years as {year}, {nextYear} and {lastYear} (withYears, engine/rules.ts): 2026 then says 2026
@@ -96,14 +97,16 @@ describe("the year in the US rule texts", () => {
     // names 2025, 2024 or 2023 has it written in.
     const later = loadRuleSet({ ...compiledRulesFor("us", 2026)!, year: 2126 });
     const written = personTexts(later).filter(([, text]) => /\b202[345]\b/.test(text));
+    // And each state's own, in its fixture (test/support/states/<code>.ts, `writtenYears`): California's alimony question
+    // and Massachusetts's gifts line.
+    const states = STATES.flatMap((state) => Object.keys(state.writtenYears ?? {}));
     expect(written.map(([where]) => where).sort()).toEqual([
-      "lines.MASCOPE.gifts", // Massachusetts deducts gifts under the Code as of January 1, 2024, whose 60% limit ends with 2025
-      "questions.caMovingOrAlimony", // alimony under an agreement made on or before December 31, 2025: FTB's date
+      ...states,
       "questions.dependantTin", // an ITIN not used for 2023, 2024 or 2025 has expired
       "questions.hasCarLoan", // a loan taken out after 2024 (Schedule 1-A, Part IV): the law's date
       "questions.spouseDiedIn2023Or2024", // Your spouse died in 2024 or 2025
       "questions.tin",
-    ]);
+    ].sort());
     expect(at(later, "questions.hasCarLoan")).toContain("on a loan you took out after 2024 to buy a new car");
     // In 2026 itself, a text that reads 2025 says last year.
     expect(personTexts(rules2026).some(([, text]) => /\b2025\b/.test(text))).toBe(true);

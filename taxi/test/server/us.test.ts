@@ -213,6 +213,7 @@ describe("printing a US return", () => {
           ? {
               livedInNewYorkAllYear: true,
               nyLocality: "nyc",
+              yonkersLivingQuarters: false,
               nyPublicRetirement: "0",
               nyOtherAdditions: false,
               nyOtherSubtractions: false,

@@ -1,0 +1,203 @@
+# Missouri's 2026 figures (Figures: Missouri 2026 resident return (MO-1040), SUG-9745, §13 "Params (2026)"), each with its
+# source (state.yaml names the documents). Every figure that sets the tax is in DOR's 2026 instructions and forms
+# ("Revised 12-2026"), read 2026-12-27; the property tax credit's charts follow RSMo 135.030.3 cell for cell, so the
+# credit is worked out from the statute's formula, not a table (Figures §6.1).
+params:
+  # The 2026 Tax Chart, Section A ([I] p. 21), as printed: the bases ($27, $61, ...) are the chart's rounded amounts. Each
+  # spouse's share is taxed on it on its own (MO-1040 lines 27 to 30).
+  moBrackets:
+    label: Missouri's 2026 Tax Chart
+    source: >-
+      [I] p. 21, 2026 Tax Chart, Section A: $0 to $1,348, $0; over $1,348 to $2,696, 2.0% of the excess over $1,348; to
+      $4,044, $27 + 2.5%; to $5,392, $61 + 3.0%; to $6,740, $101 + 3.5%; to $8,088, $148 + 4.0%; to $9,436, $202 + 4.5%;
+      over $9,436, $263 + 4.7% of the excess
+    value:
+      - { upTo: 1348, rate: 0%, base: 0 }
+      - { upTo: 2696, rate: 2%, base: 0 }
+      - { upTo: 4044, rate: 2.5%, base: 27 }
+      - { upTo: 5392, rate: 3%, base: 61 }
+      - { upTo: 6740, rate: 3.5%, base: 101 }
+      - { upTo: 8088, rate: 4%, base: 148 }
+      - { upTo: 9436, rate: 4.5%, base: 202 }
+      - { rate: 4.7%, base: 263 }
+  moFederalTaxBand1:
+    label: Missouri adjusted gross income up to which 35% of the federal tax is deducted
+    source: "[I] p. 8, line 12; RSMo 143.171.2: $25,000 or less, 35%"
+    value: 25000
+  moFederalTaxBand2:
+    label: Missouri adjusted gross income up to which 25% of the federal tax is deducted
+    source: "[I] p. 8, line 12: $25,001 to $50,000, 25%"
+    value: 50000
+  moFederalTaxBand3:
+    label: Missouri adjusted gross income up to which 15% of the federal tax is deducted
+    source: "[I] p. 8, line 12: $50,001 to $100,000, 15%"
+    value: 100000
+  moFederalTaxBand4:
+    label: Missouri adjusted gross income up to which 5% of the federal tax is deducted (0% above it)
+    source: "[I] p. 8, line 12: $100,001 to $125,000, 5%; $125,001 or more, 0%"
+    value: 125000
+  moFederalTaxPercent1:
+    label: Federal tax percentage, Missouri adjusted gross income of $25,000 or less
+    source: "[I] p. 8, line 12"
+    value: 35
+  moFederalTaxPercent2:
+    label: Federal tax percentage, $25,001 to $50,000
+    source: "[I] p. 8, line 12"
+    value: 25
+  moFederalTaxPercent3:
+    label: Federal tax percentage, $50,001 to $100,000
+    source: "[I] p. 8, line 12"
+    value: 15
+  moFederalTaxPercent4:
+    label: Federal tax percentage, $100,001 to $125,000
+    source: "[I] p. 8, line 12"
+    value: 5
+  moFederalTaxCap:
+    label: Most of the federal income tax deduction, not married filing combined
+    source: "[I] p. 8, line 13; RSMo 143.171.2: $5,000"
+    value: 5000
+  moFederalTaxCapCombined:
+    label: Most of the federal income tax deduction, married filing combined
+    source: "[I] p. 8, line 13; RSMo 143.171.2: $10,000"
+    value: 10000
+  moHohExemption:
+    label: Head of household and qualifying widow(er) exemption
+    source: "[I] p. 8, line 15; RSMo 143.161.2: $1,400"
+    value: 1400
+  moFilingMinimum:
+    label: Missouri adjusted gross income under which a resident may not have to file
+    source: "[I] p. 3, Filing Requirements: \"less than $1,200 of Missouri adjusted gross income\""
+    value: 1200
+  moSocialSecurityTaxMax:
+    label: Most social security tax deducted for each spouse (Form MO-A, Part 2, lines 2 and 3)
+    source: "[I] p. 16, lines 2 and 3: $11,439"
+    value: 11439
+  moSaltLimit:
+    label: Schedule A line 5d over which the Net State Income Taxes worksheet is used
+    source: "[I] p. 16, line 9: $40,400"
+    value: 40400
+  moSaltLimitSeparate:
+    label: Schedule A line 5d over which the Net State Income Taxes worksheet is used, married filing separately
+    source: "[I] p. 16, line 9: $20,200"
+    value: 20200
+  moSaltAgi:
+    label: Federal adjusted gross income over which the Net State Income Taxes worksheet is used
+    source: "[I] p. 16, line 9: $505,000"
+    value: 505000
+  moSaltAgiSeparate:
+    label: Federal adjusted gross income over which the Net State Income Taxes worksheet is used, married filing separately
+    source: "[I] p. 16, line 9: $252,500"
+    value: 252500
+  moPublicPensionMax:
+    label: Most of the public pension exemption (the maximum social security benefit)
+    source: "[F] MO-A Part 3, Section A, line 2: $48,967"
+    value: 48967
+  moPrivatePensionMax:
+    label: Most of the private pension exemption, each spouse
+    source: "[F] MO-A Part 3, Section B, line 7: $6,000"
+    value: 6000
+  moPrivateThreshold:
+    label: Income over which the private pension exemption goes down, single, head of household or qualifying widow(er)
+    source: "[F] MO-A Part 3, Section B, line 4: $25,000"
+    value: 25000
+  moPrivateThresholdCombined:
+    label: Income over which the private pension exemption goes down, married filing combined
+    source: "[F] MO-A Part 3, Section B, line 4: $32,000"
+    value: 32000
+  moPrivateThresholdSeparate:
+    label: Income over which the private pension exemption goes down, married filing separately
+    source: "[F] MO-A Part 3, Section B, line 4: $16,000"
+    value: 16000
+  moSocialSecurityAge:
+    label: Age by December 31 from which taxable social security is exempt
+    source: "[F] MO-A Part 3, Section C, line 1: \"you must be age 62 or older\" by December 31"
+    value: 62
+  mo529Max:
+    label: Most 529 contributions subtracted (Form MO-A, line 12)
+    source: "[I] p. 15, line 12: \"maximum annual exempt contribution is $8,000 for single individuals\""
+    value: 8000
+  mo529MaxCombined:
+    label: Most 529 contributions subtracted on a combined return
+    source: "[I] p. 15, line 12: \"$16,000 for married couples filing a combined return\""
+    value: 16000
+  moAbleMax:
+    label: Most ABLE contributions subtracted (Form MO-A, line 15)
+    source: "[I] p. 15, line 15: $8,000"
+    value: 8000
+  moAbleMaxCombined:
+    label: Most ABLE contributions subtracted on a combined return
+    source: "[I] p. 15, line 15: $16,000"
+    value: 16000
+  moBusinessIncomeRate:
+    label: Business income deduction (Form MO-A, line 17)
+    source: "[I] p. 16, line 17 and its worksheet: 20% of Missouri-source business income"
+    value: 20%
+  # The property tax credit (Forms MO-PTS and MO-CRP; [I] pp. 17-20; the charts pp. 50-56, which follow RSMo 135.030.3).
+  moPtcAge:
+    label: Age by December 31 that qualifies for the property tax credit (qualification A)
+    source: "[F] MO-PTS: \"65 years of age or older\""
+    value: 65
+  moPtcBase:
+    label: Minimum base of the property tax credit's charts
+    source: "RSMo 135.030.3: from 0 percent \"for the minimum base of $14,300\"; [I] pp. 50-56"
+    value: 14300
+  moPtcStep:
+    label: Income in each step of the property tax credit's charts
+    source: "RSMo 135.030.3: \"1/16 percent accumulative per $495\"; [I] pp. 50-56"
+    value: 495
+  moPtcSteps:
+    label: Most steps of the property tax credit's charts (2%)
+    source: "RSMo 135.030.3: \"from 0 percent to 2 percent\", 1/16 percent a step"
+    value: 32
+  moPtcStepRate:
+    label: Percent of income added at each step of the property tax credit's charts
+    source: "RSMo 135.030.3: 1/16 percent accumulative per step"
+    value: 0.0625%
+  moPtcIncrement:
+    label: Property tax or rent increment of the property tax credit's charts
+    source: "RSMo 135.030.3: the table in $25 increments, computed at the midpoints; [I] pp. 50-56"
+    value: 25
+  moPtcOwnerCap:
+    label: Most real estate tax, and most property tax credit, of an owner
+    source: "[I] p. 18, MO-PTS lines 11 and 13: \"$1,550, whichever is less\""
+    value: 1550
+  moPtcRentCap:
+    label: Most rent equivalent, and most property tax credit, of a renter
+    source: "[I] p. 19, MO-PTS line 12: \"$1,055, whichever is less\"; the renters' chart's top column uses $1,055"
+    value: 1055
+  moPtcRentShare:
+    label: Part of the rent that counts as property tax (Form MO-CRP, line 9)
+    source: "[F] MO-CRP line 9: 20%"
+    value: 20%
+  moPtcOwnerDeduction:
+    label: Filing status deduction of a combined claim, home owned all year (Form MO-PTS, line 9)
+    source: "[F] MO-PTS line 9: $5,800"
+    value: 5800
+  moPtcRentDeduction:
+    label: Filing status deduction of a combined claim, home rented (Form MO-PTS, line 9)
+    source: "[F] MO-PTS line 9: $2,800"
+    value: 2800
+  moPtcOwnerLimit:
+    label: Household income over which an owner gets no property tax credit, single or married living apart all year
+    source: "[F] MO-PTS line 10: $42,200"
+    value: 42200
+  moPtcOwnerLimitCombined:
+    label: Household income over which owners filing combined get no property tax credit
+    source: "[F] MO-PTS line 10: $48,000"
+    value: 48000
+  moPtcRentLimit:
+    label: Household income over which a renter gets no property tax credit, single or married living apart all year
+    source: "[F] MO-PTS line 10: $38,200"
+    value: 38200
+  moPtcRentLimitCombined:
+    label: Household income over which renters filing combined get no property tax credit
+    source: "[F] MO-PTS line 10: $41,000"
+    value: 41000
+  moWftcRate:
+    label: Missouri Working Family Tax Credit, part of the federal earned income credit
+    source: "[WFTC] line 6; RSMo 143.177: 20%"
+    value: 20%
+  moWftcInvestmentMax:
+    label: Most investment income with the Missouri Working Family Tax Credit
+    source: "[WFTC] line 3: $4,500"
+    value: 4500

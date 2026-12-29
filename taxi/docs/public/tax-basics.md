@@ -227,18 +227,18 @@ brings nothing over and says why.
 This part is about the United States. A U.S. citizen or resident files Form 1040 for each calendar year with the IRS
 (the Internal Revenue Service). It reports income, takes deductions and credits, and works out the federal tax. Each
 state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York (for
-2026, of Virginia, Ohio, Pennsylvania, Georgia, Illinois, New Jersey, Arizona or Colorado too), and prints them on the
-IRS's and the state's own forms. California's Franchise Tax Board and New York's Department of Taxation and Finance
-haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs their approval: Finish
-and the worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania
-Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation, the Arizona Department of
-Revenue and the Colorado Department of Revenue haven't confirmed whether a return printed this way needs their approval
-either: Finish and the worksheet say so once every 2026 form of the return, the state's and the IRS's, is out and Taxi
-prints them. Each of the nine agencies approves returns or forms that software prints for it (Ohio's, Georgia's and
-Colorado's, paper returns with a 2D barcode, which Taxi doesn't add), and none says whether its own form, filled in by
-software, needs that approval. For 2026 Taxi prepares North Carolina's Form D-400 and Massachusetts's Form 1 too,
-without filling in the North Carolina and Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and
-Massachusetts's Form 1, below).
+2026, of Virginia, Ohio, Pennsylvania, Georgia, Illinois, New Jersey, Arizona, Colorado or South Carolina too), and
+prints them on the IRS's and the state's own forms. California's Franchise Tax Board and New York's Department of
+Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs
+their approval: Finish and the worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation,
+the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation, the
+Arizona Department of Revenue, the Colorado Department of Revenue and the South Carolina Department of Revenue haven't
+confirmed whether a return printed this way needs their approval either: Finish and the worksheet say so once every
+2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the ten agencies approves
+returns or forms that software prints for it (Ohio's, Georgia's and Colorado's, paper returns with a 2D barcode, which
+Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For 2026 Taxi
+prepares North Carolina's Form D-400 and Massachusetts's Form 1 too, without filling in the North Carolina and
+Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Massachusetts's Form 1, below).
 
 - **The deadline.** The return and any tax you owe are due on April 15 of the year after the tax year, the regular due
   date. When a deadline falls on a Saturday, a Sunday or a legal holiday in the District of Columbia (Emancipation Day,
@@ -806,6 +806,34 @@ Massachusetts's Form 1, below).
   Colorado requires to be filed electronically (more than five dependants, or CollegeInvest contributions for more than
   one beneficiary), and says so. Taxi tells you about, but doesn't prepare, the cities' occupational privilege taxes
   when you're self-employed. Until the 2026 DR 0104 is out (from January 2027), Finish names it as not out yet.
+- **South Carolina's Form SC1040 (2026).**
+  A full-year South Carolina resident files Form SC1040 with the South Carolina Department of Revenue, by the same April
+  15 deadline. From 2026 South Carolina starts from your federal adjusted gross income and taxes it at 1.99% up to
+  $30,000 and 5.21% (less $966) from there, from its tax table below $100,000, after its own deduction (the South
+  Carolina Income Adjusted Deduction, or SCIAD: $15,000, $22,500 for a head of household and $30,000 filing jointly,
+  which shrinks as federal AGI rises past $40,000, $60,000 and $80,000) and $5,040 for each dependant, on a new Schedule
+  ADJ. It adds back other states' bond interest, dependent care benefits over $5,000 and an employer's Trump account
+  contributions, as it follows federal law as of 2024, and subtracts interest on U.S. obligations, taxable social
+  security, 44% of a net capital gain, contributions to its Future Scholar 529 plan, $16 a regular workday for a law
+  enforcement officer, full-time firefighter or full-time EMS worker, $5,040 more for each dependant under 6, and its
+  retirement deduction ($3,000, or
+  $10,000 from 65), military retirement and age 65 deduction ($15,000 less those two). Its credits are the child and
+  dependent care credit (7% of the federal care expenses), the two wage earner credit (0.7% of the lower earner's
+  income, up to $350, filing jointly) and the
+  earned income tax credit (125% of the federal credit, at most $200), none paid out beyond the tax.
+  In Taxi, for a full-year South Carolina resident, Taxi prepares Form SC1040 with Schedule ADJ, and Form SC1040TC for
+  the earned income tax credit. From 2026 South Carolina starts from your federal adjusted gross income and taxes it at
+  1.99% up to $30,000 and 5.21% (less $966) from there, after its own deduction (the SCIAD, which shrinks as income
+  rises) and $5,040 for each dependant. Taxi works out South Carolina's retirement, military retirement and age 65
+  deductions, the 44% capital gain deduction, and the child and dependent care, two wage earner and earned income
+  credits. It doesn't prepare a part-year or nonresident return (Schedule NR), the credit for taxes paid to another
+  state, the tuition tax credit or other South Carolina credits, other South Carolina additions or subtractions,
+  retirement income South Carolina treats apart (an annuity bought from an insurer, a non-qualified deferred compensation
+  plan, a surviving spouse's, or total and permanent disability retirement), the care credit of a spouse filing
+  separately while living apart, an HSA that qualifies only under the federal rules of 2026, or a return that owes
+  $15,000 or more, which South Carolina says to file and pay electronically, and says so; and it doesn't make the 3%
+  election for business income (Form I-335). Until the Department publishes the 2026 SC1040 and its schedules (from
+  January 2027), Finish names them as not out yet.
 - **Community property.**
   In Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington and Wisconsin, income a married
   couple, or registered domestic partners with a home in California, Nevada or Washington, has while their permanent
@@ -971,11 +999,13 @@ can bill you.
 
 In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's
 Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form
-D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140 and Colorado's Form DR 0104 for their
+D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR
+0104 and South Carolina's Form SC1040 for their
 residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
 yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out and Arizona's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
 California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the
-Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois and Colorado Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
+Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado and South Carolina Departments of Revenue),
+with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
 1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return and Arizona's Form 140 for an Arizona return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says

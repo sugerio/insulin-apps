@@ -12,6 +12,7 @@ export default {
   caution: "The New Jersey Division of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
   docs: {
     returnForm: "New Jersey's NJ-1040",
+    printed: "New Jersey's",
     "app.getting-started.printedForms": "New Jersey's",
     printedDownload: "New Jersey's for a New Jersey return",
     "overview.alsoPrepares": "New Jersey's (Form NJ-1040, printed on the Division of Taxation's own 2026 forms)",

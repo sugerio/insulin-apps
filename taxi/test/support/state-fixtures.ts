@@ -24,6 +24,8 @@ export const DOCS_SLOTS = [
   "notOutDepartmentOfRevenue",
   // "California's Franchise Tax Board, …": the other agencies of that list, each with its comma.
   "app.us-tax-basics.notOutAgencies",
+  // "Virginia's, …": the states whose 2026 forms Taxi prints, on US tax basics.
+  "printed",
   // "Virginia's, …": the states whose 2026 forms Taxi prints, on Getting started.
   "app.getting-started.printedForms",
   // "Virginia's forms for a Virginia return, …": what a 2026 download holds besides the worksheet.

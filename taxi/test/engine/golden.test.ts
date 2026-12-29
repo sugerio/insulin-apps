@@ -144,6 +144,9 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // new-york.test.ts.
     // New York's IT-196 lines 6, 8 and 41 (subtraction F) and California's Schedule CA line 6, column C (SUG-9144, Figures
     // SUG-9138 §D8 to §D10b): non-zero in us-2026's ny-itemized-*.json and ca-*foreign-real-estate-tax*.json.
+    // New York City and Yonkers residents without a home there, Build America Bond interest and the Charitable Gifts Trust
+    // Fund (SUG-9143, Figures SUG-9138 §C4, §C6 and §C7): non-zero in us-2026's *-statutory-resident*.json,
+    // *-build-america-bond.json and *-gifts-trust-fund-*.json.
     lines: only(
       "F8960.9b",
       "F8960.9d",
@@ -194,6 +197,16 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "NYS.ltcPremiums",
       "NYS.ltcRatio",
       "NYS.ltcAdjustment",
+      "NYS.nycStatutory",
+      "NYS.yonkersStatutory",
+      "NYS.babCareChanges",
+      "NYS.babAsked",
+      "NYS.ownBabGiven",
+      "NYS.ownBab",
+      "NYS.babInterest",
+      "NYS.ownGiftsTrustFund",
+      "NYS.giftsTrustFund",
+      "NYS.giftsTrustFundNote",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are us-2026's",
   },

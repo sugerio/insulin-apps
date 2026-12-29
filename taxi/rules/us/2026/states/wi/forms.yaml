@@ -1,0 +1,293 @@
+# Wisconsin's 2026 forms Taxi prints (SUG-9741 §9; SUG-10763 §10.5, printing; Build SUG-6889): Form 1, its five pages
+# with Schedules 1, 2 and 3, then Schedules I, AD, SB, WD and WI-2441, each when it has a line. They are the Department
+# of Revenue's fill-in PDFs (2026-<form>f.pdf, the printed forms with fields), whose addresses and SHA-256 are SUG-9741's
+# figures, §9: npm run form-layout placed each amount by the line its field's tooltip names (form-layout.yaml, beside
+# this file), and the boxes it doesn't by their fields, named in scripts/form-layout.ts. Schedule WI-2441 is published
+# only as a fill-in PDF, and has no fields: it is placed by the line numbers it prints. The fields are taken off before
+# Taxi draws on the pages, so a page prints as the form does. Each amount is a line of this folder or of the federal
+# return, or one worked out from such lines.
+#
+# How they are written in (SUG-10763 §10.5, W1 to W5):
+#   - a minus sign, not brackets, and no commas (W1, W2: "NO COMMAS; NO CENTS" on each page of Form 1; "place a minus
+#     sign (-) in front of the number", Schedule I, line 3; "use a minus sign (-) for negative amounts", Schedule WD,
+#     Part III): sign: minus and separators: false on every form;
+#   - in capitals (W3);
+#   - a zero only where the form asks for it (W4): Form 1's lines 9, 11 and 23 ("fill in 0"), and Schedule WI-2441's
+#     line 13 ("Otherwise, enter 0 (zero) on line 13"); other lines at 0 stay blank;
+#   - in whole dollars, the cents printed on the form (W5): every line printed here is rounded where it is worked out.
+# An X in the boxes, in black ink; each page's 1-D barcode prints as it is. Form 1 prints all five pages ("Be sure to
+# file all five pages of Form 1", Form 1 instructions, p. 6): it has no printPages.
+#
+# The social security numbers, the address, the tax district, the special conditions, the third party designee, the
+# signatures and Wisconsin IP PINs, Schedule 3 (donations and the anatomical gift registry), line 24's box for no use
+# tax and Schedule WI-2441's care providers (line 1) and qualifying persons (line 2) stay for the person
+# (states.WI.toDo).
+
+forms:
+  WI1:
+    title: Wisconsin Form 1, Income Tax
+    url: https://www.revenue.wi.gov/TaxForms2026/2026-Form1f.pdf
+    # This person's Wisconsin return, theirs alone or the joint one, printed once on the person preparing's PDF.
+    applies: "line.WI.return == 1"
+    wholeDollars: true
+    capitals: true
+    sign: minus
+    separators: false
+    fields:
+      # The names on page 1, the spouse's on a joint return (and on a separate return, beside its filing status), and
+      # the person's again atop pages 2 to 5.
+      lastName: { text: lastName }
+      firstName: { text: firstName }
+      spouseLastName: { text: spouseLastName, when: "line.WI.joint == 1" }
+      spouseFirstName: { text: spouseFirstName, when: "line.WI.joint == 1" }
+      separateLastName: { text: spouseLastName, when: "line.US.separate == 1" }
+      separateFirstName: { text: spouseFirstName, when: "line.US.separate == 1" }
+      lastName2: { text: lastName }
+      firstName2: { text: firstName }
+      lastName3: { text: lastName }
+      firstName3: { text: firstName }
+      lastName4: { text: lastName }
+      firstName4: { text: firstName }
+      lastName5: { text: lastName }
+      firstName5: { text: firstName }
+      # Filing status, as the federal one: a federal qualifying surviving spouse files as head of household, and a
+      # married head of household checks "Head of household, married" (Form 1 instructions, p. 13).
+      single: { tick: "line.US.single == 1" }
+      joint: { tick: "line.US.joint == 1" }
+      separate: { tick: "line.US.separate == 1" }
+      hoh: { tick: 'line.WI.head == 1 and family.maritalStatus != "married"' }
+      hohMarried: { tick: 'line.WI.head == 1 and family.maritalStatus == "married"' }
+      "1": line.WI1.1
+      "2": line.WI1.2
+      "3": line.WI1.3
+      # The box beside line 3: Form W-2 wages included in it.
+      3w: line.WI1.3w
+      "4": line.WI1.4
+      "5": line.WI1.5
+      "6": line.WI1.6
+      "7": line.WI1.7
+      "8": line.WI1.8
+      # "If someone else can claim you (or your spouse) as a dependent … check here".
+      claimable: { tick: "line.US.claimable == 1" }
+      "9": { value: line.WI1.9, zero: true }
+      # Line 10: the exemptions allowed, and the boxes checked for 65 or older (a January 1, 2027 birthday counts, Form 1
+      # instructions, p. 3) with the $700 exemption (p. 16), each number times its amount.
+      exemptions: { count: "line.WI1.10a / param.wiExemption" }
+      10a: line.WI1.10a
+      you65: { tick: "line.WI.ownAge65 == 1 and not answer.canBeClaimed" }
+      spouse65: { tick: "line.WI.joint == 1 and spouse.line.WI.ownAge65 == 1 and not spouse.answer.canBeClaimed" }
+      aged: { count: "line.WI1.10b / param.wiExemptionAged" }
+      10b: line.WI1.10b
+      10c: line.WI1.10c
+      "11": { value: line.WI1.11, zero: true }
+      "12": line.WI1.12
+      "13": line.WI1.13
+      "14": line.WI1.14
+      "15": line.WI1.15
+      # Line 16: the qualifying expenses, then 50% of them.
+      16e: line.WI1.16e
+      "16": line.WI1.16
+      # Line 17: the rent (heat included, or not) and the property taxes paid in 2026, as answered, beside the credit
+      # each gives from the tables: written only with that credit.
+      rentHeat: { value: "round(answer.wiRentHeatIncluded, 0)", when: "line.WI1.17a > 0" }
+      rentNoHeat: { value: "round(answer.wiRentHeatNotIncluded, 0)", when: "line.WI1.17a > 0" }
+      17a: line.WI1.17a
+      homeTaxes: { value: "round(answer.wiHomePropertyTax, 0)", when: "line.WI1.17b > 0" }
+      17b: line.WI1.17b
+      "19": line.WI1.19
+      "22": line.WI1.22
+      "23": { value: line.WI1.23, zero: true }
+      "24": line.WI1.24
+      # Line 26: the federal penalties, then 33% of them.
+      26e: line.WI1.26e
+      "26": line.WI1.26
+      "28": line.WI1.28
+      "29": line.WI1.29
+      "30": line.WI1.30
+      # Line 31: the number of qualifying children, the federal credit (Form 1040, line 27) and its percentage, with the
+      # credit.
+      eicChildren: { count: line.US.eicChildren, when: "line.WI1.31 > 0" }
+      eicFederal: { value: "round(line.F1040.27a, 0)", when: "line.WI1.31 > 0" }
+      eicPercent: { count: "line.WI.eicRate * 100", when: "line.WI1.31 > 0" }
+      "31": line.WI1.31
+      "34": line.WI1.34
+      "35": line.WI1.35
+      "38": line.WI1.38
+      "40": line.WI1.40
+      "41": line.WI1.41
+      "42": line.WI1.42
+      "44": line.WI1.44
+      "46": line.WI1.46
+      # Schedule 1 (page 4), with the itemized deduction credit on line 13; its line 8, the rate, is printed.
+      S1-1: { value: line.WIS1.1, when: "line.WI1.13 > 0" }
+      S1-2: { value: line.WIS1.2, when: "line.WI1.13 > 0" }
+      S1-3: { value: line.WIS1.3, when: "line.WI1.13 > 0" }
+      S1-5: { value: line.WIS1.5, when: "line.WI1.13 > 0" }
+      S1-6: { value: line.WIS1.6, when: "line.WI1.13 > 0" }
+      S1-7: { value: line.WIS1.7, when: "line.WI1.13 > 0" }
+      S1-9: { value: line.WIS1.9, when: "line.WI1.13 > 0" }
+      # Schedule 2 (page 4), with the married couple credit on line 19: column A is the person preparing's, B the
+      # spouse's; its line 7, the rate, is printed.
+      S2-1A: { value: line.WIS2.1A, when: "line.WI1.19 > 0" }
+      S2-2A: { value: line.WIS2.2A, when: "line.WI1.19 > 0" }
+      S2-3A: { value: line.WIS2.3A, when: "line.WI1.19 > 0" }
+      S2-4A: { value: line.WIS2.4A, when: "line.WI1.19 > 0" }
+      S2-5A: { value: line.WIS2.5A, when: "line.WI1.19 > 0" }
+      S2-1B: { value: line.WIS2.1B, when: "line.WI1.19 > 0" }
+      S2-2B: { value: line.WIS2.2B, when: "line.WI1.19 > 0" }
+      S2-3B: { value: line.WIS2.3B, when: "line.WI1.19 > 0" }
+      S2-4B: { value: line.WIS2.4B, when: "line.WI1.19 > 0" }
+      S2-5B: { value: line.WIS2.5B, when: "line.WI1.19 > 0" }
+      S2-6: { value: line.WIS2.6, when: "line.WI1.19 > 0" }
+      S2-8: { value: line.WIS2.8, when: "line.WI1.19 > 0" }
+
+  # Schedule I, when line 3 isn't 0: the dependent care benefits over Wisconsin's $5,000 (line 1h) and the Trump account
+  # contributions of W-2 code TA (line 1i), each "Other" line with the item it adjusts ("Enter a description of the item
+  # being adjusted on the lines provided", Schedule I instructions, p. 3, in the words of their pp. 5 and 12).
+  WISI:
+    title: Schedule I, Adjustments to Convert Federal Adjusted Gross Income, Itemized Deductions, and Credits to the Amounts Allowable for Wisconsin
+    url: https://www.revenue.wi.gov/TaxForms2026/2026-ScheduleIf.pdf
+    applies: "line.WI.return == 1 and line.WISI.3 != 0"
+    wholeDollars: true
+    capitals: true
+    sign: minus
+    separators: false
+    fields:
+      names: { text: returnNames }
+      names2: { text: returnNames }
+      1hType: { write: "Dependent care assistance", when: "line.WISI.1h != 0" }
+      1h: line.WISI.1h
+      1iType: { write: "Trump accounts", when: "line.WISI.1i != 0" }
+      1i: line.WISI.1i
+      1j: line.WISI.1j
+      "3": line.WISI.3
+
+  # Schedule AD, when line 33 is more than 0. Its lines 3 to 25 and 28 to 32 are each refused (R-WI1): line 26, the
+  # total of page 1, and line 27, the same on page 2, are lines 1 and 2.
+  WIAD:
+    title: Schedule AD, Additions to Income
+    url: https://www.revenue.wi.gov/TaxForms2026/2026-ScheduleADf.pdf
+    applies: "line.WI.return == 1 and line.WIAD.33 > 0"
+    wholeDollars: true
+    capitals: true
+    sign: minus
+    separators: false
+    fields:
+      names: { text: returnNames }
+      names2: { text: returnNames }
+      "1": line.WIAD.1
+      "2": line.WIAD.2
+      "26": "line.WIAD.1 + line.WIAD.2"
+      "27": "line.WIAD.1 + line.WIAD.2"
+      "33": line.WIAD.33
+
+  # Schedule SB, when line 50 is more than 0. Its lines 31 to 49 are each refused (R-WI2), so line 29, the total of
+  # page 1, line 30 and line 44 on page 2, and line 45 on page 3 are line 50.
+  WISB:
+    title: Schedule SB, Subtractions from Income
+    url: https://www.revenue.wi.gov/TaxForms2026/2026-ScheduleSBf.pdf
+    applies: "line.WI.return == 1 and line.WISB.50 > 0"
+    wholeDollars: true
+    capitals: true
+    sign: minus
+    separators: false
+    fields:
+      names: { text: returnNames }
+      names2: { text: returnNames }
+      names3: { text: returnNames }
+      "2": line.WISB.2
+      "4": line.WISB.4
+      "5": line.WISB.5
+      "6": line.WISB.6
+      "7": line.WISB.7
+      "8": line.WISB.8
+      "9": line.WISB.9
+      "10": line.WISB.10
+      "12": line.WISB.12
+      "16": line.WISB.16
+      "17": line.WISB.17
+      "18": line.WISB.18
+      "21": line.WISB.21
+      "29": line.WISB.50
+      "30": line.WISB.50
+      "44": line.WISB.50
+      "45": line.WISB.50
+      "50": line.WISB.50
+
+  # Schedule WD, when Schedule D reports a sale or Wisconsin has a carryover ("all amounts reported on your federal
+  # Schedule D must be reported on Schedule WD", Schedule WD instructions, p. 1), or Part IV gives Schedule AD or SB a line
+  # (Form 1 filers complete Part IV unless line 27 or 28 is Form 1040's line 7, p. 3); but not for a capital gain
+  # distribution alone with no Wisconsin carryover, whose 30% Schedule SB's line 5 takes without it ("Do not complete
+  # Wisconsin Schedule WD", Schedule SB instructions, line 5): Parts I to III, with lines 1a and 9a's proceeds
+  # and cost (columns (d) and (e)) from federal Schedule D, and Part IV, Wisconsin's adjustment against federal Form
+  # 1040's line 7, in positive amounts
+  # ("When completing Part IV, do not enter losses as negative numbers", Schedule WD instructions, p. 3): 29c and 29h are
+  # added on Schedule AD's line 2, 29d and 29g subtracted on Schedule SB's line 5. Line 28, the loss allowed, is a loss:
+  # it is written with its minus sign. Part V, the carryovers to 2027, stays for the person.
+  WIWD:
+    title: Schedule WD, Capital Gains and Losses
+    url: https://www.revenue.wi.gov/TaxForms2026/2026-ScheduleWDf.pdf
+    applies: >-
+      line.WI.return == 1 and (line.WIWD.18 != 0 or line.WI.capitalDifference != 0 or line.SD.1ad != 0 or line.SD.1ae != 0
+      or line.SD.8ad != 0 or line.SD.8ae != 0 or line.WIWD.7 != 0 or line.WIWD.16 != 0) and (line.SD.1ad != 0
+      or line.SD.1ae != 0 or line.SD.8ad != 0 or line.SD.8ae != 0 or line.SD.6 != 0 or line.SD.14 != 0 or line.WIWD.7 != 0
+      or line.WIWD.16 != 0)
+    wholeDollars: true
+    capitals: true
+    sign: minus
+    separators: false
+    fields:
+      names: { text: returnNames }
+      names2: { text: returnNames }
+      1ad: "round(line.SD.1ad, 0)"
+      1ae: "round(line.SD.1ae, 0)"
+      1a: line.WIWD.1a
+      "7": line.WIWD.7
+      "8": line.WIWD.8
+      9ad: "round(line.SD.8ad, 0)"
+      9ae: "round(line.SD.8ae, 0)"
+      9a: line.WIWD.9a
+      "14": line.WIWD.14
+      "16": line.WIWD.16
+      "17": line.WIWD.17
+      "18": line.WIWD.18
+      "19": line.WIWD.19
+      "20": line.WIWD.20
+      "26": line.WIWD.26
+      "27": line.WIWD.27
+      "28": "0 - line.WIWD.28"
+      29a: "max(0, line.WI.fed7)"
+      29b: line.WIWD.27
+      29c: "max(0, line.WIWD.27 - max(0, line.WI.fed7))"
+      29d: "max(0, max(0, line.WI.fed7) - line.WIWD.27)"
+      29e: "max(0, 0 - line.WI.fed7)"
+      29f: line.WIWD.28
+      29g: "max(0, line.WIWD.28 - max(0, 0 - line.WI.fed7))"
+      29h: "max(0, max(0, 0 - line.WI.fed7) - line.WIWD.28)"
+
+  # Schedule WI-2441, with the credit on Form 1's line 14. Line 11 is the decimal from the table, its digits after the
+  # "X." the form prints; line 13 is 0, as Taxi refuses 2025 care paid in 2026 (federal priorYearCare), and the form
+  # asks for the 0 ("Otherwise, enter 0 (zero) on line 13 and go to line 14").
+  WI2441:
+    title: Schedule WI-2441, Additional Child and Dependent Care Credit
+    url: https://www.revenue.wi.gov/TaxForms2026/2026-ScheduleWI-2441f.pdf
+    applies: "line.WI.return == 1 and line.WI1.14 > 0"
+    wholeDollars: true
+    capitals: true
+    sign: minus
+    separators: false
+    fields:
+      names: { text: returnNames }
+      names2: { text: returnNames }
+      "3": line.WI2441.3
+      "4": line.WI2441.4
+      "5": line.WI2441.5
+      "6": line.WI2441.6
+      "7": line.WI2441.7
+      "8": line.WI2441.8
+      "9": line.WI2441.9
+      "10": line.WI2441.10
+      "11": { count: "line.WI2441.11 * 100" }
+      "12": line.WI2441.12
+      "13": { value: "0", zero: true }
+      "14": line.WI2441.14

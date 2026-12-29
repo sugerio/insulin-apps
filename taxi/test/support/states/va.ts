@@ -11,6 +11,7 @@ export default {
   caution: "The Virginia Department of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
   docs: {
     returnForm: "Virginia's Form 760",
+    printed: "Virginia's",
     "app.getting-started.printedForms": "Virginia's",
     printedDownload: "Virginia's forms for a Virginia return",
     "overview.alsoPrepares": "Virginia's return (Form 760, printed on Virginia's own 2026 forms)",

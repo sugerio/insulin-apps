@@ -11,6 +11,7 @@ export default {
   caution: "The Arizona Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.",
   docs: {
     returnForm: "Arizona's Form 140",
+    printed: "Arizona's",
     "app.getting-started.printedForms": "Arizona's",
     printedDownload: "Arizona's Form 140 for an Arizona return",
     "overview.alsoPrepares": "Arizona's (Form 140, printed on the Arizona Department of Revenue's own 2026 forms)",

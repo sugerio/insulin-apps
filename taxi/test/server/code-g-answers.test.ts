@@ -33,7 +33,7 @@ const BEFORE = {
   livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false,
   earlierMarriageInCommunityState: false, hasValidSSN: true, livedAbroadPartYear: false, hasHsa: false, hasIraContribution: false, hasRothContribution: true, rothContribution: "4000", hasItemized: false,
   canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0", paidForCare: false,
-  livedInNewYorkAllYear: true, nyLocality: "elsewhere", nySalesTax: "0", nyEstimatedPayments: "0", nyPublicRetirement: "0", nyOtherAdditions: false,
+  livedInNewYorkAllYear: true, nyLocality: "elsewhere", nycLivingQuarters: false, yonkersLivingQuarters: false, nySalesTax: "0", nyEstimatedPayments: "0", nyPublicRetirement: "0", nyOtherAdditions: false,
   nyOtherSubtractions: false, nyGovernmentPension: "0", ny529: "0", nyRealPropertyCredit: false,
 };
 

@@ -217,7 +217,7 @@ forms:
       # The New York City credit, only for a filer who qualifies for it (IT-216 (2026), page 2: "Complete this section only
       # if you were a resident of New York City ... and your federal adjusted gross income (FAGI) is $30,000 or less and
       # you listed a qualifying individual under 4 years old as of December 31 on line 1").
-      "17": { value: line.IT216.23, when: &nycCredit "line.NYS.nyc == 1 and line.IT201.19 <= param.nycCareAgiLimit and line.NYS.nycCareChildren > 0" }
+      "17": { value: line.IT216.23, when: &nycCredit "line.NYS.nyc == 1 and line.NYS.householdAgi <= param.nycCareAgiLimit and line.NYS.nycCareChildren > 0" }
       "18": { value: line.NYS.nycCareShare, decimals: 4, fixed: true, when: *nycCredit }
       "19": { value: line.NYS.nycCareStateShare, when: *nycCredit, zero: true }
       "20": { value: line.NYS.nycCareDecimal, decimals: 4, when: *nycCredit }

@@ -472,7 +472,7 @@ lines:
     source: "[S26] line 12: gross (positive) income from business (Schedule C, line 7)"
   OK538S.known:
     label: The household's gross income Taxi holds (Form 538-S, lines 1, 2, 4, 6, 11 and 12, and a separate return's spouse's)
-    formula: "line.OK538S.1 + line.OK538S.2 + line.OK538S.4 + line.OK538S.6 + line.OK538S.11 + line.OK538S.12 + line.OK538S.spouse"
+    formula: "line.OK538S.1 + line.OK538S.2 + line.OK538S.4 + line.OK538S.6 + line.OK538S.11 + line.OK538S.12 + round(line.OK538S.spouse, 0)"
   # The rest of the household's income is asked only where the credit can be: an exemption to multiply, and what Taxi
   # holds within the higher limit.
   OK538S.13:
@@ -638,9 +638,10 @@ lines:
     label: "Form 511-EIC, line 15: total earned income ({lastYear})"
     formula: "if(line.OKEIC.eligible == 1, round(max(0, answer.okPriorEarnedIncome), 0), 0)"
     source: "[EIC26] p. 1: \"The {year} Oklahoma EIC is based on your earned income for either tax year {lastYear} or {year}\""
+  # Asked only where the {lastYear} column can give a credit: its earned income under the 2020 limit.
   OKEIC.prior17:
     label: "Form 511-EIC, line 17: federal adjusted gross income ({lastYear})"
-    formula: "if(line.OKEIC.prior15 > 0, round(answer.okPriorAgi, 0), 0)"
+    formula: "if(line.OKEIC.prior15 > 0 and line.OKEIC.prior15 < line.OKEIC.limit, round(answer.okPriorAgi, 0), 0)"
   OKEIC.priorRow16:
     label: Start of the 2020 EIC Table's row for the {lastYear} line 15
     formula: "if(line.OKEIC.prior15 < 50, 1, floor(line.OKEIC.prior15, 50))"

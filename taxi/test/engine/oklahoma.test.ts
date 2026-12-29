@@ -460,6 +460,10 @@ describe("Oklahoma's 2026 return (Form 511)", () => {
     expect(["OKEIC.prior15", "OKEIC.prior16", "OKEIC.prior17", "OKEIC.prior19", "OKEIC.prior", "OKEIC.now", "OKEIC.20"].map((id) => lineOf(prior, id))).toEqual([
       "9000", "520", "12000", "290", "290", "61", "290",
     ]);
+    // 2025's earned income over the 2020 limit gives no credit: 2025's AGI isn't asked.
+    const over = golden("ok-eic-prior-year", { p1: { okPriorEarnedIncome: "100000" } });
+    expect(asked(over)).not.toContain("okPriorAgi");
+    expect(["OKEIC.prior16", "OKEIC.prior", "OKEIC.20"].map((id) => lineOf(over, id))).toEqual(["0", "0", "61"]);
     // Under the $8,800 test, line 19 is left blank and line 20 is line 16.
     const under = golden("ok-eic-prior-year", { p1: { okPriorEarnedIncome: "9000", okPriorAgi: "8000" } });
     expect(["OKEIC.prior19skip", "OKEIC.prior19", "OKEIC.prior"].map((id) => lineOf(under, id))).toEqual(["1", "0", "520"]);

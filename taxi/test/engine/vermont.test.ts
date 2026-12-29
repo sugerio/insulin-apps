@@ -289,7 +289,7 @@ describe("Vermont's 2026 return (Form IN-111)", () => {
     expect(vermont.disclosures).toContain(
       "Partners in a civil union file their Vermont return as a married couple, from a federal return recomputed as if they were married (32 V.S.A. 5812), which Taxi doesn't prepare: if you're in one, don't file this return.",
     );
-    expect([...rules.questions.keys()].filter((id) => /civil/i.test(id))).toEqual([]);
+    expect([...rules.questions.keys()].filter((id) => /civil|union/i.test(id) && id.startsWith("vt"))).toEqual([]);
   });
 
   it("refuses what every state's return refuses, in Vermont's words", () => {

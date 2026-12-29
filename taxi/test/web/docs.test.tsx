@@ -760,6 +760,19 @@ describe("the in-app Docs", () => {
     }
   });
 
+  it("say what the 2026 Arizona and South Carolina returns do with income from Canada, in the app and in the public docs (SUG-11455, tax check SUG-12164)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    const publicDocs = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ");
+    for (const docs of [text, publicDocs]) {
+      expect(docs).toMatch(/On the 2026 state returns, Arizona, California, Colorado, Illinois, Ohio, South Carolina and Virginia take the income from the federal return/);
+      expect(docs).toMatch(
+        /New York and South Carolina a province's tax on wages \(New York only what the federal credit doesn't use\), and Arizona and North Carolina any Canadian tax: Taxi doesn't work out those credits, so those returns are refused/,
+      );
+    }
+  });
+
   it("say what the US return asks and names about a Roth conversion, a rollover into a plan, a required minimum distribution, a scholarship and a 529 rollover, in the app and in the public docs (SUG-8977)", async () => {
     await renderApp("/docs/us-tax-basics");
     await screen.findByRole("heading", { level: 1, name: "US tax basics" });

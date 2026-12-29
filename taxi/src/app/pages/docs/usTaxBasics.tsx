@@ -1408,13 +1408,15 @@ export const usTaxBasics: DocTopic = {
             organized in another country and 10% of a foreign company; a foreign employer's pay for work done in the United States; and, for
             someone in the United States all year, Canada's tax above the treaty's rate, for which you enter only 15% of the dividends and none
             on the interest. Someone in the United States all year isn't asked about the exclusion; after a move it is refused, as above. On
-            the 2026 state returns, California, Colorado, Illinois, Ohio and Virginia take the income from the federal return; Georgia counts
+            the 2026 state returns, Arizona, California, Colorado, Illinois, Ohio, South Carolina and Virginia take the income from the federal
+            return; Georgia counts
             interest and dividends paid in Canada in its retirement income exclusion; Massachusetts (line 3), New Jersey (line 15) and
             Pennsylvania (line 1a) add a Canadian employer's wages, Pennsylvania's Finish naming the evidence it asks for (your pay stubs, which
             your T4 slips may go with, and a statement naming the employer and why there is no W-2), and New York's worksheet says to add the
             wages to Form IT-2.
-            Massachusetts may credit the Canadian tax the federal credit doesn't use, New York a province's tax on wages it doesn't use, and
-            North Carolina any Canadian tax: Taxi doesn't work out those credits, so those returns are refused.
+            Massachusetts may credit the Canadian tax the federal credit doesn't use, New York and South Carolina a province's tax on wages
+            (New York only what the federal credit doesn't use), and Arizona and North Carolina any Canadian tax: Taxi doesn't work out those
+            credits, so those returns are refused.
           </InApp>
           <InApp>
             Taxi used to ask someone in a state all year nothing about income from outside the United States: it left their income from

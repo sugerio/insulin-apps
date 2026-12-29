@@ -194,6 +194,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "AZSCOPE.excise": "a household where someone else claims the credit for increased excise taxes too: zero, or says so",
   "AZSCOPE.exciseJoint": "a joint return's credit for increased excise taxes where someone claims one spouse as a dependent: zero, or says so",
   "AZSCOPE.care": "care given in one year and paid for in another, for line X: zero, or says so (az-care-paid-next-year.json)",
+  "AZSCOPE.canadaTax": "Canada's tax on income from Canada, which Arizona may credit (Form 309): zero, or says so (us-2026 az-commuter-canadian-wages-canada-tax-refused.json, az-canadian-dividends-canada-tax-refused.json)",
   // North Carolina (2026, rules/us/2026/states/nc/scope.yaml): each NCSCOPE line is zero, or says what the D-400 doesn't
   // handle (test/engine/north-carolina.test.ts checks each says so and stops the printing).
   "NCSCOPE.return": "situations Taxi's North Carolina return doesn't handle (ST.scope and North Carolina's refusals): zero, or says so",
@@ -236,6 +237,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCSCOPE.electronic": "South Carolina tax owed of $15,000 or more, which SCDOR's instructions say to file and pay electronically: zero, or says so",
   "SCSCOPE.careSeparate": "the care credit of a spouse filing separately while living apart, where South Carolina's instructions and statute disagree: zero, or says so",
   "SCSCOPE.hsa": "an HSA that qualifies only under the federal rules of 2026, which South Carolina doesn't follow: zero, or says so",
+  "SCSCOPE.canadaTax": "Canada's tax on wages, whose provincial part South Carolina may credit (Form SC1040TC, code 100): zero, or says so (us-2026 sc-commuter-canadian-wages-province-tax-refused.json)",
   "SC1040.7": "tax on a lump-sum distribution (SC4972): the federal return refuses Form 4972",
   "SC1040.8": "tax on active trade or business income (I-335): Taxi doesn't make the election, and a note says so",
   "SC1040.9": "tax on a catastrophe savings account withdrawal: refused with the other additions (R-SC1)",

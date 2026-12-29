@@ -80,7 +80,8 @@
 "wiClaimRetirementSubtraction":true,
 "livedAbroadPartYear":false,
 "hasForeignIncomeOrFunds":false,
-"extensionPayment":"0"
+"extensionPayment":"0",
+"hasForeignAssets8938JointUs":false
 },
 "p2":{
 "hasValidSSN":true,

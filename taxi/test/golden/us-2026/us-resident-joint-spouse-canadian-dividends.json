@@ -51,7 +51,8 @@
 "livedAbroadPartYear":false,
 "hasForeignIncomeOrFunds":false,
 "foreignLossAccount":false,
-"extensionPayment":"0"
+"extensionPayment":"0",
+"hasForeignAssets8938JointUs":false
 },
 "p2":{
 "hasWages":true,

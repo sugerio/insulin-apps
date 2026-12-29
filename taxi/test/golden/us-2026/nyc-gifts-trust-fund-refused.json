@@ -70,7 +70,8 @@
 "hasForeignIncomeOrFunds":false,
 "itemizedNotTaken":"no",
 "extensionPayment":"0",
-"foreignRealEstateTax":"0"
+"foreignRealEstateTax":"0",
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[

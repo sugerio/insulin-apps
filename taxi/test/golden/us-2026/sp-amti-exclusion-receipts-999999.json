@@ -80,7 +80,8 @@
 "extensionPayment":"0",
 "foreignRealEstateTax":"0",
 "caJointCustody":false,
-"caPriorYearAmt":false
+"caPriorYearAmt":false,
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[]

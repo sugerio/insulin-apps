@@ -57,7 +57,8 @@
 "canadianInvestmentTax":"600",
 "w2WagesWorkInCanada":"0",
 "foreignLossAccount":false,
-"extensionPayment":"0"
+"extensionPayment":"0",
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[

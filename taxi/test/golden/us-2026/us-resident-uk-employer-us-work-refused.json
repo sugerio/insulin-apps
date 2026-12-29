@@ -51,7 +51,8 @@
 "hasCanadianPension":false,
 "hasCanadianFunds":false,
 "hasOtherForeignIncome":true,
-"extensionPayment":"0"
+"extensionPayment":"0",
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[{"id":"p1-int-0","person":"p1","type":"INT","issuer":"Harbor Savings Bank","boxes":{"1":"350"}}]

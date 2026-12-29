@@ -71,7 +71,8 @@
 "inmateWages":false,
 "rothConversion":true,
 "livedAbroadPartYear":false,
-"hasForeignIncomeOrFunds":false
+"hasForeignIncomeOrFunds":false,
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[

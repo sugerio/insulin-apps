@@ -72,7 +72,8 @@
 "businessUtilities":"0",
 "businessOtherExpenses":"0",
 "notaryFees":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[

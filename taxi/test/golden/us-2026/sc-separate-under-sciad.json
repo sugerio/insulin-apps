@@ -62,7 +62,8 @@
 "scOtherCredits":false,
 "livedAbroadPartYear":false,
 "hasForeignIncomeOrFunds":false,
-"extensionPayment":"0"
+"extensionPayment":"0",
+"hasForeignAssets8938Us":false
 },
 "p2":{
 "hasWages":true,
@@ -116,7 +117,8 @@
 "livedAbroadPartYear":false,
 "hasForeignIncomeOrFunds":false,
 "extensionPayment":"0",
-"scUseTax":"0"
+"scUseTax":"0",
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[

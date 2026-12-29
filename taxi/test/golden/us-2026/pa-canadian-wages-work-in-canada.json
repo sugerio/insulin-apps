@@ -67,7 +67,8 @@
 "paUseTax":"0",
 "livedInCommunityState":false,
 "foreignLossAccount":false,
-"extensionPayment":"0"
+"extensionPayment":"0",
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[{"id":"p1-int-0","person":"p1","type":"INT","issuer":"Detroit Savings Bank","boxes":{"1":"800"}}]

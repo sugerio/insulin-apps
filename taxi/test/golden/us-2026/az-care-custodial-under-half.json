@@ -94,7 +94,8 @@
 "otherSchedule2Tax":false,
 "livedAbroadPartYear":false,
 "hasForeignIncomeOrFunds":false,
-"extensionPayment":"0"
+"extensionPayment":"0",
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[

@@ -67,7 +67,8 @@
 "scUseTax":"0",
 "scOtherAdditions":false,
 "scOtherSubtractions":false,
-"scOtherCredits":false
+"scOtherCredits":false,
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[{"id":"p1-int-0","person":"p1","type":"INT","issuer":"Palmetto Savings Bank","boxes":{"1":"800"}}]

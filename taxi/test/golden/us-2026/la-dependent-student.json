@@ -59,7 +59,8 @@
 "laRoadUsageFee":false,
 "laFederalOtherTest":false,
 "extensionPayment":"0",
-"laExcludedHomeSale":false
+"laExcludedHomeSale":false,
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[

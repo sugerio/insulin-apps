@@ -64,7 +64,8 @@
 "laFederalOtherTest":false,
 "extensionPayment":"0",
 "brokerBasisCorrection":false,
-"laExcludedHomeSale":false
+"laExcludedHomeSale":false,
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[

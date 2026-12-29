@@ -69,7 +69,8 @@
 "caJointCustody":false,
 "caPriorYearAmt":false,
 "caBasisDifferences":false,
-"extensionPayment":"0"
+"extensionPayment":"0",
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[

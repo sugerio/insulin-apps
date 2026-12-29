@@ -90,7 +90,8 @@
 "livedAbroadPartYear":false,
 "hasForeignIncomeOrFunds":false,
 "itemizedNotTaken":"no",
-"extensionPayment":"0"
+"extensionPayment":"0",
+"hasForeignAssets8938JointUs":false
 },
 "p2":{
 "hasWages":true,

@@ -86,7 +86,8 @@
 "livedAbroadPartYear":false,
 "hasForeignIncomeOrFunds":false,
 "extensionPayment":"0",
-"livedInStateAllYear":true
+"livedInStateAllYear":true,
+"hasForeignAssets8938Us":false
 },
 "p2":{
 "hasWages":true,
@@ -139,7 +140,8 @@
 "hasForeignIncomeOrFunds":false,
 "extensionPayment":"0",
 "livedInStateAllYear":true,
-"scUseTax":"0"
+"scUseTax":"0",
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[

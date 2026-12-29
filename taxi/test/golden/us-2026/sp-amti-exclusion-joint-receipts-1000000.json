@@ -83,7 +83,8 @@
 "hasOtherInterest":false,
 "otherSchedule2Tax":false,
 "extensionPayment":"0",
-"foreignRealEstateTax":"0"
+"foreignRealEstateTax":"0",
+"hasForeignAssets8938JointUs":false
 },
 "p2":{
 "hasValidSSN":true,

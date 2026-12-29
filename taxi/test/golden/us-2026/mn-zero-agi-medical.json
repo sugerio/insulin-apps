@@ -92,7 +92,8 @@
 "livedAbroadPartYear":false,
 "hasForeignIncomeOrFunds":false,
 "itemizedNotTaken":"no",
-"extensionPayment":"0"
+"extensionPayment":"0",
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[{"id":"p1-int-0","person":"p1","type":"INT","issuer":"Credit Union","boxes":{"1":"3000"}}]

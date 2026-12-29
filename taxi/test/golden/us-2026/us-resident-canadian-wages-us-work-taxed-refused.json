@@ -57,7 +57,8 @@
 "canadianInvestmentTax":"0",
 "canadianWagesWorkInUs":"yes",
 "foreignLossAccount":false,
-"extensionPayment":"0"
+"extensionPayment":"0",
+"hasForeignAssets8938Us":false
 }
 },
 "slips":[]

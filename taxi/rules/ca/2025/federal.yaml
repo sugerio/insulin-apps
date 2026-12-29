@@ -2024,7 +2024,8 @@ lines:
     formula: "answer.childProvincialTuitionTransfer"
     source: >-
       Line (2) of the designation on the student's T2202 (Provincial or territorial amount), for line 58600 of your
-      Form 428. It can be designated with no federal amount (line 32400), so it is asked wherever Form 428 has line 58600
+      Form 428. It can be designated with no federal amount (line 32400), except in Manitoba (The Income Tax Act
+      (Manitoba), s. 4.6(15)), so it is asked wherever Form 428 has line 58600, in Manitoba only with a federal amount
   T1.32600:
     label: Amounts transferred from your spouse or common-law partner
     formula: "if(line.HH.partner == 1 and family.partnerInYear, round(line.S2.13 * line.RES.factor, 2), 0)"

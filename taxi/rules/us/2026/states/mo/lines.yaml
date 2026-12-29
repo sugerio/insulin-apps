@@ -739,8 +739,8 @@ lines:
     label: "Under 65, the home rented or owned within the limit for it: the qualifications B to D are asked (1 for yes)"
     formula: >-
       if(line.MO.ageQualifies == 0 and line.MO.ptsCanQualify == 1 and answer.moHome != "neither"
-      and (answer.moHome != "rented" or line.MO.ptsIncomeBase - if(line.MO.combined == 1, param.moPtcRentDeduction, 0)
-      <= if(line.MO.combined == 1, param.moPtcRentLimitCombined, param.moPtcRentLimit)), 1, 0)
+      and (answer.moHome != "rented" or line.MO.ptsIncomeBase - if(line.MO.ptsCombinedTest == 1, param.moPtcRentDeduction, 0)
+      <= if(line.MO.ptsCombinedTest == 1, param.moPtcRentLimitCombined, param.moPtcRentLimit)), 1, 0)
   MO.otherQualifies:
     label: "Under 65, qualifies for the property tax credit as a 100% disabled veteran, 100% disabled, or 60 or older with surviving spouse benefits (B to D; 1 for yes)"
     formula: 'if(line.MO.otherAsked == 1, if(answer.moPtcQualifies == "none", 0, 1), 0)'
@@ -764,11 +764,18 @@ lines:
     source: >-
       [I] p. 18, line 7: "Only the portion of the nonbusiness loss that actually reduced FAGI down to $0 ... must be added
       back"; its table: ($5,000) and $2,000 give $0, ($5,000) and $7,000 give $2,000, $5,000 and $3,000 give $3,000
+  # A married person not filing combined is screened by the combined claim's limits: one who lived with the spouse at any
+  # time in the year claims combined (RSMo 135.010(2); R-MO7), and the spouse's income may be low (tax check SUG-12239,
+  # M3). Only a spouse whose own household income is below $0 could bring a couple within a limit above that.
+  MO.ptsCombinedTest:
+    label: "The property tax credit's screen uses the combined claim's limits: a combined return, or a married person (1 for yes)"
+    formula: 'if(line.MO.combined == 1 or family.maritalStatus == "married", 1, 0)'
   MO.ptsCanQualify:
     label: Household income can be within the property tax credit's limits (1 for yes)
     formula: >-
-      if(line.MO.return == 1 and line.MO.ptsIncomeBase - if(line.MO.combined == 1, param.moPtcOwnerDeduction, 0)
-      <= if(line.MO.combined == 1, param.moPtcOwnerLimitCombined, param.moPtcOwnerLimit), 1, 0)
+      if(line.MO.return == 1 and line.MO.ptsIncomeBase - if(line.MO.ptsCombinedTest == 1, param.moPtcOwnerDeduction, 0)
+      <= if(line.MO.ptsCombinedTest == 1, param.moPtcOwnerLimitCombined, param.moPtcOwnerLimit), 1, 0)
+    source: "[F] MO-PTS lines 9 and 10: owners $42,200, or $48,000 after $5,800 on a combined claim"
   MO.owner:
     label: Owned and lived in the Missouri home all year, qualifying for the property tax credit (1 for yes)
     formula: 'if(line.MO.ptsCanQualify == 1 and line.MO.ptsQualifies == 1, if(answer.moHome == "owned", 1, 0), 0)'

@@ -347,6 +347,26 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
     expect(unhandled(alone({ moHome: "neither", moPtcQualifies: "none" }))).toEqual([]);
   });
 
+  it("screens a married person's property tax credit without a combined return by the combined claim's limits (SUG-12239, M3)", () => {
+    // mo-hoh-married-lived-apart's p1, made 68 and an owner who paid $1,200 of property tax: a married person who lived
+    // with the spouse claims combined, within $48,000 after $5,800, so up to $53,800 of their own income can be within it.
+    const owner = (wages: string, apart: boolean) => {
+      const each = born(golden("mo-hoh-married-lived-apart", { p1: { moHome: "owned", moPropertyTax: "1200", livedApartAllYear: apart } }), "p1", "1958-05-05");
+      each.slips = each.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": wages, "5": wages, "16": wages } } : slip));
+      return each;
+    };
+    const reason =
+      "You are married and didn't live apart from your spouse all of 2026: your Missouri property tax credit (Form MO-PTS) is then a combined claim with your spouse's income, which Taxi doesn't prepare when you don't file a combined return";
+    expect(asked(owner("45000", false))).toEqual(expect.arrayContaining(["moHome", "livedApartAllYear"]));
+    expect(unhandled(owner("45000", false))).toEqual([reason]);
+    // Living apart all year, the claim is their own, over the single owners' $42,200: no credit, nothing refused.
+    expect(unhandled(owner("45000", true))).toEqual([]);
+    expect(["MOPTS.10", "MO.ptsLimit", "MOPTS.14"].map((id) => lineOf(owner("45000", true), id))).toEqual(["45000", "42200", "0"]);
+    expect(asked(owner("53800", false))).toContain("moHome");
+    expect(asked(owner("53801", false))).not.toContain("moHome");
+    expect(unhandled(owner("53801", false))).toEqual([]);
+  });
+
   it("asks whether social security was disability benefits only of someone under 62 with taxable benefits of their own (SUG-12186)", () => {
     // mo-ssdi-under-62: born in 1976, 50 on December 31, 2026, with $2,000 of taxable benefits, disability benefits all year.
     const input = golden("mo-ssdi-under-62");

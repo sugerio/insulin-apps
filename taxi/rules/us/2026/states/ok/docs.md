@@ -38,7 +38,7 @@ yet prepare a return that could claim it (Form 538-S). A joint federal return ge
 prepare a part-year or nonresident return (Form 511-NR), the credit for tax paid to another state (Form 511-TX), income
 from property or a business in another state, Oklahoma's other subtractions, additions, adjustments and credits (Form
 511-CR, the property tax credit of Form 538-H and the like), or yet a credit Oklahoma prorates because your Oklahoma
-AGI is less than your federal AGI. See
+AGI is less than your federal AGI or your federal AGI is $0 or less. See
 [Tax basics](/docs/taxi/tax-basics#oklahomas-form-511-2026).
 
 @@ overview.approvalItems
@@ -122,7 +122,8 @@ includes property taxes as well as income or sales taxes, or, when 5% of the fed
 larger Oklahoma credit, of someone whose federal return gives back refundable credits on Schedule 3-A or whose federal
 child tax credit includes the credit for other dependents, and says so: Oklahoma hasn't said how to work out those last
 three. Nor yet the child care/child tax credit or the earned income credit of someone whose Oklahoma AGI is less than
-their federal AGI (a subtraction on Schedule 511-A), which Oklahoma prorates. Finish says when Oklahoma doesn't require your return: you file it to get back your Oklahoma withholding and
+their federal AGI (a subtraction on Schedule 511-A), which Oklahoma prorates, or whose federal AGI, which the proration
+divides by, is $0 or less. Finish says when Oklahoma doesn't require your return: you file it to get back your Oklahoma withholding and
 refundable credits. Taxi prints the Commission's own 2026 forms in whole dollars, with a minus sign for a negative
 amount, no commas, and capitals. You write in the Social Security numbers and what else the worksheet lists, and sign
 it. Until every form of the return is out, the IRS's 2026 forms too, Finish doesn't yet say how to file it, and the
@@ -192,7 +193,7 @@ taxes as well as income or sales taxes, or, when 5% of the federal child tax cre
 someone whose federal return gives back refundable credits on Schedule 3-A or whose federal child tax credit includes the credit
 for other dependents, and says so: Oklahoma hasn't said how to work out those last three. Nor yet the child care/child tax credit
 or the earned income credit of someone whose Oklahoma AGI is less than their federal AGI (a subtraction on Schedule 511-A), which
-Oklahoma prorates. **Finish** says when Oklahoma doesn't
+Oklahoma prorates, or whose federal AGI, which the proration divides by, is $0 or less. **Finish** says when Oklahoma doesn't
 require your return: you file it to get back your Oklahoma withholding and refundable credits. Taxi prints the Commission's own
 2026 forms in whole dollars, with a minus sign for a negative amount, no commas, and capitals. You write in the Social Security
 numbers and what else the worksheet lists, and sign it. Until every form of the return is out, the IRS's 2026 forms too,

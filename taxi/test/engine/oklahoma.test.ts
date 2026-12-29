@@ -325,22 +325,80 @@ describe("Oklahoma's 2026 return (Form 511)", () => {
     expect(unhandled(golden("ok-joint-children"))).toEqual([]);
   });
 
-  it("refuses a credit Schedules 511-F and 511-G prorate (R-OK11): Oklahoma AGI below federal AGI", () => {
-    // ok-eic-family's $30,000 of wages with $100 of U.S. Treasury interest: line 7 is $100 less than line 1.
-    const prorated = golden("ok-eic-family", { p1: { hasInterest: true } });
-    prorated.slips = [...prorated.slips, { id: "p1-int-0", person: "p1", type: "INT", issuer: "Treasury Direct", boxes: { "3": "100" } }];
-    expect(Number(lineOf(prorated, "F511.7"))).toBeLessThan(Number(lineOf(prorated, "F511.1")));
-    const reasons = unhandled(prorated).filter((reason) => reason.includes("Oklahoma prorates its child care/child tax credit and earned income credit to Oklahoma's share of your income"));
-    expect(reasons).toHaveLength(1);
-    expect(blockers(prorated).p1).toContain(reasons[0]);
+  it("refuses a credit Schedules 511-F and 511-G prorate (R-OK11): Oklahoma AGI below federal AGI, or federal AGI of $0 or less", () => {
+    const below = "Your Oklahoma adjusted gross income (Form 511, line 7) is less than your federal adjusted gross income (line 1), so Oklahoma prorates its child care/child tax credit and earned income credit to Oklahoma's share of your income (Schedule 511-F, line 6, and Schedule 511-G, line 3), and Taxi doesn't prorate them yet: Taxi doesn't prepare this Oklahoma return yet";
+    const none = "Your federal adjusted gross income (Form 511, line 1) is $0 or less, where the share of your income that Oklahoma prorates its child care/child tax credit and earned income credit by (line 7 divided by line 1, on Schedule 511-F, line 6, and Schedule 511-G, line 3) isn't a percentage Taxi works out: Taxi doesn't prepare this Oklahoma return yet";
+    /** A line's amount, worked out (never missing). */
+    const amount = (input: EngineInput, id: string) => {
+      const value = lineOf(input, id);
+      expect(value, id).not.toBeNull();
+      return Number(value);
+    };
+    /** Whether each credit, at 100%, is above $0: Schedule 511-F's line 5 and Schedule 511-G's line 2. */
+    const credits = (input: EngineInput) => [amount(input, "OKF.5") > 0, amount(input, "OKG.2") > 0];
+    /** A golden case with $100 of U.S. Treasury interest (Schedule 511-A, line 1) for one adult. */
+    const treasury = (name: string, personId = "p1") => {
+      const input = golden(name, { [personId]: { hasInterest: true } });
+      return { ...input, slips: [...input.slips, { id: `${personId}-int-9`, person: personId, type: "INT", issuer: "Treasury Direct", boxes: { "3": "100" } }] };
+    };
+    // ok-eic-family's $30,000 of wages with $100 of U.S. Treasury interest: line 7 is $100 less than line 1, with both
+    // credits.
+    const prorated = treasury("ok-eic-family");
+    expect([lineOf(prorated, "F511.1"), lineOf(prorated, "F511.7")]).toEqual(["30100", "30000"]);
+    expect(credits(prorated)).toEqual([true, true]);
+    expect(others(prorated)).toEqual([below]);
+    expect(blockers(prorated).p1).toContain(below);
     expect(lineOf(prorated, "F511.14")).toBeNull();
-    // The same interest from a bank: no subtraction, no proration.
+    // The child care/child tax credit alone (ok-sales-tax-relief-household-50000: no earned income credit at $45,000).
+    const childOnly = treasury("ok-sales-tax-relief-household-50000");
+    expect([lineOf(childOnly, "F511.1"), lineOf(childOnly, "F511.7")]).toEqual(["45100", "45000"]);
+    expect(credits(childOnly)).toEqual([true, false]);
+    expect(others(childOnly)).toEqual([below]);
+    // The earned income credit alone (ok-eic-prior-year).
+    const eicOnly = treasury("ok-eic-prior-year");
+    expect(credits(eicOnly)).toEqual([false, true]);
+    expect(others(eicOnly)).toEqual([below]);
+    // On a joint return, the spouse's subtraction: one refusal, the return's.
+    const joint = treasury("ok-joint-eic-one-earner", "p2");
+    expect([lineOf(joint, "F511.1"), lineOf(joint, "F511.7")]).toEqual(["33600", "33500"]);
+    expect(others(joint)).toEqual([below]);
+    expect(blockers(joint).p1).toContain(below);
+    // The same interest from a bank: no subtraction, no proration (line 7 equals line 1).
     const bank = golden("ok-eic-family", { p1: { hasInterest: true } });
     bank.slips = [...bank.slips, { id: "p1-int-0", person: "p1", type: "INT", issuer: "Sooner Bank", boxes: { "1": "100" } }];
+    expect([lineOf(bank, "F511.1"), lineOf(bank, "F511.7")]).toEqual(["30100", "30100"]);
+    expect(credits(bank)).toEqual([true, true]);
     expect(others(bank)).toEqual([]);
+    // Another state's bond interest (Schedule 511-B): line 7 above line 1 is 100%, nothing to prorate.
+    const added = golden("ok-eic-family", { p1: { hasInterest: true, okOtherStateInterest: "100" } });
+    added.slips = [...added.slips, { id: "p1-int-0", person: "p1", type: "INT", issuer: "Sooner Bank", boxes: { "8": "100" } }];
+    expect([lineOf(added, "F511.1"), lineOf(added, "F511.7")]).toEqual(["30000", "30100"]);
+    expect(credits(added)).toEqual([true, true]);
+    expect(others(added)).toEqual([]);
     // A subtraction without these credits (ok-senior-blind: social security and the sales tax relief credit, which isn't
     // prorated) isn't refused.
-    expect(others(golden("ok-senior-blind"))).toEqual([]);
+    const senior = golden("ok-senior-blind");
+    expect([lineOf(senior, "F511.1"), lineOf(senior, "F511.7")]).toEqual(["30500", "30200"]);
+    expect(credits(senior)).toEqual([false, false]);
+    expect(others(senior)).toEqual([]);
+    // Federal AGI of $0 and below: $3,000 and $2,000 of wages with a $3,000 capital loss, and an earned income credit.
+    const withLoss = (name: string, wages: string) => {
+      const input = withWages(name, wages, { p1: { hasBrokerSales: true, brokerBasisCorrection: false, hasLossCarryover: false } });
+      return { ...input, slips: [...input.slips, { id: "p1-b-0", person: "p1", type: "B", issuer: "Big Broker", boxes: { CAT: "A", "1D": "1000", "1E": "9000" } }] };
+    };
+    for (const [wages, agi] of [["3000", "0"], ["2000", "-1000"]] as const) {
+      const loss = withLoss("ok-eic-family", wages);
+      expect([lineOf(loss, "F511.1"), lineOf(loss, "F511.7")], wages).toEqual([agi, agi]);
+      expect(credits(loss)[1], wages).toBe(true);
+      expect(others(loss), wages).toEqual([none]);
+      expect(blockers(loss).p1, wages).toContain(none);
+      expect(lineOf(loss, "F511.14"), wages).toBeNull();
+      // Without either credit (ok-itin: no earned income credit with an ITIN, no child), nothing to prorate.
+      const itin = withLoss("ok-itin", wages);
+      expect(lineOf(itin, "F511.1"), wages).toBe(agi);
+      expect(credits(itin), wages).toEqual([false, false]);
+      expect(others(itin), wages).toEqual([]);
+    }
   });
 
   it("refuses what every state's return refuses, in Oklahoma's words", () => {

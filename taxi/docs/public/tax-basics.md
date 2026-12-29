@@ -227,12 +227,12 @@ brings nothing over and says why.
 This part is about the United States. A U.S. citizen or resident files Form 1040 for each calendar year with the IRS
 (the Internal Revenue Service). It reports income, takes deductions and credits, and works out the federal tax. Each
 state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York (for
-2026, of Virginia, Ohio, Pennsylvania, Georgia, Illinois, New Jersey, Arizona, Colorado, Wisconsin or South Carolina too), and prints them on the IRS's and
+2026, of Virginia, Ohio, Pennsylvania, Georgia, Illinois, New Jersey, Arizona, Colorado, Wisconsin, South Carolina or New Mexico too), and prints them on the IRS's and
 the state's own forms. California's Franchise Tax Board and New York's Department of Taxation and Finance haven't
 confirmed whether a return printed this way (their own forms, filled in by Taxi) needs their approval: Finish and the
-worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation, the Arizona Department of Revenue, the Colorado Department of Revenue, the Wisconsin Department of Revenue and the South Carolina Department of Revenue
+worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation, the Arizona Department of Revenue, the Colorado Department of Revenue, the Wisconsin Department of Revenue, the South Carolina Department of Revenue and the New Mexico Taxation and Revenue Department
 haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say so once
-every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the eleven agencies
+every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the twelve agencies
 approves returns or forms that software prints for it (Ohio's, Georgia's and Colorado's, paper returns with a 2D
 barcode, which Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For
 2026 Taxi prepares North Carolina's Form D-400, Massachusetts's Form 1 and Minnesota's Form M1 too, without filling in the North Carolina, Massachusetts and Minnesota
@@ -913,6 +913,34 @@ Departments of Revenue's forms (North Carolina's Form D-400, Massachusetts's For
   $15,000 or more, which South Carolina says to file and pay electronically, and says so; and it doesn't make the 3%
   election for business income (Form I-335). Until the Department publishes the 2026 SC1040 and its schedules (from
   January 2027), Finish names them as not out yet.
+- **New Mexico's Form PIT-1 (2026).**
+  A full-year New Mexico resident files Form PIT-1 with the New Mexico Taxation and Revenue Department, by the same April
+  15 deadline. New Mexico starts from your federal adjusted gross income and takes off your federal standard or itemized
+  deduction (adding back the state and local income taxes in an itemized deduction, and all tax-exempt interest less
+  New Mexico's and the U.S. territories' bonds). It then subtracts $4,000 for each dependant after the first (heads of
+  household and couples), its low- and middle-income exemption (up to $2,500 an exemption, at a federal AGI up to
+  $36,667 single or $55,000 for a couple or a head of household), and on Schedule PIT-ADJ up to $8,000 for each person
+  65 or older or blind (at lower incomes), taxable social security (if your AGI is at most $100,000, or $150,000 for a
+  couple, a head of household or a surviving spouse), up to $30,000 of military retirement pay, active duty pay,
+  interest on U.S. obligations, contributions to its 529 plans, up to $2,500 of a net capital gain and up to $1,000 of a
+  public school teacher's supplies, and taxes the rest at 1.5% to 5.9%, from its tax table up to $100,000. Its working
+  families tax credit is 25% of the federal earned income credit, even for an ITIN filer or a worker of 18 to 24 the
+  federal credit leaves out; with the child income tax credit ($27 to $656 a child, by income), the low income
+  comprehensive tax rebate and the medical care credit for persons 65 or older ($2,800), it is paid out beyond the tax.
+  New Mexico is a community property state: a married couple filing separately divides its community income.
+  In Taxi, for a full-year New Mexico resident, Taxi prepares Form PIT-1 with Schedules PIT-ADJ and PIT-RC. New Mexico
+  starts from your federal adjusted gross income and your federal standard or itemized deduction. It then subtracts
+  $4,000 for each dependant after the first (heads of household and couples), its low- and middle-income exemption, and
+  the exemptions for being 65 or older or blind (subject to income limits), your taxable social security (if your AGI is
+  at most $100,000, or $150,000 for a couple, a head of household or a surviving spouse), up to $30,000 of military
+  retirement pay and up to $2,500 of capital gains, and taxes the rest at 1.5% to 5.9%. Taxi works out the working
+  families tax credit (25% of your federal earned income credit, even if your ITIN, or an age of 18 to 24, kept you from
+  the federal credit), the child income tax credit and the medical care credit for persons 65 or older. It doesn't
+  prepare a part-year or nonresident return, a separate return or a married head of household's (New Mexico is a
+  community property state), the property tax rebates, the child day care credit or the business-related credits, or,
+  until it asks who was away from New Mexico or in a public institution for more than six months, a return with the low
+  income comprehensive tax rebate, and says so. Until the Department publishes the 2026 PIT-1, its schedules and its tax
+  rate table, Finish names them as not out yet, and the tax is Taxi's estimate from the published rates.
 - **Community property.**
   In Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington and Wisconsin, income a married
   couple, or registered domestic partners with a home in California, Nevada or Washington, has while their permanent
@@ -1076,10 +1104,10 @@ that is at least a tenth of your tax after credits (Form 540, line 48), it warns
 an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
 can bill you.
 
-In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1 and South Carolina's Form SC1040 for their
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, South Carolina's Form SC1040 and New Mexico's Form PIT-1 for their
 residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
 yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out, Arizona's and Wisconsin's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
-California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the
+California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation and the New Mexico Taxation and Revenue Department, the
 Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado and South Carolina Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
 1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Wisconsin's for a Wisconsin return and the list of Minnesota's entries for a Minnesota return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could

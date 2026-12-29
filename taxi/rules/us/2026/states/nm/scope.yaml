@@ -1,0 +1,60 @@
+# What Taxi's 2026 PIT-1 refuses (Figures, SUG-11018 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
+# New Mexico's own, R-NM1 to R-NM6. Each says what Taxi doesn't work out, and stops the printing: the PIT-1's tax (line
+# 18) adds them, and so do PIT-RC lines 14, 23 and 25 and PIT-1 line 25, so lines 18 to 42 and PIT-RC 14 to 26 aren't
+# worked out. A question is each person's own, and on a joint return either spouse's Yes refuses. A married couple not
+# filing jointly is refused by the federal return first (SCOPE.communityProperty: New Mexico is a community property
+# state), with no PIT-1 (NMR.return). Hints and the golden cases leave these lines at 0 (test/engine/golden.test.ts,
+# ALWAYS_ZERO); test/engine/new-mexico.test.ts checks each says so and stops the printing.
+lines:
+  NMSCOPE.return:
+    label: Situations Taxi's New Mexico return doesn't handle
+    formula: >-
+      if(line.NMR.return == 0, 0, line.ST.scope + line.NMSCOPE.additions + line.NMSCOPE.deductions + line.NMSCOPE.credits
+      + line.NMSCOPE.centenarian + line.NMSCOPE.wftcTakeBack + line.NMSCOPE.rebate)
+  NMSCOPE.additions:
+    label: Another New Mexico addition (Schedule PIT-ADJ, lines 2 to 5; R-NM1)
+    formula: >-
+      if(answer.nmOtherAdditions or (line.NMR.joint == 1 and spouse.answer.nmOtherAdditions),
+      unsupported("New Mexico adds some amounts to your income on Schedule PIT-ADJ that Taxi doesn't work out: a federal net operating loss carried over, contributions refunded or rolled out of a New Mexico 529 plan that you deducted before, a gift of land behind the land conservation tax credit, or tax a pass-through entity paid on its distributed income (lines 2 to 5)"), 0)
+    source: "[ADJ25] lines 2 to 5"
+  NMSCOPE.deductions:
+    label: Another New Mexico deduction or exemption (Schedule PIT-ADJ; R-NM2)
+    formula: >-
+      if(answer.nmOtherDeductions or (line.NMR.joint == 1 and spouse.answer.nmOtherDeductions),
+      unsupported("Taxi doesn't work out this New Mexico deduction or exemption on Schedule PIT-ADJ: a New Mexico net operating loss, railroad retirement benefits, income of a member of a New Mexico Indian nation, tribe or pueblo earned and lived on its land (a pension from that work too), a medical care savings account, 40% of a gain from selling a business, organ donation expenses, the National Guard life insurance reimbursement, a state income tax refund, U.S. Public Health Service pay, the liquor license lessor or cannabis business deductions (lines 8, 10, 11, 14, 16, 19 to 23 and 26)"), 0)
+    source: "[ADJ25] lines 8, 10, 11, 14, 16 (40% of a business sale), 19 to 23 and 26; 7-2-5.5 (tribal income)"
+  NMSCOPE.credits:
+    label: Another New Mexico rebate or credit (Schedule PIT-RC, sections 3 to 5 and line 24, and PIT-CR; R-NM3)
+    formula: >-
+      if(answer.nmOtherCredits or (line.NMR.joint == 1 and spouse.answer.nmOtherCredits),
+      unsupported("Taxi works out New Mexico's working families tax credit, child income tax credit, low income comprehensive tax rebate and medical care credit for persons 65 or older only: the property tax rebates, the child day care credit and the special needs adopted child tax credit (Schedule PIT-RC, sections 3 to 5 and line 24) and the business-related credits (Schedule PIT-CR) aren't worked out"), 0)
+    source: "[RC25]; [I25] p. PIT-1-11"
+  # R-NM4: a married person 100 or older who isn't a dependant exempts half the couple's community income and all their
+  # own separate income (7-2-5.7), which needs the division Taxi doesn't make.
+  NMSCOPE.centenarian:
+    label: A spouse 100 or older on a joint return (Schedule PIT-ADJ, line 12; R-NM4)
+    formula: >-
+      if(line.NMR.joint == 1 and ((person.ageDayBefore >= param.nmCentenarianAge and line.NMR.ownClaimable == 0)
+      or (spouse.person.ageDayBefore >= param.nmCentenarianAge and spouse.line.NMR.ownClaimable == 0)),
+      unsupported("A married person 100 or older exempts half of the couple's community income and all of their own separate income in New Mexico (Schedule PIT-ADJ, line 12), and Taxi doesn't divide community and separate income yet"), 0)
+    source: "7-2-5.7; [ADJ25] p. ADJ-4, line 12"
+  # R-NM5, a product limitation (as Virginia's R4 and Kansas's R-KS4): 7-2-18.15(A) ("for which that taxpayer is
+  # eligible") and (E) ("allowed pursuant to 26 U.S.C. 32") don't settle whether the credit starts before or after
+  # Schedule 3-A's take-back. Taxi Lead's Q2 answer (2026-12-27): refuse from line 18 on, never a credit of 0.
+  NMSCOPE.wftcTakeBack:
+    label: A working families tax credit beside Schedule 3-A's take-back (R-NM5)
+    formula: >-
+      if(line.F1040.27a > 0 and line.F1040.32b > 0,
+      unsupported("Your federal return gives back refundable credits on Schedule 3-A (Form 1040 line 32b), and New Mexico hasn't said whether its working families tax credit (25% of the federal earned income credit) starts from the credit before or after that: Taxi doesn't prepare this New Mexico return yet"), 0)
+    source: "7-2-18.15(A), (E); Figures open point 2"
+  # R-NM6, until Chengjun Yuan approves the rebate's status answers (SUG-12328): the rebate leaves out anyone outside
+  # New Mexico or an inmate of a public institution more than six months, and nonresident dependants (7-2-14(B), (C)),
+  # which Taxi doesn't ask yet, so a return whose rebate would be over 0 as if everyone qualified is refused. It reads
+  # its own helper line, not the scope line, so there is no cycle.
+  NMSCOPE.rebate:
+    label: A low income comprehensive tax rebate, whose residency and presence tests Taxi doesn't ask yet (R-NM6)
+    formula: >-
+      if(line.NMR.rebate > 0,
+      unsupported("New Mexico's low income comprehensive tax rebate (Schedule PIT-RC, line 14) leaves out anyone outside New Mexico for more than six months of {year} or an inmate of a public institution for more than six months, and dependants who weren't New Mexico residents. Taxi doesn't ask about that yet, so it doesn't prepare your New Mexico Form PIT-1"), 0)
+    source: "7-2-14(B), (C); [RC25] p. RC-3"

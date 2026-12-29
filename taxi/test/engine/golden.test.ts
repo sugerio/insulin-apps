@@ -286,6 +286,21 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCR.ownItin": "an ITIN in place of a Social Security number, for South Carolina's note: no golden case has one (test/engine/south-carolina.test.ts)",
   "SCR.itin": "the note to write an ITIN where the SC1040 asks for a Social Security number: no golden case has one (test/engine/south-carolina.test.ts)",
   "SCR.smallRefund": "a South Carolina refund under $5, which SCDOR doesn't issue by itself: no golden case has one (test/engine/south-carolina.test.ts)",
+  // New Mexico (2026, rules/us/2026/states/nm/): each NMSCOPE line is zero, or says what the PIT-1 doesn't handle
+  // (test/engine/new-mexico.test.ts checks each says so and stops the printing). Until Chengjun Yuan approves the low
+  // income comprehensive tax rebate's status answers (SUG-12328), a return with a rebate is refused (R-NM6), so PIT-RC
+  // line 14 is 0 or not worked out, and line 2a isn't asked.
+  "NMSCOPE.return": "situations Taxi's New Mexico return doesn't handle (ST.scope and New Mexico's refusals): zero, or says so",
+  "NMSCOPE.additions": "another New Mexico addition (Schedule PIT-ADJ, lines 2 to 5): zero, or says so (nm-other-additions-refused.json)",
+  "NMSCOPE.deductions": "another New Mexico deduction or exemption (Schedule PIT-ADJ): zero, or says so (nm-other-deductions-refused.json)",
+  "NMSCOPE.credits": "another New Mexico rebate or credit (PIT-RC sections 3 to 5 and line 24, PIT-CR): zero, or says so (nm-other-credits-refused.json)",
+  "NMSCOPE.centenarian": "a spouse 100 or older on a joint PIT-1: zero, or says so (nm-centenarian-joint-refused.json)",
+  "NMSCOPE.wftcTakeBack": "a working families tax credit beside Schedule 3-A's take-back: zero, or says so (nm-public-benefit-refused.json)",
+  "NMSCOPE.rebate": "a low income comprehensive tax rebate, whose status tests Taxi doesn't ask yet: zero, or says so (nm-low-income.json and the other rebate cases)",
+  "RC.14": "the low income comprehensive tax rebate: a return with one is refused until its status answers are approved (R-NM6), so it is 0 or not worked out",
+  "RC.2a": "household members who don't qualify for the rebate: not asked until its status answers are approved (R-NM6)",
+  "NMR.smallRefund": "a New Mexico refund of $1 or less, which TRD doesn't pay without a statement: no golden case has one (test/engine/new-mexico.test.ts)",
+  "NMR.dependantsOver5": "more than five dependants, which Schedule PIT-S lists: no golden case has one (test/engine/new-mexico.test.ts)",
 };
 
 /** A pattern that matches exactly these line ids. */

@@ -1,0 +1,455 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { balancesOf } from "../../src/app/shared/estimate.ts";
+import { formsNotOut, notesOf, printBlockers, stateJoint } from "../../src/app/shared/print.ts";
+import type { Slip } from "../../src/app/shared/returns.ts";
+import { rulesFor } from "../../src/app/shared/rules/index.ts";
+import { stateToDo } from "../../src/app/server/lib/forms.ts";
+import { APP_ROOT } from "../../scripts/rules-source.ts";
+
+// New Mexico's 2026 resident return (rules/us/2026/states/nm/, SUG-12328, from SUG-11018's figures): what its golden
+// cases don't show. Each of New Mexico's own refusals (R-NM1 to R-NM6) stops the printing, the person's and, on a joint
+// return, the spouse's, and so do the shared three and the federal community property refusal; the filing requirement,
+// the tax table and the exemptions hold at their edges; the working families tax credit takes the federal credit an ITIN
+// or an age of 18 to 24 kept the filer from; its questions are asked only where they change the return; its forms are
+// named by the New Mexico Taxation and Revenue Department while they aren't out, with the provisional tax said; and its
+// notes are said where they apply.
+
+const rules = rulesFor("us", 2026)!;
+const newMexico = rules.states.find((state) => state.code === "NM")!;
+type Answers = Record<string, string | boolean>;
+
+/** A golden case's input, with some of each adult's answers changed. */
+function golden(name: string, answers: Record<string, Answers> = {}): EngineInput {
+  const { input } = JSON.parse(readFileSync(join(APP_ROOT, `test/golden/us-2026/${name}.json`), "utf8")) as { input: EngineInput };
+  return { ...input, answers: Object.fromEntries(Object.entries(input.answers).map(([id, given]) => [id, { ...given, ...answers[id] }])) };
+}
+
+/** A golden case's input with each W-2's wages (boxes 1, 3, 5 and 16) of the person set to an amount. */
+function wages(name: string, amount: string, person = "p1"): EngineInput {
+  const input = golden(name);
+  return {
+    ...input,
+    slips: input.slips.map((slip) => (slip.type === "W2" && slip.person === person ? { ...slip, boxes: { ...slip.boxes, "1": amount, "3": amount, "5": amount, "16": amount } } : slip)),
+  };
+}
+
+/** Each slip of the input as a year holds it, confirmed: printBlockers reads them. */
+const confirmed = (input: EngineInput): Slip[] =>
+  input.slips.map((slip) => ({
+    id: slip.id,
+    personId: slip.person,
+    type: slip.type,
+    issuer: slip.issuer,
+    boxes: slip.boxes,
+    status: "confirmed",
+    source: "manual",
+    documentId: null,
+    unsure: [],
+    confirmedAt: 1,
+    updatedAt: 1,
+  }));
+
+/** What stands between each adult's return and its printing (Finish's "Before you file"), by person. */
+function blockers(input: EngineInput): Record<string, string[]> {
+  const result = new Evaluation(rules, input).result();
+  const year = { rules, issues: [], answers: input.answers, slips: confirmed(input) };
+  const couple = input.family.filingStatus === "joint";
+  return Object.fromEntries(
+    result.people.map((person) => {
+      const other = result.people.find((each) => each.personId !== person.personId);
+      const spouse = other ? { name: "Spouse", result: other, joint: couple } : undefined;
+      return [person.personId, printBlockers(year, person, spouse).map((blocker) => blocker.text)];
+    }),
+  );
+}
+
+const unhandled = (input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.unhandled;
+const asked = (input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.questions;
+const lineOf = (input: EngineInput, id: string, personId = "p1") => new Evaluation(rules, input).line(personId, id).value?.toString() ?? null;
+/** What the worksheet says under New Mexico's name: what is left to do by hand, then the notes that apply. */
+function toDo(input: EngineInput): string[] {
+  const evaluation = new Evaluation(rules, input);
+  const line = (id: string) => evaluation.line("p1", id).value;
+  return stateToDo(newMexico, stateJoint(newMexico, input.family.filingStatus === "joint", line), line);
+}
+
+const PROVISIONAL =
+  "Form PIT-1, line 18: the New Mexico Taxation and Revenue Department hasn't published its 2026 tax rate table yet, so this figure is Taxi's estimate from the published rates; it may change by a few dollars when the New Mexico Taxation and Revenue Department publishes it.";
+const REBATE =
+  "New Mexico's low income comprehensive tax rebate (Schedule PIT-RC, line 14) leaves out anyone outside New Mexico for more than six months of 2026 or an inmate of a public institution for more than six months, and dependants who weren't New Mexico residents. Taxi doesn't ask about that yet, so it doesn't prepare your New Mexico Form PIT-1";
+
+describe("New Mexico's 2026 return (Form PIT-1)", () => {
+  it("is prepared beside the federal return for a New Mexico resident, with its balance, and none for another state's", () => {
+    const evaluation = new Evaluation(rules, golden("nm-single"));
+    const person = evaluation.result().people[0]!;
+    expect(balancesOf(rules, person.lines).map((balance) => [balance.name, balance.refund.value, balance.owing.value])).toEqual([
+      ["Federal", expect.any(String), expect.any(String)],
+      ["New Mexico", "1027", "0"],
+    ]);
+    expect(evaluation.line("p1", "NMR.net").value?.toString()).toBe("1027");
+    // Living in Texas: no New Mexico return, and no New Mexico question asked.
+    const texas = golden("nm-single");
+    texas.people = texas.people.map((each) => ({ ...each, province: "TX" }));
+    const elsewhere = new Evaluation(rules, texas).result().people[0]!;
+    expect(balancesOf(rules, elsewhere.lines).map((balance) => balance.name)).toEqual(["Federal"]);
+    expect(elsewhere.questions.filter((id) => id.startsWith("nm"))).toEqual([]);
+  });
+
+  it("puts a joint PIT-1 on the return of the person preparing, with both spouses' amounts", () => {
+    const evaluation = new Evaluation(rules, golden("nm-joint-children"));
+    expect(evaluation.line("p1", "PIT1.27").value?.toString()).toBe("5400");
+    expect(evaluation.line("p1", "PIT1.5").value?.toString()).toBe("5");
+    expect(evaluation.line("p2", "NMR.return").value?.toString()).toBe("0");
+    for (const id of ["PIT1.9", "PIT1.17", "PIT1.18", "PIT1.27", "PIT1.42"]) expect(evaluation.line("p2", id).value?.toString(), id).toBe("0");
+    expect(balancesOf(rules, evaluation.result().people[1]!.lines).map((balance) => balance.name)).not.toContain("New Mexico");
+  });
+
+  // Figures §2: New Mexico is a community property state, so the federal return refuses a married couple not filing
+  // jointly (SCOPE.communityProperty), and no PIT-1 is prepared beside it.
+  it.each(["nm-separate-refused", "nm-married-hoh-refused", "nm-separate-low-income-refused", "nm-separate-spouse-not-in-taxi-refused"])(
+    "stops a married couple not filing jointly at the federal community property refusal, with no New Mexico line (%s)",
+    (name) => {
+      const input = golden(name);
+      const result = new Evaluation(rules, input).result();
+      for (const person of result.people) {
+        expect(person.unhandled.join("\n"), person.personId).toMatch(/community property state/);
+        expect(person.unhandled.join("\n"), person.personId).not.toMatch(/New Mexico's low income|Schedule PIT-ADJ|Schedule PIT-RC/);
+        expect(lineOf(input, "NMR.return", person.personId), person.personId).toBe("0");
+        expect(balancesOf(rules, person.lines).map((balance) => balance.name), person.personId).not.toContain("New Mexico");
+        expect(person.questions.filter((id) => id.startsWith("nm")), person.personId).toEqual([]);
+      }
+      expect(blockers(input).p1!.join("\n")).toMatch(/community property state/);
+    },
+  );
+
+  it("asks for the PIT-1 as the federal return does: Chart A's gross income, less $1 and exactly, Chart B for someone who can be claimed, and no unmarried centenarian", () => {
+    // Single and under 65: $16,100 of gross income (Chart A).
+    expect(lineOf(wages("nm-low-income", "16099"), "NMR.required")).toBe("0");
+    expect(lineOf(wages("nm-low-income", "16100"), "NMR.required")).toBe("1");
+    // Chart B: earned income over $16,100 for someone who can be claimed.
+    expect(lineOf(wages("nm-claimable-claimed", "16100"), "NMR.required")).toBe("0");
+    expect(lineOf(wages("nm-claimable-claimed", "16101"), "NMR.required")).toBe("1");
+    // Self-employment: Chart C.
+    expect(lineOf(golden("nm-self-employed"), "NMR.required")).toBe("1");
+    // An unmarried centenarian who isn't a dependant needn't file, whatever the income, and Finish says the PIT-1 is still
+    // worth filing for the tax withheld.
+    const centenarian = new Evaluation(rules, golden("nm-centenarian"));
+    expect(centenarian.line("p1", "NMR.federalRequired").value?.toString()).toBe("1");
+    expect(centenarian.line("p1", "NMR.required").value?.toString()).toBe("0");
+    expect(notesOf(rules, centenarian, "p1", "finish")).toContain(
+      "New Mexico's filing requirement doesn't ask you to file Form PIT-1 for 2026: Taxi prepared it all the same. File it to get back New Mexico tax withheld, or a refundable New Mexico credit, on it",
+    );
+  });
+
+  it("takes the tax from the table at each row's middle up to $100,000, and from the table's schedule over it", () => {
+    // $100,000 is the table's last row, $99,900 to $100,000: 7-2-7(B) on $99,950 = $4,355.55, so $4,356.
+    expect(lineOf(golden("nm-tax-table-100000"), "PIT1.17")).toBe("100000");
+    expect(lineOf(golden("nm-tax-table-100000"), "NMR.tableRow")).toBe("99950");
+    expect(lineOf(golden("nm-tax-table-100000"), "PIT1.18")).toBe("4356");
+    // $100,250: the schedule, $4,356 plus 4.9% of $250 = $4,368.25, so $4,368 ($2 under 7-2-7's own $4,370).
+    expect(lineOf(golden("nm-tax-over-100000"), "PIT1.17")).toBe("100250");
+    expect(lineOf(golden("nm-tax-over-100000"), "PIT1.18")).toBe("4368");
+    // The rows' edges: "More Than / But Not Over".
+    const at = (taxable: number) => golden("nm-tax-table-100000", { p1: { nm529: String(100000 - taxable) } });
+    const rows: [number, string, string][] = [
+      [60, "30", "0"], // 0 to 60: 1.5% of $30 = $0.45
+      [61, "80", "1"], // 60 to 100: $1.20
+      [100, "80", "1"],
+      [101, "150", "2"], // 100 to 200: $2.25
+      [5500, "5450", "82"], // 5,400 to 5,500: $81.75
+      [5501, "5550", "84"], // 5,500 to 5,600: $82.50 + 3.2% of $50 = $84.10
+    ];
+    for (const [taxable, middle, tax] of rows) {
+      expect(lineOf(at(taxable), "PIT1.17"), String(taxable)).toBe(String(taxable));
+      expect(lineOf(at(taxable), "NMR.tableRow"), String(taxable)).toBe(middle);
+      expect(lineOf(at(taxable), "PIT1.18"), String(taxable)).toBe(tax);
+    }
+  });
+
+  it("holds its exemptions at their edges: the low- and middle-income exemption, 65 or older, social security and the child income tax credit", () => {
+    // $36,667 single: $16,667 × 0.15 = $2,500.05, rounded to $2,500, so none; a dollar more and the worksheet is blank.
+    expect(lineOf(golden("nm-lmi-single-36667"), "NMLMI.5")).toBe("2500");
+    expect(lineOf(golden("nm-lmi-single-36667"), "PIT1.14")).toBe("0");
+    expect(lineOf(wages("nm-lmi-single-36667", "36668"), "NMR.lmiApplies")).toBe("0");
+    expect(lineOf(golden("nm-lmi-single-25000"), "PIT1.14")).toBe("1750");
+    // 65 or older, joint: $1,000 each to $51,000 of AGI, none over it.
+    expect(lineOf(golden("nm-age65-joint-51000"), "ADJ.13")).toBe("2000");
+    expect(lineOf(golden("nm-age65-joint-51001"), "ADJ.13")).toBe("0");
+    // One exemption a person, even 65 and blind.
+    expect(lineOf(golden("nm-senior-blind"), "ADJ.13")).toBe("7000");
+    // Social security: all of it at an AGI of $100,000 single, none a dollar over.
+    expect(lineOf(golden("nm-ss-limit-single-at"), "ADJ.25")).toBe("23800");
+    expect(lineOf(golden("nm-ss-limit-single-over"), "ADJ.25")).toBe("0");
+    // The child income tax credit: $656 a child to $25,000 of AGI, $437 a dollar over.
+    expect(lineOf(golden("nm-citc-25000"), "NMCITC.2")).toBe("656");
+    expect(lineOf(golden("nm-citc-25001"), "NMCITC.2")).toBe("437");
+    // A dependant (line 5 is 00) gets no low- and middle-income exemption, rebate or child credit, claimed or not.
+    for (const name of ["nm-claimable-claimed", "nm-claimable-not-claimed"]) {
+      expect(lineOf(golden(name), "PIT1.5"), name).toBe("0");
+      expect(lineOf(golden(name), "PIT1.14"), name).toBe("0");
+      expect(lineOf(golden(name), "NMR.rebate"), name).toBe("0");
+    }
+    // Line 13's $4,000 for each dependant after the first is a head of household's and a joint return's, not a
+    // surviving spouse's.
+    expect(lineOf(golden("nm-hoh-two-children"), "PIT1.13")).toBe("4000");
+    expect(lineOf(golden("nm-qss-two-children"), "PIT1.13")).toBe("0");
+  });
+
+  it("works the rebate's 2026 table out of 7-2-14(D)'s amounts with the CPI, never under 2025's (7-2-14(F))", () => {
+    // 7-2-14(D)'s amounts, by modified gross income (rows) and exemptions (columns), and SUG-11018 §6's CPI-U.
+    const base = [
+      [195, 260, 325, 390, 455, 520], [220, 315, 405, 505, 570, 675], [220, 315, 405, 505, 570, 705], [220, 315, 405, 505, 570, 730],
+      [205, 310, 390, 495, 575, 730], [185, 285, 375, 480, 575, 700], [170, 250, 340, 425, 510, 665], [145, 210, 275, 360, 445, 600],
+      [130, 185, 235, 295, 365, 480], [115, 170, 220, 275, 315, 390], [105, 155, 185, 235, 285, 335], [100, 130, 165, 210, 250, 300],
+      [90, 115, 145, 180, 220, 260], [80, 105, 140, 165, 185, 230], [80, 105, 140, 165, 185, 230], [75, 100, 120, 145, 170, 195],
+      [65, 90, 115, 140, 155, 180], [55, 80, 105, 130, 140, 170], [50, 75, 100, 115, 130, 155], [40, 55, 80, 100, 115, 130],
+      [35, 50, 65, 80, 100, 105], [25, 40, 50, 65, 80, 90], [15, 35, 40, 55, 65, 75],
+    ];
+    const indexed = (cpi: number) => base.map((row) => row.map((amount) => Math.floor((amount * cpi) / 274310)));
+    const before = indexed(315301);
+    const expected = indexed(324800).map((row, i) => row.map((amount, j) => Math.max(amount, before[i]![j]!)));
+    for (let column = 1; column <= 6; column += 1) {
+      const table = rules.params.get(`nmRebate${column}`)!.value as { upTo: { toString(): string } | null; rate: { toString(): string } }[];
+      expect(table.map((row) => Number(row.rate.toString())), `column ${column}`).toEqual([...expected.map((row) => row[column - 1]), 0]);
+      expect(table.at(-2)!.upTo!.toString()).toBe("36000");
+    }
+  });
+
+  it("takes the federal earned income credit an ITIN, or an age of 18 to 24, kept the filer from, with line 25b marked", () => {
+    // SUG-11018's wouldBeEic: $422 at $14,000 without the SSN test, $1,849 with a child, $664 at 22 and $9,000. Each of
+    // these returns has a rebate too, refused for now (R-NM6), so the credit is read on line 25a and its base.
+    for (const [name, base] of [["nm-itin", "422"], ["nm-itin-hoh-child", "1849"], ["nm-young-no-child", "664"]] as const) {
+      expect(lineOf(golden(name), "F1040.27a"), name).toBe("0");
+      expect(lineOf(golden(name), "NMR.wftcBase"), name).toBe(base);
+      expect(lineOf(golden(name), "PIT1.25a"), name).toBe(base);
+      expect(lineOf(golden(name), "PIT1.25b"), name).toBe("1");
+    }
+    expect(lineOf(golden("nm-itin-hoh-child"), "PIT1.25")).toBe("462");
+    // The federal credit itself: line 25b blank.
+    expect(lineOf(golden("nm-hoh-care"), "PIT1.25a")).toBe("1849");
+    expect(lineOf(golden("nm-hoh-care"), "PIT1.25b")).toBe("0");
+    // 25, with no qualifying child and an SSN, the federal credit's own age test passes: nothing to add. At 17, none.
+    expect(lineOf(golden("nm-single"), "NMR.wftcBase")).toBe("0");
+    const seventeen = golden("nm-young-no-child");
+    seventeen.people = seventeen.people.map((each) => ({ ...each, birthDate: "2009-06-01" }));
+    expect(lineOf(seventeen, "NMR.youngWorker")).toBe("0");
+    expect(lineOf(seventeen, "PIT1.25a")).toBe("0");
+    // Someone who can be claimed by a person who files a full return gets none (Pub. 596's dependant rule), and is asked
+    // nothing about being someone else's qualifying child.
+    expect(lineOf(golden("nm-claimable-not-claimed"), "PIT1.25a")).toBe("0");
+    expect(asked(golden("nm-claimable-not-claimed"))).not.toContain("qualifyingChildOfOther");
+    // A child with an ITIN counts for the child income tax credit, not for the federal credit (32(c)(3)(D)).
+    expect(lineOf(golden("nm-eitc-child-itin"), "NMCITC.3")).toBe("2");
+    expect(lineOf(golden("nm-eitc-child-itin"), "PIT1.25a")).toBe("3447");
+    expect(lineOf(golden("nm-eitc-child-itin"), "PIT1.25b")).toBe("0");
+  });
+
+  it("asks a question of its own only where it changes the return", () => {
+    // Wages only, single, under 65, an income over the rebate's.
+    const single = asked(golden("nm-single"));
+    expect(single).toEqual(expect.arrayContaining(["nm529", "nmActiveDutyPay", "nmTeacherSupplies", "nmEstimatedPayments", "nmExtensionPayment", "nmOtherAdditions", "nmOtherDeductions", "nmOtherCredits"]));
+    for (const id of ["nmUsObligationDividends", "nmMilitaryRetirement", "nmMedical65", "nmWorkersComp", "nmPublicAssistance", "nmExcludedGain", "nmGifts", "nmOtherIncome"]) {
+      expect(single, id).not.toContain(id);
+    }
+    // Interest asks which part is from New Mexico's or a territory's bonds: tax-exempt interest, or a Form 1099-INT's
+    // taxable interest (box 1), which holds a New Mexico bond's federally taxable interest; wages alone don't. A taxable
+    // pension asks for military retirement pay.
+    expect(asked(golden("nm-bonds-teacher"))).toContain("nmExemptInterest");
+    expect(single).toContain("nmExemptInterest");
+    expect(asked(golden("nm-low-income"))).not.toContain("nmExemptInterest");
+    expect(asked(golden("nm-military-retiree"))).toContain("nmMilitaryRetirement");
+    // Someone 65 or older on the return: the medical care question, of the spouse filing jointly too where the person
+    // preparing's No leaves it open; under 65, none.
+    expect(asked(golden("nm-medical-65"))).toContain("nmMedical65");
+    expect(asked(golden("nm-medical-65"), "p2")).not.toContain("nmMedical65");
+    expect(asked(golden("nm-medical-65", { p1: { nmMedical65: false } }), "p2")).toContain("nmMedical65");
+    expect(asked(golden("nm-joint-children"))).not.toContain("nmMedical65");
+    // The rebate's income is asked where the rebate can be over 0, of the person preparing only.
+    expect(asked(golden("nm-low-income"))).toEqual(expect.arrayContaining(["nmWorkersComp", "nmPublicAssistance", "nmExcludedGain", "nmGifts", "nmOtherIncome"]));
+    expect(asked(golden("nm-joint-rebate-spouse-inmate"), "p2")).not.toContain("nmGifts");
+    // A dependant: no rebate, so no question about it, and no teachers' deduction.
+    for (const id of ["nmGifts", "nmTeacherSupplies"]) expect(asked(golden("nm-claimable-claimed")), id).not.toContain(id);
+    // On a joint return the 529 contributions are the person preparing's to give, once.
+    expect(asked(golden("nm-joint-children"))).toContain("nm529");
+    expect(asked(golden("nm-joint-children"), "p2")).not.toContain("nm529");
+    expect(asked(golden("nm-joint-children"), "p2")).toEqual(expect.arrayContaining(["nmEstimatedPayments", "nmOtherAdditions"]));
+  });
+
+  it("takes out a New Mexico bond's federally taxable interest too (PIT-ADJ line 7 may be more than line 1), at most the interest", () => {
+    // nm-single: $120 of taxable interest on a Form 1099-INT, none tax-exempt.
+    expect(lineOf(golden("nm-single"), "ADJ.1")).toBe("0");
+    expect(lineOf(golden("nm-single", { p1: { nmExemptInterest: "120" } }), "ADJ.7")).toBe("120");
+    expect(lineOf(golden("nm-single", { p1: { nmExemptInterest: "500" } }), "ADJ.7")).toBe("120");
+  });
+
+  it("counts each spouse who can't be claimed on line 5, and adds the spouses' payments before rounding them", () => {
+    // A joint return whose person preparing can be claimed: the spouse who can't still counts (the Line 5 Worksheet).
+    const claimable = golden("nm-lmi-joint-45000", { p1: { canBeClaimed: true, claimerRefundOnly: false } });
+    expect(lineOf(claimable, "PIT1.5")).toBe("1");
+    expect(lineOf(golden("nm-lmi-joint-45000"), "PIT1.5")).toBe("2");
+    // $100.49 each: $200.98, so $201 on line 30 (and on line 31).
+    const payments = golden("nm-joint-children", {
+      p1: { nmEstimatedPayments: "100.49", nmExtensionPayment: "100.49" },
+      p2: { nmEstimatedPayments: "100.49", nmExtensionPayment: "100.49" },
+    });
+    expect(lineOf(payments, "PIT1.30")).toBe("201");
+    expect(lineOf(payments, "PIT1.31")).toBe("201");
+  });
+
+  it("names Puerto Rico, Guam, the U.S. Virgin Islands, American Samoa and the Northern Mariana Islands with New Mexico's own bonds (SUG-10842)", () => {
+    const question = rules.questions.get("nmExemptInterest")!;
+    for (const name of ["Puerto Rico", "Guam", "the U.S. Virgin Islands", "American Samoa", "the Northern Mariana Islands"]) {
+      expect(question.ask, name).toContain(name);
+      expect(question.help, name).toContain(name);
+    }
+  });
+
+  // Figures §8, R-NM1 to R-NM3: each stops the printing, the person's own and, filing jointly, the spouse's.
+  const refusals: [string, string, string][] = [
+    ["R-NM1", "nmOtherAdditions", "New Mexico adds some amounts to your income on Schedule PIT-ADJ that Taxi doesn't work out"],
+    ["R-NM2", "nmOtherDeductions", "Taxi doesn't work out this New Mexico deduction or exemption on Schedule PIT-ADJ"],
+    ["R-NM3", "nmOtherCredits", "Taxi works out New Mexico's working families tax credit, child income tax credit, low income comprehensive tax rebate and medical care credit for persons 65 or older only"],
+  ];
+  for (const [id, question, words] of refusals) {
+    for (const who of ["p1", "p2"]) {
+      it(`refuses ${id} for ${who === "p1" ? "the person preparing" : "the spouse"} on a joint return, and stops the printing`, () => {
+        const before = golden("nm-joint-children");
+        expect(unhandled(before)).toEqual([]);
+        expect(asked(before, who)).toContain(question);
+        const input = golden("nm-joint-children", { [who]: { [question]: true } });
+        const reasons = unhandled(input).filter((reason) => reason.includes(words));
+        expect(reasons).toHaveLength(1);
+        expect(blockers(input).p1).toContain(reasons[0]);
+        // The return isn't worked out from its tax on (line 18), nor its credits or balance.
+        for (const line of ["PIT1.18", "PIT1.23", "RC.25", "PIT1.25", "PIT1.32", "PIT1.42", "PIT1.38"]) expect(lineOf(input, line), line).toBeNull();
+        // Lines 5 to 17 stand.
+        expect(lineOf(input, "PIT1.17")).toBe("79800");
+      });
+    }
+  }
+
+  it("refuses a spouse 100 or older on a joint return (R-NM4), either spouse, but works out an unmarried centenarian's", () => {
+    const words = "A married person 100 or older exempts half of the couple's community income";
+    const input = golden("nm-centenarian-joint-refused");
+    expect(unhandled(input).filter((reason) => reason.includes(words))).toHaveLength(1);
+    expect(blockers(input).p1!.join("\n")).toContain(words);
+    // The other spouse 100 or older instead.
+    const other = golden("nm-centenarian-joint-refused");
+    const births = Object.fromEntries(other.people.map((each) => [each.id, each.birthDate]));
+    other.people = other.people.map((each) => ({ ...each, birthDate: births[each.id === "p1" ? "p2" : "p1"]! }));
+    expect(unhandled(other).filter((reason) => reason.includes(words))).toHaveLength(1);
+    // Unmarried: line 12 takes what is left of net income.
+    expect(lineOf(golden("nm-centenarian"), "ADJ.12")).not.toBe("0");
+    expect(lineOf(golden("nm-centenarian"), "PIT1.17")).toBe("0");
+    expect(unhandled(golden("nm-centenarian"))).toEqual([]);
+  });
+
+  it("refuses a working families tax credit beside Schedule 3-A's take-back (R-NM5)", () => {
+    const words = "New Mexico hasn't said whether its working families tax credit (25% of the federal earned income credit) starts from the credit before or after that";
+    const input = golden("nm-public-benefit-refused");
+    expect(lineOf(input, "F1040.32b")).not.toBe("0");
+    expect(unhandled(input).filter((reason) => reason.includes(words))).toHaveLength(1);
+    expect(blockers(input).p1!.join("\n")).toContain(words);
+    expect(lineOf(input, "PIT1.25")).toBeNull();
+    // Without the take-back (the federal public benefit kept), the credit is worked out: the federal one isn't taken back.
+    expect(unhandled(golden("nm-eic-family")).filter((reason) => reason.includes(words))).toEqual([]);
+  });
+
+  it("refuses a return with a low income comprehensive tax rebate (R-NM6) until its status answers are approved, and only one", () => {
+    // $15,000 of modified gross income, one exemption: $124, as if everyone qualified.
+    const input = golden("nm-low-income");
+    expect(lineOf(input, "NMR.rebate")).toBe("124");
+    expect(unhandled(input)).toEqual([REBATE]);
+    expect(blockers(input).p1).toContain(REBATE);
+    for (const line of ["PIT1.18", "RC.14", "PIT1.24", "PIT1.25", "PIT1.42"]) expect(lineOf(input, line), line).toBeNull();
+    // Where the rebate is 0 (modified gross income over $36,000, or a dependant), nothing is refused.
+    for (const name of ["nm-single", "nm-lmi-single-36667", "nm-claimable-claimed", "nm-dependent-student"]) {
+      expect(lineOf(golden(name), "NMR.rebate"), name).toBe("0");
+      expect(unhandled(golden(name)), name).toEqual([]);
+    }
+    // Over $36,000 by the answers alone: other income of $21,001 lifts $15,000 of wages past it.
+    const more = golden("nm-low-income", { p1: { nmOtherIncome: "21001" } });
+    expect(lineOf(more, "RC.13")).toBe("36001");
+    expect(unhandled(more)).toEqual([]);
+    // The status questions aren't asked yet.
+    for (const id of ["nmAbsent6Months", "nmInmate6Months", "nmNonresidentDependants"]) expect(rules.questions.has(id), id).toBe(false);
+  });
+
+  it("refuses what every state's return refuses, in New Mexico's words", () => {
+    const partYear = golden("nm-single", { p1: { livedInStateAllYear: false } });
+    expect(unhandled(partYear)).toEqual(["You didn't live in New Mexico all of 2026: you file Form PIT-1 with Schedule PIT-B, which Taxi doesn't prepare"]);
+    expect(blockers(partYear).p1).toContain(unhandled(partYear)[0]);
+    expect(lineOf(partYear, "PIT1.18")).toBeNull();
+    const otherState = golden("nm-single");
+    otherState.slips = otherState.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "AZ" } } : slip));
+    expect(unhandled(otherState).join("\n")).toContain(
+      "Taxi doesn't work out the credit for tax paid to another state (Form PIT-1, line 20) on your New Mexico return",
+    );
+    // New Mexico has no reciprocity agreement.
+    expect(unhandled(otherState).join("\n")).not.toContain("reciprocity");
+    const twoStates = golden("nm-joint-children");
+    twoStates.people = twoStates.people.map((each) => (each.id === "p2" ? { ...each, province: "AZ" } : each));
+    expect(unhandled(twoStates).join("\n")).toContain("your New Mexico return is then Form PIT-1 with Schedule PIT-B");
+  });
+
+  it("names its forms by the New Mexico Taxation and Revenue Department while they aren't out, each schedule where it applies, and draws none", () => {
+    const agency = (input: EngineInput, personId = "p1") =>
+      formsNotOut(rules, new Evaluation(rules, input), personId).find((each) => each.agency === "New Mexico Taxation and Revenue Department");
+    // nm-single: an exemption on Schedule PIT-ADJ (line 15), no rebate or credit.
+    expect(agency(golden("nm-single"))).toEqual({
+      agency: "New Mexico Taxation and Revenue Department",
+      forms: ["Form PIT-1, New Mexico Personal Income Tax Return", "Schedule PIT-ADJ, Schedule of Additions, Deductions, and Exemptions"],
+    });
+    // nm-joint-children: the child income tax credit (line 24), nothing on lines 11 or 15.
+    expect(agency(golden("nm-joint-children"))!.forms).toEqual(["Form PIT-1, New Mexico Personal Income Tax Return", "Schedule PIT-RC, Rebate and Credit Schedule"]);
+    expect(agency(golden("nm-joint-children"), "p2")).toBeUndefined();
+    // Six dependants: Schedule PIT-S, and the worksheet's note.
+    const six = golden("nm-joint-children");
+    const extra = six.family.dependants.map((each, i) => ({ ...each, id: `d${i + 4}`, name: `${each.name} Junior`, birthDate: `201${i + 5}-03-0${i + 1}` }));
+    six.family = { ...six.family, dependants: [...six.family.dependants, ...extra] };
+    expect(lineOf(six, "NMR.dependants")).toBe("6");
+    expect(agency(six)!.forms).toContain("Schedule PIT-S, Supplemental Schedule for Dependents");
+    expect(toDo(six).join("\n")).toContain("You have more than five dependants: list the others on Schedule PIT-S");
+    expect(toDo(golden("nm-joint-children")).join("\n")).not.toContain("Schedule PIT-S");
+    expect([...rules.forms.keys()].filter((id) => /^PIT/.test(id))).toEqual([]);
+  });
+
+  it("says the tax is Taxi's estimate until TRD's 2026 tax rate table is out, on the worksheet where there is New Mexico taxable income and on Finish", () => {
+    expect(toDo(golden("nm-single"))).toContain(PROVISIONAL);
+    expect(toDo(golden("nm-claimable-claimed"))).not.toContain(PROVISIONAL);
+    expect(lineOf(golden("nm-claimable-claimed"), "PIT1.17")).toBe("0");
+    expect(newMexico.disclosures).toContain(PROVISIONAL);
+  });
+
+  it("says its notes where they apply: an ITIN, a refund of $1 or less", () => {
+    const notes = (input: EngineInput) => toDo(input).slice(1).join("\n");
+    const itin = "If you have an ITIN instead of a Social Security number, write it everywhere Form PIT-1";
+    const small = "doesn't pay a refund of $1 or less unless you attach a signed statement";
+    expect(notes(golden("nm-single"))).not.toContain(itin);
+    expect(notes(golden("nm-itin-hoh-child"))).toContain(itin);
+    expect(notes(golden("nm-single"))).not.toContain(small);
+    // nm-tax-table-100000 owes $873; $874 of estimated payments leaves a $1 refund, $875 one of $2.
+    expect(lineOf(golden("nm-tax-table-100000", { p1: { nmEstimatedPayments: "874" } }), "PIT1.42")).toBe("1");
+    expect(notes(golden("nm-tax-table-100000", { p1: { nmEstimatedPayments: "874" } }))).toContain(small);
+    expect(notes(golden("nm-tax-table-100000", { p1: { nmEstimatedPayments: "875" } }))).not.toContain(small);
+  });
+
+  it("says on the worksheet what is left to do by hand, alone and joint, and where and when to mail it", () => {
+    expect(toDo(golden("nm-single"))[0]).toBe(newMexico.toDo.alone);
+    expect(toDo(golden("nm-joint-children"))[0]).toBe(newMexico.toDo.joint);
+    for (const text of [newMexico.toDo.alone, newMexico.toDo.joint, newMexico.mail, newMexico.finish, newMexico.disclosures!]) {
+      expect(text).not.toMatch(/[{}]/);
+    }
+    expect(newMexico.toDo.alone).toContain("the residency letter R in box 1e");
+    expect(newMexico.toDo.joint).toContain("both of you, even if only one had income");
+    expect(newMexico.mail).toContain("April 15, 2027");
+    expect(newMexico.mail).toContain("P.O. Box 8390, Santa Fe, NM 87504-8390, with Form PIT-PV");
+    expect(newMexico.mail).toContain("P.O. Box 25122, Santa Fe, NM 87504-5122");
+    expect(newMexico.mail).toContain("don't use staples or tape");
+    expect(newMexico.mail).toContain("not a photocopy");
+    expect(newMexico.mail).toContain("New Mexico accepts the IRS's automatic six-month extension");
+  });
+});

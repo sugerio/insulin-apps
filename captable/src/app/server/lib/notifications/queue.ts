@@ -17,6 +17,12 @@ export interface QueueInput<T extends api.NotificationType> {
 
 const EMAIL = /^[^@\s]{1,64}@[^@\s]+\.[^@\s]+$/;
 
+/** The address a message goes to, trimmed and lowercased, or null when the outbox doesn't send to it. */
+export function notificationRecipient(toEmail: string): string | null {
+  const email = toEmail.trim().toLowerCase();
+  return EMAIL.test(email) && email.length <= 254 ? email : null;
+}
+
 /**
  * The outbox row for a message, to put in the batch of the change it tells someone about, so the message exists if
  * and only if the change committed. The row is written only for an active company; holder mail is held while the
@@ -28,8 +34,8 @@ export function prepareNotification<T extends api.NotificationType>(
   now: number,
   input: QueueInput<T>,
 ): { id: string; statement: D1PreparedStatement } {
-  const email = input.toEmail.trim().toLowerCase();
-  if (!EMAIL.test(email) || email.length > 254) throw new Error("Invalid notification recipient");
+  const email = notificationRecipient(input.toEmail);
+  if (email === null) throw new Error("Invalid notification recipient");
   const id = crypto.randomUUID();
   const params = JSON.stringify(checkParams(input.type, input.params));
   const holder = api.HOLDER_NOTIFICATION_TYPES.includes(input.type) ? 1 : 0;

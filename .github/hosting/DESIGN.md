@@ -365,11 +365,13 @@ rule is the app's to enforce, for its own roles, not owner- or admin-only.
 - **Google** (the platform's OAuth client), callback `https://insulinapps.com/auth/google/callback`.
 - **MFA with an authenticator app (TOTP).** Turned on under Account → Security with a QR code and a code from the app;
   ten single-use recovery codes are shown once. Turning it on needs the current password (or, for an account without
-  one, a sign-in in the last ten minutes), so a stolen session can't put the thief's authenticator on the account. While
-  it is on, every sign-in, password, Google, a reset link or enterprise SSO alike, asks for a code (or a recovery code)
-  before a session exists. Codes are RFC 6238, SHA-1, 6 digits, 30 seconds, ±1 step, and a used step is never accepted
-  twice. Ten wrong app codes in a row, across sign-ins, pause app codes for an hour (recovery codes still work) and
-  e-mail the person once. The secret is stored encrypted (AES-256-GCM with `GATEWAY_SECRET_KEY`).
+  one, a sign-in in the last ten minutes), so a stolen session can't put the thief's authenticator on the account. The
+  secret being set up is shown to, and confirmed in, only the session that started the setup, so another session can't
+  copy it; any session can cancel the setup or start one that replaces it. While it is on, every sign-in, password,
+  Google, a reset link or enterprise SSO alike, asks for a code (or a recovery code) before a session exists. Codes are
+  RFC 6238, SHA-1, 6 digits, 30 seconds, ±1 step, and a used step is never accepted twice. Ten wrong app codes in a row,
+  across sign-ins, pause app codes for an hour (recovery codes still work) and e-mail the person once. The secret is
+  stored encrypted (AES-256-GCM with `GATEWAY_SECRET_KEY`).
 - **Enterprise SSO** (§7): SAML 2.0 or OpenID Connect for an organization's verified e-mail domains. It asks for the
   code too: the organization that verified a domain controls its mailboxes and so could already reset a password, and
   with MFA applied to its identity provider as well, single sign-on is no weaker a way in than a reset.
@@ -1028,11 +1030,11 @@ All in the gateway's D1 database; migrations are forward-only.
 | `GATEWAY_SECRET_KEY` | secret | 32 random bytes, base64. Encrypts TOTP secrets, stored credentials and OIDC client secrets; derives the apps' `SUGER_APP_TOKEN`; signs `x-suger-member-lookup` (§8.9). Without it MFA, stored credentials and OIDC can't be set up, browser requests carry no member lookup and the apps' endpoints answer 503 (the rest works) |
 | `SITE_APP_<APP>.permissions`, `.publicPaths`, `.scheduled`, `.clientSettings` | var | From each app's `package.json` (§2.3, §8.1, §8.5, §5.3.1). An app's engine and limits stay out of it: the limits go to the gateway's D1 (§8.8) |
 | `RL_PUBLIC` | ratelimit | Requests to public paths that aren't GET or HEAD, per app and IP; 60 a minute suggested (§8.1) |
-| `ORG_REQUEST_EMAIL` | var | Optional: Insulin Apps support's address for requests for more organizations (§3.1). A GitHub variable, never written in the repository |
+| `ORG_REQUEST_EMAIL` | secret | Optional: Insulin Apps support's address for requests for more organizations (§3.1). A secret of the GitHub environment, never a variable (its value would show in the public deploy logs) nor written in the repository |
 | Cron triggers | trigger | `*/5 * * * *` (the apps' tick, §8.5, and the console's hourly work, §11.5) and `17 3 * * *` (the daily cleanup) |
-| `SUPER_SAML_IDP_ENTITY_ID`, `SUPER_SAML_IDP_SSO_URL`, `SUPER_SAML_IDP_CERT`, `SUPER_GOOGLE_GROUP` | var | The operator console's Google Workspace SAML app and the operators' group, by its name (§11.1). All four, or the console isn't there. GitHub variables, never written in the repository |
-| `SUPER_ADMIN_EMAILS` | var | The console's admins, addresses separated by commas or spaces (§11.1). A GitHub variable, never written in the repository |
-| `SUPER_CLOUDFLARE_API_TOKEN` | secret | Optional: a read-only Cloudflare API token for the console's resource snapshot (§11.5), never with a D1 or R2 permission. The deploy passes its own account as `SUPER_CLOUDFLARE_ACCOUNT_ID` |
+| `SUPER_SAML_IDP_ENTITY_ID`, `SUPER_SAML_IDP_SSO_URL`, `SUPER_SAML_IDP_CERT`, `SUPER_GOOGLE_GROUP` | secret | The operator console's Google Workspace SAML app and the operators' group, by its name (§11.1). All four, or the console isn't there. Secrets of the GitHub environment and of the gateway's Worker, never written in the repository |
+| `SUPER_ADMIN_EMAILS` | secret | The console's admins, addresses separated by commas or spaces (§11.1). A secret of the GitHub environment and of the gateway's Worker, never written in the repository |
+| `SUPER_CLOUDFLARE_API_TOKEN` | secret | Optional: a read-only Cloudflare API token for the console's resource snapshot (§11.5), never with a D1 or R2 permission. The deploy passes its own account as the secret `SUPER_CLOUDFLARE_ACCOUNT_ID` |
 | `SUGER_METRICS_URL` | app var | Where each app sends its hourly usage report (§8.6) |
 | `SUGER_LIMITS_URL`, `SUGER_MEMBERS_URL`, `SUGER_MEMBER_STATUS_URL`, `SUGER_MEMBER_EVENTS_URL` | app var | Where each app reads its limits (§8.8) and its organizations' members (§8.9); like the other gateway URLs, only when `GATEWAY_SECRET_KEY` is set |
 | `SUGER_SUPPORT_EMAIL` | app var | The platform's `SUPPORT_EMAIL`, which an app's limit messages name (§8.8); absent when that isn't set |
@@ -1127,13 +1129,14 @@ basic facts, and numbers.
 - **The operators' group.** The signed assertion's `groups` attribute must list `SUPER_GOOGLE_GROUP`, the group's
   name, which is what the Workspace app's group membership mapping sends (not its address), compared without regard
   to case. Someone in a group nested in it counts: Google sends the outer group. Renaming the group means setting the
-  variable again. The runbook also turns the app on for that
+  secret again. The runbook also turns the app on for that
   group only, so Google itself refuses everyone else: two locks. Anyone else is told they aren't an operator; the log
   says so without their address.
 - **Operators and admins.** Everyone who gets in is an operator and reads everything below. An operator whose
   address is in `SUPER_ADMIN_EMAILS`, read at every request, is also an admin: suspends, disables and reinstates
   (§11.3) and creates organizations (§11.4). The list is fixed by the deploy, never changeable from the console; the
-  addresses are GitHub variables, since this public repository holds no real addresses. `super_operators` records
+  addresses are secrets of the GitHub environment and of the gateway's Worker (§10), since this public repository and
+  its deploy logs hold no real addresses. `super_operators` records
   each operator at their first sign-in, for the audit log.
 - **Its own session.** `__Host-insulin_super`: host-only on the apex (app hosts never receive it, and it is one of the
   gateway's cookies, never forwarded nor set by an app), `Secure`, `HttpOnly`, `SameSite=Lax`, for eight hours from the

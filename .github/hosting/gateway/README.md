@@ -98,12 +98,12 @@ The deploy pipeline generates the production wrangler config from this list; kee
 | `TURNSTILE_SECRET_KEY` | secret | required |
 | `EMAIL_FROM` | var | `Name <address>` or a bare address (the name then is "Insulin Apps") |
 | `SUPPORT_EMAIL` | var | optional contact on the landing, privacy and terms pages; empty points to the repository's issues |
-| `ORG_REQUEST_EMAIL` | var | optional; Insulin Apps support's address, which gets requests for more organizations (DESIGN.md §3.1) with Reply-To the requester. Empty: the page at the limit shows the contact above instead. An unusable value is ignored and logged by name |
+| `ORG_REQUEST_EMAIL` | secret | optional; Insulin Apps support's address, which gets requests for more organizations (DESIGN.md §3.1) with Reply-To the requester. Empty: the page at the limit shows the contact above instead. An unusable value is ignored and logged by name |
 | `GATEWAY_SECRET_KEY` | secret | optional, base64 of 32 random bytes; seals stored secrets (AES-256-GCM, a key per purpose), derives per-app secrets and signs the member lookup header. Without it the apps' endpoints (mail, metrics, limits, members) answer 503 and browser requests carry no `x-suger-member-lookup`. A value that isn't 32 bytes fails closed |
 | `SITE_ENV` | var | **local development and tests only**: `test` captures mail and relaxes cookies on `http://*.localhost`. Any non-empty value is a configuration error unless it is `test` and `SITE_DOMAIN` ends in `.localhost` |
-| `SUPER_SAML_IDP_ENTITY_ID`, `SUPER_SAML_IDP_SSO_URL`, `SUPER_SAML_IDP_CERT`, `SUPER_GOOGLE_GROUP` | var | optional; the operator console's Google Workspace SAML app (entity id, sign-in URL, signing certificate as PEM) and the group whose members may sign in, by its name as Google sends it (DESIGN.md §11.1). All four, or the console is off: set in part or unusable, it stays off and the names are logged, and the rest of the site is unaffected |
-| `SUPER_ADMIN_EMAILS` | var | optional; the console's admins, addresses separated by commas or whitespace; an entry that isn't an address is ignored and logged |
-| `SUPER_CLOUDFLARE_API_TOKEN`, `SUPER_CLOUDFLARE_ACCOUNT_ID` | secret, var | optional; a Cloudflare API token with Workers Scripts: Read, Account Analytics: Read and Containers: Read only (never D1, which could query the apps' databases, nor R2, which could read every object in the engines' buckets) and the 32-hex account it reads, for the console's hourly resource snapshot (DESIGN.md §11.5). Both, or none |
+| `SUPER_SAML_IDP_ENTITY_ID`, `SUPER_SAML_IDP_SSO_URL`, `SUPER_SAML_IDP_CERT`, `SUPER_GOOGLE_GROUP` | secret | optional; the operator console's Google Workspace SAML app (entity id, sign-in URL, signing certificate as PEM) and the group whose members may sign in, by its name as Google sends it (DESIGN.md §11.1). All four, or the console is off: set in part or unusable, it stays off and the names are logged, and the rest of the site is unaffected |
+| `SUPER_ADMIN_EMAILS` | secret | optional; the console's admins, addresses separated by commas or whitespace; an entry that isn't an address is ignored and logged |
+| `SUPER_CLOUDFLARE_API_TOKEN`, `SUPER_CLOUDFLARE_ACCOUNT_ID` | secret | optional; a Cloudflare API token with Workers Scripts: Read, Account Analytics: Read and Containers: Read only (never D1, which could query the apps' databases, nor R2, which could read every object in the engines' buckets) and the 32-hex account it reads, for the console's hourly resource snapshot (DESIGN.md §11.5). Both, or none |
 
 **One variable per app.** Cloudflare holds a variable to 5 KB. The deploy (and the local stack) measures each
 `SITE_APP_<APP>` as JSON in UTF-8 bytes and refuses one over 5,000, naming the app, before it builds or deploys anything,
@@ -372,14 +372,16 @@ Disable, Enable, Delete and `/sso/start`'s checks work, and choosing an OpenID C
   proxy; none follows a redirect.
 - **Two-step sign-in.** With an authenticator app turned on, `finishSignIn` gives the browser a 10-minute challenge and
   a host-only `__Host-insulin_mfa` cookie instead of a session; only a code (or a recovery code) at `/login/mfa` starts
-  the session, under the credential version the first step verified. A used time step, a recovery code and a
-  challenge are each spent by one conditional statement, so two concurrent answers can't both pass; five wrong answers
-  end a challenge, and ten wrong app codes in a row, across challenges, pause app codes for an hour (`users.totp_failures`,
-  `totp_locked_until`, one statement). The secret is sealed with `GATEWAY_SECRET_KEY` (purpose `totp`); turning the
-  feature on needs the password (or a sign-in in the last ten minutes for an account without one), and turning it on
-  or off raises the credential version, which ends every other session. Enterprise SSO asks for the code too, and the
-  challenge carries its organization and its provider at the version it signed in under, so the code starts no
-  session once that provider is turned off or deleted.
+  the session, under the credential version the first step verified. A used time step, a recovery code and a challenge
+  are each spent by one conditional statement, so two concurrent answers can't both pass; five wrong answers end a
+  challenge, and ten wrong app codes in a row, across challenges, pause app codes for an hour (`users.totp_failures`,
+  `totp_locked_until`, one statement). The secret is sealed with `GATEWAY_SECRET_KEY` (purpose `totp`). While it is set
+  up it is sealed for the session that started it instead (purpose `totp-setup:` and the session's stored hash), so no
+  other session of the account sees it or turns it on (any can cancel it or start a setup of its own), and turning it on
+  seals it again as `totp`. Turning the feature on needs the password (or a sign-in in the last ten minutes for an
+  account without one), and turning it on or off raises the credential version, which ends every other session.
+  Enterprise SSO asks for the code too, and the challenge carries its organization and its provider at the version it
+  signed in under, so the code starts no session once that provider is turned off or deleted.
 - **Credential version.** Every password set, change or reset (and clearing a password when Google takes over an
   unconfirmed account) raises `users.credential_version`. A session is valid only while its version matches, and
   session inserts and password writes are conditional on the version the request verified, so a sign-in or password

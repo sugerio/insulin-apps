@@ -1,0 +1,143 @@
+# What South Carolina's return asks a full-year resident, beyond the federal return's questions (SUG-9744, "Questions").
+# Each is asked only when a line reads it, so only of a South Carolina resident, and most only when they matter: the
+# other states' bond interest with tax-exempt interest, the military retirement and the retirement question with a Form
+# 1099-R, the HSA question with an HSA, and the spouse's business wages on a joint return where both of you earn. Each is
+# the person's own: on a joint SC1040 each spouse answers theirs, summed or, for a refusal, either spouse's Yes refuses;
+# but the use tax, which the person preparing answers once for the return.
+questions:
+  # South Carolina adds only other states' obligations (12-6-1120(1)), so no U.S. territory's bonds, as North Carolina's
+  # and Virginia's help says (SUG-11276).
+  scOtherStateInterest:
+    type: money
+    module: income
+    default: 0
+    ask: Of your tax-exempt interest, the part from bonds of states other than South Carolina
+    help: >-
+      Of your tax-exempt interest and exempt-interest dividends (box 8 of your 1099-INT and box 12 of your 1099-DIV),
+      the part from bonds of other states and their cities, counties and districts, including that share of a fund's
+      exempt-interest dividends (your broker's or the fund's year-end statement shows it by state). South Carolina adds
+      it back on Schedule ADJ. South Carolina's own bonds aren't added, nor bonds of Puerto Rico, Guam, the U.S. Virgin
+      Islands, the Northern Mariana Islands or American Samoa, which aren't a state's. Enter 0 if none of it is.
+  sc529:
+    type: money
+    module: deductions
+    default: 0
+    ask: Your contributions to South Carolina's Future Scholar 529 plan or Tuition Prepayment Program for {year}
+    help: >-
+      South Carolina deducts all of it on Schedule ADJ: contributions to the Future Scholar 529 College Savings Plan
+      from January 1, {year} to April 15, {nextYear}, and to the South Carolina Tuition Prepayment Program in {year}.
+      Not another state's 529 plan. Enter 0 if none.
+  scSubsistenceDays:
+    type: count
+    module: about
+    default: 0
+    max: 366
+    ask: Regular workdays in {year} as a law enforcement officer, full-time firefighter or full-time EMS worker
+    help: >-
+      South Carolina deducts ${param.scSubsistencePerDay} for each regular workday as a subsistence allowance (Schedule
+      ADJ). Your employer gives the number of days. Enter 0 if this isn't your job.
+  # Figures §3: Guard and Reserve retirement is refused with the other subtractions (R-SC2) and a surviving spouse's
+  # retirement income with R-SC3, so neither is military retirement pay here.
+  scMilitaryRetirement:
+    type: money
+    module: income
+    default: 0
+    ask: Of the taxable pensions on your Forms 1099-R, the part that is military retirement pay
+    help: >-
+      Retired pay from the U.S. armed forces for your own service. South Carolina deducts all of it on Schedule ADJ; it
+      uses up your ${param.scRetirementUnder65} retirement deduction (${param.scRetirement65} from 65) and the
+      ${param.scAge65Deduction} age 65 deduction first. National Guard or Reserve retirement, and military retirement you
+      receive as a surviving spouse, aren't entered here: they are among South Carolina's other subtractions and the
+      retirement income it treats apart, which Taxi asks about on their own and doesn't work out. Enter the taxable
+      amount (box 2a), or 0 if none.
+  scRetirementOther:
+    type: boolean
+    module: income
+    default: false
+    ask: >-
+      Any of your retirement income is from an annuity you bought from an insurer, a non-qualified deferred compensation
+      plan, a plan you receive from as a surviving spouse, or total and permanent disability retirement
+    help: >-
+      South Carolina treats these apart in its retirement deductions on Schedule ADJ, which Taxi doesn't work out. Taxi
+      deducts the taxable IRA distributions and pensions on your own Forms 1099-R, but not an early distribution (code
+      1) or one you received as a beneficiary (code 4).
+  scHsaOutsideSc:
+    type: boolean
+    module: deductions
+    default: false
+    ask: >-
+      Your HSA's health plan is a bronze or catastrophic plan, comes with a direct primary care arrangement, or paid for
+      telehealth before the deductible
+    help: >-
+      The federal rules for {year} let these plans have an HSA, but South Carolina follows the federal law from before
+      those rules, so it may tax your HSA deduction and your employer's contributions, which Taxi doesn't work out. Most
+      plans that pay for telehealth visits before you meet the deductible count.
+  scWagesFromSpouse:
+    type: money
+    module: credits
+    default: 0
+    ask: Wages you were paid by your spouse's business
+    help: >-
+      South Carolina's two wage earner credit counts each spouse's earned income, but not pay from the other spouse's
+      business (SC1040, line 12). Enter 0 if none.
+  scEstimatedPayments:
+    type: money
+    module: credits
+    default: 0
+    ask: South Carolina estimated tax you paid for {year}, with your {lastYear} overpayment applied to it
+    help: >-
+      Your SC1040ES payments for {year}, including one made in January {nextYear}, and the {lastYear} overpayment you
+      asked to apply to {year} (SC1040, line 17). On a joint return, each of you enters your own; a payment you made
+      together, only one of you. Enter 0 if none.
+  scExtensionPayment:
+    type: money
+    module: credits
+    default: 0
+    ask: Paid with a South Carolina extension (MyDORWAY or Form SC4868)
+    help: >-
+      What you paid to South Carolina with your extension request for {year} (SC1040, line 18). Not a federal Form 4868
+      payment. Enter 0 if none.
+  scUseTax:
+    type: money
+    module: credits
+    default: 0
+    ask: South Carolina use tax you owe for {year}
+    help: >-
+      Tax on things you bought in {year} without South Carolina sales tax, online or out of state: the price times 6%
+      plus your county's rate, less sales tax paid to another state (SC1040, line 26). Enter 0 if none is due: on the
+      form, you then certify that no use tax is due. On a joint return, answer for both of you.
+  scOtherAdditions:
+    type: boolean
+    module: income
+    default: false
+    ask: You have another South Carolina addition to your income
+    help: >-
+      Such as a loss from rental property or a business outside South Carolina, employer payments of your student
+      loans, combat pay for service in the Sinai Peninsula, Kenya, Mali, Burkina Faso or Chad, a student loan forgiven
+      because of death or disability, or a withdrawal from a 529, ABLE or catastrophe savings account not used for
+      qualified expenses. Taxi doesn't work these out. Other states' bond interest, dependent care benefits over ${param.scCareBenefitsMax}
+      and an employer's Trump account contributions aren't: Taxi adds them.
+  scOtherSubtractions:
+    type: boolean
+    module: deductions
+    default: false
+    ask: You have another South Carolina subtraction from your income
+    help: >-
+      Such as income from rental property or a business outside South Carolina, total and permanent disability
+      retirement income, National Guard or Reserve pay or retirement, the volunteer firefighter's (and similar)
+      deduction, pay as a manager or clerk of elections, the adopted special needs child deduction, Palmetto ABLE or
+      catastrophe savings account contributions, identity theft protection costs, moving expenses or a moving or bicycle
+      commuting reimbursement, or a teacher or law enforcement officer of the year award. Taxi doesn't work these out.
+      U.S. Treasury interest, taxable social security, {param.scCapitalGainShare%} of a net capital gain, the retirement, military retirement
+      and age 65 deductions, Future Scholar contributions, the subsistence allowance and children under 6 aren't: Taxi
+      subtracts them.
+  scOtherCredits:
+    type: boolean
+    module: credits
+    default: false
+    ask: You claim a South Carolina tax credit other than the child and dependent care, two wage earner and earned income credits
+    help: >-
+      Such as a credit on Form SC1040TC (the Pregnancy Resource credit, say), the tuition tax credit (Form I-319), or
+      the classroom teacher expenses, parental, anhydrous ammonia or milk credit (Forms I-360, I-361, I-333, I-334).
+      Taxi doesn't work these out. For the credit for taxes paid to another state, Taxi checks the state on each of your
+      forms.

@@ -1,11 +1,13 @@
-// Two-step sign-in (DESIGN.md §5.1): enrolment with a QR code and recovery codes, the code prompt after a password,
-// Google or reset sign-in, single-use codes and recovery codes, the attempt cap, the challenge cookie, turning it off,
-// and failing closed without GATEWAY_SECRET_KEY. Codes are computed from the key the setup page shows.
+// Two-step sign-in (DESIGN.md §5.1): enrolment with a QR code and recovery codes (shown to, and finished by, the
+// session that started it alone), the code prompt after a password, Google or reset sign-in, single-use codes and
+// recovery codes, the attempt cap, the challenge cookie, turning it off, and failing closed without GATEWAY_SECRET_KEY.
+// Codes are computed from the key the setup page shows.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { GOOGLE_CLIENT_ID, NAVIGATE, PASSWORD, TOKENS, startGateway } from './helpers/harness.mjs'
+import { GOOGLE_CLIENT_ID, NAVIGATE, PASSWORD, SECRET_KEY, TOKENS, startGateway } from './helpers/harness.mjs'
 import { createHash } from 'node:crypto'
-import { base32Decode, hotp, timeStep } from '../src/auth/totp.ts'
+import { base32Decode, hotp, newTotpSecret, timeStep } from '../src/auth/totp.ts'
+import { seal } from '../src/crypto.ts'
 import { consumeRecoveryCode, consumeStep, takeChallenge } from '../src/db/mfa.ts'
 
 let h
@@ -368,4 +370,144 @@ test('review: ten wrong app codes in a row, across sign-ins, pause app codes for
   const recovered = await next.post(h.url('auth', '/login/mfa'), { code: codes[0] })
   assert.equal(recovered.status, 303, 'a recovery code still signs in')
   assert.deepEqual((await h.sql('SELECT totp_failures, totp_locked_until FROM users WHERE id = ?1', person.id))[0], { totp_failures: 0, totp_locked_until: null })
+})
+
+/** Another signed-in session of `person`'s account, as from a second browser. */
+async function otherSession(harness, person) {
+  const client = harness.client()
+  assert.equal((await harness.signIn(client, { email: person.email })).status, 303)
+  return client
+}
+
+/** The key the setup page shows, without its spaces, or null. */
+const shownKey = (text) => /<code[^>]*>([A-Z2-7 ]+)<\/code>/.exec(text)?.[1].replaceAll(' ', '') ?? null
+
+/** A page for a session that didn't start the setup: no key (grouped or not), no QR code, no otpauth URI. */
+function assertNoSetupSecret(text, secret) {
+  assert.equal(shownKey(text), null, 'no key')
+  assert.ok(!text.replaceAll(' ', '').includes(secret), 'not this key, in any form')
+  assert.doesNotMatch(text, /QR code for your authenticator app/, 'no QR code')
+  assert.doesNotMatch(text, /otpauth/i, 'no otpauth URI')
+  assert.doesNotMatch(text, /action="\/account\/security\/enable"/, 'no form to finish it')
+}
+
+async function mfaRow(harness, person) {
+  const [row] = await harness.sql(
+    'SELECT totp_secret, totp_pending, totp_enabled_at, totp_last_step, credential_version, updated_at FROM users WHERE id = ?1', person.id)
+  return row
+}
+
+const recoveryCount = async (harness, person) =>
+  (await harness.sql('SELECT COUNT(*) AS n FROM mfa_recovery_codes WHERE user_id = ?1', person.id))[0].n
+
+test('review N9: only the session that started a setup sees its key and turns it on; another session of the account gets neither', async () => {
+  const person = await h.user({ name: 'Setup Starter' })
+  const other = await otherSession(h, person)
+  assert.equal((await person.client.post(h.url('auth', '/account/security/setup'), { password: PASSWORD })).status, 303)
+  const secret = shownKey((await person.client.get(h.url('auth', '/account/security'))).text)
+  assert.equal(secret?.length, 32, 'the session that started it sees the key')
+  // It stays this session's through what keeps the session: its hourly touch, and a change of its organization.
+  await h.sql('UPDATE sessions SET last_seen_at = 0 WHERE user_id = ?1', person.id)
+  await h.org(person.client, 'Acme Robotics')
+  assert.equal(shownKey((await person.client.get(h.url('auth', '/account/security'))).text), secret)
+  const before = await mfaRow(h, person)
+
+  const elsewhere = await other.get(h.url('auth', '/account/security'))
+  assert.equal(elsewhere.status, 200)
+  assertNoSetupSecret(elsewhere.text, secret)
+  assert.match(elsewhere.text, /Two-step setup is in progress in another session/)
+  assert.match(elsewhere.text, /action="\/account\/security\/cancel"/, 'it can cancel the setup')
+  assert.match(elsewhere.text, /action="\/account\/security\/setup"/, 'or start a new one')
+
+  // A code computed at each use: on a slow machine the steps go by while the test runs.
+  const code = () => hotp(base32Decode(secret), timeStep(Date.now()))
+  const refused = await other.post(h.url('auth', '/account/security/enable'), { code: await code(), password: PASSWORD })
+  assert.equal(refused.status, 409, 'a right code and the password are not enough in another session')
+  assertNoSetupSecret(refused.text, secret)
+  assert.match(refused.text, /started in another session/)
+  assert.deepEqual(await mfaRow(h, person), before, 'the account\'s two-step state is unchanged')
+  assert.equal(await recoveryCount(h, person), 0)
+  assert.equal((await person.client.get(h.url('auth', '/account'))).status, 200, 'no session ended')
+  assert.equal((await other.get(h.url('auth', '/account'))).status, 200)
+
+  const enabled = await person.client.post(h.url('auth', '/account/security/enable'), { code: await code(), password: PASSWORD })
+  assert.equal(enabled.status, 200, enabled.text.slice(0, 300))
+  assert.equal([...enabled.text.matchAll(RECOVERY)].length, 10)
+  const after = await mfaRow(h, person)
+  assert.match(after.totp_secret, /^v1\./)
+  assert.notEqual(after.totp_secret, before.totp_pending, 'sealed again for signing in, not kept as the setup sealed it')
+  assert.equal(after.totp_pending, null)
+  assert.equal(after.credential_version, before.credential_version + 1)
+  assert.equal(await recoveryCount(h, person), 10)
+  assert.equal((await other.get(h.url('auth', '/account'))).status, 302, 'the other session ended, as before')
+  assert.equal((await person.client.get(h.url('auth', '/account'))).status, 200, 'this one continues')
+
+  const client = h.client()
+  assert.equal((await h.signIn(client, { email: person.email })).location, h.url('auth', '/login/mfa'))
+  assert.equal((await client.post(h.url('auth', '/login/mfa'), { code: await freshCode(h, person, secret) })).status, 303, 'the secret checks at sign-in')
+})
+
+test('review N9: another session cancels the setup or starts a new one, and the session that started it can no longer finish it', async () => {
+  const person = await h.user({ name: 'Setup Replaced' })
+  const other = await otherSession(h, person)
+  const setup = (client, password = PASSWORD) => client.post(h.url('auth', '/account/security/setup'), { password })
+  const enableWith = async (client, secret) =>
+    client.post(h.url('auth', '/account/security/enable'), { code: await hotp(base32Decode(secret), timeStep(Date.now())), password: PASSWORD })
+
+  assert.equal((await setup(person.client)).status, 303)
+  const first = shownKey((await person.client.get(h.url('auth', '/account/security'))).text)
+  const cancelled = await other.post(h.url('auth', '/account/security/cancel'), {})
+  assert.equal(cancelled.status, 303)
+  assert.equal(cancelled.location, '/account/security?notice=cancelled')
+  assert.equal((await mfaRow(h, person)).totp_pending, null, 'the pending secret is gone')
+  const late = await enableWith(person.client, first)
+  assert.equal(late.status, 303, 'nothing left to finish')
+  assert.equal((await mfaRow(h, person)).totp_secret, null)
+
+  assert.equal((await setup(person.client)).status, 303)
+  const second = shownKey((await person.client.get(h.url('auth', '/account/security'))).text)
+  const pending = (await mfaRow(h, person)).totp_pending
+  assert.equal((await setup(other, 'not the password')).status, 403, 'replacing it still needs the password')
+  assert.equal((await mfaRow(h, person)).totp_pending, pending)
+  assert.equal((await setup(other)).status, 303)
+  const third = shownKey((await other.get(h.url('auth', '/account/security'))).text)
+  assert.ok(third && third !== second, 'the new setup has a key of its own, shown where it started')
+  const before = await mfaRow(h, person)
+  assert.notEqual(before.totp_pending, pending)
+
+  const mine = await person.client.get(h.url('auth', '/account/security'))
+  assertNoSetupSecret(mine.text, third)
+  assert.match(mine.text, /Two-step setup is in progress in another session/)
+  for (const secret of [second, third]) {
+    const refused = await enableWith(person.client, secret)
+    assert.equal(refused.status, 409)
+    assertNoSetupSecret(refused.text, third)
+  }
+  assert.deepEqual(await mfaRow(h, person), before, 'the account\'s two-step state is unchanged')
+
+  const enabled = await enableWith(other, third)
+  assert.equal(enabled.status, 200, 'the new setup finishes where it started')
+  assert.equal((await person.client.get(h.url('auth', '/account'))).status, 302)
+})
+
+test('review N9: a setup pending from before the change is shown to no session and can\'t be finished; a new setup can', async () => {
+  const person = await h.user({ name: 'Setup Legacy' })
+  const secret = newTotpSecret()
+  await h.sql('UPDATE users SET totp_pending = ?2 WHERE id = ?1', person.id, await seal(Buffer.from(SECRET_KEY, 'base64'), 'totp', secret))
+  const before = await mfaRow(h, person)
+
+  const page = await person.client.get(h.url('auth', '/account/security'))
+  assert.equal(page.status, 200)
+  assertNoSetupSecret(page.text, secret)
+  assert.match(page.text, /Two-step setup is in progress in another session/)
+  const refused = await person.client.post(h.url('auth', '/account/security/enable'), { code: await hotp(base32Decode(secret), timeStep(Date.now())), password: PASSWORD })
+  assert.equal(refused.status, 409)
+  assertNoSetupSecret(refused.text, secret)
+  assert.deepEqual(await mfaRow(h, person), before, 'the account\'s two-step state is unchanged')
+
+  assert.equal((await person.client.post(h.url('auth', '/account/security/setup'), { password: PASSWORD })).status, 303)
+  const fresh = shownKey((await person.client.get(h.url('auth', '/account/security'))).text)
+  assert.ok(fresh && fresh !== secret)
+  const enabled = await person.client.post(h.url('auth', '/account/security/enable'), { code: await hotp(base32Decode(fresh), timeStep(Date.now())), password: PASSWORD })
+  assert.equal(enabled.status, 200)
 })

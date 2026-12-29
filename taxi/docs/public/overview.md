@@ -61,20 +61,17 @@ you enter it, 0 included.
 
 **Tax years.** Taxi prepares 2025 and 2026 returns, for Canada and the United States. For 2026, that is the T1 with
 every province's and territory's forms, and Revenu Québec's TP-1 for a Quebec resident; and the federal return (Form
-1040), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's
-PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's
-NJ-1040, Arizona's Form 140 and Colorado's Form DR 0104 for their residents, worked out with the 2026 rules. A
+1040), with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104 and South Carolina's Form SC1040 for their residents, worked out with the 2026 rules. A
 new tax year opens one country at a time, once all of its rules for that country are in. Each year prints only on its
 own year's forms: while some of them aren't out yet, Finish names them by agency, and the download holds the forms
 that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms)
 aren't out yet, nor are California's 2026 forms, all of New York's, and the IRS's Schedule A, Form 8995 and Schedule
-3-A. A 2026 US return prints on the IRS's 2026 forms that are out (Form 1040 and Schedules 1, 1-A, 2, 3, C, D, SE, EIC
-and 8812, and Forms 1116, 2441, 6251, 2555, 8863, 8889, 8959 and 8960), with Virginia's forms for a Virginia return, New
-Jersey's for a New Jersey return, New York's that are out (all but Form IT-201) for a New York return and Arizona's Form
-140 for an Arizona return: Finish names the others the return needs as not out yet, and the download holds the forms that
-are out and the worksheet, until they are. A 2026 Canadian return is worked out, but Finish names its forms as not out yet
-and the download is the worksheet alone until they are; once Revenu Québec's 2026 forms are out, the download lists what
-to copy onto them by hand, as for 2025. California's 2026 AGI limitation amounts aren't published yet either, so a California return they could change
+3-A, and of the states' 2026 forms Taxi prints only Virginia's, New Jersey's, New York's that are out (all but Form IT-201) and Arizona's yet. A 2026 US return prints on the IRS's
+2026 forms that are out (Form 1040 and Schedules 1, 1-A, 2, 3, C, D, SE, EIC and 8812, and Forms 1116, 2441, 6251, 2555,
+8863, 8889, 8959 and 8960), with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return and Arizona's Form 140 for an Arizona return: Finish names the others the return needs as not out yet, and
+the download holds the forms that are out and the worksheet, until they are. A 2026 Canadian return is worked out, but
+Finish names its forms as not out yet and the download is the worksheet alone until they are; once Revenu Québec's 2026
+forms are out, the download lists what to copy onto them by hand, as for 2025. California's 2026 AGI limitation amounts aren't published yet either, so a California return they could change
 (a federal AGI over 2025's amounts, $252,203 filing single) isn't worked out until they are. A 2026 California return
 also asks with a yes or no about the Schedule CA (540) items Taxi doesn't work out (California-only itemized
 deductions, moving expenses and alimony, U.S. obligations, wage, business and treaty items California taxes differently, a
@@ -113,7 +110,10 @@ with its amount (another amount is refused). Until it is answered, the return ta
 and isn't printed. The most the schedule allows is refused for a spouse who lived in another province or territory on
 December 31, where the T2202 says special rules may apply. In British Columbia and Manitoba, all the schedule allows is
 transferred whenever tuition is transferred federally. A parent or grandparent enters both amounts a student designated
-to them; the provincial or territorial one (line 58600 of Form 428) is asked even when the federal one is $0. Yukon's
+to them; the provincial or territorial one (line 58600 of Form 428) is asked even when the federal one is $0, except in
+Manitoba, where line 58600 needs a federal amount from the same student (Manitoba's Income Tax Act, section 4.6(15)):
+there it is asked only with a federal amount, and the parent or grandparent enters only the Manitoba amounts of the
+students who also transferred a federal amount, as Taxi takes one total and can't check each student. Yukon's
 Schedule YT(S11) starts from the fees before the Canada training credit, as the form does.
 
 Nunavut's supplement for single parents (Form NU479, lines 9 to 13) goes to whoever was a single parent at any time in
@@ -148,17 +148,12 @@ When you start a year, you choose Canada or the United States, and you can start
 U.S. citizen living in Canada files both. A US year prepares the federal Form 1040 of a U.S. citizen or resident alien
 for the whole year, and Personal info asks each person's state on December 31, or Outside the United States. For a California resident, Taxi also prepares the California return (Form 540), and for a New York
 resident the New York return (Form IT-201; for 2026, printed on New York's 2026 forms that are out, all but Form IT-201
-itself). For 2026, it also prepares Virginia's return (Form 760, printed on Virginia's own 2026 forms), Ohio's (Form IT
-1040), Pennsylvania's (PA-40), New Jersey's (Form NJ-1040, printed on the Division of Taxation's own 2026 forms) and Arizona's (Form 140, printed on the Arizona Department of Revenue's own 2026 forms) for
+itself). For 2026, it also prepares Virginia's return (Form 760, printed on Virginia's own 2026 forms), Ohio's (Form IT 1040), Pennsylvania's (PA-40), New Jersey's (Form NJ-1040, printed on the Division of Taxation's own 2026 forms) and Arizona's (Form 140, printed on the Arizona Department of Revenue's own 2026 forms) for
 their full-year residents.
 For another state, Taxi prepares the federal return only, and says to file the state return with other software. A state with no income tax
 return (such as Texas or Florida) needs none.
 
-For 2026, Taxi prepares Pennsylvania's return (the PA-40) for a full-year Pennsylvania resident, with the federal
-return, with tax forgiveness, the care credit and Pennsylvania's deductions, and names the local earned income tax
-return and Philadelphia's taxes, which it doesn't prepare. For 2026, Taxi also prepares Colorado's return (Form DR
-0104) for a full-year Colorado resident, from federal taxable income, with Colorado's refundable child tax, child care
-and earned income credits, and names the cities' occupational privilege taxes, which it doesn't prepare. See
+For 2026, Taxi prepares Pennsylvania's return (the PA-40) for a full-year Pennsylvania resident, with the federal return, with tax forgiveness, the care credit and Pennsylvania's deductions, and names the local earned income tax return and Philadelphia's taxes, which it doesn't prepare. For 2026, Taxi also prepares Colorado's return (Form DR 0104) for a full-year Colorado resident, from federal taxable income, with Colorado's refundable child tax, child care and earned income credits, and names the cities' occupational privilege taxes, which it doesn't prepare. For 2026, Taxi also prepares South Carolina's return (Form SC1040, with Schedule ADJ and, for the earned income tax credit, Form SC1040TC) for a full-year South Carolina resident: from federal adjusted gross income, at 1.99% up to $30,000 and 5.21% (less $966) from there, after its own deduction (the SCIAD, which shrinks as income rises) and $5,040 for each dependant, with its retirement, military retirement, age 65 and capital gain deductions and its care, two wage earner and earned income credits. See
 [Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
 
 For 2026, Taxi prepares Georgia's return (Form 500, with Schedule 1 and the IND-CR credit forms it needs) for a
@@ -246,9 +241,9 @@ still says what Taxi leaves out of the return that can change its amounts, and t
 notes on your return, with any steps they name. From 2026, box 20 of a W-2, the locality, is kept as printed for any
 place (a Pennsylvania municipality or school district, say); Taxi works out the tax of New York City and Yonkers only.
 
-Virginia, Ohio, Pennsylvania, Georgia, New Jersey, Arizona and Colorado, like California and New York (below), approve
-returns or forms that software prints for them, and none says whether its own form, filled in by software, needs that
-approval. So once every 2026 form of the
+Virginia, Ohio, Pennsylvania, Georgia, New Jersey, Arizona, Colorado and South Carolina, like California and New York (below), approve returns or
+forms that
+software prints for them, and none says whether its own form, filled in by software, needs that approval. So once every 2026 form of the
 return is out, the state's and the IRS's, and Taxi prints them, Finish and the worksheet say so, once:
 
 - the Virginia Department of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in by
@@ -270,7 +265,11 @@ return is out, the state's and the IRS's, and Taxi prints them, Finish and the w
   96-2), and Taxi has written to ask whether its own fill-in Form 140, filled in by software, is one;
 - the Colorado Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by
   Taxi) needs its approval: it approves substitute tax forms that software generates (form DR 4694), and its 2026
-  handbook asks for a 2D barcode on a DR 0104 filed on paper using tax software, which Taxi doesn't add.
+  handbook asks for a 2D barcode on a DR 0104 filed on paper using tax software, which Taxi doesn't add;
+- the South Carolina Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in
+  by Taxi) needs its approval: software companies agree to submit their computer-generated South Carolina forms for its
+  approval, and not to let forms be printed until it approves them (its 2026 Software Developer Letter of Intent), which
+  counts its own PDFs, supplied by software, among the ways of providing them.
 
 **Washington.** Washington has no income tax return for wages and interest, but taxes long-term capital gains over a
 yearly deduction on a return of its own, the capital gains excise tax return, which Taxi doesn't prepare. For a
@@ -1010,7 +1009,11 @@ owe a dollar too low. If you printed such a return, check line 39 of form FTB 35
 
 For a person who lived in New York State all year, Taxi also prepares Form IT-201, from the federal return. It includes
 the New York City tax for a New York City resident and the Yonkers surcharge for a Yonkers resident. Personal info asks
-where in New York you lived.
+where in New York you lived. When your home was elsewhere in New York, it asks whether you or your spouse kept living
+quarters in New York City (and in Yonkers), the days you were there, and whether you kept a permanent place of abode
+there for substantially all of the year: with 184 days or more and that home, you are a resident of the city for the
+year, and its tax is on your return, unless you were in active service in the military. Write the days on item E(2) of
+Form IT-201 yourself.
 
 - Additions and subtractions: interest from other states' bonds is added (you say how much is from New York bonds), and
   414(h) retirement contributions of a public employee. Social security benefits, interest on U.S. obligations, a
@@ -1079,7 +1082,10 @@ where in New York you lived.
   gift). Each dependent gives a $1,000 exemption.
 - The New York State tax from the Tax Table, the tax rate schedule, or the tax computation worksheets over $107,650 of
   New York AGI. The New York City tax from its own table and rate schedule.
-- Credits: the household credits; the Empire State child credit ($1,000 for each child under 4, $330 for each child of 4
+- Credits: the household credits, on federal AGI less any Build America Bond interest (Income asks for it when you
+  have taxable interest on a Form 1099-INT and taking it off federal AGI could change a credit) and, filing separately, on both
+  spouses' federal AGI, which can be 0 or less (Personal info takes your spouse's as a negative amount, with a minus
+  sign, when their return isn't prepared here); the Empire State child credit ($1,000 for each child under 4, $330 for each child of 4
   to 16 for 2025 and $500 from 2026, Form IT-213); the earned income credits (30% of the federal credit for New York State, 10% to 30% for New York
   City, Form IT-215); the child and dependent care credits (Form IT-216: none, and no IT-216, while an ITIN is applied
   for with Form W-7 for someone it needs a number for: for 2025 you, your spouse on a joint return or a qualifying person
@@ -1099,8 +1105,11 @@ where in New York you lived.
   York estimated payments, with MCTMT estimated tax. The sales or use tax is asked, as Form IT-201 can't leave it blank.
 
 On the New York return, Taxi says so instead of giving a wrong amount for: a part-year resident or a spouse in another
-state (Form IT-203), a part-year New York City or Yonkers resident (Form IT-360.1), spouses who lived in different
-places, tax withheld for another state (Form IT-112-R), New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC (no
+state (Form IT-203), a part-year New York City or Yonkers resident (Form IT-360.1), a resident of both New York City and
+Yonkers, spouses who lived in different places (or were residents of different places), a New York City resident's gift
+to the New York Charitable Gifts Trust Fund deducted on Form IT-196 (the Line 47 worksheet adds it back; elsewhere
+nothing changes, and Finish and the worksheet say to fill in IT-196's line 16b by hand), Build America Bond interest more
+than the taxable interest on your Forms 1099-INT, tax withheld for another state (Form IT-112-R), New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC (no
 New York form takes it: check with the payer whether it was paid to New York), Yonkers earnings of a nonresident (Form
 Y-203), a business both
 inside and outside the MCTMT zones, other additions and subtractions (Form IT-225, such as a New York City public

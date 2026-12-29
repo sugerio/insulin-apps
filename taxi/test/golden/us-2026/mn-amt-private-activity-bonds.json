@@ -78,6 +78,7 @@
 "qualifyingChildOfOther":"no",
 "mnPrivateBondsMinnesota":true,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0"
 }
 },

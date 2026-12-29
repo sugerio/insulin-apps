@@ -84,6 +84,7 @@
 "nycAbode":true,
 "yonkersLivingQuarters":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0"
 }
 },

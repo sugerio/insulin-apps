@@ -14,7 +14,10 @@ questions:
     help: >-
       Wages from a Canadian employer (box 14 of your T4 slips), and interest or dividends paid in Canada (your T5
       slips), including in a TFSA or RESP, which the United States taxes. If you lived in the United States for part of
-      {year}, enter all of {year}'s income from Canada, the months you lived in Canada included. Enter them in US
+      {year}, enter all of {year}'s income from Canada, the months you lived in Canada included. Living in the United
+      States: the interest and dividends on your NR4 slips (a T5 if the payer has you as a resident), a Canadian
+      employer's wages, and the part of a U.S. employer's W-2 wages for days you worked in Canada (asked below). Not
+      income inside an RRSP or RRIF, which is taxed when it is paid out (Rev. Proc. 2014-55). Enter them in US
       dollars, converted at the IRS's {year} yearly average rate for Canada, which the IRS posts after the year ends
       (Yearly Average Currency Exchange Rates).
     default: false

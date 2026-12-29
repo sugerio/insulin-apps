@@ -50,7 +50,8 @@
 "qualifiedCharitableDistribution":true,
 "missedRmd":false,
 "rothConversion":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

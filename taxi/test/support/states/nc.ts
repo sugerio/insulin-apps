@@ -15,6 +15,7 @@ export default {
     notOutDepartmentOfRevenue: "North Carolina",
     listedPossessive: "North Carolina's",
     "how-it-works.listedNotOut": "North Carolina's",
+    canadaCreditAny: "North Carolina",
   },
   alwaysZero: {
     // North Carolina (2026, rules/us/2026/states/nc/scope.yaml): each NCSCOPE line is zero, or says what the D-400 doesn't
@@ -25,5 +26,6 @@ export default {
     "NCSCOPE.credits": "a North Carolina tax credit (Form D-400TC): zero, or says so",
     "NCSCOPE.limit": "the $20,000 limit spouses filing separately share, which Taxi can't divide: zero, or says so",
     "NCSCOPE.retirement": "Bailey or uniformed services benefits over the pensions, or North Carolina bond interest over the tax-exempt interest: zero, or says so",
+    "NCSCOPE.canadaTax": "Canada's tax on income from Canada, which North Carolina may credit (Form D-400TC, Part 1): zero, or says so (test/engine/us-2026-foreign-income-states.test.ts)",
   },
 } satisfies StateFixture;

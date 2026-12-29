@@ -1,0 +1,145 @@
+# Louisiana's 2026 full-year resident return, Form IT-540 (Figures: Louisiana 2026 resident return (IT-540), SUG-9748;
+# Build SUG-11857). Louisiana starts from federal adjusted gross income (Form 1040 line 11a), adds and exempts on
+# Schedule E, takes its standard deduction and the federal medical deductions over the federal standard deduction (line
+# 9D), and taxes the rest at a flat 3% (params.yaml), Illinois's and North Carolina's "from federal AGI, flat rate" shape;
+# with the earned income credit, 5% of the federal one, and the child care credit, refundable up to $25,000 of federal AGI
+# and on Schedule J above it. No federal filing requirement, no Louisiana income tax (R.S. 47:101(A)(1)): LAR.federalRequired
+# (lines.yaml) works out Charts A, B and C of the Form 1040 instructions from Taxi's facts.
+#
+# LDR's 2026 forms aren't out (its forms page lists the 2025 IT-540 as current; the 2026 one is usually posted in January
+# {nextYear}): every line follows the 2025 IT-540's numbering, and Finish names the forms as not out yet (formsNotOut,
+# below) until a later build lays them out.
+#
+# The files: state.yaml (this entry), params.yaml, lines.yaml (the return, from Schedule E line 1, federal AGI, to the
+# balance), questions.yaml and scope.yaml (what it refuses). No file is shared with another state.
+#
+# The short names in a source are these documents (read 2026-12-27 by Taxi Tax Analyst, SUG-9748 "Sources"):
+#   RS: La. R.S. 47:32, 44.1, 44.2, 101, 103, 293, 294, 297.4 and 297.8 as amended through the 2026 Regular Session,
+#     https://legis.la.gov
+#   RIB26-019: LDR Revenue Information Bulletin No. 26-019, Inflation Adjustment to Standard Deduction and Retirement
+#     Income Exemption (September 28, 2026), https://dam.ldr.la.gov/lawspolicies/RIB%2026-019.pdf
+#   F25: the 2025 Form IT-540-WEB-BC with its schedules and worksheets (17 pp.),
+#     https://dam.ldr.la.gov/taxforms/IT540WEB-BC-2025-F.pdf
+#   I25: the 2025 IT-540i-WEB instructions (updated June 24, 2026), https://dam.ldr.la.gov/taxforms/IT540i-WEB-2025-Revised-7-26.pdf,
+#     pages as printed
+#   RIB25-029, RIB25-031, RIB26-025: LDR's bulletins on the Workforce Child Care credits, donations to public schools and
+#     terminal illness hardship distributions, https://dam.ldr.la.gov/lawspolicies/
+#   I1040: the 2026 Instructions for Form 1040 (draft, November 24, 2026), https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf,
+#     pp. 12-14 (Charts A, B and C)
+states:
+  LA:
+    name: Louisiana
+    files: LAR.files
+    form: Form IT-540
+    partYearForm: Form IT-540B (or, as a part-year resident, Form IT-540 with all of the year's income)
+    credit: Schedule C, with Form R-10606
+    agency: Louisiana Department of Revenue
+    site: revenue.louisiana.gov
+    joint: LAR.joint
+    required: LAR.federalRequired
+    # Louisiana AGI, taxable income, the tax, the tax after credits, total payments and the balance (SUG-9748, "The build:
+    # what it needs"), on the return of a Louisiana resident (the person preparing's on a joint return).
+    result: [IT540.7, IT540.10, IT540.11, IT540.22, IT540.31, IT540.38, IT540.47]
+    resultWhen:
+      IT540.7: &louisianaReturn "line.LAR.return == 1"
+      IT540.10: *louisianaReturn
+      IT540.11: *louisianaReturn
+      IT540.22: *louisianaReturn
+      IT540.31: *louisianaReturn
+      IT540.38: *louisianaReturn
+      IT540.47: *louisianaReturn
+    balance: { refund: IT540.38, owing: IT540.47 }
+    outcome: LAR.net
+    worksheet: [IT540.7, IT540.8, IT540.10, IT540.11, IT540.18, IT540.22, IT540.24, IT540.31]
+    # Finish's text (finish) and the worksheet's (mail, said once, joint or not) end with the caution Chengjun Yuan decided
+    # on SUG-4203 (2026-12-22), for Louisiana by SUG-9748 §9.1 (revision 1) under Taxi Lead's standard of SUG-10753 (Q2):
+    # LDR's "Approved Software Vendors" page lists each vendor with the forms it is approved for, its paper "IT-540-2D"
+    # among them; its 1998 Tax Topics accepted "substitute returns produced from commercial software programs that have
+    # been approved by the Department"; and no published LDR text says whether its own fill-in form, filled in by software,
+    # needs that approval. Both are said only once Louisiana's 2026 forms are out.
+    finish: >-
+      After them comes Louisiana's Form IT-540, with Schedule E and Schedule J when you have them: sign it and mail it to
+      the Louisiana Department of Revenue, apart from the federal return (the worksheet gives the address). The
+      Louisiana Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by
+      Taxi) needs its approval.
+    # What Taxi leaves out that can change the Louisiana amounts (SUG-9748 §7): said on Finish while the forms aren't out
+    # too.
+    disclosures: >-
+      Your Louisiana return leaves out the underpayment penalty (Form R-210R), interest and late filing or payment
+      penalties, which the Louisiana Department of Revenue works out and bills, the donations on Schedule D (lines 35 and
+      40 to 42), and crediting part of a refund to {nextYear} (line 37): you can add them on the form yourself.
+    # What the person writes by hand (SUG-9748 §9): Taxi stores no SSN, ITIN, address, phone number or bank account.
+    toDo:
+      alone: >-
+        Louisiana: Form IT-540 and its schedules come after the federal forms. Still to do by hand: your Social Security
+        number (or ITIN, with the box beside it marked), name, address and phone number, your date of birth, each
+        dependant's name, Social Security number, relationship and date of birth (line 6B), the first four letters of
+        your last name and your Social Security number at the foot of pages 2 to 4, on Schedule E which code (02E, 03E or
+        05E) your Louisiana public retirement benefits go on, the month and year your retirement began and the name of any
+        other retirement system (05E), and line 38's refund choice and bank account,
+        if you want a direct deposit; then sign the IT-540 and mail all four pages together with your W-2s and completed
+        schedules, held with a paperclip, not stapled. Mail the original, not a photocopy.
+      joint: >-
+        Louisiana: Form IT-540 and its schedules come after the federal forms. Still to do by hand: your Social Security
+        numbers (or ITINs, with the box beside each marked), names, address and phone number, your dates of birth, each
+        dependant's name, Social Security number, relationship and date of birth (line 6B), the first four letters of
+        your last name and your Social Security number at the foot of pages 2 to 4, on Schedule E which code (02E, 03E or
+        05E) your Louisiana public retirement benefits go on, the month and year each of your retirements began and the
+        name of any other retirement system (05E), and line 38's refund choice and bank
+        account, if you want a direct deposit; then sign the IT-540 (both of you) and mail all four pages together with
+        your W-2s and completed schedules, held with a paperclip, not stapled. Mail the original, not a photocopy.
+    notes:
+      # R.S. 47:297.4(B)(2): the nonrefundable child care credit not taken carries forward five years, which Taxi doesn't
+      # track (SUG-9748 §6, §8). A state's note names no amount: the rest is the worksheet's credit less Schedule J, line 2.
+      - line: LAR.careForwardNote
+        text: >-
+          Your Louisiana child care credit is more than your tax: what Schedule J, line 2 doesn't take of it (the
+          Nonrefundable Child Care Credit Worksheet's credit) can be used over the next five years, which Taxi doesn't
+          track.
+      # I25 p. 2: "Mark the box next to SSN to indicate the number entered is an individual taxpayer identification number
+      # (ITIN)" (SUG-9748 §2). Taxi stores no number: the box is the person's to mark.
+      - line: LAR.itinNote
+        text: >-
+          On Form IT-540, mark the box next to each Social Security number that is an individual taxpayer identification
+          number (ITIN).
+    # F25 p. 4 and I25 pp. 1-4: the addresses, the due date (May 15, {nextYear} is a Saturday: R.S. 47:103(A)(3), (4)), the
+    # automatic extension, the payment and how the return is put together (SUG-9748 §9).
+    mail: >-
+      Mail Form IT-540 by May 17, {nextYear}: with a balance due, to the Department of Revenue, P.O. Box 3550, Baton
+      Rouge, LA 70821-3550, with a check or money order payable to "Louisiana Department of Revenue", the last four
+      digits of your Social Security number printed on it, attached to the return (there is no voucher for a paper
+      return); otherwise, with a refund or nothing to pay, to the Department of Revenue, P.O. Box 3440, Baton Rouge, LA
+      70821-3440. Louisiana's extension to November 15, {nextYear} is automatic, for filing only: tax owed is still paid by
+      May 17, with Form R-2868V or online on LaTAP. All four pages of the IT-540 are mailed together with your W-2s and
+      completed schedules, held with a paperclip, not stapled; mail the original, not a photocopy. The Louisiana
+      Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs
+      its approval.
+
+# Louisiana's 2026 forms (SUG-9748 §9), none out yet: named as not out yet by the Louisiana Department of Revenue until
+# a year lists them in `forms`, when daily planning creates the layout build. The 2025 references are the 17-page
+# IT540WEB-BC PDF (Schedule E on p. 8, Schedule J on pp. 12-13 and the worksheets on pp. 14-16).
+formsNotOut:
+  IT540:
+    title: Form IT-540, Louisiana Resident Individual Income Tax Return
+    site: revenue.louisiana.gov
+    applies: "line.LAR.return == 1"
+  IT540E:
+    title: Form IT-540 Schedule E, Adjustments to Income
+    site: revenue.louisiana.gov
+    applies: "line.LAR.return == 1 and (line.LAE.2A > 0 or line.LAE.4H > 0)"
+  IT540J:
+    title: Form IT-540 Schedule J, Nonrefundable Priority 3 Credits
+    site: revenue.louisiana.gov
+    applies: "line.LAR.return == 1 and line.LAJ.2 > 0"
+  IT540CCR:
+    title: Form IT-540 Refundable Child Care Credit Worksheet
+    site: revenue.louisiana.gov
+    applies: "line.LAR.return == 1 and line.IT540.14 > 0"
+  IT540EIC:
+    title: Form IT-540 Earned Income Credit Worksheet
+    site: revenue.louisiana.gov
+    applies: "line.LAR.return == 1 and line.IT540.16 > 0"
+  IT540CCN:
+    title: Form IT-540 Nonrefundable Child Care Credit Worksheet
+    site: revenue.louisiana.gov
+    applies: "line.LAR.return == 1 and line.LACARE.nonrefundable > 0"

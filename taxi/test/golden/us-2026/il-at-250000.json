@@ -59,7 +59,8 @@
 "inmateWages":false,
 "livedInStateAllYear":true,
 "ilK12OtherCustodian":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

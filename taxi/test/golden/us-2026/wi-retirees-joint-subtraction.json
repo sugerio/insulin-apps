@@ -79,6 +79,7 @@
 "wiOtherCredits":false,
 "wiClaimRetirementSubtraction":true,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0"
 },
 "p2":{
@@ -147,6 +148,7 @@
 "wiOtherSubtractions":false,
 "wiOtherCredits":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "rothConversion":false
 }
 },

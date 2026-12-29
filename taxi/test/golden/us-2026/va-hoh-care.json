@@ -80,7 +80,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "vaDependantClaims":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

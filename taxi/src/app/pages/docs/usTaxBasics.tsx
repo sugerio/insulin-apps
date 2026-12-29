@@ -1339,7 +1339,8 @@ export const usTaxBasics: DocTopic = {
             <b>California and New York in 2026.</b> California indexes its amounts by 3.4% (a standard deduction of $5,900, or $11,800 filing
             jointly or as head of household; a personal exemption credit of $158 and a dependent exemption credit of $491). It follows the
             federal law as it was on January 1, 2025, so the 2026 federal changes don't reach Form 540, but one: its child and dependent care
-            credit, a share of the federal credit, uses the federal 2026 rate. It keeps the $5,000 limit on tax-free dependent care benefits
+            credit, a share of the federal credit, has its own 2026 charts on form FTB 3506, line 7, which follow the federal 2026 rates up to
+            its $100,000 limit, read on the federal AGI in whole dollars. It keeps the $5,000 limit on tax-free dependent care benefits
             ($2,500 married filing separately), so what the federal return leaves out over it is added to California income on Schedule CA,
             and FTB 3506 counts the care left after the $5,000. Its itemized deductions start from Schedule A before the 0.5% floor on gifts
             and the cut in the 37% bracket. The California earned income tax credit is for earned income and AGI under $34,051, and is at
@@ -1389,10 +1390,11 @@ export const usTaxBasics: DocTopic = {
             for Senior Head of Household (code 163) at 65 or older with California AGI of $102,006 or less (on a joint return, of each of you
             who is 65), and the credit for prior year alternative minimum tax (form FTB 3510) with no California alternative minimum tax for
             2026. A Yes to any of them stops the California return; the federal return is still worked out. Nor does Taxi prepare form FTB
-            3800: the California return of someone under 24, not filing jointly, whose unearned income taxable by California, with California's
-            changes such as interest from other states' bonds, is over $2,700 isn't worked out (over $2,700 on the federal return already stops
-            that one, as Form 8615 isn't prepared). The Foster Youth Tax Credit's ages, 18 to 25 at the end of the year, count by the day
-            before the birthday, as the California EITC's 18 does: born January 1, 2009, you are 18 at the end of 2026, and born January 1,
+            3800: the California return of someone not filing jointly, with a parent alive at the end of the year, who was under 18, or 18
+            without earned income of more than half of their support, or a full-time student of 19 to 23, whose unearned income taxable by
+            California, with California's changes such as interest from other states' bonds, is over $2,700 isn't worked out, and the
+            California return says so also when Form 8615, which Taxi doesn't prepare either, stops the federal return. The Foster Youth Tax Credit's ages, 18 to 25 at the end
+            of the year, count by the day before the birthday, as the California EITC's 18 does: born January 1, 2009, you are 18 at the end of 2026, and born January 1,
             2001, 26 (a 2025 return still counts them by the birthday). <b>Finish</b> says, where it could change your California earned
             income tax credit, when a W-2 shows wages in box 1 that its state boxes don't show as California wages (box 15 CA and box 16),
             which the California EITC doesn't count, and when a W-2's

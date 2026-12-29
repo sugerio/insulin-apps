@@ -12,6 +12,10 @@ Missouri's
 @@ listedOut
 Missouri's
 
+@@ how-it-works.listedOut
+Missouri's are out: its list writes each amount in whole dollars, with a minus sign and no commas, and 0 where the form
+asks for it.
+
 @@ printedDownload order=980
 the list of Missouri's entries for a Missouri return
 

@@ -81,6 +81,9 @@ describe("income from Canada on the 2026 state returns", () => {
     const resident = golden("pa-canadian-wages-work-in-canada");
     const evidence = (input: EngineInput) => formsToAdd(rules, new Evaluation(rules, input), "p1").filter((each) => each.form.startsWith("Evidence of your wages from a Canadian employer"));
     expect(evidence(resident)).toHaveLength(1);
+    // PA-40 Instructions (2025), p. 10, ask for "pay stubs and a statement": the T4 slips go with the pay stubs, never instead of them.
+    expect(evidence(resident)[0]!.why).toContain("your pay stubs (your T4 slips may go with them), and a statement identifying the employer");
+    expect(evidence(resident)[0]!.why).not.toMatch(/pay stubs or T4 slips/);
     expect(evidence(withCard(resident, { canadianWages: "0", canadianWagesTax: "0", canadianInterest: "800" }))).toEqual([]);
   });
 });

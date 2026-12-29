@@ -64,7 +64,8 @@
 "foreignRealEstateTax":"0",
 "itemizedNotTaken":"no",
 "extensionPayment":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

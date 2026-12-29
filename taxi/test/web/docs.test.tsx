@@ -717,6 +717,7 @@ describe("the in-app Docs", () => {
       /Canada doesn't tax ordinary interest paid to a U\.S\. resident, and takes at most 15% of portfolio dividends \(Articles X and XI\)/,
       /Canada's tax above the treaty's rate, for which you enter only 15% of the dividends and none on the interest/,
       /Massachusetts \(line 3\), New Jersey \(line 15\) and Pennsylvania \(line 1a\) add a Canadian employer's wages/,
+      /Pennsylvania's Finish naming the evidence it asks for \(your pay stubs, which your T4 slips may go with, and a statement naming the employer and why there is no W-2\)/,
       /Taxi used to ask someone in a state all year nothing about income from outside the United States/,
     ];
     for (const each of said) {

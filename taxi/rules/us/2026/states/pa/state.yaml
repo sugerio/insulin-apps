@@ -142,8 +142,8 @@ formsToAdd:
     form: Evidence of your wages from a Canadian employer, with a statement naming the employer and why you have no Form W-2
     why: >-
       because your wages from a Canadian employer, on line 1a, have no Form W-2: the Department asks for evidence of
-      Pennsylvania compensation without one, such as your pay stubs or T4 slips, and a statement identifying the employer
-      and the reason you have no Form W-2. Include them with your return
+      Pennsylvania compensation without one: your pay stubs (your T4 slips may go with them), and a statement identifying
+      the employer and the reason you have no Form W-2. Include them with your return
     applies: >-
       line.PA.files == 1 and (person.role == "self" or line.PA.joint == 0)
       and line.US.ownCanadianWages + if(line.PA.joint == 1, spouse.line.US.ownCanadianWages, 0) > 0

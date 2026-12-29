@@ -118,7 +118,8 @@ both of you itemize or both take the standard deduction (federally, and on Calif
 apart from the others; on New York's, only when both of you live in New York and neither is considered unmarried under
 IRC 7703(b)). The engine works the year out each way and keeps the one where the two of you pay less in all (refunds
 less amounts owed, state returns included). Until both returns can be worked out, it takes whichever deducts more
-together.
+together. On a Minnesota return, the app also chooses between the 529 credit and the 529 subtraction (Schedule
+M1529), for each return on its own, and keeps the one that leaves you better off.
 
 Any number can be explained: its formula, the values that went into it, and so on down to the answers and the slip
 boxes. Money is computed exactly, without rounding errors, and rounded to the cent where the CRA rounds.
@@ -175,7 +176,7 @@ federal return, and each state, province and territory Taxi prepares. Until then
 country, starting it is refused, and every path that names it is refused: while the year is open in the other
 country, saying Taxi doesn't prepare that year's returns there yet, and while it is open in neither, naming the years
 Taxi prepares. Today 2025 and 2026 are open for Canada and the United States. For 2026, that is Canada's federal
-return, every province and territory, and Quebec's TP-1; and the United States' federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, South Carolina's Form SC1040 and West Virginia's Form IT-140 for their residents.
+return, every province and territory, and Quebec's TP-1; and the United States' federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, South Carolina's Form SC1040 and West Virginia's Form IT-140 for their residents.
 
 A year's rules extend the year before's and list only what changed, except its forms: a year prints only the forms it
 lists itself, each checked against its own year's PDF by its SHA-256, and never on an earlier year's PDF. The agencies
@@ -200,7 +201,7 @@ for 2026, for the refundable credits; California's Franchise Tax Board's Form 54
 Department of Taxation and Finance's Form IT-201;
 Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400 and its schedules, in their web-fill versions, Massachusetts's Form 1, Illinois's Form IL-1040, Colorado's Form DR 0104, South Carolina's Form SC1040 with Schedule ADJ and West Virginia's Form IT-140 and its schedules, by their own agencies). A form new in a year, which
 no earlier year has, is named the same way, by the agency that publishes it, until Taxi prints it.
-A finished 2026 US return downloads the worksheet alone until Taxi adds them, with Virginia's forms, filled in, for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's for an Arizona return, and Wisconsin's for a Wisconsin return. California's 2026 AGI
+A finished 2026 US return downloads the worksheet alone until Taxi adds them, with Virginia's forms, filled in, for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's for an Arizona return, Wisconsin's for a Wisconsin return, and the list of Minnesota's entries for a Minnesota return. California's 2026 AGI
 limitation amounts aren't published yet: a California return they could change (a federal AGI over 2025's amounts) isn't
 worked out until they are, and their source, shown with the line that uses it and on the worksheet, says so.
 
@@ -389,6 +390,11 @@ left under Before you file, and the download is refused.
   software reach any software that produces its forms, and say it may reject a paper Form 1 produced by software without
   its 2D barcode, so Taxi doesn't draw on them until the Department answers. Until the Massachusetts Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from mass.gov, then print, sign and mail those forms, not Taxi's list.
   Until the Department's final 2026 forms are out, Finish and the worksheet name Form 1 as not out yet.
+- A 2026 Minnesota return is never printed on the Minnesota Department of Revenue's forms: the Department asks a provider
+  of tax preparation software for its individual income tax to submit a Letter of Intent to register the software, so
+  Taxi doesn't draw on them until the Department answers. Until the Minnesota Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from revenue.state.mn.us, then print, sign and mail those forms, not Taxi's list.
+  Minnesota's 2026 forms are out: the download lists their entries, after the forms that are out and before the
+  worksheet.
 - A 2026 Illinois return isn't printed on Illinois's own forms until its final 2026 forms are out (expected in
   January 2027) and Taxi adds them: until then Finish and the worksheet name Form IL-1040 as not out yet, by the
   Illinois Department of Revenue, and don't say how to file it or where to mail it.
@@ -434,8 +440,7 @@ Finish and the worksheet name them as not out, and the download has no list for 
 
 ## North Carolina's, Massachusetts's and Minnesota's forms: a list to type in
 
-Taxi does the same for North Carolina's and Massachusetts's 2026 returns, and will for Minnesota's when it prepares
-it. The North Carolina, Massachusetts and Minnesota Departments of Revenue each have rules for tax software that may reach
+Taxi does the same for North Carolina's, Massachusetts's and Minnesota's 2026 returns. The North Carolina, Massachusetts and Minnesota Departments of Revenue each have rules for tax software that may reach
 Taxi, or say they may reject a return that software produced, and none has said yet whether its own fill-in forms,
 filled in by Taxi, are allowed. Until each says so, Taxi doesn't fill in that agency's forms: the download holds, after
 the IRS's forms and before the worksheet, a list of what goes on each of them, to type into the agency's own fill-in
@@ -451,7 +456,8 @@ forms:
 Type each row into the agency's fill-in form, and the entries the list doesn't have (the social security numbers, your
 address and the others the worksheet names): some of these forms say not to write anything on them by hand. Then print
 the forms as the agency's printing instructions say, sign them and mail them to the agency, not the list. North Carolina's and Massachusetts's 2026 forms aren't out yet: until they are, Finish and the worksheet name them as not
-out, and the download has no list for them.
+out, and the download has no list for them. Minnesota's are out: its list writes each amount in whole dollars, with a
+minus sign and no commas (`41250`, `-3750`), names in capitals, and no line that is 0.
 
 ## How saves stay consistent
 

@@ -268,6 +268,11 @@ describe("New Mexico's 2026 return (Form PIT-1)", () => {
     expect(single).toContain("nmExemptInterest");
     expect(asked(golden("nm-low-income"))).not.toContain("nmExemptInterest");
     expect(asked(golden("nm-military-retiree"))).toContain("nmMilitaryRetirement");
+    // Treasury and savings bond interest is box 3 of the Form 1099-INT, not a question (PIT-ADJ line 9); only a Form
+    // 1099-DIV asks for a fund's dividends from U.S. government obligations.
+    expect(lineOf(golden("nm-bonds-teacher"), "ADJ.9")).toBe("600");
+    expect(asked(golden("nm-bonds-teacher"))).not.toContain("nmUsObligationDividends");
+    expect(asked(golden("nm-capital-gain"))).toContain("nmUsObligationDividends");
     // Someone 65 or older on the return: the medical care question, of the spouse filing jointly too where the person
     // preparing's No leaves it open; under 65, none.
     expect(asked(golden("nm-medical-65"))).toContain("nmMedical65");

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { measureForm, measureRqForm, type Shape, type TextItem } from "../../scripts/form-measure.ts";
+import { measureCtForm, measureForm, measureRqForm, type Shape, type TextItem } from "../../scripts/form-measure.ts";
 
 // The layout script's measuring (scripts/form-measure.ts), on small made-up pages drawn the way the CRA's print forms
-// draw their boxes. The real forms are measured by npm run form-layout; these pin each kind of box it has to find.
+// draw their boxes (and Revenu Québec's and Connecticut's, below). The real forms are measured by npm run form-layout; these pin each kind of box it has to find.
 
 const text = (x: number, y: number, value: string, width = 5.6 * value.length, page = 1): TextItem => ({ page, x, y, width, text: value });
 const fill = (x0: number, y0: number, x1: number, y1: number, page = 1): Shape => ({ page, paint: "fill", x0, y0, x1, y1 });
@@ -253,5 +253,117 @@ describe("measuring Revenu Québec's boxes", () => {
       },
     );
     expect(measured.ticks).toEqual({ youNonDependent: [1, 434.5, 639.6], youDependent: [1, 510.1, 639.6] });
+  });
+});
+
+// The Connecticut Department of Revenue Services' forms (portal.ct.gov), as the CT-1040 and its schedules print them: no
+// fill-in fields and no cents line, so the drawing measurer places nothing. Each line's number is printed beside its label
+// and again just left of its box, with ".00" (Schedule CT-EITC: "." and "00") printed where the box's cents are; a check
+// box or a name box is a glyph of a symbol font, placed by its label.
+const glyph = (x: number, y: number, page = 1): TextItem => ({ page, x, y, width: 8, text: "\uF06F" });
+
+describe("measuring a Connecticut form's lines and boxes", () => {
+  it("places a line at the cents printed right of its number, its own number's (the rightmost), within a few points of its baseline", () => {
+    const measured = measureCtForm([
+      // Line 1: its number beside its label, then again before its box.
+      text(40, 700, "1."),
+      text(470, 700, "1."),
+      text(560, 700, ".00"),
+      // Line 18a: the box's baseline 4 points below its number's, and line 17's cents 5 points above it: the nearer are its own.
+      text(470, 686, "17."),
+      text(560, 685, ".00"),
+      text(40, 680, "18a."),
+      text(470, 680, "18a."),
+      text(560, 676, ".00"),
+      // Schedule CT-EITC's line 8: "." and "00" printed apart.
+      text(470, 650, "8."),
+      text(558, 650, "."),
+      text(561, 650, "00"),
+      // Line 9 named in another line's words, higher on the page, with no cents beside it: the box's is the rightmost.
+      text(300, 470, "9."),
+      text(470, 400, "9."),
+      text(560, 400, ".00"),
+    ]);
+    expect(measured).toEqual({ rows: { "1": [1, 560, 700], "17": [1, 560, 685], "18a": [1, 560, 676], "8": [1, 558, 650], "9": [1, 560, 400] } });
+  });
+
+  it("lists a line with no cents beside it as a plain box right of its number: a decimal's \".\", or another line's cents too far below", () => {
+    const measured = measureCtForm([
+      // Schedule 3's line 66: a decimal, its "." printed with no "00" just after it (the nearest is 20 points on, or on page 2).
+      text(470, 300, "66."),
+      text(540, 300, "."),
+      text(560, 300, "00"),
+      text(542, 300, "00", 11.2, 2),
+      // Line 7's nearest cents are line 6's, 9 points below.
+      text(470, 441, "6."),
+      text(560, 441, ".00"),
+      text(470, 450, "7."),
+      // Line 12's box has no cents, though cents follow its number beside the label: the rightmost number is the box's.
+      text(40, 200, "12."),
+      text(150, 200, ".00"),
+      text(470, 180, "12."),
+    ]);
+    expect(measured.rows).toEqual({ "66": [1, 576.8, 300], "6": [1, 560, 441], "7": [1, 571.2, 450], "12": [1, 576.8, 180] });
+    expect(measured.plain).toEqual(["66", "7", "12"]);
+  });
+
+  it("places a tick just left of its label, the nth from the top, and a name under its label or in its row's last box", () => {
+    const measured = measureCtForm(
+      [
+        text(60, 640, "Single"),
+        text(160, 640, "Married filing jointly"),
+        // Not the label "Head of household", though it starts with it.
+        text(60, 630, "Head of households"),
+        text(60, 620, "Head of household (see instructions)"),
+        // The labels in no order: the nth is counted from the top.
+        text(60, 560, "Yes"),
+        text(100, 560, "No"),
+        text(60, 600, "Yes"),
+        text(100, 600, "No"),
+        text(60, 520, "Yes", 16.8, 2),
+        // Schedule CT-Dependent: each dependant's row, its relationship code in the row's last box (a glyph: not the text
+        // further right, nor page 2's box).
+        text(50, 360, "First name"),
+        text(200, 360, "Last name"),
+        glyph(380, 348),
+        glyph(420, 348),
+        text(50, 400, "First name"),
+        text(200, 400, "Last name"),
+        glyph(380, 388),
+        glyph(420, 388),
+        text(480, 390, "Code"),
+        glyph(500, 388, 2),
+      ],
+      {
+        single: { kind: "tick", page: 1, label: "Single" },
+        joint: { kind: "tick", page: 1, label: "Married filing jointly" },
+        hoh: { kind: "tick", page: 1, label: "Head of household" },
+        claimedYes: { kind: "tick", page: 1, label: "Yes" },
+        childrenNo: { kind: "tick", page: 1, label: "No", nth: 2 },
+        childYes: { kind: "tick", page: 2, label: "Yes" },
+        "firstName@2": { kind: "text", page: 1, label: "First name", nth: 2 },
+        "code@1": { kind: "text", page: 1, label: "Last name", lastBox: true },
+      },
+    );
+    expect(measured.ticks).toEqual({
+      single: [1, 53, 643],
+      joint: [1, 153, 643],
+      hoh: [1, 53, 623],
+      claimedYes: [1, 53, 603],
+      childrenNo: [1, 93, 563],
+      childYes: [2, 53, 523],
+    });
+    expect(measured.text).toEqual({ "firstName@2": [1, 50, 345, 140], "code@1": [1, 430, 388, 40] });
+    // Their labels aren't line numbers.
+    expect(measured.rows).toEqual({});
+    expect(measured.plain).toBeUndefined();
+  });
+
+  it("refuses a label that isn't on the page, a nth it hasn't, and a last box that isn't under its label", () => {
+    const items = [text(60, 600, "Yes"), text(200, 400, "Last name")];
+    expect(() => measureCtForm(items, { x: { kind: "tick", page: 1, label: "Married filing separately" } })).toThrow(/x: no "Married filing separately" \(1\) on page 1/);
+    expect(() => measureCtForm(items, { x: { kind: "tick", page: 1, label: "Yes", nth: 2 } })).toThrow(/x: no "Yes" \(2\) on page 1/);
+    expect(() => measureCtForm(items, { x: { kind: "tick", page: 2, label: "Yes" } })).toThrow(/x: no "Yes" \(1\) on page 2/);
+    expect(() => measureCtForm([...items, glyph(420, 370)], { x: { kind: "text", page: 1, label: "Last name", lastBox: true } })).toThrow(/x: no box under "Last name" on page 1/);
   });
 });

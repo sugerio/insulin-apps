@@ -66,7 +66,8 @@
 "extensionPayment":"0",
 "livedAbroadPartYear":false,
 "nycLivingQuarters":false,
-"yonkersLivingQuarters":false
+"yonkersLivingQuarters":false,
+"nyTuitionPaid":false
 }
 },
 "slips":[

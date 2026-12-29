@@ -64,7 +64,8 @@
 "nySpouseTuition":"0",
 "livedAbroadPartYear":false,
 "nycLivingQuarters":false,
-"yonkersLivingQuarters":false
+"yonkersLivingQuarters":false,
+"nyTuitionPaid":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -120,7 +121,8 @@
 "nySpouseTuition":"0",
 "livedAbroadPartYear":false,
 "nycLivingQuarters":false,
-"yonkersLivingQuarters":false
+"yonkersLivingQuarters":false,
+"nyTuitionPaid":false
 }
 },
 "slips":[

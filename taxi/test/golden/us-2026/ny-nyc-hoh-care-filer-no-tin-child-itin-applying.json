@@ -21,7 +21,8 @@
 "careExpenses":"3000",
 "cantCareForSelf":false,
 "releasedToOther":false,
-"dependantTin":"applying"
+"dependantTin":"applying",
+"nyStudentTuitionPaid":false
 }
 }
 ]
@@ -83,7 +84,8 @@
 "inmateWages":false,
 "tin":"none",
 "livedAbroadPartYear":false,
-"yonkersLivingQuarters":false
+"yonkersLivingQuarters":false,
+"nyTuitionPaid":false
 }
 },
 "slips":[

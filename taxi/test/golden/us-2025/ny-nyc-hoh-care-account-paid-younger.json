@@ -23,7 +23,8 @@
 "careExpenses":"3000",
 "careAccountPaid":"2000",
 "cantCareForSelf":false,
-"releasedToOther":false
+"releasedToOther":false,
+"nyStudentTuitionPaid":false
 }
 },
 {
@@ -40,7 +41,8 @@
 "careExpenses":"3000",
 "careAccountPaid":"0",
 "cantCareForSelf":false,
-"releasedToOther":false
+"releasedToOther":false,
+"nyStudentTuitionPaid":false
 }
 }
 ]
@@ -101,7 +103,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedAbroadPartYear":false,
-"yonkersLivingQuarters":false
+"yonkersLivingQuarters":false,
+"nyTuitionPaid":false
 }
 },
 "slips":[

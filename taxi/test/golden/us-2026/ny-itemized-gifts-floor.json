@@ -70,7 +70,8 @@
 "itemizedNotTaken":"no",
 "nycLivingQuarters":false,
 "yonkersLivingQuarters":false,
-"nyGiftsTrustFund":"no"
+"nyGiftsTrustFund":"no",
+"nyTuitionPaid":false
 }
 },
 "slips":[

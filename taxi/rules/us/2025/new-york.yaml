@@ -1156,56 +1156,114 @@ questions:
     ask: Care expenses you paid for children under 4 (no longer used)
     help: >-
       Taxi no longer asks this: Form IT-216, line 23 is the total of line 3's amounts for the children under 4.
-  # Who paid (SUG-10883, found in passing): filing jointly the two of you are one taxpayer, so what either spouse paid
-  # for your courses counts (Tax Law 606(t)(2)(A)); filing separately, only what you paid (IT-272-I, Spouses filing
-  # separately), and what you paid for your spouse's courses is nySpouseTuition.
+  # The college tuition credit (Form IT-272) on New York's own test, not the federal one (SUG-12031, incident SUG-12028
+  # F2 and F10; Figures SUG-12029). Who paid: the eligible students are you, your spouse and each dependent you claim
+  # (Tax Law 606(t)(2)(B)). Filing jointly the two of you are one taxpayer, so what either spouse paid for your courses
+  # counts (606(t)(2)(A); IT-272 question 2, SUG-10883). Tuition someone else paid for a student, such as a relative, is
+  # treated as paid by the student, and by whoever claims the student as a dependent instead, and so is a 529 account's
+  # (IT-272-I (2026), Line H); a dependant's own payments count as paid by whoever claims them (606(t)(2)(D)). Filing
+  # separately, only what you paid, or what is treated as paid by you (IT-272-I, Spouses filing separately): what your
+  # spouse paid for your courses is on their return (payer only, today's reading; the question to Taxi Lead, Figures
+  # SUG-12029 §1.5), and what you paid for theirs is nySpouseTuition. The school is any the Regents approve or a nationally
+  # recognized accrediting agency or association they accept accredits (606(t)(3)), with no federal student aid test, so
+  # an adult whose federal education amount is 0, or who answered No to paidForEducation, is asked nyTuitionPaid, and the
+  # amount only on Yes (NYS.ownTuition). Only the yes/no is stored, it has no default (a return saved before it was
+  # asked waits for it), and only IT-272 reads it.
+  nyTuitionPaid:
+    type: boolean
+    module: credits
+    ask: Tuition was paid in {year} for your own undergraduate courses at a school New York's college tuition credit counts
+    help: >-
+      A college or university, or a business, trade, technical or other occupational school, in or outside New York, that
+      New York's Board of Regents approves or a nationally recognized accrediting agency or association the Regents
+      accept accredits, and that offers a course of study leading to a post-secondary degree, certificate or diploma. It
+      counts even if the school doesn't take part in federal student aid or sent you no Form 1098-T, and even if you
+      weren't in a degree program or full time. Count tuition paid by you, by your spouse on a joint return, by someone
+      else for you (such as a relative) or from a 529 account. Filing separately, leave out what your spouse paid for your
+      courses: it goes on their return. Not graduate courses. With Yes, the amount is asked next, for the New York college
+      tuition credit (Form IT-272).
   nyTuition:
     type: money
     module: credits
-    ask: Undergraduate tuition paid for your own courses in {year}, by you or, on a joint return, by your spouse
+    ask: >-
+      Undergraduate tuition paid in {year} for your own courses, by you, by your spouse on a joint return, by someone else
+      for you (such as a relative), or from a 529 account
     help: >-
-      Tuition only (not fees, books, room or board) for undergraduate courses at a college or university, or a business,
-      trade, technical or other occupational school, in or outside New York, approved by New York's Board of Regents or
-      an accrediting agency they accept, that offers a course of study leading to a post-secondary degree, certificate
-      or diploma. On a joint return, count what either of you paid for your courses; filing separately, only what you
-      paid. Subtract scholarships, grants and other financial aid, what an employer reimbursed, and refunds of
-      tuition, with any of these you know you'll get after you file. Student and other loans, and grants that must be
-      repaid, aren't financial aid: tuition paid with them counts. It gives the New York college tuition credit (Form
-      IT-272). Enter 0 for graduate courses.
+      Tuition only (not fees, books, room or board) for your undergraduate courses at a college or university, or a
+      business, trade, technical or other occupational school, in or outside New York, that New York's Board of Regents
+      approves or a nationally recognized accrediting agency or association the Regents accept accredits, and that offers
+      a course of study leading to a post-secondary degree, certificate or diploma, whether or not it takes part in federal
+      student aid. You needn't be in a degree program or attend full time. Count tuition paid in {year}, by cash, check,
+      card or with a loan, even for a term that starts in a later year. Count what you paid; on a joint return, what
+      either of you paid; and what someone else paid for your courses, such as a parent or grandparent, or a 529 account.
+      New York treats it as paid by you, unless someone claims you as a dependent on their New York return, who takes it
+      instead. Filing separately, leave out what your spouse paid for your courses: it goes on their return. Take the
+      amounts from the school's itemized tuition bills, not Form 1098-T. Subtract scholarships, grants and other financial
+      aid, what an employer reimbursed, and refunds of tuition, with any of these you'll get after you file whose amount
+      you know. Student and other loans, and grants that must be repaid, aren't financial aid: tuition paid with them
+      counts. It gives the New York college tuition credit (Form IT-272). Enter 0 for graduate courses, or for a school
+      that doesn't meet this test.
+  # Each dependant you claim, whatever their age (Tax Law 606(t)(2)(B) sets none): asked when their federal education
+  # amount is 0 (under 14, where it isn't asked, or an amount of 0), and the amount only on Yes (DEP.nyTuition). Only the
+  # yes/no is stored, with no default. Both dependant questions are on Personal info (about), under the dependant's name:
+  # a dependant's question on any other step isn't shown yet (SUG-10176). They can move to Credits once it is.
+  nyStudentTuitionPaid:
+    type: boolean
+    module: about
+    dependant: true
+    ask: Tuition was paid in {year} for their undergraduate courses at a school New York's college tuition credit counts
+    help: >-
+      A college or university, or a business, trade, technical or other occupational school, in or outside New York, that
+      New York's Board of Regents approves or a nationally recognized accrediting agency or association the Regents
+      accept accredits, and that offers a course of study leading to a post-secondary degree, certificate or diploma. It
+      counts whatever their age, even if the school doesn't take part in federal student aid or sent no Form 1098-T, and
+      even if they weren't in a degree program or full time. Count tuition paid by you, by them, by anyone else for them
+      (such as a grandparent) or from a 529 account: you claim them, so New York treats it as paid by you. Not graduate
+      courses. With Yes, the amount is asked next, for the New York college tuition credit (Form IT-272).
   nyStudentTuition:
     type: money
-    module: credits
+    module: about
     dependant: true
-    ask: Undergraduate tuition you paid for them in {year}
+    ask: Undergraduate tuition paid in {year} for their courses, by you, by them, by anyone else for them, or from a 529 account
     help: >-
       Tuition only (not fees, books, room or board) for their undergraduate courses at a college or university, or a
-      business, trade, technical or other occupational school, in or outside New York, approved by New York's Board of
-      Regents or an accrediting agency they accept, that offers a course of study leading to a post-secondary degree,
-      certificate or diploma. Subtract scholarships, grants and other financial aid, what an employer reimbursed, and
-      refunds of tuition, with any of these you know you'll get after you file. Student and other loans, and grants that
-      must be repaid, aren't financial aid: tuition paid with them counts. It gives the New York college tuition credit
-      (Form IT-272). Enter 0 for graduate courses.
+      business, trade, technical or other occupational school, in or outside New York, that New York's Board of Regents
+      approves or a nationally recognized accrediting agency or association the Regents accept accredits, and that offers
+      a course of study leading to a post-secondary degree, certificate or diploma, whether or not it takes part in federal
+      student aid. They needn't be in a degree program or attend full time. Count tuition paid in {year}, by cash, check,
+      card or with a loan, even for a term that starts in a later year. You claim them, so New York treats all of it as
+      paid by you: what you paid, what they paid (even from their own earnings, gifts, inheritances or savings), what
+      anyone else paid for them, such as a grandparent or their other parent, and payments from a 529 account. Take the
+      amounts from the school's itemized tuition bills, not Form 1098-T. Subtract scholarships, grants and other financial
+      aid, what an employer reimbursed, and refunds of tuition, with any of these you'll get after you file whose amount
+      you know. Student and other loans, and grants that must be repaid, aren't financial aid: tuition paid with them
+      counts. It gives the New York college tuition credit (Form IT-272). Enter 0 for graduate courses, or for a school
+      that doesn't meet this test.
   # Married and not filing jointly, your spouse is still one of your eligible students (Tax Law 606(t)(2)(B)): IT-272-I,
   # Spouses filing separately, counts what you paid "for yourself, your spouse, or a person whom you claim as a
   # dependent" (2026's, updated November 10, 2026, says the same). Asked on every New York return of a married filer not
-  # filing jointly (IT272.3), whatever paidForEducation says: that question is about yourself and your dependants. Only
-  # the amount is stored, and only IT-272 reads it. Its default keeps a return saved before it was asked as it was, an
-  # estimate, until it is answered.
+  # filing jointly (IT272.3), whatever paidForEducation says: that question is about yourself and your dependants. What
+  # someone else paid for your spouse's courses, a 529 account's included, is treated as paid by your spouse (IT-272-I
+  # (2026), Line H), whom you don't claim, so it is on their return. Only the amount is stored, and only IT-272 reads it.
+  # Its default keeps a return saved before it was asked as it was, an estimate, until it is answered.
   nySpouseTuition:
     type: money
     module: credits
     ask: Undergraduate tuition you paid in {year} for your spouse's courses
     help: >-
       Tuition only (not fees, books, room or board) for your spouse's undergraduate courses at a college or university,
-      or a business, trade, technical or other occupational school, in or outside New York, approved by New York's
-      Board of Regents or an accrediting agency they accept, that offers a course of study leading to a post-secondary
-      degree, certificate or diploma. Count only what you paid: filing separate New York returns, each of you claims the
-      tuition they paid themselves, for their own courses, the other's or a dependant's they claim, and each return
-      counts at most ${param.tuitionStudentLimit} for each student (Form IT-272, line I), so what your spouse paid goes
-      on their return, not yours. Subtract scholarships, grants and other financial aid, what an employer reimbursed,
-      and refunds of tuition, with any of these you know you'll get after you file. Student and other loans, and grants
-      that must be repaid, aren't financial aid: tuition paid with them counts. It gives the New York college tuition
-      credit (Form IT-272). Enter 0 if you paid none, or for graduate courses.
+      or a business, trade, technical or other occupational school, in or outside New York, that New York's Board of
+      Regents approves or a nationally recognized accrediting agency or association the Regents accept accredits, and
+      that offers a course of study leading to a post-secondary degree, certificate or diploma, whether or not it takes
+      part in federal student aid. Count tuition paid in {year}, by cash, check, card or with a loan, even for a term that
+      starts in a later year. Count only what you paid. Filing separate New York returns, what your spouse paid, and what
+      anyone else paid for their courses (such as a relative, or a 529 account), go on your spouse's return as tuition
+      for their own courses. Each return counts at most ${param.tuitionStudentLimit} for each student (Form IT-272, line
+      I). Take the amounts from the school's itemized tuition bills, not Form 1098-T. Subtract scholarships, grants and
+      other financial aid, what an employer reimbursed, and refunds of tuition, with any of these you'll get after you
+      file whose amount you know. Student and other loans, and grants that must be repaid, aren't financial aid: tuition
+      paid with them counts. It gives the New York college tuition credit (Form IT-272). Enter 0 if you paid none, or for
+      graduate courses, or for a school that doesn't meet this test.
     default: 0
   nyRealPropertyCredit:
     type: boolean
@@ -2307,15 +2365,30 @@ lines:
 
   # Form IT-272: the college tuition credit, for each student with undergraduate tuition: you, your spouse (filing
   # jointly, their own tuition; married and not filing jointly, what you paid for their courses: nySpouseTuition) and
-  # each dependent you claim.
+  # each dependent you claim. Its test is New York's own (SUG-12031): with a federal education amount above 0 the amount is
+  # asked as before; otherwise the New York yes/no is, and the amount only on Yes. Each gate is a nested if(), so a
+  # question is reached only where it changes the line.
   NYS.ownTuition:
     label: This person's undergraduate tuition, up to $10,000
-    formula: "if(answer.paidForEducation, if(answer.educationExpenses > 0, min(answer.nyTuition, param.tuitionStudentLimit), 0), 0)"
-    source: "IT-272, Part 1, lines H and I: qualified college tuition, at most $10,000 for each student"
+    formula: >-
+      if(answer.paidForEducation, if(answer.educationExpenses > 0, min(answer.nyTuition, param.tuitionStudentLimit),
+      if(answer.nyTuitionPaid, min(answer.nyTuition, param.tuitionStudentLimit), 0)),
+      if(answer.nyTuitionPaid, min(answer.nyTuition, param.tuitionStudentLimit), 0))
+    source: >-
+      IT-272, Part 1, lines H and I: tuition paid for undergraduate courses at a school the Regents approve or a nationally
+      recognized accrediting agency or association they accept accredits, which offers a course of study leading to a
+      post-secondary degree, certificate or diploma (Tax Law 606(t)(3)), with no federal student aid test, at most
+      ${param.tuitionStudentLimit} for each student
   DEP.nyTuition:
     each: dependant
     label: This dependant's undergraduate tuition, up to $10,000
-    formula: "if(line.DEP.studentExpenses > 0, min(dependant.answer.nyStudentTuition, param.tuitionStudentLimit), 0)"
+    formula: >-
+      if(return.line.US.claimsDependants == 0, 0, if(line.DEP.dependent == 1, if(line.DEP.studentExpenses > 0,
+      min(dependant.answer.nyStudentTuition, param.tuitionStudentLimit),
+      if(dependant.answer.nyStudentTuitionPaid, min(dependant.answer.nyStudentTuition, param.tuitionStudentLimit), 0)), 0))
+    source: >-
+      IT-272, Part 1, lines H and I, for a dependent you claim (Tax Law 606(t)(2)(B), with no age), whatever their federal
+      education amount; at most ${param.tuitionStudentLimit} for each student
   IT272.3:
     label: Total qualified college tuition expenses
     formula: >-

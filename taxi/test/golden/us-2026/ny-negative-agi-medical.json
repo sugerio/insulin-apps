@@ -69,7 +69,8 @@
 "livedAbroadPartYear":false,
 "itemizedNotTaken":"no",
 "nycLivingQuarters":false,
-"yonkersLivingQuarters":false
+"yonkersLivingQuarters":false,
+"nyTuitionPaid":false
 }
 },
 "slips":[]

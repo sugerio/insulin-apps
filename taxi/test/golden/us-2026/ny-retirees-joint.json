@@ -64,7 +64,8 @@
 "livedAbroadPartYear":false,
 "nyPensionQualifying":"30000",
 "nycLivingQuarters":false,
-"yonkersLivingQuarters":false
+"yonkersLivingQuarters":false,
+"nyTuitionPaid":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -109,7 +110,8 @@
 "otherSchedule2Tax":false,
 "livedAbroadPartYear":false,
 "nycLivingQuarters":false,
-"yonkersLivingQuarters":false
+"yonkersLivingQuarters":false,
+"nyTuitionPaid":false
 }
 },
 "slips":[

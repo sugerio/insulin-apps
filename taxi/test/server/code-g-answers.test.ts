@@ -34,7 +34,7 @@ const BEFORE = {
   earlierMarriageInCommunityState: false, hasValidSSN: true, livedAbroadPartYear: false, hasHsa: false, hasIraContribution: false, hasRothContribution: true, rothContribution: "4000", hasItemized: false,
   canBeClaimed: false, isBlind: false, estimatedPayments: "0", extensionPayment: "0", paidForCare: false,
   livedInNewYorkAllYear: true, nyLocality: "elsewhere", nycLivingQuarters: false, yonkersLivingQuarters: false, nySalesTax: "0", nyEstimatedPayments: "0", nyPublicRetirement: "0", nyOtherAdditions: false,
-  nyOtherSubtractions: false, nyGovernmentPension: "0", ny529: "0", nyRealPropertyCredit: false,
+  nyOtherSubtractions: false, nyGovernmentPension: "0", ny529: "0", nyRealPropertyCredit: false, nyTuitionPaid: false,
 };
 
 describe("the code G amounts for New York's line 26 and the Roth IRA modified AGI", () => {

@@ -54,7 +54,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedAbroadPartYear":false,
-"nycLivingQuarters":false
+"nycLivingQuarters":false,
+"nyTuitionPaid":false
 }
 },
 "slips":[

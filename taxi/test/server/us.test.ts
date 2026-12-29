@@ -219,14 +219,17 @@ describe("printing a US return", () => {
               nyOtherSubtractions: false,
               ny529: "0",
               nyEstimatedPayments: "0",
+              nyTuitionPaid: false,
               ...(index === 0 ? { nySalesTax: "0" } : {}),
             }
           : {};
       const own = index ? (spouse.answers ?? {}) : answers;
       year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: each.id, answers: { ...ANSWERS, ...california, ...newYork, ...own } } }));
     }
+    // A New York return asks each dependant whose federal education amount is 0 about New York tuition (SUG-12031).
+    const studentTuition = state === "NY" ? { nyStudentTuitionPaid: false } : {};
     for (const kid of kids) {
-      year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: kid.person.id, answers: kid.answers } }));
+      year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: kid.person.id, answers: { ...studentTuition, ...kid.answers } } }));
     }
     year = await json<TaxYear>(server.call("POST", "/api/years/2025/slips/confirm", { body: { revision: year.revision } }));
     expect(year.returns[0]!.steps.finish).toBe("done");

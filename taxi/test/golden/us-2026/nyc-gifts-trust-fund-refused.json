@@ -69,7 +69,8 @@
 "livedAbroadPartYear":false,
 "itemizedNotTaken":"no",
 "extensionPayment":"0",
-"foreignRealEstateTax":"0"
+"foreignRealEstateTax":"0",
+"nyTuitionPaid":false
 }
 },
 "slips":[

@@ -325,6 +325,19 @@ describe("Form IT-270 (2026)", () => {
 });
 
 describe("Form IT-272 (2026)", () => {
+  it("prints the tuition New York counts by its own test: a student the federal answers leave out, a 529 account's, a dependent under 14 (SUG-12031)", () => {
+    // ny-tuition-own-federal-zero: her own $3,000 outside federal aid (New York's yes/no) and Sky's $5,000.
+    const own = form(golden("ny-tuition-own-federal-zero"), "IT272")!;
+    expect(amounts(own)).toEqual({ "3": "8000", "6": "8000", "7": "320", youH: "3000", youI: "3000", "expenses@2": "5000", "lesser@2": "5000" });
+    expect(marks(own)).toMatchObject({ youFirstName: "Joy", youTaxpayer: "X", "firstName@2": "Sky", "dependent@2": "X" });
+    // ny-tuition-529-dependant: Owen's $11,000, $7,000 of it from her 529 account: line H 11,000, line I 10,000.
+    expect(amounts(form(golden("ny-tuition-529-dependant"), "IT272")!)).toEqual({ "3": "10000", "6": "10000", "7": "400", "expenses@1": "11000", "lesser@1": "10000" });
+    // ny-tuition-dependant-under-14: Ada, 13, in row 1; line 3 under $5,000, so line 5 (line 4, $200, is printed on the form).
+    const young = form(golden("ny-tuition-dependant-under-14"), "IT272")!;
+    expect(amounts(young)).toEqual({ "3": "1500", "5": "200", "expenses@1": "1500", "lesser@1": "1500" });
+    expect(marks(young)).toMatchObject({ "firstName@1": "Ada", "dependent@1": "X", "undergraduate@1": "X" });
+  });
+
   it("lists each eligible student in Part 1, you first, with line D, G, H and I (O22)", () => {
     // ny-student-tuition: Dana's own $2,000 and $8,000 for Sam; line 3 $10,000, the credit $400.
     const it272 = form(golden("ny-student-tuition"), "IT272")!;

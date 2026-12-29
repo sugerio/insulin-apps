@@ -25,7 +25,7 @@ const ANSWERS = {
 function stateAnswers(state: string, first: boolean): Record<string, string | boolean> {
   if (state === "CA") return { livedInCaliforniaAllYear: true, caPaidRent: false, caEstimatedPayments: "0", ...(first ? { caFullYearCoverage: true, caUseTax: "0" } : {}) };
   if (state === "NY") {
-    return { livedInNewYorkAllYear: true, nyLocality: "nyc", yonkersLivingQuarters: false, nyPublicRetirement: "0", nyOtherAdditions: false, nyOtherSubtractions: false, ny529: "0", nyEstimatedPayments: "0", ...(first ? { nySalesTax: "0" } : {}) };
+    return { livedInNewYorkAllYear: true, nyLocality: "nyc", yonkersLivingQuarters: false, nyPublicRetirement: "0", nyOtherAdditions: false, nyOtherSubtractions: false, ny529: "0", nyEstimatedPayments: "0", nyTuitionPaid: false, ...(first ? { nySalesTax: "0" } : {}) };
   }
   return {};
 }

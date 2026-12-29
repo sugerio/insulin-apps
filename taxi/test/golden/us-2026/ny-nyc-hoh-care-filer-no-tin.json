@@ -20,7 +20,8 @@
 "citizenOrResident":true,
 "careExpenses":"3000",
 "cantCareForSelf":false,
-"releasedToOther":false
+"releasedToOther":false,
+"nyStudentTuitionPaid":false
 }
 }
 ]
@@ -82,7 +83,8 @@
 "inmateWages":false,
 "tin":"none",
 "livedAbroadPartYear":false,
-"yonkersLivingQuarters":false
+"yonkersLivingQuarters":false,
+"nyTuitionPaid":false
 }
 },
 "slips":[

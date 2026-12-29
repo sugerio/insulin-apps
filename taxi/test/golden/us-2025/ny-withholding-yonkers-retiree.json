@@ -58,7 +58,8 @@
 "rothConversion":false,
 "livedAbroadPartYear":false,
 "nyPensionQualifying":"40000",
-"nycLivingQuarters":false
+"nycLivingQuarters":false,
+"nyTuitionPaid":false
 }
 },
 "slips":[

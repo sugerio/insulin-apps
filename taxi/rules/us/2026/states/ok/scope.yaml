@@ -81,3 +81,20 @@ lines:
       if(line.F511.7 < line.F511.1 and line.OKF.5 + line.OKG.2 > 0,
       unsupported("Your Oklahoma adjusted gross income (Form 511, line 7) is less than your federal adjusted gross income (line 1), so Oklahoma prorates its child care/child tax credit and earned income credit by their ratio (Schedule 511-F, line 6, and Schedule 511-G, line 3), which Taxi doesn't work out yet: Taxi doesn't prepare this Oklahoma return yet"), 0)
     source: "[F26] Schedules 511-F (line 6) and 511-G (line 3); [P26] p. 23: \"Complete Schedule 511-F if your Oklahoma AGI (Form 511, line 7) is less than your Federal AGI (Form 511, line 1). Your Oklahoma child care/child tax credit must be prorated\""
+  # R-OK9 and R-OK10, interim (SUG-12289, until Chengjun Yuan approves okDisabled and okSalesTaxBarred on SUG-12240): Form
+  # 538-S line 15 adds them, so the credit and the balance aren't worked out where Taxi would have to ask. R-OK9 where a
+  # disability could raise the limit: no one 65 or older, no dependant, the household's income over $20,000 and at most
+  # $50,000, and an exemption to multiply. R-OK10 where the credit, worked out as if no one were barred, is above $0.
+  OKSCOPE.disability:
+    label: A sales tax relief credit a disability could give, which Taxi doesn't ask about yet
+    formula: >-
+      if(line.OKR.return == 1 and line.OKR.anyone65 == 0 and line.F511.dependents == 0 and line.OK538S.D > 0
+      and line.OK538S.14 > param.okSalesTaxLimit and line.OK538S.14 <= param.okSalesTaxLimitHigh,
+      unsupported("Oklahoma's sales tax relief credit (Form 538-S) allows household income up to ${param.okSalesTaxLimitHigh} for someone with a physical disability that is a substantial handicap to employment, and Taxi doesn't ask about that yet, so Taxi doesn't prepare your Oklahoma Form 511"), 0)
+    source: "[S26] Part 1 and p. 3, Step 3; SUG-12289 (interim R-OK9)"
+  OKSCOPE.barred:
+    label: A sales tax relief credit that TANF, DHS aid, DOC custody or a visa could bar, which Taxi doesn't ask about yet
+    formula: >-
+      if(line.OK538S.credit > 0,
+      unsupported("Oklahoma's sales tax relief credit (Form 538-S) isn't allowed if in {year} you received TANF or certain DHS aid, were an inmate in the custody of the Department of Corrections, or lived in Oklahoma under a visitor or student visa, and Taxi doesn't ask about that yet, so Taxi doesn't prepare your Oklahoma Form 511"), 0)
+    source: "[S26] pp. 1 and 3; OAC 710:50-15-96; SUG-12289 (interim R-OK10)"

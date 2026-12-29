@@ -276,6 +276,15 @@ const ALWAYS_ZERO: Record<string, string> = {
   "OKSCOPE.publicBenefit": "Schedule 3-A's credits given back with the 5% of the child tax credit the larger (R-OK7): zero, or says so (ok-public-benefit-refused.json)",
   "OKSCOPE.otherDependents": "the credit for other dependents in line 19 with the 5% of the child tax credit the larger (R-OK8): zero, or says so (ok-other-dependent-refused.json)",
   "OKSCOPE.prorate": "a child care/child tax credit or earned income credit that Oklahoma prorates (R-OK11): zero, or says so (test/engine/oklahoma.test.ts)",
+  // Interim (SUG-12289), until Chengjun Yuan approves okDisabled and okSalesTaxBarred (SUG-12240): R-OK9 and R-OK10 refuse
+  // every sales tax relief credit, so line 15 of Form 538-S, line 25 of Form 511 and the note on 538-S's deadline are
+  // never above zero; the credit as if no one were barred is (OK538S.credit). The follow-up Fix that adds the answers
+  // removes these four entries.
+  "OKSCOPE.disability": "a sales tax relief credit a disability could give, which Taxi doesn't ask about yet (R-OK9): zero, or says so (ok-single.json)",
+  "OKSCOPE.barred": "a sales tax relief credit that TANF, DHS aid, DOC custody or a visa could bar, which Taxi doesn't ask about yet (R-OK10): zero, or says so (ok-low-income.json)",
+  "OK538S.15": "Form 538-S, line 15: refused by R-OK10 wherever it would be above zero, until okSalesTaxBarred is approved (test/engine/oklahoma.test.ts)",
+  "F511.25": "Form 511, line 25 (Form 538-S): refused by R-OK10 wherever it would be above zero, until okSalesTaxBarred is approved",
+  "OKR.salesTaxNote": "Form 538-S's deadline note, with a credit on line 25: none until okSalesTaxBarred is approved",
   "F511.specialSpouse": "a spouse filing jointly 65 or older under the joint AGI limit: no golden case of SUG-11010 has one (test/engine/oklahoma.test.ts)",
   "F511.blindSpouse": "a blind spouse filing jointly: no golden case of SUG-11010 has one (test/engine/oklahoma.test.ts)",
   "OK538S.11": "a gain on Form 538-S, line 11: no golden case of SUG-11010 has a gain (test/engine/oklahoma.test.ts)",

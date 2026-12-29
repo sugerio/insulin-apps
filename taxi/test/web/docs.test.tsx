@@ -433,6 +433,10 @@ describe("the in-app Docs", () => {
       /a joint federal return gets a joint Form 511, and spouses who file separately federally file a Form 511 each/,
       /It doesn't prepare a part-year or nonresident return \(Form 511-NR\), the credit for tax paid to another state \(Form 511-TX\), income from property or a business in another state, Oklahoma's other subtractions, additions, adjustments and credits \(Form 511-CR, the property tax credit of Form 538-H and the like\)/,
       /Finish says when Oklahoma doesn't require your return: you file it to get back your Oklahoma withholding and refundable credits/,
+      // Until Chengjun Yuan approves the two status answers (SUG-12240), the sales tax relief credit is refused (R-OK9,
+      // R-OK10), and a credit Oklahoma prorates is refused (R-OK11).
+      /It doesn't yet ask whether you have a disability that limits employment \(which raises the sales tax relief credit's limit\) or whether something bars that credit \(TANF, aid from the Department of Human Services, custody of the Department of Corrections, or a visitor or student visa\), so it doesn't prepare a return that could claim the credit yet, and says so/,
+      /Nor yet the child care\/child tax credit or the earned income credit of someone whose Oklahoma AGI is less than their federal AGI \(a subtraction on Schedule 511-A\), which Oklahoma prorates/,
       /Taxi prints the Commission's own 2026 forms in whole dollars, with a minus sign for a negative amount, no commas, and capitals/,
       /mail it to the Oklahoma Tax Commission, PO Box 26800, Oklahoma City, OK 73126-0800, by April 15, 2027 \(Taxi doesn't e-file it\), with any payment in the same envelope \(a check or money order to "Oklahoma Tax Commission"\) and a paper clip, not a staple/,
     ];
@@ -452,8 +456,8 @@ describe("the in-app Docs", () => {
     // The public overview says what it prepares and doesn't, in the words of the figures (SUG-11010 §11).
     const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
     expect(overview).toMatch(/For a full-year Oklahoma resident, Taxi prepares Form 511 with its schedules \(511-A to 511-D, 511-F and 511-G\), Form 511-EIC and Form 538-S, with the federal return, and prints them on the Oklahoma Tax Commission's own 2026 forms\./);
-    expect(overview).toMatch(/Taxi works out the child care\/child tax credit, the earned income credit \(on the 2020 federal rules\) and the sales tax relief credit\./);
-    expect(overview).toMatch(/It doesn't prepare a part-year or nonresident return \(Form 511-NR\), the credit for tax paid to another state \(Form 511-TX\), income from property or a business in another state, or Oklahoma's other subtractions, additions, adjustments and credits \(Form 511-CR, the property tax credit of Form 538-H and the like\)\. See \[Tax basics\]\(\/docs\/taxi\/tax-basics#oklahomas-form-511-2026\)/);
+    expect(overview).toMatch(/Taxi works out the child care\/child tax credit and the earned income credit \(on the 2020 federal rules\)\. It doesn't yet ask whether a disability raises the sales tax relief credit's limit or whether something bars that credit, so it doesn't yet prepare a return that could claim it \(Form 538-S\)\./);
+    expect(overview).toMatch(/It doesn't prepare a part-year or nonresident return \(Form 511-NR\), the credit for tax paid to another state \(Form 511-TX\), income from property or a business in another state, Oklahoma's other subtractions, additions, adjustments and credits \(Form 511-CR, the property tax credit of Form 538-H and the like\), or yet a credit Oklahoma prorates because your Oklahoma AGI is less than your federal AGI\. See \[Tax basics\]\(\/docs\/taxi\/tax-basics#oklahomas-form-511-2026\)/);
     // How it works says how Oklahoma's forms print.
     const howItWorks = readFileSync(resolve(import.meta.dirname, "../../docs/public/how-it-works.md"), "utf8").replace(/\s+/g, " ");
     expect(howItWorks).toMatch(/Oklahoma's are whole dollars, with a minus sign before a negative amount, no commas and words in capitals, as the Oklahoma Tax Commission's guidelines for software ask\./);

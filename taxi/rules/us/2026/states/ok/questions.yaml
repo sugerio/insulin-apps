@@ -4,10 +4,9 @@
 # questions with a pension, the military pay with a W-2, the sales tax relief answers only where line 15 can be above $0,
 # and the {lastYear} amounts only where an Oklahoma earned income credit can be. Each is a person's own and a joint Form
 # 511 adds both spouses' amounts, but for those asked once per return (of the person preparing, on a joint return): the
-# use tax, the spouse's exemption, the household's other income, what bars the sales tax relief credit and the
-# {lastYear} amounts. Either spouse's Yes to a refusal's question refuses. Taxi Lead approved the amounts (Chengjun Yuan's
+# use tax, the spouse's exemption, the household's other income and the {lastYear} amounts. Either spouse's Yes to a refusal's question refuses. Taxi Lead approved the amounts (Chengjun Yuan's
 # rule of 2026-12-28, SUG-11544 Q4) and the yes/no and short-choice answers (SUG-4212, SUG-9138); okDisabled and
-# okSalesTaxBarred are status answers, Chengjun Yuan's (SUG-12240).
+# okSalesTaxBarred, status answers, wait for Chengjun Yuan (SUG-12240; below).
 questions:
   okUsObligationDividends:
     type: money
@@ -125,23 +124,10 @@ questions:
       {year}, Roth IRA earnings, unemployment, alimony, child support, public assistance, workers' or veterans'
       compensation, your dependents' income, a spouse's income whose return isn't prepared with yours, and the income of
       anyone else living with you. Not gifts, and not 401(k) or IRA contributions. Enter 0 if none.
-  okDisabled:
-    type: boolean
-    module: credits
-    ask: You have a physical disability that is a substantial handicap to employment
-    help: >-
-      Oklahoma's sales tax relief credit (Form 538-S) then allows household income up to ${param.okSalesTaxLimitHigh}
-      instead of ${param.okSalesTaxLimit}. Proof of the disability goes with Form 538-S.
-  okSalesTaxBarred:
-    type: boolean
-    module: credits
-    ask: >-
-      In {year} you received TANF, or the Department of Human Services paid you aid to the aged, blind or disabled or
-      nursing home Medicaid all year, or you were an inmate in the custody of the Department of Corrections, or you lived
-      in Oklahoma under a visitor or student visa
-    help: >-
-      Then Oklahoma doesn't allow the sales tax relief credit (Form 538-S) on your return. Lawful permanent residents and
-      people without a visa answer No.
+  # okDisabled (a physical disability that is a substantial handicap to employment: Form 538-S's $50,000 limit) and
+  # okSalesTaxBarred (TANF or DHS aid, a DOC inmate, a visitor or student visa: no Form 538-S credit) are status answers,
+  # Chengjun Yuan's (SUG-12240): until they are approved, Taxi asks neither and refuses the credit where either can change
+  # it (R-OK9, R-OK10, scope.yaml).
   okPriorEarnedIncome:
     type: money
     module: credits

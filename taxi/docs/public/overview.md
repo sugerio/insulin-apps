@@ -160,11 +160,13 @@ social security, military retirement and federal civil service (CSRS) retirement
 to $10,000 a person of other retirement income, your active-duty pay and Oklahoma 529 contributions, then its own
 standard deduction ($6,350, or $12,700 for a couple, $9,350 for a head of household) or itemized deductions (capped at
 $17,000 besides medical bills and gifts), and $1,000 for each exemption, and taxes the rest at 0% to 4.5%; Taxi works
-out the child care/child tax credit, the earned income credit (on the 2020 federal rules) and the sales tax relief
-credit. A joint federal return gets a joint Form 511, and spouses filing separately get a Form 511 each. It doesn't
+out the child care/child tax credit and the earned income credit (on the 2020 federal rules). It doesn't yet ask
+whether a disability raises the sales tax relief credit's limit or whether something bars that credit, so it doesn't
+yet prepare a return that could claim it (Form 538-S). A joint federal return gets a joint Form 511, and spouses filing separately get a Form 511 each. It doesn't
 prepare a part-year or nonresident return (Form 511-NR), the credit for tax paid to another state (Form 511-TX), income
-from property or a business in another state, or Oklahoma's other subtractions, additions, adjustments and credits
-(Form 511-CR, the property tax credit of Form 538-H and the like). See
+from property or a business in another state, Oklahoma's other subtractions, additions, adjustments and credits (Form
+511-CR, the property tax credit of Form 538-H and the like), or yet a credit Oklahoma prorates because your Oklahoma
+AGI is less than your federal AGI. See
 [Tax basics](/docs/taxi/tax-basics#oklahomas-form-511-2026).
 
 For 2026, Taxi prepares Georgia's return (Form 500, with Schedule 1 and the IND-CR credit forms it needs) for a

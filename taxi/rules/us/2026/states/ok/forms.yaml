@@ -215,7 +215,11 @@ forms:
   OK538S:
     title: Form 538-S, Oklahoma Claim for Credit/Refund of Sales Tax
     url: https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/538-S.pdf
-    applies: "line.OKR.return == 1 and line.F511.25 > 0"
+    # With the credit (line 25). While R-OK10 refuses every return with one (until okSalesTaxBarred is approved), it
+    # applies with the credit as if no one were barred (OK538S.credit), so the form is still measured and checked
+    # (test/engine/whole-dollars.test.ts), though such a return never prints; the follow-up Fix that adds the answer
+    # sets it back to line 25.
+    applies: "line.OKR.return == 1 and line.OK538S.credit > 0"
     wholeDollars: true
     capitals: true
     sign: minus
@@ -226,7 +230,7 @@ forms:
       lastName: { text: lastName }
       spouseFirstName: { text: spouseFirstName, when: "line.OKR.joint == 1" }
       spouseLastName: { text: spouseLastName, when: "line.OKR.joint == 1" }
-      disabled: { tick: "line.OK538S.disabled == 1" }
+      # Part 1's disability box stays blank: Taxi doesn't ask about it until okDisabled is approved (R-OK9).
       age65: { tick: "line.OKR.anyone65 == 1" }
       resident: { tick: "true" }
       A: { count: line.OK538S.A }

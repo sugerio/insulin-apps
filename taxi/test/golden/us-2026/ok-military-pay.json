@@ -55,7 +55,6 @@
 "ok529":"0",
 "okEstimatedPayments":"0",
 "okExtensionPayment":"0",
-"okDisabled":false,
 "okOtherSubtractions":false,
 "okOtherAdditions":false,
 "okOutOfStateIncome":false,
@@ -64,7 +63,6 @@
 "okUseTax":"none",
 "okUseTaxAmount":"0",
 "okHouseholdOtherIncome":"0",
-"okSalesTaxBarred":false,
 "okPriorEarnedIncome":"0",
 "okPriorAgi":"0",
 "qualifyingChildOfOther":"no",
@@ -163,8 +161,8 @@
 "F511.23":"0",
 "OK538S.14":"50000",
 "OK538S.D":"1",
-"OK538S.15":"0",
-"F511.25":"0",
+"OK538S.15":null,
+"F511.25":null,
 "OKEIC.15":"0",
 "OKEIC.16":"0",
 "OKEIC.19":"0",
@@ -174,14 +172,19 @@
 "OKG.2":"0",
 "OKG.4":"0",
 "F511.28":"0",
-"F511.31":"1500",
-"F511.33":"1500",
-"F511.34":"1500",
-"F511.38":"1500",
-"F511.39":"0",
-"F511.42":"0",
+"F511.31":null,
+"F511.33":null,
+"F511.34":null,
+"F511.38":null,
+"F511.39":null,
+"F511.42":null,
 "OKR.grossIncome":"50000",
 "OKR.required":"1"
 }
+},
+"refused":{
+"p1":[
+"Oklahoma's sales tax relief credit (Form 538-S) allows household income up to $50,000 for someone with a physical disability that is a substantial handicap to employment, and Taxi doesn't ask about that yet, so Taxi doesn't prepare your Oklahoma Form 511"
+]
 }
 }

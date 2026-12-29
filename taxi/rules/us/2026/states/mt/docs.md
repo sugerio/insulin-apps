@@ -117,3 +117,6 @@ Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi
 Department's own fill-in forms from revenue.mt.gov, then print, sign and mail those forms, not Taxi's list. Its 2026 forms
 aren't out yet (the Department expects them by January 2027): **Finish** names Form 2 and Schedule I by the Montana Department
 of Revenue, and the worksheet holds every amount.
+
+@@ canadaFromFederal order=0
+Montana

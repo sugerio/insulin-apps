@@ -28,7 +28,8 @@ describe("Montana's Docs", () => {
 
   it("name Montana among the listed states in the public how it works, heading and all", () => {
     const page = readFileSync(resolve(import.meta.dirname, "../../docs/public/how-it-works.md"), "utf8").replace(/\s+/g, " ");
-    expect(page).toContain("## North Carolina's, Massachusetts's, Minnesota's and Montana's forms: a list to type in");
-    expect(page).toContain("The North Carolina, Massachusetts, Minnesota and Montana Departments of Revenue each have rules for tax software");
+    // The heading and the sentence take every listed state from the states' Docs text, so another listed state joins them.
+    expect(page.match(/## ([^#]*?) forms: a list to type in/)?.[1]).toMatch(/\bMontana's\b/);
+    expect(page.match(/The ([^.]*?) Departments of Revenue each have rules for tax software/)?.[1]).toMatch(/\bMontana\b/);
   });
 });

@@ -46,6 +46,7 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "livedInStateAllYear":true,
 "mtUsObligationIncome":"0",
 "mtEstimatedPayments":"0",

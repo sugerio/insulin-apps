@@ -17,6 +17,7 @@ export default {
     notOutDepartmentOfRevenue: "Montana",
     listedPossessive: "Montana's",
     "how-it-works.listedNotOut": "Montana's",
+    canadaFromFederal: "Montana",
   },
   alwaysZero: {
     // Montana (2026, rules/us/2026/states/mt/scope.yaml): each MTSCOPE line is zero, or says what Form 2 doesn't handle

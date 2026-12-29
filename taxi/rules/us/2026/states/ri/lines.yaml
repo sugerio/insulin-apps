@@ -2,9 +2,10 @@
 # pension and annuity table of line 1r and the Standard Deduction and Exemption Worksheets (Figures SUG-11024 §1 to §7),
 # on the draft 2026 instructions' line numbers ([I26]). It reads these federal lines: F1040.11a (line 1), F1040.6b and
 # US.ownBenefits (Form SSA-1099 box 5, the Social Security worksheet), US.ownPensionTaxable (Form 1040 line 5b's
-# pensions and annuities, line 1r), Form 1099-INT box 3 (line 1a), US.ownExemptInterest (line 2a's limit), S3.2 (Schedule
-# I), F1040.27a (Schedule EIC), US.claimable and DEP.listed (Schedule E) and ST.ownWithheld (line 14a); for the filing
-# requirement, F1040.9, S1.3, US.basicStandard and US.ownEarned.
+# pensions and annuities, line 1r), Form 1099-INT box 3 and Form 1099-DIV box 1a (line 1a), US.ownExemptInterest (line
+# 2a's limit), S3.2 (Schedule I), F1040.27a (Schedule EIC), US.claimable and DEP.listed (Schedule E) and ST.ownWithheld
+# (line 14a); for the filing requirement, F1040.9, S1.3, US.basicStandard and US.ownEarned, and Colorado's other terms:
+# F1040.7a, F1040.8, F1040.17, F1040.23, US.feie, SD.6, SD.14, F8889.14a and Form 1099-B box 1d.
 #
 # Whose lines: the RI-1040 and its schedules are on the return's filer (RIR.return): the person preparing on a joint
 # RI-1040, which adds the spouse's amounts, and each spouse on separate ones. The spouse of a joint return has them at 0.
@@ -38,9 +39,10 @@ lines:
   # The filing requirement (Figures §1; Taxi Lead's answer to Q3): required with a federal return, or with Rhode Island
   # income (line 3) over the Rhode Island exemptions and standard deduction (lines 4 and 6). It changes only Finish's
   # note, never an amount. The federal test is Colorado's (CO.required): gross income (Form 1040 line 9) at least the
-  # basic standard deduction with the 65-or-older amounts, married filing separately, or Schedule 1 line 3 not 0; for
-  # someone who can be claimed, Chart B's test instead. Line 3 is read first, so a return refused before it isn't said
-  # to be required or not.
+  # basic standard deduction with the 65-or-older amounts, married filing separately, Schedule 1 line 3 not 0, or what
+  # Taxi can't tell from gross income (a loss, a Form 1099-B sale, a carryover, the foreign earned income exclusion, a tax
+  # on Schedule 2, an HSA distribution); for someone who can be claimed, Chart B's test instead of gross income. Line 3 is
+  # read first, so a return refused before it isn't said to be required or not.
   RIR.required:
     label: Rhode Island requires this RI-1040 (1 for yes)
     formula: >-
@@ -54,9 +56,17 @@ lines:
   RIR.federalRequired:
     label: A federal return is required (1 for yes)
     formula: >-
-      if(line.RIR.return == 0, 0, if(line.US.separate == 1 or line.S1.3 != 0, 1, if(line.US.claimable == 1,
-      line.RIR.dependentRequired, if(line.F1040.9 >= line.RIR.federalThreshold, 1, 0))))
-    source: "Instructions for Form 1040 (2026), Chart A, and Chart B for someone who can be claimed (as CO.required reads them)"
+      if(line.RIR.return == 0, 0,
+      if(line.US.separate == 1 or line.S1.3 != 0 or line.F1040.7a < 0 or line.F1040.8 < 0
+      or line.F1040.17 > 0 or line.F1040.23 > 0 or line.US.feie == 1 or line.SD.6 + line.SD.14 > 0
+      or line.F8889.14a + if(line.RIR.joint == 1, spouse.line.F8889.14a, 0) > 0
+      or count(B.box1D) + if(line.RIR.joint == 1, count(spouse.B.box1D), 0) > 0, 1,
+      if(line.US.claimable == 1, line.RIR.dependentRequired, if(line.F1040.9 >= line.RIR.federalThreshold, 1, 0))))
+    source: >-
+      Instructions for Form 1040 (2026), Who Must File, Charts A to C, as Colorado's CO.required reads them: Chart A's gross
+      income (Form 1040 line 9) where it is clear, and required where Taxi can't tell (a separate return, business income,
+      a loss, a sale on Form 1099-B, a carryover, the foreign earned income exclusion, a tax on Schedule 2, an HSA
+      distribution); Chart B for someone who can be claimed (Taxi Lead's answer to Q3)
   RIR.federalThreshold:
     label: The federal filing requirement's gross income for the filing status and age (Chart A)
     formula: >-
@@ -86,8 +96,8 @@ lines:
   # 1t, 1v, 1w) are refused (riOtherSubtractions, RISCOPE.subtractions), and so is a CollegeBound Saver distribution in
   # federal AGI (line 1f, apart from the contributions).
   RI.ownUsDividends:
-    label: This person's fund dividends from U.S. government obligations (asked with a Form 1099-DIV)
-    formula: "if(line.RIR.files == 1 and DIV.slips > 0, answer.riUsObligationDividends, 0)"
+    label: This person's fund dividends from U.S. government obligations (asked with ordinary dividends on a Form 1099-DIV, at most them)
+    formula: "if(line.RIR.files == 1 and sum(DIV.box1A) > 0, min(answer.riUsObligationDividends, sum(DIV.box1A)), 0)"
   RISM.1a:
     label: "RI Schedule M, line 1a: income from obligations of the United States"
     formula: >-

@@ -54,7 +54,7 @@ the Rhode Island Division of Taxation's
   bonds, CollegeBound Saver contributions (up to $500, or $1,000 filing jointly), a military service pension, and, for someone at full retirement age (born on or before January 1, 1960, for 2026), taxable social security when federal AGI is under $110,500 ($138,100 filing jointly or as a qualifying widow(er)) and up to $50,000 of their pensions and annuities (not IRAs) when it is $110,500 ($138,100) or less. Then come the
   standard deduction ($11,200 single or married filing separately, $16,800 head of household, $22,400 married filing
   jointly or qualifying widow(er), for 2026, none more for age or blindness) and $5,250 for each exemption (none if
-  someone can claim you), both 20% less for each $7,450 of income over $261,000 and gone over $290,800. The tax is 3.75%
+  someone can claim you), both 20% less for each $7,450 (or part of it) of income over $261,000 and gone over $290,800. The tax is 3.75%
   up to $82,050, 4.75% to $186,450 and 5.99% above, from the tax table under $100,000, the same for every filing status.
   Rhode Island's credits include 25% of the federal credit for child and dependent care and its earned income credit,
   16% of the federal one, paid out beyond the tax.
@@ -108,7 +108,7 @@ U.S. territories') and subtracts interest on U.S. bonds, CollegeBound Saver cont
 military service pension, and, for someone at full retirement age (born on or before January 1, 1960, for 2026), taxable social security when federal AGI is under $110,500 ($138,100 filing jointly or as a qualifying widow(er)) and up to $50,000 of their pensions and annuities (not IRAs) when it is $110,500 ($138,100) or less.
 Then come the standard deduction ($11,200 single or married filing separately, $16,800 head of household, $22,400 married filing
 jointly or qualifying widow(er), for 2026, none more for age or blindness) and $5,250 for each exemption (none if someone can claim
-you), both 20% less for each $7,450 of income over $261,000 and gone over $290,800. The tax is 3.75% up to $82,050, 4.75% to
+you), both 20% less for each $7,450 (or part of it) of income over $261,000 and gone over $290,800. The tax is 3.75% up to $82,050, 4.75% to
 $186,450 and 5.99% above, from the tax table under $100,000, the same for every filing status. Rhode Island's credits include 25%
 of the federal credit for child and dependent care and its earned income credit, 16% of the federal one, paid out beyond the tax.
 

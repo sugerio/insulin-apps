@@ -216,6 +216,17 @@ describe("Rhode Island's 2026 return (Form RI-1040)", () => {
     expect(lineOf(golden("ri-dependent-student"), "RIR.required")).toBe("0");
     // Married filing separately always files federally.
     expect(lineOf(golden("ri-separate-low-income"), "RIR.required")).toBe("1");
+    // Chart C, read as Colorado's CO.required reads it: an HSA distribution, or a tax on Schedule 2 (a 10% early IRA
+    // distribution tax), requires the federal return, so the RI-1040, under Chart A's gross income.
+    const hsa = golden("ri-eic-over-tax", {
+      p1: { hasHsa: true, hsaContributions: "0", hsaCoverage: "self", hsaAllYear: "yes", hsaDistributed: "yes", hsaDistributions: "800", hsaNonMedical: "no", hsaOtherCases: "no", hsaArcherMsa: "no" },
+    });
+    expect(lineOf(hsa, "F8889.14a")).toBe("800");
+    expect(lineOf(hsa, "RIR.required")).toBe("1");
+    const early = golden("ri-eic-over-tax", { p1: { hasIraDistribution: true, indirectRollover: false, iraBasis: false, earlyException: false } });
+    early.slips = [...early.slips, { id: "p1-r-0", person: "p1", type: "RIRA", issuer: "Example IRA", boxes: { "1": "1000", "7A": "1", "2A": "1000" } }];
+    expect(lineOf(early, "F1040.23")).toBe("100");
+    expect(lineOf(early, "RIR.required")).toBe("1");
     const finish = notesOf(rules, new Evaluation(rules, golden("ri-eic-over-tax")), "p1", "finish").join("\n");
     expect(finish).toContain("Rhode Island's filing requirement doesn't ask you to file Form RI-1040 for 2026: Taxi prepared it all the same.");
     expect(notesOf(rules, new Evaluation(rules, golden("ri-single")), "p1", "finish").join("\n")).not.toContain("Rhode Island's filing requirement");
@@ -317,6 +328,17 @@ describe("Rhode Island's 2026 return (Form RI-1040)", () => {
     // At most the tax-exempt interest: ri-interest-modifications's $800 of its $1,200, and $1,200 of an answer of $5,000.
     expect(lineOf(golden("ri-interest-modifications"), "RISM.2a")).toBe("800");
     expect(lineOf(golden("ri-interest-modifications", { p1: { riOtherStateInterest: "5000" } }), "RISM.2a")).toBe("1200");
+  });
+
+  it("subtracts a fund's U.S. obligation dividends on line 1a up to the ordinary dividends, as Louisiana's", () => {
+    // ri-interest-modifications: $900 of Treasury interest (box 3) and its fund's $300 of dividends, all from U.S.
+    // obligations; an answer of $5,000 still subtracts the $300 the 1099-DIV reports.
+    expect(lineOf(golden("ri-interest-modifications"), "RISM.1a")).toBe("1200");
+    expect(lineOf(golden("ri-interest-modifications", { p1: { riUsObligationDividends: "5000" } }), "RISM.1a")).toBe("1200");
+    // A 1099-DIV with exempt-interest dividends only (box 12, no box 1a) has none to subtract: the question isn't asked.
+    const exemptOnly = withBoxes(golden("ri-interest-modifications"), "DIV", { "1A": "0", "12": "300" });
+    expect(asked(exemptOnly)).not.toContain("riUsObligationDividends");
+    expect(lineOf(exemptOnly, "RISM.1a")).toBe("900");
   });
 
   // Figures §8, R-RI1 to R-RI3: each stops the printing, the person's own and, filing jointly, the spouse's, said once.

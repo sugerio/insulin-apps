@@ -753,7 +753,17 @@ lines:
     label: Household income without the answers only the property tax credit asks
     formula: >-
       if(line.MO.return == 0, 0, line.MO1040.6 + round(line.F1040.6a - line.F1040.6b, 0) + line.MOA.8Y + line.MOA.8S
-      + line.MOA.10Y + line.MOA.10S + max(0, round(line.F1040.2a, 0) - line.MOA.1Y - line.MOA.1S) + max(0, -round(line.F1040.7a, 0)))
+      + line.MOA.10Y + line.MOA.10S + max(0, round(line.F1040.2a, 0) - line.MOA.1Y - line.MOA.1S) + line.MO.ptsLoss)
+  # MO-PTS line 7 adds back only the part of a nonbusiness loss that brought federal AGI down to $0: with federal AGI
+  # below $0, the rest of the loss was "effectively ignored" ([I] p. 18, line 7 and its table; tax check SUG-12239, M2).
+  # On a combined return it reads the joint federal AGI, as line 1 does when it is positive; the instructions don't say
+  # how two negative separate AGIs share the floor.
+  MO.ptsLoss:
+    label: The part of a capital loss that reduced federal AGI, down to $0 (MO-PTS, line 7)
+    formula: "min(max(0, -round(line.F1040.7a, 0)), max(0, round(line.F1040.11a, 0) + max(0, -round(line.F1040.7a, 0))))"
+    source: >-
+      [I] p. 18, line 7: "Only the portion of the nonbusiness loss that actually reduced FAGI down to $0 ... must be added
+      back"; its table: ($5,000) and $2,000 give $0, ($5,000) and $7,000 give $2,000, $5,000 and $3,000 give $3,000
   MO.ptsCanQualify:
     label: Household income can be within the property tax credit's limits (1 for yes)
     formula: >-
@@ -792,8 +802,8 @@ lines:
     formula: "if(line.MO.ptsClaim == 1, round(answer.moPublicAssistance, 0), 0)"
   MOPTS.7:
     label: "MO-PTS, line 7: nonbusiness losses"
-    formula: "if(line.MO.ptsClaim == 1, max(0, -round(line.F1040.7a, 0)), 0)"
-    source: "[F] MO-PTS line 7: nonbusiness losses, a capital loss included"
+    formula: "if(line.MO.ptsClaim == 1, line.MO.ptsLoss, 0)"
+    source: "[F] MO-PTS line 7: nonbusiness losses, a capital loss included, only as far as they reduced federal AGI to $0 ([I] p. 18)"
   MOPTS.8:
     label: "MO-PTS, line 8: total household income"
     formula: "line.MOPTS.1 + line.MOPTS.2 + line.MOPTS.3 + line.MOPTS.5 + line.MOPTS.6 + line.MOPTS.7"

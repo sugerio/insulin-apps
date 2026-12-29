@@ -130,11 +130,12 @@ lines:
       §11-21-12(c)(7)(C) ([C12]); [BK] p. 26, line 32: "the taxable amount reported on your federal return of military
       retirement income, including survivorship annuities, from the regular Armed Forces, Reserves, and National Guard";
       at most the person's taxable pensions (Form 1099-R box 2a)
+  # The public pension is asked only while the military retirement pay leaves some taxable pension for it.
   WV.own33:
     label: This person's West Virginia teachers' and public employees' and federal retirement subtracted (Schedule M, line 33)
     formula: >-
-      if(line.WV.files == 1 and line.US.ownPensionTaxable > 0, min(param.wvPublicRetirementCap,
-      round(min(answer.wvPublicRetirement, max(0, line.US.ownPensionTaxable - answer.wvMilitaryRetirement)), 0)), 0)
+      if(line.WV.files == 1 and line.US.ownPensionTaxable > 0 and line.US.ownPensionTaxable > answer.wvMilitaryRetirement,
+      min(param.wvPublicRetirementCap, round(min(answer.wvPublicRetirement, line.US.ownPensionTaxable - answer.wvMilitaryRetirement), 0)), 0)
     source: >-
       §11-21-12(c)(5) ([C12]); [BK] p. 26, line 33: (a) West Virginia Teachers' and Public Employees' Retirement, (b)
       federal retirement systems (4 U.S.C. §111): "Combined amounts of 33a and 33b must not exceed $2,000"; at most the

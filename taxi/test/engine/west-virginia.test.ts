@@ -41,6 +41,19 @@ function taxableOf(taxable: number): EngineInput {
   return input;
 }
 
+/** The input with the person's Forms 1099-INT replaced by a Form 1099-NEC, their business's only income, with no expenses. */
+function selfEmployed(input: EngineInput, personId: string, amount: string): EngineInput {
+  const none = Object.fromEntries(
+    ["Car", "Office", "Supplies", "Meals", "Utilities", "Advertising", "ContractLabor", "Insurance", "Professional", "Rent", "Travel", "OtherExpenses"].map((each) => [`business${each}`, "0"]),
+  );
+  const answers = { ...input.answers[personId], hasSelfEmployment: true, businessIncome: "0", businessExtras: "none", notaryFees: false, ...none };
+  return {
+    ...input,
+    answers: { ...input.answers, [personId]: answers },
+    slips: [...input.slips.filter((slip) => !(slip.person === personId && slip.type === "INT")), { id: `${personId}-nec-0`, person: personId, type: "NEC", issuer: "Acme Studio", boxes: { "1A": amount } }],
+  };
+}
+
 /** Each slip of the input as a year holds it, confirmed: printBlockers reads them. */
 const confirmed = (input: EngineInput): Slip[] =>
   input.slips.map((slip) => ({
@@ -191,6 +204,35 @@ describe("West Virginia's 2026 return (Form IT-140)", () => {
     expect(lineOf(younger, "WVM.47B")).toBe("0");
     younger.people = younger.people.map((person) => (person.role === "spouse" ? { ...person, birthDate: "1962-01-01" } : person));
     expect(lineOf(younger, "WVM.47B")).toBe("8000");
+    // The rest of federal AGI, what SUG-11021 §3.2 counts as neither spouse's own (a capital loss), goes to each in
+    // proportion to their own income (step 2): $42,000 and $3,000 of own income, $3,000 of loss, so p2's share is $3,000
+    // less $200, and line 47B $2,800 less line 29's $1,000.
+    const broker = (gain: number): Slip["boxes"] => ({ CAT: "A", "1D": String(10000 + gain), "1E": "10000" });
+    const loss = golden("wv-joint-seniors", { p1: { hasBrokerSales: true } });
+    loss.slips = [...loss.slips, { id: "p1-b-0", person: "p1", type: "B", issuer: "Big Broker", boxes: broker(-3000) }];
+    expect(["WV140.1", "WV.shareA", "WV.shareB", "WVM.47A", "WVM.47B"].map((id) => lineOf(loss, id))).toEqual(["42000", "39200", "2800", "8000", "1800"]);
+    // Neither spouse with income of their own: half each.
+    const gain = golden("wv-joint-seniors", { p1: { hasWages: false, hasBrokerSales: true }, p2: { hasInterest: false } });
+    gain.slips = [{ id: "p1-b-0", person: "p1", type: "B", issuer: "Big Broker", boxes: broker(10000) }];
+    expect(["WV140.1", "WV.shareA", "WV.shareB", "WVM.47A", "WVM.47B"].map((id) => lineOf(gain, id))).toEqual(["10000", "5000", "5000", "5000", "5000"]);
+    // A spouse's own income counts their Schedule C less half their self-employment tax (step 1): $5,000 less $353.24, so
+    // nothing is left over and p2's share is federal AGI's $46,647 less p1's $42,000.
+    const business = selfEmployed(golden("wv-joint-seniors", { p2: { hasInterest: false } }), "p2", "5000");
+    expect(["WV140.1", "WV.shareA", "WV.shareB", "WVM.47B"].map((id) => lineOf(business, id))).toEqual(["46647", "42000", "4647", "4647"]);
+  });
+
+  it("takes the spouse's own amounts on a joint return: the MV-1 credit, other states' bond interest, self-employment", () => {
+    // p2's $450 of tax-exempt interest, $150 of it West Virginia's: line 52 adds the other $300; p2's MV-1 letter's $200
+    // is line 21A's.
+    const spouse = golden("wv-joint-seniors", { p2: { wvExemptStateInterest: "150", wvMotorVehicleCredit: "200" } });
+    expect(asked(spouse, "p2")).toEqual(expect.arrayContaining(["wvExemptStateInterest", "wvMotorVehicleCredit"]));
+    expect([lineOf(spouse, "WVM.52"), lineOf(spouse, "WV140.21A")]).toEqual(["300", "200"]);
+    // Both under 65, p2's $6,000 of self-employment the only income: the low-income exclusion's earned income is p2's
+    // Schedule C less half the self-employment tax, $5,576.11, so line 5 is $5,576 (§11-21-10).
+    const young = selfEmployed(golden("wv-joint-seniors", { p1: { hasWages: false }, p2: { hasInterest: false } }), "p2", "6000");
+    young.people = young.people.map((person) => ({ ...person, birthDate: person.role === "self" ? "1980-04-04" : "1982-09-09" }));
+    young.slips = young.slips.filter((slip) => slip.type === "NEC");
+    expect([lineOf(young, "WV140.1"), lineOf(young, "WV140.4"), lineOf(young, "WV140.5")]).toEqual(["5576", "5576", "5576"]);
   });
 
   it("takes a public pension's subtraction up to $2,000 a person, and never more than the person's taxable pensions", () => {
@@ -212,6 +254,11 @@ describe("West Virginia's 2026 return (Form IT-140)", () => {
     // Tax-exempt interest asks which part is West Virginia's or a territory's; a taxable pension asks the retirement pay.
     expect(asked(golden("wv-senior-blind"))).toContain("wvExemptStateInterest");
     expect(asked(golden("wv-retirees-joint"))).toEqual(expect.arrayContaining(["wvMilitaryRetirement", "wvPublicRetirement"]));
+    // Military retirement pay that is all of the taxable pensions leaves no pension for line 33: the public pension isn't
+    // asked, until the military pay entered is less.
+    expect(asked(golden("wv-military-retirement"))).toContain("wvMilitaryRetirement");
+    expect(asked(golden("wv-military-retirement"))).not.toContain("wvPublicRetirement");
+    expect(asked(golden("wv-military-retirement", { p1: { wvMilitaryRetirement: "29999" } }))).toContain("wvPublicRetirement");
     // The spouse's Form 1099-R is an IRA's: no retirement pay question; the use tax is asked of the person preparing only.
     expect(asked(golden("wv-retirees-joint"), "p2")).not.toContain("wvMilitaryRetirement");
     expect(asked(golden("wv-retirees-joint"), "p2")).not.toContain("wvUseTax");

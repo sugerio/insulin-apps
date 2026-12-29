@@ -30,7 +30,9 @@ case), with:
 Every read and write is scoped to the open profile: your own, or one shared with you, which Taxi checks against its
 shares on every request. Nobody reaches a profile through an organization: no organization's role counts in Taxi.
 
-Taxi never asks for a SIN, a home address or bank details, and none of its fields holds them. An uploaded file is kept
+Taxi never asks for a SIN, a home address or bank details, and none of its fields holds them. Where a state's tax depends
+on the place you lived, Taxi asks only for that place's code as the state's form asks it, never an address:
+{{list localityCode}}. An uploaded file is kept
 as it was uploaded, so the SIN and address printed on a slip are in it. Deleting the file removes it, and so does a
 new version of it that Taxi reads.
 

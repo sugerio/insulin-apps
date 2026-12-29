@@ -201,7 +201,7 @@ for 2026, for the refundable credits; California's Franchise Tax Board's Form 54
 Department of Taxation and Finance's Form IT-201;
 Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400 and its schedules, in their web-fill versions, Massachusetts's Form 1, Illinois's Form IL-1040, Colorado's Form DR 0104, Louisiana's Form IT-540 and South Carolina's Form SC1040 with Schedule ADJ, by their own agencies). A form new in a year, which
 no earlier year has, is named the same way, by the agency that publishes it, until Taxi prints it.
-A finished 2026 US return downloads the worksheet alone until Taxi adds them, with Virginia's forms, filled in, for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's for an Arizona return, Wisconsin's for a Wisconsin return, and the list of Minnesota's entries for a Minnesota return. California's 2026 AGI
+A finished 2026 US return downloads the worksheet alone until Taxi adds them, with Virginia's forms, filled in, for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's for an Arizona return, Wisconsin's for a Wisconsin return, the list of Minnesota's entries for a Minnesota return, and the list of Connecticut's entries for a Connecticut return. California's 2026 AGI
 limitation amounts aren't published yet: a California return they could change (a federal AGI over 2025's amounts) isn't
 worked out until they are, and their source, shown with the line that uses it and on the worksheet, says so.
 

@@ -346,4 +346,14 @@ describe("Connecticut's 2026 return (Form CT-1040)", () => {
     expect(connecticut.finish).toContain("Connecticut has no local income tax.");
     expect(connecticut.disclosures).toContain("Form CT-1040 EXT (line 20)");
   });
+
+  // The list writes line 18, the total, and neither lines 18a to 18e nor Schedule CT-EITC's lines 6 and 7 (forms.yaml's
+  // notes): the to-do asks for all of each, not only their ID numbers.
+  it("asks on the worksheet for all of lines 18a to 18e and Schedule CT-EITC's lines 6 and 7, which the list doesn't write", () => {
+    for (const text of [connecticut.toDo.alone, connecticut.toDo.joint]) {
+      expect(text).toContain("on lines 18a to 18e, for each Form W-2 or 1099 with Connecticut tax withheld, its employer's or payer's federal ID, the Connecticut wages and the Connecticut tax withheld, from the worksheet");
+      expect(text).toContain("answer lines 6 and 7 from your Forms W-2 and 1099 and your business income, with their federal and state ID numbers");
+      expect(text).not.toContain("next to its Connecticut withholding");
+    }
+  });
 });

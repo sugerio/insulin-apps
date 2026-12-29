@@ -74,22 +74,26 @@ states:
       alone: >-
         Connecticut: Form CT-1040 and its schedules come after the federal forms, as a list of what to write on the
         Connecticut Department of Revenue Services' own forms, printed from portal.ct.gov. Write in blue or black ink.
-        Also write what Taxi doesn't have: your name, address, town of residence and Social Security number (or ITIN), and
-        each employer's or payer's federal ID next to its Connecticut withholding (lines 18a to 18e, or Supplemental
-        Schedule CT-1040WH). If you claim the property tax credit, write the town, the property and the dates you paid
-        (Schedule 3). On Schedule CT-EITC, write your qualifying children's names, Social Security numbers and years of
-        birth, from federal Schedule EIC, and the federal and state ID numbers of lines 6 and 7. On Schedule
-        CT-Dependent, write each dependant's Social Security number. Then sign Form CT-1040, attach the schedules to its
+        Also write what Taxi doesn't have: your name, address, town of residence and Social Security number (or ITIN); and
+        on lines 18a to 18e, for each Form W-2 or 1099 with Connecticut tax withheld, its employer's or payer's federal ID,
+        the Connecticut wages and the Connecticut tax withheld, from the worksheet (with more than five, the others on
+        Supplemental Schedule CT-1040WH). If you claim the property tax credit, write the town, the property and the dates
+        you paid (Schedule 3). On Schedule CT-EITC, write your qualifying children's names, Social Security numbers and
+        years of birth, from federal Schedule EIC, and answer lines 6 and 7 from your Forms W-2 and 1099 and your business
+        income, with their federal and state ID numbers. On Schedule CT-Dependent, write each dependant's Social Security
+        number. Then sign Form CT-1040, attach the schedules to its
         back, paper clip any check to its front, and don't staple. Don't send your federal return or your W-2s and 1099s.
       joint: >-
         Connecticut: Form CT-1040 and its schedules come after the federal forms, as a list of what to write on the
         Connecticut Department of Revenue Services' own forms, printed from portal.ct.gov. Write in blue or black ink.
-        Also write what Taxi doesn't have: your names, address, town of residence and Social Security numbers (or ITINs),
-        and each employer's or payer's federal ID next to its Connecticut withholding (lines 18a to 18e, or Supplemental
-        Schedule CT-1040WH). If you claim the property tax credit, write the town, the property and the dates you paid
-        (Schedule 3). On Schedule CT-EITC, write your qualifying children's names, Social Security numbers and years of
-        birth, from federal Schedule EIC, and the federal and state ID numbers of lines 6 and 7. On Schedule
-        CT-Dependent, write each dependant's Social Security number. Then sign Form CT-1040 (both of you), attach the
+        Also write what Taxi doesn't have: your names, address, town of residence and Social Security numbers (or ITINs);
+        and on lines 18a to 18e, for each Form W-2 or 1099 with Connecticut tax withheld, its employer's or payer's federal
+        ID, the Connecticut wages and the Connecticut tax withheld, from the worksheet (with more than five, the others on
+        Supplemental Schedule CT-1040WH). If you claim the property tax credit, write the town, the property and the dates
+        you paid (Schedule 3). On Schedule CT-EITC, write your qualifying children's names, Social Security numbers and
+        years of birth, from federal Schedule EIC, and answer lines 6 and 7 from your Forms W-2 and 1099 and your business
+        income, with their federal and state ID numbers. On Schedule CT-Dependent, write each dependant's Social Security
+        number. Then sign Form CT-1040 (both of you), attach the
         schedules to its back, paper clip any check to its front, and don't staple. Don't send your federal return or
         your W-2s and 1099s.
     # What only some returns have left (SUG-9749 §7, line 29): said on the worksheet, under Connecticut's name.

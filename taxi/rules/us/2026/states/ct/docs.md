@@ -6,6 +6,9 @@ order: 150
 @@ returnForm
 Connecticut's Form CT-1040
 
+@@ printedDownload order=980
+the list of Connecticut's entries for a Connecticut return
+
 @@ overview.paragraphs
 For 2026, Taxi prepares Connecticut's Form CT-1040 for a full-year Connecticut resident: Schedule 1's modifications
 (social security, pensions and IRAs, military and teachers' retirement, CHET and ABLE contributions, interest), the
@@ -19,6 +22,9 @@ each entry instead: write them in blue or black ink on the Department's own form
 sign and mail those forms, not Taxi's list. The Department's 2026 forms are out, so the download lists Form CT-1040,
 Schedule CT-EITC and Schedule CT-Dependent after the federal forms. See
 [Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
+
+@@ how-it-works.printedDownload order=980
+the list of Connecticut's entries for a Connecticut return
 
 @@ how-it-works.listedOrLater
 - A 2026 Connecticut return isn't printed on the Connecticut Department of Revenue Services' forms: the Department's

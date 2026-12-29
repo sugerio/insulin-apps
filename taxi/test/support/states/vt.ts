@@ -15,6 +15,8 @@ export default {
     "app.us-tax-basics.notOutAgencies": "the Vermont Department of Taxes,",
     listedPossessive: "Vermont's",
     "how-it-works.listedNotOut": "Vermont's",
+    canadaFromFederal: "Vermont",
+    canadaCreditProvince: "Vermont",
   },
   alwaysZero: {
     // Vermont (2026, rules/us/2026/states/vt/scope.yaml): each VTSCOPE line is zero, or says what Form IN-111 doesn't handle

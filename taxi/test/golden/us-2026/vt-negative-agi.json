@@ -49,6 +49,7 @@
 "hasForeignAccounts":false,
 "otherSchedule2Tax":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "livedInStateAllYear":true,
 "vtEstimatedPayments":"0",
 "vtUseTax":"0",

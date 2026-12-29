@@ -10,7 +10,7 @@ import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { stateToDo } from "../../src/app/server/lib/forms.ts";
 import { APP_ROOT } from "../../scripts/rules-source.ts";
-import { LISTED } from "../support/state-list.ts";
+import { listedOf } from "../support/state-list.ts";
 
 // Vermont's 2026 resident return (rules/us/2026/states/vt/, SUG-12284, from SUG-11029's figures): what its golden cases
 // don't show. Vermont's own refusals stop the printing, once on the return: R-VT1 to R-VT4 and R-VT7 for the person
@@ -240,10 +240,11 @@ describe("Vermont's 2026 return (Form IN-111)", () => {
   });
 
   it("refuses Canadian wages with Canadian tax on them (R-VT7), Vermont's credit for tax paid to a province, and not without the tax", () => {
+    // In Vermont all year, with the gate's Yes and a Canadian employer's wages on the card (SUG-11455).
     const abroad = (tax: string): Answers => ({
-      livedAbroadPartYear: true, usHomeHalfYear: true, hasCanadianIncome: true, canadianWages: "30000", canadianWagesTax: tax,
-      canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0", canadianInvestmentTax: "0",
-      canadianWagesWorkInUs: "no", w2WagesWorkInCanada: "0", claimForeignExclusion: false,
+      hasForeignIncomeOrFunds: true, hasCanadianIncome: true, hasCanadianPension: false, hasCanadianFunds: false, hasOtherForeignIncome: false,
+      canadianWages: "30000", canadianWagesTax: tax, canadianInterest: "0", canadianDividends: "0", canadianQualifiedDividends: "0",
+      canadianInvestmentTax: "0", canadianWagesWorkInUs: "no", w2WagesWorkInCanada: "0", foreignLossAccount: false,
     });
     const canadian = (tax: string): EngineInput => golden("vt-single-wages-interest", { p1: abroad(tax) });
     const reason = "Vermont's credit for income tax paid to a Canadian province on your Canadian wages (Schedule IN-117) isn't worked out by Taxi";
@@ -400,9 +401,9 @@ describe("Vermont's 2026 return (Form IN-111)", () => {
   });
 
   it("says on Finish and the worksheet that Taxi lists its entries, once, with no caution, and what is left to do and where to mail it", () => {
-    expect(vermont.finish.endsWith(LISTED.VT)).toBe(true);
-    expect(vermont.mail.endsWith(LISTED.VT)).toBe(true);
-    expect(vermont.mail.split(LISTED.VT)).toHaveLength(2);
+    expect(vermont.finish.endsWith(listedOf("VT"))).toBe(true);
+    expect(vermont.mail.endsWith(listedOf("VT"))).toBe(true);
+    expect(vermont.mail.split(listedOf("VT"))).toHaveLength(2);
     for (const text of [vermont.finish, vermont.mail, vermont.disclosures ?? "", vermont.toDo.alone, vermont.toDo.joint]) {
       expect(text).not.toMatch(/[{}]/);
       expect(text).not.toMatch(/hasn't confirmed/);

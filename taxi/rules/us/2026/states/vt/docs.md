@@ -119,3 +119,9 @@ says whether its rules for tax software let Taxi fill in its forms, Taxi lists e
 Department's own fill-in forms from tax.vermont.gov, then print, sign and mail those forms, not Taxi's list. Its 2026 forms
 aren't out yet (the Department expects them in January 2027): **Finish** names Form IN-111 and its schedules by the Vermont
 Department of Taxes, and the worksheet holds every amount.
+
+@@ canadaFromFederal order=0
+Vermont
+
+@@ canadaCreditProvince order=0
+Vermont

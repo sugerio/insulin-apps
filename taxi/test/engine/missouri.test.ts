@@ -13,10 +13,10 @@ import { stateToDo } from "../../src/app/server/lib/forms.ts";
 import { APP_ROOT } from "../../scripts/rules-source.ts";
 
 // Missouri's 2026 resident return (rules/us/2026/states/mo/, SUG-12187, from SUG-9745's figures): what its golden cases
-// don't show. Each of Missouri's own refusals (R-MO1 to R-MO8, and R-MO9 and R-MO10 until SUG-12186 is decided) stops the
-// printing, the person's and, on a combined return, the spouse's; the filing requirement holds at its edges; a combined
-// return splits federal AGI by each spouse's own income and taxes each share on its own; its questions are asked only
-// where they change the return; and its six forms are listed, never drawn on.
+// don't show. Each of Missouri's own refusals (R-MO1 to R-MO8) stops the printing, the person's and, on a combined return,
+// the spouse's; the filing requirement holds at its edges; a combined return splits federal AGI by each spouse's own income
+// and taxes each share on its own; its questions are asked only where they change the return, the two status answers
+// Chengjun Yuan approved (SUG-12186) among them; and its six forms are listed, never drawn on.
 
 const rules = rulesFor("us", 2026)!;
 const missouri = rules.states.find((state) => state.code === "MO")!;
@@ -77,10 +77,6 @@ function listedForms(input: EngineInput, personId = "p1") {
       .map((form) => [form.form.id, Object.fromEntries(form.rows.map((row) => [byHandWhere(row, "en").replace(/^Page \d+, /, ""), byHandWrite(row, "en")]))]),
   );
 }
-
-const SSDI = "Missouri exempts social security disability benefits at any age (Form MO-A, Part 3, line 2), and Taxi doesn't ask about them yet, so Taxi doesn't prepare your Missouri Form MO-1040 when someone under 62 has taxable social security benefits";
-const PTC =
-  "Missouri's property tax credit (Form MO-PTS) is also for people under 65 who are 100% disabled, 100% disabled veterans, or 60 or older and receiving surviving spouse benefits, and it changes the Working Family Tax Credit. Taxi doesn't ask about that yet, so it doesn't prepare your Missouri Form MO-1040";
 
 /** The tax (line 36), which a refusal leaves unworked, and the balance from it. */
 const STOPPED = ["MO1040.36", "MO1040.49", "MO1040.53", "MO1040.54", "MO1040.56"];
@@ -200,9 +196,8 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
     expect(asked(golden("mo-ptc-senior-renter"))).not.toContain("moPropertyTax");
     expect(asked(golden("mo-ptc-owners-joint"))).toContain("moPropertyTax");
     expect(asked(golden("mo-ptc-owners-joint"))).not.toContain("moRent");
-    // The disability answers wait on SUG-12186: no rule asks them.
-    expect(rules.questions.has("moSsDisability")).toBe(false);
-    expect(rules.questions.has("moPtcQualifies")).toBe(false);
+    // No social security, and no home rented or owned: neither status answer (SUG-12186).
+    for (const id of ["moSsDisability", "moPtcQualifies"]) expect(single, id).not.toContain(id);
   });
 
   it("says U.S. territory bonds aren't added, as the other states' help does (SUG-11276)", () => {
@@ -281,53 +276,158 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
   });
 
   it("refuses a married person's property tax credit without a combined return, unless they lived apart all year (R-MO7)", () => {
-    // mo-separate-eic-no-wftc's p1: married filing separately, $20,000 of Missouri AGI, within the renters' $38,200 limit.
+    // mo-separate-eic-no-wftc's p1: married filing separately, 33, $20,000 of Missouri AGI, within the renters' $38,200
+    // limit, and 100% disabled (qualification C).
     const reason =
       "You are married and didn't live apart from your spouse all of 2026: your Missouri property tax credit (Form MO-PTS) is then a combined claim with your spouse's income, which Taxi doesn't prepare when you don't file a combined return";
-    const renter = (apart: boolean) => golden("mo-separate-eic-no-wftc", { p1: { moHome: "rented", moRent: "6000", livedApartAllYear: apart } });
+    const renter = (apart: boolean, qualifies = "disabled") =>
+      golden("mo-separate-eic-no-wftc", { p1: { moHome: "rented", moRent: "6000", moPtcQualifies: qualifies, livedApartAllYear: apart } });
     expect(asked(renter(false))).toContain("livedApartAllYear");
     expect(unhandled(renter(false))).toContain(reason);
     expect(blockers(renter(false)).p1).toContain(reason);
     expect(lineOf(renter(false), "MO1040.36")).toBeNull();
     expect(unhandled(renter(true))).not.toContain(reason);
+    // Not qualifying for the credit, there is no claim to refuse, and the question isn't asked.
+    expect(unhandled(renter(false, "none"))).toEqual([]);
+    expect(asked(renter(false, "none"))).not.toContain("livedApartAllYear");
     // The federal question, in the same words: Missouri stores no answer of its own for it.
     expect(rules.questions.get("livedApartAllYear")!.ask).toBe("You and your spouse lived apart all of 2026");
     expect(rules.questions.has("moLivedApartAllYear")).toBe(false);
   });
 
-  it("refuses taxable social security of someone under 62 until the disability answer is decided (R-MO9, SUG-12186)", () => {
-    // Born in 1976: 50 on December 31, 2026, with $2,000 of taxable benefits.
+  it("asks whether social security was disability benefits only of someone under 62 with taxable benefits of their own (SUG-12186)", () => {
+    // mo-ssdi-under-62: born in 1976, 50 on December 31, 2026, with $2,000 of taxable benefits, disability benefits all year.
     const input = golden("mo-ssdi-under-62");
-    expect(unhandled(input)).toEqual([SSDI]);
-    expect(blockers(input).p1).toContain(SSDI);
-    for (const line of STOPPED) expect(lineOf(input, line), line).toBeNull();
-    // At 62 on December 31 (born in 1964), the benefits are exempt and nothing is refused; nor at 65.
-    expect(unhandled(born(input, "p1", "1964-12-31"))).toEqual([]);
-    expect(lineOf(born(input, "p1", "1964-12-31"), "MOA3.C1Y")).toBe("2000");
-    expect(unhandled(born(input, "p1", "1965-01-01"))).toEqual([SSDI]);
-    expect(unhandled(born(input, "p1", "1961-06-01"))).toEqual([]);
-    // On a combined return, only the benefits in a column of someone under 62 refuse: mo-retirees-joint's 70 and 68 aren't.
-    expect(unhandled(golden("mo-retirees-joint"))).toEqual([]);
-    expect(unhandled(born(golden("mo-retirees-joint"), "p2", "1970-01-01"))).toEqual([SSDI]);
+    expect(asked(input)).toContain("moSsDisability");
+    expect(unhandled(input)).toEqual([]);
+    // Line 2 exempts them at any age, and MO-A lists it; had they not been disability benefits, nothing is exempt before 62.
+    expect(["MOA3.C1Y", "MOA3.C2Y", "MOA3.C3Y", "MO1040.8"].map((id) => lineOf(input, id))).toEqual(["0", "2000", "2000", "2000"]);
+    expect(listedForms(input).MOA!["Part 3, Section C, line 2Y, taxable social security disability benefits (yourself)"]).toBe("2000");
+    const retirement = golden("mo-ssdi-under-62", { p1: { moSsDisability: false } });
+    expect(["MOA3.C1Y", "MOA3.C2Y", "MOA3.C3Y", "MO1040.8"].map((id) => lineOf(retirement, id))).toEqual(["0", "0", "0", "0"]);
+    // 61 on December 31 (born on January 1, 1965): asked. 62 (born on December 31, 1964): not asked, and line 1 exempts the
+    // same benefits, whatever the answer.
+    expect(asked(born(input, "p1", "1965-01-01"))).toContain("moSsDisability");
+    for (const answer of [true, false]) {
+      const at62 = born(golden("mo-ssdi-under-62", { p1: { moSsDisability: answer } }), "p1", "1964-12-31");
+      expect(asked(at62)).not.toContain("moSsDisability");
+      expect(["MOA3.C1Y", "MOA3.C2Y", "MOA3.C3Y"].map((id) => lineOf(at62, id))).toEqual(["2000", "0", "2000"]);
+    }
+    // No social security, or benefits none of which is taxable ($5,000 of wages and the $18,000 of benefits): not asked.
+    expect(asked(golden("mo-single-wages"))).not.toContain("moSsDisability");
+    const untaxed = golden("mo-ssdi-under-62");
+    untaxed.slips = untaxed.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": "5000", "5": "5000", "16": "5000" } } : slip));
+    expect(lineOf(untaxed, "F1040.6b")).toBe("0");
+    expect(asked(untaxed)).not.toContain("moSsDisability");
+    // A combined return: each spouse under 62 with taxable benefits of their own answers for them. mo-joint-spouse-columns:
+    // the spouse, 60, has $10,200 on line 2S; the person preparing has no benefits of their own, so isn't asked at 66 or 56.
+    const couple = golden("mo-joint-spouse-columns");
+    expect(asked(couple, "p2")).toContain("moSsDisability");
+    expect(asked(couple, "p1")).not.toContain("moSsDisability");
+    expect(asked(born(couple, "p1", "1970-01-01"), "p1")).not.toContain("moSsDisability");
+    expect(lineOf(couple, "MOA3.C2S")).toBe("10200");
+    // The spouse at 61 on December 31 is asked; at 62, line 1S exempts the same benefits, whatever the answer.
+    expect(asked(born(couple, "p2", "1965-01-01"), "p2")).toContain("moSsDisability");
+    const spouseAt62 = born(couple, "p2", "1964-12-31");
+    expect(asked(spouseAt62, "p2")).not.toContain("moSsDisability");
+    expect([lineOf(spouseAt62, "MOA3.C1S"), lineOf(spouseAt62, "MOA3.C2S")]).toEqual(["10200", "0"]);
+    expect(lineOf(golden("mo-joint-spouse-columns", { p2: { moSsDisability: false } }), "MOA3.C2S")).toBe("0");
+    // mo-retirees-joint: 70 and 68, each on line 1, not asked; the spouse made 56 is asked, and line 2S exempts the same $8,800.
+    const retirees = golden("mo-retirees-joint");
+    expect(asked(retirees, "p2")).not.toContain("moSsDisability");
+    expect(lineOf(retirees, "MOA3.C1S")).toBe("8800");
+    const younger = born(retirees, "p2", "1970-01-01");
+    expect(asked(younger, "p2")).toContain("moSsDisability");
+    expect([lineOf(younger, "MOA3.C1S"), lineOf(younger, "MOA3.C2S")]).toEqual(["0", "0"]);
+    const disabled = born(golden("mo-retirees-joint", { p2: { moSsDisability: true } }), "p2", "1970-01-01");
+    expect([lineOf(disabled, "MOA3.C1S"), lineOf(disabled, "MOA3.C2S"), lineOf(disabled, "MOA3.C1Y")]).toEqual(["0", "8800", "17600"]);
   });
 
-  it("refuses a property tax credit someone under 65 may qualify for until its qualifications are decided (R-MO10, SUG-12186)", () => {
-    // mo-wftc-after-ptc: 100% disabled under the figures, renting, $12,000 of wages; worked out as if qualifying, $1,055.
+  it("asks the property tax credit's qualification only when no one is 65 or older and the home was rented or owned within the limits (SUG-12186)", () => {
+    // mo-wftc-after-ptc: 31, renting, $12,000 of wages, 100% disabled (qualification C): the credit is $1,055, and the
+    // Working Family Tax Credit is the tax less it (MO-WFTC line 8).
     const input = golden("mo-wftc-after-ptc");
-    expect(lineOf(input, "MOPTS.14")).toBe("1055");
-    expect(unhandled(input)).toEqual([PTC]);
-    expect(blockers(input).p1).toContain(PTC);
-    for (const line of ["MO1040.44", ...STOPPED]) expect(lineOf(input, line), line).toBeNull();
-    // At 62, still under 65: refused. At 65 (born in 1961), qualification A: the credit, and no refusal.
-    expect(unhandled(born(input, "p1", "1964-06-01"))).toEqual([PTC]);
-    expect(unhandled(born(input, "p1", "1961-06-01"))).toEqual([]);
-    expect(lineOf(born(input, "p1", "1961-06-01"), "MO1040.43")).toBe("1055");
-    // With no rent or ownership, nothing to refuse.
-    expect(unhandled(golden("mo-wftc-after-ptc", { p1: { moHome: "neither" } }))).toEqual([]);
-    // Over the limits, the credit is $0 whatever the qualification: nothing is refused.
-    const over = golden("mo-wftc-after-ptc", { p1: { moPtsOtherIncome: "40000" } });
-    expect(lineOf(over, "MOPTS.14")).toBe("0");
-    expect(unhandled(over)).toEqual([]);
+    expect(asked(input)).toContain("moPtcQualifies");
+    expect(unhandled(input)).toEqual([]);
+    expect(["MO1040.43", "MOWFTC.8", "MO1040.44"].map((id) => lineOf(input, id))).toEqual(["1055", "1055", "0"]);
+    // B and D qualify as C does, each its own box on Form MO-PTS; only C ticks MO-1040's "100% Disabled" box.
+    const QUALIFICATIONS = [
+      "Qualifications: A. 65 years of age or older",
+      "Qualifications: B. 100% Disabled Veteran as a result of military service",
+      "Qualifications: C. 100% Disabled",
+      "Qualifications: D. 60 years of age or older and received surviving spouse benefits",
+    ];
+    const ticked = (each: EngineInput) => {
+      const forms = listedForms(each);
+      return [...QUALIFICATIONS.filter((box) => forms.MOPTS?.[box] === "Tick the box"), ...(forms.MO1040!["Yourself: 100% Disabled"] ? ["MO-1040: 100% Disabled"] : [])];
+    };
+    for (const [qualifies, boxes] of [
+      ["disabledVeteran", [QUALIFICATIONS[1]]],
+      ["disabled", [QUALIFICATIONS[2], "MO-1040: 100% Disabled"]],
+      ["survivingSpouse60", [QUALIFICATIONS[3]]],
+    ] as const) {
+      // D at 61 (born in 1965), still under 65.
+      const given = golden("mo-wftc-after-ptc", { p1: { moPtcQualifies: qualifies } });
+      const each = qualifies === "survivingSpouse60" ? born(given, "p1", "1965-06-01") : given;
+      expect(lineOf(each, "MO1040.43"), qualifies).toBe("1055");
+      expect(ticked(each), qualifies).toEqual(boxes);
+    }
+    // None of them: no credit, nothing more of it asked or listed, and the Working Family Tax Credit isn't lowered by it.
+    const none = golden("mo-wftc-after-ptc", { p1: { moPtcQualifies: "none" } });
+    expect(["MOPTS.14", "MO1040.43", "MOWFTC.8"].map((id) => lineOf(none, id))).toEqual(["0", "0", "0"]);
+    expect(lineOf(none, "MO1040.44")).toBe(String(Math.min(Number(lineOf(none, "MOWFTC.6")), Number(lineOf(none, "MOWFTC.7")))));
+    for (const id of ["moRent", "moRentKind", "moPublicAssistance"]) expect(asked(none), id).not.toContain(id);
+    expect(Object.keys(listedForms(none))).not.toContain("MOPTS");
+    // Not answered yet: the credit and the lines after it wait for the answer, never taken as "none".
+    const unknown = golden("mo-wftc-after-ptc");
+    delete unknown.answers.p1!.moPtcQualifies;
+    for (const id of ["MO1040.43", "MOWFTC.8", "MO1040.44", "MO1040.53"]) expect(lineOf(unknown, id), id).toBeNull();
+    expect(new Evaluation(rules, unknown).result().people[0]!.missing.map((each) => each.question)).toContain("moPtcQualifies");
+    // 65 on December 31 (born in 1961): qualification A from the birth date, not asked. At 64, asked.
+    const senior = born(input, "p1", "1961-06-01");
+    expect(asked(senior)).not.toContain("moPtcQualifies");
+    expect(lineOf(senior, "MO1040.43")).toBe("1055");
+    expect(ticked(senior)).toEqual([QUALIFICATIONS[0]]);
+    expect(asked(born(input, "p1", "1962-06-01"))).toContain("moPtcQualifies");
+    // A couple with someone 65 or older (mo-ptc-owners-joint, 67 and 66, and with the person preparing made 56): not asked.
+    expect(asked(golden("mo-ptc-owners-joint"))).not.toContain("moPtcQualifies");
+    expect(asked(born(golden("mo-ptc-owners-joint"), "p1", "1970-01-01"))).not.toContain("moPtcQualifies");
+    // Both under 65: the person preparing answers for the couple. 100% disabled gives the credit and Form MO-PTS's C, but
+    // not MO-1040's box, which the answer can't give to either of them; none of them, no credit.
+    const younger = (qualifies: string) => born(born(golden("mo-ptc-owners-joint", { p1: { moPtcQualifies: qualifies } }), "p1", "1970-01-01"), "p2", "1970-01-01");
+    expect(asked(younger("disabled"))).toContain("moPtcQualifies");
+    expect(asked(younger("disabled"), "p2")).not.toContain("moPtcQualifies");
+    expect(lineOf(younger("disabled"), "MO1040.43")).toBe("940");
+    expect(ticked(younger("disabled"))).toEqual([QUALIFICATIONS[2]]);
+    expect(lineOf(younger("none"), "MO1040.43")).toBe("0");
+    // No home rented or owned: not asked.
+    expect(asked(golden("mo-wftc-after-ptc", { p1: { moHome: "neither" } }))).not.toContain("moPtcQualifies");
+    // A renter over the renters' $38,200 limit but within the owners' $42,200 ($40,000 of wages): the home is asked, not the
+    // qualification, and there is no credit; an owner at the same income is asked it.
+    const between = (home: string) => {
+      const each = golden("mo-wftc-after-ptc", { p1: { moHome: home, moPropertyTax: "1200" } });
+      each.slips = each.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": "40000", "5": "40000", "16": "40000" } } : slip));
+      return each;
+    };
+    expect(asked(between("rented"))).toContain("moHome");
+    expect(asked(between("rented"))).not.toContain("moPtcQualifies");
+    expect(lineOf(between("rented"), "MO1040.43")).toBe("0");
+    expect(asked(between("owned"))).toContain("moPtcQualifies");
+    // Over the owners' limit, neither the home nor the qualification: $45,000 of wages, and the $60,000 of
+    // mo-ptc-separate-lived-together-refused.
+    const over = golden("mo-wftc-after-ptc");
+    over.slips = over.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": "45000", "5": "45000", "16": "45000" } } : slip));
+    for (const each of [over, golden("mo-ptc-separate-lived-together-refused")]) {
+      expect(asked(each)).not.toContain("moHome");
+      expect(asked(each)).not.toContain("moPtcQualifies");
+      expect(lineOf(each, "MO1040.43")).toBe("0");
+    }
+    // Owned for part of the year and rented for part: asked, and refused only for someone who qualifies (R-MO6).
+    const both = (qualifies: string) => golden("mo-wftc-after-ptc", { p1: { moHome: "both", moPtcQualifies: qualifies } });
+    const reason = "You owned your home for part of 2026 and rented for part of it: Taxi doesn't work out Missouri's property tax credit (Form MO-PTS) for that";
+    expect(asked(both("none"))).toContain("moPtcQualifies");
+    expect(unhandled(both("disabled"))).toEqual([reason]);
+    expect(unhandled(both("none"))).toEqual([]);
   });
 
   it("refuses what every state's return refuses, in Missouri's words", () => {

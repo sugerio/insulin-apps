@@ -66,6 +66,7 @@ formLayout:
       blindY: [ 1, 295.3, 449.6 ]
       claimed: [ 1, 129.7, 508.8 ]
       combined: [ 1, 224, 508.5 ]
+      disabledY: [ 1, 403.3, 449.6 ]
       federalReturn: [ 1, 354.3, 605.5 ]
       hoh: [ 1, 403.3, 508.5 ]
       separate: [ 1, 314.6, 508.5 ]
@@ -97,6 +98,8 @@ formLayout:
       b9: [ 3, 553.3, 282.2 ]
       c1S: [ 3, 554.5, 222.1 ]
       c1Y: [ 3, 424.9, 222.1 ]
+      c2S: [ 3, 554.5, 186.2 ]
+      c2Y: [ 3, 424.9, 185.9 ]
       c3S: [ 3, 554.5, 161.9 ]
       c3Y: [ 3, 424.9, 161.9 ]
       c4: [ 3, 554.5, 137.9 ]
@@ -138,7 +141,7 @@ formLayout:
       worksheet5: [ 2, 554.2, 113.2 ]
       worksheet6: [ 2, 554.2, 77.3 ]
       worksheet7: [ 2, 554.2, 52.4 ]
-    plain: [ a1S, a1Y, a2S, a2Y, a3S, a3Y, a4S, a4Y, a5, b1, b2, b3, b4, b5, b6S, b6Y, b7S, b7Y, b8, b9, c1S, c1Y, c3S, c3Y, c4, d, itemized1, itemized2, itemized3, itemized6, itemized7, itemized8, itemized9, itemized10, itemized11, itemized12, line1S, line1Y, line7S, line7Y, line8S, line8Y, line10S, line10Y, line12S, line12Y, line13S, line13Y, line15S, line15Y, line17S, line17Y, line18S, line18Y, line19S, line19Y, worksheet1, worksheet2, worksheet3, worksheet4, worksheet5, worksheet6, worksheet7 ]
+    plain: [ a1S, a1Y, a2S, a2Y, a3S, a3Y, a4S, a4Y, a5, b1, b2, b3, b4, b5, b6S, b6Y, b7S, b7Y, b8, b9, c1S, c1Y, c2S, c2Y, c3S, c3Y, c4, d, itemized1, itemized2, itemized3, itemized6, itemized7, itemized8, itemized9, itemized10, itemized11, itemized12, line1S, line1Y, line7S, line7Y, line8S, line8Y, line10S, line10Y, line12S, line12Y, line13S, line13Y, line15S, line15Y, line17S, line17Y, line18S, line18Y, line19S, line19Y, worksheet1, worksheet2, worksheet3, worksheet4, worksheet5, worksheet6, worksheet7 ]
   MO5695:
     sha256: eebbff7c4513b2636e84e6369b711fd0cb22885de8561c7f3490950af3599bf7
     pages: 1
@@ -189,6 +192,9 @@ formLayout:
       apart: [ 1, 266.4, 354.1 ]
       combined: [ 1, 129.9, 354 ]
       qualA: [ 1, 64.8, 486 ]
+      qualB: [ 1, 64.3, 462.1 ]
+      qualC: [ 1, 64.8, 438.1 ]
+      qualD: [ 1, 64.8, 414 ]
       single: [ 1, 72, 354 ]
   MOCRP:
     sha256: c7f9c68cf61d6a06c6d22093af6dc48939326405ecf196e304c47fbe1d236bfc

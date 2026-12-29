@@ -5,10 +5,12 @@
 # own, in their column of a combined MO-1040 (MO-A's Y and S, Form 5695's), or, for a refusal, either spouse's Yes
 # refuses; those of the return's own lines (16 and 17, the property tax credit) the person preparing answers once.
 #
-# Two answers the figures specify wait on Chengjun Yuan's decision (SUG-12186): whether someone's social security was
-# disability benefits all year (MO-A Part 3, line 2), and the property tax credit's qualifications B to D. Until then the
-# return refuses where they would matter (scope.yaml, R-MO9 and R-MO10), and asks neither. Whether a married couple lived
-# apart all year (R-MO7) is the federal question livedApartAllYear (rules/us/2025/retirement.yaml), with the same words.
+# Two are status answers, which Chengjun Yuan approved (SUG-12186, card 5d50bf23, 2026-12-29), each what Missouri's own
+# forms ask and storing only the answer: whether someone's social security was disability benefits all year (MO-A Part 3,
+# line 2), asked only of someone under 62 with taxable benefits in their own column; and the property tax credit's
+# qualifications B to D (MO-PTS, and MO-1040's "100% Disabled" box), asked only when no one on the return is 65 or older
+# and the home was rented or owned within the limits. Whether a married couple lived apart all year (R-MO7) is the federal
+# question livedApartAllYear (rules/us/2025/retirement.yaml), with the same words.
 questions:
   # Missouri adds other states' and their cities' bonds (MO-A line 1). U.S. territory bonds are exempt from every state's
   # tax by federal law (48 U.S.C. 745, 1423a, 1403), so they aren't added either (SUG-11276).
@@ -52,6 +54,17 @@ questions:
       service). Not military retirement, social security or railroad retirement. Missouri exempts up to
       ${param.moPublicPensionMax} of it, less your social security exemption (Form MO-A, Part 3, Section A); the rest of
       your pensions and IRA distributions get the private pension exemption (Section B). Enter 0 if none.
+  # A status answer (SUG-12186): asked only of someone under 62 on December 31 with taxable social security benefits in
+  # their own column (MOA3.C2Y, C2S); each spouse answers for their own benefits.
+  moSsDisability:
+    type: boolean
+    module: income
+    default: false
+    ask: Your social security benefits were disability benefits (SSDI) all of {year}
+    help: >-
+      Social Security Disability Insurance paid to you for the whole year (your Form SSA-1099 shows the benefits).
+      Missouri exempts the taxable part of disability benefits at any age (Form MO-A, Part 3, line 2), and other social
+      security benefits only from {param.moSocialSecurityAge}. Answer No if they weren't disability benefits all year.
   mo529:
     type: money
     module: deductions
@@ -155,8 +168,28 @@ questions:
       both: I owned it for part of the year and rented for part of it
       neither: Neither (I lived with someone else, or in a home that isn't taxed)
     help: >-
-      Missouri's property tax credit (Form MO-PTS) gives back part of the real estate tax or rent of someone 65 or older
-      whose income is low. It is refundable.
+      Missouri's property tax credit (Form MO-PTS) gives back part of the real estate tax or rent of someone whose income
+      is low and who is 65 or older, 100% disabled, a 100% disabled veteran, or 60 or older and receiving surviving
+      spouse benefits. It is refundable.
+  # A status answer (SUG-12186): asked only when no one on the return is 65 or older (qualification A, from the birth
+  # date) and the home was rented or owned, within the limit for it (MO.otherQualifies). No default: an unknown
+  # qualification is never "none", so the credit waits for the answer.
+  moPtcQualifies:
+    type: choice
+    module: credits
+    ask: Which of these applies to you, or to your spouse on a combined return, for Missouri's property tax credit
+    options: [disabledVeteran, disabled, survivingSpouse60, none]
+    optionLabels:
+      disabledVeteran: A 100% disabled veteran, as a result of military service
+      disabled: 100% disabled
+      survivingSpouse60: 60 or older, and received surviving spouse benefits
+      none: None of these
+    help: >-
+      Under {param.moPtcAge}, Missouri's property tax credit is only for someone who is one of these (Form MO-PTS,
+      qualifications B to D): on a combined return, either of you. 100% disabled means unable to do any substantial
+      gainful work because of a physical or mental condition that has lasted, or is expected to last, at least 12 months
+      or to end in death. Include the letter from the Department of Veterans Affairs (B), the Social Security
+      Administration's letter or your Form SSA-1099 (C), or your Form SSA-1099 (D) with the return.
   moPropertyTax:
     type: money
     module: credits

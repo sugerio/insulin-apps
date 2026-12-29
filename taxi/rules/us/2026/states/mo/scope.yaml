@@ -1,18 +1,17 @@
 # What Taxi's 2026 MO-1040 refuses (Figures, SUG-9745 §8): the shared refusals every state's return makes (line.ST.scope:
 # part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
-# Missouri's own, R-MO1 to R-MO8, with two more until Chengjun Yuan decides on the two status answers the figures specify
-# (SUG-12186): R-MO9 (social security disability benefits under 62) and R-MO10 (the property tax credit's qualifications B
-# to D). Each says what Taxi doesn't work out, and stops the printing: the MO-1040's tax (line 36) adds them, so lines 36
-# to 56 aren't worked out. A question is each person's own, and on a combined return either spouse's Yes refuses. Hints and
-# the golden cases leave them at 0 (test/engine/golden.test.ts, ALWAYS_ZERO); test/engine/missouri.test.ts checks each
-# says so and stops the printing.
+# Missouri's own, R-MO1 to R-MO8. Each says what Taxi doesn't work out, and stops the printing: the MO-1040's tax (line
+# 36) adds them, so lines 36 to 56 aren't worked out. Those of the property tax credit (R-MO6 to R-MO8) refuse only a
+# return on which someone qualifies for the credit (MO.ptsQualifies, lines.yaml). A question is each person's own, and on
+# a combined return either spouse's Yes refuses. Hints and the golden cases leave them at 0 (test/engine/golden.test.ts,
+# ALWAYS_ZERO); test/engine/missouri.test.ts checks each says so and stops the printing.
 lines:
   MOSCOPE.return:
     label: Situations Taxi's Missouri return doesn't handle
     formula: >-
       if(line.MO.return == 0, 0, line.ST.scope + line.MOSCOPE.additions + line.MOSCOPE.subtractions + line.MOSCOPE.deductions
       + line.MOSCOPE.credits + line.MOSCOPE.publicBenefit + line.MOSCOPE.ownedAndRented + line.MOSCOPE.livedTogether
-      + line.MOSCOPE.rentKind + line.MOSCOPE.disability + line.MOSCOPE.ptcQualifies)
+      + line.MOSCOPE.rentKind)
   MOSCOPE.additions:
     label: Another Missouri addition (Form MO-A, Part 1, lines 2 to 6; R-MO1)
     formula: >-
@@ -46,7 +45,7 @@ lines:
   MOSCOPE.ownedAndRented:
     label: A home owned for part of the year and rented for part of it (R-MO6)
     formula: >-
-      if(line.MO.ptsCanQualify == 1, if(answer.moHome == "both",
+      if(line.MO.ptsCanQualify == 1 and line.MO.ptsQualifies == 1, if(answer.moHome == "both",
       unsupported("You owned your home for part of {year} and rented for part of it: Taxi doesn't work out Missouri's property tax credit (Form MO-PTS) for that"), 0), 0)
     source: >-
       [I] pp. 50, 54: the owners' chart is for those who "owned and occupied ... for the entire year", the renters' for
@@ -66,22 +65,3 @@ lines:
       if(line.MO.renter == 1 and line.MOPTS.10 <= line.MO.ptsLimit, if(answer.moRentKind == "other",
       unsupported("Your rent was for a nursing home, boarding home, residential care facility, a hotel with meals, or low-income housing: Taxi doesn't work out Missouri's Form MO-CRP for that"), 0), 0)
     source: "[F] MO-CRP line 7, C, D, E (with meals) and F"
-  # Until SUG-12186: Missouri exempts social security disability benefits received all year at any age (MO-A Part 3,
-  # Section C, line 2), which Taxi doesn't ask yet, so someone under 62 with taxable benefits in their own column is
-  # refused; an older spouse's benefits don't refuse a couple.
-  MOSCOPE.disability:
-    label: Taxable social security benefits of someone under 62 (MO-A Part 3, line 2; R-MO9, until SUG-12186)
-    formula: >-
-      if((person.age < param.moSocialSecurityAge and line.MO.benefitsShareY > 0)
-      or (line.MO.combined == 1 and spouse.person.age < param.moSocialSecurityAge and line.MO.benefitsShareS > 0),
-      unsupported("Missouri exempts social security disability benefits at any age (Form MO-A, Part 3, line 2), and Taxi doesn't ask about them yet, so Taxi doesn't prepare your Missouri Form MO-1040 when someone under {param.moSocialSecurityAge} has taxable social security benefits"), 0)
-    source: "[F] MO-A Part 3, Section C, line 2: taxable social security disability benefits received for the entire year, with no age limit"
-  # Until SUG-12186: the property tax credit is also for people under 65 who qualify under B, C or D, which Taxi doesn't
-  # ask yet. Worked out as if they did, a credit above $0 is refused: taking the unknown qualification as none would also
-  # make MO-WFTC line 8, and so line 44, wrong.
-  MOSCOPE.ptcQualifies:
-    label: A property tax credit that may be due to someone under 65 (MO-PTS qualifications B to D; R-MO10, until SUG-12186)
-    formula: >-
-      if(line.MO.ageQualifies == 0 and line.MO.ptsClaim == 1 and line.MOPTS.14 > 0,
-      unsupported("Missouri's property tax credit (Form MO-PTS) is also for people under {param.moPtcAge} who are 100% disabled, 100% disabled veterans, or 60 or older and receiving surviving spouse benefits, and it changes the Working Family Tax Credit. Taxi doesn't ask about that yet, so it doesn't prepare your Missouri Form MO-1040"), 0)
-    source: "[F] MO-PTS: qualifications B, C and D; [WFTC] line 8"

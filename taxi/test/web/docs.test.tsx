@@ -517,8 +517,8 @@ describe("the in-app Docs", () => {
   });
 
   // Missouri's forms are listed, not filled in (SUG-12187, Chengjun Yuan's rule on SUG-10770): the Docs say the list's
-  // sentence once where they describe its return, in the app and in the public docs, with no caution, and what Taxi
-  // doesn't prepare until SUG-12186 is decided.
+  // sentence once where they describe its return, in the app and in the public docs, with no caution, and who its property
+  // tax credit is for (SUG-12186).
   it.each(["getting-started", "us-tax-basics"])("say on %s that Taxi lists Missouri's entries until its Department of Revenue says whether Taxi may fill in its forms", async (slug) => {
     await renderApp(`/docs/${slug}`);
     await screen.findByRole("heading", { level: 1 });
@@ -526,7 +526,7 @@ describe("the in-app Docs", () => {
     expect(count(text, LISTED.MO)).toBe(1);
     expect(text).not.toMatch(/Missouri Department of Revenue hasn't confirmed/);
     expect(text).toContain("On a married couple's combined return it divides your income between you and taxes each share on its own, as Missouri does.");
-    expect(text).toContain("Nor does it yet prepare the Missouri return when someone under 62 has taxable social security benefits, or when no one on the return is 65 or older and the property tax credit could be due on the home they rented or owned");
+    expect(text).not.toContain("Nor does it yet prepare the Missouri return");
   });
 
   it("say in the public docs that Taxi lists Missouri's entries until its Department of Revenue says whether Taxi may fill in its forms", () => {
@@ -537,6 +537,10 @@ describe("the in-app Docs", () => {
     }
     expect(page("tax-basics")).toContain("Missouri doesn't tax capital gains, and doesn't credit tax paid to Canada.");
     expect(page("tax-basics")).toContain("Kansas City Form RD-109, St. Louis Form E-1");
+    // The disability exemption at any age, and the property tax credit's qualifications B to D (SUG-12186).
+    expect(page("tax-basics")).toContain("social security disability benefits received all year at any age");
+    expect(page("tax-basics")).toContain("who is 65 or older, 100% disabled, a 100% disabled veteran, or 60 or older with surviving spouse benefits");
+    expect(page("overview")).not.toContain("Nor does it yet prepare the Missouri return");
   });
 
   // North Carolina's forms are listed, not filled in (SUG-7136, Chengjun Yuan's decision on SUG-10770): the Docs say the

@@ -374,8 +374,10 @@ lines:
       100 - line.MO1040.7Y))))
 
   # Form MO-A, Part 3: the pension and social security exemptions (Figures §4.1). Section C first: each spouse's taxable
-  # social security, by their share of the benefits, exempt from 62 (by December 31). Disability benefits at any age (line
-  # 2) wait on SUG-12186: someone under 62 with taxable benefits is refused meanwhile (R-MO9).
+  # social security, by their share of the benefits, exempt from 62 (by December 31, line 1), or at any age when they were
+  # disability benefits all year (line 2). moSsDisability is asked only of someone under 62 with taxable benefits in their
+  # own column, where line 2 is the only exemption (Chengjun Yuan's approval, SUG-12186, card 5d50bf23); from 62 they go on
+  # line 1, which exempts the same amount, so a person enters an amount on one of the two lines only, as the form asks.
   MO.benefitsShareY:
     label: Your part of the taxable social security benefits
     formula: "if(line.MO.return == 0, 0, if(line.F1040.6a > 0, round(line.F1040.6b * line.US.ownBenefits / line.F1040.6a, 0), 0))"
@@ -390,12 +392,26 @@ lines:
   MOA3.C1S:
     label: "MO-A, Part 3, Section C, line 1S: taxable social security benefits, spouse 62 or older"
     formula: "if(line.MO.combined == 1 and spouse.person.age >= param.moSocialSecurityAge, line.MO.benefitsShareS, 0)"
+  MOA3.C2Y:
+    label: "MO-A, Part 3, Section C, line 2Y: taxable social security disability benefits, under 62"
+    formula: >-
+      if(line.MO.return == 1 and person.age < param.moSocialSecurityAge and line.MO.benefitsShareY > 0,
+      if(answer.moSsDisability, line.MO.benefitsShareY, 0), 0)
+    source: >-
+      [F] MO-A Part 3, Section C, line 2; [I] p. 17: "A disabled individual receiving Social Security Disability Income
+      (SSDI) for the entire taxable year should enter on Line 2 the amount of federal taxable benefits", with no age limit
+  MOA3.C2S:
+    label: "MO-A, Part 3, Section C, line 2S: taxable social security disability benefits, spouse under 62"
+    formula: >-
+      if(line.MO.combined == 1 and spouse.person.age < param.moSocialSecurityAge and line.MO.benefitsShareS > 0,
+      if(spouse.answer.moSsDisability, line.MO.benefitsShareS, 0), 0)
   MOA3.C3Y:
     label: "MO-A, Part 3, Section C, line 3Y: social security exemption"
-    formula: "line.MOA3.C1Y"
+    formula: "line.MOA3.C1Y + line.MOA3.C2Y"
+    source: "[F] MO-A Part 3, Section C, line 3: line 1 or line 2 (only one of them has an amount)"
   MOA3.C3S:
     label: "MO-A, Part 3, Section C, line 3S: social security exemption, spouse"
-    formula: "line.MOA3.C1S"
+    formula: "line.MOA3.C1S + line.MOA3.C2S"
   MOA3.C4:
     label: "MO-A, Part 3, Section C, line 4: total social security exemption"
     formula: "line.MOA3.C3Y + line.MOA3.C3S"
@@ -702,14 +718,29 @@ lines:
       if(line.MO.return == 0, 0, round(answer.moEstimatedPayments + if(line.MO.combined == 1, spouse.answer.moEstimatedPayments, 0), 0))
     source: "[I] p. 10, line 38"
 
-  # Forms MO-PTS and MO-CRP, the property tax credit (Figures §6.1). Someone 65 or older (qualification A) who rented or
-  # owned and lived in their Missouri home all year, with household income within the limits. Qualifications B to D wait on
-  # SUG-12186: until then the credit is worked out as if they qualified, and refused when it is more than $0 for a return on
-  # which no one is 65 or older (R-MO10), so an unknown qualification is never taken as none (MO-WFTC line 8 subtracts it).
+  # Forms MO-PTS and MO-CRP, the property tax credit (Figures §6.1). Someone who qualifies, who rented or owned and lived in
+  # their Missouri home all year, with household income within the limits. Qualification A (65 or older) comes from the
+  # birth date; B to D (100% disabled veteran, 100% disabled, 60 or older with surviving spouse benefits) from
+  # moPtcQualifies, asked only when no one on the return is 65 or older and the home was rented or owned, its income within
+  # the limit for it, a renter's or the owners' (Chengjun Yuan's approval, SUG-12186, card 5d50bf23). It has no default:
+  # until it is answered, the credit and the lines after it (MO-WFTC line 8 subtracts it) aren't worked out, never taken
+  # as "none".
   MO.ageQualifies:
     label: Someone on the return is 65 or older (property tax credit, qualification A; 1 for yes)
     formula: >-
       if(line.MO.return == 1 and (person.age >= param.moPtcAge or (line.MO.combined == 1 and spouse.person.age >= param.moPtcAge)), 1, 0)
+  MO.otherQualifies:
+    label: "Under 65, qualifies for the property tax credit as a 100% disabled veteran, 100% disabled, or 60 or older with surviving spouse benefits (B to D; 1 for yes)"
+    formula: >-
+      if(line.MO.ageQualifies == 0 and line.MO.ptsCanQualify == 1 and answer.moHome != "neither"
+      and (answer.moHome != "rented" or line.MO.ptsIncomeBase - if(line.MO.combined == 1, param.moPtcRentDeduction, 0)
+      <= if(line.MO.combined == 1, param.moPtcRentLimitCombined, param.moPtcRentLimit)),
+      if(answer.moPtcQualifies == "none", 0, 1), 0)
+    source: "[F] MO-PTS, Qualifications B, C and D; [I] pp. 17-18"
+  MO.ptsQualifies:
+    label: Someone on the return qualifies for the property tax credit (A to D; 1 for yes)
+    formula: "if(line.MO.ageQualifies == 1 or line.MO.otherQualifies == 1, 1, 0)"
+    source: "[F] MO-PTS, Qualifications: \"Select only one qualification\""
   MO.ptsIncomeBase:
     label: Household income without the answers only the property tax credit asks
     formula: >-
@@ -721,13 +752,13 @@ lines:
       if(line.MO.return == 1 and line.MO.ptsIncomeBase - if(line.MO.combined == 1, param.moPtcOwnerDeduction, 0)
       <= if(line.MO.combined == 1, param.moPtcOwnerLimitCombined, param.moPtcOwnerLimit), 1, 0)
   MO.owner:
-    label: Owned and lived in the Missouri home all year (1 for yes)
-    formula: 'if(line.MO.ptsCanQualify == 1, if(answer.moHome == "owned", 1, 0), 0)'
+    label: Owned and lived in the Missouri home all year, qualifying for the property tax credit (1 for yes)
+    formula: 'if(line.MO.ptsCanQualify == 1 and line.MO.ptsQualifies == 1, if(answer.moHome == "owned", 1, 0), 0)'
   MO.renter:
-    label: Rented the Missouri home all year (1 for yes)
-    formula: 'if(line.MO.ptsCanQualify == 1, if(answer.moHome == "rented", 1, 0), 0)'
+    label: Rented the Missouri home all year, qualifying for the property tax credit (1 for yes)
+    formula: 'if(line.MO.ptsCanQualify == 1 and line.MO.ptsQualifies == 1, if(answer.moHome == "rented", 1, 0), 0)'
   MO.ptsClaim:
-    label: The property tax credit is worked out (1 for yes)
+    label: The property tax credit is worked out, for someone who qualifies (1 for yes)
     formula: "line.MO.owner + line.MO.renter"
   MOPTS.1:
     label: "MO-PTS, line 1: Missouri adjusted gross income (MO-1040, line 6)"
@@ -820,8 +851,8 @@ lines:
       the renters' top column uses $1,055
   MO1040.43:
     label: Property tax credit
-    formula: "if(line.MO.ageQualifies == 1, line.MOPTS.14, 0)"
-    source: "[I] p. 10, line 43: Form MO-PTS, line 14 (refundable)"
+    formula: "line.MOPTS.14"
+    source: "[I] p. 10, line 43: Form MO-PTS, line 14 (refundable), for someone who qualifies (MO.ptsClaim)"
 
   # Form MO-WFTC, the Missouri Working Family Tax Credit (Figures §6.2): 20% of the federal earned income credit, applied
   # after the property tax credit, up to the tax; not filing separately or claimed as a dependent.
@@ -880,7 +911,7 @@ lines:
     label: Form MO-A has a line that isn't 0 (1 for yes)
     formula: >-
       if(line.MOA.7Y + line.MOA.7S + line.MOA.19Y + line.MOA.19S > 0 or line.MO.itemizedTaken == 1
-      or line.MOA3.A1Y + line.MOA3.A1S + line.MOA3.B6Y + line.MOA3.B6S + line.MOA3.C1Y + line.MOA3.C1S > 0, 1, 0)
+      or line.MOA3.A1Y + line.MOA3.A1S + line.MOA3.B6Y + line.MOA3.B6S + line.MOA3.C3Y + line.MOA3.C3S > 0, 1, 0)
     source: "SUG-9745 §9: each form is listed only when it has a line"
   MO.premiumsListed:
     label: Form 5695 is on the return (1 for yes)

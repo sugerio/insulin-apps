@@ -106,9 +106,11 @@ states:
         text: Include your Leave and Earnings Statements for the military pay you deduct (Form MO-1040, lines 18 and 19).
       - line: MO.ptcFiled
         text: >-
-          With the property tax credit, include Form MO-PTS (and Form MO-CRP if you rent), your Forms SSA-1099, your paid
-          real estate tax receipt if you own your home, or Form 5674 (Verification of Rent Paid) if your landlord doesn't
-          fill in Form MO-CRP, and mail the return to P.O. Box 2800.
+          With the property tax credit, include Form MO-PTS (and Form MO-CRP if you rent) and your Forms SSA-1099. For a
+          100% disabled veteran, include the letter from the Department of Veterans Affairs; for someone 100% disabled who
+          has no Form SSA-1099, the Social Security Administration's letter. Include your paid real estate tax receipt if
+          you own your home, or Form 5674 (Verification of Rent Paid) if your landlord doesn't fill in Form MO-CRP, and
+          mail the return to P.O. Box 2800.
       - line: MO.wftcFiled
         text: With the Working Family Tax Credit, include federal Schedule EIC.
       - line: MO.owes

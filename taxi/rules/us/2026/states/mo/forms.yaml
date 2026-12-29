@@ -12,9 +12,10 @@
 # Each form is listed only when it has a line: MO-A when any of its lines isn't 0, Form 5695 when MO-A line 13 is, MO-PTS
 # (and MO-CRP for a renter) with a property tax credit, MO-WFTC with the Working Family Tax Credit. Columns Y and S are
 # boxes named in words (`line1Y`), as Minnesota's columns are. The names, Social Security numbers, addresses and dates of
-# birth at the top of each form are for the person to type (states.MO.toDo), and so are MO-1040's "100% Disabled" boxes
-# and MO-PTS's qualifications B to D: Taxi doesn't ask them until SUG-12186 is decided, and refuses a property tax credit
-# for someone under 65 meanwhile (R-MO10), so the list ticks only qualification A.
+# birth at the top of each form are for the person to type (states.MO.toDo). MO-PTS's qualification is ticked from the birth
+# date (A) or moPtcQualifies (B to D, SUG-12186), and MO-1040's "100% Disabled" box for yourself from its C ("100%
+# disabled") on a return that isn't combined; on a combined one the answer doesn't say which of you, so the to-do leaves
+# the box to the person, as it does for a 100% disabled person whom Taxi doesn't ask.
 forms:
   MO1040:
     title: Form MO-1040, Individual Income Tax Return (Long Form)
@@ -61,6 +62,7 @@ forms:
       age65S: { tick: "line.MO.combined == 1 and spouse.person.ageDayBefore >= param.moPtcAge" }
       blindY: { tick: "answer.isBlind" }
       blindS: { tick: "line.MO.combined == 1 and spouse.answer.isBlind" }
+      disabledY: { tick: 'line.MO.combined == 0 and line.MO.otherQualifies == 1 and answer.moPtcQualifies == "disabled"' }
       federalReturn: { tick: "line.MO.return == 1" }
       line1Y: { value: line.MO1040.1Y, zero: true }
       line1S: { value: line.MO1040.1S, when: "line.MO.combined == 1", zero: true }
@@ -100,6 +102,7 @@ forms:
         age65S: "Spouse: Age 65 or Older"
         blindY: "Yourself: Blind"
         blindS: "Spouse: Blind"
+        disabledY: "Yourself: 100% Disabled"
         federalReturn: "Federal return attached"
         line1Y: "Line 1Y, federal adjusted gross income (yourself)"
         line1S: "Line 1S, federal adjusted gross income (spouse)"
@@ -195,6 +198,8 @@ forms:
       b9: line.MOA3.B9
       c1Y: line.MOA3.C1Y
       c1S: line.MOA3.C1S
+      c2Y: line.MOA3.C2Y
+      c2S: line.MOA3.C2S
       c3Y: line.MOA3.C3Y
       c3S: line.MOA3.C3S
       c4: line.MOA3.C4
@@ -260,6 +265,8 @@ forms:
         b9: "Part 3, Section B, line 9, total private pension"
         c1Y: "Part 3, Section C, line 1Y, taxable social security benefits (yourself)"
         c1S: "Part 3, Section C, line 1S, taxable social security benefits (spouse)"
+        c2Y: "Part 3, Section C, line 2Y, taxable social security disability benefits (yourself)"
+        c2S: "Part 3, Section C, line 2S, taxable social security disability benefits (spouse)"
         c3Y: "Part 3, Section C, line 3Y (yourself)"
         c3S: "Part 3, Section C, line 3S (spouse)"
         c4: "Part 3, Section C, line 4, total social security"
@@ -335,12 +342,18 @@ forms:
       "13": line.MOPTS.13
       "14": line.MOPTS.14
       qualA: { tick: "line.MO.ageQualifies == 1" }
+      qualB: { tick: 'line.MO.otherQualifies == 1 and answer.moPtcQualifies == "disabledVeteran"' }
+      qualC: { tick: 'line.MO.otherQualifies == 1 and answer.moPtcQualifies == "disabled"' }
+      qualD: { tick: 'line.MO.otherQualifies == 1 and answer.moPtcQualifies == "survivingSpouse60"' }
       single: { tick: "line.MO.combined == 0 and line.US.separate == 0" }
       combined: { tick: "line.MO.combined == 1" }
       apart: { tick: "line.US.separate == 1" }
     byHand:
       boxes:
         qualA: "Qualifications: A. 65 years of age or older"
+        qualB: "Qualifications: B. 100% Disabled Veteran as a result of military service"
+        qualC: "Qualifications: C. 100% Disabled"
+        qualD: "Qualifications: D. 60 years of age or older and received surviving spouse benefits"
         single: "Filing status: Single"
         combined: "Filing status: Married - Filing Combined"
         apart: "Filing status: Married - Living Separate for Entire Year"

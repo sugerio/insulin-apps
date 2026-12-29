@@ -227,12 +227,12 @@ brings nothing over and says why.
 This part is about the United States. A U.S. citizen or resident files Form 1040 for each calendar year with the IRS
 (the Internal Revenue Service). It reports income, takes deductions and credits, and works out the federal tax. Each
 state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York (for
-2026, of Virginia, Ohio, Pennsylvania, Georgia, Illinois, New Jersey, Arizona, Colorado, Wisconsin, Louisiana, South Carolina or Indiana too), and prints them on the IRS's and
+2026, of Virginia, Ohio, Pennsylvania, Georgia, Illinois, New Jersey, Arizona, Colorado, Wisconsin, Louisiana, South Carolina, Kansas or Indiana too), and prints them on the IRS's and
 the state's own forms. California's Franchise Tax Board and New York's Department of Taxation and Finance haven't
 confirmed whether a return printed this way (their own forms, filled in by Taxi) needs their approval: Finish and the
-worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation, the Arizona Department of Revenue, the Colorado Department of Revenue, the Wisconsin Department of Revenue, the Louisiana Department of Revenue, the South Carolina Department of Revenue and the Indiana Department of Revenue
+worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation, the Arizona Department of Revenue, the Colorado Department of Revenue, the Wisconsin Department of Revenue, the Louisiana Department of Revenue, the South Carolina Department of Revenue, the Kansas Department of Revenue and the Indiana Department of Revenue
 haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say so once
-every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the 13 agencies
+every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the 14 agencies
 approves returns or forms that software prints for it (Ohio's, Georgia's and Colorado's, paper returns with a 2D
 barcode, which Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For
 2026 Taxi prepares North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Missouri's Form MO-1040 and West Virginia's Form IT-140 too, without filling in the North Carolina, Massachusetts, Minnesota and Missouri
@@ -1229,13 +1229,13 @@ that is at least a tenth of your tax after credits (Form 540, line 48), it warns
 an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
 can bill you.
 
-In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, Missouri's Form MO-1040, West Virginia's Form IT-140, Indiana's Form IT-40 and Vermont's Form IN-111 for their
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040, Kansas's Form K-40, Missouri's Form MO-1040, West Virginia's Form IT-140, Indiana's Form IT-40 and Vermont's Form IN-111 for their
 residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
-yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out, Arizona's, Indiana's and Wisconsin's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
+yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out, Arizona's, Indiana's, Kansas's and Wisconsin's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
 California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the West Virginia Tax Division and the Vermont Department of Taxes, the
 Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado, Louisiana and South Carolina Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
-1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Indiana's for an Indiana return, Wisconsin's for a Wisconsin return, the list of Minnesota's entries for a Minnesota return and the list of Missouri's entries for a Missouri return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
+1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Indiana's for an Indiana return, Kansas's Form K-40 for a Kansas return, Wisconsin's for a Wisconsin return, the list of Minnesota's entries for a Minnesota return and the list of Missouri's entries for a Missouri return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says
 so. Taxi asks Schedule 3-A's two questions in the IRS's words on **Credits**, only when line 6 is more than 0: "Do
 you want to receive your federal public benefit?" and, after a Yes, "Are you or your spouse a U.S. citizen, U.S.
@@ -1448,6 +1448,45 @@ returns an injured spouse may choose aren't offered. Illinois's final 2026 forms
 2027): Finish names Form IL-1040 as not out yet, by the Illinois Department of Revenue, and the worksheet holds its
 lines.
 
+## Kansas's Form K-40 (2026)
+
+A full-year Kansas resident files Form K-40 with the Kansas Department of Revenue, by the same April 15 deadline, when
+they must file a federal return or their gross income is more than their Kansas standard deduction and exemption
+allowance ($12,765 single, $26,560 filing jointly, $17,660 as head of household, $13,280 filing separately, more at 65 or
+blind), or to get back Kansas tax withheld. Kansas starts from the federal AGI. Its Schedule S adds interest on other
+states' bonds and contributions to KPERS and the other Kansas public retirement systems, and subtracts social security,
+interest on U.S. obligations, the retirement pay Kansas exempts (federal civil service and military retirement, the
+Thrift Savings Plan, Railroad Retirement, KPERS and the other Kansas public pensions) and up to $3,000 of 529
+contributions for each beneficiary ($6,000 filing jointly). Kansas then takes its own standard deduction ($3,605,
+$8,240 filing jointly, $6,180 as head of household, $4,120 filing separately, more at 65 or blind), or Kansas Schedule A,
+which anyone may itemize on whatever the federal return does (medical expenses over 7.5% of federal AGI, real estate and
+personal property taxes with no cap, mortgage interest and insurance premiums, and gifts to charity), and an exemption
+allowance of $9,160 ($18,320 filing jointly), with $2,320 more as head of household and for each dependant. It taxes the
+rest at 5.2% up to $23,000 ($46,000 filing jointly) and 5.58% above, from its tax table up to $100,000. Its credit for
+child and dependent care is half the federal credit, and its earned income tax credit 17% of the federal one, paid out
+beyond the tax; both need a social security number for you, your spouse and each dependant, yours had all year (filing
+jointly, one of you having had theirs all year is enough).
+
+In Taxi, for 2026, a full-year Kansas resident gets Form K-40, with Schedule S and Kansas Schedule A when they apply, from
+their federal return, printed on the Kansas Department of Revenue's own forms. Taxi asks, on Income, Deductions and
+Credits, what your Kansas return needs. It files Kansas as your federal return is filed: married filing separately, when
+both of you are required to file Kansas returns, both of you itemize or both take the standard deduction, and with both
+returns in Taxi it takes the way that leaves less Kansas tax on the two together (the standard deduction on a tie); with
+your spouse's Kansas return not prepared in Taxi, it asks whether your spouse is required to file one and, if so, whether
+they itemize on it; if they aren't required, yours takes whichever deducts more. It asks the same of a head of household
+only through a nonresident-alien spouse, and a return Kansas doesn't require isn't bound. With both returns in Taxi, a
+spouse who files as head of household, considered unmarried, takes whichever deducts more, and so does the other. Until
+Taxi asks when a social security number was issued, it doesn't prepare a Kansas return that claims the credit for child
+and dependent care or the earned income tax credit, and says so; without the social security numbers Kansas asks for, the
+return claims neither, and the worksheet says why. It doesn't claim the exemptions for a veteran with a 100% permanent
+service-connected disability or for a stillbirth yet, and says so. It doesn't prepare a part-year or nonresident return
+(Schedule S, Part B), the credit for taxes paid to other states, Kansas's other credits and its other Schedule S additions
+and subtractions, a federal return that gives back refundable credits on Schedule 3-A with an earned income tax credit, a
+Form K-40 that Kansas doesn't require but whose own arithmetic shows tax (Kansas's law says someone it doesn't require to
+file owes none), or the Homestead and property tax refunds, and says so. It leaves out the penalty for underpaid estimated
+tax (Schedule K-210), the credit forward and the contributions of lines 34 to 42. The Kansas Department of Revenue hasn't
+confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.
+
 ## Living in Canada: both returns
 
 The United States taxes its citizens wherever they live, so a U.S. citizen living in Canada files a US return as well as
@@ -1558,10 +1597,10 @@ RRSP and RRIF payments, CPP and OAS; Canadian funds; other income from outside t
 another country and 10% of a foreign company; a foreign employer's pay for work done in the United States; and, for
 someone in the United States all year, Canada's tax above the treaty's rate, for which you enter only 15% of the
 dividends and none on the interest. Someone in the United States all year isn't asked about the exclusion; after a move
-it is refused, as above. On the 2026 state returns, Arizona, California, Colorado, Illinois, Indiana, Louisiana, Minnesota, Missouri, Ohio, South Carolina, Virginia, Vermont, Wisconsin and West Virginia take the income from the federal return;
+it is refused, as above. On the 2026 state returns, Arizona, California, Colorado, Illinois, Indiana, Kansas, Louisiana, Minnesota, Missouri, Ohio, South Carolina, Virginia, Vermont, Wisconsin and West Virginia take the income from the federal return;
 Georgia counts interest and dividends paid in Canada in its retirement income exclusion; Massachusetts (line 3), New Jersey (line 15) and Pennsylvania (line 1a) add a Canadian employer's wages, Pennsylvania's Finish naming the evidence it
 asks for (your pay stubs, which your T4 slips may go with, and a statement naming the employer and why there is no W-2),
-and New York's worksheet says to add the wages to Form IT-2. Massachusetts may credit the Canadian tax the
+and New York's worksheet says to add the wages to Form IT-2. Kansas and Massachusetts may credit the Canadian tax the
 federal credit doesn't use, Minnesota, New York, South Carolina and Vermont a province's tax on wages (Minnesota and New York only what
 the federal credit doesn't use), and Arizona, Indiana and North Carolina any Canadian tax: Taxi doesn't work out those credits, so those
 returns are refused.

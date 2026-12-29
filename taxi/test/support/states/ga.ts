@@ -11,6 +11,7 @@ export default {
   docs: {
     returnForm: "Georgia's Form 500",
     notOutDepartmentOfRevenue: "Georgia",
+    canadaOwnRule: "Georgia counts interest and dividends paid in Canada in its retirement income exclusion;",
   },
   alwaysZero: {
     // Georgia (2026, rules/us/2026/states/ga/scope.yaml): each GASCOPE line is zero, or says what Form 500 doesn't handle

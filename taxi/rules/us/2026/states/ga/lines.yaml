@@ -101,10 +101,13 @@ lines:
     label: This person's military retirement pay under 62, no more than their taxable pensions
     formula: "if(person.ageDayBefore < 62 and line.GA.ownPension > 0, min(answer.gaMilitaryRetirement, line.GA.ownPension), 0)"
     source: "O.C.G.A. 48-7-27(a)(5)(A); Schedule 1 (2025), page 3, line 1: taxable military retirement income, under 62; at 62 or older it is retirement income on page 2"
+  # Interest and dividends paid in Canada (Income from Canada, SUG-11455; SUG-11454 §4) are in federal AGI, and so in the exclusion's
+  # lines 6 and 7, as a 1099's are (O.C.G.A. 48-7-27(a)(5)(E)(i): "interest income, dividend income").
   GA.ownUnearned:
     label: This person's unearned income for the retirement income exclusion (Schedule 1, page 2, lines 6 to 13), before its age test
     formula: >-
-      round(sum(INT.box1) + line.GA.ownNonGeorgiaInterest, 0) + round(sum(DIV.box1A), 0) + round(line.GA.ownNetCapital, 0)
+      round(sum(INT.box1) + line.US.ownCanadianInterest + line.GA.ownNonGeorgiaInterest, 0) + round(sum(DIV.box1A) + line.US.ownCanadianDividends, 0)
+      + round(line.GA.ownNetCapital, 0)
       + round(line.GA.ownIra, 0) + round(line.GA.ownPension - line.GA.ownMilitary, 0) + line.GA.ownNqdcPension
 
   # Schedule 1, page 2: the retirement income exclusion, for each person 62 or older (the age reached by December 31,
@@ -145,12 +148,12 @@ lines:
     label: "Retirement income exclusion, line 5: the smaller of lines 3 and 4, not below 0"
     formula: "max(0, min(line.GARIE.3, line.GARIE.4))"
   GARIE.6:
-    label: "Retirement income exclusion, line 6: interest income (none Georgia doesn't tax)"
-    formula: "if(line.GARIE.16 > 0, round(sum(INT.box1) + line.GA.ownNonGeorgiaInterest, 0), 0)"
+    label: "Retirement income exclusion, line 6: interest income (none Georgia doesn't tax), interest paid in Canada included"
+    formula: "if(line.GARIE.16 > 0, round(sum(INT.box1) + line.US.ownCanadianInterest + line.GA.ownNonGeorgiaInterest, 0), 0)"
     source: "IT-511 (2025), p. 24: \"exempt interest, or other income that is not taxable to Georgia should not be included\""
   GARIE.7:
-    label: "Retirement income exclusion, line 7: dividend income"
-    formula: "if(line.GARIE.16 > 0, round(sum(DIV.box1A), 0), 0)"
+    label: "Retirement income exclusion, line 7: dividend income, dividends paid in Canada included"
+    formula: "if(line.GARIE.16 > 0, round(sum(DIV.box1A) + line.US.ownCanadianDividends, 0), 0)"
   GARIE.9:
     label: "Retirement income exclusion, line 9: capital gains (losses)"
     formula: "if(line.GARIE.16 > 0, round(line.GA.ownNetCapital, 0), 0)"

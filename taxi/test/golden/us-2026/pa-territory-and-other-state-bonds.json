@@ -57,7 +57,8 @@
 "inmateWages":false,
 "paExemptInterestPa":"500",
 "paExemptInterestTerritories":"1500",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

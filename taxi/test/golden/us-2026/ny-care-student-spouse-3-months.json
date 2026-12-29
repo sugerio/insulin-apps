@@ -87,6 +87,7 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "nycLivingQuarters":false,
 "yonkersLivingQuarters":false
 },
@@ -134,6 +135,7 @@
 "hasOtherInterest":false,
 "otherSchedule2Tax":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "nycLivingQuarters":false,
 "yonkersLivingQuarters":false
 }

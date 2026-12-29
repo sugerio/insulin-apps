@@ -58,8 +58,8 @@ function oneW2(options: {
       })),
     },
     answers: {
-      p1: { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, spouseItemizes: false, hasValidSSN: true, livedAbroadPartYear: false, paidHalfOfHome: true, paidForCare: false, qualifyingChildOfOther: "no", ...options.answers },
-      ...(options.joint ? { p2: { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasValidSSN: true, livedAbroadPartYear: false, ...options.spouseAnswers } } : {}),
+      p1: { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, spouseItemizes: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, paidHalfOfHome: true, paidForCare: false, qualifyingChildOfOther: "no", ...options.answers },
+      ...(options.joint ? { p2: { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasValidSSN: true, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false, ...options.spouseAnswers } } : {}),
     },
     slips: [
       {
@@ -192,7 +192,7 @@ describe("the 2025 US rules", () => {
       const separate = (livedApart: boolean) => {
         const input = withCare({ wages: "30000", married: true, box10: "5000", expenses: "4000", answers: { livedApartLastSixMonths: livedApart, careBenefitsCarriedOver: "0", careBenefitsForfeited: "0" } });
         input.people.push({ id: "p2", name: "Sam", role: "spouse", birthDate: "1991-06-06", province: "FL", residentAllYear: true });
-        input.answers.p2 = { hasTipsOrOvertime: false, spouseItemizes: false, livedAbroadPartYear: false };
+        input.answers.p2 = { hasTipsOrOvertime: false, spouseItemizes: false, livedAbroadPartYear: false, hasForeignIncomeOrFunds: false };
         input.slips.push({ id: "s", person: "p2", type: "W2", issuer: "Initech", boxes: { 1: "20000", 2: "0", 5: "20000", 6: "290" } });
         return input;
       };
@@ -509,13 +509,23 @@ describe("ages reached on the day before the birthday", () => {
     expect(evaluation.result().people[0]!.unhandled.join(" ")).toMatch(/under 24 may be taxed on Form 8615/);
   });
 
-  it("limits a claimable student's California AMT exemption at 23, with the federal return refused for Form 8615", () => {
-    // Case 6d of the figures, born a day later: Schedule P line 22 is limited to earned income plus $9,750.
-    const evaluation = new Evaluation(rules, born(goldenInput("ca-claimable-interest-born-january-1-2002"), "2002-01-02"));
+  it("limits a claimable student's California AMT exemption at 23, with both returns refused, for Form 8615 and form FTB 3800", () => {
+    // Case 6d of the figures, born a day later: Schedule P line 22 is limited to earned income plus $9,750, for a
+    // full-time student with a parent alive whose earned income was not more than half of their support (SUG-9229).
+    // $25,000 of interest: Form 8615 refuses the federal return, and FTB 3800 the California one by its own conditions, so
+    // its tax isn't shown without FTB 3800's (figures SUG-9175 §8; Taxi Lead, card 0efc434a).
+    const student = born(goldenInput("ca-claimable-interest-born-january-1-2002"), "2002-01-02");
+    student.answers.p1 = { ...student.answers.p1, parentAlive: true, fullTimeStudentSelf: true, caEarnedNotOverHalfSupport: true };
+    const evaluation = new Evaluation(rules, student);
     expect(evaluation.line("p1", "F1040.24").status).not.toBe("complete");
-    const california = { "SP.21": "30000", "SP.22": "14750", "SP.23": "15250", "SP.24": "1068", "SP.26": "689", "F540.61": "689", "F540.64": "1068", "F540.111": "1068" };
+    const california = { "SP.21": "30000", "SP.22": "14750", "SP.23": "15250", "SP.24": "1068", "SP.26": "689", "F540.61": "689" };
     expect(Object.fromEntries(Object.keys(california).map((id) => [id, evaluation.line("p1", id).value?.toString()]))).toEqual(california);
     for (const id of Object.keys(california)) expect(evaluation.line("p1", id).status, id).toBe("complete");
+    expect(["F540.64", "F540.111"].map((id) => evaluation.line("p1", id).value?.toString() ?? null)).toEqual([null, null]);
+    const unhandled = evaluation.result().people[0]!.unhandled;
+    expect(unhandled).toHaveLength(2);
+    expect(unhandled.join(" ")).toMatch(/under 24 may be taxed on Form 8615/);
+    expect(unhandled.join(" ")).toMatch(/over \$2,700 for someone under 18, or 18, or a full-time student under 24, with a parent alive at the end of 2025, may be taxed at a parent's rate on form FTB 3800/);
   });
 });
 

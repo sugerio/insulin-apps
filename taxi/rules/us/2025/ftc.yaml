@@ -59,7 +59,10 @@ questions:
     ask: Canadian income tax on that interest and those dividends, in US dollars
     help: >-
       The part of your {year} Canadian income tax that is on the interest and dividends above, divided by 1.398. Enter 0
-      if none. Canada's tax on interest and dividends from the United States (your Forms 1099) isn't credited here: a U.S.
+      if none. Living in the United States: the non-resident tax Canada withheld (your NR4 slips), at most
+      {param.canadaTreatyDividendRate%} of the dividends. Canada doesn't tax ordinary interest paid to a U.S. resident, and
+      what it withheld above the treaty's rate can be claimed back from the CRA (Canada–US tax treaty, Articles X and
+      XI). Canada's tax on interest and dividends from the United States (your Forms 1099) isn't credited here: a U.S.
       citizen living in Canada may be able to take an additional foreign tax credit for it under the tax treaty (with the
       worksheet near the end of Pub. 514), which this app doesn't work out. Dividends on a Form 1099-DIV from a
       corporation organized outside the United States are generally foreign income on Form 1116, even without foreign tax
@@ -106,21 +109,22 @@ questions:
     default: false
 
 lines:
-  # Each person's Canadian income and tax, then the return's (both spouses' on a joint return): of someone who lived
-  # outside the United States at some time in the year (foreign.yaml US.livedAbroad), the whole year's.
+  # Each person's Canadian income and tax, then the return's (both spouses' on a joint return): the whole year's, of
+  # someone asked about their income from outside the United States (foreign.yaml US.foreignIncomeAsked: abroad on
+  # December 31, or in a state with the gate's Yes, SUG-11455).
   US.ownGeneralForeign:
     label: This person's wages from work in Canada, in US dollars
     formula: >-
-      if(line.US.livedAbroad == 1, if(answer.hasCanadianIncome, answer.canadianWages + if(W2.slips > 0, answer.w2WagesWorkInCanada, 0), 0), 0)
+      if(line.US.foreignIncomeAsked == 1, if(answer.hasCanadianIncome, answer.canadianWages + if(W2.slips > 0, answer.w2WagesWorkInCanada, 0), 0), 0)
   US.ownGeneralTax:
     label: This person's Canadian income tax on their wages, in US dollars
-    formula: "if(line.US.livedAbroad == 1, if(answer.hasCanadianIncome, answer.canadianWagesTax, 0), 0)"
+    formula: "if(line.US.foreignIncomeAsked == 1, if(answer.hasCanadianIncome, answer.canadianWagesTax, 0), 0)"
   US.ownPassiveForeign:
     label: This person's interest and dividends paid in Canada, in US dollars
     formula: "line.US.ownCanadianInterest + line.US.ownCanadianDividends"
   US.ownPassiveTax:
     label: This person's Canadian income tax on their interest and dividends, in US dollars
-    formula: "if(line.US.livedAbroad == 1, if(answer.hasCanadianIncome, answer.canadianInvestmentTax, 0), 0)"
+    formula: "if(line.US.foreignIncomeAsked == 1, if(answer.hasCanadianIncome, answer.canadianInvestmentTax, 0), 0)"
   US.generalForeign:
     label: Wages from work in Canada
     formula: "line.US.ownGeneralForeign + if(line.US.joint == 1, spouse.line.US.ownGeneralForeign, 0)"

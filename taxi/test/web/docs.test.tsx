@@ -371,7 +371,7 @@ describe("the in-app Docs", () => {
     const said = [
       /On a 2026 California return, Taxi doesn't work out three credits of Form 540, line 43, and asks about each on Credits only where it could lower your California tax: the Credit for Joint Custody Head of Household \(code 170\) on a Single return, the Credit for Senior Head of Household \(code 163\) at 65 or older with California AGI of \$102,006 or less/,
       /the credit for prior year alternative minimum tax \(form FTB 3510\) with no California alternative minimum tax for 2026\. A Yes to any of them stops the California return; the federal return is still worked out/,
-      /Nor does Taxi prepare form FTB 3800: the California return of someone under 24, not filing jointly, whose unearned income taxable by California, with California's changes such as interest from other states' bonds, is over \$2,700 isn't worked out/,
+      /Nor does Taxi prepare form FTB 3800: the California return of someone not filing jointly, with a parent alive at the end of the year, who was under 18, or 18 without earned income of more than half of their support, or a full-time student of 19 to 23, whose unearned income taxable by California, with California's changes such as interest from other states' bonds, is over \$2,700 isn't worked out/,
       /born January 1, 2009, you are 18 at the end of 2026, and born January 1, 2001, 26 \(a 2025 return still counts them by the birthday\)/,
       /Finish says, where it could change your California earned income tax credit, when a W-2 shows wages in box 1 that its state boxes don't show as California wages \(box 15 CA and box 16\), which the California EITC doesn't count/,
       /it warns that the Franchise Tax Board may charge an estimated tax penalty \(form FTB 5805\), which Taxi doesn't work out: leave line 113 blank/,
@@ -382,6 +382,25 @@ describe("the in-app Docs", () => {
     const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8");
     const us2026 = markdown.slice(markdown.indexOf("## 2026 US returns"), markdown.indexOf("## Virginia's Form 760 (2026)")).replace(/\*\*/g, "").replace(/\s+/g, " ");
     for (const each of said) expect(us2026).toMatch(each);
+  });
+
+  it("say what Schedule P's lines 17 and 22 and FTB 3506's line 7 do, what Taxi asks and refuses for them, and what to do with a 2025 California return printed earlier, in the app and in the public docs (SUG-9229)", async () => {
+    const said = [
+      /gross receipts of less than \$1,000,000 from all their businesses \(.*both spouses' on a joint return\) leaves the business's income out of it \(line 17\)/,
+      /at most their earned income plus \$9,750 \(\$10,000 for 2026\) when at least one of their parents was alive at the end of the year and they were under 18, or 18, or a full-time student, and, from 18, their earned income was not more than half of their support \(line 22\)/,
+      /whether someone can claim them doesn't matter/,
+      /read on the federal AGI in whole dollars,? as Form 540, line 13 holds it/,
+    ];
+    await renderApp("/docs/us-tax-basics");
+    const section = ((await screen.findByRole("heading", { level: 2, name: "California's Form 540" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
+    for (const each of said) expect(section).toMatch(each);
+    expect(section).toMatch(/Taxi works line 17 out both ways, and where the two give a different California alternative minimum tax or care credit, the return says so and isn't printed/);
+    expect(section).toMatch(/if you printed a 2025 California return with business income and a California alternative minimum tax or care credit/);
+    const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8");
+    const california = markdown.slice(markdown.indexOf("### California"), markdown.indexOf("### New York")).replace(/\*\*/g, "").replace(/\s+/g, " ");
+    for (const each of said) expect(california).toMatch(each);
+    expect(california).toMatch(/the two readings give a different alternative minimum tax or care credit/);
+    expect(california).toMatch(/A 2025 California return with a California alternative minimum tax or a care credit\. Taxi used to leave Schedule P's line 17 out/);
   });
 
   it("say what Virginia's return asks about a dependant's own return, and when it refuses separate returns at a low income, in the app and in the public docs (SUG-10104)", async () => {
@@ -675,6 +694,64 @@ describe("the in-app Docs", () => {
     expect(publicDocs).toMatch(/a qualified charitable distribution from an IRA \(asked of someone 70½ or older with a taxed IRA distribution\)/);
     expect(publicDocs).toMatch(/a Canadian employer's wages for days you worked in the United States are U\.S\. income/);
     expect(publicDocs).toMatch(/whether the mortgages on a home add up to more than its fair market value \(Pub\. 936\)/);
+  });
+
+  it("say that Income asks everyone in a state about income from Canada or another country, and what it refuses, in the app and in the public docs (SUG-11455)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    const publicDocs = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ");
+    const said = [
+      /Income asks each adult in a state on December 31, after a move too, and whatever they answered about living outside the United States, whether they had income from Canada or another country in the year/,
+      /Canada doesn't tax ordinary interest paid to a U\.S\. resident, and takes at most 15% of portfolio dividends \(Articles X and XI\)/,
+      /Canada's tax above the treaty's rate, for which you enter only 15% of the dividends and none on the interest/,
+      /Pennsylvania's Finish naming the evidence it asks for \(your pay stubs, which your T4 slips may go with, and a statement naming the employer and why there is no W-2\)/,
+      /Taxi used to ask someone in a state all year nothing about income from outside the United States/,
+    ];
+    for (const each of said) {
+      expect(text).toMatch(each);
+      expect(publicDocs).toMatch(each);
+    }
+    // Each state that adds a Canadian employer's wages says so, with its line (its fixture's canadaWages).
+    for (const docs of [text, publicDocs]) expect(docs).toContain(`${docsList("canadaWages")} add a Canadian employer's wages`);
+    // The move no longer opens the card alone, and Massachusetts, New Jersey and Pennsylvania no longer refuse the wages.
+    for (const docs of [text, publicDocs]) {
+      expect(docs).not.toMatch(/With Yes, Income asks about their income from Canada for the whole year/);
+      expect(docs).not.toMatch(/so they refuse a Canadian employer's wages/);
+    }
+  });
+
+  it("say that the treaty rate's refusal and the exclusion not asked are for someone in the United States all year, not after a move, in the app and in the public docs (SUG-11455)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    const publicDocs = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ");
+    for (const docs of [text, publicDocs]) {
+      expect(docs).toMatch(/and, for someone in the United States all year, Canada's tax above the treaty's rate/);
+      expect(docs).toMatch(/Someone in the United States all year isn't asked about the exclusion; after a move it is refused, as above\./);
+      expect(docs).not.toMatch(/The exclusion isn't asked\./);
+      // Someone living in Canada is refused the wider other income too.
+      expect(docs).toMatch(
+        /self-employment abroad, income from a third country, a foreign employer's pay for work done in the United States, funds organized outside Canada and the United States, and 10% or more of a foreign company aren't worked out: the return says so/,
+      );
+    }
+  });
+
+  it("say what the 2026 Arizona and South Carolina returns do with income from Canada, in the app and in the public docs (SUG-11455, tax check SUG-12164)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    const publicDocs = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ");
+    // Each state says in its own docs.md what its return does with the income, and its fixture gives its item in each of
+    // these lists (test/support/states/) where its docs file fills it (state-fixtures.test.ts); these lines check the items.
+    for (const docs of [text, publicDocs]) {
+      expect(docs).toContain(
+        `On the 2026 state returns, ${docsList("canadaFromFederal")} take the income from the federal return; ${docsList("canadaOwnRule", "run")} ${docsList("canadaWages")} add`,
+      );
+      expect(docs).toContain(
+        `${docsList("canadaCreditUnused")} may credit the Canadian tax the federal credit doesn't use, ${docsList("canadaCreditProvince")} a province's tax on wages (Minnesota and New York only what the federal credit doesn't use), and ${docsList("canadaCreditAny")} any Canadian tax: Taxi doesn't work out those credits, so those returns are refused.`,
+      );
+    }
   });
 
   it("say what the US return asks and names about a Roth conversion, a rollover into a plan, a required minimum distribution, a scholarship and a 529 rollover, in the app and in the public docs (SUG-8977)", async () => {

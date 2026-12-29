@@ -69,6 +69,7 @@
 "scOtherSubtractions":false,
 "scOtherCredits":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0",
 "itemizedNotTaken":"no"
 },
@@ -115,7 +116,8 @@
 "scOtherAdditions":false,
 "scOtherSubtractions":false,
 "scOtherCredits":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

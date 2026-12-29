@@ -104,3 +104,6 @@ credit comes with refundable credits given back on Schedule 3-A, or a return who
 (sales on 1099-B summaries whose gains could reach it, a main home sold at a gain you exclude, or a joint return with someone who
 can be claimed, under the federal threshold), and says so. Until the Department publishes the 2026 IT-540 (from January 2027),
 **Finish** names it and its schedules and worksheets as not out yet, and the worksheet holds its lines.
+
+@@ canadaFromFederal order=0
+Louisiana

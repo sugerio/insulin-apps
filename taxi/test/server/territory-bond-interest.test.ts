@@ -93,11 +93,13 @@ const NOTES = {
     "Virgin Islands, the Northern Mariana Islands and American Samoa). If you answered before, check your answer on Income.",
   NY:
     "Taxi now asks for all the tax-exempt interest New York doesn't tax, U.S. territory bonds included (Puerto Rico, Guam, the U.S. Virgin " +
-    "Islands, the Northern Mariana Islands, and American Samoa's issued after October 16, 2004 and its industrial development bonds). If you " +
-    "answered before, check your answer on Income.",
+    "Islands, the Northern Mariana Islands, and American Samoa's issued after October 16, 2004 and its industrial development bonds, which no " +
+    "state may tax: 48 USC 745, 1423a, 1403, 1670(b) and 1670, and the Covenant, section 607(a)). If you answered before, check your answer on " +
+    "Income.",
   CA:
     "Taxi now asks for all the tax-exempt interest California doesn't tax, American Samoa's bonds issued after October 16, 2004 and its " +
-    "industrial development bonds included. If you answered before, check your answer on Income.",
+    "industrial development bonds included, which no state may tax (48 USC 1670(b) and 1670), though the Schedule CA instructions list them " +
+    "among the interest California adds (line 2, column C). If you answered before, check your answer on Income.",
 };
 
 describe("U.S. territory bond interest on a 2026 state return, through the API", () => {

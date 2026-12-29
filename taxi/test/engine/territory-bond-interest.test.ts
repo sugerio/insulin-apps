@@ -32,11 +32,13 @@ const NOTES: Record<string, string> = {
     "Adjustments line 1. If you answered before, check your answer on Income.",
   NY:
     "Taxi now asks for all the tax-exempt interest New York doesn't tax, U.S. territory bonds included (Puerto Rico, Guam, the U.S. Virgin " +
-    "Islands, the Northern Mariana Islands, and American Samoa's issued after October 16, 2004 and its industrial development bonds). If you " +
-    "answered before, check your answer on Income.",
+    "Islands, the Northern Mariana Islands, and American Samoa's issued after October 16, 2004 and its industrial development bonds, which no " +
+    "state may tax: 48 USC 745, 1423a, 1403, 1670(b) and 1670, and the Covenant, section 607(a)). If you answered before, check your answer on " +
+    "Income.",
   CA:
     "Taxi now asks for all the tax-exempt interest California doesn't tax, American Samoa's bonds issued after October 16, 2004 and its " +
-    "industrial development bonds included. If you answered before, check your answer on Income.",
+    "industrial development bonds included, which no state may tax (48 USC 1670(b) and 1670), though the Schedule CA instructions list them " +
+    "among the interest California adds (line 2, column C). If you answered before, check your answer on Income.",
 };
 /** Each state's note line is `<its lines' prefix>.territoryNote`: New York's lines are NYS.*, California's CAL.*. */
 const PREFIX: Record<string, string> = { GA: "GA", MA: "MA", IL: "IL", OH: "OH", NY: "NYS", CA: "CAL" };
@@ -178,5 +180,31 @@ describe("New York's and California's note in 2025", () => {
     expect(territoryNotes(golden2025("ca-blind-senior"), "p1", rules2025)).toEqual({ ...neither, CA: { line: "1", notes: [NOTES.CA] } });
     expect(territoryNotes(golden2025("ny-single-albany"), "p1", rules2025)).toEqual(neither);
     expect(territoryNotes(golden2025("ca-single-renter"), "p1", rules2025)).toEqual(neither);
+  });
+});
+
+describe("New York's and California's worksheet cites 48 USC 1670(b) for American Samoa's bonds", () => {
+  // Chengjun Yuan (2026-12-27, on SUG-10842): follow 48 USC 1670(b) in New York and California, and cite it on the
+  // worksheet. The worksheet lists a line only when it has an amount, so with every American Samoa bond left out the
+  // lines that cite it (NYS.ownOtherStateBondInterest, CAL.ownOtherStateBondInterest) aren't listed: the note says it.
+  const rules2025 = rulesFor("us", 2025)!;
+  const cited = (year: RuleSet, input: EngineInput, code: string, own: string) => {
+    const evaluation = new Evaluation(year, { ...input, year: year.year });
+    const state = year.states.find((each) => each.code === code)!;
+    return {
+      own: evaluation.line("p1", own).value?.toString(),
+      cites: stateNotes(state, (id) => evaluation.line("p1", id).value).some((note) => /48 USC [^)]*\b1670\(b\)/.test(note)),
+    };
+  };
+
+  it("with the American Samoa bond left out whole, in 2026 and 2025", () => {
+    // Puerto Rico's and an American Samoa bond issued in 2015, all of the tax-exempt interest: line 20 adds nothing.
+    for (const year of [rules, rules2025]) {
+      expect(cited(year, golden("ny-american-samoa-bond-interest"), "NY", "NYS.ownOtherStateBondInterest")).toEqual({ own: "0", cites: true });
+      // Guam's, California's and the American Samoa bond, all of it answered: Schedule CA adds nothing.
+      const californian = golden("ca-american-samoa-bond-interest");
+      californian.answers.p1!.caBondInterest = "3000";
+      expect(cited(year, californian, "CA", "CAL.ownOtherStateBondInterest")).toEqual({ own: "0", cites: true });
+    }
   });
 });

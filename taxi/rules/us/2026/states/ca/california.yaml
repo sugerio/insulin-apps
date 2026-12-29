@@ -179,8 +179,9 @@ states:
       - line: CAL.territoryNote
         text: >-
           Taxi now asks for all the tax-exempt interest California doesn't tax, American Samoa's bonds issued after
-          October 16, 2004 and its industrial development bonds included. If you answered before, check your answer on
-          Income.
+          October 16, 2004 and its industrial development bonds included, which no state may tax (48 USC 1670(b) and
+          1670), though the Schedule CA instructions list them among the interest California adds (line 2, column C). If
+          you answered before, check your answer on Income.
     mail: >-
       Mail Form 540 to the Franchise Tax Board in its own envelope, not with the federal return you send the IRS: with a
       payment, to PO Box 942867, Sacramento CA 94267-0001; otherwise to PO Box 942840, Sacramento CA 94240-0001. Or file

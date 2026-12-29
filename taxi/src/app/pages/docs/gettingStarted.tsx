@@ -77,8 +77,8 @@ export const gettingStarted: DocTopic = {
             the state's and the IRS's, is out and Taxi prints them. {stateRun("app.getting-started.listedSentences")}{" "}
             For another state, it prepares the federal return only. A state's return is a full-year resident's: it says so, and isn't printed,
             for a part-year resident or nonresident, state tax withheld for another state, or a couple filing jointly who lived in two states. For a
-            Washington resident, Finish says when Washington's capital gains excise tax return, which Taxi doesn't prepare, is due (from
-            2026). It says on the return when something it doesn't handle yet applies. See{" "}
+            Washington resident (from 2026), it works out Washington's capital gains excise tax return when the long-term capital gains are
+            more than its deduction, and Finish lists each entry to type into the Department of Revenue's My DOR. It says on the return when something it doesn't handle yet applies. See{" "}
             <DocLink to="us-tax-basics" section="state-returns">US tax basics</DocLink>.
           </p>
           <p>

@@ -12,7 +12,8 @@ import { ReviewPanel } from "./ReviewPanel.tsx";
 
 // Company › System › Approved staff, for an app admin in a browser: who may hold staff access, and how much. The list is
 // saved whole, against the version read, with its own Idempotency-Key. Saving tells nobody: the people it leaves
-// unapproved show under Needs attention at once.
+// unapproved show under Needs attention at once. Each address is kept as given, the way the platform sends it: the field
+// is text, since a browser's e-mail field may rewrite an internationalized domain to punycode, which would never match.
 
 interface Row {
   key: string;
@@ -23,6 +24,12 @@ interface Row {
 
 const APP_ROLE_OPTIONS = api.STAFF_APP_ROLES.map((role) => [role, api.STAFF_APP_ROLE_LABELS[role]] as const);
 const ORG_ROLE_OPTIONS = [["", "None"] as const, ...api.STAFF_ORG_ROLES.map((role) => [role, api.ORG_ROLE_LABELS[role]] as const)];
+
+// An invisible character (a zero-width space, a soft hyphen) can come along when an address is pasted, and would keep the
+// entry from ever matching the person it seems to name. Only an address the platform sent, someone seen or an entry
+// already listed, is taken with one. The zero-width non-joiner and joiner are left out: some internationalized domains
+// hold them (Persian, Sinhala).
+const INVISIBLE = /(?![\u200c\u200d])[\p{Cf}\p{Default_Ignorable_Code_Point}]/u;
 
 const rowOf = (entry: { email: string; appRole: api.StaffAppRole; orgRole: api.StaffOrgRole | null }): Row => ({
   key: crypto.randomUUID(), email: entry.email, appRole: entry.appRole, orgRole: entry.orgRole ?? "",
@@ -72,10 +79,12 @@ export function ApprovedStaffDialog({ list, adding = null, onClose, onDone }: Ap
   const review = () => {
     const found: Record<string, string> = {};
     const seen = new Set<string>();
+    const known = new Set([...base.entries.map((entry) => entry.email), ...base.people.flatMap((person) => (person.email ? [person.email] : []))]);
     for (const row of rows) {
       const email = row.email.trim().toLowerCase();
       if (email === "") continue;
-      if (!api.emailSchema.safeParse(email).success) found[row.key] = "Enter an e-mail address.";
+      if (!api.platformEmailSchema.safeParse(email).success) found[row.key] = "Enter an e-mail address.";
+      else if (INVISIBLE.test(email) && !known.has(email)) found[row.key] = "This address holds an invisible character, such as a zero-width space: type it again, or use Approve… beside the person.";
       else if (seen.has(email)) found[row.key] = "This address is listed already.";
       seen.add(email);
     }
@@ -125,7 +134,7 @@ export function ApprovedStaffDialog({ list, adding = null, onClose, onDone }: Ap
       <ul className="mt-3 flex flex-col gap-3" aria-label="Approved staff">
         {rows.map((row, index) => (
           <li key={row.key} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_9rem_10rem_auto] sm:items-end">
-            <TextField label={`E-mail ${index + 1}`} type="email" value={row.email} error={errors[row.key]} disabled={flow.locked} onChange={(email) => update(row.key, { email })} />
+            <TextField label={`E-mail ${index + 1}`} inputMode="email" identifier value={row.email} error={errors[row.key]} disabled={flow.locked} onChange={(email) => update(row.key, { email })} />
             <SelectField label="Cap Table role" value={row.appRole} options={APP_ROLE_OPTIONS} disabled={flow.locked} onChange={(appRole) => update(row.key, { appRole: appRole as api.StaffAppRole })} />
             <SelectField label="Organization role" value={row.orgRole} options={ORG_ROLE_OPTIONS} disabled={flow.locked} onChange={(orgRole) => update(row.key, { orgRole: orgRole as Row["orgRole"] })} />
             <Button type="button" variant="outline" size="sm" disabled={flow.locked} aria-label={`Remove ${row.email || `entry ${index + 1}`}`} onClick={() => setRows((current) => current.filter((candidate) => candidate.key !== row.key))}>Remove</Button>

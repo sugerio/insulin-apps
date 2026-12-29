@@ -84,7 +84,7 @@
 "ksOtherSubtractions":false,
 "ksOtherCredits":false,
 "ks529":"0",
-"ksSpouseItemizes":false,
+"ksSpouseItemizes":"standard",
 "ksSpouseSsn":false,
 "livedAbroadPartYear":false,
 "hasForeignIncomeOrFunds":false,

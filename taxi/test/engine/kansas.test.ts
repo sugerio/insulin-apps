@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { RuleSet } from "../../src/app/shared/engine/rules.ts";
 import { balancesOf } from "../../src/app/shared/estimate.ts";
-import { printBlockers } from "../../src/app/shared/print.ts";
+import { notesOf, printBlockers } from "../../src/app/shared/print.ts";
 import type { Slip } from "../../src/app/shared/returns.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { APP_ROOT } from "../../scripts/rules-source.ts";
@@ -61,6 +61,14 @@ function wages(amount: number): EngineInput {
 
 const R_KS5 =
   "Kansas allows its credits only to someone whose social security number wasn't issued during 2026 (filing jointly, one of you having had theirs all year is enough: K.S.A. 79-32,265), and Taxi doesn't ask about that yet, so it doesn't prepare your Kansas Form K-40 with its credit for child and dependent care expenses or its earned income tax credit";
+const R_KS6 =
+  "Kansas doesn't require your Form K-40 for 2026, and its law says someone it doesn't require to file owes no Kansas tax (K.S.A. 79-3220(a)(1)), while the form's own arithmetic shows tax: Taxi doesn't prepare this Kansas return yet";
+
+/** ks-married-hoh's head of household, filing with Kansas Schedule A's $9,000 of real estate tax. */
+const HOH_ITEMS = { hasItemized: true, itemRealEstateTax: "9000", itemizedNotTaken: "no", itemMedical: "0", itemStateTax: "0", itemPersonalPropertyTax: "0", itemMortgageOther: "0", itemCashGifts: "0", itemNoncashGifts: "0" };
+/** The same, a head of household only because the spouse was a nonresident alien (IRC 2(b)(2)(B)): still married (IRC 7703). */
+const hohNraSpouse = (answers: Record<string, string | boolean> = {}) =>
+  changed("ks-married-hoh", { answers: { p1: { livedApartLastSixMonths: false, spouseNonresidentAlien: true, legalSeparationApart: false, ...HOH_ITEMS, ...answers } } });
 
 describe("Kansas's 2026 Form K-40", () => {
   it("is prepared for a full-year resident beside the federal return, with its own balance", () => {
@@ -121,6 +129,11 @@ describe("Kansas's 2026 Form K-40", () => {
     expect(kansasQuestions(golden("ks-separate-spouse-not-in-taxi"))).toContain("ksSpouseItemizes");
     // Both separate returns in Taxi choose together: neither is asked how the other files.
     expect(kansasQuestions(golden("ks-separate-itemize-together"), "p1")).not.toContain("ksSpouseItemizes");
+    // Asked with the spouse's return in Taxi in another state (it may still be required: Kansas-source income), and of a
+    // head of household only through a nonresident-alien spouse; not of one considered unmarried under IRC 7703(b).
+    expect(kansasQuestions(golden("ks-separate-spouse-in-missouri"))).toContain("ksSpouseItemizes");
+    expect(kansasQuestions(hohNraSpouse())).toContain("ksSpouseItemizes");
+    expect(kansasQuestions(changed("ks-married-hoh", { answers: { p1: HOH_ITEMS } }))).not.toContain("ksSpouseItemizes");
     // The spouse's social security number, only where a Kansas credit would be more than 0.
     expect(kansasQuestions(golden("ks-separate-spouse-not-in-taxi"))).not.toContain("ksSpouseSsn");
     expect(kansasQuestions(golden("ks-separate-spouse-no-ssn"))).toContain("ksSpouseSsn");
@@ -249,12 +262,49 @@ describe("Kansas's 2026 Form K-40", () => {
       expect(line(input, "KSR.itemizes", "p2")).toBe("0");
     });
 
-    it("with the spouse's return elsewhere, the spouse's method", () => {
+    it("with the spouse's return elsewhere and required, the spouse's method", () => {
       expect(lines(golden("ks-separate-spouse-not-in-taxi"), ["KSR.spouseInTaxi", "KSR.itemizes", "K40.4"])).toEqual(["0", "0", "4820"]);
       expect(lines(golden("ks-separate-spouse-itemizes"), ["KSR.spouseInTaxi", "KSR.itemizes", "K40.4"])).toEqual(["0", "1", "1500"]);
       // The same return with the spouse taking the standard deduction: the standard deduction ($4,120 and $700 for one box,
       // as in ks-separate-spouse-not-in-taxi), though it itemizes federally.
-      expect(lines(changed("ks-separate-spouse-itemizes", { answers: { p1: { ksSpouseItemizes: false } } }), ["KSR.itemizes", "K40.4"])).toEqual(["0", "4820"]);
+      expect(lines(changed("ks-separate-spouse-itemizes", { answers: { p1: { ksSpouseItemizes: "standard" } } }), ["KSR.itemizes", "K40.4"])).toEqual(["0", "4820"]);
+    });
+
+    it("with the spouse not required to file a Kansas return, whichever deducts more (K.S.A. 79-32,115(g): \"if both are required\")", () => {
+      // The spouse lives in Missouri, and isn't required to file a Kansas return: the $14,000 of Kansas itemized deductions.
+      expect(lines(golden("ks-separate-spouse-in-missouri"), ["KSR.spouseInTaxi", "KSR.itemizes", "K40.4", "K40.8"])).toEqual(["0", "1", "14000", "6433"]);
+      // Required, and taking the standard deduction: $4,120, and $551 more tax.
+      const standard = changed("ks-separate-spouse-in-missouri", { answers: { p1: { ksSpouseItemizes: "standard" } } });
+      expect(lines(standard, ["KSR.itemizes", "K40.4", "K40.8"])).toEqual(["0", "4120", "6984"]);
+      // Not required, where the standard deduction is more: the standard deduction, not the spouse's method.
+      expect(lines(changed("ks-separate-spouse-itemizes", { answers: { p1: { ksSpouseItemizes: "no" } } }), ["KSR.itemizes", "K40.4"])).toEqual(["0", "4820"]);
+      // Unanswered, the lines it decides wait for it.
+      const unanswered = golden("ks-separate-spouse-in-missouri");
+      delete unanswered.answers.p1!.ksSpouseItemizes;
+      expect(person(unanswered).missing.map((each) => each.question)).toContain("ksSpouseItemizes");
+      expect(line(unanswered, "K40.4")).toBeNull();
+    });
+
+    it("binds a head of household only through a nonresident-alien spouse, who is still married, as a separate filer", () => {
+      expect(lines(hohNraSpouse(), ["US.hoh", "US.livingApart", "US.marriedNotJoint", "KSA.14", "KSR.standard"])).toEqual(["1", "0", "1", "9000", "6180"]);
+      expect(lines(hohNraSpouse({ ksSpouseItemizes: "no" }), ["KSR.itemizes", "K40.4"])).toEqual(["1", "9000"]);
+      expect(lines(hohNraSpouse({ ksSpouseItemizes: "itemizes" }), ["KSR.itemizes", "K40.4"])).toEqual(["1", "9000"]);
+      expect(lines(hohNraSpouse({ ksSpouseItemizes: "standard" }), ["KSR.itemizes", "K40.4"])).toEqual(["0", "6180"]);
+      // "No" takes the larger, which is the standard deduction with $500 of real estate tax; "itemizes" doesn't.
+      const small = { itemRealEstateTax: "500" };
+      expect(lines(hohNraSpouse({ ...small, ksSpouseItemizes: "no" }), ["KSA.14", "KSR.itemizes", "K40.4"])).toEqual(["500", "0", "6180"]);
+      expect(lines(hohNraSpouse({ ...small, ksSpouseItemizes: "itemizes" }), ["KSR.itemizes", "K40.4"])).toEqual(["1", "500"]);
+      // One Kansas doesn't require ($17,000 of wages, under head of household's $17,660 and Chart A's $24,150) isn't bound
+      // ("if both are required"): the larger, unasked, and nothing refused.
+      const notRequired = changed("ks-married-hoh", {
+        answers: { p1: { livedApartLastSixMonths: false, spouseNonresidentAlien: true, legalSeparationApart: false, ...HOH_ITEMS, ...small, ksSpouseItemizes: "itemizes" } },
+        slips: golden("ks-married-hoh").slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": "17000", "5": "17000", "16": "17000" } } : slip)),
+      });
+      expect(lines(notRequired, ["US.marriedNotJoint", "KSR.required", "KSR.itemizes", "K40.4", "K40.7", "KSSCOPE.notRequired"])).toEqual(["1", "0", "0", "6180", "0", "0"]);
+      expect(kansasQuestions(notRequired)).not.toContain("ksSpouseItemizes");
+      expect(unhandled(notRequired)).not.toContain(R_KS6);
+      // Considered unmarried under IRC 7703(b) (ks-married-hoh lived apart from the spouse): the larger, unasked.
+      expect(lines(changed("ks-married-hoh", { answers: { p1: { ...HOH_ITEMS, ksSpouseItemizes: "standard" } } }), ["US.livingApart", "KSR.itemizes", "K40.4"])).toEqual(["1", "1", "9000"]);
     });
   });
 
@@ -311,6 +361,7 @@ describe("Kansas's 2026 Form K-40", () => {
         "Your federal return gives back refundable credits on Schedule 3-A (Form 1040 line 32b), and Kansas hasn't said whether its earned income tax credit (17% of the federal credit) starts from the credit before or after that: Taxi doesn't prepare this Kansas return yet",
       ],
       ["a credit while the year a number was issued isn't asked (interim R-KS5)", golden("ks-hoh-care"), R_KS5],
+      ["Kansas tax on a return Kansas doesn't require (interim R-KS6)", golden("ks-not-required-tax-refused"), R_KS6],
       [
         "a part-year resident (the shared machinery, in Kansas's words)",
         changed(single, { answers: { p1: { livedInStateAllYear: false } } }),
@@ -329,6 +380,28 @@ describe("Kansas's 2026 Form K-40", () => {
         expect(blockers(input).p1).toContain(message);
       });
     }
+
+    it("R-KS6 only where Kansas doesn't require the return and its arithmetic shows tax", () => {
+      const refused = golden("ks-not-required-tax-refused");
+      expect(lines(refused, ["KSR.required", "KSR.tax", "K40.3", "K40.7"])).toEqual(["0", "38", "13500", "735"]);
+      // Not prepared, so neither Finish nor the worksheet says Taxi prepared it all the same.
+      for (const where of ["finish", "worksheet"] as const) {
+        expect(notesOf(rules, new Evaluation(rules, refused), "p1", where).join("\n"), where).not.toContain("Kansas's filing requirement doesn't ask you to file");
+      }
+      // Without the KPERS addition, Kansas AGI is the $12,000 of wages: no tax, nothing refused, and the note.
+      const noTax = changed("ks-not-required-tax-refused", { answers: { p1: { ksKpersContributions: "0" } } });
+      expect(lines(noTax, ["KSR.required", "KSR.tax", "KSSCOPE.notRequired", "K40.8"])).toEqual(["0", "0", "0", "0"]);
+      expect(unhandled(noTax)).not.toContain(R_KS6);
+      expect(notesOf(rules, new Evaluation(rules, noTax), "p1", "finish").join("\n")).toContain("Kansas's filing requirement doesn't ask you to file Form K-40 for 2026: Taxi prepared it all the same");
+      // $13,000 of wages, over the $12,765: required, so the tax stands.
+      const required = changed("ks-not-required-tax-refused", {
+        slips: [{ id: "p1-w2-0", person: "p1", type: "W2", issuer: "Library", boxes: { "1": "13000", "2": "0", "4": "806", "5": "13000", "6": "188.50", "15": "KS", "16": "13000", "17": "360" } }],
+      });
+      expect(lines(required, ["KSR.required", "KSSCOPE.notRequired", "K40.8"])).toEqual(["1", "0", "90"]);
+      expect(unhandled(required)).toEqual([]);
+      // ks-filing-threshold-at isn't required either, and has no Kansas tax.
+      expect(lines(golden("ks-filing-threshold-at"), ["KSR.required", "KSR.tax", "KSSCOPE.notRequired"])).toEqual(["0", "0", "0"]);
+    });
 
     it("R-KS4 alone where both it and R-KS5 would apply", () => {
       expect(unhandled(golden("ks-public-benefit-refused"))).not.toContain(R_KS5);

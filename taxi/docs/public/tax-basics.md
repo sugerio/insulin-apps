@@ -1343,21 +1343,23 @@ jointly, one of you having had theirs all year is enough).
 
 In Taxi, for 2026, a full-year Kansas resident gets Form K-40, with Schedule S and Kansas Schedule A when they apply, from
 their federal return, printed on the Kansas Department of Revenue's own forms. Taxi asks, on Income, Deductions and
-Credits, what your Kansas return needs. It files Kansas as your federal return is filed: married filing separately, both
-of you itemize or both take the standard deduction, and with both returns in Taxi it takes the way that leaves less
-Kansas tax on the two together (the standard deduction on a tie); with your spouse's return elsewhere, it asks which way
-your spouse files. With both returns in Taxi, a spouse who files as head of household, considered unmarried, takes
-whichever deducts more, and so does the other. Until Taxi asks when a social security number was issued, it doesn't
-prepare a Kansas return that claims the credit for child and dependent care or the earned income tax credit, and says
-so; without the social security numbers Kansas asks for, the return claims neither, and the worksheet says why. It
-doesn't claim the exemptions for a
-veteran with a 100% permanent service-connected disability or for a stillbirth yet, and says so. It doesn't prepare a
-part-year or nonresident return (Schedule S, Part B), the credit for taxes paid to other states, Kansas's other credits
-and its other Schedule S additions and subtractions, a federal return that gives back refundable credits on Schedule 3-A
-with an earned income tax credit, or the Homestead and property tax refunds, and says so. It leaves out the penalty for
-underpaid estimated tax (Schedule K-210), the credit forward and the contributions of lines 34 to 42. The Kansas
-Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its
-approval.
+Credits, what your Kansas return needs. It files Kansas as your federal return is filed: married filing separately, when
+both of you are required to file Kansas returns, both of you itemize or both take the standard deduction, and with both
+returns in Taxi it takes the way that leaves less Kansas tax on the two together (the standard deduction on a tie); with
+your spouse's Kansas return not prepared in Taxi, it asks whether your spouse is required to file one and, if so, whether
+they itemize on it; if they aren't required, yours takes whichever deducts more. It asks the same of a head of household
+only through a nonresident-alien spouse, and a return Kansas doesn't require isn't bound. With both returns in Taxi, a
+spouse who files as head of household, considered unmarried, takes whichever deducts more, and so does the other. Until
+Taxi asks when a social security number was issued, it doesn't prepare a Kansas return that claims the credit for child
+and dependent care or the earned income tax credit, and says so; without the social security numbers Kansas asks for, the
+return claims neither, and the worksheet says why. It doesn't claim the exemptions for a veteran with a 100% permanent
+service-connected disability or for a stillbirth yet, and says so. It doesn't prepare a part-year or nonresident return
+(Schedule S, Part B), the credit for taxes paid to other states, Kansas's other credits and its other Schedule S additions
+and subtractions, a federal return that gives back refundable credits on Schedule 3-A with an earned income tax credit, a
+Form K-40 that Kansas doesn't require but whose own arithmetic shows tax (Kansas's law says someone it doesn't require to
+file owes none), or the Homestead and property tax refunds, and says so. It leaves out the penalty for underpaid estimated
+tax (Schedule K-210), the credit forward and the contributions of lines 34 to 42. The Kansas Department of Revenue hasn't
+confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.
 
 ## Living in Canada: both returns
 

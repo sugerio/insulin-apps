@@ -8,7 +8,7 @@ lines:
     label: Situations Taxi's Kansas return doesn't handle
     formula: >-
       if(line.KSR.return == 1, line.ST.scope + line.KSSCOPE.additions + line.KSSCOPE.subtractions + line.KSSCOPE.credits
-      + line.KSSCOPE.publicBenefit + line.KSSCOPE.ssnYear + line.KSSCOPE.canadaTax, 0)
+      + line.KSSCOPE.publicBenefit + line.KSSCOPE.ssnYear + line.KSSCOPE.canadaTax + line.KSSCOPE.notRequired, 0)
   # R-KS1: Schedule S's other additions.
   KSSCOPE.additions:
     label: Other Kansas additions to income (Schedule S, lines A3 to A8)
@@ -60,3 +60,14 @@ lines:
       if(min(line.KSR.careFull, line.KSR.tax) > 0 or round(line.F1040.27a * param.ksEitcRate, 0) > 0,
       unsupported("Kansas allows its credits only to someone whose social security number wasn't issued during {year} (filing jointly, one of you having had theirs all year is enough: K.S.A. 79-32,265), and Taxi doesn't ask about that yet, so it doesn't prepare your Kansas Form K-40 with its credit for child and dependent care expenses or its earned income tax credit"), 0)), 0)
     source: "K.S.A. 79-32,265(b): \"any individual who has not been issued a valid social security number for the entire taxable year in which such credit is claimed\"; [FAQ]"
+  # R-KS6, until Chengjun Yuan answers on SUG-12482 (Q1) whether Kansas's filing requirement decides its tax: K.S.A.
+  # 79-3220(a)(1) says someone it doesn't require to file "shall not be liable for any tax", while the booklet's test is
+  # Kansas AGI ([IP26] p. 3). Where KSR.required is 0 and the form's tax isn't, which only Kansas additions lifting
+  # Kansas AGI over the threshold bring about (Schedule S, lines A1 and A2), the return is refused rather than printed
+  # with a tax the statute may not impose (Taxi Lead, SUG-12482, as SUG-12466 recommends).
+  KSSCOPE.notRequired:
+    label: Kansas tax on a Form K-40 that Kansas doesn't require
+    formula: >-
+      if(line.KSR.required == 0 and line.KSR.tax > 0,
+      unsupported("Kansas doesn't require your Form K-40 for {year}, and its law says someone it doesn't require to file owes no Kansas tax (K.S.A. 79-3220(a)(1)), while the form's own arithmetic shows tax: Taxi doesn't prepare this Kansas return yet"), 0)
+    source: "K.S.A. 79-3220(a)(1): \"all individuals not required to file a Kansas income tax return hereunder shall not be liable for any tax imposed pursuant to such act\"; [IP26] p. 3; SUG-12482 Q1"

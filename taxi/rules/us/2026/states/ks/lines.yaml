@@ -288,17 +288,25 @@ lines:
     label: Kansas itemized deductions are taken (1 for yes)
     formula: >-
       if(line.KSR.return == 0, 0,
-      if(line.US.separate == 0 or (family.partnerInYear and spouse.line.US.separate == 0), if(line.KSA.14 > line.KSR.standard, 1, 0),
+      if(line.US.marriedNotJoint == 0 or line.KSR.required == 0 or (family.partnerInYear and spouse.line.US.livingApart == 1),
+      if(line.KSA.14 > line.KSR.standard, 1, 0),
       if(line.KSR.spouseInTaxi == 1,
       if(line.KSR.costItemized + spouse.line.KSR.costItemized < line.KSR.costStandard + spouse.line.KSR.costStandard, 1, 0),
-      if(answer.ksSpouseItemizes, 1, 0))))
+      if(answer.ksSpouseItemizes == "itemizes", 1, if(answer.ksSpouseItemizes == "standard", 0,
+      if(line.KSA.14 > line.KSR.standard, 1, 0))))))
     source: >-
-      [IP26] pp. 6-7: itemize on the Kansas return "whichever is to your advantage", even without itemizing federally;
-      married filing separately, "you and your spouse must use the same method of claiming deductions" (K.S.A.
-      79-32,115(g)): with both returns in Taxi, the method with the lower Kansas tax on both together (line 18 less line
-      22), the standard deduction on a tie (SUG-11014 open point 8); otherwise your spouse's method (ksSpouseItemizes). A
-      head of household considered unmarried (IRC 7703(b), whose meaning 79-32,109(a)(1) gives "husband and wife"; IRC
-      63(g)) isn't bound, nor is their spouse in Taxi filing separately: each takes the larger (SUG-12487)
+      [IP26] pp. 6-7: itemize on the Kansas return "whichever is to your advantage", even without itemizing federally.
+      K.S.A. 79-32,115(g): when a husband and wife's Kansas taxable income is determined separately "and if both are
+      required to file returns", neither may itemize unless both do ([IP26] p. 6: "you and your spouse must use the same
+      method"). Married and not filing jointly (US.marriedNotJoint: filing separately, or a head of household only through
+      a nonresident-alien spouse), with both separate returns in Taxi, the method with the lower Kansas tax on both
+      together (line 18 less line 22), the standard deduction on a tie (SUG-11014 open point 8); otherwise what the spouse
+      is required to file (ksSpouseItemizes): not required, whichever deducts more (Taxi Lead, SUG-12482, extending
+      Chengjun Yuan's nySpouseNyReturn, SUG-10583). A return Kansas doesn't require (KSR.required) isn't bound either,
+      which matters for a head of household: a separate filer is required from $5 of gross income. Someone considered
+      unmarried under IRC 7703(b) (US.livingApart), and their spouse, aren't bound: each takes the larger. That extends
+      Chengjun Yuan's reading of New York's 615(b)(1) (SUG-10883) to Kansas, where 79-32,109(a)(1) gives "husband and
+      wife" the Code's meaning (IRC 63(g), 7703); no Kansas text names this filer (SUG-12487; Taxi Lead, SUG-12482)
   K40.4:
     label: Standard deduction or itemized deductions
     formula: "if(line.KSR.return == 0, 0, if(line.KSR.itemizes == 1, line.KSA.14, line.KSR.standard))"

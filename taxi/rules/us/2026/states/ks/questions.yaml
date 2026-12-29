@@ -51,14 +51,32 @@ questions:
       Learning Quest, Quest529, Schwab 529 or another state's plan: up to $3,000 for each beneficiary ($6,000 filing
       jointly), including contributions made by April 15, {nextYear} that you count for {year} and not for {nextYear}
       (Schedule S, line A16). Not rollovers.
+  # Separate returns' one method (KSR.itemizes). K.S.A. 79-32,115(g) binds a husband and wife only "if both are required
+  # to file returns", so it is a choice, as New York's nySpouseNyReturn (Taxi Lead's approval on SUG-12482, extending
+  # Chengjun Yuan's answers on SUG-10583 to a statute of the same words): asked of a married filer not filing jointly
+  # whose spouse's separate Kansas return isn't here, neither of them considered unmarried under IRC 7703(b) (filing
+  # separately, or a head of household only through a nonresident-alien spouse), and whose own Kansas return is required
+  # (KSR.required). "No" takes whichever deducts more. Only the choice is stored about the spouse.
   ksSpouseItemizes:
-    type: boolean
+    type: choice
     module: deductions
-    default: false
-    ask: Your spouse itemizes deductions on their Kansas return
+    ask: Your spouse is required to file a Kansas return for {year}
     help: >-
-      Spouses filing separate Kansas returns must both itemize or both take the standard deduction, whatever their federal
-      returns do (Kansas instructions, Filing Status).
+      When you and your spouse don't file jointly and both of you are required to file Kansas returns, both of you itemize
+      deductions on them or both take the Kansas standard deduction, whatever your federal returns do (K.S.A.
+      79-32,115(g)): if one of you itemizes, the other must also. That holds for a head of household married to a
+      nonresident alien too. Required, not filed: a return your spouse files only to get a refund doesn't count, and a
+      required one counts even if they don't file it. A spouse who lived in Kansas all of {year} and files separately is
+      required to file once their gross income is $5 or more, as they must then file a federal return (K.S.A.
+      79-3220(a)(1); the federal instructions, Chart A). A nonresident spouse is required to file if they had any income
+      from Kansas sources (Kansas instructions, Who Must File), so living in another state doesn't settle it by itself.
+      If your spouse isn't required to file, your Kansas return takes whichever deducts more. Your answer is for Kansas
+      only: it changes nothing on your federal return.
+    options: [no, itemizes, standard]
+    optionLabels:
+      no: "No"
+      itemizes: Yes, and they itemize on it
+      standard: Yes, and they take the Kansas standard deduction
   ksSpouseSsn:
     type: boolean
     module: credits

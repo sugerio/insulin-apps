@@ -7,7 +7,8 @@ import { DOCS_SLOTS, docsOrder, docsPlaced, FIXTURE_FILES, STATES, stateAlwaysZe
 
 // Each US state whose return Taxi prepares has a fixture of its own (test/support/states/<code>.ts), from which the
 // shared tests build their lists of the states (test/support/state-fixtures.ts), and no other state has one: a state's
-// build adds its fixture with its rules folder, and edits no shared test (SUG-11885).
+// build adds its fixture with its rules folder, and edits no shared test but, for a state printed on its own forms,
+// docs.test.tsx's test of the forms route (SUG-11885, taxi/AGENTS.md).
 
 /** The US years whose rules are compiled, each a folder of rules/us/. */
 const YEARS = readdirSync(join(RULES_ROOT, "us"))

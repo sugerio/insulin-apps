@@ -12,8 +12,8 @@ import { RULES_ROOT } from "../../scripts/rules-source.ts";
 // their lists of the states from them: test/support/state-caution.ts and state-list.ts, test/engine/golden.test.ts,
 // us-2026.test.ts and us-years.test.ts, test/web/docs.test.tsx, state-machinery.test.tsx and us-2026.test.tsx. So a
 // state's build adds its rules folder (rules/us/<year>/states/<code>/), its fixture, its golden cases and its own tests,
-// and edits no shared test; test/engine/state-fixtures.test.ts checks every state Taxi prepares has a fixture, and only
-// those.
+// and edits no shared test but, for a state printed on its own forms, docs.test.tsx's test of the forms route
+// (taxi/AGENTS.md); test/engine/state-fixtures.test.ts checks every state Taxi prepares has a fixture, and only those.
 
 /** The lists of the states the Docs give that test/web/docs.test.tsx checks, by the slot the states' docs files fill. */
 export const DOCS_SLOTS = [

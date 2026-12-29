@@ -160,11 +160,13 @@ lines no golden case makes non-zero (`test/support/state-fixtures.ts` says what 
 their lists of the states from the fixtures (SUG-11885), so a state's build edits no shared file: it adds its folder,
 its fixture, its golden cases and its own tests (`test/engine/<state>.test.ts`, `test/server/<state>.test.ts`, and
 `test/web/<state>.test.tsx` for its Docs, as South Carolina's), and changes only the three public pages `npm run docs`
-writes. `test/engine/state-fixtures.test.ts` fails on a state without a fixture, and on a fixture without a state. What a
-state is the first to need (a new place in the Docs' templates, an agency added to `LISTED_AGENCIES`, a form's fields
-placed in `scripts/form-layout.ts`) is a change of the shared code like any other, as are the words the Docs' templates
-and `gettingStarted.tsx` say of Minnesota's return before Taxi prepares it (its build changes them, and
-`test/web/minnesota.test.tsx`, its own test of them).
+writes; but a state printed on its own forms is also named, with its agency and its forms' site, in `publisherOf`
+(`src/app/server/lib/forms.ts`), the forms route's summary (`src/app/shared/routes.ts`), `docs/public/api.md` and
+their test in `test/web/docs.test.tsx`. `test/engine/state-fixtures.test.ts` fails on a state without a fixture, and on
+a fixture without a state. What a state is the first to need (a new place in the Docs' templates, an agency added to
+`LISTED_AGENCIES`, a form's fields placed in `scripts/form-layout.ts`) is a change of the shared code like any other,
+as are the words the Docs' templates and `gettingStarted.tsx` say of Minnesota's return before Taxi prepares it (its
+build changes them, and `test/web/minnesota.test.tsx`, its own test of them).
 The compiler refuses an entry two folders define, a state's folder that declares another state (or none), a result line
 two states claim and two states with one name. `test/fixtures/state-files/` is a worked example: two fictional states.
 

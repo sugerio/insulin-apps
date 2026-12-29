@@ -144,8 +144,11 @@ lists from the fixtures: `test/support/state-caution.ts` and `state-list.ts`, `t
 `us-2026.test.ts` and `us-years.test.ts`, `test/web/docs.test.tsx`, `state-machinery.test.tsx` and `us-2026.test.tsx`;
 `test/engine/state-fixtures.test.ts` checks every state Taxi prepares has one, and only those. So a state's build adds
 its folder, its fixture, its golden cases and its own tests (`test/engine/<state>.test.ts`, `test/server/<state>.test.ts`,
-and `test/web/<state>.test.tsx` for its Docs, as South Carolina's), edits no shared file, `README.md` included, and
-changes only the three public pages `npm run docs` writes. What a state is the first to need (a new place in the Docs'
+and `test/web/<state>.test.tsx` for its Docs, as South Carolina's), edits no other shared file, `README.md` included, and
+changes only the three public pages `npm run docs` writes. But a state printed on its own forms is also named, with
+its agency and its forms' site, where the forms route says whose forms it prints, which no fixture gives:
+`publisherOf` (`src/app/server/lib/forms.ts`), the route's summary (`src/app/shared/routes.ts`), `docs/public/api.md`,
+and their test in `test/web/docs.test.tsx`. What a state is the first to need (a new place in the Docs'
 templates, an agency added to `LISTED_AGENCIES`, a form's fields placed in `scripts/form-layout.ts`) is a change of the
 shared code like any other, as are the words the Docs' templates and `gettingStarted.tsx` say of Minnesota's return
 before Taxi prepares it (its build changes them, and `test/web/minnesota.test.tsx`, its own test of them).

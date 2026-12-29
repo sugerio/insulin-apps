@@ -8,7 +8,7 @@ import { renderApp } from "./support.tsx";
 // Wisconsin's Docs (SUG-6889): what its 2026 return prepares and doesn't, that Taxi prints the Department of Revenue's own
 // forms, and its caution, in the app's US tax basics and in the public docs, as its docs file
 // (rules/us/2026/states/wi/docs.md) says. A state's own Docs test is in its own file, so its build edits no shared test
-// (SUG-11885).
+// for it (SUG-11885); a state printed on its own forms still edits docs.test.tsx's test of the forms route (taxi/AGENTS.md).
 
 describe("Wisconsin's Docs", () => {
   it("say what Wisconsin's 2026 return prepares and doesn't, that Taxi prints the Department of Revenue's own forms, and its caution, in the app and in the public docs (SUG-6889)", async () => {

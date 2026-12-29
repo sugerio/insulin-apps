@@ -201,7 +201,7 @@ for 2026, for the refundable credits; California's Franchise Tax Board's Form 54
 Department of Taxation and Finance's Form IT-201;
 Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400 and its schedules, in their web-fill versions, Massachusetts's Form 1, Illinois's Form IL-1040, Colorado's Form DR 0104 and South Carolina's Form SC1040 with Schedule ADJ, by their own agencies). A form new in a year, which
 no earlier year has, is named the same way, by the agency that publishes it, until Taxi prints it.
-A finished 2026 US return downloads the worksheet alone until Taxi adds them, with Virginia's forms, filled in, for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's for an Arizona return, Wisconsin's for a Wisconsin return, and the list of Minnesota's entries for a Minnesota return. California's 2026 AGI
+A finished 2026 US return downloads the worksheet alone until Taxi adds them, with Virginia's forms, filled in, for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's for an Arizona return, Wisconsin's for a Wisconsin return, the list of Minnesota's entries for a Minnesota return, and the list of Missouri's entries for a Missouri return. California's 2026 AGI
 limitation amounts aren't published yet: a California return they could change (a federal AGI over 2025's amounts) isn't
 worked out until they are, and their source, shown with the line that uses it and on the worksheet, says so.
 
@@ -398,7 +398,7 @@ left under Before you file, and the download is refused.
 - A 2026 Missouri return is never printed on the Missouri Department of Revenue's forms: its guidelines for reproduced
   forms (Form 5629) make every developer that reproduces them register (Form 4349) and put its own vendor code in each
   page's barcode, so Taxi doesn't draw on them until the Department answers. Until the Missouri Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from dor.mo.gov, then print, sign and mail those forms, not Taxi's list.
-  Its 2026 forms are out: the download lists Missouri's entries after the IRS's forms.
+  Its 2026 forms are out: the download lists their entries, after the forms that are out and before the worksheet.
 - A 2026 Illinois return isn't printed on Illinois's own forms until its final 2026 forms are out (expected in
   January 2027) and Taxi adds them: until then Finish and the worksheet name Form IL-1040 as not out yet, by the
   Illinois Department of Revenue, and don't say how to file it or where to mail it.

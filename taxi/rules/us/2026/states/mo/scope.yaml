@@ -1,6 +1,6 @@
 # What Taxi's 2026 MO-1040 refuses (Figures, SUG-9745 §8): the shared refusals every state's return makes (line.ST.scope:
 # part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
-# Missouri's own, R-MO1 to R-MO8. Each says what Taxi doesn't work out, and stops the printing: the MO-1040's tax (line
+# Missouri's own, R-MO1 to R-MO8 and R-MO11. Each says what Taxi doesn't work out, and stops the printing: the MO-1040's tax (line
 # 36) adds them, so lines 36 to 56 aren't worked out. Those of the property tax credit (R-MO6 to R-MO8) refuse only a
 # return on which someone qualifies for the credit (MO.ptsQualifies, lines.yaml). A question is each person's own, and on
 # a combined return either spouse's Yes refuses. Hints and the golden cases leave them at 0 (test/engine/golden.test.ts,
@@ -11,7 +11,7 @@ lines:
     formula: >-
       if(line.MO.return == 0, 0, line.ST.scope + line.MOSCOPE.additions + line.MOSCOPE.subtractions + line.MOSCOPE.deductions
       + line.MOSCOPE.credits + line.MOSCOPE.publicBenefit + line.MOSCOPE.ownedAndRented + line.MOSCOPE.livedTogether
-      + line.MOSCOPE.rentKind)
+      + line.MOSCOPE.rentKind + line.MOSCOPE.spouseAge)
   MOSCOPE.additions:
     label: Another Missouri addition (Form MO-A, Part 1, lines 2 to 6; R-MO1)
     formula: >-
@@ -65,3 +65,14 @@ lines:
       if(line.MO.renter == 1 and line.MOPTS.10 <= line.MO.ptsLimit, if(answer.moRentKind == "other",
       unsupported("Your rent was for a nursing home, boarding home, residential care facility, a hotel with meals, or low-income housing: Taxi doesn't work out Missouri's Form MO-CRP for that"), 0), 0)
     source: "[F] MO-CRP line 7, C, D, E (with meals) and F"
+  MOSCOPE.spouseAge:
+    label: A married person's property tax credit, not filing combined, without the spouse's birth date (R-MO11)
+    formula: >-
+      if(family.maritalStatus == "married" and line.MO.combined == 0 and family.partnerInYear == false and line.MO.otherAsked == 1,
+      if(answer.moPtcQualifies == "none" and (not answer.livedApartAllYear
+      or line.MO.ptsIncomeBase <= if(answer.moHome == "rented", param.moPtcRentLimit, param.moPtcOwnerLimit)),
+      unsupported("You are married, and Missouri's property tax credit (Form MO-PTS) is also for someone whose spouse is 65 or older: without your spouse's return in Taxi, Taxi doesn't know your spouse's age, so it doesn't prepare your Missouri Form MO-1040"), 0), 0)
+    source: >-
+      RSMo 135.010(2): "unless the claimant or spouse has attained the age of sixty-five"; tax check SUG-12239, point 5:
+      on a claim that isn't combined, qualification A reads the spouse's age, which Taxi has only with the spouse's return.
+      Living apart all year, the claim is the person's own, within the single limits: over them, no credit, nothing refused

@@ -12,6 +12,9 @@ Missouri's
 @@ listedOut
 Missouri's
 
+@@ printedDownload order=980
+the list of Missouri's entries for a Missouri return
+
 @@ overview.paragraphs order=85
 For 2026, Taxi prepares Missouri's Form MO-1040 for a full-year Missouri resident, with Form MO-A, Form 5695, the
 property tax credit (Forms MO-PTS and MO-CRP) and the Working Family Tax Credit (Form MO-WFTC) where they apply. On a
@@ -20,14 +23,17 @@ It doesn't prepare a part-year or nonresident return (Form MO-NRI), the credit f
 MO-CR), the credits on Form MO-TC, or Kansas City's and St. Louis's earnings tax returns. Until the Missouri Department of
 Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them
 into the Department's own fill-in forms from dor.mo.gov, then print, sign and mail those forms, not Taxi's list. Its
-2026 forms are out: the download lists Missouri's entries after the federal forms. See [Tax
+2026 forms are out, so the download lists their entries; Finish names the IRS's 2026 forms as not out yet. See [Tax
 basics](/docs/taxi/tax-basics#the-us-federal-return).
+
+@@ how-it-works.printedDownload order=980
+the list of Missouri's entries for a Missouri return
 
 @@ how-it-works.listedOrLater order=85
 - A 2026 Missouri return is never printed on the Missouri Department of Revenue's forms: its guidelines for reproduced
   forms (Form 5629) make every developer that reproduces them register (Form 4349) and put its own vendor code in each
   page's barcode, so Taxi doesn't draw on them until the Department answers. Until the Missouri Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from dor.mo.gov, then print, sign and mail those forms, not Taxi's list.
-  Its 2026 forms are out: the download lists Missouri's entries after the IRS's forms.
+  Its 2026 forms are out: the download lists their entries, after the forms that are out and before the worksheet.
 
 @@ tax-basics.listedForm
 Missouri's Form MO-1040
@@ -46,8 +52,8 @@ Missouri
   allows), part of the federal income tax (35% down to 0% as income rises, at most $5,000, or $10,000 combined), the
   federal standard deduction or its own itemized deductions, and $1,400 for a head of household, and taxes each
   spouse's share on its own, from 0% on the first $1,348 to 4.7% over $9,436. The property tax credit gives back part of the rent or real
-  estate tax (up to $1,055 or $1,550) to someone with a low income who is 65 or older, 100% disabled, a 100% disabled
-  veteran, or 60 or older with surviving spouse benefits, paid out beyond the tax, and the Working Family Tax Credit is
+  estate tax (up to $1,055 or $1,550) to someone with a low income who is, or whose spouse is, 65 or older, 100%
+  disabled or a 100% disabled veteran, or who is 60 or older with surviving spouse benefits, paid out beyond the tax, and the Working Family Tax Credit is
   20% of the federal earned income credit, up to the tax.
   In Taxi, for 2026, Taxi prepares Missouri's Form MO-1040 for a full-year Missouri resident, with Form MO-A, Form 5695,
   the property tax credit (Forms MO-PTS and MO-CRP) and the Working Family Tax Credit (Form MO-WFTC) where they apply.
@@ -70,7 +76,8 @@ combined return it divides your income between you and taxes each share on its o
 part-year or nonresident return (Form MO-NRI), the credit for tax paid to another state (Form MO-CR), the credits on Form MO-TC,
 or Kansas City's and St. Louis's earnings tax returns. Until the Missouri Department of Revenue says whether its rules for tax software let Taxi fill in its forms,
 Taxi lists each entry instead: type them into the Department's own fill-in forms from dor.mo.gov, then print, sign and mail
-those forms, not Taxi's list. Its 2026 forms are out: the download lists Missouri's entries after the federal forms.
+those forms, not Taxi's list. Its 2026 forms are out, so the download lists their entries, and Finish names the IRS's 2026
+forms as not out yet.
 
 @@ app.us-tax-basics.summary
 Missouri's Form MO-1040 (2026)
@@ -90,8 +97,8 @@ social security (social security from 62, social security disability benefits re
 up to $48,967 and a private one up to $6,000 each as income allows), part of the federal income tax (35% down to 0% as income
 rises, at most $5,000, or $10,000 combined), the federal standard deduction or its own itemized deductions, and $1,400 for a head
 of household, and taxes each spouse's share on its own, from 0% on the first $1,348 to 4.7% over $9,436. The property tax credit gives back
-part of the rent or real estate tax (up to $1,055 or $1,550) to someone with a low income who is 65 or older, 100% disabled, a
-100% disabled veteran, or 60 or older with surviving spouse benefits, paid out beyond the tax, and the Working Family Tax Credit
+part of the rent or real estate tax (up to $1,055 or $1,550) to someone with a low income who is, or whose spouse is, 65 or
+older, 100% disabled or a 100% disabled veteran, or who is 60 or older with surviving spouse benefits, paid out beyond the tax, and the Working Family Tax Credit
 is 20% of the federal earned income credit, up to the tax.
 
 In Taxi: for 2026, Taxi prepares Missouri's Form MO-1040 for a full-year Missouri resident, with Form MO-A, Form 5695, the property tax

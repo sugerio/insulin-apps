@@ -720,23 +720,31 @@ lines:
 
   # Forms MO-PTS and MO-CRP, the property tax credit (Figures §6.1). Someone who qualifies, who rented or owned and lived in
   # their Missouri home all year, with household income within the limits. Qualification A (65 or older) comes from the
-  # birth date; B to D (100% disabled veteran, 100% disabled, 60 or older with surviving spouse benefits) from
-  # moPtcQualifies, asked only when no one on the return is 65 or older and the home was rented or owned, its income within
-  # the limit for it, a renter's or the owners' (Chengjun Yuan's approval, SUG-12186, card 5d50bf23). It has no default:
-  # until it is answered, the credit and the lines after it (MO-WFTC line 8 subtracts it) aren't worked out, never taken
-  # as "none".
+  # birth date, the claimant's or the spouse's: on a claim that isn't combined, the spouse's when both returns are prepared
+  # together (RSMo 135.010(2), "the claimant or spouse"; tax check SUG-12239, point 5). B to D (100% disabled veteran,
+  # 100% disabled, 60 or older with surviving spouse benefits) come from moPtcQualifies, asked only when no one counted for
+  # A is 65 or older and the home was rented or owned, its income within the limit for it, a renter's or the owners'
+  # (Chengjun Yuan's approval, SUG-12186, card 5d50bf23). It has no default: until it is answered, the credit and the
+  # lines after it (MO-WFTC line 8 subtracts it) aren't worked out, never taken as "none". A married claimant without the
+  # spouse's birth date who answers "none" is refused (R-MO11, scope.yaml): the spouse may be 65 or older.
   MO.ageQualifies:
-    label: Someone on the return is 65 or older (property tax credit, qualification A; 1 for yes)
+    label: Someone on the return, or a married claimant's spouse, is 65 or older (property tax credit, qualification A; 1 for yes)
     formula: >-
-      if(line.MO.return == 1 and (person.age >= param.moPtcAge or (line.MO.combined == 1 and spouse.person.age >= param.moPtcAge)), 1, 0)
-  MO.otherQualifies:
-    label: "Under 65, qualifies for the property tax credit as a 100% disabled veteran, 100% disabled, or 60 or older with surviving spouse benefits (B to D; 1 for yes)"
+      if(line.MO.return == 1 and (person.age >= param.moPtcAge or (line.MO.combined == 1 and spouse.person.age >= param.moPtcAge)
+      or (line.MO.combined == 0 and family.maritalStatus == "married" and family.partnerInYear and spouse.person.age >= param.moPtcAge)), 1, 0)
+    source: >-
+      RSMo 135.010(2): no credit "unless the claimant or spouse has attained the age of sixty-five on or before the last day
+      of the calendar year"; [F] MO-PTS, Qualification A
+  MO.otherAsked:
+    label: "Under 65, the home rented or owned within the limit for it: the qualifications B to D are asked (1 for yes)"
     formula: >-
       if(line.MO.ageQualifies == 0 and line.MO.ptsCanQualify == 1 and answer.moHome != "neither"
       and (answer.moHome != "rented" or line.MO.ptsIncomeBase - if(line.MO.combined == 1, param.moPtcRentDeduction, 0)
-      <= if(line.MO.combined == 1, param.moPtcRentLimitCombined, param.moPtcRentLimit)),
-      if(answer.moPtcQualifies == "none", 0, 1), 0)
-    source: "[F] MO-PTS, Qualifications B, C and D; [I] pp. 17-18"
+      <= if(line.MO.combined == 1, param.moPtcRentLimitCombined, param.moPtcRentLimit)), 1, 0)
+  MO.otherQualifies:
+    label: "Under 65, qualifies for the property tax credit as a 100% disabled veteran, 100% disabled, or 60 or older with surviving spouse benefits (B to D; 1 for yes)"
+    formula: 'if(line.MO.otherAsked == 1, if(answer.moPtcQualifies == "none", 0, 1), 0)'
+    source: "[F] MO-PTS, Qualifications B, C and D; [I] pp. 17-18; RSMo 135.010(2): B and C for \"the claimant or spouse\""
   MO.ptsQualifies:
     label: Someone on the return qualifies for the property tax credit (A to D; 1 for yes)
     formula: "if(line.MO.ageQualifies == 1 or line.MO.otherQualifies == 1, 1, 0)"

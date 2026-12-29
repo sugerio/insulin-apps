@@ -14,7 +14,7 @@
 # boxes named in words (`line1Y`), as Minnesota's columns are. The names, Social Security numbers, addresses and dates of
 # birth at the top of each form are for the person to type (states.MO.toDo). MO-PTS's qualification is ticked from the birth
 # date (A) or moPtcQualifies (B to D, SUG-12186), and MO-1040's "100% Disabled" box for yourself from its C ("100%
-# disabled") on a return that isn't combined; on a combined one the answer doesn't say which of you, so the to-do leaves
+# disabled") for someone who isn't married; for a married person the answer doesn't say which of you, so the to-do leaves
 # the box to the person, as it does for a 100% disabled person whom Taxi doesn't ask.
 forms:
   MO1040:
@@ -62,7 +62,7 @@ forms:
       age65S: { tick: "line.MO.combined == 1 and spouse.person.ageDayBefore >= param.moPtcAge" }
       blindY: { tick: "answer.isBlind" }
       blindS: { tick: "line.MO.combined == 1 and spouse.answer.isBlind" }
-      disabledY: { tick: 'line.MO.combined == 0 and line.MO.otherQualifies == 1 and answer.moPtcQualifies == "disabled"' }
+      disabledY: { tick: 'family.maritalStatus != "married" and line.MO.otherQualifies == 1 and answer.moPtcQualifies == "disabled"' }
       federalReturn: { tick: "line.MO.return == 1" }
       line1Y: { value: line.MO1040.1Y, zero: true }
       line1S: { value: line.MO1040.1S, when: "line.MO.combined == 1", zero: true }

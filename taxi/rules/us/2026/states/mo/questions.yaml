@@ -171,22 +171,25 @@ questions:
       Missouri's property tax credit (Form MO-PTS) gives back part of the real estate tax or rent of someone whose income
       is low and who is 65 or older, 100% disabled, a 100% disabled veteran, or 60 or older and receiving surviving
       spouse benefits. It is refundable.
-  # A status answer (SUG-12186): asked only when no one on the return is 65 or older (qualification A, from the birth
-  # date) and the home was rented or owned, within the limit for it (MO.otherQualifies). No default: an unknown
-  # qualification is never "none", so the credit waits for the answer.
+  # A status answer (SUG-12186): asked only when no one counted for qualification A (from the birth date, the spouse's
+  # too: MO.ageQualifies) is 65 or older and the home was rented or owned, within the limit for it (MO.otherAsked). No
+  # default: an unknown qualification is never "none", so the credit waits for the answer. B and C are the claimant's or
+  # the spouse's, on a combined claim or not (RSMo 135.010(2)).
   moPtcQualifies:
     type: choice
     module: credits
-    ask: Which of these applies to you, or to your spouse on a combined return, for Missouri's property tax credit
+    ask: Which of these applies to you, or to your spouse if you are married, for Missouri's property tax credit
     options: [disabledVeteran, disabled, survivingSpouse60, none]
     optionLabels:
       disabledVeteran: A 100% disabled veteran, as a result of military service
       disabled: 100% disabled
-      survivingSpouse60: 60 or older, and received surviving spouse benefits
+      survivingSpouse60: 60 or older, and received surviving spouse benefits (yourself, unless you file a combined return)
       none: None of these
     help: >-
-      Under {param.moPtcAge}, Missouri's property tax credit is only for someone who is one of these (Form MO-PTS,
-      qualifications B to D): on a combined return, either of you. 100% disabled means unable to do any substantial
+      Under {param.moPtcAge}, Missouri's property tax credit is only for someone who is one of these, or whose spouse
+      is a 100% disabled veteran or 100% disabled, whether or not you file a combined return (Form MO-PTS,
+      qualifications B to D); surviving spouse benefits count only for you, or on a combined return for either of you.
+      100% disabled means unable to do any substantial
       gainful work because of a physical or mental condition that has lasted, or is expected to last, at least 12 months
       or to end in death. Include the letter from the Department of Veterans Affairs (B), the Social Security
       Administration's letter or your Form SSA-1099 (C), or your Form SSA-1099 (D) with the return.

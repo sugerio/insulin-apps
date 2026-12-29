@@ -295,6 +295,58 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
     expect(rules.questions.has("moLivedApartAllYear")).toBe(false);
   });
 
+  it("counts the spouse's age for qualification A on a claim that isn't combined, and refuses without it (R-MO11)", () => {
+    // mo-separate-eic-no-wftc's p1: married filing separately, 33, $20,000 of Missouri AGI, renting within the renters'
+    // $38,200 limit, with the spouse's own return in Taxi (p2, 32). RSMo 135.010(2): "the claimant or spouse".
+    const renter = (spouseBorn: string, answers: Answers = {}) =>
+      born(golden("mo-separate-eic-no-wftc", { p1: { moHome: "rented", moRent: "6000", livedApartAllYear: true, ...answers } }), "p2", spouseBorn);
+    const disabled = renter("1994-11-11", { moPtcQualifies: "disabled" });
+    expect(Number(lineOf(disabled, "MO1040.43"))).toBeGreaterThan(0);
+    expect(unhandled(disabled)).toEqual([]);
+    // A spouse 65 or older on December 31 (born in 1961): qualification A, from the spouse's birth date, not asked.
+    const spouse65 = renter("1961-06-01");
+    expect(asked(spouse65)).not.toContain("moPtcQualifies");
+    expect(lineOf(spouse65, "MO.ageQualifies")).toBe("1");
+    expect(lineOf(spouse65, "MO1040.43")).toBe(lineOf(disabled, "MO1040.43"));
+    expect(unhandled(spouse65)).toEqual([]);
+    // Living together, the credit is a combined claim (R-MO7), whoever qualifies.
+    expect(unhandled(renter("1961-06-01", { livedApartAllYear: false })).join("\n")).toContain("is then a combined claim with your spouse's income");
+    // At 64 (born in 1962), asked; "none" gives no credit, and nothing is refused: Taxi has the spouse's age.
+    const spouse64 = renter("1962-06-01", { moPtcQualifies: "none" });
+    expect(asked(spouse64)).toContain("moPtcQualifies");
+    expect(lineOf(spouse64, "MO1040.43")).toBe("0");
+    expect(unhandled(spouse64)).toEqual([]);
+    // Not answered: the credit waits for the answer, never taken as "none".
+    const unknown = renter("1962-06-01");
+    delete unknown.answers.p1!.moPtcQualifies;
+    expect(lineOf(unknown, "MO1040.43")).toBeNull();
+    // Surviving spouse benefits count only for the claimant, or either spouse on a combined return (RSMo 135.010(2)).
+    expect(rules.questions.get("moPtcQualifies")!.optionLabels!.survivingSpouse60).toContain("yourself, unless you file a combined return");
+    // The spouse 100% disabled: the answer covers "you, or your spouse", but MO-1040's "Yourself: 100% Disabled" box isn't
+    // ticked for a married person, as the answer doesn't say which of them.
+    expect(listedForms(disabled).MOPTS!["Qualifications: C. 100% Disabled"]).toBe("Tick the box");
+    expect(listedForms(disabled).MO1040!["Yourself: 100% Disabled"]).toBeUndefined();
+    expect(rules.questions.get("moPtcQualifies")!.ask).toContain("or to your spouse if you are married");
+    // Without the spouse's return in Taxi, the spouse's age isn't known: "none" is refused (R-MO11), once, and stops the
+    // printing; a qualification of one's own, or no home rented or owned, isn't.
+    const alone = (answers: Answers) => {
+      const each = golden("mo-separate-eic-no-wftc", { p1: { moHome: "rented", moRent: "6000", livedApartAllYear: true, ...answers } });
+      each.people = each.people.filter((person) => person.id === "p1");
+      each.slips = each.slips.filter((slip) => slip.person === "p1");
+      delete each.answers.p2;
+      return each;
+    };
+    const reason =
+      "You are married, and Missouri's property tax credit (Form MO-PTS) is also for someone whose spouse is 65 or older: without your spouse's return in Taxi, Taxi doesn't know your spouse's age, so it doesn't prepare your Missouri Form MO-1040";
+    expect(asked(alone({ moPtcQualifies: "none" }))).toContain("moPtcQualifies");
+    expect(unhandled(alone({ moPtcQualifies: "none" }))).toEqual([reason]);
+    expect(blockers(alone({ moPtcQualifies: "none" })).p1).toContain(reason);
+    expect(lineOf(alone({ moPtcQualifies: "none" }), "MO1040.36")).toBeNull();
+    expect(unhandled(alone({ moPtcQualifies: "disabled" }))).toEqual([]);
+    expect(lineOf(alone({ moPtcQualifies: "disabled" }), "MO1040.43")).toBe(lineOf(disabled, "MO1040.43"));
+    expect(unhandled(alone({ moHome: "neither", moPtcQualifies: "none" }))).toEqual([]);
+  });
+
   it("asks whether social security was disability benefits only of someone under 62 with taxable benefits of their own (SUG-12186)", () => {
     // mo-ssdi-under-62: born in 1976, 50 on December 31, 2026, with $2,000 of taxable benefits, disability benefits all year.
     const input = golden("mo-ssdi-under-62");

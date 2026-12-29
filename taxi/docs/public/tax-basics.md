@@ -906,14 +906,16 @@ Departments of Revenue's forms (North Carolina's Form D-400 and Massachusetts's 
   In Taxi, for a full-year Alabama resident, Taxi prepares Form 40 with Schedules W-2, A, B, D, RS and DS. It works out
   Alabama's own income, the larger of Alabama's itemized deductions and its standard deduction (both spouses alike on
   separate returns, the way the two of you pay less, unless you lived apart all year), the deduction for your federal
-  income tax, the personal and dependent exemptions and the $6,000 retirement exclusion at 65, and the tax. It doesn't
-  prepare a part-year or nonresident return, the credit for tax paid to another state or country, or any Schedule OC
-  credit. It doesn't prepare a joint return where you or your spouse has no social security number (Alabama's
-  instructions ask for one), nor, until the Alabama Department of Revenue publishes its 2026 Form 40, a return with
-  qualified overtime pay (Alabama's new overtime deduction), and says so. Your city or county occupational tax, withheld
-  from your pay, isn't part of Form 40, but Taxi deducts it on Schedule A when you itemize. Donations (Schedule DC),
-  Alabama Election Campaign Fund contributions and an amount applied to 2027 can be added by hand. Until the Department
-  publishes the 2026 Form 40 and its schedules (expected in January 2027), Finish names them as not out yet.
+  income tax, the personal and dependent exemptions and the $6,000 retirement exclusion at 65, and the tax. It deducts
+  long-term care insurance premiums in full (Schedule A, line 26), not with your other medical expenses, and asks for
+  them on Deductions when you itemize medical expenses. It doesn't prepare a part-year or nonresident return, the credit
+  for tax paid to another state or country, or any Schedule OC credit. It doesn't prepare a joint return where you or
+  your spouse has no social security number (Alabama's instructions ask for one), nor, until the Alabama Department of
+  Revenue publishes its 2026 Form 40, a return with qualified overtime pay (Alabama's new overtime deduction), and says
+  so. Your city or county occupational tax, withheld from your pay, isn't part of Form 40, but Taxi deducts it on
+  Schedule A when you itemize. Donations (Schedule DC), Alabama Election Campaign Fund contributions and an amount
+  applied to 2027 can be added by hand. Until the Department publishes the 2026 Form 40 and its schedules (expected in
+  January 2027), Finish names them as not out yet.
 - **Community property.**
   In Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington and Wisconsin, income a married
   couple, or registered domestic partners with a home in California, Nevada or Washington, has while their permanent

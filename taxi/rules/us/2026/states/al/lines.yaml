@@ -307,10 +307,26 @@ lines:
   AL.itemizedAnswers:
     label: The return has the federal itemized deductions' answers (1 for yes)
     formula: "if(answer.hasItemized, 1, if(line.AL.joint == 1 and spouse.answer.hasItemized, 1, 0))"
+  # Long-term care premiums (line 26): the federal itemLongTermCare, the part of the medical expenses that is premiums (no
+  # more than the federal limit for the person's age), asked of a person whose Alabama return may itemize with medical
+  # expenses (US.longTermCareAsked, rules/us/2026/itemized.yaml; Taxi Lead on SUG-12288, card f9d1b800, Q3). Line 1
+  # leaves them out, so they aren't counted twice.
+  AL.longTermCareAsked:
+    label: Alabama's Schedule A line 26 can take this person's long-term care premiums (1 for yes)
+    formula: "if(line.AL.files == 1 and line.US.ownMedical > 0, 1, 0)"
+  AL.ownLongTermCare:
+    label: Long-term care insurance premiums this person included in their medical expenses
+    formula: "if(answer.hasItemized and line.AL.longTermCareAsked == 1, answer.itemLongTermCare, 0)"
+    source: "[BK] p. 19; 40-18-15(a)(26) ([HB527]): no more than the medical expenses they are part of (ALSCOPE.longTermCare)"
+  AL.longTermCare:
+    label: Long-term care insurance premiums on this Form 40
+    formula: "line.AL.ownLongTermCare + if(line.AL.joint == 1, spouse.line.AL.ownLongTermCare, 0)"
   ALSA.1:
     label: "Alabama Schedule A, line 1: medical and dental expenses"
-    formula: "if(line.AL.return == 1, round(line.SA.1, 0), 0)"
-    source: "[BK] p. 19: as federally, but not premiums paid through an employer's (cafeteria) plan"
+    formula: "if(line.AL.return == 1, round(line.SA.1 - line.AL.longTermCare, 0), 0)"
+    source: >-
+      [BK] p. 19: as federally, but not premiums paid through an employer's (cafeteria) plan, and not long-term care
+      premiums, which line 26 takes (SUG-11009 §4.1)
   ALSA.3:
     label: "Alabama Schedule A, line 3: 4% of Alabama adjusted gross income"
     formula: "if(line.AL.return == 1, round(param.alMedicalFloor * max(0, line.AL40.10), 0), 0)"
@@ -441,14 +457,13 @@ lines:
     label: "Alabama Schedule A, line 25: other miscellaneous deductions"
     formula: "0"
     source: "[BK] p. 21: gambling losses and the rest of ALDOR's list, refused (R-AL4)"
-  # Line 26: long-term care premiums, "deductible in full" ([BK] p. 19; 40-18-15(a)(26)). The federal question that gives
-  # them (itemLongTermCare, "Of your medical expenses") is asked only where New York's return reads it (its askedWhen),
-  # so an Alabama return doesn't have them yet: they stay in line 1's medical expenses, under the 4% floor, until the
-  # question is asked of an Alabama itemizer too (SUG-12288, the question to Taxi Lead).
+  # Line 26: long-term care premiums, "deductible in full" ([BK] p. 19; 40-18-15(a)(26)), both spouses' on a joint return.
+  # They are the federal-limited premiums itemLongTermCare holds: whether "in full" also lifts IRC 213(d)(10)'s age limit
+  # is open for the tax check (Taxi Lead on SUG-12288).
   ALSA.26:
     label: "Alabama Schedule A, line 26: long-term care insurance premiums"
-    formula: "0"
-    source: "[BK] p. 19; 40-18-15(a)(26) ([HB527]): deductible in full; not asked of an Alabama return yet"
+    formula: "if(line.AL.return == 1, round(line.AL.longTermCare, 0), 0)"
+    source: "[BK] p. 19; 40-18-15(a)(26) ([HB527]): deductible in full"
   ALSA.27:
     label: "Alabama Schedule A, line 27: total itemized deductions"
     formula: >-

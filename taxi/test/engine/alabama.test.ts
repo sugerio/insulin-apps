@@ -454,13 +454,56 @@ describe("Alabama's 2026 return (Form 40)", () => {
     expect(over(60000 + extra + 1001)).toBe(String(Number(interest) - 400));
   });
 
-  it("keeps long-term care premiums in line 1's medical expenses until an Alabama return is asked them (line 26 stays 0)", () => {
-    // itemLongTermCare is asked only where New York's return reads it: an Alabama return leaves line 26 at 0, and the
-    // medical expenses (line 1) hold whatever premiums the person counted in them.
-    const input = golden("al-itemized-separate");
-    expect(lineOf(input, "ALSA.26", "p2")).toBe("0");
-    expect(lineOf(input, "ALSA.1", "p2")).toBe(lineOf(input, "SA.1", "p2"));
-    expect(asked(input, "p2")).not.toContain("itemLongTermCare");
+  it("deducts long-term care premiums in full on line 26 and leaves them out of line 1, both spouses' on a joint return", () => {
+    // al-itemized-long-term-care: $4,000 of premiums in $12,000 of medical expenses. Line 1 is the $8,000 left, under the
+    // 4% floor ($10,000), and line 26 the $4,000, in full.
+    const input = golden("al-itemized-long-term-care");
+    expect(["SA.1", "ALSA.1", "ALSA.4", "ALSA.26"].map((id) => lineOf(input, id))).toEqual(["12000", "8000", "0", "4000"]);
+    // Each spouse's premiums: hers alone, then his alone.
+    expect(lineOf(golden("al-itemized-long-term-care", { p2: { itemLongTermCare: "0" } }), "ALSA.26")).toBe("3000");
+    expect(lineOf(golden("al-itemized-long-term-care", { p1: { itemLongTermCare: "0" } }), "ALSA.26")).toBe("1000");
+    // Without premiums, all $12,000 is line 1's, $2,000 over the floor: $2,000 less deducted than with them.
+    const none = golden("al-itemized-long-term-care", { p1: { itemLongTermCare: "0" }, p2: { itemLongTermCare: "0" } });
+    expect(["ALSA.1", "ALSA.4", "ALSA.26", "ALSA.27"].map((id) => lineOf(none, id))).toEqual(["12000", "2000", "0", "53675"]);
+    expect(lineOf(input, "ALSA.27")).toBe("55675");
+    // The federal return keeps them in its medical expenses, as before.
+    expect(lineOf(input, "F1040.12e")).toBe(lineOf(none, "F1040.12e"));
+    // Separate returns: each spouse's own, on their own Form 40.
+    const separate = golden("al-itemized-separate", { p2: { itemLongTermCare: "1000" } });
+    expect(["ALSA.1", "ALSA.26"].map((id) => lineOf(separate, id, "p2"))).toEqual(["3500", "1000"]);
+    expect(["ALSA.1", "ALSA.26"].map((id) => lineOf(separate, id, "p1"))).toEqual(["0", "0"]);
+  });
+
+  it("refuses long-term care premiums more than the medical expenses they are part of, for each spouse", () => {
+    const reason = "Your premiums for long-term care insurance are more than your medical and dental expenses: they are a part of them. Check the amount on Deductions";
+    refusedOnce(golden("al-itemized-long-term-care", { p1: { itemLongTermCare: "10000.01" } }), reason);
+    expect(unhandled(golden("al-itemized-long-term-care", { p1: { itemLongTermCare: "10000" } }))).toEqual([]);
+    refusedOnce(
+      golden("al-itemized-long-term-care", { p2: { itemLongTermCare: "2000.01" } }),
+      "Your spouse's premiums for long-term care insurance are more than your spouse's medical and dental expenses: they are a part of them. Check the amount on Deductions",
+    );
+    refusedOnce(golden("al-itemized-separate", { p2: { itemLongTermCare: "4500.01" } }), reason, "p2");
+    // The federal return stays complete.
+    expect(new Evaluation(rules, golden("al-itemized-long-term-care", { p1: { itemLongTermCare: "10000.01" } })).line("p1", "F1040.24").status).toBe("complete");
+  });
+
+  it("asks about long-term care premiums of an Alabama itemizer with medical expenses, and of New York's, no one else", () => {
+    const elsewhere = (input: EngineInput, province: string): EngineInput => ({ ...input, people: input.people.map((person) => ({ ...person, province })) });
+    // Each spouse of a joint Alabama return who itemizes medical expenses.
+    const joint = golden("al-itemized-long-term-care");
+    expect(asked(joint, "p1")).toContain("itemLongTermCare");
+    expect(asked(joint, "p2")).toContain("itemLongTermCare");
+    // Not a spouse without medical expenses, or who doesn't itemize.
+    expect(asked(golden("al-itemized-separate"), "p1")).not.toContain("itemLongTermCare");
+    expect(asked(golden("al-itemized-separate"), "p2")).toContain("itemLongTermCare");
+    expect(asked(golden("al-itemized-long-term-care", { p2: { hasItemized: false } }), "p2")).not.toContain("itemLongTermCare");
+    // New York's case, as before.
+    expect(asked(golden("ny-itemized-long-term-care"))).toContain("itemLongTermCare");
+    // The same returns in another state: not asked.
+    for (const state of ["TX", "GA", "CA"]) {
+      expect(asked(elsewhere(joint, state), "p1"), state).not.toContain("itemLongTermCare");
+      expect(asked(elsewhere(golden("ny-itemized-long-term-care"), state)), state).not.toContain("itemLongTermCare");
+    }
   });
 
   it("asks a question of its own only where it changes the return", () => {

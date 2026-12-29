@@ -35,6 +35,7 @@
 "qualifiedOpportunityFund":false,
 "hasOtherSales":false,
 "itemMedical":"10000",
+"itemLongTermCare":"0",
 "itemStateTax":"0",
 "itemRealEstateTax":"9000",
 "itemPersonalPropertyTax":"400",

@@ -12,7 +12,7 @@ lines:
       if(line.AL.return == 0, 0, line.ST.scope + line.ST.scopeCanadianWages + line.ALSCOPE.additions + line.ALSCOPE.exclusions
       + line.ALSCOPE.adjustments + line.ALSCOPE.itemized + line.ALSCOPE.credits + line.ALSCOPE.dependants + line.ALSCOPE.foreignTax
       + line.ALSCOPE.publicBenefit + line.ALSCOPE.feie + line.ALSCOPE.apart + line.ALSCOPE.ssn + line.ALSCOPE.overtime
-      + line.ALSCOPE.w2 + line.ALSCOPE.headOfFamily + line.ALSCOPE.gifts)
+      + line.ALSCOPE.w2 + line.ALSCOPE.headOfFamily + line.ALSCOPE.gifts + line.ALSCOPE.longTermCare)
   ALSCOPE.additions:
     label: Income Alabama taxes that the federal return doesn't, or taxes differently (R-AL1)
     formula: >-
@@ -131,3 +131,13 @@ lines:
       if(line.ALSA.15 > round(max(0, line.AL40.10) * param.cashGiftLimit, 2) or line.ALSA.16 > round(max(0, line.AL40.10) * param.noncashGiftLimit, 2),
       unsupported("Your gifts to charity are more than 60% (by cash or check) or 20% (other gifts) of your Alabama adjusted gross income: Alabama may limit them and carry the rest over, which Taxi doesn't work out, so Taxi doesn't prepare your Alabama Form 40"), 0)
     source: "[BK] p. 20: gifts to charity as federally (IRC 170(b)), with Alabama AGI"
+  # Long-term care premiums are a part of the medical expenses (itemLongTermCare's help), for each spouse: Chengjun Yuan's
+  # input check on SUG-9138's Q4, as New York's (NYSCOPE.itemized), for line 1 and line 26 (SUG-12288).
+  ALSCOPE.longTermCare:
+    label: Long-term care premiums more than the medical expenses they are part of
+    formula: >-
+      if(line.AL.ownLongTermCare > line.US.ownMedical,
+      unsupported("Your premiums for long-term care insurance are more than your medical and dental expenses: they are a part of them. Check the amount on Deductions"), 0)
+      + if(line.AL.joint == 1, if(spouse.line.AL.ownLongTermCare > spouse.line.US.ownMedical,
+      unsupported("Your spouse's premiums for long-term care insurance are more than your spouse's medical and dental expenses: they are a part of them. Check the amount on Deductions"), 0), 0)
+    source: "[BK] p. 19: line 1 is the medical expenses without the premiums, which line 26 takes"

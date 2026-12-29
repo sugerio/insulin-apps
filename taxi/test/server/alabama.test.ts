@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
+import { measureUsage, reportBody } from "../../src/app/server/lib/usage-metrics.ts";
 import { APP_ROOT } from "../../scripts/rules-source.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 
@@ -12,6 +13,7 @@ import { startServer, type TestServer } from "../support/server.ts";
 // with two children (the golden case al-hoh-two-children), and a couple filing separately whose returns both take the
 // standard deduction (al-separate-standard-at-17749), are worked out as the cases say, and each PDF is the worksheet
 // alone, naming Alabama's forms as not out yet by the Alabama Department of Revenue; a refusal keeps it from printing.
+// Long-term care premiums (al-itemized-long-term-care) go on Schedule A line 26, kept as each spouse's answer only.
 
 let server: TestServer;
 afterEach(() => server.close());
@@ -131,6 +133,38 @@ describe("a 2026 Alabama Form 40 through the API", () => {
       expect(text).toContain("Alabama Department of Revenue: Form 40, Alabama Individual Income Tax Return");
       expect(text).toContain("your Form 40 takes the standard deduction, so your spouse's Alabama Form 40 must take it too");
     }
+  });
+
+  it("deducts both spouses' long-term care premiums on Schedule A line 26, each kept as their answer only", async () => {
+    // Her premiums with cents: line 1 is $12,000 less $4,000.17, $8,000, and line 26 $4,000, as the case says; line 11,
+    // $55,675, takes them.
+    const ltc = golden("al-itemized-long-term-care");
+    const usage = async () => JSON.stringify(reportBody(await measureUsage(server.db, 0, null)));
+    const logged = [vi.spyOn(console, "log"), vi.spyOn(console, "info"), vi.spyOn(console, "warn"), vi.spyOn(console, "error")];
+    const { ids, year } = await enter(ltc, (answers) => {
+      answers.p1!.itemLongTermCare = "3000.17";
+    });
+    expect(year.returns.find((each) => each.personId === ids.p1)!.steps.finish).toBe("done");
+    const estimate = await json<Estimate>(server.call("GET", "/api/years/2026-us/estimate"));
+    for (const personId of ["p1", "p2"]) expect(estimate.result.people.find((each) => each.personId === ids[personId])!.questions, personId).toContain("itemLongTermCare");
+    const self = estimate.result.people.find((each) => each.personId === ids.p1)!;
+    const lines = Object.fromEntries(self.lines.map((line) => [line.id, line.value]));
+    for (const id of RESULT) expect(lines[id], id).toBe(ltc.expected.p1![id]);
+    expect([self.missing, self.unhandled]).toEqual([[], []]);
+    const text = await worksheet(ids.p1!);
+    expect(text).toContain("$55,675.00 Alabama: Itemized deductions or standard deduction (Form 40, line 11)");
+    // No log line holds the amount, the usage report doesn't count it, and only the answers table holds it.
+    expect(logged.flatMap((spy) => spy.mock.calls).map((call) => JSON.stringify(call)).filter((text) => text.includes("3000.17"))).toEqual([]);
+    for (const spy of logged) spy.mockRestore();
+    expect(await usage()).not.toContain("3000.17");
+    expect((await usage()).toLowerCase()).not.toMatch(/premium|long-term|itemlongtermcare/);
+    const tables = (await server.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'd1_%'").all<{ name: string }>()).results.map((each) => each.name);
+    const holding: string[] = [];
+    for (const table of tables) {
+      const rows = (await server.db.prepare(`SELECT * FROM "${table}"`).all<Record<string, unknown>>()).results;
+      for (const row of rows) if (JSON.stringify(row).includes("3000.17")) holding.push(`${table}.${String(row.question ?? row.id)}`);
+    }
+    expect(holding).toEqual(["answers.itemLongTermCare"]);
   });
 
   it("isn't printed when it is refused: an Alabama credit on Schedule OC", async () => {

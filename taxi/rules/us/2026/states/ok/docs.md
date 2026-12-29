@@ -38,7 +38,8 @@ yet prepare a return that could claim it (Form 538-S). A joint federal return ge
 prepare a part-year or nonresident return (Form 511-NR), the credit for tax paid to another state (Form 511-TX), income
 from property or a business in another state, Oklahoma's other subtractions, additions, adjustments and credits (Form
 511-CR, the property tax credit of Form 538-H and the like), or yet a credit Oklahoma prorates because your Oklahoma
-AGI is less than your federal AGI or your federal AGI is $0 or less. See
+AGI is less than your federal AGI or your federal AGI is $0 or less, or a special exemption for 65 or older that a
+conversion to a Roth IRA could decide, or a qualifying surviving spouse's. See
 [Tax basics](/docs/taxi/tax-basics#oklahomas-form-511-2026).
 
 @@ overview.approvalItems
@@ -91,7 +92,8 @@ or as a qualifying surviving spouse, $9,350 as head of household) or, for someon
 itemized deductions (the federal ones without state and local income or sales taxes, capped at $17,000 besides medical
 expenses and gifts to charity), and $1,000 for each exemption: yourself, unless someone can claim you as a dependent,
 your spouse, each dependent, each of you who is blind, and each of you who is 65 or older with a federal AGI of at most
-$15,000 ($25,000 filing jointly, $12,500 filing separately, $19,000 as head of household). The tax is 0% on the first
+$15,000 ($25,000 filing jointly, $12,500 filing separately, $19,000 as head of household), not counting the income of a
+conversion to a Roth IRA. The tax is 0% on the first
 $3,750 of taxable income, 2.5% to $4,900, 3.5% to $7,200 and 4.5% above that ($7,500, $9,800 and $14,400 filing
 jointly, as head of household or as a qualifying surviving spouse), read from the Commission's 2026 tax table below
 $95,000. Its credits are the child care/child tax credit, at a federal AGI of $100,000 or less, the larger of 20% of the
@@ -123,7 +125,10 @@ larger Oklahoma credit, of someone whose federal return gives back refundable cr
 child tax credit includes the credit for other dependents, and says so: Oklahoma hasn't said how to work out those last
 three. Nor yet the child care/child tax credit or the earned income credit of someone whose Oklahoma AGI is less than
 their federal AGI (a subtraction on Schedule 511-A), which Oklahoma prorates, or whose federal AGI, which the proration
-divides by, is $0 or less. Finish says when Oklahoma doesn't require your return: you file it to get back your Oklahoma withholding and
+divides by, is $0 or less; nor the special exemption of someone 65 or older whose federal AGI is over its limit and who
+converted an IRA to a Roth IRA, when leaving out the conversion could bring it under (Taxi doesn't know how much was
+converted), or of a qualifying surviving spouse 65 or older, for whom Oklahoma gives no limit and hasn't said whether
+they can claim it. Finish says when Oklahoma doesn't require your return: you file it to get back your Oklahoma withholding and
 refundable credits. Taxi prints the Commission's own 2026 forms in whole dollars, with a minus sign for a negative
 amount, no commas, and capitals. You write in the Social Security numbers and what else the worksheet lists, and sign
 it. Until every form of the return is out, the IRS's 2026 forms too, Finish doesn't yet say how to file it, and the
@@ -165,7 +170,7 @@ qualifying surviving spouse, $9,350 as head of household) or, for someone who it
 federal ones without state and local income or sales taxes, capped at $17,000 besides medical expenses and gifts to charity), and
 $1,000 for each exemption: yourself, unless someone can claim you as a dependent, your spouse, each dependent, each of you who is
 blind, and each of you who is 65 or older with a federal AGI of at most $15,000 ($25,000 filing jointly, $12,500 filing
-separately, $19,000 as head of household). The tax is 0% on the first $3,750 of taxable income, 2.5% to $4,900, 3.5% to $7,200
+separately, $19,000 as head of household), not counting the income of a conversion to a Roth IRA. The tax is 0% on the first $3,750 of taxable income, 2.5% to $4,900, 3.5% to $7,200
 and 4.5% above that ($7,500, $9,800 and $14,400 filing jointly, as head of household or as a qualifying surviving spouse), read
 from the Commission's 2026 tax table below $95,000. Its credits are the child care/child tax credit, at a federal AGI of $100,000
 or less, the larger of 20% of the federal credit for child and dependent care and 5% of the federal child tax credit (with the
@@ -193,7 +198,10 @@ taxes as well as income or sales taxes, or, when 5% of the federal child tax cre
 someone whose federal return gives back refundable credits on Schedule 3-A or whose federal child tax credit includes the credit
 for other dependents, and says so: Oklahoma hasn't said how to work out those last three. Nor yet the child care/child tax credit
 or the earned income credit of someone whose Oklahoma AGI is less than their federal AGI (a subtraction on Schedule 511-A), which
-Oklahoma prorates, or whose federal AGI, which the proration divides by, is $0 or less. **Finish** says when Oklahoma doesn't
+Oklahoma prorates, or whose federal AGI, which the proration divides by, is $0 or less; nor the special exemption of someone 65 or
+older whose federal AGI is over its limit and who converted an IRA to a Roth IRA, when leaving out the conversion could bring it
+under (Taxi doesn't know how much was converted), or of a qualifying surviving spouse 65 or older, for whom Oklahoma gives no limit
+and hasn't said whether they can claim it. **Finish** says when Oklahoma doesn't
 require your return: you file it to get back your Oklahoma withholding and refundable credits. Taxi prints the Commission's own
 2026 forms in whole dollars, with a minus sign for a negative amount, no commas, and capitals. You write in the Social Security
 numbers and what else the worksheet lists, and sign it. Until every form of the return is out, the IRS's 2026 forms too,
@@ -202,3 +210,6 @@ to mail it to the Oklahoma Tax Commission, PO Box 26800, Oklahoma City, OK 73126
 it), with any payment in the same envelope (a check or money order to "Oklahoma Tax Commission") and a paper clip, not a staple.
 They also say that the Oklahoma Tax Commission hasn't confirmed whether a return printed this way (its own forms, filled in by
 Taxi) needs its approval.
+
+@@ canadaFromFederal order=0
+Oklahoma

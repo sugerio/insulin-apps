@@ -65,7 +65,8 @@
 "okPriorEarnedIncome":"0",
 "okPriorAgi":"0",
 "livedAbroadPartYear":false,
-"extensionPayment":"0"
+"extensionPayment":"0",
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

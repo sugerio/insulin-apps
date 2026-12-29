@@ -210,7 +210,8 @@ yet prepare a return that could claim it (Form 538-S). A joint federal return ge
 prepare a part-year or nonresident return (Form 511-NR), the credit for tax paid to another state (Form 511-TX), income
 from property or a business in another state, Oklahoma's other subtractions, additions, adjustments and credits (Form
 511-CR, the property tax credit of Form 538-H and the like), or yet a credit Oklahoma prorates because your Oklahoma
-AGI is less than your federal AGI or your federal AGI is $0 or less. See
+AGI is less than your federal AGI or your federal AGI is $0 or less, or a special exemption for 65 or older that a
+conversion to a Roth IRA could decide, or a qualifying surviving spouse's. See
 [Tax basics](/docs/taxi/tax-basics#oklahomas-form-511-2026).
 
 For 2026, Taxi prepares Georgia's return (Form 500, with Schedule 1 and the IND-CR credit forms it needs) for a

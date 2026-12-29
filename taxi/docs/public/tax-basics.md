@@ -1267,7 +1267,8 @@ or as a qualifying surviving spouse, $9,350 as head of household) or, for someon
 itemized deductions (the federal ones without state and local income or sales taxes, capped at $17,000 besides medical
 expenses and gifts to charity), and $1,000 for each exemption: yourself, unless someone can claim you as a dependent,
 your spouse, each dependent, each of you who is blind, and each of you who is 65 or older with a federal AGI of at most
-$15,000 ($25,000 filing jointly, $12,500 filing separately, $19,000 as head of household). The tax is 0% on the first
+$15,000 ($25,000 filing jointly, $12,500 filing separately, $19,000 as head of household), not counting the income of a
+conversion to a Roth IRA. The tax is 0% on the first
 $3,750 of taxable income, 2.5% to $4,900, 3.5% to $7,200 and 4.5% above that ($7,500, $9,800 and $14,400 filing
 jointly, as head of household or as a qualifying surviving spouse), read from the Commission's 2026 tax table below
 $95,000. Its credits are the child care/child tax credit, at a federal AGI of $100,000 or less, the larger of 20% of the
@@ -1299,7 +1300,10 @@ larger Oklahoma credit, of someone whose federal return gives back refundable cr
 child tax credit includes the credit for other dependents, and says so: Oklahoma hasn't said how to work out those last
 three. Nor yet the child care/child tax credit or the earned income credit of someone whose Oklahoma AGI is less than
 their federal AGI (a subtraction on Schedule 511-A), which Oklahoma prorates, or whose federal AGI, which the proration
-divides by, is $0 or less. Finish says when Oklahoma doesn't require your return: you file it to get back your Oklahoma withholding and
+divides by, is $0 or less; nor the special exemption of someone 65 or older whose federal AGI is over its limit and who
+converted an IRA to a Roth IRA, when leaving out the conversion could bring it under (Taxi doesn't know how much was
+converted), or of a qualifying surviving spouse 65 or older, for whom Oklahoma gives no limit and hasn't said whether
+they can claim it. Finish says when Oklahoma doesn't require your return: you file it to get back your Oklahoma withholding and
 refundable credits. Taxi prints the Commission's own 2026 forms in whole dollars, with a minus sign for a negative
 amount, no commas, and capitals. You write in the Social Security numbers and what else the worksheet lists, and sign
 it. Until every form of the return is out, the IRS's 2026 forms too, Finish doesn't yet say how to file it, and the
@@ -1524,7 +1528,7 @@ RRSP and RRIF payments, CPP and OAS; Canadian funds; other income from outside t
 another country and 10% of a foreign company; a foreign employer's pay for work done in the United States; and, for
 someone in the United States all year, Canada's tax above the treaty's rate, for which you enter only 15% of the
 dividends and none on the interest. Someone in the United States all year isn't asked about the exclusion; after a move
-it is refused, as above. On the 2026 state returns, Arizona, California, Colorado, Illinois, Indiana, Louisiana, Minnesota, Ohio, South Carolina, Virginia and Wisconsin take the income from the federal return;
+it is refused, as above. On the 2026 state returns, Arizona, California, Colorado, Illinois, Indiana, Louisiana, Minnesota, Ohio, Oklahoma, South Carolina, Virginia and Wisconsin take the income from the federal return;
 Georgia counts interest and dividends paid in Canada in its retirement income exclusion; Massachusetts (line 3), New Jersey (line 15) and Pennsylvania (line 1a) add a Canadian employer's wages, Pennsylvania's Finish naming the evidence it
 asks for (your pay stubs, which your T4 slips may go with, and a statement naming the employer and why there is no W-2),
 and New York's worksheet says to add the wages to Form IT-2. Massachusetts may credit the Canadian tax the

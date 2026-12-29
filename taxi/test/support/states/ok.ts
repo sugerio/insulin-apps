@@ -17,6 +17,7 @@ export default {
     "app.getting-started.printedForms": "Oklahoma's",
     printedDownload: "Oklahoma's for an Oklahoma return",
     "overview.alsoPrepares": "Oklahoma's (Form 511, printed on the Oklahoma Tax Commission's own 2026 forms)",
+    canadaFromFederal: "Oklahoma",
   },
   alwaysZero: {
     // Oklahoma (2026, rules/us/2026/states/ok/scope.yaml): each OKSCOPE line is zero, or says what Form 511 doesn't handle
@@ -33,6 +34,7 @@ export default {
     "OKSCOPE.publicBenefit": "Schedule 3-A's credits given back with the 5% of the child tax credit the larger (R-OK7): zero, or says so (ok-public-benefit-refused.json)",
     "OKSCOPE.otherDependents": "the credit for other dependents in line 19 with the 5% of the child tax credit the larger (R-OK8): zero, or says so (ok-other-dependent-refused.json)",
     "OKSCOPE.prorate": "a child care/child tax credit or earned income credit that Oklahoma prorates (R-OK11): zero, or says so (test/engine/oklahoma.test.ts)",
+    "OKSCOPE.special": "a special exemption for 65 or older with a Roth conversion that can decide it (R-OK12), or for a qualifying surviving spouse (R-OK13): zero, or says so (ok-special-exemption-roth-conversion.json, test/engine/oklahoma.test.ts)",
     // Interim (SUG-12289), until Chengjun Yuan approves okDisabled and okSalesTaxBarred (SUG-12240): R-OK9 and R-OK10 refuse
     // every sales tax relief credit, so line 15 of Form 538-S, line 25 of Form 511 and the note on 538-S's deadline are
     // never above zero; the credit as if no one were barred is (OK538S.credit). The follow-up Fix that adds the answers

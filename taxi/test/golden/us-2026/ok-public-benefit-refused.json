@@ -98,7 +98,8 @@
 "okPriorAgi":"0",
 "livedAbroadPartYear":false,
 "extensionPayment":"0",
-"livedInStateAllYear":true
+"livedInStateAllYear":true,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

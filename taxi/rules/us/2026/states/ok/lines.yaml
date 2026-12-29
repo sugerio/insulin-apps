@@ -10,8 +10,9 @@
 # It reads these federal lines: F1040.11a (line 1), F1040.6b (511-A line 2), INT.box3 (511-A line 1), US.ownPensionTaxable
 # and US.ownIraTaxable (511-A lines 3 to 6), US.ownWages (511-C line 1, Form 538-S line 1), US.itemizes, SA.17, SA.5a to
 # SA.5e, SA.4 and SA.15 (Schedule 511-D), S3.2, F1040.19, F1040.28, F1040.32b and S8812.7 (Schedule 511-F and its
-# refusals), US.earnedIncome, US.eicEligible, US.eicInvestment, US.eicChildren, US.eicHasQualifyingChild and US.eicKids
-# (Form 511-EIC), F1040.1z, 2a, 2b, 3b, 4b, 5b, 6a, 6b, 7a and SC.7 (Form 538-S and the filing requirement),
+# refusals), US.earnedIncome, US.eicEligible and its tests but the income limits (OKEIC.federalKnown, OKEIC.federal),
+# US.eicInvestment, US.eicChildren, US.eicHasQualifyingChild and US.eicKids (Form 511-EIC), F1040.1z, 2a, 2b, 3b, 4b,
+# 5b, 6a, 6b, 7a, S1.8t and SC.7 (Form 538-S and the filing requirement),
 # ST.ownWithheld (line 21), US.claimable and DEP.dependent (the exemptions).
 #
 # Who holds which line: Form 511 is on the return's filer (OKR.return): the person preparing's on a joint return. Each
@@ -58,11 +59,12 @@ lines:
     label: Gross income for Oklahoma's filing requirement
     formula: >-
       if(line.OKR.return == 1, round(line.F1040.1z + line.F1040.2b + line.F1040.3b + line.F1040.4b + line.F1040.5b
-      + line.F1040.6b + line.OKR.ownGains + line.SC.7 + if(line.OKR.joint == 1, spouse.line.OKR.ownGains + spouse.line.SC.7, 0), 0), 0)
+      + line.F1040.6b + line.S1.8t + line.OKR.ownGains + line.SC.7 + if(line.OKR.joint == 1, spouse.line.OKR.ownGains + spouse.line.SC.7, 0), 0), 0)
     source: >-
       [P26] p. 4, Who must file, and p. 14 (terms as in the IRC: IRC 61): wages, taxable interest, dividends, pensions,
-      IRA distributions, taxable social security, the gains of the sales and each business's gross income (Schedule C
-      line 7), both spouses' on a joint return (SUG-11010 §1)
+      IRA distributions, taxable social security, a pension from a nonqualified plan (Schedule 1, line 8t; tax check
+      SUG-12434, L4), the gains of the sales and each business's gross income (Schedule C line 7), both spouses' on a
+      joint return (SUG-11010 §1)
   OKR.required:
     label: Oklahoma requires this Form 511 (1 for yes)
     formula: >-
@@ -256,7 +258,8 @@ lines:
   # claimed as a dependent ("can be": claimed or not); a married person not filing jointly claims one for their spouse
   # under the rule of [P26] p. 8 (okSpouseExemption, asked only when the spouse's return isn't in Taxi: a spouse whose
   # return Taxi prepares files one). The special exemption is each person's 65 or older under the AGI limit of the status
-  # (none given for a qualifying surviving spouse); the blind exemption each person's who is legally blind.
+  # (none given for a qualifying surviving spouse, who is refused: R-OK13); the blind exemption each person's who is
+  # legally blind.
   F511.regularYou:
     label: Regular exemption, yourself (1 for yes)
     formula: "if(line.OKR.return == 1, if(answer.canBeClaimed, 0, 1), 0)"
@@ -276,9 +279,11 @@ lines:
       if(line.US.joint == 1, param.okSpecialJoint, if(line.US.hoh == 1, param.okSpecialHead, if(line.US.qss == 1, 0,
       if(line.US.separate == 1, param.okSpecialSeparate, param.okSpecialSingle))))
     source: "68 O.S. 2358(E)(1)(c) [2358]; [P26] p. 8: $15,000 single, $25,000 joint, $12,500 separate, $19,000 head of household; no limit is given for a qualifying surviving spouse"
+  # Read only for someone 65 or older. It adds R-OK12 and R-OK13 (OKSCOPE.special, scope.yaml), so where either refuses,
+  # the exemptions and lines 11 to 14 aren't worked out.
   OKR.specialAllowed:
     label: Federal adjusted gross income allows the special exemption (1 for yes)
-    formula: "if(line.OKR.specialLimit == 0 or line.F511.1 <= line.OKR.specialLimit, 1, 0)"
+    formula: "if(line.OKR.specialLimit == 0 or line.F511.1 <= line.OKR.specialLimit, 1, 0) + line.OKSCOPE.special"
   F511.specialYou:
     label: Special exemption, yourself (65 or older; 1 for yes)
     formula: "if(line.OKR.age65You == 1 and line.OKR.specialAllowed == 1, 1, 0)"
@@ -331,8 +336,8 @@ lines:
 
   # Line 14: the tax. Under $95,000 of taxable income it is the 2026 tax table's: its first row ($0 to $3,750) is 0, and
   # each row of $50 above it the tax of 2355(D) on the row's middle, rounded to the dollar (all 1,825 rows of the table,
-  # SUG-11010 §5). From $95,000, the worksheet's $4,060 or $3,845 plus 4.5% over $95,000, the 4.5% in cents as the
-  # worksheet's line is written, then rounded to the dollar.
+  # SUG-11010 §5). From $95,000, the worksheet's $4,060 or $3,845 plus 4.5% over $95,000, rounded once to the dollar: the
+  # worksheet's lines add with cents, and only the total is rounded ([P26] p. 3; tax check SUG-12434, L1).
   OKR.tableRow:
     label: Middle of the tax table's row for Oklahoma taxable income
     formula: "floor(line.F511.13, 50) + 25"
@@ -344,7 +349,7 @@ lines:
       if(line.F511.13 < param.okTableTop,
       round(bracket(if(line.OKR.jointRates == 1, param.okBracketsJoint, param.okBrackets), line.OKR.tableRow), 0),
       round(if(line.OKR.jointRates == 1, param.okOverTableJoint, param.okOverTableSingle)
-      + round((line.F511.13 - param.okTableTop) * param.okOverTableRate, 2), 0)))
+      + (line.F511.13 - param.okTableTop) * param.okOverTableRate, 0)))
     source: >-
       68 O.S. 2355(D) [HB2764]; [P26] pp. 25-35, the 2026 Oklahoma Income Tax Table ("Use this table if your taxable
       income is less than $95,000"; the first row $0 to $3,750) and p. 35, the worksheet for $95,000 or more
@@ -441,7 +446,7 @@ lines:
     label: This person's gross income for Form 538-S, on their own return
     formula: >-
       line.OK538S.ownWages + line.F1040.2a + line.F1040.2b + line.F1040.3b + line.F1040.6a + line.F1040.4b + line.F1040.5b
-      + line.OKR.ownGains + line.SC.7
+      + line.S1.8t + line.OKR.ownGains + line.SC.7
     source: "[S26] Part 3, lines 1, 2, 4, 6, 11 and 12"
   # Read only where the credit can be, as line 13's other income: an exemption to multiply, and this return's own lines
   # within the higher limit (above it, the spouse's income can't bring a credit, so livedApartAllYear isn't asked).
@@ -466,7 +471,8 @@ lines:
     source: "[S26] line 4: total, including Medicare"
   OK538S.6:
     label: "Form 538-S, line 6: pensions, annuities and IRAs"
-    formula: "if(line.OKR.return == 1, round(line.F1040.4b + line.F1040.5b, 0), 0)"
+    formula: "if(line.OKR.return == 1, round(line.F1040.4b + line.F1040.5b + line.S1.8t, 0), 0)"
+    source: "[S26] line 6: \"Other pensions, annuities\", a pension from a nonqualified plan (Schedule 1, line 8t) too (tax check SUG-12434, L4)"
   OK538S.11:
     label: "Form 538-S, line 11: gains from the sale of property"
     formula: "if(line.OKR.return == 1, round(line.OKR.ownGains + if(line.OKR.joint == 1, spouse.line.OKR.ownGains, 0), 0), 0)"
@@ -528,13 +534,41 @@ lines:
   # 2020 EIC Table, the larger of Form 511-EIC's two columns (2025's and 2026's earned income, each with its own year's
   # AGI, as the form reads: Taxi Lead's answer to open point 3, SUG-11010). The 2020 requirements that differ from 2026's
   # federal ones: investment income at most $3,650, no credit on a separate return, none for a filer whose qualifying
-  # children all lack a valid SSN (Pub. 596 (2020), Rules 3 and 6, questions 8 and 9).
+  # children all lack a valid SSN (Pub. 596 (2020), Rules 3 and 6, questions 8 and 9). Each column tests its own year's
+  # income in the 2020 EIC Table, so the federal tests on {year}'s income (earned income of at least $1, and AGI and
+  # earned income under {year}'s limits) don't hold back {lastYear}'s column: where {year}'s fail, {lastYear}'s earned
+  # income is asked once the federal tests that ask nothing hold (OKEIC.federalKnown), and only under the 2020 limit the
+  # federal credit's other tests (OKEIC.federal), so a question is asked only where it decides ([EIC26] pp. 1-2; tax
+  # check SUG-12434, H1).
+  # US.eicEligible's tests but its income limits, in its order (rules/us/2025/eic.yaml): no Form 2555, no joint couple
+  # someone can claim, valid SSNs, then Step 3 with a qualifying child or Step 4 without one.
+  OKEIC.federal:
+    label: The federal earned income credit's tests other than its income limits are met (1 for yes)
+    formula: >-
+      if(line.US.feie == 1, 0, if(line.US.joint == 1 and line.US.claimable == 1, 0, if(line.US.eicSSN == 0, 0,
+      if(line.US.eicHasQualifyingChild == 1,
+      if(line.US.joint == 1, 1, if(line.US.eicMarriedNotJoint == 1, if(line.US.eicSeparated == 0, 0, if(line.US.eicNraSpouse == 1, 0,
+      if(answer.qualifyingChildOfOther == "taxpayer", 0, 1))), if(answer.qualifyingChildOfOther == "taxpayer", 0, 1))),
+      if(line.US.eicMarriedNotJoint == 1, 0, if(line.US.eicAge == 0, 0, if(line.US.usHome == 0, 0, if(line.US.joint == 1, 1,
+      if(answer.qualifyingChildOfOther == "taxpayer", 0, if(line.US.claimable == 1, if(answer.claimerRefundOnly, 1, 0), 1))))))))))
+    source: "Instructions for Form 1040, line 27a, Steps 1 (question 2), 3 and 4; Pub. 596, Rule 12; [EIC26] p. 1: \"The {year} Oklahoma EIC is based on your earned income for either tax year {lastYear} or {year}\""
+  OKEIC.federalKnown:
+    label: The federal earned income credit's tests that ask nothing are met (1 for yes)
+    formula: >-
+      if(line.US.feie == 1 or (line.US.joint == 1 and line.US.claimable == 1) or line.US.eicSSN == 0, 0,
+      if(line.US.eicHasQualifyingChild == 1, 1, if(line.US.eicMarriedNotJoint == 1 or line.US.eicAge == 0, 0, 1)))
+    source: "Instructions for Form 1040, line 27a: Rule 5 (no Form 2555), Step 1 question 2 (valid SSNs), Step 4 (without a qualifying child: not married filing separately or as head of household, 25 to 64); Pub. 596, Rule 12"
   OKEIC.eligible:
     label: The earned income credit is allowed on the 2020 rules (1 for yes)
     formula: >-
-      if(line.OKR.return == 1 and line.US.eicEligible == 1 and line.US.eicInvestment <= param.okEicInvestment and line.US.separate == 0
+      if(line.OKR.return == 1 and line.US.separate == 0 and line.US.eicInvestment <= param.okEicInvestment
+      and (line.US.eicEligible == 1 or (line.OKEIC.federalKnown == 1 and line.OKEIC.priorEarned > 0
+      and line.OKEIC.priorEarned < line.OKEIC.limit and line.OKEIC.federal == 1))
       and (line.US.eicChildren > 0 or line.US.eicHasQualifyingChild == 0), 1, 0)
     source: "68 O.S. 2357.43 as [EIC26] p. 1 quotes it; Rev. Proc. 2019-44 §3.07 [RP19-44]; Pub. 596 (2020) [P596-20], Rules 3 and 6 and the EIC Eligibility Checklist"
+  OKEIC.priorEarned:
+    label: Your {lastYear} earned income, as you entered it
+    formula: "round(max(0, answer.okPriorEarnedIncome), 0)"
   OKEIC.kids:
     label: Qualifying children for the 2020 EIC Table (three or more count as three)
     formula: "line.US.eicKids"
@@ -641,7 +675,7 @@ lines:
   # the earned income, the column is left blank.
   OKEIC.prior15:
     label: "Form 511-EIC, line 15: total earned income ({lastYear})"
-    formula: "if(line.OKEIC.eligible == 1, round(max(0, answer.okPriorEarnedIncome), 0), 0)"
+    formula: "if(line.OKEIC.eligible == 1, line.OKEIC.priorEarned, 0)"
     source: "[EIC26] p. 1: \"The {year} Oklahoma EIC is based on your earned income for either tax year {lastYear} or {year}\""
   # Asked only where the {lastYear} column can give a credit: its earned income under the 2020 limit.
   OKEIC.prior17:

@@ -90,6 +90,28 @@ lines:
   # 538-S line 15 adds them, so the credit and the balance aren't worked out where Taxi would have to ask. R-OK9 where a
   # disability could raise the limit: no one 65 or older, no dependant, the household's income over $20,000 and at most
   # $50,000, and an exemption to multiply. R-OK10 where the credit, worked out as if no one were barred, is above $0.
+  # R-OK12 and R-OK13, the special exemption for someone 65 or older (tax check SUG-12434, M1 and M2), which
+  # OKR.specialAllowed adds (lines.yaml): read only for someone 65 or older. R-OK12: its AGI test leaves out the income
+  # of a conversion to a Roth IRA, and Taxi doesn't hold the part of a distribution (code 2 or 7) that was converted, so
+  # it refuses where that can decide: federal AGI over the status's limit, but not over it less every code 2 or 7
+  # distribution of the person who converted (both spouses' on a joint return). R-OK13: 2358(E)(1)(c) lists the AGI
+  # limits of four statuses, not a qualifying surviving spouse's, so whether one may claim it isn't settled (Taxi
+  # Lead's call, the tax check's option (a)).
+  OKSCOPE.special:
+    label: A special exemption for 65 or older that Taxi can't settle (a Roth conversion, or a qualifying surviving spouse)
+    formula: >-
+      if(line.US.qss == 1,
+      unsupported("Oklahoma's special exemption for someone 65 or older (Form 511, line 11) lists federal adjusted gross income limits for single, joint, separate and head of household returns, but not for a qualifying surviving spouse, and Oklahoma hasn't said whether a qualifying surviving spouse can claim it: Taxi doesn't prepare this Oklahoma return yet"),
+      if(line.OKR.specialLimit > 0 and line.F511.1 > line.OKR.specialLimit
+      and line.F511.1 - line.OKR.convertedMost <= line.OKR.specialLimit,
+      unsupported("Oklahoma's special exemption for someone 65 or older (Form 511, line 11) tests your federal adjusted gross income without the income of a conversion to a Roth IRA, and Taxi doesn't know how much of the IRA distribution was converted: Taxi doesn't prepare this Oklahoma return yet"), 0))
+    source: "68 O.S. 2358(E)(1)(c) [2358]; [P26] pp. 8-9: \"this income shall be excluded in determining the Federal AGI limits\"; tax check SUG-12434, M1 and M2"
+  OKR.convertedMost:
+    label: The most of federal AGI that a conversion to a Roth IRA can be (each code 2 or 7 IRA distribution of someone who converted)
+    formula: >-
+      if(line.US.ownRothConversion == 1, sumWhere(RIRA.box1, RIRA.box7A, "2", "7"), 0)
+      + if(line.OKR.joint == 1, if(spouse.line.US.ownRothConversion == 1, sumWhere(spouse.RIRA.box1, spouse.RIRA.box7A, "2", "7"), 0), 0)
+    source: "rules/us/2026/retirement.yaml, US.ownRothConversion: Taxi taxes a code 2 or 7 distribution in full"
   OKSCOPE.disability:
     label: A sales tax relief credit a disability could give, which Taxi doesn't ask about yet
     formula: >-

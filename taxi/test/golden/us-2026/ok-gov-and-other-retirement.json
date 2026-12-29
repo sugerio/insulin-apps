@@ -64,7 +64,8 @@
 "livedAbroadPartYear":false,
 "iraBasis":false,
 "extensionPayment":"0",
-"rothConversion":false
+"rothConversion":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

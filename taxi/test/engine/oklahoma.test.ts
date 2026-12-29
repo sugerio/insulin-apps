@@ -10,10 +10,10 @@ import { stateToDo } from "../../src/app/server/lib/forms.ts";
 import { APP_ROOT } from "../../scripts/rules-source.ts";
 
 // Oklahoma's 2026 resident return (rules/us/2026/states/ok/, SUG-12289, from SUG-11010's figures): what its golden
-// cases don't show. Each of Oklahoma's own refusals (R-OK1 to R-OK8, and R-OK11) stops the printing, once, the person's
-// and on a joint return the spouse's; the tax table and the worksheet hold at their edges; the filing requirement and
-// the spouses' rules hold; its questions are asked only where they change the return; its notes are said where they
-// apply; and Finish and the worksheet say how to file it, with SUG-4203's caution.
+// cases don't show. Each of Oklahoma's own refusals (R-OK1 to R-OK8, R-OK11 to R-OK13) stops the printing, once, the
+// person's and on a joint return the spouse's; the tax table and the worksheet hold at their edges; the filing
+// requirement and the spouses' rules hold; its questions are asked only where they change the return; its notes are
+// said where they apply; and Finish and the worksheet say how to file it, with SUG-4203's caution.
 
 const rules = rulesFor("us", 2026)!;
 const oklahoma = rules.states.find((state) => state.code === "OK")!;
@@ -239,7 +239,12 @@ describe("Oklahoma's 2026 return (Form 511)", () => {
     expect(asked(golden("ok-low-income"))).toContain("okPriorEarnedIncome");
     expect(asked(golden("ok-low-income"))).not.toContain("okPriorAgi");
     expect(asked(golden("ok-eic-prior-year"))).toContain("okPriorAgi");
-    expect(single).not.toContain("okPriorEarnedIncome");
+    // 2026's income over the federal limit doesn't hold back the 2025 column (tax check SUG-12434, H1): ok-single is asked
+    // its 2025 earned income, and with none under the 2020 limit, none of the federal credit's other questions.
+    expect(single).toContain("okPriorEarnedIncome");
+    expect(single).not.toContain("qualifyingChildOfOther");
+    // A married filer not filing jointly, or with investment income over $3,650, isn't asked: no Oklahoma credit.
+    expect(asked(golden("ok-separate"))).not.toContain("okPriorEarnedIncome");
     // The use tax's amount only when the person worked it out; the spouse of a joint return isn't asked the use tax.
     expect(single).not.toContain("okUseTaxAmount");
     expect(asked(golden("ok-single", { p1: { okUseTax: "amount", okUseTaxAmount: "75" } }))).toContain("okUseTaxAmount");
@@ -557,6 +562,73 @@ describe("Oklahoma's 2026 return (Form 511)", () => {
     // Under the $8,800 test, line 19 is left blank and line 20 is line 16.
     const under = golden("ok-eic-prior-year", { p1: { okPriorEarnedIncome: "9000", okPriorAgi: "8000" } });
     expect(["OKEIC.prior19skip", "OKEIC.prior19", "OKEIC.prior"].map((id) => lineOf(under, id))).toEqual(["1", "0", "520"]);
+  });
+
+  it("works out Form 511-EIC's 2025 column when 2026's income fails the federal test, on the federal credit's other tests (tax check SUG-12434, H1)", () => {
+    // ok-eic-prior-year-over-2026-limit: $25,000 of 2026 wages, no federal credit; 2025's $7,000 gives $538, so $27.
+    const over = golden("ok-eic-prior-year-over-2026-limit");
+    expect(["US.eicEligible", "OKEIC.15", "OKEIC.16", "OKEIC.prior", "OKEIC.20", "OKG.2", "F511.28"].map((id) => lineOf(over, id))).toEqual(["0", "25000", "0", "538", "538", "27", "27"]);
+    expect(asked(over)).toEqual(expect.arrayContaining(["okPriorEarnedIncome", "okPriorAgi", "qualifyingChildOfOther"]));
+    // The federal credit's other tests still hold it back: someone else's qualifying child; 65 or older with no child.
+    expect(lineOf(golden("ok-eic-prior-year-over-2026-limit", { p1: { qualifyingChildOfOther: "taxpayer" } }), "F511.28")).toBe("0");
+    const older = golden("ok-eic-prior-year-over-2026-limit");
+    older.people = older.people.map((each) => ({ ...each, birthDate: "1950-03-03" }));
+    expect([lineOf(older, "OKEIC.prior"), lineOf(older, "F511.28")]).toEqual(["0", "0"]);
+    // What the federal return already rules out (65 or older with no child, no valid SSN) doesn't ask 2025's income.
+    expect(asked(older)).not.toContain("okPriorEarnedIncome");
+    expect(asked(golden("ok-eic-prior-year-over-2026-limit", { p1: { hasValidSSN: false } }))).not.toContain("okPriorEarnedIncome");
+    for (const name of ["ok-senior-blind", "ok-claimable-claimed", "ok-itin", "ok-retirees-joint"]) expect(asked(golden(name)), name).not.toContain("okPriorEarnedIncome");
+    // 2025's earned income at the 2020 limit gives nothing, and asks neither 2025's AGI nor the other questions.
+    const atLimit = golden("ok-eic-prior-year-over-2026-limit", { p1: { okPriorEarnedIncome: "15820" } });
+    expect(lineOf(atLimit, "F511.28")).toBe("0");
+    expect(asked(atLimit)).not.toEqual(expect.arrayContaining(["okPriorAgi"]));
+    expect(asked(atLimit)).not.toEqual(expect.arrayContaining(["qualifyingChildOfOther"]));
+  });
+
+  it("counts a pension from a nonqualified plan (Schedule 1, line 8t) in gross income and on Form 538-S line 6 (tax check SUG-12434, L4)", () => {
+    // ok-single's $40,000 W-2 with $5,000 of it a nonqualified plan's pension (box NQ): Form 1040 line 1a $35,000.
+    const input = golden("ok-single");
+    input.slips = input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, NQ: "5000" } } : slip));
+    expect(["F1040.1a", "S1.8t", "OKR.grossIncome", "OK538S.1", "OK538S.6"].map((id) => lineOf(input, id))).toEqual(["35000", "5000", "40120", "35000", "5000"]);
+    expect(lineOf(golden("ok-single"), "OKR.grossIncome")).toBe("40120");
+  });
+
+  it("refuses the special exemption where a Roth conversion can decide it (R-OK12), and a qualifying surviving spouse's at 65 (R-OK13)", () => {
+    const roth =
+      "Oklahoma's special exemption for someone 65 or older (Form 511, line 11) tests your federal adjusted gross income without the income of a conversion to a Roth IRA, and Taxi doesn't know how much of the IRA distribution was converted: Taxi doesn't prepare this Oklahoma return yet";
+    const survivor =
+      "Oklahoma's special exemption for someone 65 or older (Form 511, line 11) lists federal adjusted gross income limits for single, joint, separate and head of household returns, but not for a qualifying surviving spouse, and Oklahoma hasn't said whether a qualifying surviving spouse can claim it: Taxi doesn't prepare this Oklahoma return yet";
+    // ok-special-exemption-roth-conversion: 70, $15,000 of wages and a $5,000 IRA distribution (code 7), converted.
+    // Federal AGI $20,000 is over the $15,000 single limit, and $15,000 without the distribution isn't: refused, from
+    // the exemptions on (lines 11 to 14 aren't worked out).
+    const converted = golden("ok-special-exemption-roth-conversion");
+    expect(others(converted)).toEqual([roth]);
+    expect(["F511.1", "F511.specialYou", "F511.11", "F511.14"].map((id) => lineOf(converted, id))).toEqual(["20000", null, null, null]);
+    expect(blockers(converted).p1).toContain(roth);
+    // AGI less the distribution still over the limit ($16,000 of wages): no exemption either way, nothing refused.
+    const over = withWages("ok-special-exemption-roth-conversion", "16000");
+    expect(others(over)).toEqual([]);
+    expect([lineOf(over, "F511.specialYou"), lineOf(over, "F511.exemptions")]).toEqual(["0", "1"]);
+    // AGI at the limit with the distribution in it ($10,000 of wages): the exemption, nothing refused.
+    const under = withWages("ok-special-exemption-roth-conversion", "10000");
+    expect(others(under)).toEqual([]);
+    expect([lineOf(under, "F511.1"), lineOf(under, "F511.specialYou")]).toEqual(["15000", "1"]);
+    // No conversion, or under 65: nothing to refuse.
+    expect(others(golden("ok-special-exemption-roth-conversion", { p1: { rothConversion: false } }))).toEqual([]);
+    const younger = golden("ok-special-exemption-roth-conversion");
+    younger.people = younger.people.map((each) => ({ ...each, birthDate: "1980-03-03" }));
+    expect(others(younger)).toEqual([]);
+    // A qualifying surviving spouse of 65 (the federal qualifying-surviving-spouse case, in Oklahoma): refused; at 46, not.
+    const qss = golden("qualifying-surviving-spouse");
+    const { okUseTax, okUseTaxAmount, ...oklahomaAnswers } = Object.fromEntries(Object.entries(golden("ok-single").answers.p1!).filter(([id]) => id.startsWith("ok")));
+    const inOklahoma = (birthDate: string): EngineInput => ({
+      ...qss,
+      people: qss.people.map((each) => ({ ...each, province: "OK", birthDate })),
+      answers: { p1: { ...qss.answers.p1, ...oklahomaAnswers, okUseTax: okUseTax ?? "none", okUseTaxAmount: okUseTaxAmount ?? "0", livedInStateAllYear: true, hasForeignIncomeOrFunds: false } },
+    });
+    expect(lineOf(inOklahoma("1958-03-03"), "US.qss")).toBe("1");
+    expect(others(inOklahoma("1958-03-03"))).toEqual([survivor]);
+    expect(others(inOklahoma("1980-09-09"))).toEqual([]);
   });
 
   it("prints the 2026 forms the OTC published, each measured on its own PDF", () => {

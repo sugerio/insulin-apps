@@ -77,7 +77,8 @@
 "okPriorAgi":"0",
 "okSpouseExemption":false,
 "livedAbroadPartYear":false,
-"extensionPayment":"0"
+"extensionPayment":"0",
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

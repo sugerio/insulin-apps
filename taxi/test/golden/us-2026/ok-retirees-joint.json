@@ -66,7 +66,8 @@
 "okPriorEarnedIncome":"0",
 "okPriorAgi":"0",
 "livedAbroadPartYear":false,
-"extensionPayment":"0"
+"extensionPayment":"0",
+"hasForeignIncomeOrFunds":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -117,7 +118,8 @@
 "okOtherAdjustments":false,
 "okOtherCredits":false,
 "livedAbroadPartYear":false,
-"rothConversion":false
+"rothConversion":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

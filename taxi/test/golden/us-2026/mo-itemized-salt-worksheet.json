@@ -84,6 +84,7 @@
 "moPtsOtherIncome":"0",
 "extensionPayment":"0",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "itemizedNotTaken":"no"
 }
 },

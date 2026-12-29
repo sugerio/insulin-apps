@@ -105,7 +105,8 @@
 "moPtsOtherIncome":"0",
 "livedApartAllYear":false,
 "extensionPayment":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 },
 "p2":{
 "hasWages":true,
@@ -177,7 +178,8 @@
 "moPtsOtherIncome":"0",
 "livedApartAllYear":false,
 "extensionPayment":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

@@ -117,3 +117,6 @@ withheld all of it (W-2 box 19), there is nothing to file; otherwise you file th
 St. Louis Form E-1), which Taxi doesn't prepare. Until the Missouri Department of Revenue says whether its rules for tax
 software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from
 dor.mo.gov, then print, sign and mail those forms, not Taxi's list.
+
+@@ canadaFromFederal order=0
+Missouri

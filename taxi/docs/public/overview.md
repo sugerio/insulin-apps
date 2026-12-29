@@ -100,16 +100,23 @@ Tuition comes from the T2202 of each school in Canada; fees paid to a school out
 aren't taken. A student who transfers tuition to their spouse or common-law partner designates two amounts on the back
 of the T2202: (1) the federal amount and (2) the provincial or territorial amount, which can differ because each
 province's or territory's Schedule (S11) works out its own maximum. In Nunavut, the Northwest Territories, Yukon, New
-Brunswick, Newfoundland and Labrador, Nova Scotia and Prince Edward Island, Credits asks for line (2) wherever the
-schedule has an amount to transfer: the most the schedule allows, the federal amount up to that, or none, each shown
-with its amount (another amount is refused). Until it is answered, the return takes the federal amount as an estimate
-and isn't printed. The most the schedule allows is refused for a spouse who lived in another province or territory on
-December 31, where the T2202 says special rules may apply. In British Columbia and Manitoba, all the schedule allows is
-transferred whenever tuition is transferred federally. A parent or grandparent enters both amounts a student designated
-to them; the provincial or territorial one (line 58600 of Form 428) is asked even when the federal one is $0, except in
-Manitoba, where line 58600 needs a federal amount from the same student (Manitoba's Income Tax Act, section 4.6(15)):
-there it is asked only with a federal amount, and the parent or grandparent enters only the Manitoba amounts of the
-students who also transferred a federal amount, as Taxi takes one total and can't check each student. Yukon's
+Brunswick, Newfoundland and Labrador, Nova Scotia, Prince Edward Island, British Columbia and Manitoba, Credits asks for
+line (2) wherever the schedule has an amount to transfer: the most the schedule allows, the federal amount (line 24 of
+the federal Schedule 11, at most what its line 23 allows) up to that, or none, each shown with its amount (another
+amount is refused). Until it is answered, the return takes the federal amount as an estimate and isn't printed. In
+Manitoba it is asked only with a federal amount transferred, as Manitoba's Income Tax Act moves a Manitoba amount only
+to the person the federal amount goes to (section 4.6(14.1)). In British Columbia, an amount for a spouse who gets no
+federal amount on Schedule 2 is refused: British Columbia's Act allows the transfer to a spouse entitled to the federal
+one (section 4.65), and whether that needs a federal amount isn't settled. For a spouse who lived in another province
+or territory on December 31, where the T2202 says special rules may apply, only none is taken: an amount is refused. A
+parent or grandparent enters both amounts a student designated to them; the provincial or territorial one (line 58600
+of Form 428) is asked even when the federal one is $0, except in Manitoba, where line 58600 needs a federal amount from
+the same student (Manitoba's Income Tax Act, section 4.6(15)): there it is asked only with a federal amount, and the
+parent or grandparent enters only the Manitoba amounts of the students who also transferred a federal amount, as Taxi
+takes one total and can't check each student. With a provincial or territorial amount, Credits also asks whether the
+student (each student, if the amount is for more than one) resided in the person's province or territory on December
+31: where they normally live, so a student away at school usually still resides there. A No is refused, as special
+rules may apply; until it is answered, the return takes Yes as an estimate and isn't printed. Yukon's
 Schedule YT(S11) starts from the fees before the Canada training credit, as the form does.
 
 Nunavut's supplement for single parents (Form NU479, lines 9 to 13) goes to whoever was a single parent at any time in
@@ -137,6 +144,44 @@ Someone without a social insurance number can file too. Personal info asks wheth
 the CRA instead, or neither, never the number. With neither, Finish and the worksheet name what the CRA asks to send
 with a paper return: a cover letter and a certified copy of a proof of identity (see
 [Canadian tax basics](/docs/taxi/tax-basics#filing-without-a-sin)).
+
+**A 2025 Canadian return with tuition, Nunavut's supplement for single parents or the amount for an eligible dependant,
+printed earlier.** Taxi used to work these out differently from what this page says:
+
+- **Tuition from a child or grandchild (line 58600 of Form 428):** outside Manitoba, Taxi gave the provincial or
+  territorial amount only with a federal amount from the student, though a student can designate it alone, so a
+  parent's or grandparent's tax could be too high. For a time after that changed, it gave Manitoba's line 58600 with no
+  federal amount too, which Manitoba's Income Tax Act doesn't allow, so Manitoba tax could be too low. It also took the
+  amount wherever the student resided on December 31: it now asks, and refuses the amount of a student who resided in a
+  province or territory other than yours (where they normally live: a student away at school usually still resides in
+  yours).
+- **Tuition transferred to a spouse or common-law partner (line 59200 of the provincial or territorial Schedule
+  (S11)):** in Nunavut, the Northwest Territories, Yukon, New Brunswick, Newfoundland and Labrador, Nova Scotia and
+  Prince Edward Island, Taxi transferred the student's federal amount where the schedule asks for the provincial or
+  territorial one, so the spouse's provincial or territorial tax could be too high or too low. That federal amount could
+  also be more than the student can transfer federally (line 24 of the federal Schedule 11, at most its line 23), so the
+  spouse's provincial or territorial tax could be too low. In British Columbia and Manitoba, it transferred all the
+  schedule allows whenever tuition was transferred federally, not the amount the student designated, so the spouse's
+  provincial tax could be too low; in British Columbia, it transferred nothing without a federal tuition amount, so the
+  spouse's provincial tax could be too high. For a spouse who lived in a province or territory other than the student's
+  on December 31, it could transfer an amount: only none is taken now.
+- **Yukon tuition with the Canada training credit (line 45350):** Schedule YT(S11) started from the fees after the
+  credit, not before it, so Yukon tax could be too high.
+- **Nunavut's supplement for single parents (Form NU479, lines 9 to 13):** Taxi tested it on December 31 (no spouse
+  and a child under 18), not at any time in the year, so a resident of Nunavut whose adjusted net income was over
+  $60,000 could get too little or too much: too little after marrying later in the year or separating fewer than 90
+  days before its end, or with a child who turned 18 or an infirm adult child; too much while caring for the child less
+  than half the time, or with a child not wholly dependent on them.
+- **The amount for an eligible dependant (federal line 30400, and each province's and territory's line 58160):** Taxi
+  tested it on December 31 (no spouse and a child under 18), not at any time in the year, so tax could be too high or
+  too low. It can now be claimed in the year a child turns 18, in the year of a marriage or a separation, and for a
+  parent or grandparent, or an infirm adult child, grandchild, brother or sister, who lived with you; it can't be for a
+  dependant you have to pay support for, a child who lived with their other parent, or a dependant someone else claims.
+
+If you printed a 2025 Canadian return before this changed and one of these applies to you, answer the new questions
+and print it again; where the return is now refused, Taxi says so and doesn't print it. A return already filed is
+corrected with the CRA: Change my return in your CRA account, ReFILE in certified tax software if you filed it with
+certified tax software, or Form T1-ADJ by mail. Taxi doesn't prepare these.
 
 ## United States
 
@@ -554,7 +599,8 @@ on Form 4684 for a casualty or theft), a loan you made or a stock or bond you ow
 futures and other section 1256 contracts (Form 6781, a 1099-B's boxes 8 to 11), the 28% and section 1250 rates (the Schedule D
 Tax Worksheet), foreign tax on Forms 1099 over $300 without Canadian tax (Form 1116 is prepared only for Canadian tax),
 Canadian pensions, RRSP and RRIF withdrawals, CPP and OAS, Canadian mutual funds (Form 8621), self-employment abroad,
-income from a country other than Canada, itemized deductions with Form 1116, a qualifying period of part of the year for
+income from a country other than Canada, a foreign employer's pay for work done in the United States, foreign funds and
+10% of a foreign company, Canada's tax above the treaty's rate, itemized deductions with Form 1116, a qualifying period of part of the year for
 Form 2555, pay as an employee of the U.S. Government excluded on Form 2555, the exclusion on a return with a qualified
 tips or overtime deduction, foreign tax on Forms 1099 with Canadian income or other income from outside the United
 States (Form 1116), a 1099-R code other than those above or a taxable amount the payer

@@ -19,6 +19,7 @@ export default {
     returnForm: "Missouri's Form MO-1040",
     listedPossessive: "Missouri's",
     printedDownload: "the list of Missouri's entries for a Missouri return",
+    canadaFromFederal: "Missouri",
   },
   alwaysZero: {
     // Missouri (2026, rules/us/2026/states/mo/scope.yaml): each MOSCOPE line is zero, or says what the MO-1040 doesn't

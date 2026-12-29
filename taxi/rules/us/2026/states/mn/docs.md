@@ -117,3 +117,9 @@ employer's Minnesota tax ID (box 15 of the W-2): copy it from the W-2. The Nonga
 to 2027 estimated tax can be added on the form; Taxi doesn't make the 2027 advance child tax credit election. Taxi doesn't fill
 in the Department's forms, as the Department asks software for its individual income tax to be registered with it. Until the Minnesota Department of Revenue says whether its rules for tax software let Taxi fill in its forms, Taxi lists each entry instead: type them into the Department's own fill-in forms from revenue.state.mn.us, then print, sign and mail those forms, not Taxi's list.
 Minnesota's 2026 forms are out: the download lists their entries in whole dollars, with a minus sign and no commas.
+
+@@ canadaFromFederal order=0
+Minnesota
+
+@@ canadaCreditProvince order=0
+Minnesota

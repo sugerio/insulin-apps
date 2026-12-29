@@ -242,8 +242,8 @@ lines:
     source: "NB428 line 58560, from Schedule NB(S11)"
   NB428.36:
     label: Tuition amounts transferred from a child or grandchild
-    formula: "round(line.CHILD.provincialTuition * line.RES.factor, 2)"
-    source: "NB428 line 58600: the provincial amount they designate on their T2202 (line (2) of the designation), whether or not they designate a federal amount (line 32400). Prorated for a part-year resident (RC4018, Appendix K)"
+    formula: "round(line.CHILD.provincialTuitionClaimed * line.RES.factor, 2)"
+    source: "NB428 line 58600: the provincial amount they designate on their T2202 (line (2) of the designation), whether or not they designate a federal amount (line 32400), from a student who resided in your province or territory on December 31 (asked, as special rules may apply otherwise). Prorated for a part-year resident (RC4018, Appendix K)"
   NB428.37:
     label: New Brunswick amounts transferred from your spouse or common-law partner
     formula: "if(line.HH.partner == 1 and family.partnerInYear, round(line.NBS2.12 * line.RES.factor, 2), 0)"
@@ -402,17 +402,21 @@ lines:
   NBS11.17:
     label: New Brunswick tuition transferred to your spouse or common-law partner
     formula: >-
-      if(line.HH.partner == 1 and family.partnerInYear and line.NBS11.2 > 0 and line.NBS11.16 > 0,
-      if(spouse.person.province != "NB", min(answer.tuitionTransfer, line.NBS11.16),
-      if(answer.provincialTuitionTransfer == "most", if(spouse.person.province == person.province, line.NBS11.16,
-      unsupported("Transferring the most your Schedule NB(S11) allows to a spouse or partner who lived in another province or territory on December 31 isn't handled by this app: the T2202 says special rules may apply. Choose the federal amount or none, or prepare both returns yourself")),
-      if(answer.provincialTuitionTransfer == "federal", min(answer.tuitionTransfer, line.NBS11.16),
-      if(answer.provincialTuitionTransfer == "none", 0, unsupported("Another amount of provincial or territorial tuition to transfer to your spouse or partner isn't handled by this app: designate it on your T2202 and prepare both returns yourself"))))), 0)
+      if(line.HH.partner == 1 and family.partnerInYear and line.NBS11.2 > 0 and line.NBS11.16 > 0
+      and (person.province == "NB" or spouse.person.province == "NB"),
+      if(answer.provincialTuitionTransfer == "none", 0,
+      if(answer.provincialTuitionTransfer != "most" and answer.provincialTuitionTransfer != "federal",
+      unsupported("Another amount of provincial or territorial tuition to transfer to your spouse or partner isn't handled by this app: designate it on your T2202 and prepare both returns yourself"),
+      if(answer.provincialTuitionTransfer == "federal" and line.S11.24 == 0, 0,
+      if(spouse.person.province != person.province,
+      unsupported("Transferring provincial or territorial tuition to a spouse or partner who lived in another province or territory on December 31 isn't handled by this app: the T2202 says special rules may apply. Choose none to keep it to carry forward, or prepare both returns yourself"),
+      if(answer.provincialTuitionTransfer == "most", line.NBS11.16, min(line.S11.24, line.NBS11.16)))))), 0)
     source: >-
-      NB(S11) line 17: the provincial amount you designate on your T2202 (line (2) of the designation), up to
-      line 16: the most line 16 allows, the federal amount up to it, or none, as you answer. With a spouse or partner in
-      another province or territory, whose Schedule (S2) doesn't read this one, the federal amount up to line 16, as
-      before the question
+      NB(S11) line 17: the provincial amount you designate on your T2202 (line (2) of the designation), up to line 16:
+      the most line 16 allows, the federal amount (line (1) of the designation, federal Schedule 11 line 24) up to it,
+      or none, as you answer. Asked where you or your spouse or partner lived in New Brunswick on December 31. With a
+      spouse or partner who lived in another province or territory on December 31, the T2202 says special rules may
+      apply (note 3), and each province's or territory's Act has its own, so only none is taken
 
   # Schedule NB(S2) – New Brunswick amounts transferred from your spouse (read from their NB428, worked out with New
   # Brunswick's rules whatever their province, as the schedule asks)

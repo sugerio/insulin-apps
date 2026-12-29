@@ -63,6 +63,7 @@
 "hasOtherInterest":false,
 "otherSchedule2Tax":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0"
 },
 "p2":{
@@ -112,6 +113,7 @@
 "hasOtherInterest":false,
 "otherSchedule2Tax":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "rothConversion":false
 }
 },

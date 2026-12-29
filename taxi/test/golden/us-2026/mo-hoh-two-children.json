@@ -109,7 +109,8 @@
 "moPublicAssistance":"0",
 "moPtsOtherIncome":"0",
 "extensionPayment":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

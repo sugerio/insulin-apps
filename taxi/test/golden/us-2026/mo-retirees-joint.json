@@ -75,7 +75,8 @@
 "moPublicAssistance":"0",
 "moPtsOtherIncome":"0",
 "extensionPayment":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 },
 "p2":{
 "hasValidSSN":true,
@@ -140,7 +141,8 @@
 "moPublicAssistance":"0",
 "moPtsOtherIncome":"0",
 "rothConversion":false,
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

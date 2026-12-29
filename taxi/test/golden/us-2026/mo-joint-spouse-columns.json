@@ -82,6 +82,7 @@
 "moPublicAssistance":"0",
 "moPtsOtherIncome":"0",
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0"
 },
 "p2":{
@@ -154,7 +155,8 @@
 "moVeteranBenefits":"0",
 "moPublicAssistance":"0",
 "moPtsOtherIncome":"0",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false
 }
 },
 "slips":[

@@ -97,6 +97,7 @@
 "scOtherSubtractions":false,
 "scOtherCredits":false,
 "livedAbroadPartYear":false,
+"hasForeignIncomeOrFunds":false,
 "extensionPayment":"0",
 "livedApartLastSixMonths":true,
 "spouseNonresidentAlien":false,

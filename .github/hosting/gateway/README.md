@@ -372,14 +372,16 @@ Disable, Enable, Delete and `/sso/start`'s checks work, and choosing an OpenID C
   proxy; none follows a redirect.
 - **Two-step sign-in.** With an authenticator app turned on, `finishSignIn` gives the browser a 10-minute challenge and
   a host-only `__Host-insulin_mfa` cookie instead of a session; only a code (or a recovery code) at `/login/mfa` starts
-  the session, under the credential version the first step verified. A used time step, a recovery code and a
-  challenge are each spent by one conditional statement, so two concurrent answers can't both pass; five wrong answers
-  end a challenge, and ten wrong app codes in a row, across challenges, pause app codes for an hour (`users.totp_failures`,
-  `totp_locked_until`, one statement). The secret is sealed with `GATEWAY_SECRET_KEY` (purpose `totp`); turning the
-  feature on needs the password (or a sign-in in the last ten minutes for an account without one), and turning it on
-  or off raises the credential version, which ends every other session. Enterprise SSO asks for the code too, and the
-  challenge carries its organization and its provider at the version it signed in under, so the code starts no
-  session once that provider is turned off or deleted.
+  the session, under the credential version the first step verified. A used time step, a recovery code and a challenge
+  are each spent by one conditional statement, so two concurrent answers can't both pass; five wrong answers end a
+  challenge, and ten wrong app codes in a row, across challenges, pause app codes for an hour (`users.totp_failures`,
+  `totp_locked_until`, one statement). The secret is sealed with `GATEWAY_SECRET_KEY` (purpose `totp`). While it is set
+  up it is sealed for the session that started it instead (purpose `totp-setup:` and the session's stored hash), so no
+  other session of the account sees it or turns it on (any can cancel it or start a setup of its own), and turning it on
+  seals it again as `totp`. Turning the feature on needs the password (or a sign-in in the last ten minutes for an
+  account without one), and turning it on or off raises the credential version, which ends every other session.
+  Enterprise SSO asks for the code too, and the challenge carries its organization and its provider at the version it
+  signed in under, so the code starts no session once that provider is turned off or deleted.
 - **Credential version.** Every password set, change or reset (and clearing a password when Google takes over an
   unconfirmed account) raises `users.credential_version`. A session is valid only while its version matches, and
   session inserts and password writes are conditional on the version the request verified, so a sign-in or password

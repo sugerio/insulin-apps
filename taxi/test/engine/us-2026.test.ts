@@ -42,7 +42,7 @@ function reasons(formula: Formula): string[] {
 const SCHEDULE_CA = { caOnlyItemized: false, caMovingOrAlimony: false, caUsObligations: false, caWageDifferences: false, caBasisDifferences: false };
 /** Colorado's questions with no default, for a Colorado resident from 2026 (rules/us/2026/states/co/, SUG-6862): each No. */
 const COLORADO = { livedInStateAllYear: true, coOtherAdditions: false, coOtherSubtractions: false, coOtherCredits: false };
-/** Wisconsin's questions with no default, for a Wisconsin resident from 2026 (rules/us/2026/states/wi/, SUG-6889): each No or 0. */
+/** Wisconsin's questions with no default, and the veterans credit's, for a Wisconsin resident from 2026 (rules/us/2026/states/wi/, SUG-6889): each No or 0. */
 const WISCONSIN = { livedInStateAllYear: true, wiOtherAdditions: false, wiOtherSubtractions: false, wiOtherCredits: false, wiVeteranCredit: false, wiStillbirths: "0" };
 
 const NO = { hasTipsOrOvertime: false, hasCarLoan: false, hasSelfEmployment: false, hasStudentLoan: false, paidForEducation: false, hasDividends: false, hasBrokerSales: false, hasLossCarryover: false, hasIraDistribution: false, hasPension: false, hasSocialSecurity: false, hasOtherIncome: false, qualifiedOpportunityFund: false, hasOtherSales: false, died: "no", digitalAssets: false, hasMarketplace: false, livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, registeredPartnerInCommunityState: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasHsa: false, hasIraContribution: false, hasRothContribution: false, hasItemized: false, hasValidSSN: true, livedAbroadPartYear: false };

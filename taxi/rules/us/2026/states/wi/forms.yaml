@@ -215,9 +215,10 @@ forms:
       "50": line.WISB.50
 
   # Schedule WD, when Schedule D reports a sale or Wisconsin has a carryover ("all amounts reported on your federal
-  # Schedule D must be reported on Schedule WD", but a capital gain distribution alone, Schedule WD instructions, p. 1), or
-  # Part IV gives Schedule AD or SB a line (Form 1 filers complete Part IV unless line 27 or 28 is Form 1040's line 7,
-  # p. 3): Parts I to III, with lines 1a and 9a's proceeds
+  # Schedule D must be reported on Schedule WD", Schedule WD instructions, p. 1), or Part IV gives Schedule AD or SB a line
+  # (Form 1 filers complete Part IV unless line 27 or 28 is Form 1040's line 7, p. 3); but not for a capital gain
+  # distribution alone with no Wisconsin carryover, whose 30% Schedule SB's line 5 takes without it ("Do not complete
+  # Wisconsin Schedule WD", Schedule SB instructions, line 5): Parts I to III, with lines 1a and 9a's proceeds
   # and cost (columns (d) and (e)) from federal Schedule D, and Part IV, Wisconsin's adjustment against federal Form
   # 1040's line 7, in positive amounts
   # ("When completing Part IV, do not enter losses as negative numbers", Schedule WD instructions, p. 3): 29c and 29h are
@@ -228,7 +229,9 @@ forms:
     url: https://www.revenue.wi.gov/TaxForms2026/2026-ScheduleWDf.pdf
     applies: >-
       line.WI.return == 1 and (line.WIWD.18 != 0 or line.WI.capitalDifference != 0 or line.SD.1ad != 0 or line.SD.1ae != 0
-      or line.SD.8ad != 0 or line.SD.8ae != 0 or line.WIWD.7 != 0 or line.WIWD.16 != 0)
+      or line.SD.8ad != 0 or line.SD.8ae != 0 or line.WIWD.7 != 0 or line.WIWD.16 != 0) and (line.SD.1ad != 0
+      or line.SD.1ae != 0 or line.SD.8ad != 0 or line.SD.8ae != 0 or line.SD.6 != 0 or line.SD.14 != 0 or line.WIWD.7 != 0
+      or line.WIWD.16 != 0)
     wholeDollars: true
     capitals: true
     sign: minus

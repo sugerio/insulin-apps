@@ -469,10 +469,12 @@ lines:
     label: Earned income included in line 7, for the standard deduction worksheet for dependents
     formula: >-
       round(line.US.ownWages + max(0, line.SC.31) + if(line.WI.joint == 1, spouse.line.US.ownWages + max(0, spouse.line.SC.31), 0)
-      + line.F1040.1e, 0) + line.WISI.1h + line.WISI.1i - line.WISB.18
+      + line.F1040.1e + line.S1.8t, 0) + line.WISI.1h + line.WISI.1i - line.WISB.18
     source: >-
       [F1-I] p. 15, worksheet line 1: wages, salaries, tips, professional fees "included on line 7 of Form 1", so with the
-      taxable dependent care benefits and Schedule I's wage add-backs, and without the active-duty pay Schedule SB subtracts
+      taxable dependent care benefits, a pension from a nonqualified plan (Schedule 1, line 8t, which the IRS's worksheet
+      counts as earned income: i1040 p. 35) and Schedule I's wage add-backs, and without the active-duty pay Schedule SB
+      subtracts
   WI1.8:
     label: Standard deduction
     formula: >-

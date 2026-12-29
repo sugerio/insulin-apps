@@ -58,7 +58,8 @@ questions:
     help: >-
       From line 34 of your {lastYear} Wisconsin Schedule WD, as a positive amount. Wisconsin limits capital losses also
       by your ordinary income, so its carryover can differ from the federal one. On a joint return, a joint carryover is
-      entered on one of your returns only. Enter 0 if none.
+      entered on one of your returns only. Filing your own return for {year} after a joint return for the year of the
+      loss, or if your spouse died before {year}: only your part of it (Schedule WD instructions). Enter 0 if none.
   wiLongCarryover:
     type: money
     module: income
@@ -66,7 +67,9 @@ questions:
     ask: Your Wisconsin long-term capital loss carryover from {lastYear}
     help: >-
       From line 39 of your {lastYear} Wisconsin Schedule WD, as a positive amount. It can differ from the federal one. On
-      a joint return, a joint carryover is entered on one of your returns only. Enter 0 if none.
+      a joint return, a joint carryover is entered on one of your returns only. Filing your own return for {year} after a
+      joint return for the year of the loss, or if your spouse died before {year}: only your part of it (Schedule WD
+      instructions). Enter 0 if none.
   wiMedicalInsurance:
     type: money
     module: deductions
@@ -205,9 +208,12 @@ questions:
     help: >-
       Not special assessments or charges; your share if you own it with others. It gives the homeowner's school property
       tax credit (Form 1, line 17b); with the renter's, at most $300. On a joint return, for both of you. Enter 0 if none.
+  # Claimed, the veterans credit rules out the school property tax credit, whose questions are on the same step (Credits):
+  # it assumes No until answered, so they are asked with it, not only after a Save (e2e T17 on SUG-12020).
   wiVeteranCredit:
     type: boolean
     module: credits
+    default: false
     ask: >-
       The Wisconsin Department of Veterans Affairs certified you for the veterans and surviving spouses property tax credit
     help: >-

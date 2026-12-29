@@ -73,6 +73,9 @@ function blockers(input: EngineInput): Record<string, string[]> {
   );
 }
 
+/** Answers without the given questions, as if never answered. */
+const without = (answers: Answers, ...ids: string[]): Answers => Object.fromEntries(Object.entries(answers).filter(([id]) => !ids.includes(id)));
+
 const unhandled = (input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.unhandled;
 const asked = (input: EngineInput, personId = "p1") => new Evaluation(rules, input).result().people.find((each) => each.personId === personId)!.questions;
 const line = (evaluation: Evaluation, id: string, personId = "p1") => evaluation.line(personId, id).value?.toString() ?? null;
@@ -532,5 +535,50 @@ describe("Wisconsin's 2026 return (Form 1)", () => {
     const care = golden("wi-care-benefits-over-5000");
     care.family = { ...care.family, dependants: care.family.dependants.map((each) => ({ ...each, answers: { ...each.answers, careExpenses: "6000" } })) };
     expect(["F1040.1e", "WISI.1h", "WI.earned"].map((id) => line(new Evaluation(rules, care), id))).toEqual(["1500", "1000", "72500"]);
+  });
+
+  it("asks a renter for the rent and the home's property tax beside the veterans credit, before it is answered (e2e T17)", () => {
+    // The veterans credit rules out the school property tax credit only once claimed, so until its question is answered
+    // the credit's own questions are asked with it on Credits, and a Save there doesn't leave them for a second visit.
+    const input = golden("wi-single-renter");
+    const unanswered = { ...input, answers: { p1: without(input.answers.p1!, "wiVeteranCredit", "wiRentHeatIncluded") } };
+    expect(asked(unanswered)).toEqual(expect.arrayContaining(["wiVeteranCredit", "wiRentHeatIncluded", "wiRentHeatNotIncluded", "wiHomePropertyTax"]));
+    // Its No is assumed only to ask them: the return still doesn't print until it is answered.
+    expect(blockers(unanswered).p1).toContain(`Not answered yet: ${rules.questions.get("wiVeteranCredit")!.ask}.`);
+  });
+
+  it("counts a pension from a nonqualified plan as earned income in the standard deduction worksheet for dependents", () => {
+    // Someone another person can claim, with only a $5,000 nongovernmental 457 pension in Form W-2 box 1 (Schedule 1,
+    // line 8t): $5,000 + $450 = $5,450 on line 8, not the $1,350 least (Form 1 instructions, p. 15; IRS i1040 p. 35).
+    const input = golden("wi-dependent-student-tuition", { p1: { wiTuition: "0" } });
+    input.slips = input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "1": "5000", "11": "5000", NQ: "5000" } } : slip));
+    const evaluation = new Evaluation(rules, input);
+    expect(["S1.8t", "WI.earned", "WI1.8"].map((id) => line(evaluation, id))).toEqual(["5000", "5000", "5450"]);
+  });
+
+  it("doesn't print Schedule WD for capital gain distributions alone, unless there is a Wisconsin carryover", () => {
+    // Schedule SB instructions, line 5: 30% of the distribution on line 5, and "Do not complete Wisconsin Schedule WD".
+    const input = golden("wi-capital-gains-joint");
+    input.slips = input.slips.filter((slip) => slip.type !== "B");
+    const evaluation = new Evaluation(rules, input);
+    expect(["SD.13", "WISB.5"].map((id) => line(evaluation, id))).toEqual(["1000", "300"]);
+    const forms = (each: EngineInput) => fillForms(rules, new Evaluation(rules, each), "p1", personalFacts(each, "p1")).map((form) => form.form.id);
+    expect(forms(input)).not.toContain("WIWD");
+    expect(forms(input)).toContain("WISB");
+    // With a Wisconsin carryover, Schedule WD is completed (the same instructions: "and you have no Wisconsin capital
+    // loss carryover").
+    const carried = { ...input, answers: { ...input.answers, p1: { ...input.answers.p1!, wiHasLossCarryover: true, wiShortCarryover: "500" } } };
+    expect(forms(carried)).toContain("WIWD");
+    // A sale with its cost and no proceeds entered (no box 1d) is on Schedule D's line 1a, so on Schedule WD too.
+    const sale = golden("wi-capital-gains-joint");
+    sale.slips = sale.slips.filter((slip) => slip.id !== "p1-b-1").map((slip) => (slip.id === "p1-b-0" ? { ...slip, boxes: { CAT: "A", "1E": "1000" } } : slip));
+    expect(line(new Evaluation(rules, sale), "SD.1ae")).toBe("1000");
+    expect(forms(sale)).toContain("WIWD");
+  });
+
+  it("says who enters only part of a carryover: after a joint return for the year of the loss, or a spouse who died", () => {
+    for (const id of ["wiShortCarryover", "wiLongCarryover"]) {
+      expect(rules.questions.get(id)!.help!.replace(/\s+/g, " "), id).toMatch(/Filing your own return for 2026 after a joint return for the year of the loss, or if your spouse died before 2026: only your part of it \(Schedule WD instructions\)/);
+    }
   });
 });

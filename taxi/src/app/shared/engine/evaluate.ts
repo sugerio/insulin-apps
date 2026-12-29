@@ -962,16 +962,30 @@ function wholeDollars(name: string, what: string, amount: Dec): void {
   if (!amount.isInteger()) throw new EngineError("ENGINE_FUNCTION", `${name} takes whole dollars: ${what} is ${amount.toString()}`);
 }
 
-/** The table's shape: whole-dollar rows from 0 to the limit, each taxed inside the row, on a schedule that never falls. */
+/**
+ * The table's shape, so that its tax never falls as the amount rises: whole-dollar rows from 0 to a limit that is a
+ * whole number of rows (so every row is taxed below the limit), each taxed inside the row, on a schedule of whole-dollar
+ * steps and rates of 0 or more, with a last open row, whose tax never falls from one row to the next.
+ */
 function checkTable(name: string, rows: BracketRow[], table: TaxTable): void {
   wholeDollars(name, "the table's limit", table.limit);
   wholeDollars(name, "the table's rows' width", table.width);
   wholeDollars(name, "the table's change", table.from);
   const shape =
-    table.width.isPositive() && table.limit.gte(table.width) && !table.from.isNegative() &&
+    table.width.isPositive() && table.limit.gte(table.width) && table.limit.isMultipleOf(table.width) && !table.from.isNegative() &&
     !table.below.isNegative() && table.below.lt(table.width) && !table.above.isNegative() && table.above.lt(table.width) &&
-    rows.length > 0 && rows[rows.length - 1]!.upTo === null && rows.every((row) => !row.rate.isNegative() && !row.base?.isNegative());
-  if (!shape) throw new EngineError("ENGINE_FUNCTION", `${name} takes rows of a positive width to a limit, taxed inside each row, on a schedule of rates of 0 or more with a last open row`);
+    rows.length > 0 && rows[rows.length - 1]!.upTo === null &&
+    rows.every((row) => !row.rate.isNegative() && !row.base?.isNegative() && (row.upTo === null || row.upTo.isInteger()));
+  if (!shape) throw new EngineError("ENGINE_FUNCTION", `${name} takes rows of a positive width to a limit of whole rows, taxed inside each row, on a schedule of whole-dollar steps and rates of 0 or more with a last open row`);
+  // A form's base for each row (bracket's first way): none may start below where the row before it ends.
+  if (rows.every((row) => row.base !== undefined)) {
+    let floor = Dec.ZERO;
+    for (let at = 1; at < rows.length; at++) {
+      const before = rows[at - 1]!;
+      if (rows[at]!.base!.lt(before.base!.add(before.upTo!.sub(floor).mul(before.rate)))) throw new EngineError("ENGINE_FUNCTION", `${name} takes a schedule whose tax never falls: the row from ${before.upTo!.toString()} starts below the one before it`);
+      floor = before.upTo!;
+    }
+  }
 }
 
 /** The run of a whole-dollar amount: its row under the limit; from the limit, the amounts the schedule rounds to its tax. */
@@ -1046,7 +1060,6 @@ export function lowestSplit(rows: BracketRow[], total: Dec, first: Dec, second: 
   if (total.gte(one.add(two))) return one;
   const lo = Dec.max(Dec.ZERO, total.sub(two));
   const hi = Dec.min(total, one);
-  if (hi.sub(lo).gte(MAX_SHARES)) throw new EngineError("ENGINE_FUNCTION", `lowestSplit searches at most ${MAX_SHARES} shares: ${hi.sub(lo).add(1).toString()} is too many`);
   // A share s leaves the first column first - s and the second offset + s; their difference is twice the distance of s
   // from the share of equal taxable incomes, (first - offset) / 2.
   const offset = second.sub(total);
@@ -1056,7 +1069,7 @@ export function lowestSplit(rows: BracketRow[], total: Dec, first: Dec, second: 
   const cuts = [lo, hi.add(1)];
   for (const start of stretchStarts(rows, table)) cuts.push(first.sub(start).add(1), start.sub(offset));
   const ends = cuts.filter((cut) => cut.gte(lo) && cut.lte(hi.add(1))).sort((x, y) => (x.lt(y) ? -1 : x.gt(y) ? 1 : 0));
-  let best: Best | undefined;
+  const tried: [Dec, Dec][] = [];
   for (let at = 0; at + 1 < ends.length; at++) {
     const from = ends[at]!;
     const to = ends[at + 1]!.sub(1);
@@ -1075,8 +1088,13 @@ export function lowestSplit(rows: BracketRow[], total: Dec, first: Dec, second: 
         high = Dec.min(to, centre.add(Dec.of(period)));
       }
     }
-    best = sweep(rows, table, first, offset, twiceEqual, nearest, low, high, best);
+    tried.push([low, high]);
   }
+  // A table whose rates repeat too slowly to leave few shares to try is an error, never a guess.
+  const shares = Dec.sum(tried.map(([low, high]) => high.sub(low).add(1)));
+  if (shares.gt(MAX_SHARES)) throw new EngineError("ENGINE_FUNCTION", `lowestSplit would try ${shares.toString()} shares, more than ${MAX_SHARES}: its table's rates repeat too slowly`);
+  let best: Best | undefined;
+  for (const [low, high] of tried) best = sweep(rows, table, first, offset, twiceEqual, nearest, low, high, best);
   return best!.share;
 }
 
@@ -1147,8 +1165,8 @@ function lcm(x: bigint, y: bigint): bigint {
   return (x / gcd(x, y)) * y;
 }
 
-/** The most shares lowestSplit searches: a DC couple's is at most their smaller column, far under it. */
-const MAX_SHARES = 10_000_000;
+/** The most shares lowestSplit tries: for DC's table at most about 25,000 (32 stretches of at most 801), whatever the total. */
+const MAX_SHARES = 1_000_000;
 
 /** Progressive tax: each bracket's rate on the part of the amount inside it, or the form's base and one rate. */
 export function bracket(rows: BracketRow[], amount: Dec): Dec {

@@ -83,7 +83,9 @@ lines:
   # doesn't take whose alternate tax would be less than the two at the flat rate (IA.alternate's test, which reads
   # IA.exempt, so not read here), unless the couple's alternate tax is $0: their net income, the one below zero counted
   # in it as the exemption's test counts it, at or under the amount, so line 5 is $0 whatever the share (Taxi Lead,
-  # SUG-12377, on tax check SUG-12497's note to L5).
+  # SUG-12377, on tax check SUG-12497's note to L5). The net operating loss bar (a spouse's loss for the year, which bars
+  # the low-income exemption too) can't arise today, as Taxi refuses every business loss (SC.31); if Taxi takes a
+  # Schedule C, E or F loss or an NOL, the bar comes back with it (Taxi Lead, SUG-12377, on tax check SUG-12519).
   IASCOPE.spouseLoss:
     label: A spouse's net income below zero, for Iowa's alternate tax on separate returns
     formula: >-

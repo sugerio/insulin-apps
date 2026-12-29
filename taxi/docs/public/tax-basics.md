@@ -227,12 +227,12 @@ brings nothing over and says why.
 This part is about the United States. A U.S. citizen or resident files Form 1040 for each calendar year with the IRS
 (the Internal Revenue Service). It reports income, takes deductions and credits, and works out the federal tax. Each
 state has its own return. Taxi prepares the federal one, and the state's for a resident of California or New York (for
-2026, of Virginia, Ohio, Pennsylvania, Georgia, Illinois, New Jersey, Arizona, Colorado, Wisconsin, Louisiana or South Carolina too), and prints them on the IRS's and
+2026, of Virginia, Ohio, Pennsylvania, Georgia, Illinois, New Jersey, Arizona, Colorado, Wisconsin, Louisiana, South Carolina or Nebraska too), and prints them on the IRS's and
 the state's own forms. California's Franchise Tax Board and New York's Department of Taxation and Finance haven't
 confirmed whether a return printed this way (their own forms, filled in by Taxi) needs their approval: Finish and the
-worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation, the Arizona Department of Revenue, the Colorado Department of Revenue, the Wisconsin Department of Revenue, the Louisiana Department of Revenue and the South Carolina Department of Revenue
+worksheet say so. The Virginia Department of Taxation, the Ohio Department of Taxation, the Pennsylvania Department of Revenue, the Georgia Department of Revenue, the New Jersey Division of Taxation, the Arizona Department of Revenue, the Colorado Department of Revenue, the Wisconsin Department of Revenue, the Louisiana Department of Revenue, the South Carolina Department of Revenue and the Nebraska Department of Revenue
 haven't confirmed whether a return printed this way needs their approval either: Finish and the worksheet say so once
-every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the twelve agencies
+every 2026 form of the return, the state's and the IRS's, is out and Taxi prints them. Each of the 13 agencies
 approves returns or forms that software prints for it (Ohio's, Georgia's and Colorado's, paper returns with a 2D
 barcode, which Taxi doesn't add), and none says whether its own form, filled in by software, needs that approval. For
 2026 Taxi prepares North Carolina's Form D-400, Massachusetts's Form 1 and Minnesota's Form M1 too, without filling in the North Carolina, Massachusetts and Minnesota
@@ -1103,13 +1103,13 @@ that is at least a tenth of your tax after credits (Form 540, line 48), it warns
 an estimated tax penalty (form FTB 5805), which Taxi doesn't work out: leave line 113 blank, and the Franchise Tax Board
 can bill you.
 
-In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540 and South Carolina's Form SC1040 for their
+In Taxi, **Returns** offers 2026 for the United States: the federal return, with California's Form 540, New York's Form IT-201, Virginia's Form 760, Ohio's Form IT 1040, Pennsylvania's PA-40, Georgia's Form 500, North Carolina's Form D-400, Massachusetts's Form 1, Minnesota's Form M1, Illinois's Form IL-1040, New Jersey's NJ-1040, Arizona's Form 140, Colorado's Form DR 0104, Wisconsin's Form 1, Louisiana's Form IT-540, South Carolina's Form SC1040 and Nebraska's Form 1040N for their
 residents, worked out with the 2026 rules and these changes. Not all of the IRS's and these states' 2026 forms are out
-yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out, Arizona's and Wisconsin's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
+yet, and Taxi prints only Virginia's, New Jersey's, New York's that are out, Arizona's, Wisconsin's and Nebraska's yet: **Finish** says the return isn't ready to file and names each form that isn't out by agency (the IRS,
 California's Franchise Tax Board, New York's Department of Taxation and Finance, the Ohio Department of Taxation, the
 Pennsylvania, Georgia, North Carolina, Massachusetts, Illinois, Colorado, Louisiana and South Carolina Departments of Revenue), with the forms new in 2026 your return needs: Schedule 3-A when it
 claims the earned income credit, the additional child tax credit or the refundable American opportunity credit (Form
-1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Wisconsin's for a Wisconsin return and the list of Minnesota's entries for a Minnesota return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
+1040, line 27a, 28 or 29). The download is the worksheet alone, with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Wisconsin's for a Wisconsin return, the list of Minnesota's entries for a Minnesota return and Nebraska's Form 1040N for a Nebraska return, until they are. Taxi adds each form once it is out; don't file before. California's 2026 AGI limitation amounts aren't published yet: a California return they could
 change isn't worked out until they are, and their source, shown in why a line is what it is and on the worksheet, says
 so. Taxi asks Schedule 3-A's two questions in the IRS's words on **Credits**, only when line 6 is more than 0: "Do
 you want to receive your federal public benefit?" and, after a Yes, "Are you or your spouse a U.S. citizen, U.S.
@@ -1321,6 +1321,39 @@ bills, or add voluntary donations (Schedule G); and a couple filing jointly gets
 returns an injured spouse may choose aren't offered. Illinois's final 2026 forms aren't out yet (expected in January
 2027): Finish names Form IL-1040 as not out yet, by the Illinois Department of Revenue, and the worksheet holds its
 lines.
+
+## Nebraska's Form 1040N (2026)
+
+A full-year Nebraska resident files Form 1040N with the Nebraska Department of Revenue, by the same April 15 deadline,
+when their federal return reports a tax before credits, or their Nebraska adjustments to federal AGI add $5,000 or more,
+or to get back Nebraska tax withheld or a refundable Nebraska credit. Nebraska starts from federal AGI, so the federal
+deductions for tips, overtime, car loan interest and seniors (Schedule 1-A) don't lower its tax. It takes its own
+standard deduction ($8,850, $17,700 filing jointly or as a qualifying surviving spouse, $12,950 as head of household,
+and $2,050 or $1,700 more for each box for 65 or older or blind; for someone who can be claimed as a dependent, the
+smaller of that and the federal one), or a federal itemizer's deductions less all state and local income taxes. Schedule
+I adds interest from other states' bonds and subtracts interest on U.S. bonds, social security, military retirement pay,
+Civil Service Retirement System annuities and up to $10,000 of NEST contributions ($5,000 filing separately). For 2026
+the tax is 2.46% to 4.55%, with 29.6% of the federal tax on early distributions, less a $176 personal exemption credit
+for each person and dependent (none for someone who can be claimed as a dependent) and a child and dependent care credit;
+when Nebraska's adjustments are under $5,000, the tax after these credits is no more than the federal tax before credits.
+The refundable credits are the child and dependent care credit at a federal AGI of $29,000 or less (Form 2441N), 10% of
+the federal earned income credit, the community college property tax credit (Form PTC) and the Child Care Tax Credit the
+Department reserved on Form 7203.
+
+In Taxi, for 2026, a full-year Nebraska resident gets Form 1040N, with Schedule I, Form 2441N and Form PTC when the
+return has them, from their federal return, printed on the Nebraska Department of Revenue's own forms. Taxi asks, on
+Income, Deductions and Credits, what your Nebraska return needs: the part of your tax-exempt interest from bonds of
+Nebraska or of a U.S. territory, NEST contributions, military retirement pay and CSRS annuities among your pensions,
+community college property taxes paid, the Child Care Tax Credit reserved for you (only with a dependent five or under
+and a federal AGI of $150,000 or less), and estimated payments. It doesn't prepare a part-year or nonresident return
+(Schedule III), the credit for tax paid to another state (Schedule II), Nebraska's other additions and subtractions (such
+as the special capital gains deduction, Form 4797N), or its other credits (such as Form 3800N's, the School Readiness
+and Family Caregiver credits, or the stillborn child credit), and says so. A joint federal return gets a joint Form
+1040N. It leaves out use tax (Form 3), the underpayment penalty (Form 2210N), which the Department bills, and an
+overpayment applied to next year or given to the Wildlife Conservation Fund. You write in your Social Security number,
+address, the 7-digit high school district code, line 48's Form 7203 certificate number and Form PTC's parcels. The
+Nebraska Department of Revenue hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi)
+needs its approval.
 
 ## Living in Canada: both returns
 

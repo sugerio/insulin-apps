@@ -836,14 +836,14 @@ describe("the in-app Docs", () => {
     expect(canada("canadaFromFederal")).toEqual(expect.arrayContaining(["Arizona", "California", "Colorado", "Illinois", "Ohio", "South Carolina", "Virginia"]));
     expect(canada("canadaOwnRule")).toEqual(expect.arrayContaining(["Georgia counts interest and dividends paid in Canada in its retirement income exclusion;"]));
     expect(canada("canadaCreditUnused")).toEqual(expect.arrayContaining(["Massachusetts"]));
-    expect(canada("canadaCreditProvince")).toEqual(expect.arrayContaining(["New York", "South Carolina"]));
+    expect(canada("canadaCreditProvince")).toEqual(expect.arrayContaining(["Minnesota", "New York", "South Carolina"]));
     expect(canada("canadaCreditAny")).toEqual(expect.arrayContaining(["Arizona", "North Carolina"]));
     for (const docs of [text, publicDocs]) {
       expect(docs).toContain(
         `On the 2026 state returns, ${joinList(canada("canadaFromFederal"))} take the income from the federal return; ${canada("canadaOwnRule").join(" ")} ${joinList(canada("canadaWages"))} add`,
       );
       expect(docs).toContain(
-        `${joinList(canada("canadaCreditUnused"))} may credit the Canadian tax the federal credit doesn't use, ${joinList(canada("canadaCreditProvince"))} a province's tax on wages (New York only what the federal credit doesn't use), and ${joinList(canada("canadaCreditAny"))} any Canadian tax: Taxi doesn't work out those credits, so those returns are refused.`,
+        `${joinList(canada("canadaCreditUnused"))} may credit the Canadian tax the federal credit doesn't use, ${joinList(canada("canadaCreditProvince"))} a province's tax on wages (Minnesota and New York only what the federal credit doesn't use), and ${joinList(canada("canadaCreditAny"))} any Canadian tax: Taxi doesn't work out those credits, so those returns are refused.`,
       );
     }
   });

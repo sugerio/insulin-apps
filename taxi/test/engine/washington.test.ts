@@ -195,6 +195,27 @@ describe("Washington's capital gains excise tax return (2026): where Taxi doesn'
     expect(evaluation.result().people[0]!.unhandled.join(" ")).toMatch(/Form 8958/);
     expect(washingtonNotes(input, "p1")).toEqual([]);
   });
+
+  it("keeps every other federal refusal for community property too (Form 8958): no Washington amount, no My DOR list, and nothing asked", () => {
+    // A registered domestic partner (single), and partners in the Profile who weren't married to each other (joint):
+    // the Docs say registered domestic partners are refused, as for the federal return.
+    const refused = [
+      changed("wa-return-single-above", (input) => {
+        input.answers.p1!.registeredPartnerInCommunityState = true;
+      }),
+      changed("wa-return-joint", (input) => {
+        input.answers.p1!.partnerNotMarried = true;
+      }),
+    ];
+    for (const input of refused) {
+      const evaluation = new Evaluation(rules, input);
+      expect(evaluation.result().people[0]!.unhandled.join(" ")).toMatch(/Form 8958/);
+      expect(line(evaluation, "WA.tax")).toBeNull();
+      expect(washingtonNotes(input, "p1")).toEqual([]);
+      expect(washingtonNotes(input, "p1", "worksheet")).toEqual([]);
+      expect(unanswered(withAnswers(input))).toEqual([]);
+    }
+  });
 });
 
 describe("Washington's capital gains excise tax return (2026): its edges", () => {

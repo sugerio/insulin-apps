@@ -152,10 +152,13 @@ lines:
   # Whether the tax is possible: only then is anything asked. Below the deduction (before the carryover, which
   # Washington may add back), nothing is: a return is due only when the tax is more than 0 (RCW 82.87.110(1)(a)). A
   # married person filing apart is refused federally (Form 8958, SCOPE.communityProperty), so nothing is possible there.
+  # Every other refusal for community property (a registered domestic partner, partners in the Profile who weren't
+  # married to each other) leaves this line without a value, as the refusal does: no note, no list and no question.
   WA.mayOwe:
     label: Washington's capital gains excise tax is possible on this return (1 for yes)
     formula: >-
       if(line.WA.resident == 1 and (family.maritalStatus != "married" or line.US.joint == 1)
+      and line.SCOPE.communityProperty == 0
       and (line.WA.gainBeforeCarryover > param.waCapitalGainsDeduction
       or (line.WA.spouseElsewhere == 1 and line.WA.washingtonOwnGain > param.waCapitalGainsDeduction)), 1, 0)
     source: "RCW 82.87.040(1), 82.87.060(1): tax only on Washington capital gains over the standard deduction; RCW 82.87.110(1)(a)"

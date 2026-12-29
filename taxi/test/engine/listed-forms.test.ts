@@ -8,7 +8,8 @@ import { BY_HAND, SITES, compileListed, fillListed } from "../support/listed-for
 
 // The forms of the US agencies Taxi lists and never draws on, until each says whether its rules for tax software let
 // Taxi fill them in (Chengjun Yuan's decision of 2026-12-26 on SUG-10770): the North Carolina, Massachusetts and
-// Minnesota Departments of Revenue's, besides Revenu Québec's (by-hand.test.ts). On a synthetic Form S-1 in a state's
+// Minnesota Departments of Revenue's and the Connecticut Department of Revenue Services', besides Revenu Québec's
+// (by-hand.test.ts). On a synthetic Form S-1 in a state's
 // folder (test/support/listed-forms.ts): the guard that one of their forms is never drawn on and no other form is
 // listed; a form's own amount style; and every kind of entry, written as the form asks for it.
 
@@ -34,12 +35,14 @@ function listed(compiled: ReturnType<typeof compileListed>, answers: Record<stri
 }
 
 describe("the agencies whose forms Taxi lists", () => {
-  it("are Revenu Québec, and the North Carolina, Massachusetts and Minnesota Departments of Revenue by their states", () => {
+  it("are Revenu Québec, the North Carolina, Massachusetts and Minnesota Departments of Revenue and the Connecticut Department of Revenue Services by their states", () => {
     expect(LISTED_AGENCIES.map(({ name, host, state, entry }) => [name, host, state, entry])).toEqual([
       ["Revenu Québec", "revenuquebec.ca", undefined, "hand"],
       ["North Carolina Department of Revenue", "ncdor.gov", "NC", "typed"],
       ["Massachusetts Department of Revenue", "mass.gov", "MA", "typed"],
       ["Minnesota Department of Revenue", "revenue.state.mn.us", "MN", "typed"],
+      // Its forms aren't fill-in forms: the person writes each entry by hand on them, printed (SUG-9749 §9.1).
+      ["Connecticut Department of Revenue Services", "portal.ct.gov", "CT", "hand"],
     ]);
   });
 
@@ -50,6 +53,9 @@ describe("the agencies whose forms Taxi lists", () => {
     expect(listedAgencyOf({ url: SITES.MA }, "NC")).toBeUndefined();
     expect(listedAgencyOf({ url: SITES.NC }, "NC")?.name).toBe("North Carolina Department of Revenue");
     expect(listedAgencyOf({ url: SITES.MN }, "MN")?.name).toBe("Minnesota Department of Revenue");
+    // portal.ct.gov hosts every Connecticut agency's forms: only states/ct/'s are the Department of Revenue Services'.
+    expect(listedAgencyOf({ url: SITES.CT }, "CT")?.name).toBe("Connecticut Department of Revenue Services");
+    expect(listedAgencyOf({ url: SITES.CT })).toBeUndefined();
     expect(listedAgencyOf({ url: "https://www.notncdor.gov/s-1.pdf" }, "NC")).toBeUndefined();
     expect(listedAgencyOf({ url: RQ })?.name).toBe("Revenu Québec");
     expect(listedAgencyOf({ url: RQ }, "NC")?.name).toBe("Revenu Québec");
@@ -77,8 +83,16 @@ describe("a listed agency's form is never drawn on, and no other form is listed"
     }
   });
 
+  it("refuses a Connecticut form with no byHand, as one written by hand, and takes its own notes", () => {
+    expect(refusal(() => compileListed({ folder: "CT", url: SITES.CT, form: { byHand: undefined } }))).toContain(
+      "forms.S1: The Connecticut Department of Revenue Services' forms are never drawn on until it answers: Taxi lists what goes on them, to write by hand on its own form. Give the form byHand",
+    );
+    expect(refusal(() => compileListed({ folder: "CT", url: SITES.CT }))).toBe("compiled");
+    expect(refusal(() => compileListed({ folder: "CT", url: SITES.CT, form: { byHand: { ...BY_HAND, notes: ["Attach to the back of Form S-1."] } } }))).toBe("compiled");
+  });
+
   it("refuses byHand on another agency's form, a mass.gov form of another agency included", () => {
-    const only = /forms\.S1: Only Revenu Québec's forms are copied by hand \(byHand\), and only the forms of states\.NC, states\.MA and states\.MN on their agencies' sites are typed in from a list: Taxi draws on the others/;
+    const only = /forms\.S1: Only Revenu Québec's forms are copied by hand \(byHand\), and only the forms of states\.NC, states\.MA and states\.MN on their agencies' sites are typed in from a list, and those of states\.CT written by hand from one: Taxi draws on the others/;
     // In no state's folder, as a form of another Massachusetts agency would be; in a state's that isn't listed; on irs.gov.
     expect(refusal(() => compileListed({ folder: null, url: SITES.MA }))).toMatch(only);
     expect(refusal(() => compileListed({ folder: "ZZ", url: SITES.MA }))).toMatch(only);

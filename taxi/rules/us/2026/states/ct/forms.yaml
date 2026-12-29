@@ -70,7 +70,7 @@ forms:
       "62": line.CT1040.62
       "63": line.CT1040.63
       "65": line.CT1040.65
-      "66": line.CT1040.66
+      "66": { value: line.CT1040.66, decimals: 3 }
       "67": line.CT1040.67
       "68": line.CT1040.68
       # Schedule 4 (page 4).

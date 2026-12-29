@@ -613,8 +613,8 @@ export function stateToDo(state: StateReturn, joint: boolean, line: (id: string)
  * A US return's worksheet text: what Taxi filled in, what is left to fill in by hand, and how to file (by mail to the
  * IRS, at the address irs.gov gives for the state, or by e-file); for a state return Taxi prepares (the rules' `states`),
  * the same for it, filed apart with the state, and the list of what to type into its agency's fill-in forms (or to write
- * by hand on them, Connecticut's) for a state whose forms Taxi lists (`lists`); for another state, that its return is filed elsewhere; and the result, from the
- * rules' result lines. `stateSections` are each state's notes on this return under its name, which the
+ * by hand on them, Connecticut's) for a state whose forms Taxi lists (`lists`); for another state, that its return is
+ * filed elsewhere; and the result, from the rules' result lines. `stateSections` are each state's notes on this return under its name, which the
  * worksheet shows instead of the intro's filing steps while a form isn't out.
  */
 function usWorksheet(

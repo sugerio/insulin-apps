@@ -583,7 +583,7 @@ function round(value: number): number {
 // and "00") printed where the box's cents are. So each line ("1.", "18a.") is placed at the ".00" on its number's baseline,
 // right of the number (within a few points: a box's baseline may sit a little below its number's); a line printed with
 // no cents after it (a decimal, Schedule 3's line 66) at its number's right, as a plain box. Where a number is printed
-// more than once, the one with cents after it, rightmost, is the box's. Its check boxes are drawn in one path with their
+// more than once (beside its label, in another line's words), the rightmost is the box's. Its check boxes are drawn in one path with their
 // row's, so a tick is placed by its label, just left of it; a name box (Schedule CT-Dependent's) under its label. These
 // forms are never drawn on (rules.ts LISTED_AGENCIES): a place only orders the list of entries.
 
@@ -605,6 +605,10 @@ const CT_BAND = 6;
 const CT_BOX = /^[\uE000-\uF8FF]$/;
 
 export function measureCtForm(items: TextItem[], places: Record<string, CtPlace> = {}): Measured {
+  // The cents printed in a box: ".00", or "." with "00" just after it (Schedule CT-EITC). A "." alone is a decimal's point
+  // (Schedule 3's line 66), in a plain box.
+  const isCents = (item: TextItem) =>
+    item.text === ".00" || (item.text === "." && items.some((next) => next.page === item.page && next.text === "00" && Math.abs(next.y - item.y) < 1 && next.x > item.x && next.x - item.x < 6));
   const rows: Measured["rows"] = {};
   const plain: string[] = [];
   const lines = [...new Set(items.flatMap((item) => /^(\d+[a-z]?)\.$/.exec(item.text)?.[1] ?? []))];
@@ -614,10 +618,10 @@ export function measureCtForm(items: TextItem[], places: Record<string, CtPlace>
       .map((number) => ({
         number,
         cents: items
-          .filter((item) => item.page === number.page && (item.text === ".00" || item.text === ".") && item.x > number.x + number.width && Math.abs(item.y - number.y) <= CT_BAND)
+          .filter((item) => item.page === number.page && isCents(item) && item.x > number.x + number.width && Math.abs(item.y - number.y) <= CT_BAND)
           .sort((a, b) => Math.abs(a.y - number.y) - Math.abs(b.y - number.y))[0],
       }))
-      .sort((a, b) => Number(Boolean(b.cents)) - Number(Boolean(a.cents)) || b.number.x - a.number.x);
+      .sort((a, b) => b.number.x - a.number.x || Number(Boolean(b.cents)) - Number(Boolean(a.cents)));
     const best = placed[0];
     if (!best) throw new Error(`Line ${line}: its number isn't printed on the form`);
     if (best.cents) {

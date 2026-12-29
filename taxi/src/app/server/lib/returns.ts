@@ -47,8 +47,9 @@ export async function saveAnswers(db: Db, caller: Caller, year: YearRef, input: 
     else if (Boolean(question.dependant) !== dependant) issues.push({ path, message: dependant ? "Not a question about a dependant" : "A question about a dependant" });
     else if (value === null) continue;
     else if (question.best) issues.push({ path, message: "The app makes this choice: it works out the year each way and keeps the better one" });
-    else if (question.type === "money" && !(typeof value === "string" && /^\d{1,9}(\.\d{1,2})?$/.test(value))) {
-      issues.push({ path, message: "Enter an amount like 1234.56" });
+    else if (question.type === "money" && !(typeof value === "string" && (question.signed ? /^-?\d{1,9}(\.\d{1,2})?$/ : /^\d{1,9}(\.\d{1,2})?$/).test(value))) {
+      // Only a signed question (Question.signed) takes a minus sign: every other amount stays 0 or more.
+      issues.push({ path, message: question.signed ? "Enter an amount like 1234.56, or -1234.56 for a loss" : "Enter an amount like 1234.56" });
     } else if (question.type === "percent" && !(typeof value === "string" && /^\d{1,3}(\.\d{1,2})?$/.test(value) && Number(value) <= 100)) {
       issues.push({ path, message: "Enter a percent from 0 to 100, like 12.5" });
     } else if (question.type === "count" && !(typeof value === "string" && /^\d{1,3}$/.test(value) && Number(value) <= (question.max ?? 999))) {
@@ -88,9 +89,9 @@ export function answerStatement(db: Db, owner: string, taxYearId: string, person
     .bind(crypto.randomUUID(), owner, taxYearId, personId, question, JSON.stringify(canonical(value)), now, now);
 }
 
-/** Money as canonical decimal text ("1200.5" not "1200.50"), so equal amounts are stored alike. */
+/** Money as canonical decimal text ("1200.5" not "1200.50", "-5000" not "-5000.00"), so equal amounts are stored alike. */
 function canonical(value: string | boolean): string | boolean {
-  return typeof value === "string" && /^\d/.test(value) ? Dec.from(value).toString() : value;
+  return typeof value === "string" && /^-?\d/.test(value) ? Dec.from(value).toString() : value;
 }
 
 /** The slip's type must be one of the year's, and every box one that type has. */

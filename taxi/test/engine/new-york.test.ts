@@ -58,6 +58,9 @@ const NEW_YORKER = {
   nyOtherSubtractions: false,
   nyGovernmentPension: "0",
   ny529: "0",
+  // No living quarters in New York City or Yonkers for someone whose home is elsewhere (SUG-9143).
+  nycLivingQuarters: false,
+  yonkersLivingQuarters: false,
 };
 
 type Kid = { birthDate: string; answers?: Record<string, string | boolean> };
@@ -368,10 +371,13 @@ describe("the 2025 New York return", () => {
     expect(value(alone("20000", { spouseNyFederalAgi: "5000", spouseNyDependents: "0", nyLocality: "nyc" }), "IT201.48")).toBe(
       value(newYorker({ wages: "25000", married: true, locality: "nyc" }), "IT201.48"),
     );
-    // Over the tables' last row on your own AGI, there is no credit and nothing to ask.
+    // Over the tables' last row on your own AGI, the spouse's is asked all the same: a loss on their return can bring the
+    // total into a table, which "could be 0 or a negative amount" (Instructions, line 40, Note 2; SUG-9143, figures
+    // SUG-9138 §C5). A spouse with an AGI of 0 or more leaves no credit.
     const high = new Evaluation(rules, alone("60000"));
-    expect(high.line("p1", "IT201.40").value?.toString()).toBe("0");
-    expect(high.result().people[0]!.questions).not.toContain("spouseNyFederalAgi");
+    expect(high.result().people[0]!.questions).toContain("spouseNyFederalAgi");
+    expect(value(alone("60000", { spouseNyFederalAgi: "0", spouseNyDependents: "0" }), "IT201.40")).toBe("0");
+    expect(value(alone("60000", { spouseNyFederalAgi: "-35000", spouseNyDependents: "0" }), "IT201.40")).toBe(together);
   });
 
   it("gives every row of the child and dependent care credit limitation tables", () => {

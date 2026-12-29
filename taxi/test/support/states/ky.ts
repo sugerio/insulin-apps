@@ -34,12 +34,12 @@ export default {
     "KYSCOPE.itemizedLimit": "the federal 37% bracket limit on itemized deductions (R-KY9): zero, or says so",
     "KYSCOPE.apart": "spouses on a joint federal return who lived apart all year (R-KY10): zero, or says so",
     "KYSCOPE.military": "military pay while Taxi doesn't ask about the Kentucky National Guard credit (interim R-KY11): zero, or says so (ky-active-duty-pay.json)",
-    "KY.jointNote": "Filing Status 3 chosen after comparing it with Filing Status 2 (a tie, or 2 owing more): no golden case has one (test/engine/kentucky.test.ts)",
     "KY.loanNote": "a combined return dividing a student loan interest deduction: no golden case has one (test/engine/kentucky.test.ts)",
     "KY.restNote": "a combined return halving federal AGI that is neither spouse's own item: no golden case has one (test/engine/kentucky.test.ts)",
     "KY.sepItemize": "spouses both filing Filing Status 4 here who itemize together: no golden case has one (test/engine/kentucky.test.ts)",
     "KY.spouseItemizes": "a separate return whose spouse, not here, itemizes in Kentucky (kySpouseItemizes): no golden case has one (test/engine/kentucky.test.ts)",
     "KY.penaltyNote": "Kentucky tax due over $500, for the penalty note: no golden case has one (test/engine/kentucky.test.ts)",
     "KY.ownLocalTax": "local income tax on a W-2 (box 19), for the local tax note: no golden case has one (test/engine/kentucky.test.ts)",
+    "KY.mgiFloorNote": "federal AGI below zero with other states' bond interest, for the note on KRS 141.010(23)'s reading of modified gross income: no golden case has one (test/engine/kentucky.test.ts)",
   },
 } satisfies StateFixture;

@@ -68,7 +68,7 @@ Kentucky
   have Kentucky income (Kentucky adjusted gross income above zero), Taxi works out both Filing Status 3 and Filing
   Status 2 and prepares the one that owes less (the joint return when they are the same), and otherwise the joint
   return; a combined return puts each spouse's own income in their column. Filing separately while living with your
-  spouse, both returns in Taxi itemize or neither, and the family size tax credit reads both your incomes; a return whose
+  spouse, both returns in Taxi itemize or neither, and the family size tax credit reads both your incomes and counts the qualifying children on both returns; a return whose
   spouse files elsewhere isn't worked out where that credit could apply. It doesn't prepare a part-year or nonresident
   return (Form 740-NP), the credit for tax paid to another state, Schedule P, the education tuition tax credit (Form
   8863-K), business credits, or the local occupational license tax returns of Kentucky's cities, counties and school
@@ -122,7 +122,7 @@ itemized deductions, and the personal, family size and child care credits. For a
 Kentucky income (Kentucky adjusted gross income above zero), it works out both Filing Status 3 and Filing Status 2 and
 prepares the one that owes less (the joint return when they are the same), and otherwise the joint return; a combined return puts
 each spouse's own income in their column, and the worksheet says which was prepared. Filing separately while living with your
-spouse, both returns in Taxi itemize or neither, and the family size tax credit reads both your incomes; a return whose spouse
+spouse, both returns in Taxi itemize or neither, and the family size tax credit reads both your incomes and counts the qualifying children on both returns; a return whose spouse
 files elsewhere isn't worked out where that credit could apply. It doesn't prepare a part-year or nonresident return (Form
 740-NP), the credit for tax paid to another state, Schedule P, the education tuition tax credit (Form 8863-K), business credits,
 or the local occupational license tax returns of Kentucky's cities, counties and school districts; it doesn't ask yet about the

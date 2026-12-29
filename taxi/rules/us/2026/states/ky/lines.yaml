@@ -10,9 +10,9 @@
 # Who holds which line. The Form 740 is on the return's filer (KY.return): the person preparing's on a joint federal
 # return, each spouse's own on separate ones. On a joint federal return Taxi works out both Filing Status 3 (a joint
 # return, one column) and Filing Status 2 (separately on a combined return: Column B is the person preparing's, Column A
-# the spouse's), and prepares the one with the smaller line 22, the tax after the family size tax credit (on a tie, 3). Lines 5 to 18 and Schedule M are then each
-# person's own column: on Filing Status 2 the spouse's lines are Column A, and on Filing Status 3 they are 0. Line 19 on
-# is the filer's, for the whole return.
+# the spouse's), and prepares the one with the smaller line 26, the tax after the family size tax and child care credits
+# (on a tie, 3). Lines 5 to 18 and Schedule M are then each person's own column: on Filing Status 2 the spouse's lines
+# are Column A, and on Filing Status 3 they are 0. Line 19 on is the filer's, for the whole return.
 #
 # Whole dollars on every line ([F]: "00" in each cents box; [KW2]: "round to the nearest whole dollar"), 50 cents up
 # (Taxi's rule: no DOR text says how 50 cents rounds), each line rounded once, after adding its cents.
@@ -320,9 +320,11 @@ lines:
 
   # Filing Status 2 or 3 (SUG-11012 §2): Filing Status 2 only when both columns' Kentucky AGI is above zero ("if both had
   # income"; with a column at or under zero its deduction and credits go unused, and Filing Status 3 can't owe more), then
-  # the one with the smaller line 22, the tax after the family size tax credit; on a tie, 3. Not line 19: the two statuses'
-  # modified gross income can differ (each column's federal AGI is at least zero on Filing Status 2's worksheet, the joint
-  # one on 3's, and each column rounds its bond interest), and with it the credit's decimal.
+  # the one with the smaller line 26, the tax after the family size tax credit and the child and dependent care credit;
+  # on a tie, 3 (tax check SUG-12451, L5: when the care credit takes both line 22s, both owe nothing). Not line 19: the
+  # two statuses' modified gross income can differ (each column's federal AGI is at least zero on Filing Status 2's
+  # worksheet, the joint one on 3's, and each column rounds its bond interest), and with it the credit's decimal. Lines 23
+  # and 25 are 0 in Taxi's scope, and line 24 doesn't read the status.
   KY.fs2Possible:
     label: Filing Status 2 is worked out, both columns' Kentucky AGI being above zero (1 for yes)
     formula: 'if(line.KY.return == 1 and line.KY.joint == 1, if(line.KY.c9 > 0 and spouse.line.KY.c9 > 0, 1, 0), 0)'
@@ -394,14 +396,20 @@ lines:
     formula: >-
       if(line.KY.return == 1 and line.KY.joint == 1, line.KY.fs3Line19 - round(line.KY.fs3Line19 * if(line.KY740.20 == 2, step(param.kyFstcSize2, line.KY.fs3Mgi),
       if(line.KY740.20 == 3, step(param.kyFstcSize3, line.KY.fs3Mgi), step(param.kyFstcSize4, line.KY.fs3Mgi))), 0), 0)
+  KY.fs2Line26:
+    label: Line 26 on a combined Kentucky return (Filing Status 2), the tax after the child and dependent care credit
+    formula: "if(line.KY.fs2Possible == 0, 0, max(0, line.KY.fs2Line22 - line.KY740.24))"
+  KY.fs3Line26:
+    label: Line 26 on a joint Kentucky return (Filing Status 3), the tax after the child and dependent care credit
+    formula: "if(line.KY.return == 1 and line.KY.joint == 1, max(0, line.KY.fs3Line22 - line.KY740.24), 0)"
   KY.status:
     label: "Kentucky filing status: 1 single, 2 separately on a combined return, 3 joint, 4 separate returns"
     formula: >-
-      if(line.KY.return == 0, 0, if(line.KY.joint == 1, if(line.KY.fs2Possible == 1 and line.KY.fs2Line22 < line.KY.fs3Line22, 2, 3),
+      if(line.KY.return == 0, 0, if(line.KY.joint == 1, if(line.KY.fs2Possible == 1 and line.KY.fs2Line26 < line.KY.fs3Line26, 2, 3),
       if(line.US.separate == 1, 4, 1)))
     source: >-
       [I] p. 11: Filing Status 1 for single, and for "Head of Household" or "Qualifying Widow(er)" on your federal return;
-      2 or 3 for a joint federal return (Taxi prepares the smaller line 22, on a tie 3); 4 for separate federal returns
+      2 or 3 for a joint federal return (Taxi prepares the smaller line 26, on a tie 3); 4 for separate federal returns
       (KRS 141.016; 103 KAR 17:020)
   KY.colA:
     label: This person's lines are Column A of a combined Form 740 (1 for yes)
@@ -514,14 +522,27 @@ lines:
     label: The family size counts a spouse (1 for yes)
     formula: "if(line.KY.return == 0, 0, if(line.KY.joint == 1, 1, line.KY.livedTogether))"
     source: "KRS 141.066(1)(c) and (4); [I] p. 24"
-  KY.children:
-    label: Qualifying children in the family size
+  KY.ownChildren:
+    label: Qualifying children on this return
     formula: "if(line.KY.return == 1, sum(dependants.DEP.qcTests), 0)"
     source: >-
       KRS 141.066(1)(b): a qualifying child under IRC 152(c), "and includes a child who lives in the household but cannot be
       claimed as a dependent if the provisions of Internal Revenue Code Section 152(e)(2) and 152(e)(4) apply"; [P1345] p.
       6: children count "based on where they resided the majority of the year, not necessarily the parent that claimed the
       child"
+  # Spouses living together on separate returns (Filing Status 4, both here) are one family: each return counts the
+  # couple's qualifying children, as it counts their combined modified gross income (tax check SUG-12451, M3). Each of
+  # the family's dependants is on one return, so each child counts once.
+  KY.children:
+    label: Qualifying children in the family size (on separate returns of spouses living together, both returns')
+    formula: >-
+      if(line.KY.return == 1, line.KY.ownChildren
+      + if(line.US.separate == 1 and line.KY.livedTogether == 1 and line.KY.spouseInTaxi == 1, spouse.line.KY.ownChildren, 0), 0)
+    source: >-
+      KRS 141.066(4): "For a qualifying married couple living together, whether filing separate returns or filing
+      separately on a combined return, the family size tax credit shall be computed on the basis of their combined
+      modified gross income"; KRS 141.066(1)(e)3: "a qualifying married couple with one (1) qualifying dependent child";
+      [P1345] p. 6
   KY740.20:
     label: Family size (1 to 4)
     formula: "if(line.KY.return == 1, min(4, 1 + line.KY.married + line.KY.children), 0)"
@@ -643,6 +664,22 @@ lines:
   KY.jointOnlyNote:
     label: The worksheet says a combined return couldn't owe less (1 for yes)
     formula: "if(line.KY.status == 3 and line.KY.fs2Possible == 0, 1, 0)"
+  # The worksheet's floor can change the result (tax check SUG-12451, L6): on a status Taxi worked out with tax on its
+  # line 19, a column or return counted in line (j) has federal AGI below zero and other states' bond interest. A joint
+  # federal return works out Filing Status 3 and, where it is possible, 2; a separate one counts a living-together
+  # spouse's return here.
+  KY.mgiFloorNote:
+    label: The worksheet names KRS 141.010(23)'s reading of modified gross income (1 for yes)
+    formula: >-
+      if(line.KY.return == 0, 0, if(if(line.KY.joint == 1,
+      if(line.KY.w5 < 0 and line.KY.wM1 > 0 and line.KY.fs3Line19 > 0, 1, 0)
+      + if(line.KY.fs2Possible == 1 and line.KY.fs2Line19 > 0 and ((line.KY.c5 < 0 and round(line.KY.ownOtherBonds, 0) > 0)
+      or (spouse.line.KY.c5 < 0 and round(spouse.line.KY.ownOtherBonds, 0) > 0)), 1, 0),
+      if(line.KY740.19 > 0 and ((line.KY.w5 < 0 and line.KY.wM1 > 0)
+      or (line.KY.partnerCounts == 1 and spouse.line.KY.w5 < 0 and spouse.line.KY.wM1 > 0)), 1, 0)) > 0, 1, 0))
+    source: >-
+      [ITC] Section C worksheet, lines (a) and (b): "If zero or less, enter zero"; KRS 141.010(23); KRS 141.066(4); Chengjun
+      Yuan's rule for state returns (SUG-12036)
   KY.loanNote:
     label: The worksheet names Taxi's rule for dividing the student loan interest deduction (1 for yes)
     formula: "if(line.KY.status == 2 and line.S1.21 > 0, 1, 0)"

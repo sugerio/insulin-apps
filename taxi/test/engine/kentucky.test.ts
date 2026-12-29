@@ -12,7 +12,7 @@ import { APP_ROOT } from "../../scripts/rules-source.ts";
 // Kentucky's 2026 resident return (rules/us/2026/states/ky/, SUG-12265, from SUG-11012's figures): what its golden cases
 // don't show. Each of Kentucky's refusals (R-KY1 to R-KY10, and the interim R-KY11) and the three every state's return
 // makes stop the printing, once per return, the person's and, on a joint return, the spouse's; a joint federal return
-// gets Filing Status 2 or 3, whichever has the smaller line 22 (on a tie, 3), and separate ones Filing Status 4; the
+// gets Filing Status 2 or 3, whichever has the smaller line 26 (on a tie, 3), and separate ones Filing Status 4; the
 // family size tax credit and the filing requirement hold at their edges; its questions are asked only where they change
 // the return; its forms are named by the Kentucky Department of Revenue while they aren't out, and none is drawn.
 
@@ -303,9 +303,28 @@ describe("Kentucky's 2026 return (Form 740)", () => {
     const input = golden("ky-fstc-single-100", { p1: { hasWages: false, hasInterest: true, hasLossCarryover: true, shortLossCarryover: "10000", longLossCarryover: "0" } });
     input.slips = [{ id: "p1-int-0", person: "p1", type: "INT", issuer: "Example Fund", boxes: { "1": "0", "8": "20000" } }];
     expect([lineOf(input, "F1040.11a"), lineOf(input, "KYFS.e"), lineOf(input, "KYFS.i"), lineOf(input, "KYFS.j"), lineOf(input, "KYFS.decimal")]).toEqual(["-3000", "20000", "17000", "20000", "0.3"]);
+    // The worksheet names the statute's reading, which doesn't floor federal AGI before adding the interest (Chengjun
+    // Yuan's rule for state returns, SUG-12036; tax check SUG-12451, L6), on a return with tax on line 19.
+    const statute = "KRS 141.010(23) adds that interest to the federal adjusted gross income itself";
+    expect([lineOf(input, "KY740.19"), lineOf(input, "KY.mgiFloorNote")]).toEqual(["477", "1"]);
+    expect(worksheetNotes(input)).toContain(statute);
+    expect(lineOf(golden("ky-fstc-single-100"), "KY.mgiFloorNote")).toBe("0");
+    expect(worksheetNotes(golden("ky-fstc-single-100"))).not.toContain(statute);
+    // A separate return counting a living-together spouse's return here: the spouse's federal AGI below zero (a separate
+    // return's $1,500 of the loss) with $4,000 of bond interest names it on the return with tax, p1's, and not on p2's,
+    // whose Kentucky AGI of $2,500 leaves no tax on line 19.
+    const spouse = golden("ky-separate-low-income", { p2: { hasWages: false, hasInterest: true, hasLossCarryover: true, shortLossCarryover: "3000", longLossCarryover: "0" } });
+    spouse.slips = [...spouse.slips.filter((slip) => slip.person !== "p2"), { id: "p2-int-0", person: "p2", type: "INT", issuer: "Example Fund", boxes: { "1": "0", "8": "4000" } }];
+    expect([lineOf(spouse, "KY740.19", "p2"), lineOf(spouse, "KY.w5", "p2")]).toEqual(["0", "-1500"]);
+    expect([lineOf(spouse, "KY.mgiFloorNote"), lineOf(spouse, "KY.mgiFloorNote", "p2")]).toEqual(["1", "0"]);
+    expect(lineOf(golden("ky-separate-low-income"), "KY.mgiFloorNote")).toBe("0");
+    // A joint return, Filing Status 3 alone (p2 has no income): its federal AGI of -$3,000 with $20,000 of bond interest.
+    const joint = golden("ky-joint-one-income", { p1: { hasWages: false, hasInterest: true, hasLossCarryover: true, shortLossCarryover: "3000", longLossCarryover: "0" } });
+    joint.slips = [{ id: "p1-int-0", person: "p1", type: "INT", issuer: "Example Fund", boxes: { "1": "0", "8": "20000" } }];
+    expect([lineOf(joint, "KY.w5"), lineOf(joint, "KY.fs2Possible"), lineOf(joint, "KY.fs3Line19"), lineOf(joint, "KY.mgiFloorNote")]).toEqual(["-3000", "0", "477", "1"]);
   });
 
-  it("chooses Filing Status 2 or 3 on the tax after the family size tax credit (line 22), whose income can differ", () => {
+  it("chooses Filing Status 2 or 3 on the tax after the family size tax and care credits (line 26), whose income can differ", () => {
     // ky-fstc-joint-family-four with p2's wages replaced by a $3,000 loss carryover and $10,000 of other states' bond
     // interest: Column A's line 5 is -$3,000, its line 9 $7,000. Filing Status 2's line 19 is less ($1,059 against
     // $1,177), but its worksheet floors Column A's federal AGI at zero: income $40,000 (40%) against the joint return's
@@ -316,9 +335,18 @@ describe("Kentucky's 2026 return (Form 740)", () => {
     const line = (id: string) => evaluation.line("p1", id).value?.toString();
     expect([line("KY.fs2Line19"), line("KY.fs3Line19"), line("KY.fs2Mgi"), line("KY.fs3Mgi")]).toEqual(["1059", "1177", "40000", "37000"]);
     expect([line("KY.fs2Line22"), line("KY.fs3Line22"), line("KY.status"), line("KY740.22"), line("KYFS.j")]).toEqual(["635", "471", "3", "471", "37000"]);
+    expect([line("KY.fs2Line26"), line("KY.fs3Line26"), line("KY740.26")]).toEqual(["635", "471", "471"]);
+    // Filing Status 2's worksheet floored Column A's federal AGI, with bond interest in it: the note names the statute.
+    expect(line("KY.mgiFloorNote")).toBe("1");
     // Where the credit takes all of either status's tax, the two are the same: the joint return, as the note says.
     const both = wages(wages(golden("ky-joint-combined"), "p1", "15000"), "p2", "10000");
     expect([lineOf(both, "KY.fs2Line22"), lineOf(both, "KY.fs3Line22"), lineOf(both, "KY.status"), lineOf(both, "KY.jointNote")]).toEqual(["0", "0", "3", "1"]);
+    expect(lineOf(both, "KY.mgiFloorNote")).toBe("0");
+    // The care credit (line 24) can take both line 22s, which differ: both owe nothing on line 26, a tie, so the joint
+    // return (tax check SUG-12451, L5; the golden case ky-combined-care-credit-tie).
+    const tie = golden("ky-combined-care-credit-tie");
+    expect([lineOf(tie, "KY.fs2Line22"), lineOf(tie, "KY.fs3Line22"), lineOf(tie, "KY740.24")]).toEqual(["254", "372", "420"]);
+    expect([lineOf(tie, "KY.fs2Line26"), lineOf(tie, "KY.fs3Line26"), lineOf(tie, "KY.status"), lineOf(tie, "KY.jointNote"), lineOf(tie, "KY.combinedNote")]).toEqual(["0", "0", "3", "1", "0"]);
   });
 
   // The filing requirement (SUG-11012 §1): a note, not a gate.
@@ -437,10 +465,22 @@ describe("Kentucky's 2026 return (Form 740)", () => {
   it("refuses a separate return living with a spouse elsewhere (R-KY6) only where the family size tax credit could apply", () => {
     const words = "Kentucky's family size tax credit then reads your spouse's income too";
     expect(blockers(golden("ky-separate-spouse-elsewhere-refused")).p1!.join("\n")).toContain(words);
-    // Over 133% of two's threshold ($28,781): no credit whatever the spouse's income, so no refusal.
-    const over = wages(golden("ky-separate-spouse-elsewhere-refused"), "p1", "28782");
-    expect(unhandled(over).filter((reason) => reason.includes(words))).toEqual([]);
-    expect(lineOf(over, "KY740.21")).toBe("0");
+    expect(asked(golden("ky-separate-spouse-elsewhere-refused"))).not.toContain("kyChildNotOnReturn");
+    // Over 133% of two's threshold ($28,781): no credit whatever the spouse's income, unless the couple's family size
+    // counts children on the spouse's return, which Taxi doesn't see: $30,000 is at 100% for four (KRS 141.066(4) and
+    // (1)(e); tax check SUG-12451, M5). Asked; No prepares it at the family size Taxi sees, $932, and Yes refuses.
+    const over = wages(golden("ky-separate-spouse-elsewhere-refused"), "p1", "30000");
+    expect(asked(over)).toContain("kyChildNotOnReturn");
+    const none = wages(golden("ky-separate-spouse-elsewhere-refused", { p1: { kyChildNotOnReturn: false } }), "p1", "30000");
+    expect(unhandled(none).filter((reason) => reason.includes(words))).toEqual([]);
+    expect([lineOf(none, "KY740.20"), lineOf(none, "KYFS.decimal"), lineOf(none, "KY740.21"), lineOf(none, "KY740.26")]).toEqual(["2", "0", "0", "932"]);
+    const child = wages(golden("ky-separate-spouse-elsewhere-refused", { p1: { kyChildNotOnReturn: true } }), "p1", "30000");
+    expect(blockers(child).p1!.join("\n")).toContain(words);
+    // Over 133% of four's ($43,890): no credit at any family size, so not asked.
+    const overFour = wages(golden("ky-separate-spouse-elsewhere-refused"), "p1", "43891");
+    expect(asked(overFour)).not.toContain("kyChildNotOnReturn");
+    expect(unhandled(overFour).filter((reason) => reason.includes(words))).toEqual([]);
+    expect(lineOf(overFour, "KY740.21")).toBe("0");
     // Living apart all year: the spouse doesn't count.
     const apart = golden("ky-separate-spouse-elsewhere-refused", { p1: { livedApartAllYear: true } });
     expect(unhandled(apart).filter((reason) => reason.includes(words))).toEqual([]);
@@ -449,6 +489,16 @@ describe("Kentucky's 2026 return (Form 740)", () => {
     // withholding refunded.
     const low = wages(golden("ky-separate-spouse-elsewhere-refused"), "p1", "3000");
     expect(unhandled(low).filter((reason) => reason.includes(words))).toEqual([]);
+    expect(asked(low)).not.toContain("kyChildNotOnReturn");
+    // No Kentucky tax at a decimal of 0 for two but not for four: $30,000 of U.S. Treasury interest is in modified gross
+    // income but subtracted from Kentucky AGI (Schedule M line 8), so line 19 is 0 and the question can change nothing.
+    const treasury = golden("ky-separate-spouse-elsewhere-refused", { p1: { hasWages: false, hasInterest: true } });
+    treasury.slips = [{ id: "p1-int-0", person: "p1", type: "INT", issuer: "Example Bank", boxes: { "1": "0", "3": "30000" } }];
+    expect([lineOf(treasury, "KYFS.j"), lineOf(treasury, "KYFS.decimal"), lineOf(treasury, "KY740.19")]).toEqual(["30000", "0", "0"]);
+    expect(asked(treasury)).not.toContain("kyChildNotOnReturn");
+    expect(asked(apart)).not.toContain("kyChildNotOnReturn");
+    // The spouse's return here: the couple's children are counted (KY.children), so not asked.
+    expect(asked(golden("ky-separate-low-income"))).not.toContain("kyChildNotOnReturn");
     expect([lineOf(low, "KY740.19"), lineOf(low, "KY740.41")]).toEqual(["0", lineOf(low, "KY740.31a")]);
   });
 
@@ -531,6 +581,13 @@ describe("Kentucky's 2026 return (Form 740)", () => {
     expect(asked(golden("ky-joint-combined"))).toContain("kyUseTax");
     expect(asked(golden("ky-joint-combined"), "p2")).not.toContain("kyUseTax");
     expect(asked(golden("ky-joint-combined"), "p2")).toContain("kyEstimatedPayments");
+  });
+
+  it("names a tuition tax credit carried forward with the credits it refuses (R-KY5), which no federal credit this year gates", () => {
+    // KRS 141.069(5): "Any unused credit may be carried forward five (5) years" (tax check SUG-12451, L4).
+    expect(rules.questions.get("kyOtherCredits")!.ask).toContain("a Kentucky education tuition tax credit carried forward from an earlier year (Form 8863-K, Part V)");
+    expect(asked(golden("ky-single-wages"))).toContain("kyOtherCredits");
+    expect(blockers(golden("ky-single-wages", { p1: { kyOtherCredits: true } })).p1!.join("\n")).toContain("a Kentucky education tuition tax credit carried forward from an earlier year, Form 8863-K, Part V");
   });
 
   it("asks for drill and annual training pay with active duty pay, and for the spouse's share without U.S. obligation interest", () => {

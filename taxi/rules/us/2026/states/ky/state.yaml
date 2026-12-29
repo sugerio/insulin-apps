@@ -4,8 +4,8 @@
 # Schedule A, and taxes the rest at a flat 3.5%, Illinois's "from federal AGI, flat rate" shape; then come its
 # nonrefundable credits: the personal tax credits, the family size tax credit and 20% of the federal child and dependent
 # care credit. A couple who file a joint federal return get whichever of a joint Kentucky return (Filing Status 3) and a
-# combined one with a column for each spouse (Filing Status 2) has the smaller line 22, the tax after the family size tax
-# credit (lines.yaml).
+# combined one with a column for each spouse (Filing Status 2) has the smaller line 26, the tax after the family size tax
+# and child care credits (lines.yaml).
 #
 # It reads these federal lines: line 11a (AGI), line 6b (taxable social security), Schedule 1 line 21 (student loan
 # interest), Form 2441 line 11 (the care credit), Schedule A lines 8d, 11 and 12 and the Itemized Deduction Worksheet's
@@ -112,16 +112,27 @@ states:
       - line: KY.combinedNote
         text: >-
           Taxi worked out a joint Kentucky return (Filing Status 3) and a combined one with a column for each of you
-          (Filing Status 2), and prepared the combined return, which owes less: this worksheet's lines KY.fs2Line22 and
-          KY.fs3Line22 give the tax of each after the family size tax credit (line 22; a line that is 0 isn't listed).
+          (Filing Status 2), and prepared the combined return, which owes less: this worksheet's lines KY.fs2Line26 and
+          KY.fs3Line26 give the tax of each after the family size tax credit and the child and dependent care credit
+          (line 26; a line that is 0 isn't listed).
       - line: KY.jointNote
         text: >-
           Taxi worked out a joint Kentucky return (Filing Status 3) and a combined one with a column for each of you
           (Filing Status 2), and prepared the joint return, as the combined one doesn't owe less: this worksheet's lines
-          KY.fs2Line22 and KY.fs3Line22 give the tax of each after the family size tax credit (line 22; a line that is 0 isn't
-          listed). When the two are the same, Taxi prepares the joint return.
+          KY.fs2Line26 and KY.fs3Line26 give the tax of each after the family size tax credit and the child and dependent
+          care credit (line 26; a line that is 0 isn't listed). When the two are the same, Taxi prepares the joint return.
       - line: KY.jointOnlyNote
         text: A combined return (Filing Status 2) can't owe less here than a joint one, so Taxi prepared the joint return.
+      # Chengjun Yuan's rule for state returns (SUG-12036): follow the worksheet, with a note naming the statute's reading
+      # (tax check SUG-12451, L6).
+      - line: KY.mgiFloorNote
+        text: >-
+          Kentucky's worksheet for modified gross income (Schedule ITC, Section C, lines (a) and (b)) counts a federal
+          adjusted gross income below zero as zero before adding other states' bond interest, and Taxi follows it, for
+          each spouse's column on a combined return too. KRS 141.010(23) adds that interest to the federal adjusted gross
+          income itself, and KRS 141.066(4) treats only each spouse's modified gross income below zero as zero. That can
+          give a smaller modified gross income, so a larger family size tax credit, or make the other filing status owe
+          less. Ask the Kentucky Department of Revenue or a tax professional before claiming more.
       - line: KY.loanNote
         text: >-
           Kentucky's rules don't say how a combined return divides the student loan interest deduction; Taxi divided it

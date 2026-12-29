@@ -34,34 +34,43 @@ lines:
       + if(line.KY.joint == 1, if(spouse.line.KY.ownPensionIncome > param.kyPensionMax, if(spouse.answer.kyGovernmentPension,
       unsupported("Your pension and retirement income is over ${param.kyPensionMax} and includes retirement income from the federal government (military retirement included), the Commonwealth of Kentucky or a Kentucky local government, or supplemental U.S. Railroad Retirement Board benefits: Kentucky's pension income exclusion is then figured on Schedule P, which Taxi doesn't prepare, so Taxi doesn't prepare your Kentucky Form 740"), 0), 0), 0)
     source: "[I] p. 26, the Schedule M line 9 worksheet, step 3; Schedule P; KRS 141.019(1)(g)2"
-  # R-KY4: asked only of a return with a federal education credit, of which Kentucky's is a part.
+  # R-KY4: asked only of a return with a federal education credit after its income limit (Form 8863, line 7 or 18), of
+  # which Kentucky's is a part: Form 8863-K takes it before the federal tax limit (tax check SUG-12451, M4).
   KYSCOPE.tuition:
     label: Kentucky's education tuition tax credit (Form 8863-K)
     formula: >-
-      if(line.F8863.8 + line.F8863.19 > 0,
+      if(line.F8863.7 + line.F8863.18 > 0,
       if(answer.kyTuitionCredit, unsupported("You claim Kentucky's education tuition tax credit, figured on Form 8863-K, which Taxi doesn't prepare: Taxi doesn't prepare your Kentucky Form 740"), 0)
       + if(line.KY.joint == 1, if(spouse.answer.kyTuitionCredit, unsupported("You claim Kentucky's education tuition tax credit, figured on Form 8863-K, which Taxi doesn't prepare: Taxi doesn't prepare your Kentucky Form 740"), 0), 0), 0)
-    source: "KRS 141.069: 25% of the federal American opportunity and lifetime learning credits for study in Kentucky; [I] p. 34"
+    source: >-
+      KRS 141.069(2): 25% of the federal credit allowable under IRC 25A for study in Kentucky; Form 8863-K (2025), lines 4
+      and 10: the tentative credits "cannot exceed the amount of the federal Form 8863, line 7" and "line 18"; [I] p. 34
   # R-KY5
   KYSCOPE.credits:
     label: Kentucky credits and recapture taxes Taxi doesn't prepare (Schedule ITC Section A, line 13, lines 31(c) to 31(g))
     formula: >-
-      if(answer.kyOtherCredits, unsupported("You claim a Kentucky credit or owe a Kentucky recapture Taxi doesn't prepare (Schedule ITC, Section A; Form 740, line 13: Form 4972-K, Schedule RC-R, Schedule DS-R or angel investor recapture; or a refundable credit on lines 31(c) to 31(g)), so Taxi doesn't prepare your Kentucky Form 740"), 0)
-      + if(line.KY.joint == 1, if(spouse.answer.kyOtherCredits, unsupported("You claim a Kentucky credit or owe a Kentucky recapture Taxi doesn't prepare (Schedule ITC, Section A; Form 740, line 13: Form 4972-K, Schedule RC-R, Schedule DS-R or angel investor recapture; or a refundable credit on lines 31(c) to 31(g)), so Taxi doesn't prepare your Kentucky Form 740"), 0), 0)
-    source: "[I] pp. 12 to 14 and 19 to 23; KRS 141.0205"
+      if(answer.kyOtherCredits, unsupported("You claim a Kentucky credit or owe a Kentucky recapture Taxi doesn't prepare (Schedule ITC, Section A; Form 740, line 13: Form 4972-K, Schedule RC-R, Schedule DS-R or angel investor recapture; a refundable credit on lines 31(c) to 31(g); or a Kentucky education tuition tax credit carried forward from an earlier year, Form 8863-K, Part V), so Taxi doesn't prepare your Kentucky Form 740"), 0)
+      + if(line.KY.joint == 1, if(spouse.answer.kyOtherCredits, unsupported("You claim a Kentucky credit or owe a Kentucky recapture Taxi doesn't prepare (Schedule ITC, Section A; Form 740, line 13: Form 4972-K, Schedule RC-R, Schedule DS-R or angel investor recapture; a refundable credit on lines 31(c) to 31(g); or a Kentucky education tuition tax credit carried forward from an earlier year, Form 8863-K, Part V), so Taxi doesn't prepare your Kentucky Form 740"), 0), 0)
+    source: "[I] pp. 12 to 14 and 19 to 23; KRS 141.0205; KRS 141.069(5): \"Any unused credit may be carried forward five (5) years\""
   # R-KY6: above 133% of the threshold the credit is 0 whatever the spouse's income, and so it is when line 19 is 0 (the
   # tax of line 12 before this refusal, less the personal tax credits), so it refuses only where the credit could apply:
-  # the decimal for the family size with the spouse, on the person's own income, above 0, and a tax for it to reduce.
+  # the decimal for the family size with the spouse, on the person's own income, above 0, and a tax for it to reduce. The
+  # couple's family size also counts the children on the spouse's return, which Taxi doesn't see: where the decimal is 0
+  # at the family size Taxi sees but not at 4, the table's largest, kyChildNotOnReturn asks whether such a child lived with
+  # them, and Yes refuses too (tax check SUG-12451, M5; Taxi Lead's choice on SUG-12365). The assumed size never gives a
+  # credit.
   KYSCOPE.spouseIncome:
     label: A spouse who lived with the person, not filing jointly, whose income Taxi doesn't have for the family size tax credit
     formula: >-
-      if(line.KY.livedTogether == 1 and line.KY.spouseInTaxi == 0 and line.KYFS.decimal > 0
-      and round(line.KY740.11 * param.kyRate, 0) > line.KY740.17,
-      unsupported("You lived with your spouse in {year} and don't file jointly with them: Kentucky's family size tax credit then reads your spouse's income too (Schedule ITC, Section C), which Taxi doesn't have, so Taxi doesn't prepare your Kentucky Form 740"), 0)
+      if(line.KY.livedTogether == 1 and line.KY.spouseInTaxi == 0, if(round(line.KY740.11 * param.kyRate, 0) > line.KY740.17,
+      if(line.KYFS.decimal > 0, unsupported("You lived with your spouse in {year} and don't file jointly with them: Kentucky's family size tax credit then reads your spouse's income too (Schedule ITC, Section C), which Taxi doesn't have, so Taxi doesn't prepare your Kentucky Form 740"),
+      if(step(param.kyFstcSize4, line.KYFS.j) > 0, if(answer.kyChildNotOnReturn,
+      unsupported("You lived with your spouse in {year} and don't file jointly with them: Kentucky's family size tax credit then reads your spouse's income too (Schedule ITC, Section C), which Taxi doesn't have, so Taxi doesn't prepare your Kentucky Form 740"), 0), 0)), 0), 0)
     source: >-
       KRS 141.066(4): "For a qualifying married couple living together, whether filing separate returns or filing
       separately on a combined return, the family size tax credit shall be computed on the basis of their combined
-      modified gross income"
+      modified gross income"; KRS 141.066(1)(e): the threshold by family size, a qualifying married couple's counting
+      their qualifying dependent children
   # R-KY7: on the Kentucky AGI of the return prepared, both columns' on Filing Status 2, as the 0.5% floor is (KYA.floor).
   KYSCOPE.gifts:
     label: Gifts to charity over Kentucky's limits, measured on Kentucky AGI

@@ -4,10 +4,10 @@
 # the part of mortgage interest on another home, of the return's filer only.
 #
 # The amounts are for lines of Kentucky's own forms, approved by Taxi Lead under Chengjun Yuan's rule of 2026-12-28
-# (SUG-11544 Q4); the yes/no answers gate a refusal or a line (SUG-4212, SUG-9138). Kentucky National Guard membership,
-# a status answer, isn't asked until Chengjun Yuan approves it: R-KY11 (scope.yaml) refuses a return with military pay
-# instead. The federal livedApartAllYear (rules/us/2025/retirement.yaml) is read too, on a joint return (R-KY10) and a
-# married one that isn't (the family size, R-KY6).
+# (SUG-11544 Q4); the yes/no answers gate a refusal or a line (SUG-4212, SUG-9138; kyChildNotOnReturn, Taxi Lead on
+# SUG-12365). Kentucky National Guard membership, a status answer, isn't asked until Chengjun Yuan approves it: R-KY11
+# (scope.yaml) refuses a return with military pay instead. The federal livedApartAllYear (rules/us/2025/retirement.yaml)
+# is read too, on a joint return (R-KY10) and a married one that isn't (the family size, R-KY6).
 questions:
   kyExemptInterest:
     type: money
@@ -72,6 +72,19 @@ questions:
       Married and filing separately, if one of you itemizes on a Kentucky return the other must itemize too (KRS
       141.081(4)): your Kentucky deduction is then your Kentucky itemized deductions, even if they are less than the
       ${param.kyStandard} standard deduction.
+  # Asked only where R-KY6 doesn't already refuse but would with the couple's children counted (scope.yaml): living
+  # together, not filing jointly, the spouse's return elsewhere, a tax for the credit to reduce, and a decimal of 0 at the
+  # family size Taxi sees but not at 4 (KRS 141.066(4) and (1)(e); tax check SUG-12451, M5).
+  kyChildNotOnReturn:
+    type: boolean
+    module: credits
+    ask: >-
+      A qualifying child of yours or your spouse's lived with you in {year} but isn't on this return (for example, your
+      spouse claims them on their own return)
+    help: >-
+      Kentucky's family size tax credit counts you, your spouse and your qualifying children who lived with you, whichever
+      of your returns claims them (KRS 141.066(4)). Taxi doesn't have your spouse's return, so it can't count a child on
+      it: answer Yes and it says so.
   kyEstimatedPayments:
     type: money
     module: credits
@@ -124,8 +137,10 @@ questions:
     module: credits
     ask: >-
       You claim a Kentucky credit with a certificate or from a business (Schedule ITC, Section A, or a refundable credit on
-      Form 740, lines 31(c) to 31(g)), or owe a Kentucky recapture tax (Form 740, line 13)
+      Form 740, lines 31(c) to 31(g)) or a Kentucky education tuition tax credit carried forward from an earlier year
+      (Form 8863-K, Part V), or owe a Kentucky recapture tax (Form 740, line 13)
     help: >-
       Such as Kentucky's business incentive credits, the historic rehabilitation, film or pass-through entity tax credits,
-      or Form 4972-K's tax on a lump-sum distribution. Taxi doesn't work them out: answer Yes and it says so. On a joint
-      return, answer for yourself.
+      an education tuition tax credit from an earlier year that you haven't used up (it can be carried forward five years,
+      even with no federal education credit this year), or Form 4972-K's tax on a lump-sum distribution. Taxi doesn't work
+      them out: answer Yes and it says so. On a joint return, answer for yourself.

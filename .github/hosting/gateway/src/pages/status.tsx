@@ -69,7 +69,15 @@ export function tryAgainSoonPage(ctx: Context): Response {
 
 /** A link that would have confirmed an account whose address another confirmed account holds (DESIGN.md §5.1). */
 export function addressTakenPage(ctx: Context): Response {
-  return messagePage(ctx, 409, "This address already has an account", <p>This address already has an account. Sign in to it, or reset its password.</p>)
+  return messagePage(ctx, 409, "This address already has an account", (
+    <>
+      <p>This address already has an account. Sign in to it, or reset its password.</p>
+      <ButtonLink href="/login" primary>
+        Sign in
+      </ButtonLink>
+      <ButtonLink href="/forgot-password">Reset its password</ButtonLink>
+    </>
+  ))
 }
 
 export function badRequestPage(ctx: Context, status: 400 | 413 | 415, text: string): Response {

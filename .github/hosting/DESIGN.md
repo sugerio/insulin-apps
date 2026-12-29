@@ -380,7 +380,9 @@ rule is the app's to enforce, for its own roles, not owner- or admin-only.
   it, `users.email_key` holds the address with its domain in punycode (`emailKey`: a domain written in printable ASCII
   is its own key, never parsed; any other goes through the URL host parser, only when it is a plain hostname), so
   `ida@bücher.example`, its NFD form and `ida@xn--bcher-kva.example` are one key; the local part is never changed.
-  Password sign-in, sign-up, confirmation, resend, forgotten passwords, Google, single sign-on, invitations, SCIM and
+  Only an address the gateway accepts is keyed: as everywhere, its domain needs at least one ASCII dot
+  (`normalizeEmail`), so a spelling whose every dot is an IDNA full stop (`。`) is refused as invalid at sign-in and
+  finds nobody in a SCIM filter. Password sign-in, sign-up, confirmation, resend, forgotten passwords, Google, single sign-on, invitations, SCIM and
   the console's account search resolve an address the same way: the confirmed account with exactly that address; else
   the one confirmed account holding its key; else the unconfirmed account with exactly that address. A confirmed
   account owns its key: no other account becomes, or is created, confirmed with it (every statement that confirms or

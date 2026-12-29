@@ -616,7 +616,9 @@ export const usTaxBasics: DocTopic = {
             You itemize instead (Schedule A) when your mortgage interest, state and local taxes (up to $40,000 for 2025, or $20,000 filing
             separately or as head of household only because your spouse was a nonresident alien), gifts to charity and
             medical expenses over 7.5% of your income (all of them when that income is zero or less) add up to more. The state and local income tax is what was withheld during 2025, on your
-            W-2s and on any 1099 that shows it, and what you paid yourself in 2025. If one spouse filing separately itemizes, the other must too.
+            W-2s and on any 1099 that shows it, and what you paid yourself in 2025. Married and not filing jointly (filing separately, or as
+            head of household only because your spouse was a nonresident alien), you get no standard deduction when your spouse itemizes on
+            their own return, Form 1040-NR included; nor, filing separately, when your spouse files as head of household and itemizes.
           </p>
           <p>
             Real estate and personal property taxes count only when paid to a U.S. state, the District of Columbia, a U.S. territory such as
@@ -643,8 +645,12 @@ export const usTaxBasics: DocTopic = {
             and line 19 for 2026), which can cost less if you owe the alternative minimum tax or the net investment income tax; Taxi takes the
             larger of the two and doesn't work that choice out yet. The state and local tax
             withheld on the W-2s and 1099s you enter (1099-INT, 1099-DIV, 1099-NEC and 1099-R) is counted for you; add what other forms show,
-            such as a 1099-G, with what you paid yourself. Filing separately with both returns here, it works out both ways (both of you
-            itemizing, or both taking the standard deduction) and keeps whichever costs the two of you less in tax. Taxi used to leave the tax
+            such as a 1099-G, with what you paid yourself. Filing separately with both returns here, it works out each way (both of you
+            itemizing, or both taking the standard deduction; or, when one of you files as head of household living apart from the other,
+            whether that spouse itemizes, which leaves the spouse filing separately no standard deduction) and keeps whichever costs the two
+            of you less in tax. With only your return here, married and not filing jointly, Personal info asks whether your spouse itemizes on
+            their own U.S. return (Form 1040-NR included): if they do, you have no standard deduction, and from 2026 you may still take line
+            12f's cash gifts without itemizing. Taxi used to leave the tax
             withheld on these 1099s out: if you itemized on a 2025 US return printed before this changed and one of them showed state or local
             tax withheld, print it again and compare. If you had added that tax yourself to the state and local income tax you paid, take it
             out there first, or it counts twice: the return warns you. Leave in what other forms withheld, such as a 1099-G. A 2025 return

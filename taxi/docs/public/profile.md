@@ -182,9 +182,14 @@ dependant who could be someone else's qualifying child, whether they lived more 
 for your child, whether you released them to their other parent. See "Dependents and head of household" in
 [The US federal return](/docs/taxi/tax-basics#the-us-federal-return).
 
-Filing separately, a couple either both itemize deductions or both take the standard deduction. When your spouse's
-return is prepared here too, Taxi works out your two returns both ways and keeps whichever costs the two of you less.
-When it isn't, Personal info asks whether your spouse itemizes. California has the same rule for its own returns,
+Married and not filing jointly, you get no standard deduction when your spouse itemizes deductions on their own U.S.
+return, whatever its filing status (Form 1040-NR included): filing separately, and as head of household when you count
+as unmarried only because your spouse was a nonresident alien. When your spouse's return isn't prepared here, Personal
+info asks whether your spouse itemizes on their own U.S. return. When it is, Taxi works out your two returns each way
+and keeps whichever costs the two of you less: filing separately, a couple either both itemize deductions or both take
+the standard deduction; when one of you files as head of household living apart from the other, the choice is whether
+that spouse itemizes, which leaves the spouse filing separately no standard deduction (Form 1040, line 12b), and the
+head of household's return says when it takes the standard deduction for that reason. California has the same rule for its own returns,
 apart from the federal choice: when your spouse's California return is prepared here too, Taxi takes whichever deducts
 more for the two of you together (once both returns can be worked out, it works them out both ways and keeps whichever
 costs the two of you less); when your spouse's return isn't prepared here, a California resident filing separately is

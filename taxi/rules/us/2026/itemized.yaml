@@ -441,29 +441,66 @@ lines:
     label: Charitable contributions if you don't itemize
     formula: "if(line.US.itemizes == 1, 0, line.US.nonItemizerGifts)"
     source: "Form 1040 (2026), line 12f"
+  # 2025's, with line 12f: the head of household's own choice, with its Schedule A total after the limit in the 37%
+  # bracket, but worked out without line 13a (the Itemized Deduction Worksheet's line 6 less it), which reads Form 8995's
+  # line 11 and so whether the return itemizes (tax check SUG-12509, The fix item 1). It is exact: the limit starts at
+  # $640,600 of income for a head of household, and Form 8995 is refused over $201,750 with business income
+  # (self-employment.yaml), so line 13a is 0 wherever the limit takes something off a return Taxi works out.
+  US.hohItemizes:
+    label: Head of household who itemizes, with the spouse's separate return prepared here (1 for yes)
+    formula: >-
+      if(family.partnerInYear, if(line.US.hoh == 1, if(spouse.line.US.separate == 1,
+      if(answer.itemizeTogether == "itemize", 1, if(answer.itemizeTogether == "standard", 0,
+      if(line.ITEMW.1 - round(min(line.ITEMW.1, if(line.F1040.11a <= param.itemizedLimitStart, 0, max(0, line.F1040.11a - line.F1040.13b - param.itemizedLimitStart))) * param.itemizedLimitRate, 2)
+      > line.US.standardOwn + line.US.nonItemizerGifts, 1, 0))),
+      if(line.ITEMW.1 - round(min(line.ITEMW.1, if(line.F1040.11a <= param.itemizedLimitStart, 0, max(0, line.F1040.11a - line.F1040.13b - param.itemizedLimitStart))) * param.itemizedLimitRate, 2)
+      > line.US.standardOwn + line.US.nonItemizerGifts, 1, 0)), 0), 0)
+    source: >-
+      IRC 63(c)(6)(A), 63(e) and 63(g); Pub. 501, Head of Household: "The head of household filing status allows you to
+      choose the standard deduction even if your spouse chooses to itemize deductions"; draft instructions, Itemized
+      Deduction Worksheet, lines 1 to 9, and line 12f
   US.itemizes:
     label: The return itemizes (1 for yes)
     formula: >-
-      if(line.US.separate == 0, if(line.SA.17 > line.US.standard + line.US.nonItemizerGifts, 1, 0),
-      if(family.partnerInYear, if(answer.itemizeTogether == "itemize", 1, if(answer.itemizeTogether == "standard", 0,
-      if(line.SA.17 + spouse.line.SA.17 > line.US.standard + line.US.nonItemizerGifts + spouse.line.US.standard + spouse.line.US.nonItemizerGifts, 1, 0))),
-      if(line.US.considerUnmarried == 0 and answer.spouseItemizes, 1, if(line.SA.17 > line.US.standard + line.US.nonItemizerGifts, 1, 0))))
+      if(line.US.separate == 0, if(family.partnerInYear, if(line.US.hoh == 1, line.US.hohItemizes, if(line.SA.17 > line.US.standard + line.US.nonItemizerGifts, 1, 0)),
+      if(line.SA.17 > line.US.standard + line.US.nonItemizerGifts, 1, 0)),
+      if(family.partnerInYear, if(spouse.line.US.hoh == 1, if(line.SA.17 > line.US.standard + line.US.nonItemizerGifts, 1, 0),
+      if(answer.itemizeTogether == "itemize", 1, if(answer.itemizeTogether == "standard", 0,
+      if(line.SA.17 + spouse.line.SA.17 > line.US.standard + line.US.nonItemizerGifts + spouse.line.US.standard + spouse.line.US.nonItemizerGifts, 1, 0)))),
+      if(line.SA.17 > line.US.standard + line.US.nonItemizerGifts, 1, 0)))
     source: >-
       Instructions, line 12e: the larger of the standard deduction and the itemized deductions; from 2026 the standard
       deduction comes with up to $1,000 ($2,000 jointly) of cash gifts on line 12f, so the return itemizes only when that
-      deducts less. Filing separately, itemize if your spouse does (line 12b). With both spouses' returns prepared here,
-      both itemize or neither does, whichever costs the two of you less (itemizeTogether, the app's choice); until that
-      can be worked out, whichever deducts more together
+      deducts less. Married and not filing jointly with a spouse who itemizes, the standard deduction is zero
+      (US.noStandard), and line 12f still goes with not itemizing (IRC 63(b)(4), 63(e)(1), 170(p); draft Schedule A
+      instructions, line 19: "Be sure to consider the charitable contribution deduction for non-itemizers ... when
+      deciding whether to itemize"). With both spouses' separate returns prepared here, both itemize or neither does,
+      whichever costs the two of you less (itemizeTogether, the app's choice); until that can be worked out, whichever
+      deducts more together. When one of them is a head of household under 7703(b), that decision is the head of
+      household's own (US.hohItemizes), and the spouse filing separately takes the larger alone (tax check SUG-12509)
   # Whether the return would itemize with the deductions before the limit in the 37% bracket, for Form 8995's line 11
   # (self-employment.yaml), which the limit itself reads through line 13b. It differs from US.itemizes only where the
   # limit cuts the deductions, over $384,350 of taxable income, where Form 8995 is refused anyway.
   US.itemizesBeforeLimit:
     label: The return itemizes, with the deductions before the limit in the 37% bracket (1 for yes)
     formula: >-
-      if(line.US.separate == 0, if(line.ITEMW.1 > line.US.standard + line.US.nonItemizerGifts, 1, 0),
-      if(family.partnerInYear, if(answer.itemizeTogether == "itemize", 1, if(answer.itemizeTogether == "standard", 0,
-      if(line.ITEMW.1 + spouse.line.ITEMW.1 > line.US.standard + line.US.nonItemizerGifts + spouse.line.US.standard + spouse.line.US.nonItemizerGifts, 1, 0))),
-      if(line.US.considerUnmarried == 0 and answer.spouseItemizes, 1, if(line.ITEMW.1 > line.US.standard + line.US.nonItemizerGifts, 1, 0))))
+      if(line.US.separate == 0, if(family.partnerInYear, if(line.US.hoh == 1, if(spouse.line.US.separate == 1,
+      if(answer.itemizeTogether == "itemize", 1, if(answer.itemizeTogether == "standard", 0, if(line.ITEMW.1 > line.US.standard + line.US.nonItemizerGifts, 1, 0))),
+      if(line.ITEMW.1 > line.US.standard + line.US.nonItemizerGifts, 1, 0)), if(line.ITEMW.1 > line.US.standard + line.US.nonItemizerGifts, 1, 0)),
+      if(line.ITEMW.1 > line.US.standard + line.US.nonItemizerGifts, 1, 0)),
+      if(family.partnerInYear, if(spouse.line.US.hoh == 1, if(line.ITEMW.1 > line.US.standard + line.US.nonItemizerGifts, 1, 0),
+      if(answer.itemizeTogether == "itemize", 1, if(answer.itemizeTogether == "standard", 0,
+      if(line.ITEMW.1 + spouse.line.ITEMW.1 > line.US.standard + line.US.nonItemizerGifts + spouse.line.US.standard + spouse.line.US.nonItemizerGifts, 1, 0)))),
+      if(line.ITEMW.1 > line.US.standard + line.US.nonItemizerGifts, 1, 0)))
     source: >-
       Instructions for Form 8995 (draft 2026), line 11: taxable income figured with the itemized deductions before IRC
       68's limit (P.L. 119-21 sec. 70111(b)), as US.itemizes decides with them
+
+# 2025's, with line 12f: what the head of household deducts without itemizing is the standard deduction and line 12f.
+notes:
+  HOHSTANDARD:
+    text: >-
+      You take the standard deduction, {line.US.standard}, though your itemized deductions on Schedule A come to
+      {line.SA.17}: when you itemize, your spouse, filing separately, gets no standard deduction (IRC 63(c)(6)(A); Form
+      1040, line 12b), and the two of you pay less tax this way
+    applies: "if(family.partnerInYear, if(line.US.hoh == 1, if(line.US.itemizes == 0, line.SA.17 > line.US.standard + line.US.nonItemizerGifts, false), false), false)"

@@ -93,7 +93,8 @@
 "foreignTrust":false,
 "otherSchedule2Tax":false,
 "inmateWages":false,
-"careSpouseStudentOrDisabled":false
+"careSpouseStudentOrDisabled":false,
+"spouseItemizes":false
 }
 },
 "slips":[

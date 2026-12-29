@@ -80,7 +80,9 @@
 "livedAbroadPartYear":false,
 "hasForeignIncomeOrFunds":false,
 "nycLivingQuarters":false,
-"yonkersLivingQuarters":false
+"yonkersLivingQuarters":false,
+"livedApartLastSixMonths":false,
+"spouseItemizes":false
 }
 },
 "slips":[

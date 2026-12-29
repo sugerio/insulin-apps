@@ -674,7 +674,9 @@ describe("the 2025 New York return", () => {
     const noCare = marriedHoh({ answers: { paidForCare: false }, wages: "70000" });
     delete noCare.answers.p1!.livedApartLastSixMonths;
     const notAsked = new Evaluation(rules, noCare);
-    expect(notAsked.result().people[0]!.questions).not.toContain("livedApartLastSixMonths");
+    // The return asks it for the standard deduction alone, which a spouse who itemizes takes away unless they lived apart
+    // (US.noStandard, SUG-10891): the care credit doesn't read it.
+    expect(notAsked.answersRead("p1", "IT216.14").map((read) => read.question)).not.toContain("livedApartLastSixMonths");
     expect(notAsked.line("p1", "IT201.61").status).not.toBe("missing");
     // Lived apart all of the last 6 months: treated as unmarried (21(e)(4)), so the New York credit is worked out as before.
     const apart = check(marriedHoh({ answers: { paidForCare: true }, expenses: "3000", apart: true }));

@@ -207,9 +207,12 @@ describe("a U.S. citizen living in Canada", () => {
     expect(["US.hoh", "US.separate"].map((id) => value(married(true, false), id))).toEqual(["0", "1"]);
     // Asked only of a married person filing separately.
     expect(new Evaluation(rules, abroad({ child: true })).result().people[0]!.questions).not.toContain("spouseNonresidentAlien");
-    // A spouse who files no US return doesn't itemize on one: not asked.
+    // Whether the spouse itemizes on their own U.S. return is asked either way: a nonresident-alien spouse may file Form
+    // 1040-NR and itemize on it, which leaves no standard deduction, as head of household or filing separately (IRC
+    // 63(c)(6)(A); SUG-10891).
     const questions = (input: EngineInput) => new Evaluation(rules, input).result().people[0]!.questions;
-    expect(questions(married(true, false))).not.toContain("spouseItemizes");
+    expect(questions(married(true, false))).toContain("spouseItemizes");
+    expect(questions(married(true, true))).toContain("spouseItemizes");
     expect(questions(married(false, false))).toContain("spouseItemizes");
   });
 

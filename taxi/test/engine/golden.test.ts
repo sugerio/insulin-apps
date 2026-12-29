@@ -148,6 +148,9 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // New York City and Yonkers residents without a home there, Build America Bond interest and the Charitable Gifts Trust
     // Fund (SUG-9143, Figures SUG-9138 §C4, §C6 and §C7): non-zero in us-2026's *-statutory-resident*.json,
     // *-build-america-bond.json and *-gifts-trust-fund-*.json.
+    // No standard deduction when the spouse itemizes on their own return (SUG-10891, IRC 63(c)(6)(A)): a married filer not
+    // filing jointly whose nonresident-alien spouse itemizes, and the spouse filing separately of a head of household who
+    // itemizes, both returns here: non-zero in us-2026's itemize-spouse-*.json and separate-spouse-hoh-apart-*.json.
     lines: only(
       "F8960.9b",
       "F8960.9d",
@@ -208,6 +211,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "NYS.ownGiftsTrustFund",
       "NYS.giftsTrustFund",
       "NYS.giftsTrustFundNote",
+      "US.noStandard",
+      "US.hohItemizes",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are us-2026's",
   },

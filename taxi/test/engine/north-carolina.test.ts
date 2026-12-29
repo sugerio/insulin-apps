@@ -349,12 +349,14 @@ describe("a married head of household and a spouse filing separately, both North
   });
 
   it("doesn't take the spouse filing separately's own federal choice for the head of household's", () => {
-    // M's federal return itemizes (the couple's choice, itemizeTogether), H itemizes nowhere: M keeps $12,750, with H's
-    // North Carolina return here or, in Florida, with M answering that H doesn't itemize on a North Carolina return.
+    // M's federal return itemizes, H itemizes nowhere: M keeps $12,750, with H's North Carolina return here or, in
+    // Florida, with M answering that H doesn't itemize on a North Carolina return. M's federal choice is M's own (the
+    // couple's itemizeTogether is H's, SUG-10891): $17,000 of state income tax, over M's $16,100, which North Carolina's
+    // itemized deductions leave out.
     for (const province of ["NC", "FL"]) {
       const input = headAndSeparate({ mortgage: 0, realEstate: 0 }, { mortgage: 0, realEstate: 0 });
       input.people[0] = { ...input.people[0]!, province };
-      input.answers.p2 = { ...input.answers.p2, itemizeTogether: "itemize", ncSpouseItemizes: false };
+      input.answers.p2 = { ...input.answers.p2, itemStateTax: "17000", ncSpouseItemizes: false };
       expect(["US.itemizes", "NC.spouseHead", "NC.standard", "D400.11"].map((id) => line(input, id, "p2")), province).toEqual(["1", "1", "12750", "12750"]);
     }
   });

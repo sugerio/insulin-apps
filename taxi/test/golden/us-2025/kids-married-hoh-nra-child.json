@@ -102,7 +102,8 @@
 "hasOtherInterest":false,
 "foreignTrust":false,
 "otherSchedule2Tax":false,
-"exclusionEarlierYear":false
+"exclusionEarlierYear":false,
+"spouseItemizes":false
 }
 },
 "slips":[]

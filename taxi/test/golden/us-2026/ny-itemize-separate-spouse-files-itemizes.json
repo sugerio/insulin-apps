@@ -73,7 +73,8 @@
 "hasForeignIncomeOrFunds":false,
 "spouseNyFederalAgi":"0",
 "nycLivingQuarters":false,
-"yonkersLivingQuarters":false
+"yonkersLivingQuarters":false,
+"itemizedNotTaken":"no"
 }
 },
 "slips":[

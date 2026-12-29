@@ -23,10 +23,11 @@ lines:
     label: Georgia requires this Form 500 (1 for yes)
     # DOR's three tests: a federal filing requirement (here, income of at least the federal standard deduction, $5
     # filing separately, or self-employment tax), income Georgia taxes that the federal return doesn't (Schedule 1's additions),
-    # or Georgia adjusted gross income over the Georgia standard deduction.
+    # or Georgia adjusted gross income over the Georgia standard deduction. The federal test is the filing status's amount
+    # (US.standardOwn), not the zero a spouse who itemizes leaves (US.noStandard, SUG-10891).
     formula: >-
       if(line.GA500.10 > if(line.GA.joint == 1, param.gaStandardJoint, param.gaStandard) or line.GAS1.5 > 0
-      or (line.F1040.9 > 0 and line.F1040.9 >= line.US.standard) or (line.US.separate == 1 and line.F1040.9 >= 5)
+      or (line.F1040.9 > 0 and line.F1040.9 >= line.US.standardOwn) or (line.US.separate == 1 and line.F1040.9 >= 5)
       or line.SE.12 + if(line.GA.joint == 1, spouse.line.SE.12, 0) > 0, 1, 0)
     source: "O.C.G.A. 48-7-50(a)(1), (5); IT-511 (2025), p. 13, Full-year Residents: a federal return required, income Georgia taxes that the federal return doesn't, or income over the standard deduction"
 

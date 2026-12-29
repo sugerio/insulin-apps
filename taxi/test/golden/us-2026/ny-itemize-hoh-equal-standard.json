@@ -92,7 +92,9 @@
 "hasForeignIncomeOrFunds":false,
 "itemizedNotTaken":"no",
 "nycLivingQuarters":false,
-"yonkersLivingQuarters":false
+"yonkersLivingQuarters":false,
+"livedApartLastSixMonths":false,
+"spouseItemizes":false
 }
 },
 "slips":[

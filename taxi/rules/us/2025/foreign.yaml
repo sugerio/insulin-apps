@@ -88,7 +88,8 @@ questions:
       United States or who moved here during the year, and you didn't choose to treat them as a resident (a joint
       return). You file separately; with a qualifying person you can file as head of household (you are considered
       unmarried for head of household only). Still married, you get no education credit; and unless you also lived apart
-      from your spouse with your child, no deduction for seniors, tips or overtime, and married filing separately's
+      from your spouse with your child, no deduction for seniors, tips or overtime, no standard deduction if your
+      spouse itemizes on a U.S. return (Form 1040-NR), and married filing separately's
       limits on state and local taxes, capital losses ($1,500), mortgage debt ($375,000) and, from 2026, mortgage
       insurance, and on the AMT's 26% band. Write "NRA" where Form 1040 asks for their social security number if they have none.
       Filing separately or as head of household, you can't take the earned income credit (Form 1040 instructions, line
@@ -327,9 +328,10 @@ lines:
   # §2.5 and §2.7): their spouse was a nonresident alien at any time of the year, and they didn't choose to treat them as
   # a resident (a joint return), wherever they live (26 USC §2(b)(2)(B)); or as a married person who lives apart
   # (US.livingApart, §7703(b)). With both spouses' returns prepared here, only the second can apply. The spouse's
-  # status is asked of someone living abroad, as before (a nonresident-alien spouse files no US return, so isn't asked
-  # whether they itemize: itemized.yaml US.itemizes), and in the United States only of someone with a person who could
-  # make them head of household (Test 2, then Test 1).
+  # status is asked of someone living abroad, as before (whether the spouse itemizes is asked apart from it, of every
+  # married filer not filing jointly who isn't unmarried under 7703(b): federal.yaml US.noStandard; a nonresident-alien
+  # spouse with income effectively connected with a U.S. business may file Form 1040-NR and itemize on it), and in the
+  # United States only of someone with a person who could make them head of household (Test 2, then Test 1).
   US.considerUnmarried:
     label: Considered unmarried for head of household (1 for yes)
     formula: >-

@@ -166,7 +166,8 @@ export interface Question {
    * For a decision: the app works the year out with each of its other options too, and keeps the one the year's returns
    * come out best with together (`decide`, in decide.ts). It is never answered: it is the app's choice. `each`: a
    * choice each person makes on their own return (Minnesota's 529 credit or subtraction), tried for each spouse filing
-   * separately apart; otherwise a couple's, the same on both returns (both itemize or neither).
+   * separately apart; otherwise a couple's, the same on every return that reads it (both itemize or neither; with a head
+   * of household under 7703(b), only that spouse's return reads itemizeTogether, and the other's follows it).
    */
   best?: boolean | "each";
   /** Asked about each dependant in the year (dependant.answer.<id>), not about an adult. */

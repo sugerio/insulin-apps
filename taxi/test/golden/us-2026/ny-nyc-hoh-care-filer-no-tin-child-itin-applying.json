@@ -82,7 +82,8 @@
 "otherSchedule2Tax":false,
 "inmateWages":false,
 "tin":"none",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"yonkersLivingQuarters":false
 }
 },
 "slips":[

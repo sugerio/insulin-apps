@@ -351,11 +351,12 @@ questions:
       document, and gave the other parent written notice of it (or made reasonable efforts to) in {lastYear} or earlier,
       answer no, and attach a copy of the revocation to your return for each year you claim them because of it. If you
       answer yes, you can't claim them as a dependent or for the child tax credit or the credit for other dependents:
-      only their other parent can, if the other tests for a dependent are met for them. If they lived with you more than
-      half of {year} (or, born or died in {year}, more than half of the time they were alive), they can still count for
-      your earned income credit and your credit for child care or exclusion for dependent care benefits, and, unless you
-      file jointly, make you head of household if you paid over half the cost of your home (their name goes on your
-      return), each with its own tests, if no one else with a better claim takes those.
+      only their other parent can, if the other tests for a dependent are met for them. They still count for your
+      credit for child care or exclusion for dependent care benefits while under 13, or if they can't care for
+      themselves, however long they lived with you. If they lived with you more than half of {year} (or, born or died in
+      {year}, more than half of the time they were alive), they can also count for your earned income credit, and,
+      unless you file jointly, make you head of household if you paid over half the cost of your home (their name goes
+      on your return), each with its own tests, if no one else with a better claim takes those.
   hasSSN:
     type: boolean
     module: about
@@ -603,8 +604,8 @@ lines:
   # The custodial side (decisions O1 and O11): your child whom you released to their other parent, asked of your
   # qualifying child, or of one who lived with you 6 months or less and wasn't released to you (DEP.qualifyingRelative
   # asks it after livedWithOther: someone else's qualifying child is no qualifying relative, released or not). Only the
-  # other parent claims them as a dependent and for the credits; head of household, the earned income credit and the
-  # care credit, which read DEP.qualifyingChild, stay with you.
+  # other parent claims them as a dependent and for the credits; head of household and the earned income credit, which
+  # read DEP.qualifyingChild, stay with you, and the care credit too, by the custodial parent's rule (DEP.careSpecialRule).
   DEP.releasedAway:
     each: dependant
     label: Released by you to their other parent (1 for yes)

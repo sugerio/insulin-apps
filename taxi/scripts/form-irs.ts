@@ -23,6 +23,14 @@ import type { Measured, Point, TextItem } from "./form-measure.ts";
 // one character, and the commas and decimal point printed between the boxes. Its fields' names don't say their line
 // (the field "51" is line 52's first box), so such a row is read by where its boxes are and what the form prints
 // around them (digitRows).
+//
+// The Wisconsin Department of Revenue's fill-in PDFs (Form 1 and its Schedules I, AD, SB and WD) are read as New
+// York's are, each field's tooltip its label, which names its line in one of a few ways ("Line 4; …", "Schedule 2,
+// line 1, column A; …", "Additions to Income - Line 4 - …", "Part III, line 18. …"): wiLineOf finds it.
+//
+// Arizona's Department of Revenue names each field of its fill-in PDFs by its line ("12", "29a"), and readAzFields reads
+// the name as the label, for azLineOf. Form 140 has no field for some lines (page 3's 8C, page 6's X and Z), which are
+// placed at the line code the form prints beside them, in another field's column (`printed`).
 
 /** A field's box on the form, with its label. */
 export interface IrsField {
@@ -64,6 +72,12 @@ export interface IrsPlace {
    * line number just left of it.
    */
   digits?: true;
+  /**
+   * A row with no field of its own (Arizona's Form 140 has none for page 3's line 8C or page 6's lines X and Z): on the
+   * baseline of the line code the form prints at the field's column on its page (`printed`, within LINE_REACH of the
+   * field's left end), at the field's x. The field itself keeps its own row.
+   */
+  printed?: string;
   /**
    * The field of an amount's cents, a box of its own just right of its dollars' box (New Jersey's schedules: NJ-BUS-1's
    * `Text1` and `Paty111ada`): the amount is written with its dollars ending in the dollars' box and its cents in this
@@ -204,6 +218,47 @@ export function nyLineOf(label: string): string | null {
 }
 
 /**
+ * The line a Wisconsin field's tooltip names: Form 1's "Line 4; …" and "Line 10a amount - …"; the schedules on its
+ * pages 4 and 5, "Schedule 2, line 1, column A; …" as S2-1A, and Schedule 3's donations ("Line 1a; Donations …", "Part
+ * 1, Line 2; Total Donations …") as S3-1a and S3-2; Schedules AD's and SB's "Additions to Income - Line 4 - …"; and
+ * Schedule I's and Schedule WD's "Part I, line 1j - …" and "Part III, line 18. …". On Schedule WD a line's column (h),
+ * the gain or loss, is the line itself, and its columns (d), (e) and (g) follow it ("1ad"); on Schedule I, a line's
+ * "List amount" box ("Part I, line 1h1") is that line's. Schedule I's Parts II and III, whose tooltips name their
+ * columns "Col", number their lines from 1 again: they name no line (Taxi never fills them).
+ */
+export function wiLineOf(label: string): string | null {
+  const schedule = /^Schedule ([12]), line (\d)(?:, column ([AB]))?[;,]/.exec(label);
+  if (schedule) return `S${schedule[1]}-${schedule[2]}${schedule[3] ?? ""}`;
+  const donation = /^(?:Part 1, )?Line (1[a-h]|2); (?:Total )?Donations/.exec(label);
+  if (donation) return `S3-${donation[1]}`;
+  if (/\bCol\b/.test(label)) return null;
+  const part = /^Part (?:[IV]+|1), line (\d{1,2}[a-j]?)1?(?:, column \(([a-h])\))?(?=[ ,.;-])/.exec(label);
+  if (part) return part[2] === undefined || part[2] === "h" ? part[1]! : `${part[1]}${part[2]}`;
+  return /^(?:Line |(?:Additi?ons to|Subtractions from) Income - Line )(\d{1,2}[a-z]?)(?=[ ;])/.exec(label)?.[1] ?? null;
+}
+
+/**
+ * Each field of an Arizona fill-in PDF (azdor.gov), its name as its label: ADOR names each field by its line ("12",
+ * "29a"; page 3's "3_1c"), and some tooltips list several lines (Arizona Schedule A's "1 Medical and dental expenses …
+ * 2 Medical expenses …"). A field with more than one box is one per box, named `<field>#<n>`, as readFtbFields names them.
+ */
+export async function readAzFields(bytes: Uint8Array): Promise<IrsField[]> {
+  return (await readFtbFields(bytes)).map((field) => ({ ...field, label: field.name.replace(/#\d+$/, "") }));
+}
+
+/**
+ * The line an Arizona field's name names: Form 140's "12", "29a" and "54c", Arizona Schedule A's "1" to "15", and Form
+ * 140 page 3's "3_1c" as 1C. Form 140's pages 5 and 6 name their fields "5A" … "5T" and "6A" … "6W" in order, not by the
+ * letters the form prints beside them, so they aren't lines: the layout script names the ones it places.
+ */
+export function azLineOf(label: string): string | null {
+  const name = label.trim();
+  const page3 = /^3_(\d)c$/.exec(name);
+  if (page3) return `${page3[1]}C`;
+  return /^\d{1,2}[a-c]?$/.test(name) ? name : null;
+}
+
+/**
  * The line a Virginia field's tooltip starts with: "1. Federal Adjusted Gross Income" is 1, "13 Total Deductions" 13,
  * "19a Your Virginia Witholding" 19a. A step of a line ("12b. 1) Enter …", Schedule A's part-year steps) isn't the
  * line's own box, and any other tooltip (a name, "enter 1 if …", the "00" of a box's cents) names no line.
@@ -334,6 +389,8 @@ export function measureIrsForm(
     amountCombs?: boolean;
     /** The form's printed text, for its rows of one-character boxes (digitRows). */
     digitRows?: TextItem[];
+    /** The form's printed text, for the rows placed by a line code it prints (IrsPlace's `printed`). */
+    printed?: TextItem[];
   } = {},
 ): Measured {
   const lineFor = options.lineOf ?? lineOf;
@@ -353,6 +410,14 @@ export function measureIrsForm(
   for (const [key, place] of Object.entries(places)) {
     const field = fieldOf(key, place.field);
     if (!field.label.toLowerCase().includes(place.label.toLowerCase())) fail(`${key}: ${place.field} is "${field.label}", not "${place.label}"`);
+    // A row with no field of its own, on its printed line code's baseline at the field's column; the field keeps its row.
+    if (place.printed !== undefined) {
+      if (!options.printed) fail(`${key}: ${place.field} names a printed line code, but the form isn't read for its text`);
+      const found = options.printed!.filter((item) => item.page === field.page && item.text === place.printed && Math.abs(item.x - field.x) <= LINE_REACH);
+      if (found.length !== 1) fail(`${key}: page ${field.page} prints "${place.printed}" ${found.length} times at ${place.field}'s column: name a field whose column has it once`);
+      rows[key] = [field.page, round(field.x + field.width - 0.5), round(found[0]!.y)];
+      continue;
+    }
     if (place.cents !== undefined) {
       if (place.count || place.cells || place.comb || place.text || place.digits) fail(`${key}: cents is for a dollars box alone, not with count, cells, comb, text or digits`);
       const cents = fieldOf(key, place.cents);

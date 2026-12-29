@@ -43,6 +43,10 @@ import { parseFormula, references, type Formula } from "./formula.ts";
 //   dependant.youngerThanYou      1 when the dependant was born on a later date than the person whose return claims them
 //                                 (the person preparing's when no one is named), or, when the year's filing status is
 //                                 joint, than either spouse; 0 otherwise, the same birth date included
+//   dependant.monthsUnder6        the months of the year on whose first day they were born and not yet 6 (as one entry
+//                                 of family.childMonthsUnder6)
+//   dependant.relationship        their relationship in the Profile: "child" (the person preparing's child) or
+//                                 "other_dependant"
 //   dependant.answer.<question>   an answer about the dependant (a question with `dependant: true`)
 //   line.<form>.<line>            another line worked out for the same dependant
 //   param.<name>, family.<fact>   as above
@@ -139,6 +143,13 @@ export interface Question {
    * Roth IRA (Chengjun Yuan, 2026-12-25: a blank amount must not become 0).
    */
   required?: boolean;
+  /**
+   * For an amount: one that may be negative, as no other answer may (every other amount is refused below 0, by the server
+   * and the engine's input). Only the federal AGI of a spouse whose return isn't prepared here, which New York's household
+   * credits for married people filing separately add to the person's own, and which "could be 0 or a negative amount"
+   * (IT-201-I, line 40, table 3, Note 2; Chengjun Yuan's condition on SUG-9138's Q4: for that answer only).
+   */
+  signed?: boolean;
   /**
    * The questions this one rewords: an answer to one of them meant something else, so the rules read none of them, the
    * server refuses to save one (it may only be cleared), and saving this one removes theirs in the same batch
@@ -699,6 +710,8 @@ export interface OtherState {
   certificate?: string;
   also?: string;
   alsoFor: Record<string, string>;
+  /** A sentence its nonresident return adds where Finish names it (New York's resident without a home there). */
+  alsoTaxed?: string;
   credit?: string;
   creditOnTheirs: string[];
   source: string;
@@ -1037,6 +1050,7 @@ export const compiledRulesSchema = z.strictObject({
       dependant: z.boolean().optional(),
       identifier: z.boolean().optional(),
       required: z.boolean().optional(),
+      signed: z.boolean().optional(),
       replaces: z.array(z.string()).optional(),
       options: z.array(z.string()).optional(),
       parent: z.string().optional(),
@@ -1079,6 +1093,7 @@ export const compiledRulesSchema = z.strictObject({
         certificate: z.string().optional(),
         also: z.string().optional(),
         alsoFor: z.record(z.string(), z.string()).optional(),
+        alsoTaxed: z.string().optional(),
         credit: z.string().optional(),
         creditOnTheirs: z.array(z.string()).optional(),
         source: z.string(),
@@ -1716,6 +1731,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
             ...(each.certificate === undefined ? {} : { certificate: said(each.certificate).value }),
             ...(each.also === undefined ? {} : { also: said(each.also).value }),
             alsoFor: Object.fromEntries(Object.entries(each.alsoFor ?? {}).map(([state, sentence]) => [state, text(entry, sentence)])),
+            ...(each.alsoTaxed === undefined ? {} : { alsoTaxed: said(each.alsoTaxed).value }),
             ...(each.credit === undefined ? {} : { credit: said(each.credit).value }),
             creditOnTheirs: each.creditOnTheirs ?? [],
             source: each.source,
@@ -1900,6 +1916,7 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     if (question.identifier && question.type !== "boolean" && question.type !== "choice") fail(entry, "An identifier question is a yes/no or a choice, never the number");
     // A required amount is asked as a figure: it has no default, so an empty one stays unanswered.
     if (question.required && (question.type !== "money" || question.default !== undefined)) fail(entry, "Only an amount with no default is required");
+    if (question.signed && question.type !== "money") fail(entry, "Only an amount may be signed");
     if (question.default !== undefined) {
       const ok =
         isNumberQuestion(question.type)
@@ -2200,6 +2217,7 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
       fail(entry, "A state with an agreement taxes wages, and names the form that gets its tax withheld back and the certificate that stops it");
     }
     if (each.wages === "dc" && each.refund === undefined) fail(entry, "DC names the form that gets its tax withheld back");
+    if (each.alsoTaxed !== undefined && each.wages !== "taxed") fail(entry, "Only a state that taxes wages names its nonresident return, which alsoTaxed adds to");
     if (each.wages === "none" && (each.refund !== undefined || each.reciprocity.length > 0)) fail(entry, "A state with no tax on wages has no agreement or refund");
   }
 
@@ -2310,14 +2328,15 @@ function refType(ruleSet: RuleSet, path: string[], fail: (message: string) => ne
     }
     case "dependant": {
       if (scope !== "dependant") return fail(`${name}: only a line with each: dependant reads dependant.<…>; a return reads dependants.<line>`);
-      if (rest.length === 1 && (rest[0] === "age" || rest[0] === "birthMonth" || rest[0] === "bornJanuary1" || rest[0] === "youngerThanYou")) return "number";
+      if (rest.length === 1 && (rest[0] === "age" || rest[0] === "birthMonth" || rest[0] === "bornJanuary1" || rest[0] === "monthsUnder6" || rest[0] === "youngerThanYou")) return "number";
+      if (rest.length === 1 && rest[0] === "relationship") return "string";
       if (rest.length === 2 && rest[0] === "answer") {
         const question = ruleSet.questions.get(rest[1]!);
         if (!question) return fail(`No question ${rest[1]}`);
         if (!question.dependant) return fail(`${name}: ${question.id} is asked about an adult (add dependant: true to ask it about each dependant)`);
         return isNumberQuestion(question.type) ? "number" : question.type === "boolean" ? "boolean" : "string";
       }
-      return fail(`${name}: a dependant has age, birthMonth, bornJanuary1, youngerThanYou and answer.<question>`);
+      return fail(`${name}: a dependant has age, birthMonth, bornJanuary1, monthsUnder6, youngerThanYou, relationship and answer.<question>`);
     }
     case "dependants": {
       // One value per dependant claimed on this return: a list, like a slip box.

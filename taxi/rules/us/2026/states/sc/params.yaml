@@ -1,0 +1,134 @@
+# South Carolina's 2026 figures (Figures: South Carolina 2026 resident return (SC1040), SUG-9744, "Params (2026)"), each
+# with its source (state.yaml names the documents). SCDOR's 2026 forms and tax table aren't out yet: every figure that
+# sets the tax has a 2026 source of its own, Act 110 of 2026 in the Code as amended through the 2026 session, SCDOR's
+# Information Letter #26-20 and its Individual Income Tax page. South Carolina follows the Internal Revenue Code as
+# amended through December 31, 2024 (12-6-40(A)(1)(a)), so the dependent care exclusion keeps its $5,000.
+params:
+  scSciadSingle:
+    label: South Carolina Income Adjusted Deduction (SCIAD), single or married filing separately
+    source: "12-6-1140(15)(a)(i) ([Act110] sec. 3); [IL26-20] pp. 3-4; [IIT]: $15,000"
+    value: 15000
+  scSciadHoh:
+    label: SCIAD, head of household
+    source: "12-6-1140(15)(a)(ii) ([Act110] sec. 3); [IL26-20] pp. 3-4: $22,500"
+    value: 22500
+  scSciadJoint:
+    label: SCIAD, married filing jointly or surviving spouse
+    source: "12-6-1140(15)(a)(iii) ([Act110] sec. 3); [IL26-20] pp. 3-4: $30,000"
+    value: 30000
+  scSciadStartSingle:
+    label: Federal adjusted gross income from which the SCIAD is reduced, single or married filing separately
+    source: "12-6-1140(15)(b) ([Act110] sec. 3); [IL26-20] p. 4: $40,000"
+    value: 40000
+  scSciadStartHoh:
+    label: Federal adjusted gross income from which the SCIAD is reduced, head of household
+    source: "12-6-1140(15)(b) ([Act110] sec. 3); [IL26-20] p. 4: $60,000"
+    value: 60000
+  scSciadStartJoint:
+    label: Federal adjusted gross income from which the SCIAD is reduced, married filing jointly or surviving spouse
+    source: "12-6-1140(15)(b) ([Act110] sec. 3); [IL26-20] p. 4: $80,000"
+    value: 80000
+  scSciadSpanSingle:
+    label: Federal adjusted gross income over the start that leaves no SCIAD, single or married filing separately
+    source: "12-6-1140(15)(b) ([Act110] sec. 3): the reduction is the SCIAD times the AGI over $40,000 divided by $55,000"
+    value: 55000
+  scSciadSpanHoh:
+    label: Federal adjusted gross income over the start that leaves no SCIAD, head of household
+    source: "12-6-1140(15)(b) ([Act110] sec. 3): over $60,000, divided by $82,500"
+    value: 82500
+  scSciadSpanJoint:
+    label: Federal adjusted gross income over the start that leaves no SCIAD, married filing jointly or surviving spouse
+    source: "12-6-1140(15)(b) ([Act110] sec. 3): over $80,000, divided by $110,000"
+    value: 110000
+  scDependentExemption:
+    label: South Carolina dependent exemption, and the deduction for each dependant under 6
+    source: >-
+      12-6-1140(13), 12-6-1160; [IIT]: "The South Carolina dependent exemption amount for {year} is $5,040" (Schedule ADJ,
+      Part 2, line b)
+    value: 5040
+  scRates:
+    label: South Carolina tax rate schedule
+    source: >-
+      12-6-510(C)(1) ([Act110] sec. 1); [IL26-20] p. 2, "2026 Tax Computation": 1.99% of taxable income under $30,000,
+      and 5.21% less $966 from $30,000 (the two meet at $597); not indexed for {year} (12-6-520, [IIT])
+    value:
+      - { upTo: 30000, rate: 1.99%, base: 0 }
+      - { rate: 5.21%, base: 597 }
+  scTableLimit:
+    label: South Carolina taxable income up to which the tax comes from the tax table
+    source: "12-6-510(D); [IIT]: \"Use the 2026 Tax Tables (SC1040TT)\"; [TT25]: the table to $100,000, the rate schedule from $100,000"
+    value: 100000
+  scTableNarrowBelow:
+    label: Taxable income below which the tax table's rows are narrow
+    source: "[TT25] (2023 to 2025): rows $50 wide below $7,000, $100 wide from $7,000 (Figures §5, open point 2)"
+    value: 7000
+  scRetirementUnder65:
+    label: Retirement income deduction, under 65
+    source: "12-6-1170(A)(1); [B25] pp. 26-27, worksheet p-1: up to $3,000"
+    value: 3000
+  scRetirement65:
+    label: Retirement income deduction, from the year you reach 65
+    source: "12-6-1170(A)(1); [B25] pp. 26-27, worksheet p-1: up to $10,000"
+    value: 10000
+  scAge65Deduction:
+    label: Age 65 deduction, before the retirement and military retirement deductions
+    source: "12-6-1170(B), (C); [B25] pp. 28-29, worksheets q-1 and q-2: $15,000 each"
+    value: 15000
+  scAge:
+    label: Age at the end of the year from which the larger retirement deduction, the age 65 deduction and the larger filing threshold apply
+    source: "12-6-1170(A), (B), 12-6-4910(1)(b); [F25]: \"age 65 or older as of December 31\""
+    value: 65
+  scUnder6Age:
+    label: Age at the end of the year below which a dependant counts for the deduction for children under 6
+    source: "12-6-1160; [F25] line t: \"under the age of 6 years on December 31\""
+    value: 6
+  scCapitalGainShare:
+    label: Share of the net capital gain South Carolina deducts
+    source: "12-6-1150(A); [B25] pp. 24-25, line i: 44%"
+    value: 44%
+  scSubsistencePerDay:
+    label: Subsistence allowance deduction for each regular workday
+    source: "12-6-1140(6); [B25] p. 29, line s: $16 a day"
+    value: 16
+  scCareRate:
+    label: South Carolina child and dependent care credit, as a share of the IRC 21 expenses
+    source: >-
+      12-6-3380: "computed as provided in Internal Revenue Code Section 21, except that the term 'applicable percentage'
+      means seven percent and is not reduced"; [B25] p. 33, line 11
+    value: 7%
+  scCareBenefitsMax:
+    label: Dependent care benefits South Carolina excludes, at most
+    source: >-
+      IRC 129(a)(2)(A) as amended through December 31, 2024 (12-6-40(A)(1)(a)), before P.L. 119-21's $7,500; [OBBBA] p. 4,
+      II.A.4: "The increased exclusion amounts must be added back"
+    value: 5000
+  scCareBenefitsMaxSeparate:
+    label: Dependent care benefits South Carolina excludes, at most, on a separate return by a married individual
+    source: "IRC 129(a)(2)(A), (C) as amended through December 31, 2024: $2,500, marital status as IRC 21(e)(3) and (4) decide it"
+    value: 2500
+  scTwoWageRate:
+    label: Two wage earner credit, as a share of the lower earner's qualified earned income
+    source: "12-6-3330(B); [B25] pp. 33-34: 0.7%"
+    value: 0.7%
+  scTwoWageCap:
+    label: Qualified earned income the two wage earner credit counts, at most
+    source: "12-6-3330(B); [B25] pp. 33-34: $50,000 (a credit of $350 at most)"
+    value: 50000
+  scEitcRate:
+    label: South Carolina earned income tax credit, as a share of the federal credit
+    source: "12-6-3632 ([Act110] sec. 7); [IL26-20] p. 4: 125%"
+    value: 125%
+  scEitcMax:
+    label: South Carolina earned income tax credit, at most
+    source: "12-6-3632 ([Act110] sec. 7); [IL26-20] p. 4; [IL26-23] p. 11: $200, nonrefundable"
+    value: 200
+  scElectronicThreshold:
+    label: Amount owed from which SCDOR's instructions say to file and pay electronically
+    source: >-
+      [B25] p. 15: "If I owe $15,000 or more in connection with any SCDOR return, do I have to file and pay
+      electronically? Yes"; 12-54-250(A)(1), (D)
+    value: 15000
+  scFilingAge65:
+    label: Added to the filing threshold for each taxpayer 65 or older
+    source: "12-6-4910(1)(b) ([Act110] sec. 4), 12-6-1170(B); [IL26-20] p. 4: the age 65 deduction, $15,000 each"
+    value: 15000

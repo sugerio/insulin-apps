@@ -1,0 +1,62 @@
+# What Taxi's 2026 Form 1 refuses (SUG-9741 §8): the shared refusals every state's return makes (line.ST.scope:
+# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
+# Wisconsin's own, R-WI1 to R-WI7, with a homestead credit over Schedule H's largest (SUG-9741 §12.1 Q2: flagged, not
+# capped). Each says which form or credit Taxi doesn't prepare, and stops the printing: Form 1's tax (line 12) adds
+# them. A question is each person's own, and on a joint return either spouse's Yes refuses. Married filing separately
+# (and a married head of household) never reaches here: the federal return's community property rule refuses it first
+# (SCOPE.communityProperty), Wisconsin being a marital property state. Hints and the golden cases leave them at 0
+# (test/engine/golden.test.ts, ALWAYS_ZERO).
+lines:
+  WISCOPE.return:
+    label: Situations Taxi's Wisconsin return doesn't handle
+    formula: >-
+      if(line.WI.return == 1, line.ST.scope + line.WISCOPE.additions + line.WISCOPE.subtractions + line.WISCOPE.credits
+      + line.WISCOPE.medical + line.WISCOPE.gifts + line.WISCOPE.eic + line.WISCOPE.veteran + line.WISCOPE.homestead, 0)
+  WISCOPE.additions:
+    label: Other Wisconsin additions (R-WI1)
+    formula: >-
+      if(answer.wiOtherAdditions or (line.WI.joint == 1 and spouse.answer.wiOtherAdditions),
+      unsupported("You have a Wisconsin addition to income Taxi doesn't work out (on Schedule AD, or for a difference between federal and Wisconsin law on Schedule I), so Taxi doesn't prepare your Wisconsin Form 1"), 0)
+    source: "[AD] lines 3 to 32; [SCHI-I] items 1 and 3 to 33, other than dependent care benefits and Trump accounts"
+  WISCOPE.subtractions:
+    label: Other Wisconsin subtractions (R-WI2)
+    formula: >-
+      if(answer.wiOtherSubtractions or (line.WI.joint == 1 and spouse.answer.wiOtherSubtractions),
+      unsupported("You have a Wisconsin subtraction from income Taxi doesn't work out (on Schedule SB), so Taxi doesn't prepare your Wisconsin Form 1"), 0)
+    source: "[SB] lines 11, 13 to 15, 19, 20, 22 to 28 and 31 to 49; [SCHI-I] item 2a (a pre-2011 HSA) and item 4 (moving expenses)"
+  WISCOPE.credits:
+    label: Other Wisconsin credits (R-WI3)
+    formula: >-
+      if(answer.wiOtherCredits or (line.WI.joint == 1 and spouse.answer.wiOtherCredits),
+      unsupported("You claim a Wisconsin credit Taxi doesn't work out (on Schedule CR, for farmland preservation on Schedule FC or FC-A, or the repayment credit), so Taxi doesn't prepare your Wisconsin Form 1"), 0)
+    source: "[F1] lines 20, 32, 33 and 36; [F1-I] pp. 21-22, 27 and 30"
+  WISCOPE.medical:
+    label: Insurance premiums subtracted with medical expenses deducted on Schedule A (R-WI4)
+    formula: >-
+      if(line.WIS1.1 > 0 and line.WISB.6 + line.WISB.7 > 0,
+      unsupported("You subtract medical care or long-term care insurance on Wisconsin Schedule SB and deduct medical expenses on federal Schedule A: Taxi doesn't work out the worksheet that keeps those premiums out of Wisconsin's itemized deduction credit (Form 1 instructions, line 13)"), 0)
+    source: "[F1-I] p. 17, line 13 worksheet: the premiums' share of Schedule A line 4 needs their amount on Schedule A line 1, which Taxi doesn't ask"
+  WISCOPE.gifts:
+    label: Gifts to charity over half of federal AGI for Wisconsin (R-WI5)
+    formula: >-
+      if(line.SA.14 > 0 and line.SA.14 > max(0, line.WI1.3) * param.wiGiftLimit,
+      unsupported("Your gifts to charity are more than half your income: Wisconsin's itemized deduction credit counts them up to 50% of income and carries the rest over, which Taxi doesn't work out"), 0)
+    source: "[SCHI-I] p. 12, item 4: the 50% limit and Wisconsin's own carryovers"
+  WISCOPE.eic:
+    label: An earned income credit with a Schedule I adjustment (R-WI6)
+    formula: >-
+      if(line.F1040.27a > 0 and line.WI.eicRate > 0 and line.WISI.3 != 0,
+      unsupported("Your Wisconsin earned income credit comes from your federal credit worked out again with Wisconsin's adjustments to your income (Schedule I, Part III), which Taxi doesn't work out"), 0)
+    source: "[F1-I] p. 26, step 2; [SCHI] Part III; [SCHI-I] p. 12"
+  WISCOPE.veteran:
+    label: The veterans credit with a homestead credit (R-WI7)
+    formula: >-
+      if(line.WI.veteran == 1 and answer.wiHomesteadCredit > 0,
+      unsupported("You can't claim both the veterans and surviving spouses property tax credit and the homestead credit on your Wisconsin return"), 0)
+    source: "[F1-I] pp. 10, 27 and 28: no homestead credit with the veterans and surviving spouses property tax credit"
+  WISCOPE.homestead:
+    label: A homestead credit over Schedule H's largest
+    formula: >-
+      if(answer.wiHomesteadCredit > param.wiHomesteadMax,
+      unsupported("The homestead credit you entered is more than ${param.wiHomesteadMax}, the most Schedule H or H-EZ gives (Table B): check it against your schedule's line 19 (line 14 of H-EZ)"), 0)
+    source: "[H-I] Table B, pp. 25-26 (Taxi Lead, SUG-9741 §12.1 Q2: flagged as an error, not capped)"

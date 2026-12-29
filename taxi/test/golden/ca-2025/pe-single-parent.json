@@ -6,8 +6,8 @@
 "family":{
 "maritalStatus":"single",
 "dependants":[
-{"id":"d1","name":"Quinn Arsenault","birthDate":"2016-04-12"},
-{"id":"d2","name":"Sky Arsenault","birthDate":"2021-09-01"}
+{"id":"d1","name":"Quinn Arsenault","birthDate":"2016-04-12","answers":{"eligibleDependant":true}},
+{"id":"d2","name":"Sky Arsenault","birthDate":"2021-09-01","answers":{"eligibleDependant":false}}
 ]
 },
 "answers":{
@@ -90,7 +90,8 @@
 "died":"no",
 "cryptoDisposed":false,
 "sinStatus":"sin",
-"childProvincialTuitionTransfer":"0"
+"childProvincialTuitionTransfer":"0",
+"eligibleDependantInYear":true
 }
 },
 "slips":[

@@ -2,7 +2,9 @@
 // app, then ten recovery codes shown once) and off, and making new recovery codes. Turning it on or off raises the
 // credential version, so every other session ends, and this browser continues with a fresh session. Turning it on
 // needs the password (or, for an account without one, a sign-in in the last ten minutes): a stolen session alone must
-// not be able to put the thief's authenticator on the account and lock its owner out.
+// not be able to put the thief's authenticator on the account and lock its owner out. A secret being set up is sealed
+// for the session that started it, so only that session sees it and turns it on: any other session of the account
+// (one stolen, say) can only cancel it or start a setup of its own, never read the key it would otherwise keep.
 import type { Context } from '../context.ts'
 import { apexUrl } from '../context.ts'
 import { seal, sha256Hex, unseal, verifyPassword } from '../crypto.ts'
@@ -37,8 +39,18 @@ const NOT_AVAILABLE = 'Two-step sign-in isn\'t available on this site right now.
 const WRONG_CODE = 'That code didn\'t work. Check that the time on your phone is set automatically, and enter the newest code.'
 const WRONG_PASSWORD = 'That password isn\'t right.'
 const SIGN_IN_AGAIN = 'For your safety, sign out and sign in again, then turn two-step sign-in on within ten minutes.'
+const STARTED_ELSEWHERE = 'This setup was started in another session, so it can only be finished there. Cancel it, or start a new setup here.'
 /** How recent a sign-in must be to stand in for the password an account doesn't have. */
 export const RECENT_SIGN_IN_MS = 10 * 60 * 1000
+
+/**
+ * What a secret being set up is sealed for: the session that started the setup (its stored hash, which is never shown
+ * or logged). No other session opens it, nor one sealed by an earlier release (purpose `totp`): those count as started
+ * in another session. Turning it on seals the secret again for `TOTP_PURPOSE`.
+ */
+function setupPurpose(session: Session): string {
+  return `totp-setup:${session.idHash}`
+}
 
 /**
  * Proof that the person at the keyboard is the account's owner, not someone holding a stolen session: the current
@@ -59,12 +71,15 @@ async function render(ctx: Context, session: Session, extra: Partial<SecuritySta
     countRecoveryCodes(db, session.user.id),
     loadShell(ctx, session),
   ])
-  const pending = mfa?.totp_pending && key && !mfa.totp_secret ? await unseal(key, TOTP_PURPOSE, mfa.totp_pending) : null
+  // A setup this session can't open was started in another one (or by an earlier release): it shows neither key nor URI.
+  const sealed = mfa?.totp_pending && !mfa.totp_secret ? mfa.totp_pending : null
+  const pending = sealed && key ? await unseal(key, setupPurpose(session), sealed) : null
   return htmlResponse(securityPage(ctx, session, {
     available: key !== null,
     needsPassword: session.user.hasPassword,
     enabledAt: mfa?.totp_secret ? mfa.totp_enabled_at ?? ctx.now : null,
     setup: pending ? { secret: pending, uri: otpauthUri(pending, session.user.email) } : null,
+    setupElsewhere: key !== null && sealed !== null && pending === null,
     recoveryLeft,
     ...extra,
   }, shell), { status })
@@ -105,8 +120,9 @@ export async function startSetup(ctx: Context): Promise<Response> {
   if (!(await allowAuth(ctx, 'mfa', session.user.id))) return render(ctx, session, { errors: { form: RATE_LIMITED } }, 429)
   const unproven = await proveOwner(ctx, session)
   if (unproven) return render(ctx, session, { errors: { form: unproven } }, 403)
-  const sealed = await seal(key, TOTP_PURPOSE, newTotpSecret())
-  // Refused when it is already on, or the credentials changed since this session was made: the page then shows why.
+  const sealed = await seal(key, setupPurpose(session), newTotpSecret())
+  // Replaces a setup started in any session. Refused when it is already on, or the credentials changed since this
+  // session was made: the page then shows why.
   await setPendingSecret(ctx.config.db, session.user.id, sealed, session.credentialVersion, ctx.now)
   return back()
 }
@@ -126,15 +142,21 @@ export async function enable(ctx: Context): Promise<Response> {
   if (!key) return render(ctx, session, { errors: { form: NOT_AVAILABLE } }, 503)
   const mfa = await findMfa(db, session.user.id)
   if (!mfa || mfa.totp_secret || !mfa.totp_pending) return back()
+  // Only the session that started the setup can open its secret. Any other is refused before the password and the
+  // code are looked at, and learns nothing its page doesn't already say.
+  const secret = await unseal(key, setupPurpose(session), mfa.totp_pending)
+  if (!secret) return render(ctx, session, { errors: { setup: STARTED_ELSEWHERE } }, 409)
   if (!(await allowAuth(ctx, 'mfa', session.user.id))) return render(ctx, session, { errors: { setup: RATE_LIMITED } }, 429)
   const unproven = await proveOwner(ctx, session)
   if (unproven) return render(ctx, session, { errors: { setup: unproven } }, 403)
-  const secret = await unseal(key, TOTP_PURPOSE, mfa.totp_pending)
   const digits = codeDigits(field(ctx.form, 'code'))
-  const step = secret && digits ? await matchTotp(secret, digits, ctx.now) : null
+  const step = digits ? await matchTotp(secret, digits, ctx.now) : null
   if (step === null) return render(ctx, session, { errors: { setup: WRONG_CODE } }, 400)
   const { codes, hashes } = await recoveryCodes()
-  const version = await enableMfa(db, { userId: session.user.id, pending: mfa.totp_pending, verifiedVersion: session.credentialVersion, step, codeHashes: hashes, now: ctx.now })
+  const version = await enableMfa(db, {
+    userId: session.user.id, pending: mfa.totp_pending, secret: await seal(key, TOTP_PURPOSE, secret), verifiedVersion: session.credentialVersion,
+    step, codeHashes: hashes, now: ctx.now,
+  })
   if (version === null) return credentialsChangedPage(ctx)
   if (!(await startSession(ctx, { id: session.user.id, credential_version: version }))) return credentialsChangedPage(ctx)
   log('mfa_enabled', { user: session.user.id })

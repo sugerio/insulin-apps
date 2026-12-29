@@ -64,6 +64,11 @@ Google Authenticator, Microsoft Authenticator, 1Password or Authy.
 5. **Save your recovery codes.** You get ten single-use recovery codes, shown only this once. Keep them somewhere safe,
    away from your phone.
 
+The key and the QR code are shown only in the session that started the setup, and only that session can turn it on.
+Your other sessions, on another computer or in another browser, say that two-step setup is in progress in another
+session: there you can **Cancel setup**, or start a new setup, which replaces it. If you signed out or signed in again
+before finishing, start a new setup. If you didn't start one, cancel it and change your password.
+
 ![The Security page with two-step sign-in, its status and the button to set it up](/docs/assets/screenshots/platform-security.png "Account → Security")
 
 ### Signing in with it

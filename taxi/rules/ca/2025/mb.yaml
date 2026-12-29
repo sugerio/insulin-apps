@@ -259,12 +259,12 @@ lines:
   MB428.13:
     label: Manitoba spouse or common-law partner amount
     formula: >-
-      round(if(line.HH.partner == 1, max(0, round(param.mbSpouseBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits), 0), 2)
+      round(if(line.HH.partner == 1 and line.ED.claimed == 0, max(0, round(param.mbSpouseBase * line.RES.factor, 2) - line.HH.spouseIncomeForCredits), 0), 2)
 
   MB428.16:
     label: Manitoba amount for an eligible dependant
     formula: >-
-      round(if(line.HH.partner == 0 and family.childrenUnder18 > 0, max(0, round(param.mbSpouseBase * line.RES.factor, 2) - answer.dependantNetIncome), 0), 2)
+      round(if(line.ED.claimed == 1, max(0, round(param.mbSpouseBase * line.RES.factor, 2) - answer.dependantNetIncome), 0), 2)
     source: "MB428 lines 14 to 16: the base minus their net income"
   MB428.17:
     label: Manitoba amount for infirm dependants age 18 or older
@@ -358,8 +358,14 @@ lines:
     source: "Schedule MB(S11) line 13"
   MB428.39:
     label: Tuition and education amounts transferred from a child or grandchild
-    formula: "round(line.CHILD.provincialTuition * line.RES.factor, 2)"
-    source: "MB428 line 39 (58600): the provincial amount the student designated to you on their T2202 (line (2) of the designation), whether or not they designate a federal amount (line 32400). Prorated for a part-year resident (RC4018, Appendix K)"
+    formula: "if(answer.childTuitionTransfer > 0, round(line.CHILD.provincialTuition * line.RES.factor, 2), 0)"
+    source: >-
+      MB428 line 39 (58600): the provincial amount the student designated to you on their T2202 (line (2) of the
+      designation), only when they also transfer a federal amount to you (line 32400). The Income Tax Act (Manitoba),
+      C.C.S.M. c. I10, s. 4.6(15), gives it only to "an individual who is entitled to deduct an amount under section
+      118.9 of the federal Act in respect of tuition and education tax credits transferred for the year from his or her
+      child or grandchild" (https://web2.gov.mb.ca/laws/statutes/ccsm/i010.php?lang=en). Prorated for a part-year
+      resident (RC4018, Appendix K)
   MB428.40:
     label: Manitoba amounts transferred from your spouse or common-law partner
     formula: "if(line.HH.partner == 1 and family.partnerInYear, round(line.MBS2.12 * line.RES.factor, 2), 0)"
@@ -466,12 +472,18 @@ lines:
     source: "MB428-A line 8 and MB479 line 15"
 
   # Schedule MB428-A – Manitoba family tax benefit
+  # MB428-A line 9 and MB479 line 16 count the same children: MB479's credits for dependants are claimed for those the
+  # family tax benefit is.
+  MB.children:
+    label: Children born in {year-18} or later for Manitoba's family tax benefit and personal tax credit
+    formula: >-
+      max(0, family.childrenUnder19 - if(line.MB428.16 > 0, line.ED.under19, 0)
+      - if(family.partnerInYear and spouse.person.province == "MB" and spouse.line.MB428.16 > 0, spouse.line.ED.under19, 0))
+    source: "MB428-A line 9: children born in {year-18} or later, other than one claimed as an eligible dependant on line 58160 of your or your spouse's MB428 (who is taken out only when they are one of them); MB479 lines 14 to 16: for a dependant you are entitled to claim the family tax benefit for"
   MB428A.9:
     label: Amount for dependent children
-    formula: >-
-      if(family.childrenUnder19 - if(line.MB428.16 > 0, 1, 0) > 0, if(line.MB.higherIncome == 1, param.mbFamilyBenefitChild
-      * (family.childrenUnder19 - if(line.MB428.16 > 0, 1, 0)), 0), 0)
-    source: "MB428-A line 9: children born in {year-18} or later, other than the one claimed as an eligible dependant"
+    formula: "if(line.MB.higherIncome == 1, param.mbFamilyBenefitChild * line.MB.children, 0)"
+    source: "MB428-A line 9: ${param.mbFamilyBenefitChild} for each child counted, by the spouse with the higher net income"
   MB428A.6:
     label: Disability amount for spouse or common-law partner
     formula: >-
@@ -591,14 +603,14 @@ lines:
     source: "MB479 line 15: each dependant claimed on line 58200 of your or your spouse's MB428"
   MB479.16:
     label: Credit for dependent children
-    formula: "param.mbPersonalCreditChild * (family.childrenUnder19 - if(line.MB428.16 > 0, 1, 0))"
-    source: "MB479 line 16: children born in {year-18} or later, other than the one claimed as an eligible dependant"
+    formula: "param.mbPersonalCreditChild * line.MB.children"
+    source: "MB479 line 16: ${param.mbPersonalCreditChild} for each child the family tax benefit counts (MB428-A line 9)"
   MB479.17:
     label: Total personal credits
     formula: >-
       param.mbPersonalCreditBasic + if(person.age >= 65, param.mbPersonalCreditAge, 0) + line.MB479.12
-      + if(line.MB428.16 > 0, param.mbPersonalCreditBasic, 0) + line.MB479.14 + line.MB479.15 + line.MB479.16
-    source: "MB479 lines 7, 8 and 12 to 16"
+      + if(line.HH.partner == 0 and line.MB428.16 > 0, param.mbPersonalCreditBasic, 0) + line.MB479.14 + line.MB479.15 + line.MB479.16
+    source: "MB479 lines 7, 8 and 12 to 16. Line 13, for an eligible dependant claimed on line 58160, can't be claimed beside line 9's basic credit for a spouse or partner at the end of the year"
   MB479.19:
     label: Personal tax credit
     formula: "if(line.MB.claimsPersonalCredit == 1, max(0, line.MB479.17 - round(line.MB479.6 * param.mbPersonalCreditRate, 2)), 0)"

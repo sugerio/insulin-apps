@@ -49,7 +49,7 @@ const FLORIDA: Answers = {
 const NEW_YORK: Answers = {
   ...FLORIDA,
   ...{ hasPension: true, indirectRollover: false, hasRothContribution: true, rothContribution: "4000" },
-  ...{ livedInStateAllYear: true, nyLocality: "elsewhere", nySalesTax: "0", nyEstimatedPayments: "0", nyPublicRetirement: "0", nyOtherAdditions: false },
+  ...{ livedInStateAllYear: true, nyLocality: "elsewhere", nycLivingQuarters: false, yonkersLivingQuarters: false, nySalesTax: "0", nyEstimatedPayments: "0", nyPublicRetirement: "0", nyOtherAdditions: false },
   ...{ nyOtherSubtractions: false, nyGovernmentPension: "0", ny529: "0", nyRealPropertyCredit: false },
 };
 

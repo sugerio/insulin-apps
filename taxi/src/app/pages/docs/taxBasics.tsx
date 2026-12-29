@@ -86,9 +86,65 @@ export const taxBasics: DocTopic = {
             detail. For tax, the two are the same: the same credits, transfers and benefits.
           </p>
           <p>
+            You are <b>separated</b> once you have lived apart for at least 90 days because your relationship broke down, and from the day you
+            started living apart. Apart for less, you are still married or living common-law.
+          </p>
+          <p>
             Each spouse files their own return. Some amounts can be claimed by either one, such as donations and medical expenses, so it can matter
             who claims them. See <DocLink to="profile" section="start-a-year">Start a year: who is in it</DocLink>.
           </p>
+        </>
+      ),
+    },
+    {
+      id: "eligible-dependant",
+      title: "The amount for an eligible dependant",
+      body: (
+        <>
+          <p>
+            The amount for an eligible dependant (line 30400 of the return, and line 58160 of your province's or territory's form) is for someone
+            who, at any time in the year, had no spouse or common-law partner, or lived apart from them with neither supporting the other, and at
+            that time supported a dependant in a home they kept and lived in with them. The dependant must have been their child, grandchild,
+            brother or sister under 18 at that time, or older and dependent on them because of an impairment, or their parent or grandparent. It
+            needn't still be true on December 31: a parent whose child turned 18 during the year, who married during the year, or who lived apart
+            from their spouse for part of it can claim it. It is claimed for one dependant, and once for a home; with shared custody, only the
+            parent you agree on claims it, and if you don't agree, neither of you can. Someone required to pay support for the child can't claim
+            it, with two exceptions.
+          </p>
+          <p>
+            The amount is the basic personal amount, plus an amount for a dependant with an infirmity ($2,740 for 2026), less the dependant's net
+            income for the whole year. For a dependant 18 or older with an infirmity, the Canada caregiver amount (line 30425) can add more.
+            Someone who could claim both the spouse or partner amount (line 30300) and this one claims only one of them.
+          </p>
+          <InApp>
+            <p>
+              Personal info asks it when you have a dependant in the year. With no spouse or partner on December 31: whether, at any time in the
+              year, a dependant lived with you in a home you kept while you had no spouse or partner you lived with, supported, or were supported
+              by. With one: first whether you married or started living common-law in the year, or lived apart with neither of you supporting the
+              other. With more than one dependant, it asks which one you claim it for; for a dependant who isn't your child, how they are
+              related; and for one 18 or older at the end of the year, or who isn't your child, whether they depend on you because of an
+              impairment. Credits asks the dependant's net income for the whole year and, if you made support payments, whether you are required
+              to pay support for them. Until you answer whether the conditions held, the return takes yes as an estimate and isn't printed, and an
+              impairment you haven't answered counts as no. The amount isn't worked out until you say which dependant you claim it for, how a
+              dependant who isn't your child is related, the dependant's net income and, if asked, whether you are required to pay support.
+            </p>
+            <p>
+              With a spouse or partner on December 31 too, the app claims the larger of the spouse or partner amount and this one, each with its
+              line 30425, and a hint on Finish offers the other one when your province's or territory's amounts make it better. Your province's or
+              territory's line 58160 follows the claim, even when line 30400 is $0 because of the dependant's income.
+            </p>
+            <p>
+              Not worked out yet, and the return says so and stops: a dependant you are required to pay support for (the two exceptions); both of you
+              claiming it for the same dependant; an eligible dependant 18 or older with an impairment, except in Yukon, Manitoba and Quebec, and a
+              parent or grandparent 65 or older at the end of the year in Newfoundland and Labrador, Prince Edward Island, Nova Scotia, New Brunswick,
+              Manitoba, Saskatchewan, Alberta, the Northwest Territories and Nunavut (your province's or territory's caregiver amount or amount for
+              infirm dependants can be claimed for them too, less line 58160); and, in Yukon, Manitoba and Quebec, the Canada caregiver amount for
+              other infirm dependants (line 30450) beside an eligible dependant 18 or older with an impairment (line 30450 can't be claimed for the
+              same person, and the app can't tell who you named there). In Manitoba, the app doesn't add the caregiver amount (line 58400) for an
+              eligible dependant 18 or older with an impairment: it doesn't work that line out for anyone yet. In the year of a separation, a divorce
+              or a death, it claims no spouse or partner amount (line 30300) for the time before, which may be allowed.
+            </p>
+          </InApp>
         </>
       ),
     },
@@ -118,7 +174,10 @@ export const taxBasics: DocTopic = {
             province or territory on December 31, special rules may apply, so the most the schedule allows isn't handled there. In British
             Columbia and Manitoba, the app transfers all the schedule allows whenever you transfer tuition federally. A parent or grandparent
             enters what the student designated to them: <b>Tuition transferred from a child or grandchild</b>, and its provincial or
-            territorial amount, asked even when the federal amount is $0.
+            territorial amount, asked even when the federal amount is $0. In Manitoba, line 58600 needs a federal amount from the same
+            student (Manitoba's Income Tax Act, section 4.6(15)): the Manitoba amount is asked only with a federal amount, and you enter
+            only the Manitoba amounts of the students who also transferred a federal amount to you, as the app takes one total and can't
+            check each student.
           </InApp>
         </>
       ),

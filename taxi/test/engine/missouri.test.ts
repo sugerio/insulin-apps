@@ -172,6 +172,33 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
     expect([lineOf(input, "MO1040.7Y"), lineOf(input, "MO1040.7S")]).toEqual(["75", "25"]);
   });
 
+  it("takes income from Canada from the federal return, the spouse's in column S, and credits none of Canada's tax (SUG-11455)", () => {
+    // Someone in Missouri all year answers the federal return's gate (#198), and Missouri starts from federal AGI. A
+    // Canadian employer's pay and interest paid in Canada are the spouse's own wages and interest on the worksheet for line
+    // 1 ([I] p. 7): mo-joint-children's couple, with $4,000 more of the spouse's pay from a Canadian employer and $500 of
+    // interest paid in Canada, neither of which Canada taxes (treaty Articles XV(2)(a) and XI(1)): line 1a $124,000, line 2b
+    // $500, line 1S $34,500, and 5% of the $5,683 of federal tax.
+    const canadian = {
+      hasForeignIncomeOrFunds: true, hasCanadianIncome: true, canadianWages: "4000", canadianWagesTax: "0", canadianInterest: "500",
+      canadianDividends: "0", canadianQualifiedDividends: "0", canadianInvestmentTax: "0", canadianWagesWorkInUs: "no",
+      hasCanadianPension: false, hasCanadianFunds: false, hasOtherForeignIncome: false,
+    };
+    const couple = golden("mo-joint-children", { p2: canadian });
+    expect(["F1040.1a", "F1040.2b", "MO1040.1Y", "MO1040.1S", "MO1040.9", "MO1040.12", "MO1040.13", "MOSCOPE.return"].map((id) => lineOf(couple, id)))
+      .toEqual(["124000", "500", "90000", "34500", "5683", "5", "284", "0"]);
+    // Missouri credits tax paid to another state only, not to Canada (RSMo 143.081.1), and line 10 adds back the federal
+    // foreign tax credit (Schedule 3 line 1). So where line 9's floor at $0 doesn't bind, as here, Canada's tax changes
+    // nothing: mo-single-wages with $15,000 of a Canadian employer's pay and $2,000 of Canadian tax, of which Form 1116
+    // credits $1,206.76, gives line 11's $4,435, its 15% ($665) and the tax ($1,622), as without the tax, and no refusal.
+    const own = { ...canadian, canadianWages: "15000", canadianInterest: "0", w2WagesWorkInCanada: "0", foreignLossAccount: false };
+    for (const [canadianWagesTax, credit, line9, line10] of [["2000", "1206.76", "3228", "1207"], ["0", "0", "4435", "0"]] as const) {
+      const single = golden("mo-single-wages", { p1: { ...own, canadianWagesTax } });
+      expect(["S3.1", "MO1040.9", "MO1040.10", "MO1040.11", "MO1040.13", "MO1040.36", "MOSCOPE.return"].map((id) => lineOf(single, id)), canadianWagesTax)
+        .toEqual([credit, line9, line10, "4435", "665", "1622", "0"]);
+      expect(unhandled(single)).toEqual([]);
+    }
+  });
+
   it("asks a question of its own only where it changes the return", () => {
     const single = asked(golden("mo-single-wages"));
     // No tax-exempt interest, dividends, pension or social security: none of their questions.

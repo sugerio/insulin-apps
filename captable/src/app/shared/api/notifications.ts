@@ -1,6 +1,6 @@
 import "./zod-config.ts";
 import { z } from "zod";
-import { emailSchema, epochMsSchema, pageQueryShape, pageSchema, uuidSchema } from "./primitives.ts";
+import { epochMsSchema, pageQueryShape, pageSchema, platformEmailSchema, uuidSchema } from "./primitives.ts";
 
 // The mail Cap Table sends: an outbox row is written in the same batch as the change it tells someone about, and sent
 // through the platform's mail relay after the commit and on each tick. Messages carry ids, dates, names and links
@@ -73,7 +73,8 @@ export const notificationViewSchema = z.object({
   id: uuidSchema,
   type: z.string(),
   label: z.string(),
-  toEmail: emailSchema,
+  /** A holder's address, or an app admin's as the platform sent it (an internationalized one as given). */
+  toEmail: platformEmailSchema,
   toName: z.string().nullable(),
   status: z.enum(NOTIFICATION_STATUSES),
   attempts: z.number().int().nonnegative(),

@@ -912,12 +912,20 @@ For a person who lived in California all year, Taxi also prepares Form 540, from
   (below).
 - The tax from the California Tax Table or Tax Rate Schedules, the exemption credits ($153 each, $475 for each
   dependent, smaller at a high income), the Behavioral Health Services Tax over $1,000,000, the 2.5% tax on an early
-  retirement distribution, and the California alternative minimum tax (Schedule P). Line 10's dependent credit counts a
+  retirement distribution, and the California alternative minimum tax (Schedule P). Someone with gross receipts of less
+  than $1,000,000 from all their businesses (Schedule C, both spouses' on a joint return) leaves the business's income
+  out of it (line 17). For someone under 24 who doesn't file jointly, its exemption is at most their earned income plus
+  $9,750 ($10,000 for 2026) when at least one of their parents was alive at the end of the year and they were under 18,
+  or 18, or a full-time student, and, from 18, their earned income was not more than half of their support (line 22):
+  Personal info asks these where they can change line 22, and whether someone can claim them doesn't matter. The
+  earned income is California's, with the pay it taxes that the federal return doesn't, such as an employer's HSA
+  contributions (and, for 2026, dependent care benefits over California's $5,000). Line 10's dependent credit counts a
   dependent only with their number on the return: a social security number, an ITIN (one renewed with the return too)
   or an ATIN. A dependent applying for an ITIN with Form W-7, or with no number, gets none, and Finish says how to claim
   it once they have one (an amended Form 540 with Schedule X).
 - Credits: the renter's credit (below); the child and
-  dependent care credit (form FTB 3506, up to $100,000 of federal AGI, for care in California, counting the qualifying
+  dependent care credit (form FTB 3506, up to $100,000 of federal AGI, for care in California, with line 7's decimal
+  from FTB's own chart, read on the federal AGI in whole dollars as Form 540, line 13 holds it, counting the qualifying
   persons Form 2441 counts but a dependent whose ITIN is applied for with Form W-7, as California counts an ITIN only
   once it is issued; Finish says how to claim it then. With dependent care benefits then, or a spouse's months as a
   full-time student partly only at a night school, which California doesn't count, Taxi doesn't work it out); and the refundable
@@ -981,7 +989,12 @@ amount for: a part-year resident or a spouse in another state (Form 540NR), tax 
 without health coverage (form FTB 3853), gifts to charity over 50% of federal AGI, which carry over (at an AGI of zero or
 less, any gift), medical expenses paid with HSA money that Schedule A doesn't count when California itemizes with them,
 those expenses over the federal AGI where California limits itemized deductions when FTB's worksheet and the law it
-follows give different limits and either would have California itemize, and the Young Child Tax Credit with no
+follows give different limits and either would have California itemize, a business's income left out of the
+alternative minimum tax (Schedule P, line 17) where the instructions don't say how much of it your other deductions,
+adjustments and losses take and the two readings give a different alternative minimum tax or care credit, unearned
+income taxable by California over $2,700 of someone with a parent alive who was under 18, or 18 without earned income of
+more than half of their support, or a full-time student of 19 to 23, not filing jointly (form FTB 3800, which taxes it at a
+parent's rate), and the Young Child Tax Credit with no
 California earned income (when W-2s show wages but none for California, it asks you to check their state boxes, 15 and
 16). The California forms are
 printed after the federal ones, from ftb.ca.gov: Form 540, Schedule CA (540), Schedule P (540), FTB 3506 and FTB 3514.
@@ -1032,6 +1045,15 @@ with a brother, sister or other relative who wasn't younger than them as a quali
 return, open it and print it again: lines 20, 28 and 39 of form FTB 3514, and the refund, could be too low for someone
 who can be claimed, or too high for the others (or the amount you owe too low). A return already mailed is corrected
 with Form 540 and Schedule X, which Taxi doesn't prepare.
+
+**A 2025 California return with a California alternative minimum tax or a care credit.** Taxi used to leave Schedule
+P's line 17 out, to limit line 22 for anyone under 24 whom someone could claim, whatever the three conditions, to read
+FTB 3506's line 7 on the federal AGI with its cents, and to work out a return that needs FTB 3800 without it. If you
+printed a 2025 California return with business income and a California alternative minimum tax or care credit, with a California
+alternative minimum tax or unearned income taxable by California over $2,700 at under 24, or with a care credit and a
+federal AGI with cents, open it and print it again: the alternative minimum tax (line 61), the care credit (line 40) and
+the refund or the amount you owe can change. A return already mailed is corrected with Form 540 and Schedule X, which
+Taxi doesn't prepare.
 
 **A 2025 joint California return where both spouses claim the Foster Youth Tax Credit.** Taxi used to work out line 38
 of form FTB 3514 as twice one spouse's reduction, each cut to the cent, instead of line 37 times $43.42 cut once. With

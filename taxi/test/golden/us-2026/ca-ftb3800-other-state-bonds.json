@@ -58,7 +58,8 @@
 "caWageDifferences":false,
 "caBasisDifferences":false,
 "livedAbroadPartYear":false,
-"hasForeignIncomeOrFunds":false
+"hasForeignIncomeOrFunds":false,
+"parentAlive":true
 }
 },
 "slips":[
@@ -121,7 +122,7 @@
 },
 "refused":{
 "p1":[
-"Unearned income taxable by California (interest, dividends, capital gains, pensions and the like, with California's changes such as interest from other states' bonds) over $2,700 for someone under 24 may be taxed at a parent's rate on form FTB 3800, which this app doesn't prepare"
+"Unearned income taxable by California (interest, dividends, capital gains, pensions and the like, with California's changes such as interest from other states' bonds) over $2,700 for someone under 18, or 18, or a full-time student under 24, with a parent alive at the end of 2026, may be taxed at a parent's rate on form FTB 3800, which this app doesn't prepare"
 ]
 }
 }

@@ -35,7 +35,8 @@ export default {
     "CALSCOPE.usObligations": "dividends and interest from U.S. obligations California doesn't tax: zero, or says so (us-2026 ca-us-obligation-fund-dividends-refused.json)",
     "CALSCOPE.wageDifferences": "wage, business and treaty items California taxes differently: zero, or says so (us-2026 ca-ihss-wages-refused.json)",
     "CALSCOPE.basisDifferences": "a California basis or carryover that differs from the federal one: zero, or says so (us-2026 ca-ira-basis-difference-refused.json)",
-    "CALSCOPE.kiddie": "a child's unearned income taxable by California over $2,700 (form FTB 3800), from 2026: zero, or says so (us-2026 ca-ftb3800-other-state-bonds.json)",
+    "CALSCOPE.kiddie": "a child's unearned income taxable by California over $2,700 (form FTB 3800): zero, or says so (us-2026 ca-ftb3800-other-state-bonds.json, ca-ftb3800-child-unearned-refused.json)",
+    "CALSCOPE.amtiExclusion": "Schedule P line 17 when its two readings give a different AMT or care credit: zero, or says so (us-2026 sp-amti-exclusion-*-refused.json)",
     "CALSCOPE.credits": "Form 540 line 43's Joint Custody and Senior Head of Household credits and the prior year AMT credit (FTB 3510), from 2026: zero, or says so (us-2026 ca-joint-custody-hoh-credit.json, ca-senior-hoh-credit.json, ca-prior-year-amt-credit.json)",
   },
 } satisfies StateFixture;

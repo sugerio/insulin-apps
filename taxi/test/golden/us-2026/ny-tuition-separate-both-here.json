@@ -60,7 +60,9 @@
 "educationExpenses":"4000",
 "nyTuition":"4000",
 "nySpouseTuition":"8000",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"nycLivingQuarters":false,
+"yonkersLivingQuarters":false
 },
 "p2":{
 "hasWages":true,
@@ -110,7 +112,9 @@
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
 "nySpouseTuition":"7000",
-"livedAbroadPartYear":false
+"livedAbroadPartYear":false,
+"nycLivingQuarters":false,
+"yonkersLivingQuarters":false
 }
 },
 "slips":[

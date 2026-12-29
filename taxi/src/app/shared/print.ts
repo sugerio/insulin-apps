@@ -289,6 +289,7 @@ export function otherStateWages(rules: RuleSet, evaluation: Evaluation, personId
           form: `${S}'s nonresident return${own ? "" : ", for your spouse"}`,
           why: [
             `because ${words.w2} shows wages reported to ${S}, which taxes wages a nonresident earned there: ${words.may} to file it, depending on ${S}'s rules, and it's where ${S} tax withheld (box 17) is settled. Taxi doesn't prepare it`,
+            ...(state.alsoTaxed ? [state.alsoTaxed] : []),
             ...credit,
           ].join(". "),
         });

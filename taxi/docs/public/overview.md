@@ -1020,7 +1020,11 @@ owe a dollar too low. If you printed such a return, check line 39 of form FTB 35
 
 For a person who lived in New York State all year, Taxi also prepares Form IT-201, from the federal return. It includes
 the New York City tax for a New York City resident and the Yonkers surcharge for a Yonkers resident. Personal info asks
-where in New York you lived.
+where in New York you lived. When your home was elsewhere in New York, it asks whether you or your spouse kept living
+quarters in New York City (and in Yonkers), the days you were there, and whether you kept a permanent place of abode
+there for substantially all of the year: with 184 days or more and that home, you are a resident of the city for the
+year, and its tax is on your return, unless you were in active service in the military. Write the days on item E(2) of
+Form IT-201 yourself.
 
 - Additions and subtractions: interest from other states' bonds is added (you say how much is from New York bonds), and
   414(h) retirement contributions of a public employee. Social security benefits, interest on U.S. obligations, a
@@ -1089,7 +1093,10 @@ where in New York you lived.
   gift). Each dependent gives a $1,000 exemption.
 - The New York State tax from the Tax Table, the tax rate schedule, or the tax computation worksheets over $107,650 of
   New York AGI. The New York City tax from its own table and rate schedule.
-- Credits: the household credits; the Empire State child credit ($1,000 for each child under 4, $330 for each child of 4
+- Credits: the household credits, on federal AGI less any Build America Bond interest (Income asks for it when you
+  have taxable interest on a Form 1099-INT and taking it off federal AGI could change a credit) and, filing separately, on both
+  spouses' federal AGI, which can be 0 or less (Personal info takes your spouse's as a negative amount, with a minus
+  sign, when their return isn't prepared here); the Empire State child credit ($1,000 for each child under 4, $330 for each child of 4
   to 16 for 2025 and $500 from 2026, Form IT-213); the earned income credits (30% of the federal credit for New York State, 10% to 30% for New York
   City, Form IT-215); the child and dependent care credits (Form IT-216: none, and no IT-216, while an ITIN is applied
   for with Form W-7 for someone it needs a number for: for 2025 you, your spouse on a joint return or a qualifying person
@@ -1109,8 +1116,11 @@ where in New York you lived.
   York estimated payments, with MCTMT estimated tax. The sales or use tax is asked, as Form IT-201 can't leave it blank.
 
 On the New York return, Taxi says so instead of giving a wrong amount for: a part-year resident or a spouse in another
-state (Form IT-203), a part-year New York City or Yonkers resident (Form IT-360.1), spouses who lived in different
-places, tax withheld for another state (Form IT-112-R), New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC (no
+state (Form IT-203), a part-year New York City or Yonkers resident (Form IT-360.1), a resident of both New York City and
+Yonkers, spouses who lived in different places (or were residents of different places), a New York City resident's gift
+to the New York Charitable Gifts Trust Fund deducted on Form IT-196 (the Line 47 worksheet adds it back; elsewhere
+nothing changes, and Finish and the worksheet say to fill in IT-196's line 16b by hand), Build America Bond interest more
+than the taxable interest on your Forms 1099-INT, tax withheld for another state (Form IT-112-R), New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC (no
 New York form takes it: check with the payer whether it was paid to New York), Yonkers earnings of a nonresident (Form
 Y-203), a business both
 inside and outside the MCTMT zones, other additions and subtractions (Form IT-225, such as a New York City public

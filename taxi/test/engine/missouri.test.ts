@@ -90,12 +90,12 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
       ["Missouri", "183", "0"],
     ]);
     expect(evaluation.line("p1", "MO.net").value?.toString()).toBe("183");
-    // Living in Kansas: no Missouri return, and no Missouri question asked.
+    // Living in Kansas: Kansas's return, but no Missouri return, and no Missouri question asked.
     const kansas = golden("mo-single-wages");
     kansas.people = kansas.people.map((each) => ({ ...each, province: "KS" }));
     kansas.slips = kansas.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "KS" } } : slip));
     const elsewhere = new Evaluation(rules, kansas).result().people[0]!;
-    expect(balancesOf(rules, elsewhere.lines).map((balance) => balance.name)).toEqual(["Federal"]);
+    expect(balancesOf(rules, elsewhere.lines).map((balance) => balance.name)).toEqual(["Federal", "Kansas"]);
     expect(elsewhere.questions.filter((id) => id.startsWith("mo"))).toEqual([]);
   });
 

@@ -523,11 +523,13 @@ Disable, Enable, Delete and `/sso/start`'s checks work, and choosing an OpenID C
   chosen between. Uniqueness is a guarded rule, not an index (accounts that already shared a key can't be told apart
   in SQL): `keyGuards` gives each statement that inserts or confirms an account READY (no row with the same local part
   is still without a key, a range on `users.email` from `local@` to `localA`) and FREE (no confirmed account holds the
-  key), and an account already confirmed keeps every operation on its own row. A confirmation or reset link is used
-  in one batch with its write (`useLink`), so a second submission or a delayed one changes nothing. SQL can't write
-  punycode, so migration 0014 keys only addresses whose domain is in ASCII; `fillEmailKeys` keys the rest, and what the
-  previous release writes during the deploy, 500 rows a run after every POST (beside the retention cleanup) and on
-  every cron trigger, logging counts only. Until it has, those writes answer "Try again in a minute".
+  key), and an account already confirmed keeps every operation on its own row. A confirmation or reset link is used in
+  one batch with its write (`useLink`), so a second submission or a delayed one changes nothing. The sign-in forms'
+  per-address rate limits count an address by its key (`limitSubject` in `auth/accounts.ts`), since every spelling
+  reaches the same account. SQL can't write punycode, so migration 0014 keys only addresses whose domain is in ASCII;
+  `fillEmailKeys` keys the rest, and what the previous release writes during the deploy, 500 rows a run after every
+  POST (beside the retention cleanup) and on every cron trigger, logging counts only. Until it has, those writes
+  answer "Try again in a minute".
 - **Retention.** Expired sessions, used or expired links, mail-log rows older than two days, apps' hourly usage
   reports past three days and daily ones past 400, member events past 90 days, and the console's expired sessions and
   sign-ins, job records past a week and Cloudflare snapshots past 90 days are deleted in batches of at most 200 per table after each POST

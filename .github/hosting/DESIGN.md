@@ -648,10 +648,11 @@ organization and that the organization is active.
   in Unicode or in another normalization finds the same member, and `PUT` and `PATCH` accept such a spelling as the
   unchanged `userName`. `userName` and `emails[0].value` show the address with its domain in ASCII (the key) for the
   only confirmed account holding it, when it is at most 254 characters; otherwise the stored address, so the members
-  of a pair keep distinct values. Creating takes an address written with its domain in ASCII, refuses a pair (409
-  `uniqueness`), and does the account work in one batch keyed by the key with no read before its writes: a new
-  account, or the confirmation of the same spelling's unconfirmed account (its password, sessions and links go), or
-  the address's existing confirmed account; it answers 201 only when it created the person's SCIM link.
+  of a pair keep distinct values. Creating takes an address written with its domain in ASCII, refuses a pair when
+  neither of its accounts has exactly that address (409 `uniqueness`), and does the account work in one batch keyed by
+  the key with no read before its writes: a new account, or the confirmation of the same spelling's unconfirmed
+  account (its password, sessions and links go), or the address's existing confirmed account; it answers 201 only when
+  it created the person's SCIM link.
   Creating adds the person with the organization's role for new members; `active: false` or delete removes them from
   the organization (never its last owner), which also ends their AI agents' grants there; their sessions stay, since
   they may belong to other organizations, but they can no longer act in this one. SCIM belongs to the organization,

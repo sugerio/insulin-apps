@@ -157,6 +157,43 @@ test('RL_AUTH: per IP and per email address', async () => {
   assert.deepEqual(starts, [302, 302, 302, 429], 'Google start has its own per-IP counter')
 })
 
+test('RL_AUTH: every spelling of an address\'s domain counts as that one address, since each reaches its account (DESIGN.md §5.1)', async () => {
+  const { email } = await limited.user()
+  const [local, domain] = email.split('@')
+  // Full-width, circled and mathematical letters: each spelling's key is the address.
+  const spellings = [
+    email,
+    `${local}@${domain.replace('e', 'ｅ')}`,
+    `${local}@${domain.replace('x', 'ⓧ')}`,
+    `${local}@${domain.replace('t', 'ｔ')}`,
+    `${local}@${domain.replace('a', '\u{1D41A}')}`,
+  ]
+  for (const spelling of spellings) assert.equal(emailKey(spelling), email, spelling)
+  await freshLimitWindow()
+  const statuses = []
+  for (const spelling of spellings.slice(0, 4)) statuses.push((await limited.signIn(limited.client(), { email: spelling, password: 'wrong password!' })).status)
+  assertLimitersWorked(limited)
+  assert.deepEqual(statuses, [401, 401, 401, 429], 'a new IP and a new spelling each time, one account')
+  const right = await limited.signIn(limited.client(), { email: spellings[4] })
+  assert.equal(right.status, 429, 'even the right password, in a fifth spelling, waits')
+  assert.equal(right.cookies.length, 0)
+  // The other forms with a per-address limit, each its own count, in a new window: the sign-up that made the account
+  // counted for this address too.
+  await freshLimitWindow(60_000)
+  for (const [path, token] of [['/signup', TOKENS.signup], ['/resend-verification', TOKENS.resend], ['/forgot-password', TOKENS.forgot]]) {
+    const answers = []
+    for (const spelling of spellings.slice(0, 4)) {
+      const fields = { name: 'Test Person', email: spelling, password: PASSWORD, 'cf-turnstile-response': token }
+      answers.push((await limited.client().post(limited.url('auth', path), fields)).status)
+    }
+    assertLimitersWorked(limited)
+    assert.deepEqual(answers, [200, 200, 200, 429], path)
+  }
+  // Positive control: another address keeps its own count.
+  const other = await limited.user()
+  assert.equal((await limited.signIn(limited.client(), { email: other.email, password: 'wrong password!' })).status, 401)
+})
+
 test('Turnstile: outside SITE_ENV=test the token must be for the auth host', async () => {
   production.outbound.turnstile = () => ({ success: true, hostname: 'evil.example', action: 'signup' })
   const wrongHost = await production.signUp(production.client(), { email: uniqueEmail('host') })

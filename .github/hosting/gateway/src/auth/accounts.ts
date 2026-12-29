@@ -15,6 +15,7 @@ import { safeReturnTo } from '../http/return-to.ts'
 import { log, logError } from '../log.ts'
 import { resetPasswordMail, signupExistsMail, verifyEmailMail, type MailContent } from '../mail/templates.ts'
 import { sendMail, type SendOutcome } from '../mail/transport.ts'
+import { emailKey } from '../owner-domain.ts'
 import {
   MAIL_FAILED, RATE_LIMITED, TRY_AGAIN_SOON, TURNSTILE_FAILED, checkInboxPage, confirmFirstPage, forgotPage, linkInvalidPage, loginPage,
   resendPage, resetPage, signupPage, verifyEmailPage,
@@ -29,6 +30,14 @@ import { finishSignIn } from './sign-in.ts'
 
 const VERIFY_TTL_MS = 24 * 60 * 60 * 1000
 const RESET_TTL_MS = 60 * 60 * 1000
+
+/**
+ * The subject an address's per-address rate limits count by: its key, since every spelling of its domain reaches the
+ * same account (DESIGN.md §5.1). An address whose domain is in ASCII is its own key.
+ */
+function limitSubject(email: string | null): string | undefined {
+  return email ? emailKey(email) : undefined
+}
 
 /**
  * E-mails a new single-use link (only the token's SHA-256 is stored). The token is staged first, the e-mail takes a
@@ -81,7 +90,7 @@ export async function signup(ctx: Context): Promise<Response> {
   const checked = checkName(nameInput)
   const email = normalizeEmail(emailInput)
 
-  if (!(await allowAuth(ctx, 'signup', email ?? undefined))) {
+  if (!(await allowAuth(ctx, 'signup', limitSubject(email)))) {
     return htmlResponse(signupPage(ctx, { values, returnTo, errors: { form: RATE_LIMITED } }), { status: 429 })
   }
   const errors = {
@@ -138,7 +147,7 @@ export async function login(ctx: Context): Promise<Response> {
   const values = { email: emailInput.slice(0, 254) }
   const email = normalizeEmail(emailInput)
 
-  if (!(await allowAuth(ctx, 'login', email ?? undefined))) {
+  if (!(await allowAuth(ctx, 'login', limitSubject(email)))) {
     return htmlResponse(loginPage(ctx, { values, returnTo, errors: { form: RATE_LIMITED } }), { status: 429 })
   }
   if (!email || !password) {
@@ -212,7 +221,7 @@ export async function resend(ctx: Context): Promise<Response> {
   const returnTo = safeReturnTo(ctx, field(ctx.form, 'return_to'))
   const email = normalizeEmail(emailInput)
   const values = { email: emailInput.slice(0, 254) }
-  if (!(await allowAuth(ctx, 'resend', email ?? undefined))) {
+  if (!(await allowAuth(ctx, 'resend', limitSubject(email)))) {
     return htmlResponse(resendPage(ctx, { values, returnTo, errors: { form: RATE_LIMITED } }), { status: 429 })
   }
   if (!email) return htmlResponse(resendPage(ctx, { values, returnTo, errors: { email: 'Enter a valid email address.' } }), { status: 400 })
@@ -238,7 +247,7 @@ export async function forgot(ctx: Context): Promise<Response> {
   const emailInput = field(ctx.form, 'email')
   const email = normalizeEmail(emailInput)
   const values = { email: emailInput.slice(0, 254) }
-  if (!(await allowAuth(ctx, 'forgot', email ?? undefined))) {
+  if (!(await allowAuth(ctx, 'forgot', limitSubject(email)))) {
     return htmlResponse(forgotPage(ctx, { values, errors: { form: RATE_LIMITED } }), { status: 429 })
   }
   if (!email) return htmlResponse(forgotPage(ctx, { values, errors: { email: 'Enter a valid email address.' } }), { status: 400 })

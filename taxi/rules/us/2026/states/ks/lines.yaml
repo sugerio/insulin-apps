@@ -288,7 +288,8 @@ lines:
     label: Kansas itemized deductions are taken (1 for yes)
     formula: >-
       if(line.KSR.return == 0, 0,
-      if(line.US.marriedNotJoint == 0 or line.KSR.required == 0 or (family.partnerInYear and spouse.line.US.livingApart == 1),
+      if(line.US.marriedNotJoint == 0 or line.KSR.required == 0 or (line.KSR.spouseInTaxi == 1 and spouse.line.KSR.required == 0)
+      or (family.partnerInYear and spouse.line.US.livingApart == 1),
       if(line.KSA.14 > line.KSR.standard, 1, 0),
       if(line.KSR.spouseInTaxi == 1,
       if(line.KSR.costItemized + spouse.line.KSR.costItemized < line.KSR.costStandard + spouse.line.KSR.costStandard, 1, 0),
@@ -303,10 +304,12 @@ lines:
       together (line 18 less line 22), the standard deduction on a tie (SUG-11014 open point 8); otherwise what the spouse
       is required to file (ksSpouseItemizes): not required, whichever deducts more (Taxi Lead, SUG-12482, extending
       Chengjun Yuan's nySpouseNyReturn, SUG-10583). A return Kansas doesn't require (KSR.required) isn't bound either,
-      which matters for a head of household: a separate filer is required from $5 of gross income. Someone considered
-      unmarried under IRC 7703(b) (US.livingApart), and their spouse, aren't bound: each takes the larger. That extends
-      Chengjun Yuan's reading of New York's 615(b)(1) (SUG-10883) to Kansas, where 79-32,109(a)(1) gives "husband and
-      wife" the Code's meaning (IRC 63(g), 7703); no Kansas text names this filer (SUG-12487; Taxi Lead, SUG-12482)
+      which matters for a head of household: a separate filer is required from $5 of gross income. As (g) asks that both
+      are required, a spouse whose separate return in Taxi Kansas doesn't require doesn't bind the other either: both take
+      the larger (SUG-12511 M1). Someone considered unmarried under IRC 7703(b) (US.livingApart), and their spouse, aren't
+      bound: each takes the larger. That extends Chengjun Yuan's reading of New York's 615(b)(1) (SUG-10883) to Kansas,
+      where 79-32,109(a)(1) gives "husband and wife" the Code's meaning (IRC 63(g), 7703); no Kansas text names this filer
+      (SUG-12487; Taxi Lead, SUG-12482)
   K40.4:
     label: Standard deduction or itemized deductions
     formula: "if(line.KSR.return == 0, 0, if(line.KSR.itemizes == 1, line.KSA.14, line.KSR.standard))"

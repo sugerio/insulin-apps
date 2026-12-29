@@ -231,7 +231,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "LASCOPE.credits": "other Louisiana credits (lines 15, 17, 21 and 26, Schedules C, F, I and J): zero, or says so",
   "LASCOPE.roadFee": "the electric and hybrid vehicle road usage fee (line 23B, Form R-19000A): zero, or says so",
   "LASCOPE.publicBenefit": "the federal earned income credit with Schedule 3-A's credits given back: zero, or says so (la-public-benefit-refused.json)",
-  "LASCOPE.federal": "a federal filing requirement Taxi's facts can't settle (1099-B summaries, a joint return with someone who can be claimed): zero, or says so",
+  "LASCOPE.federal": "a federal filing requirement Taxi's facts can't settle (1099-B summaries whose gains could reach it, a main home sold at an excluded gain, a joint return with someone who can be claimed): zero, or says so (la-excluded-home-sale-refused.json)",
   // South Carolina (2026, rules/us/2026/states/sc/): each SCSCOPE line is zero, or says what the SC1040 doesn't handle
   // (test/engine/south-carolina.test.ts checks each says so and stops the printing), and the SC1040's lines that are 0 in
   // Taxi's scope (Figures SUG-9744 §10).

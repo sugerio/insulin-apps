@@ -1,12 +1,12 @@
 # What Louisiana's return asks a full-year resident, beyond the federal return's questions (SUG-9748, "The build:
 # Questions"). Each is asked only when a line reads it, so only of a Louisiana resident, and most only when they matter:
 # the other states' bond interest with tax-exempt interest, a fund's U.S. obligation dividends with dividends, the
-# retirement benefits with taxable retirement distributions, the federal filing requirement's two questions only where
-# Taxi's facts don't require a federal return. Each is the person's own: on a joint IT-540 each spouse answers theirs and the amounts are
-# added, and either spouse's Yes to a refusal refuses the return; but the use tax, jointApartAtYearEnd and
-# laFederalOtherTest, which the person preparing answers for both. Approved as new answers under taxi-routine §4 by Taxi
-# Lead (the card on SUG-11857), but jointApartAtYearEnd: whether spouses lived together is a status question, which
-# Chengjun Yuan decides (SUG-12019). Each is stored only as its answer: never copied to another field, a document or a
+# retirement benefits with taxable retirement distributions, the federal filing requirement's three questions only where
+# Taxi's facts don't require a federal return. Each is the person's own: on a joint IT-540 each spouse answers theirs and
+# the amounts are added, and either spouse's Yes to a refusal refuses the return; but the use tax, jointApartAtYearEnd,
+# laFederalOtherTest and laExcludedHomeSale, which the person preparing answers for both. Approved as new answers under
+# taxi-routine §4 by Taxi Lead (the card on SUG-11857; laExcludedHomeSale on SUG-12113), but jointApartAtYearEnd: whether
+# spouses lived together is a status question, which Chengjun Yuan decides (SUG-12019). Each is stored only as its answer: never copied to another field, a document or a
 # table, never logged, and never in the usage report.
 questions:
   laOtherStateInterest:
@@ -126,3 +126,15 @@ questions:
     help: >-
       Any of these requires a federal return (Chart C of the Form 1040 instructions), which Taxi doesn't otherwise ask
       about. Louisiana's income tax is due only when a federal return is required: a Yes works it out.
+  # A gain on the sale of a main home that section 121 excludes still counts toward gross income for the requirement
+  # (26 U.S.C. 6012(c)), and no slip or federal answer shows it: asked of the person preparing only where the rest doesn't
+  # require a federal return, a Yes refuses (LASCOPE.federal), as the gain decides it. Approved by Taxi Lead under §4 on
+  # SUG-12113 (tax check SUG-12158 M1).
+  laExcludedHomeSale:
+    type: boolean
+    module: income
+    ask: In {year}, you (or your spouse, filing jointly) sold your main home at a gain you exclude from income
+    help: >-
+      The gain you exclude (up to $250,000, or $500,000 for a couple) isn't on your return, but it counts toward the gross
+      income that decides whether you must file a federal return (Chart A of the Form 1040 instructions), and with it
+      whether Louisiana's income tax is due. Taxi doesn't work that out.

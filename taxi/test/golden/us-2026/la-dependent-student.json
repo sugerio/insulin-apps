@@ -57,7 +57,8 @@
 "laOtherCredits":false,
 "laRoadUsageFee":false,
 "laFederalOtherTest":false,
-"extensionPayment":"0"
+"extensionPayment":"0",
+"laExcludedHomeSale":false
 }
 },
 "slips":[

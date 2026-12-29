@@ -61,7 +61,8 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "laFederalOtherTest":false,
-"extensionPayment":"0"
+"extensionPayment":"0",
+"laExcludedHomeSale":false
 }
 },
 "slips":[

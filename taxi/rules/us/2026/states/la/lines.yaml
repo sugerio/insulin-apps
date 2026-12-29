@@ -49,7 +49,8 @@ lines:
   # individual income tax return is not required to be filed" (R.S. 47:101(A)(1)). It is worked out exactly from Taxi's
   # facts, both ways, as a wrong "not required" drops tax that is due: Charts A, B and C of the Form 1040 instructions
   # (I1040 pp. 12-14). Where Taxi lacks a fact it asks (jointApartAtYearEnd, laFederalOtherTest), and where it can't ask,
-  # scope.yaml refuses (LASCOPE.federal). Taxi's 2026 federal return has no other income than these lines: unemployment,
+  # or the answer would be an amount it doesn't store (a main home's excluded gain, laExcludedHomeSale), scope.yaml refuses
+  # (LASCOPE.federal). Taxi's 2026 federal return has no other income than these lines: unemployment,
   # rent, gambling and the like are refused (SCOPE.otherIncome), as are household employment taxes, uncollected social
   # security and Medicare tax and advance premium credit payments, Chart C's other tests.
   LAR.grossOther:
@@ -77,6 +78,23 @@ lines:
       separately and lived with your spouse at any time in {year}, or (b) half of them plus your other gross income and
       any tax-exempt interest is more than $25,000 ($32,000 married filing jointly); then the taxable part (Form 1040 line
       6b) counts
+  # A summary's sales gain at least max(0, proceeds - cost), which LAR.grossOther counts, and at most its proceeds (a basis
+  # is never below 0, and a wash sale only shrinks a loss): so gross income may hide up to min(proceeds, cost) more of each
+  # summary. LASCOPE.federal refuses only where that much more could require a federal return.
+  LAR.saleGainMore:
+    label: Gain the 1099-B summaries could hold beyond what gross income counts of them, at most
+    formula: >-
+      if(line.LAR.return == 0, 0, min(line.US.ownShortProceeds, line.US.ownShortCost)
+      + min(line.US.ownLongProceeds, line.US.ownLongCost) + if(line.LAR.joint == 1,
+      min(spouse.line.US.ownShortProceeds, spouse.line.US.ownShortCost) + min(spouse.line.US.ownLongProceeds, spouse.line.US.ownLongCost), 0))
+    source: "I1040 p. 12, Chart A: gains count, not reduced by losses; tax check SUG-12158 S1"
+  LAR.grossMost:
+    label: Gross income for the federal filing requirement (Chart A) with each 1099-B summary's whole proceeds counted as gain
+    formula: >-
+      if(line.LAR.return == 0, 0, line.LAR.grossOther + line.LAR.saleGainMore + if(line.F1040.6b > 0 and (line.US.separate == 1
+      or line.F1040.6a / 2 + line.LAR.grossOther + line.LAR.saleGainMore + line.F1040.2a
+      > if(line.US.joint == 1, param.benefitsBaseJoint, param.benefitsBase)), line.F1040.6b, 0))
+    source: "I1040 p. 12, Chart A and its note ** (as LAR.gross); tax check SUG-12158 S1"
   LAR.threshold:
     label: The gross income from which Chart A requires a federal return, for the filing status and age
     formula: >-

@@ -827,8 +827,9 @@ Massachusetts Departments of Revenue's forms (North Carolina's Form D-400 and Ma
   to another state, Louisiana's other additions, exemptions and credits (START and ABLE accounts, school expenses, the school
   readiness credit and the like), the road usage fee of an electric or hybrid vehicle, a separate return of a married couple, which
   Louisiana's community property rules divide, a return whose federal earned income credit comes with refundable credits given back
-  on Schedule 3-A, or a return whose federal filing requirement Taxi can't tell (sales on 1099-B summaries, or a joint return with
-  someone who can be claimed, under the federal threshold), and says so. Until the 2026 IT-540 is out (from January 2027), Finish
+  on Schedule 3-A, or a return whose federal filing requirement Taxi can't tell (sales on 1099-B summaries whose gains could
+  reach it, a main home sold at a gain you exclude, or a joint return with someone who can be claimed, under the federal
+  threshold), and says so. Until the 2026 IT-540 is out (from January 2027), Finish
   names it and its schedules and worksheets as not out yet.
 - **South Carolina's Form SC1040 (2026).**
   A full-year South Carolina resident files Form SC1040 with the South Carolina Department of Revenue, by the same April

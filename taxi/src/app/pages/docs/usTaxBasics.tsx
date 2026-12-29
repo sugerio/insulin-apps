@@ -2013,8 +2013,9 @@ export const usTaxBasics: DocTopic = {
             to another state, Louisiana's other additions, exemptions and credits (START and ABLE accounts, school expenses, the school
             readiness credit and the like), the road usage fee of an electric or hybrid vehicle, a separate return of a married couple, which
             Louisiana's community property rules divide, a return whose federal earned income credit comes with refundable credits given back
-            on Schedule 3-A, or a return whose federal filing requirement Taxi can't tell (sales on 1099-B summaries, or a joint return with
-            someone who can be claimed, under the federal threshold), and says so. Until the Department publishes the 2026 IT-540 (from January
+            on Schedule 3-A, or a return whose federal filing requirement Taxi can't tell (sales on 1099-B summaries whose gains could reach
+            it, a main home sold at a gain you exclude, or a joint return with someone who can be claimed, under the federal threshold), and
+            says so. Until the Department publishes the 2026 IT-540 (from January
             2027), <b>Finish</b> names it and its schedules and worksheets as not out yet, and the worksheet holds its lines.
           </InApp>
         </>

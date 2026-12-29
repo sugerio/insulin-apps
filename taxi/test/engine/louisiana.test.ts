@@ -257,6 +257,40 @@ describe("Louisiana's 2026 return (Form IT-540)", () => {
       expect(unhandled(claimable)).toEqual([expect.stringContaining("Filing jointly with someone who can be claimed as a dependent")]);
     });
 
+    it("refuses 1099-B summaries only where their whole proceeds counted as gain could require a federal return", () => {
+      // A sale's gain is at most its proceeds: $15,000 of wages and $1,000 of proceeds stay under $16,100, so Taxi can tell.
+      const sales = golden("la-low-income", { p1: { hasBrokerSales: true, brokerBasisCorrection: false, qualifiedOpportunityFund: false, hasOtherSales: false } });
+      const summary = (proceeds: string, cost: string): EngineInput => ({ ...sales, slips: [...sales.slips, { id: "p1-b-0", person: "p1", type: "B", issuer: "Broker One", boxes: { CAT: "A", "1D": proceeds, "1E": cost } }] });
+      const small = summary("1000", "1500");
+      expect(line(small, "LAR.saleGainMore")).toBe("1000");
+      expect(line(small, "LAR.federalRequired")).toBe("0");
+      expect(unhandled(small)).toEqual([]);
+      expect(line(small, "IT540.13")).toBe("0");
+      // With no cost, each sale's gain is its proceeds, counted in full: required, nothing to refuse.
+      const noCost = summary("2000", "0");
+      expect(line(noCost, "LAR.saleGainMore")).toBe("0");
+      expect(line(noCost, "LAR.federalRequired")).toBe("1");
+      expect(unhandled(noCost)).toEqual([]);
+      // Chart B uses the bound too: a dependent student's $3,000 of wages with $400 of proceeds can't reach $3,450 (earned
+      // income plus $450), with $1,000 it could.
+      const student = golden("la-dependent-student", { p1: { hasBrokerSales: true, brokerBasisCorrection: false, qualifiedOpportunityFund: false, hasOtherSales: false } });
+      const sold = (proceeds: string): EngineInput => ({ ...student, slips: [...student.slips, { id: "p1-b-0", person: "p1", type: "B", issuer: "Broker One", boxes: { CAT: "A", "1D": proceeds, "1E": "1500" } }] });
+      expect(unhandled(sold("400"))).toEqual([]);
+      expect(unhandled(sold("1000"))).toEqual([expect.stringContaining("counts the gain of each sale on your 1099-Bs")]);
+    });
+
+    it("refuses where a main home sold at an excluded gain could require a federal return, asked only where nothing else does", () => {
+      // Gross income for the requirement counts a gain section 121 excludes (26 U.S.C. 6012(c)), which no slip shows.
+      const sold = golden("la-low-income", { p1: { laExcludedHomeSale: true } });
+      expect(unhandled(sold)).toEqual([expect.stringContaining("the sale of your main home")]);
+      expect(blockers(sold).p1).toContain(unhandled(sold)[0]);
+      expect(line(sold, "IT540.13")).toBeNull();
+      expect(asked(golden("la-low-income"))).toContain("laExcludedHomeSale");
+      expect(asked(golden("la-single"))).not.toContain("laExcludedHomeSale");
+      expect(asked(golden("la-negative-agi"))).toContain("laExcludedHomeSale");
+      expect(asked(golden("la-negative-agi"), "p2")).not.toContain("laExcludedHomeSale");
+    });
+
     it("says on Finish when no federal return, and so no Louisiana return, is required, and files it for the tax withheld", () => {
       const evaluation = new Evaluation(rules, golden("la-low-income"));
       expect(notesOf(rules, evaluation, "p1", "finish")).toContain(

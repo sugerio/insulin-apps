@@ -72,7 +72,8 @@
 "laRoadUsageFee":false,
 "laFederalOtherTest":false,
 "itemizedNotTaken":"no",
-"extensionPayment":"0"
+"extensionPayment":"0",
+"laExcludedHomeSale":false
 },
 "p2":{
 "hasWages":false,

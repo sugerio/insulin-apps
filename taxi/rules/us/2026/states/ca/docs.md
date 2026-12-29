@@ -14,9 +14,11 @@ For a person who lived in California all year, Taxi also prepares Form 540, from
 - Schedule CA (540): what California taxes differently. It subtracts social security benefits and interest on U.S.
   savings bonds and Treasury obligations. It adds the tax-exempt interest California taxes: you say how much of yours it
   doesn't tax (from bonds of California or its cities, counties and districts, or of Puerto Rico, Guam, the U.S. Virgin
-  Islands or the Northern Mariana Islands, and a fund's part from them or U.S. obligations when at least half of its
-  assets were in them at the end of each quarter), and the rest is added, other states' bonds and American Samoa's
-  included. It also adds the health savings account: the HSA deduction, your employer's contributions and what the HSA
+  Islands, the Northern Mariana Islands or American Samoa, whose bonds issued after October 16, 2004 and industrial
+  development bonds no state may tax, and a fund's part from them or U.S. obligations when at least half of its assets
+  were in them at the end of each quarter), and the rest is added, other states' bonds and American Samoa's other bonds
+  issued before October 17, 2004 included. The worksheet asks you to check an answer given before Taxi asked about
+  American Samoa's bonds. It also adds the health savings account: the HSA deduction, your employer's contributions and what the HSA
   earned. Itemized deductions leave out the state income tax and have no $40,000 limit. They add real estate taxes paid
   to another country, which the federal return doesn't deduct and California does (line 6, column C, asked on
   Deductions of whoever itemizes; Schedule P's line 3 adds them back for the alternative minimum tax). Taxi used to
@@ -81,16 +83,17 @@ For a person who lived in California all year, Taxi also prepares Form 540, from
 
 **A 2025 California return printed earlier.** Taxi used to count every dependent on Form 540, line 10, whatever their
 number; to ask only for the tax-exempt interest from California's bonds, so that interest from the bonds of Puerto Rico,
-Guam, the U.S. Virgin Islands and the Northern Mariana Islands was added on Schedule CA; and to give the renter's credit
-by one answer, with the homeowner's property tax exemption folded into it. If you printed a 2025 California return
-before this changed and had a dependent with no number or applying for an ITIN, tax-exempt interest from those bonds or
-from a fund that holds them, or a renter's credit when you or your spouse had the homeowner's property tax exemption,
-answer the questions again and print it again: lines 10, 16 and 46, and the refund or amount owed, can change. The
-printed 2025 Form 540 still lists every dependent by name on line 10, though its count and credit leave out one without
-a number: cross that name out before you sign. If you already mailed it and it differs, a return already filed is
-corrected with Form 540 and Schedule X, which Taxi doesn't prepare. Taxi also used to leave medical expenses paid with
-HSA money out of California's itemized deductions: if you took money out of an HSA for them, print the return again,
-as lines 18 and 19 and the refund or amount owed can change.
+Guam, the U.S. Virgin Islands and the Northern Mariana Islands was added on Schedule CA, and to add American Samoa's
+bonds issued after October 16, 2004 and its industrial development bonds, which no state may tax either; and to give the
+renter's credit by one answer, with the homeowner's property tax exemption folded into it. If you printed a 2025
+California return before this changed and had a dependent with no number or applying for an ITIN, tax-exempt interest
+from those bonds or from a fund that holds them, or a renter's credit when you or your spouse had the homeowner's
+property tax exemption, answer the questions again and print it again: lines 10, 16 and 46, and the refund or amount
+owed, can change. The printed 2025 Form 540 still lists every dependent by name on line 10, though its count and credit
+leave out one without a number: cross that name out before you sign. If you already mailed it and it differs, a return
+already filed is corrected with Form 540 and Schedule X, which Taxi doesn't prepare. Taxi also used to leave medical
+expenses paid with HSA money out of California's itemized deductions: if you took money out of an HSA for them, print
+the return again, as lines 18 and 19 and the refund or amount owed can change.
 
 Community property (California, Texas and seven other states) may divide a married couple's income, deductions and tax
 withheld between their separate returns on Form 8958, which Taxi doesn't prepare. The federal return says so when you
@@ -199,8 +202,10 @@ California's Franchise Tax Board,
 A full-year resident of California files Form 540 with the Franchise Tax Board (FTB), by the same April 15 deadline. It starts from
 the federal AGI. Schedule CA then takes out what California doesn't tax, such as social security benefits and Treasury interest, and
 adds what it taxes and the federal return doesn't, such as interest on other states' bonds and health savings accounts. Tax-exempt
-interest from California's own bonds, and from the bonds of Puerto Rico, Guam, the U.S. Virgin Islands and the Northern Mariana
-Islands, isn't added: no state may tax the territories' bonds. American Samoa's are added.
+interest from California's own bonds, and from the bonds of Puerto Rico, Guam, the U.S. Virgin Islands, the Northern Mariana Islands
+and American Samoa, isn't added: no state may tax the territories' bonds (for American Samoa, bonds issued after October 16, 2004, and
+its industrial development bonds). American Samoa's other bonds, issued before October 17, 2004, are added. The worksheet asks you
+to check an answer given before Taxi asked about American Samoa's bonds.
 
 California has its own standard deduction ($5,706, or $11,412 jointly or as head of household) and its own tax rates, from 1% to
 12.3%. Instead of personal exemptions, it gives exemption credits, such as $153 for each person and $475 for each dependent whose

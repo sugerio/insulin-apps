@@ -1,5 +1,5 @@
 import "./setup.ts";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { api, archive } from "#shared";
 import { org, ORG_ID } from "./support/acme.ts";
@@ -78,6 +78,26 @@ function staffView(overrides: Partial<api.ApprovedStaff> = {}): api.ApprovedStaf
 
 function staffList(view: api.ApprovedStaff = staffView()): MockHandler {
   return mock(api.routes.getApprovedStaff, view);
+}
+
+/** The list as the server kept it after a save: one version on, with winner@bücher.test added; Casey has since been given Editor. */
+function keptView(): api.ApprovedStaff {
+  return staffView({
+    version: 3,
+    updatedAt: Date.UTC(2026, 9, 21, 9),
+    entries: [...staffView().entries, { email: "winner@bücher.test", appRole: "EDITOR", orgRole: null, bound: false }],
+    people: staffView().people.map((person) => (person.userId === "user-casey" ? { ...person, appRole: "EDITOR" as const } : person)),
+  });
+}
+
+/** A save against a version someone else's save has moved on. */
+function staleStaff(): Response {
+  return apiError(409, "conflict", "The approved staff list changed; refresh and try again", { reason: "stale_version" });
+}
+
+/** The addresses the approved staff dialog starts from, in order. */
+function addressesIn(dialog: HTMLElement): string[] {
+  return within(dialog).getAllByLabelText(/^E-mail \d+/).map((field) => (field as HTMLInputElement).value);
 }
 
 /** The archive card's status: no export running, none made yet, no arrival. */
@@ -467,6 +487,224 @@ describe("the System page", () => {
       { email: "lee@exa\u00admple.test", appRole: "EDITOR", orgRole: null },
       { email: mina, appRole: "EDITOR", orgRole: null },
     ]);
+  });
+
+  it("reads the list again when the dialog closes after a stale save, so the card and Edit the list show what the server kept", async () => {
+    let won = false;
+    renderPage("system", [
+      mock(api.routes.getSystemStatus, status()),
+      mailLists(),
+      archiveStatus(),
+      mock(api.routes.getApprovedStaff, () => (won ? keptView() : staffView())),
+      mock(api.routes.saveApprovedStaff, () => {
+        won = true;
+        return staleStaff();
+      }),
+    ]);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit the list" }));
+    let dialog = await screen.findByRole("dialog", { name: "Approved staff" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add a person" }));
+    fireEvent.change(within(dialog).getByLabelText(/E-mail 2/), { target: { value: "pat@example.test" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Save the list" }));
+    expect(await within(dialog).findByText("The approved staff list changed; refresh and try again")).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Approved staff" })).toBeNull());
+
+    expect(await screen.findByText(/winner@bücher\.test \(Editor\)/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Edit the list" }));
+    dialog = await screen.findByRole("dialog", { name: "Approved staff" });
+    expect(addressesIn(dialog)).toEqual(["avery@example.test", "winner@bücher.test"]);
+  });
+
+  it("doesn't open from the list the card showed at the close, even when it is asked for before the list is read again", async () => {
+    let won = false;
+    let held: ReturnType<typeof deferred<void>> | null = null;
+    renderPage("system", [
+      mock(api.routes.getSystemStatus, status()),
+      mailLists(),
+      archiveStatus(),
+      mock(api.routes.getApprovedStaff, async () => {
+        if (held) await held.promise;
+        return won ? keptView() : staffView();
+      }),
+      mock(api.routes.saveApprovedStaff, () => {
+        won = true;
+        return staleStaff();
+      }),
+    ]);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit the list" }));
+    let dialog = await screen.findByRole("dialog", { name: "Approved staff" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Save the list" }));
+    expect(await within(dialog).findByText("The approved staff list changed; refresh and try again")).toBeTruthy();
+    // The close and the next Edit the list in one batch: the list's reading again hasn't started when the dialog is asked for.
+    held = deferred<void>();
+    const close = within(dialog).getByRole("button", { name: "Close" });
+    const edit = screen.getByRole("button", { name: "Edit the list", hidden: true });
+    act(() => {
+      close.click();
+      edit.click();
+    });
+    await new Promise((settle) => setTimeout(settle, 50));
+    expect(screen.queryByRole("dialog", { name: "Approved staff" })).toBeNull();
+    held.resolve();
+    dialog = await screen.findByRole("dialog", { name: "Approved staff" });
+    expect(addressesIn(dialog)).toEqual(["avery@example.test", "winner@bücher.test"]);
+  });
+
+  it.each([
+    ["after a stale save's conflict and a close", "Edit the list"],
+    ["after a stale save's conflict and a close", "Approve…"],
+    ["after a save", "Edit the list"],
+    ["after a save", "Approve…"],
+  ] as const)("%s, %s opens only once the list read again has answered", async (after, opener) => {
+    const conflict = after !== "after a save";
+    let saved = false;
+    let held: ReturnType<typeof deferred<void>> | null = null;
+    renderPage("system", [
+      mock(api.routes.getSystemStatus, status()),
+      mailLists(),
+      archiveStatus(),
+      mock(api.routes.getApprovedStaff, async () => {
+        if (held) await held.promise;
+        return saved ? keptView() : staffView();
+      }),
+      mock(api.routes.saveApprovedStaff, () => {
+        saved = true;
+        return conflict ? staleStaff() : keptView();
+      }),
+    ]);
+    const edit = await screen.findByRole("button", { name: "Edit the list" });
+    edit.focus();
+    fireEvent.click(edit);
+    const first = await screen.findByRole("dialog", { name: "Approved staff" });
+    fireEvent.click(within(first).getByRole("button", { name: "Add a person" }));
+    fireEvent.change(within(first).getByLabelText(/E-mail 2/), { target: { value: conflict ? "pat@example.test" : "winner@bücher.test" } });
+    fireEvent.click(within(first).getByRole("button", { name: "Review" }));
+    if (conflict) {
+      fireEvent.click(await within(first).findByRole("button", { name: "Save the list" }));
+      expect(await within(first).findByText("The approved staff list changed; refresh and try again")).toBeTruthy();
+      held = deferred<void>();
+      fireEvent.click(within(first).getByRole("button", { name: "Close" }));
+    } else {
+      held = deferred<void>();
+      fireEvent.click(await within(first).findByRole("button", { name: "Save the list" }));
+      expect(await screen.findByText("Approved staff list saved")).toBeTruthy();
+    }
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Approved staff" })).toBeNull());
+    // The button isn't disabled while the list is read again, so the focus goes back to it.
+    await waitFor(() => expect(document.activeElement).toBe(edit));
+
+    // The card still shows the list from before; the dialog waits for the server's answer rather than start from it.
+    const people = screen.getByRole("table", { name: "People seen with staff access" });
+    fireEvent.click(opener === "Approve…" ? within(people).getByRole("button", { name: "Approve…" }) : edit);
+    await new Promise((settle) => setTimeout(settle, 50));
+    expect(screen.queryByRole("dialog", { name: "Approved staff" })).toBeNull();
+    held.resolve();
+    const dialog = await screen.findByRole("dialog", { name: "Approved staff" });
+    expect(addressesIn(dialog)).toEqual(opener === "Approve…"
+      ? ["avery@example.test", "winner@bücher.test", "casey@example.test"]
+      : ["avery@example.test", "winner@bücher.test"]);
+    // Approve… adds Casey at what the answer says she holds now, not what the row showed when it was chosen.
+    if (opener === "Approve…") expect((within(dialog).getAllByLabelText("Cap Table role")[2] as HTMLSelectElement).value).toBe("EDITOR");
+  });
+
+  it.each([
+    {
+      card: "Freeze the records", confirm: "Freeze the records", already: "Nothing to change: the records are already frozen.", then: "Lift the freeze",
+      settings: (moved: boolean): Partial<api.OrgSettings> => ({ incident: { readOnly: moved } }),
+      status: (moved: boolean) => status({ frozen: moved ? "incident" : null }),
+    },
+    {
+      card: "Turn off the hold", confirm: "Turn off the hold", already: "Nothing to change: the hold is already off.", then: "Hold holder mail",
+      settings: (moved: boolean): Partial<api.OrgSettings> => ({ notifications: { hold: !moved } }),
+      status: (moved: boolean) => status({ outbox: { ...status().outbox, hold: !moved } }),
+    },
+    {
+      card: "Turn off the holder view", confirm: "Turn off", already: "Nothing to change: the holder view is already off.", then: "Turn on the holder view",
+      settings: (moved: boolean): Partial<api.OrgSettings> => ({ holderView: { off: moved } }),
+      status: () => status(),
+    },
+  ])("after a stale switch's conflict, $card reads the company again on close, and opens again only from its answer", async (change) => {
+    // Another app admin switched it first: this one's request is refused, and the dialog reads the company for itself.
+    let moved = false;
+    let held: ReturnType<typeof deferred<void>> | null = null;
+    const answer = (value: api.Org) => new Response(JSON.stringify(value), { status: 200, headers: { "Content-Type": "application/json" } });
+    renderPage("system", [
+      mock(api.routes.getSystemStatus, async () => {
+        if (held) await held.promise;
+        return change.status(moved);
+      }),
+      mailLists(),
+      staffList(),
+      archiveStatus(),
+      mock(api.routes.setKillSwitches, () => {
+        moved = true;
+        return apiError(409, "conflict", "The company changed; refresh and try again", { reason: "stale_version" });
+      }),
+    ], {
+      orgResponse: async () => {
+        if (held) await held.promise;
+        return answer(org({ version: moved ? 4 : 3 }, change.settings(moved)));
+      },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: change.card }));
+    const first = await screen.findByRole("dialog");
+    fireEvent.click(within(first).getByRole("button", { name: "Review" }));
+    fireEvent.click(await within(first).findByRole("button", { name: change.confirm }));
+    expect(await within(first).findByText(change.already)).toBeTruthy();
+    held = deferred<void>();
+    fireEvent.click(within(first).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    // While the company and the page are read again, the card shows what it read before, and its dialog waits.
+    fireEvent.click(screen.getByRole("button", { name: change.card }));
+    await new Promise((settle) => setTimeout(settle, 50));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    held.resolve();
+    const dialog = await screen.findByRole("dialog", { name: change.then });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(await screen.findByRole("button", { name: change.then })).toBeTruthy();
+  });
+
+  it("keeps a switch's dialog open while the company is read again for something else, such as an export ending", async () => {
+    const started = deferred<void>();
+    let held: ReturnType<typeof deferred<void>> | null = null;
+    const { callsTo } = renderPage("system", [
+      mock(api.routes.getSystemStatus, status()),
+      mailLists(),
+      staffList(),
+      archiveStatus(),
+      mock(api.routes.startExport, async () => {
+        await started.promise;
+        return apiError(409, "conflict", "Another export is running", { reason: "state_changed" });
+      }),
+    ], {
+      orgResponse: async () => {
+        if (held) await held.promise;
+        return new Response(JSON.stringify(org()), { status: 200, headers: { "Content-Type": "application/json" } });
+      },
+    });
+    const exporting = await screen.findByRole("button", { name: "Export the archive" });
+    await waitFor(() => expect(exporting.hasAttribute("disabled")).toBe(false));
+    fireEvent.click(exporting);
+    fireEvent.click(screen.getByRole("button", { name: "Freeze the records" }));
+    const dialog = await screen.findByRole("dialog", { name: "Freeze the records" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Review" }));
+    expect((await within(dialog).findByLabelText("Review")).textContent).toContain("nobody records changes in this company");
+
+    // The export stops, and its card reads the company again: the dialog under review stays as it is.
+    held = deferred<void>();
+    started.resolve();
+    await waitFor(() => expect(callsTo(api.routes.getOrg)).toHaveLength(2));
+    expect(screen.getByRole("dialog", { name: "Freeze the records" })).toBe(dialog);
+    held.resolve();
+    await waitFor(() => expect(callsTo(api.routes.getArchiveStatus)).toHaveLength(2));
+    await new Promise((settle) => setTimeout(settle, 50));
+    expect(screen.getByRole("dialog", { name: "Freeze the records" })).toBe(dialog);
+    expect(within(dialog).getByLabelText("Review").textContent).toContain("nobody records changes in this company");
   });
 
   it("is an app admin's alone", async () => {

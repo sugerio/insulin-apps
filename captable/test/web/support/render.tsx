@@ -25,8 +25,8 @@ export interface SetupOptions {
   /** /api/me says the app runs in the console's preview, without a console identity. */
   preview?: boolean;
   orgOverrides?: Parameters<typeof org>;
-  /** Answers GET /api/orgs/:orgId instead of the default org (e.g. with an error). */
-  orgResponse?: () => Response;
+  /** Answers GET /api/orgs/:orgId instead of the default org (e.g. with an error, or later). */
+  orgResponse?: () => Response | Promise<Response>;
   /** Serves the page as Insulin Apps does, with this account at `/__insulin/me` (none by default, as in the console). */
   platform?: PlatformAccountFixture;
   platformOptions?: PlatformOptions;
